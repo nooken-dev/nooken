@@ -8,9 +8,15 @@ In [Devices](../ui-preview.html#devices), search the installed devices on the le
 
 Select the printer on the island to open its [centered panel](../ui-preview.html#device_detail). Try **Manage links → Unlink** to see the linking choices, then select **Link printer** to restore the sample connection. **Camera** shows a bundled image rendered from the game’s U1 model.
 
+Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to orbit, right-drag to pan, and scroll to zoom. Try **Measure**, choose the file units and change the glaze. The [toolpath preview](../ui-preview.html#toolpath) shows the sample extrusion moves. Measurements and glaze controls scroll beside the model or stack below it as space narrows.
+
+[Tailscale](../ui-preview.html#tailscale) has a searchable device list, connection options, Transfers and Settings. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. [Meetings](../ui-preview.html#meetings) opens presentation slides, a whiteboard, a banner and a handout. In [Agent access](../ui-preview.html#agent_access), choose one storage container and review the files before sharing them for the session.
+
+The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you see host-rendered [add-on commands and items](../ui-preview.html#plugin_content), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
+
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
-The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The yellow plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and use **More** for overflow. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.
+The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and scroll the dock to reach additional controls. Right-click a running window for actions such as Maximize and Close. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.
 
 In [Window appearance](../ui-preview.html#window_style), open **Windows** to show several windows inside one desktop. Choose running apps on this workspace, the island map or a view from the island camera. The layout picker here affects only the preview. Drag floating windows to an edge to try snapping. Scroll through Niri columns with the mouse wheel. App content starts at actual pixel size. Use **Fit entire window** to see all of a large app. Your open apps keep their size and position.
 
@@ -20,7 +26,15 @@ The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space o
 
 Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl + Alt + A. Grid and List share search, selection and pagination. The preview remembers the chosen layout in browsers that allow local file storage. Use Settings → Desktop & HUD → App shortcuts to manage entries for Linux programs that lack a launcher.
 
+Use [Keyboard shortcuts](../ui-preview.html#keys) to search actions and try editing a shortcut. The Settings book uses the game’s logical canvas at supported game window sizes. At smaller browser sizes the title opens a compact picker with the same categories.
+
+Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu) or a HUD shortcut or widget for its corresponding [Edit HUD](../ui-preview.html#hud_shortcuts) section. Hover or use keyboard focus to read the action tooltip. In the phone, **Updates** shows unread notifications and lets you clear the history.
+
 Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
+
+Open the chest on the island to try [Storage](../ui-preview.html#storage). **Inside** and **Pockets** share the same sample items as the Pockets screen. Search or turn pages in the chest, click a file to take it out, and right-click for item details. The photo viewer’s **Display in a frame** action lists compatible holders and shows **Swap** when the selected frame already holds a print.
+
+In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or Ctrl + S. **Your layouts** opens from Builder’s folder button or from the Build catalog. Rename, forget, or place a saved set. The layout library and inventory reset with the preview session.
 
 [Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `island/audio/art` in filename order at 200 × 200 pixels each.
 
@@ -37,7 +51,7 @@ Open [Your islands](../ui-preview.html#islands) and select **Find island**. The 
    python3 tools/ui_preview_smoke.py
    ```
 
-4. The smoke test uses Chrome, Chromium or Edge with a temporary profile. Use `--browser <path>` if the executable is outside the normal installation locations. Review the changed interaction in the game and HTML at 1920 × 1080 and a narrow width, in both appearances. Check keyboard focus, Back, hover, disabled states and long or empty content. Include the regenerated `ui-preview.html` in the same change.
+4. The smoke test uses Chrome, Chromium or Edge with a temporary profile. Use `--browser <path>` if the executable is outside the normal installation locations. It opens the offline routes in both appearances at 1920 × 1080, 1000 × 654 and 390 × 844. Review corresponding game screens at the two supported game sizes. Check keyboard focus, Back, hover, disabled states and long or empty content. Include the regenerated `ui-preview.html` in the same change.
 
 The builder reads bundled TOML, Paint metrics and curves, Ink paths, choice labels, menu destinations, character rules, settings illustrations and app badges. The scene captures, outfit previews and item sheet are stored in [assets](assets/). Keep machine-local data, profiles and credentials outside the reference.
 

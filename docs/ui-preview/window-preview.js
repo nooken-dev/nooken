@@ -3,8 +3,9 @@ const example=document.createElement('aside')
 example.className='window-example'
 example.setAttribute('aria-label','Window preview')
 example.innerHTML=`<header>${icon('desktop')}<div><strong aria-live="polite"></strong></div>${button('Layout','data-preview-layout hidden aria-haspopup="listbox" aria-expanded="false"')}${button('Windows','data-choose-window hidden aria-haspopup="dialog" aria-expanded="false"')}${round('data-zoom-window hidden','Fit entire window','full')}${round('data-replay','Replay window layout','reload')}</header>
-  <div class="sample-screen"><div class="sample-desktop"></div><div class="sample-dock"><i></i><i></i><i></i><i></i></div></div><p></p>`
+  <div class="sample-screen"><div class="sample-desktop"></div><div class="sample-dock"><i></i><i></i><i></i><i></i></div><div class="sample-snap" hidden></div></div><p></p>`
 const sampleDesk=example.querySelector('.sample-desktop'),replay=example.querySelector('[data-replay]')
+const snapPreview=example.querySelector('.sample-snap')
 let demoMode='',demoTimer,exampleView=''
 // Each selected window owns its video, so changing layout or editing a field
 // never starts another capture or replaces a stream that is already playing.
@@ -19,7 +20,8 @@ function addPane(id,title,markup,stream){
   const pane=document.createElement('div')
   pane.className='sample-window live-window'
   pane.dataset.pane=id
-  pane.innerHTML=`<div>${icon('grid')}<b></b>${['visor','minus','window_maximize','close'].map(k=>icon(k)).join('')}</div>
+  const symbols=stream?['visor','minus','window_maximize','close']:['visor','close']
+  pane.innerHTML=`<div>${icon('grid')}<b></b>${symbols.map(k=>icon(k)).join('')}</div>
     ${stream?'<video muted autoplay playsinline></video>':'<section inert>'+markup+'</section>'}`
   pane.querySelector('b').textContent=title
   if(stream){
@@ -60,6 +62,8 @@ function stopPreview(){
   for(const item of panes.values())releasePane(item)
   panes.clear()
   dragPane=null
+  snapPreview.hidden=true
+  actualPixels=true
   previewMode=''
 }
 addEventListener('pagehide',stopPreview)
@@ -88,11 +92,13 @@ function listWindows(){
   const builtins=[['map','Island map'],['camera','Island camera']]
   const apps=[...panes].filter(([,p])=>p.stream).map(([id,item])=>[id,item.title])
   sourceList.innerHTML=`<div class="source-heading"><b>Preview windows</b>${round('data-dismiss-sources','Close preview windows list','close')}</div>`+
-    [...apps,...builtins].map(([id,title])=>`<div class="source-line">
+    [...apps,...builtins].map(([id,title])=>{
+      const locked=!id.startsWith('shared')&&panes.size===1&&panes.has(id)
+      return `<div class="source-line" ${locked?'data-tooltip="Keep at least one window open."':''}>
       ${icon(id==='map'?'island':id==='camera'?'camera':'desktop')}<span>${esc(title)}</span>
       <button type="button" class="switch" data-source="${id}" role="switch" aria-checked="${panes.has(id)}" aria-label="${esc(title)}"
-        ${!id.startsWith('shared')&&panes.size===1&&panes.has(id)?'disabled':''}>${panes.has(id)?'On':'Off'}</button>
-    </div>`).join('')+(navigator.mediaDevices?.getDisplayMedia?button('Add window','data-add-window','plus'):'')
+        ${locked?'disabled':''}>${panes.has(id)?'On':'Off'}</button></div>`
+    }).join('')+(navigator.mediaDevices?.getDisplayMedia?button('Add window','data-add-window','plus'):'')
   sourceList.querySelector('[data-dismiss-sources]').onclick=()=>closeFlyout()
   sourceList.querySelector('[data-add-window]')?.addEventListener('click',addSharedWindow)
   for(const control of sourceList.querySelectorAll('[data-source]'))control.onclick=()=>{
@@ -112,7 +118,10 @@ chooseWindow.onclick=()=>{
 }
 zoomWindow.onclick=()=>{actualPixels=!actualPixels;updateWindows()}
 layoutButton.onclick=()=>openOptions(layoutButton,'Preview layout',layouts,layouts.indexOf(previewMode),index=>{
-  previewMode=layouts[index];updateWindows()
+  previewMode=layouts[index]
+  dragPane=null
+  snapPreview.hidden=true
+  updateWindows()
 })
 function updateWindows(){
   if(!panes.size){addBuiltin('map');addBuiltin('camera')}
@@ -138,7 +147,10 @@ function placeWindows(){
       rects.push(item.floating||[w*.32*t,h*.26*t,w*.68,h*.74])
     }
   }else if(previewMode==='Niri'){
-    const width=Math.max(1,Math.round((w-gap)/2)),offset=Math.max(0,focus-1)*(width+gap)
+    const preferred=windowValue('preferred_tile_size_px')[0]
+    const width=bound(Math.round((w-gap)/2),Math.min(preferred,w),w)
+    const stripWidth=n*(width+gap)-gap
+    const offset=bound((focus+1)*(width+gap)-gap-w,0,Math.max(0,stripWidth-w))
     for(let i=0;i<n;i++)rects.push([i*(width+gap)-offset,0,width,h])
   }else if(previewMode==='Tiled'&&n>=4){
     const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols)
@@ -149,7 +161,9 @@ function placeWindows(){
   }else{
     rects.push([0,0,w,h])
     for(let i=1;i<n;i++){
-      const r=rects[i-1],axis=r[2]>=r[3]?0:1
+      const r=rects[i-1],preferred=windowValue('preferred_tile_size_px')
+      let axis=r[2]>=r[3]?0:1
+      if(previewMode==='Dwindle'&&r[axis+2]<2*preferred[axis]+gap&&r[3-axis]>=2*preferred[1-axis]+gap)axis=1-axis
       const free=r[axis+2]-gap,half=Math.round(free*(i===1?split:.5))
       r[axis+2]=half
       const next=[...r];next[axis]+=half+gap;next[axis+2]=free-half
@@ -203,19 +217,26 @@ sampleDesk.onpointermove=e=>{
     const side=a<=d||a>=w-d,edge=b<=d||b>=h-d
     if(side||edge)dragPane.snap=[side&&a>w/2?(w+g)/2:0,edge&&b>h/2?(h+g)/2:0,side?(w-g)/2:w,edge&&(side||b>h/2)?(h-g)/2:h]
   }
+  snapPreview.hidden=!dragPane.snap
+  if(dragPane.snap){
+    const [left,top,width,height]=dragPane.snap
+    Object.assign(snapPreview.style,{left:(left+sampleDesk.offsetLeft)+'px',top:(top+sampleDesk.offsetTop)+'px',width:width+'px',height:height+'px'})
+  }
   placeWindows()
 }
 sampleDesk.onpointerup=()=>{
   if(dragPane?.snap)panes.get(activePane).floating=dragPane.snap
   dragPane=null
+  snapPreview.hidden=true
   placeWindows()
 }
-sampleDesk.onlostpointercapture=()=>{dragPane=null}
+sampleDesk.onlostpointercapture=()=>{dragPane=null;snapPreview.hidden=true}
 
 function fitExample(){
   if(!example.isConnected)return
-  const w=innerWidth-book.offsetLeft-book.offsetWidth-64
-  const inline=w<book.offsetWidth
+  const box=book.getBoundingClientRect(),scale=box.width/book.offsetWidth
+  const gap=parseFloat(token('pad'))*scale
+  const inline=innerWidth-box.right-2*gap<box.width
   example.classList.toggle('inline',inline)
   if(inline){
     if(example.nextElementSibling!==content)content.before(example)

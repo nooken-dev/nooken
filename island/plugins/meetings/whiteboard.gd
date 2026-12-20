@@ -227,27 +227,30 @@ func _toolbar(column: VBoxContainer) -> void:
         var custom := symbol.begins_with("M")
         var button := Paint.button(row, "", _choose.bind(key), Paint.CLEAR, Paint.INK, "" if custom else symbol, Paint.TOOL, 0)
         if custom: Paint.bind_appearance(button, ^"icon", _path_icon.bind(symbol))
-        button.custom_minimum_size.x = 40
+        Paint.min_width(button, Paint.TOOL)
         Paint.icon_width(button, Paint.ICON_MD)
         button.tooltip_text = info[0]
+        button.accessibility_name = info[0]
+        button.accessibility_description = info[2]
         button.name = key
         _tools[key] = button
     row = _group(bar)
     _fill = Paint.button(row, "Ink", func(): _sync_palette(), Paint.SEA, Paint.PINE, "", Paint.DENSE, Paint.SNUG)
     _fill.toggle_mode = true
-    _fill.custom_minimum_size.x = 44
+    Paint.min_width(_fill, Paint.ACTION)
     _fill.tooltip_text = "Switch between ink and fill. Pick the same fill again to clear it."
     for code in COLORS:
         var swatch := Paint.button(row, "", _recolor.bind(code), Paint.CLEAR, Paint.INK, "", Paint.DENSE, 0)
-        swatch.custom_minimum_size.x = 32
+        Paint.min_width(swatch, Paint.DENSE)
         swatch.tooltip_text = COLORS[code]
+        swatch.accessibility_name = COLORS[code]
         swatch.draw.connect(_draw_swatch.bind(swatch, code))
         Paint.watch_draw(swatch)
         _swatches[code] = swatch
     row = _group(bar)
     _action(row, "minus", "Smaller text", _resize_font.bind(-2))
     _font_label = Paint.txt(row, "", Paint.SMALL, Paint.INK, Paint.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
-    _font_label.custom_minimum_size.x = 30
+    Paint.min_width(_font_label, Paint.DENSE)
     _action(row, "plus", "Larger text", _resize_font.bind(2))
     row = _group(bar)
     _action(row, "undo", "Undo  ·  Ctrl Z", _history.bind(false))

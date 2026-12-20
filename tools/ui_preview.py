@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
-SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "guide", "hud")
-STYLES = ("island", "widgets", "stock", "dock", "window-preview", "launcher", "guide")
+SCRIPTS = ("island", "settings", "screens", "gameplay-collections", "work-apps", "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "keyboard-shortcuts", "guide", "hud")
+STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window-preview", "launcher", "guide", "gameplay", "integrations", "work-apps")
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
@@ -26,13 +26,66 @@ ROLES = {
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
     "launcher-shade": "desktop.launcher_shade", "launcher-tag": "desktop.launcher_tag",
     "launcher-selection": "teal", "launcher-focus": "pine", "input-border": "input_border",
+    "work-focus-start": "desktop.focus_backdrop_start", "work-focus-end": "desktop.focus_backdrop_end",
+    "desktop-dock-surface": "desktop.dock_background", "desktop-dock-divider": "desktop.dock_divider",
+    "desktop-dock-disabled": "desktop.dock_disabled_text", "desktop-title-surface": "desktop.window_active_frame",
+    "desktop-title-text": "desktop.window_title_text", "desktop-window-border": "desktop.window_border",
+    "desktop-inactive-title-surface": "desktop.window_inactive_frame", "desktop-inactive-title-text": "desktop.window_title_inactive_text",
+    "desktop-snap-preview": "desktop.snap_preview", "desktop-snap-edge": "desktop.snap_preview_edge",
+    "shortcut-shade": "desktop.shortcut_editor_shade",
     "printer-camera-matte": "plugin_defaults.puffin.snapmaker.widget_chamber",
     **{f"printer-tool-{i}": f"plugin_defaults.puffin.snapmaker.reel_{i}" for i in range(1, 5)},
+    **{f"tailnet-{role.replace('_', '-')}": f"tailscale.{role}" for role in (
+        "surface", "sidebar", "field", "rule", "hover", "selected", "selected_hover", "control",
+        "control_hover", "control_edge", "focus", "online", "offline", "idle",
+    )},
+    **{f"model-{name}": f"plugin_defaults.puffin.snapmaker.{role}" for name, role in {
+        "top": "backdrop_top", "bottom": "backdrop_bottom", "shadow": "backdrop_shadow",
+        "stand": "pedestal_top", "measure": "measurements_panel", "toolpath": "toolpath_line",
+        "x": "axis_x", "y": "axis_y", "z": "axis_z", "hover": "highlight_hover",
+        "active-hover": "highlight_hover_active", "press": "highlight_pressed", "idle-press": "highlight_pressed_idle",
+    }.items()},
+    "model-action": "pine", "model-action-ink": "white", "model-preset": "fog", "model-selectable": "mint",
+    **{f"glaze-{glaze}{'-hover' if hover else ''}": f"plugin_defaults.puffin.snapmaker.glaze_{glaze}{'_hover' if hover else ''}"
+       for glaze in ("lagoon", "papaya", "marigold", "periwinkle", "orchid", "porcelain") for hover in (False, True)},
+    **{f"watch-{strap}-{part}": f"watch.straps.{strap}_{part}"
+       for strap in ("lagoon", "mandarin", "blueberry", "graphite") for part in ("body", "swatch", "shadow")},
+    **{f"watch-{metric}-selected{suffix}": f"watch.metrics.{metric}_selection{role}"
+       for metric in ("cpu", "memory", "disk") for suffix, role in (("", ""), ("-hover", "_hover"))},
+    "meeting-matte": "meeting.screen_backdrop", "whiteboard-paper": "whiteboard.editor_paper",
+    "whiteboard-grid": "whiteboard.pan_grid", "whiteboard-border": "whiteboard.canvas_border",
+    "settings-privacy": "settings.privacy_background", "settings-quit-warning": "settings.quit_warning_background",
+    **{f"typing-{key.replace('_', '-')}": f"typing_switches.{key}" for key in (
+        "tile", "tile_hover", "tile_selected", "tile_selected_border", "key_shadow", "key_legend", "key_legend_ink",
+        "selection_marker", "selection_check",
+        *(f"{style}_{face}" for style in ("off", "felt", "maple", "porcelain", "ink") for face in ("side", "body", "top")),
+    )},
     "carry-background": "dark", "carry-ink": "white", "carry-hint": "sun",
     "carry-title": "carry.item_title", "carry-unavailable": "carry.unavailable",
     "toast-surface": "hud.toast_background", "toast-ink": "white", "toast-icon-color": "sun",
+    "world-hint": "hud.hint_background",
+    "work-dim-ink": "hud.backdrop", "work-wood": "project_drawer.shell_wood",
+    "work-drawer-edge": "project_drawer.shell_base", "work-drawer-pull": "project_drawer.pull_inset",
+    "work-drawer-deck": "project_drawer.surface", "work-board-wood": "board.wood", "work-board-trim": "board.trim",
+    "work-board-tint": "board.cork_tint", "work-board-inspector": "board.pale",
+    "work-key-case": "keypad.case_finish_1", "work-key-bed": "keypad.rack_panel", "work-key-compose": "keypad.compose_panel",
+    "work-led": "keypad.ready_indicator", "work-key-ink": "board.card_ink", "work-chrome": "browser.chrome_bar",
+    "work-chrome-ink": "media.video_text", "work-chrome-hover": "browser.tab_idle", "work-web-card": "browser.home_panel",
+    "work-table-top": "table.top", "work-table-header": "table.frozen_cell", "work-grid-rule": "table.grid_rule",
+    "work-grid-axis": "table.axis_surface", "work-grid-stripe": "table.row_stripe",
+    "work-grid-selection": "table.selected_cell", "work-grid-match": "table.matched_cell",
+    "work-crop-backdrop": "capture.editor_background", "work-video": "media.video_backdrop", "work-video-panel": "media.video_panel",
+    "disabled-ink": "button_disabled_text", "tooltip-ink": "keycap",
+    "switch-idle": "settings.switch_idle", "switch-on-hover": "settings.switch_on_hover",
+    "switch-off-hover": "settings.switch_off_hover", "pressed-tint": "button_pressed_tint",
+    "agent-action": "pine", "agent-action-ink": "white", "agent-menu-shade": "hud.backdrop",
+    **{f"launch-{key.replace('_', '-')}": f"loading.{key}" for key in (
+        "background", "title", "message", "track", "progress", "close_normal", "close_normal_text",
+        "close_hover", "close_pressed", "close_focus_border",
+    )},
     **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
-        "clock_background", "foreground", "screen", "glass_edge", "case_wall",
+        "clock_background", "foreground", "secondary", "screen", "glass_edge", "case_wall",
+        "case_shadow", "case_highlight", "case_inset", "chart_background", "chart_grid", "strap_weave",
         "cpu", "memory", "disk", "gpu",
         "cpu_track", "memory_track", "disk_track", "widget_surface", "widget_outline",
         "widget_dial", "widget_track", "widget_ink", "widget_muted", "widget_cpu", "widget_memory",
@@ -46,12 +99,24 @@ ROLES = {
     )},
 }
 METRICS = {
+    "work-table-row": "TABLE_ROW",
     "book-width": "BOOK_WIDTH", "book-height": "BOOK_HEIGHT", "dialog-gap": "LG",
+    "book-margin": "GUTTER", "book-edge": "LG", "book-inset-y": "XXL", "book-inset-x": "SECTION",
+    "book-bevel": "SNUG", "book-row-gap": "SM", "book-lift": "GAP", "book-tab": "ROW_MD",
+    "book-rail": "HERO", "book-bird": "TILE_SM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
+    "settings-lead": "LEAD", "settings-choice-height": "HERO", "settings-key-width": "TILE_SM",
+    "settings-lane-height": "LIMIT", "settings-lane-width": "PICKER",
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
     "control-corner": "R_CONTROL", "launcher-inset": "XL",
+    "tooltip-corner": "R_SMALL", "tooltip-inset": "MD", "tooltip-pad": "SM", "tooltip-type": "SMALL",
+    "toggle-width": "TOGGLE", "toggle-inset": "SNUG", "toggle-thumb": "ICON_LG", "toggle-type": "SMALL",
+    "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
+    "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
+    "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
+    "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",
     "toast-clearance": "XL", "toast-inset": "LG", "toast-pad": "MD", "toast-gap": "GAP",
     "toast-corner": "R_GROUP", "toast-width": "LIMIT", "toast-type": "BODY", "toast-icon": "ICON",
     "library-width": "WIDE", "library-tile": "TILE_MD", "library-row": "ROW_SM", "library-min-tile": "TILE_LG",
@@ -59,7 +124,7 @@ METRICS = {
     "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING",
     "library-body": "BODY", "library-caption": "CAPTION", "library-name": "SMALL", "library-status": "MICRO",
     "library-tool-icon": "ICON_MD", "library-small-icon": "ICON_SM",
-    "device-pad": "XXL", "device-gap": "MD", "device-small-gap": "XS",
+    "device-pad": "XXL", "device-gap": "MD", "device-small-gap": "XS", "phone-radio-height": "ROW_MD",
     "device-short-height": "TILE_MD", "device-tall-tile": "TILE_XL", "device-thumbnail-size": "TILE_SM",
     "device-art-size": "EMBLEM", "device-tool-width": "TILE_MD",
     "device-icon-small": "ICON_XS", "device-caption": "CAPTION", "device-body": "BODY",
@@ -73,6 +138,7 @@ METRICS = {
     "watch-value-size": "LEAD", "watch-value-wide": "DISPLAY", "watch-narrow-value-size": "SMALL",
     "watch-value-width": "HERO", "watch-value-rail-wide": "SHORT", "watch-value-rail-narrow": "TOOL",
     "watch-wide-layout": "WIDGET_WIDTH", "watch-illustrated-width": "WIDGET_ILLUSTRATED_WIDTH",
+    "camera-shutter": "SHUTTER",
 }
 
 
@@ -86,9 +152,38 @@ def script_json(data):
 
 
 def asset(path):
-    mime = {".ttf": "font/ttf", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg"}[path.suffix]
+    mime = {".ttf": "font/ttf", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".ogg": "audio/ogg",
+            ".png": "image/png", ".webm": "video/webm"}[path.suffix]
     data = source(path).encode("utf8") if path.suffix == ".svg" else path.read_bytes()
     return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
+
+
+def track_seconds(key):
+    path = ISLAND / ("art/samples/Tidepool.bin" if key == "tidepool" else f"audio/songs/{key}.ogg")
+    data = path.read_bytes()
+    # Vorbis's identification header carries the rate; the final Ogg page
+    # stores the end position in samples. Only the resulting duration is bundled.
+    info = data.index(b"\x01vorbis")
+    final = data.rindex(b"OggS")
+    rate = int.from_bytes(data[info + 12:info + 16], "little")
+    duration = int.from_bytes(data[final + 6:final + 14], "little")
+    return round(duration / rate, 2)
+
+
+def wardrobe_art():
+    game = source(ISLAND / "options/wardrobe.gd")
+    def roles(key):
+        return gd_literal(game.replace('&"wardrobe.stickers.', '"wardrobe.stickers.'), key)
+
+    backdrop = re.search(r'const BACKDROP := """(.*?)"""', game, re.S)[1].strip()
+    shirt = re.search(r'const SHIRT := """(.*?)"""', game, re.S)[1].strip()
+    hats = re.findall(r"^\s*'([^']+)',?$", game.split("const HATS := [", 1)[1].split("]", 1)[0], re.M)
+    shirt_roles = [[colors[i] for i in (0, 1, 3, 0, 2, 4)] for colors in roles("OUTFIT_PAINT")]
+    return {
+        "backdrop": ["0 0 350 350", backdrop, roles("BACKDROP_PAINT")],
+        "outfit": [["0 0 72 62", shirt, colors] for colors in shirt_roles],
+        "hat": [["0 0 72 62", ink, colors] for ink, colors in zip(hats, roles("HAT_PAINT"), strict=True)],
+    }
 
 
 def setting_art():
@@ -100,6 +195,24 @@ def setting_art():
         opening = re.sub(r' (width|height)="[^"]+"', "", opening)
         drawings[name] = opening + ' class="art" aria-hidden="true">' + body
     return drawings
+
+
+def glove_cursor(stock):
+    game = source(ISLAND / "ui/glove_cursor.gd")
+    parts = "".join(re.search(r"^const " + name + r' := """(.*?)"""', game, re.M | re.S)[1].strip()
+                    for name in ("HAND", "CUFF"))
+    shade = {key.split(".", 1)[1]: value for key, value in stock["palette"]["shared"].items()
+             if key.startswith("glove_cursor.")}
+    colors = {key: stock["colors"][value[1:]] if value.startswith("$") else value for key, value in shade.items()}
+    art = parts.format_map(colors)
+    return {
+        name: "data:image/svg+xml;base64," + base64.b64encode((
+            '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">'
+            f'<g transform="{transform}" stroke="{colors["outline"]}" stroke-width="2.2" '
+            f'stroke-linecap="round" stroke-linejoin="round">{art}</g></svg>'
+        ).encode("utf8")).decode("ascii")
+        for name, transform in (("arrow", "translate(5 3) rotate(-27) translate(-13 -2)"), ("hand", "translate(0 0)"))
+    }
 
 
 def gd_literal(text, key, references=()):
@@ -151,16 +264,21 @@ def theme_variables(stock, mode):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
     properties = []
     for name, role in ROLES.items():
-        if name in ("ink", "soft", "red", "carry-ink", "carry-hint", "toast-ink", "toast-icon-color") and role + "_text" in palette:
+        if name in ("ink", "soft", "red", "carry-ink", "carry-hint", "toast-ink", "toast-icon-color",
+                    "disabled-ink", "tooltip-ink", "agent-action-ink") and role + "_text" in palette:
             role += "_text"
         if name in ("launcher-selection", "launcher-focus") and role + "_border" in palette:
             role += "_border"
+        if name in ("pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action") and role + "_surface" in palette:
+            role += "_surface"
         value = palette[role]
         if value.startswith("$"):
             value = stock["colors"][value[1:]]
         if not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
             raise ValueError(f"Invalid {mode} color for {role}")
         properties.append(f"--{name}:{value};")
+    properties.append(f"--pressed-blend:{100 * palette['button_pressed_blend']:g}%;")
+    properties.append(f"--disabled-opacity:{100 * palette['disabled_opacity']:g}%;")
     return "\n  ".join(properties)
 
 
@@ -169,6 +287,8 @@ def sizes_and_motion(stock):
     tokens = {**METRICS, "button-inset": inset, "button-corner": radius, "button-size": size, "icon-size": icon}
     entries = [f"--{name}:{stock['metrics'][token][1]}px;" for name, token in tokens.items()]
     entries.append(f"--button-weight:{stock['metrics']['HEAVY'][1]};")
+    entries.append(f"--tooltip-weight:{stock['metrics']['HEAVY'][1]};")
+    entries.append(f"--picker-weight:{stock['metrics']['STRONG'][1]};")
     entries.append(f"--toast-weight:{stock['metrics']['STRONG'][1]};")
     entries.append(f"--watch-reading-weight:{stock['metrics']['STRONG'][1]};")
     entries.append(f"--watch-detail-weight:{stock['metrics']['TEXT'][1]};")
@@ -242,13 +362,26 @@ def game_data(stock):
         if symbol not in stock["icons"]:
             raise ValueError(f"Missing Ink symbol {symbol} for {name}")
     guide = source(ISLAND / "options/guide.gd")
-    chapters = [*gd_literal(guide, "CHAPTERS"), gd_literal(guide, "WORKSPACE"),
-                *gd_literal(guide, "LINUX_TOPICS").values()]
+    linux_topics = gd_literal(guide, "LINUX_TOPICS")
+    chapters = [linux_topics.get(topic["name"], topic) for topic in gd_literal(guide, "CHAPTERS")]
     rules = source(ISLAND / "world/character_rules.gd")
     characters = gd_literal(rules, "CHARACTERS")
     catalog = json.loads(source(ROOT / "bridge/catalog.json"))
-    tracks = re.findall(r'"(\w+)":\["([^"]+)","([^"]+)"\],?\s*$', source(ISLAND / "audio/deck.gd"), re.M)
+    radio = source(ISLAND / "audio/deck.gd")
+    building = source(ISLAND / "ui/catalog.gd")
+    plans = source(ISLAND / "core/project_home.gd")
+    tracks = [[key, *track, track_seconds(key)] for key, track in gd_literal(radio, "TRACKS").items()]
+    radio_names = gd_literal(radio, "NAMES")
+    radio_lists = gd_literal(radio, "LISTS")
+    actor = source(ISLAND / "people/actor.gd")
     game_settings = tomllib.loads(source(ISLAND / "game.toml"))
+    window = game_settings["display"]["window"]
+    project = source(ISLAND / "project.godot")
+    startup = source(ISLAND / "core/island.gd")
+    milestones = [[message, float(progress)] for message, progress in
+                  re.findall(r'await _loading\("([^"]+)",(\.[\d]+)\)', startup)]
+    canvas = [int(re.search(rf"^window/size/viewport_{axis}=(\d+)$", project, re.M)[1])
+              for axis in ("width", "height")]
     preferences = game_settings["preferences"]
     editor = source(ISLAND / "options/stock_data.gd")
     stock_page = source(ISLAND / "options/stock_settings.gd")
@@ -261,6 +394,8 @@ def game_data(stock):
     examples = source(ISLAND / "options/window_preview.gd")
     launcher = source(ISLAND / "ui/quick_find.gd")
     library = source(ISLAND / "desktop/app_library.gd")
+    desktop_keys = source(ISLAND / "desktop/keybindings.gd")
+    desktop_dock = source(ISLAND / "desktop/window_dock.gd")
     find_index = source(ISLAND / "core/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
@@ -272,7 +407,14 @@ def game_data(stock):
             "island": island,
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},
+            "books": sorted(set(gd_literal(source(ISLAND / "ui/hud.gd"), "MENU_PAGES")) | {
+                "album", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
+                "rename", "search", "send_to", "storage", "style",
+            }),
+            "canvas": canvas,
+            "minimumWindow": [window["minimum_width"], window["minimum_height"]],
         },
+        "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],
         "agentRules": {
             "characters": characters, "apps": gd_literal(rules, "APPS"),
             "runtimes": gd_literal(rules, "RUNTIMES"),
@@ -283,8 +425,30 @@ def game_data(stock):
         "windowNotes": gd_literal(examples, "NOTES"),
         "windowGroups": gd_literal(stock_page, "WINDOW_GROUPS"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
+        "desktopKeys": {
+            "groups": gd_literal(desktop_keys, "GROUPS"),
+            "titles": dict(re.findall(r'_add\("(\w+)",\s*"([^"]+)"', desktop_keys)),
+            "icons": gd_literal(source(ISLAND / "desktop/key_editor.gd"), "ICONS"),
+            "page": gd_literal(source(ISLAND / "desktop/key_editor.gd"), "PAGE"),
+            "reference": gd_literal(source(ISLAND / "desktop/desktop_palette.gd"), "KEYS"),
+            "referenceRows": gd_literal(source(ISLAND / "desktop/desktop_palette.gd"), "ROWS"),
+        },
+        "desktopDock": {
+            "widthFraction": float(re.search(r"^const MAX_WIDTH_FRACTION := ([.\d]+)$", desktop_dock, re.M)[1]),
+            "hideDelay": gd_literal(desktop_dock, "HIDE_DELAY_MS"),
+            "revealEdge": gd_literal(desktop_dock, "REVEAL_EDGE"),
+        },
+        "graphicsDetails": gd_literal(source(ISLAND / "ui/options.gd"), "DETAIL"),
+        "gloveCursor": glove_cursor(stock),
+        "dock": game_settings["desktop"]["dock"],
+        "audioSamples": {
+            **{key: asset(ISLAND / f"audio/fx/{key}.ogg") for key in ("click", "bird0", "success")},
+            **{key: asset(ISLAND / f"audio/touch/{key}0.ogg")
+               for key in ("grass", "wood", "snow", "felt", "maple", "porcelain", "ink")},
+        },
         "launcher": {
             "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(find_index, "ACTIONS"),
+            "chunk": gd_literal(launcher, "CHUNK"),
             "filters": gd_literal(find_index, "WORK_FILTERS"), "tools": gd_literal(find_index, "TOOLS"),
             "halfLife": game_settings["desktop"]["launcher"]["usage_half_life_days"],
             "apps": gd_literal(apps, "SHORTCUTS"), "terms": gd_literal(apps, "TERMS"),
@@ -295,6 +459,11 @@ def game_data(stock):
             "listRows": gd_literal(library, "LIST_ROWS"), "defaultView": game_settings["desktop"]["launcher"]["default_view"],
         },
         "records": asset(SOURCE / "assets/records.webp"),
+        "workCork": asset(ISLAND / "board/cork.png"),
+        # Offline browser playback of the bundled island tour, encoded as WebM.
+        "workMovie": asset(SOURCE / "assets/tour.webm"),
+        "workKeyColors": gd_literal(source(ISLAND / "keypad/layout.gd"), "PAINT"),
+        "workBrowserShortcuts": gd_literal(source(ISLAND / "ui/browser_home.gd"), "INITIAL"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
         "landscapes": landscapes,
@@ -304,9 +473,29 @@ def game_data(stock):
         "indices": gd_literal(editor, "INDICES"),
         "stockPageSize": gd_literal(stock_page, "PAGE"),
         "config": list(stock_entries()), "chapters": chapters, "tracks": tracks,
+        "album": [
+            [label, "data:image/jpeg;base64," + base64.b64encode((ISLAND / f"art/samples/{key}.bin").read_bytes()).decode("ascii"), location]
+            for key, label, location in [("Spring", "North Point.jpg", "Seaside Studio"), ("Pier", "South pier.jpg", "Locker")]
+        ],
+        "radioStations": [[radio_names[key], radio_lists[key]] for key in radio_lists],
+        "buildCategories": gd_literal(building, "CATEGORIES"),
+        "buildSearch": gd_literal(building, "SUGGEST"),
+        "buildHomeHelp": gd_literal(building, "HOME_HELP"),
+        "buildHomeArt": asset(ISLAND / "art/build_homes.png"),
+        "homePlans": [
+            [label, info, asset(ISLAND / f"art/plans/{i}.jpg")]
+            for i, (label, info) in enumerate(zip(gd_literal(plans, "LABELS"), gd_literal(plans, "BLURBS"), strict=True))
+        ],
+        "finishes": gd_literal(source(ISLAND / "objects/kit.gd"), "STYLES"),
+        "wardrobe": {key: gd_literal(actor, name + "_NAMES") for key, name in (
+            ("outfit", "STYLE"), ("hat", "HAT"), ("hair", "HAIR"), ("skin", "SKIN")
+        )},
+        "wardrobeArt": wardrobe_art(),
         "outfits": [asset(SOURCE / f"assets/look-{i}.webp") for i in range(4)],
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
+        "inventoryKinds": {key: {field: spec[field] for field in ("capacity", "accept", "small", "file", "yard", "wall") if field in spec}
+                           for key, spec in catalog.items()},
         "widgetDefaults": preferences["hud_widgets"], "phoneTab": stock["phone"]["opening_tab"],
         "widgetBounds": [int(n) for n in limits.groups()],
         "watchMetrics": gd_literal(source(ISLAND / "plugins/watch/watch_readings.gd"), "HUD_METRICS"),

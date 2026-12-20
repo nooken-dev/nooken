@@ -1,33 +1,161 @@
 Object.assign(values,{phoneTab:0,buildSection:0,dayPhoto:0,appFilter:0,albumFilter:0,playhead:33,monitor:0,mediaPlaying:false,volumeMedia:70,zoom:100,capGrid:false,selectedDesk:0,spot:0,meetingMic:true,screenMode:0,systemLocation:0,previewMode:0})
+const gameplayStock=path=>stockByPath.get(path).initial
+const gameplayColor=role=>{
+  const mode=body.classList.contains('dark')?'dark':'light'
+  const row=stockByPath.get(`ui.palette.${mode}.${role}`)||stockByPath.get('ui.palette.shared.'+role)
+  return row?resolveStockColor(row,appliedStock(row.path)):''
+}
+const gameAction=(label,command,symbol='',preset='',tip='',extra='')=>button(label,`data-act="${command}" ${tip?tooltipAttr(tip):''} ${extra}`,symbol,preset)
+const gameIcon=(label,command,symbol,extra='')=>round(`data-act="${command}" ${tooltipAttr(label)} ${extra}`,label,symbol)
 group('Island','island')
 register('hud','Island HUD','game',null,'start game home widgets')
 function phoneControls(){
-  return '<div class="phone-radios">'+entry('connections',values.wifi?'Puffin Bay':'Off')+entry('bluetooth',values.bluetooth?'Cove headphones':'Off')+'</div>'+
-    card('Sound',speaker('systemVolume','Device volume'),speaker('effects','Game sound effects'),actions(to('sound_detail','Footsteps & desk keys','keyboard'),act('System sound','soundPanel','volume')))+
-    sub('Now playing',tracks[values.track][1],act(values.playing?'Pause':'Play','listen',values.playing?'pause':'play'))+
-    links('tuner','media')+actions(to('settings','Game settings','settings'),to('system_panel','System tray','grid'))
+  const radio=(id,label,symbol,state)=>`<button class="chunk phone-radio" data-go="${id}" aria-label="${label}" ${tooltipAttr(label+' · '+state)}>
+    ${glyph(symbol)}<span><strong>${label}</strong><small>${esc(state)}</small></span>${icon('right')}</button>`
+  const listen=(values.playing?'Pause':'Play')+' Cove Radio'
+  return `<div class="phone-radios">${radio('connections','Wi-Fi','wifi',values.wifi?'Puffin Bay':'Off')}
+    ${radio('bluetooth','Bluetooth','bluetooth',values.bluetooth?'Cove headphones':'Off')}</div>`+
+    card('Sound',speaker('systemVolume','Device volume'),actions(to('sound_detail','Footsteps & typing','keyboard'),act('System sound','soundPanel','volume')))+
+    `<div class="row phone-players"><strong>Now playing</strong>${to('media','Players','right','quiet')}</div>
+    <div class="phone-playing">
+      <button class="chunk phone-radio" data-go="tuner" aria-label="Tune Cove Radio" ${tooltipAttr('Tune Cove Radio')}>${sleeve(values.track)}
+      <span><strong>${esc(tracks[values.track][1])}</strong><small>Cove Radio · ${values.playing?'Playing':'Paused'}</small></span>${icon('right')}</button>
+      ${round('data-act="phoneListen"',listen,values.playing?'pause':'play')}
+    </div>`+
+    actions(to('settings','Game settings','settings'),to('system_panel','System tray','grid'))
 }
 commands.soundPanel=()=>{values.systemTab=1;go('system_panel')}
-const recentNotices=[]
-function phoneUpdates(){
-  const samples=values.cleared?'':links(['worker_menu','Milo found a parcel by the pier.'],['printer_camera','Buoy stand · 68% printed'],
-    ['meeting','Design review starts at 11:30.'],['backup','Your island was backed up this morning.'])
-  const notices=recentNotices.map(({message})=>sub(message,'')).join('')+samples
-  return sub('Notifications','Since your last visit',notices?act('Clear','notices','check'):'')+
-    (notices||card('Up to date',hint('No new notifications.')))+links('codex_tasks')
+commands.phoneListen=()=>{
+  values.playing=!values.playing
+  redraw()
+  content.querySelector('[data-act="phoneListen"]').focus({preventScroll:true})
 }
-register('phone','Phone','phone',()=>`<header class="phone-line">${badge('phone')}<div><strong>Kitt’s phone</strong><small><time data-clock></time> · <span data-dayline></span></small></div>${to('projects',desks[values.selectedDesk],'work')}</header>`+
-  miniChoices('phoneTab',['Controls','Island','Updates'])+
-  [phoneControls,()=>chips(['bag','camera','style','album','build','islands','meetings','devices','search','help','settings','app_library'])+links('projects','launcher','keys'),
-    phoneUpdates][values.phoneTab]())
-values.phoneTab=['controls','island','updates'].indexOf(gameData.phoneTab)
-commands.notices=()=>{recentNotices.length=0;values.cleared=true;redraw()}
+const phoneTools=[
+  ['Pockets','bag','bag'],['Camera','camera','camera'],['Outfits','style','style'],['Album','album','album'],
+  ['Build','build','build'],['Travel','travel','islands'],['Devices','devices','devices'],['Find items','find','search'],
+  ['Guide','help','help'],['Settings','settings','settings'],['Meetings','board','meetings']
+]
+const phoneIsland=()=>`<div class="bay-tiles">${phoneTools.filter(([, ,id])=>routeAvailable(id)).map(([label,art,id])=>
+  `<button type="button" class="choice" data-go="${id}">${badge(art)}<span>${label}</span></button>`).join('')}</div>`+
+  actions(to('plugin_content','Add-ons','group'),to('launcher','Launcher','launcher'))
+const recentNotices=[
+  {message:'Milo found a parcel by the pier.',symbol:'bag'},
+  {message:'Buoy stand · 68% printed',symbol:'cube'},
+  {message:'Design review starts at 11:30.',symbol:'calendar'},
+  {message:'Your island was backed up this morning.',symbol:'check'}
+]
+const phoneTabs=['Controls','Island','Updates']
+let unreadNotices=0
+const updatesLabel=()=>unreadNotices?'Updates '+unreadNotices:'Updates'
+const updatesTip=()=>unreadNotices?unreadNotices+' unread updates':'Recent updates'
+function phoneNoticeRows(){
+  return recentNotices.map(({message,symbol})=>`<li class="phone-notice">${glyph(symbol)}<span>${esc(message)}</span></li>`).join('')||
+    '<li class="phone-notice phone-notice-empty">No recent updates</li>'
+}
+function phoneUpdates(){
+  return `<div class="row"><strong>Recent updates</strong><button type="button" class="chunk" data-act="notices" ${recentNotices.length?'':'hidden'}>Clear</button></div>
+    ${to('codex_tasks','Codex · 1 active','agent','phone-tasks')}<ul class="phone-notices" aria-label="Recent updates">${phoneNoticeRows()}</ul>`
+}
+function refreshPhoneNotices(){
+  const updates=content.querySelector('[data-set="phoneTab:2"]')
+  if(updates){
+    updates.textContent=updatesLabel()
+    updates.dataset.tooltip=updatesTip()
+  }
+  const list=content.querySelector('.phone-notices')
+  if(list){
+    list.innerHTML=phoneNoticeRows()
+    content.querySelector('[data-act="notices"]').hidden=!recentNotices.length
+  }
+}
+function addPhoneNotice(message,symbol){
+  const now=Date.now(),last=recentNotices[0]
+  if(last?.message===message&&now-last.time<appliedStock('ui.phone.duplicate_notice_ms'))return
+  const limit=appliedStock('ui.phone.notice_limit')
+  recentNotices.unshift({message,symbol,time:now})
+  recentNotices.splice(limit)
+  if(view!=='phone'||values.phoneTab!==2)unreadNotices=Math.min(unreadNotices+1,limit)
+  if(view==='phone')refreshPhoneNotices()
+}
+const phoneOpeningTab=()=>phoneTabs.map(name=>name.toLowerCase()).indexOf(appliedStock('ui.phone.opening_tab'))
+function phonePage(){
+  const limit=appliedStock('ui.phone.notice_limit')
+  recentNotices.splice(limit)
+  unreadNotices=values.phoneTab===2?0:Math.min(unreadNotices,limit)
+  for(const key of ['width','height'])book.style.setProperty('--phone-'+key,appliedStock('ui.phone.max_'+key+'_px')+'px')
+  body.style.setProperty('--phone-backdrop',appliedStock('ui.phone.backdrop_opacity'))
+  return `<div class="phone-frame">
+    <header class="phone-line">${badge('phone')}<div><strong>Kitt’s phone</strong><small><time data-clock></time> · <span data-dayline></span></small></div>
+    ${routeAvailable('projects')?button(desks[values.selectedDesk],`data-go="projects" ${tooltipAttr('Switch work corner · '+desks[values.selectedDesk])}`,'work'):''}</header>
+    <div class="bay-select phone-tabs" role="group" aria-label="Phone tabs">${phoneTabs.map((tab,i)=>
+      button(i===2?updatesLabel():tab,`data-set="phoneTab:${i}" aria-pressed="${i===values.phoneTab}" ${tooltipAttr(i===2?updatesTip():tab)}`,'',i===values.phoneTab?'primary':'')
+    ).join('')}</div>
+    <div class="phone-scroll">${[phoneControls,phoneIsland,phoneUpdates][values.phoneTab]()}</div></div>`
+}
+register('phone','Phone','phone',phonePage)
+values.phoneTab=phoneTabs.map(name=>name.toLowerCase()).indexOf(gameData.phoneTab)
+commands.notices=()=>{
+  const clear=content.querySelector('[data-act="notices"]')
+  const focused=document.activeElement===clear
+  recentNotices.length=0
+  refreshPhoneNotices()
+  if(focused)content.querySelector('[data-set="phoneTab:2"]').focus({preventScroll:true})
+}
+const lookLabels={outfit:'Outfit',hat:'Headwear',hair:'Hair',skin:'Skin tone'}
+let lookDraft=null,portraitTurn=0,portraitZoom=false
+function resetLook(){lookDraft={outfit:values.style,hat:values.hat,hair:values.hair,skin:values.skin,watch:values.watch,pendant:values.pendant,visor:values.visor};portraitTurn=0;portraitZoom=false}
+function wardrobeArt([viewBox,path,palette]){
+  let i=0
+  const art=path.replaceAll('%s',()=>gameplayColor(palette[i++]))
+  return `<svg class="wardrobe-art" viewBox="${viewBox}" aria-hidden="true">${art}</svg>`
+}
+function lookChoices(key,names){
+  const selected=lookDraft[key],color=key==='hair'||key==='skin'
+  return `<section class="look-choices" data-look-group="${key}"><header><strong>${lookLabels[key]}</strong><span>${names[selected]}</span></header><div role="group" aria-label="${lookLabels[key]}">
+    ${names.map((name,i)=>{
+      const active=selected===i,tip=i===0&&key!=='outfit'?'Match the outfit':name
+      const swatch=color&&i!==0?gameplayColor(`wardrobe.swatches.${key}_${name.toLowerCase()}`):''
+      const check=color&&i!==0?gameplayColor(`wardrobe.swatches.${key}_${name.toLowerCase()}_check`):''
+      const art=color?i===0?icon('spark'):active?icon('check'):'':wardrobeArt(gameData.wardrobeArt[key][i])+(key==='outfit'?`<span>${name}</span>`:'')
+      return `<button class="choice ${color?'look-swatch':''}" data-act="look:${key}:${i}" ${tooltipAttr(tip)} aria-label="${lookLabels[key]}, ${tip}" aria-pressed="${active}" style="--swatch:${swatch||'var(--face)'};--swatch-ink:${check||'var(--sea)'}">${art}</button>`
+    }).join('')}</div></section>`
+}
 register('style','Outfits','style',()=>{
-  const styles=['Citrus Post','Blueberry','Lemon Soda','Tidepool']
-  return `<div class="bay-looks">${styles.map((s,i)=>`<button class="choice" data-set="style:${i}" aria-pressed="${i===values.style}"><img alt="" src="${outfits[i]}"><span>${s}</span>${i===values.style?mark:''}</button>`).join('')}</div>`+
-    card('Look',pick('hair','Hair',['Auto','Chestnut','Espresso','Strawberry','Honey','Midnight','Ash','Lilac']),pick('skin','Skin tone',['Auto','Pearl','Peach','Warm','Caramel','Umber','Cocoa']),pick('hat','Headwear',['Auto','Post cap','Buns','Sprout','Sun hat','Natural']))+
-    links(['plugins','Manage wearable accessories in each plugin’s settings.','Plugin settings','settings'])
+  if(!lookDraft)resetLook()
+  const accessories=[values.watchPlugin?['watch','Watch','clock']:null,values.visorPlugin?['visor','VR headset','eye']:null,values.tailscalePlugin?['pendant','Pendant','link']:null].filter(Boolean)
+  return hint('Choose a look for the bay’s courier.')+`<div class="wardrobe-body"><div class="wardrobe-portrait"><div class="portrait-stage" style="--portrait-backdrop:${gameplayColor('wardrobe.portrait_card')};--portrait-turn:${portraitTurn}deg;--portrait-zoom:${portraitZoom?1.6:1}">
+    ${wardrobeArt(gameData.wardrobeArt.backdrop)}<img src="${outfits[lookDraft.outfit]}" alt="${gameData.wardrobe.outfit[lookDraft.outfit]}" draggable="false">${gameIcon(portraitZoom?'View outfit':'Look closer','portraitZoom',portraitZoom?'minus':'find')}</div>
+    <div class="portrait-actions">${gameIcon('Turn left','portraitTurn:-1','left')}<span>Drag to turn</span>${gameIcon('Turn right','portraitTurn:1','right')}</div></div>
+    <div class="bay-card wardrobe-choices">${Object.entries(gameData.wardrobe).map(([key,names])=>lookChoices(key,names)).join('')}</div></div>`+
+    actions(...accessories.map(([key,label,symbol])=>gameAction(label,'lookAccessory:'+key,symbol,lookDraft[key]?'primary':'','',`aria-pressed="${!!lookDraft[key]}"`)))+
+    actions(gameAction('Match outfit','matchLook','undo','','Use this outfit’s original hat, hair and skin tone'),act('Cancel','back','','cancel'),act('Wear it','wearLook','check','primary'))
 },'hair skin hat outfits')
+screens.get('style').title='Kitt’s outfits'
+commands.look=(key,i)=>{lookDraft[key]=Number(i);redraw()}
+commands.lookAccessory=key=>{lookDraft[key]=!lookDraft[key];redraw()}
+commands.matchLook=()=>{for(const key of ['hat','hair','skin'])lookDraft[key]=0;redraw()}
+commands.wearLook=()=>{
+  for(const [key,value] of Object.entries(lookDraft))values[key==='outfit'?'style':key]=value
+  go('hud')
+  toast('Wearing '+gameData.wardrobe.outfit[values.style])
+}
+commands.portraitTurn=dir=>{portraitTurn+=Number(dir)*90;redraw()}
+commands.portraitZoom=()=>{portraitZoom=!portraitZoom;redraw()}
+content.addEventListener('pointerdown',e=>{
+  const stage=e.target.closest('.portrait-stage')
+  if(!stage||e.button!==0||e.target.closest('button'))return
+  stage.setPointerCapture(e.pointerId)
+  stage.onpointermove=move=>{
+    if(!move.buttons)return
+    portraitTurn+=move.movementX
+    stage.style.setProperty('--portrait-turn',portraitTurn+'deg')
+  }
+  stage.onlostpointercapture=()=>{stage.onpointermove=null}
+})
+content.addEventListener('wheel',e=>{
+  if(!e.target.closest('.portrait-stage')||portraitZoom===(e.deltaY<0))return
+  e.preventDefault();commands.portraitZoom()
+},{passive:false})
 // The map reads its palette, landscape choices and starter options from the
 // game bundle. Player changes stay in this preview session, like the other menus.
 {
@@ -56,8 +184,9 @@ register('style','Outfits','style',()=>{
     const coast='M113 119 Q108 83 154 74 Q181 66 194 45 T264 31 Q302 16 337 43 Q359 64 390 56 Q437 56 440 95 Q476 113 443 147 Q434 179 397 179 Q381 214 332 206 L240 211 Q197 214 179 190 Q125 191 120 153 Q96 142 113 119 Z'
     const trees=[[32,44],[43,25],[56,31],[71,48],[67,64],[38,72],[58,75],[27,54]]
     const shore=['outer_surf','inner_surf','sand','land_edge'].map((k,i)=>`<path d="${coast}" stroke="${k==='sand'?palette.draw_paint:fill(k)}" stroke-width="${[40,28,20,4][i]}"/>`).join('')
+    const player=island===islands[current]?(island.landing||{x:50,y:66}):null
     return `<div class="region-chart" style="--water:${fill('water')};--pin:${palette.draw_mark_7}">
-      <button type="button" class="region-ground" aria-label="Drop a pin on ${esc(island.name)}" title="Click the chart or use the arrow keys to move the pin">
+      <button type="button" class="region-ground" aria-label="Island map" ${tooltipAttr('Click the chart or use the arrow keys to move the pin.')}>
         <svg aria-hidden="true" viewBox="0 0 560 250" preserveAspectRatio="none">
           <defs><pattern id="bay-ripples" width="83" height="46" patternUnits="userSpaceOnUse"><path stroke="${palette.draw_mark}" stroke-width="2.5" stroke-linecap="round" d="M18 9h14m-6 5h4m24 16h10"/></pattern></defs>
           <rect width="560" height="250" fill="url(#bay-ripples)"/>
@@ -68,9 +197,10 @@ register('style','Outfits','style',()=>{
         </svg>
         ${trees.map(([x,y],i)=>`<span style="left:${x}%;top:${y}%">${artTile(i%3?regionStyles[style][2]:'bush')}</span>`).join('')}
       </button>
-      ${points(island).map(([id,label,x,y],i)=>`<button type="button" class="region-point" data-act="landmark:${i}" style="left:${x}%;top:${y}%" aria-label="${esc(label)}" title="${esc(label)}">${artTile(id)}</button>`).join('')}
+      ${points(island).map(([id,label,x,y],i)=>`<button type="button" class="region-point" data-act="landmark:${i}" style="left:${x}%;top:${y}%" aria-label="${esc(label)}" ${tooltipAttr(label)}>${artTile(id)}</button>`).join('')}
+      ${player?`<span class="region-player" style="left:${player.x}%;top:${player.y}%" aria-hidden="true"></span>`:''}
       <span class="region-pin" style="left:${pin.x}%;top:${pin.y}%" aria-hidden="true">${icon('location')}</span>
-      <span class="region-north" aria-hidden="true">N</span>
+      <span class="region-compass" aria-hidden="true"><i></i>N</span><span class="region-scale" aria-hidden="true">5 m</span>
     </div>`
   }
   register('islands','Your islands','travel',()=>{
@@ -79,21 +209,25 @@ register('style','Outfits','style',()=>{
     const options=order.map(i=>{
       const {name,style,starter}=islands[i]
       const desks=i===0?2:Number(starter>0)
-      return `<button type="button" class="choice" data-act="selectRegion:${i}" data-name="${esc(name)}" aria-pressed="${i===selectedIsland}">${landscape(style)}<span>${esc(name)}</span>${i===current?'<small class="sink-tag">You’re here</small>':''}${desks?icon('desktop')+desks:''}${i===selectedIsland?mark:''}</button>`
+      return `<button type="button" class="choice" data-act="selectRegion:${i}" data-name="${esc(name)}" aria-pressed="${i===selectedIsland}" ${tooltipAttr(name+(i===current?' · You’re here':''))}>${landscape(style)}<span>${esc(name)}</span>${i===current?'<small class="sink-tag">You’re here</small>':''}${desks?icon('desktop')+desks:''}${i===selectedIsland?mark:''}</button>`
     }).join('')
     const buildings=selectedIsland===0?2:Number(island.starter===2)
     const computers=selectedIsland===0?2:Number(island.starter>0)
     const count=(n,label)=>n?`<span class="sink-tag">${n} ${label}${n===1?'':'s'}</span>`:''
-    const caption=pin.title||(selectedIsland===current&&!pin.moved?'You’re here':'Your pin')
-    const coords=[(pin.x-50)*.7,(pin.y-50)*.5].map(n=>n.toFixed(1)).join(', ')
-    const edit=selectedIsland?round('data-act="editRegion"','Edit name and landscape','edit'):''
-    return hint('Pick a building to go inside, choose a landmark or drop a pin.')+
+    const here=selectedIsland===current&&!pin.moved&&!pin.title
+    const inside=['house','shop'].includes(pin.id)
+    const from=islands[current].landing||{x:50,y:66}
+    const walk=selectedIsland===current&&Math.hypot((pin.x-from.x)*.7,(pin.y-from.y)*.5)<8
+    const caption=pin.title||(here?'You’re here':'Your pin')
+    const destination=here?'Return':inside?'Go inside':walk?'Walk here':'Visit'
+    const coords=[(pin.x-50)*.7+.2,(pin.y-66)*.5+4.9].map(n=>n.toFixed(1)).join(', ')
+    const edit=selectedIsland?gameIcon('Edit name and landscape','editRegion','edit'):''
+    return '<div class="gameplay-panel gameplay-map">'+hint('Pick a building to go inside, choose a landmark or drop a pin.')+
       `<div class="region-nav">${act('Find island ('+islands.length+')','browseIslands','find')}${act('New island','newRegion','plus')}</div>
       <div class="region-directory" hidden><input class="sink-text" type="search" placeholder="Search islands" aria-label="Search islands" autocomplete="off">
         <p hidden>No matching islands. Try another name.</p><div class="region-results" role="group" aria-label="Your islands">${options}</div></div><div class="region-map">`+
       `<div class="region-heading"><h2>${esc(island.name)}</h2>${count(buildings,'building')}${count(computers,'computer')}${edit}</div>`+chart(island)+
-      `<div class="region-footer">${icon('location')}<div aria-live="polite"><strong>${esc(caption)}</strong><p>${coords} · ${esc(island.name)}</p></div>${actions(act('Build here','travel:build','build'),act('Visit','travel','right','primary'))}</div>`+
-      links('projects','my_layouts','backup')+'</div>'
+      `<div class="region-footer">${icon('location')}<div aria-live="polite"><strong>${esc(caption)}</strong><p>${coords}   ·   ${esc(island.name)}</p></div>${actions(gameAction('Build here','travel:build','build','',inside?'Build outside':'Build at this pin'),gameAction(destination,'travel','right','primary',here?'Close map':destination+' · '+caption))}</div></div></div>`
   })
   commands.browseIslands=()=>{
     const button=content.querySelector('[data-act="browseIslands"]')
@@ -123,8 +257,8 @@ register('style','Outfits','style',()=>{
     redraw()
   }
   commands.landmark=index=>{
-    const [,title,x,y]=points(islands[selectedIsland])[index]
-    pin={x,y,title}
+    const [id,title,x,y]=points(islands[selectedIsland])[index]
+    pin={x,y,title,id}
     redraw()
   }
   function dropPin(x,y){
@@ -140,7 +274,7 @@ register('style','Outfits','style',()=>{
   })
   content.addEventListener('keydown',e=>{
     if(!e.target.matches('.region-ground'))return
-    const step={ArrowRight:[2,0],ArrowLeft:[-2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key]
+    const step={ArrowRight:[1/.7,0],ArrowLeft:[-1/.7,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key]
     if(step){e.preventDefault();e.stopPropagation();dropPin(pin.x+step[0],pin.y+step[1])}
   })
   commands.travel=mode=>{
@@ -201,8 +335,8 @@ register('style','Outfits','style',()=>{
     const edit=editing>=0&&history.at(-1)?.view==='islands'
     if(!edit&&editing>=0)setupRegion()
     const styles=Object.entries(regionStyles).map(([key,[label,description]])=>
-      `<button type="button" class="choice" data-act="landscape:${key}" title="${esc(description)}" aria-pressed="${terrain===key}">${landscape(key)}<span>${esc(label)}</span>${terrain===key?mark:''}</button>`).join('')
-    const starts=regionStarts.map(([ico,label,info],i)=>`<button type="button" class="choice" data-set="islandStarter:${i}" aria-pressed="${values.islandStarter===i}">${artTile(ico)}<span>${esc(label)}</span><small>${esc(info)}</small>${values.islandStarter===i?mark:''}</button>`).join('')
+      `<button type="button" class="choice" data-act="landscape:${key}" ${tooltipAttr(label+' · '+description)} aria-pressed="${terrain===key}">${landscape(key)}<span>${esc(label)}</span>${terrain===key?mark:''}</button>`).join('')
+    const starts=regionStarts.map(([ico,label,info],i)=>`<button type="button" class="choice" data-set="islandStarter:${i}" ${tooltipAttr(label+' · '+info)} aria-pressed="${values.islandStarter===i}">${artTile(ico)}<span>${esc(label)}</span><small>${esc(info)}</small>${values.islandStarter===i?mark:''}</button>`).join('')
     return hint(edit?'Changing the scenery keeps every building and object in place.':'Carry your pockets, work corners and apps with you. Each island keeps its own buildings and furniture.')+
       `<label class="sink-field region-name"><span class="sink-label">Island name</span><input class="sink-text" data-store="islandName" maxlength="52" autocomplete="off" value="${esc(values.islandName)}" placeholder="Name your island"></label>`+
       `<section class="region-options"><h3>Landscape</h3><div class="region-landscapes" role="group" aria-label="Landscape">${styles}</div><p aria-live="polite">${esc(regionStyles[terrain][1])}.</p></section>`+
@@ -221,81 +355,677 @@ register('style','Outfits','style',()=>{
     if(e.target.matches('[data-store="islandName"]'))e.target.removeAttribute('aria-invalid')
   })
 }
-register('worker_menu','Island crew','person',()=>`<div class="bay-object">${artTile('otter')}<div><h2>Milo</h2><p>On a break near the mailbox</p></div></div>`+card('“I can take the next delivery!”',pick('crewJob','Next job',['Deliver a parcel','Visit the garden','Help in the studio','Take a break']),pick('crewTarget','Destination',['Harbor Landing','Seaside Studio','Lighthouse Lookout']),actions(demo('Assign task','check','primary'),demo('Chat','threads')))+links('projects','islands'))
+screens.get('islands').title='Your islands'
+const workerRoutes=['worker_menu','worker_helper','worker_failed']
+const workerState={following:false,aside:false,archived:false}
+let workerPointer
+function workerMenu(id){
+  const helper=id==='worker_helper',failed=id==='worker_failed'
+  const open=helper?'Open parent conversation':'Open conversation'
+  const command=(label,key,glyph,description,style='')=>button(label,
+    `data-act="worker:${key}" data-tooltip="${esc(description)}"`,glyph,style)
+  const details=failed?'Task failed':'Thinking'
+  return `<button class="worker-shade" type="button" data-act="back" aria-label="Close agent menu" tabindex="-1"></button>
+    <section class="worker-menu" role="dialog" aria-label="${helper?'Helper':'Pip (Codex)'}">
+      <div class="worker-header">${icon('agent')}<div><strong>${helper?'Helper':'Pip (Codex)'}</strong>
+      <small>${details} · Personal</small>${helper?'<small>Helping Pip (Codex)</small>':''}</div>${round('data-act="back"','Close','close')}</div>
+      ${command(open,'open','launch',helper?'Return to the parent agent’s conversation.':'Return to this agent’s window.','worker-open')}
+      ${command('Assign character…','character','shirt','Edit which characters arrive for this agent app and model.')}
+      ${failed?'':command(workerState.following?'Stop following':'Follow me','follow',workerState.following?'close':'person',
+        workerState.following?'Return to their usual activity.':'Walk with you and wait at closed rooms.')+
+        command(workerState.aside?'Resume':'Settle','settle',workerState.aside?'play':'pin',
+        workerState.aside?'Return to the task on the island.':'Walk to the side and wait there until called.')+
+        command('Snooze for 10 minutes','snooze','moon','Wait to the side and resume automatically.')}
+      ${command('Archive','archive','folder','Dismiss this visit. The task and chat stay open.')}
+      <p>Archiving keeps the conversation open.</p>
+    </section>`
+}
+function placeWorkerMenu(){
+  const menu=world.querySelector('.worker-menu')
+  if(!menu)return
+  const scale=nativeCanvasScale()||1
+  menu.style.zoom=scale
+  const gap=Number.parseFloat(token('tooltip-inset'))*scale
+  const pt=workerPointer||[innerWidth*.52,innerHeight*.54]
+  const {width,height}=menu.getBoundingClientRect()
+  const x=pt[0]+gap+width<=innerWidth?pt[0]+gap:pt[0]-gap-width
+  Object.assign(menu.style,{left:Math.max(gap,Math.min(x,innerWidth-width-gap))/scale+'px',
+    top:Math.max(gap,Math.min(pt[1]+gap,innerHeight-height-gap))/scale+'px'})
+}
+commands.worker=key=>{
+  if(key==='follow')workerState.following=!workerState.following
+  if(key==='settle')workerState.aside=!workerState.aside
+  if(key==='snooze')workerState.aside=true
+  if(key==='archive'&&view==='worker_menu')workerState.archived=true
+  workerPointer=null
+  go('hud')
+  if(key==='open')go('codex')
+  if(key==='character')go('character_rule')
+}
+register('worker_menu','Agent menu','agent',null,'follow settle snooze archive')
+register('worker_helper','Helper agent menu','agent',null,'parent conversation')
+register('worker_failed','Failed agent menu','agent',null,'archive failed task')
 register('loading','Loading screen','reload',null)
+register('loading_failed','Loading failure','error',null)
+function launchPreview(failed){
+  const stockSize=key=>appliedStock('ui.loading.'+key)+'px'
+  const size=`--launch-width:${stockSize('message_width_px')};--launch-title-size:${stockSize('title_size_px')};--launch-message-size:${stockSize('message_size_px')};zoom:${nativeCanvasScale()||1}`
+  const first=gameData.launchStages[0][0]
+  return `<section class="launch-sample" aria-label="Puffin Bay startup"><div style="${size}">
+    <h1>Puffin Bay</h1>${failed?'':'<progress aria-label="Loading progress" value="0" max="1"></progress>'}
+    <p role="status">${failed?'Puffin Bay couldn’t load its game resources.':esc(first)}</p>
+    ${failed?act('Close','back'):''}</div></section>`
+}
+async function playLaunchPreview(){
+  const panel=world.querySelector('.launch-sample')
+  const bar=panel.querySelector('progress'),message=panel.querySelector('[role=status]')
+  const pause=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds))
+  for(const [text,fraction] of gameData.launchStages){
+    if(!panel.isConnected)return
+    message.textContent=text
+    bar.value=fraction
+    await pause(600)
+  }
+  if(!panel.isConnected)return
+  const fade=values.motion?0:1000*appliedStock('ui.loading.fade_seconds')*appliedStock('ui.motion.duration_scale')
+  if(fade)await panel.animate([{opacity:1},{opacity:0}],{duration:fade,fill:'forwards',easing:'ease-in-out'}).finished
+  if(panel.isConnected)go('hud')
+}
 group('Pockets','bag')
-const pockets=['usb','frame','case','link','tape','disc','photo','paper','model','mail']
+const pockets=['usb','frame','case','link','tape','disc',null,null,null,null]
+const lockerItems=['photo','paper']
+const importedFiles=new Map()
+const albumId=index=>index===1?'photo':'album-photo-'+index
+const albumFile=id=>id==='photo'?gameData.album[1]:id?.startsWith('album-photo-')?gameData.album[Number(id.slice(12))]:id?gameData.album.find(row=>row[3]===id):null
+function appendAlbumPhoto(id,name,source,location){gameData.album.push([name,source,location,id]);photoNames.push(name)}
+const pocketTitle=id=>values['name_'+id]||importedFiles.get(id)||albumFile(id)?.[0]||inventoryRecords.get(id)?.name||({link:'Godot',tape:'Welcome to Puffin Bay.mp4',disc:'Tidepool.ogg',paper:'Letter from Pip.txt'})[id]||itemTitle(id)
+const pocketArt=id=>artTile(inventoryKind(id))
+function pocketLocation(id){
+  const parent=storedIn(id)
+  if(parent==='bag')return 'Pockets'
+  if(parent==='locker')return 'Locker'
+  if(parent)return pocketTitle(parent)+' · '+pocketLocation(parent)
+  return inventoryRecords.get(id)?.location||albumFile(id)?.[2]||'Puffin Bay'
+}
+const allPocketItems=()=>pockets.filter(Boolean)
+let lockerOpen=false,pocketCount=null,slotItem=''
 const itemLinks={usb:'drawer',frame:'display',case:'storage',link:'browser',tape:'cinema',disc:'media',paper:'note',model:'model',photo:'photo',mail:'message_content',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',tuner:'tuner',tv:'cinema',book_divider:'shelve',whiteboard:'board'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
-const object=(id,caption)=>`<div class="bay-object">${artTile(id)}<div><h2>${esc(values['name_'+id]||itemTitle(id))}</h2>${hint(caption)}</div></div>`
+const object=(id,caption)=>`<div class="bay-object">${pocketArt(id)}<div><h2>${esc(pocketTitle(id))}</h2>${hint(caption)}</div></div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
-commands.hold=id=>{held=pockets.indexOf(id);selectedItem=id;go('hud');toast(itemTitle(id)+' selected')}
-register('bag','Pockets','bag',()=>sub('Quick slots',values.pocket_slots+' items equipped',to('pocket_slots','Edit','sliders'))+itemGrid(pockets.slice(0,values.pocket_slots))+
-  title('In your bag')+itemGrid(['mail','photo','paper','pdf','model','archive','sheet','code'].filter(i=>!pockets.slice(0,values.pocket_slots).includes(i)))+links('storage','organize','search','import_issues'),'inventory bag')
-register('item','Item details','cube',()=>object(selectedItem,'Seaside Studio · '+(catalog.find(i=>i[0]===selectedItem)?.[2]||'Object'))+
-  actions(to(itemLinks[selectedItem]||'customize','Use','enter','primary'),act('Hold','hold:'+selectedItem,'pointer'),demo('Place','location'),
-    available('home_assistant')&&['lamp','lamp_desk','wall_light','fan'].includes(selectedItem)?act('Home Assistant','homeProp:'+selectedItem,'wifi'):'')+
-  links('rename','customize','send_to','versions','shelve','archive'))
-register('storage','Storage','drawer',()=>object('case','Garden path · 8 of 24 slots')+progress(33)+itemGrid(['photo','usb','code','link','pdf','tape','archive','disc'])+actions(to('organize','Organize','grid'),to('bag','Take to pockets','bag')))
+commands.hold=id=>{
+  if(held>=0&&pockets[held]===id){held=-1;go('hud');return}
+  if(!pockets.includes(id)&&!takeToPockets(id))return
+  held=pockets.indexOf(id);selectedItem=id;go('hud')
+}
+function takeToPockets(id){
+  return moveInventory(id,'bag')
+}
+commands.pocketTake=id=>{if(takeToPockets(id))back()}
+commands.pocketStore=id=>{
+  const slot=pockets.indexOf(id)
+  if(slot<0)return
+  pockets[slot]=null
+  lockerItems.push(id)
+  if(held===slot)held=-1
+  back()
+  if(held===slot)held=-1
+  redraw()
+}
+commands.bagTab=tab=>{lockerOpen=tab==='locker';redraw()}
+commands.freeHands=()=>{held=-1;go('hud')}
+commands.pocketImport=slot=>{
+  const field=document.createElement('input')
+  field.type='file'
+  field.multiple=slot===undefined
+  field.addEventListener('change',()=>{
+    for(const [index,file] of Array.from(field.files).entries()){
+      const id=rememberImportedFile(file)
+      if(slot!==undefined)pockets[Number(slot)]=id
+      else if(view==='bag'&&lockerOpen)lockerItems.push(id)
+      else{
+        const vacant=pockets.slice(0,values.pocket_slots).indexOf(null)
+        if(vacant>=0)pockets[vacant]=id
+        else lockerItems.push(id)
+      }
+      if(index===0&&view==='hud')held=-1
+    }
+    redraw()
+  },{once:true})
+  field.click()
+}
+const bagTile=(id,i)=>{
+  const number=i>=0?`<kbd class="pocket-number">${i+1}</kbd>`:''
+  const label=id?pocketTitle(id):`Import into slot ${i+1}`
+  const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag onto the island`:label
+  return `<button type="button" class="choice gameplay-tile" data-act="${id?'item:'+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
+}
+const pocketsFooter=()=>`<div class="gameplay-footer">${act('Bring files','pocketImport','download','primary')}${to('note','Write a note','edit')}${gameAction('Paste','previewPaste','copy','','Review a picture, address or text before saving. Ctrl + V pastes directly.')}${to('archive','Archive','folder')}${to('search','Locate','find')}${to('build','Build','build')}</div>`
+commands.previewPaste=async()=>{
+  try{
+    const text=await navigator.clipboard?.readText()
+    if(text?.trim()){
+      values.noteName='Clipping.txt'
+      values.noteBody=text
+      go('note')
+      return
+    }
+  }catch{}
+  toast('Copy a picture, text or a web address first.')
+}
+document.addEventListener('keydown',e=>{
+  if(!['hud','bag','album'].includes(view)||!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
+  if(e.key.toLowerCase()==='o'){e.preventDefault();commands.pocketImport()}
+  if(e.key.toLowerCase()==='v'){e.preventDefault();commands.previewPaste()}
+},true)
+register('bag','Pockets','bag',()=>{
+  const bagLabel=`Pockets   ${allPocketItems().length} / ${values.pocket_slots}`
+  const tabs=`<div class="actions pocket-tabs" role="group" aria-label="Storage">${button(bagLabel,`data-act="bagTab:pockets" aria-pressed="${!lockerOpen}"`,'bag',!lockerOpen?'primary':'')}${button(`Locker   ${lockerItems.length}`,`data-act="bagTab:locker" aria-pressed="${lockerOpen}"`,'folder',lockerOpen?'primary':'')}${act('Pocket slots','openPocketPlan','sliders')}</div>`
+  const tools=`<div class="pocket-search">${search(lockerOpen?'Search the locker':'Find something in your pockets','pockets')}${lockerOpen?'':to('organize','Organize','group')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
+  const visible=lockerOpen?lockerItems:pockets.slice(0,values.pocket_slots)
+  return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose a stored item to take it out.':'Drag an item to move it or choose an empty slot to bring a file.')}${tabs}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter()}</div>`
+},'inventory bag locker')
+register('item','Item details','cube',()=>{
+  const id=selectedItem,inBag=pockets.includes(id),inLocker=lockerItems.includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
+  const opens={link:['Open in browser','browser','browser'],pdf:['Read report','reader','file'],computer:['Computer menu','computer','laptop'],tuner:['Tune Cove Radio','tuner','note']}
+  const material={meeting_tv:['Present','presentation'],whiteboard:['Draw on whiteboard','whiteboard'],meeting_banner:['View banner','banner'],handout:['Read handout','handout']}[id]
+  const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
+  const use=extension==='puffnote'&&samplePluginActive()?['Preview island note','plugin_file_viewer','eye']:
+    id==='model'||['stl','obj','3mf'].includes(extension)?['Inspect model','model','cube']:
+    ['gcode','gco'].includes(extension)?['Preview toolpath','toolpath','eye']:opens[id]
+  const open=material&&routeAvailable('meeting')?act(material[0],'openMeetingMaterial:'+material[1],'board','primary'):
+    picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye','primary'):
+    id==='tape'||id==='disc'?act(id==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${id==='tape'?'tv':'radio'}`,'play','primary'):
+    use?to(use[1],use[0],use[2],'primary'):
+    inventoryBoxes.has(id)?act(kind==='usb'?'Open drive':'Manage contents','openStorage:'+id,'folder','primary'):''
+  return `<div class="gameplay-panel">${hint(pocketLocation(id))}${object(id,catalog.find(i=>i[0]===id)?.[1]||'File')}
+    <div class="gameplay-scroll detail-actions">${open}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inBag?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'),inBag?act('Store in Locker','pocketStore:'+id,'folder'):'')}
+    ${kind==='computer'&&inventoryBoxes.has(id)?act('USB port','openStorage:'+id,'folder'):''}${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}${available('home_assistant')&&['lamp','lamp_desk','wall_light','fan'].includes(id)?act('Home Assistant','homeProp:'+id,'wifi'):''}</div>
+    ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?to('archive','Archive','folder'):'',act(inBag||inLocker?'Place':'Move','place:'+id,'move','primary'))}</div>`
+})
 register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(o=>values.christmas||o[2]!=='Christmas').map(o=>o[0]))+empty)
-register('rename','Rename item','edit',()=>object(selectedItem,'Item name')+input('New name','name_'+selectedItem,itemTitle(selectedItem))+actions(act('Cancel','back','','cancel'),act('Save name','back','check','primary')))
+commands.editItemName=()=>{
+  values.itemNameDraft=pocketTitle(selectedItem)
+  values.itemUrlDraft=values.itemUrl||'https://godotengine.org/'
+  go('rename')
+  const field=content.querySelector('[data-store=itemNameDraft]')
+  field?.focus();field?.select()
+}
+commands.saveItemName=()=>{
+  const name=(values.itemNameDraft||'').trim(),field=content.querySelector('[data-store=itemNameDraft]')
+  if(!name){toast('Enter a name.');field?.focus();return}
+  if(selectedItem==='link'){
+    const address=values.itemUrlDraft.trim()
+    const url=address.includes('://')?address:'https://'+address
+    if(!/^https?:\/\/[^\s/]+/i.test(url)){toast('Use a web link starting with http or https.');content.querySelector('[data-store=itemUrlDraft]')?.focus();return}
+    values.itemUrl=url
+  }
+  values['name_'+selectedItem]=name
+  back()
+}
+register('rename','Rename item','edit',()=>hint('Use a label you’ll recognize in the world.')+
+  input('Name','itemNameDraft',pocketTitle(selectedItem),'Name',false,96)+
+  (selectedItem==='link'?input('Address','itemUrlDraft',values.itemUrl||'https://godotengine.org/','https://…'):'')+
+  actions(act('Cancel','back','','cancel'),act('Save','saveItemName','check','primary')))
+screens.get('rename').title=()=>selectedItem==='link'?'Edit link':'Rename item'
+content.addEventListener('keydown',e=>{
+  if(view==='rename'&&e.key==='Enter'&&e.target.matches('[data-store=itemNameDraft],[data-store=itemUrlDraft]')){
+    e.preventDefault();e.stopPropagation();commands.saveItemName()
+  }
+})
 commands.back=back
-register('send_to','Send to','send',()=>object(selectedItem,'Choose where to send this item.')+links(['storage','8 of 24 slots'],['drawer','Seaside Studio'],['devices','Paired computers'],['meeting','Share with attendees'])+actions(demo('Export a copy','download')))
-register('customize','Customize','paint',()=>object(selectedItem,'Choose a finish.')+groupRow('pattern','Finish',['Natural','Lagoon','Berry','Citrus'])+actions(demo('Apply','check','primary')))
-register('import_issues','Import issues','error',()=>card('2 items need attention',sub('Boardwalk.mov','The file is too large.',demo('Skip')),sub('Kitt.png','A copy already exists.',demo('Replace')))+actions(demo('Try again','reload','primary'),to('bag','Done','check')))
-register('pocket_slots','Pocket slots','grid',()=>range('pocket_slots','Number of slots',4,10,'')+itemGrid(pockets.slice(0,values.pocket_slots))+note('Use number keys on the island to select a slot. The tenth slot uses 0.')+actions(to('hud','See on island','eye','primary')))
+const pieceFinishes={}
+commands.pieceFinish=(field,index)=>{pieceFinishes[selectedItem]??={};pieceFinishes[selectedItem][field]=+index;redraw()}
+register('customize','Customize','paint',()=>{
+  const room=['house','shop','winter_chalet','gingerbread_house'].includes(selectedItem),keys=selectedItem==='keyboard'
+  const choice=pieceFinishes[selectedItem]||{}
+  const options=keys?['Cabinet','Letter keys','Modifiers','Accent keys']:room?['Exterior','Wall panels','Flooring']:['Finish']
+  return hint(pocketTitle(selectedItem)+' · Select a finish to apply it immediately.')+
+    `<div class="finish-preview">${buildArt(selectedItem)}</div>`+
+    options.map((label,i)=>`<div class="finish-row"><strong>${label}</strong>${finishSwatches(label,choice[i]??0,'pieceFinish:'+i,room&&i===0)}</div>`).join('')+
+    (room?`<div class="finish-row"><strong>Room size</strong>${actions(...['8 × 8 m','12 × 10 m','16 × 12 m'].map((label,i)=>gameAction(label,'pieceFinish:size:'+i,'',(choice.size??1)===i?'primary':'','',`aria-pressed="${(choice.size??1)===i}"`)))}</div>`:'')+
+    (keys?actions(to('sound_detail','Key sounds','volume'),to('keypad','Desk keys','edit')):'')+actions(act('Done','back','check','primary'))
+})
+screens.get('customize').title=()=>selectedItem==='keyboard'?'Mix keycaps':'Customize'
+let skippedFiles=[['Boardwalk.mov','The file is too large.'],['Kitt.png','The file couldn’t be opened.']]
+commands.clearSkipped=()=>{skippedFiles=[];back()}
+register('import_issues','Skipped files','error',()=>hint('These items couldn’t be copied. Your original files are unchanged.')+
+  rows(...skippedFiles.map(([name,error])=>card('',sub(name,error))))+
+  actions(gameIcon('Previous files','skippedFiles','left','disabled'),`<output>1 – ${skippedFiles.length} of ${skippedFiles.length}</output>`,gameIcon('Next files','skippedFiles','right','disabled'),act('Clear list','clearSkipped'),act('Done','back','check','primary')))
+commands.openPocketPlan=()=>{slotItem='';pocketCount=null;go('pocket_slots')}
+commands.movePocket=id=>{slotItem=id;pocketCount=null;go('pocket_slots')}
+commands.pocketCount=n=>{pocketCount=+n;redraw()}
+commands.moveToSlot=n=>{
+  const before=pockets.indexOf(slotItem),after=+n
+  if(before<0)return
+  const id=slotItem
+  ;[pockets[after],pockets[before]]=[pockets[before],pockets[after]]
+  slotItem=''
+  const inHandId=pockets[held===before?after:held===after?before:held]
+  back()
+  held=inHandId?pockets.indexOf(inHandId):-1
+  redraw()
+  toast(`${pocketTitle(id)}   ·   Slot ${after+1}`)
+}
+commands.applyPockets=()=>{
+  for(let i=pocketCount;i<values.pocket_slots;i++){
+    if(pockets[i])lockerItems.push(pockets[i])
+    pockets[i]=null
+  }
+  values.pocket_slots=pocketCount
+  pocketCount=null
+  back()
+  if(held>=values.pocket_slots){held=-1;redraw()}
+  toast(`Pocket slots   ·   ${values.pocket_slots}`)
+}
+register('pocket_slots','Pocket slots','grid',()=>{
+  const amount=slotItem?values.pocket_slots:pocketCount??values.pocket_slots
+  const counts=Array.from({length:pockets.length},(_,i)=>button(i+1,`data-act="pocketCount:${i+1}" aria-pressed="${i+1===amount}" aria-label="${i+1} pocket slots"`,'',i+1===amount?'primary':'')).join('')
+  const slots=pockets.slice(0,amount).map((id,i)=>{
+    const name=id?pocketTitle(id):'Empty slot',label=`Slot ${i+1}, ${name}`
+    const inner=`${id?pocketArt(id):icon('plus')}<kbd class="pocket-number">${i+1}</kbd>`
+    return slotItem?`<button class="chunk pocket-sample ${slotItem===id?'primary':''}" data-act="moveToSlot:${i}" title="${esc(name)}" aria-label="${esc(label)}" aria-pressed="${slotItem===id}">${inner}</button>`:`<div class="chunk pocket-sample" title="${esc(name)}" role="img" aria-label="${esc(label)}">${inner}</div>`
+  }).join('')
+  const moved=pockets.slice(amount,values.pocket_slots).filter(Boolean).length
+  const info=moved?`This moves ${moved} ${moved===1?'item':'items'} to Locker. Nothing will be deleted.`:amount>values.pocket_slots?'New slots start empty. You can bring items back from Locker.':'Items keep their slot numbers. Press 0 to use slot 10.'
+  return hint(slotItem?`Choose where to put ${pocketTitle(slotItem)}. Occupied slots swap places.`:'Choose how many slots to show. Using an item leaves its slot empty.')+
+    `<section class="bay-card pocket-plan">${slotItem?'':`<div class="pocket-counts" role="group" aria-label="Number of pocket slots">${counts}</div>`}<div class="pocket-samples">${slots}</div></section>`+
+    (slotItem?'':`<p class="pocket-notice">${icon(moved?'folder':'bag')}${esc(info)}</p>`)+
+    `<div class="actions gameplay-commit">${act('Cancel','back','','cancel')}${slotItem?'':button(moved?'Move to Locker & apply':'Apply',`data-act="applyPockets" ${amount===values.pocket_slots?'disabled':''}`,'check','primary')}</div>`
+})
+screens.get('pocket_slots').title=()=>slotItem?'Move to slot':'Pocket slots'
 register('note','Note','file',()=>input('Title','noteName','Before the boat leaves')+input('Note','noteBody','Pick up the prints from the studio.\nTake a photo of the cherry trees.\nMeet Milo by the mailbox.','',true)+actions(demo('Save note','check','primary'),to('send_to','Share','send'),to('versions','History','history')))
 register('display','Display item','eye',()=>preview(photo,'Gallery frame')+actions(to('album','Choose photo','photos'),demo('Clear frame','trash','danger'))+groupRow('previewMode','Fit',['Contain','Cover','Original'])+set('slideshow','Slideshow'))
 register('versions','Version history','history',()=>object(selectedItem,'Three saved versions')+rows(...['Today · 10:12','Yesterday · 17:35','Monday · 09:02'].map((s,i)=>sub(s,['Current version','Before edits','Original'][i],i?demo('Restore','history'):status('Current')))))
-register('organize','Organize files','folder',()=>miniChoices('sortFiles',['Name','Date','Kind'])+search('Filter files')+itemGrid(['paper','usb','photo','pdf','sheet','model','link','code'])+actions(to('shelve','Move to shelf','folder'),to('archive','Archive','download'),to('send_to','Send','send'))+empty)
+register('organize','Organize files','folder',workOrganize)
 register('archive','Archive','folder',()=>card('Packed items',sub('Project snapshots','4 items · 12.4 MB'),itemGrid(['photo','code','pdf','sheet']))+actions(demo('Unpack','upload','primary'),to('shelve','Move archive','folder'),to('versions','History','history')))
 register('shelve','Choose a shelf','folder',()=>object(selectedItem,'Ready to file')+pick('shelf','Destination',['Studio shelf','Travel chest','Project drawer','Pockets'])+set('copyItem','Keep a copy here')+actions(act('Cancel','back','','cancel'),demo('Move here','check','primary')))
 group('Build','build')
-const sections=[...new Set(catalog.map(o=>o[2]))]
+const extraPieces={project_home:['Project home','house',['Homes','Studio','Sets']],room:['Quick room','house',['Homes','Sets']],
+  station:['Workstation','computer',['Studio','Sets']],atelier:['Print shop','plotter',['Studio','Sets']],
+  screening:['Movie night','tv',['Media','Sets']],water:['Stream','water',['Garden']],meadow:['Meadow','meadow',['Garden']]}
+const buildGroups=()=>[...gameData.buildCategories,...(values.christmas?['Christmas']:[])]
+const buildPins=new Set()
+body.style.setProperty('--build-home-atlas',`url(${gameData.buildHomeArt})`)
+let catalogGroup='Homes',catalogQuery=''
+const buildTitle=id=>savedLayouts.get(id)?.name||extraPieces[id]?.[0]||pocketTitle(id)
+function buildArt(id){
+  if(savedLayouts.has(id))return pocketArt(savedLayouts.get(id).icon)
+  const column=({project_home:builderState.homePlan,room:3,house:4})[id]
+  if(column===undefined)return pocketArt(extraPieces[id]?.[1]||id)
+  return `<span class="build-piece-art" aria-hidden="true" style="background-position:${column*25}% ${builderState.finish*20}%"></span>`
+}
+function buildEntries(group){
+  if(group==='Pins')return [...buildPins].filter(id=>values.christmas||catalog.find(piece=>piece[0]===id)?.[2]!=='Christmas')
+  const extra=Object.keys(extraPieces).filter(id=>group==='Find'||extraPieces[id][2].includes(group))
+  const regular=catalog.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]).map(([id])=>id)
+  return [...(group==='Sets'||group==='Find'?[...savedLayouts.keys()]:[]),...extra,...regular]
+}
+function buildTile(id){
+  const label=buildTitle(id),pinned=buildPins.has(id)
+  const tags=gameData.buildSearch[id]||''
+  const active=view==='builder'&&builderState.piece===id&&builderState.mode!=='move'
+  const terms=[label,id.replaceAll('_',' '),tags].join(' ')
+  const help=gameData.buildHomeHelp[id]
+  const tip=label+'   ·   Right-click to '+(pinned?'unpin':'pin')+(help?'\n'+help:'')
+  return `<button class="choice gameplay-tile" data-act="place:${id}" data-build-piece="${id}" data-search="${esc(terms)}" ${pinned?'data-pinned':''} ${tooltipAttr(tip)} aria-label="${esc(label)}" aria-pressed="${active}">${buildArt(id)}<span>${esc(label)}</span>${pinned?'<i class="build-pin">'+icon('pin')+'</i>':''}</button>`
+}
 register('build','Build catalog','build',()=>{
-  const visible=sections.filter(name=>name!=='Christmas'||values.christmas)
-  if(!visible[values.buildSection])values.buildSection=0
-  const tab=visible[values.buildSection]
-  return miniChoices('buildSection',visible)+search('Find in '+tab)+
-    itemGrid(catalog.filter(o=>o[2]===tab).map(o=>o[0]),'place')+empty+
-    actions(to('my_layouts','Layouts','grid'),to('build_tools','Build tools','sliders'))
+  const groups=buildGroups()
+  if(!groups.includes(catalogGroup))catalogGroup=groups[0]
+  const tabs=groups.map(group=>gameAction(group,'buildSection:'+group,'',group===catalogGroup?'primary':'','',`aria-pressed="${group===catalogGroup}"`)).join('')
+  return `<div class="gameplay-panel gameplay-catalog"><div class="catalog-tabs" role="group" aria-label="Build categories">${tabs}</div>
+    ${search('Find in '+catalogGroup,'buildCatalog',catalogQuery)}<div class="gameplay-scroll"><div class="gameplay-grid">${buildEntries(catalogGroup).map(buildTile).join('')}</div><p class="bay-empty" hidden>No matching pieces. Try a shorter name.</p></div>
+    ${actions(to('my_layouts','Layouts','grid'),act('Build tools','startBuilder','sliders','primary'))}</div>`
 })
-commands.place=id=>{selectedItem=id;go('builder')}
-register('builder','Build mode','build',null,'rotate move place snap tools')
-register('build_tools','Build tools','build',()=>object(selectedItem,'Place on the island')+actions(to('builder','Preview placement','eye','primary'),demo('Rotate','rotate'),demo('Move','move'),demo('Remove','trash','danger'))+
-  groupRow('snap','Snap to grid',['Coarse','Normal','Fine'])+rows(set('grid','Show grid'),set('roofs','Show roofs'),set('continuous','Place multiple copies'))+links('customize','machine','wire','my_layouts'))
-register('my_layouts','My layouts','grid',()=>actions(to('name_layout','Save layout','plus','primary'),demo('Import','upload'))+['Seaside office','Garden reading nook'].map((s,i)=>card(s,itemGrid(i?['garden_bench','parasol','hedge','tulips']:['computer','desk','lamp_desk','chair']),actions(demo('Place','location'),demo('Export','download'),to('remove_layout','Remove','trash','danger')))).join(''))
-register('name_layout','Save layout','edit',()=>input('Layout name','layoutName','Seaside office')+object('desk','4 selected objects')+set('saveWires','Include connections')+actions(act('Cancel','back','','cancel'),demo('Save layout','check','primary')))
-register('remove_layout','Remove layout?','trash',()=>card('Seaside office',hint('Removing this saved layout leaves objects on the island in place.'),actions(act('Cancel','back','','cancel'),demo('Remove layout','trash','danger'))))
+screens.get('build').title='Build catalog'
+commands.buildSection=group=>{catalogGroup=group;catalogQuery='';redraw()}
+function filterBuild(field){
+  const str=field.value.trim().toLowerCase().replaceAll('_',' ')
+  const words=str.split(/\s+/)
+  const area=field.closest('.gameplay-catalog,.builder-tray')
+  const tiles=[...area.querySelectorAll('[data-build-piece]')]
+  for(const tile of tiles)tile.hidden=!words.every(word=>tile.dataset.search.toLowerCase().includes(word))
+  const list=area.querySelector('.builder-pieces')
+  if(list&&str){
+    const rank=tile=>{
+      const title=tile.getAttribute('aria-label').toLowerCase(),id=tile.dataset.buildPiece.replaceAll('_',' ')
+      if(title===str)return 0
+      if(title.endsWith(' '+str))return 1
+      if(id===str)return 2
+      if(title.includes(str))return 3
+      return 4
+    }
+    const empty=list.querySelector('.bay-empty')
+    tiles.sort((a,b)=>rank(a)-rank(b)||a.getAttribute('aria-label').localeCompare(b.getAttribute('aria-label')))
+    list.append(...tiles,empty)
+  }
+  const empty=area.querySelector('.bay-empty')
+  if(empty)empty.hidden=tiles.some(tile=>!tile.hidden)
+  if(field.dataset.filter==='buildCatalog')catalogQuery=field.value
+  else builderState.query=field.value
+}
+document.addEventListener('contextmenu',e=>{
+  const button=e.target.closest('[data-build-piece]')
+  if(!button||e.defaultPrevented)return
+  e.preventDefault()
+  const id=button.dataset.buildPiece
+  if(buildPins.has(id))buildPins.delete(id)
+  else buildPins.add(id)
+  redraw()
+  document.querySelector(`[data-build-piece="${id}"]`)?.focus({preventScroll:true})
+})
+document.addEventListener('keydown',e=>{
+  const field=e.target
+  if(e.key==='Enter'&&['buildCatalog','buildTray','pockets'].includes(field.dataset.filter)){
+    e.preventDefault()
+    e.stopPropagation()
+    const panel=field.closest('.gameplay-panel,.builder-tray')
+    panel.querySelector('[data-search]:not([hidden])')?.click()
+  }
+  if(view==='builder'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,textarea')){
+    const key=e.key.toLowerCase()
+    if(key==='f'){e.preventDefault();commands.builderGroup('Find')}
+    if(key==='z'||key==='y'){e.preventDefault();commands.buildHistory(key==='z'&&!e.shiftKey?'undo':'redo')}
+    if(key==='s'&&builderState.selection){e.preventDefault();commands.saveSelectedLayout()}
+    if(key==='d'&&builderState.selection){e.preventDefault();commands.place(builderState.selection.id)}
+  }
+  if(view==='builder'&&e.shiftKey&&!e.ctrlKey&&e.key.toLowerCase()==='r'&&!e.target.matches('input,textarea')){
+    e.preventDefault();e.stopPropagation();commands.buildAngle(gameplayStock('builder.grid.fine_rotation_degrees'))
+  }
+},true)
+const builderState={mode:'select',group:'Homes',formerGroup:'Homes',piece:'',selection:null,groupSelection:[],angle:0,finish:0,lift:0,only:false,
+  open:true,hideRoofs:true,query:'',width:4,depth:4,roof:true,brush:0,paint:[
+    {id:'desk',x:69,y:55,angle:0,finish:0,backdrop:true},{id:'tv',x:23,y:64,angle:0,finish:0,backdrop:true},
+    {id:'trunk',x:35,y:66,angle:0,finish:0,backdrop:true}
+  ],undo:[],redo:[],target:null,homePlan:0,homePlot:0,plan:null,planFinish:null}
+function clearBuild(){
+  Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,plan:null,planFinish:null})
+}
+commands.startBuilder=()=>{
+  clearBuild()
+  builderState.group=buildGroups().includes(catalogGroup)?catalogGroup:'Homes'
+  builderState.hideRoofs=true
+  history.length=0
+  go('builder',true)
+}
+commands.openBuildCatalog=()=>{
+  catalogGroup=buildGroups().includes(builderState.group)?builderState.group:'Homes'
+  catalogQuery='';go('build')
+}
+commands.place=id=>{
+  if(savedLayouts.has(id)){commands.placeLayout(id);return}
+  const only=view==='item'
+  const selection=builderState.selection
+  clearBuild()
+  Object.assign(builderState,{piece:id,only,selection:only?selection:null,mode:only?'move':id==='room'?'room':['water','meadow'].includes(id)?'brush':'place'})
+  if(view!=='builder'){
+    if(!only)builderState.group=extraPieces[id]?.[2][0]||catalog.find(piece=>piece[0]===id)?.[2]||builderState.group
+    history.length=0
+    go('builder',true)
+  }else redraw()
+}
+commands.builderGroup=group=>{
+  if(group==='Find'&&builderState.group!=='Find')builderState.formerGroup=builderState.group
+  builderState.group=group
+  builderState.query=''
+  builderState.open=true
+  clearBuild()
+  redraw()
+  if(group==='Find')world.querySelector('input[data-filter=buildTray]')?.focus()
+}
+commands.builderTool=mode=>{
+  if(mode==='move'&&!builderState.selection)return
+  if(mode==='select'){clearBuild();redraw();return}
+  builderState.piece=mode==='move'?builderState.selection.id:''
+  builderState.mode=mode
+  redraw()
+}
+commands.buildHistory=action=>{
+  const undo=action==='undo',from=undo?builderState.undo:builderState.redo,to=undo?builderState.redo:builderState.undo
+  if(!from.length)return
+  to.push(builderSnapshot())
+  const state=from.pop()
+  builderState.paint=state.pieces
+  pockets.splice(0,pockets.length,...state.pockets)
+  lockerItems.splice(0,lockerItems.length,...state.locker)
+  held=state.held
+  clearBuild();redraw()
+}
+const builderSnapshot=()=>({pieces:structuredClone(builderState.paint),pockets:[...pockets],locker:[...lockerItems],held})
+function rememberBuild(){builderState.undo.push(builderSnapshot());builderState.redo.length=0}
+commands.buildDone=()=>{clearBuild();go('hud')}
+commands.buildCancel=()=>{if(builderState.only)commands.buildDone();else{clearBuild();redraw()}}
+function builderBack(){
+  if(builderState.only){commands.buildDone();return true}
+  if(builderState.mode!=='select'||builderState.selection){commands.buildCancel();return true}
+  if(builderState.group==='Find'){commands.builderGroup(builderState.formerGroup);return true}
+  return false
+}
+commands.buildAngle=n=>{builderState.angle=(builderState.angle+Number(n)+360)%360;redraw()}
+commands.buildLift=n=>{builderState.lift=Math.max(0,builderState.lift+Number(n)/100);redraw()}
+commands.buildFinish=n=>{
+  if(builderState.plan)builderState.planFinish=Number(n)
+  else builderState.finish=Number(n)
+  redraw()
+}
+commands.buildSnap=()=>{values.snap=(values.snap+1)%3;redraw()}
+commands.builderRoofs=()=>{builderState.hideRoofs=!builderState.hideRoofs;redraw()}
+commands.buildRoomRoof=()=>{builderState.roof=!builderState.roof;redraw()}
+commands.buildBrush=()=>{builderState.brush=(builderState.brush+1)%3;redraw()}
+commands.buildSize=(axis,n)=>{builderState[axis]=Math.max(2,Math.min(10,builderState[axis]+Number(n)));redraw()}
+commands.buildFold=()=>{builderState.open=!builderState.open;redraw()}
+commands.buildHomePlan=n=>{builderState.homePlan=(builderState.homePlan+Number(n)+gameData.homePlans.length)%gameData.homePlans.length;redraw()}
+commands.buildFindPlot=()=>{
+  const sites=[[50,54],[34,50],[62,61]]
+  builderState.homePlot=(builderState.homePlot+1)%sites.length
+  builderState.target=sites[builderState.homePlot]
+  redraw()
+}
+commands.buildAtCenter=()=>placeBuildPiece(...(builderState.target||[50,53]))
+function selectBuildPiece(i,extend=false){
+  const piece=builderState.paint[+i]
+  if(extend){
+    const found=builderState.groupSelection.indexOf(piece)
+    if(found>=0)builderState.groupSelection.splice(found,1)
+    else builderState.groupSelection.push(piece)
+  }else builderState.groupSelection=[piece]
+  builderState.selection=builderState.groupSelection[0]||null
+  if(builderState.mode==='erase'){commands.builderRemove();return}
+  if(builderState.mode==='lift'){commands.buildPocket();return}
+  if(builderState.mode==='paint'){
+    rememberBuild()
+    builderState.selection.finish=builderState.finish
+    builderState.selection=null
+  }
+  redraw()
+}
+commands.builderSelect=i=>selectBuildPiece(i)
+function placeBuildPiece(x,y){
+  const {mode,piece,selection,angle,finish,only,plan,planFinish}=builderState
+  rememberBuild()
+  if(mode==='move'&&selection)builderState.paint.splice(builderState.paint.indexOf(selection),1)
+  if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
+  else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish})
+  const slot=pockets.indexOf(piece)
+  if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
+  if(only&&lockerItems.includes(piece))lockerItems.splice(lockerItems.indexOf(piece),1)
+  if(only)commands.buildDone()
+  else redraw()
+}
+function placeOnIsland(event){
+  const box=event.currentTarget.getBoundingClientRect(),x=(event.clientX-box.left)/box.width*100,y=(event.clientY-box.top)/box.height*100
+  if(builderState.piece&&(!event.detail||x>18&&x<82&&y>20&&y<80))placeBuildPiece(event.detail?x:50,event.detail?y:52)
+  else if(builderState.mode==='select'&&builderState.selection){builderState.selection=null;redraw()}
+}
+commands.builderRemove=(record=true)=>{
+  const i=builderState.paint.indexOf(builderState.selection)
+  if(i<0)return
+  if(record&&inventoryBoxes.get(builderState.selection.id)?.length){toast('Empty the container before removing it.');return}
+  if(record)rememberBuild()
+  builderState.paint.splice(i,1)
+  clearBuild();redraw()
+}
+world.addEventListener('click',e=>{
+  const item=e.target.closest('[data-act^="builderSelect:"]')
+  if(item&&e.shiftKey&&builderState.mode==='select'){
+    e.stopPropagation();selectBuildPiece(item.dataset.act.split(':')[1],true);return
+  }
+  if(e.target.matches('.builder-ground'))placeOnIsland({currentTarget:e.target,clientX:e.clientX,clientY:e.clientY,detail:e.detail})
+})
+world.addEventListener('pointermove',e=>{
+  if(!e.target.matches('.builder-ground')||!builderState.piece)return
+  const rect=e.target.getBoundingClientRect(),piece=world.querySelector('.build-preview')
+  builderState.target=[(e.clientX-rect.left)/rect.width*100,(e.clientY-rect.top)/rect.height*100]
+  if(piece){piece.style.setProperty('--target-x',builderState.target[0]+'%');piece.style.setProperty('--target-y',builderState.target[1]+'%')}
+})
+register('builder','Builder','build',null,'rotate move place snap tools')
+register('build_tools','Build tools','build',()=>actions(act('Builder','startBuilder','build','primary'),to('build','Build catalog','build')))
 register('machine','Machines','settings',()=>object('sorter','File sorter · Running')+progress(62)+pick('machineMode','Sort by',['File kind','Name','Date'])+set('autoRun','Run automatically')+links('route','wire','storage'))
 register('route','Delivery route','send',()=>card('File sorter',pick('from','From',['Inbox','Project drawer','Printer']),pick('to','To',['Studio shelf','Travel chest','Outbox']),pick('filter','Accept',['All files','Photos','Documents','Models']))+actions(demo('Test route','play'),demo('Save route','check','primary')))
 register('wire','Connect devices','link',()=>object('hub','2 of 4 ports in use')+rows(sub('Port 1','Computer',demo('Unplug')),sub('Port 2','File sorter',demo('Unplug')))+pick('port','Available port',['3','4'])+pick('linkDevice','Device',['Printer','Plotter','NAS'])+actions(demo('Connect','link','primary')))
 group('Media','photos')
-const photoNames=['Morning at the cottage','Golden hour','Night in the bay']
+const photoNames=gameData.album.map(([name])=>name)
 register('camera','Camera','camera',null)
-register('album','Photo album','album',()=>actions(to('camera','Take photo','camera','primary'),demo('Import','upload'))+
-  `<div class="photo-grid">${photoNames.map((n,i)=>`<button data-act="photo:${i}" class="choice">${preview(i)}<b>${esc(n)}</b></button>`).join('')}</div>`+links('display','cinema'))
-commands.photo=i=>{photo=Number(i);go('photo')}
-commands.slide=step=>{photo=(photo+(+step)+3)%3;redraw()}
-register('photo','Photo viewer','photos',()=>preview(photo,photoNames[photo])+actions(act('Previous','slide:-1','left'),act('Next','slide:1','right'),to('display','Frame','eye'),to('send_to','Send','send'))+hint('3840 × 2160 · Puffin Bay · Ultra · Cinematic effects'))
-const stations=['Island mix','Daytrip','Blue Hour','Studio','Stillwater']
-const stationIds=[[0,1,2,4,3,5,8,6,10,7,9,11,12],[1,0,3,4,2,5],[6,2,7,1,0],[8,9,5,12,6],[10,11,12,7]]
-function player(){
-  const song=tracks[values.track]
-  return `<div class="bay-object song">${artTile('radio')}<div><p>${values.playing?'Now playing':'Paused'}</p><h2>${esc(song[1])}</h2>${hint(song[2])}</div></div>`+progress(values.playhead)+actions(act('Previous','skip:-1','previous'),act(values.playing?'Pause':'Play','listen',values.playing?'pause':'play','primary'),act('Next','skip:1','next'))
+register('album','Photo album','album',()=>`<div class="gameplay-panel gameplay-album">${hint('Select a print to view it or put it into a frame.')}
+  <div class="pocket-search">${search('Find a photo','album')}${to('camera','New photo','camera','primary')}</div>
+  <div class="gameplay-scroll"><div class="gameplay-grid">${gameData.album.map(([label,source,location],i)=>
+    `<button data-act="photo:${i}" class="choice gameplay-tile" aria-label="${esc(label)}" data-search="${esc(label+' '+location)}" ${tooltipAttr(label+'   ·   '+location+'\nRight-click for details')}>${source?`<img src="${source}" alt="">`:preview(0)}<b>${esc(label)}</b></button>`).join('')}</div><p class="bay-empty" hidden>No matches here.</p></div>
+  ${pocketsFooter()}</div>`)
+screens.get('album').title='Photo album'
+content.addEventListener('contextmenu',e=>{
+  const tile=e.target.closest('.gameplay-album [data-act^="photo:"]')
+  if(!tile)return
+  e.preventDefault()
+  const i=Number(tile.dataset.act.split(':')[1])
+  photo=i
+  commands.item(gameData.album[i][3]||albumId(i))
+})
+commands.photo=i=>{photo=Number(i);workPhotoZoom=1;go('photo')}
+register('photo','Photo viewer','photos',workPhoto)
+const stations=gameData.radioStations.map(([name])=>name)
+const stationIds=gameData.radioStations.map(([,order])=>order.map(id=>tracks.findIndex(([key])=>key===id)))
+let radioPosition=0
+const radioCopies=new Map([['tidepool:record','disc']])
+const radioPersonal=new Map(),radioWork=new Set()
+let radioDesk=0,radioShared=null
+const audible=()=>values.playing&&values.radio>0
+const radioTuning=()=>({channel:values.channel,track:values.track,position:radioPosition})
+function loadRadioTuning(state){
+  values.channel=state.channel
+  values.track=state.track
+  radioPosition=state.position
 }
-commands.listen=()=>{values.playing=!values.playing;redraw()}
-commands.song=i=>{values.track=+i;values.playing=true;redraw()}
+function syncRadioCorner(){
+  const now=values.selectedDesk
+  if(radioDesk===now)return
+  if(radioPersonal.has(radioDesk))radioPersonal.set(radioDesk,radioTuning())
+  else radioShared=radioTuning()
+  radioDesk=now
+  const tuning=radioPersonal.get(now)||radioShared
+  if(tuning)loadRadioTuning(tuning)
+}
+function wakeRadio(){values.playing=true;if(values.radio===0)values.radio=100*gameplayStock('preferences.sound.music')}
+commands.listen=()=>{if(audible())values.playing=false;else wakeRadio();redraw()}
+commands.song=i=>{values.track=+i;radioPosition=0;wakeRadio();redraw();content.querySelector('.radio-tracks [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
 commands.skip=delta=>{const order=stationIds[values.channel];commands.song(order[(order.indexOf(values.track)+(+delta)+order.length)%order.length])}
+commands.station=i=>{if(values.channel!==+i){values.channel=+i;commands.song(stationIds[values.channel][0])}}
+commands.radioOwn=()=>{
+  if(radioPersonal.has(radioDesk)){
+    radioPersonal.delete(radioDesk)
+    if(radioShared)loadRadioTuning(radioShared)
+  }else{
+    radioShared=radioTuning()
+    radioPersonal.set(radioDesk,radioTuning())
+  }
+  redraw()
+}
+commands.radioWork=()=>{
+  if(radioWork.has(values.selectedDesk))radioWork.delete(values.selectedDesk)
+  else radioWork.add(values.selectedDesk)
+  redraw()
+}
+commands.placeRadio=()=>{clearBuild();commands.place('tuner')}
+commands.leaveTuner=()=>{if(history.length)back();else go('hud')}
+function collectRadio(kind){
+  const [,title]=tracks[values.track]
+  const key=tracks[values.track][0]+':'+kind,previous=radioCopies.get(key)
+  if(previous){commands.item(previous);return}
+  const id='radio-'+key.replace(':','-'),label=title+(kind==='record'?'.ogg':' cover.png')
+  const empty=pockets.slice(0,values.pocket_slots).indexOf(null)
+  importedFiles.set(id,label)
+  radioCopies.set(key,id)
+  if(empty<0)lockerItems.push(id)
+  else pockets[empty]=id
+  redraw()
+  toast(label+'   ·   '+pocketLocation(id))
+}
+commands.collectRadio=collectRadio
 const covers=tracks.map(t=>t[0]).sort()
 function sleeve(i){
   return `<span class="record-thumb" aria-hidden="true" style="background-image:url(${gameData.records});background-position:${100*covers.indexOf(tracks[i][0])/(covers.length-1)}% 0"></span>`
 }
-register('tuner','Cove Radio','radio',()=>groupRow('channel','Station',stations)+
-  `<div class="radio-deck"><section class="radio-player">${sleeve(values.track)}<h2>${esc(tracks[values.track][1])}</h2>${hint((values.playing?'Playing':'Paused')+' · '+stations[values.channel])}${range('playhead','Playback position')}${actions(round('data-act="skip:-1"','Previous','previous'),round('data-act="listen"',values.playing?'Pause':'Play',values.playing?'pause':'play'),round('data-act="skip:1"','Next','next'))}${speaker('radio','Cove Radio volume')}</section>
-  <section class="radio-tracks"><h3>Track list</h3>
-  ${rows(...stationIds[values.channel].map(i=>`<button class="entry bay-entry ${i===values.track?'picked':''}" data-act="song:${i}" aria-pressed="${i===values.track}">${sleeve(i)}<span><b>${esc(tracks[i][1])}</b><small>${esc(tracks[i][2])}</small></span>${i===values.track?icon('note'):''}</button>`))}
-  ${actions(demo('Take record','note'),demo('Print cover','camera'))}</section></div>`+
-  rows(set('ownStation','Own station'),set('radioAtWork','Play at work'))+actions(to('build','Place radio','plus','primary'),to('audio','Sound settings','volume')))
-register('media','Now playing','play',()=>player()+range('playhead','Playback position')+rows(set('repeat','Repeat'),set('shuffle','Shuffle'),set('captions','Show captions'))+links('tuner','cinema','album'))
-register('cinema','Cinema','desktop',()=>preview(1,'The last ferry · 00:48 / 02:24')+range('playhead','Seek')+actions(demo('Back 10s','previous10'),demo('Play','play','primary'),demo('Forward 10s','next10'),demo('Full screen','full'))+range('volumeMedia','Volume')+set('captions','Captions')+links('media','album'))
+const radioClock=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
+const radioSeek=(name,value,max,tip='')=>`<div class="range" style="--fraction:${value/max}"><input type="range" data-radio-range="${name}" min="0" max="${max}" value="${value}" step="${name==='seek'?.05:1}" aria-label="${name==='seek'?'Playback position':'Radio volume'}" ${tip?tooltipAttr(tip):''}></div>`
+function radioStatus(){return (values.playing?values.radio?'Playing':'Muted':'Paused')+'   ·   '+stations[values.channel]}
+function radioCopyButton(kind,symbol){
+  const previous=radioCopies.get(tracks[values.track][0]+':'+kind)
+  const label=previous?'Find '+(kind==='record'?'record':'cover'):kind==='record'?'Take record':'Print cover'
+  const tip=previous?pocketLocation(previous):kind==='record'?'Add an Ogg file to Pockets. Put it on a stereo to play.':'Add a PNG to Pockets. Use it on a frame or as a browser background.'
+  return gameAction(label,'collectRadio:'+kind,symbol,'',tip)
+}
+register('tuner','Cove Radio','radio',()=>{
+  const [,track,,seconds]=tracks[values.track],desk=desks[values.selectedDesk]
+  const own=radioPersonal.has(values.selectedDesk),work=radioWork.has(values.selectedDesk)
+  const stationKeys=['island','sun','jazz','studio','quiet']
+  const mediaRole=name=>gameplayColor('media.'+name)
+  const roles=Object.entries({vinyl:'sleeve_vinyl',grooves:'sleeve_groove',label:'station_'+stationKeys[values.channel],detail:'sleeve_label_detail',
+    status:'radio_status_text',track:'radio_slider_track',fill:'radio_slider_progress',thumb:'radio_slider_thumb',edge:'radio_slider_thumb_edge'})
+    .map(([key,role])=>`--radio-${key}:${mediaRole(role)}`).join(';')
+  return `<section class="radio-sheet" style="${roles}">
+    <header class="radio-header">${artTile('tuner')}<h2>Cove Radio</h2><div><kbd>Space</kbd> Pause <kbd>← →</kbd> Skip</div>${gameIcon('Back    Esc','leaveTuner','close')}</header>
+    <div class="radio-stations" role="group" aria-label="Station">${stations.map((label,i)=>gameAction(label,'station:'+i,'',values.channel===i?'primary':'','',`aria-pressed="${values.channel===i}"`)).join('')}</div>
+    <div class="radio-deck"><section class="radio-player"><div class="radio-sleeve" ${audible()?'data-playing':''} style="--vinyl-period:${2*Math.PI/gameplayStock('audio.radio.sleeve_spin_radians_per_second')}s"><i></i>${sleeve(values.track)}</div>
+    <h3>${esc(track)}</h3><p class="radio-status">${esc(radioStatus())}</p>
+    <div class="radio-timeline"><output data-radio-time>${radioClock(radioPosition)}</output>${radioSeek('seek',radioPosition,seconds)}<output>${radioClock(seconds)}</output></div>
+    <div class="radio-transport">${gameIcon('Previous track','skip:-1','previous')}${gameIcon((audible()?'Pause':'Play')+' Cove Radio','listen',audible()?'pause':'play')}${gameIcon('Next track','skip:1','next')}</div>
+    <div class="radio-volume">${icon('volume')}${radioSeek('volume',values.radio,100,'Radio volume')}<output data-radio-volume>${values.radio}%</output></div></section>
+    <section class="radio-tracks"><header><h3>Track list</h3><small>Choose a song to play</small></header><div class="radio-list">
+    ${stationIds[values.channel].map(i=>`<button class="entry bay-entry ${i===values.track?'picked':''}" data-act="song:${i}" aria-pressed="${i===values.track}" aria-label="Play ${esc(tracks[i][1])}" ${tooltipAttr('Play '+tracks[i][1])}>${sleeve(i)}<span><b>${esc(tracks[i][1])}</b><small>${esc(tracks[i][2])}</small></span>${i===values.track?icon('note'):''}</button>`).join('')}
+    </div>${actions(radioCopyButton('record','note'),radioCopyButton('art','camera'))}</section></div>
+    <footer class="radio-footer">${artTile('computer')}<div><strong>${esc(desk)}</strong>${hint(own?'Own station and listening position':'Playing the shared island station')}</div>
+    ${gameAction('Own station','radioOwn',own?'check':'minus',own?'primary':'',own?'Return to the shared station and song.':'Remember the station, song and position for this corner.',`aria-pressed="${own}"`)}
+    ${gameAction('Play at work','radioWork',work?'check':'minus',work?'primary':'',`While using work apps in ${desk}, ${work?'fade the radio out.':'let the station keep playing.'} Videos always take priority.`,`aria-pressed="${work}"`)}
+    ${act('Place radio','placeRadio','plus','primary')}</footer></section>`
+})
+document.addEventListener('click',e=>{
+  if(view==='tuner'&&e.target===document.querySelector('main'))commands.leaveTuner()
+})
+content.addEventListener('input',e=>{
+  const slider=e.target,kind=slider.dataset.radioRange
+  if(!kind)return
+  slider.parentElement.style.setProperty('--fraction',Number(slider.value)/Number(slider.max))
+  if(kind==='seek'){radioPosition=Number(slider.value);content.querySelector('[data-radio-time]').textContent=radioClock(radioPosition)}
+  else{
+    values.radio=Number(slider.value)
+    content.querySelector('[data-radio-volume]').textContent=values.radio+'%'
+    content.querySelector('.radio-status').textContent=radioStatus()
+    content.querySelector('.radio-sleeve').toggleAttribute('data-playing',audible())
+    const play=content.querySelector('[data-act=listen]'),label=(audible()?'Pause':'Play')+' Cove Radio'
+    play.setAttribute('aria-label',label)
+    play.dataset.tooltip=label
+    play.innerHTML=icon(audible()?'pause':'play')
+  }
+})
+setInterval(()=>{
+  if(!audible()||document.hidden)return
+  radioPosition++
+  if(radioPosition>=tracks[values.track][3]){commands.skip(1);return}
+  const slider=content.querySelector('[data-radio-range=seek]')
+  if(!slider||document.activeElement===slider)return
+  slider.value=radioPosition
+  slider.parentElement.style.setProperty('--fraction',radioPosition/Number(slider.max))
+  content.querySelector('[data-radio-time]').textContent=radioClock(radioPosition)
+},1000)
+register('media','Media','play',workMedia)
+register('cinema','Cinema','desktop',workCinema)

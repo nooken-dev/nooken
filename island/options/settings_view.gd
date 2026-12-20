@@ -130,6 +130,7 @@ func _graphics() -> void:
     var readings := U.row(_body)
     _stats = _text(readings,"",U.SMALL,U.SOFT)
     _stats.name = "FrameTime"
+    U.interface_text(_stats)
     U.wrap(_stats)
     var group := _group("Graphics quality")
     options._choices(group,"quality",["Low","Balanced","High","Ultra"],app.db.graphics_quality())
@@ -138,6 +139,7 @@ func _graphics() -> void:
     var line := U.row(scale)
     U.wrap(_text(line,"3D render scale"))
     _percent = _text(line,"")
+    U.interface_text(_percent)
     _scale = options._slider(scale,"render_percent",Vector2(50,100),1.,app.stage.render_percent())
     _scale.accessibility_name = "3D render scale, percent of preset resolution"
     _scale.value_changed.connect(_set_scale)
@@ -288,10 +290,11 @@ func _system() -> void:
     _link(tools,"OpenStockSettings","Stock settings","Edit configuration values, colors and shortcuts.","sliders",app.open.bind("stock_settings"))
     var usage := _group("Resources")
     _stats = _hint(usage,"")
+    U.interface_text(_stats)
     var save_folder := DirAccess.open(app.db.root)
     if save_folder:
         var space := save_folder.get_space_left()
-        if space > 0: _hint(usage,"%s free on the island save drive" % String.humanize_size(space))
+        if space > 0: U.interface_text(_hint(usage,"%s free on the island save drive" % String.humanize_size(space)))
     _rule()
     var session := _group("End session")
     _hint(session,"Quitting closes Puffin Bay and may disconnect open apps.")

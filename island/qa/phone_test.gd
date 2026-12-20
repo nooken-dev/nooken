@@ -68,6 +68,7 @@ func exercise():
     check(game.mode == "phone" and field("PhoneToolBag"), "Back restores the Island tab")
     await press("PhoneUpdates")
     check(field("PhoneUpdates").text == "Updates", "Read notifications and clear the unread count")
+    check(field("PhoneUpdates").has_focus(), "Selecting Updates keeps the navigation button focused")
     for i in 30:
         game.toast("Delivery %d arrived at the harbor" % i, "bag")
     check(game.ui.handset._notices.size() == 24, "Cap the history to the most recent 24 notifications")
@@ -80,6 +81,7 @@ func exercise():
     scroll.scroll_vertical = 0
     await press("PhoneClear")
     check(game.ui.handset._notices.is_empty(), "Clear the recent notifications")
+    check(field("PhoneUpdates").has_focus(), "Clearing updates returns focus to the Updates tab")
     await press("PhoneControls")
     var viewport: Vector2 = game.ui.overlay.size
     game.ui.overlay.size = Vector2(360., 480.)

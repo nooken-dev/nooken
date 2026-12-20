@@ -16,21 +16,30 @@ function attachStockPopup(panel,el){
     panel.showPopover()
   }
   const rect=el.getBoundingClientRect()
+  const scale=anchorScale(el)
   const room=Math.max(rect.top,innerHeight-rect.bottom)-20
-  panel.style.maxHeight=(panel===pickerBox?innerHeight-28:Math.min(282,Math.max(120,room)))+'px'
+  const margin=14
+  const maxHeight=(innerHeight-2*margin)/scale
+  panel.style.maxHeight=(panel===pickerBox?maxHeight:Math.min(maxHeight,282,Math.max(120,room/scale)))+'px'
+  panel.style.maxWidth=(innerWidth-2*margin)/scale+'px'
   placeNear(panel,el)
   if(panel===pickerBox){
     panel.scrollTop=0
     // Keep lower controls reachable. On a short screen the popover can sit beside its swatch.
-    const above=rect.top-panel.offsetHeight-8
-    if(above>=14){
-      panel.style.top=above+'px'
+    const height=panel.offsetHeight*scale,width=panel.offsetWidth*scale
+    const above=rect.top-height-8
+    if(above>=margin){
+      panel.style.top=above/scale+'px'
       panel.style.setProperty('--from-edge','6px')
       panel.style.setProperty('--anchor-y','bottom')
-    }else if(room<panel.offsetHeight){
-      if(innerWidth-rect.right>panel.offsetWidth+24)panel.style.left=rect.right+10+'px'
-      else if(rect.left>panel.offsetWidth+24)panel.style.left=rect.left-panel.offsetWidth-10+'px'
-      panel.style.top=Math.max(14,Math.min(innerHeight-panel.offsetHeight-14,rect.top+(rect.height-panel.offsetHeight)/2))+'px'
+    }else if(room<height){
+      const side=innerWidth-rect.right>width+24?rect.right+10:rect.left>width+24?rect.left-width-10:null
+      if(side!==null){
+        const left=bound(side,margin,innerWidth-width-margin)
+        panel.style.left=left/scale+'px'
+        panel.style.setProperty('--anchor-x',(rect.left+rect.width/2-left)/scale+'px')
+      }
+      panel.style.top=bound(rect.top+(rect.height-height)/2,margin,innerHeight-height-margin)/scale+'px'
     }
   }
 }

@@ -3,6 +3,7 @@ extends RefCounted
 ## captured on this page. The selected project can send anonymous taps from
 ## the programmable desk keypad.
 const U=preload("res://ui/paint.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const IDS=["","felt","maple","porcelain","ink"]
 const TITLES=["Off","Felt","Maple","Porcelain","Ink"]
 const FINISH = [
@@ -28,13 +29,17 @@ class Keycap extends Button:
     func _init(i:int):
         idx=i
         name="Switch"+TITLES[idx]
-        custom_minimum_size=Vector2(120,133)
+        U.min_width(self,U.TILE_SM)
+        U.min_height(self,U.TILE_LG)
         mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
         tooltip_text=TITLES[idx]+"  ·  "+FEEL[idx]
-        focus_mode=Control.FOCUS_CLICK
+        accessibility_description=FEEL[idx]
+        focus_mode=Control.FOCUS_ALL
         for state in ["normal","pressed","hover","hover_pressed","focus","disabled"]:
             add_theme_stylebox_override(state,StyleBoxEmpty.new())
         button_down.connect(knock)
+        focus_entered.connect(queue_redraw)
+        focus_exited.connect(queue_redraw)
 
     func _ready() -> void:
         U.watch_draw(self)
@@ -68,6 +73,7 @@ class Keycap extends Button:
             draw_polyline(PackedVector2Array([Vector2(size.x-20,17),Vector2(size.x-17,20),Vector2(size.x-12,14)]),U.color(&"typing_switches.selection_check"),2.1,true)
         draw_string(U.font(U.HEAVY),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.BODY),U.foreground(U.PINE if active else U.INK))
         draw_string(U.font(U.REGULAR),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.CAPTION),U.foreground(U.SOFT))
+        if has_focus(): draw_style_box(U.focus_ring(U.R_CARD),field)
 
 func render(parent:Control,controller,project:String):
     app=controller
@@ -79,14 +85,14 @@ func render(parent:Control,controller,project:String):
     var project_name=U.trim(U.txt(top,app.db.projects[corner].name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
     project_name.tooltip_text=project_name.text
     U.stretch(project_name)
-    var row=U.row(parent,U.SM)
+    var row=Layout.flow(parent,U.SM)
     for i in IDS.size():
         var cap=Keycap.new(i)
         row.add_child(cap)
         U.stretch(cap)
         caps.append(cap)
         cap.pressed.connect(select.bind(i))
-    hint=U.trim(U.txt(parent,"",U.SMALL,U.SOFT,U.REGULAR))
+    hint=U.wrap(U.txt(parent,"",U.SMALL,U.SOFT,U.REGULAR))
     refresh()
 
 func refresh():
@@ -94,6 +100,7 @@ func refresh():
     var chosen:int=IDS.find(app.sound.switches.get(corner,""))
     for cap in caps:
         cap.active=cap.idx==maxi(chosen,0)
+        cap.accessibility_name=TITLES[cap.idx]+(", selected" if cap.active else "")
         cap.queue_redraw()
     if chosen<=0:hint.text="Choose a switch to hear it and use it for this corner’s desk keys."
     elif not app.sound.typing_enabled(corner):hint.text="Raise Sound effects and Desk keys to hear this corner’s keys."

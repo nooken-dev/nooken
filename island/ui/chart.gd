@@ -42,6 +42,11 @@ func setup(controller,where:String,theme:String,small:=false):
     mouse_filter=Control.MOUSE_FILTER_IGNORE if mini else Control.MOUSE_FILTER_STOP
     if not mini:
         mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+        focus_mode=Control.FOCUS_ALL
+        accessibility_name="Island map"
+        accessibility_description="Click the chart or use the arrow keys to move the pin."
+        focus_entered.connect(queue_redraw)
+        focus_exited.connect(queue_redraw)
         gui_input.connect(_event)
     resized.connect(queue_redraw)
     U.watch_draw(self)
@@ -74,21 +79,41 @@ func mark(world:Vector2,id:String=""):
     focus_id=id
     queue_redraw()
 
-func _event(e:InputEvent):
-    if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return
-    var at:Vector2=(e.position-center)/unit
+func _landmark(point:Vector2)->String:
     var dist:=INF
     var chosen:=""
     for id in points:
-        var point:Vector2=points[id]
-        var d=point.distance_to(e.position)
+        var d:float=points[id].distance_to(point)
         if d<dist and d<(34. if db.spec(id).get("room",false) else 22.):
             chosen=id
             dist=d
+    return chosen
+
+func _get_tooltip(at:Vector2)->String:
+    var chosen:=_landmark(at)
+    return db.title(chosen) if chosen else accessibility_description
+
+func _event(e:InputEvent):
+    if e is InputEventKey and e.pressed:
+        var direction:=Vector2.ZERO
+        match e.keycode:
+            KEY_LEFT:direction=Vector2.LEFT
+            KEY_RIGHT:direction=Vector2.RIGHT
+            KEY_UP:direction=Vector2.UP
+            KEY_DOWN:direction=Vector2.DOWN
+        if direction!=Vector2.ZERO:
+            accept_event()
+            var next:=spot+direction
+            if bay.can_walk(next):chose.emit(next,"")
+        return
+    if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return
+    var at:Vector2=(e.position-center)/unit
+    var chosen:=_landmark(e.position)
     if chosen:
         var pin:Vector3=db.world_transform(db.objects[chosen]).origin
         at=Vector2(pin.x,pin.z)
     elif not bay.can_walk(at):return
+    grab_focus()
     mark(at,chosen)
     chose.emit(at,chosen)
 
@@ -168,4 +193,5 @@ func _draw():
     draw_string(U.font(U.HEAVY),compass+Vector2(-10.,46.),"N",HORIZONTAL_ALIGNMENT_CENTER,20.,U.px(U.SMALL),U.color(U.DARK))
     draw_line(Vector2(24.,size.y-24.),Vector2(24.+unit*5,size.y-24.),U.color(U.PAPER),3.,true)
     draw_string(U.font(U.HEAVY),Vector2(24.,size.y-31.),"5 m",HORIZONTAL_ALIGNMENT_LEFT,-1.,U.px(U.CAPTION),U.color(U.PINE))
+    if has_focus():draw_style_box(U.focus_ring(radius,&"button_focus",U.FOCUS,true),Rect2(Vector2.ZERO,size))
 

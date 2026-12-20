@@ -5,11 +5,14 @@ for(const [path,names] of Object.entries(indexLabels))stockEnums[path]??=names.m
 const stockHex=/^#?(?:[0-9a-f]{6}|[0-9a-f]{8})$/i
 const stockRows=config.map(([section,key,raw,desc,file],i)=>{
   const path=section+'.'+key,initial=JSON.parse(raw),options=stockEnums[path]
+  const firstFloat=typeof initial?.[0]==='number'&&/[.eE]/.test(raw.slice(1).split(',')[0])
   const kind=path==='preferences.agents.agent_characters'?'characters':options?'enum':
-    Array.isArray(initial)?(initial.length===3&&typeof initial[0]==='number'?'rgb':'list'):
+    Array.isArray(initial)?(initial.length===3&&firstFloat?'rgb':'list'):
     typeof initial==='string'&&(stockHex.test(initial)||initial.startsWith('$')||initial==='palette')?'color':typeof initial
-  const ints=typeof initial==='number'?!/[.eE]/.test(raw):kind==='list'&&typeof initial[0]==='number'&&!raw.includes('.')
-  return {i,section,key,raw,desc,file,path,initial,kind,ints,options,labels:indexLabels[path]?.map((l,j)=>options[j]+' · '+l)||options}
+  const ints=typeof initial==='number'?!/[.eE]/.test(raw):kind==='list'&&typeof initial[0]==='number'&&!firstFloat
+  const labels=indexLabels[path]?.map((label,j)=>options[j]+' · '+label)||options?.map(option=>
+    String(option).split('_').filter(Boolean).map(word=>word[0].toUpperCase()+word.slice(1)).join(' '))
+  return {i,section,key,raw,desc,file,path,initial,kind,ints,options,labels}
 })
 const stockByPath=new Map(stockRows.map(r=>[r.path,r]))
 const windowGroups=new Map(Object.entries(gameData.windowGroups).flatMap(([group,keys])=>keys.map(key=>[key,group])))
@@ -58,11 +61,13 @@ const stockInput=(r,v,index=-1,label='',props='')=>{
 }
 const chipColor=color=>`<i class="stock-chip" style="--swatch:${color}"></i>`
 function stockBounds(r){
-  if(r.kind!=='number')return null
+  if(r.path==='preferences.display.frame_limit')return [0,240]
+  if(r.section==='ui.metrics')return Object.values(gameData.paint.metrics).find(([key])=>key===r.key)?.slice(2,4)
+  if(r.kind!=='number'&&!(r.kind==='list'&&!r.ints&&typeof r.initial[0]==='number'))return null
   const range=r.desc.match(/(?:^|[^\d.−-])(-?\d+(?:\.\d+)?)(?:–| to )(-?\d+(?:\.\d+)?)(?![\d.]\d)/)
   if(!range)return null
   const min=Number(range[1]),max=Number(range[2])
-  return min<max&&min<=r.initial&&r.initial<=max?[min,max]:null
+  return min<max&&[r.initial].flat().every(value=>min<=value&&value<=max)?[min,max]:null
 }
 function stockControl(r){
   const v=currentValue(r),label=esc(r.key)
@@ -79,7 +84,9 @@ function stockControl(r){
     const rates=r.path==='media.playback.rates'
     const dynamic=rates||typeof r.initial[0]==='string'||!r.initial.length
     const max=rates?16:r.section==='preferences.hud_shortcuts'?(r.key==='top'?16:24):Infinity
-    return v.map((n,j)=>`<label class="stock-part"><span>${j+1}</span>${stockInput(r,n,j,'item '+(j+1))}${dynamic?round('data-cut="'+j+'"'+(rates&&v.length===1?' disabled':''),'Remove item '+(j+1),'minus'):''}</label>`).join('')+
+    const bounds=rates?[.25,3]:stockBounds(r)
+    const limits=bounds?`min="${bounds[0]}" max="${bounds[1]}"`:''
+    return v.map((n,j)=>`<label class="stock-part"><span>${j+1}</span>${stockInput(r,n,j,'item '+(j+1),limits)}${dynamic?round('data-cut="'+j+'"'+(rates&&v.length===1?' disabled':''),'Remove item '+(j+1),'minus'):''}</label>`).join('')+
       (dynamic?button('Add item','data-stock-add'+(v.length>=max?' disabled':''),'plus'):'')
   }
   const range=stockBounds(r)
@@ -198,8 +205,10 @@ function stockEdited(el){
   let v=el.value,err=''
   if(el.type==='number'){
     if(!v||!Number.isFinite(el.valueAsNumber))err='Enter a number.'
-    else if(r.ints&&!Number.isInteger(el.valueAsNumber))err='Use a whole number.'
-    else if(!el.validity.valid)err='Use a value between '+el.min+' and '+el.max+'.'
+    else if(r.ints&&!/^[+-]?\d+$/.test(v))err='Enter a whole number.'
+    else if(r.path==='media.playback.rates'&&(!el.validity.valid||currentValue(r).some((value,index)=>
+      index!==Number(el.dataset.stockInput)&&value===el.valueAsNumber)))err='Use distinct rates from 0.25 to 3.'
+    else if(!el.validity.valid)err='Use a value from '+el.min+' to '+el.max+'.'
     else v=el.valueAsNumber
   }
   if(r.kind==='color'){
@@ -251,7 +260,7 @@ document.addEventListener('click',e=>{
     let reorder=false
     for(const i of pendingChanges()){
       const r=stockRows[i]
-      if(r.kind==='list')noteDraft(r,currentValue(r).filter(value=>value!==''))
+      if(r.kind==='list')noteDraft(r,currentValue(r).filter(value=>typeof value!=='string'||value.trim()))
       const v=currentValue(r)
       if(stockDraft.has(i))stockApplied.set(i,v)
       else stockApplied.delete(i)
@@ -264,9 +273,10 @@ document.addEventListener('click',e=>{
     if(reorder){
       const order=currentValue(stockByPath.get('preferences.hud_widgets.order'))
       const hidden=currentValue(stockByPath.get('preferences.hud_widgets.hidden'))
-      lists.widgets=[...new Set([...order,...gameData.widgetDefaults.order])]
-        .filter(id=>Object.hasOwn(widgetIds,id)&&!hidden.includes(id))
+      hudWidgetOrder=[...new Set([...order,...gameData.widgetDefaults.order])]
+        .filter(id=>Object.hasOwn(widgetIds,id))
         .map(id=>widgetIds[id])
+      lists.widgets=hudWidgetOrder.filter(id=>!hidden.some(key=>widgetIds[key]===id))
     }
     const scroll=content.scrollTop
     renderStockResults($('[data-filter=stock]').value,Number($('#stock-results').dataset.page))

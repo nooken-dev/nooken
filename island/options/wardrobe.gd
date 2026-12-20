@@ -169,6 +169,7 @@ func _zoom_in() -> void:
     _zoom = not _zoom
     U.glyph_icon(_zoom_button,"minus" if _zoom else "find",U.PINE)
     _zoom_button.tooltip_text = "View outfit" if _zoom else "Look closer"
+    _zoom_button.accessibility_name = _zoom_button.tooltip_text
 
 
 func _gesture(event: InputEvent) -> void:

@@ -27,9 +27,10 @@ const watchSamples={
 const watchActivity=[[2,18],[14,42],[6,28],[12,51]]
 let watchSampleIndex=0
 function watchReadout(){
-  return 'System monitor. '+values.watchMetricIds.map(id=>
-    [watchMetrics[id].label,...watchSamples[id].filter(value=>typeof value==='string')].join(' ')
-  ).join(', ')
+  return ['System monitor · H',...values.watchMetricIds.map(id=>{
+    const [value,,detail]=watchSamples[id]
+    return watchMetrics[id].label+' · '+value+(detail?' · '+detail:'')
+  })].join('\n')
 }
 function advanceWatchSample(){
   const panels=[...all('.w-watch .widget-face')].filter(panel=>panel.offsetWidth&&!panel.closest('.is-collapsed'))
@@ -47,7 +48,10 @@ function advanceWatchSample(){
       panel.querySelector(`[data-watch-ring="${id}"]`)?.setAttribute('stroke-dasharray',level+' 100')
     }
   }
-  for(const panel of panels)panel.setAttribute('aria-label',watchReadout())
+  for(const panel of panels){
+    panel.dataset.tooltip=watchReadout()
+    panel.setAttribute('aria-label',panel.dataset.tooltip.replaceAll('\n',', '))
+  }
 }
 setInterval(advanceWatchSample,1600)
 function setWatchMetrics(selection){
@@ -94,11 +98,11 @@ function monitorMarkup(){
   const ids=values.watchMetricIds
   const gauge=rings(ids,true)
   const readings=ids.map(id=>{
-    const {icon,caption,label,accent,ring}=watchMetrics[id]
+    const {icon,caption,accent,ring}=watchMetrics[id]
     const [value,level,detail]=watchSamples[id]
     const bar=ring?`<span class="watch-meter" aria-hidden="true"><span style="width:${level}%"></span></span>`:''
     const capacity=detail?`<span class="watch-capacity">${esc(detail)}</span>`:''
-    return `<span data-metric="${id}" title="${esc(label)}" style="--metric:var(--watch-widget-${accent})">
+    return `<span data-metric="${id}" style="--metric:var(--watch-widget-${accent})">
       ${glyph(icon)}<span class="watch-metric-copy"><small>${esc(caption.toUpperCase())}</small>${bar}${capacity}</span>
       <b>${esc(value)}</b></span>`
   }).join('')
@@ -107,38 +111,44 @@ function monitorMarkup(){
 const widgetMarkup={
   printer_camera:()=>`${printerArt()}<span class="printer-body"><span class="machine-name">${esc(values.printerName||'Printer')}</span>
     <span class="machine-state">Ready</span><span class="material-row">${filament.map(c=>`<i style="--spool:${c}"></i>`).join('')}<span>PLA</span></span>
-    <small class="machine-extra">Nozzle 24 °C &nbsp;·&nbsp; Bed 22 °C</small></span>
-    <span class="printer-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l6-4v12l-6-4z" stroke-linejoin="round"/></svg></span>`,
+    <small class="machine-extra">Nozzle 24 °C &nbsp;·&nbsp; Bed 22 °C</small></span>`,
   watch:monitorMarkup,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
     <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
   tailscale:()=>`${glyph('link')} Tailscale <b>${values.tailscale?'Linked':'Offline'}</b>`
 }
-const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer,watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.pendant})[id])
+const widgetPrinter=()=>worldPrinter()||localPrinters()[0]
+commands.openWidgetPrinter=id=>{go('devices');commands.selectDevice(id)}
+const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer&&widgetPrinter(),watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.pendant})[id])
 let widgetsCollapsed=false
-function widgetColumn(sample=false){
+function widgetColumn(){
   const ids=activeWidgets()
-  if(!values.showWidgets||!ids.length)return sample?hint('Enable a widget below to see it here.'):''
+  if(!values.showWidgets||!ids.length)return ''
   const items=ids.map(id=>{
-    const label={
-      printer_camera:'Printer, ready. Open camera',
+    const printer=id==='printer_camera'?widgetPrinter():null
+    const tip={
+      printer_camera:[printer?.label,'Ready','Spool 1 · PLA','Open in Devices'].join('\n'),
       watch:watchReadout(),
-      environment:'Clock and weather. Open Environment settings.'
+      environment:'Clock and weather\nOpen Environment settings\nRight-click to edit widgets',
+      tailscale:'Tailscale · '+(values.tailscale?'Linked':'Offline')
     }[id]||widgetLabels[id]
+    const route=printer?`data-act="openWidgetPrinter:${esc(printer.id)}"`:`data-go="${id}"`
     return `<div class="widget-shell w-${id}" data-widget="${id}">
-      <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-label="${esc(label)}" data-go="${id}">${widgetMarkup[id]()}</button>
-
+      <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-label="${esc(tip.replaceAll('\n',', '))}"
+        aria-description="Drag or press Alt + Up or Down to reorder. Right-click to edit widgets." ${tooltipAttr(tip)} ${route}>${widgetMarkup[id]()}</button>
+      ${printer?`<button class="printer-video" aria-label="View printer camera" ${tooltipAttr('View printer camera')}
+        data-act="openPrinterCamera:${esc(printer.id)}">${glyph('video_camera')}</button>`:''}
     </div>`
   }).join('')
-  const collapsed=!sample&&widgetsCollapsed
+  const collapsed=widgetsCollapsed
   const motion=stockByPath.get('ui.motion.duration_scale')
   const motionScale=bound(stockApplied.get(motion.i)??motion.initial,0,4)
-  return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px;--zoom:${values.iconSize/100};--watch-motion-scale:${motionScale}">
-    <div class="widget-stack" ${sample?'':'id="hud-widget-stack"'} ${collapsed?'inert':''}>${items}</div>
+  return `<aside aria-label="Island widgets" class="widget-column hud-left ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px;--zoom:${values.iconSize/100};--watch-motion-scale:${motionScale}">
+    <div class="widget-stack" id="hud-widget-stack" ${collapsed?'inert':''}>${items}</div>
     <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" aria-description="Drag to resize · Double-click to reset">
       <span></span><output>${values.widgetWidth} px</output>
-    </div>${sample?'':`<button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="true" aria-label="Collapse widgets" title="Collapse widgets">${glyph('collapse')}</button>
-      <button type="button" class="hud-key widget-restore" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="false" aria-label="Expand widgets" title="Expand widgets" ${collapsed?'':'inert'}>${glyph('widget_stack')}</button>`}</aside>`
+    </div><button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="true" aria-label="Collapse widgets">${glyph('collapse')}</button>
+    <button type="button" class="hud-key widget-restore" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="false" aria-label="Expand widgets" ${tooltipAttr('Expand widgets')} ${collapsed?'':'inert'}>${glyph('widget_stack')}</button></aside>`
 }
 commands.toggleWidgetColumn=()=>{
   const col=world.querySelector('.widget-column')
@@ -150,12 +160,6 @@ commands.toggleWidgetColumn=()=>{
   restore.inert=!widgetsCollapsed
   sizeWidgetColumn()
   if(keepFocus)(widgetsCollapsed?restore:collapse).focus({preventScroll:true})
-}
-function widgetSettings(){
-  return card('Widget area',range('widgetWidth','Column width',widgetMin,widgetMax,' px'),set('gameWidgets','Use game styling','Give every widget the current menu colors and outlines.'),
-    hint('Drag the right edge on the island to resize. Double-click to reset. Drag any widget to reorder it, or use Alt + Up or Down.'),
-    values.showWidgets?`<div class="widget-stage scene-live">${widgetColumn(true)}</div>`:'',
-    actions(act('Reset width','widgetDefault','reload'),to('hud','See on island','eye','primary')))+title('Widget order')
 }
 commands.widgetDefault=()=>{values.widgetWidth=widgetDefault;redraw()}
 function refreshClock(){
@@ -171,24 +175,24 @@ function sizeWidgetColumn(){
   const col=document.querySelector('.widget-column')
   if(!col||col.classList.contains('is-collapsed'))return
   const edge=col.querySelector('.widget-edge')
-  let limit=widgetMax
-  if(col.classList.contains('hud-left')){
-    const gutter=col.offsetLeft, bottom=innerHeight-col.offsetTop-col.offsetHeight
-    const right=world.querySelector('.hud-corner.bottom'),bar=world.querySelector('.inventory-row')
-    const stop=bar&&bar.offsetTop<innerHeight-bottom?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
-    limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
-    const top=world.querySelector('.reference-row')
-    const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12-col.querySelector('.widget-collapse').offsetHeight
-    col.style.setProperty('--widget-space',Math.max(110,height)+'px')
-    col.classList.toggle('widget-short',height<438)
-    col.classList.toggle('widget-compact',height<326)
-  }else limit=Math.min(widgetMax,Math.max(112,col.parentElement.clientWidth-56))
+  const gutter=col.offsetLeft, bottom=innerHeight-col.offsetTop-col.offsetHeight
+  const right=world.querySelector('.hud-corner.bottom'),bar=world.querySelector('.inventory-row')
+  const stop=bar&&bar.offsetTop<innerHeight-bottom?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
+  const limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
+  const top=world.querySelector('.reference-row')
+  const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12-col.querySelector('.widget-collapse').offsetHeight
+  col.style.setProperty('--widget-space',Math.max(110,height)+'px')
+  col.classList.toggle('widget-short',height<438)
+  col.classList.toggle('widget-compact',height<326)
   const min=Math.min(limit,widgetMin),w=bound(values.widgetWidth,min,limit)
   col.style.setProperty('--widget-width',w+'px')
   const monitor=col.querySelector('.w-watch')
   if(monitor)fitWatchMonitor(monitor,w,col.classList.contains('widget-compact'))
+  const printer=col.querySelector('.w-printer_camera')
+  if(printer)printer.toggleAttribute('data-narrow',w<appliedStock('ui.metrics.width_picker')+appliedStock('ui.metrics.button_tool'))
   edge.setAttribute('aria-valuenow',w);edge.setAttribute('aria-valuetext',w+' pixels')
   edge.setAttribute('aria-valuemin',min);edge.setAttribute('aria-valuemax',limit)
+  edge.hidden=limit<=widgetMin||appliedStock('profile.override_saved_preferences')
   edge.querySelector('output').textContent=w+' px'
   const rect=edge.getBoundingClientRect(),readout=edge.querySelector('output')
   edge.classList.toggle('flip',rect.right+readout.offsetWidth+16>innerWidth)
@@ -223,12 +227,12 @@ function shiftWidget(item,index){
 function storeWidgetOrder(item){
   const ids=[...item.parentNode.children].map(n=>n.dataset.widget)
   const remaining=ids.slice()
-  lists.widgets=lists.widgets.map(id=>ids.includes(id)?remaining.shift():id)
-  if(item.closest('.widget-sample'))redraw()
+  hudWidgetOrder=hudWidgetOrder.map(id=>ids.includes(id)?remaining.shift():id)
+  syncHudWidgets()
 }
 document.addEventListener('dblclick',e=>{
   const edge=e.target.closest('.widget-edge')
-  if(edge){values.widgetWidth=widgetDefault;if(edge.closest('.widget-sample'))redraw();else sizeWidgetColumn()}
+  if(edge){values.widgetWidth=widgetDefault;sizeWidgetColumn()}
 })
 let dragWidget=null
 document.addEventListener('keydown',e=>{
@@ -237,12 +241,13 @@ document.addEventListener('keydown',e=>{
   }
   const edge=e.target.closest('.widget-edge'),el=e.target.closest('.widget-shell')
   if(edge){
-    const step=e.shiftKey?32:8
+    if(e.key==='Escape'){edge.blur();e.stopImmediatePropagation();e.preventDefault();return}
+    const step=appliedStock('ui.metrics.space_'+(e.shiftKey?'section':'sm'))
     const x={ArrowLeft:-step,ArrowRight:step,ArrowDown:-step,ArrowUp:step,Home:-1000,End:1000}[e.key]
     if(!x)return
     e.stopImmediatePropagation();e.preventDefault()
     changeWidth(edge,+edge.ariaValueNow+x)
-  }else if(el&&e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){
+  }else if(el&&!appliedStock('profile.override_saved_preferences')&&e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){
     e.stopImmediatePropagation();e.preventDefault()
     const idx=[...el.parentNode.children].indexOf(el)+(e.key==='ArrowUp'?-1:1)
     if(!el.parentNode.children[idx])return
@@ -253,7 +258,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('pointerdown',e=>{
   const edge=e.target.closest('.widget-edge')
   if(edge&&e.button===0&&e.isPrimary&&!dragWidget){
-    const col=edge.closest('.widget-column'),start=+edge.ariaValueNow
+    const col=edge.closest('.widget-column'),start=+edge.ariaValueNow,preferred=values.widgetWidth
     const events=new AbortController(),opts={signal:events.signal}
     const end=cancel=>{
       events.abort()
@@ -261,21 +266,20 @@ document.addEventListener('pointerdown',e=>{
       col.classList.remove('is-sizing')
       edge.blur()
       dragWidget=null
-      if(cancel)changeWidth(edge,start)
+      if(cancel){values.widgetWidth=preferred;sizeWidgetColumn()}
     }
     dragWidget={cancel:()=>end(true)}
     edge.setPointerCapture(e.pointerId)
     col.classList.add('is-sizing')
-    edge.addEventListener('pointermove',p=>{if(p.pointerId===e.pointerId)changeWidth(edge,start+p.clientX-e.clientX)},opts)
-    edge.addEventListener('pointerup',p=>{if(p.pointerId===e.pointerId)end(false)},opts)
-    for(const event of ['pointercancel','lostpointercapture']){
-      edge.addEventListener(event,p=>{if(p.pointerId===e.pointerId)end(true)},opts)
-    }
+    addEventListener('pointermove',p=>{if(p.pointerId===e.pointerId)changeWidth(edge,start+p.clientX-e.clientX)},opts)
+    addEventListener('pointerup',p=>{if(p.pointerId===e.pointerId)end(false)},opts)
+    addEventListener('pointercancel',p=>{if(p.pointerId===e.pointerId)end(true)},opts)
+    edge.addEventListener('lostpointercapture',p=>{if(p.pointerId===e.pointerId)end(true)},opts)
     addEventListener('blur',dragWidget.cancel,opts)
     return
   }
   const item=e.target.closest('.widget-shell')
-  if(!item||e.button!==0||dragWidget||!e.isPrimary)return
+  if(!item||!e.target.closest('.widget-face')||e.button!==0||dragWidget||!e.isPrimary||appliedStock('profile.override_saved_preferences'))return
   const stack=item.parentElement,col=stack.closest('.widget-column'),items=[...stack.children]
   if(items.length<=1)return
   const origin=items.indexOf(item),box=item.getBoundingClientRect()
