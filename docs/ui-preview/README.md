@@ -1,6 +1,8 @@
 # Interactive UI reference
 
-Open [the offline preview](../ui-preview.html) or jump directly to [settings](../ui-preview.html#settings), [stock settings](../ui-preview.html#config), [agent characters](../ui-preview.html#agents), [the kitchen sink](../ui-preview.html#kitchen-sink) or [motion and states](../ui-preview.html#motion-states). The generated HTML contains the fonts, artwork, styles and scripts, so it also works as a single file away from the checkout. The [Paint reference](../ui-guide.html) lists each token, role and control size.
+Open [the offline preview](../ui-preview.html) or jump directly to [settings](../ui-preview.html#settings), [stock settings](../ui-preview.html#config), [agent characters](../ui-preview.html#agents), [the kitchen sink](../ui-preview.html#kitchen-sink) or [motion and states](../ui-preview.html#motion-states). The generated HTML contains the fonts, artwork, styles and scripts, so it also works as a single file away from the checkout. Choose **UI guide** on the island to open the [guide](../ui-preview.html#guide) in that same file. Its chapter picker and side tabs share the game’s controls and theme.
+
+Use [Color & materials](../ui-preview.html#guide) to compare light and dark roles. [Type & spacing](../ui-preview.html#guide-type), [Buttons & states](../ui-preview.html#guide-buttons), [Fields & choices](../ui-preview.html#guide-fields) and [Navigation](../ui-preview.html#guide-navigation) cover layout and input. [Symbols & lists](../ui-preview.html#guide-symbols) includes a searchable Ink gallery. [HUD & feedback](../ui-preview.html#guide-hud) and [Plugins](../ui-preview.html#guide-plugins) link to working examples. [Variables](../ui-preview.html#guide-variables) searches the bundled metrics, colors, roles and settings. Draft changes in Stock settings leave these defaults intact.
 
 In [Devices](../ui-preview.html#devices), search the installed devices on the left and choose one to see its controls on the right. Enter opens the first search result. On narrow screens use the Devices arrow or Esc to return to the filtered list. Pairing and editing in the preview use local sample data.
 
@@ -20,7 +22,7 @@ Open [Your islands](../ui-preview.html#islands) and select **Find island**. The 
 
 ## Keep game and preview together
 
-1. Update the game and the matching screen in this directory together. `menu-preview.source.html` contains shared controls, the guide and the kitchen sink. `island.js` owns navigation. Settings, phone, apps, HUD, dock, widgets, stock controls and agent rules have separate scripts. Styles live in the template and the CSS files beside it.
+1. Update the game and the matching screen in this directory together. `menu-preview.source.html` contains shared controls, chapter navigation and the kitchen sink. Maintain the chapters in [guide.js](guide.js) with the same components and stock data as the preview. `island.js` owns navigation. Settings, phone, apps, HUD, dock, widgets, stock controls and agent rules have separate scripts. Styles live in the template and the CSS files beside it.
 2. Register new destinations with `register('page_id', …)` using the native ID. Use the aliases in [ui_preview.py](../../tools/ui_preview.py) only when the same editor already has an established preview URL. Add new settings pages by key to `settingsPages`. Order, icons, parent links and labels come from [menu_book.gd](../../island/ui/menu_book.gd).
 3. From the repository root, use Python 3.11 or newer.
 
@@ -31,8 +33,8 @@ Open [Your islands](../ui-preview.html#islands) and select **Find island**. The 
    python3 tools/ui_preview_smoke.py
    ```
 
-4. The smoke test uses Chrome, Chromium or Edge with a temporary profile. Use `--browser <path>` if the executable is outside the normal installation locations. Review the changed interaction in the game and HTML at 1920 × 1080 and a narrow width, in both appearances. Check keyboard focus, Back, hover, disabled states and long or empty content. Include the regenerated HTML files in the same change.
+4. The smoke test uses Chrome, Chromium or Edge with a temporary profile. Use `--browser <path>` if the executable is outside the normal installation locations. Review the changed interaction in the game and HTML at 1920 × 1080 and a narrow width, in both appearances. Check keyboard focus, Back, hover, disabled states and long or empty content. Include the regenerated `ui-preview.html` in the same change.
 
 The builder reads bundled TOML, Paint metrics and curves, Ink paths, choice labels, menu destinations, character rules, settings illustrations and app badges. The scene captures, outfit previews and item sheet are stored in [assets](assets/). Keep machine-local data, profiles and credentials outside the reference.
 
-The check detects missing routes, mismatched settings pages, outdated generated files and changed game UI sources. It cannot infer the appearance of a custom-drawn widget. Review those changes side by side with the game before updating the generated file.
+The check detects missing routes, mismatched settings pages, an outdated preview and changed game UI sources. It cannot infer the appearance of a custom-drawn widget. Review those changes side by side with the game before updating the generated file.

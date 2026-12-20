@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the offline UI references or check them and Paint call sites (Python 3.11+)."""
+"""Build the interactive UI guide or check it and Paint call sites (Python 3.11+)."""
 import argparse
 import ast
 import json
@@ -15,9 +15,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
-GUIDE = ROOT / "docs/ui-guide.html"
 FRAGMENTS = ISLAND / "config.d"
-DATA = re.compile(r'(<script id="stock" type="application/json">).*?(</script>)', re.S)
 
 
 def flatten(table, prefix=""):
@@ -144,20 +142,14 @@ def main():
     parser.add_argument("--check", action="store_true", help="fail on drift without editing the guide")
     args = parser.parse_args()
     data = stock()
-    payload = ui_preview.script_json(data)
-    old = GUIDE.read_text(encoding="utf8")
-    updated, count = DATA.subn(lambda m: m[1] + payload + m[2], old)
-    if count != 1:
-        raise ValueError("Expected one stock data block in the HTML reference")
     errors = list(violations())
     preview = ui_preview.render(data)
-    for path, expected in ((GUIDE, updated), (ui_preview.PREVIEW, preview)):
-        if path.exists() and path.read_text(encoding="utf8") == expected:
-            continue
+    path = ui_preview.PREVIEW
+    if not path.exists() or path.read_text(encoding="utf8") != preview:
         if args.check:
-            errors.append(f"Outdated {path.relative_to(ROOT)}. Update the matching HTML source and run python3 tools/ui_guide.py")
+            errors.append(f"Outdated {path.relative_to(ROOT)}. Update docs/ui-preview and run python3 tools/ui_guide.py")
         else:
-            path.write_text(expected, encoding="utf8", newline="\n")
+            path.write_text(preview, encoding="utf8", newline="\n")
     for error in errors:
         print(error, file=sys.stderr)
     print(f"UI guide · {len(data['metrics'])} metrics · {len(data['buttons'])} button sizes · "

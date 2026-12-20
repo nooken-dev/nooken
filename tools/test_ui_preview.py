@@ -90,6 +90,16 @@ app.pages[dynamic_id] = _plugin
         self.assertGreaterEqual(html.count("data:image/webp;base64,"), 3)
         self.assertGreaterEqual(html.count("data:image/jpeg;base64,"), 5)
 
+    def test_guide_is_part_of_the_single_offline_preview(self):
+        docs = ui_preview.PREVIEW.parent
+        self.assertEqual(list(docs.glob("ui-*.html")), [ui_preview.PREVIEW])
+        html = ui_preview.source(ui_preview.PREVIEW)
+        self.assertIn(ui_preview.source(ui_preview.SOURCE / "guide.js"), html)
+        self.assertIn(ui_preview.source(ui_preview.SOURCE / "guide.css"), html)
+        self.assertNotIn("<iframe", html)
+        self.assertNotIn("<select", ui_preview.source(ui_preview.SOURCE / "guide.js"))
+        self.assertNotIn('src="../island/', html)
+
 
 if __name__ == "__main__":
     unittest.main()

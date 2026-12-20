@@ -1,0 +1,51 @@
+/* The guide shares the menu sheet, cards, fields, tables and focus states. */
+.guide-page{overflow-wrap:anywhere;container-type:inline-size}
+.guide-page .block>.actions,.guide-tiles,.guide-colors,.guide-ruler,.guide-badges{margin-top:14px}
+.guide-page small{display:block;font-size:14px;color:var(--soft);font-weight:750}
+.guide-page pre{margin:0;font:750 15px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.guide-page .bay-grid{table-layout:fixed}
+.guide-page :is(th,td){vertical-align:top}
+.guide-page th:first-child{width:21%}
+.guide-page .field{overflow-wrap:anywhere}
+.guide-page .choices+.tip{margin-top:12px}
+.guide-page .bay-grid small{margin-top:2px}
+.guide-page .stock-chip{width:21px;height:21px;border:var(--outline) solid var(--card-outline);flex:none}
+.paint-value,.guide-colors>div{display:flex;gap:8px;align-items:center;font-size:16px;font-weight:900}
+.guide-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.guide-colors .stock-chip{width:38px;height:38px}
+.guide-types>div,.guide-recipes>div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0}
+.guide-types>div+div,.guide-recipes>div+div,.guide-results li+li{border-top:var(--outline) dashed var(--divider)}
+.guide-types>div:first-child,.guide-recipes>div:first-child{padding-top:0}
+.guide-types>div:last-child,.guide-recipes>div:last-child{padding-bottom:0}
+.guide-types small,.guide-recipes>div>small{grid-column:1/-1}
+.guide-types .display-type{font-family:var(--title);font-weight:400;color:var(--sea)}
+.guide-weights,.guide-badges{display:flex;gap:12px;align-items:center;flex-wrap:wrap;--art:42px}
+.guide-ruler,.guide-glyphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:16px 8px}
+.guide-ruler div,.guide-glyphs div{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;font-size:14px;font-weight:900}
+.guide-ruler i{width:38px;height:38px;background:var(--sea)}
+.guide-glyphs .sym{width:30px;height:30px;color:var(--sea)}
+#guide-symbols button{margin-top:16px}
+.guide-filter{display:grid;gap:12px}
+.guide-pager,.guide-results li,.guide-results li>div+div>div{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.guide-pager{margin-bottom:12px;color:var(--sea)}
+.guide-results{padding:0 16px;list-style:none;margin:0;background:var(--face);border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner)}
+.guide-results li{padding:14px 0}
+.guide-results li>div+div{display:grid;gap:6px;flex:none}
+.guide-results .paint-value{justify-content:end}
+@container (max-width:490px){
+  .guide-page>.actions .chunk{padding-inline:9px;font-size:15px}
+  .guide-page .bay-grid :is(th,td){font-size:14px;padding:9px 6px}
+  .guide-page .bay-grid th:first-child{width:24%}
+  .guide-page .bay-grid small{font-size:13px}
+  .guide-page .bay-grid .paint-value{display:block;font-size:14px}
+  .guide-page .bay-grid .stock-chip{margin-bottom:4px}
+  .guide-page .bay-row:has([data-pick="guideRole"]){display:grid;grid-template-columns:minmax(0,1fr)}
+  .guide-results li{display:grid;grid-template-columns:minmax(0,1fr)}
+  .guide-results li>div+div{display:flex;flex-wrap:wrap;gap:10px 18px}
+  .guide-results li>div+div>div{gap:5px;flex-wrap:wrap}
+  .guide-recipes>div{row-gap:8px}
+  .guide-colors{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guide-colors>div{font-size:14px;gap:6px}
+  .guide-colors .stock-chip{width:26px;height:26px}
+  .guide-colors small{font-size:13px}
+}

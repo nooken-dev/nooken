@@ -72,5 +72,5 @@ if(!guide&&startAt){
   closed=fieldModes.includes(view)
 }
 beginMenu()
-return {go,category,back,layout,changed,turn,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,unmute:()=>muted.clear(),ids:[...screens.keys()]}
+return {go,manual,category,back,layout,changed,turn,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,unmute:()=>muted.clear(),ids:[...screens.keys()]}
 })()

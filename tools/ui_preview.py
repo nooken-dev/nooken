@@ -1,4 +1,4 @@
-"""Build the standalone interactive companion to the Paint reference (no browser or npm required)."""
+"""Build the standalone game preview with its integrated UI guide."""
 import base64
 import hashlib
 import json
@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
-SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "hud")
-STYLES = ("island", "widgets", "stock", "dock", "window-preview", "launcher")
+SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "guide", "hud")
+STYLES = ("island", "widgets", "stock", "dock", "window-preview", "launcher", "guide")
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
@@ -246,6 +246,9 @@ def game_data(stock):
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
     data = {
+        # The guide reads the same stock rows, icons and badges as the screens.
+        # Only Paint's named recipes and bounds need additional metadata.
+        "paint": {key: stock[key] for key in ("metrics", "buttons", "scaleBounds")},
         "menu": {
             "island": island,
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},

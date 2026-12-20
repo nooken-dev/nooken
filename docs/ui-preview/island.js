@@ -60,7 +60,7 @@ function input(label,key,initial='',placeholder='',area=false,maxLength=0){
   const field=area?`<textarea ${attrs} rows="5">${value}</textarea>`:`<input ${attrs} autocomplete="off" value="${value}">`
   return `<label class="sink-field"><span class="sink-label">${esc(label)}</span>${field}</label>`
 }
-const search=(label,key='list')=>`<label class="bay-search">${icon('find')}<input class="sink-text" type="search" data-filter="${key}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off"></label>`
+const search=(label,key='list',value='')=>`<label class="bay-search">${icon('find')}<input class="sink-text" type="search" data-filter="${key}" value="${esc(value)}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off"></label>`
 const chips=entries=>`<div class="bay-tiles">${entries.map(id=>`<button class="choice" data-go="${id}">${badge(screens.get(id)?.ico||'grid')}<span>${esc(name(id))}</span></button>`).join('')}</div>`
 const progress=(n=68)=>`<div class="bay-meter" role="progressbar" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><i style="width:${n}%"></i></div>`
 const preview=(n,caption='')=>`<div role="img" aria-label="${esc(caption||'Island preview')}" class="bay-picture scene-${n}">${caption?'<b>'+esc(caption)+'</b>':''}</div>`
@@ -122,13 +122,15 @@ function go(id,replace=false){
   if(id==='hud')history.length=0
   else if(!replace&&(id!==view||guide))history.push(snapshot())
   if(cats.includes(id)){cat=cats.indexOf(id);id='settings'}
-  guide=['guide','kitchen','kitchen-sink'].includes(id)
-  if(guide)page=id==='guide'?0:kitchenChapter
+  const chapter=guideChapter(id)
+  guide=chapter>=0
+  if(guide)page=chapter
   view=guide?'settings':screens.has(id)?id:'settings'
   detail='';closed=fieldModes.includes(view)&&!guide
   if(entering||closed||guide||isSettings()||id==='index')beginMenu()
   else if(root!=='settings'&&islandTabs.includes(view))root=view
   render(true)
+  if(id==='motion-states')jumpTo('sink-motion')
   if(!closed&&keyboard&&id!=='launcher')(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
 }
 function defaultParent(){
@@ -319,6 +321,7 @@ function workCornerShortcut(event){
   return true
 }
 function filter(field,stockPage=0){
+  if(field.dataset.filter.startsWith('guide-'))return
   if(field.dataset.filter==='stock'){renderStockResults(field.value,stockPage);return}
   const target=field.closest('.bay-page,.world-panel')
   if(!target)return

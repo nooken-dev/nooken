@@ -181,10 +181,6 @@ output{font-weight:1000;text-align:right;min-width:52px}
 .guide p{font-size:17px}
 .guide code{font:850 16px Bay;overflow-wrap:anywhere;background:var(--tint);border-radius:5px;padding:0 4px}
 .sample{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-.swatch{height:38px;width:38px;border-radius:50%;background:var(--paint);border:2px solid var(--ink);flex:none}
-.palette{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:16px 0}
-.palette .row{justify-content:flex-start}
-.palette small{display:block;color:var(--soft)}
 .bookmark{font-weight:900;color:var(--sea)}
 #content .pagefoot{margin-top:24px;border-top:2px dashed var(--seam);padding-top:16px}
 .pagefoot button{font-size:15px}
@@ -266,8 +262,6 @@ p{font-size:14px}
 #heading{font-size:26px}
 #close{margin-right:0}
 .switch{--width:76px}
-.palette{font-size:15px;gap:8px}
-.swatch{width:30px;height:30px}
 :root{--pad:16px}
 #content .entry{padding:12px}
 }
@@ -1031,9 +1025,23 @@ const weather=i=>settingArt[['clear','rain','snow'][i]]
 const nativeTabs=/* BAY_TABS */
 const categories=Object.values(nativeTabs).map(([label])=>label)
 const symbols=Object.values(nativeTabs).map(([,icon])=>icon)
-const chapters=['Color & materials','Type & spacing','Buttons & states','Fields & choices','Navigation','Symbols & lists','HUD & feedback','Plugins','Kitchen sink']
-const chaptersI=['paint','edit','pointer','sliders','list','grid','phone','group','build']
-const kitchenChapter = chapters.indexOf('Kitchen sink')
+const guidePages={
+  guide:['Color & materials','paint'],
+  'guide-type':['Type & spacing','edit'],
+  'guide-buttons':['Buttons & states','pointer'],
+  'guide-fields':['Fields & choices','sliders'],
+  'guide-navigation':['Navigation','list'],
+  'guide-symbols':['Symbols & lists','grid'],
+  'guide-hud':['HUD & feedback','phone'],
+  'guide-plugins':['Plugins','group'],
+  'guide-variables':['Variables','find'],
+  'kitchen-sink':['Kitchen sink','build']
+}
+const chapterIds=Object.keys(guidePages)
+const chapters=Object.values(guidePages).map(([name])=>name)
+const chaptersI=Object.values(guidePages).map(([,symbol])=>symbol)
+const kitchenChapter=chapterIds.indexOf('kitchen-sink')
+const guideChapter=id=>id==='kitchen'||id==='motion-states'?kitchenChapter:chapterIds.indexOf(id)
 const kitchen = $('#sink-template').content.firstElementChild.cloneNode(true)
 const sample = selector => kitchen.querySelector(selector)
 for (const slot of kitchen.querySelectorAll('[data-i]')) slot.innerHTML = icon(slot.dataset.i)
@@ -1044,7 +1052,7 @@ const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches
 const routeAliases=/* BAY_ALIASES */
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
-let cat=0,guide=['kitchen-sink','motion-states','guide'].includes(startAt),page=guide&&startAt!=='guide'?kitchenChapter:0,detail='',closed=false,toastTimer,savedScroll=0
+let cat=0,guide=guideChapter(startAt)>=0,page=Math.max(0,guideChapter(startAt)),detail='',closed=false,toastTimer,savedScroll=0
 const names=()=>guide?chapters:categories,icons=()=>guide?chaptersI:symbols,index=()=>guide?page:cat
 const note=t=>'<p class="tip">'+icon('help')+'<span>'+t+'</span></p>'
 const block=(s,c='')=>'<div class="block '+c+'">'+s+'</div>'
@@ -1075,57 +1083,6 @@ function connectionStatus(key) {
 const connectionExample=(key,label,help)=>block(toggle(key,label,help))+
   '<div class="block" id="connection-status" role="status">'+connectionStatus(key)+'</div>'
 function settings(){return bay.panel()}
-function manual(){
-const text=(h,t,s='')=>block(title(h)+'<p>'+t+'</p>'+s)
-const lab=s=>'<div class="sample">'+s+'</div>'
-let out=''
-switch(page){
-case 0:out=text('An island field guide','Explore the interface over a 4K capture of Seaside Studio. Select Kitt, the radio or the desk on the island, or browse every screen by name.',lab('<div class="actions guide-start"><button class="chunk primary" data-go="hud">'+icon('island')+'Open island</button><button class="chunk" data-go="index">'+icon('grid')+'All screens</button>'+action('Kitchen sink','kitchen','build')+'</div>'))+
-text('Desktop layout','At 1920 × 1080, keep the center free for the player. Leave the corners for the clock, devices and shortcuts. On narrow screens the pocket bar gets its own row. Settings in this mock last until you reload the file.',lab('<div class="actions guide-start"><button class="chunk" data-go="environment">'+icon('settings')+'Game settings</button><button class="chunk" data-go="config">'+icon('list')+'Stock settings</button></div>'))+
-text('Paint roles','Switch appearance to compare how the same controls look in both editions.','<div class="palette">'+[['paper','Paper'],['face','Raised surface'],['ink','Ink'],['soft','Secondary text'],['sea','Headings & On'],['active','Selection'],['active-outline','Selected outline'],['active-ink','Selected ink'],['button-face','Button face'],['button-lip','Button bevel'],['ring','Focus'],['red','Error text'],['cancel-fill','Cancel fill'],['danger-fill','Danger fill'],['control-outline','Control outline'],['quiet-outline','Managed outline'],['hover-fill','Hover'],['fold-press','Accordion press'],['divider','Divider'],['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']].map(([v,l])=>'<div class="row"><span class="swatch" style="--paint:var(--'+v+')"></span><div>'+l+'<small>'+getComputedStyle(body).getPropertyValue('--'+v).toUpperCase()+'</small></div></div>').join('')+'</div>')+
-text('Contrast by purpose','Use a tinted fill, a label, and a symbol for status tags. Separate table rows with a small change in tone. Give interactive choices and fields a clear outline. Give selection a check and keyboard focus its own ring.')+
-text('Light and dark surfaces','Light controls hover in warm parchment. In dark mode, give selected buttons a pale gold outline and navy lettering. Keep the gold bevel inside the outline and use a slate shadow underneath. Define these roles in ui-colors.toml when applying the design in Paint.')
-break
-case 1:out=text('Display and reading text','Lilita One gives short titles the shape of painted lettering. Nunito carries labels, tabular digits and explanations. Keep technical values readable with <code>U.interface_text</code>.')+
-block('<div style="font:32px var(--title)">Puffin Bay</div><h2>Weather</h2><div>Wildlife</div><p>Local time follows your computer’s clock.</p>')+
-text('Type scale','Use 32–36 px for page names, 21 px for groups, 17 px for controls and 15 px for hints. Compact labels wrap at 14 px. Let the row grow with the copy.')+
-text('Spacing and shape','Leave 8 px between a symbol and text, 12 px within a row and 20–24 px between groups. Round the book more than the controls. Map the final values to shared metrics, including <code>U.SM</code>, <code>U.MD</code> and <code>U.XL</code>. Keep artwork and physical windows in their own units.')+
-text('Menus and dialogs','Leave 6 px between menu rows. Keep them still and move a single highlight with the pointer or arrow keys. In dialogs, separate the introduction, choices and details by 16 px, or 14 px on phones. Leave 12 px between confirmation buttons.')
-break
-case 2:out=text('Give a press some weight','A button lifts 2 px on hover and sinks 2 px on press. The outline appears as soon as a control gets keyboard focus. A selected choice keeps its gold face and check when focus moves away.',lab(action('Try a press','try','check','primary')+action('Quiet action','try')+'<button class="chunk" disabled>Unavailable</button>'))+
-text('Motion & states','Compare the button states, replay each easing curve and check the duration of a hover, press or popup. Reduce motion keeps the cues and skips the travel.',lab(action('Open motion & states','motion-reference','clock')))+
-text('One decision at a time','Start with <code>U.button</code> and <code>U.ACTION</code>. Use <code>U.COMPACT</code> inside a row and reserve <code>U.HERO</code> for a featured action. Keep touch targets at least 44 px high. Label each <code>U.round_btn</code> for assistive technology.')+
-text('Confirm the consequence','Focus Cancel first and give it a cool fill. Use coral for destructive actions, with an icon and a verb that names the consequence. Cancel returns focus to the original button.',lab(action('Try confirmation','quit','power','danger')))
-break
-case 3:out=block(choices('weather','Choose one',['Clear','Rain','Snow'])+note('Try these live weather stamps on the bay.'))+block(toggle('wildlife','Wildlife','Use a switch for a saved preference.'))+block(toggle('vsync','VSync','Managed by the game configuration.',true))+level('render','3D render scale',50)+block(fps())+
-text('Keep the choice in place','Open <code>U.dropdown</code> against the field, with a check on the current value. Flip the list above the field if it needs more space. Keep the island visible. Arrow keys move between choices, Enter selects, and Esc closes the list.')+
-text('Slider tracks','Draw one continuous track. The fill ends under the center of the thumb, including near zero. Round only the outside ends of the track.')+
-text('Text fields','An inset edge marks an editable value. Keep a solid outline around every field. A read-only value can still receive focus and be copied. A managed field uses a lock, a flat fill and a label naming who controls it. Keep errors beside the field.',lab(action('Open form examples','forms-reference','edit')))
-break
-case 4:out=text('One category, two ways in','Use the side tabs, Q and E, or the menu title. All three use the same order. At 1920 × 1080 the menu opens on the left in a 710 × 748 px frame. Keep that frame steady as the player changes tabs. Smaller windows share a single fitted size.',lab(action('Open chapter list','chapters','list')))+
-text('Keep your place','Keep the active tab highlighted in a submenu. Place Back and the parent path above the title. Return to the same row and scroll position. Use <code>U.category</code> and <code>U.set_category</code> for the main tabs.',lab('<button class="chunk" data-go="desktop_hud">'+icon('grid')+'Try Desktop &amp; HUD</button>'))+
-text('When the island is hidden','Indoors, invite the player to step outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
-text('Try the preview','Tab moves focus. Arrows choose a value. Esc goes back. A standard gamepad uses the D-pad, A, B and shoulder buttons. Choices here reset when the file reloads.')
-break
-case 5:out=text('Ink symbols','Use a 24-unit grid with rounded strokes. Pair action icons with their foreground. Keep the full hit area and give icon-only actions a name. Illustrated app badges keep their original proportions.',lab(symbols.map(icon).join('')))+
-text('Rows and collections','Keep one symbol, a flexible label and one trailing action. Use <code>U.ROW_SM</code> through <code>U.ROW_LG</code> for lists and tile presets for galleries. Preserve the current row as content loads.')+
-text('No devices yet','Offer the next step where the list would appear. During loading, name the job and show progress if known. Put Retry next to the error.')+
-text('Tables','Keep headers and row numbers in sight. Align labels left and numbers right. Outline the active cell and fill search matches. Reveal long values for editing.')
-break
-case 6:out=text('Leave the horizon open','Keep clock, phone and quickbar clear of one another. Wrap shortcuts before they collide with the watch. Use the host HUD, phone and watch footprints. Keep inventory actions in the phone or bag.',lab(action('Preview HUD','island','eye')))+
-text('Feedback that fits','Use a short message for a completed change. Keep decisions and recovery actions on screen. Return focus after dismissal.',lab(action('Try a message','try','bell')))+
-block(toggle('motion','Reduce motion','Respect zero duration in U.seconds. Keep a still weather cue.'))+
-text('Dock and windows','Collapse dock labels before scrolling horizontally. Use desktop layout gaps for the workspace and physical display units for native window edges and resize grips.')
-break
-case 7:out=text('One settings page per plugin','Open Integrations, then Plugins. The searchable list shows which plugins are enabled. Each plugin owns its controls. Devices shows readings and actions, with a link back to the plugin’s settings. Adding a device keeps the same main tabs.',lab('<div class="actions guide-start"><button class="chunk primary" data-go="plugins">'+icon('group')+'Plugins</button><button class="chunk" data-go="devices">'+icon('desktop')+'Devices</button></div>'))+
-text('The host draws every add-on','Installed ZIPs declare commands, status text, icons and previews. The host draws each one with Paint so player colors and sizes carry across apps. Leave optional roles empty to inherit.')+
-text('Built-in controls','Pass named metrics such as <code>U.BODY</code> and <code>U.ACTION</code> directly. For custom drawing, register <code>U.watch_draw(self)</code> and resolve a measurement once with <code>U.px(U.MD)</code>. Bind persistent colors with <code>U.bind_color</code>.')+
-text('Local preferences','A plugin can inherit a scoped role from <code>[ui.palette.dark.plugins.example.notes]</code> in game.local.toml. Replace the example ID with the installed plugin ID. Most bindings refresh in about a second. Reopen cached layouts.')+
-text('Before shipping','Review both appearances, large type and small windows. Keep shared defaults, bounds and comments in sync. This guide is an offline concept. It does not alter the live theme or game files.')
-}
-return out+'<div class="row pagefoot"><button data-do="prev">'+icon('left')+'Previous</button><span class="bookmark">'+(page+1)+' / '+chapters.length+'</span><button data-do="next">Next'+icon('right')+'</button></div>'
-}
-
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 function scene(){
 const h=new Date().getHours()
@@ -1189,7 +1146,7 @@ if (guide && page === kitchenChapter) {
   syncMotion()
 } else {
   stopPlayback()
-  content.innerHTML = guide ? manual() : settings()
+  content.innerHTML = guide ? bay.manual() : settings()
 }
 content.scrollTop=reset?0:scroll
 if(reset || values.motion)pageTurn?.cancel()
@@ -1269,8 +1226,6 @@ if(task==='fps')openOptions(b,'Frame rate limit',limits,values.fps,i=>{values.fp
 if(task==='cancel')modal.close()
 if(task==='island'){modal.close();island()}
 if(task==='kitchen')navigate(kitchenChapter)
-if(task==='motion-reference')jumpTo('sink-motion')
-if(task==='forms-reference')jumpTo('sink-forms')
 if(task==='prev'||task==='next')turn(task==='next'?1:-1)
 if(task==='try')toast('Preview updated')
 if(task==='reset'){Object.assign(values,{volume:100,effects:73,ambience:57,radio:42,footsteps:100,typing:66});bay.unmute();render(false,'[data-do="reset"]');toast('Volume levels reset')}
@@ -2116,4 +2071,5 @@ modal.addEventListener('click', event => {
 /* BAY_RUNTIME */
 render()
 if (startAt === 'motion-states') jumpTo('sink-motion')
+addEventListener('hashchange',()=>bay.go(location.hash.slice(1)||'hud',true))
 </script></body></html>
