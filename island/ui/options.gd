@@ -113,7 +113,7 @@ func _tick(delta: float) -> void:
         _timer -= delta
         if _timer <= 0.:
             _timer = .33
-            _reading.text = "%d fps" % Engine.get_frames_per_second()
+            _reading.text = "%d fps" % int(app.room_rendering.frames_per_second())
     if _save_delay > 0.:
         _save_delay -= delta
         if _save_delay <= 0.:

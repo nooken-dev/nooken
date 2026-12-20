@@ -16,6 +16,7 @@ var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
 var windows=preload("res://core/window_layout.gd").new()
 var battery_saver := preload("res://core/battery_saver.gd").new()
+var room_rendering := preload("res://core/room_rendering.gd").new()
 var work_focus=preload("res://desktop/work_focus.gd").new()
 var stage=preload("res://world/stage.gd").new()
 var ui=preload("res://ui/hud.gd").new()
@@ -186,6 +187,10 @@ func _boot():
         startup = null
     get_window().files_dropped.connect(receive_files)
     get_viewport().size_changed.connect(_resized)
+    room_rendering.setup(get_viewport())
+    stage.regenerated.connect(_wake_rendering)
+    db.changed.connect(func(_ids: Array, _tiles: Array): _wake_rendering())
+    Config.watch(self,["world.rendering"],_reload_room_rendering)
     initialized=true
     Config.watch(self,["preferences.world","preferences.display","preferences.sound","world.time","profile"],_reload_preferences)
     Config.watch(self,["display.window"],_reload_window_settings)
@@ -295,6 +300,7 @@ func open_project(key: String, page := "", values := {}) -> void:
     if page: open(page,values,false)
 
 func sync_world_render() -> void:
+    _wake_rendering()
     # A frameless app draws an opaque backing over the entire canvas,
     # including any letterboxing. Only Work Focus pauses audio and simulation.
     var space = monitors.workspace
@@ -308,6 +314,7 @@ func sync_world_render() -> void:
 
 func _resized():
     if not initialized:return
+    _wake_rendering()
     stage.light.resize_world()
     last_rect=get_viewport().get_visible_rect().size
     carry.cancel()
@@ -336,6 +343,32 @@ func configure_battery_saver() -> void:
     battery_saver.configure(Config.preferred(db.settings,"preferences.display","battery_saver",true),
         Config.integer("display.window","battery_frame_cap",60,30,120), db.frame_limit())
 
+func _reload_room_rendering() -> void:
+    room_rendering.configure()
+    battery_saver.set_idle_poll_cap(0)
+
+
+func _wake_rendering() -> void:
+    room_rendering.wake()
+    battery_saver.set_idle_poll_cap(0)
+
+
+func _room_is_idle(free: bool, move: Vector2) -> bool:
+    if not free or mode or carry.dragging or moving_view or move or ui.teaching(): return false
+    if db.outdoors(db.area) or get_viewport().disable_3d or get_viewport().get_camera_3d() != stage.camera:
+        return false
+    if monitors.workspace and monitors.workspace.showing: return false
+    if not stage.room_view_at_rest(): return false
+    var media = modules.media
+    if media.pip_visible or (media.is_movie and stage.nodes.has(media.device) and media.ready() and not media.waiting()):
+        return false
+    var browser_picture: Window = modules.browser.pip
+    if is_instance_valid(browser_picture) and browser_picture.visible: return false
+    for screen in monitors.screens.values():
+        if screen.is_visible_in_tree() and screen.panel.visible: return false
+    return true
+
+
 func configured_lighting() -> String:
     var mode := Config.text("preferences.world","lighting","saved").strip_edges().to_lower()
     for choice: String in ["Day","Sunset","Night","Local time"]:
@@ -343,6 +376,7 @@ func configured_lighting() -> String:
     return ""
 
 func apply_settings():
+    _wake_rendering()
     U.reduced_motion = Config.preferred(db.settings,"preferences.display","reduced_motion",false)
     var lighting := configured_lighting()
     wall_clock_mode=lighting if lighting else db.settings.get("lighting","Day")
@@ -418,6 +452,8 @@ func _process(dt:float):
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
     stage.footpath.perform()
     modules.crew.render()
+    if room_rendering.enabled():
+        battery_saver.set_idle_poll_cap(room_rendering.pace(_room_is_idle(free,move)))
     if carry.dragging:
         carry.follow()
         return
@@ -459,6 +495,8 @@ func open_desktop():
     else: monitors.open_desktop()
 
 func _input(event:InputEvent):
+    if not event is InputEventMouseMotion or not event.relative.is_zero_approx():
+        _wake_rendering()
     if event is InputEventMouse:_pointer=event.position
     if is_instance_valid(share_picker) and share_picker.routes_pointer(event):return
     # A drag that started on bare ground owns its release, even over a
@@ -965,6 +1003,7 @@ func _arrival(_message:String,glyph:String):
     if not work_focus.active and not db.hand and not carry.dragging:stage.player.gesture("message")
 
 func toast(text:String,glyph:="check"):
+    _wake_rendering()
     if is_instance_valid(ui) and ui.is_inside_tree():ui.toast(text,glyph)
 
 func hotkey(index:int):
@@ -1481,6 +1520,7 @@ func reload_session(action: String) -> void:
 
 func shutdown():
     if not initialized:return
+    _wake_rendering()
     if stage.flight.active:stage.flight.finish()
     _stop_file_picker()
     if is_instance_valid(share_picker):share_picker.shutdown()
@@ -1508,6 +1548,7 @@ func shutdown():
 
 func _exit_tree():
     if not initialized:return
+    room_rendering.stop()
     battery_saver.restore()
     save()
     feeds.shutdown()

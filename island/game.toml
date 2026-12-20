@@ -410,6 +410,13 @@ chest_seconds = 0.34
 # Duration in seconds for the next furniture drawer animation, 0.05–3.
 drawer_seconds = 0.38
 
+[world.rendering]
+# Main viewport FPS while a room is idle, from 1 to 60. Use 0 to disable idle pacing.
+# Keeps input and simulation running between draws. Applies on save.
+room_idle_fps = 30
+# Seconds of stillness before pacing an indoor view, from 0.25 to 10. Applies on save.
+room_idle_seconds = 1.25
+
 [world.lighting]
 # Main color contrast and saturation are used by Forward+ and Mobile.
 # Contrast multiplier, 0.2–3.
