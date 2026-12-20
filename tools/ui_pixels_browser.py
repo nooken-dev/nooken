@@ -353,7 +353,7 @@ OBSERVE = r"""(selectors, panelSelectors, timed) => {
         return {id:el.id || null, role:role(el),
             label:label(el), rect, ...clip(el,rect), font:hasText ? styleFont(labelElement,textStyle) : null,
             text_color:style.color, background_color:style.backgroundColor,
-            value:el.matches('input:not([type=file]), select, textarea') ? el.value : undefined,
+            value:el.matches('input:not([type=file],[type=password]), select, textarea') ? el.value : undefined,
             disabled:el.matches(':disabled, [aria-disabled=true]'), focused:el===document.activeElement,
             focus_visible:el.matches(':focus-visible')};
     });

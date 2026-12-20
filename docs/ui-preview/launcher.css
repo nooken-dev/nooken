@@ -1,7 +1,7 @@
 body:is([data-view=launcher],[data-view=app_library],[data-view=keys],[data-view=window_name]) main{justify-content:center;align-items:center}
 body[data-view=launcher] main{padding:var(--pad)}
-body[data-view=launcher] main::before{content:"";position:absolute;inset:0;z-index:1;background:var(--launcher-shade)}
-body[data-view=launcher] :is(#book,#brand,#dock,#notice){z-index:2}
+body:is([data-view=launcher],[data-view=keys]) main::before{content:"";position:absolute;inset:0;z-index:1;background:var(--launcher-shade)}
+body:is([data-view=launcher],[data-view=keys]) :is(#book,#brand,#dock,#notice){z-index:2}
 .launcher-app-background{
   position:absolute;inset:var(--pad);overflow:hidden;padding:var(--pad);
   background:var(--paper);border:var(--outline) solid var(--control-outline);border-radius:var(--dialog-corner)
@@ -138,18 +138,22 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 .library-empty b{color:var(--ink);font-size:var(--library-body)}
 .library-empty .sym{width:var(--library-art);height:var(--library-art);color:var(--sea)}
 
-body:is([data-view=keys],[data-view=window_name]) main{padding:var(--launcher-inset);background:var(--launcher-shade)}
+body:is([data-view=keys],[data-view=window_name]) main{padding:var(--launcher-inset)}
 body[data-view=window_name] main{background:var(--scene-shade)}
 body:is([data-view=keys],[data-view=window_name]) :is(#brand,#dock){display:none}
 body:is([data-view=keys],[data-view=window_name]) #book{display:flex;height:auto;min-height:0;max-height:100%}
 body[data-view=keys] #book{width:min(920px,100%)}
-body[data-view=keys] #book:has(.shortcut-editor:not(.shortcut-reference)){zoom:var(--native-canvas-scale,1)}
+body[data-view=keys] #book:has(.shortcut-editable){zoom:var(--native-canvas-scale,1)}
+body[data-view=keys] #book:has(.shortcut-editable)>.sheet,#key-recording{
+  box-shadow:inset 0 calc(-1 * var(--menu-gap)) var(--edge),0 var(--menu-gap) var(--shade)
+}
 body[data-view=keys] #book:has(.shortcut-reference){width:min(var(--book-width),100%)}
 body[data-view=window_name] #book{
   width:min(var(--window-name-width),100%);height:min(var(--window-name-height),100%);zoom:var(--native-canvas-scale,1)
 }
 body:is([data-view=keys],[data-view=window_name]) .sheet{width:100%;height:auto;min-height:0;max-height:100%;padding:0;border-radius:var(--dialog-corner)}
 body:is([data-view=keys],[data-view=window_name]) #content{min-height:0;padding:var(--launcher-inset);overflow:auto;scrollbar-gutter:auto}
+body[data-view=keys] #content:has(.shortcut-editable){padding:calc(var(--launcher-inset) - var(--selected-outline))}
 body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-gap);padding:0}
 .shortcut-editor,.window-name-editor{display:grid;gap:var(--library-gap)}
 :is(.shortcut-head,.shortcut-foot,.shortcut-paging,.shortcut-dialog-head,.shortcut-current,.window-name-editor header){display:flex;align-items:center;gap:var(--icon-gap)}
@@ -176,9 +180,56 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 .shortcut-results .chunk[role=option]>span:first-of-type{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shortcut-results .chunk>svg{width:var(--library-small-icon);height:var(--library-small-icon);flex:none}
 .shortcut-chord{display:flex;justify-content:flex-end;gap:var(--library-tight);flex-wrap:wrap;max-width:52%}
-.shortcut-chord kbd,.shortcut-current kbd{background:var(--rim);color:var(--key);font-size:var(--library-caption);border-color:var(--rim)}
 .shortcut-edited{border-radius:var(--small-corner);background:var(--tint);padding-inline:var(--library-tight);color:var(--ink)}
 .shortcut-empty{text-align:center;color:var(--soft)}
+.shortcut-editable .shortcut-head{gap:var(--launcher-header-gap)}
+.shortcut-editable .shortcut-head>.sym{width:var(--watch-icon);height:var(--watch-icon)}
+.shortcut-editable .shortcut-head .round{width:var(--picker-height);min-height:var(--picker-height);color:var(--pine-ink)}
+.shortcut-editable .shortcut-head .round>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
+.shortcut-editable .shortcut-head>span{font-weight:var(--weight-strong,800)}
+.shortcut-editable .shortcut-prefixes{gap:var(--watch-line-gap);background:var(--fog)}
+.shortcut-editable .shortcut-prefixes .chunk{padding-inline:var(--icon-gap);border-radius:var(--small-corner)}
+.shortcut-editable .shortcut-prefixes .chunk[aria-pressed=true]{
+  padding-inline:calc(var(--icon-gap) - var(--button-outline));border:var(--button-outline) solid var(--active-outline);box-shadow:var(--active-shadow)
+}
+.shortcut-editable :is(.shortcut-groups,.shortcut-foot) .chunk{font-size:var(--library-caption);border-radius:var(--small-corner)}
+.shortcut-editable :is(.shortcut-groups,.shortcut-foot) .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
+.shortcut-editable .shortcut-groups .chunk{padding-inline:var(--launcher-header-gap)}
+.shortcut-editable .shortcut-groups .chunk[aria-pressed=true]{color:var(--pine-ink)}
+.shortcut-editable .shortcut-foot>.chunk{padding-inline:calc(var(--launcher-header-gap) - var(--button-outline))}
+.shortcut-editable .shortcut-foot>span{font-weight:var(--reading-weight,700)}
+.shortcut-editable .shortcut-paging output{font-weight:var(--weight-strong,800)}
+.shortcut-editable .shortcut-paging .round{color:var(--pine-ink)}
+.shortcut-editable .shortcut-paging .round>.sym{width:var(--library-small-icon);height:var(--library-small-icon)}
+.shortcut-search{position:relative;min-width:0}
+.shortcut-search #keys-query{
+  min-height:var(--action);height:var(--action);background:var(--input-face);border:var(--outline) solid var(--input-border);
+  border-radius:var(--small-corner);box-shadow:none;padding:var(--library-tight) var(--library-gap);
+  font:var(--reading-weight,700) var(--library-body)/1.25 Bay,sans-serif;caret-color:var(--pine-ink)
+}
+.shortcut-search #keys-query:focus{border-color:var(--input-border);outline-width:var(--outline);outline-offset:var(--outline)}
+.shortcut-search:has([data-clear-key-query]:not([hidden])) #keys-query{padding-inline-end:var(--compact)}
+.shortcut-search #keys-query::-webkit-search-cancel-button{display:none}
+.shortcut-search [data-clear-key-query]{
+  position:absolute;inset:0 var(--library-tight) 0 auto;margin:auto 0;border:0;box-shadow:none;background:transparent;
+  color:var(--soft);width:var(--library-page-button);height:var(--library-page-button);min-height:0
+}
+.shortcut-search [data-clear-key-query]>.sym{width:var(--library-small-icon);height:var(--library-small-icon)}
+.shortcut-editable .shortcut-results .chunk[role=option]{
+  padding-inline:calc(var(--menu-gap) + var(--icon-gap) - var(--button-outline));
+  font-weight:var(--weight-strong,800);border-color:var(--control-outline);box-shadow:inset 0 var(--button-bevel) var(--button-lip)
+}
+.shortcut-editable .shortcut-results .chunk[role=option][aria-selected=true]{
+  --paint-fill:var(--shortcut-selection);background:var(--paint-fill);border-color:transparent;box-shadow:none
+}
+.shortcut-editable .shortcut-results .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon);color:var(--soft)}
+.shortcut-editable .shortcut-results .chunk:is([aria-selected=true],:has(.shortcut-edited))>.sym{color:var(--pine-ink)}
+.shortcut-editable .shortcut-chord{gap:var(--icon-gap)}
+.shortcut-editable .shortcut-chord kbd{
+  background:var(--rim);color:var(--key);font:var(--weight-heavy,900) var(--library-caption)/1.4 Bay,sans-serif;
+  min-width:var(--shortcut-keycap-size);min-height:var(--shortcut-keycap-size);border:var(--outline) solid var(--key);border-radius:var(--chip-corner);
+  padding:0 calc(var(--icon-gap) - var(--outline));box-shadow:0 var(--button-depth) var(--shade)
+}
 .shortcut-reference .shortcut-head .chunk{min-height:var(--compact)}
 .shortcut-reference .shortcut-head .chunk[aria-pressed=true]{background:var(--tint)}
 .shortcut-reference .shortcut-results{min-height:min(360px,50dvh)}
@@ -191,11 +242,32 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 .shortcut-paging output{color:var(--soft);font-size:var(--library-caption)}
 .shortcut-paging .round{width:var(--library-page-button);min-height:var(--library-page-button)}
 .shortcut-foot .chunk{min-height:var(--compact);white-space:nowrap}
-#key-recording{width:min(518px,calc(100vw - 2 * var(--launcher-inset)))}
+#key-recording{
+  width:min(518px,calc(100vw - 2 * var(--launcher-inset)));zoom:var(--native-canvas-scale,1);
+  border-radius:var(--toast-corner);padding:calc(var(--launcher-inset) - var(--selected-outline)) calc(var(--device-pad) - var(--selected-outline))
+}
+#key-recording[open]{display:grid;gap:var(--dialog-gap)}
 #key-recording::backdrop{background:var(--shortcut-shade)}
-#key-recording header{margin-bottom:var(--library-gap)}
+#key-recording header{gap:var(--launcher-header-gap)}
+#key-recording header h2{min-width:0;overflow-wrap:anywhere;font:var(--weight-heavy,900) var(--settings-lead)/1.2 Bay,sans-serif}
+#key-recording header>.sym{width:var(--icon-size);height:var(--icon-size)}
+#key-recording .shortcut-dialog-head .round{width:var(--library-page-button);min-height:var(--library-page-button);color:var(--pine-ink)}
+#key-recording .shortcut-dialog-head .round>.sym{width:var(--library-small-icon);height:var(--library-small-icon)}
 #key-recording .shortcut-current{justify-content:space-between}
-#key-recording .shortcut-record-prompt{background:var(--face);padding:var(--library-gap);border-radius:var(--control-corner);color:var(--launcher-focus)}
+#key-recording .shortcut-current b{
+  background:var(--tint);color:var(--pine-ink);border-radius:var(--card-corner);padding:var(--library-tight) var(--library-gap);
+  font-size:var(--library-name);text-align:center
+}
+#key-recording .shortcut-record-prompt{
+  display:flex;align-items:center;min-height:calc(var(--large) + 2 * var(--dialog-gap));padding:var(--library-gap) var(--dialog-gap);
+  border:var(--outline) solid var(--card-outline);border-radius:var(--control-corner);background:var(--face);color:var(--pine-ink);
+  font-size:var(--library-name);font-weight:var(--weight-strong,800)
+}
+#key-recording .actions{margin:0;gap:var(--icon-gap)}
+#key-recording .actions .chunk{min-height:var(--compact);padding-inline:var(--launcher-header-gap);font-size:var(--library-caption);border-radius:var(--small-corner)}
+#key-recording .actions .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
+#key-recording [data-replace-binding]{margin-inline-start:auto}
+#key-recording.shortcut-reset .actions{justify-content:flex-end}
 body[data-view=window_name] .sheet{height:100%;border-radius:var(--frame-corner)}
 body[data-view=window_name] #content{padding:var(--launcher-inset) var(--device-pad)}
 body[data-view=window_name] .bay-page,.window-name-editor{height:100%;min-height:0}
@@ -215,6 +287,7 @@ body[data-view=window_name] .bay-page,.window-name-editor{height:100%;min-height
   .shortcut-groups{flex-direction:row;overflow-x:auto}
   .shortcut-groups .chunk{flex:none}
   .shortcut-results{min-height:28dvh;max-height:36dvh}
+  .shortcut-editable .shortcut-chord{max-width:62%;gap:var(--library-tight)}
   .shortcut-foot{flex-wrap:wrap}
 }
 @media(max-height:720px){
@@ -222,6 +295,6 @@ body[data-view=window_name] .bay-page,.window-name-editor{height:100%;min-height
   .shortcut-results{min-height:28dvh;max-height:34dvh}
 }
 @media(min-width:691px) and (min-height:654px){
-  .shortcut-editor:not(.shortcut-reference) .shortcut-groups{max-height:none}
-  .shortcut-editor:not(.shortcut-reference) .shortcut-results{min-height:var(--shortcut-page-height);max-height:none}
+  .shortcut-editable .shortcut-groups{max-height:none}
+  .shortcut-editable .shortcut-results{min-height:var(--shortcut-page-height);max-height:none}
 }

@@ -129,6 +129,7 @@ METRICS = {
     "tooltip-corner": "R_SMALL", "tooltip-inset": "MD", "tooltip-pad": "SM", "tooltip-type": "SMALL",
     "toggle-width": "TOGGLE", "toggle-inset": "SNUG", "toggle-thumb": "ICON_LG", "toggle-type": "SMALL",
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
+    "stock-number-width": "NORMAL", "stock-color-width": "LIMIT", "stock-spectrum-height": "EDIT_SHORT",
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
     "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",

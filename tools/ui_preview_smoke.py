@@ -788,12 +788,14 @@ frame.onload = () => {
     get('#content [data-go=home_disconnect]').click()
     press('forgetHome')
     input('[data-store=homeAddress]', 'http://home.local:8123')
+    check(get('#home-token').type==='password', 'Pairing uses a masked sample token field')
+    input('#home-token', 'demo-only')
     check(!get('[data-home-consent]').hidden, 'HTTP pairing asks for consent')
     press('connectHome')
     check(!doc.querySelector('.home-dashboard'), 'HTTP pairing waits for consent')
     get('[data-key=homeTrust]').click()
     press('connectHome')
-    check(get('.home-dashboard'), 'Consent allows simulated pairing')
+    check(get('.home-dashboard') && !doc.querySelector('#home-token'), 'Consent allows simulated pairing and clears the form')
     for (const [width,height] of sizes) {
       frame.width=width
       frame.height=height

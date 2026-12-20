@@ -84,9 +84,9 @@ function dockTask(island){
     ${sample.workspace!==workspaceNumber()?`<small class="dock-window-workspace">${sample.workspace}</small>`:''}</button>`
 }
 
-function appDock(editing=false){
+function appDock(editing=false,island=view==='hud'){
   if(!values.showDock&&!editing)return ''
-  const island=view==='hud', sample=deskWindow(),task=sample.state==='closed'?'':deskTask()
+  const sample=deskWindow(),task=sample.state==='closed'?'':deskTask()
   const controls=lists.dock.flatMap(id=>{
     if(island&&['sound_sources','pip_activity','stats'].includes(id))return []
     if(editing&&(id==='focus_mode'&&history.at(-1)?.view!=='desktop'||id==='stats'&&!(values.watch&&values.watchPlugin)))return []
@@ -243,7 +243,7 @@ function fitDock(){
     strip.style.maxWidth=Math.max(cell,width-dock.offsetWidth+strip.offsetWidth)+'px'
   }
   dock.classList.remove('own-row')
-  if(view==='hud'&&!values.dockposition){
+  if(dock.classList.contains('island')&&!values.dockposition){
     const margin=parseFloat(token('menu-gap'))
     const left=(innerWidth-dock.offsetWidth)/2,right=left+dock.offsetWidth,bottom=edge+dock.offsetHeight
     const controls=all('.hud-home,.reference-row,.hud-corner.top,#resume').filter(control=>control.getClientRects().length)
