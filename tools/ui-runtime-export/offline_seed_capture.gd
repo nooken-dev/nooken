@@ -1,6 +1,7 @@
 extends "res://qa/ui_test.gd"
 
 const Config := preload("res://config/game_config.gd")
+const Stock := preload("res://options/stock_data.gd")
 const WELCOME := ["gift_picture", "gift_tape", "gift_record", "gift_snap",
     "gift_letter", "gift_table", "gift_code"]
 
@@ -32,6 +33,14 @@ func exercise() -> void:
         await game.shutdown()
         quit(2)
         return
+    var stock := Stock.new()
+    stock.load_profile()
+    if stock.problem or stock.fields.is_empty() or stock.names.is_empty():
+        printerr("Could not seed the native Stock settings catalog. " + stock.problem)
+        game.quittable = true
+        await game.shutdown()
+        quit(2)
+        return
     var preferences := {}
     for group in ["settings", "projects", "browser", "devices", "tasks", "journal"]:
         preferences[group] = db.prefs(group)
@@ -44,10 +53,10 @@ func exercise() -> void:
         quit(2)
         return
     bundle.store_var({"config":values, "island":save, "catalog":catalog,
-        "preferences":preferences})
+        "preferences":preferences, "stock":{"fields":stock.fields, "names":stock.names}})
     bundle.close()
     print("OFFLINE SAMPLE ", JSON.stringify({"revision":save.revision, "objects":save.objects.size(),
-        "tiles":save.tiles.size(), "starter_items":WELCOME, "config_roots":values.keys(),
+        "tiles":save.tiles.size(), "starter_items":WELCOME, "config_roots":values.keys(), "stock_fields":stock.fields.size(),
         "welcome_completed":not game.service.first_install}))
     game.quittable = true
     await game.shutdown()

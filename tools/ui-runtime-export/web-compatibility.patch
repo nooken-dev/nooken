@@ -39,7 +39,15 @@
  static var _active: GameConfig
  static var _sections: Dictionary = {}
  static var _bundled: Dictionary = {}
-@@ -31,6 +32,9 @@
+@@ -20,6 +21,7 @@
+ var _parser: RefCounted
+ var _observed: Array = []
+ var _attempted: Array = []
++var _offline_stock: Dictionary = {}
+
+ signal changed(sections: Array)
+
+@@ -31,6 +33,9 @@
  func _ready() -> void:
      _active = self
      _sections = {}
@@ -49,7 +57,61 @@
      if not ClassDB.class_exists("GameConfigParser"): return
      _parser = ClassDB.instantiate("GameConfigParser")
      if paths.is_empty(): _configure_paths()
-@@ -174,6 +178,7 @@
+@@ -122,6 +127,10 @@
+     if values == null: return
+     var sections := {}
+     _index_sections(values, "", sections)
++    _set_sections(sections)
++
++
++func _set_sections(sections: Dictionary) -> void:
+     var modified := []
+     for key in sections:
+         if _sections.get(key) != sections[key]: modified.append(key)
+@@ -129,6 +138,42 @@
+         if not sections.has(key): modified.append(key)
+     _sections = sections
+     if not modified.is_empty(): changed.emit(modified)
++
++
++func offline_stock_profile() -> bool:
++    return OfflineSample.enabled() and profile_patch == "user://offline-preview/" + STOCK_PATCH
++
++
++func offline_stock_catalog() -> Dictionary:
++    return OfflineSample.sample().get("stock", {}).duplicate(true) if offline_stock_profile() else {}
++
++
++func offline_stock_changes() -> Dictionary:
++    return _offline_stock.duplicate(true)
++
++
++func apply_offline_stock(before: Dictionary, edits: Dictionary) -> String:
++    if not offline_stock_profile(): return "Reopen the settings for this preview."
++    if before != _offline_stock: return "The preview settings changed. Reload before editing."
++    var stock: Dictionary = OfflineSample.sample().get("stock", {}).get("fields", {})
++    var sections := {}
++    _index_sections(bundled_values(), "", sections)
++    var next := edits.duplicate(true)
++    for path: String in next:
++        var field: Dictionary = stock.get(path, {})
++        var section: String = field.get("section", "")
++        if not section in ["ui.metrics", "ui.colors", "ui.palette", "desktop.windows", "desktop.layout"] \
++                and not section.begins_with("ui.colors.") and not section.begins_with("ui.palette."):
++            return "Changing %s requires the native game." % path
++        if typeof(next[path]) != typeof(field.initial): return "Check the value for %s." % path
++        if next[path] is int or next[path] is float:
++            var value := float(next[path])
++            if not is_finite(value) or (field.bounds and (value < field.bounds[0] or value > field.bounds[1])):
++                return "Check the value for %s." % path
++        sections[section][field.key] = next[path]
++    _offline_stock = next
++    _set_sections(sections)
++    return ""
+
+
+ static func _read_sources(files: PackedStringArray) -> Array:
+@@ -174,6 +219,7 @@
 
 
  static func bundled_values() -> Dictionary:
@@ -57,7 +119,7 @@
      if not ClassDB.class_exists("GameConfigParser"): return {}
      var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
      var values: Variant = _merge_sources(stock_sources(), parser)
-@@ -276,7 +281,7 @@
+@@ -276,7 +322,7 @@
 
  static func _color_setting(section: String, key: String, bundled: bool) -> Variant:
      if not bundled: return _value(section, key)
@@ -66,6 +128,70 @@
          _bundled_loaded = true
          _index_sections(bundled_values(), "", _bundled)
      var entries: Dictionary = _bundled.get(section, {})
+--- a/options/stock_data.gd
++++ b/options/stock_data.gd
+@@ -53,6 +53,16 @@
+         problem = "The stock editor needs a writable game profile."
+         return
+     _file = config.profile_patch
++    if config.offline_stock_profile():
++        var catalog := config.offline_stock_catalog()
++        fields = catalog.get("fields", {})
++        names = catalog.get("names", PackedStringArray())
++        if fields.is_empty():
++            problem = "Couldn’t read the bundled settings."
++            return
++        applied = config.offline_stock_changes()
++        draft = applied.duplicate(true)
++        return
+     for source: Array in Config.stock_sources():
+         if source[1] is String: _catalog(source[0],source[1],config)
+     if fields.is_empty():
+@@ -84,6 +94,7 @@
+ func current_profile() -> bool:
+     var config := Config.active()
+     if not config or config.profile_patch != _file: return false
++    if config.offline_stock_profile(): return applied == config.offline_stock_changes()
+     if draft!=applied: return true
+     return _same_source(_file,_source) and _same_source(config.paths[-1],_manual_source)
+
+@@ -240,7 +251,8 @@
+     var config := Config.active()
+     if not config or config.profile_patch != _file or problem:
+         return problem if problem else "Reopen the settings for this save."
+-    if not _same_source(config.paths[-1],_manual_source):
++    var offline := config.offline_stock_profile()
++    if not offline and not _same_source(config.paths[-1],_manual_source):
+         return "Your manual overrides changed. Reload before editing."
+     var next := applied.duplicate(true)
+     for path: String in paths:
+@@ -254,6 +266,16 @@
+             entry = entry.filter(func(item: String): return not item.strip_edges().is_empty())
+         if entry==fields[path].initial: next.erase(path)
+         else: next[path] = entry
++    var error := config.apply_offline_stock(applied, next) if offline else _write_patch(config, next)
++    if error: return error
++    applied = next
++    for path: String in paths:
++        if applied.has(path): draft[path] = applied[path]
++        else: draft.erase(path)
++    return ""
++
++
++func _write_patch(config: Config, next: Dictionary) -> String:
+     var source := _encode(next)
+     var parsed: Variant = config.patch_sections(source)
+     if parsed == null or _flat(parsed) != next:
+@@ -274,9 +296,5 @@
+     if error != OK:
+         DirAccess.remove_absolute(temp)
+         return "Couldn’t update settings. %s." % error_string(error)
+-    applied = next
+-    for path: String in paths:
+-        if applied.has(path): draft[path] = applied[path]
+-        else: draft.erase(path)
+     _source = source
+     return ""
 --- a/core/state.gd
 +++ b/core/state.gd
 @@ -13,6 +13,7 @@

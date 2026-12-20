@@ -46,10 +46,10 @@ class GameInput(Input):
         if control is None:
             raise ValueError(f"Game control {target!r} is unavailable")
         if action in ("focus", "type"):
-            self.prepare("focus", control["name"])
+            self.prepare("focus", target)
             return
         if action not in ("scroll", "assert_visible"):
-            control = self.control(self.prepare("reveal", control["name"]), target)
+            control = self.control(self.prepare("reveal", target), target)
         rect = (control or {}).get("clipped_pixel_rect", [])
         if len(rect) != 4 or rect[2] <= 0 or rect[3] <= 0:
             raise ValueError(f"Game control {target!r} is outside the viewport")
@@ -227,9 +227,9 @@ def evidence(state, spec):
     return {**state, "control_backend": "godot", "controls": measurements, "visible_controls": visible_controls, "focus": focus}
 
 
-def capture(preview, browser, viewport, appearance, output, manifest, digest, platform="omarchy"):
+def capture(preview, browser, viewport, appearance, output, manifest, digest, platform="omarchy", response_timeout=120):
     output.mkdir(parents=True)
-    with chromium(browser, viewport) as (cdp, _):
+    with chromium(browser, viewport, response_timeout=response_timeout) as (cdp, _):
         target = cdp.call("Target.createTarget", url="about:blank")["targetId"]
         session = cdp.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
         page = Page(cdp, session)
@@ -298,11 +298,12 @@ def main():
     parser.add_argument("--appearance", action="append", choices=APPEARANCES, default=[])
     parser.add_argument("--platform", choices=PLATFORMS, default="omarchy", help="Offline desktop fixture")
     parser.add_argument("--browser", default=find_browser())
+    parser.add_argument("--timeout", type=int, default=120, help="Seconds allowed per browser response")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     dimensions = args.viewport or DEFAULT_VIEWPORTS
-    if not args.browser or any(not re.fullmatch(r"[1-9]\d{2,3}x[1-9]\d{2,3}", item) for item in dimensions):
-        parser.error("Select Chromium and use WIDTHxHEIGHT viewports.")
+    if not args.browser or args.timeout < 1 or any(not re.fullmatch(r"[1-9]\d{2,3}x[1-9]\d{2,3}", item) for item in dimensions):
+        parser.error("Select Chromium, use WIDTHxHEIGHT viewports, and set a positive timeout.")
     manifest = comparison_manifest(read_cases(args.cases, args.case), dimensions)
     preview = args.preview.resolve(strict=True)
     with preview.open("rb") as file:
@@ -315,7 +316,8 @@ def main():
         for appearance in args.appearance or APPEARANCES:
             try:
                 complete = capture(preview, args.browser, viewport, appearance,
-                                   args.out / size / appearance / "guide", manifest, digest, args.platform) and complete
+                                   args.out / size / appearance / "guide", manifest, digest,
+                                   args.platform, args.timeout) and complete
             except (OSError, RuntimeError, ValueError) as error:
                 print(f"Game Web {size} {appearance} · {error}", file=sys.stderr)
                 complete = False
