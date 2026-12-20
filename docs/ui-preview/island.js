@@ -77,6 +77,7 @@ function popupPick(button,key){
     values[key]=i
     if(key==='channel')values.track=stationIds[values.channel][0]
     redraw()
+    previewChange(key)
     content.querySelector('[data-pick="'+key+'"]')?.focus({preventScroll:true})
   })
 }
@@ -133,6 +134,7 @@ function defaultParent(){
 }
 function back(){
   if(modal.open){modal.close();return}
+  if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
   const state=history.pop()
   if(!state){
     const parent=defaultParent()
@@ -235,6 +237,7 @@ function layout(){
   if(id==='character_rule')refreshCharacterActions()
   if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
   fitHUD()
+  previewPage()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
@@ -248,8 +251,10 @@ document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return
   if(key.startsWith('watchMetric_'))changeWatchMetric(key.slice('watchMetric_'.length),values[key])
+  previewChange(key)
+  if(key==='channel')values.track=stationIds[values.channel][0]
   if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return
-  if(['gameWidgets','showWidgets'].includes(key)||plugins.some(p=>p.key===key)||['quality','hudStyle','preview','wifi','bluetooth','playing','style'].includes(key)){
+  if(['gameWidgets','showWidgets'].includes(key)||plugins.some(p=>p.key===key)||['defaultLayout','channel','quality','hudStyle','preview','wifi','bluetooth','playing','style'].includes(key)){
     redraw()
     content.querySelector('[data-key="'+key+'"][aria-pressed=true],[data-key="'+key+'"][role=switch]')?.focus({preventScroll:true})
   }
@@ -260,6 +265,10 @@ function key(k){
   if(dock&&['ArrowLeft','ArrowRight','Home','End'].includes(k)){
     cycleFocus(dock.querySelectorAll('button:not([hidden],[aria-disabled=true])'),k)
     return true
+  }
+  if(view==='tuner'&&!document.activeElement.matches('input,button')){
+    if(k===' '){commands.listen();return true}
+    if(k==='ArrowLeft'||k==='ArrowRight'){commands.skip(k==='ArrowLeft'?-1:1);return true}
   }
   if(k==='F1'){go('help');return true}
   if(k==='F8'){go('screens');return true}

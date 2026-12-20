@@ -245,7 +245,7 @@ func _dock_state() -> bool:
 
 func _dock_item(key: String, row: Control, dock, compact: bool) -> void:
     if key != "watch" or not _dock_state(): return
-    var button := U.button(row,"",_open_dock.bind(dock),U.FACE,U.INK,"",dock.item_size,0,U.R_SMALL)
+    var button := U.button(row,"",_open_dock.bind(dock),U.CLEAR,U.INK,"",dock.item_size,0,U.R_CONTROL)
     button.name = "DockWatch"
     if compact: button.custom_minimum_size.x = dock.item_size
     else: U.min_width(button,U.PICKER)

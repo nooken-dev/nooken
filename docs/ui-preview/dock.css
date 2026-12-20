@@ -34,7 +34,7 @@
 .dock-new .sym{width:23px;height:23px;stroke-width:3;margin-bottom:2px}
 .app-dock .dock-new:is(:hover,:focus-visible){background:color-mix(in srgb,var(--active),white 23%);transform:translateY(-2px)}
 .app-dock .dock-new:enabled:active{box-shadow:none}
-.dock-palm{width:45px;height:40px}
+.dock-island{--art:44px}
 .app-dock .dock-island{gap:6px;padding:0 15px 0 7px}
 .app-dock .dock-control[aria-current]{
   color:var(--key);background:var(--ribbon);box-shadow:inset 0 -3px var(--ribbon-edge)
@@ -55,7 +55,7 @@
 .short .dock-label{font-size:20px}
 .short .dock-task .dock-label,.compact .dock-label,.compact .dock-work .sym:last-of-type{display:none}
 .short .dock-task,.app-dock.compact :is(.dock-work,.dock-island){padding:0}
-.compact .dock-palm{width:38px}
+.compact .dock-island{--art:38px}
 .short .dock-rule{width:2px;margin-inline:2px}
 .compact .dock-rule{margin:0}
 .overflow .dock-rule{display:none}

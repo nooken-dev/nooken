@@ -3,6 +3,16 @@
 # Hex values accept #RRGGBB or #RRGGBBAA. Saving repaints all roles that use the variable.
 
 [ui.colors]
+# Dock island artwork. Both appearances repaint on save.
+dock_island_outline = "#203c41"
+dock_island_sun = "#ffcf54"
+dock_island_water = "#52cbd1"
+dock_island_sand = "#ffdb81"
+dock_island_trunk = "#cc8243"
+dock_island_leaf = "#6fd760"
+dock_island_leaf_shadow = "#37b680"
+dock_island_foam = "#fff7dc"
+
 # Raised controls, menu frames, focus and field states.
 menu_rim = "#273b3d"
 menu_rim_dark = "#0f1b28"

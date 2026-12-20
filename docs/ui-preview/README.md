@@ -4,7 +4,11 @@ Open [the offline preview](../ui-preview.html) or jump directly to [settings](..
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
-The proposed dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The yellow plus opens the launcher. Use **Layout → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and use **More** for overflow. This design is in the HTML preview for review.
+The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The yellow plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and use **More** for overflow. Layout offers Dwindle, Tiled, Floating and Niri. Window layout and Window appearance share the game’s sample window positions. The preview sits above the controls when there’s no room beside them.
+
+Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
+
+[Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `island/audio/art` in filename order at 200 × 200 pixels each.
 
 ## Keep game and preview together
 

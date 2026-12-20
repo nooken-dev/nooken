@@ -322,11 +322,11 @@ clear_confirm = "#9f4637"
 
 [ui.palette.dark.desktop]
 # Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
-dock_background = "$dialog_surface_dark"
+dock_background = "$action_surface_dark"
 # Line separating groups of dock controls.
 dock_divider = "$section_rule_dark"
-# Text of the unavailable Return to island button.
-dock_disabled_text = "$text_secondary_on_dark"
+# Text on the selected Island tab while walking.
+dock_disabled_text = "$keycap_legend_dark"
 # Glyph tint of the unavailable Return to island button.
 dock_disabled_icon = "$text_secondary_on_dark"
 # Title-bar control surfaces and keyboard focus outline.

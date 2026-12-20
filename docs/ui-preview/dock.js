@@ -6,15 +6,6 @@ const deskTaskName=()=>windowNames[values.desk]||name(deskTask())
 const deskLayout=()=>values.deskLayout?values.deskLayout-1:values.defaultLayout
 const dockSymbols={projects:'desktop',launcher:'plus',quick_find:'find',system_panel:'sliders',
   sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
-const dockPalm=`<svg class="dock-palm" aria-hidden="true" viewBox="0 0 56 46" stroke="#203c41" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round">
-  <circle cx="42" cy="13" r="9" fill="#ffcf54"/>
-  <path fill="#52cbd1" d="M2 36Q10 31 29 31T54 36Q53 43 28 44T2 36Z"/>
-  <path fill="#ffdb81" d="M7 35Q11 26 26 26T47 35Q29 39 7 35Z"/>
-  <path fill="#cc8243" d="M22 12Q31 20 30 30L23 31Q25 19 18 13Z"/>
-  <path fill="#6fd760" d="M20 10Q9 -1 3 12Q12 10 18 14Q7 12 7 24Q15 18 22 15Q29 12 38 17Q38 7 24 10Q25 3 32 2Q22 0 20 10Z"/>
-  <path fill="#37b680" d="M21 12Q14 16 18 24L22 16Q29 21 32 21Q32 13 21 12Z"/>
-  <path fill="none" stroke="#fff7dc" stroke-width="2.5" d="M10 38L16 39M32 40L40 39"/>
-</svg>`
 
 function dockButton(id,title='',art='',kind=''){
   const menu=['projects','window_settings','more'].includes(id)
@@ -42,7 +33,7 @@ function appDock(){
   const controls=items.map((id,i)=>{
     if(id==='divider')return i&&i<items.length-1&&items[i-1]!=='divider'?'<i class="dock-rule" aria-hidden="true"></i>':''
     if(id==='projects')return dockButton(id,computers[values.desk],icon('desktop'),'dock-work')
-    if(id==='hud')return dockButton(id,'Island',dockPalm,'dock-island')
+    if(id==='hud')return dockButton(id,'Island',badge('dock_island'),'dock-island')
     if(id==='window_settings')return dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))
     if(id==='launcher')return dockButton(id,'',icon('plus'),'dock-new')
     if(!dockSymbols[id])return dockButton(id,id===deskTask()?deskTaskName():name(id),badge(shortcutIcon(id)),'dock-task')
@@ -58,19 +49,17 @@ function appDock(){
 function dockMenu(button){
   const id=button.dataset.dock
   if(id==='projects'){
-    const destinations=['desktop','windows','projects','dock_settings']
+    const destinations=['desktop','windows','projects','focus_mode','keys','dock_settings','window_settings']
     openOptions(button,'Computers & workspaces',[...computers,...destinations.map(name)],values.desk,i=>{
       if(i>=computers.length)return go(destinations[i-computers.length])
       values.desk=i
       render(false,'[data-dock="projects"]')
-    },['desktop','desktop','work','grid','folder','sliders'].map(icon))
+    },['desktop','desktop','work','grid','folder','moon','keyboard','sliders','settings'].map(icon))
   }else if(id==='window_settings'){
-    const destinations=['focus_mode','keys','dock_settings','window_settings']
-    openOptions(button,'Window layout',[...layouts,...destinations.map(name)],deskLayout(),i=>{
-      if(i>=layouts.length)return go(destinations[i-layouts.length])
+    openOptions(button,'Window layout',layouts,deskLayout(),i=>{
       values.deskLayout=i+1
       render(false,'[data-dock="window_settings"]')
-    },[...layouts.map(label=>label.toLowerCase()),'moon','keyboard','sliders','settings'].map(icon))
+    },layouts.map(label=>icon(label.toLowerCase())))
   }else if(id==='more'){
     const extra=[...button.parentNode.querySelectorAll('[data-dock][hidden]')]
     openOptions(button,'More shortcuts',extra.map(b=>b.getAttribute('aria-label')),-1,

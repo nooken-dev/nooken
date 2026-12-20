@@ -644,6 +644,13 @@ static func panel(p:Node,color:Variant=PAPER,r:Variant=R_DIALOG,_depth:int=0,the
     return c
 
 
+# Give custom shelves and selected tabs the same lower edge as the standard controls.
+static func bevel(control: Control, face: StyleBoxFlat, pigment: Variant, height: StringName) -> void:
+    _bevel(face as Surface,pigment,height)
+    if not control.draw.is_connected(_draw_lip.bind(control)):
+        control.draw.connect(_draw_lip.bind(control))
+
+
 static func raised_plate(paint: Variant, radius: Variant, x: Variant = 0, y: Variant = 0,
         depth: StringName = XXS) -> StyleBoxFlat:
     var face := plate(paint,radius,x,y,0,FRAME_RIM,SELECT) as Surface
@@ -779,6 +786,16 @@ static func texture(p:Node,t:Texture2D,size:Variant=ICON_XL,size_y:float=-1.)->T
     c.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     attach(p,c)
     return c
+
+# Mask the artwork to the same inset corners as the enclosing list row.
+static func thumbnail(parent: Node, art: Texture2D, side: Variant = BADGE) -> TextureRect:
+    var frame := sheet(parent,FACE,R_SMALL,0,0)
+    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    frame.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+    frame.size_flags_vertical = MID
+    var picture := texture(frame,art,side)
+    picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    return picture
 
 static func glyph(p:Node,key:String,size:Variant=ICON,colr:Variant=INK,filled:=false)->TextureRect:
     var c := texture(p,null,0.)

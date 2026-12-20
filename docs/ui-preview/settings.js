@@ -67,12 +67,20 @@ group('Desktop','desktop')
 const layouts=['Dwindle','Tiled','Floating','Niri']
 const dockPosition=()=>groupRow('dockposition','Dock position',['Top','Bottom'])+groupRow('dockvisibility','Visibility',['Reserve space','Overlay','Auto-hide'])
 register('window_settings','Window layout','tiled',()=>groupRow('defaultLayout','Default layout',layouts)+
-  hint(['Split the focused pane when an app opens.','Arrange windows in an even grid.','Move and resize windows freely.','Scroll between columns with Shift and the wheel.'][values.defaultLayout])+
+  hint(gameData.layoutChoices[layouts[values.defaultLayout].toLowerCase()][1])+
   pick('deskLayout','Desk layout',['Use default',...layouts],'Override the layout on the current desk.')+dockPosition()+links('window_style','dock_settings','desktop'))
 Object.assign(values,{titleBar:true,windowBorder:true,windowShadow:true,windowShadowSize:14,windowShadowOpacity:42,borderWidth:2,windowRadius:0,shadowQuality:1,snapWindows:true,snapDistance:24,tileGap:12,desktopMargin:10})
-register('window_style','Window appearance','window_restore',()=>card('Frame',set('titleBar','Show title bar'),set('windowBorder','Show border'),range('borderWidth','Border width',1,12,' px'),range('windowRadius','Corner radius',0,64,' px'))+
+function advancedWindows(){
+  const main=['show_title_bar','show_border','border_width_px','border_color','corner_radius_px','show_shadow','shadow_quality','shadow_size_px','shadow_opacity','snap_windows','snap_distance_px','tile_gap_px','margin_px']
+  return ['desktop.layout','desktop.windows'].map(section=>card(section,
+    ...stockRows.filter(r=>r.section===section&&!main.includes(r.key)).map(r=>{
+      const title=r.key.replace(/_px$/,' (px)').replaceAll('_',' ')
+      return stockMarkup(r,title[0].toUpperCase()+title.slice(1))
+    }))).join('')
+}
+register('window_style','Window appearance','window_restore',()=>card('Frame',set('titleBar','Show title bar'),set('windowBorder','Show border'),range('borderWidth','Border width',1,12,' px'),range('windowRadius','Corner radius',0,64,' px'),stockMarkup(stockByPath.get('desktop.windows.border_color'),'Border color'))+
   card('Shadows',set('windowShadow','Show shadow'),pick('shadowQuality','Quality',['Low','Medium','High']),range('windowShadowSize','Size',0,40,' px'),range('windowShadowOpacity','Opacity'))+
-  card('Tiling',set('snapWindows','Snap windows'),range('snapDistance','Snap distance',4,72,' px'),range('tileGap','Tile gap',0,48,' px'),range('desktopMargin','Margin',0,64,' px'))+links('desktop','config'))
+  card('Tiling',set('snapWindows','Snap windows'),range('snapDistance','Snap distance',4,72,' px'),range('tileGap','Tile gap',0,48,' px'),range('desktopMargin','Margin',0,64,' px'))+advancedWindows()+links('desktop','config'))
 const dockIds=['projects','divider','windows','launcher','divider','quick_find','sound_sources','system_panel','pip_activity','stats','focus_mode','divider','window_settings','hud']
 // This sample desktop has a printer and a watch paired. The network pendant can be added in Edit HUD.
 const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}

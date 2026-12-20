@@ -498,7 +498,7 @@ func present(_args:Dictionary):
     var row:=U.row(box,U.SM)
     stations={}
     for key in Deck.LISTS:
-        var btn:=U.button(row,Deck.NAMES[key],_station.bind(key),U.FOG,U.PINE,"",U.ACTION)
+        var btn:=U.button(row,Deck.NAMES[key],_station.bind(key),U.FACE,U.INK,"",U.ACTION)
         btn.name="Station"+key
         U.stretch(btn)
         stations[key]=btn
@@ -615,7 +615,8 @@ func _songs():
     for key in stations:
         var selected:bool=deck.channel==key
         stations[key].disabled=Config.prefers_file("audio.radio","station")
-        U.style_button(stations[key],U.PINE if selected else U.FOG,U.WHITE if selected else U.PINE,U.R_CONTROL,U.SM)
+        U.set_choice(stations[key],selected)
+        stations[key].tooltip_text="Station is managed in the radio settings." if stations[key].disabled else ""
     for key in Deck.LISTS[deck.channel]:
         var name:String=Deck.TRACKS[key][0]
         var btn:=U.button(playlist,"",_choose.bind(key),U.WHITE,U.INK,"",U.ROW_SM,0,U.R_CONTROL,U.SMALL)
@@ -624,10 +625,9 @@ func _songs():
         btn.accessibility_name="Play "+name
         btn.tooltip_text="Play "+name
         var row:=U.row(btn)
-        U.fill(row,U.SNUG)
+        U.fill(row,U.SM)
         var art:=Deck.art(key)
-        var thumb:=U.texture(row,art if art else U.Art.icon("tuner"),U.BADGE)
-        thumb.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+        U.thumbnail(row,art if art else U.Art.icon("tuner"),U.LARGE)
         var col:=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(col)
         U.trim(U.txt(col,name,U.BODY,U.INK,U.HEAVY))

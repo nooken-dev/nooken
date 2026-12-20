@@ -1,6 +1,7 @@
 extends "res://qa/linux_workspace.gd"
 ## Use actual game controls, native clients and the game viewport exclusively.
 ## All screenshots here are of disposable test accounts and a local fixture.
+const DockPaint := preload("res://ui/paint.gd")
 var space
 
 func tap_named(parent: Node, key: String) -> bool:
@@ -49,16 +50,16 @@ func choose_layout(button: String) -> bool:
 func check_dock(web: int) -> bool:
     var bar: Control = space.dock.bar
     var layout := bar.find_child("WindowOptions", true, false) as Button
-    check(bar.size.y <= 46 and bar.size.x < root.get_visible_rect().size.x * .5
-        and layout and layout.text == "Layout" and not bar.find_child("TileWindows", true, false),
-        "One app leaves room for more tasks and the labeled Layout button opens a menu")
+    check(bar.size.y <= DockPaint.px(DockPaint.ROW_MD) and bar.size.x <= root.get_visible_rect().size.x * space.dock.MAX_WIDTH_FRACTION
+        and layout and layout.text.is_empty() and layout.accessibility_name.begins_with("Window layout") and not bar.find_child("TileWindows", true, false),
+        "One app leaves room for more tasks and the Layout icon opens a menu")
     if not await tap_named(space,"WindowOptions"): return false
     await shot("window-layout")
     if not await tap_named(space,"FloatWindows"): return false
-    if not await tap_named(space,"WindowOptions"): return false
+    if not await tap_named(space,"SwitchComputer"): return false
     if not await tap_named(space,"WorkFocus"): return false
     check(game.work_focus.active and feeds.active == web,"Focus from the menu keeps the app active")
-    if not await tap_named(space,"WindowOptions"): return false
+    if not await tap_named(space,"SwitchComputer"): return false
     if not await tap_named(space,"WindowSettings"): return false
     if not await tap_named(game.ui,"DefaultTiled"): return false
     check(space.layout_for("shore") == "floating" and space.layout_for("cove") == "tiled",

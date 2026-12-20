@@ -14,6 +14,7 @@ const WEATHER_ART := [
     preload("res://art/settings/clear.svg"), preload("res://art/settings/rain.svg"),
     preload("res://art/settings/snow.svg")
 ]
+const WindowPreview = preload("res://options/window_preview.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Config = preload("res://config/game_config.gd")
 const Platform = preload("res://desktop/platform.gd")
@@ -48,6 +49,7 @@ var system := preload("res://options/system_panel.gd").new()
 var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
 var plugin_settings := preload("res://options/plugin_settings.gd").new()
 var hud_animation := preload("res://options/hud_animation.gd").new()
+var _preview: WindowPreview
 var dock_editor := preload("res://options/dock_editor.gd").new()
 var photo := preload("res://options/photo.gd").new()
 var _fps: PanelContainer
@@ -226,28 +228,44 @@ func stock_settings(args: Dictionary) -> void:
     body.add_child(editor)
     U.stretch(editor,true)
     editor.open_characters.connect(func(): app.open("settings",{"category":"agents"}))
+    if "desktop.windows" in args.get("sections",[]):
+        editor.preview = WindowPreview.new()
+        editor.preview.setup(book)
+        if args.sections[0]=="desktop.layout":editor.preview_key = "default_window_layout"
     editor.setup(app,args)
 
 
 func window_settings(_args: Dictionary) -> void:
-    var box := _page("Window layout","Choose the layout and dock for app windows.","settings",0,0,true)
+    var book := _book("Window layout","","settings")
+    var box := book.scroll_page()
+    _preview = WindowPreview.new()
+    _preview.setup(book)
     _layout_choices(U.col(box,U.LG))
     _dock_choices(box)
     U.button(box,"Window appearance",app.open.bind("stock_settings",{
         "sections":["desktop.windows","desktop.layout"],"title":"Window appearance"
     }),U.FACE,U.INK,"window_restore").name = "OpenWindowAppearance"
-    var footer := U.row(box)
+    U.button(box,"Customize dock",app.open.bind("dock_settings"),U.FACE,U.INK,"sliders").name = "OpenDockSettings"
+    var footer := book.footer()
     U.wrap(U.txt(footer,"Use Layout in the dock to change this desk only.",U.CAPTION,U.SOFT,U.REGULAR))
     U.button(footer,"Done",app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneWindowSettings"
 
 
+func _dock_group(box: Control, title: String) -> Control:
+    if app.mode=="dock_settings":
+        var line := U.row(box,U.MD)
+        U.min_width(U.txt(line,title,U.BODY,U.INK,U.HEAVY),U.TILE_LG)
+        return line
+    var group := U.col(box,U.MD)
+    U.txt(group,title,U.LEAD,U.INK,U.HEAVY)
+    return group
+
+
 func _dock_choices(box: Control) -> void:
-    var dock := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
-    U.wrap(U.txt(dock,"Dock position",U.BODY,U.INK,U.HEAVY))
+    var dock := _dock_group(box,"Dock position")
     var shelf = app.monitors.workspace.dock
     _choices(dock,"dock_position",["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
-    var behavior := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
-    U.wrap(U.txt(behavior,"Dock visibility",U.BODY,U.INK,U.HEAVY))
+    var behavior := _dock_group(box,"Visibility")
     _choices(behavior,"dock_visibility",["Reserve space","Overlay","Auto-hide"],
         shelf.VISIBILITY_MODES.find(shelf.visibility_mode),_pick_dock_visibility)
     _banks.dock_visibility[0].tooltip_text = "Keep the dock visible and make room for it."
@@ -274,29 +292,44 @@ func _refresh_dock_choices() -> void:
     if _banks.has("dock_visibility"):
         _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
     if app.mode == "dock_settings": dock_editor.refresh()
+    elif is_instance_valid(_preview): _preview.layout(_preview.mode,shelf.edge,shelf.visibility_mode)
 
 
-func _layout_choices(box: Control) -> void:
+func _layout_choices(box: Control, show_desk := false) -> void:
     U.clear(box)
     var space = app.monitors.workspace
     var mode: String = space.default_layout()
     var heading := U.row(box,U.GAP)
     U.txt(heading,"Default layout",U.LEAD,U.INK,U.HEAVY)
-    U.trim(U.txt(heading,LayoutPicker.CHOICES[mode][1],U.CAPTION,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_RIGHT))
+    _preview.layout(space.layout_name if show_desk else mode,space.dock.edge,space.dock.visibility_mode)
     LayoutPicker.draw(box,mode,_pick_default.bind(box),true)
+    if Config.prefers_file("desktop.layout","default_window_layout"):
+        U.wrap(U.txt(box,"Default layout is managed by the configuration file.",U.SMALL,U.SOFT))
+    else:
+        U.wrap(U.txt(box,LayoutPicker.CHOICES[mode][1],U.SMALL,U.SOFT,U.REGULAR))
     var desk := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
     U.glyph(desk,"laptop" if space.computer else "phone",U.ICON,U.PINE)
     var title := U.stretch(U.col(desk,0))
     U.trim(U.txt(title,space.title(space.computer),U.BODY,U.INK,U.HEAVY))
     U.txt(title,("Follows default" if space.follows_default else "Desk layout") + "   ·   " + space.layout_name.capitalize(),U.CAPTION,U.SOFT,U.REGULAR)
-    if space.follows_default:
-        U.glyph(desk,"check",U.ICON_MD,U.PINE)
-    else:
-        U.button(desk,"Use default",_follow_default.bind(box),U.MINT,U.PINE,"reload",U.TOOL).name = "UseDefaultLayout"
+    var selector := U.dropdown(desk,"Desk layout")
+    selector.name = "DeskLayout"
+    selector.add_item("Use default")
+    for option: String in LayoutPicker.CHOICES:selector.add_item(option.capitalize())
+    selector.select(0 if space.follows_default else 1+LayoutPicker.CHOICES.keys().find(space.layout_name))
+    selector.item_selected.connect(func(index: int):
+        space.set_layout("default" if index==0 else LayoutPicker.CHOICES.keys()[index-1])
+        _layout_choices(box,true)
+    )
+    if not space.follows_default:
+        U.round_btn(desk,"reload","Use default",_follow_default.bind(box),U.TOOL,U.FACE).name = "UseDefaultLayout"
 
 
 func _pick_default(mode: String, box: Control) -> void:
-    if mode == app.monitors.workspace.default_layout(): return
+    if mode == app.monitors.workspace.default_layout():
+        var dock = app.monitors.workspace.dock
+        _preview.layout(mode,dock.edge,dock.visibility_mode)
+        return
     app.monitors.workspace.set_default_layout(mode)
     _layout_choices(box)
 
@@ -333,13 +366,14 @@ func _heading(target: Control, icon: String, words: String) -> void:
 
 
 func _choices(target: Control, key: String, names: Array, selected: int, select := Callable()) -> void:
-    var in_settings: bool = app.mode == "settings"
+    var in_settings: bool = app.mode == "settings" or key in ["dock_visibility","dock_position"]
     var strip: Control = U.grid(target,names.size(),U.GAP) if in_settings else U.row(target,U.SM)
+    if app.mode=="dock_settings":U.stretch(strip)
     if in_settings:
         var fit := func():
             var cell := maxi(U.px(U.NORMAL),U.px(U.SMALL)*8)
             if key == "weather": cell = maxi(cell,U.px(U.ICON_FEATURE) + U.px(U.SMALL)*6)
-            var room := target.size.x
+            var room := target.size.x - (U.px(U.TILE_LG)+U.px(U.MD) if app.mode=="dock_settings" else 0)
             strip.columns = names.size()
             if names.size() == 4 and room < cell * 4: strip.columns = 2
             elif names.size() == 3 and room < cell * 3: strip.columns = 1
@@ -352,7 +386,7 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var stamp := in_settings and key == "lighting"
         var weather := in_settings and key == "weather"
         var pair := weather or key == "cursor"
-        var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.HERO if in_settings else U.TOOL
+        var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
         var button := U.button(strip,"" if stamp or pair else names[index],action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
         if stamp:
             var copy := U.col(U.fill(U.pad(button,U.SM,U.SM)),U.XS)

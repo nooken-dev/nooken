@@ -90,6 +90,24 @@ frame.onload = () => {
           check(bay.ids.includes(route) || ['guide','kitchen','index','hud'].includes(route),
                 'Broken link from '+note+' to '+route)
         }
+        if (id === 'window_settings' || id === 'window_style') {
+          const box = get('.window-example').getBoundingClientRect()
+          const sheet = get('.sheet').getBoundingClientRect()
+          check(box.left >= 0 && box.right <= width+1 && box.bottom <= height+1, 'Preview fits '+note)
+          check(width === 1920 ? box.left >= sheet.right : box.bottom <= panel.getBoundingClientRect().top+1,
+                'Preview placement '+note)
+          if (id === 'window_settings') {
+            for (const [index,mode] of ['dwindle','tiled','floating','niri'].entries()) {
+              get('[data-key=defaultLayout][data-val="'+index+'"]').click()
+              check(get('.window-example').dataset.mode === mode, 'Preview '+mode)
+            }
+          } else {
+            input('#windowRadius','32')
+            check(get('.window-example').style.getPropertyValue('--radius') === '32px','Live corner radius')
+            input('#tileGap','25')
+            check(get('.window-example').dataset.mode === 'spacing','Preview gap between windows')
+          }
+        }
         if (id === 'hud' || id === 'desktop') {
           const dock = get('.app-dock').getBoundingClientRect()
           check(Math.abs(dock.left+dock.right-width)<2, 'Off-center dock '+note)
@@ -100,6 +118,7 @@ frame.onload = () => {
           }
           get('[data-dock=window_settings]').click()
           const layout = get('#option-list').getBoundingClientRect()
+          check(doc.querySelectorAll('#option-list button').length===4, 'Only four layout options')
           check(layout.top > dock.bottom && layout.bottom <= height, 'Layout menu bounds '+note)
           win.back()
         }
@@ -186,6 +205,15 @@ frame.onload = () => {
     bay.go('islands',true)
     const press = action => get('[data-act="'+action+'"]').click()
     const field = '[data-store=islandName]'
+    press('browseIslands')
+    input('.region-directory input','no such island')
+    check(!get('.region-directory p').hidden, 'Empty island search')
+    input('.region-directory input','aLpInE')
+    check(doc.querySelectorAll('.region-results button:not([hidden])').length===1,'Search by island name')
+    get('.region-results button:not([hidden])').click()
+    check(get('.region-heading h2').textContent.includes('Alpine'), 'Open island from search')
+    press('browseIslands')
+    press('selectRegion:0')
     press('landmark:0')
     check(get('.region-footer strong').textContent === 'Seaside Studio', 'Select a landmark')
     press('newRegion')
@@ -206,6 +234,9 @@ frame.onload = () => {
     press('cancelRegion')
     press('travel:build')
     check(doc.body.dataset.view === 'builder', 'Build at a map pin')
+    bay.go('tuner',true)
+    get('[data-key=channel][data-val="1"]').click()
+    check(get('[data-key=channel][aria-pressed=true] .mark')&&get('.radio-tracks .record-thumb'),'Radio choices and covers')
     bay.go('projects',true)
     get('[data-act="cornerForm:new"]').click()
     input('[data-store=cornerName]', 'Sea glass')

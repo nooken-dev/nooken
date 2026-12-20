@@ -6,11 +6,19 @@ const Config := preload("res://config/game_config.gd")
 const Data := preload("res://options/stock_data.gd")
 const Picker := preload("res://options/stock_color.gd")
 const Rules := preload("res://world/character_rules.gd")
+const WindowPreview := preload("res://options/window_preview.gd")
+const WINDOW_GROUPS := {
+    "Frame":["show_title_bar","show_border","border_width_px","corner_radius_px","border_color"],
+    "Shadows":["show_shadow","shadow_quality","shadow_size_px","shadow_opacity"],
+    "Tiling":["snap_windows","snap_distance_px","tile_gap_px","margin_px"]
+}
 const PAGE := 24
 
 signal open_characters
 
 var _game
+var preview: WindowPreview
+var preview_key := ""
 var _data: Data
 var _args := {}
 var _scopes := []
@@ -100,6 +108,15 @@ func _load(reload := false) -> void:
         if not _data.problem: _game.set_meta("stock_draft",_data)
     _reload.visible = not _data.problem.is_empty()
     _paths = _data.selected(_scopes)
+    if preview and _scopes[0]=="desktop.windows":
+        var first: Array = []
+        for group: Array in WINDOW_GROUPS.values():
+            for key: String in group:
+                var path := ("desktop.layout." if key in WINDOW_GROUPS.Tiling else "desktop.windows.")+key
+                if path in _paths:
+                    _paths.erase(path)
+                    first.append(path)
+        _paths = first+_paths
     _dirty.clear()
     for path: String in _paths:
         if _data.changed(path): _dirty[path] = true
@@ -148,8 +165,14 @@ func _render(keep_scroll := false) -> void:
     var table: VBoxContainer
     for i in range(start,finish):
         var field: Dictionary = _data.fields[_filtered[i]]
-        if section != field.section:
-            section = field.section
+        var group: String = field.section
+        if preview:
+            for name: String in WINDOW_GROUPS:
+                if field.key in WINDOW_GROUPS[name]:
+                    group = name
+                    break
+        if section != group:
+            section = group
             table = U.col(U.sheet(_rows,U.WHITE,U.R_CARD,U.LG,U.MD),U.MD)
             var heading := U.row(table,U.SM)
             U.wrap(U.txt(heading,section,U.LEAD,U.PINE,U.HEAVY))
@@ -168,11 +191,16 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
     var title := U.row(row,U.SM)
     var name_group := U.row(title,U.SM)
     U.stretch(name_group)
-    var label := U.wrap(U.txt(name_group,field.key,U.BODY,U.INK,U.HEAVY))
+    var caption: String = field.key
+    if preview:
+        caption = field.key.trim_suffix("_px").replace("_"," ")
+        caption = caption.left(1).to_upper()+caption.substr(1)
+        if field.key.ends_with("_px"):caption+=" (px)"
+    var label := U.wrap(U.txt(name_group,caption,U.BODY,U.INK,U.HEAVY))
     # Keep the reset next to the last letter while allowing long keys to wrap.
     U.bind_appearance(label,^"custom_maximum_size:x",func():
-        return ceilf(U.font(U.HEAVY).get_string_size(field.key,HORIZONTAL_ALIGNMENT_LEFT,-1,U.px(U.BODY)).x))
-    label.tooltip_text = field.path
+        return ceilf(U.font(U.HEAVY).get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,U.px(U.BODY)).x))
+    label.tooltip_text = field.path+("\n"+field.desc if preview and field.desc else "")
     label.accessibility_name = field.path
     var reset := U.round_btn(name_group,"undo","Restore "+field.key,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
     reset.name = "ResetField"
@@ -221,11 +249,27 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
             "list": _list(controls,row,field,current)
             _:
                 U.min_width(controls,U.NORMAL if field.kind=="number" else U.PICKER)
-                _field(controls,row,field,current)
+                var entry := _field(controls,row,field,current)
+                if preview and field.kind=="number" and field.bounds:
+                    var slider := HSlider.new()
+                    slider.accessibility_name = caption
+                    slider.min_value = field.bounds[0]
+                    slider.max_value = field.bounds[1]
+                    slider.step = .01 if slider.max_value<=1. else 1.
+                    slider.value = current
+                    U.style_slider(slider)
+                    U.min_height(slider,U.DENSE)
+                    row.add_child(slider)
+                    slider.value_changed.connect(func(n: float):
+                        entry.text = str(int(n)) if field.initial is int else str(n)
+                        entry.text_changed.emit(entry.text))
+                    entry.text_changed.connect(func(s: String):
+                        if s.is_valid_float():slider.set_value_no_signal(s.to_float()))
     var error := U.wrap(U.txt(row,"",U.CAPTION,&"settings.destructive_text"))
     error.name = "FieldError"
     error.visible = false
-    if field.desc: U.wrap(U.txt(row,field.desc,U.SMALL,U.SOFT,U.REGULAR))
+    if field.desc and (not preview or not WINDOW_GROUPS.values().any(func(group):return field.key in group)):
+        U.wrap(U.txt(row,field.desc,U.SMALL,U.SOFT,U.REGULAR))
 
 
 func _dropdown(where: Control, row: Control, field: Dictionary, current: Variant) -> void:
@@ -346,6 +390,7 @@ func _edited(text: String, control: LineEdit, row: Control, field: Dictionary, i
 
 func _stage(row: Control, field: Dictionary, next: Variant) -> void:
     _data.staged(field,next)
+    if preview:preview_key = field.key
     if _data.changed(field.path): _dirty[field.path] = true
     else: _dirty.erase(field.path)
     row.find_child("ResetField",true,false).visible = _data.draft.has(field.path) or _dirty.has(field.path)
@@ -383,6 +428,7 @@ func _reset_all() -> void:
 
 
 func _summary() -> void:
+    if preview:preview.reflect(_data,preview_key)
     _apply.disabled = _dirty.is_empty() or not _errors.is_empty() or not _data.problem.is_empty()
     var restorable := _data.draft.keys().any(func(path: String):
         return _data.fields.has(path) and not _data.manual.has(path) and _data.matches(_data.fields[path].section,_scopes))
