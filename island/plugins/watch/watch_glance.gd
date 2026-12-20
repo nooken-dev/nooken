@@ -38,7 +38,7 @@ func _draw() -> void:
     var leading := U.px(U.TOOL)
     var center := Vector2(leading * .5,size.y * .5)
     var radius := minf(leading,size.y) * .33
-    draw_circle(center,radius + U.px(U.XXS),U.color(&"watch.clock_background"),true,-1.,true)
+    draw_circle(center,radius + U.px(U.XXS),U.color(&"watch.widget_dial"),true,-1.,true)
     Face.rings(self,center,radius,data.levels)
     for i in 3:
         var x := leading + i * ((size.x - leading) / 3.5)

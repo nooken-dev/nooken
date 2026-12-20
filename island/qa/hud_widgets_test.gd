@@ -20,6 +20,12 @@ func run() -> void:
     await settle()
     check(widgets._visible_ids() == ["printer","watch","clock"],"Paired printer, worn watch and stock clock appear together")
     check(not widgets.find_child("WidgetGrip",true,false),"Widget faces have no drag icons")
+    var monitor: Button = widgets._cards.watch
+    for id: String in ["cpu", "ram", "gpu", "disk_free"]:
+        var glyph := monitor.find_child("MetricGlyph_" + id, true, false) as TextureRect
+        check(glyph and glyph.texture and glyph.is_visible_in_tree(), "The HUD shows a hardware icon for " + id)
+    check(monitor.accessibility_name.contains("CPU usage") and monitor.tooltip_text.contains("Disk free"),
+        "The icon-based monitor retains metric names for tooltips and accessibility")
     await _sizes()
     await _gestures()
     await _edit_hud()

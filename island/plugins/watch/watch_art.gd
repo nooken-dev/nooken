@@ -39,14 +39,14 @@ static func pulse(c: CanvasItem, center: Vector2, scale: float, color: Color) ->
 
 static func rings(c: CanvasItem, center: Vector2, radius: float, values: Vector3, selected := -1) -> void:
     var stroke := maxf(1.9, radius*.159)
-    var highlight := foreground()
+    var highlight := U.color(&"watch.ring_highlight")
     for i in 3:
         var r := radius * (1. - i * .229)
         var width := stroke + (1.5 if selected == i else 0.)
         var ink := metric_color(i)
         var track := U.color(RING_TRACKS[i])
         meter_ring(c, center, r, width, values[i], ink, track, highlight if radius > 50. else Color.TRANSPARENT)
-    if radius >= 28.: pulse(c,center,radius/59.,highlight)
+    if radius >= 28.: pulse(c,center,radius/59.,foreground())
 
 
 static func meter_ring(c: CanvasItem, center: Vector2, radius: float, width: float, value: float,

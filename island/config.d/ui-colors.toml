@@ -109,6 +109,12 @@ watch_disk_label_on_light = "#765013"
 watch_cpu_label_on_dark = "#ff9c88"
 watch_memory_label_on_dark = "#70e5c5"
 watch_disk_label_on_dark = "#ffda88"
+# Watch face text, surface and unfilled meter tracks.
+watch_face_surface_dark = "#0e272f"
+watch_face_secondary_light = "#4c6564"
+watch_cpu_track_light = "#e8d6cf"
+watch_memory_track_light = "#cce0d8"
+watch_disk_track_light = "#e8dbc0"
 # Tailscale navigation and separators.
 tailnet_sidebar = "#f2efe3"
 tailnet_sidebar_dark = "#202e31"

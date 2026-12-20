@@ -1,6 +1,5 @@
 extends Control
-## A close view of the watch. Every readout is a button, so changing the
-## graph doesn't page away from the other readings or the live clock.
+## The Watch face keeps the other readings visible while the selected chart changes.
 const Art = preload("res://plugins/watch/watch_art.gd")
 const U = Art.U
 const Config = U.Config
@@ -38,7 +37,7 @@ func setup(watch, dismiss: Callable) -> void:
     name = "WatchFace"
     custom_minimum_size = EXTENT
     mouse_filter = MOUSE_FILTER_STOP
-    var close := U.round_btn(self,"close","Close watch    Esc",dismiss,U.TOOL,U.GHOST,U.config_color("ui.watch","foreground",Art.FOREGROUND))
+    var close := U.round_btn(self,"close","Close watch    Esc",dismiss,U.TOOL,U.FOG,U.config_color("ui.watch","foreground",Art.FOREGROUND))
     close.name = "CloseWatch"
     close.position = Vector2(411,110)
     close.accessibility_name = "Close watch"
@@ -106,15 +105,15 @@ func _refresh() -> void:
 func _swatch(button: Button, i: int) -> void:
     var center := button.size * .5
     var tint := U.color(STRAP_COLORS[i][SWATCH])
-    var white := Art.foreground()
     var screen := _screen_color()
-    if i == _band: button.draw_circle(center,17.,white,true,-1.,true)
+    if i == _band: button.draw_circle(center,17.,Art.foreground(),true,-1.,true)
     button.draw_circle(center,14.,screen,true,-1.,true)
     button.draw_circle(center,12.,tint,true,-1.,true)
     button.draw_arc(center,9.,-2.5,-.86,14,U.color(&"watch.swatch_reflection"),2.,true)
     if i == _band:
+        var check_ink := U.color(&"watch.swatch_check_light" if i == 3 else &"watch.swatch_check_dark")
         button.draw_polyline(PackedVector2Array([center + Vector2(-6,0),center + Vector2(-2,4),center + Vector2(6,-4)]),
-            white if i==3 else screen,2.6,true)
+            check_ink,2.6,true)
 
 
 func _row(button: Button, i: int) -> void:

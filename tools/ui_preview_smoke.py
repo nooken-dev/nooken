@@ -66,8 +66,10 @@ frame.onload = () => {
       bay.go('hud', true)
       const monitor = get('.w-watch .widget-face'), clock = get('.w-environment .widget-face')
       check(!monitor.querySelector('[data-clock],[data-dayline]'), 'Watch displays system readings only')
-      check([...monitor.querySelectorAll('.metrics-values small')].map(el => el.textContent).join() === 'CPU,RAM,GPU,Disk free',
-            'The Watch includes all four readings at '+width)
+      const metrics = [...monitor.querySelectorAll('[data-metric]')]
+      check(metrics.map(el => el.dataset.metric).join() === 'cpu,ram,gpu,disk_free' &&
+            metrics.every(el => el.querySelector('.sym') && el.querySelector('b') && el.title),
+            'The Watch includes four hardware icons with named readings at '+width)
       check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
             'The clock shows the date and time at '+width)
       for (const id of bay.ids) {
