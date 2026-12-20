@@ -77,7 +77,7 @@ function buttonGuide(){
       <button class="chunk" data-do="try" aria-label="Try ${key}" style="min-height:${height}px;padding-inline:${size(pad)}px;border-radius:${size(curve)}px;font-size:${size(type)}px;--icon-size:${size(ink)}px">${icon('play')}Run</button>
       <small>${parts.map(k=>`${k} ${size(k)}`).join(' · ')}</small></div>`
   }).join('')
-  return text('Button states','Hover tints the surface in place. A press shows its color immediately. Keyboard focus adds a ring around the same hit area. A disabled button keeps a readable label.',
+  return text('Button states','Use U.RULE for outlined buttons. Hover tints the face and pressing removes the bevel. Keyboard focus has its own ring. Disabled labels stay readable.',
       actions(action('Try a press','try','check','primary'),action('Quiet action','try'),round('data-do="try"','Try an icon action','check'),'<button class="chunk" disabled>Unavailable</button>'))+
     text('Motion & states','Replay the easing curves and compare enabled, focused, pressed, selected, blocked and busy controls.',
       actions(jump('Motion & states','motion','clock')))+
@@ -96,16 +96,23 @@ function fields(){
       actions(jump('Form examples','forms','edit'),find('Field sizes','Metrics','field_')))
 }
 function navigation(){
-  return text('One category, two ways in',`Select a side tab or open the category list from the title. The game sizes the book to ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} logical canvas px when there is room. The title remains available as content scrolls. Use Q and E to switch chapters in this guide.`,
+  return text('One category, two ways in',`Select a side tab or open the category list from the title. In Settings, scroll the list or use the arrow keys to reach categories when space is tight. The game sizes the book to ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} logical canvas px when there is room. The title remains available as content scrolls. Use Q and E to switch chapters in this guide.`,
       actions(action('Open chapter list','chapters','list')))+
     text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Back returns to that category.',
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
+    text('Scrolling surfaces','Use U.scroll for lists and pages. Put content padding inside the scroll area so the thin thumb sits at the outer edge with space beside the controls.',
+      actions(find('Scrollbar thickness','Metrics','scroll_thumb')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
     text('Native Linux desktop','The examples use sample devices and files. The installed apps and desktop services supply the live content on Linux.',
       actions(to('connections','Wi-Fi','wifi'),act('No Bluetooth devices','nativeExample:bluetooth:empty','bluetooth'),
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
         to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
+    text('Island backups','Explore the sample history and the states for an empty Windows backup folder or a save without backup tools.',
+      actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:manual','folder'),
+        act('Unavailable tools','backupExample:unavailable','help')))+
+    text('Hosted desktop defaults','In a session without a live workspace, Desktop & HUD opens these scoped Stock settings editors.',
+      actions(to('window_settings_stock','Window layout defaults','tiled'),to('dock_settings_stock','Customize dock defaults','sliders')))+
     text('Leaving a screen','Use a chevron for nested pages and a launch arrow for external actions. Keep Quit in System behind a confirmation. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
 }
 
@@ -232,6 +239,7 @@ function attentionExample(){
 function hud(){
   return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
     art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
+    text('Edit shortcuts','Right-click a shortcut to open its corner. The editor widens to show pinned shortcuts beside the catalog and stacks the two sections on narrow screens. Icon size and Icon circles apply to both corners. Use search to add or move a shortcut, and the arrow buttons to change its order.')+
     text('HUD spacing','In System → Stock settings, search for “HUD spacing” to adjust the phone, shortcuts, widgets, numbered pockets and dock. Where available, −1 follows the automatic layout. Zero removes the space. Choose Apply and return to the island to see the result.',
       actions(to('config','Stock settings','sliders'),find('Spacing defaults','Settings','HUD spacing')))+
     text('Pocket drop grid','Drag an item from Pockets or a numbered slot to show the grid on the floor beneath it. Keep the whole footprint inside the gold boundary. R rotates the item, and releasing it or pressing Esc hides the grid.',

@@ -31,6 +31,8 @@ func _launcher() -> void:
         await _snap("launcher-"+appearance)
         await keyboard(KEY_TAB)
         check(finder.filter!="All" and finder.picker.selected==1 and finder.query.has_focus(),"Tab cycles the Launcher filter")
+        await keyboard(KEY_TAB,false,true)
+        check(finder.filter=="All" and finder.picker.selected==0 and finder.query.has_focus(),"Shift + Tab returns to All without moving Launcher focus")
         await keyboard(KEY_ESCAPE)
     U.apply_theme(U.theme_mode(db.settings))
 
@@ -317,8 +319,9 @@ func _appearance() -> void:
             panel != null and panel.bg_color == U.background(U.PAPER) and panel.border_color == U.background(U.FRAME_RIM),
             "Switching to " + mode + " repaints the open sheet and its outline")
         check(selected != null and selected.bg_color == U.background(U.ACTIVE) and
-            selected.border_width_top >= U.px(U.FOCUS) and mark != null and mark.is_visible_in_tree(),
-            "The chosen appearance has the accent face, strong outline and checkmark in " + mode)
+            selected.border_width_top == U.px(U.RULE) and selected.border_color == U.color(U.ACTIVE_OUTLINE) and
+            mark != null and mark.is_visible_in_tree(),
+            "The chosen appearance has the accent face, accent outline and checkmark in " + mode)
         await _snap("appearance-" + mode)
     var toggle := _find("reduced_motion") as Button
     if not await _press("reduced_motion"): return
@@ -374,8 +377,11 @@ func _submenus() -> void:
     check(game.mode == "hud_shortcuts" and _find("MenuBack") != null,"Desktop opens the HUD editor with a Back action")
     var desktop := _find("SettingsDesktop")
     var page := _find("OptionsPage")
-    check(desktop != null and desktop.accessibility_name.contains("selected") and page != null and
-        page.get_global_rect().is_equal_approx(_sheet_rect),"A nested editor keeps its parent tab and frame position")
+    var frame := page.get_global_rect() if page else Rect2()
+    check(desktop != null and desktop.accessibility_name.contains("selected") and
+        frame.position.is_equal_approx(_sheet_rect.position) and is_equal_approx(frame.size.y,_sheet_rect.size.y) and
+        is_equal_approx(frame.size.x,U.px(U.BOOK_WIDE_WIDTH)) and root.get_visible_rect().encloses(frame),
+        "The HUD editor widens while keeping its parent tab, anchor and height")
     await _widgets()
     if not await _press("MenuBack"): return
     await create_timer(.3).timeout

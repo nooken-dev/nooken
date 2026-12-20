@@ -109,6 +109,9 @@ frame.onload = () => {
       heading.click()
       const picker = get('#option-list:popover-open')
       const options = [...picker.querySelectorAll('[role=option]')]
+      const pickerStyle = win.getComputedStyle(picker)
+      check(pickerStyle.scrollbarWidth === 'none' && pickerStyle.overflowY === 'auto',
+            'The category picker scrolls without a visible scrollbar')
       check(options.map(option => option.textContent.trim()).join() === labels.join(),
             'Settings picker lists the same categories as the rail')
       check(doc.activeElement === options[0] && options[0].getAttribute('aria-selected') === 'true',
@@ -120,11 +123,19 @@ frame.onload = () => {
       const sound = '#content [data-go=sound_detail]'
       get(sound).focus()
       get(sound).click()
-      check(doc.body.dataset.view === 'sound_detail' && get('#trail').textContent.includes(audio),
-            'The audio detail keeps its parent category')
+      const trail = get('#trail')
+      check(doc.body.dataset.view === 'sound_detail' && get('#trail .parent-label').textContent === audio &&
+            trail.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top,
+            'The audio detail shows Back and its parent category above the title')
       get('#trail [data-act=back]').click()
       check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
             doc.activeElement === get(sound), 'Back returns to the Audio category and its opening row')
+      bay.go('hud', true)
+      bay.go('sound_detail', true)
+      check(get('#trail .parent-label').textContent === audio, 'A direct audio detail uses its owning category')
+      get('#trail [data-act=back]').click()
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio,
+            'Back returns a direct audio detail to Audio')
       bay.go('connectivity', true)
       get('#content [data-go=tailscale]').click()
       check(doc.body.dataset.view === 'tailscale', 'Connectivity opens Tailscale')
@@ -247,7 +258,7 @@ frame.onload = () => {
         visitRoutes(width, height, dark)
         settingsNavigation(width)
       }
-      for (const id of ['launcher','watch','window_settings','window_style','hud','desktop']) {
+      for (const id of ['launcher','watch','window_settings','window_style','dock_settings','hud','desktop']) {
         bay.go(id, true)
         const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
         const note = id+' at '+width
@@ -309,6 +320,20 @@ frame.onload = () => {
             get('#stock-apply').click()
             check(get('#stock-apply').disabled, 'Apply saves the restored defaults '+note)
           }
+        }
+        if (id === 'dock_settings') {
+          const lane=get('[data-dock-lane=shown]')
+          const hide=get('[data-act="hideDock:0"]')
+          check(hud.inert && hud.querySelector('.app-dock.editor-preview') && !doc.querySelector('#content .app-dock'),
+                'The dock preview stays at the screen edge '+note)
+          const laneBox=lane.getBoundingClientRect(), card=lane.closest('.dock-editor-lane').getBoundingClientRect()
+          check(hide.getBoundingClientRect().right <= laneBox.right+1 && laneBox.bottom <= card.bottom+1,
+                'Dock row actions and scrolling fit inside their lane '+note)
+          hide.click()
+          check(get('[data-dock-lane=hidden] [data-act="showDock:projects"]'), 'Hide moves a control to Hidden '+note)
+          get('[data-act=restoreDock]').click()
+          check(get('[data-act="hideDock:0"]').getAttribute('aria-label') === 'Hide Workspaces' && get('[data-act=restoreDock]').disabled,
+                'Reset restores the stock dock order '+note)
         }
         if (id === 'hud' || id === 'desktop') {
           const dock = get('.app-dock').getBoundingClientRect()
@@ -804,9 +829,22 @@ frame.onload = () => {
       input('[data-filter=guide-symbols]', 'camera')
       check(get('.guide-glyphs').textContent.includes('camera'), 'Search Ink symbols')
       bay.go('guide-buttons',true)
-      check(doc.querySelectorAll('.guide-recipes button').length===7,'Show each Paint preset')
+      const recipes = [...doc.querySelectorAll('.guide-recipes button')]
+      check(recipes.length===7,'Show each Paint preset')
+      const edge = win.getComputedStyle(doc.body).getPropertyValue('--button-outline').trim()
+      const outlined = button => win.getComputedStyle(button).borderTopWidth === edge
+      check(edge==='1px' && recipes.every(outlined) &&
+            [...doc.querySelectorAll('.guide-page .chunk:disabled,.guide-page .round')].every(outlined),
+            'Label, round and disabled buttons use the same outline')
       press('guideJump:sink-motion')
       check(get('#sink-motion')===doc.activeElement, 'Guide opens the kitchen sink example')
+      const focused = win.getComputedStyle(get('.state-grid .show-focus'))
+      check(focused.outlineStyle==='solid' && parseFloat(focused.outlineWidth)>parseFloat(edge),
+            'Keyboard focus remains visible outside the button edge')
+      bay.go('guide-fields',true)
+      check([...doc.querySelectorAll('.guide-page :is(.choice,.field,.switch)')].every(outlined) &&
+            get('.guide-page .choice[aria-pressed=true] .mark').getClientRects().length,
+            'Choices, pickers and switches share their outline and the selection keeps its mark')
       bay.go('devices',true)
       if(get('.device-panel').hidden)get('[data-act="selectDevice:printer_camera"]').click()
       check(get('.device-panel .device-tools').outerHTML===tiles,'Guide and printer share the same tiles')
@@ -865,6 +903,16 @@ frame.onload = () => {
     clear.click()
     check(get('.phone-notices').textContent.includes('No recent updates') && doc.activeElement === get(updatesTab),
           'Clear empties Updates and restores focus to the tab')
+    bay.go('guide-navigation',true)
+    get('[data-go=window_settings_stock]').click()
+    check(get('#heading').textContent.trim()==='Window layout' && get('.window-example').classList.contains('live-desktop') &&
+          [...doc.querySelectorAll('[data-stock]')].every(row => /^desktop\.(layout|windows)\./.test(row.dataset.path)),
+          'Hosted layout settings show the scoped fields and live preview')
+    bay.go('guide-navigation',true)
+    get('[data-go=dock_settings_stock]').click()
+    check(get('#heading').textContent.trim()==='Customize dock' && get('#desktop-stock-scroll') &&
+          [...doc.querySelectorAll('[data-stock]')].every(row => row.dataset.path.startsWith('desktop.dock.')),
+          'Hosted dock settings show only stock dock fields')
     bay.go('guide-navigation',true)
     get('[data-act="nativeExample:bluetooth:empty"]').click()
     check(get('.native-radio').textContent.includes('No devices found'), 'Bluetooth shows the powered empty state')

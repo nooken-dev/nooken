@@ -6,8 +6,8 @@
 ghost = "#ffffff1a"
 # Foreground on gold controls in both themes. Reloads on save.
 gold_ink = "$gold_label_ink"
-# Scrollbar track fill, including its alpha channel.
-scroll_track = "#2447410c"
+# Track behind the scrollbar thumb. Transparent by default and reloads on save.
+scroll_track = "$clear_fill"
 # Inactive part of a slider, including its alpha channel.
 slider_track = "#75888652"
 # Selected text behind the cursor in shared text fields, including its alpha channel.

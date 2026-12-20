@@ -19,8 +19,11 @@ const windowGroups=new Map(Object.entries(gameData.windowGroups).flatMap(([group
 const windowFields=stockRows.filter(r=>['desktop.windows','desktop.layout'].includes(r.section))
 const windowRows=[...windowGroups.keys()].flatMap(key=>windowFields.filter(r=>r.key===key))
   .concat(windowFields.filter(r=>!windowGroups.has(r.key)))
-const stockScope=()=>view==='window_style'?windowRows:stockRows
-const inStockScope=r=>view!=='window_style'||windowRows.includes(r)
+const desktopStockScopes={window_settings_stock:windowFields,dock_settings_stock:stockRows.filter(r=>r.section==='desktop.dock')}
+const isWindowStock=()=>view==='window_style'||view==='window_settings_stock'
+const stockScope=()=>view==='window_style'?windowRows:desktopStockScopes[view]||stockRows
+const inStockScope=r=>stockScope().includes(r)
+const stockScroller=()=>$('#desktop-stock-scroll')||content
 const colorNames=new Map(stockRows.filter(r=>r.section==='ui.colors').map(r=>['$'+r.key,r]).sort(([a],[b])=>a.localeCompare(b)))
 const stockDraft=new Map()
 const stockApplied=new Map()
@@ -97,17 +100,23 @@ function pendingChanges(){
   const keys=new Set([...stockDraft.keys(),...stockApplied.keys()])
   return [...keys].filter(i=>inStockScope(stockRows[i])&&JSON.stringify(stockDraft.get(i))!==JSON.stringify(stockApplied.get(i)))
 }
-const countChanges=count=>count?count+' pending':stockScope().length.toLocaleString('en-US')+' fields'
+function countChanges(count){
+  if(count)return count+' pending'
+  return desktopStockScopes[view]?'Island defaults · Saved preferences and manual overrides take priority.':stockScope().length.toLocaleString('en-US')+' fields'
+}
 function stockPage(){
-  const count=pendingChanges().length, rows=stockScope()
-  return `<div class="bay-sticky stock-top">${search('Find a field, value or configuration file','stock')}
-    <div><span id="stock-count" role="status">${countChanges(count)}</span><span class="stock-info">Preview only · Reload to reset</span></div></div>
-    <div id="stock-results" data-page="0">${stockResults(rows,0)}</div>
-    <div class="stock-pager">${round('id="stock-prev" disabled','Previous page','left')}
+  const count=pendingChanges().length,rows=stockScope(),scoped=!!desktopStockScopes[view]
+  const queryLabel='Find a field, value or configuration file'
+  const query=search(queryLabel,'stock').replace(`placeholder="${queryLabel}"`,scoped?'placeholder="Find a field, value or file"':`placeholder="${queryLabel}"`)
+  const header=`<div class="bay-sticky stock-top">${query}
+    <div><span id="stock-count" role="status">${countChanges(count)}</span>${scoped?'':'<span class="stock-info">Preview only · Reload to reset</span>'}</div></div>`
+  const results=`<div id="stock-results" data-page="0">${stockResults(rows,0)}</div>`
+  const pager=`<div class="stock-pager">${round('id="stock-prev" disabled','Previous page','left')}
       <span id="stock-range" role="status">${stockRange(rows,0)}</span>
       ${round('id="stock-next"'+(rows.length<=gameData.stockPageSize?' disabled':''),'Next page','right')}
       ${round('id="stock-clear"'+(hasRestorableFields()?'':' disabled'),'Restore stock values','undo')}
       ${button('Apply','id="stock-apply"'+(count?'':' disabled'),'check','primary')}</div>`
+  return scoped?`<div class="desktop-stock">${header}<div id="desktop-stock-scroll">${results}</div>${pager}</div>`:header+results+pager
 }
 function stockRange(rows,page){
   const size=gameData.stockPageSize,start=page*size
@@ -116,13 +125,13 @@ function stockRange(rows,page){
 function stockResults(rows,page){
   if(!rows.length)return hint('No matching settings. Try a different field, file or value.')
   const start=page*gameData.stockPageSize
-  const sectionMap=new Map()
+  const sections=[]
   for(const r of rows.slice(start,start+gameData.stockPageSize)){
-    const group=(view==='window_style'&&windowGroups.get(r.key))||r.section
-    if(!sectionMap.has(group))sectionMap.set(group,[])
-    sectionMap.get(group).push(r)
+    const group=(isWindowStock()&&windowGroups.get(r.key))||r.section
+    if(sections.at(-1)?.[0]!==group)sections.push([group,[]])
+    sections.at(-1)[1].push(r)
   }
-  return [...sectionMap].map(([section,rows])=>`<section class="bay-card stock-section" data-cluster><header><h3>${esc(section)}</h3>${hint(rows[0].file)}</header>${rows.map(row=>stockMarkup(row)).join('')}</section>`).join('')
+  return sections.map(([section,rows])=>`<section class="bay-card stock-section" data-cluster><header><h3>${esc(section)}</h3>${hint(rows[0].file)}</header>${rows.map(row=>stockMarkup(row)).join('')}</section>`).join('')
 }
 function renderStockResults(query,page=0){
   const term=query.trim().toLowerCase(),target=$('#stock-results')
@@ -134,7 +143,7 @@ function renderStockResults(query,page=0){
   $('#stock-range').textContent=stockRange(rows,page)
   $('#stock-prev').disabled=!page
   $('#stock-next').disabled=page===last
-  content.scrollTop=0
+  stockScroller().scrollTop=0
   stockSummary()
 }
 function stockSummary(){
@@ -146,7 +155,7 @@ function stockSummary(){
   $('#stock-clear').disabled=!hasRestorableFields()
 }
 function stockMarkup(r){
-  const inWindowStyle=view==='window_style'
+  const inWindowStyle=isWindowStock()
   const caption=inWindowStyle?r.key.replace(/_px$/,' (px)').replaceAll('_',' '):r.key
   const label=inWindowStyle?caption[0].toUpperCase()+caption.slice(1):caption
   const desc=r.desc&&!(inWindowStyle&&windowGroups.has(r.key))
@@ -183,7 +192,7 @@ function updateStock(row,r,value,replace=false){
     slider.parentElement.style.setProperty('--fraction',(slider.value-slider.min)/(slider.max-slider.min))
   }
   stockStatus(row,r)
-  if(view==='window_style')previewField(r)
+  if(isWindowStock())previewField(r)
   if(r.kind==='color'||r.kind==='rgb'){
     paintStockChip(row,r)
     if(r.section==='ui.colors'||r.key==='window_border'){
@@ -278,18 +287,18 @@ document.addEventListener('click',e=>{
         .map(id=>widgetIds[id])
       lists.widgets=hudWidgetOrder.filter(id=>!hidden.some(key=>widgetIds[key]===id))
     }
-    const scroll=content.scrollTop
+    const scroll=stockScroller().scrollTop
     renderStockResults($('[data-filter=stock]').value,Number($('#stock-results').dataset.page))
-    content.scrollTop=scroll
+    stockScroller().scrollTop=scroll
     toast('Applied to this preview. Reload to reset.');return
   }
   if(b.id==='stock-clear'){
     const restoreLayout=stockDraft.has(stockByPath.get('desktop.layout.default_window_layout').i)
     for(const r of stockScope())stockDraft.delete(r.i)
-    const scroll=content.scrollTop
+    const scroll=stockScroller().scrollTop
     renderStockResults($('[data-filter=stock]').value,Number($('#stock-results').dataset.page))
-    content.scrollTop=scroll
-    if(view==='window_style')runExample('frame',restoreLayout?'default_window_layout':'')
+    stockScroller().scrollTop=scroll
+    if(isWindowStock())runExample('frame',restoreLayout?'default_window_layout':'')
     toast('Stock values restored');return
   }
   const row=b.closest('[data-stock]')

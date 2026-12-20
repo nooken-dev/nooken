@@ -85,6 +85,7 @@ const TABLE_HEAD := &"table_head"
 const TABLE_ROW := &"table_row"
 const TABLE_AXIS := &"table_axis"
 const TABLE_BAR := &"table_bar"
+const SCROLL_THUMB := &"scroll_thumb"
 
 const EDIT_SHORT := &"field_edit_short"
 const EDIT_MEDIUM := &"field_edit_medium"
@@ -100,6 +101,7 @@ const WIDGET_RING := &"widget_ring"
 const SHUTTER := &"special_shutter"
 const BOOK_WIDTH := &"book_width"
 const BOOK_HEIGHT := &"book_height"
+const BOOK_WIDE_WIDTH := &"book_wide_width"
 
 # Default, lower and upper bound, then the global multiplier.
 const RULES := {
@@ -175,6 +177,7 @@ const RULES := {
     TABLE_ROW: [42, 34, 56, "control"],
     TABLE_AXIS: [72, 60, 96, "control"],
     TABLE_BAR: [16, 12, 24, "control"],
+    SCROLL_THUMB: [6, 4, 12, "control"],
     EDIT_SHORT: [112, 88, 136, "control"],
     EDIT_MEDIUM: [144, 112, 184, "control"],
     EDIT_TALL: [208, 168, 248, "control"],
@@ -187,6 +190,7 @@ const RULES := {
     SHUTTER: [88, 72, 96, "control"],
     BOOK_WIDTH: [710, 560, 960, "control"],
     BOOK_HEIGHT: [748, 480, 960, "control"],
+    BOOK_WIDE_WIDTH: [990, 720, 1280, "control"],
 }
 
 static func metric(token: StringName) -> int:

@@ -31,7 +31,7 @@ var _records: Dictionary[String, Dictionary] = {}
 var _active: Dictionary[String, Dictionary] = {}
 var _hooks: Dictionary[StringName, Array] = {}
 var _item_views: Dictionary[String, Dictionary] = {}
-var _metrics_users: Dictionary[String, bool] = {}
+var _metrics_users := {}
 var _jobs: Array[Dictionary] = []
 var _requests: Dictionary[int, Dictionary] = {}
 var _sequence := 0
@@ -281,15 +281,25 @@ func metrics_supported() -> bool:
 
 
 func system_metrics(id: String) -> Dictionary:
-    if not _active.has(id) or not metrics_supported(): return {}
+    if not _active.has(id): return {}
     if "system_metrics" not in _records[id].manifest.permissions: return {}
-    _metrics_users[id] = true
+    return _sample_system_metrics(id)
+
+
+func host_system_metrics(consumer: int) -> Dictionary:
+    # Node instance IDs let host screens share the sampler with manifest IDs.
+    return _sample_system_metrics(consumer)
+
+
+func _sample_system_metrics(consumer: Variant) -> Dictionary:
+    if _stopping or not metrics_supported(): return {}
+    _metrics_users[consumer] = true
     var sample: Variant = JSON.parse_string(_app.db.native.system_vitals())
     return sample if sample is Dictionary else {}
 
 
-func release_system_metrics(id: String) -> void:
-    if _metrics_users.erase(id) and _metrics_users.is_empty() and metrics_supported():
+func release_system_metrics(consumer: Variant) -> void:
+    if _metrics_users.erase(consumer) and _metrics_users.is_empty() and metrics_supported():
         _app.db.native.stop_system_vitals()
 
 
@@ -298,6 +308,9 @@ func shutdown() -> void:
     _timer.stop()
     for id: String in _active.keys():
         _deactivate(id)
+    if not _metrics_users.is_empty():
+        _metrics_users.clear()
+        _app.db.native.stop_system_vitals()
     if _runner: _runner.shutdown()
     _runner = null
     _jobs.clear()

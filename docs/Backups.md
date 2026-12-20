@@ -2,6 +2,8 @@
 
 The Windows backup tool saves a closed island to one `.baybackup` file. Restore on the **same PC, Windows account and save path**. You do not need administrator access.
 
+Open **Settings → System → Island backups** in the Windows game. **Back up now** asks you to save and close the game before choosing where to write the archive. The picker starts in `%APPDATA%\GameOS\Puffin Bay Backups`. **Open folder** opens that directory, and the screen lists its archives. **Restore** opens the chosen archive in the tool. Use **Import** to select an archive from elsewhere. Both options ask you to close the game first and keep the tool’s typed restore confirmation.
+
 **Choose private storage.** Backups are unencrypted. Someone with the file can read your documents, old versions, local source code, browsing history, conversations, saved links and device details. A local project may contain secrets in ordinary files. Treat rollback and staging folders as private too.
 
 ## Make a copy

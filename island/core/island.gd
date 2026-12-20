@@ -10,6 +10,7 @@ const SharePicker=preload("res://desktop/share_picker.gd")
 const LaunchScreen := preload("res://ui/launch_screen.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Config := preload("res://config/game_config.gd")
+const MenuBook := preload("res://ui/menu_book.gd")
 var game_config: Config
 var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
@@ -733,8 +734,7 @@ func _input(event:InputEvent):
             return
         if key==KEY_TAB:
             # Let Godot traverse preference controls, including Shift+Tab.
-            if mode in ["settings","stock_settings","confirm_quit","hud_shortcuts","hud_animation","window_settings",
-                    "dock_settings","connections","system_panel","sound_detail","plugins","backup"]: return
+            if mode in ["settings","confirm_quit"] or MenuBook.OWNERS.has(mode): return
             if mode=="phone":close_all()
             else:open("phone",{},false)
             consume()
@@ -979,6 +979,8 @@ func back():
     if trail:
         var prev=trail.pop_back()
         _navigate(prev[0],prev[1])
+    elif MenuBook.OWNERS.has(mode):
+        _navigate("settings",{"category":MenuBook.OWNERS[mode]})
     else:close_all()
 
 func redraw():

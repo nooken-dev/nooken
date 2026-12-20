@@ -217,7 +217,7 @@ func _native(event: InputEventKey, physical: int) -> bool:
         if game.mode=="quick_find" and id in ["app_library","all_apps"]:
             if not repeat: game.open("app_library",{"owner":game.modules.quick_find.launch_desk})
             return true
-        if game.mode=="quick_find" and id and not repeat:
+        if game.mode=="quick_find" and id and bindings.rows[id].scope == "desktop" and not repeat:
             var code: int = bindings.rows[id].code
             return _in_launcher(code & KEY_CODE_MASK,bool(code & KEY_MASK_SHIFT),bool(code & KEY_MASK_ALT),bool(code & KEY_MASK_CTRL),false)
         return false

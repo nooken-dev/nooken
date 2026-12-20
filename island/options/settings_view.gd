@@ -19,6 +19,9 @@ var _body: VBoxContainer
 var _current := ""
 var _stats: Label
 var _timer := 0.
+var _drive_space: Label
+var _drive_usage: ProgressBar
+var _drive_fallback := ""
 var _scale: HSlider
 var _percent: Label
 var _limit: OptionButton
@@ -47,6 +50,7 @@ func select(key: String) -> void:
     if key == _current:
         if key == "agents": cancel_agent_rule()
         return
+    _release_resources()
     _current = key
     app.args.category = key
     _book.select(key)
@@ -67,6 +71,15 @@ func select(key: String) -> void:
         "agents": _agents()
         "system": _system()
     refresh()
+
+
+func _exit_tree() -> void:
+    _release_resources()
+
+
+func _release_resources() -> void:
+    if _current == "system" and is_instance_valid(app.plugins):
+        app.plugins.release_system_metrics(get_instance_id())
 
 
 func _text(parent: Control, words: String, size_token := U.BODY, role := U.INK) -> Label:
@@ -197,11 +210,32 @@ func _read_stats() -> void:
         var size := Vector2(get_window().size) * get_viewport().scaling_3d_scale
         _stats.text = "%d FPS     %.1f ms/frame     %d × %d px" % [fps,1000./maxi(1,fps),roundi(size.x),roundi(size.y)]
     elif _current == "system":
-        var memory := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.
-        var video := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.
-        _stats.text = "Engine memory  %d MiB" % roundi(memory) if memory > 0. else ""
-        if video > 0.: _stats.text += ("     " if _stats.text else "") + "Video memory  %d MiB" % roundi(video)
-        _stats.visible = not _stats.text.is_empty()
+        _read_resources()
+
+
+func _read_resources() -> void:
+    var memory := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.
+    var video := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.
+    var readings := PackedStringArray()
+    if memory > 0.: readings.append("Engine memory %d MiB" % roundi(memory))
+    if video > 0.: readings.append("Video memory %d MiB" % roundi(video))
+    _stats.text = " · ".join(readings) if not readings.is_empty() else "Memory readings unavailable"
+
+    var sample: Dictionary = app.plugins.host_system_metrics(get_instance_id())
+    var total: Variant = sample.get("disk_total_bytes")
+    var free: Variant = sample.get("disk_available_bytes")
+    _drive_usage.visible = total != null and free != null and total > 0 and free >= 0 and free <= total
+    if _drive_usage.visible:
+        _drive_space.text = "%s free of %s" % [String.humanize_size(int(free)),String.humanize_size(int(total))]
+        _drive_usage.value = 100. * (1. - float(free)/float(total))
+    elif sample.get("serial",0) == 0 and not sample.is_empty():
+        _drive_space.text = "Measuring…"
+    else:
+        if _drive_fallback.is_empty():
+            var save_folder := DirAccess.open(app.db.root)
+            var space := save_folder.get_space_left() if save_folder else 0
+            _drive_fallback = "%s free" % String.humanize_size(space) if space > 0 else "Drive space unavailable"
+        _drive_space.text = _drive_fallback
 
 
 func _audio() -> void:
@@ -288,19 +322,34 @@ func _system() -> void:
         _link(tools,"OpenSystem","Computer settings","System sound, power, date and accounts.","sliders",app.open.bind("system_panel"))
     _link(tools,"Backups","Island backups","Find tools for backup and recovery.","history",app.open.bind("backup"))
     _link(tools,"OpenStockSettings","Stock settings","Edit configuration values, colors and shortcuts.","sliders",app.open.bind("stock_settings"))
-    var usage := _group("Resources")
-    _stats = _hint(usage,"")
-    U.interface_text(_stats)
-    var save_folder := DirAccess.open(app.db.root)
-    if save_folder:
-        var space := save_folder.get_space_left()
-        if space > 0: U.interface_text(_hint(usage,"%s free on the island save drive" % String.humanize_size(space)))
+    _resources()
     _rule()
     var session := _group("End session")
     _hint(session,"Quitting closes Puffin Bay and may disconnect open apps.")
     var leave := U.button(session,"Quit game…",options._ask_quit,U.DANGER_FILL,U.ACTIVE_INK,"power")
     leave.name = "QuitGame"
     leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+
+func _resources() -> void:
+    var card := U.sheet(_body,U.WHITE,U.R_CARD,U.LG,U.LG)
+    card.name = "SystemResources"
+    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var usage := U.col(card,U.MD)
+    U.txt(usage,"Resources",U.LEAD,U.HEADING_INK,U.HEAVY)
+    var drive := U.col(usage,U.XS)
+    U.wrap(_text(drive,"Island save drive"))
+    _drive_fallback = ""
+    _drive_space = _hint(drive,"")
+    _drive_space.name = "SaveDriveSpace"
+    U.interface_text(_drive_space)
+    _drive_usage = U.progress_bar(usage,U.SM)
+    _drive_usage.name = "SaveDriveUsage"
+    _drive_usage.accessibility_name = "Island save drive used"
+    _drive_usage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _stats = _hint(usage,"")
+    _stats.name = "ResourceMemory"
+    U.interface_text(_stats)
 
 
 func refresh() -> void:

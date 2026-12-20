@@ -542,9 +542,23 @@ fn verify_command_only_reads_the_selected_synthetic_file() -> Result<()> {
     rig.save()?;
     let before = fs::read(&rig.pack)?;
     run(&[OsString::from("verify"), rig.pack.as_os_str().to_owned()])?;
+    run(&[
+        "--from-game".into(),
+        "verify".into(),
+        rig.pack.as_os_str().to_owned(),
+    ])?;
     assert_eq!(fs::read(&rig.pack)?, before);
     assert!(run(&[OsString::from("--silent-restore")]).is_err());
     assert!(run(&["restore".into(), "name".into(), "--yes".into()]).is_err());
+    assert!(
+        run(&[
+            "--from-game".into(),
+            "restore".into(),
+            "name".into(),
+            "--yes".into()
+        ])
+        .is_err()
+    );
     Ok(())
 }
 #[test]

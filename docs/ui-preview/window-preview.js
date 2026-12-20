@@ -6,7 +6,7 @@ example.innerHTML=`<header>${icon('desktop')}<div><strong aria-live="polite"></s
   <div class="sample-screen"><div class="sample-desktop"></div><div class="sample-dock"><i></i><i></i><i></i><i></i></div><div class="sample-snap" hidden></div></div><p></p>`
 const sampleDesk=example.querySelector('.sample-desktop'),replay=example.querySelector('[data-replay]')
 const snapPreview=example.querySelector('.sample-snap')
-let demoMode='',demoTimer,exampleView=''
+let demoMode='',demoTimer,exampleView='',showDeskLayout=false
 // Each selected window owns its video, so changing layout or editing a field
 // never starts another capture or replaces a stream that is already playing.
 const chooseWindow=example.querySelector('[data-choose-window]'),zoomWindow=example.querySelector('[data-zoom-window]')
@@ -235,7 +235,7 @@ sampleDesk.onlostpointercapture=()=>{dragPane=null;snapPreview.hidden=true}
 function fitExample(){
   if(!example.isConnected)return
   const box=book.getBoundingClientRect(),scale=box.width/book.offsetWidth
-  const gap=parseFloat(token('pad'))*scale
+  const gap=parseFloat(token('book-inset-x'))*scale
   const inline=innerWidth-box.right-2*gap<box.width
   example.classList.toggle('inline',inline)
   if(inline){
@@ -250,7 +250,7 @@ function fitExample(){
 }
 function previewPage(){
   clearTimeout(demoTimer)
-  if(guide||!['window_settings','window_style'].includes(view)){
+  if(guide||view!=='window_settings'&&!isWindowStock()){
     stopPreview()
     example.remove()
     demoMode=exampleView=''
@@ -258,14 +258,17 @@ function previewPage(){
   }
   if(!example.isConnected)book.append(example)
   fitExample()
-  if(view!==exampleView)demoMode=''
+  if(view!==exampleView){demoMode='';showDeskLayout=false;stopPreview()}
   exampleView=view
-  runExample(demoMode||(view==='window_settings'?layouts[values.defaultLayout].toLowerCase():'frame'))
+  const mode=view==='window_settings'?layouts[showDeskLayout?deskLayout():values.defaultLayout].toLowerCase():demoMode||'frame'
+  runExample(mode)
 }
 function previewChange(key){
   if(!example.isConnected||view!=='window_settings')return
-  if(key==='defaultLayout')runExample(layouts[values.defaultLayout].toLowerCase())
-  else if(key===deskLayoutKey())runExample(layouts[deskLayout()].toLowerCase())
+  if(key==='defaultLayout'||key===deskLayoutKey()){
+    showDeskLayout=key===deskLayoutKey()
+    runExample(layouts[showDeskLayout?deskLayout():values.defaultLayout].toLowerCase())
+  }
   else if(['dockposition','dockvisibility'].includes(key))runExample(demoMode)
 }
 const windowValue=key=>currentValue(stockByPath.get('desktop.windows.'+key)||stockByPath.get('desktop.layout.'+key))
@@ -276,12 +279,12 @@ function previewField(r){
 function runExample(mode,field=''){
   clearTimeout(demoTimer)
   const scenes=gameData.windowScenes[mode],demo=scenes.length>1
-  const live=view==='window_style'
+  const live=isWindowStock()
   const snap=windowValue('snap_windows')
   example.classList.toggle('live-desktop',live)
   layoutButton.hidden=chooseWindow.hidden=!live
   if(live){
-    if(!previewMode||field==='default_window_layout')previewMode=field==='default_window_layout'?String(windowValue(field)):layouts[values.defaultLayout]
+    if(!previewMode||field==='default_window_layout')previewMode=String(windowValue('default_window_layout'))
     previewMode=previewMode[0].toUpperCase()+previewMode.slice(1)
     if(field!==example.dataset.field){
       if(mode==='snap'||['resize_grip_px','agent_window_fraction'].includes(field))previewMode='Floating'

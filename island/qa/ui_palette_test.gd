@@ -156,7 +156,13 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     for key: StringName in U.RULES:
         _check(metrics.get(key) == U.RULES[key][0], "Stock size for " + String(key))
     var sheet := U.sheet(app.ui.overlay)
-    var row := U.row(sheet)
+    var body := U.col(sheet)
+    var row := U.row(body)
+    var scroll := U.scroll(body).get_v_scroll_bar()
+    var track := scroll.get_theme_stylebox("scroll") as StyleBoxFlat
+    var thumb := scroll.get_theme_stylebox("grabber") as StyleBoxFlat
+    _check(track.bg_color.a == 0. and scroll.get_minimum_size().x + thumb.expand_margin_left +
+        thumb.expand_margin_right == metrics.scroll_thumb, "Keep the stock scrollbar thin with a transparent track")
     var action := U.button(row, "Save", Callable(), U.PINE, U.WHITE, "check")
     var large := U.button(row, "Long label ".repeat(12))
     var icon := U.round_btn(row, "close", "Close")
@@ -167,6 +173,7 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     dropdown.add_item("Cove")
     dropdown.select(1)
     var face: StyleBoxFlat = action.get_theme_stylebox("normal")
+    _check(face.border_width_top == metrics.line_rule, "Use the stock button outline on an action")
     _check(action.custom_minimum_size == Vector2.ONE * U.px(U.ACTION) and
         large.custom_maximum_size.x == U.px(U.LIMIT) and large.tooltip_text == large.text,
         "Bound standalone button extents and preserve the full label")
@@ -181,8 +188,10 @@ space_lg = 18
 radius_control = 10
 icon_default = 28
 width_picker = 190
+line_rule = 2
 line_focus = 3
 font_small = 16.5
+scroll_thumb = 8
 [ui.sizing]
 font_scale = 1.2
 control_scale = 1.25
@@ -201,6 +210,10 @@ icon_scale = 0.75
         face.corner_radius_top_left == 5, "Update open row, padding and corners")
     for state in ["normal","hover","pressed","hover_pressed","disabled"]:
         _check(action.get_theme_stylebox(state).corner_radius_top_left == 5, "Keep the same shape in " + state)
+        _check(action.get_theme_stylebox(state).border_width_top == 2 and
+            toggle.get_theme_stylebox(state).border_width_top == 2 and
+            dropdown.get_theme_stylebox(state).border_width_top == 2,
+            "Update action, switch and picker together in " + state)
     var ring := action.get_theme_stylebox("focus") as StyleBoxFlat
     _check(ring.border_width_top == 3 and ring.expand_margin_top == 6, "Keep one stroke clear around focus")
     _check(ring.corner_radius_top_left - ring.expand_margin_left == face.corner_radius_top_left,
@@ -208,6 +221,8 @@ icon_scale = 0.75
     _check(dropdown.custom_minimum_size.x == 238 and dropdown.selected == 1 and
         dropdown.get_popup().get_theme_font_size("font_size") == 19,
         "Retain popup selection and fall back on invalid fractional type size")
+    _check(scroll.get_minimum_size().x + thumb.expand_margin_left + thumb.expand_margin_right == 10.,
+        "Apply the scrollbar thickness and control scale once to an open scrollbar")
     DirAccess.remove_absolute(patch)
     deadline = Time.get_ticks_msec() + 6000
     while action.custom_minimum_size.y != metrics.button_action and Time.get_ticks_msec() < deadline:

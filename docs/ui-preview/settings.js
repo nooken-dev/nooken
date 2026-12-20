@@ -14,6 +14,11 @@ const terms={
 }
 cats.forEach((id,i)=>register(id,categories[i],symbols[i],null,terms[id]))
 const settingsRule='<hr class="settings-rule">'
+const settingsResources=()=>`<section class="bay-card settings-resources" aria-label="Resources">
+  ${title('Resources')}${sub('Island save drive','218 GB free of 512 GB')}
+  ${progress(57,'Island save drive used')}
+  ${hint('Engine memory 836 MiB · Video memory 2,108 MiB · Sample')}
+</section>`
 function settingsLink(id,copy,label=name(id),symbol=screens.get(id)?.ico,external=false){
   return `<button class="entry bay-entry settings-link" data-go="${id}">${glyph(symbol)}<span><b>${esc(label)}</b><small>${esc(copy)}</small></span>${icon(external?'launch':'right')}</button>`
 }
@@ -71,7 +76,7 @@ const settingsPages={
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),
   system:()=>rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Find tools for backup and recovery.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
-    block(title('Resources')+hint('Engine memory  836 MiB     Video memory  2108 MiB')+hint('218 GiB free on the island save drive'))+
+    settingsResources()+
     settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
 }
 const speaker=(k,label)=>{
@@ -141,30 +146,40 @@ group('Desktop','desktop')
 const layouts=['Dwindle','Tiled','Floating','Niri']
 const dockVisibility=['Reserve space','Overlay','Auto-hide']
 const dockTips=['Keep the dock visible and make room for it.','Keep the dock visible above app windows.','Move to the dock’s screen edge to show it over your windows.']
-function settingsChoices(key,label,options,tips=[],symbols=[]){
+function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
   return `<div class="choices choices-text settings-choices" style="--n:${options.length}" role="group" aria-label="${esc(label)}">${options.map((option,i)=>{
     const selected=values[key]===i
     const art=symbols[i]==='glove'?`<img class="sym" alt="" src="${gameData.gloveCursor.arrow}">`:symbols[i]?glyph(symbols[i]):''
-    return `<button class="choice" data-key="${key}" data-val="${i}" aria-pressed="${selected}" ${tips[i]?`data-tooltip="${esc(tips[i])}"`:''}>${art}<span class="choice-label">${esc(option)}</span>${selected?mark:''}</button>`
+    return `<button class="choice" data-key="${key}" data-val="${i}" aria-pressed="${selected}" ${tips[i]?tooltipAttr(tips[i]):''} ${locked?'disabled':''}>${art}<span class="choice-label">${esc(option)}</span>${selected?mark:''}</button>`
   }).join('')}</div>`
 }
 const dockPosition=()=>[
   ['dockposition','Dock position',['Top','Bottom'],[]],['dockvisibility','Visibility',dockVisibility,dockTips],
-].map(([key,label,options,tips])=>block(title(label)+settingsChoices(key,label,options,tips),'dock-choice-row')).join('')
+].map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
 register('window_settings','Window layout','tiled',()=>{
   const key=deskLayoutKey(),target=values[key]||0,options=['Use default',...layouts]
+  const descriptions=layouts.map(label=>gameData.layoutChoices[label.toLowerCase()][1])
   bank[key]=['Desk layout',options]
-  return block(title('Default layout')+settingsChoices('defaultLayout','Default layout',layouts,
-    layouts.map(name=>gameData.layoutChoices[name.toLowerCase()][1]),layouts.map(name=>name.toLowerCase()))+
-    hint(gameData.layoutChoices[layouts[values.defaultLayout].toLowerCase()][1]))+
-    card('',`<div class="row current-desk">${glyph('laptop')}<div><h3>${esc(desktopTitle())}</h3>${hint((target?'Desk layout':'Follows default')+'   ·   '+layouts[deskLayout()])}</div>
-      <button class="field" data-pick="${key}" aria-label="Desk layout, ${options[target]}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${options[target]}${icon('down')}</button>
-      ${target?round('data-act="deskLayoutDefault" title="Use default"','Use default','reload'):''}</div>`)+dockPosition()+
-    to('window_style','Window appearance','window_restore')+to('dock_settings','Customize dock','sliders')+
-    `<div class="settings-footer">${hint('Use Layout in the dock to change this desk only.')}${act('Done','back','check','primary')}</div>`
+  return `<div class="desktop-settings-page"><div class="window-settings-scroll">
+    <section class="default-layout"><h2>Default layout</h2>${settingsChoices('defaultLayout','Default layout',layouts,descriptions)}
+    ${hint(descriptions[values.defaultLayout])}
+    <div class="current-desk">${glyph(desktopTitle()==='Personal'?'phone':'laptop')}<div><h3>${esc(desktopTitle())}</h3>
+    ${hint((target?'Desk layout':'Follows default')+'   ·   '+layouts[deskLayout()])}</div>
+    <div class="current-desk-controls"><button class="field" data-pick="${key}" aria-label="Desk layout, ${options[target]}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${options[target]}${icon('down')}</button>
+    ${target?round('data-act="deskLayoutDefault"','Use default','reload'):''}</div></div></section>
+    ${dockPosition()}${to('window_style','Window appearance','window_restore')}${to('dock_settings','Customize dock','sliders')}
+    </div><footer class="settings-footer">${hint('Use Layout in the dock to change this desk only.')}${act('Done','back','check','primary')}</footer></div>`
 })
-commands.deskLayoutDefault=()=>{values[deskLayoutKey()]=0;redraw()}
+commands.deskLayoutDefault=()=>{
+  values[deskLayoutKey()]=0
+  showDeskLayout=false
+  render(false,`[data-pick="${deskLayoutKey()}"]`)
+}
 register('window_style','Window appearance','window_restore',()=>stockPage())
+register('window_settings_stock','Window layout defaults','tiled',()=>stockPage(),'Windows WSLg hosted')
+register('dock_settings_stock','Customize dock defaults','sliders',()=>stockPage(),'Windows WSLg hosted')
+screens.get('window_settings_stock').title='Window layout'
+screens.get('dock_settings_stock').title='Customize dock'
 const dockRoutes={workspace:'projects',windows:'windows',new:'launcher',audio:'sound_sources',system:'system_panel',
   pip:'pip_activity',watch:'stats',focus:'focus_mode',layout:'window_settings',island:'hud',divider:'divider'}
 const dockIds=gameData.dock.items.flatMap(id=>dockRoutes[id]||id.startsWith('app:')&&id.slice(4)||[])
@@ -187,82 +202,108 @@ Object.assign(values,{dockposition:Number(gameData.dock.position==='bottom'),doc
 const editorAction=(action,label,symbol,disabled=false)=>round(`data-act="${action}" data-tooltip="${esc(label)}" ${disabled?'disabled':''}`,label,symbol)
 const moveListItem=(list,from,to)=>list.splice(to,0,...list.splice(from,1))
 const originalHiddenDockApps=gameData.dock.items.filter(id=>id.startsWith('hide:')).map(id=>id.slice(5))
-let dockDrag, hiddenDockApps=new Set(originalHiddenDockApps)
-const dockApps=()=>['browser','t3'].filter(available)
-function dockItem(id,index,shown){
-  const label=dockName(id),data=shown?`data-dock-item="${index}"`:`data-dock-hidden="${id}"`
-  return `<div class="short-row editor-item" ${data} draggable="true" data-tooltip="${esc(dockItemTips[id]||label)}">${glyph(dockSymbols[id]||shortcutIcon(id))}<b>${esc(label)}</b>
+let dockDrag,hiddenDockApps=new Set(originalHiddenDockApps),dockItemsEdited=false
+const runningDockApp=()=>deskWindow().state==='closed'?'':deskTask()
+const dockApp=id=>id&&!Object.hasOwn(dockNames,id)
+const dockItemSymbols={projects:'laptop',windows:'grid',window_settings:'dwindle',hud:'island'}
+function shownDockItems(){
+  const shown=[...lists.dock],app=runningDockApp(),fallback=shown.indexOf('windows')
+  if(app&&fallback>=0&&!shown.includes(app)&&!hiddenDockApps.has(app))shown.splice(fallback,0,app)
+  return shown
+}
+function dockItem(id,index,shown,count){
+  const label=id==='projects'?'Workspaces':dockName(id),data=shown?`data-dock-item="${index}"`:`data-dock-hidden="${id}"`
+  const art=dockApp(id)?badge(shortcutIcon(id)):glyph(dockItemSymbols[id]||dockSymbols[id]||shortcutIcon(id))
+  return `<div class="short-row editor-item" ${data} draggable="true" data-tooltip="${esc(dockItemTips[id]||label)}">${art}<b>${esc(label)}</b>
     ${shown?editorAction(`moveDock:${index}:-1`,'Move '+label+' earlier','up',index===0)+
-      editorAction(`moveDock:${index}:1`,'Move '+label+' later','down',index===lists.dock.length-1)+editorAction(`hideDock:${index}`,'Hide '+label,'minus'):
+      editorAction(`moveDock:${index}:1`,'Move '+label+' later','down',index===count-1)+editorAction(`hideDock:${index}`,'Hide '+label,'minus'):
       editorAction(`showDock:${id}`,'Show '+label,'plus')}</div>`
 }
 register('dock_settings','Customize dock','sliders',()=>{
-  const hidden=[...Object.keys(dockNames).filter(id=>id!=='divider'),...dockApps()].filter(id=>!lists.dock.includes(id)&&
-    (!dockApps().includes(id)||hiddenDockApps.has(id)||!lists.dock.includes('windows')))
-  const modified=JSON.stringify(lists.dock)!==JSON.stringify(originalLists.dock)||
-    hiddenDockApps.size!==originalHiddenDockApps.length||originalHiddenDockApps.some(id=>!hiddenDockApps.has(id))
-  return dockPosition()+`<div class="dock-editor-preview" aria-label="Dock preview">${lists.dock.map(id=>`<span title="${esc(dockName(id))}">${glyph(dockSymbols[id]||shortcutIcon(id))}</span>`).join('')}</div>`+
-    `<div class="editor-lanes">${card('',sub('On the dock','','<small>Left to right</small>'),
-      `<div class="editor-lane" data-dock-lane="shown">${lists.dock.map((id,i)=>dockItem(id,i,true)).join('')||hint('Drop items here')}</div>`)}
-      ${card('',sub('Hidden','',button('Divider','data-act="showDock:divider" draggable="true" data-dock-hidden="divider" data-tooltip="Drag to place a divider, or click to add one at the end."','plus')),
-      `<div class="editor-lane" data-dock-lane="hidden">${hidden.map(id=>dockItem(id,0,false)).join('')||hint('Drop items here')}</div>`)}</div>`+
-    `<div class="settings-footer">${button('Reset items',`data-act="restoreDock" ${modified?'':'disabled'}`,'undo')}${hint('Drag to show, hide or reorder.')}${act('Done','back','check','primary')}</div>`
+  const shown=shownDockItems(),hidden=[...new Set([...Object.keys(dockNames).filter(id=>id!=='divider'),...hiddenDockApps,runningDockApp()])]
+    .filter(id=>id&&!shown.includes(id))
+  const divider=button('Divider','data-act="showDock:divider" draggable="true" data-dock-hidden="divider" aria-label="Add divider" data-tooltip="Drag to place a divider, or click to add one at the end."','plus')
+  const lane=(key,label,header,items)=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
+    <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div></section>`
+  return `<div class="desktop-settings-page dock-editor-page">${dockPosition()}<div class="editor-lanes">
+    ${lane('shown','On the dock','<small>Left to right</small>',shown.map((id,i)=>dockItem(id,i,true,shown.length)).join(''))}
+    ${lane('hidden','Hidden',divider,hidden.map(id=>dockItem(id,0,false)).join(''))}</div>
+    <footer class="settings-footer">${button('Reset items',`data-act="restoreDock" ${dockItemsEdited?'':'disabled'}`,'undo')}${hint('Drag to show, hide or reorder.')}${act('Done','back','check','primary')}</footer></div>`
 })
-commands.moveDock=(index,step)=>{
-  const next=Number(index)+Number(step)
-  moveListItem(lists.dock,Number(index),next)
-  render(false,`[data-dock-item="${next}"] [data-act$=":${step}"]:enabled,[data-act="hideDock:${next}"]`)
+function redrawDockEditor(focus=''){
+  const positions=[...content.querySelectorAll('[data-dock-lane]')].map(lane=>lane.scrollTop)
+  render(false,focus)
+  for(const [i,lane] of [...content.querySelectorAll('[data-dock-lane]')].entries())lane.scrollTop=positions[i]||0
+  if(focus)content.querySelector(focus)?.scrollIntoView({block:'nearest'})
 }
-commands.hideDock=index=>{
-  const [id]=lists.dock.splice(Number(index),1)
-  if(dockApps().includes(id))hiddenDockApps.add(id)
-  render(false,`[data-act="showDock:${id}"]`)
+function moveDockItem(index,id,at,shown,focus=''){
+  const before=shownDockItems(),items=[...before]
+  if(index!==undefined){[id]=items.splice(index,1);if(index<at)at--}
+  if(shown)items.splice(at,0,id)
+  if(JSON.stringify(items)===JSON.stringify(before))return
+  const app=runningDockApp(),fallback=items.indexOf('windows')
+  if(dockApp(id)){
+    if(shown)hiddenDockApps.delete(id)
+    else hiddenDockApps.add(id)
+  }
+  if(app&&!lists.dock.includes(app)&&fallback>0&&items[fallback-1]===app)items.splice(fallback-1,1)
+  lists.dock=items
+  dockItemsEdited=true
+  if(focus==='move')redrawDockEditor(`[data-act="moveDock:${at}:${at<index?-1:1}"]:enabled,[data-act="hideDock:${at}"]`)
+  else if(focus)redrawDockEditor(shown?`[data-act="hideDock:${at}"]`:`[data-act="showDock:${id}"]`)
+  else redrawDockEditor()
 }
-commands.showDock=id=>{
-  hiddenDockApps.delete(id)
-  lists.dock.push(id)
-  render(false,`[data-act="hideDock:${lists.dock.length-1}"]`)
-}
+commands.moveDock=(index,step)=>moveDockItem(Number(index),'',Number(index)+(Number(step)<0?-1:2),true,'move')
+commands.hideDock=index=>moveDockItem(Number(index),'',0,false,'toggle')
+commands.showDock=id=>moveDockItem(undefined,id,shownDockItems().length,true,'toggle')
 commands.restoreDock=()=>{
   lists.dock=[...originalLists.dock]
   hiddenDockApps=new Set(originalHiddenDockApps)
-  redraw()
+  dockItemsEdited=false
+  redrawDockEditor()
 }
+const clearDockDrop=()=>content.querySelector('[data-dock-drop]')?.removeAttribute('data-dock-drop')
 content.addEventListener('dragstart',event=>{
   const item=event.target.closest('[data-dock-item],[data-dock-hidden]')
   if(!item)return
-  dockDrag={index:item.dataset.dockItem,id:item.dataset.dockHidden}
+  const {dockItem,dockHidden}=item.dataset
+  dockDrag={index:dockItem===undefined?undefined:Number(dockItem),id:dockHidden}
   event.dataTransfer.effectAllowed='move'
-  event.dataTransfer.setData('text/plain',dockDrag.id||lists.dock[dockDrag.index])
+  event.dataTransfer.setData('text/plain',dockDrag.id||shownDockItems()[dockDrag.index])
 })
 function dockDrop(event){
   if(!dockDrag)return
   const lane=event.target.closest('[data-dock-lane]')
-  if(!lane)return
-  event.preventDefault()
-  if(event.type==='dragover')return
+  const shown=lane?.dataset.dockLane==='shown'
   const {index,id}=dockDrag
-  dockDrag=undefined
-  if(lane.dataset.dockLane==='hidden'){
-    if(index!==undefined)commands.hideDock(index)
-    return
-  }
+  clearDockDrop()
+  if(!lane||!shown&&index===undefined)return
+  event.preventDefault()
   const item=event.target.closest('[data-dock-item]')
   const rect=item?.getBoundingClientRect()
-  let at=item?Number(item.dataset.dockItem)+Number(event.clientY>rect.top+rect.height/2):lists.dock.length
-  if(index!==undefined&&Number(index)<at)at--
-  const [entry]=index===undefined?[id]:lists.dock.splice(Number(index),1)
-  hiddenDockApps.delete(entry)
-  lists.dock.splice(at,0,entry)
-  redraw()
+  const after=item&&event.clientY>rect.top+rect.height/2
+  const at=item?Number(item.dataset.dockItem)+Number(after):shownDockItems().length
+  if(event.type==='dragover'){
+    (item||lane).dataset.dockDrop=item&&after?'after':'before'
+    return
+  }
+  dockDrag=undefined
+  moveDockItem(index,id,at,shown)
 }
 content.addEventListener('dragover',dockDrop)
 content.addEventListener('drop',dockDrop)
-content.addEventListener('dragend',()=>{dockDrag=undefined})
+content.addEventListener('dragleave',event=>{
+  const lane=event.target.closest('[data-dock-lane]')
+  if(dockDrag&&lane&&!lane.contains(event.relatedTarget))clearDockDrop()
+})
+content.addEventListener('dragend',()=>{dockDrag=undefined;clearDockDrop()})
 const hudCorners=['top','bottom','widgets'],hudCornerTitles=['Top right','Bottom right','Widgets']
 const hudCapacity={top:16,bottom:24},hudCatalogSize=9
 const hudDeviceIds=['devices','connections','tailscale','home_assistant','watch','printer_camera','visor']
+const hudManaged='Managed in the game configuration.'
+const iconCirclesHelp='Add a background to custom app icons.'
 let hudQuery='',hudPage=0,hudEditorFocus=''
+let hudWidthMotion
 let hudWidgetOrder=gameData.widgetDefaults.order.map(id=>widgetIds[id])
 function hudCatalog(corner){
   const term=hudQuery.trim().toLowerCase(),pins=lists[corner],other=lists[corner==='top'?'bottom':'top']
@@ -270,14 +311,15 @@ function hudCatalog(corner){
     (term?(id+' '+shortcutName(id)).toLowerCase().includes(term):hudDeviceIds.includes(id)===(corner==='top')))
   const pages=Math.ceil(options.length/hudCatalogSize)
   hudPage=Math.max(0,Math.min(hudPage,pages-1))
-  const caption=pages>1?editorAction('turnHud:-1','Previous page','left',hudPage===0)+`<small>${hudPage+1} / ${pages}</small>`+
+  const pager=pages>1?editorAction('turnHud:-1','Previous page','left',hudPage===0)+`<small>${hudPage+1} / ${pages}</small>`+
     editorAction('turnHud:1','Next page','right',hudPage+1===pages):''
   const tiles=options.slice(hudPage*hudCatalogSize,(hudPage+1)*hudCatalogSize).map(id=>{
     const label=shortcutName(id),moving=other.includes(id),disabled=pins.length>=hudCapacity[corner]
-    const tip=disabled?'Remove a shortcut to make room.':`${moving?'Move':'Add'} ${label} to ${hudCornerTitles[values.corner].toLowerCase()}`
-    return `<button class="choice" data-act="addHud:${corner}:${id}" data-tooltip="${esc(tip)}" aria-label="${esc(tip)}" ${disabled?'disabled':''}>${badge(shortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
+    const action=`${moving?'Move':'Add'} ${label} to ${hudCornerTitles[values.corner].toLowerCase()}`
+    const tip=disabled?'Remove a shortcut to make room.':action
+    return `<button class="choice" data-act="addHud:${corner}:${id}" ${tooltipAttr(tip)} aria-label="${esc(action)}" ${disabled?'disabled':''}>${badge(shortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
   }).join('')
-  return `<div class="hud-catalog-items">${caption?`<div class="hud-pager">${caption}</div>`:''}${tiles?`<div class="bay-tiles">${tiles}</div>`:hint('No matches')}</div>`
+  return {pager,items:tiles?`<div class="bay-tiles">${tiles}</div>`:hint('No matches')}
 }
 function hudPins(corner){
   const pins=lists[corner]
@@ -289,7 +331,7 @@ function hudPins(corner){
       ${editorAction(`moveHud:${corner}:${index}:1`,'Move '+label+' later','down',index+1===pins.length)}
       ${editorAction(`removeHud:${corner}:${index}`,'Remove '+label,'close')}</div>`
   }).join('')
-  return card('',`<div class="hud-pin-list">${items||sub('This corner is empty','Add a shortcut or leave it clear.')}</div>`,
+  return card('Pinned shortcuts',`<div class="hud-pin-list">${items||`<div class="hud-pin-empty">${glyph('plus')}<strong>This corner is empty</strong>${hint('Add a shortcut or leave it clear.')}</div>`}</div>`,
     sub(`${pins.length} of ${hudCapacity[corner]} shortcuts`,'',button('Clear',
       `data-act="clearHud:${corner}" ${pins.length||corner==='top'&&values.show_fps?'':'disabled'}`,'minus')))
 }
@@ -309,47 +351,104 @@ function hudWidgets(){
 }
 register('hud_shortcuts','Edit HUD','grid',()=>{
   const corner=hudCorners[values.corner]
-  const controls=corner==='widgets'?`<div class="hud-widget-options">${hudWidgets()}</div>`:
-    card('',`<div class="row hud-icons hud-compact-level">${range('iconSize','Icon size',60,160,'%',5)}
-      <div class="hud-circles" ${tooltipAttr('Give user-supplied app artwork a circular button background.')}>${set('customCircles','Icon circles')}</div></div>`)+
-    `<div class="hud-directions">${title('Direction')}${settingsChoices(corner+'Direction','Direction',directions)}</div>
-      <div class="editor-lanes">${hudPins(corner)}${card('Add shortcut',search('Search shortcuts and apps','hud',hudQuery),hudCatalog(corner))}</div>
-      <div class="settings-footer">${act('Defaults','restoreHud','undo')}${act('Remove all','clearHud:all','trash')}${set('show_fps','Show FPS')}</div>`
-  return `<div class="hud-edit-page">${miniChoices('corner',hudCornerTitles)}${controls}
-    <div class="settings-footer">${to('hud_animation','HUD animation','play')}${to('hud','Done','check','primary')}</div></div>`
+  const controls=corner==='widgets'?`<div class="hud-widget-options">${hudWidgets()}</div>`:hudCornerEditor(corner)
+  return `<div class="hud-edit-page">${miniChoices('corner',hudCornerTitles)}${controls}</div>
+    <div class="settings-footer hud-editor-footer">${to('hud_animation','HUD animation','play')}${to('hud','Done','check','primary')}</div>`
 },'widgets shortcuts corner')
+
+function hudCornerEditor(corner){
+  const managed=appliedStock('profile.override_saved_preferences')
+  const {pager,items}=hudCatalog(corner)
+  const size=card('',`<div class="hud-size" ${managed?tooltipAttr(hudManaged):''}>${range('iconSize','Icon size',60,160,'%',5,managed)}</div>`)
+  const circles=card('',`<div class="hud-circles" ${tooltipAttr(managed?hudManaged:iconCirclesHelp)}>${set('customCircles','Icon circles',iconCirclesHelp,managed)}</div>`)
+  const catalog=card('',`<div class="hud-catalog-heading"><h3>Add shortcut</h3><div class="hud-pager" ${pager?'':'hidden'}>${pager}</div></div>`,
+    search('Search shortcuts and apps','hud',hudQuery),`<div class="hud-catalog-items">${items}</div>`)
+  return `<div class="hud-appearance">${size}${circles}</div>
+    <div class="hud-directions">${title('Direction')}${settingsChoices(corner+'Direction','Direction',directions,directions.map(()=>managed?hudManaged:''),[],managed)}</div>
+    <div class="hud-editor-lanes">${hudPins(corner)}${catalog}</div>
+    <div class="settings-footer hud-editor-actions">${act('Defaults','restoreHud','undo')}${act('Remove all','clearHud:all','trash')}${set('show_fps','Show FPS')}</div>`
+}
+
+function fitEditHud(previous){
+  const oldFooter=book.querySelector('.sheet > .hud-editor-footer')
+  if(closed||guide||view!=='hud_shortcuts'){
+    oldFooter?.remove()
+    hudWidthMotion?.cancel()
+    return
+  }
+  const footer=content.querySelector('.hud-editor-footer')
+  if(footer){
+    oldFooter?.remove()
+    content.after(footer)
+    const pin=content.querySelector('[data-hud-selected]')
+    if(pin){
+      const list=pin.parentElement
+      list.scrollTop=Math.max(0,pin.offsetTop+pin.offsetHeight-list.clientHeight)
+    }
+  }
+  if(values.motion){
+    hudWidthMotion?.cancel()
+    return
+  }
+  const duration=parseFloat(token('scene-time'))*appliedStock('ui.motion.duration_scale')
+  if(previous!==view&&duration>0&&book.clientWidth>parseFloat(token('book-width'))){
+    hudWidthMotion=book.animate([
+      {width:'min(var(--book-width), var(--hud-editor-room))'},
+      {width:'min(var(--book-wide-width), var(--hud-editor-room))'}
+    ],{duration,easing:token('quint')})
+  }
+}
+
 document.addEventListener('input',event=>{
   if(event.target.dataset.filter!=='hud')return
   hudQuery=event.target.value;hudPage=0
-  content.querySelector('.hud-catalog-items').outerHTML=hudCatalog(hudCorners[values.corner])
+  const {pager,items}=hudCatalog(hudCorners[values.corner])
+  const navigation=content.querySelector('.hud-pager')
+  navigation.innerHTML=pager
+  navigation.hidden=!pager
+  const results=content.querySelector('.hud-catalog-items')
+  results.innerHTML=items
+  results.scrollTop=0
 })
 document.addEventListener('click',event=>{
   if(event.target.closest('[data-set^="corner:"]')&&view==='hud_shortcuts'){hudQuery='';hudPage=0;hudEditorFocus=''}
 },true)
-commands.turnHud=step=>{hudPage+=Number(step);redraw()}
+commands.turnHud=step=>{
+  hudPage+=Number(step)
+  redraw()
+  const button=content.querySelector(`[data-act="turnHud:${step}"]:enabled`)||content.querySelector('.hud-pager button:enabled')
+  button?.focus({preventScroll:true})
+}
 commands.moveHud=(corner,index,step)=>{
   const target=Number(index)+Number(step)
   moveListItem(lists[corner],Number(index),target)
+  hudEditorFocus=lists[corner][target]
   render(false,`[data-act="moveHud:${corner}:${target}:${step}"]:enabled,[data-act="removeHud:${corner}:${target}"]`)
 }
-commands.removeHud=(corner,index)=>{lists[corner].splice(Number(index),1);redraw()}
+commands.removeHud=(corner,index)=>{
+  lists[corner].splice(Number(index),1)
+  hudEditorFocus=''
+  const next=Math.min(Number(index),lists[corner].length-1)
+  render(false,next<0?'[data-filter="hud"]':`[data-act="removeHud:${corner}:${next}"]`)
+}
 commands.addHud=(corner,id)=>{
   const other=corner==='top'?'bottom':'top'
   lists[other]=lists[other].filter(pin=>pin!==id)
   lists[corner].push(id)
-  hudQuery='';hudPage=0
+  hudQuery='';hudPage=0;hudEditorFocus=id
   render(false,`[data-act="removeHud:${corner}:${lists[corner].length-1}"]`)
 }
 commands.clearHud=corner=>{
   if(corner!=='bottom'){lists.top=[];values.show_fps=false}
   if(corner!=='top')lists.bottom=[]
-  redraw()
+  hudEditorFocus=''
+  render(false,corner==='all'?'[data-act="clearHud:all"]':'[data-filter="hud"]')
 }
 commands.restoreHud=()=>{
   for(const corner of ['top','bottom'])lists[corner]=[...originalLists[corner]]
   Object.assign(values,{corner:0,iconSize:gameData.shortcuts.icon_size_percent,customCircles:gameData.shortcuts.custom_icon_circles,
     topDirection:storedDirection('top'),bottomDirection:storedDirection('bottom'),show_fps:false})
-  hudQuery='';hudPage=0;redraw()
+  hudQuery='';hudPage=0;hudEditorFocus='';redraw()
 }
 function syncHudWidgets(){lists.widgets=hudWidgetOrder.filter(id=>lists.widgets.includes(id))}
 commands.moveWidget=(id,step)=>{
@@ -363,39 +462,82 @@ commands.showWidget=id=>{
   syncHudWidgets();render(false,`[data-act="showWidget:${id}"]`)
 }
 const hudStyles=['Slide','Center first','Edges first','Fade','Instant']
-const staggeredHud=()=>[1,2].includes(values.hudStyle)
-const hudSample=(ids,side)=>`<div class="hud-sample-row" data-side="${side}">${ids.filter(available).map(id=>`<i>${badge(shortcutIcon(id))}</i>`).join('')}</div>`
+const hudStyleTips=['','Stagger icons from the middle of the screen outward.','Stagger icons from the edges toward the middle.']
+const hudTimings={
+  exitMs:['Exit time',60,600,'How long each icon takes to leave.'],
+  returnMs:['Return time',60,600,'How long the HUD and dock take to return or a game window takes to open.'],
+  staggerMs:['Stagger spread',0,300,'Delay between the first and last icons.'],
+}
+const staggeredHud=style=>style===1||style===2
+const hudTimingDisabled=key=>values.hudStyle===4||key==='staggerMs'&&!staggeredHud(values.hudStyle)
+const hudTimingNotice=()=>values.hudStyle===4?'Instant transitions skip the timing controls.':
+  !staggeredHud(values.hudStyle)?'Choose Center first or Edges first to adjust the stagger.':''
+const hudSample=(icons,side)=>`<div class="hud-sample-row" data-side="${side}">${icons.map(id=>`<span>${badge(id)}</span>`).join('')}</div>`
+const hudSampleBadges={devices:'devices',codex:'agent',app_library:'all_apps'}
+const samplePins=(corner,count)=>lists[corner].filter(available).slice(0,count).map(id=>hudSampleBadges[id]||shortcutIcon(id))
 register('hud_animation','HUD animation','play',()=>{
-  const instant=values.hudStyle===4
-  return `<div class="hud-motion-sample" role="img" aria-label="HUD entrance and exit animation">${hudSample(['phone','projects'],'left')}${hudSample(lists.top.slice(0,3),'right')}${hudSample(lists.bottom.slice(0,5),'bottom')}</div>`+
-    block(title('Transition')+settingsChoices('hudStyle','Transition',hudStyles,['','Stagger icons from the middle of the screen outward.','Stagger icons from the edges toward the middle.']))+
-    card('',settingsLevel('exitMs','Exit time',60,600,' ms',10,'How long each icon takes to leave.',instant),
-      settingsLevel('returnMs','Return time',60,600,' ms',10,'How long the HUD and dock take to return or a game window takes to open.',instant),
-      settingsLevel('staggerMs','Stagger spread',0,300,' ms',10,'Delay between the first and last icons.',!staggeredHud()),
-      hint(instant?'Instant transitions skip the timing controls.':!staggeredHud()?'Choose Center first or Edges first to adjust the stagger.':''))+
-    actions(act('Preview','demoMotion','play','primary'),act('Restore defaults','restoreMotion','undo'),act('Done','back','check'))+
-    to('hud_shortcuts','Edit HUD shortcuts','grid')
+  const notice=hudTimingNotice()
+  const styles=hudStyles.map((label,index)=>{
+    const selected=index===values.hudStyle
+    const tip=hudStyleTips[index]
+    return `<button type="button" class="choice" data-act="hudMotionStyle:${index}" aria-pressed="${selected}" ${tip?tooltipAttr(tip):''}>${esc(label)}${selected?mark:''}</button>`
+  }).join('')
+  const timings=Object.entries(hudTimings).map(([key,[label,min,max,tip]])=>settingsLevel(key,label,min,max,' ms',10,tip,hudTimingDisabled(key)))
+  return `<div class="hud-motion-sample" role="img" aria-label="HUD entrance and exit animation">
+      ${hudSample(['phone','work'],'left')}${hudSample(samplePins('top',3),'right')}${hudSample(samplePins('bottom',5),'bottom')}
+    </div>
+    <section class="hud-motion-styles">${title('Transition')}<div role="group" aria-label="Transition">${styles}</div></section>
+    <section class="bay-card hud-motion-timings">${timings.join('')}<p ${notice?'':'hidden'}>${esc(notice)}</p></section>
+    <div class="hud-motion-actions">${act('Preview','demoMotion','play','primary')}${act('Restore defaults','restoreMotion','undo')}${act('Done','back','check')}</div>
+    ${to('hud_shortcuts','Edit HUD shortcuts','grid','hud-motion-shortcuts')}`
 })
+function refreshHudMotion(){
+  content.querySelectorAll('[data-act^="hudMotionStyle:"]').forEach((button,index)=>setExampleChoice(button,index===values.hudStyle))
+  const timings=content.querySelector('.hud-motion-timings')
+  for(const input of timings.querySelectorAll('input')){
+    input.value=values[input.id]
+    input.disabled=hudTimingDisabled(input.id)
+    input.parentElement.style.setProperty('--fraction',(input.value-input.min)/(input.max-input.min))
+    input.closest('.level').querySelector('output').textContent=input.value+input.dataset.unit
+  }
+  const notice=timings.querySelector('p')
+  notice.textContent=hudTimingNotice()
+  notice.hidden=!notice.textContent
+}
+commands.hudMotionStyle=index=>{
+  values.hudStyle=Number(index)
+  refreshHudMotion()
+}
 commands.demoMotion=()=>{
-  const sample=content.querySelector('.hud-motion-sample'),items=[...sample.querySelectorAll('i')]
-  if(!items.length)return
+  const sample=content.querySelector('.hud-motion-sample'),items=[...sample.querySelectorAll('.hud-sample-row > span')]
   sample.scrollIntoView({block:'nearest'})
+  for(const item of items)for(const animation of item.getAnimations())animation.cancel()
+  const {hudStyle,exitMs,returnMs,staggerMs}=values
+  const wait=280
+  if(hudStyle===4){
+    for(const item of items)item.animate([{opacity:0},{opacity:0}],wait)
+    return
+  }
+  const spread=staggeredHud(hudStyle)?staggerMs:0
+  const duration=exitMs+returnMs+2*spread+wait
   const bounds=sample.getBoundingClientRect(),center=(bounds.left+bounds.right)/2
   const distances=items.map(item=>{const box=item.getBoundingClientRect();return Math.abs((box.left+box.right)/2-center)})
-  const near=Math.min(...distances),far=Math.max(...distances),instant=values.hudStyle===4
-  const wait=280,scale=appliedStock('ui.motion.duration_scale')
-  const exit=instant?0:values.exitMs*scale,enter=instant?0:values.returnMs*scale,spread=staggeredHud()?values.staggerMs*scale:0
-  const duration=exit+enter+2*spread+wait
+  const near=Math.min(...distances),far=Math.max(...distances)
+  const exitEase=token('quart'),returnEase=token('expo')
+  const clearance=parseFloat(token('library-gap'))+parseFloat(token('book-lift'))
   items.forEach((item,i)=>{
-    for(const animation of item.getAnimations())animation.cancel()
     const distance=far===near ? .5 : (distances[i]-near)/(far-near)
-    const delay=spread*(values.hudStyle===2?1-distance:distance)
-    const transform=values.hudStyle>=3?'none':`translateY(${item.parentElement.dataset.side==='bottom'?110:-110}%)`
+    const delay=spread*(hudStyle===2?1-distance:distance)
+    // The game reverses the stagger on return, so the last icon out comes back first.
+    const returnAt=exitMs+2*spread+wait-delay
+    const direction=item.parentElement.dataset.side==='bottom'?1:-1
+    const travel=item.offsetHeight+clearance
+    const transform=hudStyle===3?'none':`translateY(${direction*travel}px)`
     const resting={opacity:1,transform:'none'},leaving={opacity:0,transform}
     item.animate([
-      {...resting,offset:0}, {...resting,offset:delay/duration,easing:token('quart')},
-      {...leaving,offset:(delay+exit)/duration},
-      {...leaving,offset:(exit+2*spread+wait-delay)/duration,easing:token('expo')}, {...resting,offset:(duration-delay)/duration},
+      {...resting,offset:0}, {...resting,offset:delay/duration,easing:exitEase},
+      {...leaving,offset:(delay+exitMs)/duration},
+      {...leaving,offset:returnAt/duration,easing:returnEase}, {...resting,offset:(returnAt+returnMs)/duration},
       {...resting,offset:1},
     ],{duration})
   })
@@ -403,7 +545,7 @@ commands.demoMotion=()=>{
 commands.restoreMotion=()=>{
   const {style,exit_ms,return_ms,stagger_ms}=gameData.animation
   Object.assign(values,{exitMs:exit_ms,returnMs:return_ms,staggerMs:stagger_ms,hudStyle:['slide','center','edges','fade','instant'].indexOf(style)})
-  redraw()
+  refreshHudMotion()
 }
 group('Connections','wifi')
 const nativeExamples={bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users'}
@@ -627,12 +769,41 @@ register('agent_access','Agent access','agent',()=>
   (values.meetingsPlugin?meetingSourcePermission():'' )+
   sub('Permissions turn off when you quit.','',act('Done','back')))
 commands.toggleAgentPermission=key=>{values[key]=!values[key];redraw()}
-register('backup','Island backups','history',()=>hint('Restore on this PC with the same Windows account and save location.')+
-  card('',`<h3>${glyph('folder')}Before you close the game</h3>`,hint('Finish any imports, save your work and use Show tools below. Quit the game and close any editors using island files.'),
-    `<h3>${glyph('history')}When the island is closed</h3>`,hint('Run Backup.cmd to make a new .baybackup file. Run Restore.cmd to check and restore a trusted copy. Your previous island stays in a rollback folder.'))+
-  `<div class="settings-privacy">${card('Keep your backup private',hint('Island files, local code, chats and browsing history are unencrypted. Back up linked project folders separately. Cookies, website logins and Windows credentials stay outside the archive.'))}</div>`+
-  actions(button('Show tools','data-act="previewBackupTools" data-tooltip="PuffinBayBackup.exe"','folder','primary')))
-commands.previewBackupTools=()=>toast('Run Setup.cmd to install the backup tools beside the game.')
+let backupExample='sample'
+const backupSamples=[['Today · 09:40','Automatic · 48 MB'],['Yesterday · 18:10','Manual · 47 MB']]
+const backupPrivacy='Backups are unencrypted. Keep them private and back up linked project folders separately.'
+register('backup','Island backups','history',()=>{
+  const sample=backupExample==='sample'
+  const available=backupExample!=='unavailable'
+  const entries=sample?backupSamples.map(([date,info])=>sub(date,info,
+    button('Restore',`data-act="previewBackup:restore" aria-label="Restore ${esc(date)}"`,'history'))):
+    [hint(available?'No backups in this folder yet.':'Backups aren’t available for this save.')]
+  const control=(label,mode,symbol,style='',tip='')=>button(label,
+    `data-act="previewBackup:${mode}" ${tip?`data-tooltip="${esc(tip)}"`:''} ${available?'':'disabled'}`,symbol,available?style:'')
+  return (sample?set('backup','Automatic backups','Keep a copy of your island before major changes.'):
+    set('manualBackup','Automatic backups','The Windows backup tool makes manual copies while Puffin Bay is closed.',true))+
+    card(sample?'Seaside Studio':'Puffin Bay',...entries)+
+    actions(control('Back up now','backup','download','primary'),control('Open folder','folder','folder'),
+      control('Import','restore','upload','','Choose a trusted .baybackup file to restore.'))+
+    (available?'':hint('The backup tool is available in the Windows game.'))+
+    note(sample?'These sample backups stay in the mock.':backupPrivacy)
+})
+commands.backupExample=mode=>{backupExample=mode;go('backup')}
+commands.previewBackup=mode=>{
+  if(mode==='folder'){toast('Puffin Bay Backups · Sample folder');return}
+  const create=mode==='backup'
+  const title=create?'Close Puffin Bay to back up?':'Close Puffin Bay to restore?'
+  const copy=create?'Close any editors using island files. Choose a private location in the backup tool after the game closes.':
+    'Use a trusted backup from this PC and save location. The tool verifies the archive, asks for confirmation and keeps the current island in a rollback folder.'
+  const stay=action('Stay here','cancel','','cancel')
+  const proceed=act(create?'Save and open backup tool':'Save and open restore tool',`continueBackupExample:${mode}`,'','danger')
+  openDialog(title,hint(copy)+actions(stay,proceed),'.actions .cancel','confirmation')
+}
+commands.continueBackupExample=mode=>{
+  modal.close()
+  toast(mode==='backup'?'The sample backup tool would ask where to save the archive.':
+    'The sample restore tool would verify the archive and ask for typed confirmation.')
+}
 const systemTabs=[['Tray','grid'],['Sound','volume'],['Power','power'],['Date & time','clock'],['Accounts','person']]
 const sessionActions={lock:['Lock','lock'],suspend:['Sleep','moon','Lock this computer and put it to sleep?'],restart:['Restart','reload','Restart this computer? Open apps will close.'],
   shutdown:['Shut down','power','Shut down this computer? Open apps will close.']}

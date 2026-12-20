@@ -65,7 +65,7 @@ static func card_state(button: Button, selected: bool) -> void:
     for state in ["normal", "hover", "pressed", "hover_pressed"]:
         var tint: Variant = base if state == "normal" else U.blend(base, &"project_drawer.hover_tint", 0.24)
         var line := U.PINE if selected else (&"project_drawer.card_hover_border" if state == "hover" else U.CLEAR)
-        button.add_theme_stylebox_override(state, U.plate(tint, U.R_CONTROL, 0, 0, 2, line, U.SELECT))
+        button.add_theme_stylebox_override(state, U.plate(tint, U.R_CONTROL, 0, 0, 2, line, U.RULE))
     var box: TextureRect = button.get_meta("check")
     if selected: U.bind_appearance(box, ^"texture", U.glyph_texture.bind("check", U.WHITE))
     else: box.texture = null

@@ -407,9 +407,14 @@ func exit_dialog() -> void:
     await press("SettingsSystem")
     await press("Backups")
     await capture("backups")
-    check(game.mode == "backup" and control("ShowTools").tooltip_text.get_file() == "PuffinBayBackup.exe", "Closed-game backup guidance locates the helper without launching it")
+    var automatic := control("AutomaticBackups") as Button
+    check(game.mode == "backup" and automatic and automatic.disabled and automatic.text == "Off" and
+        not automatic.tooltip_text.is_empty() and control("BackupHistory"), "Backups show the history and explain manual-only copies")
+    for id in ["CreateBackup", "OpenBackupFolder", "ImportBackup"]:
+        var tool := control(id) as Button
+        check(tool and tool.disabled, id + " stays unavailable in an isolated save")
     await press("MenuBack")
-    check(game.mode == "settings", "Backing out returns to settings")
+    check(game.mode == "settings" and game.args.category == "system", "Backing out returns to System settings")
     await press("QuitGame")
     await capture("confirm_quit")
     check(game.mode == "confirm_quit" and not opts.has_pending_work(), "Settings offers a clean exit")

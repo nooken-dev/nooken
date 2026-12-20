@@ -20,7 +20,7 @@ ROUTES = {"stock_settings": "config", "plugin_details": "watch_settings", "build
 # CSS names differ from the native role names only in this adapter. Text usages take
 # precedence over surface colors (particularly ink on the dark appearance).
 ROLES = {
-    "paper": "paper", "face": "white", "ink": "ink", "soft": "soft", "seam": "slider_track",
+    "paper": "paper", "face": "white", "fog": "fog", "ink": "ink", "soft": "soft", "seam": "slider_track", "slider-fill": "slider_fill",
     "edge": "frame_edge", "sea": "heading", "tint": "mint", "hover-fill": "button_hover_accent",
     "ring": "button_focus", "red": "coral", "rim": "frame_rim", "key": "keycap",
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
@@ -54,7 +54,7 @@ ROLES = {
        for metric in ("cpu", "memory", "disk") for suffix, role in (("", ""), ("-hover", "_hover"))},
     "meeting-matte": "meeting.screen_backdrop", "whiteboard-paper": "whiteboard.editor_paper",
     "whiteboard-grid": "whiteboard.pan_grid", "whiteboard-border": "whiteboard.canvas_border",
-    "settings-privacy": "settings.privacy_background", "settings-quit-warning": "settings.quit_warning_background",
+    "settings-quit-warning": "settings.quit_warning_background",
     "native-tint": "mint", "native-audio-input": "sea", "native-inactive-card": "settings.inactive_card",
     "native-tray-power": "settings.tray_power_background", "native-tray-clock": "settings.tray_clock_background",
     "native-warning": "settings.warning_background",
@@ -82,7 +82,8 @@ ROLES = {
     "work-grid-axis": "table.axis_surface", "work-grid-stripe": "table.row_stripe",
     "work-grid-selection": "table.selected_cell", "work-grid-match": "table.matched_cell",
     "work-crop-backdrop": "capture.editor_background", "work-video": "media.video_backdrop", "work-video-panel": "media.video_panel",
-    "disabled-ink": "button_disabled_text", "tooltip-ink": "keycap",
+    "disabled-ink": "button_disabled_text", "tooltip-ink": "keycap", "pine-ink": "pine",
+    "slider-handle": "slider_handle", "slider-rim": "slider_rim",
     "switch-idle": "settings.switch_idle", "switch-on-hover": "settings.switch_on_hover",
     "switch-off-hover": "settings.switch_off_hover", "pressed-tint": "button_pressed_tint",
     "agent-action": "pine", "agent-action-ink": "white", "agent-menu-shade": "hud.backdrop",
@@ -107,7 +108,8 @@ ROLES = {
 }
 METRICS = {
     "work-table-row": "TABLE_ROW",
-    "book-width": "BOOK_WIDTH", "book-height": "BOOK_HEIGHT", "dialog-gap": "LG",
+    "book-width": "BOOK_WIDTH", "book-height": "BOOK_HEIGHT", "book-wide-width": "BOOK_WIDE_WIDTH",
+    "dialog-gap": "LG",
     "book-margin": "GUTTER", "book-edge": "LG", "book-inset-y": "XXL", "book-inset-x": "SECTION",
     "book-bevel": "SNUG", "book-row-gap": "SM", "book-lift": "GAP", "book-tab": "ROW_MD",
     "book-rail": "HERO", "book-bird": "TILE_SM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
@@ -115,10 +117,12 @@ METRICS = {
     "settings-lead": "LEAD", "settings-choice-height": "HERO", "settings-key-width": "TILE_SM",
     "native-clock-type": "CLOCK",
     "settings-lane-height": "LIMIT", "settings-lane-width": "PICKER",
-    "icon-gap": "SM", "card-corner": "R_CARD",
+    "hud-catalog-tile": "ROW_LG", "hud-catalog-compact": "EDIT_TALL",
+    "icon-gap": "SM", "card-corner": "R_CARD", "meter-corner": "R_TRACK",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
+    "button-outline": "RULE", "button-depth": "XXS", "shortcut-depth": "XS",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
-    "control-corner": "R_CONTROL", "launcher-inset": "XL",
+    "control-corner": "R_CONTROL", "chip-corner": "R_CHIP", "launcher-inset": "XL",
     "tooltip-corner": "R_SMALL", "tooltip-inset": "MD", "tooltip-pad": "SM", "tooltip-type": "SMALL",
     "toggle-width": "TOGGLE", "toggle-inset": "SNUG", "toggle-thumb": "ICON_LG", "toggle-type": "SMALL",
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
@@ -273,7 +277,7 @@ def theme_variables(stock, mode):
     properties = []
     for name, role in ROLES.items():
         if name in ("ink", "soft", "red", "carry-ink", "carry-hint", "toast-ink", "toast-icon-color",
-                    "disabled-ink", "tooltip-ink", "agent-action-ink") and role + "_text" in palette:
+                    "disabled-ink", "tooltip-ink", "agent-action-ink", "pine-ink") and role + "_text" in palette:
             role += "_text"
         if name in ("launcher-selection", "launcher-focus") and role + "_border" in palette:
             role += "_border"

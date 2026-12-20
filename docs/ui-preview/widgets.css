@@ -96,8 +96,9 @@
 .w-tailscale .widget-face{background:#262935;padding:13px 34px 13px 18px;gap:8px}
 .w-tailscale b{margin-left:auto;color:var(--w-ok)}
 .widget-column.widget-themed{--w-ink:var(--ink);--w-muted:var(--soft);--w-ok:var(--sea)}
-.widget-themed .widget-face{background:var(--button-face);color:var(--ink);box-shadow:var(--hud-shadow);border:3px solid var(--rim);text-shadow:none}
+.widget-themed .widget-face{background:var(--button-face);color:var(--ink);box-shadow:inset 0 var(--button-bevel) var(--button-lip);border:var(--button-outline) solid var(--control-outline);text-shadow:none}
 .widget-column.widget-themed .widget-face:enabled:hover{background:var(--hover-fill);filter:none}
+.widget-column.widget-themed .widget-face:enabled:active{background:color-mix(in srgb,var(--button-face),var(--pressed-tint) var(--pressed-blend));box-shadow:none}
 .widget-themed .w-environment .widget-face{padding:8px 14px 13px}
 .widget-themed .w-environment .widget-face:before{content:none}
 .widget-themed .clock-readout .sym{color:var(--clock-weather);filter:none}

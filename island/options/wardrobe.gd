@@ -88,7 +88,7 @@ func style_accessory(button: Button) -> void:
     U.font_color(button, U.ACTIVE_INK, &"font_pressed_color")
     U.font_color(button, U.ACTIVE_INK, &"font_hover_pressed_color")
     var normal := button.get_theme_stylebox("normal") as U.Surface
-    var selected := U.plate(U.ACTIVE, normal.radius, normal.horizontal, normal.vertical, 0, U.ACTIVE_OUTLINE, U.SELECT)
+    var selected := U.plate(U.ACTIVE, normal.radius, normal.horizontal, normal.vertical, 0, U.ACTIVE_OUTLINE, U.RULE)
     button.add_theme_stylebox_override("pressed", selected)
     button.add_theme_stylebox_override("hover_pressed", selected)
 
@@ -223,9 +223,9 @@ func _paint(c: Button, key: String, index: int) -> void:
         else: c.icon = null
         U.icon_width(c, U.ICON_MD)
         var edge := &"wardrobe.hair_and_skin_selected_border" if selected else U.CONTROL_OUTLINE
-        c.add_theme_stylebox_override("normal",U.plate(fill,U.R_CARD,0,0,0,edge,U.SELECT if selected else U.RULE))
-        c.add_theme_stylebox_override("hover",U.plate(fill,U.R_CARD,0,0,0,&"wardrobe.hair_and_skin_hover_border",U.SELECT))
-        c.add_theme_stylebox_override("pressed",U.plate(fill,U.R_CARD,0,0,0,&"wardrobe.hair_and_skin_pressed_border",U.SELECT))
+        c.add_theme_stylebox_override("normal",U.plate(fill,U.R_CARD,0,0,0,edge,U.RULE))
+        c.add_theme_stylebox_override("hover",U.plate(fill,U.R_CARD,0,0,0,&"wardrobe.hair_and_skin_hover_border",U.RULE))
+        c.add_theme_stylebox_override("pressed",U.plate(fill,U.R_CARD,0,0,0,&"wardrobe.hair_and_skin_pressed_border",U.RULE))
         return
 
     U.style_shortcut(c, selected, U.R_CONTROL)
