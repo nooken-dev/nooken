@@ -56,7 +56,16 @@ func _layout(tag: String) -> void:
     var clipped := []
     for c in game.ui.overlay.find_children("*", "Control", true, false):
         if c.is_visible_in_tree() and (c is Label or c is Button or c is HSlider):
-            if not bounds.encloses(c.get_global_rect()):
+            var rect: Rect2 = c.get_global_rect()
+            var parent: Node = c.get_parent()
+            while parent:
+                if parent is ScrollContainer:
+                    var view: Rect2 = parent.get_global_rect().grow(2.)
+                    if rect.position.x < view.position.x or rect.end.x > view.end.x:
+                        clipped.append(c.name)
+                    rect = rect.intersection(view)
+                parent = parent.get_parent()
+            if rect.has_area() and not bounds.encloses(rect):
                 clipped.append(c.name)
     check(clipped.is_empty(), "%s fits within the viewport %s" % [tag, clipped])
 
@@ -70,11 +79,15 @@ func press(id: String) -> void:
     if not c:
         check(false, "Missing control " + id)
         return
-    var scroll := game.ui.overlay.find_child("SettingsScroll",true,false) as ScrollContainer
-    if scroll and scroll.is_ancestor_of(c):
-        await process_frame
-        scroll.ensure_control_visible(c)
-        await process_frame
+    var parent := c.get_parent()
+    var target := c
+    while parent:
+        if parent is ScrollContainer:
+            await process_frame
+            parent.ensure_control_visible(target)
+            target = parent
+            await process_frame
+        parent = parent.get_parent()
     await click(c)
 
 
@@ -106,7 +119,9 @@ func preferences() -> void:
     await capture("settings")
     await press("SettingsControls")
     if control("cursor1") and control("cursor0"):
-        check(not opts.glove.enabled and control("cursor1").icon != null, "Preview the glove with the system pointer still active")
+        var glove := control("cursor1").find_child("ChoiceArt",true,false) as TextureRect
+        check(not opts.glove.enabled and glove and glove.texture != null and glove.is_visible_in_tree(),
+            "Preview the glove with the system pointer still active")
         await press("cursor1")
         check(opts.glove.enabled and db.prefs("settings").get("glove_cursor",false), "Apply and save the glove immediately")
     else:
@@ -158,15 +173,17 @@ func preferences() -> void:
 
 
 func guide() -> void:
-    var chapters: Array = opts.Guide.CHAPTERS
+    var chapters := []
+    for i in opts.Guide.CHAPTERS.size():
+        chapters.append(opts.Guide._topic(game,i))
     await keyboard(KEY_F1)
-    check(game.mode == "help", "Open illustrated island guide")
+    check(game.mode == "help", "Open the island field guide")
     var original := ["Explore", "Files", "Build", "Work", "Media"]
     for i in original.size():
-        check(chapters[i].name == original[i], "Keep " + original[i] + " at its original index")
+        check(opts.Guide.CHAPTERS[i].name == original[i], "Keep " + original[i] + " at its original index")
     for i in chapters.size():
         if i > 0:
-            await press("Chapter" + str(i))
+            await _select_chapter(i)
         var title: String = chapters[i].name
         check(game.args.get("chapter", 0) == i and control("GuideTitle").text == chapters[i].title, "Switch to " + title)
         await capture("help" + (str(i) if i > 0 else ""))
@@ -179,7 +196,7 @@ func guide() -> void:
     check(game.args.chapter == 0, "Next wraps to the first chapter")
     await keyboard(KEY_LEFT)
     check(game.args.chapter == chapters.size() - 1, "Left arrow cycles backwards")
-    await press("Chapter1")
+    await _select_chapter(1)
     await press("GuideAction")
     check(game.mode == "bag", "Guide action opens pockets")
     game.back()
@@ -202,13 +219,22 @@ func guide() -> void:
     game.modules.editor.shutdown()
 
 
+func _select_chapter(chapter: int) -> void:
+    var index := control("GuideIndex") as OptionButton
+    index.select(chapter)
+    index.item_selected.emit(chapter)
+    await process_frame
+    await process_frame
+
+
 func _guide_layout(info: Dictionary) -> void:
-    var index := control("GuideIndex").get_global_rect().grow(2.)
+    var index := control("GuideIndex") as OptionButton
     var page := control("GuidePage").get_global_rect().grow(2.)
-    var fit := true
+    var fit: bool = index.is_visible_in_tree() and index.item_count == opts.Guide.CHAPTERS.size() and index.text == info.name
     for i in opts.Guide.CHAPTERS.size():
-        var button := control("Chapter" + str(i))
-        fit = fit and is_instance_valid(button) and button.is_visible_in_tree() and index.encloses(button.get_global_rect())
+        var topic: Dictionary = opts.Guide.CHAPTERS[i]
+        if game.feeds.nested: topic = opts.Guide.LINUX_TOPICS.get(topic.name,topic)
+        fit = fit and index.get_item_text(i) == topic.name and not index.is_item_disabled(i)
     for i in info.keys.size():
         var pair := control("GuideRow" + str(i))
         fit = fit and is_instance_valid(pair) and page.encloses(pair.get_global_rect())
@@ -224,6 +250,21 @@ func _guide_jump(index: int, route: Array, id: String) -> void:
     check(ready and is_instance_valid(action) and not action.disabled and action.text == route[0], "Available jump · " + route[0])
     if not action:
         game.close_all()
+        return
+    # The Wayland host opens separate desktop applications for these routes.
+    # Exercise the real button and its bound arguments without starting an
+    # external browser, editor or coding session in the UI test profile.
+    if game.feeds.nested and route[1] in ["browser","editor","t3"]:
+        var invoked := []
+        for connection in action.pressed.get_connections():
+            var target: Callable = connection.callable
+            if target.get_object() == game and target.get_method() == &"open":
+                action.pressed.disconnect(target)
+                action.pressed.connect(invoked.append.bind(target.get_bound_arguments()))
+        await press(id)
+        check(invoked == [[route[1],route[2] if route.size()>2 else {}]], "Desktop guide shortcut · " + route[0])
+        game.close_all()
+        await RenderingServer.frame_post_draw
         return
     await press(id)
     await RenderingServer.frame_post_draw
@@ -331,7 +372,7 @@ func camera_mode() -> void:
     var count: int = db.inside("bag").size()
     await press("Shutter")
     await _photo_arrives(count)
-    check(not opts.photo.saving and game.ui.visible and FileAccess.file_exists(opts.photo.last_file), "PNG saved, camera controls restored")
+    check(not opts.photo.saving and game.ui.visible and game.ui.notices.visible and FileAccess.file_exists(opts.photo.last_file), "PNG saved, camera controls and notices restored")
     var saved := Image.load_from_file(opts.photo.last_file)
     if saved:
         check(saved.get_size() == root.size, "Capture full physical window resolution")
@@ -372,7 +413,7 @@ func exit_dialog() -> void:
     await press("Backups")
     await capture("backups")
     check(game.mode == "backup" and control("ShowTools").tooltip_text.get_file() == "PuffinBayBackup.exe", "Closed-game backup guidance locates the helper without launching it")
-    await press("BackToOptions")
+    await press("MenuBack")
     check(game.mode == "settings", "Backing out returns to settings")
     await press("QuitGame")
     await capture("confirm_quit")

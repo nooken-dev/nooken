@@ -46,14 +46,15 @@ func area_changed(_previous: String, current: String) -> void:
 
 
 func draw(_args: Dictionary) -> void:
-    var box: VBoxContainer = _app.modules.options._page("Add-ons", "Commands and items from enabled plugins.", "settings", 807, 550)
-    _scroll = U.scroll(box, 350)
+    var box: VBoxContainer = _app.modules.options._page("Plugin content", "Commands and items from enabled plugins.", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
+    _scroll = U.scroll(box)
+    U.min_height(_scroll, U.TILE_XL)
     _list = U.stretch(U.col(_scroll)) as VBoxContainer
     _list.name = "AddonList"
     var footer := U.row(box, U.GAP)
-    U.button(footer, "Manage plugins", _app.open.bind("plugins"), U.MINT, U.PINE, "group", U.TOOL).name = "ManagePlugins"
+    U.button(footer, "Manage plugins", _app.open.bind("plugins"), U.FACE, U.INK, "group", U.TOOL).name = "ManagePlugins"
     U.gap(footer)
-    U.button(footer, "Done", _app.back, U.PINE, U.WHITE, "check", U.TOOL).name = "DoneAddons"
+    U.button(footer, "Done", _app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneAddons"
     _refresh()
 
 

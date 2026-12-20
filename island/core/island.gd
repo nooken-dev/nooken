@@ -68,6 +68,7 @@ signal item_used(kind:String)
 func _ready():
     preload("res://debug_console/logs.gd").start()
     if not game_config: game_config = Config.new()
+    game_config.use_profile(Platform.session_folder(qa_path,session_profile))
     if not game_config.is_inside_tree(): add_child(game_config)
     _configure_gameplay()
     Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
@@ -83,17 +84,19 @@ func _ready():
 func _boot():
     await _loading("Opening your island…",.30)
     var mac_check:bool=OS.get_name()=="macOS" and "--verify-mac-window" in OS.get_cmdline_user_args()
-    var diagnostic:bool=qa_path.is_empty() and (mac_check or "--verify-island" in OS.get_cmdline_user_args())
+    var diagnostic := Platform.diagnostic_profile(qa_path)
     if diagnostic:
         var temp=OS.get_environment("PUFFIN_WAYLAND_QA") if preload("res://desktop/platform.gd").hosted() else OS.get_environment("TEMP")
         if temp.is_empty():temp=OS.get_user_data_dir()
         qa_path=temp.path_join("PuffinBayChecks").path_join(str(Time.get_unix_time_from_system())+"-"+str(randi()))
         print("Diagnostic profile ",qa_path)
-    var directory := session_profile if session_profile else _main_profile()
+    var directory := Platform.session_folder(qa_path,session_profile)
+    game_config.use_profile(directory)
     var problem:String=db.setup(directory)
     if problem and session_profile:
         push_error(problem)
         session_profile = ""
+        game_config.use_profile(_main_profile())
         db = preload("res://core/state.gd").new()
         problem = db.setup(_main_profile())
         if not problem: db.warning = "Couldn’t open the test save. Returned to your main save."
@@ -309,6 +312,7 @@ func configured_lighting() -> String:
     return ""
 
 func apply_settings():
+    U.reduced_motion = Config.preferred(db.settings,"preferences.display","reduced_motion",false)
     var lighting := configured_lighting()
     wall_clock_mode=lighting if lighting else db.settings.get("lighting","Day")
     var value=daylight()
@@ -655,7 +659,7 @@ func _input(event:InputEvent):
             return
         if key==KEY_TAB:
             # Let Godot traverse preference controls, including Shift+Tab.
-            if mode in ["settings","confirm_quit","hud_shortcuts","hud_animation","window_settings",
+            if mode in ["settings","stock_settings","confirm_quit","hud_shortcuts","hud_animation","window_settings",
                     "dock_settings","connections","system_panel","sound_detail","plugins","backup"]: return
             if mode=="phone":close_all()
             else:open("phone",{},false)
@@ -922,10 +926,7 @@ func equip(id:String):
     stage._hold(true)
     stage.player.gesture("pickup" if id else "stow")
     if mode:close_all()
-    if id:
-        sound.cue("pickup")
-        toast("Holding "+db.title(id)+"   ·   X to place","bag")
-    else:sound.cue("drop")
+    sound.cue("pickup" if id else "drop")
     ui.refresh_bar()
     db.remember()
 
@@ -1402,7 +1403,7 @@ func request_quit():
     get_tree().quit()
 
 func _main_profile() -> String:
-    return Platform.profile() if not qa_path else qa_path
+    return Platform.session_folder(qa_path)
 
 func reload_session(action: String) -> void:
     if busy or checking_quit: return

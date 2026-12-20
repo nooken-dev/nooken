@@ -10,7 +10,7 @@ button_hover_accent_border = "$outline_dark"
 # Error and destructive-action color.
 coral = "#88403e"
 # Foreground and line icon color when the coral role is used for text or icons.
-coral_text = "$danger_accent"
+coral_text = "$danger_text_on_dark"
 # Border color when a control uses the coral role as its edge.
 coral_border = "$danger_accent"
 # Dark background and heading color.
@@ -20,7 +20,7 @@ dark_text = "$heading_on_dark"
 # Border color when a control uses the dark role as its edge.
 dark_border = "$heading_on_dark"
 # Quiet background for secondary buttons and tabs.
-fog = "#314144"
+fog = "$action_surface_dark"
 # Foreground and line icon color when the fog role is used for text or icons.
 fog_text = "$muted_surface"
 # Border color when a control uses the fog role as its edge.
@@ -34,11 +34,11 @@ gold_text = "$badge_accent"
 # Border color when a control uses the gold role as its edge.
 gold_border = "$outline_dark"
 # Main text and line icon color on light surfaces.
-ink = "#1b2b2e"
+ink = "$selected_label_dark"
 # Foreground and line icon color when the ink role is used for text or icons.
 ink_text = "$text_primary_on_dark"
 # Border color when a control uses the ink role as its edge.
-ink_border = "$text_primary_on_dark"
+ink_border = "$input_outline_dark"
 # Border around shared single-line inputs.
 input_border = "$input_outline_dark"
 # Foreground and line icon color when the input border role is used for text or icons.
@@ -70,9 +70,9 @@ pine_text = "$primary_text_on_dark"
 # Border color when a control uses the pine role as its edge.
 pine_border = "$primary_text_on_dark"
 # Outline on a focused button.
-button_focus = "$primary_text_on_dark"
+button_focus = "$focus_ring_dark"
 # Neutral fill and readable text for a disabled button with a solid background.
-button_disabled_background = "$raised_surface_dark"
+button_disabled_background = "$unavailable_surface_dark"
 button_disabled_text = "$text_secondary_on_dark"
 # Border around an unselected numbered pocket slot.
 quickbar_border = "$tray_item_surface_dark"
@@ -81,7 +81,7 @@ quickbar_border_text = "$empty_pocket_outline"
 # Border color when a control uses the quickbar border role as its edge.
 quickbar_border_border = "$outline_dark"
 # Scrollbar handle fill, including its alpha channel.
-scroll_thumb = "#2a4d438a"
+scroll_thumb = "$scroll_thumb_tint_dark"
 # Foreground and line icon color when the scroll thumb role is used for text or icons.
 scroll_thumb_text = "$scroll_thumb_tint"
 # Border color when a control uses the scroll thumb role as its edge.
@@ -101,7 +101,7 @@ shortcut_hover_text = "$shortcut_hover"
 # Border color when a control uses the shortcut hover role as its edge.
 shortcut_hover_border = "$outline_dark"
 # Secondary text and placeholder color.
-soft = "$text_secondary_dark"
+soft = "$track_surface_dark"
 # Foreground and line icon color when the soft role is used for text or icons.
 soft_text = "$text_secondary_on_dark"
 # Border color when a control uses the soft role as its edge.
@@ -111,7 +111,7 @@ sun = "$selection_accent_dark"
 # Foreground and line icon color when the sun role is used for text or icons.
 sun_text = "$selection_accent"
 # Border color when a control uses the sun role as its edge.
-sun_border = "$outline_dark"
+sun_border = "$selected_outline_dark"
 # Orange accents in shared panels and labels.
 tangerine = "#794631"
 # Foreground and line icon color when the tangerine role is used for text or icons.
@@ -141,18 +141,44 @@ world_hint_border = "$world_hint_outline"
 # Cool tint blended into opaque buttons on hover.
 button_hover_tint = "$primary_text_on_dark"
 # Hover and pressed fills on controls that rest on a transparent surface.
-button_hover_transparent = "#8cdac52e"
-button_pressed_transparent = "#8cdac541"
+button_hover_transparent = "#a7d5f126"
+button_pressed_transparent = "#a7d5f13b"
 # Fraction of the hover tint blended with the resting fill, from 0 to 1.
 button_hover_blend = 0.1
 # Fraction of the accent blended into bright button surfaces on hover, from 0 to 1.
-bright_hover_blend = 0.24
+bright_hover_blend = 1.0
 # Fraction of the pressed tint blended with the resting fill, from 0 to 1.
 button_pressed_blend = 0.088
 # Fraction of the hover tint blended with a colored shortcut fill, from 0 to 1.
 shortcut_hover_blend = 0.1
 # Opacity multiplier for disabled button fills, from 0 to 1.
 disabled_opacity = 0.57
+# Shared menu chrome and controls. See the interactive UI preview for the matching states.
+frame_rim = "$menu_rim_dark"
+frame_edge = "$menu_bevel_dark"
+frame_shadow = "$menu_shadow_dark"
+divider = "$section_rule_dark"
+control_outline = "$input_outline_dark"
+button_face = "$action_surface_dark"
+button_lip = "$action_bevel_dark"
+active = "$selection_accent_dark"
+active_ink = "$selected_label_dark"
+active_outline = "$selected_outline_dark"
+active_lip = "$selected_bevel_dark"
+input_face = "$editable_surface_dark"
+readonly_face = "$readonly_surface_dark"
+quiet_outline = "$subdued_outline_dark"
+cancel_fill = "$cancel_surface_dark"
+danger_fill = "$destructive_surface_dark"
+slider_track = "$track_surface_dark"
+slider_fill = "$primary_text_on_dark"
+slider_handle = "$selection_accent_dark"
+slider_rim = "$selected_label_dark"
+keycap = "$keycap_legend_dark"
+ribbon = "$book_caption_dark"
+ribbon_edge = "$book_caption_bevel_dark"
+heading = "$heading_on_dark"
+scroll_track = "$scroll_channel_dark"
 
 [ui.palette.dark.archive]
 # Text color for archive sync.
@@ -228,21 +254,23 @@ home_error_text = "#cd9790"
 
 [ui.palette.dark.camera_overlay]
 # Shutter button at rest.
-shutter_normal = "$dialog_surface_dark"
+shutter_normal = "$selection_accent_dark"
 # Shutter button on hover.
-shutter_hover = "$selected_surface_dark"
+shutter_hover = "$keycap_legend_dark"
 # Shutter button while pressed.
-shutter_pressed = "$selection_accent_dark"
+shutter_pressed = "$selected_bevel_dark"
 # Border around the shutter button.
-shutter_border = "$outline_dark"
+shutter_border = "$keycap_legend_dark"
 # Fill of selected camera tools.
 tool_selected = "$selection_accent_dark"
 # Hover fill of selected camera tools.
-tool_selected_hover = "$dialog_surface_dark"
+tool_selected_hover = "$selected_bevel_dark"
 # Hover fill of inactive camera tools.
-tool_hover = "$primary_dark"
+tool_hover = "$action_hover_accent_dark"
 # Text and icons of selected camera tools.
-tool_selected_text = "$heading_on_dark"
+tool_selected_text = "$selected_label_dark"
+# Camera button legends over the scene.
+tool_text = "$text_primary_on_dark"
 
 [ui.palette.dark.catalog]
 # Text color for catalog render.
@@ -293,6 +321,14 @@ clear_button = "#653d32"
 clear_confirm = "#9f4637"
 
 [ui.palette.dark.desktop]
+# Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
+dock_background = "$dialog_surface_dark"
+# Line separating groups of dock controls.
+dock_divider = "$section_rule_dark"
+# Text of the unavailable Return to island button.
+dock_disabled_text = "$text_secondary_on_dark"
+# Glyph tint of the unavailable Return to island button.
+dock_disabled_icon = "$text_secondary_on_dark"
 # Title-bar control surfaces and keyboard focus outline.
 window_button_hover = "$shortcut_hover_dark"
 window_button_pressed = "$window_control_pressed_dark"
@@ -371,29 +407,32 @@ banner_pc_apps = "$studio_action_surface_dark"
 [ui.palette.dark.hud]
 corner_background = "$hud_corner_surface_dark"
 # Resting fill on an unselected pocket slot.
-quickbar_empty_background = "#192427f0"
+quickbar_empty_background = "$action_surface_dark"
 # Resting fill on the active pocket slot.
 quickbar_selected_background = "$pocket_selected_dark"
 # Fill of a pocket slot on hover.
-quickbar_hover_background = "$pocket_hover_dark"
+quickbar_hover_background = "$action_hover_accent_dark"
 # Fill of a pocket slot while pressed.
 quickbar_pressed_background = "$pocket_pressed_dark"
 # Border of an unselected pocket slot.
 quickbar_empty_border = "$pocket_outline_dark"
 # Border of the active pocket slot.
-quickbar_selected_border = "$primary_text_on_dark"
+quickbar_selected_border = "$selected_outline_dark"
 # Border of a pocket slot on hover, press and keyboard focus.
-quickbar_hover_border = "$primary_text_on_dark"
+quickbar_hover_border = "$input_outline_dark"
 # Add-file icon on empty pocket slots.
-quickbar_icon = "$primary_text_on_dark"
+quickbar_icon = "$text_primary_on_dark"
 # Fill of a pale island shortcut on hover.
-shortcut_hover = "$shortcut_hover_dark"
+shortcut_hover = "$action_hover_accent_dark"
 # Fill of the active headset shortcut on hover.
-shortcut_active_hover = "#346459"
+shortcut_active_hover = "$selection_accent_dark"
 # Fill of the HUD task shelf on hover.
-shortcut_task_hover = "#204e50"
+shortcut_task_hover = "$book_caption_dark"
 # Hover border of island shortcuts.
-shortcut_hover_border = "$primary_text_on_dark"
+shortcut_hover_border = "$input_outline_dark"
+# HUD tooltips and notices use the menu rim behind pale lettering.
+toast_background = "$menu_rim_dark"
+hint_background = "$menu_rim_dark"
 
 [ui.palette.dark.island_view]
 # Text color for island view build.
@@ -556,6 +595,10 @@ item_button_2_text = "$pockets_action_outline"
 item_button_2_border = "$pockets_action_outline"
 
 [ui.palette.dark.project_drawer]
+# Background behind import warnings and alternate filenames.
+honey = "$device_warning_surface_dark"
+# Text on import warnings and the full pocket message.
+cocoa = "$danger_text_on_dark"
 # Background behind project files and their empty state.
 surface = "$device_active_surface_dark"
 # Surface fill for project drawer open drawer.
@@ -654,7 +697,7 @@ code_selection = "#559b8cb3"
 navigation = "$navigation_selection_dark"
 navigation_mark = "$navigation_mark_dark"
 # Switch track with the thumb on the left.
-switch_idle = "$switch_track_idle_dark"
+switch_idle = "$action_surface_dark"
 # Text and icons for destructive actions in Settings.
 destructive_text = "$danger_text_on_dark"
 # Text and icons for local system warnings and destructive confirmations.
@@ -664,11 +707,11 @@ warning_background = "#353634"
 # Background of inactive accounts and disconnected devices.
 inactive_card = "$file_contents_dark"
 # Make additional rows discoverable on scrollable pages.
-scroll_thumb = "$switch_track_idle_dark"
+scroll_thumb = "$scroll_thumb_tint_dark"
 # Hover fill of a Settings toggle that is on.
-switch_on_hover = "$secondary_dark"
+switch_on_hover = "$heading_on_dark"
 # Hover fill of a Settings toggle that is off.
-switch_off_hover = "$shortcut_hover_dark"
+switch_off_hover = "$action_hover_accent_dark"
 # Background of the information panel about linked local folders.
 privacy_background = "#343834"
 # Panel behind the quit dialog's unsaved-work warning.
@@ -681,6 +724,14 @@ tray_clock_background = "#29343c"
 tray_attention_background = "$tray_notice_surface_dark"
 # Resting background of a system tray item.
 tray_item_background = "$tray_item_surface_dark"
+# Input controls use the same colors in the sidebar and in a sheet.
+slider_fill = "$selection_accent_dark"
+slider_highlight_fill = "$selection_accent_dark"
+slider_outline = "$selected_label_dark"
+slider_highlight_outline = "$selected_label_dark"
+slider_disabled_outline = "$subdued_outline_dark"
+slider_disabled_fill = "$unavailable_surface_dark"
+switch_thumb = "$dialog_surface_dark"
 
 [ui.palette.dark.smarthome]
 # Background of a light's summary card.
@@ -788,10 +839,10 @@ hint_background = "$heading_dark"
 mouse_background = "$dialog_surface_dark"
 
 [ui.palette.dark.travel]
-# Hover and press fill for an unselected island style or starter.
-option_hover = "#313833"
-# Hover and press fill for the selected island style or starter.
-option_selected_hover = "#334b3e"
+# Hover fill for an unselected island landscape or starter.
+option_hover = "$action_hover_accent_dark"
+# Hover fill for the selected island landscape or starter.
+option_selected_hover = "$selection_accent_dark"
 
 [ui.palette.dark.typing_switches]
 # Background of an unselected typing sound switch at rest.

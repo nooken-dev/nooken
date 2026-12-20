@@ -3,27 +3,68 @@
 # Hex values accept #RRGGBB or #RRGGBBAA. Saving repaints all roles that use the variable.
 
 [ui.colors]
+# Raised controls, menu frames, focus and field states.
+menu_rim = "#273b3d"
+menu_rim_dark = "#0f1b28"
+menu_bevel = "#ccad76"
+menu_bevel_dark = "#0c1724"
+menu_shadow = "#253a4140"
+menu_shadow_dark = "#0c172b70"
+section_rule = "#e1ddcf"
+section_rule_dark = "#34495c"
+action_surface_dark = "#273d50"
+action_bevel = "#ddcca4"
+action_bevel_dark = "#192d40"
+selected_label_dark = "#1b3243"
+selected_outline_dark = "#ffe7aa"
+selected_bevel = "#d6973e"
+selected_bevel_dark = "#dda95a"
+editable_surface = "#fffef8"
+editable_surface_dark = "#142331"
+readonly_surface = "#f8f1df"
+readonly_surface_dark = "#1d3041"
+subdued_outline = "#526568"
+subdued_outline_dark = "#99afc1"
+cancel_surface = "#b7e5df"
+cancel_surface_dark = "#a7d5f1"
+destructive_surface = "#ff9c84"
+destructive_surface_dark = "#ffa18f"
+track_surface_dark = "#394e60"
+keycap_legend = "#fff9e4"
+keycap_legend_dark = "#f8f1e5"
+book_caption = "#176857"
+book_caption_dark = "#274760"
+book_caption_bevel = "#144a40"
+book_caption_bevel_dark = "#172c41"
+scroll_channel = "#eee6d0"
+scroll_channel_dark = "#30465b"
+scroll_thumb_tint_dark = "#90a7bb"
+focus_ring = "#a33917"
+focus_ring_dark = "#f8c582"
+unavailable_surface = "#e7e2d4"
+unavailable_surface_dark = "#2a3e50"
+
 # Shared surfaces, accents, and text.
 # The category selection is separate from green on/off states.
-navigation_selection = "#dbe7f0"
-navigation_selection_dark = "#2d4354"
-navigation_mark = "#366384"
-navigation_mark_dark = "#9ac9ed"
+navigation_selection = "#ffda68"
+navigation_selection_dark = "#f7d485"
+navigation_mark = "#273b3d"
+navigation_mark_dark = "#1b3243"
 # Switch track when off. The thumb stays light in both appearances.
 switch_track_idle = "#657779"
 switch_track_idle_dark = "#637779"
 # Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.
-primary = "#166e66"
+primary = "#126456"
 # Text and icons over Light surfaces, including when a button is pressed.
-primary_ink_on_light = "#105d56"
+primary_ink_on_light = "#126456"
 # Color used by pine, camera_overlay.tool_hover.
-primary_dark = "#166459"
+primary_dark = "#274760"
 # Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.
 secondary = "#cdece9"
 # Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.
-secondary_dark = "#2a4a50"
+secondary_dark = "#274760"
 # Color used by pine_text, pine_border, hud.quickbar_selected_border, and related roles.
-primary_text_on_dark = "#8cdac5"
+primary_text_on_dark = "#a7d5f1"
 # Color used by teal, media.record_progress, media.record_progress_hover, and related roles.
 focus_accent = "#12a58d"
 # Color used by teal, media.record_progress, media.record_progress_hover, and related roles.
@@ -66,48 +107,48 @@ tailnet_online = "#227949"
 tailnet_offline = "#697b78"
 tailnet_offline_dark = "#8ea4a0"
 # Color used by button_hover_accent, button_hover_accent_text.
-action_hover_accent = "#f5be52"
+action_hover_accent = "#eae0cc"
 # Color used by button_hover_accent, watch.crown.
-action_hover_accent_dark = "#4b422d"
+action_hover_accent_dark = "#2c455b"
 # Color used by ink, meeting.artwork_missing, patterns.mixer_handle_outer.
-text_primary = "#2c4545"
+text_primary = "#293f42"
 # Color used by ink_text, ink_border.
-text_primary_on_dark = "#e6efec"
+text_primary_on_dark = "#f1ede5"
 # Color used by soft, media.record_power_off, smarthome.checkbox_border, and related roles.
-text_secondary = "#455d58"
+text_secondary = "#52635d"
 # Color used by soft, editor.show_editor_text.
 text_secondary_dark = "#2a403f"
 # Color used by soft_text, soft_border.
-text_secondary_on_dark = "#b9ccc5"
+text_secondary_on_dark = "#b8c6d5"
 # Color used by dark, camera_overlay.tool_selected_text, model_view.ruler_edge, and related roles.
-heading = "#154b4a"
+heading = "#126456"
 # Color used by dark, model_view.ruler_edge, model_view.ruler_label_background, and related roles.
-heading_dark = "#163536"
+heading_dark = "#182635"
 # Color used by dark_text, dark_border, camera_overlay.tool_selected_text.
-heading_on_dark = "#c5e3dc"
+heading_on_dark = "#a7d5f1"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
-dialog_surface = "#fff9e9"
+dialog_surface = "#fff7de"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
-dialog_surface_dark = "#192427"
+dialog_surface_dark = "#182635"
 # Translucent surface of the work corner selector.
-hud_corner_surface = "#fff9e9e6"
-hud_corner_surface_dark = "#192427e6"
+hud_corner_surface = "#fffdf1"
+hud_corner_surface_dark = "#273d50"
 # Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles.
-raised_surface = "#fffffa"
+raised_surface = "#fffdf1"
 # Color used by white, typing_switches.tile.
-raised_surface_dark = "#243235"
+raised_surface_dark = "#233648"
 # Color used by fog, fog_text.
-muted_surface = "#efeada"
+muted_surface = "#f3ead7"
 # Color used by mint, camera_overlay.shutter_hover, desktop.resize_preview_edge, and related roles.
-selected_surface = "#d8f1dd"
+selected_surface = "#deefe0"
 # Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles.
-selected_surface_dark = "#274a42"
+selected_surface_dark = "#2c455b"
 # Near-white mint text for saturated green controls in Light.
 mint_highlight_text = "#f5fff7"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
-selection_accent = "#ffd46d"
+selection_accent = "#ffda68"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
-selection_accent_dark = "#6b5129"
+selection_accent_dark = "#f7d485"
 # Color used by gold, gold_text.
 badge_accent = "#ffd374"
 # Text and symbols on gold badges and review controls.
@@ -115,9 +156,9 @@ gold_label_ink = "#35281d"
 # Color used by coral, coral_text, coral_border.
 danger_accent = "#ee6457"
 # Color used by debug_console.clear_confirm, settings.destructive_text, archive.sync_text.
-danger_text = "#94392c"
+danger_text = "#a53723"
 # Light coral lettering for warnings on dark surfaces.
-danger_text_on_dark = "#f6bdb2"
+danger_text_on_dark = "#ffb5a9"
 # Color used by settings.warning_text, settings.destructive_fill.
 danger_fill = "#aa432e"
 # Color used by tangerine, tangerine_text, tangerine_border, and related roles.
@@ -125,11 +166,11 @@ warning_accent = "#ff8650"
 # Background of Home Assistant warnings and secondary disconnect controls in Dark.
 device_warning_surface_dark = "#432d30"
 # Color used by input_border, project_drawer.toolbar_panel, input_border_text, and related roles.
-input_outline = "#d9dfd1"
+input_outline = "#293f42"
 # Color used by input_border, project_drawer.toolbar_panel.
-input_outline_dark = "#2c3936"
+input_outline_dark = "#879cac"
 # Color used by button_hover_accent_border, fog_border, gold_border, and related roles.
-outline_dark = "#516764"
+outline_dark = "#879cac"
 # Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles.
 default_tint = "#ffffff"
 # Color used by project_drawer.pressed_tint, button_pressed_tint, desktop.window_letterbox, and related roles.
@@ -138,13 +179,13 @@ shadow_tint = "#000000"
 clear_fill = "#00000000"
 
 # Pocket slot surfaces and edges over the island.
-pocket_selected_light = "#bee6d6"
-pocket_pressed_light = "#afd9cc"
-pocket_outline_light = "#607f76"
-pocket_selected_dark = "#24504a"
-pocket_hover_dark = "#315351"
-pocket_pressed_dark = "#243d3b"
-pocket_outline_dark = "#819b9d"
+pocket_selected_light = "#ffda68"
+pocket_pressed_light = "#e3d2b4"
+pocket_outline_light = "#273b3d"
+pocket_selected_dark = "#f7d485"
+pocket_hover_dark = "#2c455b"
+pocket_pressed_dark = "#36546c"
+pocket_outline_dark = "#879cac"
 
 # Agent request surfaces, text and device keys.
 # Cyan fringe of the attention lantern's lightning strike.
@@ -261,13 +302,13 @@ reply_table_alternate_surface = "#f5f8f0"
 # Color used by reply.table_background, reply.table_background_text.
 reply_table_surface = "#edf5ef"
 # Color used by scroll_thumb, scroll_thumb_text, scroll_thumb_border.
-scroll_thumb_tint = "#5697838a"
+scroll_thumb_tint = "#81765f"
 # Color used by shortcut_hover, hud.shortcut_hover, shortcut_hover_text.
-shortcut_hover = "#ffedb5"
+shortcut_hover = "#eae0cc"
 # Color used by shortcut_hover, hud.shortcut_hover, organize.sync_hover, and related roles.
-shortcut_hover_dark = "#2c474b"
+shortcut_hover_dark = "#2c455b"
 # Color used by badges.color_fffef5, settings.slider_fill, settings.slider_highlight_fill, and related roles.
-slider_handle = "#fffef5"
+slider_handle = "#ffda68"
 # Color used by studio.shortcuts_button, studio.shortcuts_button_text, studio.corner_finish_2.
 studio_action_surface = "#ffe3be"
 # Color used by guide.banner_pc_apps, studio.shortcuts_button.

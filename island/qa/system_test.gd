@@ -57,6 +57,11 @@ func exercise() -> void:
     var system = game.modules.options.system
     check(not system.transport.is_valid(), "QA starts with the native transport disabled")
     system.transport = transport
+    # Native Windows islands offer the tray as an optional HUD shortcut.
+    # Exercise the same real button without saving a different player layout.
+    if not game.feeds.nested and not game.ui.shortcuts.button_for("system_panel"):
+        game.ui.shortcuts.pins.bottom.push_front("system_panel")
+        game.ui.shortcuts.rebuild()
     await keyboard(KEY_ESCAPE)
     await press("SettingsSystem")
     await press("OpenSystem")
@@ -112,6 +117,14 @@ func clock() -> void:
     check(not control("AuthorizeClock") and pending.is_empty(), "Cancel the retry without authorization")
 
 
+func _has_form_inputs(parent: Node) -> bool:
+    # The category picker contains Godot's internal PopupMenu search box.
+    # Check every game-owned field, including hidden and multiline inputs.
+    for child in parent.get_children():
+        if child is LineEdit or child is TextEdit or _has_form_inputs(child): return true
+    return false
+
+
 func accounts() -> void:
     await press("SystemTabAccounts")
     await capture("system-accounts")
@@ -121,7 +134,7 @@ func accounts() -> void:
     check(control("AccountUsername") and control("AccountFullName") != null, "New users need only account details")
     await press("CancelAccount")
     await press("ChangePassword")
-    check(control("ConfirmAccount") and game.ui.overlay.find_children("*", "LineEdit", true, false).is_empty(),
+    check(control("ConfirmAccount") and not _has_form_inputs(game.ui.overlay),
         "The panel never collects passwords")
     await press("CancelAccount")
     status.accounts.users[0].admin = false

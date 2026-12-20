@@ -1,0 +1,132 @@
+/* A widget gets the width of the island column, independent of viewport size. */
+.widget-column{position:relative;display:block;width:var(--widget-width);max-width:100%;padding:0;isolation:isolate;user-select:none;--w-ink:#fffdf5;--w-muted:#b5cdca;--w-line:#ffffff29;--w-ok:#54f2c3;--w-shadow:0 5px 15px #061c3028}
+.widget-column.hud-left{position:absolute;pointer-events:none}
+.widget-column.hud-left :is(.widget-face,.widget-edge){pointer-events:auto}
+.widget-column.hud-left .widget-stack{pointer-events:none}
+.widget-column.is-sorting .widget-edge{visibility:hidden}
+@media(pointer:coarse){.widget-column .widget-edge span{opacity:.58}}
+.widget-sample .widget-edge span{opacity:.8}
+.widget-column.hud-left .u1-art{pointer-events:visiblePainted}
+.widget-stack:has(.widget-shell + .widget-shell) .widget-face{touch-action:none;cursor:grab}
+.widget-column .widget-face:active{transform:none;cursor:grabbing}
+.widget-shell.is-ghost .widget-face{opacity:.24;filter:saturate(.5)}
+.widget-shell.is-ghost:after{content:"";position:absolute;inset:0;border:2px dashed #fffce3;border-radius:inherit;background:#8bf4d631;box-shadow:0 0 0 2px #112f3544;pointer-events:none}
+.widget-shell.is-ghost{background:#10343655;border-radius:24px}
+.widget-column.widget-floating{position:fixed;pointer-events:none;z-index:9999;filter:drop-shadow(0 12px 15px #102a3455);transform-origin:center}
+.widget-floating .widget-shell.w-printer_camera{margin:0}
+.widget-stack.is-sorting,.is-sorting .widget-stack{overflow-anchor:none}
+.widget-stack{display:flex;flex-direction:column;gap:10px;width:100%}
+.widget-shell{position:relative;container-type:inline-size;width:100%}
+.widget-shell.w-printer_camera{margin-top:clamp(12px,calc(var(--widget-width) * .086),36px)}
+.widget-face{display:flex;justify-content:flex-start;align-items:center;width:100%;border:none;box-sizing:border-box;gap:0;min-width:0;font:800 16px/1.2 Bay,sans-serif;color:var(--w-ink);text-align:left;border-radius:clamp(18px,7cqw,32px);position:relative;box-shadow:var(--w-shadow);transition:background-color 120ms var(--quint),filter 120ms var(--quint),transform 120ms var(--quint)}
+.widget-column .widget-face:enabled:hover{transform:none;filter:brightness(1.09)}
+.widget-face:focus-visible{outline:3px solid #ffdf72;outline-offset:3px}
+.widget-face b{font-weight:900}
+.w-printer_camera .widget-face{background:#2b3038;border:1px solid #c4d7ea62;min-height:clamp(94px,40cqw,158px);padding:12px 14px 12px 43cqw}
+.u1-art{width:40cqw;height:auto;position:absolute;left:1.3cqw;bottom:1.2cqw;max-width:157px;filter:drop-shadow(0 7px 4px #070a1230);pointer-events:none}
+.printer-body{display:flex;align-self:stretch;flex-direction:column;justify-content:space-between;min-width:0;flex:1}
+.machine-name{display:block;line-height:26px;max-width:calc(100% - 40px);font-size:clamp(14px,4.5cqw,19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.machine-state{color:var(--w-ok);font-size:clamp(21px,7cqw,30px);font-weight:1000;line-height:1.05}
+.material-row{display:flex;align-items:center;gap:5px;min-height:21px;font-size:14px;color:var(--w-muted)}
+.material-row i{display:inline-grid;place-items:center;width:clamp(13px,4.3cqw,20px);aspect-ratio:1;border:1.5px solid #cbd7e1;background:var(--spool);border-radius:50%}
+.material-row i:before{content:"";width:36%;height:36%;border-radius:50%;background:#293448a0}
+.material-row span,.machine-extra,.wide-metric,.clock-details,[data-long-date]{display:none}
+.printer-video{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:#ffffff26;position:absolute;top:8px;right:13px}
+.printer-video svg{width:19px}
+.w-watch .widget-face{padding:12px 17px 12px 13px;gap:4cqw;background:#103638;border-radius:clamp(20px,9cqw,34px);min-height:clamp(91px,32.5cqw,118px)}
+.system-rings{width:22cqw;max-width:86px;flex:none}
+.metrics{flex:1;min-width:0}
+.metrics-time,.metrics-values{display:flex;align-items:center;gap:5px;justify-content:space-between;white-space:nowrap}
+.metrics-time{border-bottom:1px solid var(--w-line);padding:0 0 5px;margin-bottom:7px;font-size:clamp(21px,8.8cqw,32px);line-height:1}
+.metrics-time [data-dayline]{font-size:clamp(11px,4.2cqw,16px);color:var(--w-muted);letter-spacing:-.25px}
+.metrics-values small{display:block;font-weight:1000;letter-spacing:.35px;text-transform:uppercase;color:var(--metric,#9fceff);font-size:clamp(10px,3.5cqw,13px);margin-bottom:2px}
+.metrics-values b{font-size:clamp(14px,5.1cqw,20px)}
+.w-environment .widget-face{box-shadow:none;color:#fff;background:transparent;border-radius:20px;line-height:1.12;padding:6px 12px 3px 4px;gap:16px;justify-content:space-between;white-space:nowrap;text-shadow:0 2px 3px #05242799,0 3px 11px #04271eb3}
+.w-environment .widget-face:before{content:"";position:absolute;inset:-12px 0 -15px -30px;background:radial-gradient(ellipse at 36% 55%,#092d2988 0%,transparent 70%);z-index:-1;pointer-events:none}
+.clock-readout>span:first-child{display:flex;gap:12px;align-items:center}
+.clock-readout b{font-size:clamp(32px,15cqw,46px);letter-spacing:-1px}
+.clock-readout .sym,.clock-readout .art{width:clamp(23px,9cqw,31px);height:auto;color:#ffda69;filter:drop-shadow(0 2px 3px #143733a3)}
+.clock-readout [data-dayline],.clock-readout [data-long-date]{font-size:clamp(16px,7cqw,20px);font-weight:900;margin-top:6px}
+.clock-readout [data-dayline]{display:block}
+.w-tailscale .widget-face{background:#262935;padding:13px 34px 13px 18px;gap:8px}
+.w-tailscale b{margin-left:auto;color:var(--w-ok)}
+.widget-column.widget-themed{--w-ink:var(--ink);--w-muted:var(--soft);--w-ok:var(--sea);--w-line:var(--divider)}
+.widget-themed .widget-face{background:var(--button-face);color:var(--ink);box-shadow:var(--hud-shadow);border:3px solid var(--rim);text-shadow:none}
+.widget-column.widget-themed .widget-face:enabled:hover{background:var(--hover-fill);filter:none}
+.widget-themed .w-environment .widget-face{padding:8px 14px 13px}
+.widget-themed .w-environment .widget-face:before{content:none}
+.widget-themed .clock-readout .sym,.widget-themed .metrics-values small{color:var(--sea);filter:none}
+.widget-themed .system-rings{background:#103638;border-radius:50%}
+.widget-themed .printer-video{background:var(--hover-fill)}
+.widget-stage{background:var(--bay-day) left 75%/cover;border-radius:16px;display:flex;justify-content:center;padding:16px 28px;min-width:0}
+.widget-edge{position:absolute;z-index:4;left:100%;top:0;bottom:0;display:flex;align-items:center;justify-content:center;width:27px;cursor:ew-resize;touch-action:none;outline:none}
+.widget-edge span{width:7px;height:56px;border-radius:8px;border:1.5px solid #122e3cb3;background:#fffdf4db;box-shadow:0 1px 5px #0730404d;opacity:0;transition:height 120ms var(--quint),opacity 120ms}
+.widget-column:hover .widget-edge span,.widget-edge:focus-visible span{opacity:1}
+.widget-column.is-sizing .widget-edge span,.widget-edge:is(:hover,:focus-visible) span{height:88%;background:#ffda68;opacity:1;border:2px solid #223b3d}
+.widget-edge output{pointer-events:none;opacity:0;position:absolute;top:35%;right:26px;border-radius:12px;background:#183337;color:#fff9e4;white-space:nowrap;padding:8px 12px;font:1000 16px Bay;box-shadow:0 3px 10px #16283955}
+.widget-edge:focus-visible output,.is-sizing .widget-edge output{opacity:1}
+.widget-short .widget-stack{max-height:var(--widget-space);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+.widget-short .widget-shell.w-printer_camera{margin-top:14px}
+.widget-short .w-printer_camera .widget-face{min-height:90px;padding:8px 12px 8px min(40cqw,98px)}
+.widget-short .u1-art{max-width:83px}
+.widget-short .machine-extra{display:none}
+.widget-short .w-watch .widget-face{min-height:80px;padding-block:7px}
+.widget-short .system-rings{max-width:62px}
+.widget-short .clock-readout b{font-size:32px}
+.widget-compact .widget-stack{gap:6px}
+.widget-compact .widget-shell.w-printer_camera{margin-top:0}
+.widget-compact .widget-shell .widget-face{height:52px;min-height:0;border-radius:17px;padding:5px 12px;gap:9px;align-items:center}
+.widget-compact .widget-face .u1-art{position:relative;left:auto;bottom:auto;height:48px;width:40px;flex-shrink:0}
+.widget-compact .printer-body{align-self:center;flex-direction:row;gap:8px;align-items:center}
+.widget-compact .machine-name{max-width:55%;font-size:15px}
+.widget-compact .machine-state{font-size:18px}
+.widget-compact .printer-video,.widget-compact .machine-extra,.widget-compact .material-row,.widget-compact .metrics-time,.widget-compact .clock-details,.widget-compact .clock-readout [data-long-date]{display:none}
+.widget-compact .system-rings{width:39px}
+.widget-compact .metrics-values b{font-size:15px}
+.widget-compact .metrics-values small{font-size:12px}
+.widget-compact .clock-readout{display:flex;align-items:center;justify-content:space-between;width:100%}
+.widget-compact .clock-readout [data-dayline]{display:block;font-size:15px;margin:0}
+.widget-compact .clock-readout b{font-size:26px}
+.widget-compact .clock-readout .sym{width:21px}
+@container(max-width:253px){
+  .widget-compact .clock-readout [data-dayline],.widget-compact .machine-name{display:none}
+  .widget-compact .metrics-values b{font-size:12px}
+}
+@container(min-width:400px){
+ .w-printer_camera .widget-face{padding-left:183px}
+ .material-row span,.machine-extra,.clock-details{display:block}
+ .material-row span{padding-left:7px}
+ .machine-extra{font-size:14px;color:var(--w-muted)}
+ .clock-details{margin-right:4px;font-size:20px;font-weight:1000;text-align:right}
+ .clock-details small{display:block;font-size:15px;margin-top:5px}
+ .clock-readout [data-dayline]{display:none}
+ .clock-readout [data-long-date]{display:block}
+ .metrics-time{padding-right:0}
+ .wide-metric{display:block}
+}
+@container(max-width:306px){
+ .metrics-time [data-dayline]{display:none}
+ .printer-video{display:none}
+ .machine-name{max-width:calc(100%);line-height:20px}
+ .w-watch .widget-face{padding-inline:11px;gap:3cqw}
+ .metrics-values b{font-size:clamp(12px,5cqw,15px)}
+}
+@container(max-width:234px){
+ .system-rings,.material-row{display:none}
+ .w-printer_camera .widget-face{padding-block:15px}
+ .w-watch .widget-face{padding:10px 11px;min-height:82px}
+ .machine-name{max-width:calc(100%)}
+ .metrics-time{margin-bottom:4px}
+ .w-tailscale .sym{display:none}
+ .w-tailscale .widget-face{font-size:12px;padding-left:9px;padding-right:20px;gap:3px}
+ .widget-themed .w-environment .widget-face{padding-inline:8px}
+}
+@container(max-width:155px){
+ .metrics-values>span:last-child,.clock-readout .sym,.w-tailscale b{display:none}
+ .metrics-values{justify-content:flex-start;gap:10px}
+ .w-printer_camera .widget-face{min-height:72px;padding:11px 5px 11px 38cqw}
+ .machine-name{font-size:12px}
+ .machine-state{font-size:17px}
+ .clock-readout b{font-size:28px}
+ .clock-readout [data-dayline]{font-size:13px}
+}

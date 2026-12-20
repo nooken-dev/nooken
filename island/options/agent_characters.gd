@@ -1,5 +1,7 @@
 extends VBoxContainer
 ## Settings for the cast of working agents. Edits are saved as one profile preference.
+signal editing_changed(enabled: bool)
+
 const U := preload("res://ui/paint.gd")
 const Rules := preload("res://world/character_rules.gd")
 const Appearance := preload("res://world/worker_appearance.gd")
@@ -51,62 +53,82 @@ func cancel_edit() -> bool:
 
 func _label(parent: Control, words: String, size := U.SMALL, role := U.INK) -> Label:
     var label := U.txt(parent,words,size,role)
-    U.interface_text(label)
     return U.wrap(label)
 
 
-func _action(parent: Control, id: String, title: String, run: Callable, icon := "", fill := U.FOG,
+func _action(parent: Control, id: String, title: String, run: Callable, icon := "", fill := U.FACE,
         ink := U.INK) -> Button:
     var button := U.button(parent,title,run,fill,ink,icon,U.TOOL)
     button.name = id
-    U.interface_text(button)
     return button
 
 
 func _show_rules(focus := "") -> void:
     _editing = false
+    editing_changed.emit(false)
     U.clear(self)
-    var header := U.row(self,U.SM)
-    _label(header,"Choose how agents appear on the island.",U.BODY)
-    var add := _action(header,"AddCharacterRule","Add rule",_edit.bind({},{},"AddCharacterRule"),"plus",U.PINE,U.WHITE)
-    add.disabled = Rules.managed()
-    if add.disabled: _label(self,"Character rules are managed in the game configuration.",U.SMALL,U.SOFT)
+    var intro := U.col(self,U.SNUG)
+    _portraits(intro,Rules.CHARACTERS.keys(),true)
+    U.txt(intro,"Meet the crew",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    var subtitle := _label(intro,"Choose who arrives for each app, model or runtime. Workers without a matching rule get an automatic appearance.",U.SMALL,U.SOFT)
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    var panel := U.col(U.sheet(self,U.WHITE,U.R_CARD,U.LG,U.LG),U.MD)
+    U.txt(panel,"Character rules",U.LEAD,U.HEADING_INK,U.HEAVY)
+    var locked := Rules.managed()
     var rules := Rules.active(_game.db.settings)
-    if rules.is_empty():
-        _label(self,"Agents use their automatic appearance until you add a rule.",U.SMALL,U.SOFT)
-    else:
-        for app: String in Rules.APPS:
-            var group: VBoxContainer
-            for i in rules.size():
-                var rule := rules[i]
-                if rule.app != app: continue
-                if not group:
-                    group = U.col(self,U.SM)
-                    U.txt(group,Rules.APPS[app],U.LEAD,U.INK,U.HEAVY)
-                _rule_row(group,rule,i,add.disabled)
-        _label(self,"Agents without a matching rule use their automatic appearance.",U.SMALL,U.SOFT)
+    if rules.is_empty(): _label(panel,"Automatic appearance",U.SMALL,U.SOFT)
+    for i in rules.size(): _rule_row(panel,rules[i],i,locked)
+    var add := _action(panel,"AddCharacterRule","Add rule",_edit.bind({},{},"AddCharacterRule"),"plus",U.ACTIVE,U.ACTIVE_INK)
+    add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+    add.disabled = locked
+    if locked: _label(self,"Character rules are managed in the game configuration.",U.SMALL,U.SOFT)
+    _label(self,"Rules with a matching model take priority over runtime-only rules. Changes apply when new workers arrive.",U.SMALL,U.SOFT)
     var control := find_child(focus,true,false) as Control if focus else null
     if control and not (control is Button and control.disabled): control.grab_focus.call_deferred()
 
 
+func _portraits(parent: Control, kinds: Array, large := false) -> void:
+    var band := Control.new()
+    band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    parent.add_child(band)
+    U.min_height(band,U.TILE_MD if large else U.HERO)
+    if not large: U.min_width(band,U.ROW_LG)
+    for kind: String in kinds:
+        U.texture(band,PORTRAITS[kind],0.)
+    # Portrait artwork overlaps at the shoulders. Keep each face visible as
+    # the card narrows or the number of characters in a rule changes.
+    band.resized.connect(func():
+        var count := band.get_child_count()
+        var stride := .82 if large else .48
+        var extent := 1. + stride*(count-1)
+        var side := minf(band.size.x/extent,band.size.y*.91)
+        var origin := (band.size.x-side*extent)*.5
+        for i in count:
+            var child := band.get_child(i) as TextureRect
+            child.size = Vector2.ONE*side
+            child.position = Vector2(origin+i*stride*side,(band.size.y-side)*(1-i%2)))
+
+
 func _rule_row(parent: VBoxContainer, rule: Dictionary, index: int, locked: bool) -> void:
-    var row := U.row(U.sheet(parent,U.PAPER,U.R_CARD,U.MD,U.MD),U.MD)
-    U.texture(row,PORTRAITS[rule.characters[0]],U.ICON_HERO)
+    var id := "EditCharacterRule%d" % index
+    var title: String = rule.model if rule.model else "Any model"
+    var card := U.sheet(parent,U.PAPER,U.R_CONTROL,0,0)
+    var edit := U.button(card,"",_edit.bind(rule,rule,id),U.CLEAR,U.INK,"",U.ROW_SM)
+    edit.name = id
+    edit.size_flags_vertical = Control.SIZE_FILL
+    edit.accessibility_name = "Edit %s on %s" % [title,Rules.APPS[rule.app]]
+    edit.disabled = locked
+    var row := U.row(U.pad(card,U.MD,U.MD),U.MD)
+    _portraits(row,rule.characters.slice(0,3))
     var details := U.col(row,U.XXS)
     U.stretch(details)
-    var title: String = rule.model if rule.model else "Any model"
-    _label(details,title,U.BODY)
+    U.interface_text(_label(details,title,U.BODY))
+    var runtime := Appearance.harness_name(rule.runtime) if rule.runtime else "Any runtime"
+    _label(details,Rules.APPS[rule.app] + " · " + runtime,U.SMALL,U.SOFT)
     var names := PackedStringArray()
     for kind: String in rule.characters: names.append(Rules.CHARACTERS[kind])
-    var summary := ", ".join(names)
-    if names.size() > 1: summary += " · Random"
-    if rule.runtime: summary += " · " + Appearance.harness_name(rule.runtime)
-    _label(details,summary,U.CAPTION,U.SOFT)
-    var id := "EditCharacterRule%d" % index
-    var edit := U.round_btn(row,"edit","Edit %s on %s" % [title,Rules.APPS[rule.app]],
-        _edit.bind(rule,rule,id),U.TOOL,U.FOG,U.INK)
-    edit.name = id
-    edit.disabled = locked
+    _label(details,", ".join(names),U.SMALL,U.SOFT)
+    U.glyph(row,"lock" if locked else "right",U.ICON_MD,U.INK)
 
 
 func _open_target(target: Dictionary) -> void:
@@ -120,46 +142,48 @@ func _open_target(target: Dictionary) -> void:
 func _edit(rule: Dictionary, target: Dictionary, return_focus: String) -> void:
     if Rules.managed(): return
     _editing = true
+    editing_changed.emit(true)
     _original = Rules.key(rule) if rule else []
     _return_focus = return_focus
     _selected.assign(rule.get("characters",[]))
     U.clear(self)
-    U.txt(self,"Edit rule" if rule else "Add rule",U.LEAD,U.INK,U.HEAVY)
-    _label(self,"Changes apply when new workers arrive.",U.SMALL,U.SOFT)
-    _managed = _label(self,"Character rules are managed in the game configuration.",U.SMALL,U.SOFT)
-    var fields := _flow(self,U.MD)
+    var fields := U.col(U.sheet(self,U.WHITE,U.R_CARD,U.LG,U.LG),U.MD)
+    U.txt(fields,"Edit rule" if rule else "Add rule",U.LEAD,U.HEADING_INK,U.HEAVY)
+    _managed = _label(fields,"Character rules are managed in the game configuration.",U.SMALL,U.SOFT)
     _app = _picker(fields,"CharacterApp","Agent app")
     for id: String in Rules.APPS:
         _option(_app,Rules.APPS[id],id)
     _app.select(Rules.APPS.keys().find(target.get("app","t3")))
     _model = _picker(fields,"CharacterModel","Model")
-    _runtime = _picker(fields,"CharacterRuntime","Runtime")
-    _manual_field = U.col(self,U.XS)
+    _manual_field = U.col(fields,U.XS)
     _label(_manual_field,"Full model ID")
     _manual = U.input(_manual_field,"provider/model-id","",U.TOOL)
     _manual.name = "CharacterModelID"
     _manual.accessibility_name = "Full model ID"
     U.interface_text(_manual)
     _manual.max_length = 128
+    _runtime = _picker(fields,"CharacterRuntime","Runtime")
     _app.item_selected.connect(func(_index: int): _target_options(null,""))
     _model.item_selected.connect(func(_index: int): _update_form())
     _runtime.item_selected.connect(func(_index: int): _update_form())
     _manual.text_changed.connect(func(_value: String): _update_form())
 
     U.txt(self,"Characters",U.LEAD,U.INK,U.HEAVY)
-    _label(self,"Select several to randomly pick one for each visit.",U.SMALL,U.SOFT)
-    var gallery := _flow(self,U.SM)
+    _label(self,"Choose one or more. New workers favor characters that are free.",U.SMALL,U.SOFT)
+    var gallery := U.grid(self,4,U.MD)
     for kind: String in Rules.CHARACTERS: _tile(gallery,kind)
+    gallery.resized.connect(func():
+        gallery.columns = clampi(floori((gallery.size.x+U.px(U.MD))/(U.px(U.TILE_MD)+U.px(U.MD))),1,4))
     var sample_line := U.row(self,U.SM)
-    _preview = _action(sample_line,"PreviewCharacterPick","Preview pick",_preview_pick,"eye")
     _sample = U.row(sample_line,U.SM)
     U.stretch(_sample)
+    _preview = _action(sample_line,"PreviewCharacterPick","Preview pick",_preview_pick,"eye")
     _error = _label(self,"",U.SMALL,&"settings.destructive_text")
     var actions := _flow(self,U.SM)
-    _remove = _action(actions,"RemoveCharacterRule","Remove rule",_commit.bind(true),"trash",U.CLEAR,&"settings.destructive_text")
+    _remove = _action(actions,"RemoveCharacterRule","Remove rule",_commit.bind(true),"trash",U.DANGER_FILL,U.ACTIVE_INK)
     _remove.visible = not _original.is_empty()
-    _action(actions,"CancelCharacterRule","Cancel",cancel_edit)
-    _save = _action(actions,"SaveCharacterRule","Save rule",_commit.bind(false),"check",U.PINE,U.WHITE)
+    _action(actions,"CancelCharacterRule","Cancel",cancel_edit,"",U.CANCEL_FILL,U.INK)
+    _save = _action(actions,"SaveCharacterRule","Save rule",_commit.bind(false),"check",U.ACTIVE,U.ACTIVE_INK)
     _target_options(target.get("model"),rule.get("runtime",""))
     _app.grab_focus.call_deferred()
 
@@ -174,9 +198,8 @@ func _flow(parent: Control, gap: StringName) -> HFlowContainer:
 
 
 func _picker(parent: Control, id: String, title: String) -> OptionButton:
-    var field := U.col(parent,U.XS)
-    U.stretch(field)
-    _label(field,title)
+    var field := U.row(parent,U.SM)
+    U.wrap(U.txt(field,title,U.BODY,U.INK,U.HEAVY))
     var dropdown := U.dropdown(field,title)
     dropdown.name = id
     U.interface_text(dropdown)
@@ -219,30 +242,27 @@ func _target_options(model: Variant, runtime: String) -> void:
 
 func _tile(parent: Control, kind: String) -> void:
     var card := U.sheet(parent,U.CLEAR,U.R_SMALL,0,0)
-    U.min_width(card,U.NORMAL)
-    var tile := U.button(card,"",Callable(),U.FOG,U.INK,"",U.TILE_SM,0,U.R_SMALL)
+    U.stretch(card)
+    var tile := U.button(card,"",Callable(),U.FACE,U.INK,"",U.TILE_MD)
     tile.name = "Character_" + kind
     tile.size_flags_vertical = Control.SIZE_FILL
     var content := U.col(U.pad(card,U.SM,U.XS),U.XXS,BoxContainer.ALIGNMENT_CENTER)
-    U.texture(content,PORTRAITS[kind],U.BADGE)
-    var title := _label(content,Rules.CHARACTERS[kind],U.CAPTION)
+    U.texture(content,PORTRAITS[kind],U.EMBLEM)
+    var title := _label(content,Rules.CHARACTERS[kind],U.SMALL)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    var corner := U.pad(card,U.SM,U.XS)
-    corner.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-    var mark := U.glyph(U.row(corner,U.XXS,BoxContainer.ALIGNMENT_END),"check",U.ICON_SM,U.PINE)
-    _set_tile(tile,mark,kind)
+    _set_tile(tile,title,kind)
     tile.pressed.connect(func():
         if kind in _selected: _selected.erase(kind)
         else: _selected.append(kind)
-        _set_tile(tile,mark,kind)
+        _set_tile(tile,title,kind)
         U.clear(_sample)
         _update_form())
 
 
-func _set_tile(tile: Button, mark: Control, kind: String) -> void:
+func _set_tile(tile: Button, title: Label, kind: String) -> void:
     var selected := kind in _selected
-    U.set_choice(tile,selected,false)
-    mark.visible = selected
+    U.set_choice(tile,selected)
+    U.font_color(title,U.ACTIVE_INK if selected else U.INK)
     tile.accessibility_name = Rules.CHARACTERS[kind] + (", selected" if selected else "")
 
 
@@ -265,6 +285,8 @@ func _update_form() -> void:
     _managed.visible = locked
     _manual_field.visible = model is bool
     _preview.disabled = _selected.is_empty()
+    if _sample.get_child_count() == 0:
+        _label(_sample,"Select a character" if _selected.is_empty() else "%d selected" % _selected.size(),U.SMALL,U.SOFT)
     _save.disabled = locked or _selected.is_empty() or model == null or (model is bool and _manual.text.strip_edges().is_empty())
     _remove.disabled = locked
     _error.hide()

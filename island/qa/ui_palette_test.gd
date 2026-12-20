@@ -8,7 +8,7 @@ const WorkerTag := preload("res://ui/worker_tag.gd")
 const FieldKit := preload("res://people/field_kit.gd")
 const PINK := Color("ff1493")
 const PAGES := [
-    "phone", "settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "camera", "style",
+    "phone", "settings", "stock_settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "camera", "style",
     "bag", "build", "islands", "region_form", "projects", "quick_find", "organize", "archive", "devices",
     "album", "keypad", "patterns", "board", "drawer", "models", "tuner", "confirm_quit", "connections",
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail", "home_assistant", "home_disconnect",
@@ -109,7 +109,7 @@ func _exercise() -> void:
                 for category: String in view.CATEGORIES:
                     view.select(category)
                     await process_frame
-                    _audit_controls(view,"settings " + category + " " + mode)
+                    _audit_controls(app.ui.overlay,"settings " + category + " " + mode)
             if DisplayServer.get_name() != "headless":
                 var frame: Image
                 var visible := false
@@ -339,7 +339,7 @@ func _audit_stock(app, folder: String) -> void:
                     if category == "environment": continue
                     view.select(category)
                     await process_frame
-                    for c: Control in view.find_children("*","Control",true,false):
+                    for c: Control in app.ui.overlay.find_children("*","Control",true,false):
                         if c.is_visible_in_tree(): _contrast_control(c,mode+"/settings/"+category)
             if page:
                 app.close_all()

@@ -1,21 +1,24 @@
 extends RefCounted
 
 const U := preload("res://ui/paint.gd")
+const Book := preload("res://ui/menu_book.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const Config := U.Config
 const AudioSources := preload("res://desktop/sound_sources.gd")
-const TABS := {"controls":["Controls","settings"], "island":["Island","location"], "updates":["Updates","bell"]}
+const TABS := {"controls":"Controls", "island":"Island", "updates":"Updates"}
 const TOOLS := [
     ["Pockets","bag","bag"], ["Camera","camera","camera"],
     ["Outfits","shirt","style"], ["Album","photos","album"],
     ["Build","build","build"], ["Travel","location","islands"],
     ["Devices","laptop","devices"],
-    ["Find items","find","search"], ["Guide","help","help"]
+    ["Find items","find","search"], ["Guide","help","help"],
+    ["Settings","settings","settings"]
 ]
 const RADIOS := {"wifi":"Wi-Fi","bluetooth":"Bluetooth"}
 
 var ui
 var app
-var _frame: Panel
+var _frame: Book
 var _scroll: ScrollContainer
 var _time: Label
 var _tabs: HBoxContainer
@@ -44,53 +47,50 @@ var _native_volume := false
 func draw(hud):
     ui = hud
     app = ui.app
-    ui.dim(Config.number("ui.phone","backdrop_opacity",.25,0.,1.))
-    _frame = U.panel(ui.overlay, U.config_color("ui.phone","frame_color",&"phone.frame"), U.R_FRAME)
+    _frame = Book.new()
     _frame.name = "IslandPhone"
-    _frame.mouse_filter = Control.MOUSE_FILTER_STOP
-    _frame.clip_contents = true
-    var face := U.panel(_frame, U.PAPER, U.R_FRAME)
-    U.fill(face, U.SNUG)
-    var layout := U.col(face)
-    U.fill(layout, U.MD)
-    var head := U.row(layout, U.GAP)
+    _fit()
+    var layout := _frame.setup(app, "Phone", "")
+    var close := _frame.close_button
+    close.name = "PhoneClose"
+    close.tooltip_text = "Close phone · Tab or Esc"
+    close.accessibility_name = close.tooltip_text
+    U.bind_appearance(close, ^"icon", ui.badge.bind("close"))
+    U.icon_width(close, U.ICON_XL)
+    var head := U.row(layout, U.MD)
+    U.texture(head, ui.badge("phone"), U.ICON_FEATURE)
     var header := U.col(head, 0)
     U.stretch(header)
+    U.trim(U.txt(header, "Kitt’s phone", U.HEADING, U.PINE, U.HEAVY))
     _time = U.trim(U.txt(header, "", U.CAPTION, U.SOFT))
     var corner_name: String = app.db.project().get("name", "Work corners")
-    var corner := U.button(header, corner_name, app.open.bind("projects"), U.CLEAR, U.DARK,
-        "work", U.COMPACT, 0, U.R_SMALL, U.LEAD)
+    var corner := U.button(head, corner_name, app.open.bind("projects"), U.FACE, U.INK, "work", U.TOOL)
     corner.name = "PhoneCorners"
-    corner.tooltip_text = "Switch work corner"
+    corner.tooltip_text = "Switch work corner · " + corner_name
     corner.clip_text = true
     corner.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    corner.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    U.badge_button(head, "close", "Close phone · Tab or Esc", app.close_all, U.COMPACT).name = "PhoneClose"
+    U.stretch(corner)
+    _tabs = U.row(layout, U.SM)
     _scroll = U.scroll(layout)
+    U.min_height(_scroll, U.TILE_LG)
     _scroll.name = "PhoneScroll"
-    _page = U.col(_scroll, U.MD)
-    U.stretch(_page)
-    _tabs = U.row(U.sheet(layout, U.FOG, U.R_CONTROL, U.XS, U.XS), U.XS)
-    ui.overlay.resized.connect(_fit)
+    _page = U.col(U.pad(_scroll, U.SNUG, U.SNUG), U.MD)
+    U.stretch(_page.get_parent())
     Config.watch(_frame,["ui.phone"],_refresh_layout)
     _refresh_layout()
     update_clock()
-    _select(app.args.get("phone_tab",Config.text("ui.phone","opening_tab","controls",TABS.keys())))
-    ui.set_window_panel(_frame)
+    _select(app.args.get("phone_tab", Config.text("ui.phone","opening_tab","controls",TABS.keys())))
 
 
-func _fit():
-    if not is_instance_valid(_frame): return
-    var space: Vector2 = ui.overlay.size
-    var margin := clampf(minf(space.x, space.y) * .035, 8., 30.)
-    var width := Config.integer("ui.phone","max_width_px",426,330,730)
-    var height := Config.integer("ui.phone","max_height_px",614,350,940)
-    var extent := Vector2(minf(width,space.x-margin*2.),minf(height,space.y-margin*2.))
-    _frame.size = extent
-    _frame.position = Vector2(margin, (space.y - extent.y) * .5).round()
+func _fit() -> void:
+    _frame.preferred_size = Vector2(
+        Config.integer("ui.phone","max_width_px",710,330,730),
+        Config.integer("ui.phone","max_height_px",748,350,940))
+
 
 func _refresh_layout() -> void:
-    ui.set_backdrop_opacity(Config.number("ui.phone","backdrop_opacity",.25,0.,1.))
+    if not is_instance_valid(_frame): return
+    ui.set_backdrop_opacity(Config.number("ui.phone","backdrop_opacity",0.,0.,1.))
     _fit()
     _trim_notices()
 
@@ -101,7 +101,6 @@ func update_clock():
 
 func leave():
     _release_controls()
-    if ui and ui.overlay.resized.is_connected(_fit): ui.overlay.resized.disconnect(_fit)
     _frame = null
     _time = null
     _tabs = null
@@ -143,9 +142,9 @@ func _draw_tabs():
     U.clear(_tabs)
     for tab: String in TABS:
         var active := tab == _tab
-        var title: String = TABS[tab][0]
-        var button := U.button(_tabs, title, _select.bind(tab), U.PINE if active else U.CLEAR,
-            U.WHITE if active else U.INK, TABS[tab][1], U.TOOL, U.XS, U.R_SMALL, U.CAPTION)
+        var title: String = TABS[tab]
+        var button := U.button(_tabs, title, _select.bind(tab), U.FACE, U.INK, "", U.ACTION, U.XS, U.R_SMALL, U.SMALL)
+        U.set_choice(button, active, false)
         button.name = "Phone" + tab.capitalize()
         button.clip_text = true
         button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -163,10 +162,10 @@ func _update_badge():
 
 func _controls():
     var options = app.modules.options
-    var cards := U.row(_page, U.SM)
+    var cards := Layout.tiles(_page, 2, U.WIDE)
     for radio: String in RADIOS:
         var button := U.button(cards, "", app.open.bind("connections", {"radio":radio}),
-            U.WHITE, U.PINE, "", U.ROW_SM, 0, U.R_CONTROL)
+            U.FACE, U.INK, "", U.ROW_MD, 0, U.R_CONTROL)
         U.stretch(button)
         button.name = "PhoneConnections" if radio == "wifi" else "PhoneBluetooth"
         button.accessibility_name = RADIOS[radio]
@@ -179,8 +178,10 @@ func _controls():
         U.trim(U.txt(labels, RADIOS[radio], U.SMALL, U.DARK, U.HEAVY))
         var desc := "Windows settings" if options.connections.managed_by_windows() else "Open settings"
         if options.connections.request.is_valid(): desc = "Checking…"
-        _radio_labels[radio] = U.trim(U.txt(labels, desc, U.MICRO, U.SOFT))
-    var audio := U.col(U.sheet(_page, U.WHITE, U.R_CARD, U.MD, U.GAP), U.XS)
+        _radio_labels[radio] = U.trim(U.txt(labels, desc, U.CAPTION, U.SOFT))
+        U.glyph(row, "right", U.ICON_MD, U.INK)
+    var audio := U.col(U.sheet(_page, U.WHITE, U.R_CARD, U.LG, U.MD), U.SNUG)
+    U.txt(audio, "Sound", U.BODY, U.INK, U.HEAVY)
     if options.system.transport.is_valid():
         _native_volume = true
         _volume.setup(app, options.system)
@@ -214,7 +215,7 @@ func _controls():
 
 
 func _shortcut(parent: Control, title: String, icon: String, action: Callable, height: StringName) -> Button:
-    var button := U.button(parent, title, action, U.FOG, U.PINE, icon, height, U.SNUG, U.R_SMALL, U.CAPTION)
+    var button := U.button(parent, title, action, U.FACE, U.INK, icon, height, U.SNUG, U.R_SMALL, U.SMALL)
     button.clip_text = true
     button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     button.tooltip_text = title
@@ -285,25 +286,26 @@ func _refresh_media():
             _local_pause.tooltip_text = ("Resume " if paused else "Pause ") + _local_sound.text
 
 
-func _heading(parent: Control, title: String):
-    U.txt(parent, title, U.SMALL, U.DARK, U.HEAVY)
-
-
 func _island():
-    _heading(_page, "Island tools")
     var tools: Array = TOOLS + app.plugins.call_hook(&"phone_tools")
-    for i in range(0, tools.size(), 2):
-        var row := U.row(_page, U.SM)
-        for tool in tools.slice(i, i + 2):
-            var button := U.button(row, tool[0], app.open.bind(tool[2]), U.WHITE, U.DARK,
-                tool[1], U.HERO, U.GAP, U.R_CARD, U.SMALL)
-            button.name = "PhoneTool" + tool[2].capitalize()
-            button.clip_text = true
-            button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-            button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-            button.tooltip_text = tool[0]
-            U.stretch(button)
-    _shortcut(_page, "Add-ons", "group", app.open.bind("plugin_content"), U.ACTION).name = "PhoneAddons"
+    var grid := Layout.tiles(_page, 3, U.TILE_MD, U.MD)
+    for tool in tools:
+        var page:String="build_catalog" if tool[2]=="build" else tool[2]
+        var button := U.button(grid, "", app.open.bind(page), U.FACE, U.INK, "", U.TILE_MD, 0, U.R_CONTROL)
+        button.name = "PhoneTool" + tool[2].capitalize()
+        button.tooltip_text = tool[0]
+        button.accessibility_name = tool[0]
+        U.style_shortcut(button, false, U.R_CONTROL)
+        U.stretch(button)
+        var content := U.col(button, U.XS, BoxContainer.ALIGNMENT_CENTER)
+        U.fill(content, U.SM)
+        var badge: String = {"islands":"travel"}.get(tool[2],tool[2])
+        if not ResourceLoader.exists("res://badges/" + badge + ".svg"): badge = tool[1]
+        U.texture(content, ui.badge(badge), U.BADGE)
+        U.trim(U.txt(content, tool[0], U.SMALL, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    var links := U.row(_page, U.SM)
+    _shortcut(links, "Add-ons", "group", app.open.bind("plugin_content"), U.ACTION).name = "PhoneAddons"
+    _shortcut(links, "Quick find", "find", app.open.bind("quick_find"), U.ACTION)
 
 
 func notice(message: String, icon: String):

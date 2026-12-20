@@ -18,7 +18,7 @@ func _check_work_hover(dark: bool) -> void:
     var contrast := (maxf(ink,luminance)+.05)/(minf(ink,luminance)+.05)
     check(fill != _background(work,"normal") and contrast >= 4.5,"Work hover keeps its label readable")
     if not dark:
-        check(fill == U.background(U.Palette.SHORTCUT_HOVER),"Light keeps the warm Work hover")
+        check(fill == U.background(&"hud.shortcut_hover"),"Light keeps the warm Work hover")
         return
     var edge := style.border_color.srgb_to_linear().get_luminance()
     check(fill.b > fill.r and fill.g > fill.r and (edge+.05)/(luminance+.05) >= 3.,
@@ -58,7 +58,7 @@ func exercise() -> void:
     await boot(directory.path_join("appearance"))
     var restored := "--verify-light" in OS.get_cmdline_user_args()
     var hud: Button = game.ui.phone_btn
-    check(U.Palette.dark != restored and _background(hud,"normal") == U.background(U.PAPER),
+    check(U.Palette.dark != restored and _background(hud,"normal") == U.background(U.ACTIVE),
         "The HUD uses the saved appearance on its first frame")
     if restored:
         check(db.settings.get("app_theme") == "light","Light survives a restart")
@@ -82,7 +82,7 @@ func exercise() -> void:
     if DisplayServer.get_name() != "headless": await capture("settings-dark")
 
     light.pressed.emit()
-    check(_background(page) == U.background(U.PAPER) and _background(hud,"normal") == U.background(U.PAPER),
+    check(_background(page) == U.background(U.PAPER) and _background(hud,"normal") == U.background(U.ACTIVE),
         "Light repaints the open Settings panel and the existing HUD")
     _check_work_hover(false)
     var input := U.input(page,"Search","keep this text")

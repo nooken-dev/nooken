@@ -9,13 +9,14 @@ const CHOICES := {
 }
 
 static func draw(parent: Control, selected: String, choose: Callable, defaults := false) -> void:
-    var row := U.row(parent, U.SNUG)
+    var row := U.row(parent, U.GAP)
     for mode: String in CHOICES:
         var active := mode == selected
-        var color := U.WHITE if active else U.PINE
-        var button := U.button(row,"",choose.bind(mode),U.PINE if active else U.WHITE,color,"",U.TILE_SM if defaults else U.ROW_MD,0,U.R_CONTROL)
+        var color := U.ACTIVE_INK if active else U.INK
+        var button := U.button(row,"",choose.bind(mode),U.FACE,U.INK,"",U.TILE_SM if defaults else U.ROW_MD,0,U.R_CONTROL)
         button.name = "Default"+mode.capitalize() if defaults else CHOICES[mode][0]
-        button.custom_minimum_size.x = 88
+        U.min_width(button, U.SHORT)
+        U.set_choice(button, active)
         button.tooltip_text = CHOICES[mode][1]
         button.accessibility_name = mode.capitalize() + (" selected" if active else "") + ". " + button.tooltip_text
         U.stretch(button)
@@ -23,5 +24,3 @@ static func draw(parent: Control, selected: String, choose: Callable, defaults :
         U.fill(tile)
         U.glyph(tile,mode,U.ICON_FEATURE if defaults else U.ICON_XL,color).size_flags_horizontal = U.MID
         U.txt(tile,mode.capitalize(),U.SMALL if defaults else U.CAPTION,color,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-        if active:
-            U.anchor(U.glyph(button,"check",U.ICON_SM,U.MINT),Control.PRESET_TOP_RIGHT,Vector2(15,15),Vector2(-7,6))

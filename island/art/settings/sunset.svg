@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="288" viewBox="0 0 112 72">
+<defs>
+<clipPath id="stamp">
+<rect width="112" height="72" rx="8"/>
+</clipPath>
+</defs>
+<g clip-path="url(#stamp)">
+<rect fill="#ff9462" width="112" height="72"/>
+<circle cx="55" cy="49" r="24" fill="#fcd078"/>
+<circle cx="55" cy="49" r="18" fill="#fff09b"/>
+<path stroke="#ffe4ac" stroke-width="4" stroke-linecap="round" d="M9 24H32M84 30H108M77 16H89"/>
+<rect y="48" width="112" height="24" fill="#bc6583"/>
+<path d="M36 52H73M46 59H65M53 66H61M84 63H98M12 57H22" stroke="#fffae1" opacity=".7" stroke-width="3" stroke-linecap="round"/>
+<path fill="#754d6c" d="M0 38Q16 33 39 52H0ZM112 32Q91 32 75 54H112Z"/>
+</g>
+</svg>

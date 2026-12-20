@@ -28,25 +28,21 @@ func draw(_args: Dictionary) -> void:
     _clear_indicator()
     _scrolls.clear()
     _lists.clear()
-    var box: VBoxContainer = options._page("Customize dock", "Drag items to show, hide or reorder them.", "settings", 840, 715)
+    var box: VBoxContainer = options._page("Customize dock", "", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
     _drag_scroll = Timer.new()
     _drag_scroll.wait_time = .03
     _drag_scroll.timeout.connect(_scroll_while_dragging)
     box.add_child(_drag_scroll)
-    var position := U.row(U.sheet(box, U.WHITE, U.R_CONTROL, U.LG, U.GAP))
-    var label := U.stretch(U.col(position, 0))
-    U.txt(label, "Dock position", U.BODY, U.INK, U.HEAVY)
-    U.txt(label, "Live preview at the screen edge", U.CAPTION, U.SOFT, U.REGULAR)
-    options._choices(position, "dock_position", ["Top", "Bottom"], _space.dock.EDGES.find(_space.dock.edge), options._pick_dock_position)
+    options._dock_choices(box)
     var body := U.row(box)
     U.stretch(body, true)
     _column(body, "On the dock", true)
     _column(body, "Hidden", false)
     var footer := U.row(box, U.GAP)
-    _reset = U.button(footer, "Reset items", _restore, U.FOG, U.INK, "undo", U.TOOL)
+    _reset = U.button(footer, "Reset items", _restore, U.FACE, U.INK, "undo", U.TOOL)
     _reset.name = "ResetDockItems"
     _message = U.trim(U.txt(footer, "", U.CAPTION, U.SOFT, U.REGULAR))
-    U.button(footer, "Done", options.app.back, U.PINE, U.WHITE, "check", U.TOOL).name = "DoneDockSettings"
+    U.button(footer, "Done", options.app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneDockSettings"
     refresh()
 
 func _column(parent: Control, title: String, shown: bool) -> void:
@@ -57,15 +53,16 @@ func _column(parent: Control, title: String, shown: bool) -> void:
     U.stretch(U.txt(header, title, U.LEAD, U.INK, U.HEAVY))
     if shown:
         U.txt(header, "Left to right", U.CAPTION, U.SOFT, U.REGULAR)
-        header.custom_minimum_size.y = U.control_size(32)
+        U.min_height(header, U.DENSE)
     else:
         _add_divider = U.button(header, "Divider", func(): _move(Items.DIVIDER, true, _shown.size()),
-            U.FOG, U.PINE, "plus", U.DENSE)
+            U.FACE, U.INK, "plus", U.DENSE)
         _add_divider.name = "AddDockDivider"
         _add_divider.tooltip_text = "Drag to place a divider, or click to add one at the end."
         _add_divider.accessibility_name = "Add divider"
         _add_divider.set_drag_forwarding(_drag.bind(_add_divider, Items.DIVIDER), Callable(), Callable())
-    var scroll := U.scroll(column, 455)
+    var scroll := U.scroll(column)
+    U.min_height(scroll, U.TILE_LG)
     scroll.name = "ShownDockItems" if shown else "HiddenDockItems"
     scroll.set_drag_forwarding(Callable(), _can_drop.bind(shown), _drop.bind(shown))
     scroll.draw.connect(_draw_indicator.bind(scroll))
@@ -106,7 +103,7 @@ func refresh(focus_item := "", focus_action := "") -> void:
     var managed := _managed()
     _add_divider.disabled = managed
     _reset.disabled = managed or not options.db.settings.has("dock_items")
-    _message.text = "Dock items are managed by the game configuration." if managed else "Changes save automatically."
+    _message.text = "Managed by your configuration file." if managed else "Drag to show, hide or reorder."
     for index in _lists.size():
         var list := _lists[index]
         var shown := index == 0
@@ -122,7 +119,7 @@ func refresh(focus_item := "", focus_action := "") -> void:
                 if not focus.disabled: focus.grab_focus.call_deferred()
 
 func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int, managed: bool) -> Control:
-    var card := U.sheet(list, U.FOG, U.R_SMALL, U.SM, U.XXS)
+    var card := U.sheet(list, U.FOG, U.R_SMALL, U.SM, U.XS)
     card.name = "DockItem_" + key.replace(":", "_")
     card.mouse_filter = Control.MOUSE_FILTER_PASS
     var label := _name(key)
@@ -130,7 +127,6 @@ func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int
     if not managed:
         card.mouse_default_cursor_shape = Control.CURSOR_DRAG
         card.set_drag_forwarding(_drag.bind(card, key), _can_drop.bind(shown), _drop.bind(shown))
-        U.glyph(row, "move", U.ICON_SM, U.SOFT)
     _icon(row, key)
     U.trim(U.txt(row, label, U.SMALL))
     card.tooltip_text = _hint(key)
@@ -145,12 +141,11 @@ func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int
     return card
 
 func _action(parent: Control, icon: String, hint: String, action_name: String, action: Callable, disabled: bool) -> void:
-    var button := U.round_btn(parent, icon, hint, action, U.DENSE, U.WHITE, U.PINE)
+    var button := U.round_btn(parent, icon, hint, action, U.DENSE, U.FACE, U.INK)
     button.name = action_name
     button.disabled = disabled
     button.mouse_filter = Control.MOUSE_FILTER_PASS
     button.accessibility_name = hint
-    button.add_theme_stylebox_override("focus", U.plate(U.CLEAR, U.R_CONTROL, 0, 0, 0, U.TEAL, U.FOCUS))
 
 func _name(key: String) -> String:
     return Apps.choice(key.trim_prefix(Items.APP))[1] if key.begins_with(Items.APP) else Items.CONTROLS[_entry(key)][0]
@@ -176,11 +171,11 @@ func _hint(key: String) -> String:
 func _drag(_at: Vector2, source: Control, key: String) -> Variant:
     if _managed(): return null
     var preview := Control.new()
-    var chip := U.sheet(preview, U.PINE, U.R_SMALL, U.GAP, U.SM)
-    chip.position = Vector2(12, 10)
+    var chip := U.sheet(preview, U.FRAME_RIM, U.R_SMALL, U.GAP, U.SM)
+    chip.position = Vector2(U.px(U.MD), U.px(U.GAP))
     var row := U.row(chip, U.SNUG)
-    U.glyph(row, "move", U.ICON_SM, U.WHITE)
-    U.txt(row, _name(key), U.SMALL, U.WHITE)
+    _icon(row, key)
+    U.txt(row, _name(key), U.SMALL, U.KEYCAP)
     preview.tree_exiting.connect(_clear_indicator)
     source.set_drag_preview(preview)
     return {"dock_editor": _lists[0].get_instance_id(), "item": key}
@@ -194,15 +189,16 @@ func _can_drop(_at: Vector2, data: Variant, shown: bool) -> bool:
     var list := _lists[index]
     var count := _shown.size() if shown else _hidden.size()
     var slot := _slot() if shown else 0
-    var marker_y := 2.
+    var inset := U.px(U.XXS)
+    var marker_y := float(inset)
     if count and shown:
         var row := list.get_child(mini(slot, count - 1)) as Control
-        marker_y = list.position.y + row.position.y + (row.size.y + 2. if slot == count else -2.)
+        marker_y = list.position.y + row.position.y + (row.size.y + inset if slot == count else -inset)
     if _indicator != scroll:
         _clear_indicator()
         _indicator = scroll
         _drag_scroll.start()
-    _drop_y = clampf(marker_y, 2., scroll.size.y - 2.)
+    _drop_y = clampf(marker_y, inset, scroll.size.y - inset)
     scroll.queue_redraw()
     return true
 
@@ -223,7 +219,9 @@ func _slot() -> int:
     return _shown.size()
 
 func _draw_indicator(scroll: ScrollContainer) -> void:
-    if _indicator == scroll: scroll.draw_line(Vector2(3, _drop_y), Vector2(scroll.size.x - 16, _drop_y), U.color(U.TEAL), 3., true)
+    if _indicator != scroll: return
+    var stroke := U.px(U.SELECT)
+    scroll.draw_line(Vector2(stroke, _drop_y), Vector2(scroll.size.x - U.px(U.LG), _drop_y), U.color(U.TEAL), stroke, true)
 
 func _leave_lane(scroll: ScrollContainer) -> void:
     if _indicator == scroll: _clear_indicator()
@@ -240,10 +238,11 @@ func _scroll_while_dragging() -> void:
         _clear_indicator()
         return
     var before := _indicator.scroll_vertical
-    if at.y < 28.:
-        _indicator.scroll_vertical -= 12
-    elif at.y > _indicator.size.y - 28.:
-        _indicator.scroll_vertical += 12
+    var edge := U.px(U.ICON_LG)
+    if at.y < edge:
+        _indicator.scroll_vertical -= U.px(U.MD)
+    elif at.y > _indicator.size.y - edge:
+        _indicator.scroll_vertical += U.px(U.MD)
     if _indicator.scroll_vertical != before:
         _can_drop(at, _indicator.get_viewport().gui_get_drag_data(), _indicator == _scrolls[0])
 

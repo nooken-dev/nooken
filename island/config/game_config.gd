@@ -5,6 +5,7 @@ extends Timer
 
 const MASTER := "res://game.toml"
 const LOCAL := "game.local.toml"
+const STOCK_PATCH := "stock-settings.toml"
 const FRAGMENTS := "config.d"
 const POLL_SECONDS := .35
 const PaletteNames := preload("res://config/palette_names.gd")
@@ -14,6 +15,7 @@ static var _bundled: Dictionary = {}
 static var _bundled_loaded := false
 
 var paths: PackedStringArray
+var profile_patch := ""
 var _masters: PackedStringArray
 var _parser: RefCounted
 var _observed: Array = []
@@ -32,7 +34,7 @@ func _ready() -> void:
     if not ClassDB.class_exists("GameConfigParser"): return
     _parser = ClassDB.instantiate("GameConfigParser")
     if paths.is_empty(): _configure_paths()
-    _poll(true)
+    _poll(true,true)
     ignore_time_scale = true
     process_mode = Node.PROCESS_MODE_ALWAYS
     timeout.connect(_poll)
@@ -45,6 +47,23 @@ func _exit_tree() -> void:
         _sections = {}
 
 
+## A launch can reuse this service across test saves. Never carry the last
+## island's overrides into the new save or edit the player's manual TOML.
+func use_profile(folder: String) -> void:
+    var next := folder.path_join(STOCK_PATCH) if folder else ""
+    if next == profile_patch: return
+    profile_patch = next
+    if _parser:
+        _configure_paths()
+        _poll(true,true)
+
+
+static func _same_path(a: String, b: String) -> bool:
+    a = ProjectSettings.globalize_path(a).simplify_path()
+    b = ProjectSettings.globalize_path(b).simplify_path()
+    return a.nocasecmp_to(b)==0 if OS.get_name()=="Windows" else a==b
+
+
 func _configure_paths() -> void:
     var source := OS.get_environment("PUFFIN_GAME_CONFIG_SOURCE")
     var selected := OS.get_environment("PUFFIN_GAME_CONFIG")
@@ -55,7 +74,13 @@ func _configure_paths() -> void:
         if OS.get_name() == "macOS": folder = folder.path_join("../../..").simplify_path()
         _masters.append(folder.path_join(MASTER.get_file()))
     paths = _masters.duplicate()
-    paths.append(selected if selected else folder.path_join(LOCAL))
+    var manual := selected if selected else folder.path_join(LOCAL)
+    if profile_patch:
+        if _same_path(profile_patch,manual) or _same_path(profile_patch,_masters[0]):
+            profile_patch = ""
+        else:
+            paths.append(profile_patch)
+    paths.append(manual)
 
 
 static func _layer_files(master: String) -> PackedStringArray:
@@ -71,7 +96,7 @@ static func _layer_files(master: String) -> PackedStringArray:
     return files
 
 
-func _poll(immediate := false) -> void:
+func _poll(immediate := false, opening_profile := false) -> void:
     var files := PackedStringArray()
     for path in paths:
         if path in _masters: files.append_array(_layer_files(path))
@@ -87,6 +112,13 @@ func _poll(immediate := false) -> void:
     if sources == _attempted: return
     _attempted = sources
     var values: Variant = _merge_sources(sources, _parser)
+    if values == null and opening_profile:
+        # Never reuse the previous island's settings when a new profile's
+        # patch is damaged. Leave the bad file in place for manual recovery.
+        if profile_patch:
+            var base := sources.filter(func(entry: Array): return entry[0] != profile_patch)
+            values = _merge_sources(base,_parser)
+        if values == null: values = {}
     if values == null: return
     var sections := {}
     _index_sections(values, "", sections)
@@ -128,10 +160,23 @@ static func _merge_sources(sources: Array, parser: RefCounted) -> Variant:
     return values
 
 
+static func stock_sources() -> Array:
+    return _read_sources(_layer_files(MASTER))
+
+
+func patch_sections(source: String) -> Variant:
+    if not _parser: return null
+    var parsed: Dictionary = _parser.parse(source)
+    if parsed.has("error"): return null
+    var sections := {}
+    _index_sections(parsed.values, "", sections)
+    return sections
+
+
 static func bundled_values() -> Dictionary:
     if not ClassDB.class_exists("GameConfigParser"): return {}
     var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
-    var values: Variant = _merge_sources(_read_sources(_layer_files(MASTER)), parser)
+    var values: Variant = _merge_sources(stock_sources(), parser)
     return values if values is Dictionary else {}
 
 
@@ -206,14 +251,27 @@ static func color_value(section: String, key: String, bundled := false, variable
 
 
 static func resolve_color(value: Variant, variables: PackedStringArray) -> Variant:
-    if value is String and value.begins_with("$"):
+    if not value is String: return null
+    if not value.begins_with("$"):
+        return Color.html(value) if Color.html_is_valid(value) else null
+    # Named colors may point to another variable. Reject loops rather than
+    # letting a malformed local patch recurse while repainting the interface.
+    var visited := {}
+    while value is String and value.begins_with("$"):
         var name := PaletteNames.current(value.substr(1))
+        if visited.has(name): return null
+        visited[name] = true
+        value = null
         for use_defaults: bool in [false, true]:
             for table in variables:
                 var hex: Variant = _color_setting(table, name, use_defaults)
-                if hex is String and Color.html_is_valid(hex): return Color.html(hex)
-        return null
-    return Color.html(value) if value is String and Color.html_is_valid(value) else null
+                if not hex is String: continue
+                if Color.html_is_valid(hex): return Color.html(hex)
+                if hex.begins_with("$"):
+                    value = hex
+                    break
+            if value != null: break
+    return null
 
 
 static func _color_setting(section: String, key: String, bundled: bool) -> Variant:

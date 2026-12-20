@@ -1,0 +1,65 @@
+extends RefCounted
+## Searchable rows shared by Devices and Plugins. Retain the filter on Back.
+const U := preload("res://ui/paint.gd")
+
+var search: LineEdit
+var scroll: ScrollContainer
+var rows: VBoxContainer
+var _empty: Label
+var _params: Dictionary
+
+
+func setup(parent: Control, label: String, params: Dictionary) -> void:
+    _params = params
+    search = U.input(parent, label, params.get("filter", ""), U.ACTION)
+    search.accessibility_name = label
+    search.name = "DirectorySearch"
+    search.text_changed.connect(_filter)
+    search.text_submitted.connect(_open_first)
+    scroll = U.scroll(parent)
+    U.min_height(scroll, U.TILE_LG)
+    var gutter := U.stretch(U.pad(scroll, U.SNUG, U.SM))
+    rows = U.col(gutter, U.SM)
+    _empty = U.wrap(U.txt(parent, "No matches. Try another name.", U.SMALL, U.SOFT))
+    _empty.hide()
+
+
+func entry(title: String, summary: String, art: Texture2D, action: Callable, keywords := "") -> Button:
+    var tile := U.button(rows, "", action, U.FACE, U.INK, "", U.ROW_MD, 0, U.R_CARD)
+    tile.accessibility_name = title
+    tile.accessibility_description = summary
+    tile.tooltip_text = title
+    tile.set_meta("search_terms", " ".join([title, summary, keywords]).to_lower())
+    var line := U.row(tile, U.MD)
+    line.name = "Line"
+    U.fill(line, U.GAP)
+    U.texture(line, art, U.ICON_FEATURE)
+    var text := U.col(line, U.XXS, BoxContainer.ALIGNMENT_CENTER)
+    text.name = "Text"
+    U.stretch(text)
+    U.trim(U.txt(text, title, U.BODY, U.INK, U.HEAVY)).name = "Title"
+    U.trim(U.txt(text, summary, U.CAPTION, U.SOFT)).name = "Summary"
+    U.glyph(line, "right", U.ICON_MD, U.PINE).name = "Arrow"
+    return tile
+
+
+func finish() -> void:
+    _filter(search.text)
+
+
+func _filter(query: String) -> void:
+    _params.filter = query
+    var needle := query.strip_edges().to_lower()
+    var matched := false
+    for row in rows.get_children():
+        row.visible = needle.is_empty() or needle in row.get_meta("search_terms", "")
+        matched = matched or row.visible
+    scroll.visible = matched
+    _empty.visible = not matched
+
+
+func _open_first(_query: String) -> void:
+    for row in rows.get_children():
+        if row.visible:
+            row.pressed.emit()
+            return

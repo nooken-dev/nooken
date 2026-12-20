@@ -21,6 +21,7 @@ var readings: Dictionary[String, Reading] = {}
 var empty := Reading.new()
 var selected := ""
 var live: VBoxContainer
+var _live_progress: ProgressBar
 var update_button: Button
 var refresh_note: Label
 
@@ -156,8 +157,13 @@ func _render_live():
     if not is_instance_valid(live) or not is_instance_valid(update_button):return
     var scroll := live.get_parent() as ScrollContainer
     var offset := scroll.scroll_vertical
-    U.clear(live)
     var s:=_reading(selected)
+    # Each reading rebuilds the card. Start at the displayed value only when
+    # the previous card belongs to this view and this print job.
+    var start := s.progress * 100.
+    if is_instance_valid(_live_progress) and live.is_ancestor_of(_live_progress):
+        if _live_progress.get_meta(&"print_file") == s.filename: start = _live_progress.value
+    U.clear(live)
     var busy:bool=poll.jobs.has(selected)
     update_button.disabled=busy
     update_button.text="Checking…" if busy else "Refresh"
@@ -189,14 +195,11 @@ func _render_live():
         var file:=U.trim(U.txt(info,s.filename if s.filename else "Print job",U.LEAD,Colors.WHITE,U.HEAVY))
         file.mouse_filter=Control.MOUSE_FILTER_PASS
         file.tooltip_text=s.filename
-        var bar:=ProgressBar.new()
-        bar.show_percentage=false
-        U.min_height(bar, U.MD)
-        bar.step=.01
-        bar.value=s.progress*100.
-        bar.add_theme_stylebox_override("background",U.plate(&"plugins.puffin.snapmaker.render_live_background",U.R_CHIP))
-        bar.add_theme_stylebox_override("fill",U.plate(Colors.SUN,U.R_CHIP))
-        info.add_child(bar)
+        var bar:=U.progress_bar(info,U.MD,100.,.01,&"plugins.puffin.snapmaker.render_live_background",Colors.SUN)
+        bar.value=start
+        bar.set_meta(&"print_file",s.filename)
+        _live_progress=bar
+        U.progress_to(bar,s.progress*100.)
         var timing:=[]
         if s.elapsed:timing.append(s.elapsed+" elapsed")
         if s.estimate>s.seconds and s.seconds>=0 and s.working():timing.append("~"+Reading.duration(s.estimate-s.seconds)+" left")

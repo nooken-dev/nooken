@@ -91,9 +91,9 @@ func poll(now: int) -> void:
         else: dock.dismiss()
 
 func button(row: Control) -> void:
-    _button = U.button(row,"",_toggle,U.GHOST,U.MINT,"",dock.item_size,0,U.R_SMALL)
+    _button = U.button(row,"",_toggle,U.FACE,U.INK,"",dock.item_size,0,U.R_SMALL)
     _button.name = "SoundSources"
-    _button.custom_minimum_size.x = 50
+    U.min_width(_button, U.LARGE)
     _button.draw.connect(_wave.bind(_button))
     _update_button()
 
@@ -105,7 +105,7 @@ func _update_button() -> void:
     _button.tooltip_text = "\n".join(lines)
     _button.accessibility_name = _button.tooltip_text
     var active := _playing > 0
-    U.style_button(_button,U.GOLD if active else U.GHOST,U.GOLD_INK if active else U.MINT,U.R_SMALL)
+    U.style_button(_button,U.ACTIVE if active else U.FACE,U.ACTIVE_INK if active else U.INK,U.R_SMALL)
     _button.queue_redraw()
 
 func _wave(target: Button) -> void:

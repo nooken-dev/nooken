@@ -1,0 +1,374 @@
+extends Control
+## Shared left-hand menu. A normal Control owns the outer dimensions so that a
+## tab's minimum content width cannot move the frame or its navigation.
+const U := preload("res://ui/paint.gd")
+const PUFFIN := preload("res://art/menu_puffin.svg")
+const SETTINGS := {
+    "environment": ["Environment", "island"],
+    "appearance": ["Appearance", "moon"],
+    "graphics": ["Display & graphics", "desktop"],
+    "audio": ["Audio", "volume"],
+    "desktop": ["Desktop & HUD", "grid"],
+    "controls": ["Controls", "keyboard"],
+    "connectivity": ["Connectivity", "wifi"],
+    "integrations": ["Integrations", "group"],
+    "agents": ["Agent characters", "agent"],
+    "system": ["System", "sliders"],
+}
+const ISLAND := {
+    "phone":["Phone","phone"], "bag":["Pockets","bag"], "build":["Build","build"],
+    "islands":["Islands","island"], "style":["Outfits","shirt"], "album":["Album","photos"],
+    "projects":["Projects","work"], "devices":["Devices","desktop"], "help":["Island controls","help"]
+}
+const OWNERS := {
+    "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
+    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "agent_access":"integrations",
+    "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
+}
+const TITLES := {
+    "window_settings":"Window layout", "dock_settings":"Customize dock", "hud_shortcuts":"Edit HUD",
+    "hud_animation":"HUD animation", "plugins":"Plugins", "plugin_details":"Plugin settings",
+    "sound_detail":"Footsteps & typing", "system_panel":"Computer settings", "stock_settings":"Stock settings",
+    "connections":"Connections", "backup":"Island backups"
+}
+
+var preferred_size := Vector2.ZERO:
+    set(value):
+        preferred_size = value
+        if is_instance_valid(sheet): _fit()
+
+var sheet: PanelContainer
+var header: HBoxContainer
+var close_button: Button
+var body: VBoxContainer
+var scroll: ScrollContainer
+var picker: OptionButton
+var rail: Control
+var navigation := {}
+var _app
+var _tabs: Dictionary
+var _current := ""
+var _navigate: Callable
+var _settings := false
+var _ribbon: PanelContainer
+var _puffin: TextureRect
+var _menu_pad: MarginContainer
+var _tip: PanelContainer
+var _tip_label: Label
+var _tip_key := ""
+var _hover := ""
+var _motion := {}
+var _trail: HBoxContainer
+var _parent: Label
+var _local_back: Callable
+var _base_parent := ""
+var _positioning := false
+
+
+func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected := "", navigate := Callable()) -> VBoxContainer:
+    _app = app
+    if name.is_empty(): name = "MenuBook"
+    _settings = app.mode == "settings" or _settings_index() >= 0 or OWNERS.has(app.mode)
+    _tabs = tabs if tabs else SETTINGS if _settings else _island_tabs()
+    _navigate = navigate if navigate.is_valid() else _switch_page
+    if not selected: selected = _origin()
+    mouse_filter = MOUSE_FILTER_IGNORE
+    app.ui.dim(0.)
+    app.ui.overlay.add_child(self)
+    app.ui.set_window_panel(self)
+    _build_rail()
+    sheet = U.sheet(self,U.PAPER,U.R_DIALOG,0,0)
+    sheet.name = "OptionsPage" if _settings else "MenuSheet"
+    U.fill(sheet)
+    _menu_pad = U.pad(sheet,U.SECTION,U.XXL)
+    var column := U.col(_menu_pad,U.SM)
+    _build_trail(column)
+    _build_header(column)
+    scroll = U.scroll(column)
+    scroll.name = "SettingsScroll" if _settings else "MenuScroll"
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    scroll.follow_focus = false
+    get_viewport().gui_focus_changed.connect(_follow_focus)
+    var margin := U.pad(scroll,U.SNUG,U.SM)
+    U.stretch(margin,true)
+    body = U.col(margin,U.LG)
+    if subtitle:
+        U.wrap(U.txt(body,subtitle,U.SMALL,U.SOFT,U.REGULAR)).name = "MenuSubtitle"
+    _build_perch()
+    _tip = U.sheet(self,U.FRAME_RIM,U.R_SMALL,U.MD,U.GAP)
+    _tip.name = "MenuTabHint"
+    _tip.mouse_filter = MOUSE_FILTER_IGNORE
+    _tip_label = U.txt(_tip,"",U.SMALL,U.KEYCAP,U.HEAVY)
+    _tip.hide()
+    app.ui.overlay.resized.connect(_fit)
+    U.watch_palette(self,_fit)
+    select(selected,title)
+    _fit()
+    return body
+
+
+func scroll_page() -> VBoxContainer:
+    # This page supplies flowing rows instead of a nested list with its own scroll.
+    body.size_flags_vertical = SIZE_SHRINK_BEGIN
+    return body
+
+
+func footer() -> HBoxContainer:
+    return U.row(scroll.get_parent(),U.MD,BoxContainer.ALIGNMENT_END)
+
+
+func _follow_focus(control: Control) -> void:
+    if not control or not scroll.is_ancestor_of(control) or not is_visible_in_tree(): return
+    # An inner scroller reveals its own focused row. Asking the outer one
+    # to reveal that same row can fail while the inner list is still moving.
+    var target := control
+    var ancestor := control.get_parent()
+    while ancestor != scroll:
+        if ancestor is ScrollContainer: target = ancestor
+        ancestor = ancestor.get_parent()
+    scroll.ensure_control_visible(target)
+
+
+func _settings_index() -> int:
+    for i in range(_app.trail.size()-1,-1,-1):
+        if _app.trail[i][0] == "settings": return i
+    return -1
+
+
+func _island_tabs() -> Dictionary:
+    var items := {}
+    for key: String in ISLAND:
+        if key in ["phone","build"] or _app.pages.has(key): items[key] = ISLAND[key]
+    return items
+
+
+func _origin() -> String:
+    if _settings:
+        var i := _settings_index()
+        if i >= 0 and _app.mode != "settings": return _app.trail[i][1].get("category","environment")
+        return _app.args.get("category",OWNERS.get(_app.mode,"environment"))
+    if _tabs.has(_app.mode): return _app.mode
+    if _app.mode == "build_catalog": return "build"
+    for i in range(_app.trail.size()-1,-1,-1):
+        if _tabs.has(_app.trail[i][0]): return _app.trail[i][0]
+    if _app.mode in ["item","pocket_slots","storage","search","send_to","rename","customize","import_issues","note","paste"]: return "bag"
+    if _app.mode == "photo": return "album"
+    return "phone"
+
+
+func _switch_page(key: String) -> void:
+    if _settings:
+        var index := _settings_index()
+        if index >= 0:
+            # Return to the original Settings entry and preserve its own caller.
+            _app.trail.resize(index+1)
+            _app.trail[index][1].category = key
+            _app.back()
+        else:
+            _app.open("settings",{"category":key})
+        return
+    if key == "build" and _app.pages.has("build_catalog"): key = "build_catalog"
+    if key == _app.mode: return
+    if _app.trail and _app.trail.back()[0] == key: _app.back()
+    else: _app.open(key)
+
+
+func _build_rail() -> void:
+    rail = Control.new()
+    rail.mouse_filter = MOUSE_FILTER_IGNORE
+    rail.name = "MenuRail"
+    add_child(rail)
+    for key: String in _tabs:
+        var data: Array = _tabs[key]
+        var button := U.category(rail,data[0],data[1],_navigate.bind(key),true)
+        button.name = ("Settings" if _settings else "Island") + key.capitalize()
+        button.tooltip_text = ""
+        navigation[key] = button
+        button.mouse_entered.connect(_enter.bind(key))
+        button.mouse_exited.connect(_leave.bind(key))
+        button.focus_entered.connect(_enter.bind(key,true))
+        button.focus_exited.connect(_leave.bind(key,true))
+
+
+func _build_trail(column: VBoxContainer) -> void:
+    _trail = U.row(column,U.LG)
+    _trail.name = "MenuTrail"
+    U.button(_trail,"Back",_back,U.FACE,U.INK,"back",U.TOOL).name = "MenuBack"
+    _parent = U.trim(U.txt(_trail,"",U.SMALL,U.INK,U.HEAVY))
+    if _app.trail:
+        var last: Array = _app.trail.back()
+        var id: String = last[0]
+        if id == "settings":
+            _base_parent = SETTINGS.get(last[1].get("category","environment"),SETTINGS.environment)[0]
+        elif ISLAND.has(id):
+            _base_parent = ISLAND[id][0]
+        else:
+            _base_parent = last[1].get("title",TITLES.get(id,id.capitalize()))
+    local_parent()
+
+
+func local_parent(title := "", back := Callable()) -> void:
+    _local_back = back
+    _parent.text = title if title else _base_parent
+    _trail.visible = not _parent.text.is_empty()
+
+
+func _back() -> void:
+    if _local_back.is_valid(): _local_back.call()
+    else: _app.back()
+
+
+func _build_header(column: VBoxContainer) -> void:
+    header = U.row(column,U.SM)
+    header.name = "MenuHeader"
+    picker = U.dropdown(header,"Settings category" if _settings else "Island menu")
+    picker.name = "SettingsCategory" if _settings else "MenuCategory"
+    picker.allow_reselect = true
+    picker.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    U.min_width(picker,U.ACTION)
+    U.min_height(picker,U.ACTION)
+    picker.add_theme_font_override("font",U.heading_font())
+    for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+        picker.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+    for state in ["font_color","font_pressed_color","font_hover_pressed_color"]:
+        U.font_color(picker,U.HEADING_INK,state)
+    U.font_color(picker,U.INK,&"font_hover_color")
+    for key: String in _tabs: picker.add_item(_tabs[key][0])
+    picker.item_selected.connect(func(i: int): _navigate.call(_tabs.keys()[i]))
+    U.gap(header)
+    var returning: bool = _app.mode == "dock_settings" or (_app.mode == "window_settings" and _app.args.has("return_window"))
+    close_button = U.round_btn(header,"close","Close settings" if _settings else "Close menu",
+        _app.back if returning else _app.close_all,U.ACTION,U.FACE,U.INK)
+    close_button.name = "CloseOptions" if _settings else "WindowClose"
+    header.resized.connect(_size_title)
+    header.child_order_changed.connect(_size_title)
+
+
+func _build_perch() -> void:
+    _ribbon = U.sheet(self,&"ribbon_edge",U.R_CONTROL,0,0)
+    _ribbon.name = "MenuRibbon"
+    _ribbon.mouse_filter = MOUSE_FILTER_IGNORE
+    _ribbon.add_theme_stylebox_override("panel",U.plate(&"ribbon_edge",U.R_CONTROL,0,0,0,U.FRAME_RIM,U.SELECT))
+    var inset := U.pad(_ribbon,U.SELECT,U.SELECT)
+    U.bind_appearance(inset,^"theme_override_constants/margin_bottom",U.px.bind(U.SNUG))
+    var face := U.sheet(inset,&"ribbon",U.R_SMALL,U.XXL,U.XXS)
+    face.mouse_filter = MOUSE_FILTER_IGNORE
+    var ribbon_row := U.row(face,U.GAP,BoxContainer.ALIGNMENT_CENTER)
+    U.glyph(ribbon_row,"settings" if _settings else "island",U.ICON,U.KEYCAP)
+    U.txt(ribbon_row,"Settings" if _settings else "Island",U.TITLE,U.KEYCAP,U.HEAVY)
+    _ribbon.rotation_degrees = -2.
+    _puffin = U.texture(self,PUFFIN,0.)
+    _puffin.name = "MenuPuffin"
+    _ribbon.minimum_size_changed.connect(_size_perch)
+
+
+func _size_perch() -> void:
+    if size.x <= 0.: return
+    var badge := _ribbon.get_combined_minimum_size().max(Vector2(0,U.px(U.HERO)))
+    var bird_width := float(U.px(U.TILE_SM))
+    var left := float(U.px(U.SECTION))
+    var ratio := clampf((size.x-left*2.) / (badge.x + bird_width),.1,1.)
+    _ribbon.size = badge
+    _ribbon.scale = Vector2.ONE * ratio
+    _ribbon.pivot_offset = badge * .5
+    _ribbon.position = Vector2(left,badge.y * -.22) - badge * .5
+    _ribbon.position.x += badge.x * ratio * .5
+    bird_width *= ratio
+    # The wing roots meet the sheet rim at y=66 in the artwork's 118 × 90 viewBox.
+    _puffin.size = Vector2(118.,90.) * (bird_width/118.)
+    _puffin.position = Vector2(left + badge.x*ratio - bird_width*.11, U.px(U.SELECT)*.5 - 66.*bird_width/118.)
+
+
+func select(key: String, title := "") -> void:
+    if not _tabs.has(key): key = _tabs.keys()[0]
+    _current = key
+    _tip.hide()
+    picker.select(_tabs.keys().find(key))
+    picker.text = title if title else _tabs[key][0]
+    scroll.accessibility_name = picker.text
+    for id: String in navigation:
+        U.set_category(navigation[id],id == _current)
+        _slide(id)
+    _size_title()
+
+
+func _size_title() -> void:
+    if not is_instance_valid(close_button) or not is_inside_tree(): return
+    # Use the frame's available width, even while an old, longer caption is
+    # still setting the minimum width of the header during a window resize.
+    var width := size.x - _menu_pad.get_theme_constant("margin_left") - _menu_pad.get_theme_constant("margin_right")
+    for action: Control in header.get_children():
+        if action != picker and action.visible:
+            width -= action.get_combined_minimum_size().x + header.get_theme_constant("separation")
+    var font_size := U.px(U.HEADING if size.x < U.px(U.LIMIT) * 2 else U.DISPLAY)
+    var text_size := U.heading_font().get_string_size(picker.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
+    picker.add_theme_font_size_override("font_size",font_size)
+    picker.custom_minimum_size.x = clampf(text_size.x + U.px(U.ICON) + U.px(U.LG),U.px(U.ACTION),maxf(width,U.px(U.ACTION)))
+
+
+func _fit() -> void:
+    if _positioning or not is_inside_tree(): return
+    _positioning = true
+    var area: Vector2 = _app.ui.overlay.size
+    var target := preferred_size if preferred_size != Vector2.ZERO else Vector2(U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
+    var gutter := float(U.px(U.LG))
+    var top := float(U.px(U.GUTTER))
+    var side := clampf(area.x * .055,U.px(U.GUTTER) + U.px(U.XL),U.px(U.TILE_MD))
+    var max_height := maxf(area.y - top - gutter,0.)
+    var count := navigation.size()
+    var minimum_tab_height := U.px(U.TOOL)
+    for button: Button in navigation.values():
+        minimum_tab_height = maxi(minimum_tab_height,ceili(button.get_combined_minimum_size().y))
+    rail.visible = area.x >= target.x + side + gutter and minf(max_height,target.y) >= (minimum_tab_height + U.px(U.SELECT))*count+gutter*2
+    if not rail.visible: side = gutter
+    size = target.min(Vector2(maxf(area.x - side - gutter,0.),max_height))
+    position = Vector2(side,maxf(top,(area.y-size.y)*.5-U.px(U.GAP)))
+    var compact := size.x < U.px(U.LIMIT)*2. or size.y < U.px(U.TILE_XL)*3.
+    var inset := U.px(U.LG) if compact else U.px(U.SECTION)
+    for prop in ["margin_left","margin_right"]: _menu_pad.add_theme_constant_override(prop,inset)
+    _menu_pad.add_theme_constant_override("margin_top",U.px(U.XXL))
+    _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact else U.XXL))
+    rail.position = Vector2(-U.px(U.HERO),gutter)
+    rail.size = Vector2(U.px(U.HERO),maxf(size.y-gutter*2,0.))
+    var step := (rail.size.y + U.px(U.SELECT))/count
+    var i := 0
+    for key: String in navigation:
+        var button: Button = navigation[key]
+        button.size = Vector2(U.px(U.ROW_MD),floorf(step*(i+1))-floorf(step*i)-U.px(U.SELECT))
+        button.position.y = floorf(i*step)
+        _slide(key,false)
+        i += 1
+    if not rail.visible: _tip.hide()
+    _size_title()
+    _size_perch()
+    _positioning = false
+
+
+func _enter(key: String, focus := false) -> void:
+    if not focus: _hover = key
+    if focus and _hover: return
+    var button: Button = navigation[key]
+    _tip_key = key
+    _tip_label.text = _tabs[key][0]
+    _tip.reset_size()
+    _tip.position = Vector2(U.px(U.MD),rail.position.y + button.position.y + (button.size.y - _tip.size.y)*.5)
+    _tip.show()
+    _slide(key)
+
+
+func _leave(key: String, focus := false) -> void:
+    if not focus and _hover == key: _hover = ""
+    if _tip_key == key and not _hover:
+        _tip_key = ""
+        _tip.hide()
+    _slide(key)
+
+
+func _slide(key: String, animate := true) -> void:
+    var button: Button = navigation[key]
+    var x := -float(U.px(U.SM)) if _current == key or _hover == key or button.has_focus() else 0.
+    if _motion.get(key) and _motion[key].is_valid(): _motion[key].kill()
+    if animate and button.visible and not is_equal_approx(x,button.position.x):
+        _motion[key] = U.motion(button,func(value: float): button.position.x = value,button.position.x,x,.12)
+    else:
+        button.position.x = x

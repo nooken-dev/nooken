@@ -3,6 +3,7 @@ extends Node
 const Screen := preload("res://ui/launch_screen.gd")
 const Logs := preload("res://debug_console/logs.gd")
 const Config := preload("res://config/game_config.gd")
+const Platform := preload("res://desktop/platform.gd")
 const Windows := preload("res://core/window_layout.gd")
 const GAME := "res://core/island.gd"
 const RESOURCES := [
@@ -27,7 +28,8 @@ func _launch() -> void:
     if not config:
         config = Config.new()
         config.name = "MasterConfig"
-        tree.root.add_child(config)
+    config.use_profile(Platform.session_folder(qa_path,session_profile))
+    if not config.is_inside_tree(): tree.root.add_child(config)
     get_window().min_size = Windows.configured_minimum()
     var screen: Screen
     var assets: Array[Resource] = []

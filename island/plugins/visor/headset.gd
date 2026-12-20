@@ -16,6 +16,7 @@ func activate(controller, manager) -> void:
     _app = controller
     _active = true
     manager.add_hook(ID, &"desktop_start_hint", _start_hint)
+    manager.add_hook(ID, &"devices_header", _devices_header)
     manager.add_hook(ID, &"before_desktop_shortcut", _shortcut)
     manager.add_hook(ID, &"hud_actions", _hud_actions)
     manager.add_hook(ID, &"hud_action", _hud_action)
@@ -40,6 +41,21 @@ func deactivate() -> void:
     if is_instance_valid(_preview_actor): _preview_actor.detach_accessory(ACCESSORY)
     _app.monitors.set_spatial_equipment(Callable())
     _refresh_surfaces()
+
+
+func _devices_header(directory) -> void:
+    var state := "Equipped" if _app.monitors.wearing_visor() else "Ready for Work Focus"
+    directory.device_action("VR Headset", state, "visor", _app.open.bind("plugin_details", {"plugin": ID, "title": "VR Headset settings"}))
+
+
+func draw_plugin_settings(page, parent: Control) -> void:
+    var worn: bool = _app.monitors.wearing_visor()
+    var card: VBoxContainer = page.section(parent, "Headset")
+    var wear := func():
+        equip(not _app.monitors.wearing_visor())
+        return _app.monitors.wearing_visor()
+    page.preference(card, "Wear headset", "See and arrange live app screens on the island.", worn,
+        wear, Config.prefers_file("preferences.controls", "visor")).name = "WearHeadset"
 
 
 func equip(equipped: bool, save_now := true, record_choice := true) -> bool:

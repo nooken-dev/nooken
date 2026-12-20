@@ -3,7 +3,8 @@
 # Options that apply at startup, on opening a view or at the next transition say so below.
 # For local customization, put the sections and keys you want to change in game.local.toml
 # beside this file. You can also point PUFFIN_GAME_CONFIG at an absolute path to a TOML patch.
-# After this file, the game merges .toml files in config.d/ in filename order. The local patch applies last.
+# After this file, the game merges .toml files in config.d/ in filename order.
+# Stock settings edits belong to the active profile. The local patch applies last.
 # Packaged builds also load game.toml and config.d/ beside the executable or macOS app bundle.
 # Numeric tunables use the ranges documented below. Colors use #RRGGBB or #RRGGBBAA.
 
@@ -152,10 +153,20 @@ return_ms = 220
 stagger_ms = 120
 
 [preferences.hud_widgets]
-# HUD widget order from top to bottom. Use "tailscale", "watch", and "printer" once each.
-# The printer widget appears once a printer is paired. Drag the grips to reorder visible widgets immediately.
-# Missing widget IDs keep their default order.
-order = ["tailscale", "watch", "printer"]
+# HUD widgets from top to bottom. Each of tailscale, printer, watch and clock can appear once.
+# Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder.
+# The printer appears when paired. Managed preferences update on save.
+order = ["tailscale", "printer", "watch", "clock"]
+# Hide these widget IDs in Edit HUD. Restored widgets follow their plugin's visibility.
+# Same IDs as order. Managed changes apply on save.
+hidden = []
+# Preferred width of the column in canvas pixels (168–544). Limited by the available
+# space on the island. Drag its right edge to resize. Managed changes apply on save.
+width_px = 360
+# Use the game appearance for widgets in place of their own styles. Updates on save when managed.
+game_style = false
+# Show the bottom-left widget column. Updates on save when managed.
+show_widgets = true
 
 [preferences.builder]
 # Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine.
@@ -217,42 +228,43 @@ long_toast_seconds = 4.5
 toast_fade_seconds = 0.24
 
 [ui.hud]
+# Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling.
 # Side of the phone and top-right badge buttons in UI pixels (36–88). Updates the island HUD on save.
-large_shortcut_size_px = 44
+large_shortcut_size_px = 66
 # Side of badge art on large shortcuts in UI pixels (24–80), limited by the button size.
-large_shortcut_icon_size_px = 31
+large_shortcut_icon_size_px = 50
 # Side of compact top-right buttons such as Help in UI pixels (34–70).
-compact_shortcut_size_px = 40
+compact_shortcut_size_px = 53
 # Side of badge art on compact top-right shortcuts in UI pixels (20–62), limited by the button size.
-compact_shortcut_icon_size_px = 28
+compact_shortcut_icon_size_px = 40
 # Side of bottom-right app shortcut buttons in UI pixels (34–88).
-bottom_shortcut_size_px = 53
+bottom_shortcut_size_px = 66
 # Side of bottom-right shortcut artwork in UI pixels (20–80), limited by the button size.
-bottom_shortcut_icon_size_px = 40
+bottom_shortcut_icon_size_px = 50
 # Gap between bottom-right shortcuts in UI pixels (0–24).
-bottom_shortcut_gap_px = 11
+bottom_shortcut_gap_px = 14
 # Margin from the right and bottom of the viewport for bottom-right shortcuts in UI pixels (0–64).
-bottom_shortcut_margin_px = 34
+bottom_shortcut_margin_px = 38
 # Maximum width of the numbered pocket row in UI pixels (560–840).
 quickbar_width_px = 720
 # Maximum side of a numbered pocket slot in UI pixels (42–88). Slots shrink to fit the row.
-quickbar_slot_size_px = 68
+quickbar_slot_size_px = 80
 # Separation of numbered pocket slots in UI pixels (0–24).
 quickbar_gap_px = 13
 # Separation of numbered pocket slots once nine or more are visible, in UI pixels (0–20).
 quickbar_dense_gap_px = 9
 # Padding around item artwork inside each numbered pocket slot in UI pixels (0–18).
-quickbar_icon_padding_px = 8.0
+quickbar_icon_padding_px = 9.0
 # Default opacity behind a new modal dialog (0–1). Some panels set their own opacity.
 dialog_backdrop_opacity = 0.31
 
 [ui.phone]
 # Maximum phone width in UI pixels (330–730). The frame also fits the current window.
-max_width_px = 426
+max_width_px = 710
 # Maximum phone height in UI pixels (350–940). The frame also fits the current window.
-max_height_px = 614
+max_height_px = 748
 # Opacity of the backdrop while the phone is open (0–1).
-backdrop_opacity = 0.25
+backdrop_opacity = 0.0
 # Default tab the next time the phone opens. Choose controls, island, or updates.
 opening_tab = "controls"
 # Number of recent updates to retain (1–80).
@@ -263,10 +275,6 @@ duplicate_notice_ms = 4000
 [ui.watch]
 # How often the HUD reads the existing native watch sampler, in seconds (0.1–1.25).
 poll_seconds = 0.2
-# Side of the shortcut when the watch is off, in UI pixels (38–70).
-shortcut_size_px = 53
-# Side of the watch icon inside its shortcut, in UI pixels (20–62), limited by the button size.
-shortcut_icon_size_px = 43
 # Opacity of the backdrop behind the watch panel (0–1).
 backdrop_opacity = 0.22
 

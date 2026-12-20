@@ -13,7 +13,7 @@ const APPEARANCE_DEFAULTS := {"icon_size_percent":100, "custom_icon_circles":fal
 const EDIT_HINT := "\nRight-click to edit HUD shortcuts"
 const COLUMNS := {"top":4, "bottom":6}
 const NAMES := {"launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
-const KEYS := {"bag":"I", "build":"B", "camera":"C", "projects":"M", "islands":"T"}
+const KEYS := {"bag":"I", "build":"B", "camera":"C", "projects":"M", "islands":"T", "help":"F1", "settings":"Esc"}
 const TIPS := {"help":"Controls and shortcuts    F1", "launcher":"Launcher    Super + Space",
     "camera":"Take a picture    C", "system_panel":"System tray and controls", "t3":"T3 Code    Ctrl + T",
     "codex":"Pip chat    Ctrl + J", "app_library":"All apps", "build":"Arrange and build    B"}
@@ -26,6 +26,7 @@ var _top: ScrollContainer
 var _bottom: ScrollContainer
 var _revision := -1
 var _buttons: Dictionary[String, Button] = {}
+var _space: Array[Rect2] = []
 
 
 func setup(controller) -> void:
@@ -155,10 +156,13 @@ func reset_appearance() -> void:
 func rebuild() -> void:
     _buttons.clear()
     ui.pocket_btn = null
+    ui.place_settings("settings" in pins.top or "settings" in pins.bottom)
+    _space = _available_space()
     _group(_bottom,"bottom")
     _group(_top,"top")
     var margin: float = ui.EDGE_MARGIN
     var y: float = _top.get_rect().end.y + ui.SHORTCUT_GAP if _top.visible else margin
+    if ui.settings_btn.visible: y = maxf(y,ui.settings_btn.get_rect().end.y + ui.SHORTCUT_GAP)
     U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(66,25),Vector2(-margin,y))
     ui.arrange_hud()
 
@@ -167,8 +171,15 @@ func button_for(id: String) -> Button:
     return _buttons.get(id)
 
 
+func _available_space() -> Array[Rect2]:
+    var margin: float = ui.EDGE_MARGIN
+    return [ui.shortcut_space(true,margin),ui.shortcut_space(false,margin),ui.shortcut_space(false,margin,true)]
+
+
 func relayout() -> void:
-    if not pins.is_empty(): rebuild()
+    # Refreshing pocket contents and widget values can signal several layout
+    # changes together. Keep focus and hovered buttons when their area is stable.
+    if not pins.is_empty() and _space != _available_space(): rebuild()
 
 
 func _group(frame: ScrollContainer, corner: String) -> void:
@@ -181,8 +192,8 @@ func _group(frame: ScrollContainer, corner: String) -> void:
     ui._reveal(frame,not ids.is_empty())
     if ids.is_empty(): return
 
-    var gap: Variant = U.SM if top else Config.integer("ui.hud","bottom_shortcut_gap_px",11,0,24)
-    var margin: float = ui.EDGE_MARGIN if top else Config.integer("ui.hud","bottom_shortcut_margin_px",34,0,64)
+    var gap: Variant = U.MD if top else Config.integer("ui.hud","bottom_shortcut_gap_px",14,0,24)
+    var margin: float = ui.EDGE_MARGIN
     var body := U.col(frame,gap)
     var separation := body.get_theme_constant("separation")
     var side: float = U.control_size(ui.shortcut_side(top))
@@ -205,7 +216,7 @@ func _group(frame: ScrollContainer, corner: String) -> void:
     frame.clip_contents = horizontal or vertical
     var size := (natural + Vector2(v_thickness if vertical else 0.,h_thickness if horizontal else 0.)).min(bounds.size)
     U.anchor(frame,Control.PRESET_TOP_RIGHT if top else Control.PRESET_BOTTOM_RIGHT,size,
-        Vector2(-margin,bounds.position.y if top else bounds.end.y - ui.play.size.y))
+        Vector2(bounds.end.x - ui.play.size.x,bounds.position.y if top else bounds.end.y - ui.play.size.y))
     if frame.clip_contents: _restore_scroll.call_deferred(frame,body,offset,top)
 
 
@@ -256,13 +267,9 @@ func _build_button(group: BoxContainer, corner: String, id: String, top: bool) -
     var action := _activate.bind(id)
     var slot: Control = ui.play_motion.slot(group)
     if group is VBoxContainer: slot.size_flags_horizontal = Control.SIZE_SHRINK_END
-    var button: Button
-    var compact := not top or id in ["launcher","help","system_panel"]
-    if id == "system_panel":
-        button = U.round_btn(slot,icon,title,action,ui.shortcut_side(top,true),U.PINE,U.WHITE)
-    else:
-        var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,"")) if top and not compact else ""
-        button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title,top,compact)
+    var compact := top and id in ["launcher","help","system_panel"]
+    var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
+    var button: Button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title,top,compact)
     button.name = NAMES.get(id,"Hud_" + id)
     button.accessibility_name = TIPS.get(id,title)
     if app.monitors.workspace and app.monitors.workspace.keys.bindings:

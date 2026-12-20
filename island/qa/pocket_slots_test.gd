@@ -1,12 +1,24 @@
 extends "res://qa/ui_test.gd"
 ## Exercise fixed positions with game inputs, real file imports and a separate save.
 
+func capture(tag: String):
+    if DisplayServer.get_name() == "headless":
+        await create_timer(.28).timeout
+    else:
+        await super.capture(tag)
+
 func tap(id: String) -> bool:
     await create_timer(.26).timeout
     var node: Control = game.ui.screen.find_child(id,true,false)
     if not node or not node.is_visible_in_tree():
         check(false,"Missing control "+id)
         return false
+    var ancestor := node.get_parent()
+    while ancestor:
+        if ancestor is ScrollContainer:
+            ancestor.ensure_control_visible(node)
+            await process_frame
+        ancestor = ancestor.get_parent()
     await click(node)
     await process_frame
     return true
@@ -20,7 +32,7 @@ func size_to(n: int) -> bool:
     if not await tap("ApplyPockets"):return false
     game.close_all()
     await process_frame
-    check(db.pocket_slots==n and game.ui.quickbar.get_child_count()==n,"Exactly %d circles"%n)
+    check(db.pocket_slots==n and game.ui.quickbar.get_child_count()==n,"Exactly %d quick slots"%n)
     return db.pocket_slots==n
 
 func exercise():
@@ -44,9 +56,12 @@ func exercise():
     await capture("pocket-gap")
     await keyboard(KEY_2)
     check(db.hand=="frame" and ui.quick==["","frame","travel"],"Holding slot two keeps the gap")
+    check(ui._held.visible and ui._keycaps.held.get_child(0).text=="2"
+        and ui.quick_slot(1).global_position.y < ui.quick_slot(0).global_position.y,
+        "The held item shows its pocket shortcut and lifts its slot")
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_4)
-    check(not db.hand and not game._choosing_file(),"Disabled number keys have no action")
+    check(not db.hand and not game._choosing_file() and not ui._held.visible,"Stowing an item clears the chip and disabled number keys have no action")
     await keyboard(KEY_I)
     await capture("pocket-grid")
     check(game.modules.pockets.grid.get_child_count()==3,"Pockets also shows the gap")
@@ -73,7 +88,7 @@ func exercise():
     var last:Control=ui.quickbar.get_child(9)
     var at:Vector2=last.get_global_rect().get_center()
     var dest:Dictionary=game._file_destination(at,true)
-    check(dest.spot.get("pocket")==9,"A direct file drop targets the tenth circle")
+    check(dest.spot.get("pocket")==9,"A direct file drop targets the tenth slot")
     var path:String=db.root.path_join("slot-ten.txt")
     var file:=FileAccess.open(path,FileAccess.WRITE)
     file.store_string("Puffin Bay")
@@ -83,7 +98,8 @@ func exercise():
     while Time.get_ticks_msec()<deadline and not ui.quick[9]:await process_frame
     check(ui.quick[9]!="" and not ui.quick[0],"The copied file skips earlier holes")
     await keyboard(KEY_0)
-    check(db.hand==ui.quick[9] and db.hand!="","Zero selects pocket ten")
+    check(db.hand==ui.quick[9] and db.hand!="" and ui._keycaps.held.get_child(0).text=="0",
+        "Pocket ten uses the zero key and shows the same shortcut on the held item")
     await capture("pocket-ten")
     var saved:Dictionary=JSON.parse_string(db.native.load_island())
     check(saved.pocket_slots==10 and saved.objects.frame.slot==1 and saved.objects.travel.slot==2,"An island reload keeps the capacity and positions")

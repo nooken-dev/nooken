@@ -1,21 +1,11 @@
-extends PanelContainer
+extends Node
 ## The settings window owns navigation and layout. Preferences and side
 ## effects stay in Options so pages, shortcuts and agents use the same paths.
 const U := preload("res://ui/paint.gd")
 const PREVIEW := preload("res://shaders/settings_preview.gdshader")
 const AgentCharacters := preload("res://options/agent_characters.gd")
-const CATEGORIES := {
-    "environment": ["Environment", "island"],
-    "appearance": ["Appearance", "moon"],
-    "graphics": ["Display & graphics", "desktop"],
-    "audio": ["Audio", "volume"],
-    "desktop": ["Desktop & HUD", "grid"],
-    "controls": ["Controls", "keyboard"],
-    "connectivity": ["Connectivity", "wifi"],
-    "integrations": ["Integrations", "group"],
-    "agents": ["Agent characters", "agent"],
-    "system": ["System", "sliders"],
-}
+const Book := preload("res://ui/menu_book.gd")
+const CATEGORIES := Book.SETTINGS
 const MAIN_CHANNELS := {
     "master": "Master volume", "effects": "Sound effects",
     "ambience": "Ambience", "music": "Cove Radio"
@@ -24,10 +14,7 @@ const LIMITS := [0,30,60,90,120,144,165,240]
 
 var options
 var app
-var _rail: VBoxContainer
-var _navigation := {}
-var _picker: OptionButton
-var _heading: Label
+var _book: Book
 var _scroll: ScrollContainer
 var _body: VBoxContainer
 var _current := ""
@@ -47,83 +34,34 @@ var _characters: AgentCharacters
 func setup(controller, args: Dictionary) -> void:
     options = controller
     app = options.app
-    var ui = app.ui
-    ui.dim()
-    var center := U.center(ui.overlay)
-    U.fill(center,U.MD)
-    name = "OptionsPage"
-    add_theme_stylebox_override("panel", U.plate(U.PAPER,U.R_FRAME,U.MD,U.MD))
-    center.add_child(self)
-    ui.set_window_panel(center)
-    var split := U.row(self, U.MD)
-    _rail = U.col(split, U.MD)
-    var title := U.col(U.pad(_rail,U.MD,U.LG), U.XXS)
-    U.txt(title,"Settings",U.DISPLAY,U.INK,U.HEAVY)
-    _text(title,"Saves automatically",U.SMALL,U.SOFT)
-    var menu := U.col(U.scroll(_rail),U.XS)
-    U.stretch(menu)
-    for key: String in CATEGORIES:
-        if key in ["desktop","connectivity"]: U.gap(menu,0,U.SM)
-        var item: Array = CATEGORIES[key]
-        var button := U.category(menu,item[0],item[1],select.bind(key))
-        button.name = "Settings" + key.capitalize()
-        _navigation[key] = button
-    var page := U.col(U.stretch(U.sheet(split,U.WHITE,U.R_GROUP,U.XL,U.XL)),U.XL)
-    var header := U.row(page)
-    _heading = U.trim(U.txt(header,"",U.TITLE,U.INK,U.HEAVY))
-    U.stretch(_heading)
-    _picker = U.dropdown(header,"Settings category")
-    _picker.name = "SettingsCategory"
-    U.stretch(_picker)
-    for key: String in CATEGORIES: _picker.add_item(CATEGORIES[key][0])
-    _picker.item_selected.connect(func(i: int): select(CATEGORIES.keys()[i]))
-    U.round_btn(header,"close","Close settings",app.close_all,U.TOOL,U.FOG,U.INK).name = "CloseOptions"
-    _scroll = U.scroll(page)
-    _scroll.name = "SettingsScroll"
-    var bar := _scroll.get_v_scroll_bar()
-    for state in ["grabber","grabber_highlight","grabber_pressed"]:
-        bar.add_theme_stylebox_override(state,U.plate(&"settings.scroll_thumb" if state == "grabber" else U.TEAL,U.R_TRACK,U.XS,U.XS))
-    _body = U.col(U.stretch(U.pad(_scroll,U.XS,U.XS)),U.XL)
-    _managed = _text(page,"Some settings are managed in the game configuration.",U.SMALL,U.SOFT)
-    U.wrap(_managed)
-    ui.overlay.resized.connect(_fit)
-    U.watch_palette(self,_fit)
-    _fit()
+    _book = Book.new()
     var category: String = args.get("category","environment")
-    select(category if CATEGORIES.has(category) else "environment")
-
-
-func _fit() -> void:
-    # Use one category picker in place of the rail when the reading column
-    # would get squeezed. Both panes can scroll on shorter displays.
-    var viewport: Vector2 = app.ui.overlay.size - Vector2.ONE * U.px(U.MD) * 2
-    var rail_width := U.px(U.PICKER) + U.px(U.MD)
-    for item: Button in _navigation.values():
-        rail_width = maxi(rail_width,ceili(item.get_combined_minimum_size().x))
-    var preferred := Vector2(960,684) * U.scale_for("control")
-    custom_minimum_size = preferred.min(viewport)
-    _rail.custom_minimum_size.x = rail_width
-    _rail.visible = custom_minimum_size.x >= rail_width + U.px(U.WIDE) * 3 + U.px(U.SECTION)
-    _picker.visible = not _rail.visible
-    _heading.visible = _rail.visible
-    _size_preview()
+    if not CATEGORIES.has(category): category = "environment"
+    _book.setup(app,CATEGORIES[category][0],"",CATEGORIES,category,select)
+    _book.add_child(self)
+    _scroll = _book.scroll
+    var page := _book.scroll_page()
+    _body = U.col(page,U.XL)
+    _managed = _hint(page,"Some settings are managed in the game configuration.")
+    _book.resized.connect(_size_preview)
+    U.watch_palette(self,_size_preview)
+    select(category)
 
 
 func _size_preview() -> void:
     if not is_instance_valid(_preview_image): return
-    var short := custom_minimum_size.y < U.px(U.TILE_XL)*3 + U.px(U.ROW_SM)
+    var short := _book.size.y < U.px(U.TILE_XL)*3 + U.px(U.ROW_SM)
     U.min_height(_preview_image,U.TILE_MD if short else U.TILE_XL)
 
 
 func select(key: String) -> void:
-    if key == _current: return
+    if key == _current:
+        if key == "agents": cancel_agent_rule()
+        return
     _current = key
     app.args.category = key
-    _picker.select(CATEGORIES.keys().find(key))
-    _heading.text = CATEGORIES[key][0]
-    _scroll.accessibility_name = _heading.text
-    for id: String in _navigation:
-        U.set_category(_navigation[id],id == key)
+    _book.select(key)
+    _book.local_parent()
     _release_preview()
     options.clear_preferences()
     U.clear(_body)
@@ -144,8 +82,7 @@ func select(key: String) -> void:
 
 
 func _text(parent: Control, words: String, size_token := U.BODY, role := U.INK) -> Label:
-    var label := U.txt(parent,words,size_token,role,U.TEXT)
-    U.interface_text(label)
+    var label := U.txt(parent,words,size_token,role,U.REGULAR if role == U.SOFT else U.HEAVY)
     return label
 
 
@@ -165,14 +102,14 @@ func _rule() -> void:
 
 func _link(parent: Control, id: String, title: String, hint: String, icon: String, action: Callable, external := false) -> void:
     # Layer the non-interactive contents over a single, full-width target.
-    var row := U.sheet(parent,U.CLEAR,U.R_CONTROL,0,0)
-    var button := U.button(row,"",action,U.PAPER,U.INK,"",U.ROW_SM)
+    var row := U.sheet(parent,U.WHITE,U.R_CONTROL,0,0)
+    var button := U.button(row,"",action,U.CLEAR,U.INK,"",U.ROW_SM)
     button.name = id
-    button.size_flags_vertical = SIZE_FILL
+    button.size_flags_vertical = Control.SIZE_FILL
     button.accessibility_name = title
     button.accessibility_description = hint
     var content := U.row(U.pad(row,U.LG,U.MD),U.MD)
-    U.glyph(content,icon,U.ICON,U.INK)
+    U.glyph(content,icon,U.ICON,U.HEADING_INK)
     var labels := U.col(content,U.XXS)
     U.stretch(labels)
     U.wrap(_text(labels,title))
@@ -181,18 +118,19 @@ func _link(parent: Control, id: String, title: String, hint: String, icon: Strin
 
 
 func _environment() -> void:
-    if get_viewport().disable_3d:
-        _hint(_body,"Leave Work Focus to see the island preview.")
-    elif app.db.outdoors(app.db.area):
-        _preview(_body)
-    else:
-        _hint(_body,"Step outside to see the sky and weather change.")
+    # The live vista sits below the controls, leaving the first rows available immediately.
     var time := _group("Time of day")
     options._choices(time,"lighting",options.LIGHTS,options.LIGHTS.find(app.wall_clock_mode))
     _hint(time,"Local time follows this computer’s clock.")
     options._choices(_group("Weather"),"weather",options.WEATHER,options.WEATHER.find(options._weather()))
     _rule()
     options._switch(_body,"wildlife","Wildlife","Show birds, fish and butterflies around the island.")
+    if get_viewport().disable_3d:
+        _hint(_body,"Leave Work Focus to see the island preview.")
+    elif app.db.outdoors(app.db.area):
+        _preview(_body)
+    else:
+        _hint(_body,"Step outside to see the sky and weather change.")
 
 
 func _release_preview() -> void:
@@ -329,7 +267,7 @@ func _audio() -> void:
     _hint(volumes,"Release a slider to hear a sample. Speaker buttons mute each channel.")
     _reset = U.button(volumes,"Reset volume levels",options.reset_volumes,U.FOG,U.INK,"reload",U.TOOL)
     _reset.name = "ResetVolumes"
-    _reset.size_flags_horizontal = SIZE_SHRINK_BEGIN
+    _reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     U.interface_text(_reset)
     options._switch(_body,"directional","Directional sound","Hear nearby sounds from their position on the island.")
     var more := U.col(_body,U.SM)
@@ -338,11 +276,18 @@ func _audio() -> void:
 
 
 func _desktop() -> void:
-    var tools := U.col(_body,U.SM)
+    var tools := _group("Desktop")
     if app.feeds.nested:
         _link(tools,"OpenWindowSettings","Window layout","Set how new windows and the dock share space.","tiled",app.open.bind("window_settings"))
         _link(tools,"OpenDockSettings","Customize dock","Move the dock and arrange its shortcuts.","sliders",app.open.bind("dock_settings"))
-    _link(tools,"EditHud","Edit HUD","Arrange shortcuts on the island.","grid",app.open.bind("hud_shortcuts"))
+    else:
+        _link(tools,"OpenWindowSettings","Window layout","Set the layout and appearance for hosted desktop windows.","tiled",
+            app.open.bind("stock_settings",{"sections":["desktop.layout","desktop.windows"],"title":"Window layout"}))
+        _link(tools,"OpenDockSettings","Customize dock","Set the defaults for the hosted desktop dock.","sliders",
+            app.open.bind("stock_settings",{"sections":["desktop.dock"],"title":"Customize dock"}))
+    _rule()
+    tools = _group("Island")
+    _link(tools,"EditHud","Edit HUD","Arrange shortcuts and widgets on the island.","grid",app.open.bind("hud_shortcuts"))
     _link(tools,"OpenHudAnimation","HUD animation","Preview transitions for the HUD, dock and windows.","play",app.open.bind("hud_animation"))
 
 
@@ -352,6 +297,9 @@ func _controls() -> void:
     var links := U.col(_body,U.SM)
     if app.feeds.nested:
         _link(links,"EditKeybindings","Keyboard shortcuts",app.monitors.workspace.keys.prefix_hint("keys","K","/"),"keyboard",options._edit_keys,true)
+    else:
+        _link(links,"EditKeybindings","Keyboard shortcuts","Browse and edit bindings for the desktop.","keyboard",
+            app.open.bind("stock_settings",{"sections":["input.shortcuts"],"title":"Keyboard shortcuts"}))
     _link(links,"ControlsGuide","Island controls","Movement, camera and interaction shortcuts.","help",app.open.bind("help"))
 
 
@@ -379,6 +327,10 @@ func _agents() -> void:
     _body.add_child(_characters)
     var target: Dictionary = app.args.get("agent_target",{})
     app.args.erase("agent_target")
+    _characters.editing_changed.connect(func(editing: bool):
+        _book.local_parent("Agent characters" if editing else "",cancel_agent_rule if editing else Callable())
+        _book.select("agents","Character rule" if editing else "")
+        _scroll.scroll_vertical = 0)
     _characters.setup(app,target)
 
 
@@ -391,6 +343,7 @@ func _system() -> void:
     if options.system.supported():
         _link(tools,"OpenSystem","Computer settings","System sound, power, date and accounts.","sliders",app.open.bind("system_panel"))
     _link(tools,"Backups","Island backups","Find tools for backup and recovery.","history",app.open.bind("backup"))
+    _link(tools,"OpenStockSettings","Stock settings","Edit configuration values, colors and shortcuts.","sliders",app.open.bind("stock_settings"))
     var usage := _group("Resources")
     _stats = _hint(usage,"")
     var save_folder := DirAccess.open(app.db.root)
@@ -400,9 +353,9 @@ func _system() -> void:
     _rule()
     var session := _group("End session")
     _hint(session,"Quitting closes Puffin Bay and may disconnect open apps.")
-    var leave := U.button(session,"Quit game…",options._ask_quit,U.FOG,options.DANGER,"power")
+    var leave := U.button(session,"Quit game…",options._ask_quit,U.DANGER_FILL,U.ACTIVE_INK,"power")
     leave.name = "QuitGame"
-    leave.size_flags_horizontal = SIZE_SHRINK_BEGIN
+    leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 
 func refresh() -> void:

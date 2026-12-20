@@ -2,6 +2,8 @@ extends Node
 ## The map is another way into the world. A pin can refer to a spot, a
 ## building entrance or a computer on top of a desk. It stays with the object.
 const U=preload("res://ui/paint.gd")
+const Book=preload("res://ui/menu_book.gd")
+const Layout=preload("res://ui/menu_layout.gd")
 const Chart=preload("res://ui/chart.gd")
 const Seed=preload("res://core/seed.gd")
 const NEAR := 2.0
@@ -93,32 +95,32 @@ func _ordered():
     keys.push_front("bay")
     return keys
 
-func _preview(parent:Control,key:String,width:int,height:int):
+func _preview(parent:Control,key:String):
     var file="res://regions/previews/"+key+".jpg"
     if ResourceLoader.exists(file):
-        var preview=U.texture(parent,load(file),width,height)
+        var preview=U.texture(parent,load(file),0.)
+        U.min_height(preview,U.ROW_SM)
         preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
         preview.size_flags_horizontal=U.H
         return preview
     var map=Chart.new()
     parent.add_child(map)
-    map.custom_minimum_size=Vector2(width,height)
+    U.min_height(map,U.ROW_SM)
     map.setup(app,"",key,true)
     return map
 
 func islands(params:Dictionary):
     var root=ui.window("Your islands",1190,824,"Pick a building to go inside, choose a landmark or drop a pin.")
-    var body=U.row(root,U.XL)
-    U.stretch(body,true)
-    var nav=U.col(body,U.MD)
-    nav.custom_minimum_size.x=350.
-    sidebar=U.scroll(nav)
-    list=U.col(sidebar)
+    var nav=U.row(root,U.MD)
+    sidebar=U.scroll(nav,0,true)
+    U.min_height(sidebar,U.ROW_SM)
+    sidebar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+    list=U.row(sidebar,U.SM,BoxContainer.ALIGNMENT_BEGIN)
     U.stretch(list)
-    add_button=U.button(nav,"New island",app.open.bind("region_form"),U.MINT,U.PINE,"plus",U.HERO)
-    var pane=U.sheet(body,U.WHITE,U.R_DIALOG,U.LG,U.LG)
-    U.stretch(pane,true)
-    view=U.col(pane)
+    add_button=U.button(nav,"New island",app.open.bind("region_form"),U.FACE,U.INK,"plus",U.ACTION)
+    add_button.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+    view=U.col(root,U.MD)
+    U.stretch(view,true)
     var key:String=params.get("view",db.region_of(db.area))
     _show(key if db.outdoors(key) else "bay")
 
@@ -137,23 +139,16 @@ func _show(key:String):
     choices.clear()
     for k in _ordered():
         var active:bool=k==selected
-        var btn=U.button(list,"",_show.bind(k),U.PINE if active else U.WHITE,U.INK,"",U.TILE_SM,0,U.R_CARD)
-        U.stretch(btn)
+        var btn=U.button(list,db.title(k),_show.bind(k),U.FACE,U.INK,"",U.ACTION)
         choices[k]=btn
-        var row=U.row(btn)
-        U.fill(row,U.MD)
-        var style=db.islands.get(k,{}).get("style","bay")
-        var tile=Chart.new()
-        row.add_child(tile)
-        tile.custom_minimum_size=Vector2(72.,72.)
-        tile.setup(app,k,style,true)
-        var column=U.col(row,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
-        U.stretch(column)
-        U.trim(U.txt(column,db.title(k),U.LEAD,U.WHITE if active else U.INK,U.HEAVY))
+        U.stretch(btn)
+        U.min_width(btn,U.TILE_SM)
+        btn.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+        btn.clip_text=true
+        U.set_choice(btn,active,false)
         var qty:int=counts[k][1]
-        var label:String="You’re here" if k==current else ("No desks yet" if qty<1 else "%d computer%s"%[qty,"" if qty==1 else "s"])
-        U.trim(U.txt(column,label,U.SMALL,U.MINT if active else U.SOFT,U.REGULAR))
-        U.glyph(row,"location" if k==current else "right",U.ICON_MD,U.MINT if active else U.SOFT)
+        var label:String="You?re here" if k==current else ("No desks yet" if qty<1 else "%d computer%s"%[qty,"" if qty==1 else "s"])
+        btn.tooltip_text=db.title(k)+" ? "+label
         if active:app.modules.studio._reveal.call_deferred(sidebar.get_instance_id(),btn.get_instance_id())
     var region_style:String=db.islands.get(key,{}).get("style","bay")
     var heading=U.row(view,U.GAP)
@@ -167,18 +162,18 @@ func _show(key:String):
         edit_button=U.round_btn(heading,"edit","Edit name and landscape",app.open.bind("region_form",{"id":key}),U.TOOL,U.FOG)
     chart=Chart.new()
     view.add_child(chart)
-    chart.custom_minimum_size=Vector2(550,440)
+    U.min_height(chart,U.LIMIT)
     U.stretch(chart,true)
     chart.setup(app,key,region_style)
     chart.chose.connect(_pick)
     var footer=U.row(view)
-    U.glyph(footer,"location",U.ICON,U.PINE)
+    U.glyph(footer,"location",U.ICON,U.HEADING_INK)
     var caption=U.col(footer,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(caption)
     pin_label=U.trim(U.txt(caption,"",U.BODY,U.INK,U.HEAVY))
     description=U.trim(U.txt(caption,"",U.SMALL,U.SOFT,U.REGULAR))
-    build_button=U.button(footer,"Build here",_travel.bind(true),U.MINT,U.PINE,"build",U.HERO)
-    visit_button=U.button(footer,"Visit",_travel.bind(false),U.PINE,U.WHITE,"right",U.HERO)
+    build_button=U.button(footer,"Build here",_travel.bind(true),U.FACE,U.INK,"build",U.ACTION)
+    visit_button=U.button(footer,"Visit",_travel.bind(false),U.ACTIVE,U.ACTIVE_INK,"right",U.ACTION)
     var saved:Array=db.settings.get("landings",{}).get(key,[.16,4.95])
     if current==key and db.area!=key:
         var door=db.objects[db.area]
@@ -269,7 +264,8 @@ func region_form(params:Dictionary):
     if editing and not db.islands.has(editing):editing=""
     setting=db.islands.get(editing,{}).get("style","coral")
     starter=2
-    var root=ui.window("Edit island" if editing else "A new island",1146,552 if editing else 736,
+    var book=Book.new()
+    var root=book.setup(app,"Edit island" if editing else "A new island",
         "Changing the scenery keeps every building and object in place." if editing else
         "Carry your pockets, work corners and apps with you. Each island keeps its own buildings and furniture.")
     var row=U.row(root,U.LG)
@@ -280,43 +276,43 @@ func region_form(params:Dictionary):
     U.txt(root,"Landscape",U.LEAD,U.INK,U.HEAVY)
     styles.clear()
     starts.clear()
-    var strip=U.row(root,U.GAP)
+    var strip=Layout.tiles(root,Chart.STYLES.size(),U.TILE_MD)
     for k in Chart.STYLES:
         var data=Chart.STYLES[k]
-        var btn=U.button(strip,"",_style.bind(k),U.WHITE,U.INK,"",U.TILE_XL,0,U.R_CARD)
+        var btn=U.button(strip,"",_style.bind(k),U.FACE,U.INK,"",U.TILE_LG,0,U.R_CONTROL)
         U.stretch(btn)
         styles[k]=btn
-        var layout=U.col(btn,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
+        var layout=U.col(btn,U.SNUG)
         U.fill(layout,U.SM)
-        _preview(layout,k,170,118)
-        var text=U.txt(layout,data[0],U.BODY,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-        text.clip_text=true
-        btn.tooltip_text=data[4]
-    description=U.txt(root,"",U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
+        _preview(layout,k)
+        var text=U.wrap(U.txt(layout,data[0],U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+        text.max_lines_visible=2
+        text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+        U.stretch(text,true)
+        btn.tooltip_text=data[0]+" ? "+data[4]
+    description=U.wrap(U.txt(root,"",U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     if not editing:
         var header=U.row(root)
         U.txt(header,"Start with",U.LEAD,U.INK,U.HEAVY)
         U.gap(header)
         var project=U.row(header,U.SM)
-        project.custom_minimum_size.x=330
+        U.stretch(project)
         U.trim(U.txt(project,db.project().name,U.BODY,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
         U.glyph(project,"work",U.ICON_MD,U.PINE)
-        var options=U.row(root)
+        var options=Layout.tiles(root,STARTS.size(),U.WIDE)
         for i in STARTS.size():
-            var card=U.button(options,"",_start.bind(i),U.WHITE,U.INK,"",U.TILE_MD,0,U.R_CARD)
+            var card=U.button(options,"",_start.bind(i),U.FACE,U.INK,"",U.TILE_MD,0,U.R_CONTROL)
             U.stretch(card)
             starts[i]=card
-            var holder=U.row(card,U.SM)
-            U.fill(holder,U.MD)
-            U.texture(holder,U.Art.icon(STARTS[i][0]),74)
-            var stack=U.col(holder,U.XXS,BoxContainer.ALIGNMENT_CENTER)
-            U.stretch(stack)
-            U.trim(U.txt(stack,STARTS[i][1],U.LEAD,U.INK,U.HEAVY))
-            U.trim(U.txt(stack,STARTS[i][2],U.SMALL,U.SOFT,U.REGULAR))
-    U.gap(root,0,0)
-    var actions=U.row(root,U.MD,BoxContainer.ALIGNMENT_END)
-    U.button(actions,"Cancel",app.back,U.FOG,U.INK,"",U.HERO)
-    save_button=U.button(actions,"Save island" if editing else "Create and visit",_save,U.PINE,U.WHITE,"check" if editing else "right",U.HERO)
+            var stack=U.col(card,U.XXS,BoxContainer.ALIGNMENT_CENTER)
+            U.fill(stack,U.SM)
+            U.texture(stack,U.Art.icon(STARTS[i][0]),U.ICON_FEATURE)
+            U.trim(U.txt(stack,STARTS[i][1],U.BODY,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+            U.trim(U.txt(stack,STARTS[i][2],U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
+            card.tooltip_text=STARTS[i][1]+" ? "+STARTS[i][2]
+    var actions=book.footer()
+    U.button(actions,"Cancel",app.back,U.CANCEL_FILL,U.ACTIVE_INK)
+    save_button=U.button(actions,"Save island" if editing else "Create and visit",_save,U.ACTIVE,U.ACTIVE_INK,"check" if editing else "right")
     _style(setting)
     _start(starter)
 
@@ -324,10 +320,12 @@ func _highlight(buttons:Dictionary,key):
     for id in buttons:
         var btn=buttons[id]
         var selected_here:bool=id==key
-        for s in ["normal","hover","pressed"]:
-            var tint: StringName = U.MINT if selected_here else U.WHITE
-            if s != "normal": tint = &"travel.option_selected_hover" if selected_here else &"travel.option_hover"
-            btn.add_theme_stylebox_override(s,U.plate(tint,U.R_CARD,0,0,0,U.TEAL if selected_here else U.FOG,U.SELECT if selected_here else U.RULE))
+        U.set_choice(btn,selected_here)
+        btn.accessibility_name=btn.tooltip_text+(", selected" if selected_here else "")
+        for label:Label in btn.find_children("*","Label",true,false):
+            U.font_color(label,U.ACTIVE_INK if selected_here else U.INK)
+        var role:=&"travel.option_selected_hover" if selected_here else &"travel.option_hover"
+        U.bind_color(btn.get_theme_stylebox("hover"),^"bg_color",role)
 
 func _style(key:String):
     if not editing and (not name_box.text.strip_edges() or name_box.text==_default_name(setting)):

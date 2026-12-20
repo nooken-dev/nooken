@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="288" viewBox="0 0 112 72">
+<defs>
+<clipPath id="stamp">
+<rect width="112" height="72" rx="8"/>
+</clipPath>
+</defs>
+<g clip-path="url(#stamp)">
+<rect fill="#72cee8" width="112" height="72"/>
+<g transform="translate(54 28)">
+<g stroke="#f08a23" stroke-width="3" stroke-linecap="round">
+<circle cx="0" cy="0" r="11" fill="#ffcf41"/>
+<path transform="rotate(0)" d="M0 -16V-19"/>
+<path transform="rotate(45)" d="M0 -16V-19"/>
+<path transform="rotate(90)" d="M0 -16V-19"/>
+<path transform="rotate(135)" d="M0 -16V-19"/>
+<path transform="rotate(180)" d="M0 -16V-19"/>
+<path transform="rotate(225)" d="M0 -16V-19"/>
+<path transform="rotate(270)" d="M0 -16V-19"/>
+<path transform="rotate(315)" d="M0 -16V-19"/>
+</g>
+</g>
+<g transform="translate(11 35)">
+<path fill="#fffef3" d="M-23 4Q-24 -4 -15 -4Q-11 -18 1 -12Q8 -10 8 -5Q17 -9 22 0Q24 6 16 6H-20Z"/>
+</g>
+<g transform="translate(95 24) scale(.7)">
+<path fill="#fffef3" d="M-23 4Q-24 -4 -15 -4Q-11 -18 1 -12Q8 -10 8 -5Q17 -9 22 0Q24 6 16 6H-20Z"/>
+</g>
+<rect y="48" width="112" height="24" fill="#1ea6ae"/>
+<path d="M36 52H73M46 59H65M53 66H61M84 63H98M12 57H22" stroke="#fffae1" opacity=".7" stroke-width="3" stroke-linecap="round"/>
+<path fill="#3b9671" d="M0 38Q16 33 39 52H0ZM112 32Q91 32 75 54H112Z"/>
+</g>
+</svg>

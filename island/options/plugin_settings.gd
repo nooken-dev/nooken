@@ -1,117 +1,170 @@
 extends RefCounted
 
 const U := preload("res://ui/paint.gd")
+const Directory := preload("res://ui/menu_directory.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const WARNING := &"settings.warning_text"
-const REMOVE_FILL := &"settings.destructive_fill"
 
 var _options
 var _manager
+var _directory: Directory
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _feedback: Label
-var _install_button: Button
-var _removing := ""
+var _plugin := ""
+var _removing := false
 
 
 func setup(options) -> void:
     _options = options
+    _options.app.pages["plugin_details"] = details
 
 
-func draw(_args: Dictionary) -> void:
+func draw(params: Dictionary) -> void:
+    var box := _page("Plugins")
+    _directory = Directory.new()
+    _directory.setup(box, "Find an installed plugin", params)
+    _scroll = _directory.scroll
+    _scroll.name = "InstalledPlugins"
+    _list = _directory.rows
+    _add_feedback(box)
+    var actions := Layout.flow(box, U.GAP)
+    var install := U.button(actions, "Install from ZIP", _pick_package, U.ACTIVE, U.ACTIVE_INK, "plus")
+    install.name = "InstallPlugin"
+    link(actions, "Plugin content", "folder", "plugin_content")
+    _refresh()
+
+
+func details(params: Dictionary) -> void:
+    _plugin = params.get("plugin", "")
+    var box := _page(params.get("title", "Plugin settings"), true)
+    _list = U.col(box, U.LG)
+    _add_feedback(box)
+    _refresh()
+
+
+func _page(title: String, flowing := false) -> VBoxContainer:
     _manager = _options.app.plugins
     if not _manager.changed.is_connected(_refresh):
         _manager.changed.connect(_refresh, CONNECT_DEFERRED)
-    var box: VBoxContainer = _options._page("Plugins", "Enable or disable plugins while you play.", "settings", 800, 528)
-    _scroll = U.scroll(box, 332)
-    _scroll.name = "InstalledPlugins"
-    _list = U.stretch(U.col(_scroll, U.SM)) as VBoxContainer
-    _feedback = U.wrap(U.txt(box, "", U.CAPTION, U.SOFT))
+    return _options._page(title, "", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT), flowing)
+
+
+func _add_feedback(box: Control) -> void:
+    _feedback = U.wrap(U.txt(box, "", U.SMALL, U.SOFT))
     _feedback.name = "PluginFeedback"
     _feedback.hide()
-    var actions := U.row(box, U.GAP)
-    _install_button = U.button(actions, "Install from ZIP…", _pick_package, U.MINT, U.PINE, "download", U.TOOL)
-    _install_button.name = "InstallPlugin"
-    U.gap(actions)
-    U.button(actions, "Done", _options.app.back, U.PINE, U.WHITE, "check", U.TOOL).name = "DonePlugins"
-    _refresh()
 
 
 func leave() -> void:
     if is_instance_valid(_manager) and _manager.changed.is_connected(_refresh):
         _manager.changed.disconnect(_refresh)
     _manager = null
+    _directory = null
     _scroll = null
     _list = null
     _feedback = null
-    _install_button = null
-    _removing = ""
+    _plugin = ""
+    _removing = false
 
 
 func cancel_prompt() -> bool:
-    if _removing.is_empty(): return false
-    var id := _removing
-    _removing = ""
-    _refresh(id, &"RemovePlugin")
+    if not _removing: return false
+    _removing = false
+    _refresh(&"RemovePlugin")
     return true
 
 
-func _refresh(focus_id := "", focus_action := &"") -> void:
+func _refresh(focus_action := &"") -> void:
     if not is_instance_valid(_list) or not _list.is_inside_tree(): return
     var focused := _list.get_viewport().gui_get_focus_owner()
     if focus_action == &"" and focused and _list.is_ancestor_of(focused):
-        focus_id = focused.get_meta(&"plugin_id", "")
         focus_action = focused.name
-    var position := _scroll.scroll_vertical
+    var position := _scroll.scroll_vertical if _scroll else 0
     U.clear(_list)
     var entries: Array[Dictionary] = _manager.list_plugins()
-    if entries.is_empty():
-        U.txt(U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD), "No plugins installed.", U.SMALL, U.SOFT)
-    var selected: Control
     for entry in entries:
-        var row := _entry(entry)
-        if entry.id == focus_id:
-            selected = row.find_child(focus_action, true, false) as Control
-    _scroll.set_deferred(&"scroll_vertical", position)
+        if _directory: _entry(entry)
+        elif entry.id == _plugin: _draw_details(entry)
+    if _directory: _directory.finish()
+    elif _list.get_child_count() == 0:
+        U.wrap(U.txt(_list, "This plugin is no longer installed.", U.BODY, U.SOFT))
+    if _scroll: _scroll.set_deferred(&"scroll_vertical", position)
     if focus_action != &"":
-        if not selected: selected = _install_button
-        selected.grab_focus.call_deferred()
+        var selected := _list.find_child(focus_action, true, false) as Control
+        if selected: _restore_focus.call_deferred(selected)
 
 
-func _entry(entry: Dictionary) -> Control:
+func _restore_focus(selected: Control) -> void:
+    if is_instance_valid(selected) and selected.is_visible_in_tree():
+        selected.grab_focus()
+
+
+func _entry(entry: Dictionary) -> void:
     var id: String = entry.id
     var title: String = entry.name
-    var panel := U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD)
-    panel.name = "Plugin_" + id.validate_node_name()
-    var content := U.col(panel, U.XS)
-    var header := U.row(content)
-    var names := U.stretch(U.col(header, U.HAIR))
-    U.trim(U.txt(names, title, U.LEAD, U.INK, U.HEAVY))
-    var origin := "Built in" if entry.bundled else "Installed"
-    U.trim(U.txt(names, "%s · %s" % [origin, entry.version], U.CAPTION, U.SOFT, U.REGULAR))
+    var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":title + " settings"})
+    var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, id)
+    tile.name = "Plugin_" + id.validate_node_name()
     var status := "Enabled" if entry.active else ("Inactive" if entry.enabled else "Disabled")
-    U.badge(header, status, U.MINT if entry.active else U.FOG, U.PINE if entry.active else U.INK, U.CAPTION)
-    if id == _removing:
-        _remove_prompt(content, id, title)
-        return panel
-    var change := "Disable" if entry.enabled else "Enable"
-    var toggle := U.button(header, change, _toggle.bind(id, not entry.enabled),
-        U.FOG if entry.enabled else U.PINE, U.INK if entry.enabled else U.WHITE, "", U.COMPACT)
+    tile.accessibility_description = status + ". " + entry.description
+    var line: HBoxContainer = tile.get_node("Line")
+    var tag := U.badge(line, status, U.MINT if entry.active else U.FOG, U.PINE if entry.active else U.INK, U.CAPTION)
+    line.move_child(tag, line.get_child_count() - 2)
+
+
+func _draw_details(entry: Dictionary) -> void:
+    var intro := section(_list)
+    var top := U.row(intro, U.MD)
+    U.texture(top, _options.ui.badge(entry.badge), U.BADGE)
+    var text := U.stretch(U.col(top, U.XS))
+    U.txt(text, "Enable plugin", U.LEAD, U.INK, U.HEAVY)
+    U.wrap(U.txt(text, entry.description, U.SMALL, U.SOFT))
+    var toggle := U.toggle(top, "Enable " + entry.name, entry.enabled, _toggle.bind(entry.id, not entry.enabled))
     toggle.name = "TogglePlugin"
-    toggle.accessibility_name = "%s %s" % [change, title]
-    toggle.set_meta(&"plugin_id", id)
+    var origin := "Built in" if entry.bundled else "Installed"
+    U.wrap(U.txt(intro, "%s · %s" % [origin, entry.version], U.CAPTION, U.SOFT))
+    if not entry.permissions.is_empty():
+        U.wrap(U.txt(intro, "Access · " + ", ".join(entry.permissions), U.SMALL, U.SOFT))
+    if not entry.error.is_empty(): U.wrap(U.txt(intro, entry.error, U.SMALL, WARNING))
+    if not entry.active:
+        U.wrap(U.txt(_list, "Enable this plugin to use its controls. Your preferences will be kept.", U.SMALL, U.SOFT))
+    elif entry.bundled:
+        # ZIP plugins remain data-only. Only bundled game code can draw controls.
+        var provider: Node = _manager.plugin(entry.id)
+        if provider and provider.has_method("draw_plugin_settings"):
+            provider.draw_plugin_settings(self, _list)
+    else:
+        link(_list, "Plugin content", "folder", "plugin_content")
     if not entry.bundled:
-        var remove := U.round_btn(header, "trash", "Remove " + title, _ask_remove.bind(id), U.TOOL, U.FOG, WARNING)
-        remove.name = "RemovePlugin"
-        remove.accessibility_name = "Remove " + title
-        remove.set_meta(&"plugin_id", id)
-    var description: String = entry.description
-    if not description.is_empty(): U.wrap(U.txt(content, description, U.CAPTION, U.INK, U.REGULAR))
-    var permissions := PackedStringArray(entry.permissions)
-    if not permissions.is_empty():
-        U.wrap(U.txt(content, "Access · " + ", ".join(permissions), U.CAPTION, U.SOFT, U.REGULAR))
-    var error: String = entry.error
-    if not error.is_empty(): U.wrap(U.txt(content, error, U.CAPTION, WARNING))
-    return panel
+        if _removing:
+            _remove_prompt(entry.name)
+        else:
+            U.button(_list, "Remove plugin", _ask_remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "RemovePlugin"
+
+
+func section(parent: Control, title := "") -> VBoxContainer:
+    var content := U.col(U.sheet(parent, U.WHITE, U.R_CARD, U.LG, U.LG), U.MD)
+    if title: U.wrap(U.txt(content, title, U.LEAD, U.PINE, U.HEAVY))
+    return content
+
+
+func preference(parent: Control, title: String, note: String, on: bool, apply: Callable, managed := false) -> Button:
+    var row := U.row(parent, U.MD)
+    var text := U.stretch(U.col(row, U.XS))
+    U.wrap(U.txt(text, title, U.BODY, U.INK, U.HEAVY))
+    var summary := note + (" Managed by your configuration file." if managed else "")
+    U.wrap(U.txt(text, summary, U.SMALL, U.SOFT))
+    var toggle := U.toggle(row, title, on, Callable())
+    # Read back the applied value without discarding edits in adjacent fields.
+    toggle.pressed.connect(func(): U.set_toggle(toggle, apply.call()))
+    toggle.accessibility_description = summary
+    toggle.disabled = managed
+    return toggle
+
+
+func link(parent: Control, label: String, icon: String, route: String, params := {}) -> Button:
+    return U.button(parent, label, _options.app.open.bind(route, params), U.FACE, U.INK, icon)
 
 
 func _pick_package() -> void:
@@ -128,27 +181,26 @@ func _toggle(id: String, enabled: bool) -> void:
     _show_result(_manager.set_enabled(id, enabled))
 
 
-func _ask_remove(id: String) -> void:
-    _removing = id
-    _refresh(id, &"CancelPluginRemoval")
+func _ask_remove() -> void:
+    _removing = true
+    _refresh(&"CancelPluginRemoval")
 
 
-func _remove_prompt(content: VBoxContainer, id: String, title: String) -> void:
-    var row := U.row(content, U.SM)
-    U.wrap(U.txt(row, "Remove %s?" % title, U.SMALL))
-    var cancel := U.button(row, "Cancel", cancel_prompt, U.FOG, U.INK, "", U.COMPACT)
-    cancel.name = "CancelPluginRemoval"
-    cancel.set_meta(&"plugin_id", id)
-    var remove := U.button(row, "Remove plugin", _remove.bind(id), REMOVE_FILL, U.WHITE, "trash", U.COMPACT)
-    remove.name = "ConfirmPluginRemoval"
-    remove.set_meta(&"plugin_id", id)
+func _remove_prompt(title: String) -> void:
+    var content := section(_list, "Remove %s?" % title)
+    var row := Layout.flow(content)
+    U.button(row, "Cancel", cancel_prompt, U.CANCEL_FILL, U.ACTIVE_INK).name = "CancelPluginRemoval"
+    U.button(row, "Remove plugin", _remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "ConfirmPluginRemoval"
 
 
-func _remove(id: String) -> void:
-    if id != _removing: return
-    var error: String = _manager.remove_plugin(id)
-    if error.is_empty(): _removing = ""
-    _show_result(error, "Plugin removed.")
+func _remove() -> void:
+    if not _removing: return
+    var error: String = _manager.remove_plugin(_plugin)
+    if error.is_empty():
+        _options.app.back()
+        _options.app.toast("Plugin removed.", "group")
+    else:
+        _show_result(error)
 
 
 func _show_result(error: String, success := "") -> void:

@@ -44,6 +44,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+    if DisplayServer.get_name() == "headless": root.size = Vector2i(1920,1080)
     var live := "--live-status" in OS.get_cmdline_user_args()
     _folder = ProjectSettings.globalize_path("user://tailscale-qa-%d" % Time.get_ticks_usec())
     DirAccess.make_dir_recursive_absolute(_folder)
@@ -71,6 +72,8 @@ func _run() -> void:
 
 
 func _live() -> void:
+    _app.open("devices")
+    await process_frame
     _press("OpenTailscale")
     await _until(func(): return _plugin.client.state == "Running", "Read status from the installed client")
     _press("TailscaleSettings")
@@ -81,6 +84,8 @@ func _live() -> void:
 func _fixture() -> void:
     var client = _plugin.client
     _check(_plugin._timer.is_stopped() and client.backend.is_empty(), "An unworn pendant does not poll the CLI")
+    _app.open("devices")
+    await process_frame
     _press("OpenTailscale")
     await _until(func(): return client.peers.size() == 2, "Read devices through the normal Tailscale panel")
     if client.peers.size() != 2: return
@@ -220,23 +225,20 @@ func _widget_stack() -> void:
     await create_timer(.55).timeout
     var clock: Button = watch._clock
     var widget := _node("TailscaleWidget") as Button
-    _check(widget.get_parent() == clock.get_parent() and widget.size == clock.size and is_equal_approx(clock.size.x, 317.),
-        "Both widgets fill the watch’s original width and height")
+    _check(widget.get_parent() == clock.get_parent() and widget.size == clock.size
+        and is_equal_approx(clock.size.x, _app.ui.widgets.actual_width) and _app.ui.clock.size.x == clock.size.x,
+        "Watch, network and clock all fill the column")
     _check(widget.get_theme_stylebox("normal").corner_radius_top_left == clock.get_theme_stylebox("normal").corner_radius_top_left,
         "Wearable widgets share their corner radius")
-    _check(widget.position.y < clock.position.y, "Default order keeps the watch at the bottom")
-    if DisplayServer.get_name() == "headless":
-        var payload := {"wearable_widget": "watch"}
-        _app.ui.widgets._drop(Vector2(20, 1), payload, widget)
-    else:
-        var grip := clock.get_node("WidgetGrip") as Button
-        var from: Vector2 = grip.get_global_transform_with_canvas() * (grip.size * .5)
-        var to: Vector2 = widget.get_global_transform_with_canvas() * Vector2(120, 18)
-        await _drag(from, to)
-    await process_frame
-    await process_frame
+    _check(widget.position.y < clock.position.y and clock.position.y < _app.ui.clock.position.y,
+        "Default order keeps the watch between Tailscale and the island clock")
+    _check(not _node("WidgetGrip"), "No drag icon is needed")
+    var from: Vector2 = clock.get_global_transform_with_canvas() * (clock.size * .5)
+    var to: Vector2 = widget.get_global_transform_with_canvas() * Vector2(120, 18)
+    await _drag(from, to)
+    await create_timer(.25).timeout
     _check(clock.position.y < widget.position.y, "Dragging the watch above Tailscale reorders the stack")
-    _check(_app.db.prefs("settings").get("hud_widget_order") == ["watch", "tailscale", "printer"],
+    _check(_app.db.prefs("settings").get("hud_widget_order") == ["watch", "printer", "tailscale", "clock"],
         "Saved widget order keeps the printer’s position")
     watch.equip(false)
     await process_frame

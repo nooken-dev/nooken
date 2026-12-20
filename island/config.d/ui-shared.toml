@@ -99,8 +99,6 @@ glass = "#143c3cec"
 grid = "#ffffff72"
 # Brief flash over the viewport after a photo is taken.
 flash = "#fffae8ad"
-# Text and icons of inactive camera tools.
-tool_text = "$raised_surface"
 
 [ui.palette.shared.capture]
 # Backdrop around the game’s photo cropping canvas.
@@ -307,14 +305,6 @@ sharing_shade = "#071f289e"
 sharing_stop = "#b13b3c"
 # Background of the floating performance panel.
 performance_panel = "#112e32ef"
-# Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
-dock_background = "#143b3c"
-# Line separating groups of dock controls.
-dock_divider = "#ffffff38"
-# Text of the unavailable Return to island button.
-dock_disabled_text = "#fffffaad"
-# Glyph tint of the unavailable Return to island button.
-dock_disabled_icon = "#ffffffad"
 
 [ui.palette.shared.devices]
 # Overlay color for devices style.

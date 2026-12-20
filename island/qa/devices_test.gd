@@ -146,7 +146,7 @@ func _bounds(node:Control,rect:Rect2,overflow:Array):
 
 func find_button(key:String)->Button:
     for btn in game.ui.overlay.find_children("*","Button",true,false):
-        if btn.is_visible_in_tree() and (btn.text==key or btn.tooltip_text==key):return btn
+        if btn.is_visible_in_tree() and key in [btn.text,btn.tooltip_text,btn.accessibility_name]: return btn
     return null
 
 func click(key:String):
@@ -156,12 +156,22 @@ func click(key:String):
     if target:await press(target)
 
 func press(control:Control):
+    var target := control
+    var parent := control.get_parent()
+    while parent:
+        if parent is ScrollContainer:
+            parent.ensure_control_visible(target)
+            target = parent
+        parent = parent.get_parent()
+    await process_frame
     var p:=control.get_global_rect().get_center()
     var motion:=InputEventMouseMotion.new()
     motion.position=p
     motion.global_position=p
     root.push_input(motion,true)
     await process_frame
+    # Send each button tap in one frame, as the shared UI test helper does.
+    # A focus restore between press and release otherwise cancels the tap.
     for down in [true,false]:
         var e:=InputEventMouseButton.new()
         e.button_index=MOUSE_BUTTON_LEFT
@@ -169,7 +179,7 @@ func press(control:Control):
         e.position=p
         e.global_position=p
         root.push_input(e,true)
-        await process_frame
+        if not down: await process_frame
 
 func fake_reading()->Dictionary:
     var image_path:=path.path_join("preview.png")
@@ -277,7 +287,7 @@ func exercise_widget():
         "The four colors line up below the print status and clear the progress indicator")
     check(slots.size.x == 4 * slots.size.y and marker.visible and is_equal_approx(marker.position.x,slots.size.x * .375),
         "Four color dots mark the second spool in use")
-    check(widget.size.x==U.px(U.WIDGET_ILLUSTRATED_WIDTH) and widget.get_theme_stylebox("normal").expand_margin_top<0
+    check(widget.size.x==game.ui.widgets.actual_width and widget.get_theme_stylebox("normal").expand_margin_top<0
         and diagram.get_global_rect().end.x<=progress.get_global_rect().position.x,
         "The wider widget leaves the cable loops above the surface and clear of the readout")
     check(await turning_spools(diagram)==[1],"Only the feeding spool turns")
@@ -343,10 +353,8 @@ func exercise_widget():
         "An offline printer clears old progress and filament")
     simulate(fixture)
     await settle()
-    var tailscale := game.ui.play_bottom.find_child("OpenTailscale",true,false) as Button
-    if tailscale and tailscale.is_visible_in_tree():
-        check(tailscale.get_global_rect().end.y <= widget.get_global_rect().position.y,
-            "The Tailscale shortcut sits above the printer widget")
+    check(game.ui.clock.get_global_rect().position.y > widget.get_global_rect().end.y
+        and game.ui.clock.size.x == widget.size.x, "Printer and clock fill the same column without overlapping")
     await exercise_camera(camera)
     await press(widget)
     check(game.mode=="devices" and devices.selected==db.devices.printers[0].id,
@@ -484,8 +492,13 @@ func exercise_print():
     await capture("incomplete")
     simulate(fixture)
 
+func device_fields() -> Array:
+    # The book keeps an inactive search field for its category picker.
+    return game.ui.overlay.find_children("*","LineEdit",true,false).filter(
+        func(edit:LineEdit): return edit.is_visible_in_tree())
+
 func fields(label:String,address:String):
-    var edits:Array=game.ui.overlay.find_children("*","LineEdit",true,false)
+    var edits:=device_fields()
     check(edits.size()==2,"Name and address fields present")
     if edits.size()!=2:return
     edits[0].text=label
@@ -498,7 +511,7 @@ func pair_printer():
     await click("Pair printer")
     check(printer_status._available_printers(db.info.printers).size()==2,"Offer valid, distinct and unpaired slicer presets")
     await click("Use saved printer from slicer")
-    var inputs:Array=game.ui.overlay.find_children("*","LineEdit",true,false)
+    var inputs:=device_fields()
     check(inputs[0].text=="Workshop" and inputs[1].text=="127.0.0.2:7181","Populate editable fields from a saved printer")
     await capture("slicer")
     await click("Next saved printer")

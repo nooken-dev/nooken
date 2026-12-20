@@ -30,7 +30,13 @@ Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter
 
 ## Game configuration
 
-Open the [UI design guide](docs/ui-guide.html) in a browser to preview both appearances, look up colors and sizes, and see the component rules for game and plugin screens. Override individual [metrics](island/config.d/ui-metrics.toml) in `[ui.metrics]` or change a family multiplier in `[ui.sizing]`. Saving updates open bound controls. Reopen views that measure content only on creation.
+Open the [interactive game preview](docs/ui-preview.html) locally in a browser to explore the menus, HUD, widgets and settings with sample data. Its artwork and fonts are embedded. Use the [UI design guide](docs/ui-guide.html) to look up the component rules, colors and sizes. Override individual [metrics](island/config.d/ui-metrics.toml) in `[ui.metrics]` or change a family multiplier in `[ui.sizing]`. Saving updates open bound controls. Reopen views that measure content only on creation.
+
+For each UI change, update the [preview sources](docs/ui-preview/) with the game. Run `python3 tools/ui_guide.py` to rebuild both references and `python3 tools/ui_guide.py --check` to verify them with Python 3.11 or newer. Run `python3 tools/ui_preview_smoke.py` with Chrome, Chromium or Edge installed to exercise the offline preview. Compare changed interactions in light and dark appearances at desktop and compact sizes. The [end-to-end test](island/qa/ui_reference_test.gd) exercises those paths in Godot.
+
+In **Settings → Desktop & HUD → Edit HUD → Widgets**, change the column width, visibility, order and theme. You can also drag a widget by its face, use Alt + Up or Down when focused, or drag the column’s right edge. The printer appears when paired and the watch appears when worn.
+
+Use **Settings → System → Stock settings** to search the defaults, edit values and apply or reset changes for the current profile. Type `$` in a supported color field to select a named color. Apply saves the profile’s changes in `stock-settings.toml`. The game loads that file after the stock configuration and before manual overrides. Saved preferences still take priority for settings that follow the profile.
 
 Gameplay, layout, animation, and controls start in [island/game.toml](island/game.toml). The game then merges every `.toml` file directly in [island/config.d](island/config.d/) in alphabetical filename order. Later values take precedence for the same key. Adding, editing, renaming, or removing a file reloads those settings in about a second. A malformed edit leaves the last good settings active and reports the filename and error in the game log.
 

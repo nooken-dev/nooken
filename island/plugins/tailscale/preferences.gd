@@ -7,15 +7,27 @@ var client: Client
 var body: VBoxContainer
 var _controls: Array[BaseButton] = []
 var _shown: Array = []
+var _embedded := false
+var _status: Label
+var _toggle: Button
+var _refresh: Button
 
 
-func setup(source: Client) -> void:
+func setup(source: Client, embedded := false) -> void:
     name = "TailscalePreferences"
     client = source
     horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     follow_focus = true
-    body = U.col(self, U.XS)
+    _embedded = embedded
+    body = U.col(self, U.SM if embedded else U.XS)
     U.stretch(body)
+    if embedded:
+        # The plugin page owns the scroll and uses the same live CLI settings.
+        vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+        follow_focus = false
+        client.changed.connect(sync)
+        sync()
+        client.refresh(true)
 
 
 func sync() -> void:
@@ -26,6 +38,13 @@ func sync() -> void:
         _shown = snapshot
         U.clear(body)
         _controls.clear()
+        if _embedded:
+            var row := U.row(body, U.MD)
+            _status = U.wrap(U.txt(row, "", U.BODY, U.INK, U.HEAVY))
+            _toggle = U.toggle(row, "Connect to Tailscale", client.state == "Running", client.toggle)
+            _toggle.name = "TailscaleToggle"
+            _refresh = U.round_btn(row, "reload", "Refresh Tailscale", client.refresh.bind(true), U.TOOL, U.FACE, U.INK)
+            _refresh.name = "TailscaleRefresh"
         if values.is_empty():
             var detail := client.preferences_problem if client.preferences_problem else client.problem
             U.wrap(U.txt(body, detail if detail else "Reading Tailscale preferences…", U.SMALL, Style.MUTED, U.REGULAR))
@@ -35,12 +54,16 @@ func sync() -> void:
             if values.has("exit-node"): _exit_nodes(str(values["exit-node"]), exits)
             if values.has("hostname"): _hostname(values.hostname)
     for control: BaseButton in _controls: control.disabled = not client.busy.is_empty()
+    if _embedded:
+        _status.text = client.busy if client.busy else client.status_label()
+        _toggle.disabled = not client.can_toggle()
+        _refresh.disabled = not client.busy.is_empty() or client.refreshing()
 
 
 func _row(label: String) -> HBoxContainer:
     if body.get_child_count(): Style.line(body)
     var row := U.row(body, U.MD)
-    U.wrap(U.txt(row, label, U.SMALL, U.INK, U.REGULAR))
+    U.wrap(U.txt(row, label, U.BODY if _embedded else U.SMALL, U.INK, U.HEAVY if _embedded else U.REGULAR))
     return row
 
 
@@ -78,11 +101,12 @@ func _exit_nodes(current: String, devices: Array[Dictionary]) -> void:
 
 func _hostname(current: String) -> void:
     var row := _row("Device name")
-    var field := Style.field(row, "System name", current)
+    var field := U.input(row, "System name", current) if _embedded else Style.field(row, "System name", current)
     field.accessibility_name = "Device name"
     field.max_length = 63
     field.size_flags_horizontal = Control.SIZE_FILL
     U.min_width(field, U.WIDE)
-    var save := Style.action(row, "Apply", func(): client.set_preference("hostname", field.text))
+    var apply := func(): client.set_preference("hostname", field.text)
+    var save := U.button(row, "Apply", apply, U.FACE, U.INK) if _embedded else Style.action(row, "Apply", apply)
     field.text_submitted.connect(func(value): client.set_preference("hostname", value))
     _controls.append(save)

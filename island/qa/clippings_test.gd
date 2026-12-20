@@ -248,7 +248,9 @@ func image_input():
     var wanted: Rect2i = photo.sheet.area()
     var part: Image = photo.source.get_region(wanted)
     part.clear_mipmaps()
-    photo.magnify(1.333)
+    photo.magnify(true)
+    var zoom: float = photo.sheet.zoom
+    check(zoom > 1., "Magnify the pasted photo before suspending the crop")
     photo.sheet.nudge(Vector2.LEFT,false)
     photo.sheet.nudge(Vector2.RIGHT,false)
     check(game.modules.options.has_pending_work(), "Reviewing a photo guards against accidental quit")
@@ -259,7 +261,9 @@ func image_input():
         if game.mode == "confirm_quit":
             await click(control("CancelQuit"))
             await create_timer(.25).timeout
-        check(game.mode == "web_photo" and photo.filename.text == "Pasted" and photo.sheet.area()==wanted and photo.sheet.ratio==1.0 and is_equal_approx(photo.sheet.zoom,1.333), "Staying restores the crop, zoom, frame and name")
+        check(game.mode == "web_photo" and photo.filename.text == "Pasted" and photo.sheet.area()==wanted
+            and photo.sheet.ratio==1.0 and is_equal_approx(photo.sheet.zoom,zoom),
+            "Staying restores the crop, zoom, frame and name")
         if game.mode != "web_photo":return
     await keyboard(KEY_S, true)
     check(await until(func():return not photo.saving and db.objects.size()==original+1), "Save a square cutout with Ctrl + S")

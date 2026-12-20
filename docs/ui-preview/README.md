@@ -1,0 +1,24 @@
+# Interactive UI reference
+
+Open [the offline preview](../ui-preview.html) or jump directly to [settings](../ui-preview.html#settings), [stock settings](../ui-preview.html#config), [agent characters](../ui-preview.html#agents), [the kitchen sink](../ui-preview.html#kitchen-sink) or [motion and states](../ui-preview.html#motion-states). The generated HTML contains the fonts, artwork, styles and scripts, so it also works as a single file away from the checkout. The [Paint reference](../ui-guide.html) lists each token, role and control size.
+
+The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
+
+## Keep game and preview together
+
+1. Update the game and the matching screen in this directory together. `menu-preview.source.html` contains shared controls, the guide and the kitchen sink. `island.js` owns navigation. Settings, phone, apps, HUD, widgets, stock controls and agent rules have separate scripts. Styles live in the template and the three CSS files.
+2. Register new destinations with `register('page_id', …)` using the native ID. Use the aliases in [ui_preview.py](../../tools/ui_preview.py) only when the same editor already has an established preview URL. Add new settings pages by key to `settingsPages`. Order, icons, parent links and labels come from [menu_book.gd](../../island/ui/menu_book.gd).
+3. From the repository root, use Python 3.11 or newer.
+
+   ```sh
+   python3 tools/ui_guide.py
+   python3 tools/ui_guide.py --check
+   python3 -m unittest tools.test_ui_preview
+   python3 tools/ui_preview_smoke.py
+   ```
+
+4. The smoke test uses Chrome, Chromium or Edge with a temporary profile. Use `--browser <path>` if the executable is outside the normal installation locations. Review the changed interaction in the game and HTML at 1920 × 1080 and a narrow width, in both appearances. Check keyboard focus, Back, hover, disabled states and long or empty content. Include the regenerated HTML files in the same change.
+
+The builder reads bundled TOML, Paint metrics and curves, Ink paths, choice labels, menu destinations, character rules, settings illustrations and app badges. The scene captures, outfit previews and item sheet are stored in [assets](assets/). Keep machine-local data, profiles and credentials outside the reference.
+
+The check detects missing routes, mismatched settings pages, outdated generated files and changed game UI sources. It cannot infer the appearance of a custom-drawn widget. Review those changes side by side with the game before updating the generated file.

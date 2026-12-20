@@ -256,13 +256,16 @@ func _set_buttons():
     if edit.disabled:write_for_turn=false
     if is_instance_valid(editor_button):editor_button.disabled=edit.disabled
     edit.text=("Ask to edit" if claude else "Can edit project") if write_for_turn else "Read only"
-    U.glyph_icon(edit,"edit" if write_for_turn else "lock",U.INK)
+    if edit.get_meta(&"write_allowed",not write_for_turn)!=write_for_turn:
+        edit.set_meta(&"write_allowed",write_for_turn)
+        var legend:=U.ACTIVE_INK if write_for_turn else U.INK
+        U.glyph_icon(edit,"edit" if write_for_turn else "lock",legend)
+        U.style_button(edit,U.ACTIVE if write_for_turn else U.FACE,legend,U.R_CONTROL,U.MD)
     if other_folder:
         edit.tooltip_text="This chat started in another folder. Open that folder in its own work corner to edit."
     elif write_for_turn:edit.tooltip_text="Switch back to read-only mode."
     elif claude:edit.tooltip_text="Let Claude ask to edit project files or use MCP tools for this turn. Review each request before allowing it."
     else:edit.tooltip_text="Allow Codex to edit files in this project for this turn only."
-    edit.add_theme_stylebox_override("normal",U.plate(U.SUN if write_for_turn else U.FOG,U.R_CONTROL,U.MD,0))
     var hint=edit.get_parent().get_node("policy")
     hint.text=("" if write_for_turn else "Ctrl ↵") if desk.active() else ("File changes allowed for this turn" if write_for_turn else "Ctrl + Enter to send")
     if claude and write_for_turn and not desk.active():hint.text="Review each edit and MCP tool request"
@@ -277,8 +280,10 @@ func _set_buttons():
     send.text=("Stopping…" if stopping else "Stop") if mine else "Send"
     send.disabled=stopping or (busy and not mine)
     send.tooltip_text="Stop this task" if mine else ("Wait for the other chat in this corner." if busy else "Send    Ctrl + Enter")
-    send.icon=U.Ink.line("stop" if mine else "send",U.WHITE)
-    send.add_theme_stylebox_override("normal",U.plate(U.CORAL if mine else U.PINE,U.R_CONTROL,U.XL,0))
+    if send.get_meta(&"stoppable",not mine)!=mine:
+        send.set_meta(&"stoppable",mine)
+        U.glyph_icon(send,"stop" if mine else "send",U.ACTIVE_INK)
+        U.style_button(send,U.DANGER_FILL if mine else U.ACTIVE,U.ACTIVE_INK,U.R_CONTROL,U.XL)
     var installed:bool=db.info.apps.get("claude" if claude else "codex",false)
     status.text=jobs.summary(key) if mine else ("Ready" if installed else "Not installed")
     if not mine and recent:status.text=recent.back().state

@@ -2,18 +2,31 @@ extends "res://qa/ui_test.gd"
 ## Use an isolated profile and real viewport inputs. The second pass starts
 ## a fresh engine with the same profile to check an intentionally empty HUD.
 const Motion := preload("res://ui/hud_motion.gd")
+const U := preload("res://ui/paint.gd")
+
+func capture(tag: String):
+    if DisplayServer.get_name() == "headless":
+        await create_timer(.28).timeout
+    else:
+        await super.capture(tag)
 
 func control(id: String) -> Control:
     return game.ui.screen.find_child(id, true, false)
 
 func press(id: String) -> bool:
-    await RenderingServer.frame_post_draw
+    await process_frame
     var node := control(id)
     if not node or not node.is_visible_in_tree():
         check(false, "Visible control " + id)
         return false
+    var ancestor := node.get_parent()
+    while ancestor:
+        if ancestor is ScrollContainer:
+            ancestor.ensure_control_visible(node)
+            await process_frame
+        ancestor = ancestor.get_parent()
     await click(node)
-    await RenderingServer.frame_post_draw
+    await process_frame
     return true
 
 func search(text: String) -> void:
@@ -22,24 +35,24 @@ func search(text: String) -> void:
     field.text_changed.emit(text)
     await process_frame
 
-func check_flat_hud() -> void:
-    var shadows: Array[String] = []
-    for button: Button in game.ui.play.find_children("*", "Button", true, false):
-        for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-            var style := button.get_theme_stylebox(state)
-            if style is StyleBoxFlat and style.shadow_size > 0:
-                shadows.append("%s/%s" % [button.name, state])
-    check(shadows.is_empty(), "HUD buttons stay flat across interaction states. Shadows found %s" % [shadows])
-    var cap: Control = game.ui.phone_btn.get_node("Hotkey")
-    check(cap.get_theme_stylebox("panel").shadow_size == 0
-        and game.ui.screen.theme.get_stylebox("panel", "TooltipPanel").shadow_size == 0, "Keycaps and tooltips are flat")
-    check(game.ui.stamp.get_theme_color("font_shadow_color").a == 0 and game.ui.date.get_theme_color("font_shadow_color").a == 0,
-        "Clock and date have no drop shadow")
-    check(game.ui.phone_btn.get_theme_stylebox("hover").border_width_top > 0, "Hover border remains visible")
+func check_hud_faces() -> void:
+    var phone: Button = game.ui.phone_btn
+    var cap: Control = phone.get_node("Hotkey")
+    var plate: StyleBoxFlat = cap.get_theme_stylebox("panel")
+    check(plate.bg_color == U.background(U.FRAME_RIM) and plate.border_width_top > 0
+        and cap.get_child(0).text.length() > 0, "The phone carries an outlined, readable keycap")
+    check(phone.get_theme_stylebox("normal").bg_color == U.background(U.ACTIVE),
+        "The phone uses the active face in both appearances")
+    for button: Button in [phone, game.ui.corner_btn, game.ui.settings_btn]:
+        var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
+        var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
+        check(normal.shadow_size > 0 and normal.border_width_top == U.px(U.SELECT)
+            and hover.bg_color != normal.bg_color and hover.border_width_top == normal.border_width_top,
+            "%s keeps its raised rim on hover" % button.name)
 
 func check_centered_icon(button: Control) -> void:
     var picture: TextureRect = button.get_node("ShortcutIcon")
-    check(picture.get_global_rect().get_center().is_equal_approx(button.get_global_rect().get_center()),
+    check(picture.get_global_rect().get_center().distance_to(button.get_global_rect().get_center()) <= .71,
         "%s artwork shares the center of its button" % button.name)
 
 func check_custom_icon() -> void:
@@ -98,8 +111,11 @@ func check_orientation_and_size() -> void:
     const BOTTOM_NEXT := "Hud_tuner"
     var first := control(BOTTOM_FIRST).get_global_rect()
     var next := control(BOTTOM_NEXT).get_global_rect()
-    check(first.size == Vector2(53,53) and is_equal_approx(first.position.y,next.position.y),
-        "App Shortcuts start at their original button size in a bottom row")
+    var base := clampf(game.ui.play.size.x / 1920., .8, 1.) * 66.
+    check(first.size == Vector2.ONE * roundf(base) and is_equal_approx(first.position.y,next.position.y),
+        "App Shortcuts start at the responsive reference size in a bottom row")
+    check(control(BOTTOM_FIRST).get_node("Hotkey").get_child(0).text == "C",
+        "The camera shortcut displays its real key binding")
 
     game.open("hud_shortcuts",{"corner":"top"})
     await create_timer(.26).timeout
@@ -129,7 +145,8 @@ func check_orientation_and_size() -> void:
     pocket = game.ui.pocket_btn.get_global_rect().get_center()
     check(is_equal_approx(top.y,pocket.y) and db.settings.hud_shortcut_appearance.bottom_direction == "vertical",
         "A horizontal Devices row leaves the bottom direction independent")
-    check(control(BOTTOM_FIRST).size.x == 74 and game.ui.phone_btn.size.x == 62
+    var scaled := roundf(base * 1.4)
+    check(control(BOTTOM_FIRST).size.x == scaled and game.ui.phone_btn.size.x == scaled
         and db.settings.hud_shortcut_appearance.icon_size_percent == 140,
         "Icon size immediately scales artwork and hit targets in both corners")
 
@@ -156,11 +173,19 @@ func exercise() -> void:
 
 func customize() -> void:
     check(control("ToggleVisor") != null and game.ui.pocket_btn != null, "A new profile has the original shortcuts")
-    check_flat_hud()
+    check_hud_faces()
     check_centered_icon(game.ui.phone_btn)
     check_centered_icon(control("HudT3"))
-    check(game.ui.phone_btn.size == Vector2(44,44) and game.ui.corner_btn.size.x <= 164.,
-        "The phone and work corner use the compact default layout (%s, %s)" % [game.ui.phone_btn.size,game.ui.corner_btn.size])
+    var camera := control("Hud_camera")
+    game.ui.refresh_bar()
+    await process_frame
+    await process_frame
+    check(is_instance_valid(camera) and camera == control("Hud_camera"),
+        "An inventory update keeps stable shortcut targets under the pointer")
+    var expected := roundf(clampf(game.ui.play.size.x / 1920., .8, 1.) * 66.)
+    check(game.ui.phone_btn.size == Vector2.ONE * expected
+        and game.ui.corner_btn.get_global_rect().position.x > game.ui.phone_btn.get_global_rect().end.x,
+        "The phone and work selector share the top left without overlap")
     await check_orientation_and_size()
     if game.feeds.nested: await check_custom_icon()
     await hit(control("ToggleVisor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
@@ -244,6 +269,25 @@ func check_window_entrance() -> void:
     game.close_all()
     check(ui.overlay.modulate.a == 1. and ui.overlay.get_child_count() == 0,
         "Dismissing an opening window restores the overlay for the next page")
+    game.open("settings")
+    ui._window_entry.custom_step(.23)
+    game.close_all()
+    var leaving: Control = ui._leaving
+    check(is_instance_valid(leaving) and leaving.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED
+        and ui.overlay.get_child_count() == 0, "A closing sheet releases mouse and keyboard focus immediately")
+    game.open("phone")
+    await create_timer(.28).timeout
+    check(not is_instance_valid(leaving) and game.mode == "phone" and ui._window_panel.scale == Vector2.ONE
+        and ui.overlay.modulate.a == 1., "An interrupted dismissal cannot affect the next screen")
+    game.close_all()
+    await create_timer(.24).timeout
+    check(not is_instance_valid(ui._leaving), "The exit disposes the previous sheet after easing out")
+    U.reduced_motion = true
+    game.open("settings")
+    check(not ui._window_entry and ui.overlay.modulate.a == 1., "Reduced motion opens immediately")
+    game.close_all()
+    check(not is_instance_valid(ui._leaving), "Reduced motion closes immediately")
+    U.reduced_motion = false
     db.settings.hud_animation = {"style":"fade"}
     game.open("settings")
     check(ui.overlay.modulate.a < 1. and ui._window_panel.scale == Vector2.ONE, "Fade opens the window without resizing it")
@@ -423,7 +467,7 @@ func restore() -> void:
         if not await press("HudAdd_" + id): return
     await press("HudDone")
     await capture("expanded")
-    check_flat_hud()
+    check_hud_faces()
     var bounds := root.get_visible_rect()
     var top := control("HudTop").get_global_rect()
     var bottom := control("HudBottom").get_global_rect()
