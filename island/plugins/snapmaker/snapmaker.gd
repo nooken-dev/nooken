@@ -35,7 +35,7 @@ func activate(app, manager) -> void:
 
 func _devices_header(directory) -> void:
     if status.links.items("printer").is_empty():
-        directory.device_action("Snapmaker U1", "Pair a printer", "snapmaker_u1", _app.open.bind("device_edit", {"kind":"printer"}))
+        directory.plugin_device(ID, "Snapmaker U1", "Pair a printer", "snapmaker_u1", "printer")
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
@@ -53,16 +53,12 @@ func draw_plugin_settings(page, parent: Control) -> void:
         picker.item_selected.connect(func(index: int):
             _app.args.device = records[index].id
             _app.redraw())
-    status.directory.connection_form(devices, "printer", record, "", true)
+    var prop: String = status.directory.context if _app.mode == "devices" else ""
+    status.directory.connection_form(devices, "printer", record, prop if status.links.prop_kind(prop) == "printer" else "", true)
     if records: page.link(devices, "Pair another printer", "plus", "device_edit", {"kind":"printer"})
-    var widgets = _app.ui.widgets
-    var change := func():
-        widgets.set_hidden_card("printer", not widgets.hidden_ids.has("printer"))
-        return not widgets.hidden_ids.has("printer")
-    var card: VBoxContainer = page.section(parent, "Island HUD")
-    page.preference(card, "Show printer widget", "Show your current print and filament on the HUD.",
-        not widgets.hidden_ids.has("printer"), change, U.Config.prefers_file("preferences.hud_widgets", "hidden")).name = "ShowPrinter"
-    page.link(parent, "Open devices", "eye", "devices", {"device":record.get("id", "")})
+    status.draw_device_settings(page, parent)
+    if _app.mode != "devices":
+        page.link(parent, "Open devices", "eye", "devices", {"device":record.get("id", "")})
 
 
 func deactivate() -> void:

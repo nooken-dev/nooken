@@ -364,7 +364,41 @@ frame.onload = () => {
         get('[data-key=homePlugin]').click()
         check(!doc.querySelector('#content [data-go=home_assistant]'), 'Disabled plugin has no settings action')
         bay.go('devices',true)
-        check(!doc.querySelector('#content [data-go=home_assistant]'), 'Disabled plugin is absent from Devices')
+        check(!doc.querySelector('[data-act="selectDevice:home_assistant"]'), 'Disabled plugin is absent from Devices')
+        const directory=get('.device-list'), details=get('.device-panel'), book=get('#book')
+        if(width===1920){
+          check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&
+                details.offsetWidth===book.offsetWidth && details.offsetHeight===book.offsetHeight,
+                'Device settings have their own equal-sized sheet')
+          check(details.querySelector('.device-actions') && !doc.querySelector('#content .device-actions'),
+                'The directory holds only search and device entries')
+        }else{
+          check(details.hidden, 'Compact Devices starts with the directory')
+          get('[data-act="connection:hub"]').click()
+          check(!details.hidden && details.querySelector('[data-store=deviceHost]'), 'Open pairing from the directory')
+          bay.back()
+          check(details.hidden && directory.offsetWidth>0, 'Cancel pairing returns to the directory')
+          get('[data-act="selectDevice:printer_camera"]').click()
+        }
+        const tile=win.getComputedStyle(get('.device-tools > div'))
+        const rootStyle=win.getComputedStyle(doc.body)
+        check(parseFloat(tile.borderTopWidth)>0 && tile.borderTopColor!==tile.backgroundColor &&
+              rootStyle.getPropertyValue('--card-outline').trim(), 'Printer readings have distinct card edges')
+        if(width!==1920)get('.device-back button').click()
+        input('[data-filter=devices]', 'wat')
+        get('[data-filter=devices]').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
+        check(!details.hidden && details.querySelector('[data-pick=watch_band]') &&
+              get('[data-act="selectDevice:watch"]').getAttribute('aria-pressed')==='true',
+              'Enter embeds the matching plugin controls')
+        check(details.scrollWidth<=details.clientWidth+1 && directory.isConnected,'Device panel fits and retains its directory')
+        if(width!==1920)bay.back()
+        check(get('[data-filter=devices]').value==='wat' && directory.offsetWidth>0,'Keep the filter on return')
+        input('[data-filter=devices]', '')
+        get('[data-act="selectDevice:printer_camera"]').click()
+        get('.device-panel [data-act="connection:edit"]').click()
+        check(details.querySelector('[data-store=deviceName]') && directory.isConnected, 'Edit in the details pane')
+        bay.back()
+        check(details.querySelector('.device-tools'), 'Cancel returns to the printer')
         bay.go('home_assistant_settings',true)
         get('[data-key=homePlugin]').click()
         get('#content [data-go=home_assistant]').click()

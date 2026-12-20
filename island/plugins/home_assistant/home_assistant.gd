@@ -97,8 +97,8 @@ func deactivate() -> void:
 
 
 func _devices_header(directory) -> void:
-    var button: Button = directory.device_action("Home Assistant", "Smart home devices", "home", app.open.bind(PAGE))
-    button.name = "OpenHomeAssistant"
+    var button: Button = directory.plugin_device(ID, "Home Assistant", "Smart home devices", "home")
+    button.name = "DeviceHomeAssistant"
 
 
 func draw_plugin_settings(page, parent: Control) -> void:

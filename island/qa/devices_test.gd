@@ -215,6 +215,7 @@ func scenarios():
     await click("Devices")
     check(game.mode=="devices","Open from phone")
     await capture("devices")
+    await check_device_directory()
     check(find_button("View printer camera") != null, "Devices also offers the camera")
     await click("Enlarge slicer preview")
     check(game.mode=="device_preview","Open thumbnail at full size")
@@ -246,12 +247,42 @@ func scenarios():
     simulate(fixture)
     await click("Edit or remove")
     await capture("edit")
+    check(devices.details.find_child("ShowPrinter",true,false) != null, "The edit form exposes printer widget settings")
     game.back()
     await exercise_print()
     await pair_printer()
     await network_console()
     validate_inputs()
     await plugin_toggle()
+
+func check_device_directory() -> void:
+    var book = devices._book
+    var directory: ScrollContainer = devices._directory.scroll
+    var field: LineEdit = devices._directory.search
+    var first: String = devices.selected
+    var wide: bool = book.panel.visible and book.sheet.visible
+    if wide:
+        check(book.panel.size == book.size and book.panel.position.y == 0 and book.panel.position.x > book.size.x,
+            "The two matching sheets sit side by side")
+        check(not book.sheet.is_ancestor_of(devices.details) and book.panel.is_ancestor_of(book.actions),
+            "Only search and installed devices occupy the directory")
+    var rect := directory.get_global_rect()
+    field.text = "wat"
+    field.text_changed.emit(field.text)
+    field.text_submitted.emit(field.text)
+    await settle()
+    check(game.mode == "devices" and book.panel.visible and devices.details.find_child("WatchStrap",true,false),
+        "Search opens the first matching plugin in the details sheet")
+    check(wide == book.sheet.visible, "Only compact layouts hide the directory")
+    if not wide: game.back()
+    await settle()
+    check(field.text == "wat" and directory.get_global_rect() == rect, "The directory and search stay in place")
+    field.text = ""
+    field.text_changed.emit("")
+    await settle()
+    await press(devices.cards[first].tile)
+    check(devices.selected == first and book.panel.visible, "Switch back to the paired printer without leaving Devices")
+
 
 func exercise_widget():
     var widget := game.ui.widgets.get_node("PrinterWidget") as Button
@@ -492,9 +523,9 @@ func exercise_print():
     simulate(fixture)
 
 func device_fields() -> Array:
-    # The book keeps an inactive search field for its category picker.
+    # The directory can stay open beside the connection form.
     return game.ui.overlay.find_children("*","LineEdit",true,false).filter(
-        func(edit:LineEdit): return edit.is_visible_in_tree())
+        func(edit:LineEdit): return edit.is_visible_in_tree() and edit.name != "DirectorySearch")
 
 func fields(label:String,address:String):
     var edits:=device_fields()
@@ -609,8 +640,12 @@ func network_console():
     check(game.stage.nodes[object.id].get_node("Screen").material_override!=null,"Persistent link indicator on the console")
     await capture("dashboard")
     await click("Home Assistant")
+    check(game.mode=="devices" and devices.details.find_child("OpenHomeAssistant",true,false),
+        "Home Assistant exposes its own connection settings in the panel")
+    await click("Open Home Assistant")
     check(game.mode=="home_assistant","Open optional Home Assistant integration")
     game.back()
+    await click("Weather station")
     await click("Open dashboard")
     # The native browser consumes its launch URL so back navigation cannot
     # duplicate the page. Inspect the actual tab as well as the HTTP request.

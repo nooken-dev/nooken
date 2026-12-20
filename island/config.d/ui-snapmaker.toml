@@ -129,6 +129,10 @@ highlight_pressed = "#14655d"
 highlight_pressed_idle = "#dcd7c9"
 
 [ui.palette.dark.plugin_defaults.puffin.snapmaker]
+# Inactive bed and nozzle readings use the raised surface behind light text.
+cream = "$raised_surface_dark"
+# Surface behind the paired printer location action.
+pale = "$selected_surface_dark"
 # Fill on the printer job thumbnail button.
 render_live_button = "$device_active_surface_dark"
 # Text color for devices render live.

@@ -79,7 +79,7 @@ function popupPick(button,key){
     if(key==='channel')values.track=stationIds[values.channel][0]
     redraw()
     previewChange(key)
-    content.querySelector('[data-pick="'+key+'"]')?.focus({preventScroll:true})
+    book.querySelector('[data-pick="'+key+'"]')?.focus({preventScroll:true})
   })
 }
 function showDemo(label){toast(label+' · Preview only')}
@@ -116,6 +116,7 @@ function go(id,replace=false){
   if(modal.open)modal.close()
   closeFlyout()
   if(id==='confirm_quit'){dialog('quit');return}
+  if(id==='devices'&&view!=='devices'&&history.at(-1)?.view!=='devices')resetDeviceList()
   if(!replace&&!guide&&id!=='settings'&&history.at(-1)?.view===id&&id!=='hud'){back();return}
   const entering=closed||guide||view==='index'||replace
   if(id==='hud')history.length=0
@@ -140,6 +141,7 @@ function defaultParent(){
 }
 function back(){
   if(modal.open){modal.close();return}
+  if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
   if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
   while(history.length&&!routeAvailable(history.at(-1).view))history.pop()
   const state=history.pop()
@@ -184,6 +186,7 @@ function category(){
   root='settings';view='settings';closed=false
 }
 function chooseTab(i){
+  if(islandTabs[i]==='devices')resetDeviceList()
   history.length=Math.min(rootAt,history.length)
   root=view=islandTabs[i]
   render(true,'#heading')
@@ -249,6 +252,7 @@ function layout(){
   if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
   fitHUD()
   previewPage()
+  layoutDevices()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
@@ -331,6 +335,7 @@ function filter(field,stockPage=0){
 document.addEventListener('input',e=>{
   const el=e.target
   if(el.hasAttribute('data-filter'))filter(el)
+  if(el.dataset.filter==='devices')deviceQuery=el.value
   if(el.id==='pocket_slots'){
     const grid=content.querySelector('.item-grid')
     if(grid)grid.outerHTML=itemGrid(pockets.slice(0,Number(el.value)))

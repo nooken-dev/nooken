@@ -354,13 +354,15 @@ func _home_assistant_lifecycle() -> void:
     _check(not routes.any(func(route): return _app.pages.has(route)) and not HudCatalog.entries(_app).has("home_assistant"),
         "Disabling removes Home Assistant pages and its HUD shortcut")
     _app.open("devices")
-    _check(not _app.ui.overlay.find_child("OpenHomeAssistant",true,false), "Devices hides the disabled plugin")
+    _check(not _app.ui.overlay.find_child("DeviceHomeAssistant",true,false), "Devices hides the disabled plugin")
     _app.back()
     await process_frame
     _press(_app.ui, "TogglePlugin")
     _check(_entry(HOME_ASSISTANT).active and HudCatalog.entries(_app).has("home_assistant"),
         "Re-enabling restores the Home Assistant shortcut")
     _app.open("devices")
+    _press(_app.ui, "DeviceHomeAssistant")
+    _check(_app.mode == "devices" and _app.ui.overlay.find_child("DeviceSettings",true,false), "Devices embeds the Home Assistant connection settings")
     _press(_app.ui, "OpenHomeAssistant")
     _check(_app.mode == "home_assistant", "Devices opens the enabled plugin")
     _app.close_all()

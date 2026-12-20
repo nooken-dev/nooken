@@ -291,7 +291,7 @@ func _wardrobe_apply(draft: Dictionary) -> void:
 
 func _devices_header(directory) -> void:
     if not _active: return
-    var button: Button = directory.device_action("Puffin Watch", "CPU, memory and free space", "watch", app.open.bind("watch"))
+    var button: Button = directory.plugin_device(ID, "Puffin Watch", "CPU, memory and free space", "watch")
     button.name = "DeviceWatch"
     button.tooltip_text = "CPU, memory and disk space    " + app.ui.key_hint("watch","H")
 
@@ -319,7 +319,7 @@ func draw_plugin_settings(page, parent: Control) -> void:
         var metric: Dictionary = Data.HUD_METRICS[id]
         page.preference(metrics, metric.label, metric.detail, id in hud_metrics,
             _toggle_hud_metric.bind(id), managed).name = "WatchMetric_" + id
-    page.link(parent, "Open Puffin Watch", "eye", "watch")
+    page.link(parent, "Open Puffin Watch", "eye", "watch").name = "OpenDeviceWatch"
 
 
 func _find_tool() -> Array:

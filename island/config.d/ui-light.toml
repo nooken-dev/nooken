@@ -69,6 +69,8 @@ frame_rim = "$menu_rim"
 frame_edge = "$menu_bevel"
 frame_shadow = "$menu_shadow"
 divider = "$section_rule"
+# Boundary of raised cards and tiles. Keep 3:1 against paper and white. Repaints on save.
+card_outline = "$raised_outline"
 control_outline = "$text_primary"
 button_face = "$raised_surface"
 button_lip = "$action_bevel"

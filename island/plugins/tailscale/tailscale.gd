@@ -172,8 +172,8 @@ func _page(_args: Dictionary) -> void:
 
 func _devices_header(directory) -> void:
     if not _active: return
-    var launch: Button = directory.device_action("Tailscale", client.status_label(), APP_BADGE, app.open.bind(PAGE))
-    launch.name = "OpenTailscale"
+    var launch: Button = directory.plugin_device(ID, "Tailscale", client.status_label(), APP_BADGE)
+    launch.name = "DeviceTailscale"
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
@@ -187,7 +187,7 @@ func draw_plugin_settings(page, parent: Control) -> void:
     var preferences := DevicePanel.Preferences.new()
     network.add_child(preferences)
     preferences.setup(client, true)
-    page.link(parent, "Open Tailscale", "eye", PAGE)
+    page.link(parent, "Open Tailscale", "eye", PAGE).name = "OpenTailscale"
 
 
 func _copy_local() -> void:

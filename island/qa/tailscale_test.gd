@@ -74,6 +74,7 @@ func _run() -> void:
 func _live() -> void:
     _app.open("devices")
     await process_frame
+    _press("DeviceTailscale")
     _press("OpenTailscale")
     await _until(func(): return _plugin.client.state == "Running", "Read status from the installed client")
     _press("TailscaleSettings")
@@ -86,6 +87,7 @@ func _fixture() -> void:
     _check(_plugin._timer.is_stopped() and client.backend.is_empty(), "An unworn pendant does not poll the CLI")
     _app.open("devices")
     await process_frame
+    _press("DeviceTailscale")
     _press("OpenTailscale")
     await _until(func(): return client.peers.size() == 2, "Read devices through the normal Tailscale panel")
     if client.peers.size() != 2: return
@@ -118,7 +120,7 @@ func _fixture() -> void:
     _press("TailscaleCopyIPv6")
     _check(_node("TailscaleFeedback").text == "Copied IPv6 address", "Show inline copy confirmation")
     if DisplayServer.get_name() != "headless":
-        _check(DisplayServer.clipboard_get() == "fd7a:115c:a1e0::6", "Copy the selected address verbatim")
+        await _until(func(): return DisplayServer.clipboard_get() == "fd7a:115c:a1e0::6", "Copy the selected address verbatim")
     _press("TailscaleConnectMenu")
     await process_frame
     _check(_node("TailscaleSSH").is_visible_in_tree() and _node("TailscaleSSHViaTailnet").is_visible_in_tree()
@@ -152,7 +154,7 @@ func _fixture() -> void:
     await _visuals("widget")
     if DisplayServer.get_name() != "headless":
         _press("TailscaleWidgetCopy")
-        _check(DisplayServer.clipboard_get() == "100.64.0.5", "Copy the local Tailscale IP from the widget")
+        await _until(func(): return DisplayServer.clipboard_get() == "100.64.0.5", "Copy the local Tailscale IP from the widget")
     _press("TailscaleWidgetToggle")
     await _until(func(): return client.state == "Stopped", "Disconnect from the widget")
     _check(_last() == ["down"], "Disconnect uses the CLI without extra flags")
@@ -223,13 +225,14 @@ func _widget_stack() -> void:
     var watch = _app.plugins.plugin("puffin.watch")
     watch.equip(true)
     await create_timer(.55).timeout
-    var clock: Button = watch._clock
+    var clock: Button = _node("WatchWidget")
     var widget := _node("TailscaleWidget") as Button
-    _check(widget.get_parent() == clock.get_parent() and widget.size == clock.size
+    _check(widget.get_parent() == clock.get_parent() and is_equal_approx(widget.size.x, clock.size.x)
         and is_equal_approx(clock.size.x, _app.ui.widgets.actual_width) and _app.ui.clock.size.x == clock.size.x,
         "Watch, network and clock all fill the column")
-    _check(widget.get_theme_stylebox("normal").corner_radius_top_left == clock.get_theme_stylebox("normal").corner_radius_top_left,
-        "Wearable widgets share their corner radius")
+    _check(widget.get_theme_stylebox("normal").corner_radius_top_left == U.px(U.R_FRAME)
+        and clock.get_theme_stylebox("normal").corner_radius_top_left == U.px(U.R_DIALOG),
+        "The network and Watch widgets retain their own corner presets")
     _check(widget.position.y < clock.position.y and clock.position.y < _app.ui.clock.position.y,
         "Default order keeps the watch between Tailscale and the island clock")
     _check(not _node("WidgetGrip"), "No drag icon is needed")

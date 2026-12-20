@@ -1,11 +1,147 @@
 group('Devices','desktop')
-const pairing=()=>actions(demo('Search again','reload'),to('device_edit','Add device','plus','primary'))
-register('devices','Devices','devices',()=>{
-  const list=plugins.filter(p=>p.device&&values[p.key]).map(p=>[p.device,p.reading,p.label,p.ico])
-  list.push(['device_preview','Connected · Studio desk','Seaside PC','desktop'])
-  return `<div class="bay-sticky">${search('Find a device')}</div>`+rows(...list.map(item=>`<div data-search="${esc(item.join(' '))}">${entry(...item)}</div>`))+empty+
-    actions(to('plugins','Manage plugins','settings'),to('device_link','Link to object','link'))+pairing()
-})
+// Keep the directory alive while swapping just the provider on the right.
+const devicesPanel=document.createElement('section')
+devicesPanel.className='sheet device-panel'
+const connections=[
+  {id:'printer_camera',kind:'printer',ico:'snapmaker_u1',label:'Snapmaker U1',reading:'Ready',address:'printer.local',prop:'3D printer'},
+  {id:'device_preview',kind:'hub',ico:'desktop',label:'Seaside PC',reading:'Linked',address:'https://seaside.local',prop:'Studio desk'}
+]
+let deviceId='',deviceOpen=false,deviceTask='',deviceQuery='',deviceOffset=0,connectionNumber=0
+function resetDeviceList(){
+  deviceId=deviceTask=deviceQuery=''
+  deviceOpen=false;deviceOffset=0
+}
+const deviceEntries=()=>connections.filter(d=>d.kind!=='printer'||values.printerPlugin)
+  .concat(plugins.filter(p=>p.device&&values[p.key]&&(p.device!=='printer_camera'||!connections.some(c=>c.kind==='printer')))
+    .map(p=>({...p,id:p.device,plugin:p})))
+function deviceList(){
+  const list=deviceEntries()
+  if(!list.some(d=>d.id===deviceId)){deviceId=list[0]?.id||'';deviceTask='';deviceOpen=false}
+  return search('Find a device','devices')+'<div class="device-list" role="group" aria-label="Installed devices">'+
+    list.map(d=>`<button class="choice device-row" data-search="${esc(d.kind||d.key)}" data-act="selectDevice:${d.id}" aria-pressed="${d.id===deviceId}">
+      ${d.kind?artTile(d.kind):badge(d.ico)}<span><b>${esc(d.label)}</b><small>${esc(d.reading)}</small></span>
+      ${icon('right')}${mark}</button>`).join('')+empty+'</div>'
+}
+register('devices','Devices','devices',deviceList)
+const deviceTools=()=>actions(to('plugins','Manage plugins','settings'),
+  values.printerPlugin?act('Pair printer','connection:printer','plus'):'',act('Add dashboard','connection:hub','link'))
+function deviceBody(d){
+  if(deviceTask)return deviceForm(d)
+  if(!d)return '<h2>Device details</h2>'+hint('Choose a device or add a connection to get started.')
+  if(d.plugin){
+    const launch=['watch','tailscale'].includes(d.id)?to(d.id,'Open '+d.label,'eye'):''
+    return `<header>${badge(d.ico)}<h2>${esc(d.label)}</h2></header><div class="device-readings">${d.plugin.options()}${launch}</div>`
+  }
+  const printer=d.kind==='printer'
+  const header=`<header><div><h2>${esc(d.label)}</h2>${hint(printer?'Moonraker · Read only':'Web dashboard')}</div>
+    ${printer?round('data-go="printer_camera"','View printer camera','video_camera')+demo('Refresh','reload'):''}
+    ${round('data-act="connection:edit"','Edit or remove','edit')}</header>`
+  const reading=printer?
+    `<div class="device-overview">${artTile('printer')}<div>${status('Ready')}<h2>No active print</h2>${hint('New prints will appear here, including a preview when your slicer supplies one.')}</div></div>
+    <h3>Temperatures</h3><div class="device-tools">${['Bed','Tool 1','Tool 2','Tool 3','Tool 4'].map((t,i)=>
+      `<div><b>${t}</b><strong>${[22,24,24,23,23][i]}°</strong>Off</div>`).join('')}</div>${hint('Checked just now · Manual refresh')}`:
+    `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>`
+  return header+'<div class="device-readings">'+reading+'</div>'+
+    sub(d.prop||'Phone only',d.prop?'Puffin Bay':'Link an object on the island',act(d.prop?'Links':'Link object','connection:link','link'))
+}
+function deviceForm(d){
+  if(deviceTask==='link')return '<h2>Link to object</h2>'+hint(d.label)+
+    card('',sub(d.kind==='printer'?'3D printer':'Studio desk','Puffin Bay',act(d.prop?'Unlink':'Link','toggleDeviceLink','link')))+actions(act('Done','returnDevice','check'))
+  const editing=deviceTask==='edit', printer=editing?d.kind==='printer':deviceTask==='printer'
+  return '<h2>'+(editing?'Edit device':printer?'Pair printer':'Add dashboard')+'</h2>'+
+    card(printer?'Moonraker · Read only':'Web dashboard',hint(printer?'Use a printer address on your local network.':'Use a dashboard link without login details or tokens. Sign in through the island browser.'))+
+    input('Device name','deviceName','','',false,48)+input(printer?'Printer address':'Dashboard URL','deviceHost','',printer?'printer.local':'https://device.local/dashboard')+
+    (editing&&printer?set('printer','Show printer widget','Show your current print and filament on the HUD.'):'')+
+    actions(editing?act('Remove','askForgetDevice','trash','danger'):'',act('Cancel','returnDevice','','cancel'),act(editing?'Save':printer?'Pair':'Add','saveDevice','check','primary'))
+}
+function fitDevices(){
+  if(!devicesPanel.isConnected)return
+  const compact=innerWidth-book.offsetLeft-book.offsetWidth-64<book.offsetWidth
+  const onlyList=compact&&!deviceOpen&&!deviceTask
+  devicesPanel.classList.toggle('compact',compact)
+  devicesPanel.hidden=onlyList
+  book.classList.toggle('device-only',compact&&!onlyList)
+  const tools=book.querySelector('.device-actions')
+  const parent=onlyList?content.querySelector('.bay-page'):devicesPanel
+  if(tools&&tools.parentElement!==parent)parent.append(tools)
+}
+function paintDevice(){
+  const d=deviceEntries().find(item=>item.id===deviceId)
+  devicesPanel.setAttribute('aria-label',d?.label||'Device details')
+  devicesPanel.innerHTML=`<div class="device-back">${act('Devices','returnDevice','back')}${round('data-act="closeDevices"','Close menu','close')}</div>
+    <div class="device-body bay-page">${deviceBody(d)}</div>`
+  book.querySelector('.device-actions')?.remove()
+  if(!deviceTask)devicesPanel.insertAdjacentHTML('beforeend','<div class="device-actions">'+deviceTools()+'</div>')
+  for(const b of content.querySelectorAll('.device-row'))b.setAttribute('aria-pressed',String(b.dataset.act==='selectDevice:'+deviceId))
+  devicesPanel.scrollTop=0
+  fitDevices()
+}
+function layoutDevices(){
+  if(view!=='devices'||guide){
+    devicesPanel.remove()
+    book.classList.remove('device-only')
+    return
+  }
+  book.append(devicesPanel)
+  const field=content.querySelector('[data-filter=devices]'),list=content.querySelector('.device-list')
+  field.value=deviceQuery
+  filter(field)
+  list.scrollTop=deviceOffset
+  list.onscroll=()=>{if(list.isConnected&&list.clientHeight)deviceOffset=list.scrollTop}
+  field.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();list.querySelector('.device-row:not([hidden])')?.click()}
+  }
+  paintDevice()
+}
+commands.selectDevice=id=>{
+  deviceId=id;deviceOpen=true;deviceTask=''
+  paintDevice()
+  if(book.classList.contains('device-only'))devicesPanel.querySelector('button')?.focus({preventScroll:true})
+}
+commands.closeDevices=()=>go('hud')
+commands.returnDevice=()=>{
+  if(deviceTask){deviceTask='';paintDevice();return}
+  deviceOpen=false
+  fitDevices()
+  content.querySelector('.device-list').scrollTop=deviceOffset
+  ;(content.querySelector('.device-row[aria-pressed=true]:not([hidden])')||content.querySelector('[data-filter]')).focus({preventScroll:true})
+}
+commands.connection=task=>{
+  const saved=task==='edit'?connections.find(d=>d.id===deviceId):null
+  values.deviceName=saved?.label||''
+  values.deviceHost=saved?.address||''
+  deviceTask=task
+  paintDevice()
+  devicesPanel.querySelector('input')?.focus()
+}
+commands.toggleDeviceLink=()=>{
+  const d=connections.find(d=>d.id===deviceId)
+  d.prop=d.prop?'':d.kind==='printer'?'3D printer':'Studio desk'
+  if(d.kind==='hub')d.reading=d.prop?'Linked':'Dashboard'
+  deviceTask='';redraw()
+}
+commands.askForgetDevice=()=>{
+  devicesPanel.querySelector('.device-body .actions').outerHTML=hint('Remove this saved device and its island links? Your real device won’t change.')+
+    actions(act('Keep device','returnDevice','','cancel'),act('Remove device','forgetDevice','trash','danger'))
+}
+commands.forgetDevice=()=>{
+  const index=connections.findIndex(d=>d.id===deviceId)
+  if(index>=0)connections.splice(index,1)
+  deviceTask='';deviceOpen=false;redraw()
+}
+commands.saveDevice=()=>{
+  const label=values.deviceName.trim(),address=values.deviceHost.trim()
+  if(!label||!address){toast('Enter a device name and address.');return}
+  if(deviceTask==='edit')Object.assign(connections.find(d=>d.id===deviceId),{label,address})
+  else{
+    deviceId='paired-'+(++connectionNumber)
+    connections.push({id:deviceId,kind:deviceTask,label,address,reading:deviceTask==='printer'?'Ready':'Dashboard'})
+    deviceQuery=''
+  }
+  deviceTask='';deviceOpen=true;redraw()
+  content.querySelector('.device-row[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+}
+addEventListener('resize',fitDevices)
 register('device_edit','Edit device','edit',()=>input('Display name','deviceName','Seaside PC')+pick('deviceKind','Kind',['Computer','Printer','Custom device'])+input('Address','deviceHost','seaside.local')+input('Port','devicePort','8080')+set('notifyDevice','Show notifications')+actions(demo('Test','wifi'),demo('Save device','check','primary'),demo('Forget','trash','danger')))
 register('device_link','Link to object','link',()=>object('computer','Seaside Studio · Desk 1')+pick('paired','Device',['Seaside PC','Studio laptop','Snapmaker U1'])+set('wake','Wake device when used')+actions(to('devices','Cancel','','cancel'),demo('Link device','link','primary')))
 register('device_preview','Device preview','desktop',()=>preview(0,'Seaside PC · Live view sample')+sub('1920 × 1080','Connected over local network',status('Online'))+actions(to('desktop','Open desktop','desktop','primary'),to('device_edit','Edit','edit'))+links('device_link','connections'))

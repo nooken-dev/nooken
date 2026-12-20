@@ -37,7 +37,7 @@ ROLES = {
     **{key.replace("_", "-"): key for key in (
         "ribbon", "ribbon_edge", "control_outline", "button_face", "button_lip", "active",
         "active_ink", "active_outline", "active_lip", "cancel_fill", "danger_fill", "input_face",
-        "readonly_face", "quiet_outline", "scroll_thumb", "scroll_track", "divider",
+        "readonly_face", "quiet_outline", "scroll_thumb", "scroll_track", "divider", "card_outline",
     )},
 }
 METRICS = {

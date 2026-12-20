@@ -2,6 +2,7 @@ extends Node
 ## Shared device directory. Providers own their network, UI, and props.
 const U = preload("res://ui/paint.gd")
 const Book := preload("res://ui/menu_book.gd")
+const DeviceBook := preload("res://ui/device_book.gd")
 const Directory := preload("res://ui/menu_directory.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Links = preload("res://devices/links.gd")
@@ -18,6 +19,7 @@ var cards: Dictionary = {}
 var details: VBoxContainer
 var live: VBoxContainer
 var _directory: Directory
+var _book: DeviceBook
 
 func setup(controller) -> void:
     app = controller
@@ -76,71 +78,95 @@ func _pair(kind:String):
     var here:=context if links.prop_kind(context)==kind else ""
     app.open("device_edit",{"kind":kind,"prop":here})
 
-func devices(params:Dictionary):
-    context=params.get("id","")
-    var wanted:=links.prop_kind(context)
-    selected=params.get("device",links.linked(context))
-    if not links.entry(selected) or (wanted and links.kind_for(selected) != wanted):
-        selected=""
-        for kind in links.kinds:
-            if wanted and kind!=wanted:continue
-            if links.items(kind):
-                selected=links.items(kind)[0].id
-                break
-    app.args.device=selected
-    var frame := Book.new().setup(app, "Devices")
+func devices(params: Dictionary) -> void:
+    _build_directory(params, false)
+    _book.add_actions()
+    U.button(_book.actions, "Manage plugins", app.open.bind("plugins"), U.FACE, U.INK, "settings").name = "ManagePlugins"
+    for kind: String in links.kinds:
+        var source := links.sources[kind]
+        U.button(_book.actions, source.pair, _pair.bind(kind), U.FACE, U.INK, source.icon)
+    _show()
+
+
+func _build_directory(params: Dictionary, editing: bool) -> void:
+    context = params.get("id", "")
+    _book = DeviceBook.new()
+    _book.build(app, params, editing)
+    details = _book.details
+    live = null
     _directory = Directory.new()
-    _directory.setup(frame, "Find a device", params)
+    _directory.setup(_book.body, "Find a device", params)
     _directory.scroll.name = "DeviceDirectory"
     cards.clear()
     for kind: String in links.kinds:
-        for record in links.items(kind): _row(record, kind)
+        for record in links.items(kind):
+            _row(record.id, record.name, "", U.Art.icon(kind), kind, links.sources[kind].title)
     app.plugins.call_hook(&"devices_header", [self])
     _directory.finish()
-    var actions := Layout.flow(frame)
-    U.button(actions, "Manage plugins", app.open.bind("plugins"), U.FACE, U.INK, "settings").name = "ManagePlugins"
-    for kind: String in links.kinds:
-        var source := links.sources[kind]
-        U.button(actions, source.pair, _pair.bind(kind), U.ACTIVE, U.ACTIVE_INK, source.icon)
-    if cards.is_empty():
-        live = null
-        details = null
+    var wanted := links.prop_kind(context)
+    selected = params.get("device", links.linked(context))
+    if not params.has("detail_open"): params.detail_open = cards.has(selected)
+    if not cards.has(selected):
+        selected = ""
+        for uid: String in cards:
+            if not wanted or cards[uid].kind == wanted:
+                selected = uid
+                break
+    params.device = selected
+    if editing: _update_rows()
+    _book.arrange()
+    var list := _directory.scroll
+    # Remember the list independently of each provider's own scroll area.
+    var offset: int = params.get("device_offset", 0)
+    list.get_v_scroll_bar().value_changed.connect(func(value: float): params.device_offset = int(value))
+    if offset: list.set_deferred(&"scroll_vertical", offset)
+    elif selected: list.ensure_control_visible.call_deferred(cards[selected].tile)
+
+
+func plugin_device(id: String, title: String, summary: String, badge: String, kind := "") -> Button:
+    var uid := "plugin:" + id
+    var tile := _row(uid, title, summary, ui.badge(badge), kind, id)
+    cards[uid].plugin = id
+    return tile
+
+
+func _row(uid: String, title: String, summary: String, art: Texture2D, kind: String, keywords: String) -> Button:
+    var tile := _directory.entry(title, summary, art, _select.bind(uid), keywords)
+    cards[uid] = {"tile":tile, "title":tile.get_node("Line/Text/Title"),
+        "caption":tile.get_node("Line/Text/Summary"), "arrow":tile.get_node("Line/Arrow"), "kind":kind, "art":art}
+    return tile
+
+
+func _select(uid: String) -> void:
+    if app.mode != "devices":
+        var directory: Dictionary = app.trail.back()[1]
+        directory.device = uid
+        directory.detail_open = true
+        app.back()
         return
-    var panel := U.sheet(frame, U.WHITE, U.R_CARD, U.MD, U.MD)
-    U.stretch(panel, true)
-    panel.size_flags_stretch_ratio = 2.
-    details = U.col(panel, U.SM)
-    _directory.search.text_changed.connect(_filter_details)
-    _show()
+    if selected != uid:
+        selected = uid
+        app.args.device = uid
+        _show()
+    _book.reveal()
 
 
-func _filter_details(query: String) -> void:
-    var matches: bool = cards.has(selected) and cards[selected].tile.visible
-    details.get_parent().visible = query.strip_edges().is_empty() or matches
+func close_details() -> bool:
+    if not is_instance_valid(_book) or not _book.return_to_list(): return false
+    var target: Control = cards[selected].tile if cards.has(selected) and cards[selected].tile.visible else _directory.search
+    target.grab_focus()
+    return true
 
-
-func device_action(title: String, summary: String, badge: String, action: Callable) -> Button:
-    return _directory.entry(title, summary, ui.badge(badge), action)
-
-
-func _row(record: Dictionary, kind: String) -> void:
-    var tile := _directory.entry(record.name, "", U.Art.icon(kind), _select.bind(record.id), links.sources[kind].title)
-    cards[record.id] = {"tile":tile, "title":tile.get_node("Line/Text/Title"),
-        "caption":tile.get_node("Line/Text/Summary"), "arrow":tile.get_node("Line/Arrow"), "kind":kind}
-
-func _select(uid:String):
-    if selected==uid:return
-    selected=uid
-    app.args.device=uid
-    _show()
 
 func _update_rows() -> void:
-    for uid in cards:
+    for uid: String in cards:
         var card: Dictionary = cards[uid]
-        var on: bool = uid == selected
-        var kind: String = card.kind
-        var summary: Array = providers[kind].summary(links.entry(uid))
-        card.caption.text = summary[0]
+        var on := uid == selected
+        var color: StringName = U.SOFT
+        if not card.has("plugin"):
+            var summary: Array = providers[card.kind].summary(links.entry(uid))
+            card.caption.text = summary[0]
+            color = summary[1]
         if card.get("selected") != on:
             card.selected = on
             U.set_choice(card.tile, on)
@@ -148,35 +174,69 @@ func _update_rows() -> void:
             U.glyph_icon(card.arrow, "right", U.ACTIVE_INK if on else U.PINE)
             card.tile.accessibility_name = card.title.text + (", selected" if on else "")
         card.tile.accessibility_description = card.caption.text
-        U.font_color(card.caption, U.ACTIVE_INK if on else summary[1])
+        U.font_color(card.caption, U.ACTIVE_INK if on else color)
+
 
 func _show() -> void:
     _update_rows()
-    _filter_details(_directory.search.text)
     U.clear(details)
     live = null
-    var record := links.entry(selected)
-    if record.is_empty():
+    if not cards.has(selected):
         _welcome()
         return
+    var card: Dictionary = cards[selected]
+    _book.panel.accessibility_name = card.title.text
+    if card.has("plugin"):
+        var plugin: Node = app.plugins.plugin(card.plugin)
+        if not plugin or not plugin.has_method("draw_plugin_settings"):
+            _welcome()
+            return
+        var bar := U.row(details, U.MD)
+        U.texture(bar, card.art, U.ICON_FEATURE)
+        U.stretch(U.trim(U.txt(bar, card.title.text, U.HEADING, U.PINE, U.HEAVY)))
+        var settings := U.scroll(details)
+        settings.name = "DeviceSettings"
+        settings.accessibility_name = card.title.text + " settings"
+        U.min_height(settings, U.TILE_LG)
+        var box := U.col(U.stretch(U.pad(settings, U.SNUG, U.SM)), U.LG)
+        plugin.draw_plugin_settings(app.modules.options.plugin_settings, box)
+        return
+    var record := links.entry(selected)
     var kind := links.kind_for(selected)
     var header := U.row(details,U.GAP)
     var title := U.col(header,0)
     U.stretch(title)
-    U.trim(U.txt(title,record.name,U.TITLE,_paint(kind,U.INK),U.HEAVY))
+    U.trim(U.txt(title,record.name,U.HEADING,U.PINE,U.HEAVY))
     U.trim(U.txt(title,links.sources[kind].subtitle,U.SMALL,_paint(kind,U.SOFT),U.REGULAR))
     var provider := providers[kind]
     provider.header(header,selected)
     U.round_btn(header,"edit","Edit or remove",app.open.bind("device_edit",{"device":selected,"kind":kind}),U.ACTION,_paint(kind,U.FOG),_paint(kind,U.INK))
     var readout := U.scroll(details)
+    readout.name = "DeviceReadout"
+    readout.accessibility_name = record.name
     U.min_height(readout, U.TILE_LG)
     live = U.col(readout, U.MD)
     U.stretch(live,true)
     provider.draw(live,record)
     _location(kind)
 
+
 func _welcome() -> void:
-    U.wrap(U.txt(details, "Select a device to see its controls.", U.SMALL, U.SOFT))
+    U.txt(details, "Device details", U.HEADING, U.PINE, U.HEAVY)
+    U.wrap(U.txt(details, "Choose a device or add a connection to get started.", U.BODY, U.SOFT))
+
+
+# Forms entered through Devices keep the same directory. Other routes (e.g.
+# plugin management) retain their own parent and normal Back behavior.
+func _form(title: String, subtitle := "") -> VBoxContainer:
+    if not app.trail or app.trail.back()[0] != "devices":
+        return Book.new().setup(app, title, subtitle)
+    _build_directory(app.trail.back()[1], true)
+    var bar := U.row(details, U.MD)
+    U.stretch(U.trim(U.txt(bar, title, U.HEADING, U.PINE, U.HEAVY)))
+    if subtitle: U.trim(U.txt(details, subtitle, U.SMALL, U.SOFT))
+    return details
+
 
 func _location(kind:String):
     var props:=links.attached(selected)
@@ -209,7 +269,7 @@ func edit(params:Dictionary):
         return
     var prop: String = params.get("prop","")
     var source := links.sources[kind]
-    var frame := Book.new().setup(app, "Edit device" if previous else source.pair)
+    var frame := _form("Edit device" if previous else source.pair)
     var body := U.sheet(frame,U.WHITE,U.R_CARD,U.MD,U.SM)
     var row := U.row(body,U.GAP)
     U.texture(row,U.Art.icon(kind),U.EMBLEM)
@@ -241,6 +301,8 @@ func connection_form(frame: Control, kind: String, previous: Dictionary, prop :=
     if prop:
         issue.text="This will link to "+db.title(prop).left(36)+" on the island."
         U.font_color(issue,_paint(kind,U.PINE))
+    if not embedded and previous and providers[kind].has_method("draw_device_settings"):
+        providers[kind].draw_device_settings(app.modules.options.plugin_settings, frame)
     if not embedded: U.gap(frame)
     var foot := Layout.flow(frame)
     var submit:=_save.bind(kind,uid,label,address,prop,issue,embedded)
@@ -266,7 +328,10 @@ func _save(kind:String,uid:String,label:LineEdit,address:LineEdit,prop:String,is
     _world()
     if embedded:
         app.args.device = response.id
-        app.open("devices", {"device":response.id})
+        if app.mode == "devices":
+            app.args.detail_open = true
+            app.redraw()
+        else: app.open("devices", {"device":response.id})
     else:
         _return_to(response.id)
 
@@ -275,6 +340,7 @@ func _return_to(uid:String):
         app.back()
     elif app.trail and app.trail[-1][0]=="devices":
         app.trail[-1][1]["device"]=uid
+        app.trail[-1][1]["detail_open"]=not uid.is_empty()
         app.back()
     else:app.open("devices",{"device":uid},false)
 
@@ -300,7 +366,7 @@ func choose_prop(params:Dictionary):
         return
     var source := links.sources[kind]
     var title: String = source.link_title
-    var frame := Book.new().setup(app, title, links.entry(uid).get("name",""))
+    var frame := _form(title, links.entry(uid).get("name",""))
     var menu := U.scroll(frame)
     U.min_height(menu, U.TILE_XL)
     var list:=U.col(menu)

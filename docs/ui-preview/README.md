@@ -2,6 +2,8 @@
 
 Open [the offline preview](../ui-preview.html) or jump directly to [settings](../ui-preview.html#settings), [stock settings](../ui-preview.html#config), [agent characters](../ui-preview.html#agents), [the kitchen sink](../ui-preview.html#kitchen-sink) or [motion and states](../ui-preview.html#motion-states). The generated HTML contains the fonts, artwork, styles and scripts, so it also works as a single file away from the checkout. The [Paint reference](../ui-guide.html) lists each token, role and control size.
 
+In [Devices](../ui-preview.html#devices), search the installed devices on the left and choose one to see its controls on the right. Enter opens the first search result. On narrow screens use the Devices arrow or Esc to return to the filtered list. Pairing and editing in the preview use local sample data.
+
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
 The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The yellow plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and use **More** for overflow. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.
