@@ -2732,9 +2732,8 @@ body:has(.game-quit[open]) :is(#book,#brand,#dock,#hints){visibility:hidden}
 .desktop-stock .stock-list [data-stock-add]{min-height:var(--compact);font-size:var(--library-name)}
 @media(max-width:550px){.desktop-stock .stock-list .stock-value{grid-template-columns:minmax(0,1fr)}}
 .stock-key button:hover{background:var(--hover-fill)}
-body:is([data-view=config],[data-view=window_style],[data-view=corner_form]) #content{padding-bottom:0;scroll-padding-block:105px 80px}
-body:is([data-view=config],[data-view=window_style],[data-view=corner_form]) .bay-page{min-height:100%;padding-bottom:0}
-@media(max-height:740px){body[data-view=window_style] .stock-top{position:static}}
+body:is([data-view=config],[data-view=corner_form]) #content{padding-bottom:0;scroll-padding-block:105px 80px}
+body:is([data-view=config],[data-view=corner_form]) .bay-page{min-height:100%;padding-bottom:0}
 #stock-results{display:grid;gap:var(--dialog-gap);min-width:0;grid-template-columns:minmax(0,1fr)}
 .stock-pager,.bay-page .actions.form-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:var(--paper);z-index:3;margin:auto -4px 0;padding:10px 4px;border-top:2px solid var(--divider)}
 .form-footer button{flex:1}
@@ -2999,17 +2998,25 @@ body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--return-ti
 
 /* The inner rim is the desktop edge. Window margins start inside it. */
 .live-desktop .sample-screen{border:var(--outline) solid var(--rim);border-radius:var(--card-corner)}
-.live-desktop .sample-desktop{inset:min(23cqh,var(--margin));touch-action:none}
-.live-desktop header .chunk{font-size:16px;padding-inline:12px}
-.live-desktop .sample-window{padding:0;margin:0;pointer-events:auto;background:var(--frame-fill,var(--paper));color:var(--frame-ink,var(--ink));corner-shape:superellipse(1.585);transition:none}
+.live-desktop .sample-desktop{inset:min(23cqh,calc(var(--margin) / var(--preview-density,1)));touch-action:none}
+.live-desktop header .chunk{font-size:var(--library-name);padding-inline:var(--library-gap);min-height:var(--picker-height)}
+.live-desktop:not(.inline) [data-preview-layout]{width:var(--library-width);justify-content:space-between}
+.live-desktop .sample-window{
+  padding:0;margin:0;pointer-events:auto;background:var(--frame-fill,var(--paper));color:var(--frame-ink,var(--ink));
+  border-width:calc(var(--border) / var(--preview-density,1));border-radius:calc(var(--radius) / var(--preview-density,1));
+  corner-shape:superellipse(1.585);transition:none
+}
 .live-window>*{pointer-events:none}
 .live-window.focused{z-index:1}
 .live-window:not(.focused){--frame-fill:var(--desktop-inactive-title-surface);--frame-ink:var(--desktop-inactive-title-text)}
 [data-arrange=Floating] .live-window{cursor:grab}
 [data-arrange=Floating] .live-window:active{cursor:grabbing}
-.live-window>div{flex:none;gap:0;padding-inline:max(var(--mark-inset),calc((var(--radius) - var(--border))*.45));height:var(--bar-height);font-size:var(--caption-size)}
+.live-window>div{
+  flex:none;gap:0;padding-inline:calc(max(var(--mark-inset),(var(--radius) - var(--border))*.45) / var(--preview-density,1));
+  height:calc(var(--bar-height) / var(--preview-density,1));font-size:calc(var(--caption-size) / var(--preview-density,1))
+}
 .live-window>div b{flex:1;margin-inline:4px;font-weight:700}
-.live-window>div .sym{width:var(--mark-size);height:var(--mark-size);flex:none}
+.live-window>div .sym{width:calc(var(--mark-size) / var(--preview-density,1));height:calc(var(--mark-size) / var(--preview-density,1));flex:none}
 .live-window>:is(section,video){width:100%;min-height:0;flex:1;height:0;display:block;overflow:hidden;object-position:left top;container-type:size}
 .live-window .bay-picture{width:100%;height:100%;border:0;border-radius:0;aspect-ratio:auto}
 .live-window .region-chart{border-radius:0;aspect-ratio:auto;min-height:0;height:100%;width:min(100%,220cqh);margin:auto}
@@ -3032,13 +3039,13 @@ body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--return-ti
   .inline.live-desktop header .chunk{flex:1}
 }
 @media(min-width:960px) and (max-width:1600px){
-  body:is([data-view=window_settings],[data-view=window_style]) #book:not([data-native-book]){
+  body:is([data-view=window_settings],[data-view=window_appearance_stock]) #book:not([data-native-book]){
     width:min(var(--book-width),calc((100vw - clamp(84px,5.5vw,112px) - 3*var(--pad))/2));
   }
 }
 @media(min-width:960px) and (max-width:1160px){
-  .window-example header{font-size:var(--library-name);gap:var(--library-tight)}
-  .live-desktop header .chunk{font-size:var(--library-caption);min-height:var(--compact);padding-inline:var(--icon-gap)}
+  #book:not([data-native-book]) .window-example header{font-size:var(--library-name);gap:var(--library-tight)}
+  #book:not([data-native-book]) .live-desktop header .chunk{font-size:var(--library-caption);min-height:var(--compact);padding-inline:var(--icon-gap)}
 }
 
 body:is([data-view=launcher],[data-view=app_library],[data-view=keys],[data-view=window_name]) main{justify-content:center;align-items:center}
@@ -4910,7 +4917,7 @@ for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = st
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,radio:35,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
-const routeAliases={"stock_settings":"config","plugin_details":"watch_settings","build_catalog":"build","quick_find":"launcher"}
+const routeAliases={"stock_settings":"config","plugin_details":"watch_settings","build_catalog":"build","window_style":"window_appearance_stock","quick_find":"launcher"}
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
 let cat=0,guide=guideChapter(startAt)>=0,page=Math.max(0,guideChapter(startAt)),detail='',closed=false,savedScroll=0
@@ -32674,8 +32681,8 @@ const isSettings=()=>view==='settings'
 // Rails contain only top-level destinations. A page inherits the rail it was entered from.
 const islandTabs=Object.keys(gameData.menu.island)
 const settingOwners={
-  stats:'graphics',screens:'graphics',keys:'controls',window_style:'desktop_hud',bluetooth:'connectivity',
-  window_appearance_stock:'desktop_hud',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
+  stats:'graphics',screens:'graphics',keys:'controls',bluetooth:'connectivity',
+  window_appearance_stock:'system',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
   character_rule:'agents',...gameData.menu.owners
 }
 function beginMenu(){
@@ -32747,7 +32754,6 @@ function defaultParent(){
   if(view==='archive')return ''
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
-  if(view==='window_style'||view==='window_appearance_stock')return 'window_settings'
   if(pluginForPage(view))return 'plugins'
   if(['home_link','home_reconnect','home_disconnect'].includes(view))return 'home_assistant'
   return root==='settings'?cats[cat]:root!==view?root:''
@@ -32969,7 +32975,7 @@ function fitNativeBook(){
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','stats','screens'].includes(view)
-  const native=!closed&&!guide&&!body.hasAttribute('data-device-window')&&view!=='window_style'&&
+  const native=!closed&&!guide&&!body.hasAttribute('data-device-window')&&
     (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view])&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return
@@ -33378,7 +33384,6 @@ commands.deskLayoutDefault=()=>{
   showDeskLayout=false
   render(false,`[data-pick="${deskLayoutKey()}"]`)
 }
-register('window_style','Window appearance','window_restore',()=>stockPage())
 register('window_appearance_stock','Window appearance','window_restore',()=>stockPage())
 register('window_settings_stock','Window layout defaults','tiled',()=>stockPage(),'Windows WSLg hosted')
 register('dock_settings_stock','Customize dock defaults','sliders',()=>stockPage(),'Windows WSLg hosted')
@@ -38809,9 +38814,9 @@ const windowGroups=new Map(Object.entries(gameData.windowGroups).flatMap(([group
 const windowFields=stockRows.filter(r=>['desktop.windows','desktop.layout'].includes(r.section))
 const windowRows=[...windowGroups.keys()].flatMap(key=>windowFields.filter(r=>r.key===key))
   .concat(windowFields.filter(r=>!windowGroups.has(r.key)))
-const desktopStockScopes={window_appearance_stock:windowFields,window_settings_stock:windowFields,dock_settings_stock:stockRows.filter(r=>r.section==='desktop.dock')}
-const isWindowStock=()=>view==='window_style'||view==='window_settings_stock'||view==='window_appearance_stock'
-const stockScope=()=>view==='window_style'?windowRows:desktopStockScopes[view]||stockRows
+const desktopStockScopes={window_appearance_stock:windowRows,window_settings_stock:windowFields,dock_settings_stock:stockRows.filter(r=>r.section==='desktop.dock')}
+const isWindowStock=()=>view==='window_settings_stock'||view==='window_appearance_stock'
+const stockScope=()=>desktopStockScopes[view]||stockRows
 const inStockScope=r=>stockScope().includes(r)
 const stockScroller=()=>$('#desktop-stock-scroll')||content
 const colorNames=new Map(stockRows.filter(r=>r.section==='ui.colors').map(r=>['$'+r.key,r]).sort(([a],[b])=>a.localeCompare(b)))
@@ -39721,7 +39726,7 @@ function addPane(id,title,markup,stream){
   const pane=document.createElement('div')
   pane.className='sample-window live-window'
   pane.dataset.pane=id
-  const symbols=stream?['visor','minus','window_maximize','close']:['visor','close']
+  const symbols=['visor','minus','window_maximize','close']
   pane.innerHTML=`<div>${icon('grid')}<b></b>${symbols.map(k=>icon(k)).join('')}</div>
     ${stream?'<video muted autoplay playsinline></video>':'<section inert>'+markup+'</section>'}`
   pane.querySelector('b').textContent=title
@@ -39837,7 +39842,8 @@ function updateWindows(){
 }
 function placeWindows(){
   if(!panes.size||!sampleDesk.clientWidth)return
-  const w=sampleDesk.clientWidth,h=sampleDesk.clientHeight,n=panes.size
+  const area=sampleDesk.getBoundingClientRect(),density=area.width/sampleDesk.offsetWidth
+  const w=Math.floor(area.width),h=Math.floor(area.height),n=panes.size
   const gap=Math.min(windowValue('tile_gap_px'),Math.floor(Math.min(w,h)/Math.max(1,n)))
   const split=bound(windowValue('initial_split_fraction'),.2,.8)
   const focus=[...panes.keys()].indexOf(activePane)
@@ -39864,7 +39870,11 @@ function placeWindows(){
     for(let i=1;i<n;i++){
       const r=rects[i-1],preferred=windowValue('preferred_tile_size_px')
       let axis=r[2]>=r[3]?0:1
-      if(previewMode==='Dwindle'&&r[axis+2]<2*preferred[axis]+gap&&r[3-axis]>=2*preferred[1-axis]+gap)axis=1-axis
+      if(previewMode==='Dwindle'){
+        const need=preferred.map((side,i)=>(side+gap)/(r[i+2]+gap))
+        const primary=Math.max(2*need[axis],need[1-axis]),alternate=Math.max(need[axis],2*need[1-axis])
+        if(2*need[axis]>1&&alternate<primary)axis=1-axis
+      }
       const free=r[axis+2]-gap,half=Math.round(free*(i===1?split:.5))
       r[axis+2]=half
       const next=[...r];next[axis]+=half+gap;next[axis+2]=free-half
@@ -39884,7 +39894,8 @@ function placeWindows(){
     }
     width=bound(width,1,w);height=bound(height,1,h)
     if(previewMode==='Floating'){x=bound(x,0,w-width);y=bound(y,0,h-height)}
-    Object.assign(pane.style,{left:Math.round(x)+'px',top:Math.round(y)+'px',width:Math.round(width)+'px',height:Math.round(height)+'px'})
+    const physical=value=>Math.round(value)/density+'px'
+    Object.assign(pane.style,{left:physical(x),top:physical(y),width:physical(width),height:physical(height)})
     pane.classList.toggle('focused',id===activePane)
     if(item.stream)pane.querySelector('video').style.objectFit=actualPixels?'none':'contain'
   }
@@ -39909,9 +39920,9 @@ sampleDesk.onpointerdown=e=>{
 }
 sampleDesk.onpointermove=e=>{
   if(!dragPane)return
-  const {pane,x,y}=dragPane,base=sampleDesk.getBoundingClientRect()
+  const {pane,x,y}=dragPane,base=sampleDesk.getBoundingClientRect(),box=pane.getBoundingClientRect()
   const a=e.clientX-base.left,b=e.clientY-base.top
-  panes.get(activePane).floating=[a-x,b-y,pane.offsetWidth,pane.offsetHeight]
+  panes.get(activePane).floating=[a-x,b-y,box.width,box.height]
   dragPane.snap=null
   const {width:w,height:h}=base,d=windowValue('snap_distance_px'),g=windowValue('tile_gap_px')
   if(windowValue('snap_windows')&&a>=-d&&a<=w+d&&b>=-d&&b<=h+d){
@@ -39921,7 +39932,8 @@ sampleDesk.onpointermove=e=>{
   snapPreview.hidden=!dragPane.snap
   if(dragPane.snap){
     const [left,top,width,height]=dragPane.snap
-    Object.assign(snapPreview.style,{left:(left+sampleDesk.offsetLeft)+'px',top:(top+sampleDesk.offsetTop)+'px',width:width+'px',height:height+'px'})
+    const scale=base.width/sampleDesk.offsetWidth
+    Object.assign(snapPreview.style,{left:(left/scale+sampleDesk.offsetLeft)+'px',top:(top/scale+sampleDesk.offsetTop)+'px',width:width/scale+'px',height:height/scale+'px'})
   }
   placeWindows()
 }
@@ -39936,6 +39948,7 @@ sampleDesk.onlostpointercapture=()=>{dragPane=null;snapPreview.hidden=true}
 function fitExample(){
   if(!example.isConnected)return
   const box=book.getBoundingClientRect(),scale=box.width/book.offsetWidth
+  example.style.setProperty('--preview-density',scale)
   const gap=parseFloat(token('book-inset-x'))*scale
   const inline=innerWidth-box.right-2*gap<box.width
   example.classList.toggle('inline',inline)
@@ -39951,7 +39964,7 @@ function fitExample(){
 }
 function previewPage(){
   clearTimeout(demoTimer)
-  if(guide||!['window_settings','window_style','window_settings_stock'].includes(view)){
+  if(guide||view!=='window_settings'&&!isWindowStock()){
     stopPreview()
     example.remove()
     demoMode=exampleView=''
@@ -41163,7 +41176,7 @@ function hud(){
     text('Dock and windows','Collapse dock labels first when space is tight. Scroll the dock to reach the remaining shortcuts. Right-click a running window for its window actions. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
     text('Window appearance','Match the settings and preview panels in size and align their top edges. Stack the preview above the controls on compact screens. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. Preview actions leave the original windows in place.',
-      actions(to('window_appearance_stock','Window appearance','window_restore'),to('window_style','Try window layouts','tiled')))
+      actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
 function pluginGuide(){
   return text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',

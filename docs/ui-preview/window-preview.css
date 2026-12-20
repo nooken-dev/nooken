@@ -33,17 +33,25 @@
 
 /* The inner rim is the desktop edge. Window margins start inside it. */
 .live-desktop .sample-screen{border:var(--outline) solid var(--rim);border-radius:var(--card-corner)}
-.live-desktop .sample-desktop{inset:min(23cqh,var(--margin));touch-action:none}
-.live-desktop header .chunk{font-size:16px;padding-inline:12px}
-.live-desktop .sample-window{padding:0;margin:0;pointer-events:auto;background:var(--frame-fill,var(--paper));color:var(--frame-ink,var(--ink));corner-shape:superellipse(1.585);transition:none}
+.live-desktop .sample-desktop{inset:min(23cqh,calc(var(--margin) / var(--preview-density,1)));touch-action:none}
+.live-desktop header .chunk{font-size:var(--library-name);padding-inline:var(--library-gap);min-height:var(--picker-height)}
+.live-desktop:not(.inline) [data-preview-layout]{width:var(--library-width);justify-content:space-between}
+.live-desktop .sample-window{
+  padding:0;margin:0;pointer-events:auto;background:var(--frame-fill,var(--paper));color:var(--frame-ink,var(--ink));
+  border-width:calc(var(--border) / var(--preview-density,1));border-radius:calc(var(--radius) / var(--preview-density,1));
+  corner-shape:superellipse(1.585);transition:none
+}
 .live-window>*{pointer-events:none}
 .live-window.focused{z-index:1}
 .live-window:not(.focused){--frame-fill:var(--desktop-inactive-title-surface);--frame-ink:var(--desktop-inactive-title-text)}
 [data-arrange=Floating] .live-window{cursor:grab}
 [data-arrange=Floating] .live-window:active{cursor:grabbing}
-.live-window>div{flex:none;gap:0;padding-inline:max(var(--mark-inset),calc((var(--radius) - var(--border))*.45));height:var(--bar-height);font-size:var(--caption-size)}
+.live-window>div{
+  flex:none;gap:0;padding-inline:calc(max(var(--mark-inset),(var(--radius) - var(--border))*.45) / var(--preview-density,1));
+  height:calc(var(--bar-height) / var(--preview-density,1));font-size:calc(var(--caption-size) / var(--preview-density,1))
+}
 .live-window>div b{flex:1;margin-inline:4px;font-weight:700}
-.live-window>div .sym{width:var(--mark-size);height:var(--mark-size);flex:none}
+.live-window>div .sym{width:calc(var(--mark-size) / var(--preview-density,1));height:calc(var(--mark-size) / var(--preview-density,1));flex:none}
 .live-window>:is(section,video){width:100%;min-height:0;flex:1;height:0;display:block;overflow:hidden;object-position:left top;container-type:size}
 .live-window .bay-picture{width:100%;height:100%;border:0;border-radius:0;aspect-ratio:auto}
 .live-window .region-chart{border-radius:0;aspect-ratio:auto;min-height:0;height:100%;width:min(100%,220cqh);margin:auto}
@@ -66,11 +74,11 @@
   .inline.live-desktop header .chunk{flex:1}
 }
 @media(min-width:960px) and (max-width:1600px){
-  body:is([data-view=window_settings],[data-view=window_style]) #book:not([data-native-book]){
+  body:is([data-view=window_settings],[data-view=window_appearance_stock]) #book:not([data-native-book]){
     width:min(var(--book-width),calc((100vw - clamp(84px,5.5vw,112px) - 3*var(--pad))/2));
   }
 }
 @media(min-width:960px) and (max-width:1160px){
-  .window-example header{font-size:var(--library-name);gap:var(--library-tight)}
-  .live-desktop header .chunk{font-size:var(--library-caption);min-height:var(--compact);padding-inline:var(--icon-gap)}
+  #book:not([data-native-book]) .window-example header{font-size:var(--library-name);gap:var(--library-tight)}
+  #book:not([data-native-book]) .live-desktop header .chunk{font-size:var(--library-caption);min-height:var(--compact);padding-inline:var(--icon-gap)}
 }

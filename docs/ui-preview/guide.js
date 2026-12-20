@@ -258,7 +258,7 @@ function hud(){
     text('Dock and windows','Collapse dock labels first when space is tight. Scroll the dock to reach the remaining shortcuts. Right-click a running window for its window actions. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
     text('Window appearance','Match the settings and preview panels in size and align their top edges. Stack the preview above the controls on compact screens. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. Preview actions leave the original windows in place.',
-      actions(to('window_appearance_stock','Window appearance','window_restore'),to('window_style','Try window layouts','tiled')))
+      actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
 function pluginGuide(){
   return text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',

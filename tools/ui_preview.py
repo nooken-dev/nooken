@@ -17,6 +17,7 @@ STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
 ROUTES = {"stock_settings": "config", "plugin_details": "watch_settings", "build_catalog": "build",
+          "window_style": "window_appearance_stock",
           "quick_find": "launcher"}
 # CSS names differ from the native role names only in this adapter. Text usages take
 # precedence over surface colors (particularly ink on the dark appearance).

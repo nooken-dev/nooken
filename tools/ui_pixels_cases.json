@@ -620,15 +620,10 @@
       "category": "Settings",
       "native": {
         "page": "stock_settings",
-        "args": {"sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"}
+        "args": {"sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"},
+        "assertions": [{"target": "WindowExample", "expect": {"visible": true}}, {"target": "MenuParent", "expect": {"text": "System"}}]
       },
-      "web": {"route": "window_appearance_stock", "expect": {"visible": ["[data-path^='desktop.windows.']"], "hidden": [".window-example"]}}
-    },
-    {
-      "id": "window-appearance-example",
-      "category": "Guide",
-      "web": {"route": "window_style", "expect": {"visible": [".window-example"]}},
-      "boundary": "The guide's interactive layout example runs on sample windows. The game opens the Window appearance fields in the Settings book."
+      "web": {"route": "window_appearance_stock", "expect": {"visible": ["[data-path='desktop.windows.show_title_bar']", ".window-example", "#trail .parent-label"], "text": {"#trail .parent-label": "System"}}}
     },
     {
       "id": "settings-dock",
