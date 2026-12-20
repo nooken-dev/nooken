@@ -161,7 +161,7 @@ def capture_viewport(args, viewport, destination, manifest):
             if args.live_web:
                 dimensions = tuple(map(int, viewport.split("x")))
                 guide_ok = args.capture_web(args.preview, args.browser, dimensions, appearance, guide,
-                                           args.expected_cases, args.preview_digest, args.web_platform, args.timeout)
+                                           args.expected_cases, args.preview_digest, args.web_platform, args.timeout, env=env)
             else:
                 guide_cmd = [sys.executable, str(ROOT / "tools/ui_pixels_browser.py"), "--cases", str(manifest),
                              "--out", str(guide), "--viewport", viewport, "--appearance", appearance,

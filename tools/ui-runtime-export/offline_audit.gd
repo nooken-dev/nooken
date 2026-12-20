@@ -13,6 +13,7 @@ var _preferences: Dictionary
 var _last_action: Dictionary
 var _action: JavaScriptObject
 var _read: JavaScriptObject
+var _fullscreen_change: JavaScriptObject
 
 
 func _ready() -> void:
@@ -22,6 +23,9 @@ func _ready() -> void:
     if _options.get("capture", false):
         _matte.call_deferred()
         _hide_outer_camera()
+    if OS.has_feature("web"):
+        _fullscreen_change = JavaScriptBridge.create_callback(_browser_fullscreen_changed)
+        JavaScriptBridge.get_interface("document").addEventListener("fullscreenchange", _fullscreen_change)
     if OS.has_feature("web") and _options.get("capture", false):
         _action = JavaScriptBridge.create_callback(_browser_action)
         _read = JavaScriptBridge.create_callback(_browser_read)
@@ -30,6 +34,17 @@ func _ready() -> void:
         window.puffinReadState = _read
     _publish()
     for child in get_tree().root.get_children(): _entered(child)
+
+
+func _exit_tree() -> void:
+    if _fullscreen_change:
+        JavaScriptBridge.get_interface("document").removeEventListener("fullscreenchange", _fullscreen_change)
+
+
+func _browser_fullscreen_changed(_args: Array) -> void:
+    # Let the engine receive the display mode before the switch reads it.
+    await get_tree().process_frame
+    if is_instance_valid(_game): _game.windows.fullscreen_settled.emit()
 
 
 func _entered(child: Node) -> void:
