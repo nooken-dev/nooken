@@ -416,6 +416,11 @@ drawer_seconds = 0.38
 room_idle_fps = 30
 # Seconds of stillness before pacing an indoor view, from 0.25 to 10. Applies on save.
 room_idle_seconds = 1.25
+# Main viewport FPS while the player and camera are still outdoors, from 1 to 60.
+# Scenery and wildlife still animate. Use 0 to disable outdoor pacing. Applies on save.
+outdoor_idle_fps = 48
+# Seconds of player and camera stillness before pacing an outdoor view, from 0.25 to 10. Applies on save.
+outdoor_idle_seconds = 2.0
 
 [world.lighting]
 # Main color contrast and saturation are used by Forward+ and Mobile.

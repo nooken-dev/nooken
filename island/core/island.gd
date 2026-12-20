@@ -16,7 +16,7 @@ var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
 var windows=preload("res://core/window_layout.gd").new()
 var battery_saver := preload("res://core/battery_saver.gd").new()
-var room_rendering := preload("res://core/room_rendering.gd").new()
+var world_rendering := preload("res://core/world_rendering.gd").new()
 var work_focus=preload("res://desktop/work_focus.gd").new()
 var stage=preload("res://world/stage.gd").new()
 var ui=preload("res://ui/hud.gd").new()
@@ -187,10 +187,10 @@ func _boot():
         startup = null
     get_window().files_dropped.connect(receive_files)
     get_viewport().size_changed.connect(_resized)
-    room_rendering.setup(get_viewport())
+    world_rendering.setup(get_viewport())
     stage.regenerated.connect(_wake_rendering)
     db.changed.connect(func(_ids: Array, _tiles: Array): _wake_rendering())
-    Config.watch(self,["world.rendering"],_reload_room_rendering)
+    Config.watch(self,["world.rendering"],_reload_world_rendering)
     initialized=true
     Config.watch(self,["preferences.world","preferences.display","preferences.sound","world.time","profile"],_reload_preferences)
     Config.watch(self,["display.window"],_reload_window_settings)
@@ -343,22 +343,22 @@ func configure_battery_saver() -> void:
     battery_saver.configure(Config.preferred(db.settings,"preferences.display","battery_saver",true),
         Config.integer("display.window","battery_frame_cap",60,30,120), db.frame_limit())
 
-func _reload_room_rendering() -> void:
-    room_rendering.configure()
+func _reload_world_rendering() -> void:
+    world_rendering.configure()
     battery_saver.set_idle_poll_cap(0)
 
 
 func _wake_rendering() -> void:
-    room_rendering.wake()
+    world_rendering.wake()
     battery_saver.set_idle_poll_cap(0)
 
 
-func _room_is_idle(free: bool, move: Vector2) -> bool:
+func _view_is_idle(free: bool, move: Vector2, outdoors: bool) -> bool:
     if not free or mode or carry.dragging or moving_view or move or ui.teaching(): return false
-    if db.outdoors(db.area) or get_viewport().disable_3d or get_viewport().get_camera_3d() != stage.camera:
+    if get_viewport().disable_3d or get_viewport().get_camera_3d() != stage.camera:
         return false
     if monitors.workspace and monitors.workspace.showing: return false
-    if not stage.room_view_at_rest(): return false
+    if not stage.view_at_rest(outdoors): return false
     var media = modules.media
     if media.pip_visible or (media.is_movie and stage.nodes.has(media.device) and media.ready() and not media.waiting()):
         return false
@@ -452,8 +452,9 @@ func _process(dt:float):
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
     stage.footpath.perform()
     modules.crew.render()
-    if room_rendering.enabled():
-        battery_saver.set_idle_poll_cap(room_rendering.pace(_room_is_idle(free,move)))
+    if world_rendering.enabled():
+        var outdoors: bool = db.outdoors(db.area)
+        battery_saver.set_idle_poll_cap(world_rendering.pace(_view_is_idle(free,move,outdoors),outdoors))
     if carry.dragging:
         carry.follow()
         return
@@ -1548,7 +1549,7 @@ func shutdown():
 
 func _exit_tree():
     if not initialized:return
-    room_rendering.stop()
+    world_rendering.stop()
     battery_saver.restore()
     save()
     feeds.shutdown()
