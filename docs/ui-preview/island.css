@@ -230,7 +230,7 @@ body.closed #resume:active{transform:translateY(1px)}
 .pocket-dragging :is(#book,#brand,#dock,#hints,.hud-tip){display:none}
 .pocket-grid{
   --grid-ink:color-mix(in srgb,var(--key) 40%,transparent);
-  position:absolute;inset:30% 12% 12%;
+  position:absolute;inset:30% 12% 12%;z-index:0;
   transform:perspective(100vh) rotateX(38deg);
   border:var(--outline) solid var(--clock-weather);
   background:linear-gradient(90deg,var(--grid-ink) 1px,transparent 1px),linear-gradient(var(--grid-ink) 1px,transparent 1px);

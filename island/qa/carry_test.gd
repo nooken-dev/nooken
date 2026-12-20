@@ -85,6 +85,13 @@ func pocket_grid():
     await move(inside,true)
     title("place")
     check(grid.visible and not stage.editing and grid.mesh.size==db.dimensions(db.area)*2.,"Pocket drag shows the build area in play")
+    if c.preview.get("kind","")=="place":
+        var footprint:MeshInstance3D=game.builder.overlays[0]
+        var model:Node3D=footprint.get_parent().get_child(0)
+        var surfaces:=model.find_children("*","GeometryInstance3D",true,false)
+        if model is GeometryInstance3D:surfaces.push_front(model)
+        check(grid.material_override.render_priority<footprint.material_override.render_priority,"The floor grid draws below the footprint")
+        check(not surfaces.is_empty() and surfaces.all(func(surface):return is_zero_approx(surface.transparency)),"The carried model occludes floor markings")
     await move(outside,true)
     check(grid.visible and c.preview.get("error","").begins_with("Keep the full footprint"),"The grid stays visible outside the permitted drop area")
     await capture("drag_pocket_grid"+suffix)

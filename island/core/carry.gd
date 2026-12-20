@@ -261,7 +261,8 @@ func _paint():
     U.font_color(caption,&"carry.unavailable" if bad else U.WHITE)
     hint.text="Release to cancel" if bad and not preview.has("note") else preview.get("note","Release to move   ·   Esc cancels")
     var ghost:bool=preview.get("kind","")=="place"
-    if ghost:app.builder._set_ghost(preview.patch.put,not bad)
+    # Pocket previews write depth so the floor grid stops behind their surfaces.
+    if ghost:app.builder._set_ghost(preview.patch.put,not bad,origin.holder=="bag")
     app.builder.ghosts.visible=ghost
     stage.interest=preview.get("target","")
     var bounds:=_receiver(preview.get("target",""))
