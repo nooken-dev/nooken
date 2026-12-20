@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c35j5opa2a0n1"
-path="res://.godot/imported/handout.glb-d1038c1fb9e937d4d3785bae64715ccb.scn"
+uid="uid://rnxxaivkbmim"
+path="res://.godot/imported/meeting_tv.glb-dbdb4fc86c9534316b3767268501c1d0.scn"
 
 [deps]
 
-source_file="res://meeting/handout.glb"
-dest_files=["res://.godot/imported/handout.glb-d1038c1fb9e937d4d3785bae64715ccb.scn"]
+source_file="res://plugins/meetings/meeting_tv.glb"
+dest_files=["res://.godot/imported/meeting_tv.glb-dbdb4fc86c9534316b3767268501c1d0.scn"]
 
 [params]
 

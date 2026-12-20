@@ -217,7 +217,12 @@ func _update_video(delta: float) -> void:
         changed.emit(_tv)
 
 
-func _exit_tree() -> void:
+func shutdown() -> void:
+    set_process(false)
     _windows.clear()
     if _tv and is_instance_valid(_game):
         _release_video()
+
+
+func _exit_tree() -> void:
+    shutdown()

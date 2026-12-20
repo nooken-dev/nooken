@@ -7,6 +7,7 @@ const Package := preload("res://plugins/package.gd")
 const Assets := preload("res://plugins/assets.gd")
 const Content := preload("res://plugins/content.gd")
 const FileViewers := preload("res://plugins/file_viewers.gd")
+const Meetings := preload("res://plugins/meetings/meetings.gd")
 const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
@@ -27,6 +28,7 @@ var _timer := Timer.new()
 var _records: Dictionary[String, Dictionary] = {}
 var _active: Dictionary[String, Dictionary] = {}
 var _hooks: Dictionary[StringName, Array] = {}
+var _item_views: Dictionary[String, Dictionary] = {}
 var _metrics_users: Dictionary[String, bool] = {}
 var _jobs: Array[Dictionary] = []
 var _requests: Dictionary[int, Dictionary] = {}
@@ -66,6 +68,8 @@ func setup(controller) -> void:
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/tailscale/tailscale.gd"),
         "default_enabled": U.Config.flag("plugins", "tailscale_enabled", true)}
+    _records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
+        "script": Meetings, "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)
@@ -226,6 +230,21 @@ func register_page(id: String, page: String, draw: Callable) -> void:
     _app.pages[page] = draw
 
 
+func register_item_views(id: String, page: String, labels: Dictionary, icon: String) -> void:
+    if not plugin(id) or not _active[id].pages.has(page): return
+    for kind: String in labels:
+        if not _item_views.has(kind):
+            _item_views[kind] = {"plugin": id, "page": page, "label": labels[kind], "icon": icon}
+
+
+func item_view(kind: String) -> Dictionary:
+    return _item_views.get(kind, {})
+
+
+func agent_plugins() -> Array:
+    return _hooks.get(&"agent_tool", []).map(func(entry: Dictionary): return entry.id)
+
+
 func register_file_viewer(id: String, viewer: String, label: String, extensions: Array, page: String) -> void:
     if not plugin(id) or not _active[id].pages.has(page): return
     file_viewers.register(id, viewer, label, extensions, page)
@@ -329,6 +348,7 @@ func _activate(id: String) -> String:
     if _records[id].bundled:
         var instance: Node = _records[id].script.new()
         _active[id] = {"node": instance, "pages": {}, "nodes": []}
+        _app.db.active_plugins[id] = true
         add_child(instance)
         instance.activate(_app, self)
         return ""
@@ -359,12 +379,15 @@ func _deactivate(id: String) -> void:
     file_viewers.forget(id, _stopping)
     var instance: Node = active.get("node")
     if instance:
+        _app.db.active_plugins.erase(id)
         instance.deactivate()
         for hook: StringName in _hooks.keys():
             var remaining: Array = _hooks[hook].filter(func(entry: Dictionary): return entry.id != id)
             if remaining.is_empty(): _hooks.erase(hook)
             else: _hooks[hook] = remaining
         var pages: Dictionary = active.pages
+        for kind: String in _item_views.keys():
+            if _item_views[kind].plugin == id: _item_views.erase(kind)
         for page: String in pages:
             if _app.pages.get(page) == pages[page]: _app.pages.erase(page)
         for index in range(_app.trail.size() - 1, -1, -1):

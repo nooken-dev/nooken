@@ -3,6 +3,7 @@ extends SceneTree
 const Props=preload("res://world/props.gd")
 const Art=preload("res://ui/art.gd")
 const Christmas=preload("res://plugins/christmas/kit.gd")
+const Meetings=preload("res://plugins/meetings/kit.gd")
 const Actor=preload("res://people/actor.gd")
 var vp:=SubViewport.new()
 var camera:=Camera3D.new()
@@ -39,8 +40,8 @@ func render_all():
     var total:=0
     var meeting_only:="--meeting" in OS.get_cmdline_user_args()
     var christmas_only:="--christmas" in OS.get_cmdline_user_args()
-    var ids:=Christmas.PORTRAITS if christmas_only else (Art.MEETING if meeting_only else Art.BASE)
-    var extras:=Image.create_empty(Art.MEETING.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
+    var ids:=Christmas.PORTRAITS if christmas_only else (Meetings.PORTRAITS if meeting_only else Art.BASE)
+    var extras:=Image.create_empty(Meetings.PORTRAITS.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
     var printer_art:=Image.create_empty(6*Art.CELL,Art.CELL,false,Image.FORMAT_RGBA8)
     var christmas:=Image.create_empty(Christmas.COLUMNS*Art.CELL,6*Christmas.ROWS*Art.CELL,false,Image.FORMAT_RGBA8) if christmas_only else null
     for style in 6:
@@ -105,7 +106,7 @@ func render_all():
         if not christmas_only and not meeting_only:sheet.save_png(ProjectSettings.globalize_path("res://art/miniatures%d.png"%style))
         print("Palette ",style," rendered")
     if christmas_only:christmas.save_png(ProjectSettings.globalize_path("res://plugins/christmas/miniatures.png"))
-    elif meeting_only:extras.save_png(ProjectSettings.globalize_path("res://meeting/miniatures.png"))
+    elif meeting_only:extras.save_png(ProjectSettings.globalize_path("res://plugins/meetings/miniatures.png"))
     else:printer_art.save_png(ProjectSettings.globalize_path("res://plugins/snapmaker/assets/miniatures.png"))
     print("Finished ",total," portraits")
     quit()

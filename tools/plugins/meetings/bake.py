@@ -1,6 +1,6 @@
 """Bake the meeting collection from the repository root with Blender 5.2.
 
-blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meeting/bake.py --
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/plugins/meetings/bake.py --
 
 Append model IDs after -- to rebuild individual pieces. Coordinates are in
 metres, Y up, +Z facing the room. All fittings share the body's draw surface.
@@ -10,7 +10,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(HERE.parent / "objects"))
+sys.path.insert(0, str(HERE.parents[1] / "objects"))
 import clay
 from clay import (
     ACCENT, BRASS, FABRIC, HONEY, INK, MAIN, OAK, POP, SEA, SHADE,
@@ -18,7 +18,7 @@ from clay import (
     paint, pi, rod, rounded, ry, rz, seed, shop, slab, small, tube,
 )
 
-clay.OUT = HERE.parents[1] / "island" / "meeting"
+clay.OUT = HERE.parents[2] / "island" / "plugins" / "meetings"
 clay.OUT.mkdir(parents=True, exist_ok=True)
 UPRIGHT = paint("oak", "grain_up")
 SOLE = paint("shade", "rubber")

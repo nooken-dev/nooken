@@ -10,6 +10,8 @@ The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can 
 
 The bundled **Snapmaker U1** reads a paired Moonraker printer, animates the island printer, and opens print files from Pockets, the research board, or the island. It inspects STL, OBJ and 3MF meshes and draws the deposited filament of G-code and GCO files. The G-code viewer handles linear moves and XY arcs with I/J centers, up to 128 MiB and four million extrusion segments. Large toolpaths display an even sample of the moves. Disabling Snapmaker stops its reads and restores the idle printer prop. Saved pairings, print files and web dashboards remain available.
 
+The bundled **Meetings** plugin adds the whiteboard editor, presentation displays, banners, handouts, conference furniture, and **Phone → Island → Meetings**. Its [MCP tools](../linux/mcp/README.md#prepare-a-meeting) let connected agents furnish rooms, draw diagrams, build decks, export files, and invite you to review. Meetings starts enabled. Use **Settings → Integrations → Plugins** to change it during play, or set `meetings_enabled = false` under `[plugins]` for profiles without a saved choice. Disabling Meetings stops presentations and source sharing, and hides the meeting actions and Builder pieces. Saved rooms, drawings, artwork, and exported files stay in your island.
+
 To update an add-on, import a new ZIP with the same plugin ID and a new version. The replacement starts disabled so you can review its permissions again. Share release ZIPs directly. The game checks the package format during local installation, with publisher verification left to the player.
 
 ## Package format

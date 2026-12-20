@@ -6,7 +6,7 @@ const READ := "puffin_read_source"
 const OFF := {"error":"Ask the player to share one labelled container in Settings > Integrations > Agent access > Meeting sources."}
 const STALE := {"error":"That file is no longer shared. Check puffin_meeting_sources again."}
 const PENDING := {"pending":true,"retry_after_ms":150}
-const READER := "res://meeting/sources_reader.py"
+const READER := "res://plugins/meetings/sources_reader.py"
 const World := preload("res://desktop/agent_world.gd")
 
 static func _format(item: Dictionary) -> String:
@@ -56,23 +56,17 @@ static func options(db) -> Array:
 static func _token(access, id: String) -> String:
     return (access.source_salt+"|"+id).sha256_text().left(24)
 
-static func _shared(game):
-    var access = game.modules.get("agent_access")
-    if not access or not access.source_salt or not _container(game.db,access.source_container): return null
-    return access
-
 static func _permitted(access, item: Dictionary) -> bool:
     return (not item.is_empty() and item.holder==access.source_container
         and not _format(item).is_empty() and access.source_members.get(item.id)==_identity(item))
 
 # The only binding used by both the reader and the meeting display. Recheck
 # the live holder and the original island asset even after a token was issued.
-static func resolve(game, token: String) -> Dictionary:
-    var access = _shared(game)
-    if access and token.length()==24:
+static func resolve(db, access, token: String) -> Dictionary:
+    if access.source_salt and token.length()==24 and _container(db,access.source_container):
         for id: String in access.source_members:
             if token==_token(access,id):
-                var item: Dictionary = game.db.objects.get(id,{})
+                var item: Dictionary = db.objects.get(id,{})
                 if _permitted(access,item): return item
     return {}
 
@@ -99,13 +93,12 @@ static func _valid(tool: String, args: Dictionary) -> bool:
                 if key=="limit" and not (1<=v and v<=50): return false
     return true
 
-static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
+static func call_tool(db, access, tool: String, args: Dictionary) -> Dictionary:
     if tool not in [BROWSE,READ]: return {}
     if not _valid(tool,args): return {"error":"Invalid meeting source arguments."}
-    var access = _shared(game)
-    if not access: return OFF
-    if tool==BROWSE: return _browse(game.db,access,args)
-    var item := resolve(game,args.source)
+    if not access.source_salt or not _container(db,access.source_container): return OFF
+    if tool==BROWSE: return _browse(db,access,args)
+    var item := resolve(db,access,args.source)
     if not item: return STALE
     var format := _format(item)
     var view: String = args.get("view","image" if format in ["image","video"] else "text")
@@ -114,8 +107,8 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if view=="text" and format in ["image","video"]: return {"error":"Choose view=image for photos and video frames."}
     if view=="image" and format=="text": return {"error":"Choose view=text for a text file."}
     if view=="image" and args.has("offset"): return {"error":"Only text views accept offset."}
-    var result := _read(access,game.db.root,item,format,view,args)
-    if not result.has("error") and not result.has("pending"): result.merge(_entry(game.db,access,item))
+    var result := _read(access,db.root,item,format,view,args)
+    if not result.has("error") and not result.has("pending"): result.merge(_entry(db,access,item))
     return result
 
 static func _entry(db, access, item: Dictionary) -> Dictionary:

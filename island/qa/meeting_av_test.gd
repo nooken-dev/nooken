@@ -1,8 +1,8 @@
 extends "res://qa/ui_test.gd"
 ## Run headless in a disposable profile. PUFFIN_WAYLAND_QA also enables
 ## the real nested app check, using a local calculator with no account.
-const AV = preload("res://meeting/av.gd")
-const Kit = preload("res://meeting/kit.gd")
+const AV = preload("res://plugins/meetings/av.gd")
+const Kit = preload("res://plugins/meetings/kit.gd")
 const TV := "fixture_tv"
 var av := AV.new()
 var fixture: Dictionary

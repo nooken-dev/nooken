@@ -59,12 +59,6 @@ const SUGGEST={
     "crest_rug":"carpet paint pixel threads design pattern",
     "garden_flag":"flag banner sign logo pixel design pattern",
     "board":"notes pins research references cork board website bookmark",
-    "whiteboard":"draw shapes notes diagram flowchart checklist meeting white board",
-    "meeting_tv":"tv webcam presentation powerpoint slides video meeting conference",
-    "conference_table":"meeting conference boardroom desk table",
-    "meeting_banner":"meeting sign banner vertical project",
-    "handout":"meeting presentation document report paper markdown",
-    "files_drawer":"drawer file cabinet storage meeting research project",
     "computer":"laptop desktop pc browser codex",
     "printer":"3d machine",
     "usb":"storage flash stick drive",
@@ -209,7 +203,7 @@ func render():
             _tile(choices,"atelier","Print shop","plotter")
         if category=="Media":_tile(choices,"screening","Movie night","tv")
         for kind in U.Art.IDS:
-            if kind in Streams.KINDS or not db.catalog.has(kind) or db.catalog[kind].section!=category:continue
+            if kind in Streams.KINDS or not db.build_kind_enabled(kind) or db.catalog[kind].section!=category:continue
             var spec:Dictionary=db.catalog[kind]
             if spec.get("yard",false) and not db.outdoors(db.area):continue
             _tile(choices,kind,spec.name,kind)
@@ -301,10 +295,13 @@ func _matches(id:String,label:String,section:String,terms:PackedStringArray)->bo
     if category=="Pins":return id in pinned
     var collection:Dictionary=db.build_collections.get(section,{})
     var extra:String=collection.get("terms","")+" "+collection.get("search",{}).get(id,"")
-    var haystack=(extra+" "+label+" "+id.replace("_"," ")+" "+section+" "+SUGGEST.get(id,"")).to_lower()
+    var haystack=(extra+" "+label+" "+id.replace("_"," ")+" "+section+" "+_search_words(id)).to_lower()
     for word in terms:
         if not haystack.contains(word):return false
     return true
+
+func _search_words(id:String)->String:
+    return SUGGEST.get(id,db.catalog.get(id,{}).get("search",""))
 
 func _rank(id:String,label:String,text:String)->int:
     # Prefer the object itself ("Maker desk") over its accessories ("Desk
@@ -317,7 +314,7 @@ func _rank(id:String,label:String,text:String)->int:
     var word:=" "+text+" "
     if (" "+title+" ").contains(word):return 3
     if title.contains(text):return 4
-    if (" "+SUGGEST.get(id,"")+" ").contains(word):return 5
+    if (" "+_search_words(id)+" ").contains(word):return 5
     if (" "+key+" ").contains(word):return 6
     return 7
 
@@ -342,7 +339,7 @@ func _results():
         if _matches(id,NAMES[id],"Sets",terms):
             options.append([id,NAMES[id],{"room":"house","station":"computer","atelier":"plotter","screening":"tv"}[id],Callable(),-1])
     for id in U.Art.IDS:
-        if not db.catalog.has(id):continue
+        if not db.build_kind_enabled(id):continue
         var spec:Dictionary=db.catalog[id]
         if (spec.section not in CATEGORIES and not db.build_collections.has(spec.section)) or (spec.get("yard",false) and not db.outdoors(db.area)):continue
         if _matches(id,spec.name,spec.section,terms):options.append([id,spec.name,id,Callable(),-1])

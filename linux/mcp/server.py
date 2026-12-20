@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Local-only Puffin Bay MCP stdio server. No game data on stdout except RPC replies."""
 
-import base64
 import importlib.util
 import json
 import os
@@ -42,7 +41,7 @@ TOOLS = [
          "hosting T3 Code, Codex or OpenCode. With web, pass browser to project your own live "
          "same-desk browser window ID from puffin_workspace. Omit browser for text searches. "
          "The managed T3 preview follows agent control automatically. With read or search, source can "
-         "identify a puffin_meeting_sources file. Never include paths, commands or message text.",
+         "identify a file shared through an enabled plugin. Never include paths, commands or message text.",
          {"status": {"type": "string", "enum": ["think", "plan", "search", "read", "carry", "edit",
                       "command", "web", "tool", "reply", "needs_input", "ready", "failed", "idle"]},
           "screen": {"type": "integer", "minimum": 1},
@@ -74,17 +73,28 @@ TOOLS = [
 ]
 
 
-# Load only the fixed modules installed beside this adapter. A working directory
-# supplied by a client must never select a plugin or shadow these names.
+# Only the bundled source tree supplies executable MCP contributions.
 sys.dont_write_bytecode = True
-for group in ("game_tools", "world_tools", "workspace_tools", "meeting_tools", "source_tools"):
-    path = Path(__file__).resolve().with_name(group + ".py")
-    spec = importlib.util.spec_from_file_location(group, path)
+HERE = Path(__file__).resolve().parent
+
+
+def load_module(path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    TOOLS.extend(module.tools(tool))
-    if group == "meeting_tools":
-        meetings = module
+    return module
+
+
+for group in ("game_tools", "world_tools", "workspace_tools"):
+    TOOLS.extend(load_module(HERE / (group + ".py")).tools(tool))
+
+PLUGINS = {}
+PLUGIN_TOOLS = {}
+for adapter in sorted((HERE.parents[1] / "island" / "plugins").glob("*/mcp.py")):
+    module = load_module(adapter)
+    PLUGINS[module.ID] = module
+    for entry in module.tools(tool):
+        PLUGIN_TOOLS[entry["name"]] = (module, entry)
 
 
 def valid(schema, args):
@@ -152,7 +162,37 @@ def active_session():
     return active[0]
 
 
-def submit(name, args):
+def enabled_plugins():
+    folder = active_session()
+    if not folder:
+        return {}
+    path = folder / "plugins.json"
+    try:
+        if path.is_symlink():
+            return {}
+        with path.open("rb") as snapshot:
+            ids = json.loads(snapshot.read(4096))
+        if isinstance(ids, list):
+            return {id_: PLUGINS[id_] for id_ in ids if isinstance(id_, str) and id_ in PLUGINS}
+    except (ValueError, OSError):
+        pass
+    return {}
+
+
+def list_tools(enabled):
+    panels = [panel for module in enabled.values() for panel in module.PANELS]
+    tools = TOOLS.copy()
+    if panels:
+        index = next(i for i, entry in enumerate(tools) if entry["name"] == "puffin_open_panel")
+        entry = tools[index]
+        schema = entry["inputSchema"]
+        rule = schema["properties"]["panel"]
+        tools[index] = {**entry, "inputSchema": {**schema, "properties": {
+            **schema["properties"], "panel": {**rule, "enum": rule["enum"] + panels}}}}
+    return tools + [entry for module, entry in PLUGIN_TOOLS.values() if module.ID in enabled]
+
+
+def submit(name, args, limit=2048):
     folder = active_session()
     if not folder:
         return {"error": "Open one Linux Puffin Bay session with agent tools enabled (game.session.agent_tools_enabled in game.toml)."}
@@ -161,8 +201,6 @@ def submit(name, args):
     try:
         data = json.dumps({"name": name, "arguments": args, "expiry": time.time() + 3},
                           ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
-        large = ("puffin_prepare_meeting", "puffin_meeting_material", "puffin_furnish", "puffin_upload_artwork")
-        limit = 131072 if name in large else 2048
         if len(data) > limit:
             return {"error": "Request is too large for the island inbox."}
         with temp.open("xb") as f:
@@ -178,38 +216,6 @@ def submit(name, args):
     finally:
         for path in [temp, request, result]:
             path.unlink(missing_ok=True)
-
-
-def upload_artwork(args):
-    # Keep the island inbox bounded even for large designs. The game only
-    # publishes an image handle once the background decoder has succeeded.
-    if set(args) not in ({"svg"}, {"data"}):
-        return {"error": "Supply either svg or data."}
-    svg = "svg" in args
-    if svg and len(args["svg"].encode()) > 524288:
-        return {"error": "Use an SVG of at most 512 KiB."}
-    name = "puffin_upload_artwork"
-    if len(json.dumps(args, ensure_ascii=False).encode()) < 120000:
-        reply = submit(name, args)
-    else:
-        encoded = base64.b64encode(args["svg"].encode()).decode("ascii") if svg else args["data"]
-        if not encoded.isascii():
-            return {"error": "Use plain base64 image data."}
-        part = 114688
-        ref = {}
-        for start in range(0, len(encoded), part):
-            reply = submit(name, {**ref, "chunk": encoded[start:start + part], "svg_text": svg,
-                                  "last": start + part >= len(encoded)})
-            if "upload" not in reply:
-                break
-            ref = {"upload": reply["upload"]}
-    deadline = time.monotonic() + 12
-    while reply.get("pending") and time.monotonic() < deadline:
-        time.sleep(.1)
-        reply = submit(name, {"request": reply["request"]})
-    if reply.get("pending"):
-        return {"error": "The island is still processing that image. Try a simpler design."}
-    return reply
 
 
 def handle(req):
@@ -229,68 +235,73 @@ def handle(req):
         preferred = params.get("protocolVersion")
         result = {"protocolVersion": preferred if preferred in LEGACY else LEGACY[0],
                   "serverInfo": INFO, "capabilities": CAPABILITIES,
-                  "instructions": (meetings.INSTRUCTIONS + " For object removal use puffin_despawn with an "
-                                   "ID from puffin_objects. To clear an island or room, use puffin_clear_area "
-                                   "with the current area ID from puffin_area. Preview first, check the scope "
-                                   "and report skipped pieces. One puffin_history undo restores a batch.")}
+                  "instructions": " ".join([
+                      *(module.INSTRUCTIONS for module in enabled_plugins().values()),
+                      "For object removal use puffin_despawn with an ID from puffin_objects. "
+                      "To clear an island or room, use puffin_clear_area with the current area ID "
+                      "from puffin_area. Preview first, check the scope and report skipped pieces. "
+                      "One puffin_history undo restores a batch."])}
     elif method == "server/discover":
         result = {"resultType": "complete", "supportedVersions": [MODERN, *LEGACY],
                   "_meta": {"io.modelcontextprotocol/serverInfo": INFO}, "capabilities": CAPABILITIES}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
-        result = {"tools": TOOLS}
+        result = {"tools": list_tools(enabled_plugins())}
     elif method == "prompts/list":
-        result = {"prompts": [meetings.PROMPT]}
+        result = {"prompts": [module.PROMPT for module in enabled_plugins().values()]}
     elif method == "prompts/get":
-        result = meetings.prompt(params.get("name"), params.get("arguments"))
+        result = None
+        for module in enabled_plugins().values():
+            result = module.prompt(params.get("name"), params.get("arguments"))
+            if result:
+                break
         if not result:
-            return {"error": {"code": -32602, "message": "Choose prepare_meeting and supply a brief."}}
+            return {"error": {"code": -32602, "message": "Choose an available prompt and supply its arguments."}}
     elif method == "tools/call":
         name, args = params.get("name"), params.get("arguments", {})
-        spec = next((t for t in TOOLS if t["name"] == name), None)
+        if not isinstance(name, str):
+            return {"error": {"code": -32602, "message": "Unknown tool"}}
+        plugin = PLUGIN_TOOLS.get(name)
+        enabled = enabled_plugins() if plugin or name == "puffin_open_panel" else {}
+        spec = plugin[1] if plugin else next((t for t in list_tools(enabled) if t["name"] == name), None)
         if not spec:
             return {"error": {"code": -32602, "message": "Unknown tool"}}
+        content = []
         payload = {"error": "Invalid arguments."}
-        if valid(spec["inputSchema"], args):
+        if plugin and plugin[0].ID not in enabled:
+            payload = {"error": f"Enable {plugin[0].NAME} in Settings → Integrations → Plugins in the running island."}
+        elif valid(spec["inputSchema"], args):
             try:
                 token = os.environ.get("PUFFIN_CLIENT_TOKEN", "")
-                if name in ("puffin_activity", "puffin_notify", "puffin_confirm"):
-                    # Local routing metadata, deliberately outside the tool schema.
+
+                def report(activity):
                     if token:
-                        args = dict(args, _client=token)
-                payload = upload_artwork(args) if name == "puffin_upload_artwork" else submit(name, args)
-                if token and "error" not in payload:
-                    report = None
-                    if (name == "puffin_open_app" and args.get("new_window")
-                            and payload.get("app") in ("chrome", "firefox") and payload.get("id")):
-                        report = {"status": "web", "browser": payload["id"]}
-                    if name == "puffin_read_source":
-                        report = {"status": "read", "source": args["source"]}
-                    if report:
-                        # Never turn a successful launch/read into a retryable error.
+                        # A successful operation can outlive its animation.
                         try:
-                            submit("puffin_activity", dict(report, _client=token))
+                            submit("puffin_activity", dict(activity, _client=token))
                         except (ValueError, OSError):
                             pass
-                if name == "puffin_read_source":
-                    deadline = time.monotonic() + 5
-                    while payload.get("pending") and time.monotonic() < deadline:
-                        time.sleep(.15)
-                        payload = submit(name, args)
+
+                if plugin:
+                    payload, content = plugin[0].call(name, args, submit, report)
+                else:
+                    if token and name in ("puffin_activity", "puffin_notify", "puffin_confirm"):
+                        args = dict(args, _client=token)
+                    payload = submit(name, args)
+                    if (name == "puffin_open_app" and args.get("new_window")
+                            and payload.get("app") in ("chrome", "firefox") and payload.get("id")):
+                        report({"status": "web", "browser": payload["id"]})
             except (ValueError, OSError):
                 payload = {"error": "Island communication failed. Inspect the scene before retrying."}
-        image = payload.pop("image", None) if name == "puffin_read_source" else None
-        result = {"isError": "error" in payload, "content": [{"type": "text", "text": json.dumps(payload)}]}
-        if image:
-            result["content"].append(image)
+        result = {"isError": "error" in payload,
+                  "content": [{"type": "text", "text": json.dumps(payload)}, *content]}
     else:
         return {"error": {"code": -32601, "message": "Unknown method"}}
     if version == MODERN:
         result["resultType"] = "complete"
     if method == "server/discover" or (version == MODERN and method == "tools/list"):
-        # Discovery is static. Never cache the scene or the result of a placement.
-        result.update(ttlMs=60000, cacheScope="private")
+        result.update(ttlMs=1000 if method == "tools/list" else 60000, cacheScope="private")
     return {"result": result}
 
 

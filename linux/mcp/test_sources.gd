@@ -1,7 +1,14 @@
 extends SceneTree
 ## Exercise the session grant, its revocation and asynchronous file reader
 ## against a disposable island. Run with test_sources.py.
-const Sources = preload("res://meeting/sources.gd")
+class AccessHooks extends RefCounted:
+    var share: Node
+    func call_hook(_name: StringName, args: Array) -> Array:
+        share.controls(args[0])
+        return []
+
+var share := preload("res://plugins/meetings/source_access.gd").new()
+var plugins := AccessHooks.new()
 var access := preload("res://desktop/agent_access.gd").new()
 var db := preload("res://core/state.gd").new()
 var modules := {"agent_access":access}
@@ -11,13 +18,16 @@ var ui := preload("res://ui/hud.gd").new()
 var mode := "agent_access"
 var failures := 0
 
-func open(page: String, params := {}) -> void:
+func open(page: String, params := {}, _remember := true) -> void:
     mode = page
     ui.U.clear(ui.overlay)
-    access.present(params)
+    pages[page].call(params)
 
 func back() -> void:
-    mode = ""
+    open("agent_access")
+
+func redraw() -> void:
+    open(mode)
 
 func close_all() -> void:
     mode = ""
@@ -28,7 +38,7 @@ func check(ok: bool, description: String) -> void:
     printerr("FAILED ",description)
 
 func call_source(tool: String, args := {}) -> Dictionary:
-    return Sources.call_tool(self,"puffin_"+tool,JSON.parse_string(JSON.stringify(args)))
+    return share.call_tool("puffin_"+tool,JSON.parse_string(JSON.stringify(args)))
 
 func read(args: Dictionary) -> Dictionary:
     for i in 100:
@@ -47,6 +57,10 @@ func exercise() -> void:
         return
     root.add_child(access)
     access.setup(self)
+    root.add_child(share)
+    share.setup(self)
+    plugins.share = share
+    pages.meeting_sources = share.present
     root.add_child(ui)
     ui.set_process(false)
     ui.app = self
@@ -101,9 +115,9 @@ func exercise() -> void:
     check(clip.has("image") and clip.get("seconds")==0.5,"Timed video sample")
     var link := await read({"source":files[5].source})
     check(link.has("error") and scratch not in JSON.stringify(link),"No symlinks or paths")
-    var file := Sources.resolve(self,token)
+    var file := share.resolve(token)
     file.holder = "bag"
-    check(Sources.resolve(self,token).is_empty(),"A move revokes the source")
+    check(share.resolve(token).is_empty(),"A move revokes the source")
     var late := file.duplicate()
     late.id = "added_later"
     late.holder = drawer.id
@@ -112,8 +126,8 @@ func exercise() -> void:
     check(call_source("read_source",{"source":files[1].source}).has("pending"),"Read in progress")
     ui.overlay.find_child("RevokeMeetingSources",true,false).pressed.emit()
     check(call_source("read_source",{"source":files[1].source}).has("error"),"Revoke during read")
-    access._share_sources(drawer.id)
+    share._share_sources(drawer.id)
     check(call_source("meeting_sources",{"container":id}).has("error"),"Old container handle expired")
-    check(Sources.resolve(self,files[1].source).is_empty(),"File handles rotate on regrant")
+    check(share.resolve(files[1].source).is_empty(),"File handles rotate on regrant")
     print("Meeting sources issues ",failures)
     quit(1 if failures else 0)

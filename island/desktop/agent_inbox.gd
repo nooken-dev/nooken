@@ -2,6 +2,8 @@ extends RefCounted
 ## Only Linux opens the MCP inbox. The request nonce and reply destination
 ## stay here, including when the renderer runs on the Windows host.
 const PRIVATE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
+const PLUGINS := "plugins.json"
+const PLUGINS_PENDING := "plugins.pending"
 var inbox := ""
 var _pending := ""
 
@@ -23,13 +25,23 @@ func open_inbox() -> bool:
 func close_inbox() -> void:
     if inbox:
         for name_ in DirAccess.get_files_at(inbox):
-            if _known(name_): DirAccess.remove_absolute(inbox.path_join(name_))
+            if _known(name_) or name_ in [PLUGINS, PLUGINS_PENDING]:
+                DirAccess.remove_absolute(inbox.path_join(name_))
         DirAccess.remove_absolute(inbox)
     inbox = ""
     _pending = ""
 
 func _known(file: String) -> bool:
     return file.length() == 36 and file.left(32).is_valid_hex_number() and file.right(4) in [".req",".res",".tmp"]
+
+func publish_plugins(ids: Array) -> void:
+    if not inbox: return
+    var temporary := inbox.path_join(PLUGINS_PENDING)
+    var file := FileAccess.open(temporary, FileAccess.WRITE)
+    if not file: return
+    var written := file.store_string(JSON.stringify(ids))
+    file.close()
+    if written: DirAccess.rename_absolute(temporary, inbox.path_join(PLUGINS))
 
 func take_request() -> Dictionary:
     if not inbox: return {}

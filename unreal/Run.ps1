@@ -126,7 +126,6 @@ function Build-BayContent {
     $summary = Select-String -LiteralPath "$run\Bake.log" -Pattern '^BAY assets: '
     if (!$summary -or !(Test-Path -LiteralPath "$stage\Island.json")) { throw "Incomplete asset bake. See $run" }
     $summary.Line | Write-Host
-    Copy-Item -LiteralPath "$repo\bridge\catalog.json" -Destination $stage
     Get-ChildItem -LiteralPath "$repo\island\art" -File -Filter 'miniatures*.png' | Copy-Item -Destination $stage
     $source = Join-Path $repo 'island'
     [void][IO.Directory]::CreateDirectory("$stage\audio\art")

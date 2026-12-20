@@ -1,8 +1,7 @@
 extends RefCounted
 ## Validate at the game boundary too. Source grants are short-lived and never
 ## become paths, URLs or executable links in a saved presentation.
-const Board := preload("res://meeting/whiteboard_data.gd")
-const Sources := preload("res://meeting/sources.gd")
+const Board := preload("res://plugins/meetings/whiteboard_data.gd")
 const FIELDS := {
     "whiteboard":["elements","infinite"], "meeting_tv":["slides","video"],
     "handout":["markdown", "photo"], "meeting_banner":["image","fit","width","height"]
@@ -22,33 +21,33 @@ static func _strings(values, count: int, limit: int) -> bool:
     return true
 
 
-static func _photo(game, data: Dictionary) -> String:
+static func _photo(room, data: Dictionary) -> String:
     if not data.has("photo"): return ""
     if _text(data.photo, 24):
-        var file := Sources.resolve(game, data.photo)
+        var file: Dictionary = room.source_access.resolve(data.photo)
         if file.get("kind") == "photo":
             data.photo = file.id
             return ""
     return "Choose a photo from the currently shared drawer."
 
 
-static func _image(game, data: Dictionary) -> String:
+static func _image(room, data: Dictionary) -> String:
     if data.get("fit","contain") not in ["contain","cover","stretch"]:
         return "Choose contain, cover or stretch."
     if not data.has("image"): return "Choose an image before setting its fit."
     if not _text(data.image,24): return "Supply an artwork or shared photo ID."
-    var assets: Dictionary = game.modules.meeting.uploads.assets
+    var assets: Dictionary = room.uploads.assets
     if assets.has(data.image):
         data.image = assets[data.image]
         return ""
-    var shared := Sources.resolve(game,data.image)
+    var shared: Dictionary = room.source_access.resolve(data.image)
     if shared.get("kind")!="photo": return "Upload artwork or choose a currently shared photo."
     data.shared_image = shared.id
     data.erase("image")
     return ""
 
 
-static func _slide(game, slide) -> String:
+static func _slide(room, slide) -> String:
     if not slide is Dictionary or not _text(slide.get("title","" if slide.has("image") else null), 140):
         return "Supply a title for each slide."
     for key in slide:
@@ -61,7 +60,7 @@ static func _slide(game, slide) -> String:
         for field in ["elements","photo","table","bullets","subtitle"]:
             if slide.has(field): return "A full slide image can have a title and notes only."
         if not slide.has("title"): slide.title = ""
-        return _image(game,slide)
+        return _image(room,slide)
     if slide.has("bullets") and not _strings(slide.bullets, 8, 320):
         return "Use one to eight short bullets."
     if slide.has("table"):
@@ -73,10 +72,10 @@ static func _slide(game, slide) -> String:
         if slide.has("photo") or slide.has("table") or slide.has("bullets"):
             return "Use either a diagram or a formatted slide."
         return Board.validate(slide.elements,slide.get("infinite",false))
-    return _photo(game, slide)
+    return _photo(room, slide)
 
 
-static func assign(game, item: Dictionary, raw) -> String:
+static func assign(room, item: Dictionary, raw) -> String:
     if not raw is Dictionary or not FIELDS.has(item.kind): return "Choose a meeting display or handout."
     for key in raw:
         if key not in COMMON and key not in FIELDS[item.kind]: return "Unsupported content for this object."
@@ -97,21 +96,21 @@ static func assign(game, item: Dictionary, raw) -> String:
                 if not (length is float or length is int) or not is_finite(length) or length<.4 or length>(5.28 if field=="width" else 3.52):
                     return "Use banner widths of 0.4–5.28 m and heights of 0.4–3.52 m."
                 data[field] = length
-            if data.has("image") or data.has("fit"): error = _image(game,data)
+            if data.has("image") or data.has("fit"): error = _image(room,data)
         "handout":
             if not _text(data.get("markdown", ""), 48000): return "Use up to 48,000 characters for a handout."
-            error = _photo(game, data)
+            error = _photo(room, data)
         "meeting_tv":
             if data.has("video"):
                 if not _text(data.video,24): return "Supply a shared video ID."
-                var tape := Sources.resolve(game,data.video)
+                var tape: Dictionary = room.source_access.resolve(data.video)
                 if tape.get("kind") != "tape": return "Choose a video from the currently shared drawer."
                 data.video = tape.id
             var slides = data.get("slides",[])
             if not slides is Array or (slides.is_empty() and not data.has("video")) or slides.size() > 30:
                 return "Supply a shared video or a deck of 1 to 30 slides."
             for i in slides.size():
-                error = _slide(game, slides[i])
+                error = _slide(room, slides[i])
                 if error: return "Slide %d · %s" % [i + 1, error]
     if error: return error
     item.meeting = data

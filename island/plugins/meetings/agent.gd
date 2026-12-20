@@ -1,8 +1,7 @@
 extends RefCounted
-const Plan := preload("res://meeting/plan.gd")
+const Plan := preload("res://plugins/meetings/plan.gd")
 const World := preload("res://desktop/agent_world.gd")
-const Content := preload("res://meeting/content.gd")
-const Sources := preload("res://meeting/sources.gd")
+const Content := preload("res://plugins/meetings/content.gd")
 const INVALID := {"error":"Check meeting parameters."}
 const MISSING := {"error":"Choose a placed meeting object from puffin_meetings."}
 const FIELDS := {
@@ -15,42 +14,41 @@ const FIELDS := {
 }
 
 
-static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
-    if tool == "puffin_upload_artwork" and game.modules.has("meeting"):
-        return game.modules.meeting.uploads.upload(game,args)
+static func call_tool(room, tool: String, args: Dictionary) -> Dictionary:
+    var game = room.app
+    if tool == "puffin_upload_artwork":
+        return room.uploads.upload(game,args)
     if tool not in FIELDS: return {}
     for key in args:
         if key not in FIELDS[tool]: return INVALID
     if args.has("area") and not args.area is String: return INVALID
-    if not game.modules.has("meeting"): return {"error":"Open the island to prepare a meeting."}
     if not args.get("preview", false) is bool: return INVALID
-    if tool == "puffin_meetings": return _list(game, args)
+    if tool == "puffin_meetings": return _list(room, args)
     if game.mode == "build" or game.carry.source or game.monitors.spatial.busy() or game.moving_view:
         return {"error":"Finish the current placement first."}
     var db = game.db
-    if tool == "puffin_prepare_meeting": return Plan.prepare(game, args)
-    if tool == "puffin_furnish": return Plan.furnish(game, args, World.area_id(db, args.get("area")), args.get("items"))
+    if tool == "puffin_prepare_meeting": return Plan.prepare(room, args)
+    if tool == "puffin_furnish": return Plan.furnish(room, args, World.area_id(db, args.get("area")), args.get("items"))
     var item := World.placed(db, args.get("id"))
     if not item or not Content.FIELDS.has(item.kind): return MISSING
-    if tool == "puffin_present": return _present(game, item, args)
+    if tool == "puffin_present": return _present(room, item, args)
     if World._protected(game,[item.id]) or (game.mode == "meeting" and game.args.get("id") == item.id):
         return {"error":"Finish editing this item before replacing it."}
     var copy := item.duplicate(true)
-    var error := Content.assign(game, copy, args.get("content"))
+    var error := Content.assign(room, copy, args.get("content"))
     if error: return {"error":error}
     var result := World._apply(game, {"put":[copy]}, args)
     if result.get("saved"):
-        game.modules.meeting.remember(copy)
-        game.modules.meeting.reset(copy.id)
+        room.remember(copy)
+        room.reset(copy.id)
     return result
 
 
-static func _list(game, args: Dictionary) -> Dictionary:
+static func _list(room, args: Dictionary) -> Dictionary:
     if not World._integer(args.get("offset",0),0,1000000) or not World._integer(args.get("limit",25),1,50):
         return INVALID
     var rows := []
-    var db = game.db
-    var room = game.modules.meeting
+    var db = room.db
     for item: Dictionary in db.objects.values():
         if item.holder or not Content.FIELDS.has(item.kind): continue
         var token := World._token(db, item.id)
@@ -96,8 +94,8 @@ static func _public_art(room, data: Dictionary) -> void:
         else: data.erase("image")
 
 
-static func _present(game, item: Dictionary, args: Dictionary) -> Dictionary:
-    var room = game.modules.meeting
+static func _present(room, item: Dictionary, args: Dictionary) -> Dictionary:
+    var game = room.app
     var id: String = item.id
     var action = args.get("action")
     var error := ""
@@ -127,7 +125,7 @@ static func _present(game, item: Dictionary, args: Dictionary) -> Dictionary:
                 error = room.av.bind_window(id, args.window)
             "video":
                 if not args.get("source") is String: return INVALID
-                var tape := Sources.resolve(game, args.source)
+                var tape: Dictionary = room.source_access.resolve(args.source)
                 if tape.get("kind") != "tape": return {"error":"Choose a shared video."}
                 error = room.av.play_video(id, tape)
             "pause", "resume":

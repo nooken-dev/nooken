@@ -212,7 +212,7 @@ static func _area(game, args: Dictionary) -> Dictionary:
 
 
 static func _offered(db, kind: String) -> bool:
-    if not _public(db, kind): return false
+    if not _public(db, kind) or not db.build_kind_enabled(kind): return false
     var section: String = db.catalog[kind].section
     return section != "Christmas" or db.build_collections.has(section)
 
@@ -239,7 +239,7 @@ static func _catalog(db, args: Dictionary) -> Dictionary:
 
 static func _describe(db, o: Dictionary) -> Dictionary:
     var row := {"id":_token(db, o.id), "kind":o.kind, "style":int(o.style)}
-    if o.kind=="meeting_banner": row.size = db.spec(o.id).size
+    if db.catalog[o.kind].get("resizable",false): row.size = db.spec(o.id).size
     if db.hand == o.id: row.held = true
     if o.holder: return row
     var pose: Transform3D = db.world_transform(o)

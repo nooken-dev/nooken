@@ -5,7 +5,6 @@ const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const RADIO := "island-radio"
 const RECORD := "island-media"
-const MEETING := "meeting-tv"
 var dock
 var space
 var game
@@ -38,10 +37,7 @@ func _local(items: Dictionary) -> void:
         items[RECORD] = {"name":game.db.title(player.device),"title":game.db.title(player.source),
             "icon":"tape" if player.is_movie else "disc","playing":not player.waiting(),"id":player.source,
             "muted":player.gain<=0.,"can_pause":true,"can_mute":true}
-    var av = game.modules.meeting.av
-    if av._tv and av.video(av._tv):
-        items[MEETING] = {"name":game.db.title(av._tv),"title":game.db.title(av.video(av._tv)),
-            "icon":"meeting_tv","playing":av.playing(av._tv),"muted":false,"can_pause":true,"id":av._tv}
+    game.plugins.call_hook(&"sound_sources", [items])
 
 func _apps(items: Dictionary) -> void:
     if not space.feeds._has_apps: return
@@ -243,10 +239,10 @@ func _row(parent: Control, token: String, item: Dictionary, compact := false) ->
 func _jump(token: String, item: Dictionary) -> void:
     if sources.get(token)!=item: return
     dock.dismiss()
+    if true in game.plugins.call_hook(&"sound_source_open", [token,item]): return
     match token:
         RADIO: game.open("tuner")
         RECORD: game.open("media")
-        MEETING: game.open("meeting",{"id":item.id})
         _:
             if not space.find_window(token):
                 game.toast("That window has closed.","volume")
@@ -264,10 +260,9 @@ func _act(token: String, item: Dictionary, action: String) -> void:
             if player.source!=item.id: return
             if action in ["mute","unmute"]: player._mute()
             elif player.waiting()==(action=="play"): player.pause()
-        MEETING:
-            game.modules.meeting.av.toggle_pause(item.id)
         _:
-            if _send(token,action) and action=="pause": _kept[token] = Time.get_ticks_msec()+1800
+            if true not in game.plugins.call_hook(&"sound_source_action", [token,item,action]):
+                if _send(token,action) and action=="pause": _kept[token] = Time.get_ticks_msec()+1800
     _next = 0
 
 func _send(token: String, action: String) -> bool:

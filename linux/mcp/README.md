@@ -69,6 +69,8 @@ Private files, stored items, paired devices and occupied furniture stay in place
 
 ### Prepare a meeting
 
+The bundled **Meetings** plugin supplies these tools and the prompt while it is enabled in the running island. Manage it under **Settings → Integrations → Plugins**. Refresh MCP tools or reconnect if your client caches its tool list.
+
 The connected agent researches and writes the proposal. Puffin Bay stores the room, renders the materials and invites the player. Clients supporting MCP prompts can select `prepare_meeting` and pass a `brief`. You can also ask the agent directly.
 
 > Prepare a decision meeting for Client ABC. Use the shared drawer in my office. Read the PDFs and inspect the demo video. Propose a pilot, diagram the workflow, list the risks and cite pages or timestamps in the notes. Set out a PowerPoint file and a one-page Markdown brief. Call me when I can review the room.
@@ -84,7 +86,7 @@ The Linux game uses Python 3, Poppler command-line tools (`poppler-utils` on Ubu
 | Design the room | Inspect `puffin_build_catalog`. Give `puffin_prepare_meeting` a topic and a custom `layout`. Choose the furniture, quantities, spacing, angles and materials for this audience. Only listed pieces appear. Omitting `layout` keeps the starter studio available. Preview with `preview=true` before committing one undoable change. |
 | Refine | The reply maps your layout keys to prop IDs in `objects`. Replace one prop's content with `puffin_meeting_material`. Check it using `puffin_meetings` with `id`. Only unchanged agent-written material from this session is returned. Private file IDs stay hidden. |
 | Export | Use `puffin_present` with `action="export"` and the display or handout ID. Pass `on` with the table ID and local coordinates, for example `x=-0.33,z=-0.23` and `x=0.94,z=-0.23`. Poll `puffin_meetings` for `export.state` and `export.destination` before the next export. Occupied spots fall back to Pockets. PowerPoint uses 16:9 image slides and editable speaker notes. Markdown retains the full text. Each export creates a separate file. |
-| Review | Send `puffin_present` with any meeting prop ID and `action="ready"`. The player can click the invitation or open **Phone → Meetings**. Use **Visit room** or open the deck directly. Left and right change pages. Agent controls are `next`, `previous` or `slide` with a one-based `page`. |
+| Review | Send `puffin_present` with any meeting prop ID and `action="ready"`. The player can click the invitation or open **Phone → Island → Meetings**. Use **Visit room** or open the deck directly. Left and right change pages. Agent controls are `next`, `previous` or `slide` with a one-based `page`. |
 | Present live | In the room, use **Share screen** or send `mirror` with a live `window` ID from `puffin_workspace`. For Google Meet, open the call in the in-game browser and choose that window. The user controls joining and camera/microphone permissions. For recordings, use `video` with a shared video `source`, then `pause`, `resume` or `stop`. There is one shared movie decoder. Leaving the room ends sharing. |
 
 #### Original artwork and layouts

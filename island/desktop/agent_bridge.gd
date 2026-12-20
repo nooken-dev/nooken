@@ -9,8 +9,6 @@ const Surface := preload("res://desktop/monitor_surface.gd")
 const EXTENSIONS := [
     preload("res://desktop/agent_game.gd"),
     World,
-    preload("res://meeting/agent.gd"),
-    preload("res://meeting/sources.gd"),
     preload("res://desktop/agent_workspace.gd")
 ]
 var game
@@ -22,6 +20,7 @@ const NOTICES := {"ready":"Work ready for review", "needs_input":"Waiting for yo
 func setup(controller) -> void:
     set_process(false)
     game = controller
+    if _supports_plugins(): game.plugins.changed.connect(_publish_plugins)
     _agent_tools()
     Config.watch(self,["game.session"],_agent_tools)
 
@@ -39,10 +38,18 @@ func _agent_tools() -> void:
     var port = game.db.native if preload("res://desktop/platform.gd").hosted() else preload("res://desktop/agent_inbox.gd").new()
     if not port.open_inbox(): return
     inbox = port
+    _publish_plugins()
     if game.modules.has("app_library") and not game.modules.has("agent_access"):
         game.install("agent_access","res://desktop/agent_access.gd")
     set_process(true)
     print("Puffin MCP ready")
+
+func _supports_plugins() -> bool:
+    return "plugins" in game and game.plugins.has_method("agent_plugins")
+
+func _publish_plugins() -> void:
+    if inbox and _supports_plugins():
+        inbox.publish_plugins(game.plugins.agent_plugins())
 
 func _exit_tree() -> void:
     if inbox: inbox.close_inbox()
@@ -173,6 +180,9 @@ func _call_tool(tool, args) -> Dictionary:
     for extension in EXTENSIONS:
         var result: Dictionary = extension.call_tool(game,tool,args)
         if result: return result
+    if _supports_plugins():
+        for result: Dictionary in game.plugins.call_hook(&"agent_tool", [tool,args]):
+            if result: return result
     if tool not in ["puffin_move_screen", "puffin_place_decor"]:
         return {"error":"Invalid tool or arguments."}
     if "work_focus" in game and game.work_focus.active:

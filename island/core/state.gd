@@ -18,6 +18,7 @@ var pocket_slots := 6
 var native
 var root: String
 var catalog: Dictionary
+var active_plugins: Dictionary = {}
 # Bundled Builder collections can close without invalidating saved catalog IDs.
 var build_collections: Dictionary = {}
 var objects: Dictionary
@@ -219,9 +220,12 @@ func spec(id: String) -> Dictionary:
 
 func item_spec(o:Dictionary) -> Dictionary:
     var desc:Dictionary=catalog[o.kind]
-    if o.kind!="meeting_banner" or not o.has("meeting"):return desc
-    var scale_by:=preload("res://meeting/kit.gd").banner_scale(o.meeting)
-    return desc.merged({"size":[desc.size[0]*scale_by.x,desc.size[1],desc.size[2]*scale_by.y]},true)
+    if not desc.get("resizable",false):return desc
+    return desc.merged({"size":preload("res://plugins/items.gd").size(o,desc)},true)
+
+func build_kind_enabled(kind:String) -> bool:
+    var spec:Dictionary=catalog.get(kind,{})
+    return not spec.is_empty() and (not spec.has("plugin") or active_plugins.has(spec.plugin))
 
 func lookup_item(id:String)->Dictionary:
     # A board, device key or download can follow an item into the archive.

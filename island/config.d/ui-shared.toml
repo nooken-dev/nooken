@@ -1002,13 +1002,6 @@ graphite_body = "$watch_strap_4_surface"
 # Dark inside of the buckle holes on the Graphite watch strap.
 graphite_hole = "#151c24"
 
-[ui.palette.shared.whiteboard]
-# Paper behind the editable drawing. Exported artwork keeps its own paper.
-editor_paper = "#fffefa"
-# Checkboxes sit on the drawing paper independently of the label color.
-checked = "$whiteboard_check_fill"
-unchecked_border = "$whiteboard_check_outline"
-
 [ui.palette.shared.worker_tag]
 # Overlay color for worker tag style.
 colors = "#126f67"

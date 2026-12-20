@@ -74,6 +74,13 @@ func compile():
     db.root = out
     db.native = SeedIds.new()
     db.catalog = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../bridge/catalog.json")))
+    Art.PluginItems.merge_catalog(db.catalog)
+    var catalog_file := FileAccess.open(out.path_join("catalog.json"), FileAccess.WRITE)
+    if not catalog_file or not catalog_file.store_string(JSON.stringify(db.catalog, "", false)):
+        push_error("Cannot export the Puffin Bay catalog.")
+        quit(1)
+        return
+    catalog_file.close()
     db.projects = {"studio":{"name":"Seaside Studio"},"paper":{"name":"Field Notes"}}
     db.devices = {"printers":[]}
     var seed_data = preload("res://core/seed.gd").make(db)
@@ -199,6 +206,9 @@ func rig(kind: String):
     if kind=="otter":
         actor.set_assignment("search")
         actor.set_assignment("")
+    if kind=="player":
+        actor.attach_accessory(&"puffin.watch", &"ForearmL", preload("res://plugins/watch/wristwatch.gd").new())
+        actor.attach_accessory(&"puffin.visor", &"Head", preload("res://plugins/visor/visor.gd").new())
     var parts := collect(kind,actor,true)
     parts.append(actor.hand_socket)
     var tracks := {}
@@ -209,7 +219,6 @@ func rig(kind: String):
         actions.append("carry_walk")
     if kind=="player":
         actions.append_array(["carry","carry_walk","sit","work","phone","watch","joy","thinking","sleepy","pickup","place","build","greet","tap"])
-        actor.set_watch(true)
     for action in actions:
         var speed := 0.
         if action in ["walk","carry_walk"]: speed = 2.94 if kind=="player" else 1.15
