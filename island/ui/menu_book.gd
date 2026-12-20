@@ -22,6 +22,7 @@ const ISLAND := {
 }
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
+    "app_shortcuts":"desktop",
     "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "agent_access":"integrations",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }

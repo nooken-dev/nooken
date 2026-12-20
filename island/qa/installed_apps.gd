@@ -34,7 +34,9 @@ func manual_shortcut() -> bool:
     if OS.get_data_dir()!=output.path_join("data"):
         check(false,"Refuse a persistent shortcut outside the disposable profile")
         return false
-    if not await tap_named(game.ui,"ManageShortcuts"): return false
+    game.open("settings",{"category":"desktop"})
+    await pause(.3)
+    if not await tap_named(game.ui,"OpenAppShortcuts"): return false
     if not await tap_named(game.ui,"SelectProgram"): return false
     if not await Picker.ready(self): return false
     check(Picker.request(self).options.current_folder == output.path_join("home"),"Program chooser starts in the private QA home")
@@ -52,11 +54,15 @@ func manual_shortcut() -> bool:
     await shot("shortcut")
     if not await tap_named(game.ui,"AddShortcut"): return false
     if not await finished_scan():return false
+    check(game.mode == "settings" and game.args.category == "desktop","Add shortcut returns to Desktop & HUD")
     var custom := Apps.matches("my pocket calculator")
     if custom.size()!=1:
         check(false,"Manual shortcut joins All apps")
         return false
     var kind: String = custom[0][0]
+    game.close_all()
+    game.open("app_library",{"owner":"shore"})
+    await pause(.3)
     await type_word("pocket")
     await keyboard(KEY_ENTER)
     var id := await ready_slot(kind,"shore")
@@ -64,13 +70,17 @@ func manual_shortcut() -> bool:
     check(Apps.desktop_id(kind) and feeds.texture(id)!=null,"Chosen executable opens inside its own game display")
     feeds.close_app(id)
     await pause(.45)
-    game.open("app_library",{"owner":"shore"})
+    game.open("settings",{"category":"desktop"})
     await pause(.3)
-    if not await tap_named(game.ui,"ManageShortcuts"): return false
+    if not await tap_named(game.ui,"OpenAppShortcuts"): return false
     if not await tap_named(game.ui,"RemoveShortcut"): return false
-    if not await tap_named(game.ui,"BackToApps"): return false
+    if not await tap_named(game.ui,"MenuBack"): return false
+    check(game.mode == "settings" and game.args.category == "desktop","Back keeps Desktop & HUD selected")
     if not await finished_scan(): return false
     check(not Apps.available(kind) and FileAccess.file_exists("/usr/bin/galculator"),"Removing a private shortcut leaves the installed program intact")
+    game.close_all()
+    game.open("app_library",{"owner":"shore"})
+    await pause(.3)
     return true
 
 func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> bool:
@@ -223,7 +233,7 @@ func run_desks():
     check(game.mode == "app_library" and library._owner == "shore","All apps belongs to the selected desk")
     await shot("apps")
     if not await manual_shortcut(): return
-    if not await tap_named(game.ui,"DefaultChrome"):return
+    space.set_browser("shore","chrome")
     check(space.browser("shore") == "chrome" and space.browser("") == "firefox","Browser preference stays with one desk")
     if not await tap_named(game.ui,"App_chrome"):return
     var chrome := await ready_slot("chrome","shore")
@@ -314,9 +324,9 @@ func run_desks():
     if not await tap_named(game.ui,"RefreshApps"):return
     if not await finished_scan():return
     check(Apps.matches("QA Hidden").is_empty() and Apps.matches("QA Missing").is_empty(),"Unavailable desktop entries are omitted")
-    check(library._results.size()>library.PAGE,"New desktop entries appear while playing")
+    check(library._results.size()>library._page_size(),"New desktop entries appear while playing")
     if not await tap_named(game.ui,"NextApps"):return
-    check(library._selected >= library.PAGE and library._cards.size() > 0,"Second page of installed apps")
+    check(library._selected >= library._page_size() and library._cards.size() > 0,"Second page of installed apps")
     await shot("apps-many")
     await type_word("lobster")
     if library._results.size()!=1:

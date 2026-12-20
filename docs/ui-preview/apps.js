@@ -416,10 +416,10 @@ commands.calc=n=>{
 }
 register('screens','Displays','desktop',()=>miniChoices('monitor',['Island','Display 2','Display 3'])+preview(values.monitor,'Display '+(values.monitor+1))+
   groupRow('screenMode','Display mode',['Island','Desktop','Mirror'])+pick('screenSize','Resolution',['1920 × 1080','2560 × 1440','3840 × 2160'])+set('mainDisplay','Make primary display')+links('window_settings','graphics'))
-register('app_library','All apps','all_apps',()=>search('Search apps')+tileList(['browser','editor','drawer','calculator','board','codex','t3','projects','meeting','devices','tuner','camera','album','phone','keypad','settings','terminal','stats','screens','debug_console','windows','sound_sources','focus_mode','app_shortcuts'])+empty)
+register('app_library','All apps','all_apps',appLibraryPage,'installed Linux apps grid list')
 register('app_shortcuts','App shortcuts','plus',()=>hint('Add a Linux program that has no menu entry.')+
   card('Program',sub('No program selected','',demo('Choose program','folder')),input('Shortcut name','shortcutName','','App name'),
-    actions(demo('Add shortcut','plus','primary')))+card('My shortcuts',hint('Shortcuts you add will appear here.'))+links('app_library'))
+    actions(demo('Add shortcut','plus','primary')))+card('My shortcuts',hint('Shortcuts you add will appear here.')))
 register('launcher','Launcher','launcher',launcherPage,'quick find search installed apps windows chats and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
 register('stats','Performance','sliders',()=>card('Frame time',sub('60 FPS','16.7 ms per frame · Sample'),progress(60),keyList([['GPU','Forward+ · Ultra'],['Scene','3840 × 2160'],['Render scale',values.render+'%'],['Video memory','2,108 MiB']]))+set('show_fps','Show frame rate')+links('graphics','debug_console'))

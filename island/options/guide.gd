@@ -305,8 +305,8 @@ const LINUX_TOPICS := {
         ]
     },
     "Browser": {
-        "name":"Browsers", "badge":"browser", "icon":"link", "title":"Choose a browser for each desk",
-        "tip":"Choose Firefox or Google Chrome in All apps. Set a browser for links on each desk. Tabs share a login, new windows have separate profiles.",
+        "name":"Browsers", "badge":"browser", "icon":"link", "title":"Browse from your desk",
+        "tip":"Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles.",
         "action":["Browser","browser"], "also":["All apps","app_library"],
         "keys":[
             ["Ctrl + L","On the island, resume your chosen browser."],
@@ -314,7 +314,7 @@ const LINUX_TOPICS := {
             ["Ctrl + T","Open a tab in the same profile."],
             ["Ctrl + D","Bookmark this page in your browser."],
             ["Ctrl + Alt + K","Find a browser by name, title or desk."],
-            ["Ctrl + Alt + A","Search installed apps or add a shortcut."],
+            ["Ctrl + Alt + A","Search installed apps."],
             ["F8","Choose Personal apps for your original login."],
             ["−","Keep the browser in the dock."],
             ["Esc","Return to the island. The browser stays open."]

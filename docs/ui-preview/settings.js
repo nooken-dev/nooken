@@ -28,7 +28,7 @@ const settingsPages={
   audio:()=>title('Volume')+rows(...[['volume','Master volume'],['effects','Sound effects'],['ambience','Ambience'],['radio','Cove Radio']].map(pair=>speaker(...pair)))+
     actions(action('Reset volume levels','reset','reload'))+block(set('directional','Directional sound','Hear nearby sounds from their position on the island.'),'ruled')+
     links(['sound_detail','Set footstep levels and try keyboard sounds.'],['tuner','Choose a station or play a song.']),
-  desktop_hud:()=>title('Desktop')+links(['window_settings','Set how new windows and the dock share space.'],['dock_settings','Move the dock and arrange its shortcuts.'],['desktop','Try Work Focus with the desktop dock.'])+
+  desktop_hud:()=>title('Desktop')+links(['window_settings','Set how new windows and the dock share space.'],['dock_settings','Move the dock and arrange its shortcuts.'],['app_shortcuts','Manage shortcuts for Linux programs without a menu entry.'],['desktop','Try Work Focus with the desktop dock.'])+
     block(title('Island')+links(['hud_shortcuts','Arrange shortcuts and widgets on the island.'],['hud_animation','Preview transitions for the HUD, dock and windows.']),'ruled'),
   controls:()=>groupRow('cursor','Mouse pointer',['System','Glove'])+links(['keys','Find a key binding or browse available commands.'],['help','Movement, camera and interaction shortcuts.']),
   connectivity:()=>links(['connections',values.wifi?'Connected to Puffin Bay':'Find networks and manage connections.'],['bluetooth',values.bluetooth?'Cove headphones · Paired':'Pair and manage nearby devices.']),

@@ -69,10 +69,11 @@ function launcherPage(){
 
 function launcherShortcut(event){
   const find=event.ctrlKey&&event.altKey&&!event.metaKey&&event.key.toLowerCase()==='k'
+  const library=event.ctrlKey&&event.altKey&&!event.metaKey&&event.key.toLowerCase()==='a'
   const launch=event.key===' '&&(event.metaKey&&!event.ctrlKey||event.ctrlKey&&event.altKey)&&!event.shiftKey
-  if(event.isComposing||event.getModifierState('AltGraph')||event.shiftKey||(!find&&!launch))return false
+  if(event.isComposing||event.getModifierState('AltGraph')||event.shiftKey||(!find&&!launch&&!library))return false
   if(!event.repeat){
-    if(launch&&event.metaKey&&event.altKey)go('app_library')
+    if(library||launch&&event.metaKey&&event.altKey)go('app_library')
     else if(view==='launcher')back()
     else go('launcher')
   }
@@ -198,4 +199,174 @@ function setupLauncher(text='',category='All'){
   }
   search()
   query.focus({preventScroll:true})
+}
+
+const libraryPreference='puffin-bay.app-library-view'
+let libraryView=gameData.appLibrary.defaultView,libraryResize
+try{
+  const saved=localStorage.getItem(libraryPreference)
+  if(['grid','list'].includes(saved))libraryView=saved
+}catch{}
+
+function appLibraryPage(){
+  const control=(id,symbol,label)=>`<button class="round" id="library-${id}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`
+  return `<div class="library-head">${badge('all_apps')}<div class="library-title"><h2>All apps</h2><span>${esc(desktopTitle())}</span></div>
+    ${control('new','window_restore','New window · Shift + Enter')}
+    <button class="round" data-act="back" aria-label="Back · Esc" title="Back · Esc">${icon('close')}</button></div>
+    <div class="library-search"><div class="library-field">
+      <input id="library-query" role="combobox" aria-autocomplete="list" aria-controls="library-results" aria-expanded="true"
+        autocomplete="off" spellcheck="false" aria-label="Search apps" placeholder="Search apps">
+      <button id="library-clear" hidden aria-label="Clear search">${icon('close')}</button></div>
+      ${control('refresh','reload','Refresh apps and icons · F5')}</div>
+    <div class="library-toolbar"><output id="library-count" aria-live="polite"></output>
+      <div class="library-pages">${control('prev','back','Previous page · Page Up')}${control('next','right','Next page · Page Down')}</div>
+      <div class="library-views" role="group" aria-label="App view">
+        ${['Grid','List'].map(label=>`<button class="chunk" data-library-view="${label.toLowerCase()}" aria-pressed="false"><span class="library-view-symbol"></span>${label}</button>`).join('')}
+      </div></div>
+    <div class="library-scroll">
+      <div id="library-results" role="listbox" aria-label="Installed apps"></div></div>`
+}
+
+function setupAppLibrary(text='',selection=0){
+  libraryResize?.disconnect()
+  const {columns:maxColumns,gridRows,listRows}=gameData.appLibrary
+  book.style.setProperty('--library-columns',maxColumns)
+  book.style.setProperty('--library-grid-rows',gridRows)
+  book.style.setProperty('--library-list-rows',listRows)
+  const {apps,badges,terms}=gameData.launcher
+  const query=$('#library-query'),list=$('#library-results'),scroll=list.parentElement,count=$('#library-count')
+  const clear=$('#library-clear'),refresh=$('#library-refresh'),newWindow=$('#library-new')
+  const prev=$('#library-prev'),next=$('#library-next'),views=[...$('.library-views').children]
+  const installed=[...apps.map(([id,label])=>[id,id==='chrome'?'Google Chrome':label,badges[id],terms[id]]),
+    ['pdf','Document Viewer','file','pdf reader'],['disk','Disk Usage Analyzer','stats','storage'],
+    ['image','Image Viewer','photos','picture'],['kicad','KiCad','build','electronics'],
+    ['gerber','KiCad Gerber Viewer','grid','electronics'],['converter','KiCad Image Converter','camera','electronics'],
+    ['pcb_calc','KiCad PCB Calculator','calculator','electronics'],['pcb','KiCad PCB Editor (Standalone)','build','electronics'],
+    ['schematic','KiCad Schematic Editor (Standalone)','edit','electronics'],['archive','Archive Manager','archive','zip']]
+    .sort((a,b)=>a[1].localeCompare(b[1],'en',{numeric:true,sensitivity:'base'}))
+  const running=deskTask()==='browser'?'chrome':'t3'
+  let results=[],selected=0,columns=maxColumns,page=gridRows*maxColumns
+
+  function status(){
+    const first=selected-selected%page,n=results.length
+    const range=n>page?(first+1)+'–'+Math.min(first+page,n)+' of '+n:n+' app'+(n===1?'':'s')
+    count.value=range+(refresh.disabled?'   ·   Checking for apps…':'')
+    count.title=count.value
+    prev.parentElement.hidden=n<=page
+    prev.disabled=first===0
+    next.disabled=first+page>=n
+    newWindow.disabled=!n
+  }
+  function mark(reveal=false){
+    const option=list.querySelector(`[data-index="${selected}"]`)
+    for(const row of list.querySelectorAll('[role=option]'))row.setAttribute('aria-selected',String(row===option))
+    if(option){
+      query.setAttribute('aria-activedescendant',option.id)
+      if(reveal)option.scrollIntoView({block:'nearest'})
+    }else query.removeAttribute('aria-activedescendant')
+  }
+  function draw(){
+    const first=selected-selected%page
+    list.dataset.layout=libraryView
+    list.style.setProperty('--app-columns',columns)
+    list.innerHTML=results.slice(first,first+page).map(([id,title,art],i)=>{
+      const label=title+(id===running?' · 1 open':'')
+      return `<button class="chunk library-app" id="library-app-${i+first}" data-index="${i+first}" role="option"
+        aria-label="${esc(label)}" title="${esc(label)}">${art?badge(art):glyph('grid')}<b>${esc(title)}</b>
+        <small>${id===running?'1 open':''}</small></button>`
+    }).join('')||`<div class="library-empty">${icon('find')}<b>${refresh.disabled?'Checking for apps…':'No matching apps'}</b><span>Try a different name or keyword.</span></div>`
+    scroll.scrollTop=0
+    mark(true)
+    status()
+  }
+  function fit(){
+    const gap=parseFloat(token('icon-gap')),inset=parseFloat(token('library-pad')),width=parseFloat(token('library-min-tile'))
+    columns=libraryView==='list'?1:Math.min(maxColumns,Math.max(1,Math.floor((scroll.offsetWidth-2*inset+gap)/(width+gap))))
+    page=libraryView==='list'?listRows:columns*gridRows
+  }
+  function find(index=0){
+    const words=query.value.trim().toLowerCase().split(/ +/).filter(Boolean)
+    results=installed.filter(([id,label,,keywords])=>words.every(word=>`${id} ${label} ${keywords||''} app apps applications`.toLowerCase().includes(word)))
+    selected=Math.max(0,Math.min(index,results.length-1))
+    clear.hidden=!query.value
+    draw()
+  }
+  function select(index){
+    if(!results.length)return
+    const first=selected-selected%page
+    selected=Math.min(results.length-1,Math.max(0,index))
+    if(selected-selected%page!==first)draw()
+    else mark(true)
+  }
+  function turnPage(step){
+    const index=selected-selected%page+page*step
+    if(index>=0&&index<results.length){select(index);query.focus({preventScroll:true})}
+  }
+  function open(index,fresh=false){
+    if(!results[index])return
+    const [id,title]=results[index],target=launcherRoutes[id]||id
+    launcherHistory.set(id,[launcherWeight(id)+1,Date.now()])
+    if(screens.has(target))go(target)
+    else back()
+    if(fresh||!screens.has(target))showDemo(fresh?'New '+title+' window':title)
+  }
+  function markView(){
+    for(const button of views){
+      const selected=libraryView===button.dataset.libraryView
+      button.setAttribute('aria-pressed',String(selected))
+      button.firstElementChild.innerHTML=icon(selected?'check':button.dataset.libraryView)
+    }
+  }
+  for(const button of views)button.onclick=()=>{
+    try{localStorage.setItem(libraryPreference,button.dataset.libraryView)}catch{}
+    if(libraryView===button.dataset.libraryView)return
+    libraryView=button.dataset.libraryView
+    markView()
+    fit()
+    draw()
+  }
+  query.value=text
+  query.oninput=()=>find()
+  clear.onclick=()=>{query.value='';find();query.focus()}
+  prev.onclick=()=>turnPage(-1)
+  next.onclick=()=>turnPage(1)
+  newWindow.onclick=()=>open(selected,true)
+  refresh.onclick=()=>{
+    refresh.disabled=true
+    if(!results.length)draw()
+    else status()
+    setTimeout(()=>{refresh.disabled=false;draw()},parseFloat(token('change-time')))
+  }
+  list.onclick=e=>{
+    const option=e.target.closest('[role=option]')
+    if(option)open(Number(option.dataset.index))
+  }
+  list.onfocusin=e=>{
+    if(!e.target.matches('[role=option]'))return
+    selected=Number(e.target.dataset.index)
+    mark()
+  }
+  $('.library-head').closest('.bay-page').onkeydown=e=>{
+    if(e.isComposing||e.ctrlKey||e.metaKey)return
+    const step={ArrowUp:-columns,ArrowDown:columns,ArrowLeft:-1,ArrowRight:1}[e.key]
+    const horizontal=['ArrowLeft','ArrowRight'].includes(e.key)
+    if(e.key==='F5'){if(!e.repeat)refresh.click()}
+    else if(e.key==='PageUp'||e.key==='PageDown')turnPage(e.key==='PageUp'?-1:1)
+    else if(e.target!==query)return
+    else if(e.key==='Enter'){if(!e.repeat)open(selected,e.shiftKey)}
+    else if(step&&(!horizontal||libraryView==='grid'&&(!query.value||e.altKey)))select(selected+step)
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  markView()
+  fit()
+  find(selection)
+  query.focus({preventScroll:true})
+  libraryResize=new ResizeObserver(()=>{
+    const previous=columns
+    fit()
+    if(columns!==previous)draw()
+  })
+  libraryResize.observe(scroll)
 }

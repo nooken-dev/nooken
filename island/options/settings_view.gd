@@ -222,6 +222,8 @@ func _desktop() -> void:
     if app.feeds.nested:
         _link(tools,"OpenWindowSettings","Window layout","Set how new windows and the dock share space.","tiled",app.open.bind("window_settings"))
         _link(tools,"OpenDockSettings","Customize dock","Move the dock and arrange its shortcuts.","sliders",app.open.bind("dock_settings"))
+        if app.pages.has("app_shortcuts"):
+            _link(tools,"OpenAppShortcuts","App shortcuts","Manage shortcuts for Linux programs without a menu entry.","plus",app.open.bind("app_shortcuts"))
     else:
         _link(tools,"OpenWindowSettings","Window layout","Set the layout and appearance for hosted desktop windows.","tiled",
             app.open.bind("stock_settings",{"sections":["desktop.layout","desktop.windows"],"title":"Window layout"}))

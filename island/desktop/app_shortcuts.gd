@@ -52,7 +52,6 @@ func present(_args: Dictionary) -> void:
             U.round_btn(row,"minus","Remove this shortcut only",_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
     if not list.get_child_count():
         U.txt(list,"Shortcuts you add will appear here.",U.SMALL,U.SOFT,U.REGULAR)
-    U.button(body,"Back to all apps",app.back,U.MINT,U.PINE,"back",U.LARGE).name = "BackToApps"
 
 func _pick() -> void:
     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,"Choose a trusted Linux program",_choose,

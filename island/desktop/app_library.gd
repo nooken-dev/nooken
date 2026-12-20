@@ -2,10 +2,11 @@ extends Node
 ## One launcher for every desk. The bridge enumerates Linux's application
 ## database off the main thread and keeps launch commands on the Linux side.
 const U = preload("res://ui/paint.gd")
-const Layout := preload("res://ui/menu_layout.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const COLS := 4
-const PAGE := COLS * 4
+const GRID_ROWS := 4
+const LIST_ROWS := 7
+const VIEWS := ["grid", "list"]
 
 var app
 var space
@@ -23,16 +24,20 @@ var _results := []
 var _cards: Array[Button] = []
 var _selected := 0
 var _live := {}
+var _view := "grid"
+var _columns := COLS
 var _query: LineEdit
 var _count: Label
-var _detail: Label
+var _error: Label
+var _empty: Label
+var _scroll: ScrollContainer
 var _grid: GridContainer
-var _open_mode: Button
-var _new_mode: Button
+var _grid_view: Button
+var _list_view: Button
+var _new_window: Button
 var _prev: Button
 var _next: Button
 var _refresh: Button
-var _browsers: HBoxContainer
 
 func setup(controller) -> void:
     app = controller
@@ -63,9 +68,7 @@ func _reply(reply: Dictionary) -> void:
         _catalog_revision = str(int(reply.get("revision",0)))
     if not pending: Apps.refresh_icons()
     if app.mode == "app_library" and is_instance_valid(_query):
-        if Apps.revision != before:
-            _find(_query.text,true)
-            _browser_choices()
+        if Apps.revision != before: _find(_query.text,true)
         _status()
     if _rescan and not pending:
         _rescan = false
@@ -83,108 +86,127 @@ func present(params: Dictionary) -> void:
     _extra = params.get("new",false)
     if not space.sessions.has_corners(): _owner = ""
     _slot = int(params.get("slot",-1))
+    var saved: Variant = app.db.settings.get("launcher_view")
+    _view = saved if saved in VIEWS else U.Config.text("desktop.launcher", "default_view", "grid", VIEWS)
     _live.clear()
     for info: Dictionary in space.windows_at(_owner):
         _live[info.kind] = int(_live.get(info.kind,0))+1
-    app.ui.dim(.34)
-    var sheet := U.sheet(app.ui.overlay,U.PAPER,U.R_FRAME,U.XXL,U.XL)
+    app.ui.dim()
+    U.bind_color(app.ui.shade,^"color",&"desktop.launcher_shade")
+    var overlay: Control = app.ui.overlay
+    var sheet := U.sheet(overlay,U.PAPER,U.R_DIALOG,U.XL,U.XL)
     sheet.name = "AppLibrary"
-    U.anchor(sheet,Control.PRESET_CENTER,Vector2(862,735))
     var body := U.col(sheet,U.MD)
-    var top := U.row(body)
-    U.texture(top,app.ui.badge("all_apps"),U.ICON_HERO)
+    var top := U.row(body,U.GAP)
+    U.texture(top,app.ui.badge("all_apps"),U.ICON_FEATURE)
     var namebox := U.stretch(U.col(top,U.TIGHT))
-    U.txt(namebox,"All apps",U.TITLE,U.INK,U.HEAVY)
-    U.trim(U.txt(namebox,space.title(_owner),U.SMALL,U.PINE))
-    _open_mode = U.button(top,"Open or resume",_mode.bind(false),U.WHITE,U.PINE,"",U.TOOL)
-    _new_mode = U.button(top,"New window",_mode.bind(true),U.WHITE,U.PINE,"plus",U.TOOL)
-    _new_mode.name = "LibraryNew"
-    _open_mode.name = "LibraryResume"
-    U.round_btn(top,"close","Back    Esc",app.back,U.TOOL).name = "CloseLibrary"
-    var search := U.row(body,U.GAP)
-    _query = U.input(search,"Find an app by name or keyword",params.get("query",""),U.LARGE)
+    U.trim(U.txt(namebox,"New app window" if _extra else "All apps",U.HEADING,U.INK,U.HEAVY))
+    U.trim(U.txt(namebox,space.title(_owner),U.CAPTION,U.SOFT))
+    _new_window = U.round_btn(top,"window_restore","New window    Shift + Enter",_submit.bind(true),U.COMPACT)
+    _new_window.name = "LibraryNew"
+    _new_window.visible = not _extra
+    U.round_btn(top,"close","Back    Esc",app.back,U.COMPACT).name = "CloseLibrary"
+
+    var search := U.row(body,U.SM)
+    _query = U.input(search,"Search apps",params.get("query",""))
     _query.name = "SearchApps"
+    _query.accessibility_name = "Search apps"
     _query.text_changed.connect(_find)
     _query.text_submitted.connect(func(_text): _submit())
-    _refresh = U.round_btn(search,"reload","Refresh apps and custom icons    F5",refresh,U.ACTION,U.MINT,U.PINE)
+    _refresh = U.round_btn(search,"reload","Refresh apps and icons    F5",refresh,U.ACTION)
     _refresh.name = "RefreshApps"
-    var icons := U.button(search,"Icon folder",_open_icons,U.MINT,U.PINE,"folder", U.TOOL)
-    icons.tooltip_text = "Save an image named after an app, then press F5.\n" + Apps.Icons.folder()
-    if app.pages.has("app_shortcuts"):
-        var more := U.button(search,"Add app",app.open.bind("app_shortcuts"),U.MINT,U.PINE,"plus", U.TOOL)
-        more.name = "ManageShortcuts"
-        more.tooltip_text = "Add or remove shortcuts to installed programs without a Linux launcher"
+
     var header := U.row(body,U.SM)
-    _count = U.stretch(U.txt(header,"",U.SMALL,U.INK,U.HEAVY))
-    _prev = U.round_btn(header,"back","Previous page    Page Up",_page.bind(-1),U.DENSE,U.FOG,U.PINE)
+    _count = U.trim(U.txt(header,"",U.CAPTION,U.SOFT))
+    var pages := U.row(header,U.XS)
+    _prev = U.round_btn(pages,"back","Previous page    Page Up",_page.bind(-1),U.DENSE)
     _prev.name = "PreviousApps"
-    _next = U.round_btn(header,"right","Next page    Page Down",_page.bind(1),U.DENSE,U.FOG,U.PINE)
+    _next = U.round_btn(pages,"right","Next page    Page Down",_page.bind(1),U.DENSE)
     _next.name = "NextApps"
-    var area := U.stretch(U.col(body,0),true)
-    _grid = U.grid(area,COLS,U.SM)
+    var views := U.row(header,U.XS)
+    _grid_view = U.button(views,"Grid",_choose_view.bind("grid"),U.FACE,U.INK,"grid",U.COMPACT)
+    _grid_view.name = "LibraryGrid"
+    _list_view = U.button(views,"List",_choose_view.bind("list"),U.FACE,U.INK,"list",U.COMPACT)
+    _list_view.name = "LibraryList"
+    _mark_view()
+
+    _error = U.wrap(U.txt(body,"",U.CAPTION,U.SOFT))
+    _error.hide()
+    _scroll = U.scroll(body)
+    var inset := U.stretch(U.pad(_scroll,U.SNUG,U.SNUG))
+    _grid = U.stretch(U.grid(inset,COLS,U.SM))
     _grid.name = "InstalledApps"
-    _detail = U.trim(U.txt(body,"",U.SMALL,U.SOFT,U.REGULAR))
-    _browsers = U.row(body,U.SNUG)
-    _browser_choices()
-    _mode(_extra)
+    var fit := func():
+        var margin := U.px(U.XL)
+        var gap := U.px(U.SM)
+        var width := COLS * U.px(U.WIDE) + (COLS - 1) * gap + 2 * margin
+        var rows := maxf(GRID_ROWS * U.px(U.TILE_MD) + (GRID_ROWS - 1) * gap,
+            LIST_ROWS * U.px(U.ROW_SM) + (LIST_ROWS - 1) * gap)
+        var chrome := top.get_combined_minimum_size().y + search.get_combined_minimum_size().y \
+            + header.get_combined_minimum_size().y + 3 * U.px(U.MD) + 2 * (margin + U.px(U.SNUG))
+        U.anchor(sheet,Control.PRESET_CENTER,Vector2(width,rows + chrome).min(overlay.size - Vector2.ONE * 2 * margin))
+        _resize_results.call_deferred()
+    overlay.resized.connect(fit)
+    sheet.tree_exiting.connect(overlay.resized.disconnect.bind(fit),CONNECT_ONE_SHOT)
+    U.watch_palette(sheet,fit)
+    fit.call()
+    _columns = _view_columns()
+    _scroll.resized.connect(_resize_results)
     _find(_query.text)
+    _query.grab_focus()
     _query.caret_column = _query.text.length()
     refresh()
     app.ui.set_window_panel(sheet)
 
-func _open_icons() -> void:
-    var folder := Apps.Icons.folder()
-    if DirAccess.make_dir_recursive_absolute(folder) == OK:
-        var explorer := "/mnt/c/Windows/explorer.exe"
-        if OS.has_environment("WSL_DISTRO_NAME") and FileAccess.file_exists(explorer):
-            var windows_path := []
-            if OS.execute("/usr/bin/wslpath", ["-w", folder], windows_path) == 0 \
-                    and OS.create_process(explorer, [windows_path[0].strip_edges()]) > 0:
-                return
-        if OS.shell_open(folder) == OK: return
-    app.toast("Could not open the icon folder at " + folder, "folder")
+func _choose_view(view: String) -> void:
+    if app.db.settings.get("launcher_view") != view:
+        app.db.settings.launcher_view = view
+        app.db.remember()
+    if view == _view: return
+    _view = view
+    _mark_view()
+    _columns = _view_columns()
+    _draw_page()
 
-func _mode(extra: bool) -> void:
-    _extra = extra
-    for b: Button in [_open_mode,_new_mode]:
-        var chosen := (b == _new_mode) == _extra
-        b.add_theme_stylebox_override("normal",U.plate(U.MINT if chosen else U.WHITE,U.R_CONTROL,U.MD,0))
-        b.add_theme_stylebox_override("hover",U.plate(U.SEA if chosen else U.FOG,U.R_CONTROL,U.MD,0))
-        b.accessibility_name = b.text+(" selected" if chosen else "")
-    _query.grab_focus()
-    _status()
+func _mark_view() -> void:
+    for button in [_grid_view,_list_view]:
+        var chosen: bool = button.get_meta("button_symbol") == _view
+        U.set_choice(button,chosen,false)
+        if chosen: U.glyph_icon(button,"check",U.ACTIVE_INK)
+
+func _view_columns() -> int:
+    if _view == "list": return 1
+    if _scroll.size.x <= 0.: return COLS
+    var gap := U.px(U.SM)
+    var width := _scroll.size.x - 2 * U.px(U.SNUG)
+    return clampi(floori((width + gap) / (U.px(U.TILE_LG) + gap)),1,COLS)
+
+func _resize_results() -> void:
+    if not is_instance_valid(_scroll) or not _scroll.is_inside_tree(): return
+    var columns := _view_columns()
+    if columns == _columns: return
+    _columns = columns
+    _draw_page()
+
+func _page_size() -> int:
+    return LIST_ROWS if _view == "list" else _columns * GRID_ROWS
 
 func _status() -> void:
     _refresh.disabled = pending
-    var start := _selected - _selected % PAGE
+    var page := _page_size()
+    var start := _selected - _selected % page
     var n := _results.size()
     _count.text = "%d app%s" % [n,"" if n == 1 else "s"]
-    if n > PAGE: _count.text += "    ·    %d–%d" % [start+1,mini(n,start+PAGE)]
-    if pending: _count.text += "    ·    Checking for apps…"
-    if _extra:
-        _detail.text = "Opens another window. Browsers on this computer use separate profiles." if space.sessions.scoped(_owner) else "Opens another window with the shared app profile."
-    else: _detail.text = "Choose an app to open it or return to its last window."
-    if problem: _detail.text = problem
-    _detail.tooltip_text = _detail.text
-
-func _browser_choices() -> void:
-    U.clear(_browsers)
-    _browsers.visible = Apps.available("chrome")
-    if not _browsers.visible: return
-    var choice: String = "Open links on this computer with" if space.sessions.scoped(_owner) else "Open links with"
-    U.stretch(U.txt(_browsers,choice,U.SMALL))
-    for kind: String in ["firefox","chrome"]:
-        var on: bool = kind == space.browser(_owner)
-        var label := Apps.display_name(kind)
-        var b := U.button(_browsers,label,_choose_browser.bind(kind),U.MINT if on else U.WHITE,U.PINE,"check" if on else "",U.TOOL)
-        b.name = "Default"+kind.capitalize()
-        b.accessibility_name = label+(" selected" if on else "")
-        b.tooltip_text = "Use "+label+" for links and browser shortcuts"
-
-func _choose_browser(kind: String) -> void:
-    space.set_browser(_owner,kind)
-    _browser_choices()
-    _query.grab_focus()
+    if n > page: _count.text = "%d–%d of %d" % [start+1,mini(n,start+page),n]
+    if pending: _count.text += "   ·   Checking for apps…"
+    _count.tooltip_text = _count.text
+    _prev.get_parent().visible = n > page
+    _prev.disabled = start == 0
+    _next.disabled = start + page >= n
+    _new_window.disabled = n == 0
+    _error.text = problem
+    _error.visible = not problem.is_empty()
+    if is_instance_valid(_empty): _empty.text = "Checking for apps…" if pending else "No matching apps"
 
 func _find(query: String, preserve := false) -> void:
     var old: String = _results[_selected][0] if preserve and _results else ""
@@ -195,63 +217,91 @@ func _find(query: String, preserve := false) -> void:
 func _draw_page() -> void:
     U.clear(_grid)
     _cards.clear()
-    var first := _selected - _selected % PAGE
-    _prev.visible = _results.size() > PAGE
-    _next.visible = _prev.visible
-    _prev.disabled = first == 0
-    _next.disabled = first + PAGE >= _results.size()
-    _grid.columns = COLS if _results else 1
+    _empty = null
+    var page := _page_size()
+    var first := _selected - _selected % page
+    _grid.columns = _columns if _results else 1
     if not _results:
-        var empty := U.col(U.sheet(_grid,U.WHITE,U.R_CARD,U.XXL,U.SECTION),U.GAP,BoxContainer.ALIGNMENT_CENTER)
+        var empty := U.col(U.sheet(_grid,U.WHITE,U.R_CARD,U.LG,U.XL),U.SM,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(empty.get_parent())
-        U.glyph(empty,"find",U.ICON_FEATURE,U.PINE).size_flags_horizontal = U.MID
-        U.txt(empty,"No matching apps",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(empty,"Try another name or refresh after installing a Linux app.",U.SMALL,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
-    for i in range(first,mini(first + PAGE,_results.size())):
-        var entry: Array = _results[i]
-        var kind: String = entry[0]
-        var label := Apps.display_name(kind)
-        var button := Layout.app_tile(_grid,label,app.ui.badge(entry[2]),_open.bind(kind),true)
-        button.name = "App_"+kind
-        button.set_meta("app_id",kind)
-        if _live.has(kind):
-            var badge := U.badge(button,str(_live[kind])+" open",U.MINT,U.PINE,U.MICRO)
-            U.anchor(badge,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-6,6))
-            button.tooltip_text += "   ·   %d open" % _live[kind]
-        _cards.append(button)
-    # Empty grid columns must still occupy their share of a full row.
-    if _cards and _cards.size() < COLS:
-        for _i in range(COLS-_cards.size()):
-            U.stretch(U.gap(_grid,U.HAIR,U.HAIR))
+        U.glyph(empty,"find",U.ICON_XL,U.PINE).size_flags_horizontal = U.MID
+        _empty = U.wrap(U.txt(empty,"",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+        U.wrap(U.txt(empty,"Try a different name or keyword.",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
+    for i in range(first,mini(first + page,_results.size())):
+        _cards.append(_app_button(_results[i],i))
+    if _cards and _cards.size() < _columns:
+        for _i in range(_columns - _cards.size()): U.stretch(U.gap(_grid,U.HAIR,U.HAIR))
+    _scroll.scroll_vertical = 0
     _highlight()
     _status()
+    _reveal()
+
+func _app_button(entry: Array, index: int) -> Button:
+    var kind: String = entry[0]
+    var title := Apps.display_name(kind)
+    var opened := "%d open" % _live[kind] if _live.has(kind) else ""
+    var list := _view == "list"
+    var button := U.button(_grid,"",_open.bind(kind),U.FACE,U.INK,"",U.ROW_SM if list else U.TILE_MD,0,U.R_CONTROL)
+    button.name = "App_" + kind
+    button.set_meta("app_id",kind)
+    button.accessibility_name = title
+    button.accessibility_description = opened
+    button.tooltip_text = title + ("   ·   " + opened if opened else "")
+    U.stretch(button)
+    var content: BoxContainer = U.row(button,U.MD) if list else U.col(button,U.XS,BoxContainer.ALIGNMENT_CENTER)
+    content.name = "Content"
+    U.fill(content,U.MD if list else U.SNUG)
+    U.texture(content,app.ui.badge(entry[2]),U.ICON_XL).size_flags_horizontal = U.MID
+    var align := HORIZONTAL_ALIGNMENT_LEFT if list else HORIZONTAL_ALIGNMENT_CENTER
+    U.trim(U.txt(content,title,U.SMALL,U.INK,U.HEAVY,align)).name = "Caption"
+    U.txt(content,opened,U.MICRO,U.SOFT,U.STRONG,align).name = "Status"
+    button.focus_entered.connect(func():
+        _selected = index
+        _highlight())
+    return button
 
 func _highlight() -> void:
+    var choice := _selected % _page_size()
     for i in _cards.size():
-        var selected := _selected % PAGE == i
+        var selected := choice == i
         var button: Button = _cards[i]
         if button.get_meta("chosen",false) == selected: continue
         button.set_meta("chosen",selected)
-        U.style_shortcut(button,selected,U.R_CONTROL)
-        U.font_color(button.get_node("TileContent/Caption"),U.ACTIVE_INK if selected else U.INK)
+        var ink := U.ACTIVE_INK if selected else U.INK
+        U.style_button(button,U.ACTIVE if selected else U.FACE,ink,U.R_CONTROL,0,
+            U.ACTIVE_OUTLINE if selected else U.CONTROL_OUTLINE,true,U.FOCUS)
+        U.font_color(button.get_node("Content/Caption"),ink)
+        U.font_color(button.get_node("Content/Status"),U.ACTIVE_INK if selected else U.SOFT)
+
+func _reveal() -> void:
+    if _cards.is_empty(): return
+    var button := _cards[_selected % _page_size()]
+    await get_tree().process_frame
+    if is_instance_valid(button) and button.is_inside_tree(): _scroll.ensure_control_visible(button)
 
 func _select(index: int) -> void:
     if not _results: return
-    var previous := _selected - _selected % PAGE
+    var page := _page_size()
+    var previous := _selected - _selected % page
     _selected = clampi(index,0,_results.size()-1)
-    if _selected - _selected % PAGE != previous: _draw_page()
-    else: _highlight()
+    if _selected - _selected % page != previous: _draw_page()
+    else:
+        _highlight()
+        _reveal()
     _query.grab_focus()
 
 func _page(by: int) -> void:
-    _select(_selected - _selected % PAGE + by * PAGE)
+    var page := _page_size()
+    var next := _selected - _selected % page + by * page
+    if next >= 0 and next < _results.size(): _select(next)
 
 func shortcut(event: InputEventKey) -> bool:
     match event.keycode:
-        KEY_UP: _select(_selected-COLS)
-        KEY_DOWN: _select(_selected+COLS)
+        KEY_UP,KEY_DOWN:
+            if not _query.has_focus(): return false
+            _select(_selected + (_columns if event.keycode == KEY_DOWN else -_columns))
         KEY_LEFT,KEY_RIGHT:
-            if _query.text and not event.alt_pressed: return false
+            if not _query.has_focus() or _view == "list" or (_query.text and not event.alt_pressed): return false
             _select(_selected + (1 if event.keycode == KEY_RIGHT else -1))
         KEY_PAGEUP: _page(-1)
         KEY_PAGEDOWN: _page(1)
@@ -260,6 +310,7 @@ func shortcut(event: InputEventKey) -> bool:
         KEY_ESCAPE:
             if not event.echo: app.back()
         KEY_ENTER,KEY_KP_ENTER:
+            if not _query.has_focus(): return false
             if not event.echo: _submit(event.shift_pressed)
         _: return false
     return true

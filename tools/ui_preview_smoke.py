@@ -246,6 +246,36 @@ frame.onload = () => {
     input('#launcher-query', 'all apps')
     choose('Enter')
     check(doc.body.dataset.view === 'app_library', 'Enter opens the matching launcher action')
+    for(const [width,height] of [sizes[0],sizes[2]]) {
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      for(const dark of [false,true]) {
+        bay.go('app_library',true)
+        doc.body.classList.toggle('dark',dark)
+        const appQuery=get('#library-query'),list=get('#library-results')
+        const appKey=key=>appQuery.dispatchEvent(new win.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
+        const grid=get('[data-library-view=grid]'),rows=get('[data-library-view=list]')
+        grid.click()
+        check(appQuery===doc.activeElement && list.dataset.layout==='grid', 'All apps starts with a searchable grid')
+        const columns=Number(list.style.getPropertyValue('--app-columns'))
+        check(width===1920?columns===4:columns===2, 'App grid reflows at '+width)
+        input('#library-query','kicad pcb')
+        check(list.querySelectorAll('[role=option]').length===2, 'Match all app search terms')
+        rows.click()
+        check(rows.getAttribute('aria-pressed')==='true' && list.dataset.layout==='list' && appQuery.value==='kicad pcb',
+          'List keeps the active search')
+        appKey('ArrowDown')
+        check(get('#library-results [aria-selected=true]').textContent.includes('PCB Editor'), 'Down moves one list row')
+        bay.go('hud',true)
+        bay.go('app_library',true)
+        check(get('[data-library-view=list]').getAttribute('aria-pressed')==='true','All apps remembers the chosen layout')
+        input('#library-query','no such app')
+        check(get('#library-results').textContent.includes('No matching apps') && get('#library-new').disabled,
+          'Empty result feedback disables New window')
+        check(get('#content').scrollWidth<=get('#content').clientWidth+1,'Launcher fits at '+width)
+      }
+    }
     bay.go('quick_find',true)
     check(doc.body.dataset.view==='launcher' && !bay.ids.includes('quick_find'),'The old route opens the same Launcher')
     input('#launcher-query','tide report')

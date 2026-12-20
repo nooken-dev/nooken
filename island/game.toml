@@ -1221,6 +1221,9 @@ title_text_px = 13
 button_icon_px = 18
 
 [desktop.launcher]
+# All apps layout for profiles without a saved choice. Use "grid" (default) or "list".
+# Applies on the next open. The player's Grid or List choice is saved and takes precedence.
+default_view = "grid"
 # Number of days for an app's past use to contribute half as much to ranking.
 # Default 14 days, from 1 to 90. Applies to the next search or app use after a reload.
 usage_half_life_days = 14.0
