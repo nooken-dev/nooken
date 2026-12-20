@@ -158,6 +158,8 @@ frame_rim = "$menu_rim_dark"
 frame_edge = "$menu_bevel_dark"
 frame_shadow = "$menu_shadow_dark"
 divider = "$section_rule_dark"
+# Boundary of raised cards and tiles. Keep 3:1 against paper and white. Repaints on save.
+card_outline = "$raised_outline_dark"
 control_outline = "$input_outline_dark"
 button_face = "$action_surface_dark"
 button_lip = "$action_bevel_dark"
@@ -347,6 +349,10 @@ resize_preview_edge = "$outline_dark"
 snap_preview_edge = "$outline_dark"
 # Background of the category label on a launcher result.
 launcher_tag = "#2b383bab"
+
+[ui.palette.dark.devices]
+# Background for saved dashboard links and the location action.
+pale = "$selected_surface_dark"
 
 [ui.palette.dark.display]
 # Text color for display describe.

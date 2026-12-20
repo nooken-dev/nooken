@@ -31,6 +31,9 @@ func setup(source: Client, embedded := false) -> void:
 
 
 func sync() -> void:
+    # The client may finish a request between removing a device pane and
+    # freeing it. Don't rebuild controls that can no longer enter the tree.
+    if not is_inside_tree(): return
     var values := client.preferences
     var exits: Array[Dictionary] = client.peers.filter(func(p): return p.exit_option and not p.ips.is_empty())
     var snapshot := [values, exits, client.preferences_problem, client.active_exit, client.state]

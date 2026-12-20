@@ -74,6 +74,10 @@ func run_desks():
                 launch = parent
             parent = parent.get_parent()
     if not await tap_named(game.ui,"DeviceWatch"): return
+    var settings := game.ui.find_child("DeviceSettings",true,false) as ScrollContainer
+    check(game.mode == "devices" and settings and settings.find_child("WearWatch",true,false), "The Watch controls appear in Devices")
+    settings.ensure_control_visible(settings.find_child("OpenDeviceWatch",true,false))
+    if not await tap_named(game.ui,"OpenDeviceWatch"): return
     await pause(2.4)
     check(watch.readings.serial >= 2 and watch.readings.levels.min_axis_index() >= 0 and
         watch.readings.levels[watch.readings.levels.min_axis_index()] >= 0., "Preview receives all three native readings")

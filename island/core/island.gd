@@ -920,6 +920,7 @@ func _navigate(page:String,params:Dictionary):
 
 func back():
     if mode=="islands" and modules.travel.close_finder():return
+    if mode=="devices" and modules.devices.close_details():return
     if mode in work_focus.RETURN_PANELS and feeds.nested and (args.has("return_window") or args.has("return_picker") or args.has("return_launcher")):
         var from=args
         close_all()

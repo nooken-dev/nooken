@@ -22,6 +22,10 @@ menu_shadow = "#253a4140"
 menu_shadow_dark = "#0c172b70"
 section_rule = "#e1ddcf"
 section_rule_dark = "#34495c"
+# Card edges contrast with both the raised fill and the paper behind it.
+# Defaults for light and dark appearances. Hex overrides repaint on save.
+raised_outline = "#7b8880"
+raised_outline_dark = "#748b9e"
 action_surface_dark = "#273d50"
 action_bevel = "#ddcca4"
 action_bevel_dark = "#192d40"

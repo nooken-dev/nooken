@@ -45,7 +45,7 @@ func deactivate() -> void:
 
 func _devices_header(directory) -> void:
     var state := "Equipped" if _app.monitors.wearing_visor() else "Ready for Work Focus"
-    directory.device_action("VR Headset", state, "visor", _app.open.bind("plugin_details", {"plugin": ID, "title": "VR Headset settings"}))
+    directory.plugin_device(ID, "VR Headset", state, "visor").name = "DeviceHeadset"
 
 
 func draw_plugin_settings(page, parent: Control) -> void:

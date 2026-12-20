@@ -21,6 +21,7 @@ const KEYCAP := &"keycap"
 const RIBBON := &"ribbon"
 const RIBBON_EDGE := &"ribbon_edge"
 const DIVIDER := &"divider"
+const CARD_OUTLINE := &"card_outline"
 const HEADING_INK := &"heading"
 const CANCEL_FILL := &"cancel_fill"
 const DANGER_FILL := &"danger_fill"
@@ -561,6 +562,11 @@ static func _flat_plate(radius: Variant, x: Variant, y: Variant, width: Variant 
 # Keep the old depth slot for positional callers that specify a border after it.
 static func plate(color: Variant, r: Variant = R_CARD, x: Variant = 0, y: Variant = 0,
         _depth := 0, edge: Variant = CLEAR, width: Variant = 0, themed := true) -> StyleBoxFlat:
+    # Use a stronger outer edge than an internal row divider. This also covers
+    # scoped plugin colors and custom cards drawn directly with plate().
+    if not width and edge == CLEAR and r in [R_CARD,R_GROUP,R_DIALOG,R_CONTROL,R_SMALL] and _card_fill(color):
+        edge = CARD_OUTLINE
+        width = FOCUS
     var style := _flat_plate(r,x,y,width,themed)
     if themed: bind_color(style,^"bg_color",color)
     else: style.bg_color=background(color)
@@ -568,6 +574,13 @@ static func plate(color: Variant, r: Variant = R_CARD, x: Variant = 0, y: Varian
         if themed: bind_appearance(style,^"border_color",_border.bind(edge))
         else: style.border_color=_border(edge)
     return style
+
+
+static func _card_fill(paint: Variant) -> bool:
+    if paint in [WHITE,FACE,&"devices.pale"]: return true
+    if not (paint is StringName or paint is String): return false
+    var role := String(paint)
+    return role.begins_with("plugins.") and role.get_extension() in ["white","cream","pale"]
 
 
 static func focus_ring(radius: Variant = R_CONTROL, paint: Variant = &"button_focus", width: Variant = FOCUS, inset := false) -> StyleBoxFlat:
@@ -673,9 +686,6 @@ static func _frame(c: Control, paint: Variant, radius: Variant, x: Variant, y: V
         line = SELECT
     elif cap:
         rim = KEYCAP
-        line = FOCUS
-    elif paint in [WHITE] and radius in [R_CARD,R_GROUP,R_DIALOG,R_CONTROL]:
-        rim = DIVIDER
         line = FOCUS
     var face := plate(paint,radius,x,y,0,rim,line,themed) as Surface
     if raised:
@@ -892,7 +902,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
         return custom if custom is Color else _border(&"button_focus")
     c.add_theme_stylebox_override("focus",focus_ring(radius,focus))
     var action: bool = bg in [ACTIVE,CANCEL_FILL,DANGER_FILL]
-    var raised: bool = action or bg in [PAPER,WHITE,FOG,FACE]
+    var raised: bool = action or bg in [PAPER,FOG] or _card_fill(bg)
     if line == null:
         if _border(edge).a > 0.: line = RULE
         elif raised:

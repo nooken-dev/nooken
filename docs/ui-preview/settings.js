@@ -134,7 +134,7 @@ group('Connections','wifi')
 for(const [id,k,label] of [['connections','wifi','Wi-Fi'],['bluetooth','bluetooth','Bluetooth']])register(id,label,k,()=>tabLinks(['connections','bluetooth'])+set(k,label,k==='wifi'?'Find nearby networks.':'Allow nearby devices to pair.')+
   `<div id="connection-status" role="status">${connectionStatus(k)}</div>`+
   (values[k]?card(k==='wifi'?'Available networks':'Nearby devices',rows(...(k==='wifi'?['Harbor landing','Lighthouse','Studio guest']:['Kitt’s keyboard','Pebble speaker','Bay controller']).map(x=>sub(x,k==='wifi'?'Secured':'Available',demo(k==='wifi'?'Join':'Pair')))),actions(demo('Scan again','reload'),k==='wifi'?demo('Other network','plus'):'')):''))
-// Only a plugin's own configuration page owns its preferences. Device views show readings and commands.
+// The plugin owns its preferences. Devices embeds the same controls beside the directory.
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',ico:'watch',device:'watch',summary:'Watch strap and system monitor',reading:'CPU 2% · RAM 11%',
     options:()=>card('Watch',set('watch','Wear watch','Show system readings in the island HUD.'),pick('watch_band','Watch strap',['Lagoon','Mandarin','Blueberry','Graphite']))+watchMetricSettings()},
