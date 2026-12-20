@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cd8g7fxk4asc3"
-path="res://.godot/imported/slide_deck.glb-61042126114189df0cd733841a257085.scn"
+path="res://.godot/imported/slide_deck.glb-04aa2d96afbb76dc011f39272ae27306.scn"
 
 [deps]
 
 source_file="res://plugins/meetings/slide_deck.glb"
-dest_files=["res://.godot/imported/slide_deck.glb-61042126114189df0cd733841a257085.scn"]
+dest_files=["res://.godot/imported/slide_deck.glb-04aa2d96afbb76dc011f39272ae27306.scn"]
 
 [params]
 

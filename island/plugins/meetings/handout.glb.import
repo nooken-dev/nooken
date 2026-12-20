@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://c35j5opa2a0n1"
-path="res://.godot/imported/handout.glb-d1038c1fb9e937d4d3785bae64715ccb.scn"
+path="res://.godot/imported/handout.glb-6f8f9fb2869368edaa8f2f99d474447e.scn"
 
 [deps]
 
 source_file="res://plugins/meetings/handout.glb"
-dest_files=["res://.godot/imported/handout.glb-d1038c1fb9e937d4d3785bae64715ccb.scn"]
+dest_files=["res://.godot/imported/handout.glb-6f8f9fb2869368edaa8f2f99d474447e.scn"]
 
 [params]
 
