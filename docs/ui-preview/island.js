@@ -118,6 +118,7 @@ function snapshot(){
 function go(id,replace=false){
   if(!id)return
   id=routeAliases[id]||id
+  if(id!==view)connectionPrompt=computerPrompt=null
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const keyboard=document.activeElement?.matches(':focus-visible')||document.activeElement===heading
   if(modal.open)modal.close()
@@ -163,6 +164,7 @@ function defaultParent(){
 }
 function back(){
   if(modal.open){modal.close();return}
+  if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
   if(view==='hello_settings'&&removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
   if(view==='device_edit'||view==='device_link'){
@@ -268,6 +270,7 @@ function layout(){
   if(closed)world.innerHTML=workerRoutes.includes(id)?workerMenu(id):worldView()
   else if(desktop)world.innerHTML=launcherDesktop(behind)
   else world.replaceChildren()
+  syncSharingIndicator()
   refreshGameplay()
   $('#brand').dataset.go='index'
   $('#brand').hidden=closed||id==='index'

@@ -406,39 +406,72 @@ commands.restoreMotion=()=>{
   redraw()
 }
 group('Connections','wifi')
+const nativeExamples={bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users'}
+let connectionPrompt=null,computerPrompt=null
 const connectionTitles={wifi:'Wi-Fi',bluetooth:'Bluetooth'}
 const sampleNetworks={
   wifi:[{name:'Puffin Bay',saved:true,connected:true,secure:true,signal:91},{name:'Harbor landing',secure:true,signal:82},{name:'Lighthouse',signal:58},{name:'Studio guest',saved:true,secure:true}],
   bluetooth:[{name:'Cove headphones',paired:true,connected:true,id:'41:10:20:30:40:01'},{name:'Kitt’s keyboard',paired:true,id:'41:10:20:30:40:02'},{name:'Pebble speaker',id:'41:10:20:30:40:03'},{name:'Bay controller',id:'41:10:20:30:40:04'}],
 }
+const nativeCard=(classes,...items)=>`<section class="bay-card native-card ${classes}">${items.join('')}</section>`
+const nativeBody=(subtitle,tabs,...parts)=>`<div class="native-settings">${hint(subtitle)}${tabs}${parts.join('')}</div>`
+const nativeTabsMarkup=(label,...buttons)=>`<div class="native-tabs" role="group" aria-label="${label}">${buttons.join('')}</div>`
+const nativeSymbol=(symbol,style='')=>`<span class="native-symbol ${style}" aria-hidden="true">${glyph(symbol)}</span>`
+const nativeLabel=(label,detail='',symbol='',tail='',style='')=>`<div class="native-label ${style}">${symbol}<div><strong>${esc(label)}</strong>${hint(detail)}</div>${tail}</div>`
+const nativeEmpty=(symbol,title,detail,tail='')=>`<div class="native-message">${nativeSymbol(symbol,'feature')}<h2>${esc(title)}</h2>${hint(detail)}${tail}</div>`
+const nativeActions=(...items)=>`<div class="native-actions">${items.join('')}</div>`
+function cancelNativeSettings(){
+  if(!connectionPrompt&&!computerPrompt)return false
+  const origin=connectionPrompt?.origin||computerPrompt?.origin
+  connectionPrompt=computerPrompt=null
+  render(false,origin?`[data-act="${origin}"]`:'')
+  return true
+}
+commands.cancelNativeSettings=cancelNativeSettings
+commands.nativeExample=(part,example)=>{
+  if(!Object.hasOwn(nativeExamples,part))return
+  nativeExamples[part]=example
+  connectionPrompt=computerPrompt=null
+  if(part==='bluetooth'){values.bluetooth=true;go('bluetooth');return}
+  if(part==='power'&&example==='ac')Object.assign(values,{power:0,brightness:100})
+  if(part==='sound'&&example==='single')Object.assign(values,{output:0,input:0,systemVolume:50,micVolume:100})
+  values.systemTab={tray:0,sound:1,power:2,accounts:4}[part]
+  go('system_panel')
+}
+const connectedItem=(item,kind,index)=>{
+  const wifi=kind==='wifi',known=wifi?item.saved:item.paired
+  const action=item.connected?'Disconnect':wifi||item.paired?'Connect':'Pair'
+  const info=wifi?[item.saved?'Saved':'',item.secure?'WPA2':'Open',item.signal?`${item.signal}% signal`:''].filter(Boolean).join(' · '):item.id
+  const connect=wifi&&!item.signal&&!item.connected?'':act(action,`confirmConnection:${kind}:${action.toLowerCase()}:${index}`,'',item.connected?'':'primary')
+  const forget=known?editorAction(`confirmConnection:${kind}:forget:${index}`,'Forget '+item.name,'trash'):''
+  return nativeLabel(item.name,info,glyph(item.connected?'check':kind),nativeActions(connect,forget),item.connected?'native-row current':'native-row')
+}
 function connectionsPage(kind){
-  const title=connectionTitles[kind],wifi=kind==='wifi',powered=values[kind],items=sampleNetworks[kind]
+  const title=connectionTitles[kind],wifi=kind==='wifi',powered=values[kind]
+  const items=!wifi&&nativeExamples.bluetooth==='empty'?[]:sampleNetworks[kind]
   const sections=['Connected',wifi?'Available networks':'Paired',wifi?'Saved · out of range':'Nearby']
-  const tabs=actions(...Object.entries(connectionTitles).map(([key,label])=>button(label,
+  const tabs=nativeTabsMarkup('Connections',...Object.entries(connectionTitles).map(([key,label])=>button(label,
     `data-act="connectionTab:${key}" aria-pressed="${kind===key}"`,key,kind===key?'primary':'')))
-  if(!powered)return hint('Wi-Fi and Bluetooth on this computer')+tabs+card('',
-    `<div class="settings-empty">${glyph(kind)}<h2>${title} is off</h2>${hint(wifi?'Turn on Wi-Fi to join a network.':'Turn on Bluetooth to connect accessories.')}
-      ${act('Turn on '+title,'powerConnection:'+kind,'power','primary')}</div>`)
+  const page=(...body)=>nativeBody('Wi-Fi and Bluetooth on this computer',tabs,nativeCard('native-radio',...body))
+  if(!powered)return page(nativeEmpty(kind,title+' is off',wifi?'Turn on Wi-Fi to join a network.':'Turn on Bluetooth to connect accessories.',
+    act('Turn on '+title,'powerConnection:'+kind,'power','primary')))
+  if(connectionPrompt)return page(connectionConfirmation(kind))
   const entries=sections.map((section,group)=>{
     const sectionItems=items.map((item,index)=>{
       const slot=item.connected?0:(wifi?item.signal:item.paired)?1:2
-      if(group!==slot)return ''
-      const action=item.connected?'Disconnect':wifi||item.paired?'Connect':'Pair'
-      const known=wifi?item.saved:item.paired
-      const info=wifi?[item.saved?'Saved':'',item.secure?'WPA2':'Open',item.signal?`${item.signal}% signal`:''].filter(Boolean).join(' · '):item.id
-      const connect=wifi&&!item.signal&&!item.connected?'':act(action,`confirmConnection:${kind}:${action.toLowerCase()}:${index}`,'',item.connected?'':'primary')
-      const forget=known?editorAction(`confirmConnection:${kind}:forget:${index}`,'Forget '+item.name,'trash'):''
-      return sub(item.name,info,actions(connect,forget))
+      return group===slot?connectedItem(item,kind,index):''
     }).filter(Boolean)
-    return sectionItems.length?block(titleForConnection(section)+rows(...sectionItems)):''
+    return sectionItems.length?`<section><h3>${esc(section)}</h3>${rows(...sectionItems)}</section>`:''
   }).join('')
-  return hint('Wi-Fi and Bluetooth on this computer')+tabs+card('',
-    sub(title+' is on',wifi?'Networks in range and saved connections':'Paired and nearby devices',actions(act('Turn off',`confirmConnection:${kind}:power`,'power'),act('Scan',`scanConnection:${kind}`,'reload'))),entries)
+  return page(nativeLabel(title+' is on',wifi?'Networks in range and saved connections':'Paired and nearby devices',nativeSymbol(kind),
+    nativeActions(act('Turn off',`confirmConnection:${kind}:power`,'power'),act('Scan',`scanConnection:${kind}`,'reload','tint'))),
+    items.length?`<div class="native-list">${entries}</div>`:
+      nativeEmpty(kind,wifi?'No networks found':'No devices found',wifi?'Try scanning again closer to your router.':'Put your accessory in pairing mode, then scan.'))
 }
-const titleForConnection=label=>`<h3>${esc(label)}</h3>`
 register('connections','Connections','wifi',()=>connectionsPage('wifi'))
 register('bluetooth','Connections','bluetooth',()=>connectionsPage('bluetooth'))
 commands.connectionTab=kind=>{
+  connectionPrompt=null
   go(kind==='wifi'?'connections':'bluetooth',true)
   content.querySelector(`[data-act="connectionTab:${kind}"]`).focus({preventScroll:true})
 }
@@ -449,7 +482,8 @@ function settingsConfirmation(title,copy,action,label,danger=false,extra='',disa
   openDialog(esc(title),hint(copy)+extra+actions(actionCancel(),submit),extra?'input':'.actions .cancel','confirmation')
 }
 const actionCancel=()=>action('Cancel','cancel','','cancel')
-commands.confirmConnection=(kind,mode,index)=>{
+function connectionConfirmation(kind){
+  const {mode,index}=connectionPrompt
   const wifi=kind==='wifi',item=sampleNetworks[kind][index],label=connectionTitles[kind]
   const key=wifi&&mode==='connect'&&item.secure&&!item.saved
   const detail={power:`Turning off ${label} disconnects all active connections.`,
@@ -458,16 +492,23 @@ commands.confirmConnection=(kind,mode,index)=>{
     pair:`Check that ${item?.id} belongs to your accessory before pairing.`,
     connect:!wifi?'Connect to this paired accessory?':key?'Enter the Wi-Fi password. Your system manages saved passwords.':
       item?.saved?'Join this network using your saved settings?':'Join this network without a password?'}
-  const extra=key?`<div class="row"><input class="sink-text" id="preview-network-password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" autocomplete="off">${editorAction('revealNetworkPassword','Show or hide password','eye')}</div>`:''
-  settingsConfirmation(item?.name||label,detail[mode],`applyConnection:${kind}:${mode}:${index||''}`,
-    mode==='power'?'Turn off':mode[0].toUpperCase()+mode.slice(1),['power','disconnect','forget'].includes(mode),extra,key)
+  const extra=key?`<div class="row native-password"><input class="sink-text" id="preview-network-password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" autocomplete="off">${editorAction('revealNetworkPassword','Show or hide password','eye')}</div>`:''
+  const title=item?.name||label
+  const call=mode==='power'?'Turn off':mode[0].toUpperCase()+mode.slice(1)
+  return nativeEmpty(key?'lock':kind,title,detail[mode],extra+nativeActions(act('Cancel','cancelNativeSettings'),button(call,
+    `data-act="applyConnection:${kind}:${mode}:${index||''}" ${key?'disabled':''}`,'',['power','disconnect','forget'].includes(mode)?'danger':'primary')))
 }
-modal.addEventListener('input',event=>{
-  if(event.target.id==='preview-network-password')modal.querySelector('[data-act^="applyConnection:"]').disabled=!event.target.value
+commands.confirmConnection=(kind,mode,index)=>{
+  connectionPrompt={mode,index,origin:`confirmConnection:${kind}:${mode}${index===undefined?'':':'+index}`}
+  const item=sampleNetworks[kind][index]
+  render(false,kind==='wifi'&&mode==='connect'&&item.secure&&!item.saved?'#preview-network-password':'[data-act=cancelNativeSettings]')
+}
+content.addEventListener('input',event=>{
+  if(event.target.id==='preview-network-password')content.querySelector('[data-act^="applyConnection:"]').disabled=!event.target.value
 })
-modal.addEventListener('keydown',event=>{
+content.addEventListener('keydown',event=>{
   if(event.target.id!=='preview-network-password'||event.key!=='Enter')return
-  const submit=modal.querySelector('[data-act^="applyConnection:"]:enabled')
+  const submit=content.querySelector('[data-act^="applyConnection:"]:enabled')
   if(submit){event.preventDefault();submit.click()}
 })
 commands.revealNetworkPassword=()=>{
@@ -486,7 +527,7 @@ commands.applyConnection=(kind,mode,index)=>{
     if(kind==='wifi')for(const entry of items)entry.connected=false
     Object.assign(item,{connected:true,saved:kind==='wifi',paired:kind==='bluetooth'})
   }
-  modal.close()
+  connectionPrompt=null
   redraw()
 }
 // The plugin owns its preferences. Devices embeds the same controls beside the directory.
@@ -598,42 +639,65 @@ const sessionActions={lock:['Lock','lock'],suspend:['Sleep','moon','Lock this co
 const systemOutput={output:['Sound output','volume','systemVolume','muted',['Speakers','Cove headphones','HDMI']],
   input:['Microphone','mic','micVolume','muteMic',['Built-in microphone','Headset']]}
 let sampleClock='10:30:00',sampleDate='2026-12-20',sampleTrayPaused=false
-const sampleZones=['Africa/Johannesburg','America/Los_Angeles','America/New_York','Asia/Shanghai','Asia/Tokyo','Europe/London','Pacific/Auckland']
+const sampleZones=['Africa/Abidjan','Africa/Accra','Africa/Addis_Ababa','Africa/Algiers','Africa/Asmara','Africa/Bamako',
+  'Africa/Bangui','Africa/Banjul','Africa/Bissau','Africa/Blantyre','Africa/Johannesburg','America/Los_Angeles','America/New_York',
+  'Asia/Shanghai','Asia/Tokyo','Europe/London','Pacific/Auckland']
 let sampleZone='Asia/Shanghai'
 const sampleAccounts=[{login:'kitt',name:'Kitt',current:true},{login:'puffin',name:'Puffin'}]
 const accountInputs=(name,login='')=>`<label class="sink-field"><span>Full name</span><input class="sink-text" id="preview-account-name" value="${esc(name)}"></label>`+
   (login?`<label class="sink-field"><span>User name</span><input class="sink-text" id="preview-account-login" value="${esc(login)}"></label>`:'')
+const profileNotes=['Reduce energy use to extend battery life.','Balance performance and energy use.','Prioritise speed and use more power.']
+const systemDevices=key=>nativeExamples.sound==='single'?['Built-in Audio Analog Stereo']:systemOutput[key][4]
+const systemUsers=()=>nativeExamples.accounts==='local'?[{login:'local-user',name:'Local account',current:true}]:sampleAccounts
 function systemSession(){
-  return actions(...Object.entries(sessionActions).map(([key,[label,symbol]])=>act(label,'previewSession:'+key,symbol,key==='shutdown'?'danger':'')))
+  const unavailable=nativeExamples.power==='ac'
+  return nativeTabsMarkup('Session actions',...Object.entries(sessionActions).map(([key,[label,symbol]])=>
+    button(label,`data-act="previewSession:${key}" ${unavailable?'disabled':''}`,symbol,key==='shutdown'?'warning':'')))
 }
 function systemRefresh(label=''){
-  return `<div class="settings-footer">${hint(label)}${act('Refresh','refreshComputer','reload')}</div>`
+  return `<div class="native-footer"><p data-tooltip="${esc(label)}">${esc(label)}</p>${act('Refresh','refreshComputer','reload','tint')}</div>`
 }
+const systemBack=(text,description)=>`<div class="native-picker-heading">${round('data-act="cancelNativeSettings" data-tooltip="'+description+'"',description,'back')}<h2>${esc(text)}</h2></div>`
+const soundHint='Changes apply to all apps on this computer.'
+const accountHint='Complete changes in Terminal, then reopen Accounts to see the result.'
 const systemPages=[
-  ()=>actions(act('Sound','systemTab:1','volume'),act('Power','systemTab:2','power'),act(sampleClock.slice(0,5),'systemTab:3','clock'))+
-    card('System tray',sub('Harbor Sync',sampleTrayPaused?'Paused':'Active',actions(act('Open','openTraySample','launch'),editorAction('menuTraySample','Harbor Sync menu','more'))))+systemSession(),
-  ()=>Object.entries(systemOutput).map(([key,[title,symbol,volume,muted,choices]])=>card('',sub(title,choices[values[key]||0],
-    act('Choose '+key,'chooseComputerAudio:'+key,'down',values[muted]?'':'primary')),
-    `<div class="row system-audio-range">${range(volume,title+' level')}${act(values[muted]?'Unmute':'Mute','muteComputer:'+muted,symbol)}</div>`)).join('')+
-    systemRefresh('Changes apply to all apps on this computer.'),
-  ()=>`<div class="editor-lanes">${card('Battery',sub('82%','Plugged in'),progress(82))}${card('',range('brightness','Screen brightness'))}</div>`+
-    card('',groupRow('power','Power profile',['Power saver','Balanced','Performance']))+systemSession()+
+  ()=>`<div class="native-tray-quick">${act(values.muted?'Muted':'Volume  '+values.systemVolume+'%','systemTab:1','volume','tint')}
+    ${act(nativeExamples.power==='ac'?'AC power':'Battery  82%','systemTab:2','power','tray-power')}
+    ${button(sampleClock.slice(0,5),'data-act="systemTab:3" data-tooltip="Date &amp; time"','clock','tray-clock')}</div>`+
+    nativeCard('native-stack',nativeLabel('System tray','','',act('Refresh','refreshComputer','reload','tint')),
+      nativeExamples.tray==='empty'?nativeEmpty('grid','No tray apps','Apps that publish a tray icon will appear here.'):
+        nativeLabel('Harbor Sync',sampleTrayPaused?'Paused':'Active',nativeSymbol('grid'),nativeActions(
+          act('Open','openTraySample','launch'),editorAction('menuTraySample','Harbor Sync menu','more')),'native-row current'))+systemSession(),
+  ()=>Object.entries(systemOutput).map(([key,[title,symbol,volume,muted]])=>nativeCard('native-centered',
+    nativeLabel(title,systemDevices(key)[values[key]||0]||systemDevices(key)[0],nativeSymbol(symbol,key==='input'?'blue':''),
+      act('Choose '+key,'chooseComputerAudio:'+key,'down','tint')),
+    `<div class="native-audio-range">${range(volume,title+' level')}${act(values[muted]?'Unmute':'Mute','muteComputer:'+muted)}</div>`)).join('')+
+    systemRefresh(soundHint),
+  ()=>`<div class="native-power-row">${nativeCard('native-centered',nativeLabel(nativeExamples.power==='ac'?'Power source':'Battery',
+    nativeExamples.power==='ac'?'AC power':'Plugged in',glyph(nativeExamples.power==='ac'?'power':'battery'),nativeExamples.power==='ac'?'':'<strong>82%</strong>'),
+    nativeExamples.power==='ac'?'':progress(82))}${nativeCard('native-centered',nativeLabel('Screen brightness','',glyph('sun')),range('brightness','Screen brightness'))}</div>`+
+    nativeCard('native-centered',nativeLabel('Power profile','',glyph('settings'),hint(profileNotes[values.power])),
+      nativeTabsMarkup('Power profile',...['Power saver','Balanced','Performance'].map((label,index)=>button(label,
+        `data-set="power:${index}" aria-pressed="${values.power===index}"`,values.power===index?'check':'',values.power===index?'primary':''))))+systemSession()+
     systemRefresh('You’ll confirm before this computer sleeps, restarts or shuts down.'),
-  ()=>card('',sub(sampleClock,new Date(sampleDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),
-    button('Set manually',`data-act="setComputerClock" ${values.autoTime?'disabled data-tooltip="Turn off automatic time to change the clock."':''}`,'edit')),
-    set('autoTime','Automatic time','Keep the clock synchronized with network time.'),
-    sub('Time zone',sampleZone.replaceAll('_',' '),act('Choose time zone','chooseComputerZone','clock')))+systemRefresh('Changes apply to all apps on this computer.'),
-  ()=>card('',sub('On this computer','',act('Add user','editComputerUser:new','plus','primary')),
-    ...sampleAccounts.map((user,index)=>sub(user.name,(user.current?'You · ':'')+user.login+' · '+(user.current?'Administrator':'Standard'),actions(
-      act('Edit name','editComputerUser:'+index,'edit'),act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock'),
-      user.current?'':editorAction('removeComputerUser:'+index,'Remove '+user.name,'trash')))))+
-    systemRefresh('Complete changes in Terminal, then reopen Accounts to see the result.'),
+  ()=>nativeCard('native-centered',nativeLabel(sampleClock,new Date(sampleDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),
+      nativeSymbol('history','feature'),button('Set manually',`data-act="setComputerClock" ${values.autoTime?'disabled data-tooltip="Turn off automatic time to set the clock manually."':''}`,'edit','tint'),'native-clock'))+
+    nativeCard('native-centered',nativeLabel('Time zone',sampleZone.replaceAll('_',' '),glyph('location'),act('Change zone','chooseComputerZone','find','tint')))+
+    nativeCard('native-centered',nativeLabel('Automatic time',values.autoTime?'On · Synchronized with network time.':'Off · The clock is set manually.',glyph('browser'),
+      act(values.autoTime?'Turn off':'Turn on','toggleComputerTime','',values.autoTime?'':'primary')))+
+    systemRefresh(values.autoTime?'Turn off automatic time to set the clock manually.':soundHint),
+  ()=>nativeCard('native-stack',nativeLabel('On this computer','',glyph('laptop'),act('Add user','editComputerUser:new','plus','primary')),
+    `<div class="native-list">${systemUsers().map((user,index)=>nativeLabel(user.name,(user.current?'You · ':'')+user.login+' · '+(user.current?'Administrator':'Standard'),
+      `<span class="native-avatar" aria-hidden="true">${esc(user.name[0])}</span>`,nativeActions(act('Edit name','editComputerUser:'+index,'edit'),
+      act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock',user.current?'primary':'')),user.current?'native-row current':'native-row')).join('')}</div>`)+
+    systemRefresh(accountHint),
 ]
-register('system_panel','Computer settings','sliders',()=>hint('Controls for this computer')+
-  actions(...systemTabs.map(([name,symbol],i)=>button(name,`data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab?'primary':'')))+
-  systemPages[values.systemTab]())
+register('system_panel','Computer settings','sliders',()=>nativeBody('Controls for this computer',
+  nativeTabsMarkup('Computer settings',...systemTabs.map(([name,symbol],i)=>button(name,`data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab?'primary':''))),
+  computerPrompt?systemPrompt():systemPages[values.systemTab]()))
 Object.assign(values,{systemTab:0,readIsland:true})
-commands.systemTab=index=>{values.systemTab=Number(index);redraw()}
+commands.systemTab=index=>{computerPrompt=null;values.systemTab=Number(index);redraw()}
+commands.toggleComputerTime=()=>{values.autoTime=!values.autoTime;redraw()}
 commands.refreshComputer=()=>toast('Computer settings refreshed')
 commands.openTraySample=()=>toast('Harbor Sync')
 commands.menuTraySample=()=>{
@@ -643,29 +707,52 @@ commands.menuTraySample=()=>{
   })
 }
 commands.muteComputer=key=>{values[key]=!values[key];redraw()}
-commands.chooseComputerAudio=key=>{
-  const [,symbol,,,choices]=systemOutput[key]
-  const active=values[key]||0
-  openDialog('Choose '+key,rows(...choices.map((label,i)=>act(label,`selectComputerAudio:${key}:${i}`,i===active?'check':symbol,i===active?'primary':''))),'.primary','confirmation')
+function systemPrompt(){
+  const {kind,key}=computerPrompt
+  if(kind==='audio'){
+    const choices=systemDevices(key),active=values[key]||0
+    return nativeCard('native-stack',systemBack('Choose '+key,'Back to sound'),
+      `<div class="native-list native-picker">${choices.map((label,i)=>act(label,`selectComputerAudio:${key}:${i}`,i===active?'check':systemOutput[key][1],i===active?'tint':'')).join('')}</div>`)+
+      '<div class="native-footer">'+hint('Choose the default device for this computer.')+'</div>'
+  }
+  if(kind==='zone')return nativeCard('native-stack',
+    `<div class="native-picker-heading">${systemBack('Choose a time zone','Back to clock')}
+      <input class="sink-text" id="preview-zone-query" type="search" aria-label="Search by region or city" placeholder="Search by region or city"></div>`,
+    `<div class="native-list native-picker">${sampleZones.map((zone,i)=>button(zone.replaceAll('_',' '),`data-act="chooseZone:${i}" data-zone="${zone}"`,zone===sampleZone?'check':'location',zone===sampleZone?'tint':'')).join('')}</div>`)
+  const cancel=act('Cancel','cancelNativeSettings')
+  if(kind==='account'){
+    const user=systemUsers()[key],mine=user?.current
+    const title=key==='new'?'Add a standard user':computerPrompt.edit?'Edit display name for '+user.login:mine?'Change your password?':'Set a password for '+user.login+'?'
+    const detail=key==='new'?'Create the account in Terminal. Password sign-in stays disabled until you reopen Accounts, choose Set password for the new user and finish in Terminal.':
+      computerPrompt.edit?'Confirm as an administrator in Terminal. The username stays the same.':
+        mine?`In Terminal, enter your current password for ${user.login}, then your new password twice.`:
+          'This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice.'
+    return nativeCard('native-stack',nativeEmpty(computerPrompt.edit?'edit':key==='new'?'plus':'lock',title,detail,
+      (computerPrompt.edit||key==='new'?accountInputs(user?.name||'',key==='new'?'new-user':''):'')+
+      nativeActions(cancel,act('Open Terminal','previewAccountTerminal','terminal','primary'))))
+  }
+  const [label,symbol,copy]=sessionActions[key]
+  return nativeCard('native-stack',nativeEmpty(symbol,copy,key==='suspend'?'':'Save your work first. Unsaved changes in other apps may be lost.',
+    nativeActions(cancel,act(label,`finishComputerSession:${key}`,symbol,key==='suspend'?'primary':'danger'))))
 }
-commands.selectComputerAudio=(key,index)=>{values[key]=Number(index);modal.close();redraw()}
+function openSystemPrompt(kind,key,origin,focus,extra={}){
+  computerPrompt={kind,key,origin,...extra}
+  render(false,focus)
+}
+commands.chooseComputerAudio=key=>openSystemPrompt('audio',key,'chooseComputerAudio:'+key,'[data-act=cancelNativeSettings]')
+commands.selectComputerAudio=(key,index)=>{values[key]=Number(index);cancelNativeSettings()}
 commands.previewSession=key=>{
-  const [label,,copy]=sessionActions[key]
   if(key==='lock'){commands.finishComputerSession(key);return}
-  settingsConfirmation(copy,'This preview uses sample computer settings.',`finishComputerSession:${key}`,label,key==='shutdown')
+  openSystemPrompt('session',key,'previewSession:'+key,'[data-act=cancelNativeSettings]')
 }
-commands.finishComputerSession=key=>{if(modal.open)modal.close();go('hud');toast(sessionActions[key][0]+' · Preview only')}
-commands.chooseComputerZone=()=>{
-  openDialog('Choose a time zone','<input class="sink-text" id="preview-zone-query" type="search" aria-label="Find a time zone" placeholder="Find a time zone">'+
-    rows(...sampleZones.map((zone,i)=>button(zone.replaceAll('_',' '),`data-act="chooseZone:${i}" data-zone="${zone}"`,zone===sampleZone?'check':'clock'))),
-    '#preview-zone-query','confirmation')
-}
-modal.addEventListener('input',event=>{
+commands.finishComputerSession=key=>{computerPrompt=null;go('hud');toast(sessionActions[key][0]+' · Preview only')}
+commands.chooseComputerZone=()=>openSystemPrompt('zone','','chooseComputerZone','#preview-zone-query')
+content.addEventListener('input',event=>{
   if(event.target.id!=='preview-zone-query')return
   const query=event.target.value.trim().toLowerCase()
-  for(const zone of modal.querySelectorAll('[data-zone]'))zone.hidden=!zone.textContent.trim().toLowerCase().includes(query)
+  for(const zone of content.querySelectorAll('[data-zone]'))zone.hidden=!zone.textContent.trim().toLowerCase().includes(query)
 })
-commands.chooseZone=index=>{sampleZone=sampleZones[index];modal.close();redraw()}
+commands.chooseZone=index=>{sampleZone=sampleZones[index];cancelNativeSettings()}
 commands.setComputerClock=()=>settingsConfirmation('Set date and time','Local time', 'applyComputerClock','Set time',false,
   `<label class="sink-field"><span>Date · YYYY-MM-DD</span><input class="sink-text" id="preview-clock-date" type="date" value="${esc(sampleDate)}"></label>
     <label class="sink-field"><span>Time · HH:MM:SS</span><input class="sink-text" id="preview-clock-time" type="time" step="1" value="${esc(sampleClock)}"></label>`)
@@ -675,27 +762,7 @@ commands.applyComputerClock=()=>{
   sampleDate=date;sampleClock=time.length===5?time+':00':time
   modal.close();redraw()
 }
-commands.editComputerUser=id=>{
-  const user=sampleAccounts[id]
-  settingsConfirmation(user?'Edit name':'Add user','Changes to real accounts are completed in Terminal.',`applyComputerUser:${id}`,
-    user?'Save name':'Add user',false,accountInputs(user?.name||'',user?'':'new-user'))
-}
-commands.passwordComputerUser=id=>{
-  const user=sampleAccounts[id]
-  settingsConfirmation(user.current?'Change your password?':'Set a password for '+user.name+'?',
-    'Continue in Terminal to complete the account change.', 'previewAccountTerminal','Open Terminal')
-}
-commands.previewAccountTerminal=()=>{modal.close();go('terminal')}
-commands.applyComputerUser=id=>{
-  const name=$('#preview-account-name').value.trim()
-  if(!name)return
-  if(id==='new'){
-    const login=$('#preview-account-login').value.trim()
-    if(!login||sampleAccounts.some(user=>user.login===login))return
-    sampleAccounts.push({login,name})
-  }else sampleAccounts[id].name=name
-  modal.close();redraw()
-}
-commands.removeComputerUser=id=>settingsConfirmation('Remove '+sampleAccounts[id].name+'?','This removes the sample account.',`applyComputerRemoval:${id}`,'Remove user',true)
-commands.applyComputerRemoval=id=>{sampleAccounts.splice(Number(id),1);modal.close();redraw()}
+commands.editComputerUser=id=>openSystemPrompt('account',id,'editComputerUser:'+id,id==='new'?'#preview-account-login':'#preview-account-name',{edit:id!=='new'})
+commands.passwordComputerUser=id=>openSystemPrompt('account',id,'passwordComputerUser:'+id,'[data-act=cancelNativeSettings]')
+commands.previewAccountTerminal=()=>{computerPrompt=null;go('terminal')}
 register('confirm_quit','Quit game…','power',()=>'', 'confirmation')

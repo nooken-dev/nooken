@@ -672,7 +672,7 @@ commands.saveCorner=()=>{
 register('corner_form','New work corner','corner',()=>
   hint(editedDesk<0?'Link a folder you work in, or start with an empty one.':'Keep the same project and history.')+
   input('Name','cornerName','','e.g. Tide clock',false,42)+
-  input('Project folder','projectPath','','Create a new folder on this island')+actions(demo('Browse…','folder'))+
+  input('Project folder','projectPath','','Create a new folder on this island')+actions(act('Browse…','previewFileMode:folder:stay','folder'))+
   title('Corner colour')+`<div class="paints">${cornerFinishes.map((name,i)=>`<button class="round" data-set="cornerColor:${i}" aria-label="${name}" aria-pressed="${values.cornerColor===i}" style="background:var(--corner-${i+1})">${values.cornerColor===i?icon('check'):''}</button>`).join('')}</div>`+
   title('Website sign-ins')+miniChoices('cornerSites',['Shared','Separate'])+input('Notes','cornerNotes','','',true)+
   `<div class="actions form-footer">${act(editedDesk<0?'Create corner':'Save changes','saveCorner','check','primary')}</div>`)

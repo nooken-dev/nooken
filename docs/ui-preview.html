@@ -114,6 +114,20 @@
   --whiteboard-border:#166e6638;
   --settings-privacy:#ffeddb;
   --settings-quit-warning:#ffebd9;
+  --native-tint:#deefe0;
+  --native-audio-input:#cdece9;
+  --native-inactive-card:#f4f4e9;
+  --native-tray-power:#ffedbf;
+  --native-tray-clock:#e6e6fb;
+  --native-warning:#ffe4d8;
+  --native-range-track:#476b661f;
+  --native-range-fill:#12a58d;
+  --native-range-hover:#12a58d;
+  --native-range-thumb:#12a58d;
+  --native-range-thumb-hover:#12a58d;
+  --sharing-shade:#071f289e;
+  --sharing-stop:#b13b3c;
+  --sharing-indicator:#1c363b;
   --typing-tile:#fffdf1;
   --typing-tile-hover:#fff7de;
   --typing-tile-selected:#deefe0;
@@ -272,6 +286,7 @@
   --settings-lead:20px;
   --settings-choice-height:56px;
   --settings-key-width:96px;
+  --native-clock-type:44px;
   --settings-lane-height:320px;
   --settings-lane-width:212px;
   --icon-gap:8px;
@@ -506,6 +521,20 @@ body.dark{
   --whiteboard-border:#488c803e;
   --settings-privacy:#343834;
   --settings-quit-warning:#353834;
+  --native-tint:#2c455b;
+  --native-audio-input:#274760;
+  --native-inactive-card:#2d3837;
+  --native-tray-power:#3d3e31;
+  --native-tray-clock:#29343c;
+  --native-warning:#353634;
+  --native-range-track:#476b661f;
+  --native-range-fill:#237c6e;
+  --native-range-hover:#237c6e;
+  --native-range-thumb:#12a58d;
+  --native-range-thumb-hover:#12a58d;
+  --sharing-shade:#071f289e;
+  --sharing-stop:#b13b3c;
+  --sharing-indicator:#142226;
   --typing-tile:#233648;
   --typing-tile-hover:#182635;
   --typing-tile-selected:#2c455b;
@@ -1963,6 +1992,85 @@ body[data-view=settings] :is(.choice[data-key=time],.choice[data-key=weather]) .
 .settings-footer{display:flex;align-items:center;flex-wrap:wrap;gap:var(--library-gap)}
 .settings-footer>p{flex:1}
 .settings-footer>.chunk:last-child{margin-left:auto}
+.bay-page:has(>.native-settings){height:100%;min-height:0;padding-bottom:0}
+.native-settings{display:flex;flex-direction:column;gap:var(--library-gap);flex:1;min-height:0}
+.native-settings>p{font-size:var(--library-name);line-height:1.25}
+.native-settings h2{font-size:var(--library-heading);line-height:1.15;color:var(--sea)}
+.native-settings h3{font-size:var(--library-name);margin:0;color:var(--sea)}
+.native-settings .chunk{min-height:var(--picker-height);padding:var(--library-tight) var(--picker-inset);font-size:var(--library-name);line-height:1.1;gap:var(--icon-gap)}
+.native-settings .chunk>.sym,.native-label>.sym{width:var(--library-tool-icon);flex:none}
+.native-tabs,.native-tray-quick,.native-actions{display:flex;align-items:center;gap:var(--icon-gap)}
+.native-tabs>.chunk,.native-tray-quick>.chunk{flex:1;min-width:0}
+.native-tabs>.chunk{white-space:nowrap;padding-inline:var(--library-tight);gap:var(--library-tight)}
+.native-tray-quick>.chunk{min-height:var(--watch-compact-height)}
+.native-symbol,.native-row.current{background:var(--native-tint);color:var(--sea)}
+.native-settings .tint:enabled{--action-fill:var(--native-tint);color:var(--sea)}
+.native-settings .tint:not(:hover),.native-tray-quick .chunk:not(:hover){border-color:transparent;box-shadow:none}
+.native-tray-quick .tray-power{--action-fill:var(--native-tray-power)}
+.native-tray-quick .tray-clock{--action-fill:var(--native-tray-clock)}
+.native-settings .warning:enabled{--action-fill:var(--native-warning);color:var(--red)}
+.native-card{display:flex;flex:1;flex-direction:column;min-height:0;gap:var(--library-gap);padding:var(--dialog-gap) var(--launcher-inset);border-radius:var(--toast-corner)}
+.native-centered{justify-content:center}
+.native-label{display:flex;align-items:center;gap:var(--library-gap);min-width:0}
+.native-label>div:first-of-type{flex:1;min-width:0}
+.native-label strong{display:block;font-size:var(--settings-lead);line-height:1.2;color:var(--sea)}
+.native-label p{font-size:var(--library-name);line-height:1.2}
+.native-label p:not(:empty){margin-top:var(--library-tight)}
+.native-label>.native-actions{flex:none}
+.native-label>.chunk[data-act^="chooseComputerAudio:"]{flex-direction:row-reverse}
+.native-symbol,.native-avatar{display:grid;place-items:center;flex:none;border-radius:var(--card-corner);padding:var(--library-gap);color:var(--sea)}
+.native-symbol>.sym{width:var(--watch-icon)}
+.native-symbol.blue{background:var(--native-audio-input)}
+.native-symbol.feature>.sym{width:var(--library-badge)}
+.native-avatar{min-width:var(--picker-height);min-height:var(--picker-height);padding:0;background:var(--face);font-size:var(--library-heading)}
+.native-message{display:flex;flex:1;min-height:min-content;align-items:center;justify-content:center;flex-direction:column;gap:var(--library-gap);text-align:center}
+.native-message p{font-size:var(--library-body);line-height:1.25}
+.native-message .native-actions{justify-content:center}
+.native-password{width:min(100%,var(--settings-lane-height));margin-inline:auto}
+.native-password .sink-text{flex:1;min-width:0}
+.native-list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.native-list section+section{margin-top:var(--icon-gap)}
+.native-list h3{margin-bottom:var(--library-tight)}
+.native-list .bay-rows{gap:var(--library-tight)}
+.native-row{border-radius:var(--control-corner);padding:var(--icon-gap) var(--library-gap);background:var(--native-inactive-card)}
+.native-row :is(strong,p){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.native-row strong{font-size:var(--library-body)}
+.native-row p{font-size:var(--library-caption)}
+.native-footer{display:flex;align-items:center;gap:var(--library-gap)}
+.native-footer p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--library-name)}
+.native-footer .chunk{flex:none}
+.native-audio-range,.native-power-row,.native-picker-heading{display:flex;align-items:center;gap:var(--dialog-gap)}
+.native-audio-range .level,.native-picker-heading>.sink-text{flex:1;min-width:0}
+.native-audio-range .level,.native-power-row .level{display:flex;flex-direction:row-reverse;align-items:center;gap:var(--dialog-gap);margin:0;min-width:0}
+.native-audio-range .level h3,.native-power-row .level h3{display:none}
+.native-audio-range .range,.native-power-row .range{margin:0;flex:1;min-width:0}
+.native-settings .range{--thumb:var(--library-small-icon);--native-track-height:calc(2 * var(--library-tight))}
+.native-settings .range::before{height:var(--native-track-height);background:linear-gradient(90deg,var(--native-range-fill) var(--split),var(--native-range-track) var(--split))}
+.native-settings .range input::-webkit-slider-runnable-track{height:var(--native-track-height)}
+.native-settings .range input::-moz-range-track{height:var(--native-track-height)}
+.native-settings .range input::-webkit-slider-thumb{margin-top:calc((var(--native-track-height) - var(--thumb)) / 2);background:var(--native-range-thumb);border:0;box-shadow:none}
+.native-settings .range input::-moz-range-thumb{background:var(--native-range-thumb);border:0}
+.native-settings .range:has(input:hover)::before{--native-range-fill:var(--native-range-hover)}
+.native-settings .range input:hover::-webkit-slider-thumb{background:var(--native-range-thumb-hover)}
+.native-settings .range input:hover::-moz-range-thumb{background:var(--native-range-thumb-hover)}
+.native-audio-range output,.native-power-row output{font-size:var(--settings-lead);color:var(--sea)}
+.native-power-row{flex:1;align-items:stretch;gap:var(--library-gap);min-height:0}
+.native-power-row>.native-card:first-child{flex:.65}
+.native-clock strong{font-size:var(--native-clock-type);font-variant-numeric:tabular-nums}
+.native-picker-heading{gap:var(--icon-gap)}
+.native-picker-heading>.round{flex:none;width:var(--picker-height);height:var(--picker-height)}
+.native-picker{display:flex;flex-direction:column;gap:var(--icon-gap)}
+.native-picker>.chunk{flex:none;justify-content:flex-start}
+@media (max-width:650px){
+  .native-settings{min-height:100%}
+  .native-tabs{flex-wrap:wrap}
+  .native-tabs>.chunk{flex:1 0 auto}
+  .native-label{flex-wrap:wrap}
+  .native-card{min-height:var(--library-min-tile)}
+  .native-list{max-height:var(--settings-lane-height)}
+  .native-power-row{flex-wrap:wrap}
+  .native-picker-heading{flex-wrap:wrap}
+}
 .settings-choices{margin-top:0}
 .settings-choices .choice{min-height:var(--settings-choice-height);gap:var(--icon-gap)}
 .settings-choices [data-key=cursor]>.sym{width:var(--watch-icon);height:var(--watch-icon)}
@@ -3552,6 +3660,55 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
   .work-table-body .work-app-bar>.work-app-search{flex:1 0 64%}
   .app-crop .work-app-bar>.sink-text{min-width:var(--action)}
 }
+
+dialog.share-picker{width:min(506px,90vw);padding:var(--launcher-inset);border-radius:var(--toast-corner)}
+dialog.share-picker::backdrop{background:var(--sharing-shade)}
+.share-picker .strip{margin:0 0 var(--library-gap)}
+.share-picker .strip>.round{display:none}
+.share-picker h2{display:flex;align-items:center;gap:var(--icon-gap);font:var(--library-heading) var(--title)}
+.share-picker h2>.sym{width:var(--toast-icon);color:var(--sea)}
+.share-picker :is(p,h3){font-size:var(--library-name);margin:0 0 var(--library-gap)}
+.share-picker h3{color:var(--sea)}
+.share-picker .native-actions{margin-top:var(--library-gap);justify-content:flex-end}
+.share-picker .native-actions .chunk{min-height:var(--picker-height)}
+.share-picker .share-choice{display:flex;width:100%;min-height:var(--library-row);gap:var(--library-gap);justify-content:flex-start;text-align:left}
+.share-choice>.sym:first-child,.share-choice>.badge:first-child{width:var(--watch-icon);height:var(--watch-icon);flex:none}
+.share-choice span{flex:1;min-width:0;display:flex;flex-direction:column;font-size:var(--library-name)}
+.share-choice small{font-size:var(--library-caption);color:var(--soft)}
+.share-choice>.sym:last-child{visibility:hidden}
+.share-choice[aria-pressed=true]{--action-fill:var(--native-tint);border-color:var(--sea)}
+.share-choice[aria-pressed=true]>.sym:last-child{visibility:visible}
+.sharing-indicator{position:fixed;z-index:12;top:var(--library-tight);left:50%;transform:translateX(-50%);display:flex;
+  align-items:center;gap:var(--icon-gap);padding:var(--library-tight) var(--library-pad);background:var(--sharing-indicator);
+  color:var(--toast-ink);border-radius:var(--card-corner);font-size:var(--library-caption);white-space:nowrap}
+.sharing-indicator>.sym{width:var(--library-tool-icon);color:var(--native-tint)}
+.sharing-indicator>.chunk{--action-fill:var(--sharing-stop);min-height:var(--integration-compact);font-size:var(--library-caption)}
+
+dialog.native-file-picker{width:clamp(min(640px,96vw),76vw,1800px);height:clamp(min(420px,92dvh),79dvh,1200px);max-height:96dvh;
+  padding:0;overflow:hidden;border:var(--outline) solid var(--sea);border-radius:var(--small-corner);background:var(--paper)}
+dialog.native-file-picker[open]{display:flex;flex-direction:column}
+dialog.file-picker-maximized{width:98vw;height:96dvh}
+dialog.native-file-picker::backdrop{background:transparent}
+.native-file-picker>.strip{margin:0;background:var(--native-tint);padding:var(--library-tight) var(--icon-gap)}
+.native-file-picker>.strip h2{flex:1;font-size:var(--library-caption);font-family:inherit}
+.native-file-picker>.strip .round{width:var(--library-tool-icon);height:var(--library-tool-icon);background:transparent;border:0;box-shadow:none}
+.native-file-toolbar,.native-file-browser{color-scheme:light;color:CanvasText;background:ButtonFace;font:var(--library-name) system-ui,sans-serif}
+.native-file-toolbar{display:flex;align-items:center;gap:var(--icon-gap);padding:var(--library-tight) var(--icon-gap);border-bottom:thin solid ButtonBorder}
+.native-file-toolbar>strong{flex:1;text-align:center}
+.native-file-picker .chunk{min-height:var(--picker-height);padding:var(--library-tight) var(--icon-gap);font-size:inherit;box-shadow:none;border-radius:var(--small-corner)}
+.native-file-toolbar .chunk:not(.primary),.native-file-browser .chunk{background:ButtonFace;color:ButtonText;border-color:transparent}
+.native-file-toolbar .primary:enabled,.native-file-list [aria-pressed=true],.native-file-browser [aria-current]{background:Highlight;color:HighlightText}
+.native-file-browser{display:grid;flex:1;min-height:0;grid-template-columns:minmax(min-content,11%) minmax(0,1fr);overflow:auto}
+.native-file-browser nav{display:flex;flex-direction:column;align-items:stretch;border-right:thin solid ButtonBorder}
+.native-file-browser .chunk{justify-content:flex-start}
+.native-file-browser .chunk:hover{background:Highlight;color:HighlightText}
+.native-file-path{display:flex;align-items:center;gap:var(--icon-gap);padding:var(--library-tight) var(--icon-gap)}
+.native-file-path>.round{background:ButtonFace;color:ButtonText;width:var(--picker-height);height:var(--picker-height)}
+.native-file-path>input{min-width:0}
+.native-file-list{display:flex;flex-direction:column;padding:var(--library-tight) var(--icon-gap);background:Canvas;height:100%}
+.native-file-list .chunk{background:Canvas}
+.native-file-list [aria-pressed=true]{background:Highlight;color:HighlightText}
+.native-file-footer{color-scheme:light;background:ButtonFace;color:ButtonText;padding:var(--library-tight) var(--icon-gap);font:var(--library-name) system-ui,sans-serif}
 
 </style><script type="text/plain" id="embedded-font-licenses">
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
@@ -31932,6 +32089,7 @@ function snapshot(){
 function go(id,replace=false){
   if(!id)return
   id=routeAliases[id]||id
+  if(id!==view)connectionPrompt=computerPrompt=null
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const keyboard=document.activeElement?.matches(':focus-visible')||document.activeElement===heading
   if(modal.open)modal.close()
@@ -31977,6 +32135,7 @@ function defaultParent(){
 }
 function back(){
   if(modal.open){modal.close();return}
+  if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
   if(view==='hello_settings'&&removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
   if(view==='device_edit'||view==='device_link'){
@@ -32082,6 +32241,7 @@ function layout(){
   if(closed)world.innerHTML=workerRoutes.includes(id)?workerMenu(id):worldView()
   else if(desktop)world.innerHTML=launcherDesktop(behind)
   else world.replaceChildren()
+  syncSharingIndicator()
   refreshGameplay()
   $('#brand').dataset.go='index'
   $('#brand').hidden=closed||id==='index'
@@ -32742,39 +32902,72 @@ commands.restoreMotion=()=>{
   redraw()
 }
 group('Connections','wifi')
+const nativeExamples={bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users'}
+let connectionPrompt=null,computerPrompt=null
 const connectionTitles={wifi:'Wi-Fi',bluetooth:'Bluetooth'}
 const sampleNetworks={
   wifi:[{name:'Puffin Bay',saved:true,connected:true,secure:true,signal:91},{name:'Harbor landing',secure:true,signal:82},{name:'Lighthouse',signal:58},{name:'Studio guest',saved:true,secure:true}],
   bluetooth:[{name:'Cove headphones',paired:true,connected:true,id:'41:10:20:30:40:01'},{name:'Kitt’s keyboard',paired:true,id:'41:10:20:30:40:02'},{name:'Pebble speaker',id:'41:10:20:30:40:03'},{name:'Bay controller',id:'41:10:20:30:40:04'}],
 }
+const nativeCard=(classes,...items)=>`<section class="bay-card native-card ${classes}">${items.join('')}</section>`
+const nativeBody=(subtitle,tabs,...parts)=>`<div class="native-settings">${hint(subtitle)}${tabs}${parts.join('')}</div>`
+const nativeTabsMarkup=(label,...buttons)=>`<div class="native-tabs" role="group" aria-label="${label}">${buttons.join('')}</div>`
+const nativeSymbol=(symbol,style='')=>`<span class="native-symbol ${style}" aria-hidden="true">${glyph(symbol)}</span>`
+const nativeLabel=(label,detail='',symbol='',tail='',style='')=>`<div class="native-label ${style}">${symbol}<div><strong>${esc(label)}</strong>${hint(detail)}</div>${tail}</div>`
+const nativeEmpty=(symbol,title,detail,tail='')=>`<div class="native-message">${nativeSymbol(symbol,'feature')}<h2>${esc(title)}</h2>${hint(detail)}${tail}</div>`
+const nativeActions=(...items)=>`<div class="native-actions">${items.join('')}</div>`
+function cancelNativeSettings(){
+  if(!connectionPrompt&&!computerPrompt)return false
+  const origin=connectionPrompt?.origin||computerPrompt?.origin
+  connectionPrompt=computerPrompt=null
+  render(false,origin?`[data-act="${origin}"]`:'')
+  return true
+}
+commands.cancelNativeSettings=cancelNativeSettings
+commands.nativeExample=(part,example)=>{
+  if(!Object.hasOwn(nativeExamples,part))return
+  nativeExamples[part]=example
+  connectionPrompt=computerPrompt=null
+  if(part==='bluetooth'){values.bluetooth=true;go('bluetooth');return}
+  if(part==='power'&&example==='ac')Object.assign(values,{power:0,brightness:100})
+  if(part==='sound'&&example==='single')Object.assign(values,{output:0,input:0,systemVolume:50,micVolume:100})
+  values.systemTab={tray:0,sound:1,power:2,accounts:4}[part]
+  go('system_panel')
+}
+const connectedItem=(item,kind,index)=>{
+  const wifi=kind==='wifi',known=wifi?item.saved:item.paired
+  const action=item.connected?'Disconnect':wifi||item.paired?'Connect':'Pair'
+  const info=wifi?[item.saved?'Saved':'',item.secure?'WPA2':'Open',item.signal?`${item.signal}% signal`:''].filter(Boolean).join(' · '):item.id
+  const connect=wifi&&!item.signal&&!item.connected?'':act(action,`confirmConnection:${kind}:${action.toLowerCase()}:${index}`,'',item.connected?'':'primary')
+  const forget=known?editorAction(`confirmConnection:${kind}:forget:${index}`,'Forget '+item.name,'trash'):''
+  return nativeLabel(item.name,info,glyph(item.connected?'check':kind),nativeActions(connect,forget),item.connected?'native-row current':'native-row')
+}
 function connectionsPage(kind){
-  const title=connectionTitles[kind],wifi=kind==='wifi',powered=values[kind],items=sampleNetworks[kind]
+  const title=connectionTitles[kind],wifi=kind==='wifi',powered=values[kind]
+  const items=!wifi&&nativeExamples.bluetooth==='empty'?[]:sampleNetworks[kind]
   const sections=['Connected',wifi?'Available networks':'Paired',wifi?'Saved · out of range':'Nearby']
-  const tabs=actions(...Object.entries(connectionTitles).map(([key,label])=>button(label,
+  const tabs=nativeTabsMarkup('Connections',...Object.entries(connectionTitles).map(([key,label])=>button(label,
     `data-act="connectionTab:${key}" aria-pressed="${kind===key}"`,key,kind===key?'primary':'')))
-  if(!powered)return hint('Wi-Fi and Bluetooth on this computer')+tabs+card('',
-    `<div class="settings-empty">${glyph(kind)}<h2>${title} is off</h2>${hint(wifi?'Turn on Wi-Fi to join a network.':'Turn on Bluetooth to connect accessories.')}
-      ${act('Turn on '+title,'powerConnection:'+kind,'power','primary')}</div>`)
+  const page=(...body)=>nativeBody('Wi-Fi and Bluetooth on this computer',tabs,nativeCard('native-radio',...body))
+  if(!powered)return page(nativeEmpty(kind,title+' is off',wifi?'Turn on Wi-Fi to join a network.':'Turn on Bluetooth to connect accessories.',
+    act('Turn on '+title,'powerConnection:'+kind,'power','primary')))
+  if(connectionPrompt)return page(connectionConfirmation(kind))
   const entries=sections.map((section,group)=>{
     const sectionItems=items.map((item,index)=>{
       const slot=item.connected?0:(wifi?item.signal:item.paired)?1:2
-      if(group!==slot)return ''
-      const action=item.connected?'Disconnect':wifi||item.paired?'Connect':'Pair'
-      const known=wifi?item.saved:item.paired
-      const info=wifi?[item.saved?'Saved':'',item.secure?'WPA2':'Open',item.signal?`${item.signal}% signal`:''].filter(Boolean).join(' · '):item.id
-      const connect=wifi&&!item.signal&&!item.connected?'':act(action,`confirmConnection:${kind}:${action.toLowerCase()}:${index}`,'',item.connected?'':'primary')
-      const forget=known?editorAction(`confirmConnection:${kind}:forget:${index}`,'Forget '+item.name,'trash'):''
-      return sub(item.name,info,actions(connect,forget))
+      return group===slot?connectedItem(item,kind,index):''
     }).filter(Boolean)
-    return sectionItems.length?block(titleForConnection(section)+rows(...sectionItems)):''
+    return sectionItems.length?`<section><h3>${esc(section)}</h3>${rows(...sectionItems)}</section>`:''
   }).join('')
-  return hint('Wi-Fi and Bluetooth on this computer')+tabs+card('',
-    sub(title+' is on',wifi?'Networks in range and saved connections':'Paired and nearby devices',actions(act('Turn off',`confirmConnection:${kind}:power`,'power'),act('Scan',`scanConnection:${kind}`,'reload'))),entries)
+  return page(nativeLabel(title+' is on',wifi?'Networks in range and saved connections':'Paired and nearby devices',nativeSymbol(kind),
+    nativeActions(act('Turn off',`confirmConnection:${kind}:power`,'power'),act('Scan',`scanConnection:${kind}`,'reload','tint'))),
+    items.length?`<div class="native-list">${entries}</div>`:
+      nativeEmpty(kind,wifi?'No networks found':'No devices found',wifi?'Try scanning again closer to your router.':'Put your accessory in pairing mode, then scan.'))
 }
-const titleForConnection=label=>`<h3>${esc(label)}</h3>`
 register('connections','Connections','wifi',()=>connectionsPage('wifi'))
 register('bluetooth','Connections','bluetooth',()=>connectionsPage('bluetooth'))
 commands.connectionTab=kind=>{
+  connectionPrompt=null
   go(kind==='wifi'?'connections':'bluetooth',true)
   content.querySelector(`[data-act="connectionTab:${kind}"]`).focus({preventScroll:true})
 }
@@ -32785,7 +32978,8 @@ function settingsConfirmation(title,copy,action,label,danger=false,extra='',disa
   openDialog(esc(title),hint(copy)+extra+actions(actionCancel(),submit),extra?'input':'.actions .cancel','confirmation')
 }
 const actionCancel=()=>action('Cancel','cancel','','cancel')
-commands.confirmConnection=(kind,mode,index)=>{
+function connectionConfirmation(kind){
+  const {mode,index}=connectionPrompt
   const wifi=kind==='wifi',item=sampleNetworks[kind][index],label=connectionTitles[kind]
   const key=wifi&&mode==='connect'&&item.secure&&!item.saved
   const detail={power:`Turning off ${label} disconnects all active connections.`,
@@ -32794,16 +32988,23 @@ commands.confirmConnection=(kind,mode,index)=>{
     pair:`Check that ${item?.id} belongs to your accessory before pairing.`,
     connect:!wifi?'Connect to this paired accessory?':key?'Enter the Wi-Fi password. Your system manages saved passwords.':
       item?.saved?'Join this network using your saved settings?':'Join this network without a password?'}
-  const extra=key?`<div class="row"><input class="sink-text" id="preview-network-password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" autocomplete="off">${editorAction('revealNetworkPassword','Show or hide password','eye')}</div>`:''
-  settingsConfirmation(item?.name||label,detail[mode],`applyConnection:${kind}:${mode}:${index||''}`,
-    mode==='power'?'Turn off':mode[0].toUpperCase()+mode.slice(1),['power','disconnect','forget'].includes(mode),extra,key)
+  const extra=key?`<div class="row native-password"><input class="sink-text" id="preview-network-password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" autocomplete="off">${editorAction('revealNetworkPassword','Show or hide password','eye')}</div>`:''
+  const title=item?.name||label
+  const call=mode==='power'?'Turn off':mode[0].toUpperCase()+mode.slice(1)
+  return nativeEmpty(key?'lock':kind,title,detail[mode],extra+nativeActions(act('Cancel','cancelNativeSettings'),button(call,
+    `data-act="applyConnection:${kind}:${mode}:${index||''}" ${key?'disabled':''}`,'',['power','disconnect','forget'].includes(mode)?'danger':'primary')))
 }
-modal.addEventListener('input',event=>{
-  if(event.target.id==='preview-network-password')modal.querySelector('[data-act^="applyConnection:"]').disabled=!event.target.value
+commands.confirmConnection=(kind,mode,index)=>{
+  connectionPrompt={mode,index,origin:`confirmConnection:${kind}:${mode}${index===undefined?'':':'+index}`}
+  const item=sampleNetworks[kind][index]
+  render(false,kind==='wifi'&&mode==='connect'&&item.secure&&!item.saved?'#preview-network-password':'[data-act=cancelNativeSettings]')
+}
+content.addEventListener('input',event=>{
+  if(event.target.id==='preview-network-password')content.querySelector('[data-act^="applyConnection:"]').disabled=!event.target.value
 })
-modal.addEventListener('keydown',event=>{
+content.addEventListener('keydown',event=>{
   if(event.target.id!=='preview-network-password'||event.key!=='Enter')return
-  const submit=modal.querySelector('[data-act^="applyConnection:"]:enabled')
+  const submit=content.querySelector('[data-act^="applyConnection:"]:enabled')
   if(submit){event.preventDefault();submit.click()}
 })
 commands.revealNetworkPassword=()=>{
@@ -32822,7 +33023,7 @@ commands.applyConnection=(kind,mode,index)=>{
     if(kind==='wifi')for(const entry of items)entry.connected=false
     Object.assign(item,{connected:true,saved:kind==='wifi',paired:kind==='bluetooth'})
   }
-  modal.close()
+  connectionPrompt=null
   redraw()
 }
 // The plugin owns its preferences. Devices embeds the same controls beside the directory.
@@ -32934,42 +33135,65 @@ const sessionActions={lock:['Lock','lock'],suspend:['Sleep','moon','Lock this co
 const systemOutput={output:['Sound output','volume','systemVolume','muted',['Speakers','Cove headphones','HDMI']],
   input:['Microphone','mic','micVolume','muteMic',['Built-in microphone','Headset']]}
 let sampleClock='10:30:00',sampleDate='2026-12-20',sampleTrayPaused=false
-const sampleZones=['Africa/Johannesburg','America/Los_Angeles','America/New_York','Asia/Shanghai','Asia/Tokyo','Europe/London','Pacific/Auckland']
+const sampleZones=['Africa/Abidjan','Africa/Accra','Africa/Addis_Ababa','Africa/Algiers','Africa/Asmara','Africa/Bamako',
+  'Africa/Bangui','Africa/Banjul','Africa/Bissau','Africa/Blantyre','Africa/Johannesburg','America/Los_Angeles','America/New_York',
+  'Asia/Shanghai','Asia/Tokyo','Europe/London','Pacific/Auckland']
 let sampleZone='Asia/Shanghai'
 const sampleAccounts=[{login:'kitt',name:'Kitt',current:true},{login:'puffin',name:'Puffin'}]
 const accountInputs=(name,login='')=>`<label class="sink-field"><span>Full name</span><input class="sink-text" id="preview-account-name" value="${esc(name)}"></label>`+
   (login?`<label class="sink-field"><span>User name</span><input class="sink-text" id="preview-account-login" value="${esc(login)}"></label>`:'')
+const profileNotes=['Reduce energy use to extend battery life.','Balance performance and energy use.','Prioritise speed and use more power.']
+const systemDevices=key=>nativeExamples.sound==='single'?['Built-in Audio Analog Stereo']:systemOutput[key][4]
+const systemUsers=()=>nativeExamples.accounts==='local'?[{login:'local-user',name:'Local account',current:true}]:sampleAccounts
 function systemSession(){
-  return actions(...Object.entries(sessionActions).map(([key,[label,symbol]])=>act(label,'previewSession:'+key,symbol,key==='shutdown'?'danger':'')))
+  const unavailable=nativeExamples.power==='ac'
+  return nativeTabsMarkup('Session actions',...Object.entries(sessionActions).map(([key,[label,symbol]])=>
+    button(label,`data-act="previewSession:${key}" ${unavailable?'disabled':''}`,symbol,key==='shutdown'?'warning':'')))
 }
 function systemRefresh(label=''){
-  return `<div class="settings-footer">${hint(label)}${act('Refresh','refreshComputer','reload')}</div>`
+  return `<div class="native-footer"><p data-tooltip="${esc(label)}">${esc(label)}</p>${act('Refresh','refreshComputer','reload','tint')}</div>`
 }
+const systemBack=(text,description)=>`<div class="native-picker-heading">${round('data-act="cancelNativeSettings" data-tooltip="'+description+'"',description,'back')}<h2>${esc(text)}</h2></div>`
+const soundHint='Changes apply to all apps on this computer.'
+const accountHint='Complete changes in Terminal, then reopen Accounts to see the result.'
 const systemPages=[
-  ()=>actions(act('Sound','systemTab:1','volume'),act('Power','systemTab:2','power'),act(sampleClock.slice(0,5),'systemTab:3','clock'))+
-    card('System tray',sub('Harbor Sync',sampleTrayPaused?'Paused':'Active',actions(act('Open','openTraySample','launch'),editorAction('menuTraySample','Harbor Sync menu','more'))))+systemSession(),
-  ()=>Object.entries(systemOutput).map(([key,[title,symbol,volume,muted,choices]])=>card('',sub(title,choices[values[key]||0],
-    act('Choose '+key,'chooseComputerAudio:'+key,'down',values[muted]?'':'primary')),
-    `<div class="row system-audio-range">${range(volume,title+' level')}${act(values[muted]?'Unmute':'Mute','muteComputer:'+muted,symbol)}</div>`)).join('')+
-    systemRefresh('Changes apply to all apps on this computer.'),
-  ()=>`<div class="editor-lanes">${card('Battery',sub('82%','Plugged in'),progress(82))}${card('',range('brightness','Screen brightness'))}</div>`+
-    card('',groupRow('power','Power profile',['Power saver','Balanced','Performance']))+systemSession()+
+  ()=>`<div class="native-tray-quick">${act(values.muted?'Muted':'Volume  '+values.systemVolume+'%','systemTab:1','volume','tint')}
+    ${act(nativeExamples.power==='ac'?'AC power':'Battery  82%','systemTab:2','power','tray-power')}
+    ${button(sampleClock.slice(0,5),'data-act="systemTab:3" data-tooltip="Date &amp; time"','clock','tray-clock')}</div>`+
+    nativeCard('native-stack',nativeLabel('System tray','','',act('Refresh','refreshComputer','reload','tint')),
+      nativeExamples.tray==='empty'?nativeEmpty('grid','No tray apps','Apps that publish a tray icon will appear here.'):
+        nativeLabel('Harbor Sync',sampleTrayPaused?'Paused':'Active',nativeSymbol('grid'),nativeActions(
+          act('Open','openTraySample','launch'),editorAction('menuTraySample','Harbor Sync menu','more')),'native-row current'))+systemSession(),
+  ()=>Object.entries(systemOutput).map(([key,[title,symbol,volume,muted]])=>nativeCard('native-centered',
+    nativeLabel(title,systemDevices(key)[values[key]||0]||systemDevices(key)[0],nativeSymbol(symbol,key==='input'?'blue':''),
+      act('Choose '+key,'chooseComputerAudio:'+key,'down','tint')),
+    `<div class="native-audio-range">${range(volume,title+' level')}${act(values[muted]?'Unmute':'Mute','muteComputer:'+muted)}</div>`)).join('')+
+    systemRefresh(soundHint),
+  ()=>`<div class="native-power-row">${nativeCard('native-centered',nativeLabel(nativeExamples.power==='ac'?'Power source':'Battery',
+    nativeExamples.power==='ac'?'AC power':'Plugged in',glyph(nativeExamples.power==='ac'?'power':'battery'),nativeExamples.power==='ac'?'':'<strong>82%</strong>'),
+    nativeExamples.power==='ac'?'':progress(82))}${nativeCard('native-centered',nativeLabel('Screen brightness','',glyph('sun')),range('brightness','Screen brightness'))}</div>`+
+    nativeCard('native-centered',nativeLabel('Power profile','',glyph('settings'),hint(profileNotes[values.power])),
+      nativeTabsMarkup('Power profile',...['Power saver','Balanced','Performance'].map((label,index)=>button(label,
+        `data-set="power:${index}" aria-pressed="${values.power===index}"`,values.power===index?'check':'',values.power===index?'primary':''))))+systemSession()+
     systemRefresh('You’ll confirm before this computer sleeps, restarts or shuts down.'),
-  ()=>card('',sub(sampleClock,new Date(sampleDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),
-    button('Set manually',`data-act="setComputerClock" ${values.autoTime?'disabled data-tooltip="Turn off automatic time to change the clock."':''}`,'edit')),
-    set('autoTime','Automatic time','Keep the clock synchronized with network time.'),
-    sub('Time zone',sampleZone.replaceAll('_',' '),act('Choose time zone','chooseComputerZone','clock')))+systemRefresh('Changes apply to all apps on this computer.'),
-  ()=>card('',sub('On this computer','',act('Add user','editComputerUser:new','plus','primary')),
-    ...sampleAccounts.map((user,index)=>sub(user.name,(user.current?'You · ':'')+user.login+' · '+(user.current?'Administrator':'Standard'),actions(
-      act('Edit name','editComputerUser:'+index,'edit'),act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock'),
-      user.current?'':editorAction('removeComputerUser:'+index,'Remove '+user.name,'trash')))))+
-    systemRefresh('Complete changes in Terminal, then reopen Accounts to see the result.'),
+  ()=>nativeCard('native-centered',nativeLabel(sampleClock,new Date(sampleDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),
+      nativeSymbol('history','feature'),button('Set manually',`data-act="setComputerClock" ${values.autoTime?'disabled data-tooltip="Turn off automatic time to set the clock manually."':''}`,'edit','tint'),'native-clock'))+
+    nativeCard('native-centered',nativeLabel('Time zone',sampleZone.replaceAll('_',' '),glyph('location'),act('Change zone','chooseComputerZone','find','tint')))+
+    nativeCard('native-centered',nativeLabel('Automatic time',values.autoTime?'On · Synchronized with network time.':'Off · The clock is set manually.',glyph('browser'),
+      act(values.autoTime?'Turn off':'Turn on','toggleComputerTime','',values.autoTime?'':'primary')))+
+    systemRefresh(values.autoTime?'Turn off automatic time to set the clock manually.':soundHint),
+  ()=>nativeCard('native-stack',nativeLabel('On this computer','',glyph('laptop'),act('Add user','editComputerUser:new','plus','primary')),
+    `<div class="native-list">${systemUsers().map((user,index)=>nativeLabel(user.name,(user.current?'You · ':'')+user.login+' · '+(user.current?'Administrator':'Standard'),
+      `<span class="native-avatar" aria-hidden="true">${esc(user.name[0])}</span>`,nativeActions(act('Edit name','editComputerUser:'+index,'edit'),
+      act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock',user.current?'primary':'')),user.current?'native-row current':'native-row')).join('')}</div>`)+
+    systemRefresh(accountHint),
 ]
-register('system_panel','Computer settings','sliders',()=>hint('Controls for this computer')+
-  actions(...systemTabs.map(([name,symbol],i)=>button(name,`data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab?'primary':'')))+
-  systemPages[values.systemTab]())
+register('system_panel','Computer settings','sliders',()=>nativeBody('Controls for this computer',
+  nativeTabsMarkup('Computer settings',...systemTabs.map(([name,symbol],i)=>button(name,`data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab?'primary':''))),
+  computerPrompt?systemPrompt():systemPages[values.systemTab]()))
 Object.assign(values,{systemTab:0,readIsland:true})
-commands.systemTab=index=>{values.systemTab=Number(index);redraw()}
+commands.systemTab=index=>{computerPrompt=null;values.systemTab=Number(index);redraw()}
+commands.toggleComputerTime=()=>{values.autoTime=!values.autoTime;redraw()}
 commands.refreshComputer=()=>toast('Computer settings refreshed')
 commands.openTraySample=()=>toast('Harbor Sync')
 commands.menuTraySample=()=>{
@@ -32979,29 +33203,52 @@ commands.menuTraySample=()=>{
   })
 }
 commands.muteComputer=key=>{values[key]=!values[key];redraw()}
-commands.chooseComputerAudio=key=>{
-  const [,symbol,,,choices]=systemOutput[key]
-  const active=values[key]||0
-  openDialog('Choose '+key,rows(...choices.map((label,i)=>act(label,`selectComputerAudio:${key}:${i}`,i===active?'check':symbol,i===active?'primary':''))),'.primary','confirmation')
+function systemPrompt(){
+  const {kind,key}=computerPrompt
+  if(kind==='audio'){
+    const choices=systemDevices(key),active=values[key]||0
+    return nativeCard('native-stack',systemBack('Choose '+key,'Back to sound'),
+      `<div class="native-list native-picker">${choices.map((label,i)=>act(label,`selectComputerAudio:${key}:${i}`,i===active?'check':systemOutput[key][1],i===active?'tint':'')).join('')}</div>`)+
+      '<div class="native-footer">'+hint('Choose the default device for this computer.')+'</div>'
+  }
+  if(kind==='zone')return nativeCard('native-stack',
+    `<div class="native-picker-heading">${systemBack('Choose a time zone','Back to clock')}
+      <input class="sink-text" id="preview-zone-query" type="search" aria-label="Search by region or city" placeholder="Search by region or city"></div>`,
+    `<div class="native-list native-picker">${sampleZones.map((zone,i)=>button(zone.replaceAll('_',' '),`data-act="chooseZone:${i}" data-zone="${zone}"`,zone===sampleZone?'check':'location',zone===sampleZone?'tint':'')).join('')}</div>`)
+  const cancel=act('Cancel','cancelNativeSettings')
+  if(kind==='account'){
+    const user=systemUsers()[key],mine=user?.current
+    const title=key==='new'?'Add a standard user':computerPrompt.edit?'Edit display name for '+user.login:mine?'Change your password?':'Set a password for '+user.login+'?'
+    const detail=key==='new'?'Create the account in Terminal. Password sign-in stays disabled until you reopen Accounts, choose Set password for the new user and finish in Terminal.':
+      computerPrompt.edit?'Confirm as an administrator in Terminal. The username stays the same.':
+        mine?`In Terminal, enter your current password for ${user.login}, then your new password twice.`:
+          'This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice.'
+    return nativeCard('native-stack',nativeEmpty(computerPrompt.edit?'edit':key==='new'?'plus':'lock',title,detail,
+      (computerPrompt.edit||key==='new'?accountInputs(user?.name||'',key==='new'?'new-user':''):'')+
+      nativeActions(cancel,act('Open Terminal','previewAccountTerminal','terminal','primary'))))
+  }
+  const [label,symbol,copy]=sessionActions[key]
+  return nativeCard('native-stack',nativeEmpty(symbol,copy,key==='suspend'?'':'Save your work first. Unsaved changes in other apps may be lost.',
+    nativeActions(cancel,act(label,`finishComputerSession:${key}`,symbol,key==='suspend'?'primary':'danger'))))
 }
-commands.selectComputerAudio=(key,index)=>{values[key]=Number(index);modal.close();redraw()}
+function openSystemPrompt(kind,key,origin,focus,extra={}){
+  computerPrompt={kind,key,origin,...extra}
+  render(false,focus)
+}
+commands.chooseComputerAudio=key=>openSystemPrompt('audio',key,'chooseComputerAudio:'+key,'[data-act=cancelNativeSettings]')
+commands.selectComputerAudio=(key,index)=>{values[key]=Number(index);cancelNativeSettings()}
 commands.previewSession=key=>{
-  const [label,,copy]=sessionActions[key]
   if(key==='lock'){commands.finishComputerSession(key);return}
-  settingsConfirmation(copy,'This preview uses sample computer settings.',`finishComputerSession:${key}`,label,key==='shutdown')
+  openSystemPrompt('session',key,'previewSession:'+key,'[data-act=cancelNativeSettings]')
 }
-commands.finishComputerSession=key=>{if(modal.open)modal.close();go('hud');toast(sessionActions[key][0]+' · Preview only')}
-commands.chooseComputerZone=()=>{
-  openDialog('Choose a time zone','<input class="sink-text" id="preview-zone-query" type="search" aria-label="Find a time zone" placeholder="Find a time zone">'+
-    rows(...sampleZones.map((zone,i)=>button(zone.replaceAll('_',' '),`data-act="chooseZone:${i}" data-zone="${zone}"`,zone===sampleZone?'check':'clock'))),
-    '#preview-zone-query','confirmation')
-}
-modal.addEventListener('input',event=>{
+commands.finishComputerSession=key=>{computerPrompt=null;go('hud');toast(sessionActions[key][0]+' · Preview only')}
+commands.chooseComputerZone=()=>openSystemPrompt('zone','','chooseComputerZone','#preview-zone-query')
+content.addEventListener('input',event=>{
   if(event.target.id!=='preview-zone-query')return
   const query=event.target.value.trim().toLowerCase()
-  for(const zone of modal.querySelectorAll('[data-zone]'))zone.hidden=!zone.textContent.trim().toLowerCase().includes(query)
+  for(const zone of content.querySelectorAll('[data-zone]'))zone.hidden=!zone.textContent.trim().toLowerCase().includes(query)
 })
-commands.chooseZone=index=>{sampleZone=sampleZones[index];modal.close();redraw()}
+commands.chooseZone=index=>{sampleZone=sampleZones[index];cancelNativeSettings()}
 commands.setComputerClock=()=>settingsConfirmation('Set date and time','Local time', 'applyComputerClock','Set time',false,
   `<label class="sink-field"><span>Date · YYYY-MM-DD</span><input class="sink-text" id="preview-clock-date" type="date" value="${esc(sampleDate)}"></label>
     <label class="sink-field"><span>Time · HH:MM:SS</span><input class="sink-text" id="preview-clock-time" type="time" step="1" value="${esc(sampleClock)}"></label>`)
@@ -33011,29 +33258,9 @@ commands.applyComputerClock=()=>{
   sampleDate=date;sampleClock=time.length===5?time+':00':time
   modal.close();redraw()
 }
-commands.editComputerUser=id=>{
-  const user=sampleAccounts[id]
-  settingsConfirmation(user?'Edit name':'Add user','Changes to real accounts are completed in Terminal.',`applyComputerUser:${id}`,
-    user?'Save name':'Add user',false,accountInputs(user?.name||'',user?'':'new-user'))
-}
-commands.passwordComputerUser=id=>{
-  const user=sampleAccounts[id]
-  settingsConfirmation(user.current?'Change your password?':'Set a password for '+user.name+'?',
-    'Continue in Terminal to complete the account change.', 'previewAccountTerminal','Open Terminal')
-}
-commands.previewAccountTerminal=()=>{modal.close();go('terminal')}
-commands.applyComputerUser=id=>{
-  const name=$('#preview-account-name').value.trim()
-  if(!name)return
-  if(id==='new'){
-    const login=$('#preview-account-login').value.trim()
-    if(!login||sampleAccounts.some(user=>user.login===login))return
-    sampleAccounts.push({login,name})
-  }else sampleAccounts[id].name=name
-  modal.close();redraw()
-}
-commands.removeComputerUser=id=>settingsConfirmation('Remove '+sampleAccounts[id].name+'?','This removes the sample account.',`applyComputerRemoval:${id}`,'Remove user',true)
-commands.applyComputerRemoval=id=>{sampleAccounts.splice(Number(id),1);modal.close();redraw()}
+commands.editComputerUser=id=>openSystemPrompt('account',id,'editComputerUser:'+id,id==='new'?'#preview-account-login':'#preview-account-name',{edit:id!=='new'})
+commands.passwordComputerUser=id=>openSystemPrompt('account',id,'passwordComputerUser:'+id,'[data-act=cancelNativeSettings]')
+commands.previewAccountTerminal=()=>{computerPrompt=null;go('terminal')}
 register('confirm_quit','Quit game…','power',()=>'', 'confirmation')
 
 Object.assign(values,{phoneTab:0,buildSection:0,dayPhoto:0,appFilter:0,albumFilter:0,playhead:33,monitor:0,mediaPlaying:false,volumeMedia:70,zoom:100,capGrid:false,selectedDesk:0,spot:0,meetingMic:true,screenMode:0,systemLocation:0,previewMode:0})
@@ -36216,7 +36443,7 @@ commands.saveCorner=()=>{
 register('corner_form','New work corner','corner',()=>
   hint(editedDesk<0?'Link a folder you work in, or start with an empty one.':'Keep the same project and history.')+
   input('Name','cornerName','','e.g. Tide clock',false,42)+
-  input('Project folder','projectPath','','Create a new folder on this island')+actions(demo('Browse…','folder'))+
+  input('Project folder','projectPath','','Create a new folder on this island')+actions(act('Browse…','previewFileMode:folder:stay','folder'))+
   title('Corner colour')+`<div class="paints">${cornerFinishes.map((name,i)=>`<button class="round" data-set="cornerColor:${i}" aria-label="${name}" aria-pressed="${values.cornerColor===i}" style="background:var(--corner-${i+1})">${values.cornerColor===i?icon('check'):''}</button>`).join('')}</div>`+
   title('Website sign-ins')+miniChoices('cornerSites',['Shared','Separate'])+input('Notes','cornerNotes','','',true)+
   `<div class="actions form-footer">${act(editedDesk<0?'Create corner':'Save changes','saveCorner','check','primary')}</div>`)
@@ -39069,6 +39296,132 @@ function resetDesktopShortcuts(refresh){
   dialog.querySelector('[data-cancel-reset]').focus()
 }
 
+group('Hosted desktop','desktop')
+
+const shareSources={
+  game:['Entire Puffin Bay screen','Includes notifications and every app you switch to.','laptop'],
+  window:['Chrome','Puffin share source','chrome'],
+}
+let shareChoice='',sharedSource=''
+const shareNotice=document.createElement('div')
+document.body.append(shareNotice)
+const shareChoiceMarkup=kind=>{
+  const [title,detail,symbol]=shareSources[kind]
+  return `<button class="chunk share-choice" data-act="previewShareSelect:${kind}" aria-pressed="false">
+    ${kind==='game'?glyph(symbol):badge(symbol)}<span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span>${glyph('check')}</button>`
+}
+register('share_picker','Screen sharing','laptop',()=>hint('Preview a browser’s sharing request for one app window or the entire Puffin Bay screen.')+
+  actions(act('App window','previewShareSource:window','desktop','primary'),act('Puffin Bay screen','previewShareSource:game','laptop','primary'),
+    act('No other windows','previewShareSource:empty','desktop')),'screen sharing permissions stop sharing Chrome PipeWire')
+commands.previewShareSource=kind=>{
+  shareChoice=sharedSource=''
+  go('desktop')
+  const options=kind==='game'?shareChoiceMarkup(kind):`<h3>One app window</h3>${kind==='window'?shareChoiceMarkup(kind):hint('No other windows are open.')}`
+  openDialog(glyph('laptop')+'Choose what to share',hint('Chrome 2 can only see what you choose in Puffin Bay. Your computer’s desktop stays private.')+
+    options+nativeActions(act('Cancel','previewShareCancel'),button('Share','data-act="previewShareConfirm" disabled','check','primary')),
+    '[data-act=previewShareCancel]','share-picker')
+  modal.style.zoom=nativeCanvasScale()||1
+}
+commands.previewShareCancel=()=>modal.close()
+commands.previewShareSelect=kind=>{
+  shareChoice=kind
+  for(const choice of modal.querySelectorAll('.share-choice'))choice.setAttribute('aria-pressed',String(choice.dataset.act.endsWith(':'+kind)))
+  modal.querySelector('[data-act=previewShareConfirm]').disabled=false
+}
+commands.previewShareConfirm=()=>{
+  if(!shareChoice)return
+  sharedSource=shareChoice
+  modal.close()
+  redraw()
+}
+function syncSharingIndicator(){
+  if(!sharedSource){shareNotice.replaceChildren();return}
+  if(shareNotice.firstElementChild?.dataset.source===sharedSource)return
+  const label=sharedSource==='game'?'Puffin Bay screen':shareSources[sharedSource][0]
+  shareNotice.innerHTML=`<div class="sharing-indicator" data-source="${sharedSource}">${glyph('laptop')}<span role="status">Sharing ${esc(label)}</span>
+    ${act('Stop sharing','previewShareStop','stop','danger')}</div>`
+}
+commands.previewShareStop=()=>{sharedSource='';redraw()}
+modal.addEventListener('keydown',event=>{
+  if(!modal.classList.contains('share-picker')||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return
+  event.preventDefault()
+  cycleFocus(modal.querySelectorAll('button:not([disabled])'),({ArrowUp:'ArrowLeft',ArrowDown:'ArrowRight'})[event.key]||event.key)
+})
+
+const fileCases={
+  import:{title:'Bring files into Pockets',route:'bag',button:'Open'},
+  folder:{title:'Choose a project folder',route:'corner_form',button:'Select'},
+  upload:{title:'Open File',route:'desktop',button:'Open'},
+}
+register('file_picker','Linux file chooser','folder',()=>hint('Try the game’s window frame around a desktop file chooser. The example uses local sample names.')+
+  actions(act('Bring files into Pockets','previewFileMode:import','download','primary'),act('Choose a project folder','previewFileMode:folder','folder'),
+    act('Choose a file in an app','previewFileMode:upload','file')),'GTK file chooser choose folder import upload')
+let fileMode='',fileFolder='home',fileSelection=''
+commands.previewFileMode=(kind,stay)=>{
+  const sample=fileCases[kind]
+  if(!sample)return
+  if(!stay)go(sample.route)
+  fileMode=kind;fileFolder='home';fileSelection=''
+  openDialog(esc(sample.title),filePickerMarkup(),'[data-act=previewFileCancel]','native-file-picker')
+  const close=modal.querySelector('.strip>.round')
+  close.setAttribute('aria-label','Close file picker')
+  close.dataset.tooltip='Close file picker'
+  close.insertAdjacentHTML('beforebegin',round('data-act="previewFileZoom" data-tooltip="Maximize window"','Maximize window','full'))
+}
+function filePickerMarkup(){
+  const sample=fileCases[fileMode]
+  const choices=fileFolder==='home'?(fileMode==='folder'?['Ferry']:['Ferry','field-notes.txt']):[]
+  return `<div class="native-file-toolbar">${act('Cancel','previewFileCancel')}
+    <strong>${esc(sample.title)}</strong>${editorAction('previewFileSearch','Search','find')}
+    ${button(sample.button,'data-act="previewFileAccept" disabled','','primary')}</div>
+    <div class="native-file-browser"><nav aria-label="Places">${button('Home','data-act="previewFileHome" aria-current="location"','house')}
+      ${button('Ferry','data-act="previewFileDirectory"','folder')}</nav>
+    <div><div class="native-file-path">${editorAction('previewFileHome','Parent folder','back')}${esc(fileFolder)}
+      <input type="search" aria-label="Find files" placeholder="Find files" hidden></div>
+    <div class="native-file-list" aria-label="Files and folders"><strong>Name</strong>${choices.map(name=>
+      button(name,`data-act="previewFileChoice:${name}" aria-pressed="false"`,name==='Ferry'?'folder':'file')).join('')}${choices.length?'':hint('This folder is empty.')}</div></div></div>`+
+    (fileMode==='import'?'<label class="native-file-footer"><input type="checkbox"> Open files read-only</label>':'')
+}
+function redrawFilePicker(){
+  for(const part of modal.querySelectorAll('.native-file-toolbar,.native-file-browser,.native-file-footer'))part.remove()
+  modal.insertAdjacentHTML('beforeend',filePickerMarkup())
+  modal.querySelector('[data-act=previewFileCancel]').focus()
+}
+commands.previewFileCancel=()=>modal.close()
+commands.previewFileZoom=()=>{
+  const expanded=modal.classList.toggle('file-picker-maximized')
+  const button=modal.querySelector('[data-act=previewFileZoom]'),label=expanded?'Restore window':'Maximize window'
+  button.setAttribute('aria-label',label)
+  button.dataset.tooltip=label
+  button.innerHTML=glyph(expanded?'collapse':'full')
+}
+commands.previewFileHome=()=>{fileFolder='home';fileSelection='';redrawFilePicker()}
+commands.previewFileDirectory=()=>{fileFolder='Ferry';fileSelection='';redrawFilePicker()}
+commands.previewFileSearch=()=>{
+  const field=modal.querySelector('.native-file-path input')
+  field.hidden=false;field.focus()
+}
+commands.previewFileChoice=name=>{
+  fileSelection=name
+  for(const item of modal.querySelectorAll('[data-act^="previewFileChoice:"]'))item.setAttribute('aria-pressed',String(item.dataset.act.endsWith(':'+name)))
+  modal.querySelector('[data-act=previewFileAccept]').disabled=false
+}
+commands.previewFileAccept=()=>{
+  if(!fileSelection)return
+  if(fileSelection==='Ferry'&&fileMode!=='folder'){commands.previewFileDirectory();return}
+  modal.close()
+  if(fileMode==='folder'){values.projectPath='Ferry';redraw()}
+  else toast(fileSelection+' selected in the preview.')
+}
+modal.addEventListener('input',event=>{
+  if(!event.target.matches('.native-file-path input'))return
+  const query=event.target.value.trim().toLowerCase()
+  for(const item of modal.querySelectorAll('[data-act^="previewFileChoice:"]'))item.hidden=!item.textContent.toLowerCase().includes(query)
+})
+modal.addEventListener('dblclick',event=>{
+  if(event.target.closest('[data-act^="previewFileChoice:"]'))commands.previewFileAccept()
+})
+
 // Use the same controls and stock data as the preview. A draft in Stock settings
 // should never change the bundled values listed here.
 const manual=(()=>{
@@ -39172,6 +39525,11 @@ function navigation(){
     text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Back returns to that category.',
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
+    text('Native Linux desktop','The examples use sample devices and files. The installed apps and desktop services supply the live content on Linux.',
+      actions(to('connections','Wi-Fi','wifi'),act('No Bluetooth devices','nativeExample:bluetooth:empty','bluetooth'),
+        act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
+        act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
+        to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
     text('Leaving a screen','Use a chevron for nested pages and a launch arrow for external actions. Keep Quit in System behind a confirmation. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
 }
 

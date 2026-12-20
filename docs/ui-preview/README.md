@@ -28,6 +28,8 @@ Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl
 
 Use [Keyboard shortcuts](../ui-preview.html#keys) to search actions and try editing a shortcut. The Settings book uses the game’s logical canvas at supported game window sizes. At smaller browser sizes the title opens a compact picker with the same categories.
 
+In the guide’s [Navigation](../ui-preview.html#guide-navigation) chapter, open sample Linux connectivity and computer settings states. [Screen sharing](../ui-preview.html#share_picker) shows consent, source selection and the indicator with its Stop sharing action. The [Linux file chooser](../ui-preview.html#file_picker) shows the game window frame around an example chooser. Your installed portal and applications supply the live contents.
+
 Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu) or a HUD shortcut or widget for its corresponding [Edit HUD](../ui-preview.html#hud_shortcuts) section. Hover or use keyboard focus to read the action tooltip. In the phone, **Updates** shows unread notifications and lets you clear the history.
 
 Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
