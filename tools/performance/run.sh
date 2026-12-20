@@ -15,6 +15,7 @@ new save and new application profiles under RESULTS, which must be unused.
 
 PUFFIN_PERF_CASES is a comma-separated list. The default covers four graphics
 presets, furnished and crowded walks, rain, crew, building and a room.
+Select room_idle_ultra to measure viewport draws in a stationary cottage.
 PUFFIN_PERF_SECONDS defaults to 12 seconds per case after warm-up.
 PUFFIN_PERF_VSYNC=1 measures synchronized rendering.
 PUFFIN_PERF_CINEMATIC=0 or 1 forces the effect for Ultra on the same routes.

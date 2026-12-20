@@ -10,6 +10,7 @@ var _world_visible := true
 var _enabled := true
 var _cap := 60
 var _frame_limit := 0
+var _idle_poll_cap := 0
 var _previous_cap := 0
 var _applied_cap := -1
 
@@ -37,6 +38,12 @@ func set_world_visible(visible: bool) -> void:
     _sync()
 
 
+func set_idle_poll_cap(cap: int) -> void:
+    if _idle_poll_cap == cap: return
+    _idle_poll_cap = cap
+    _sync()
+
+
 func poll() -> void:
     if not _enabled or _reading or not supported(): return
     var now := Time.get_ticks_msec()
@@ -59,6 +66,8 @@ func _sync() -> void:
     var cap := _frame_limit
     if _enabled and _on_battery:
         cap = mini(cap, _cap) if cap else _cap
+    if _idle_poll_cap:
+        cap = mini(cap, _idle_poll_cap) if cap else _idle_poll_cap
     var limited := _world_visible and cap > 0 and (original == 0 or original > cap)
     _previous_cap = original
     _applied_cap = cap if limited else -1

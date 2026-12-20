@@ -657,6 +657,18 @@ func _camera_zoom_target() -> float:
     if editing: return clamp_zoom(plan_zoom,BUILDER_CAMERA)
     return work_view.get("distance",screen_view.get("distance",clamp_zoom(zoom)))
 
+func room_view_at_rest() -> bool:
+    if editing or free_cam or work_view or flight.active or footpath.held or footpath.active:
+        return false
+    if player_action or _seating.moving or not velocity.is_zero_approx(): return false
+    if not is_zero_approx(angle_difference(yaw, orbit)) or not is_equal_approx(current_pitch, screen_view.get("pitch",pitch)):
+        return false
+    if not is_equal_approx(distance,_camera_zoom_target()) or not look.is_equal_approx(_look_target()):
+        return false
+    for guest: Dictionary in visitors.values():
+        if guest.actor.visible and guest.passing.speed > .02: return false
+    return true
+
 func place_camera(dt:float):
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
     camera.position=look+arm*distance
