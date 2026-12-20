@@ -135,7 +135,8 @@ func _draw() -> void:
     _hardware()
     Art.text(self,Vector2(65,139),"Puffin Watch",U.HEADING,Art.foreground(),U.HEAVY)
     var system: String = d.system if d.system else OS.get_name()
-    Art.text(self,Vector2(234,136),system+"   ·   "+_watch.app.ui.stamp.text,U.SMALL,Art.secondary(),U.STRONG,161,HORIZONTAL_ALIGNMENT_RIGHT)
+    var resources := "%s  ·  GPU %s" % [system, d.gpu_value()]
+    Art.text(self,Vector2(234,136),resources,U.SMALL,Art.secondary(),U.STRONG,161,HORIZONTAL_ALIGNMENT_RIGHT)
     Art.rings(self,Vector2(142,270),76.,d.levels,_metric)
     _chart(d)
     Art.text(self,Vector2(64,520),Device.STRAPS[_band]+" band",U.CAPTION,Art.secondary(),U.STRONG)

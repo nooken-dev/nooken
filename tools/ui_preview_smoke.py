@@ -75,6 +75,10 @@ frame.onload = () => {
         const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
         const note = id+' at '+width
         check(panel.querySelector('button,input,h2,.entry'), 'Empty screen '+note)
+        if (id === 'watch') {
+          check(!panel.querySelector('[data-clock],[data-dayline]') && panel.textContent.includes('GPU'),
+                'The Watch detail shows metrics at '+width)
+        }
         if (hud.hidden) check(panel.scrollWidth <= panel.clientWidth+1, 'Horizontal overflow '+note)
         for (const control of doc.querySelectorAll('#book,#resume,.hud-home,.hud-corner,.camera-head,.app-dock')) {
           const box = control.getBoundingClientRect()
