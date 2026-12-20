@@ -74,7 +74,7 @@ function sizeWidgetColumn(){
   if(col.classList.contains('hud-left')){
     const gutter=col.offsetLeft, bottom=innerHeight-col.offsetTop-col.offsetHeight
     const right=world.querySelector('.hud-corner.bottom'),bar=world.querySelector('.inventory-row')
-    const stop=bar&&bottom<bar.offsetHeight?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
+    const stop=bar&&bar.offsetTop<innerHeight-bottom?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
     limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
     const top=world.querySelector('.reference-row')
     const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12
@@ -91,7 +91,6 @@ function sizeWidgetColumn(){
   edge.classList.toggle('flip',rect.right+readout.offsetWidth+16>innerWidth)
   edge.classList.toggle('low',rect.top<readout.offsetHeight+16)
 }
-addEventListener('resize',sizeWidgetColumn)
 document.addEventListener('input',e=>{if(e.target.id==='widgetWidth'){values.widgetWidth=+e.target.value;sizeWidgetColumn()}})
 function changeWidth(edge,next){
   values.widgetWidth=bound(Math.round(next),+edge.ariaValueMin,+edge.ariaValueMax)

@@ -1,0 +1,82 @@
+/* Share a single raised edge. The yellow new-window key is the only loose button. */
+.app-dock{
+  --cell:46px;--art:34px;--edge-space:18px;
+  position:absolute;z-index:6;left:50%;transform:translateX(-50%);width:max-content;
+  display:flex;align-items:center;gap:4px;padding:6px 6px 10px;
+  background:var(--button-face);color:var(--ink);border:3px solid var(--rim);
+  border-radius:26px;box-shadow:var(--hud-shadow);
+}
+.app-dock.above{top:var(--edge-space)}
+.app-dock.below{bottom:var(--edge-space)}
+.app-dock.island.above:not(.own-row){top:calc(var(--gutter) + var(--key-size)/2 - 34px)}
+.dock-rule{height:26px;width:3px;border-radius:3px;margin-inline:5px;background:var(--divider)}
+.app-dock .dock-control{
+  flex:none;gap:9px;min-width:var(--cell);height:var(--cell);min-height:0;
+  border-radius:16px;font:950 17px/1 Bay;white-space:nowrap;
+}
+.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]){
+  transform:none;background:var(--hover-fill)
+}
+.app-dock .dock-control:enabled:active{transform:translateY(1px)}
+.app-dock .dock-control:focus-visible{outline-offset:0}
+.dock-control>.sym{width:25px;height:25px}
+.dock-task{padding-inline:7px 12px}
+.dock-label{max-width:148px;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.dock-work,.dock-island{padding-inline:12px}
+.dock-work .sym{color:var(--sea)}
+.dock-work .sym:last-of-type{width:18px;height:18px;margin-left:-3px}
+.dock-work .dock-label,.dock-island .dock-label{font:21px/1.25 var(--title)}
+.app-dock .dock-new{
+  border-radius:50%;border:2.5px solid var(--active-outline);margin:0 4px 2px 1px;
+  height:calc(var(--cell) - 6px);min-width:calc(var(--cell) - 6px);
+  background:var(--active);color:var(--active-ink);box-shadow:inset 0 -3px var(--active-lip);
+}
+.dock-new .sym{width:23px;height:23px;stroke-width:3;margin-bottom:2px}
+.app-dock .dock-new:is(:hover,:focus-visible){background:color-mix(in srgb,var(--active),white 23%);transform:translateY(-2px)}
+.app-dock .dock-new:enabled:active{box-shadow:none}
+.dock-palm{width:45px;height:40px}
+.app-dock .dock-island{gap:6px;padding:0 15px 0 7px}
+.app-dock .dock-control[aria-current]{
+  color:var(--key);background:var(--ribbon);box-shadow:inset 0 -3px var(--ribbon-edge)
+}
+.app-dock .dock-island[aria-current]{cursor:default}
+.app-dock .dock-island[aria-current]:active{transform:none}
+.dock-control .hud-tip{
+  display:block;top:calc(100% + 24px);left:calc(50% + var(--tip-shift,0px));font:900 15px/1.3 Bay;
+  max-width:calc(100vw - 16px);overflow:hidden;text-overflow:ellipsis;
+}
+.app-dock.below .hud-tip{top:auto;bottom:calc(100% + 20px)}
+.dock-control:not([aria-expanded=true],[aria-disabled=true]):is(:hover,:focus-visible) .hud-tip{
+  opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:160ms
+}
+.app-dock.short{gap:2px;--cell:44px;--art:31px}
+.short .dock-work{gap:5px;padding-inline:8px}
+.app-dock.short .dock-island{padding-inline:4px 11px;gap:4px}
+.short .dock-label{font-size:20px}
+.short .dock-task .dock-label,.compact .dock-label,.compact .dock-work .sym:last-of-type{display:none}
+.short .dock-task,.app-dock.compact :is(.dock-work,.dock-island){padding:0}
+.compact .dock-palm{width:38px}
+.short .dock-rule{width:2px;margin-inline:2px}
+.compact .dock-rule{margin:0}
+.overflow .dock-rule{display:none}
+.app-dock.island.own-row{--edge-space:12px}
+body:has(.app-dock.own-row) :is(.hud-home,.reference-row,.hud-corner.top,#resume){margin-top:77px}
+body:has(.app-dock.above) .fps-chip{margin-top:80px}
+body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left,.hud-corner.bottom){margin-bottom:80px}
+.desk-world{padding:18px clamp(12px,3vw,54px)}
+.app-dock.reserved.above+.desk-world{padding-top:108px}
+.app-dock.reserved.below+.desk-world{padding-bottom:108px}
+.desk-world.layout-0 .desk-windows{grid-template-columns:1.4fr 1fr}
+.desk-world.layout-3 .desk-windows{grid-template-columns:1fr 1.4fr}
+@media(max-width:940px){
+  .desk-world:is(.layout-0,.layout-3) .desk-windows{grid-template-columns:1fr}
+}
+.app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) 450ms}
+/* Cover the gap to the edge while the dock slides out under the pointer. */
+.app-dock.auto-hide::before{content:"";position:absolute;inset:-3px;pointer-events:auto;z-index:-1}
+.app-dock.auto-hide.above::before{top:calc(-3px - var(--edge-space))}
+.app-dock.auto-hide.below::before{bottom:calc(-3px - var(--edge-space))}
+.app-dock.auto-hide:is(:hover,:focus-within,:has([aria-expanded=true])){transition-delay:0ms}
+.app-dock.auto-hide.above:not(:hover,:focus-within,:has([aria-expanded=true])){translate:0 calc(-100% - var(--edge-space) + 12px)}
+.app-dock.auto-hide.below:not(:hover,:focus-within,:has([aria-expanded=true])){translate:0 calc(100% + var(--edge-space) - 12px)}
+body:not(.reduce) .app-dock:not(.auto-hide){animation:hud-show var(--return-time,220ms) var(--expo) both}

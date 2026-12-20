@@ -4,9 +4,11 @@ Open [the offline preview](../ui-preview.html) or jump directly to [settings](..
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
+The proposed dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The yellow plus opens the launcher. Use **Layout → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and use **More** for overflow. This design is in the HTML preview for review.
+
 ## Keep game and preview together
 
-1. Update the game and the matching screen in this directory together. `menu-preview.source.html` contains shared controls, the guide and the kitchen sink. `island.js` owns navigation. Settings, phone, apps, HUD, widgets, stock controls and agent rules have separate scripts. Styles live in the template and the three CSS files.
+1. Update the game and the matching screen in this directory together. `menu-preview.source.html` contains shared controls, the guide and the kitchen sink. `island.js` owns navigation. Settings, phone, apps, HUD, dock, widgets, stock controls and agent rules have separate scripts. Styles live in the template and the CSS files beside it.
 2. Register new destinations with `register('page_id', …)` using the native ID. Use the aliases in [ui_preview.py](../../tools/ui_preview.py) only when the same editor already has an established preview URL. Add new settings pages by key to `settingsPages`. Order, icons, parent links and labels come from [menu_book.gd](../../island/ui/menu_book.gd).
 3. From the repository root, use Python 3.11 or newer.
 

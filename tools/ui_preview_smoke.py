@@ -69,7 +69,7 @@ frame.onload = () => {
         const note = id+' at '+width
         check(panel.querySelector('button,input,h2,.entry'), 'Empty screen '+note)
         if (hud.hidden) check(panel.scrollWidth <= panel.clientWidth+1, 'Horizontal overflow '+note)
-        for (const control of doc.querySelectorAll('#book,#resume,.hud-home,.hud-corner,.camera-head,.desk-head')) {
+        for (const control of doc.querySelectorAll('#book,#resume,.hud-home,.hud-corner,.camera-head,.app-dock')) {
           const box = control.getBoundingClientRect()
           check(!box.width || (box.top >= -1 && box.left >= -1 && box.right <= width+1 && box.bottom <= height+1),
                 'Control outside viewport '+note)
@@ -79,8 +79,36 @@ frame.onload = () => {
           check(bay.ids.includes(route) || ['guide','kitchen','index','hud'].includes(route),
                 'Broken link from '+note+' to '+route)
         }
+        if (id === 'hud' || id === 'desktop') {
+          const dock = get('.app-dock').getBoundingClientRect()
+          check(Math.abs(dock.left+dock.right-width)<2, 'Off-center dock '+note)
+          for (const neighbor of doc.querySelectorAll('.hud-home,.hud-corner.top,#resume:not([hidden]),.desk-window')) {
+            const rect = neighbor.getBoundingClientRect()
+            check(rect.left >= dock.right || rect.right <= dock.left || rect.top >= dock.bottom,
+                  'Dock overlaps '+neighbor.className+' '+note)
+          }
+          get('[data-dock=window_settings]').click()
+          const layout = get('#option-list').getBoundingClientRect()
+          check(layout.top > dock.bottom && layout.bottom <= height, 'Layout menu bounds '+note)
+          win.back()
+        }
       }
     }
+    bay.go('hud',true)
+    get('[data-dock=projects]').click()
+    get('#option-list button:nth-child(2)').click()
+    check(get('.dock-task').dataset.go === 'browser', 'Home computer tasks')
+    get('[data-dock=projects]').click()
+    get('#option-list button').click()
+    check(get('.dock-task').dataset.go === 't3', 'Work computer tasks')
+    get('[data-dock=launcher]').click()
+    check(doc.body.dataset.view === 'launcher', 'New window opens the launcher')
+    bay.go('desktop',true)
+    get('[data-dock=more]').click()
+    check(get('#option-list').textContent.includes('System'), 'Compact dock keeps extra actions')
+    win.back()
+    get('[data-dock=hud]').click()
+    check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
     bay.go('config',true)
     get('#stock-next').click()
     check(get('#stock-results').dataset.page === '1', 'Next page')

@@ -178,7 +178,7 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
 .bay-hit span,.hud-tip{white-space:nowrap;visibility:hidden;opacity:0;position:absolute;top:calc(100% + 14px);left:50%;transform:translate(-50%,-4px);font:900 16px/1.2 Bay;padding:9px 14px;border-radius:15px;background:var(--rim);color:var(--key);pointer-events:none;transition:opacity var(--hover-time) var(--quint),transform var(--hover-time) var(--expo)}
 .bay-hit span{top:-38px;border:2px solid var(--paper)}
 .bay-hit:is(:hover,:focus-visible) span,.hud-key:is(:hover,:focus-visible) .hud-tip{visibility:visible;opacity:1;transform:translate(-50%,0)}
-.hud-home,.reference-row,.hud-corner,.inventory-row,.hud-left,.held-slot,.fps-chip,.camera-head,.camera-controls,.desk-head,.app-dock{display:flex;align-items:center;gap:var(--gap);position:absolute}
+.hud-home,.reference-row,.hud-corner,.inventory-row,.hud-left,.held-slot,.fps-chip,.camera-head,.camera-controls{display:flex;align-items:center;gap:var(--gap);position:absolute}
 .hud-home,.reference-row,.hud-left{left:var(--gutter)}
 .hud-home,.hud-corner.top,#resume{top:var(--gutter)}
 .hud-key,.hud-pill,body.closed #resume{border:3px solid var(--rim);background:var(--button-face);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
@@ -213,10 +213,10 @@ body.closed #resume:active{transform:translateY(1px)}
 .hud-corner.bottom.dir-1{flex-direction:column-reverse}
 .hud-corner.dir-0{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:5px 7px 12px}
 .hud-corner.dir-0 .hud-tip{display:none}
-.inventory-row,.held-slot,.fps-chip,.camera-controls,.camera-head,.desk-head,.app-dock{left:50%;transform:translateX(-50%)}
+.inventory-row,.held-slot,.fps-chip,.camera-controls,.camera-head{left:50%;transform:translateX(-50%)}
 .inventory-row{bottom:calc(var(--gutter) + 2px);gap:clamp(7px,.7vw,14px);justify-content:center}
 .inventory-row .hud-key{--size:min(clamp(58px,4.15vw,84px),calc(44vw/var(--count) - var(--gap)));--art:calc(.9 * var(--size));border-radius:50%}
-.inventory-row .hud-tip,.app-dock .hud-tip{top:auto;bottom:calc(100% + 10px)}
+.inventory-row .hud-tip{top:auto;bottom:calc(100% + 10px)}
 .held-slot{bottom:calc(var(--gutter) + 110px)}
 .fps-chip.hud-pill{position:absolute;top:var(--gutter)}
 #world-hud button.fps-chip{translate:-50% 0;transform:none}
@@ -229,11 +229,11 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .camera-mask i:nth-child(even){right:0;border-right:5px solid white}
 .camera-mask i:nth-child(-n+2){top:0;border-top:5px solid white}
 .camera-mask i:nth-child(n+3){bottom:0;border-bottom:5px solid white}
-.camera-head,.desk-head{top:var(--gutter);width:max-content;max-width:95%;justify-content:center}
+.camera-head{top:var(--gutter);width:max-content;max-width:95%;justify-content:center}
 .camera-controls{bottom:var(--gutter);width:max-content;max-width:95%}
 .shutter{width:80px;min-height:80px;border:5px solid var(--paper);background:var(--active);color:var(--active-ink);box-shadow:0 0 0 3px var(--rim),inset 0 -5px var(--active-lip);border-radius:50%;flex-shrink:0}
 .shutter .sym{width:34px;height:34px}
-.desk-world,.loading-bay{position:absolute;inset:0;background:#16323464;backdrop-filter:blur(13px);padding:110px 4vw 148px}
+.desk-world,.loading-bay{position:absolute;inset:0;background:#16323464;backdrop-filter:blur(13px)}
 .desk-windows{width:100%;height:100%;display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:1750px;margin:auto}
 .desk-window{display:flex;flex-direction:column;background:var(--paper);border:3px solid var(--rim);border-radius:25px;box-shadow:inset 0 -6px var(--edge),0 5px var(--shade);min-width:0;min-height:0}
 .window-bar{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:2px dashed var(--divider)}
@@ -243,16 +243,6 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .desk-inner textarea{height:40vh}
 .desk-world.layout-2 .desk-window:first-child{margin:4vh 0 0 5vw}
 .desk-world.layout-2 .desk-window:last-child{margin:0 4vw 7vh -9vw;z-index:1}
-.app-dock{bottom:20px;background:var(--paper);border-radius:28px;border:3px solid var(--rim);padding:11px 14px 15px;box-shadow:var(--hud-shadow);max-width:95vw;overflow:auto;scrollbar-width:thin}
-.dock-rule{height:38px;border-left:2px dashed var(--seam)}
-.app-dock .hud-key{--size:56px;border-width:2px;border-radius:16px}
-.app-dock .hud-tip{display:none}
-.desk-world.pos-0{padding-top:148px;padding-bottom:110px}
-.pos-0 .desk-head{top:auto;bottom:var(--gutter)}
-.pos-0 .app-dock{top:20px;bottom:auto}
-.auto-hide{transition:translate var(--enter-time) var(--expo)}
-.pos-1 .auto-hide:not(:hover,:focus-within){translate:0 86%}
-.pos-0 .auto-hide:not(:hover,:focus-within){translate:0 -86%}
 .loading-bay{display:grid;place-items:center;padding:16px}
 .loading-bay>div{display:grid;justify-items:center;gap:16px;padding:32px 46px;background:var(--paper);border:3px solid var(--rim);border-radius:32px;box-shadow:var(--hud-shadow);--art:95px}
 .loading-bay h1{font:46px var(--title);color:var(--sea);margin:0;text-align:center}
@@ -264,7 +254,6 @@ body.closed #resume{width:196px}
 .hud-corner.dir-2{max-height:38vh}
 .hud-corner.dir-2:has(.hud-key:nth-child(7)){overflow:auto;scrollbar-width:thin;padding:4px 10px 14px}
 .hud-corner.dir-1:has(.hud-key:nth-child(5)){max-width:24vw;overflow:auto;scrollbar-width:thin;padding:5px 9px 12px}
-.app-dock:has(.dock-key:nth-child(16)){overflow:auto;scrollbar-width:thin}
 .hud-corner.bottom.dir-2{flex-wrap:wrap-reverse}
 .hud-corner.top.dir-2{max-width:min(42vw,calc(100vw - 650px))}
 .hud-corner.bottom.dir-2{max-width:25vw}
@@ -348,13 +337,8 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .held-slot{bottom:calc(var(--gutter) + 207px)}
   .held-slot .hud-pill{min-height:40px}
   .fps-chip.hud-pill{top:145px;font-size:13px}
-  .desk-head,.camera-head,.camera-controls{gap:6px}
-  .desk-head .chunk,.camera-head .chunk,.camera-controls .chunk{font-size:14px;padding-inline:9px;gap:4px}
-  .desk-head .chunk:not(:first-child) .sym{display:none}
-  .app-dock{padding:7px 8px 11px;gap:5px;border-radius:20px;max-width:96vw}
-  .app-dock .hud-key{--size:min(50px,calc((92vw - 44px)/7));border-width:2px;border-radius:12px}
-  .desk-world{padding:84px 3vw 110px}
-  .desk-world.pos-0{padding:110px 3vw 84px}
+  .camera-head,.camera-controls{gap:6px}
+  .camera-head .chunk,.camera-controls .chunk{font-size:14px;padding-inline:9px;gap:4px}
 }
 @media(max-width:515px){
   .reference-row .hud-pill:first-child{font-size:13px;padding-inline:7px}
@@ -414,29 +398,14 @@ body[data-view=camera] #scene{transform:scale(var(--camera-magnification));trans
 .build-bar{position:absolute;bottom:var(--gutter);left:50%;transform:translateX(-50%);width:max-content;max-width:94%;gap:22px}
 .build-bar strong{font:22px var(--title);color:var(--sea);padding-inline:6px;max-width:230px}
 .build-stage .round[aria-pressed=true]{background:var(--active);color:var(--active-ink)}
-.app-dock{gap:10px;overflow:visible}
-.app-dock .dock-key{--size:clamp(46px,3vw,62px)}
-.app-dock .hud-tip{display:block}
-.pos-0 .app-dock .hud-tip{top:calc(100% + 16px);bottom:auto}
-.app-dock .dock-key:first-child .hud-tip{left:0;transform:none}
-.app-dock .dock-key:last-child .hud-tip{left:auto;right:0;transform:none}
 @media(max-width:850px){
   .camera-controls{flex-wrap:wrap;gap:12px;justify-content:center}
   .lens-picker{min-width:0;padding:7px 8px 10px;gap:6px}
   .camera-controls .shutter{width:66px;min-height:66px}
-  .app-dock{gap:6px;padding:8px 10px 12px}
-  .app-dock .dock-key{--size:clamp(39px,6.4vw,46px)}
-  .app-dock .hud-tip{display:none}
   .build-bar{flex-direction:column;gap:8px}
   .build-preview{bottom:25%}
 }
 @media(max-width:625px){
-  .app-dock{width:max-content;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:7px 10px 10px}
-  .app-dock .dock-key{--size:min(43px,calc((92vw - 48px) / 6))}
-  .app-dock .dock-rule{display:none}
-  .desk-world.pos-0{padding-top:140px}
-  .desk-world.pos-1{padding-bottom:140px}
-  .desk-head .chunk{padding-inline:6px}
   .camera-head{gap:6px}
   .camera-head .chunk,.build-bar .chunk{padding-inline:9px;font-size:14px}
   .camera-controls .lens-picker:first-child{margin-inline:12vw}

@@ -233,11 +233,18 @@ function layout(){
     }
   }
   if(id==='character_rule')refreshCharacterActions()
-  if(id==='hud'||id==='hud_shortcuts'){refreshClock();sizeWidgetColumn()}
-  if(id==='phone')refreshClock()
+  if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
+  fitHUD()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
+function fitHUD(){
+  if(!closed&&view!=='hud_shortcuts')return
+  fitDock()
+  sizeWidgetColumn()
+}
+addEventListener('resize',fitHUD)
+document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return
   if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return
@@ -247,6 +254,12 @@ function changed(key,b){
   }
 }
 function key(k){
+  const dock=document.activeElement.closest('.app-dock')
+  if(dock&&k==='Tab')return false
+  if(dock&&['ArrowLeft','ArrowRight','Home','End'].includes(k)){
+    cycleFocus(dock.querySelectorAll('button:not([hidden],[aria-disabled=true])'),k)
+    return true
+  }
   if(k==='F1'){go('help');return true}
   if(k==='F8'){go('screens');return true}
   if(k==='F9'){go('stats');return true}

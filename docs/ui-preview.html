@@ -886,7 +886,7 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
 .bay-hit span,.hud-tip{white-space:nowrap;visibility:hidden;opacity:0;position:absolute;top:calc(100% + 14px);left:50%;transform:translate(-50%,-4px);font:900 16px/1.2 Bay;padding:9px 14px;border-radius:15px;background:var(--rim);color:var(--key);pointer-events:none;transition:opacity var(--hover-time) var(--quint),transform var(--hover-time) var(--expo)}
 .bay-hit span{top:-38px;border:2px solid var(--paper)}
 .bay-hit:is(:hover,:focus-visible) span,.hud-key:is(:hover,:focus-visible) .hud-tip{visibility:visible;opacity:1;transform:translate(-50%,0)}
-.hud-home,.reference-row,.hud-corner,.inventory-row,.hud-left,.held-slot,.fps-chip,.camera-head,.camera-controls,.desk-head,.app-dock{display:flex;align-items:center;gap:var(--gap);position:absolute}
+.hud-home,.reference-row,.hud-corner,.inventory-row,.hud-left,.held-slot,.fps-chip,.camera-head,.camera-controls{display:flex;align-items:center;gap:var(--gap);position:absolute}
 .hud-home,.reference-row,.hud-left{left:var(--gutter)}
 .hud-home,.hud-corner.top,#resume{top:var(--gutter)}
 .hud-key,.hud-pill,body.closed #resume{border:3px solid var(--rim);background:var(--button-face);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
@@ -921,10 +921,10 @@ body.closed #resume:active{transform:translateY(1px)}
 .hud-corner.bottom.dir-1{flex-direction:column-reverse}
 .hud-corner.dir-0{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:5px 7px 12px}
 .hud-corner.dir-0 .hud-tip{display:none}
-.inventory-row,.held-slot,.fps-chip,.camera-controls,.camera-head,.desk-head,.app-dock{left:50%;transform:translateX(-50%)}
+.inventory-row,.held-slot,.fps-chip,.camera-controls,.camera-head{left:50%;transform:translateX(-50%)}
 .inventory-row{bottom:calc(var(--gutter) + 2px);gap:clamp(7px,.7vw,14px);justify-content:center}
 .inventory-row .hud-key{--size:min(clamp(58px,4.15vw,84px),calc(44vw/var(--count) - var(--gap)));--art:calc(.9 * var(--size));border-radius:50%}
-.inventory-row .hud-tip,.app-dock .hud-tip{top:auto;bottom:calc(100% + 10px)}
+.inventory-row .hud-tip{top:auto;bottom:calc(100% + 10px)}
 .held-slot{bottom:calc(var(--gutter) + 110px)}
 .fps-chip.hud-pill{position:absolute;top:var(--gutter)}
 #world-hud button.fps-chip{translate:-50% 0;transform:none}
@@ -937,11 +937,11 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .camera-mask i:nth-child(even){right:0;border-right:5px solid white}
 .camera-mask i:nth-child(-n+2){top:0;border-top:5px solid white}
 .camera-mask i:nth-child(n+3){bottom:0;border-bottom:5px solid white}
-.camera-head,.desk-head{top:var(--gutter);width:max-content;max-width:95%;justify-content:center}
+.camera-head{top:var(--gutter);width:max-content;max-width:95%;justify-content:center}
 .camera-controls{bottom:var(--gutter);width:max-content;max-width:95%}
 .shutter{width:80px;min-height:80px;border:5px solid var(--paper);background:var(--active);color:var(--active-ink);box-shadow:0 0 0 3px var(--rim),inset 0 -5px var(--active-lip);border-radius:50%;flex-shrink:0}
 .shutter .sym{width:34px;height:34px}
-.desk-world,.loading-bay{position:absolute;inset:0;background:#16323464;backdrop-filter:blur(13px);padding:110px 4vw 148px}
+.desk-world,.loading-bay{position:absolute;inset:0;background:#16323464;backdrop-filter:blur(13px)}
 .desk-windows{width:100%;height:100%;display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:1750px;margin:auto}
 .desk-window{display:flex;flex-direction:column;background:var(--paper);border:3px solid var(--rim);border-radius:25px;box-shadow:inset 0 -6px var(--edge),0 5px var(--shade);min-width:0;min-height:0}
 .window-bar{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:2px dashed var(--divider)}
@@ -951,16 +951,6 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .desk-inner textarea{height:40vh}
 .desk-world.layout-2 .desk-window:first-child{margin:4vh 0 0 5vw}
 .desk-world.layout-2 .desk-window:last-child{margin:0 4vw 7vh -9vw;z-index:1}
-.app-dock{bottom:20px;background:var(--paper);border-radius:28px;border:3px solid var(--rim);padding:11px 14px 15px;box-shadow:var(--hud-shadow);max-width:95vw;overflow:auto;scrollbar-width:thin}
-.dock-rule{height:38px;border-left:2px dashed var(--seam)}
-.app-dock .hud-key{--size:56px;border-width:2px;border-radius:16px}
-.app-dock .hud-tip{display:none}
-.desk-world.pos-0{padding-top:148px;padding-bottom:110px}
-.pos-0 .desk-head{top:auto;bottom:var(--gutter)}
-.pos-0 .app-dock{top:20px;bottom:auto}
-.auto-hide{transition:translate var(--enter-time) var(--expo)}
-.pos-1 .auto-hide:not(:hover,:focus-within){translate:0 86%}
-.pos-0 .auto-hide:not(:hover,:focus-within){translate:0 -86%}
 .loading-bay{display:grid;place-items:center;padding:16px}
 .loading-bay>div{display:grid;justify-items:center;gap:16px;padding:32px 46px;background:var(--paper);border:3px solid var(--rim);border-radius:32px;box-shadow:var(--hud-shadow);--art:95px}
 .loading-bay h1{font:46px var(--title);color:var(--sea);margin:0;text-align:center}
@@ -972,7 +962,6 @@ body.closed #resume{width:196px}
 .hud-corner.dir-2{max-height:38vh}
 .hud-corner.dir-2:has(.hud-key:nth-child(7)){overflow:auto;scrollbar-width:thin;padding:4px 10px 14px}
 .hud-corner.dir-1:has(.hud-key:nth-child(5)){max-width:24vw;overflow:auto;scrollbar-width:thin;padding:5px 9px 12px}
-.app-dock:has(.dock-key:nth-child(16)){overflow:auto;scrollbar-width:thin}
 .hud-corner.bottom.dir-2{flex-wrap:wrap-reverse}
 .hud-corner.top.dir-2{max-width:min(42vw,calc(100vw - 650px))}
 .hud-corner.bottom.dir-2{max-width:25vw}
@@ -1056,13 +1045,8 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .held-slot{bottom:calc(var(--gutter) + 207px)}
   .held-slot .hud-pill{min-height:40px}
   .fps-chip.hud-pill{top:145px;font-size:13px}
-  .desk-head,.camera-head,.camera-controls{gap:6px}
-  .desk-head .chunk,.camera-head .chunk,.camera-controls .chunk{font-size:14px;padding-inline:9px;gap:4px}
-  .desk-head .chunk:not(:first-child) .sym{display:none}
-  .app-dock{padding:7px 8px 11px;gap:5px;border-radius:20px;max-width:96vw}
-  .app-dock .hud-key{--size:min(50px,calc((92vw - 44px)/7));border-width:2px;border-radius:12px}
-  .desk-world{padding:84px 3vw 110px}
-  .desk-world.pos-0{padding:110px 3vw 84px}
+  .camera-head,.camera-controls{gap:6px}
+  .camera-head .chunk,.camera-controls .chunk{font-size:14px;padding-inline:9px;gap:4px}
 }
 @media(max-width:515px){
   .reference-row .hud-pill:first-child{font-size:13px;padding-inline:7px}
@@ -1122,29 +1106,14 @@ body[data-view=camera] #scene{transform:scale(var(--camera-magnification));trans
 .build-bar{position:absolute;bottom:var(--gutter);left:50%;transform:translateX(-50%);width:max-content;max-width:94%;gap:22px}
 .build-bar strong{font:22px var(--title);color:var(--sea);padding-inline:6px;max-width:230px}
 .build-stage .round[aria-pressed=true]{background:var(--active);color:var(--active-ink)}
-.app-dock{gap:10px;overflow:visible}
-.app-dock .dock-key{--size:clamp(46px,3vw,62px)}
-.app-dock .hud-tip{display:block}
-.pos-0 .app-dock .hud-tip{top:calc(100% + 16px);bottom:auto}
-.app-dock .dock-key:first-child .hud-tip{left:0;transform:none}
-.app-dock .dock-key:last-child .hud-tip{left:auto;right:0;transform:none}
 @media(max-width:850px){
   .camera-controls{flex-wrap:wrap;gap:12px;justify-content:center}
   .lens-picker{min-width:0;padding:7px 8px 10px;gap:6px}
   .camera-controls .shutter{width:66px;min-height:66px}
-  .app-dock{gap:6px;padding:8px 10px 12px}
-  .app-dock .dock-key{--size:clamp(39px,6.4vw,46px)}
-  .app-dock .hud-tip{display:none}
   .build-bar{flex-direction:column;gap:8px}
   .build-preview{bottom:25%}
 }
 @media(max-width:625px){
-  .app-dock{width:max-content;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:7px 10px 10px}
-  .app-dock .dock-key{--size:min(43px,calc((92vw - 48px) / 6))}
-  .app-dock .dock-rule{display:none}
-  .desk-world.pos-0{padding-top:140px}
-  .desk-world.pos-1{padding-bottom:140px}
-  .desk-head .chunk{padding-inline:6px}
   .camera-head{gap:6px}
   .camera-head .chunk,.build-bar .chunk{padding-inline:9px;font-size:14px}
   .camera-controls .lens-picker:first-child{margin-inline:12vw}
@@ -1473,6 +1442,89 @@ body[data-view=config] #notice{top:12px;bottom:auto}
  .cast-bunch img+img{margin-left:-22px}
  [data-cast-pick]{max-width:100%}
 }
+
+/* Share a single raised edge. The yellow new-window key is the only loose button. */
+.app-dock{
+  --cell:46px;--art:34px;--edge-space:18px;
+  position:absolute;z-index:6;left:50%;transform:translateX(-50%);width:max-content;
+  display:flex;align-items:center;gap:4px;padding:6px 6px 10px;
+  background:var(--button-face);color:var(--ink);border:3px solid var(--rim);
+  border-radius:26px;box-shadow:var(--hud-shadow);
+}
+.app-dock.above{top:var(--edge-space)}
+.app-dock.below{bottom:var(--edge-space)}
+.app-dock.island.above:not(.own-row){top:calc(var(--gutter) + var(--key-size)/2 - 34px)}
+.dock-rule{height:26px;width:3px;border-radius:3px;margin-inline:5px;background:var(--divider)}
+.app-dock .dock-control{
+  flex:none;gap:9px;min-width:var(--cell);height:var(--cell);min-height:0;
+  border-radius:16px;font:950 17px/1 Bay;white-space:nowrap;
+}
+.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]){
+  transform:none;background:var(--hover-fill)
+}
+.app-dock .dock-control:enabled:active{transform:translateY(1px)}
+.app-dock .dock-control:focus-visible{outline-offset:0}
+.dock-control>.sym{width:25px;height:25px}
+.dock-task{padding-inline:7px 12px}
+.dock-label{max-width:148px;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.dock-work,.dock-island{padding-inline:12px}
+.dock-work .sym{color:var(--sea)}
+.dock-work .sym:last-of-type{width:18px;height:18px;margin-left:-3px}
+.dock-work .dock-label,.dock-island .dock-label{font:21px/1.25 var(--title)}
+.app-dock .dock-new{
+  border-radius:50%;border:2.5px solid var(--active-outline);margin:0 4px 2px 1px;
+  height:calc(var(--cell) - 6px);min-width:calc(var(--cell) - 6px);
+  background:var(--active);color:var(--active-ink);box-shadow:inset 0 -3px var(--active-lip);
+}
+.dock-new .sym{width:23px;height:23px;stroke-width:3;margin-bottom:2px}
+.app-dock .dock-new:is(:hover,:focus-visible){background:color-mix(in srgb,var(--active),white 23%);transform:translateY(-2px)}
+.app-dock .dock-new:enabled:active{box-shadow:none}
+.dock-palm{width:45px;height:40px}
+.app-dock .dock-island{gap:6px;padding:0 15px 0 7px}
+.app-dock .dock-control[aria-current]{
+  color:var(--key);background:var(--ribbon);box-shadow:inset 0 -3px var(--ribbon-edge)
+}
+.app-dock .dock-island[aria-current]{cursor:default}
+.app-dock .dock-island[aria-current]:active{transform:none}
+.dock-control .hud-tip{
+  display:block;top:calc(100% + 24px);left:calc(50% + var(--tip-shift,0px));font:900 15px/1.3 Bay;
+  max-width:calc(100vw - 16px);overflow:hidden;text-overflow:ellipsis;
+}
+.app-dock.below .hud-tip{top:auto;bottom:calc(100% + 20px)}
+.dock-control:not([aria-expanded=true],[aria-disabled=true]):is(:hover,:focus-visible) .hud-tip{
+  opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:160ms
+}
+.app-dock.short{gap:2px;--cell:44px;--art:31px}
+.short .dock-work{gap:5px;padding-inline:8px}
+.app-dock.short .dock-island{padding-inline:4px 11px;gap:4px}
+.short .dock-label{font-size:20px}
+.short .dock-task .dock-label,.compact .dock-label,.compact .dock-work .sym:last-of-type{display:none}
+.short .dock-task,.app-dock.compact :is(.dock-work,.dock-island){padding:0}
+.compact .dock-palm{width:38px}
+.short .dock-rule{width:2px;margin-inline:2px}
+.compact .dock-rule{margin:0}
+.overflow .dock-rule{display:none}
+.app-dock.island.own-row{--edge-space:12px}
+body:has(.app-dock.own-row) :is(.hud-home,.reference-row,.hud-corner.top,#resume){margin-top:77px}
+body:has(.app-dock.above) .fps-chip{margin-top:80px}
+body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left,.hud-corner.bottom){margin-bottom:80px}
+.desk-world{padding:18px clamp(12px,3vw,54px)}
+.app-dock.reserved.above+.desk-world{padding-top:108px}
+.app-dock.reserved.below+.desk-world{padding-bottom:108px}
+.desk-world.layout-0 .desk-windows{grid-template-columns:1.4fr 1fr}
+.desk-world.layout-3 .desk-windows{grid-template-columns:1fr 1.4fr}
+@media(max-width:940px){
+  .desk-world:is(.layout-0,.layout-3) .desk-windows{grid-template-columns:1fr}
+}
+.app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) 450ms}
+/* Cover the gap to the edge while the dock slides out under the pointer. */
+.app-dock.auto-hide::before{content:"";position:absolute;inset:-3px;pointer-events:auto;z-index:-1}
+.app-dock.auto-hide.above::before{top:calc(-3px - var(--edge-space))}
+.app-dock.auto-hide.below::before{bottom:calc(-3px - var(--edge-space))}
+.app-dock.auto-hide:is(:hover,:focus-within,:has([aria-expanded=true])){transition-delay:0ms}
+.app-dock.auto-hide.above:not(:hover,:focus-within,:has([aria-expanded=true])){translate:0 calc(-100% - var(--edge-space) + 12px)}
+.app-dock.auto-hide.below:not(:hover,:focus-within,:has([aria-expanded=true])){translate:0 calc(100% + var(--edge-space) - 12px)}
+body:not(.reduce) .app-dock:not(.auto-hide){animation:hud-show var(--return-time,220ms) var(--expo) both}
 
 </style><script type="text/plain" id="embedded-font-licenses">
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
@@ -2641,10 +2693,11 @@ const tipButton = tip.previousElementSibling
 let flyout = null, anchor = null, flyoutScroll = 0, tipScroll = 0
 function placeNear(panel, button) {
   const box = button.getBoundingClientRect()
+  const edge = button.closest('.app-dock')?.getBoundingClientRect() || box
   const width = panel.offsetWidth, height = panel.offsetHeight
-  const below = innerHeight - box.bottom
-  const downward = below > height + 20 || below > box.top
-  const top = downward ? box.bottom + 8 : box.top - height - 8
+  const below = innerHeight - edge.bottom
+  const downward = below > height + 20 || below > edge.top
+  const top = downward ? edge.bottom + 8 : edge.top - height - 8
   const row=button.closest('.row')?.getBoundingClientRect()
   const alignEnd=row&&box.right>=row.right-2
   const ideal = panel===optionList ? (alignEnd?box.right-width:box.left) : box.left+(box.width-width)/2
@@ -2699,9 +2752,10 @@ function openOptions(button,label,items,selected,choose,art=[]){
   button.setAttribute('aria-expanded','true')
   button.setAttribute('aria-controls',optionList.id)
   const box=button.getBoundingClientRect()
+  const edge=button.closest('.app-dock')?.getBoundingClientRect()||box
   optionList.setAttribute('aria-label',label)
   optionList.style.minWidth=Math.min(innerWidth-24,Math.max(box.width,184))+'px'
-  optionList.style.maxHeight=Math.min(368,Math.max(box.top,innerHeight-box.bottom)-24)+'px'
+  optionList.style.maxHeight=Math.min(368,Math.max(edge.top,innerHeight-edge.bottom)-24)+'px'
   optionList.replaceChildren(...items.map((item,i)=>{
     const el=document.createElement('button')
     el.type='button'
@@ -27355,11 +27409,18 @@ function layout(){
     }
   }
   if(id==='character_rule')refreshCharacterActions()
-  if(id==='hud'||id==='hud_shortcuts'){refreshClock();sizeWidgetColumn()}
-  if(id==='phone')refreshClock()
+  if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
+  fitHUD()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
+function fitHUD(){
+  if(!closed&&view!=='hud_shortcuts')return
+  fitDock()
+  sizeWidgetColumn()
+}
+addEventListener('resize',fitHUD)
+document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return
   if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return
@@ -27369,6 +27430,12 @@ function changed(key,b){
   }
 }
 function key(k){
+  const dock=document.activeElement.closest('.app-dock')
+  if(dock&&k==='Tab')return false
+  if(dock&&['ArrowLeft','ArrowRight','Home','End'].includes(k)){
+    cycleFocus(dock.querySelectorAll('button:not([hidden],[aria-disabled=true])'),k)
+    return true
+  }
   if(k==='F1'){go('help');return true}
   if(k==='F8'){go('screens');return true}
   if(k==='F9'){go('stats');return true}
@@ -27560,7 +27627,7 @@ commands.order=(k,i,step)=>{const ids=lists[k],j=+i+(+step);[ids[i],ids[j]]=[ids
 commands.remove=(k,i)=>{lists[k].splice(+i,1);redraw()}
 commands.add=(k,id)=>{if(lists[k].length>=(k==='top'?16:24))return toast('No room for more shortcuts');lists[k].push(id);redraw();toast(shortcutName(id)+' added')}
 commands.restoreList=k=>{lists[k]=[...originalLists[k]];redraw()}
-register('dock_settings','Customize dock','sliders',()=>dockPosition()+set('showDock','Show dock','Keep the dock available in Work Focus.')+title('Pinned apps')+listEditor('dock')+links('desktop'))
+register('dock_settings','Customize dock','sliders',()=>dockPosition()+set('showDock','Show dock','Show shortcuts on the island and in Work Focus.')+title('Dock shortcuts')+listEditor('dock')+links('desktop'))
 register('hud_shortcuts','Edit HUD','grid',()=>{
   const k=['top','bottom','widgets'][values.corner]
   if(k==='widgets')return miniChoices('corner',['Top right','Bottom right','Widgets'])+set('showWidgets','Show widgets')+widgetSettings()+listEditor(k)
@@ -28212,7 +28279,7 @@ function sizeWidgetColumn(){
   if(col.classList.contains('hud-left')){
     const gutter=col.offsetLeft, bottom=innerHeight-col.offsetTop-col.offsetHeight
     const right=world.querySelector('.hud-corner.bottom'),bar=world.querySelector('.inventory-row')
-    const stop=bar&&bottom<bar.offsetHeight?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
+    const stop=bar&&bar.offsetTop<innerHeight-bottom?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
     limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
     const top=world.querySelector('.reference-row')
     const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12
@@ -28229,7 +28296,6 @@ function sizeWidgetColumn(){
   edge.classList.toggle('flip',rect.right+readout.offsetWidth+16>innerWidth)
   edge.classList.toggle('low',rect.top<readout.offsetHeight+16)
 }
-addEventListener('resize',sizeWidgetColumn)
 document.addEventListener('input',e=>{if(e.target.id==='widgetWidth'){values.widgetWidth=+e.target.value;sizeWidgetColumn()}})
 function changeWidth(edge,next){
   values.widgetWidth=bound(Math.round(next),+edge.ariaValueMin,+edge.ariaValueMax)
@@ -28918,6 +28984,135 @@ commands.saveCharacter=()=>{
   noteDraft(charField,rules);back();toast('Rule saved in this preview')
 }
 
+// The briefcase selects a project. This switcher selects a computer.
+const computers=['Work','Home']
+const deskLayout=()=>values.deskLayout?values.deskLayout-1:values.defaultLayout
+const dockSymbols={projects:'desktop',launcher:'plus',quick_find:'find',system_panel:'sliders',
+  sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
+const dockPalm=`<svg class="dock-palm" aria-hidden="true" viewBox="0 0 56 46" stroke="#203c41" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round">
+  <circle cx="42" cy="13" r="9" fill="#ffcf54"/>
+  <path fill="#52cbd1" d="M2 36Q10 31 29 31T54 36Q53 43 28 44T2 36Z"/>
+  <path fill="#ffdb81" d="M7 35Q11 26 26 26T47 35Q29 39 7 35Z"/>
+  <path fill="#cc8243" d="M22 12Q31 20 30 30L23 31Q25 19 18 13Z"/>
+  <path fill="#6fd760" d="M20 10Q9 -1 3 12Q12 10 18 14Q7 12 7 24Q15 18 22 15Q29 12 38 17Q38 7 24 10Q25 3 32 2Q22 0 20 10Z"/>
+  <path fill="#37b680" d="M21 12Q14 16 18 24L22 16Q29 21 32 21Q32 13 21 12Z"/>
+  <path fill="none" stroke="#fff7dc" stroke-width="2.5" d="M10 38L16 39M32 40L40 39"/>
+</svg>`
+
+function dockButton(id,title='',art='',kind=''){
+  const menu=['projects','window_settings','more'].includes(id)
+  const current=id==='hud'&&view==='hud'
+  const label=id==='projects'?computers[values.desk]+' · '+dockName(id):
+    id==='more'?'More shortcuts':current?'On the island':dockName(id)
+  const action=menu?'aria-haspopup="listbox" aria-expanded="false"':'data-go="'+id+'"'
+  return `<button class="dock-control ${kind}" data-dock="${id}" ${action} aria-label="${esc(label)}"
+    ${current?'aria-current="location" aria-disabled="true" tabindex="-1"':''}>
+    ${art||glyph(dockSymbols[id]||shortcutIcon(id))}
+    ${title?'<span class="dock-label">'+esc(title)+'</span>':''}
+    ${id==='projects'?icon(values.dockposition?'up':'down'):''}
+    ${tooltip(label)}</button>`
+}
+
+function appDock(){
+  if(!values.showDock)return ''
+  const island=view==='hud'
+  // The island sample has one running app. Work Focus also has active status tools.
+  const tasks=island?[values.desk?'browser':'t3']:['editor','browser']
+  const items=lists.dock.flatMap(id=>{
+    if(island&&['sound_sources','pip_activity','stats','focus_mode'].includes(id))return []
+    if(id==='windows')return tasks.filter(task=>!lists.dock.includes(task))
+    return available(id)?[id]:[]
+  })
+  if(!items.some(id=>id!=='divider'))return ''
+  const controls=items.map((id,i)=>{
+    if(id==='divider')return i&&i<items.length-1&&items[i-1]!=='divider'?'<i class="dock-rule" aria-hidden="true"></i>':''
+    if(id==='projects')return dockButton(id,computers[values.desk],icon('desktop'),'dock-work')
+    if(id==='hud')return dockButton(id,'Island',dockPalm,'dock-island')
+    if(id==='window_settings')return dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))
+    if(id==='launcher')return dockButton(id,'',icon('plus'),'dock-new')
+    if(!dockSymbols[id])return dockButton(id,name(id),badge(shortcutIcon(id)),'dock-task')
+    return dockButton(id)
+  })
+  const mode=island?'island':['reserved','overlay','auto-hide'][values.dockvisibility]
+  const more=dockButton('more','',icon('more'),'dock-more')
+  controls.splice(items.at(-1)==='hud'?-1:items.length,0,more)
+  return `<nav aria-label="Desktop dock" class="app-dock ${values.dockposition?'below':'above'} ${mode}">
+    ${controls.join('')}</nav>`
+}
+
+function dockMenu(button){
+  const id=button.dataset.dock
+  if(id==='projects'){
+    const destinations=['desktop','windows','projects','dock_settings']
+    openOptions(button,'Computers & workspaces',[...computers,...destinations.map(name)],values.desk,i=>{
+      if(i>=computers.length)return go(destinations[i-computers.length])
+      values.desk=i
+      render(false,'[data-dock="projects"]')
+    },['desktop','desktop','work','grid','folder','sliders'].map(icon))
+  }else if(id==='window_settings'){
+    const destinations=['focus_mode','keys','dock_settings','window_settings']
+    openOptions(button,'Window layout',[...layouts,...destinations.map(name)],deskLayout(),i=>{
+      if(i>=layouts.length)return go(destinations[i-layouts.length])
+      values.deskLayout=i+1
+      render(false,'[data-dock="window_settings"]')
+    },[...layouts.map(label=>label.toLowerCase()),'moon','keyboard','sliders','settings'].map(icon))
+  }else if(id==='more'){
+    const extra=[...button.parentNode.querySelectorAll('[data-dock][hidden]')]
+    openOptions(button,'More shortcuts',extra.map(b=>b.getAttribute('aria-label')),-1,
+      i=>go(extra[i].dataset.go),extra.map(b=>b.firstElementChild.outerHTML))
+  }
+}
+world.addEventListener('click',event=>{
+  const button=event.target.closest('[data-dock][aria-haspopup]')
+  if(button)dockMenu(button)
+})
+
+// Fit the space between the actual HUD corners, including customized shortcuts.
+// Keep full-size targets. Shed labels first, then move extra tools into More.
+function fitDock(){
+  const dock=world.querySelector('.app-dock')
+  if(!dock)return
+  let width=innerWidth-24
+  if(view==='hud'&&!values.dockposition){
+    const left=world.querySelector('.hud-home').getBoundingClientRect().right
+    const right=world.querySelector('.hud-corner.top').getBoundingClientRect().left
+    const slot=innerWidth-2*Math.max(left,innerWidth-right)-22
+    dock.classList.toggle('own-row',slot<350)
+    if(slot>=350)width=slot
+  }
+  const more=dock.querySelector('.dock-more')
+  for(const item of dock.children)item.hidden=item===more
+  dock.classList.remove('short','compact','overflow')
+  if(dock.offsetWidth>width)dock.classList.add('short')
+  if(dock.offsetWidth>width)dock.classList.add('compact')
+  if(dock.offsetWidth>width){
+    dock.classList.add('overflow')
+    more.hidden=false
+    const extras=[...dock.querySelectorAll('[data-go]:not(.dock-new,.dock-island)')].reverse()
+    while(dock.offsetWidth>width&&extras.length)extras.shift().hidden=true
+  }
+  if(view==='desktop')highlightWindow()
+  for(const button of dock.querySelectorAll('button:not([hidden])')){
+    const tip=button.querySelector('.hud-tip'),x=button.getBoundingClientRect().left+button.offsetWidth/2
+    const margin=tip.offsetWidth/2+8
+    tip.style.setProperty('--tip-shift',bound(x,margin,innerWidth-margin)-x+'px')
+  }
+}
+function highlightWindow(){
+  for(const task of world.querySelectorAll('.app-dock .dock-task')){
+    if(task.dataset.go===(values.focusedApp||'editor'))task.setAttribute('aria-current','true')
+    else task.removeAttribute('aria-current')
+  }
+}
+function selectWindow(event){
+  const pane=event.target.closest('.desk-window')
+  if(!pane)return
+  values.focusedApp=pane.querySelector('.window-bar [data-go]').dataset.go
+  highlightWindow()
+}
+world.addEventListener('focusin',selectWindow)
+world.addEventListener('pointerdown',selectWindow)
+
 // Camera and island hotspots share the same 16:9 crop at every window size.
 const points=[
   [25,37,21,27,'projects','Seaside Studio'],[18,61,14,15,'cinema','Tape deck TV'],
@@ -28930,8 +29125,7 @@ const points=[
 const hitTargets=()=>`<div class="hit-map">${points.map(([x,y,w,h,id,label])=>`<button class="bay-hit" data-go="${id}" aria-label="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${label}</span></button>`).join('')}</div>`
 const tooltip=label=>`<span aria-hidden="true" class="hud-tip">${esc(label)}</span>`
 function tileButton(id,keyHint='',css=''){
-  const label=css==='dock-key'?dockName(id):shortcutName(id)
-  if(id==='divider')return '<i class="dock-rule"></i>'
+  const label=shortcutName(id)
   return `<button class="hud-key ${css}" data-go="${id}" aria-label="${esc(label)}">${badge(shortcutIcon(id))}${keyHint?'<kbd>'+keyHint+'</kbd>':''}${tooltip(label)}</button>`
 }
 function pocketsRow(){
@@ -28956,7 +29150,7 @@ function corner(k){
 
 function islandHUD(){
   const label=['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]
-  return hitTargets()+
+  return appDock()+hitTargets()+
     `<div class="hud-home">${tileButton('phone','Tab','home-phone')}<button class="hud-pill location" data-go="projects">${icon('work')}<span>${label}</span>${icon('down')}</button></div>
     <div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>
     ${corner('top')}${corner('bottom')}
@@ -28987,12 +29181,9 @@ commands.rotate=()=>{values.spin=(values.spin+1)%4;redraw()}
 commands.capture=()=>{photo=values.time===3?body.classList.contains('night')?2:body.classList.contains('sunset')?1:0:values.time;go('photo');toast('Photo preview')}
 const windowBar=(name,id)=>`<div class="window-bar"><b>${name}</b>${round('data-go="'+id+'"','Open '+name,'window_maximize')}${round('data-go="hud"','Return to island','close')}</div>`
 function desktopHUD(){
-  const visible=values.showDock?lists.dock:['launcher']
-  return `<div class="desk-world pos-${values.dockposition} layout-${values.defaultLayout}">
-    <div class="desk-head">${to('hud','Island','island','primary')}${to('projects',desks[values.selectedDesk],'work')}${to('window_settings','Layout','tiled')}${round('data-go="system_panel"','Computer settings','sliders')}</div>
+  return appDock()+`<div class="desk-world layout-${deskLayout()}">
     <div class="desk-windows"><section class="desk-window">${windowBar('Workbench','editor')}<div class="desk-inner">${input('welcome.md','editorText','Welcome to the island!\n\nThe boat leaves at sunset.\nMeet us by the green door.','',true)}${actions(demo('Save','check','primary'),to('drawer','Files','folder'),to('codex','Ask Pip','agent'))}</div></section>
     <section class="desk-window">${windowBar('Island journal','browser')}<div class="desk-inner">${preview(0)}${title('A new studio by the sea')}${hint('Look for the teal door across from the radio.')}${actions(to('reader','Read field notes','file'))}</div></section></div>
-    <div aria-label="Desktop dock" class="app-dock ${values.dockvisibility===2?'auto-hide':''}">${visible.map(id=>tileButton(id,'','dock-key')).join('')||tileButton('launcher')}</div>
   </div>`
 }
 const worldView=()=>view==='camera'?cameraHUD():view==='builder'?buildSample():view==='desktop'?desktopHUD():view==='loading'?`<div class="loading-bay"><div>${badge('game')}<h1>Puffin Bay</h1>${progress(84)}<p>Preparing Seaside Studio…</p>${to('hud','Enter island','island','primary')}</div></div>`:islandHUD()
