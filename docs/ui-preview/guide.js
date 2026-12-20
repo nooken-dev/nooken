@@ -101,6 +101,11 @@ function navigation(){
     text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Back returns to that category.',
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
+    text('Native Linux desktop','The examples use sample devices and files. The installed apps and desktop services supply the live content on Linux.',
+      actions(to('connections','Wi-Fi','wifi'),act('No Bluetooth devices','nativeExample:bluetooth:empty','bluetooth'),
+        act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
+        act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
+        to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
     text('Leaving a screen','Use a chevron for nested pages and a launch arrow for external actions. Keep Quit in System behind a confirmation. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
 }
 

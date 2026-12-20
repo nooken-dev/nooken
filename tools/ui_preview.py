@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
-SCRIPTS = ("island", "settings", "screens", "gameplay-collections", "work-apps", "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "keyboard-shortcuts", "guide", "hud")
-STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window-preview", "launcher", "guide", "gameplay", "integrations", "work-apps")
+SCRIPTS = ("island", "settings", "screens", "gameplay-collections", "work-apps", "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "keyboard-shortcuts", "native-desktop", "guide", "hud")
+STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window-preview", "launcher", "guide", "gameplay", "integrations", "work-apps", "native-desktop")
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
@@ -55,6 +55,13 @@ ROLES = {
     "meeting-matte": "meeting.screen_backdrop", "whiteboard-paper": "whiteboard.editor_paper",
     "whiteboard-grid": "whiteboard.pan_grid", "whiteboard-border": "whiteboard.canvas_border",
     "settings-privacy": "settings.privacy_background", "settings-quit-warning": "settings.quit_warning_background",
+    "native-tint": "mint", "native-audio-input": "sea", "native-inactive-card": "settings.inactive_card",
+    "native-tray-power": "settings.tray_power_background", "native-tray-clock": "settings.tray_clock_background",
+    "native-warning": "settings.warning_background",
+    "native-range-track": "media.record_track", "native-range-fill": "media.record_progress",
+    "native-range-hover": "media.record_progress_hover", "native-range-thumb": "media.record_thumb",
+    "native-range-thumb-hover": "media.record_thumb_hover",
+    "sharing-shade": "desktop.sharing_shade", "sharing-stop": "desktop.sharing_stop", "sharing-indicator": "night",
     **{f"typing-{key.replace('_', '-')}": f"typing_switches.{key}" for key in (
         "tile", "tile_hover", "tile_selected", "tile_selected_border", "key_shadow", "key_legend", "key_legend_ink",
         "selection_marker", "selection_check",
@@ -106,6 +113,7 @@ METRICS = {
     "book-rail": "HERO", "book-bird": "TILE_SM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
     "settings-lead": "LEAD", "settings-choice-height": "HERO", "settings-key-width": "TILE_SM",
+    "native-clock-type": "CLOCK",
     "settings-lane-height": "LIMIT", "settings-lane-width": "PICKER",
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
