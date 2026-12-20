@@ -116,7 +116,7 @@ func exercise():
     await click(control("SavePhoto"))
     check(not photo.saving and game.mode=="web_photo" and photos().is_empty(),"A filename cannot designate an external path")
     photo.filename.text=NAME.trim_suffix(".png")
-    if is_instance_valid(game.ui.toast_node):game.ui.toast_node.hide()
+    game.ui.dismiss_toast()
     await capture("web_photo_selection")
     var area:Rect2i=c.area()
     var expected:Image=photo.source.get_region(area)

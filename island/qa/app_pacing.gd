@@ -217,9 +217,11 @@ func _check_return(web: int) -> void:
     check(_presenting(web) and feeds.active==web,"Launcher returns to the live browser")
     game.toast("Focus notification","agent")
     await pause(.22)
-    check(RenderingServer.render_loop_enabled and not _presenting(web),"Messages remain visible over fullscreen")
+    check(_presenting(web) and not RenderingServer.render_loop_enabled and
+        not game.ui.toast_node.is_visible_in_tree() and game.ui.handset._notices[0].message == "Focus notification",
+        "Fullscreen keeps presenting and the phone receives the message")
     await pause(3.25)
-    check(_presenting(web),"Exclusive presentation resumes after the message")
+    check(_presenting(web),"Exclusive presentation stays active after the message expires")
     await leave_hosted_app()
     await pause(.32)
     check(RenderingServer.render_loop_enabled and not _presenting(web) and space.fullscreen_id<0,

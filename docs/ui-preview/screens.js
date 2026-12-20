@@ -8,12 +8,20 @@ function phoneControls(){
     links('tuner','media')+actions(to('settings','Game settings','settings'),to('system_panel','System tray','grid'))
 }
 commands.soundPanel=()=>{values.systemTab=1;go('system_panel')}
+const recentNotices=[]
+function phoneUpdates(){
+  const samples=values.cleared?'':links(['worker_menu','Milo found a parcel by the pier.'],['printer_camera','Buoy stand · 68% printed'],
+    ['meeting','Design review starts at 11:30.'],['backup','Your island was backed up this morning.'])
+  const notices=recentNotices.map(({message})=>sub(message,'')).join('')+samples
+  return sub('Notifications','Since your last visit',notices?act('Clear','notices','check'):'')+
+    (notices||card('Up to date',hint('No new notifications.')))+links('codex_tasks')
+}
 register('phone','Phone','phone',()=>`<header class="phone-line">${badge('phone')}<div><strong>Kitt’s phone</strong><small><time data-clock></time> · <span data-dayline></span></small></div>${to('projects',desks[values.selectedDesk],'work')}</header>`+
   miniChoices('phoneTab',['Controls','Island','Updates'])+
   [phoneControls,()=>chips(['bag','camera','style','album','build','islands','meetings','devices','search','help','settings','app_library'])+links('projects','launcher','keys'),
-    ()=>sub('Notifications','Since your last visit',act('Clear','notices','check'))+(values.cleared?card('Up to date',hint('No new notifications.')):links(['worker_menu','Milo found a parcel by the pier.'],['printer_camera','Buoy stand · 68% printed'],['meeting','Design review starts at 11:30.'],['backup','Your island was backed up this morning.']))+links('codex_tasks')][values.phoneTab]())
+    phoneUpdates][values.phoneTab]())
 values.phoneTab=['controls','island','updates'].indexOf(gameData.phoneTab)
-commands.notices=()=>{values.cleared=true;redraw()}
+commands.notices=()=>{recentNotices.length=0;values.cleared=true;redraw()}
 register('style','Outfits','style',()=>{
   const styles=['Citrus Post','Blueberry','Lemon Soda','Tidepool']
   return `<div class="bay-looks">${styles.map((s,i)=>`<button class="choice" data-set="style:${i}" aria-pressed="${i===values.style}"><img alt="" src="${outfits[i]}"><span>${s}</span>${i===values.style?mark:''}</button>`).join('')}</div>`+

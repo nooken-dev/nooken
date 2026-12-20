@@ -117,7 +117,7 @@ func _begin():
     if local and stage.nodes.has(source):
         stage.carried_by_builder[source]=true
         stage.nodes[source].visible=false
-    if is_instance_valid(ui.toast_node):ui.toast_node.hide()
+    ui.dismiss_toast()
     ui.info.visible=false
     ui.overlay.visible=false
     ui.set_play_visible(true)

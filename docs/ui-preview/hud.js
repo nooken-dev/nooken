@@ -9,6 +9,76 @@ const points=[
 ]
 const hitTargets=()=>`<div class="hit-map">${points.filter(p=>routeAvailable(p[4])).map(([x,y,w,h,id,label])=>`<button class="bay-hit" data-go="${id}" aria-label="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${label}</span></button>`).join('')}</div>`
 const tooltip=label=>`<span aria-hidden="true" class="hud-tip">${esc(label)}</span>`
+
+const notice=$('#notice')
+const toastControls=['#book .sheet','#book .rail','#brand','#resume','#dock','#hints','dialog[open]',
+  '.flyout:popover-open','#sink-tip','.hud-home','.reference-row','.hud-corner','.widget-column',
+  '.app-dock','.held-slot button','.inventory-row','.inventory-row kbd','.hud-tip','.bay-hit span',
+  '.fps-chip','.camera-head','.camera-controls','.build-bar','.pocket-drop-card','.launcher-app-background'].join(',')
+let toastFrame,toastTimer,toastAnimation
+function dismissToast(){
+  clearTimeout(toastTimer)
+  cancelAnimationFrame(toastFrame)
+  toastAnimation?.cancel()
+  notice.hidden=true
+}
+function placeToast(){
+  const gap=parseFloat(token('toast-clearance'))
+  const {width,height}=notice.getBoundingClientRect()
+  const right=innerWidth-gap-width,bottom=innerHeight-gap-height
+  if(right<gap||bottom<gap)return false
+  const pockets=world.querySelector('.held-slot button,.inventory-row')
+  const shelf=pockets?.getBoundingClientRect()
+  const x=innerWidth/2-width/2,y=shelf?.height?shelf.top-height-gap:bottom
+  const origin=[bound(x,gap,right),bound(y,gap,bottom)]
+  const xs=[origin[0]],ys=[origin[1]],obstacles=[]
+  for(const el of document.querySelectorAll(toastControls)){
+    const rect=el.getBoundingClientRect()
+    if(!rect.width||!rect.height||getComputedStyle(el).visibility!=='visible')continue
+    const box={left:rect.left-gap,right:rect.right+gap,top:rect.top-gap,bottom:rect.bottom+gap}
+    obstacles.push(box)
+    for(const edge of [box.left-width,box.right])if(edge>=gap&&edge<=right)xs.push(edge)
+    for(const edge of [box.top-height,box.bottom])if(edge>=gap&&edge<=bottom)ys.push(edge)
+  }
+  let best, distance=Infinity
+  for(const top of ys)for(const left of xs){
+    const score=(left-origin[0])**2+(top-origin[1])**2
+    if(score>=distance||obstacles.some(box=>left<box.right&&left+width>box.left&&top<box.bottom&&top+height>box.top))continue
+    best=[left,top]
+    distance=score
+  }
+  if(!best)return false
+  notice.style.left=best[0]+'px'
+  notice.style.top=best[1]+'px'
+  return true
+}
+function followToast(){
+  notice.style.visibility=placeToast()?'visible':'hidden'
+  toastFrame=requestAnimationFrame(followToast)
+}
+function showToast(message){
+  dismissToast()
+  const now=Date.now(),last=recentNotices[0]
+  if(last?.message!==message||now-last.time>=appliedStock('ui.phone.duplicate_notice_ms')){
+    recentNotices.unshift({message,time:now})
+    if(recentNotices.length>appliedStock('ui.phone.notice_limit'))recentNotices.pop()
+    if(view==='phone'&&values.phoneTab===2)redraw()
+  }
+  notice.innerHTML=icon('check')+'<span>'+esc(message)+'</span>'
+  notice.hidden=false
+  followToast()
+  const scale=values.motion||matchMedia('(prefers-reduced-motion: reduce)').matches?0:appliedStock('ui.motion.duration_scale')
+  if(scale)toastAnimation=notice.animate([{opacity:0},{opacity:1}],{duration:170*scale,easing:token('expo')})
+  const hold=message.length>55?'long_toast_seconds':'toast_seconds'
+  toastTimer=setTimeout(()=>{
+    const fade=1000*appliedStock('ui.motion.toast_fade_seconds')*scale
+    if(fade){
+      toastAnimation=notice.animate([{opacity:1},{opacity:0}],{duration:fade,easing:token('quart'),fill:'forwards'})
+      toastAnimation.onfinish=dismissToast
+    }else dismissToast()
+  },1000*appliedStock('ui.motion.'+hold))
+}
+
 function tileButton(id,keyHint='',css=''){
   const label=shortcutName(id)
   return `<button class="hud-key ${css}" data-go="${id}" aria-label="${esc(label)}">${badge(shortcutIcon(id))}${keyHint?'<kbd>'+keyHint+'</kbd>':''}${tooltip(label)}</button>`
@@ -64,7 +134,7 @@ let pocketDrag=null
 function beginPocketDrop(){
   body.setPointerCapture(pocketDrag.pointer)
   body.classList.add('pocket-dragging')
-  $('#notice').hidden=true
+  dismissToast()
   if(!closed){
     world.hidden=false
     world.innerHTML=islandHUD()
@@ -189,5 +259,5 @@ if(!guide&&startAt){
   closed=fieldModes.includes(view)
 }
 beginMenu()
-return {go,manual,category,back,layout,changed,turn,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,unmute:()=>muted.clear(),ids:[...screens.keys()]}
+return {go,manual,category,back,layout,changed,turn,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
 })()

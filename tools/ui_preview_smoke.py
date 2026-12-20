@@ -605,6 +605,42 @@ frame.onload = () => {
       if(get('.device-panel').hidden)get('[data-act="selectDevice:printer_camera"]').click()
       check(get('.device-panel .device-tools').outerHTML===tiles,'Guide and printer share the same tiles')
     }
+    const intersects = (a,b) => a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top
+    for (const [width,height] of sizes) {
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      const values=win.eval('values')
+      values.dockposition=1
+      values.motion=true
+      for (const theme of [0,1]) {
+        values.theme=theme
+        bay.go('hud',true)
+        if (!doc.querySelector('.held-slot button')) get('.inventory-row [data-act^="equip:"]').click()
+        const notice = get('#notice')
+        win.toast('package.json   ·   Puffin Bay   ·   Ctrl + Z')
+        const placed = notice.getBoundingClientRect()
+        const held = get('.held-slot button').getBoundingClientRect()
+        check(win.getComputedStyle(notice).visibility==='visible' && placed.top >= 0 && placed.left >= 0 && placed.right <= width &&
+              placed.bottom <= height && !intersects(placed,held) &&
+              !intersects(placed,get('.app-dock').getBoundingClientRect()) &&
+              !intersects(placed,get('.inventory-row').getBoundingClientRect()),
+              'Toast clears the held item, pockets and dock at '+width+' in appearance '+theme)
+        bay.go('settings')
+        const message='A longer island notification with enough text to wrap across more than one line in the toast.'
+        win.toast(message)
+        const settings = notice.getBoundingClientRect()
+        const blocked=win.getComputedStyle(notice).visibility==='hidden'
+        check((width < 1920 && blocked) || (!blocked && settings.top >= 0 && settings.bottom <= height &&
+              !intersects(settings,get('#book .sheet').getBoundingClientRect())),
+              'Long toast leaves Settings clear at '+width+' in appearance '+theme)
+        if (blocked) {
+          values.phoneTab=2
+          bay.go('phone',true)
+          check(get('#content').textContent.includes(message),'Phone keeps the message when there is no clear space')
+        }
+      }
+    }
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
     finish({screens:bay.ids.length, sizes, errors})
