@@ -24,12 +24,7 @@ const _FX := {
 	"notification": preload("res://audio/fx/notification.ogg"),
 	"attention_thunder": preload("res://audio/fx/lantern_thunder.ogg"),
 	"attention_lantern": preload("res://audio/fx/click.ogg"),
-	"attention_bell": preload("res://audio/fx/attention_bell.ogg"),
-	"attention_bubble": preload("res://audio/fx/attention_bubble.ogg"),
-	"attention_pop": preload("res://audio/fx/attention_pop.ogg"),
-	"attention_swish": preload("res://audio/fx/page.ogg"),
-	"attention_snap": preload("res://audio/foley/latch.ogg"),
-	"attention_land": preload("res://audio/fx/drop.ogg"),
+	"attention_fairy": preload("res://audio/fx/hey_listen.mp3"),
 	"click": preload("res://audio/fx/click.ogg"),
 	"page": preload("res://audio/fx/page.ogg"),
 	"door": preload("res://audio/fx/door.ogg"),
@@ -352,9 +347,10 @@ func cue(kind: String) -> void:
 	# Frequent actions should leave space for music and speech.
 	var gain:=_common_cue_gain if key in ["door","pickup","satchel","drop","print","dial","page","attention_thunder"] else _cue_gain
 	if key == "attention_lantern": gain = _common_cue_gain * .55
-	if key in ["attention_bell", "attention_bubble", "attention_pop", "attention_swish", "attention_snap", "attention_land"]:
-		gain = _common_cue_gain * (.41 if key == "attention_bell" else .58)
-		pitch = _rng.randf_range(.95, 1.06)
+	if key == "attention_fairy":
+		# Two workers can open their bottles together. Keep the call intelligible.
+		for voice in _voices:
+			if voice.playing and voice.stream == _FX.attention_fairy: return
 	_play(_FX[key], pitch, gain)
 
 

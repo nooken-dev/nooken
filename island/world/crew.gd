@@ -540,8 +540,8 @@ func render() -> void:
             _occupied.append(field.knock.bounds(world.camera))
         if field and field.balloons and field.balloons.is_visible_in_tree():
             _occupied.append(Attention.Balloons.sweep_bounds(world.camera, visitor.actor.global_position + visitor.actor.attention_offset))
-        if field and field.act and field.act.is_visible_in_tree():
-            _occupied.append(Attention.act_bounds(world.camera, visitor.actor.global_position, field.act.routine, field.act.hand))
+        if field and field.fairy and field.fairy.is_visible_in_tree():
+            _occupied.append(Attention.Fairy.sweep_bounds(world.camera, visitor.actor.global_position, field.fairy.hand))
     if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     _occupied.append_array(_window_rects)

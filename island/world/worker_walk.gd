@@ -677,10 +677,6 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
     guest.home = home if area==work_area else at
     pace = .0
     if _continue_balloon(world, guest.actor, space): return
-    var field = guest.actor._field
-    if field and field.act and field.act.lift > .0 and (field.act.retiring or not window_attention or not space or not space.visible \
-            or not space.allows(attention_routine) or not space.fits(world, guest.actor, at, attention_routine, attention_hand)):
-        if field.act.finish_landing(): return
     var following := follows_player() and not seeking
     if world.editing or world.free_cam or (not seeking and not following and (action in FINISHED or action=="question")): return
     if props.island_seat:

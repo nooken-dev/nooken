@@ -4,16 +4,15 @@ extends RefCounted
 const Kit := preload("res://people/field_kit.gd")
 const Umbrella := preload("res://people/attention_umbrella.gd")
 const Balloons := preload("res://people/attention_balloons.gd")
+const Fairy := preload("res://people/attention_fairy.gd")
 const Knock := preload("res://people/attention_knock.gd")
-const Act := preload("res://people/attention_act.gd")
 const ACTIONS := {
 	"search": "lens", "read": "folder", "carry": "folder",
 	"command": "terminal", "web": "terminal", "tool": "terminal",
 	"edit": "work", "reply": "work", "plan": "work",
 	"think": "thinking", "question": "wave", "done": "joy",
 	"rummage": "folder", "browse": "cast", "confirm": "check",
-	"attention_still": "", "rain_umbrella": "", "startled_run": "", "screen_knock": "", "balloon_attention": "",
-	"attention_act": ""
+	"attention_still": "", "rain_umbrella": "", "startled_run": "", "screen_knock": "", "fairy_bottle": "", "balloon_attention": ""
 }
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
 var projection := .0
@@ -27,7 +26,7 @@ var lift := .0
 var dangle := .0
 var crouch := .0
 var knock: Knock
-var act: Act
+var fairy: Fairy
 var gear := ""
 var requested := ""
 var elapsed := .0
@@ -51,9 +50,6 @@ static func prepare_props() -> void:
 func start(activity: String, socket: Node3D) -> void:
 	requested = ACTIONS.get(activity, "")
 	elapsed = .0
-	if act:
-		act.free()
-		act = null
 	if activity == "rain_umbrella":
 		if not umbrella:
 			umbrella = Umbrella.new()
@@ -75,6 +71,13 @@ func start(activity: String, socket: Node3D) -> void:
 		knock.begin()
 	elif knock:
 		knock.hide()
+	if activity == "fairy_bottle":
+		if not fairy:
+			fairy = Fairy.new()
+			socket.get_parent().add_child(fairy)
+		fairy.begin()
+	elif fairy:
+		fairy.hide()
 	if not kit and requested in PROPS:
 		kit = Kit.new()
 		socket.add_child(kit)
@@ -111,11 +114,9 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 	crouch = .0
 	if gear:
 		return ""
-	if act:
-		act.advance(dt)
-		lift = act.lift
-		crouch = act.crouch
-		dangle = act.dangle
+	if activity == "fairy_bottle":
+		fairy.advance(dt)
+		crouch = fairy.crouch
 	if activity == "balloon_attention":
 		balloons.advance(dt)
 		lift = balloons.lift
@@ -198,7 +199,8 @@ func _shelter(body: Node3D) -> void:
 func prepare(actor, body: Node3D, activity: String) -> void:
 	_body = Vector3.ZERO
 	_engaged = _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
-	if act and not gear: act.gesture(self, body)
+	if activity == "fairy_bottle" and not gear:
+		fairy.gesture(self, body)
 	if activity == "rain_umbrella" and not gear:
 		_shelter(body)
 	if activity == "startled_run" and not gear:
@@ -350,10 +352,10 @@ func face(actor, head: Node3D, activity: String) -> void:
 			actor._part.EyeL.scale.y *= 1. - .29 * focus
 			actor._part.BrowL.rotation.z -= .134 * focus
 			actor._part.BrowR.position.y += .012 * focus
-	elif act:
-		head.rotation += act.gaze
-		for eye in actor._rig_sides:
-			if eye.brow: eye.brow.position.y += act.brows
+	elif activity == "fairy_bottle":
+		head.rotation += fairy.gaze
+		for side in actor._rig_sides:
+			if side.brow: side.brow.position.y += fairy.brows
 	elif activity == "rain_umbrella" or activity == "startled_run":
 		var running := activity == "startled_run"
 		var fright := 1. if running else umbrella.fear
@@ -388,9 +390,6 @@ func face(actor, head: Node3D, activity: String) -> void:
 
 
 func attach(actor, torso: Transform3D) -> void:
-	if act and not gear:
-		act.attach(actor)
-		return
 	if actor.assignment == "rain_umbrella" and not gear:
 		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[umbrella.hand])
 		umbrella.hold(actor.global_basis, grip, actor.head_center())
@@ -400,6 +399,10 @@ func attach(actor, torso: Transform3D) -> void:
 		var model: Transform3D = actor._model.global_transform
 		balloons.hold(actor.global_basis, feet, model * torso, model * actor._palms[Balloons.TORCH_HAND],
 			model * actor._palms[1 - Balloons.TORCH_HAND], elapsed)
+		return
+	if actor.assignment == "fairy_bottle" and not gear:
+		var model: Transform3D = actor._model.global_transform
+		fairy.hold(model * actor._palms[fairy.hand], model * actor._palms[1 - fairy.hand])
 		return
 	if actor.assignment == "screen_knock" and not gear:
 		var knuckles: Vector3 = actor.to_global(actor._model.transform * actor._palms[knock.hand])
