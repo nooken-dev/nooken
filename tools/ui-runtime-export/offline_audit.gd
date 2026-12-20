@@ -10,6 +10,8 @@ const MATTE := Color("#35424a")
 var _game: Node
 var _options: Dictionary
 var _preferences: Dictionary
+var _notices: Array[Dictionary]
+var _unread_notices: int
 var _last_action: Dictionary
 var _action: JavaScriptObject
 var _read: JavaScriptObject
@@ -59,6 +61,8 @@ func _entered(child: Node) -> void:
 func _started(game: Node) -> void:
     _game = game
     _preferences = game.db.settings.duplicate(true)
+    _notices = game.ui.handset._notices.duplicate(true)
+    _unread_notices = game.ui.handset._unread
     game.force_input = _options.get("capture", false)
     if _options.get("capture", false):
         game.stage.light.edge.get_parent().hide()
@@ -125,6 +129,15 @@ func _reset() -> void:
         workspace.palette.dismiss(false)
         _game.monitors.leave()
     _game.close_all()
+    var pockets: Dictionary = _game.db.native.reset_pockets()
+    if not pockets.is_empty():
+        _game.db.pocket_slots = int(pockets.pocket_slots)
+        _game.db.revision = int(pockets.revision)
+        _game.ui.dismiss_toast()
+        _game.ui.handset._notices = _notices.duplicate(true)
+        _game.ui.handset._unread = _unread_notices
+        _game.ui.handset._update_badge()
+        _game.db.changed.emit([], [])
     var config := Paint.Config.active()
     if config and config.offline_stock_profile():
         config.apply_offline_stock(config.offline_stock_changes(), {})
