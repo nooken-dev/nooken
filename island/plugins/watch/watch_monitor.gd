@@ -23,6 +23,7 @@ var _glyphs: Dictionary[String, TextureRect] = {}
 var _labels: Dictionary[String, Label] = {}
 var _values: Dictionary[String, Label] = {}
 var _bars: Dictionary[String, ProgressBar] = {}
+var _available: Dictionary[String, bool] = {}
 var _memory_detail: Label
 
 
@@ -50,6 +51,9 @@ func attach(watch, card: Button) -> void:
     resized.connect(_fit)
     _widgets.presentation_changed.connect(_fit)
     _watch.updated.connect(_refresh)
+    _watch.app.applied_settings.connect(_refresh)
+    U.Config.watch(self, ["ui.motion"], _refresh)
+    visibility_changed.connect(_refresh)
     _style()
     _refresh()
 
@@ -150,7 +154,7 @@ func _refresh() -> void:
     for id in _ids:
         var value := data.hud_value(id)
         _values[id].text = value
-        if _bars.has(id): _bars[id].set_value_no_signal(maxf(0., data.hud_level(id)))
+        if _bars.has(id): _update_meter(id, data.hud_level(id))
         var line := "%s   %s" % [Data.HUD_METRICS[id].label, value]
         if id == "ram" and not memory.is_empty(): line += "   ·   " + memory
         readout.append(line)
@@ -159,12 +163,25 @@ func _refresh() -> void:
     _dial.queue_redraw()
 
 
+func _update_meter(id: String, level: float) -> void:
+    var animate := level >= 0. and _available.has(id) and is_visible_in_tree()
+    if level < 0.:
+        _available.erase(id)
+    else:
+        _available[id] = true
+    if animate:
+        U.progress_to(_bars[id], level)
+    else:
+        U.progress_to(_bars[id], maxf(0., level), 0.)
+
+
 func _rebuild_readings() -> void:
     U.clear(_grid)
     _glyphs.clear()
     _labels.clear()
     _values.clear()
     _bars.clear()
+    _available.clear()
     _rings.clear()
     _memory_detail = null
     for id: String in ["cpu","ram","gpu"] + _ids:
@@ -181,8 +198,9 @@ func _rebuild_readings() -> void:
         label.name = "MetricLabel_" + id
         _labels[id] = label
         if metric.ring:
-            var bar := U.progress_bar(copy, U.SNUG, 1., .001, TRACK, _accent(id))
+            var bar := U.progress_bar(copy, U.SNUG, 1., 0., TRACK, _accent(id))
             bar.name = "MetricBar_" + id
+            if id in _rings: bar.value_changed.connect(func(_level: float): _dial.queue_redraw())
             _bars[id] = bar
         if id == "ram":
             _memory_detail = U.trim(U.txt(copy, "", U.CAPTION, MUTED, U.TEXT))
@@ -195,7 +213,6 @@ func _rebuild_readings() -> void:
 
 
 func _draw_dial() -> void:
-    var data: Data = _watch.readings
     var center := _dial.size * .5
     var outer := minf(center.x, center.y)
     if outer <= 0.: return
@@ -205,6 +222,7 @@ func _draw_dial() -> void:
     var spacing := .19 if _rings.size() == 4 else .23
     for i in _rings.size():
         var id := _rings[i]
-        Art.meter_ring(_dial, center, radius * (1. - i * spacing), stroke, data.hud_level(id),
-            U.color(_accent(id)), track)
+        # The bar owns the animated level so its fill and ring share the same sample.
+        var level := _bars[id].value if _available.has(id) else -1.
+        Art.meter_ring(_dial, center, radius * (1. - i * spacing), stroke, level, U.color(_accent(id)), track)
     Art.pulse(_dial, center, radius / 53., U.foreground(U.INK if _widgets.game_style else INK), true)

@@ -24,6 +24,32 @@ const watchSamples={
   gpu_temperature:['56 °C'],vram:['2.3 GiB',19],disk_used:['46%',46],
   ram_available:['28.5 GiB'],logical_cpus:['16']
 }
+const watchActivity=[[2,18],[14,42],[6,28],[12,51]]
+let watchSampleIndex=0
+function watchReadout(){
+  return 'System monitor. '+values.watchMetricIds.map(id=>
+    [watchMetrics[id].label,...watchSamples[id].filter(value=>typeof value==='string')].join(' ')
+  ).join(', ')
+}
+function advanceWatchSample(){
+  const panels=[...all('.w-watch .widget-face')].filter(panel=>panel.offsetWidth&&!panel.closest('.is-collapsed'))
+  if(!panels.length)return
+  watchSampleIndex=(watchSampleIndex+1)%watchActivity.length
+  const [cpu,gpu]=watchActivity[watchSampleIndex]
+  for(const [id,level] of [['cpu',cpu],['gpu',gpu]]){
+    const sample=[level+'%',level]
+    watchSamples[id]=sample
+    for(const panel of panels){
+      const reading=panel.querySelector(`[data-metric="${id}"]`)
+      if(!reading)continue
+      reading.querySelector('b').textContent=sample[0]
+      reading.querySelector('.watch-meter > span').style.width=sample[0]
+      panel.querySelector(`[data-watch-ring="${id}"]`)?.setAttribute('stroke-dasharray',level+' 100')
+    }
+  }
+  for(const panel of panels)panel.setAttribute('aria-label',watchReadout())
+}
+setInterval(advanceWatchSample,1600)
 function setWatchMetrics(selection){
   values.watchMetricIds=[...new Set(selection.filter(id=>Object.hasOwn(watchMetrics,id)))]
   for(const id of Object.keys(watchMetrics))values['watchMetric_'+id]=values.watchMetricIds.includes(id)
@@ -59,7 +85,7 @@ function rings(ids=['cpu','ram','disk_free'],monitor=false){
       const track=monitor?'--watch-widget-track':`--watch-${accent}-track`
       const ink=monitor?`--watch-widget-${accent}`:`--watch-${accent}`
       return `<g stroke-width="${stroke}"><circle cx="42" cy="42" r="${radius}" stroke="var(${track})"/>
-        <circle cx="42" cy="42" r="${radius}" stroke="var(${ink})" stroke-dasharray="${level} 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 42 42)"/></g>`
+        <circle ${monitor?`data-watch-ring="${id}" `:''}cx="42" cy="42" r="${radius}" stroke="var(${ink})" stroke-dasharray="${level} 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 42 42)"/></g>`
     }).join('')}
     <path d="${monitor?'M31 42h5.8l3-6.7 4.4 13.4 3-6.7H53':'M31 42h6l3-8 5 16 3-8h5'}"
       stroke="var(${monitor?'--watch-widget-ink':'--watch-foreground'})" stroke-width="${monitor?2.25:3}" stroke-linejoin="round" stroke-linecap="round"/></svg>`
@@ -96,7 +122,7 @@ function widgetColumn(sample=false){
   const items=ids.map(id=>{
     const label={
       printer_camera:'Printer, ready. Open camera',
-      watch:'System monitor. '+values.watchMetricIds.map(id=>[watchMetrics[id].label,...watchSamples[id].filter(value=>typeof value==='string')].join(' ')).join(', '),
+      watch:watchReadout(),
       environment:'Clock and weather. Open Environment settings.'
     }[id]||widgetLabels[id]
     return `<div class="widget-shell w-${id}" data-widget="${id}">
@@ -105,7 +131,9 @@ function widgetColumn(sample=false){
     </div>`
   }).join('')
   const collapsed=!sample&&widgetsCollapsed
-  return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px;--zoom:${values.iconSize/100}">
+  const motion=stockByPath.get('ui.motion.duration_scale')
+  const motionScale=bound(stockApplied.get(motion.i)??motion.initial,0,4)
+  return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px;--zoom:${values.iconSize/100};--watch-motion-scale:${motionScale}">
     <div class="widget-stack" ${sample?'':'id="hud-widget-stack"'} ${collapsed?'inert':''}>${items}</div>
     <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" aria-description="Drag to resize · Double-click to reset">
       <span></span><output>${values.widgetWidth} px</output>

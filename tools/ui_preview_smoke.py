@@ -82,6 +82,31 @@ frame.onload = () => {
             'The gauge and divider adapt together at '+width)
       check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
             'The clock shows the date and time at '+width)
+      if (width === 1920) {
+        const fill = monitor.querySelector('[data-metric=cpu] .watch-meter > span')
+        const arc = monitor.querySelector('[data-watch-ring=cpu]')
+        const level = el => parseFloat(win.getComputedStyle(el).strokeDasharray)
+        const before = level(arc)
+        const beforeWidth = fill.getBoundingClientRect().width
+        win.tickWatchSample()
+        const goal = parseFloat(arc.getAttribute('stroke-dasharray'))
+        const barTransition = fill.getAnimations()[0], ringTransition = arc.getAnimations()[0]
+        if (win.matchMedia('(prefers-reduced-motion: reduce)').matches || doc.body.classList.contains('reduce')) {
+          check(!barTransition && !ringTransition && level(arc) === goal, 'Reduced motion updates Watch meters instantly')
+        } else {
+          check(barTransition && ringTransition && goal > before, 'The same Watch reading starts the bar and ring transitions')
+          for (const transition of [barTransition,ringTransition]) {
+            transition.pause()
+            transition.currentTime = transition.effect.getTiming().duration / 4
+          }
+          const fillWidth = fill.getBoundingClientRect().width
+          check(fillWidth > beforeWidth && level(arc) > before && level(arc) < goal,
+                'Watch meters render intermediate positions')
+          doc.body.classList.add('reduce')
+          check(level(arc) === goal && !fill.getAnimations().length, 'Reduced motion stops an active Watch transition')
+          doc.body.classList.remove('reduce')
+        }
+      }
       const toggle = get('.widget-collapse'), restore = get('.widget-restore')
       const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
       const expanded = column.getBoundingClientRect()
@@ -518,7 +543,18 @@ frame.onload = () => {
 }
 frame.width = 1920
 frame.height = 1080
-frame.srcdoc = PREVIEW_SOURCE
+// Drive the preview’s sample clock explicitly so the animation test owns each tick.
+const watchClock = `<script>
+const realInterval = window.setInterval
+window.setInterval = (callback, delay, ...args) => {
+  if (callback.name === 'advanceWatchSample') {
+    window.tickWatchSample = callback
+    return 0
+  }
+  return realInterval(callback, delay, ...args)
+}
+</scr`+`ipt>`
+frame.srcdoc = PREVIEW_SOURCE.replace('<head>', '<head>' + watchClock)
 </script>"""
 
 
