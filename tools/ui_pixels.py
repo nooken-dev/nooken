@@ -161,7 +161,7 @@ def capture_viewport(args, viewport, destination, manifest):
             if args.live_web:
                 dimensions = tuple(map(int, viewport.split("x")))
                 guide_ok = args.capture_web(args.preview, args.browser, dimensions, appearance, guide,
-                                           args.expected_cases, args.preview_digest, args.web_platform)
+                                           args.expected_cases, args.preview_digest, args.web_platform, args.timeout)
             else:
                 guide_cmd = [sys.executable, str(ROOT / "tools/ui_pixels_browser.py"), "--cases", str(manifest),
                              "--out", str(guide), "--viewport", viewport, "--appearance", appearance,
@@ -190,7 +190,7 @@ def main():
     parser.add_argument("--compositor-library", type=Path, help="Built Puffin Wayland library for hosted app routes")
     parser.add_argument("--vulkan-icd", type=Path, help="Optional Vulkan ICD JSON for choosing the game GPU")
     parser.add_argument("--drm-device", type=Path, help="Optional GPU render device for the isolated Sway output")
-    parser.add_argument("--timeout", type=int, default=600, help="Seconds allowed per capture process")
+    parser.add_argument("--timeout", type=int, default=600, help="Capture process limit and live Web response timeout in seconds")
     parser.add_argument("--report-only", action="store_true", help="Write the comparison without failing on pixel differences")
     args = parser.parse_args()
 

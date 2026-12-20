@@ -120,7 +120,7 @@ class DevTools:
 
 
 @contextlib.contextmanager
-def chromium(executable, viewport):
+def chromium(executable, viewport, response_timeout=30):
     with tempfile.TemporaryDirectory(prefix="puffin-ui-pixels-") as directory:
         profile = Path(directory) / "profile"
         port_file = profile / "DevToolsActivePort"
@@ -145,6 +145,7 @@ def chromium(executable, viewport):
                     log.seek(0)
                     raise RuntimeError("Chromium did not start DevTools. " + log.read()[-1400:].decode("utf8", "replace"))
                 with socket.create_connection(("127.0.0.1", int(endpoint[0])), timeout=30) as stream:
+                    stream.settimeout(response_timeout)
                     with stream.makefile("rb") as reader:
                         cdp = DevTools(stream, reader, endpoint[1])
                         try:

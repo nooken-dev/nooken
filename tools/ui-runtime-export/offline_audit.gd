@@ -110,6 +110,10 @@ func _reset() -> void:
         workspace.palette.dismiss(false)
         _game.monitors.leave()
     _game.close_all()
+    var config := Paint.Config.active()
+    if config and config.offline_stock_profile():
+        config.apply_offline_stock(config.offline_stock_changes(), {})
+        if _game.has_meta("stock_draft"): _game.remove_meta("stock_draft")
     _game.db.settings.clear()
     _game.db.settings.merge(_preferences.duplicate(true))
     _game.apply_settings()
@@ -128,10 +132,21 @@ func _reset() -> void:
 
 func _prepare(action: String, target: String) -> void:
     var matches: Array[Control] = []
+    var by_text := target.begins_with("text:")
+    var label := target.trim_prefix("text:")
     for control: Control in _game.find_children("*", "Control", true, false):
-        if String(control.name) == target and _part_of_root(control): matches.append(control)
+        if not _part_of_root(control): continue
+        if by_text:
+            var text := _visible_text(control)
+            if not label in [text, control.accessibility_name, _semantic_text(control, text)]: continue
+        elif String(control.name) != target:
+            continue
+        matches.append(control)
+    if by_text and matches.size() > 1:
+        var actionable := matches.filter(func(node: Control): return node.focus_mode != Control.FOCUS_NONE)
+        if not actionable.is_empty(): matches = actionable
     if matches.size() != 1:
-        _last_action.merge({"status":"error","reason":"Expected one visible control named %s, found %s." % [target, matches.size()]}, true)
+        _last_action.merge({"status":"error","reason":"Expected one visible control matching %s, found %s." % [target, matches.size()]}, true)
         _publish()
         return
     var control := matches[0]
@@ -231,10 +246,8 @@ func _control_state(control: Control) -> Dictionary:
         if parent is Control and (parent.clip_contents or parent is ScrollContainer):
             clip = clip.intersection(_pixel_rect(parent))
         parent = parent.get_parent()
-    var text := ""
     var secret: bool = control is LineEdit and control.secret
-    if control is Button or control is Label or control is RichTextLabel or control is TextEdit or (control is LineEdit and not secret):
-        text = control.text
+    var text := _visible_text(control)
     var key := &"default_color" if control is RichTextLabel else &"font_color"
     var focusable := control.focus_mode != Control.FOCUS_NONE
     if control is BaseButton and control.disabled: focusable = false
@@ -296,6 +309,13 @@ func _control_state(control: Control) -> Dictionary:
         state.merge({"font_family":font.get_font_name(), "font_size":size, "font_weight":weight,
             "painted_font_size":size * rect.size.y / control.size.y, "text_color":"#" + color.to_html()})
     return state
+
+
+func _visible_text(control: Control) -> String:
+    if control is Button or control is Label or control is RichTextLabel or control is TextEdit:
+        return control.text
+    if control is LineEdit and not control.secret: return control.text
+    return ""
 
 
 func _semantic_text(control: Control, text: String) -> String:
