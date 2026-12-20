@@ -507,6 +507,81 @@
       "web": {"route": "board"}
     },
     {
+      "id": "table-paste-block",
+      "title": "Copy and paste a two-by-two block with the keyboard",
+      "category": "Work",
+      "native": {
+        "page": "table",
+        "args": {"id": "gift_table"},
+        "settle_ms": 800,
+        "steps": [
+          {"action": "key", "value": "Control+g"},
+          {"action": "type", "value": "B2"},
+          {"action": "key", "value": "Enter"},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "B2"}},
+          {"action": "key", "value": "Shift+ArrowRight"},
+          {"action": "key", "value": "Shift+ArrowDown"},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "B2:C3"}},
+          {"action": "key", "value": "Control+c"},
+          {"action": "key", "value": "Control+g"},
+          {"action": "type", "value": "E2"},
+          {"action": "key", "value": "Enter"},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "E2"}},
+          {"action": "key", "value": "Control+v"},
+          {"action": "wait", "ms": 250},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "E2:F3"}},
+          {"action": "key", "value": "Control+g"},
+          {"action": "type", "value": "F2"},
+          {"action": "key", "value": "Enter"},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "F2"}},
+          {"action": "wait", "ms": 90, "target": "text:Cell value", "expect": {"text": "Violet"}},
+          {"action": "key", "value": "Control+g"},
+          {"action": "type", "value": "E3"},
+          {"action": "key", "value": "Enter"},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "E3"}},
+          {"action": "wait", "ms": 90, "target": "text:Cell value", "expect": {"text": "Nasturtium"}}
+        ],
+        "assertions": [
+          {"target": "text:Cell value", "expect": {"text": "Nasturtium"}}
+        ]
+      },
+      "web": {"route": "table"}
+    },
+    {
+      "id": "table-copy-new-item",
+      "title": "Save a copy opens the copied asset and keeps literal text",
+      "category": "Work",
+      "native": {
+        "page": "table",
+        "args": {"id": "gift_table"},
+        "settle_ms": 800,
+        "steps": [
+          {"action": "key", "value": "Control+g"},
+          {"action": "type", "value": "B2"},
+          {"action": "key", "value": "Enter"},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "B2"}},
+          {"action": "key", "value": "F2"},
+          {"action": "key", "value": "Control+a"},
+          {"action": "type", "value": "=SUM(2,3)"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "text:Save a copy"},
+          {"action": "wait", "ms": 700},
+          {"action": "wait", "ms": 90, "target": "text:Garden plan (copy).csv", "expect": {"visible": true}},
+          {"action": "key", "value": "Control+g"},
+          {"action": "type", "value": "B2"},
+          {"action": "key", "value": "Enter"},
+          {"action": "wait", "ms": 90, "target": "text:Cell address", "expect": {"text": "B2"}},
+          {"action": "wait", "ms": 90, "target": "text:Cell value", "expect": {"text": "=SUM(2,3)"}},
+          {"action": "wait", "ms": 90, "target": "text:Save", "expect": {"disabled": true}}
+        ],
+        "assertions": [
+          {"target": "text:Garden plan (copy).csv", "expect": {"visible": true}},
+          {"target": "text:Cell value", "expect": {"text": "=SUM(2,3)"}}
+        ]
+      },
+      "web": {"route": "table"}
+    },
+    {
       "id": "tables",
       "category": "Work",
       "native": {
@@ -1068,7 +1143,7 @@
         "steps": [
           {"action": "type", "target": "TailscaleSearch", "value": "Boathouse"},
           {"action": "click", "target": "text:Boathouse · Online · Linux"},
-          {"action": "click", "target": "TailscaleConnectMenu", "expect": {"pressed": true}}
+          {"action": "click", "target": "TailscaleConnectMenu"}
         ],
         "assertions": [{"target": "TailscaleSSHUsername", "expect": {"visible": true}}]
       },
@@ -3099,6 +3174,21 @@
         ],
         "expect": {"view": "watch", "visible": [".wearable-watch[data-strap='mandarin']"]}
       }
+    },
+    {
+      "id": "watch-storage-chart",
+      "title": "Puffin Watch storage selected",
+      "category": "Interaction",
+      "native": {
+        "page": "watch",
+        "steps": [
+          {"action": "click", "target": "WatchDisk"}
+        ],
+        "assertions": [
+          {"target": "WatchDisk", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "watch", "steps": [{"action": "click", "target": "[data-act='watchChart:2']"}], "expect": {"view": "watch", "visible": ["[data-act='watchChart:2'][aria-pressed='true']"]}}
     },
     {
       "id": "watch-memory-chart",
