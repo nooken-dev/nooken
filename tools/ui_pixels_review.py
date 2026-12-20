@@ -79,6 +79,16 @@ def rating(score, observation, evidence):
     return {"score": score, "observation": observation, "evidence": evidence}
 
 
+def partly_clipped(control):
+    if isinstance(control.get("fully_visible"), bool):
+        return not control["fully_visible"]
+    outer = control.get("pixel_rect")
+    clipped = control.get("clipped_pixel_rect")
+    if not isinstance(outer, list) or len(outer) != 4 or not isinstance(clipped, list) or len(clipped) != 4:
+        return False
+    return any(not math.isclose(edge, visible, abs_tol=.01) for edge, visible in zip(outer, clipped))
+
+
 def review(details, surface, viewport, case, evidence):
     items = controls(details, surface)
     measured = {}
@@ -94,9 +104,16 @@ def review(details, surface, viewport, case, evidence):
                        else "The recorded panel bounds fit within the viewport.")
         measured["layout"] = rating(0 if outside else 2, observation, evidence)
     if items:
-        unnamed = sum(not label(control) for control in items)
-        observation = f"{len(items) - unnamed} of {len(items)} captured controls expose a discoverable label."
-        measured["affordance"] = rating(2 if not unnamed else 1 if unnamed < len(items) else 0, observation, evidence)
+        in_view = [control for control in items if not partly_clipped(control)]
+        if in_view:
+            named = sum(bool(label(control)) for control in in_view)
+            observation = f"{named} of {len(in_view)} controls in view expose a discoverable label."
+            clipped_count = len(items) - len(in_view)
+            if clipped_count == 1:
+                observation += " One other control extends past the visible area."
+            elif clipped_count:
+                observation += f" {clipped_count} other controls extend past the visible area."
+            measured["affordance"] = rating(2 if named == len(in_view) else 1 if named else 0, observation, evidence)
     font_sizes = [value["physical_px"] for control in items if label(control)
                   and (value := font(control, details, surface)) and isinstance(value["physical_px"], (int, float))]
     subject = "labeled control"

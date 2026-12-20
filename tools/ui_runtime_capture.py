@@ -68,6 +68,19 @@ class GameInput(Input):
     def settle(self):
         self.page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
 
+    def wait_for_host(self, keys):
+        pending = set(keys)
+        if not pending:
+            return
+        missing = pending
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            missing = pending.difference(self.state().get("host_reads", []))
+            if not missing:
+                return
+            time.sleep(0.05)
+        raise ValueError(f"The desktop sample did not answer {', '.join(sorted(missing))}")
+
     def activate_canvas(self, viewport):
         if self.command("focus_canvas") is not False:
             return
@@ -164,9 +177,6 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         return {"id": identifier, "status": "skipped", "reason": reason}
     if spec["page"] and spec["page"] not in routes:
         return {"id": identifier, "status": "skipped", "reason": "The Web game does not register this native route"}
-    if any(key in spec for key in ("host_wait", "update_state")) or any(
-            "host_wait" in step for step in spec.get("steps", [])):
-        return {"id": identifier, "status": "skipped", "reason": "This case needs a native host or a dedicated fixture"}
     try:
         if driver.down:
             driver._mouse("mouseMoved", (-1, -1), buttons=1)
@@ -176,6 +186,14 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             driver._mouse("mouseMoved", (-1, -1))
         driver.pointer = None
         driver.command("reset")
+        if "update_state" in spec:
+            update_state = spec["update_state"]
+            if not isinstance(update_state, str):
+                raise ValueError("The managed update fixture state must be a name")
+            driver.command("update", update_state)
+            result = driver.state().get("last_action", {})
+            if result.get("action") != "update" or result.get("status") != "complete":
+                raise ValueError(result.get("reason", "The Web update fixture did not apply"))
         lesson = spec.get("tutorial")
         if lesson:
             if not isinstance(lesson, str):
@@ -183,6 +201,7 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             driver.command("tutorial", lesson)
         if spec["page"]:
             driver.command("open", spec["page"], json.dumps(spec.get("args", {})))
+        driver.wait_for_host(spec.get("host_wait", []))
         driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
         state = driver.state()
         mode = "quick_find" if spec["page"] == "launcher" else spec["page"]
@@ -193,6 +212,7 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             raise ValueError(f"The Web game did not start tutorial lesson {lesson!r}")
         for step in spec.get("steps", []):
             driver.step(step)
+            driver.wait_for_host(step.get("host_wait", []))
             driver.settle()
             if "expect" in step:
                 driver.assert_state(driver.state(), step)
@@ -248,12 +268,16 @@ def capture(preview, browser, viewport, appearance, output, manifest, digest, pl
         page.call("Network.emulateNetworkConditions", offline=True, latency=0, downloadThroughput=0, uploadThroughput=0)
         page.call("Emulation.setDeviceMetricsOverride", width=viewport[0], height=viewport[1],
                   deviceScaleFactor=1, mobile=False)
-        query = urlencode({"game": "1", "capture": "1", "appearance": appearance, "platform": platform})
+        sample_fps = manifest.get("sample_fps", 0)
+        query = urlencode({"game": "1", "capture": "1", "appearance": appearance, "platform": platform,
+                           "sample_fps": sample_fps})
         page.call("Page.navigate", url=preview.as_uri() + "?" + query)
         boot = page.evaluate(WAIT_FOR_GAME)
         state = boot["state"]
         if state.get("platform", "portable") != platform:
             raise RuntimeError(f"The browser game did not start the {platform!r} fixture")
+        if state.get("sample_fps", 0) != sample_fps:
+            raise RuntimeError(f"The browser did not load the audit frame rate of {sample_fps} FPS")
         if any((tuple(state["viewport"]) != viewport, tuple(boot["frame"]) != viewport, boot["online"],
                 boot["scale"] != 1, state["appearance"] != appearance,
                 "#" + state["matte"][:6] != manifest["matte"].lower())):
@@ -265,6 +289,7 @@ def capture(preview, browser, viewport, appearance, output, manifest, digest, pl
         evidence = {
             "viewport": viewport, "appearance": appearance, "matte": manifest["matte"],
             "game_scene": state["scene"], "renderer": state["renderer"], "platform": platform,
+            "sample_fps": sample_fps,
             "browser": cdp.call("Browser.getVersion")["product"], "preview_sha256": digest,
             "browser_graphics": graphics.get("glRenderer"),
             "inventory": {"routes": sorted(routes), "unpaired_routes": sorted(routes - {

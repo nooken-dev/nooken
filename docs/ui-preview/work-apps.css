@@ -138,6 +138,7 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .work-web-menu{display:grid;gap:var(--watch-line-gap)}
 .work-web-menu .chunk{width:100%;text-align:start}
 .work-browser-full .app-browser>.work-app-bar{display:none}
+.work-app.app-table{background:var(--work-table-ribbon)}
 .work-table-body{display:flex;flex-direction:column;min-height:0;flex:1;padding:var(--device-gap) var(--device-pad);gap:var(--menu-gap)}
 .work-table-body .work-app-bar>[data-app-input=workTableAddress]{flex:0 1 var(--picker-width)}
 .work-sheet-grid{flex:1;min-height:0;overflow:auto;border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner);background:var(--face)}

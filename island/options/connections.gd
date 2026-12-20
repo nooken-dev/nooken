@@ -217,6 +217,7 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
         var button := U.button(row, action.capitalize(), _choose.bind(action, item),
             U.WHITE if online else U.PINE, U.DARK if online else U.WHITE, "", U.TOOL)
         button.name = action.capitalize()
+        button.accessibility_name = "%s %s" % [button.text, _name(item)]
         button.disabled = busy
     if known:
         var forget := U.round_btn(row, "trash", "Forget " + _name(item), _choose.bind("forget", item), U.TOOL, U.CLEAR, BRICK)

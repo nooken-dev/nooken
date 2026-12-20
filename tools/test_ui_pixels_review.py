@@ -9,6 +9,17 @@ from tools import ui_pixels_review as review
 
 
 class TextMeasurementsTests(unittest.TestCase):
+    def test_clipped_buttons_do_not_count_as_visible_affordances(self):
+        details = {"visible_controls": [
+            {"type": "Button", "text": "Continue", "fully_visible": True},
+            {"type": "Button", "text": "Done", "pixel_rect": [0, 600, 60, 25],
+             "clipped_pixel_rect": [0, 600, 60, 2]},
+        ]}
+        scored = review.review(details, "native", [1000, 654], {}, "captures/results.json")
+        self.assertEqual(scored["affordance"]["score"], 2)
+        self.assertIn("1 of 1 controls in view", scored["affordance"]["observation"])
+        self.assertIn("One other control", scored["affordance"]["observation"])
+
     def test_static_screen_gets_a_legibility_score_without_controls(self):
         details = {"text_runs": [{"text": "Loading island", "font": {"size": "20px", "font_px": 12.5}}]}
         scored = review.review(details, "guide", [1000, 654], {}, "startup/results.json")

@@ -169,16 +169,15 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .guide-topics .field{flex:1}
 
 .settings-audio,.sound-detail{display:grid;gap:var(--library-gap)}
-.sound-detail{gap:var(--dialog-gap)}
-.settings-audio>h2,.sound-detail h2{margin:0}
-.sound-detail h2,.typing-heading h3{font-size:var(--settings-lead);font-weight:var(--button-weight)}
+.settings-audio>h2,.audio-actions h2{margin:0}
+.audio-actions h2,.typing-heading h3{font-size:var(--settings-lead);font-weight:var(--button-weight)}
 .sound-detail p{font-size:var(--library-name);font-weight:var(--reading-weight)}
 .settings-audio .bay-speaker{gap:var(--library-gap)}
 :is(.settings-audio,.sound-detail-levels) .level{display:grid;gap:var(--library-tight)}
 .sound-detail-levels .level h3{font-size:var(--library-body);font-weight:var(--button-weight);color:var(--ink)}
 .bay-page :is(.settings-audio,.sound-detail-levels) .level output{font-size:var(--library-body);font-weight:var(--picker-weight)}
 .sound-detail .bay-card{padding-inline:calc(var(--launcher-inset) - var(--outline))}
-.sound-detail .typing-card{padding-block:calc(var(--dialog-gap) - var(--outline));gap:var(--library-gap)}
+.sound-detail .typing-card{padding-block:calc(var(--library-gap) - var(--outline));gap:var(--library-gap)}
 .sound-detail-levels{padding-block:calc(var(--library-gap) - var(--outline));gap:var(--library-pad)}
 .audio-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--icon-gap)}
 .audio-tool.chunk{
@@ -220,6 +219,7 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .desktop-settings-page .settings-footer>.chunk>.sym{width:var(--library-tool-icon)}
 .window-settings-scroll{display:flex;flex:1;min-height:0;flex-direction:column;gap:var(--library-gap);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;scrollbar-gutter:stable;padding-block:var(--icon-gap) var(--library-tight);margin-inline-end:calc(-1 * var(--icon-gap));padding-inline-end:var(--watch-line-gap)}
 .window-settings-scroll>*{flex:none}
+.desktop-settings-page>.sound-detail,.hud-motion-page>.window-settings-scroll{gap:var(--icon-gap)}
 .window-settings-scroll .default-layout,.desktop-choice-row{display:grid;min-width:0;gap:var(--library-gap)}
 .window-settings-scroll .default-layout{gap:var(--book-edge)}
 .window-settings-scroll .default-layout .choices+p{margin:0;font-size:var(--library-name);font-weight:var(--weight-strong,750)}
@@ -361,6 +361,9 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 :is(.hud-motion-timings,.settings-audio,.sound-detail-levels) .range:has(input:disabled){--thumb-fill:var(--readonly-face);--thumb-edge:var(--quiet-outline)}
 :is(.hud-motion-timings,.settings-audio,.sound-detail-levels) .range::before{height:var(--rail-height);border-radius:var(--chip-corner);background:linear-gradient(90deg,var(--slider-fill) var(--split),var(--seam) var(--split))}
 :is(.hud-motion-timings,.settings-audio,.sound-detail-levels) .range input{min-height:var(--library-page-button);border-radius:var(--chip-corner)}
+:is(.hud-motion-timings,.settings-audio,.sound-detail-levels,.home-level) .range input:focus-visible{
+  outline-width:var(--selected-outline);outline-offset:0
+}
 :is(.hud-motion-timings,.settings-audio,.sound-detail-levels) input::-webkit-slider-runnable-track{height:var(--rail-height)}
 :is(.hud-motion-timings,.settings-audio,.sound-detail-levels) input::-moz-range-track{height:var(--rail-height)}
 :is(.hud-motion-timings,.settings-audio,.sound-detail-levels) input::-webkit-slider-thumb{
@@ -369,7 +372,7 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 }
 :is(.hud-motion-timings,.settings-audio,.sound-detail-levels) input::-moz-range-thumb{border:var(--selected-outline) solid var(--thumb-edge);background:var(--thumb-fill)}
 .hud-motion-actions{display:flex;flex-wrap:wrap;gap:var(--icon-gap)}
-.hud-motion-actions .chunk,.hud-motion-shortcuts{padding-block:0}
+.hud-motion-actions .chunk{padding-block:0}
 .level:has(input:disabled){opacity:.55}
 .settings-empty{text-align:center;display:grid;justify-items:center;gap:var(--library-gap);padding:var(--launcher-inset);min-height:var(--settings-lane-height)}
 .settings-empty>.sym{width:var(--library-badge);height:var(--library-badge);color:var(--sea)}

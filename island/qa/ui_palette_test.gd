@@ -366,6 +366,10 @@ func _audit_stock(app, folder: String) -> void:
             _assert_contrast(U.foreground(role),client,4.5,"%s %s" % [mode,role])
         _assert_contrast(U.color(&"desktop.window_status_accent"),U.color(&"desktop.window_status_track"),3.,
             "%s app launch progress against its track" % mode)
+        var table_surface := U.background(&"table.ribbon")
+        _assert_contrast(U.foreground(U.PINE), table_surface, 4.5, mode + " table formula hint")
+        _assert_contrast(U.foreground(U.SOFT), table_surface, 4.5, mode + " table keyboard hints")
+        _assert_contrast(U.foreground(U.PINE), U.background(&"table.soft"), 4.5, mode + " table format badge")
         var previous := _contrast_checks
         for page: String in [""] + PAGES:
             if page and not _open_page(app,page): continue

@@ -58,6 +58,7 @@ var _held_title: Label
 var _layout_queued := false
 var stamp:Label
 var date:Label
+var clock_source: Callable
 var corner:Label
 var quickbar:HBoxContainer
 var status_text:Label
@@ -543,8 +544,12 @@ func _reveal(control: Control, on: bool) -> void:
         control.modulate.a = 0.
         U.motion(control,func(alpha: float): control.modulate.a = alpha,0.,1.,.17,U.EXPO)
 
+func local_datetime() -> Dictionary:
+    return clock_source.call() if clock_source.is_valid() else Time.get_datetime_dict_from_system()
+
+
 func _clock():
-    var now=Time.get_datetime_dict_from_system()
+    var now=local_datetime()
     var key="%02d:%02d"%[now.hour,now.minute]
     if key==_clock_stamp:return
     _clock_stamp=key

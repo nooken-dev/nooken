@@ -744,7 +744,7 @@ func _details():
         slider.add_theme_stylebox_override("slider",U.plate(U.FOG,U.R_TRACK,0,U.XS))
         slider.add_theme_stylebox_override("grabber_area",U.plate(U.TEAL,U.R_TRACK,0,U.XS))
         slider.add_theme_stylebox_override("grabber_area_highlight",U.plate(U.PINE,U.R_TRACK,0,U.XS))
-        slider.add_theme_stylebox_override("focus",U.focus_ring(U.R_CHIP))
+        U.slider_focus(slider)
         slider.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
         slider.scrollable=false
         slider.editable=not disabled

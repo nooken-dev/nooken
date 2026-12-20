@@ -1,5 +1,6 @@
 {
   "matte": "#35424a",
+  "sample_fps": 60,
   "cases": [
     {
       "id": "hud",
@@ -176,7 +177,15 @@
     {
       "id": "settings-sound-detail",
       "category": "Settings",
-      "native": {"page": "sound_detail"},
+      "native": {
+        "page": "sound_detail",
+        "assertions": [
+          {"target": "StepGrass", "expect": {"fully_visible": true}},
+          {"target": "StepBoards", "expect": {"fully_visible": true}},
+          {"target": "StepSnow", "expect": {"fully_visible": true}},
+          {"target": "DoneSound", "expect": {"fully_visible": true}}
+        ]
+      },
       "web": {"route": "sound_detail"}
     },
     {
@@ -188,7 +197,15 @@
     {
       "id": "settings-hud-animation",
       "category": "Settings",
-      "native": {"page": "hud_animation"},
+      "native": {
+        "page": "hud_animation",
+        "assertions": [
+          {"target": "HudMotionPreview", "expect": {"fully_visible": true}},
+          {"target": "HudMotionDefaults", "expect": {"fully_visible": true}},
+          {"target": "HudMotionShortcuts", "expect": {"fully_visible": true}},
+          {"target": "HudMotionDone", "expect": {"fully_visible": true}}
+        ]
+      },
       "web": {"route": "hud_animation"}
     },
     {
@@ -422,7 +439,11 @@
     {
       "id": "cove-radio",
       "category": "Media",
-      "native": {"page": "tuner"},
+      "native": {
+        "page": "tuner",
+        "settle_ms": 800,
+        "assertions": [{"target": "Seek", "expect": {"visible": true, "editable": true}}]
+      },
       "web": {"route": "tuner"}
     },
     {
@@ -488,7 +509,15 @@
     {
       "id": "tables",
       "category": "Work",
-      "native": {"page": "table", "args": {"id": "gift_table"}, "settle_ms": 800},
+      "native": {
+        "page": "table", "args": {"id": "gift_table"}, "settle_ms": 800,
+        "assertions": [
+          {"target": "text:Garden plan.csv", "expect": {"visible": true}},
+          {"target": "text:Cell address", "expect": {"visible": true, "text": "A1"}},
+          {"target": "text:Cell value", "expect": {"visible": true, "text": "Plot"}},
+          {"target": "text:Table unavailable", "expect": {"visible": false}}
+        ]
+      },
       "web": {"route": "table"}
     },
     {
@@ -718,9 +747,10 @@
       "native": {
         "page": "connections",
         "args": {"radio": "wifi"},
-        "host_wait": ["wifi/status"],
         "assertions": [
-          {"target": "WiFiTab", "expect": {"visible": true}}
+          {"target": "WiFiTab", "expect": {"visible": true}},
+          {"target": "RadioTitle", "expect": {"visible": true, "text": "Wi-Fi is on"}},
+          {"target": "text:Harbor landing", "expect": {"visible": true}}
         ]
       },
       "web": {"route": "connections"}
@@ -731,9 +761,10 @@
       "native": {
         "page": "connections",
         "args": {"radio": "bluetooth"},
-        "host_wait": ["bluetooth/status"],
         "assertions": [
-          {"target": "BluetoothTab", "expect": {"visible": true}}
+          {"target": "BluetoothTab", "expect": {"visible": true}},
+          {"target": "RadioTitle", "expect": {"visible": true, "text": "Bluetooth is on"}},
+          {"target": "text:Cove headphones", "expect": {"visible": true}}
         ]
       },
       "web": {"route": "bluetooth"}
@@ -1686,23 +1717,116 @@
     },
     {
       "id": "page-photo-crop",
-      "category": "Media",
+      "title": "Page photo crop · bundled image",
+      "category": "Workspace",
       "native": {
         "page": "web_photo",
-        "skip_reason": "The game needs captured pixels from a browser, clipboard or local film before opening its crop editor. The offline route uses a bundled photo."
+        "expected_initial_page": "web_photo",
+        "expected_page": "web_photo",
+        "assertions": [
+          {"target": "Crop", "expect": {"visible": true}},
+          {"target": "PhotoName", "expect": {"visible": true, "text": "South pier"}},
+          {"target": "text:1600 × 900 px", "expect": {"visible": true}},
+          {"target": "SavePhoto", "expect": {"visible": true}}
+        ],
+        "args": {"sample_asset": "photo"}
       },
-      "web": {"route": "web_photo"},
-      "boundary": "The game needs captured pixels from a browser, clipboard or local film before opening its crop editor. The offline route uses a bundled photo."
+      "web": {"route": "web_photo"}
+    },
+    {
+      "id": "page-photo-crop-square",
+      "category": "Workspace",
+      "native": {
+        "page": "web_photo",
+        "expected_initial_page": "web_photo",
+        "expected_page": "web_photo",
+        "steps": [
+          {"action": "click", "target": "Shape1"}
+        ],
+        "assertions": [
+          {"target": "Crop", "expect": {"visible": true}},
+          {"target": "PhotoName", "expect": {"visible": true, "text": "South pier"}},
+          {"target": "text:900 × 900 px", "expect": {"visible": true}},
+          {"target": "SavePhoto", "expect": {"visible": true}}
+        ],
+        "args": {"sample_asset": "photo"}
+      },
+      "web": {"route": "web_photo"}
+    },
+    {
+      "id": "page-photo-crop-reset",
+      "category": "Workspace",
+      "native": {
+        "page": "web_photo",
+        "expected_initial_page": "web_photo",
+        "expected_page": "web_photo",
+        "steps": [
+          {"action": "click", "target": "Shape1"},
+          {"action": "click", "target": "text:Reset crop"}
+        ],
+        "assertions": [
+          {"target": "Crop", "expect": {"visible": true}},
+          {"target": "PhotoName", "expect": {"visible": true, "text": "South pier"}},
+          {"target": "text:1600 × 900 px", "expect": {"visible": true}},
+          {"target": "SavePhoto", "expect": {"visible": true}}
+        ],
+        "args": {"sample_asset": "photo"}
+      },
+      "web": {"route": "web_photo"}
+    },
+    {
+      "id": "page-photo-crop-cancel",
+      "category": "Workspace",
+      "native": {
+        "page": "web_photo",
+        "expected_initial_page": "web_photo",
+        "expected_page": "",
+        "steps": [
+          {"action": "key", "key": "Escape"}
+        ],
+        "assertions": [
+          {"target": "PhotoName", "expect": {"visible": false}}
+        ],
+        "args": {"sample_asset": "photo"}
+      },
+      "web": {"route": "web_photo"}
     },
     {
       "id": "skipped-file-list",
       "category": "Inventory",
       "native": {
-        "page": "import_issues",
-        "skip_reason": "The native list opens only after a real import failure. The offline example shows sample skipped files."
+        "page": "bag",
+        "args": {"sample_asset": "skipped"},
+        "expected_page": "import_issues",
+        "steps": [
+          {"action": "click", "target": "SkippedFiles"}
+        ],
+        "assertions": [
+          {"target": "ClearSkipped", "expect": {"visible": true}},
+          {"target": "text:Boardwalk.mov", "expect": {"visible": true}},
+          {"target": "text:Kitt.png", "expect": {"visible": true}},
+          {"target": "text:The file is too large.", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "import_issues"},
-      "boundary": "The native list opens only after a real import failure. The offline example shows sample skipped files."
+      "web": {"route": "import_issues"}
+    },
+    {
+      "id": "skipped-file-list-cleared",
+      "category": "Inventory",
+      "native": {
+        "page": "bag",
+        "args": {"sample_asset": "skipped"},
+        "expected_page": "bag",
+        "steps": [
+          {"action": "click", "target": "SkippedFiles"},
+          {"action": "click", "target": "ClearSkipped"}
+        ],
+        "assertions": [
+          {"target": "SkippedFiles", "expect": {"visible": false}},
+          {"target": "PocketSettings", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "import_issues"}
     },
     {
       "id": "rename-conversation",
@@ -2738,11 +2862,13 @@
       "category": "Interaction",
       "native": {
         "page": "tuner",
+        "settle_ms": 800,
         "steps": [
           {"action": "click", "target": "Stationjazz"}
         ],
         "assertions": [
-          {"target": "Stationjazz", "expect": {"visible": true}}
+          {"target": "Stationjazz", "expect": {"visible": true}},
+          {"target": "Seek", "expect": {"visible": true, "editable": true}}
         ]
       },
       "web": {

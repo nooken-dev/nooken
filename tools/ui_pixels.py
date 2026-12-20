@@ -27,6 +27,9 @@ def read_cases(path, filters):
     manifest = json.loads(path.read_text(encoding="utf-8"))
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", manifest["matte"]):
         raise ValueError("The capture matte must be an opaque #RRGGBB color")
+    sample_fps = manifest.get("sample_fps", 0)
+    if type(sample_fps) is not int or not 0 <= sample_fps <= 240:
+        raise ValueError("The sampled frame rate must be an integer from 0 to 240")
     ids = [case["id"] for case in manifest["cases"]]
     if len(set(ids)) != len(ids) or any(not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", case) for case in ids):
         raise ValueError("Capture IDs must be unique and safe to use as filenames")
@@ -92,7 +95,7 @@ def wayland(viewport, output, args):
         config = work / "sway.conf"
         config.write_text(
             f'output HEADLESS-1 mode --custom {viewport} scale 1\n'
-            'default_border none\nfor_window [app_id=".+"] fullscreen enable\nxwayland disable\n',
+            'default_border none\ndefault_floating_border none\nxwayland disable\n',
             encoding="utf-8",
         )
         log = output / "sway.log"
@@ -151,6 +154,8 @@ def capture_viewport(args, viewport, destination, manifest):
             guide = destination / appearance / "guide"
             native_env = dict(env, PUFFIN_UI_PIXELS_CASES=str(manifest), PUFFIN_UI_PIXELS_OUT=str(native),
                               PUFFIN_UI_PIXELS_APPEARANCE=appearance, PUFFIN_UI_PIXELS_RESOLUTION=viewport)
+            if args.live_web:
+                native_env["PUFFIN_UI_PIXELS_SYSTEM_SAMPLE"] = "1"
             native_cmd = [
                 "dbus-run-session", "--", str(args.godot), "--path", str(args.project),
                 "--display-driver", "wayland", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",

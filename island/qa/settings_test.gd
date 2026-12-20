@@ -287,6 +287,12 @@ func _sound_detail_navigation() -> void:
     var title := _control("SettingsCategory")
     check(game.mode == "sound_detail" and back and parent and title and back.is_visible_in_tree() and parent.text == "Audio" and
         back.get_global_rect().end.y <= title.get_global_rect().position.y,"Audio Back and its label sit above the nested title")
+    var scroll := _control("SettingsScroll")
+    var sheet := _control("OptionsPage")
+    for name in ["StepGrass","StepBoards","StepSnow","DoneSound"]:
+        var action := _control(name)
+        check(action and not scroll.is_ancestor_of(action) and sheet.get_global_rect().encloses(action.get_global_rect()),
+            name + " can be used without scrolling")
     await _shot("sound-detail")
     await _press("MenuBack")
     await create_timer(.3).timeout

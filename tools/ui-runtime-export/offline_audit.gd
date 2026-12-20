@@ -2,6 +2,8 @@ extends Node
 ## Bridge the exact live scene to browser-side capture without supplying UI.
 
 const Sample := preload("res://offline_sample.gd")
+const AssetSample := preload("res://ui/asset_capture_sample.gd")
+const ConnectionsSample := preload("res://options/connections_sample.gd")
 const Paint := preload("res://ui/paint.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
 const KeyBindings := preload("res://desktop/keybindings.gd")
@@ -17,6 +19,7 @@ var _last_action: Dictionary
 var _action: JavaScriptObject
 var _read: JavaScriptObject
 var _fullscreen_change: JavaScriptObject
+var _connections := ConnectionsSample.new()
 
 
 func _ready() -> void:
@@ -61,11 +64,15 @@ func _entered(child: Node) -> void:
 
 func _started(game: Node) -> void:
     _game = game
+    game.modules.options.connections.request = _connections.request
+    if Sample.omarchy_enabled() and game.modules.has("app_library"):
+        game.install("agent_access", "res://desktop/agent_access.gd")
     _preferences = game.db.settings.duplicate(true)
     _notices = game.ui.handset._notices.duplicate(true)
     _unread_notices = game.ui.handset._unread
     game.force_input = _options.get("capture", false)
     if _options.get("capture", false):
+        game.world_rendering.sample_fps = clampi(int(_options.get("sample_fps", 0)), 0, 240)
         game.stage.light.edge.get_parent().hide()
         _hide_outer_camera()
     game.screen_change.connect(_route_changed)
@@ -98,6 +105,11 @@ func _hide_outer_camera() -> void:
 
 func _open(page: String, args := {}) -> void:
     if not is_instance_valid(_game) or not _game.initialized: return
+    if page == "web_photo":
+        AssetSample.crop(_game)
+        _publish.call_deferred()
+        return
+    if page == "import_issues" or args.get("sample_asset") == "skipped": AssetSample.skipped(_game)
     if page in ["", "phone", "build", "launcher"] or _game.pages.has(page):
         _game.open(page, args, false)
     _publish.call_deferred()
@@ -115,6 +127,10 @@ func _browser_action(args: Array) -> void:
         "tutorial": _start_tutorial(String(args[1]) if args.size() > 1 else "")
         "reset":
             _reset()
+        "update":
+            var state := String(args[1]) if args.size() > 1 else ""
+            if not _game.modules.options.player_update.set_offline_state(state):
+                _last_action.merge({"status":"error", "reason":"Unknown update state or missing offline fixture."}, true)
         "focus", "reveal":
             var name := String(args[1]) if args.size() > 1 else ""
             _last_action.target = name
@@ -132,14 +148,29 @@ func _reset() -> void:
         workspace.palette.dismiss(false)
         _game.monitors.leave()
     _game.close_all()
+    _game.service.skipped_files.clear()
+    _game.db.native.reset_table()
+    _game.modules.table.sessions.clear()
+    _connections.reset()
+    _game.db.native.reset_system_fixture()
+    _game.modules.options.player_update.set_offline_state("idle")
+    _game.ui.dismiss_toast()
+    _game.ui.handset._notices = _notices.duplicate(true)
+    _game.ui.handset._unread = _unread_notices
+    _game.ui.handset._update_badge()
+    if _game.db.native.reset_shortcuts() and _game.modules.has("app_library"):
+        _game.modules.app_library.refresh(true)
+    if _game.modules.has("agent_access"):
+        var access = _game.modules.agent_access
+        access.enabled = false
+        access.engine_logs = false
+        access._salt = ""
+        var meetings = _game.plugins.plugin("puffin.meetings")
+        if meetings: meetings.source_access.revoke()
     var pockets: Dictionary = _game.db.native.reset_pockets()
     if not pockets.is_empty():
         _game.db.pocket_slots = int(pockets.pocket_slots)
         _game.db.revision = int(pockets.revision)
-        _game.ui.dismiss_toast()
-        _game.ui.handset._notices = _notices.duplicate(true)
-        _game.ui.handset._unread = _unread_notices
-        _game.ui.handset._update_badge()
         _game.db.changed.emit([], [])
     var config := Paint.Config.active()
     if config and config.offline_stock_profile():
@@ -214,6 +245,7 @@ func _state() -> Dictionary:
         "appearance":Paint.theme_mode(_game.db.settings), "route":_game.mode, "mode":_game.mode,
         "platform":_options.get("platform", "portable")}
     if not _options.get("capture", false): return result
+    result.sample_fps = _game.world_rendering.sample_fps
     var routes: Array = _game.pages.keys()
     routes.append_array(["phone", "build", "launcher"])
     routes.sort()
@@ -229,6 +261,7 @@ func _state() -> Dictionary:
     result.merge({"matte":MATTE.to_html(), "args":_game.args.duplicate(true), "last_action":_last_action.duplicate(),
         "work_focus":_game.work_focus.active,
         "nested_desktop":_game.feeds.nested,
+        "host_reads":_game.db.native.host_reads(),
         "key_editor":workspace != null and workspace.palette.editor != null,
         "registered_routes":routes, "revision":_game.db.revision, "controls":controls,
         "settings":{"quality":_game.db.graphics_quality(), "theme":_game.db.settings.get("app_theme", "")}})
@@ -310,6 +343,7 @@ func _control_state(control: Control) -> Dictionary:
     var state := {"name":str(control.name), "text":text, "accessible_name":control.accessibility_name,
         "kind":control.get_class(), "type":control.get_class(), "semantic_text":_semantic_text(control, text),
         "tooltip":control.tooltip_text, "visible":clip.has_area(),
+        "fully_visible":clip.has_area() and clip.is_equal_approx(rect),
         "rect":_rect_data(rect), "pixel_rect":_rect_data(rect),
         "clipped_pixel_rect":_rect_data(clip) if clip.has_area() else [],
         "focusable":focusable, "focused":control.has_focus(), "focus_visible":control.has_focus(true)}

@@ -708,6 +708,10 @@ show_desk_panel_text = "$desk_status_surface"
 show_desk_panel_border = "$outline_dark"
 
 [ui.palette.dark.table]
+# Sheet backdrop behind the toolbar, row counts and keyboard hints.
+ribbon = "$dialog_surface_dark"
+# Fill for the format badge and focused table fields.
+soft = "$raised_surface_dark"
 # Text color for table header.
 header_text = "#2a4840"
 # Text color for table header.

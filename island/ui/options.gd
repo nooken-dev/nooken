@@ -344,8 +344,10 @@ func _follow_default(box: Control) -> void:
 
 
 func sound_detail(args: Dictionary) -> void:
-    var box := _page("Footsteps & desk keys","Both levels follow the Sound effects slider.","settings")
-    var card := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.LG), U.MD)
+    var book := _book("Footsteps & desk keys","Both levels follow the Sound effects slider.","settings")
+    var box := book.scroll_page()
+    U.separation(box, U.SM)
+    var card := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.MD)
     switch_set.render(card, app, args.get("corner", app.db.active))
     var levels := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.SNUG)
     _level(levels, "effects", "Sound effects")
@@ -353,11 +355,9 @@ func sound_detail(args: Dictionary) -> void:
     _level(levels, "key_level", "Desk keys")
     _sound_managed = U.wrap(U.txt(levels,"Some levels are managed in the game configuration.",U.SMALL,U.SOFT,U.REGULAR))
     _sound_managed.visible = _levels.values().any(func(level): return not level[0].editable)
-    U.txt(box,"Check your levels",U.LEAD,U.INK,U.HEAVY)
-    var row := HFlowContainer.new()
-    box.add_child(row)
-    U.separation(row,U.SM,&"h_separation")
-    U.separation(row,U.SM,&"v_separation")
+    var row := MenuLayout.flow(book.footer())
+    U.stretch(row)
+    U.txt(row,"Check your levels",U.LEAD,U.INK,U.HEAVY)
     for pair in [["Grass","grass"],["Boards","wood"],["Snow","snow"]]:
         var trial := U.button(row,pair[0],app.sound.step.bind(pair[1]),U.FACE,U.INK,"",U.TOOL)
         trial.pressed.disconnect(U._cue)

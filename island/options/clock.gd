@@ -9,6 +9,7 @@ const MONTHS := ["January", "February", "March", "April", "May", "June",
 
 var _request: Callable
 var _authorize: Callable
+var _local_datetime: Callable
 var _body: VBoxContainer
 var _state := {}
 var _task := {}
@@ -24,9 +25,10 @@ var _draft_date := ""
 var _draft_time := ""
 
 
-func setup(_controller, host) -> void:
+func setup(controller, host) -> void:
     _request = host.request
     _authorize = host.authorize
+    _local_datetime = controller.ui.local_datetime
 
 
 func draw(parent: VBoxContainer) -> void:
@@ -65,7 +67,7 @@ func tick(_dt: float) -> void:
     var second := int(Time.get_unix_time_from_system())
     if second == _last_second: return
     _last_second = second
-    var now := Time.get_datetime_dict_from_system()
+    var now: Dictionary = _local_datetime.call()
     _time.text = "%02d:%02d:%02d" % [now.hour, now.minute, now.second]
     _date.text = "%s, %d %s %d" % [DAYS[now.weekday], now.day, MONTHS[now.month-1], now.year]
 
@@ -241,7 +243,7 @@ func _choose(zone: String) -> void:
 
 
 func _manual() -> void:
-    var now := Time.get_datetime_string_from_system(false, true)
+    var now := Time.get_datetime_string_from_unix_time(Time.get_unix_time_from_datetime_dict(_local_datetime.call()), true)
     _draft_date = now.get_slice(" ", 0)
     _draft_time = now.get_slice(" ", 1)
     _problem = ""

@@ -162,7 +162,8 @@ const typingSwitches=[['Off','Silent'],['Felt','Soft'],['Maple','Warm'],['Porcel
 const typingHint=()=>!values.typingSound?'Choose a switch to hear it and use it for this corner’s desk keys.':
   !values.effects||!values.typing?'Raise Sound effects and Desk keys to hear this corner’s keys.':'Press a desk key to hear the selected switch.'
 values.typingSound=0
-register('sound_detail','Footsteps & desk keys','keyboard',()=>`<div class="sound-detail">
+register('sound_detail','Footsteps & desk keys','keyboard',()=>`<div class="desktop-settings-page">
+<div class="window-settings-scroll sound-detail">
   ${hint('Both levels follow the Sound effects slider.')}
   <section class="bay-card typing-card">
     <div class="typing-heading">${glyph('volume')}<h3>Desk keypad sounds</h3>${hint('Seaside Studio')}</div>
@@ -171,8 +172,8 @@ register('sound_detail','Footsteps & desk keys','keyboard',()=>`<div class="soun
     <p class="typing-hint">${typingHint()}</p>
   </section>
   <section class="bay-card sound-detail-levels">${range('effects','Sound effects')}${range('footsteps','Footsteps')}${range('typing','Desk keys')}</section>
-  ${title('Check your levels')}
-  <div class="audio-actions">${[['Grass','grass'],['Boards','wood'],['Snow','snow']].map(([label,surface])=>act(label,'auditionStep:'+surface,'','audio-tool')).join('')}${act('Done','back','check','primary audio-tool')}</div>
+  </div>
+  <div class="audio-actions">${title('Check your levels')}${[['Grass','grass'],['Boards','wood'],['Snow','snow']].map(([label,surface])=>act(label,'auditionStep:'+surface,'','audio-tool')).join('')}${act('Done','back','check','primary audio-tool')}</div>
 </div>`)
 commands.auditionKey=index=>{
   values.typingSound=Number(index)
@@ -544,13 +545,14 @@ register('hud_animation','HUD animation','play',()=>{
     return `<button type="button" class="choice paint-choice" data-act="hudMotionStyle:${index}" aria-pressed="${selected}" ${tip?tooltipAttr(tip):''}>${esc(label)}${selected?mark:''}</button>`
   }).join('')
   const timings=Object.entries(hudTimings).map(([key,[label,min,max,tip]])=>settingsLevel(key,label,min,max,' ms',10,tip,hudTimingDisabled(key)))
-  return `<div class="hud-motion-sample" role="img" aria-label="HUD entrance and exit animation">
+  return `<div class="desktop-settings-page hud-motion-page"><div class="window-settings-scroll">
+    <div class="hud-motion-sample" role="img" aria-label="HUD entrance and exit animation">
       ${hudSample(['phone','work'],'left')}${hudSample(samplePins('top',3),'right')}${hudSample(samplePins('bottom',5),'bottom')}
     </div>
     <section class="hud-motion-styles">${title('Transition')}<div role="group" aria-label="Transition">${styles}</div></section>
     <section class="bay-card hud-motion-timings">${timings.join('')}<p ${notice?'':'hidden'}>${esc(notice)}</p></section>
-    <div class="hud-motion-actions">${act('Preview','demoMotion','play','primary')}${act('Restore defaults','restoreMotion','undo')}${act('Done','back','check')}</div>
-    ${to('hud_shortcuts','Edit HUD shortcuts','grid','hud-motion-shortcuts')}`
+    </div>
+    <div class="hud-motion-actions">${act('Preview','demoMotion','play','primary')}${act('Restore defaults','restoreMotion','undo')}${button('Shortcuts',`data-go="hud_shortcuts" aria-label="Edit HUD shortcuts" ${tooltipAttr('Choose and arrange the controls shown on the HUD.')}`,'grid')}${act('Done','back','check')}</div></div>`
 })
 function refreshHudMotion(){
   content.querySelectorAll('[data-act^="hudMotionStyle:"]').forEach((button,index)=>setExampleChoice(button,index===values.hudStyle))
