@@ -1,0 +1,449 @@
+// The offline inventory shares the same numbered slots, locker and album as the island sample.
+const inventoryRecords=new Map([
+  ['trunk',{kind:'case',name:'Travel chest',location:'Puffin Bay  (-2.2, 5.2)'}],
+  ['daylight',{kind:'frame',name:'The first day',location:'Seaside Studio'}],
+  ['wall-print',{kind:'wall_frame',name:'Gallery frame',location:'Seaside Studio'}],
+  ['shore',{kind:'computer',name:'Garden desk',location:'Puffin Bay'}],
+  ['shore-stick',{kind:'usb',name:'Studio drive',location:'Puffin Bay'}],
+  ['tides',{kind:'paper',name:'tides.ts'}],
+  ['studio-record',{kind:'disc',name:'Pier sessions.ogg'}],
+  ['studio-tape',{kind:'tape',name:'The last ferry.mp4'}]
+])
+const chestFiles=['Harbor notes.txt','Weather log.csv','Garden plan.csv','Camera checklist.md','Boat schedule.txt',
+  'Field recording notes.md','Letter from the studio.txt','Pier measurements.csv','Window sketches.txt','Sanderling list.csv']
+for(const [index,name] of chestFiles.entries())inventoryRecords.set('chest-file-'+index,{kind:'paper',name})
+const inventoryBoxes=new Map([
+  ['trunk',['tides',...chestFiles.map((_,i)=>'chest-file-'+i)]],['usb',[]],['case',[]],['frame',[]],
+  ['daylight',['album-photo-0']],['wall-print',[]],['shore',['shore-stick']],['shore-stick',[]],
+  ['tv',['studio-tape']],['radio',['studio-record']],['wall_cinema',[]],['plotter',[]],['sorter',[]],['shelf',[]]
+])
+const boxState=new Map()
+const televisions=['tv','wall_cinema']
+const players=[...televisions,'radio']
+const photoFrames=['frame','wall_frame','wall_cinema']
+const albumSource=index=>gameData.album[index]?.[3]||albumId(index)
+const deskObjects=['tv','wall_cinema','radio','computer','frame','wall_frame']
+const storagePageSize=9
+let inventoryBox='trunk',nextInventoryBox='',sendItem='usb',sendDevice='',requestedSend=null
+let builtContainerSerial=0
+const importedBytes=new Map()
+
+function inventoryKind(id){
+  if(albumFile(id))return 'photo'
+  if(inventoryRecords.has(id))return inventoryRecords.get(id).kind
+  const filename=importedFiles.get(id)
+  if(filename){
+    const extension=filename.split('.').at(-1).toLowerCase()
+    if(['mp4','webm','mov'].includes(extension))return 'tape'
+    if(['ogg','mp3','wav','flac'].includes(extension))return 'disc'
+    return 'paper'
+  }
+  return ({code:'paper',pdf:'paper',sheet:'paper',note:'paper'})[id]||id
+}
+const inventorySpec=id=>gameData.inventoryKinds[inventoryKind(id)]||{}
+function storedIn(id){
+  if(pockets.includes(id))return 'bag'
+  if(lockerItems.includes(id))return 'locker'
+  for(const [box,inside] of inventoryBoxes)if(inside.includes(id))return box
+  return ''
+}
+function storedOffIsland(id){
+  for(let parent=storedIn(id);parent;parent=storedIn(parent))if(parent==='bag'||parent==='locker')return true
+  return false
+}
+function inventoryAccepts(box,id){
+  if(box===id)return false
+  for(let parent=storedIn(box);parent;parent=storedIn(parent))if(parent===id)return false
+  const spec=inventorySpec(id),accept=inventorySpec(box).accept||[]
+  return accept.includes(inventoryKind(id))||(spec.file&&accept.includes('file'))||(spec.small&&accept.includes('small'))
+}
+function detachInventory(id){
+  const holder=storedIn(id)
+  if(holder==='bag'){
+    const slot=pockets.indexOf(id)
+    pockets[slot]=null
+    if(held===slot)held=-1
+  }else if(holder){
+    const group=holder==='locker'?lockerItems:inventoryBoxes.get(holder)
+    group.splice(group.indexOf(id),1)
+  }
+}
+function moveInventory(id,box){
+  if(!id||storedIn(id)===box)return false
+  const spare=pockets.slice(0,values.pocket_slots).indexOf(null)
+  if(box==='bag'){
+    if(spare<0){toast('Pockets are full. Free a slot first.');return false}
+    detachInventory(id)
+    pockets[spare]=id
+    return true
+  }
+  if(!inventoryAccepts(box,id)){toast('This doesn’t fit in '+pocketTitle(box)+'.');return false}
+  const inside=inventoryBoxes.get(box),capacity=inventorySpec(box).capacity
+  if(inside.length>=capacity){
+    if(capacity!==1){toast(pocketTitle(box)+' is full.');return false}
+    const returning=storedIn(id)==='bag'?pockets.indexOf(id):spare
+    if(returning<0){toast('Pockets are full. Free a slot first.');return false}
+    detachInventory(id)
+    pockets[returning]=inside[0]
+    inside[0]=id
+  }else{
+    detachInventory(id)
+    inside.push(id)
+  }
+  return true
+}
+function storageRoute(){
+  inventoryBox=nextInventoryBox||'trunk'
+  nextInventoryBox=''
+}
+commands.openStorage=id=>{
+  if(!inventoryBoxes.has(id))return
+  nextInventoryBox=id
+  if(view==='storage'){storageRoute();redraw()}
+  else go('storage')
+}
+commands.storageTake=id=>{
+  if(moveInventory(id,'bag')){redraw();toast(pocketTitle(id)+' · Pockets')}
+}
+commands.storageEject=()=>{
+  const drive=inventoryBox
+  if(moveInventory(drive,'bag')){go('hud');toast(pocketTitle(drive)+' · Pockets')}
+}
+commands.storageInsert=(id,box=inventoryBox)=>{
+  if(!moveInventory(id,box))return
+  const kind=inventoryKind(box)
+  if(kind==='computer'){commands.openStorage(id);return}
+  if(kind==='plotter'){go('machine');return}
+  if(players.includes(kind)&&inventoryKind(id)!=='photo'){go(kind==='radio'?'media':'cinema');return}
+  if(photoFrames.includes(kind)){go('hud');toast('Framed '+pocketTitle(id));return}
+  if(view==='storage')redraw()
+  else go('hud')
+  toast('Stored in '+pocketTitle(box))
+}
+commands.storageView=()=>{
+  const image=albumFile(inventoryBoxes.get(inventoryBox)[0])
+  if(image)commands.photo(gameData.album.indexOf(image))
+}
+
+function sideState(side){
+  if(!boxState.has(inventoryBox))boxState.set(inventoryBox,{inside:{query:'',page:0},pockets:{query:'',page:0}})
+  return boxState.get(inventoryBox)[side]
+}
+function storageItems(side){
+  return side==='inside'?inventoryBoxes.get(inventoryBox):allPocketItems().filter(id=>inventoryAccepts(inventoryBox,id))
+}
+function storageResults(side){
+  const state=sideState(side),items=storageItems(side)
+  const tokens=state.query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const filtered=items.filter(id=>tokens.every(word=>(pocketTitle(id)+' '+itemTitle(inventoryKind(id))).toLowerCase().includes(word)))
+  const pages=Math.max(1,Math.ceil(filtered.length/storagePageSize))
+  state.page=Math.max(0,Math.min(pages-1,state.page))
+  const from=state.page*storagePageSize
+  const visible=filtered.slice(from,from+storagePageSize)
+  const empty=tokens.length?'No matches':side==='inside'?'Empty':'Nothing fits yet.'
+  const emptyAction=side==='pockets'&&!items.length&&!tokens.length?(inventoryKind(inventoryBox)==='computer'?
+    act('Build a drive','place:usb','build'):act('Import file','pocketImport','download')):''
+  const searchTools=items.length>storagePageSize||state.query
+  return {searchTools,matches:filtered.length,counter:filtered.length?`${state.page+1} / ${pages}`:'0 / 0',
+    previous:state.page>0,next:state.page<pages-1,
+    tiles:visible.length?visible.map(id=>{
+      const title=pocketTitle(id),op=side==='inside'?'storageTake':'storageInsert'
+      return `<button class="choice gameplay-tile" data-storage-item="${id}" data-act="${op}:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+'   ·   '+pocketLocation(id)+'\nRight-click for details')}>${pocketArt(id)}<span>${esc(title)}</span></button>`
+    }).join(''):`<div class="storage-empty">${hint(empty)}${emptyAction}</div>`}
+}
+function storagePane(side){
+  const label=side==='inside'?'Inside':'Pockets',results=storageResults(side),state=sideState(side)
+  return `<section class="storage-pane" data-storage-pane="${side}" aria-label="${label}">
+    <header><h3>${label}</h3><small>${side==='inside'?'Click to take out':'Click to insert'}</small></header>
+    ${results.searchTools?`<div class="storage-search"><input class="sink-text" type="search" aria-label="Find a file" placeholder="Find a file" data-storage-query="${side}" value="${esc(state.query)}" ${tooltipAttr(results.matches+' matching items')}>
+      ${gameIcon('Previous page','storagePage:'+side+':-1','left',results.previous?'':'disabled')}<output>${results.counter}</output>
+      ${gameIcon('Next page','storagePage:'+side+':1','right',results.next?'':'disabled')}</div>`:''}
+    <div class="gameplay-scroll"><div class="gameplay-grid" data-storage-grid>${results.tiles}</div></div></section>`
+}
+function refreshStoragePane(side){
+  const pane=content.querySelector(`[data-storage-pane="${side}"]`),results=storageResults(side)
+  if(!pane)return
+  pane.querySelector('[data-storage-grid]').innerHTML=results.tiles
+  pane.querySelector('[data-storage-query]').dataset.tooltip=results.matches+' matching items'
+  pane.querySelector('output').textContent=results.counter
+  pane.querySelector('[data-act$=":-1"]').disabled=!results.previous
+  pane.querySelector('[data-act$=":1"]').disabled=!results.next
+}
+commands.storagePage=(side,step)=>{sideState(side).page+=Number(step);refreshStoragePane(side)}
+content.addEventListener('input',event=>{
+  const side=event.target.dataset.storageQuery
+  if(!side)return
+  Object.assign(sideState(side),{query:event.target.value,page:0})
+  refreshStoragePane(side)
+})
+content.addEventListener('contextmenu',event=>{
+  const tile=event.target.closest('[data-storage-item]')
+  if(!tile)return
+  event.preventDefault()
+  commands.item(tile.dataset.storageItem)
+})
+const storageCaption={wall_cinema:'Insert a photo for still art or a videotape for a moving picture.',tv:'Insert a videotape to watch it on this TV.',
+  radio:'Place a record in the stereo to listen.',frame:'Choose a photograph to display in this frame.',wall_frame:'Choose a photograph to display in this frame.',
+  usb:'Carry files between computers or export them as a ZIP.'}
+function storageActions(kind,inside){
+  const id=inventoryBox,media=inside[0],direct=storedIn(id)==='bag'
+  return actions(act('Options','item:'+id,'more'),kind==='usb'?to('drawer','Project files','folder'):'',inventorySpec(id).capacity>1?to('organize','Organize','group'):'',
+    ['sorter','nas','plotter'].includes(kind)?to('machine','Controls','settings'):'',kind==='computer'&&media?act('Open drive','openStorage:'+media,'folder','primary'):'',
+    photoFrames.includes(kind)&&media&&inventoryKind(media)==='photo'?act('View','storageView','eye','primary'):'',
+    players.includes(kind)&&media&&inventoryKind(media)!=='photo'?to(kind==='radio'?'media':'cinema','Play','play','primary'):'',
+    direct?act('Hold','hold:'+id,'bag'):'',to('hud','Done','check','primary'))
+}
+group('Pockets','bag')
+register('storage','Storage','drawer',()=>{
+  const kind=inventoryKind(inventoryBox),inside=inventoryBoxes.get(inventoryBox),count=inside.length
+  const caption=kind==='computer'?(count?'Drop Windows files here to copy them to the connected drive.':'Plug in a USB drive. Dropped files go to Pockets until you do.'):
+    storageCaption[kind]||'Items stay here when you move this container.'
+  const tools=actions(pocketArt(inventoryBox),`<span class="sink-tag">${count} of ${inventorySpec(inventoryBox).capacity} slots</span>`,
+    kind==='usb'&&inventoryKind(storedIn(inventoryBox))==='computer'?act('Eject','storageEject','eject'):'',
+    kind==='usb'?act('Open ZIP','storageImport:zip','folder'):'',
+    !['computer','tv','wall_cinema','radio','frame','wall_frame','plotter'].includes(kind)?act('Import','storageImport','download'):'',
+    kind==='usb'?gameAction('Export ZIP','storageExport','upload','primary','',inside.length?'':'disabled'):'')
+  return `<div class="gameplay-panel storage-screen">${hint(caption)}${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
+},'containers files inside transfer')
+screens.get('storage').title=()=>pocketTitle(inventoryBox)
+
+function sendRoute(previous){
+  const fallback=previous==='photo'?albumSource(photo):previous==='reader'?'pdf':selectedItem
+  sendItem=requestedSend?.id||fallback
+  sendDevice=requestedSend?.device||''
+  requestedSend=null
+}
+commands.openSend=(id,device='')=>{requestedSend={id,device};go('send_to')}
+function destinationsFor(id,device){
+  return [...inventoryBoxes].filter(([box])=>{
+    const kind=inventoryKind(box)
+    if(inventoryRecords.get(box)?.built&&!storedIn(box)&&!builderState.paint.some(piece=>piece.id===box))return false
+    if(!inventoryAccepts(box,id)||storedIn(id)===box)return false
+    if(storedOffIsland(box)&&deskObjects.includes(kind))return false
+    if(device==='tv')return televisions.includes(kind)
+    return !device||kind===device
+  }).sort(([a],[b])=>inventorySpec(a).capacity-inventorySpec(b).capacity)
+}
+function createPlacedContainer(kind){
+  if(!inventorySpec(kind).capacity)return kind
+  const id='placed-container-'+ ++builtContainerSerial
+  inventoryRecords.set(id,{kind:inventoryKind(kind),built:true,location:'Puffin Bay'})
+  inventoryBoxes.set(id,[])
+  return id
+}
+register('send_to','Send to…','send',()=>{
+  const candidates=destinationsFor(sendItem,sendDevice)
+  const entries=candidates.map(([id,inside])=>{
+    const swap=inventorySpec(id).capacity===1&&inside.length>0
+    return card('',`<div class="transfer-target">${pocketArt(id)}<div><strong>${esc(pocketTitle(id))}</strong>${hint(pocketLocation(id))}</div>
+      ${act(swap?'Swap':'Insert','storageInsert:'+sendItem+':'+id,'right','primary')}</div>`)
+  }).join('')
+  return `<div class="gameplay-panel transfer-screen">${hint(pocketTitle(sendItem))}<div class="gameplay-scroll transfer-targets">${entries||hint('Add a compatible object in the builder first.')}</div>${actions(act('Open builder','startBuilder','build'))}</div>`
+},'compatible destination insert swap')
+
+function rememberImportedFile(file){
+  const id='import-'+importedFiles.size
+  importedFiles.set(id,file.name)
+  importedBytes.set(id,file)
+  if(file.type.startsWith('image/')||/\.(png|jpeg|jpg|webp|gif)$/i.test(file.name))
+    appendAlbumPhoto(id,file.name,URL.createObjectURL(file),'Puffin Bay')
+  return id
+}
+commands.storageImport=type=>{
+  const box=inventoryBox,field=document.createElement('input')
+  field.type='file';field.multiple=true
+  if(type==='zip')field.accept='.zip,application/zip'
+  field.addEventListener('change',async()=>{
+    try{
+      const remaining=inventorySpec(box).capacity-inventoryBoxes.get(box).length
+      const files=type==='zip'?await unpackStorageZip(field.files[0],remaining):[...field.files].slice(0,remaining)
+      for(const file of files)if(!moveInventory(rememberImportedFile(file),box))break
+      if(view==='storage'&&inventoryBox===box)redraw()
+    }catch{toast('Couldn’t open this ZIP.')}
+  },{once:true})
+  field.click()
+}
+const zipCrcTable=Uint32Array.from({length:256},(_,i)=>{
+  for(let bit=0;bit<8;bit++)i=(i>>>1)^((i&1)?0xedb88320:0)
+  return i
+})
+function zipCrc(bytes){
+  let crc=0xffffffff
+  for(const byte of bytes)crc=(crc>>>8)^zipCrcTable[(crc^byte)&255]
+  return (crc^0xffffffff)>>>0
+}
+function packStorageZip(files){
+  const body=[],directory=[],encoder=new TextEncoder()
+  let offset=0,directoryLength=0
+  for(const [label,bytes] of files){
+    const name=encoder.encode(label),local=new DataView(new ArrayBuffer(30)),entry=new DataView(new ArrayBuffer(46))
+    const values=[zipCrc(bytes),bytes.length,bytes.length]
+    local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);local.setUint16(6,0x800,true)
+    local.setUint16(12,0x21,true);local.setUint16(26,name.length,true)
+    entry.setUint32(0,0x02014b50,true);entry.setUint16(4,20,true);entry.setUint16(6,20,true);entry.setUint16(8,0x800,true)
+    entry.setUint16(14,0x21,true);entry.setUint16(28,name.length,true);entry.setUint32(42,offset,true)
+    for(const [i,value] of values.entries()){local.setUint32(14+i*4,value,true);entry.setUint32(16+i*4,value,true)}
+    body.push(local.buffer,name,bytes)
+    directory.push(entry.buffer,name)
+    offset+=local.byteLength+name.length+bytes.length
+    directoryLength+=entry.byteLength+name.length
+  }
+  const end=new DataView(new ArrayBuffer(22))
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true)
+  end.setUint32(12,directoryLength,true);end.setUint32(16,offset,true)
+  return new Blob([...body,...directory,end.buffer],{type:'application/zip'})
+}
+async function unpackStorageZip(file,limit){
+  const raw=await file.arrayBuffer(),directory=new DataView(raw),decoder=new TextDecoder(),files=[]
+  let end=raw.byteLength-22
+  while(end>=Math.max(0,raw.byteLength-65557)){
+    if(directory.getUint32(end,true)===0x06054b50&&end+22+directory.getUint16(end+20,true)===raw.byteLength)break
+    end--
+  }
+  if(end<Math.max(0,raw.byteLength-65557))throw Error('ZIP directory missing')
+  const count=directory.getUint16(end+10,true)
+  let entry=directory.getUint32(end+16,true)
+  for(let i=0;i<count&&files.length<limit;i++){
+    if(directory.getUint32(entry,true)!==0x02014b50)throw Error('ZIP entry missing')
+    const method=directory.getUint16(entry+10,true),crc=directory.getUint32(entry+16,true)
+    const length=directory.getUint32(entry+20,true),size=directory.getUint32(entry+24,true),nameLength=directory.getUint16(entry+28,true)
+    const name=decoder.decode(new Uint8Array(raw,entry+46,nameLength)).split(/[\\/]/).at(-1)
+    const start=directory.getUint32(entry+42,true)
+    entry+=46+nameLength+directory.getUint16(entry+30,true)+directory.getUint16(entry+32,true)
+    if(!name)continue
+    if(directory.getUint32(start,true)!==0x04034b50||![0,8].includes(method))throw Error('Unsupported ZIP entry')
+    const data=start+30+directory.getUint16(start+26,true)+directory.getUint16(start+28,true)
+    let bytes=new Uint8Array(raw,data,length)
+    if(method===8){
+      let expanded=0
+      const checkSize=new TransformStream({transform(chunk,controller){
+        expanded+=chunk.byteLength
+        if(expanded>size)throw Error('ZIP entry is larger than declared')
+        controller.enqueue(chunk)
+      }})
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(checkSize)
+      bytes=new Uint8Array(await new Response(stream).arrayBuffer())
+    }
+    if(bytes.length!==size||zipCrc(bytes)!==crc)throw Error('Invalid ZIP entry')
+    files.push(new File([bytes],name))
+  }
+  return files
+}
+commands.storageExport=async()=>{
+  const box=inventoryBox,list=inventoryBoxes.get(box),files=[]
+  for(const id of list){
+    if(!inventorySpec(id).file&&inventoryKind(id)!=='link')continue
+    const asset=albumFile(id)?.[1]
+    const local=importedBytes.get(id),name=pocketTitle(id)
+    const source=local?await local.arrayBuffer():asset?await (await fetch(asset)).arrayBuffer():null
+    const bytes=source?new Uint8Array(source):new TextEncoder().encode(id==='link'?(values.itemUrl||'https://godotengine.org/'):name+'\nPuffin Bay sample file\n')
+    files.push([name,bytes])
+  }
+  if(!files.length){toast('A ZIP needs files or bookmarks. Source pins stay on the island.');return}
+  const file=packStorageZip(files)
+  const url=URL.createObjectURL(file),link=document.createElement('a')
+  link.href=url;link.download=pocketTitle(box)+'.zip';link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+
+const savedLayouts=new Map()
+let layoutSerial=0,layoutDraft=null,layoutRemoval=''
+const layoutKind=id=>inventoryKind(id)
+function selectionLayout(){
+  const selected=builderState.groupSelection.length?builderState.groupSelection:[builderState.selection]
+  const furniture=selected.filter(piece=>piece&&!inventorySpec(piece.id).file&&!['link','code_pin'].includes(layoutKind(piece.id)))
+  if(!furniture.length)return null
+  const first=furniture[0],kind=layoutKind(first.id)
+  const pieces=furniture.map(piece=>({id:layoutKind(piece.id),x:piece.x-first.x,y:piece.y-first.y,angle:piece.angle,finish:piece.finish||0}))
+  const omitted=furniture.reduce((count,piece)=>count+(inventoryBoxes.get(piece.id)?.length||0),selected.length-pieces.length)
+  return {name:itemTitle(kind)+' set',icon:kind,pieces,yard:pieces.some(piece=>inventorySpec(piece.id).yard),omitted}
+}
+function beginLayoutEdit(layout){
+  layoutDraft=layout
+  values.layoutNameDraft=layout.name
+  go('name_layout')
+  const field=content.querySelector('[data-store=layoutNameDraft]')
+  field?.focus()
+  field?.select()
+}
+commands.saveSelectedLayout=()=>{
+  const layout=selectionLayout()
+  if(layout)beginLayoutEdit(layout)
+  else toast('Select furniture or scenery to copy. Files and links keep their own identity.')
+}
+commands.renameLayout=id=>{const layout=savedLayouts.get(id);if(layout)beginLayoutEdit(layout)}
+commands.storeLayout=()=>{
+  const label=(values.layoutNameDraft||'').trim().slice(0,48)
+  if(!label){toast('Give your layout a name.');content.querySelector('[data-store=layoutNameDraft]')?.focus();return}
+  const layout=layoutDraft||fallbackLayout(),id=layout.id||'layout-'+ ++layoutSerial
+  if(layout.id)savedLayouts.set(id,{...layout,name:label})
+  else{
+    const previous=[...savedLayouts]
+    savedLayouts.clear();savedLayouts.set(id,{...layout,id,name:label})
+    for(const [key,value] of previous)savedLayouts.set(key,value)
+  }
+  layoutDraft=null
+  back()
+  if(view==='builder'){
+    builderState.group='Sets'
+    builderState.open=true
+    redraw()
+  }
+  toast('Saved '+label+' in Sets.')
+}
+commands.askForgetLayout=id=>{layoutRemoval=id;go('remove_layout')}
+commands.forgetLayout=()=>{
+  savedLayouts.delete(layoutRemoval)
+  buildPins.delete(layoutRemoval)
+  layoutRemoval=''
+  back()
+}
+commands.layoutsBuilder=()=>{
+  if(history.at(-1)?.view==='builder'){back();return}
+  commands.startBuilder()
+}
+commands.placeLayout=id=>{
+  const plan=savedLayouts.get(id)
+  if(!plan)return
+  clearBuild()
+  Object.assign(builderState,{plan,mode:'place',piece:id,group:'Sets',open:true,planFinish:null})
+  if(view==='builder')redraw()
+  else{history.length=0;go('builder',true)}
+}
+commands.originalFinishes=()=>{builderState.planFinish=null;redraw()}
+function layoutPieces(plan,x,y,angle,finish){
+  const radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians)
+  return plan.pieces.map(piece=>({...piece,id:createPlacedContainer(piece.id),x:x+piece.x*cos-piece.y*sin,y:y+piece.x*sin+piece.y*cos,
+    angle:(piece.angle+angle)%360,finish:finish??piece.finish}))
+}
+const fallbackLayout=()=>({name:'Oak workbench set',icon:'desk',pieces:[{id:'desk',x:0,y:0,angle:0,finish:0}],yard:false,omitted:0})
+group('Build','build')
+register('my_layouts','Your layouts','grid',()=>{
+  const list=[...savedLayouts].map(([id,layout])=>`<div class="layout-entry">${pocketArt(layout.icon)}<div><strong>${esc(layout.name)}</strong>${hint(layout.pieces.length+' pieces'+(layout.yard?'   ·   Outdoors':''))}</div>
+    ${gameIcon('Rename layout','renameLayout:'+id,'edit')}${gameIcon('Forget this layout','askForgetLayout:'+id,'trash')}${act('Place','placeLayout:'+id,'build','primary')}</div>`).join('')
+  const empty=`<div class="layout-empty">${artTile('toolbox')}<h3>Start with your favorite pieces</h3>${hint('Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.')}</div>`
+  return `<div class="gameplay-panel layout-library">${hint('Choose a set to place. Each copy can be edited independently.')}
+    <div class="gameplay-scroll">${list||empty}</div><footer class="actions">${act('Builder','layoutsBuilder','build')}${act('Done','back','check','primary')}</footer></div>`
+},'saved sets furniture arrangements templates')
+register('name_layout','Save layout','edit',()=>{
+  const plan=layoutDraft||fallbackLayout()
+  const name=plan.id?'Save name':'Save in Sets'
+  return `<div class="gameplay-panel layout-form">${hint('Use this arrangement in another room or work corner.')}
+    <div class="layout-summary"><div>${plan.pieces.slice(0,6).map(piece=>pocketArt(piece.id)).join('')}</div><div><span class="sink-tag">${plan.pieces.length} pieces</span>
+    ${plan.yard?'<span class="sink-tag">Outdoors</span>':''}${plan.omitted?`<span class="sink-tag">${plan.omitted} items stay behind</span>`:''}</div></div>
+    ${hint('Computers open the active project. Files, web links and device connections stay with their originals.')}
+    ${input('Name the layout','layoutNameDraft',plan.name,'Name the layout',false,48)}
+    <footer class="actions">${act('Cancel','back','','cancel')}${act(name,'storeLayout','check','primary')}</footer></div>`
+})
+screens.get('name_layout').title=()=>layoutDraft?.id?'Rename layout':'Save layout'
+register('remove_layout','Remove this layout?','trash',()=>{
+  const layout=savedLayouts.get(layoutRemoval)
+  return `<div class="gameplay-panel layout-form">${hint(layout?.name||'Oak workbench set')}
+    ${hint('Every placed copy will stay on your island. Only this saved layout will be removed.')}
+    <footer class="actions">${act('Cancel','back','','cancel')}${gameAction('Remove layout','forgetLayout','trash','danger','',layout?'':'disabled')}</footer></div>`
+})
+content.addEventListener('keydown',event=>{
+  if(view==='name_layout'&&event.key==='Enter'&&event.target.matches('[data-store=layoutNameDraft]')){
+    event.preventDefault();event.stopPropagation();commands.storeLayout()
+  }
+})

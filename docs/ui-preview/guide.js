@@ -77,14 +77,14 @@ function buttonGuide(){
       <button class="chunk" data-do="try" aria-label="Try ${key}" style="min-height:${height}px;padding-inline:${size(pad)}px;border-radius:${size(curve)}px;font-size:${size(type)}px;--icon-size:${size(ink)}px">${icon('play')}Run</button>
       <small>${parts.map(k=>`${k} ${size(k)}`).join(' · ')}</small></div>`
   }).join('')
-  return text('Give a press some weight','Hover lifts a button and a press lowers it. Keyboard focus adds a separate ring. A disabled button keeps a readable label.',
-      actions(action('Try a press','try','check','primary'),action('Quiet action','try'),'<button class="chunk" disabled>Unavailable</button>'))+
+  return text('Button states','Hover tints the surface in place. A press shows its color immediately. Keyboard focus adds a ring around the same hit area. A disabled button keeps a readable label.',
+      actions(action('Try a press','try','check','primary'),action('Quiet action','try'),round('data-do="try"','Try an icon action','check'),'<button class="chunk" disabled>Unavailable</button>'))+
     text('Motion & states','Replay the easing curves and compare enabled, focused, pressed, selected, blocked and busy controls.',
       actions(jump('Motion & states','motion','clock')))+
     text('Button sizes','Start with U.button and U.ACTION. Use U.COMPACT inside a row and U.HERO for a featured action. Each example shows its inset, radius, type and icon size in pixels.')+
     card('',`<div class="guide-recipes">${presets}</div>`)+
-    text('One decision at a time',`Name each U.round_btn for assistive technology. Keep round actions square. A standalone label prefers up to ${size('LIMIT')} px. Name the consequence of a destructive action and focus Cancel first.`,
-      actions(action('Try confirmation','quit','power','danger'),find('Button widths','Metrics','width_')))
+    text('Icon actions and confirmation',`U.round_btn uses the same label for the tooltip and accessible name. Keep round actions square. A standalone label prefers up to ${size('LIMIT')} px. Describe the consequence of a destructive action and focus its cancel button first.`,
+      actions(action('Try confirmation','quit','power','danger'),action('Try with work open','quit_busy','clock'),find('Button widths','Metrics','width_')))
 }
 function fields(){
   return block(choices('weather','Choose one',['Clear','Rain','Snow'])+note('Try these live weather stamps on the bay.'))+
@@ -96,9 +96,9 @@ function fields(){
       actions(jump('Form examples','forms','edit'),find('Field sizes','Metrics','field_')))
 }
 function navigation(){
-  return text('One category, two ways in',`Use the side tabs, Q and E, or the chapter title. At 1920 × 1080 the menu opens on the left in a ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} px frame. Keep its size steady while switching tabs. The title stays visible as content scrolls.`,
+  return text('One category, two ways in',`Select a side tab or open the category list from the title. The game sizes the book to ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} logical canvas px when there is room. The title remains available as content scrolls. Use Q and E to switch chapters in this guide.`,
       actions(action('Open chapter list','chapters','list')))+
-    text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Restore the previous row and scroll position.',
+    text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Back returns to that category.',
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
     text('Leaving a screen','Use a chevron for nested pages and a launch arrow for external actions. Keep Quit in System behind a confirmation. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
@@ -213,14 +213,16 @@ function hud(){
       actions(to('config','Stock settings','sliders'),find('Spacing defaults','Settings','HUD spacing')))+
     text('Pocket drop grid','Drag an item from Pockets or a numbered slot to show the grid on the floor beneath it. Keep the whole footprint inside the gold boundary. R rotates the item, and releasing it or pressing Esc hides the grid.',
       actions(to('bag','Open Pockets','bag')))+
-    text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button, then use the shortcut tile to bring the widgets back. Drag the edge to resize the column or drag a widget to reorder it. A placeholder marks the drop position as other widgets slide aside. Keep each widget’s style unless the player chooses the game theme.')+
+    text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button and use the shortcut tile to bring the widgets back. Drag the edge to resize or use its arrow keys. Drag a widget to reorder it or use Alt + Up and Alt + Down. Right-click a widget or shortcut to edit its section. Use Updates in the phone to read and clear notifications.')+
     text('Watch readings','Choose readings in the Watch plugin settings. The bars and gauge glide to each new reading. Reduce motion updates them instantly. The gauge follows up to four selected readings and moves out of the way on narrow cards.',
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+
     text('Feedback',`Toasts look for clear space above the numbered pockets or beside open panels. If the screen is full, the phone keeps the message. A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade in place. Keep decisions and recovery actions on screen. Return focus after dismissal.`,
       actions(action('Try a message','try','bell'),jump('Popups','popups','more')))+
     block(toggle('motion','Reduce motion','Respect zero duration in U.seconds. Keep a still weather cue.'))+
     attentionExample()+
-    text('Dock and windows','Collapse dock labels before moving extra actions into More. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
+    text('Agent menu','Right-click an agent to open its menu at the pointer. Open the conversation, assign a character, follow, settle, snooze or archive. A helper can link to the parent conversation. A failed task only shows its remaining actions.',
+      actions(to('worker_menu','Agent menu','agent'),to('worker_helper','Helper menu','agent'),to('worker_failed','Failed task menu','error')))+
+    text('Dock and windows','Collapse dock labels first when space is tight. Scroll the dock to reach the remaining shortcuts. Right-click a running window for its window actions. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
     text('Window appearance','Match the settings and preview panels in size and align their top edges. Stack the preview above the controls on compact screens. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. Preview actions leave the original windows in place.',
       actions(to('window_style','Window appearance','window_restore')))

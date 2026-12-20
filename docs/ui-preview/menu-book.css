@@ -1,0 +1,68 @@
+/* The native book uses the game's logical canvas on supported window sizes. */
+#book[data-native-book]{
+  position:absolute;
+  zoom:var(--native-book-scale);
+  top:var(--native-book-y);
+  left:var(--native-book-x);
+  width:var(--book-width);
+  height:var(--book-height);
+  --pad:calc(var(--book-inset-x) + var(--book-bevel) - var(--selected-outline));
+}
+#book[data-native-book] > .sheet{
+  border-radius:var(--dialog-corner);
+  padding-block:calc(var(--book-inset-y) - var(--selected-outline));
+  box-shadow:inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade);
+}
+#book[data-native-book] .head{padding-block:0 var(--book-row-gap)}
+#book[data-native-book] #heading{font-size:var(--title-size);padding-right:var(--book-edge)}
+#book[data-native-book] #close{margin-right:0}
+#book[data-native-book] #content{padding-top:var(--book-row-gap);scrollbar-gutter:auto}
+#book[data-native-book] .perch{left:var(--book-inset-x)}
+#book[data-native-book] .ribbon{
+  height:var(--book-rail);
+  top:calc(var(--book-rail) * .28);
+  padding-inline:var(--book-inset-y);
+  font-size:var(--book-badge-type);
+  border-radius:var(--control-corner);
+}
+#book[data-native-book] .ribbon .sym{width:var(--book-badge-icon);height:var(--book-badge-icon)}
+#book[data-native-book] #puff{--size:var(--book-bird)}
+#book[data-native-book] .rail{
+  width:var(--book-rail);
+  top:var(--book-edge);
+  bottom:var(--book-edge);
+  gap:var(--selected-outline);
+}
+#book[data-native-book] .rail button{
+  width:var(--book-tab);
+  border-width:var(--selected-outline);
+  border-radius:var(--control-corner) 0 0 var(--control-corner);
+  padding-right:var(--book-edge);
+}
+#book[data-native-book] .rail button:is([aria-current],:focus-visible,:hover,.padfocus){transform:translateX(calc(-1 * var(--book-row-gap)))}
+
+.worker-shade{
+  position:fixed;
+  inset:0;
+  border-radius:0;
+  background:color-mix(in srgb,var(--agent-menu-shade) 13%,transparent);
+}
+.worker-menu{
+  position:fixed;
+  display:grid;
+  gap:var(--book-bevel);
+  width:min(var(--agent-menu-width),calc(100vw - 2 * var(--tooltip-inset)));
+  max-height:calc(100vh - 2 * var(--tooltip-inset));
+  overflow:auto;
+  border-radius:var(--card-corner);
+  padding:var(--tooltip-inset);
+  background:var(--paper);
+}
+.worker-header{display:flex;align-items:center;gap:var(--book-lift)}
+.worker-header > div{display:grid;flex:1;min-width:0}
+.worker-header > .sym{width:var(--agent-menu-icon);height:var(--agent-menu-icon);color:var(--agent-action)}
+.worker-header small{color:var(--soft);font-size:var(--library-caption)}
+.worker-header .round{width:var(--agent-menu-close);min-height:var(--agent-menu-close)}
+.worker-menu .chunk{justify-content:flex-start;min-height:var(--picker-height);white-space:normal;text-align:left}
+.worker-menu .worker-open{--paint-fill:var(--agent-action);color:var(--agent-action-ink)}
+.worker-menu p{text-align:center;font-size:var(--library-status)}

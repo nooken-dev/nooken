@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the checked-in standalone reference in an isolated, offline Chromium process."""
+"""Run the standalone game UI preview in an isolated, offline Chromium process."""
 import argparse
 import html
 import json
@@ -38,12 +38,12 @@ function finish(report) {
   document.body.replaceChildren(result)
 }
 frame.onload = () => {
-  const errors = []
+  const win = frame.contentWindow, doc = frame.contentDocument
+  const errors = win.previewErrors || []
   const check = (ok, message) => { if (!ok) throw Error(message) }
   try {
-    const win = frame.contentWindow, doc = frame.contentDocument
+    check(!errors.length, 'The preview failed during startup')
     const bay = win.eval('bay')
-    win.onerror = message => errors.push(message)
     const get = selector => {
       const el = doc.querySelector(selector)
       check(el, 'Missing ' + selector)
@@ -54,10 +54,127 @@ frame.onload = () => {
       field.value = value
       field.dispatchEvent(new win.Event('input', {bubbles:true}))
     }
+    function keydown(target, key) {
+      target.dispatchEvent(new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}))
+    }
+    function contextmenu(target) {
+      target.dispatchEvent(new win.MouseEvent('contextmenu', {button:2, bubbles:true, cancelable:true}))
+    }
+    function appearance(dark) {
+      if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
+      check(doc.body.classList.contains('dark') === dark, 'Appearance did not switch')
+    }
+    const tabs = new Map(Object.entries(win.eval('nativeTabs')))
+    const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
+    const aliases = win.eval('routeAliases')
+    const linkedRoutes = new Set([...bay.ids, ...guideRoutes, ...Object.keys(aliases)])
+    function visitRoutes(width, height, dark) {
+      bay.go('hud', true)
+      appearance(dark)
+      for (const id of bay.ids) {
+        bay.go(id, true)
+        const note = id+' at '+width+' × '+height+' in '+(dark ? 'dark' : 'light')
+        const mode = tabs.has(id) ? 'settings' : guideRoutes.has(id) ? 'guide' : id
+        const confirmation = id === 'confirm_quit'
+        const panel = get(confirmation ? 'dialog[open]' : doc.body.classList.contains('closed') ? '#world-hud' : '#content')
+        check(confirmation || doc.body.dataset.view === mode, 'Wrong destination '+note)
+        if (tabs.has(id)) check(get('#heading').textContent.trim() === tabs.get(id)[0], 'Wrong settings category '+note)
+        check([...panel.querySelectorAll('button,input,h1,h2,h3,p:not(:empty),img[alt],.device-print-preview')]
+              .some(el => el.getClientRects().length), 'Empty screen '+note)
+        if (panel.id === 'content') check(panel.scrollWidth <= panel.clientWidth+1, 'Horizontal overflow '+note)
+        for (const control of doc.querySelectorAll('#book,#resume,.hud-home,.hud-corner,.camera-head,.app-dock')) {
+          const box = control.getBoundingClientRect()
+          check(!box.width || (box.top >= -1 && box.left >= -1 && box.right <= width+1 && box.bottom <= height+1),
+                (control.id || control.className)+' outside viewport in '+note)
+        }
+        for (const link of panel.querySelectorAll('[data-go]')) {
+          check(linkedRoutes.has(link.dataset.go), 'Broken link from '+note+' to '+link.dataset.go)
+        }
+      }
+    }
+    function settingsNavigation(width) {
+      bay.go('environment', true)
+      const heading = get('#heading'), audio = tabs.get('audio')[0]
+      const buttons = [...doc.querySelectorAll('.rail [data-nav]')]
+      const labels = [...tabs.values()].map(([label]) => label)
+      check(buttons.map(button => button.getAttribute('aria-label')).join() === labels.join(),
+            'Settings rail lists the game categories in order')
+      if (width === 390) check(!buttons[0].getClientRects().length, 'Compact Settings hides the side rail')
+      if (width === 1920) {
+        check(buttons[0].getClientRects().length, 'Wide Settings shows the side rail')
+        buttons[labels.indexOf(audio)].click()
+        check(heading.textContent.trim() === audio, 'The Settings rail switches categories')
+        get('.rail [data-nav="0"]').click()
+      }
+      heading.click()
+      const picker = get('#option-list:popover-open')
+      const options = [...picker.querySelectorAll('[role=option]')]
+      check(options.map(option => option.textContent.trim()).join() === labels.join(),
+            'Settings picker lists the same categories as the rail')
+      check(doc.activeElement === options[0] && options[0].getAttribute('aria-selected') === 'true',
+            'The picker focuses the current category')
+      for (let i = 0; i < labels.indexOf(audio); i++) keydown(doc.activeElement, 'ArrowDown')
+      keydown(doc.activeElement, 'Enter')
+      check(heading.textContent.trim() === audio && !picker.matches(':popover-open'),
+            'Arrow keys and Enter select Audio')
+      const sound = '#content [data-go=sound_detail]'
+      get(sound).focus()
+      get(sound).click()
+      check(doc.body.dataset.view === 'sound_detail' && get('#trail').textContent.includes(audio),
+            'The audio detail keeps its parent category')
+      get('#trail [data-act=back]').click()
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
+            doc.activeElement === get(sound), 'Back returns to the Audio category and its opening row')
+      bay.go('connectivity', true)
+      get('#content [data-go=tailscale]').click()
+      check(doc.body.dataset.view === 'tailscale', 'Connectivity opens Tailscale')
+      bay.go('system', true)
+      const quit = get('#content [data-do=quit]')
+      quit.focus()
+      quit.click()
+      const stay = get('dialog[open] .actions .cancel')
+      check(get('#modalTitle').textContent === 'Leave Puffin Bay?' && stay.textContent.trim() === 'Stay here' &&
+            get('dialog[open] .actions').textContent.includes('Save and quit') && doc.activeElement === stay,
+            'System opens the quit confirmation with Stay here focused')
+      stay.click()
+      check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0] &&
+            doc.activeElement === quit, 'Cancelling quit restores the System button')
+    }
+    function catalogNavigation() {
+      bay.go('hud', true)
+      keydown(doc.body, 'b')
+      check(doc.body.dataset.view === 'builder', 'B opens build placement')
+      bay.go('hud', true)
+      get('.hud-home [data-go=phone]').click()
+      get('#content [data-set="phoneTab:1"]').click()
+      get('#content [data-go=build]').click()
+      check(doc.body.dataset.view === 'build', 'The Phone opens the build catalog')
+      get('[data-act="buildSection:Homes"]').click()
+      const search = '[data-filter=buildCatalog]', room = '[data-build-piece=room]'
+      input(search, 'Quick room')
+      const results = [...doc.querySelectorAll('#content [data-build-piece]')].filter(tile => tile.getClientRects().length)
+      check(results.length === 1 && results[0] === get(room), 'Catalog search finds Quick room in Homes')
+      contextmenu(get(room))
+      check(doc.body.dataset.view === 'build' && get(room).hasAttribute('data-pinned'),
+            'Right-click pins the room without starting placement')
+      get(search).focus()
+      keydown(get(search), 'Enter')
+      check(doc.body.dataset.view === 'builder', 'Enter starts placement of the first matching piece')
+      const pins = '[data-act="builderGroup:Pins"]', openCatalog = '[data-act=openBuildCatalog]'
+      get(pins).click()
+      check(get('#world-hud '+room).hasAttribute('data-pinned'), 'Catalog pins appear in the builder tray')
+      get(openCatalog).click()
+      check(doc.body.dataset.view === 'build', 'The tray opens the full catalog')
+      keydown(doc.activeElement, 'Escape')
+      check(doc.body.dataset.view === 'builder' && get(pins).getAttribute('aria-pressed') === 'true' &&
+            get('#world-hud '+room).hasAttribute('data-pinned'), 'Escape restores the previous tray group and pins')
+      bay.go('hud', true)
+    }
     check(doc.body.dataset.view === 'hud', 'Expected the island on launch')
     const widgets = [...doc.querySelectorAll('.widget-face')]
     check(widgets.length && widgets.every(el => el.offsetWidth === widgets[0].offsetWidth), 'Widget widths disagree')
-    const sizes = [[1920,1080], [1366,768], [390,844]]
+    const sizes = [[1920,1080], [1000,654], [390,844]]
+    const appearances = [true,false]
     for (const [width,height] of sizes) {
       frame.width = width
       frame.height = height
@@ -69,9 +186,11 @@ frame.onload = () => {
       const metrics = [...monitor.querySelectorAll('[data-metric]')]
       check(metrics.map(el => el.dataset.metric).join() === 'cpu,gpu,ram' &&
             metrics.map(el => el.querySelector('small').textContent).join() === 'CPU,GPU,MEMORY' &&
-            metrics.every(el => el.querySelector('.sym') && el.querySelector('b') && el.title &&
+            metrics.every(el => el.querySelector('.sym') && el.querySelector('b') &&
                                 el.querySelector('.watch-meter').getBoundingClientRect().width > 0),
             'The stock monitor has three labeled hardware rows with usage bars at '+width)
+      check(['CPU usage','GPU usage','RAM usage'].every(label => monitor.dataset.tooltip?.includes(label)),
+            'The Watch widget tooltip describes all displayed readings')
       check(monitor.querySelector('.watch-capacity').textContent === '23 / 192 GiB',
             'The memory row includes used and total capacity at '+width)
       const gauge = monitor.querySelector('.system-rings')
@@ -110,6 +229,7 @@ frame.onload = () => {
       const toggle = get('.widget-collapse'), restore = get('.widget-restore')
       const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
       const expanded = column.getBoundingClientRect()
+      const resizable = !!edge.offsetHeight
       toggle.focus()
       toggle.click()
       const collapsed = column.getBoundingClientRect()
@@ -121,13 +241,16 @@ frame.onload = () => {
             'Collapsing leaves a matching shortcut in the corner at '+width)
       restore.click()
       check(toggle.getAttribute('aria-expanded') === 'true' && doc.activeElement === toggle && !stack.inert && restore.inert &&
-            column.getBoundingClientRect().width === expanded.width && clock.offsetHeight && edge.offsetHeight,
+            column.getBoundingClientRect().width === expanded.width && clock.offsetHeight && !!edge.offsetHeight === resizable,
             'Restoring keeps width and focus at '+width)
-      for (const id of bay.ids) {
+      for (const dark of appearances) {
+        visitRoutes(width, height, dark)
+        settingsNavigation(width)
+      }
+      for (const id of ['launcher','watch','window_settings','window_style','hud','desktop']) {
         bay.go(id, true)
         const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
         const note = id+' at '+width
-        check(panel.querySelector('button,input,h2,.entry,img[alt],.device-print-preview'), 'Empty screen '+note)
         if (id === 'launcher') {
           const field = get('#launcher-query')
           const list=get('#launcher-results')
@@ -141,24 +264,13 @@ frame.onload = () => {
           check(!panel.querySelector('[data-clock],[data-dayline]') && panel.textContent.includes('GPU'),
                 'The Watch detail shows metrics at '+width)
         }
-        if (hud.hidden) check(panel.scrollWidth <= panel.clientWidth+1, 'Horizontal overflow '+note)
-        for (const control of doc.querySelectorAll('#book,#resume,.hud-home,.hud-corner,.camera-head,.app-dock')) {
-          const box = control.getBoundingClientRect()
-          check(!box.width || (box.top >= -1 && box.left >= -1 && box.right <= width+1 && box.bottom <= height+1),
-                'Control outside viewport '+note)
-        }
-        for (const link of panel.querySelectorAll('[data-go]')) {
-          const route = link.dataset.go
-          check(bay.ids.includes(route) || ['guide','kitchen','index','hud'].includes(route),
-                'Broken link from '+note+' to '+route)
-        }
         if (id === 'window_settings' || id === 'window_style') {
           const box = get('.window-example').getBoundingClientRect()
           const sheet = get('.sheet').getBoundingClientRect()
           check(box.left >= 0 && box.right <= width+1 && box.bottom <= height+1, 'Preview fits '+note)
-          check(width === 1920 ? box.left >= sheet.right : box.bottom <= panel.getBoundingClientRect().top+1,
+          check(width >= 1000 ? box.left >= sheet.right : box.bottom <= panel.getBoundingClientRect().top+1,
                 'Preview placement '+note)
-          if (width === 1920) {
+          if (width >= 1000) {
             check(Math.abs(box.top-sheet.top)<1 && Math.abs(box.bottom-sheet.bottom)<1 &&
                   Math.abs(box.width-sheet.width)<1, 'Matching preview and settings frames '+note)
           }
@@ -201,30 +313,31 @@ frame.onload = () => {
         if (id === 'hud' || id === 'desktop') {
           const dock = get('.app-dock').getBoundingClientRect()
           check(Math.abs(dock.left+dock.right-width)<2, 'Off-center dock '+note)
-          for (const neighbor of doc.querySelectorAll('.hud-home,.hud-corner.top,#resume:not([hidden]),.desk-window')) {
+          for (const neighbor of doc.querySelectorAll('.hud-home,.hud-corner.top,#resume:not([hidden]),.desktop-sample-window')) {
             const rect = neighbor.getBoundingClientRect()
             check(rect.left >= dock.right || rect.right <= dock.left || rect.top >= dock.bottom,
                   'Dock overlaps '+neighbor.className+' '+note)
           }
           get('[data-dock=window_settings]').click()
-          const layout = get('#option-list').getBoundingClientRect()
+          const menu = get('#option-list:popover-open')
+          for (const animation of menu.getAnimations()) animation.finish()
+          const layout = menu.getBoundingClientRect()
           check(doc.querySelectorAll('#option-list button').length===4, 'Only four layout options')
           check(layout.top > dock.bottom && layout.bottom <= height, 'Layout menu bounds '+note)
           win.back()
         }
       }
     }
+    catalogNavigation()
     bay.go('hud',true)
     function selectComputer(name) {
       get('[data-dock=projects]').click()
-      const computer = [...doc.querySelectorAll('#option-list > button')].find(item => item.textContent.trim() === name)
-      check(computer, 'Missing computer '+name)
-      computer.click()
+      get('#option-list [aria-label="Switch to '+name+'"]').click()
     }
     selectComputer('Home')
-    check(get('.dock-task').dataset.go === 'browser', 'Home computer tasks')
+    check(get('.dock-task').dataset.dock === 'browser', 'Home computer tasks')
     selectComputer('Work')
-    check(get('.dock-task').dataset.go === 't3', 'Work computer tasks')
+    check(get('.dock-task').dataset.dock === 't3', 'Work computer tasks')
     check(doc.querySelectorAll('[data-dock=launcher]').length===1,'The dock offers one Launcher')
     get('[data-dock=launcher]').click()
     check(doc.body.dataset.view === 'launcher','The dock opens the Launcher')
@@ -302,12 +415,48 @@ frame.onload = () => {
     bay.go('launcher',true)
     get('.launcher-head [data-go=keys]').click()
     check(doc.body.dataset.view === 'keys', 'Launcher shortcut help')
+    const keySearch = get('#keys-query'), launcherBinding = '[data-key-binding=launcher]'
+    check(doc.activeElement === keySearch, 'Keyboard shortcuts opens with search focused')
+    input('#keys-query', 'launcher')
+    const originalBinding = get(launcherBinding).getAttribute('aria-label')
+    check(keySearch.getAttribute('aria-activedescendant') === get(launcherBinding).id,
+          'Shortcut search selects the matching action')
+    keydown(keySearch, 'Enter')
+    get('#key-recording[open] [data-unassign-binding]').click()
+    check(get(launcherBinding).textContent.includes('Unassigned') && doc.activeElement === keySearch,
+          'Unassign clears the binding and returns to search')
+    keydown(keySearch, 'Enter')
+    get('#key-recording[open] [data-default-binding]').click()
+    check(get(launcherBinding).getAttribute('aria-label') === originalBinding, 'Default restores the stock shortcut')
     bay.go('desktop',true)
-    get('[data-dock=more]').click()
-    check(get('#option-list').textContent.includes('System'), 'Compact dock keeps extra actions')
-    win.back()
+    const strip = get('.app-dock.overflow .dock-strip')
+    check(strip.scrollWidth > strip.clientWidth, 'The compact dock scrolls to keep its window actions')
+    const task = '[data-window-task]'
+    const windowActions = () => [...get('#option-list:popover-open[aria-label="Window actions"]').querySelectorAll('[role=option]')]
+    contextmenu(get(task))
+    const actions = windowActions()
+    check(actions.map(row => row.querySelector('span:not(.option-check)').textContent).join() === 'Maximize,Minimize,View on the island,Close app',
+          'The task menu exposes the window actions')
+    actions[1].click()
+    check(get(task).hasAttribute('data-minimized'), 'The window task remains in the dock when minimized')
+    contextmenu(get(task))
+    const restore = windowActions()[0]
+    check(restore.textContent.includes('Restore'), 'The minimized window has a Restore action')
+    restore.click()
+    check(!get(task).hasAttribute('data-minimized'), 'Restore reopens the selected window')
     get('[data-dock=hud]').click()
     check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
+    bay.go('plugins',true)
+    get('[data-act=chooseSampleZip]').click()
+    get('dialog[open] [data-act=installSamplePlugin]').click()
+    get('#content [data-go=hello_settings]').click()
+    const enablePackage = '#content [data-key=helloPlugin]'
+    check(get(enablePackage).getAttribute('aria-checked') === 'false' &&
+          !doc.querySelector('#content [data-go=plugin_content]'), 'An installed ZIP starts disabled')
+    get(enablePackage).click()
+    get('#content [data-go=plugin_content]').click()
+    get('[data-act=runSamplePlugin]').click()
+    check(get('#notice').textContent.includes('Hello from the island'), 'The host runs the enabled sample add-on command')
     bay.go('watch_settings',true)
     get('[data-key=watchMetric_gpu_temperature]').click()
     bay.go('hud',true)
@@ -377,6 +526,7 @@ frame.onload = () => {
       frame.width = width
       frame.height = height
       frame.getBoundingClientRect()
+      win.dispatchEvent(new win.Event('resize'))
       const trigger = get(chip), list = get('#content')
       trigger.scrollIntoView({block:'center'})
       const start = trigger.getBoundingClientRect().top, scroll = list.scrollTop
@@ -439,8 +589,11 @@ frame.onload = () => {
     press('travel:build')
     check(doc.body.dataset.view === 'builder', 'Build at a map pin')
     bay.go('tuner',true)
-    get('[data-key=channel][data-val="1"]').click()
-    check(get('[data-key=channel][aria-pressed=true] .mark')&&get('.radio-tracks .record-thumb'),'Radio choices and covers')
+    const station = '[data-act="station:1"]'
+    get(station).click()
+    check(get(station).getAttribute('aria-pressed') === 'true' &&
+          get('.radio-tracks [aria-pressed=true] .record-thumb').style.backgroundImage.includes('data:image'),
+          'Cove Radio selects a station and shows its track cover')
     bay.go('projects',true)
     get('[data-act="cornerForm:new"]').click()
     input('[data-store=cornerName]', 'Sea glass')
@@ -453,12 +606,14 @@ frame.onload = () => {
       frame.width = width
       frame.height = height
       frame.getBoundingClientRect()
-      for (const dark of [true,false]) {
+      for (const dark of appearances) {
         bay.go('appearance',true)
-        if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
+        appearance(dark)
         bay.go('desktop',true)
-        check(!doc.querySelector('.desk-window'), 'Work Focus opens without sample windows')
+        selectComputer('Personal')
+        check(!doc.querySelector('.desktop-sample-window'), 'A computer may have no open windows in Work Focus')
         check(get('[data-dock=launcher]'), 'Work Focus keeps the app launcher')
+        selectComputer('Work')
         bay.go('browser',true)
         check(get('#content').textContent.includes('New tab') &&
               !get('#content').textContent.includes('Island journal'), 'Browser starts on New tab')
@@ -567,8 +722,8 @@ frame.onload = () => {
       frame.getBoundingClientRect()
       bay.go('hud',true)
       get('#world-hud [data-go="guide"]').click()
-      for (const dark of [true,false]) {
-        if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
+      for (const dark of appearances) {
+        appearance(dark)
         for (const chapter of win.eval('chapterIds')) {
           bay.go(chapter,true)
           const panel=get('#content')
@@ -688,17 +843,37 @@ frame.onload = () => {
         }
       }
     }
+    bay.go('hud',true)
+    const shortcut = get('.hud-corner.top [data-go]')
+    contextmenu(shortcut)
+    check(doc.body.dataset.view === 'hud_shortcuts' && get('[data-hud-selected]').dataset.hudSelected === shortcut.dataset.go,
+          'Right-click opens Edit HUD at the selected shortcut')
+    bay.go('hud',true)
+    const update = 'The catalog layout is ready.'
+    win.toast(update)
+    get('.hud-home [data-go=phone]').click()
+    const updatesTab = '.phone-tabs [data-set="phoneTab:2"]'
+    get(updatesTab).click()
+    check([...doc.querySelectorAll('.phone-notice')].some(row => row.textContent.includes(update)),
+          'The Phone records the latest notification in Updates')
+    const clear = get('[data-act=notices]')
+    clear.focus()
+    clear.click()
+    check(get('.phone-notices').textContent.includes('No recent updates') && doc.activeElement === get(updatesTab),
+          'Clear empties Updates and restores focus to the tab')
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
-    finish({screens:bay.ids.length, sizes, errors})
+    finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {
-    finish({errors:[...errors,String(error)]})
+    finish({errors:[...errors,error.stack || String(error)]})
   }
 }
 frame.width = 1920
 frame.height = 1080
+const previewSetup = `<script>
+window.previewErrors = []
+addEventListener('error', event => previewErrors.push(event.error?.stack || event.message))
 // Drive the preview’s sample clock explicitly so the animation test owns each tick.
-const watchClock = `<script>
 const realInterval = window.setInterval
 window.setInterval = (callback, delay, ...args) => {
   if (callback.name === 'advanceWatchSample') {
@@ -708,19 +883,20 @@ window.setInterval = (callback, delay, ...args) => {
   return realInterval(callback, delay, ...args)
 }
 </scr`+`ipt>`
-frame.srcdoc = PREVIEW_SOURCE.replace('<head>', '<head>' + watchClock)
+frame.srcdoc = PREVIEW_SOURCE.replace('<head>', '<head>' + previewSetup)
 </script>"""
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", default=find_browser(), help="Path to a Chrome, Chromium or Edge executable")
+    parser.add_argument("--preview", type=Path, default=PREVIEW, help="Path to the standalone HTML to test")
     args = parser.parse_args()
     if not args.browser:
         parser.error("Install Chrome or Chromium, or specify its path with --browser")
     with tempfile.TemporaryDirectory(prefix="puffin-ui-") as folder:
         page = Path(folder) / "smoke.html"
-        source = script_json(PREVIEW.read_text(encoding="utf8"))
+        source = script_json(args.preview.read_text(encoding="utf8"))
         page.write_text(HARNESS.replace("PREVIEW_SOURCE", source), encoding="utf8")
         result = subprocess.run([
             args.browser, "--headless", "--no-first-run", "--disable-background-networking",
@@ -734,7 +910,8 @@ def main():
         report = json.loads(html.unescape(marker[1]))
         if report["errors"]:
             raise SystemExit("\n".join(report["errors"]))
-        print(f"UI preview passed {report['screens']} screens at {len(report['sizes'])} viewport sizes")
+        print(f"UI preview passed {report['screens']} screens at {len(report['sizes'])} viewport sizes "
+              f"in {report['appearances']} appearances")
 
 
 if __name__ == "__main__":

@@ -603,7 +603,7 @@ func _menu(params: Dictionary) -> void:
     ui.dim(.13)
     var card := U.sheet(ui.overlay,U.PAPER,U.R_CARD,U.MD,U.MD)
     card.name = "AgentMenu"
-    card.custom_minimum_size.x = 332
+    U.min_width(card,U.LIMIT)
     var box := U.col(card,U.SNUG)
     var row := U.row(box,U.GAP)
     U.glyph(row,"agent",U.ICON_XL,Tag.accent_for(work))
@@ -636,7 +636,7 @@ func _menu(params: Dictionary) -> void:
         button.tooltip_text = item[3]
     U.txt(box,"Archiving keeps the conversation open.",U.MICRO,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
     card.reset_size()
-    var padding := Vector2(12,12)
+    var padding := Vector2.ONE * U.px(U.MD)
     var corner: Vector2 = params.at+padding
     if corner.x+card.size.x>ui.screen.size.x: corner.x = params.at.x-card.size.x-padding.x
     card.position = corner.clamp(padding,ui.screen.size-card.size-padding).round()

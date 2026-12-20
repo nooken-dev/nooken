@@ -111,8 +111,9 @@ func back_from_app() -> void:
         _return_to_island()
 
 func island_window_rects() -> Array[Rect2]:
-    var rects: Array[Rect2] = workspace.window_rects() if workspace else []
-    if not workspace and flat.is_visible_in_tree(): rects.append(flat.viewport_bounds())
+    var rects: Array[Rect2] = []
+    if workspace: rects = workspace.window_rects()
+    elif flat.is_visible_in_tree(): rects.append(flat.viewport_bounds())
     var media = app.modules.get("media")
     if media:
         var picture: Window = media.pip_window

@@ -53,7 +53,7 @@ func request(job: String, args: Dictionary, callback: Callable) -> void:
 
 
 func draw(args: Dictionary) -> void:
-    var box: VBoxContainer = app.modules.options._page("System", "Controls for this computer", "settings", 910, 662)
+    var box: VBoxContainer = app.modules.options._page("Computer settings", "Controls for this computer", "settings", 910, 662)
     _tabs = U.row(box, U.SM)
     _body = U.col(box, U.MD)
     U.stretch(_body, true)

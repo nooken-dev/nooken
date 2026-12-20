@@ -62,6 +62,7 @@ var _levels := {}
 var _active_theme := ""
 var _settings: SettingsView
 var _before_mute := {}
+var _sound_managed: Label
 var _quit_state := []
 
 
@@ -347,6 +348,8 @@ func sound_detail(args: Dictionary) -> void:
     _level(levels, "effects", "Sound effects")
     _level(levels, "footsteps", "Footsteps")
     _level(levels, "key_level", "Desk keys")
+    _sound_managed = U.wrap(U.txt(levels,"Some levels are managed in the game configuration.",U.SMALL,U.SOFT,U.REGULAR))
+    _sound_managed.visible = _levels.values().any(func(level): return not level[0].editable)
     U.txt(box,"Check your levels",U.LEAD,U.INK,U.HEAVY)
     var row := HFlowContainer.new()
     box.add_child(row)
@@ -665,6 +668,9 @@ func _refresh_preferences() -> void:
         bar.editable = not _managed(SOUND,key)
         _levels[key][1].text = "%d%%" % value
         _refresh_mute(key)
+    if app.mode == "sound_detail" and is_instance_valid(_sound_managed):
+        _sound_managed.visible = _levels.values().any(func(level): return not level[0].editable)
+        switch_set.refresh()
     if is_instance_valid(_settings): _settings.refresh()
 
 
@@ -768,38 +774,44 @@ const SESSION_PROMPTS := {
 func confirm_quit(params: Dictionary) -> void:
     var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), [])
     ui.dim(.42)
-    var panel := U.sheet(U.center(ui.overlay), U.PAPER, U.R_FRAME, U.XXL, U.XXL)
-    U.fill(panel.get_parent())
+    var center := U.center(ui.overlay)
+    U.fill(center,U.LG)
+    var panel := U.sheet(center, U.PAPER, U.R_FRAME, U.XXL, U.XXL)
     panel.name = "CheckQuit"
     ui.set_window_panel(panel)
-    panel.custom_minimum_size.x = 565
+    var fit := func():
+        panel.custom_minimum_size.x = minf(center.size.x,U.px(U.BOOK_WIDTH)-U.px(U.TILE_LG))
+    center.resized.connect(fit)
+    U.watch_palette(panel,fit)
+    fit.call()
     var box := U.col(panel, U.LG)
     var title := U.row(box)
     U.texture(title, U.Art.icon("puffin"), U.EMBLEM)
-    var text := U.col(title, U.TIGHT)
-    U.txt(text, session[0] if session else "Leave Puffin Bay?", U.TITLE, U.INK, U.HEAVY)
-    var explanation := U.txt(text, session[1] if session else "Your island saves automatically.", U.BODY, U.SOFT, U.REGULAR)
-    if session:
-        U.stretch(text)
-        U.wrap(explanation).custom_minimum_size.x = 420
+    var text := U.stretch(U.col(title, U.TIGHT))
+    U.wrap(U.txt(text, session[0] if session else "Leave Puffin Bay?", U.TITLE, U.INK, U.HEAVY))
+    U.wrap(U.txt(text, session[1] if session else "Your island saves automatically.", U.BODY, U.SOFT, U.REGULAR))
     _quit_state = _warnings()
     if _quit_state:
         var paper := U.sheet(box, &"settings.quit_warning_background", U.R_CONTROL, U.MD, U.MD)
         var holder:Control = paper
         if _quit_state.size()>6:
-            holder=U.scroll(paper,236)
+            holder=U.scroll(paper,U.px(U.TILE_XL)+U.px(U.ACTION))
         var notes := U.col(holder)
         U.stretch(notes)
         for warning in _quit_state:
             var row := U.row(notes, U.SM)
             U.glyph(row, warning[0], U.ICON_MD, DANGER)
-            U.txt(row, warning[1], U.SMALL, DANGER)
-    var buttons := U.row(box)
+            U.wrap(U.txt(row, warning[1], U.SMALL, DANGER))
+    var buttons := HFlowContainer.new()
+    box.add_child(buttons)
+    U.separation(buttons,U.MD,&"h_separation")
+    U.separation(buttons,U.SM,&"v_separation")
     var stay := U.button(buttons,"Stay here",app.back,U.CANCEL_FILL,U.ACTIVE_INK,"",U.LARGE)
     U.stretch(stay).name = "CancelQuit"
     var exit_text: String = session[2] if session else ("Quit anyway" if _quit_state else "Save and quit")
     var exit := U.button(buttons,exit_text,_quit,U.DANGER_FILL,U.ACTIVE_INK,"",U.LARGE)
     U.stretch(exit).name = "ApproveQuit"
+    stay.grab_focus.call_deferred()
 
 
 func _ask_quit() -> void:

@@ -3,6 +3,7 @@ extends Node
 ## asset and parses geometry. No resource path in a model is opened by Godot.
 
 const U = preload("res://ui/paint.gd")
+const Layout = preload("res://ui/menu_layout.gd")
 const Colors = preload("res://plugins/snapmaker/colors.gd")
 const Turntable = preload("res://plugins/snapmaker/studio/turntable.gd")
 const Axis = preload("res://plugins/snapmaker/studio/axis.gd")
@@ -82,13 +83,11 @@ func _show(params: Dictionary, toolpath: bool) -> void:
     var available := get_viewport().get_visible_rect().size
     var content: VBoxContainer = app.ui.window(title, mini(1360,int(available.x)-36),
         mini(840,int(available.y)-40), item.get("filename", ""), false, Colors.GROUP)
-    var header := content.get_child(0)
-    pin = U.button(header, "Set miniature", _pin, Colors.MINT, Colors.DARK, "pin", U.LARGE)
-    header.move_child(pin, header.get_child_count() - 2)
+    var actions := Layout.flow(content)
+    pin = U.button(actions, "Set miniature", _pin, Colors.MINT, Colors.DARK, "pin", U.LARGE)
     pin.tooltip_text = "Use this glaze and orientation on the file prop"
     pin.visible = false
-    shutter = U.button(header, "Take photo", _photo, Colors.PINE, Colors.WHITE, "camera", U.LARGE)
-    header.move_child(shutter, header.get_child_count() - 2)
+    shutter = U.button(actions, "Take photo", _photo, Colors.PINE, Colors.WHITE, "camera", U.LARGE)
     shutter.tooltip_text = "Save a clean image of this view to Pockets"
     shutter.visible = false
     body = U.pad(content, 0, 0)
@@ -104,12 +103,11 @@ func _show(params: Dictionary, toolpath: bool) -> void:
 func _notice(problem := "") -> void:
     U.clear(body)
     var pad := U.sheet(body, Colors.SEA, U.R_GROUP, U.SECTION, U.XL)
-    var col := U.col(U.center(pad), U.SNUG, BoxContainer.ALIGNMENT_CENTER)
-    col.custom_minimum_size.x = 510.0
-    var icon := U.texture(col, U.Art.icon("model"), 152)
+    var col := U.col(pad, U.SNUG, BoxContainer.ALIGNMENT_CENTER)
+    var icon := U.texture(col, U.Art.icon("model"), U.EMBLEM)
     icon.size_flags_horizontal = U.MID
-    U.txt(col, "Preview unavailable" if problem else "Preparing the turntable…",
-        U.TITLE, Colors.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(col, "Preview unavailable" if problem else "Preparing the turntable…",
+        U.TITLE, Colors.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     if problem:
         U.wrap(U.txt(col, problem, U.LEAD, Colors.INK, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
         U.gap(col, 0, U.MD)
@@ -242,10 +240,9 @@ func _draw_toolpath(mesh: ArrayMesh) -> void:
     stage.add_child(preview)
     U.stretch(preview,true)
     preview.setup(mesh,{},report.dimensions,&"plugins.puffin.snapmaker.toolpath_line",true)
-    var tools := U.row(stage,U.SM)
+    var tools := Layout.flow(stage)
     U.button(tools,"Reset",preview.preset.bind("Studio"),Colors.FOG,Colors.DARK,"reload")
     U.button(tools,"Top",preview.preset.bind("Top"),Colors.FOG,Colors.DARK)
-    U.gap(tools)
     var size: Array = report.dimensions
     U.txt(tools,"%.1f × %.1f × %.1f mm" % size,U.SMALL,Colors.INK)
     var notes := PackedStringArray(["Drag to orbit · Right-drag to pan · Scroll to zoom"])
@@ -262,12 +259,18 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     pin.visible = report.get("miniature", false)
     shutter.visible = true
     shutter.disabled = writer != null
-    var split := U.row(body, U.XL)
+    var scroll := U.scroll(body)
+    var split := BoxContainer.new()
+    split.name = "ModelStudioPanels"
+    U.separation(split, U.XL)
+    scroll.add_child(split)
+    U.stretch(split, true)
     var stage := U.col(split, U.MD)
     U.stretch(stage, true)
     preview = Turntable.new()
     stage.add_child(preview)
     U.stretch(preview, true)
+    U.min_height(preview, U.TILE_XL)
     var look := Mini.pose(db, requested)
     paint = look.get("paint", 0)
     preview.setup(mesh, vectors, report.dimensions, Mini.glaze_role(paint))
@@ -286,11 +289,10 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     var help := U.badge(preview, "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom",
         U.alpha(Colors.WHITE,0.82), Colors.DARK, U.SMALL)
     U.anchor(help, Control.PRESET_BOTTOM_RIGHT, Vector2.ZERO, Vector2(-20, -19))
-    var tools := U.row(stage, U.SM)
+    var tools := Layout.flow(stage)
     U.button(tools, "Reset", preview.preset.bind("Studio"), Colors.FOG, Colors.DARK, "reload")
     for angle in ["Front", "Side", "Top"]:
         U.button(tools, angle, preview.preset.bind(angle), Colors.FOG, Colors.DARK, "")
-    U.gap(tools)
     controls.spin = U.button(tools, "Spin", _spin, Colors.MINT, Colors.DARK, "play")
     if not vectors.normals.is_empty():
         controls.smooth = U.button(tools, "Smooth", preview.smooth, Colors.MINT, Colors.DARK, "sun")
@@ -299,11 +301,20 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     controls.edges.tooltip_text = "Show each triangle edge"
     controls.stand = U.button(tools, "Stand", preview.stage, Colors.MINT, Colors.DARK, "eye")
     controls.stand.tooltip_text = "Show the turntable base"
-    var side := U.col(split, U.MD)
-    side.custom_minimum_size.x = 356.0
+    var side_scroll := U.scroll(split)
+    side_scroll.size_flags_horizontal = Control.SIZE_FILL
+    var side := U.col(side_scroll, U.MD)
+    U.stretch(side, true)
     _measurements(side)
     _topology(side)
     _styles(side)
+    var fit := func():
+        split.vertical = scroll.size.x < U.px(U.BOOK_WIDTH) + U.px(U.TILE_MD)
+        side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if split.vertical else ScrollContainer.SCROLL_MODE_AUTO
+        side_scroll.custom_minimum_size.x = 0. if split.vertical else U.px(U.LIMIT) + 2. * U.px(U.XXL)
+    scroll.resized.connect(fit)
+    U.watch_palette(split, fit)
+    fit.call()
     preview.updated.connect(_update_controls)
     preview.measured.connect(_read_ruler)
     _update_controls()
@@ -316,9 +327,8 @@ func _measurements(side: VBoxContainer) -> void:
     var col := U.col(card, U.SNUG)
     U.txt(col, "Measurements", U.HEADING, Colors.DARK, U.HEAVY)
     if report.unitless:
-        var unit_row := U.row(col, U.XS)
+        var unit_row := Layout.flow(col, U.XS)
         U.txt(unit_row, "File units", U.SMALL, Colors.SOFT)
-        U.gap(unit_row)
         for i in UNITS.size():
             var unit := U.button(unit_row, UNITS[i], _units.bind(i), Colors.FOG, Colors.DARK, "", U.COMPACT)
             unit.tooltip_text = "This file has no units. Read each unit as 1 " + UNITS[i] + "."
@@ -335,7 +345,7 @@ func _measurements(side: VBoxContainer) -> void:
         _number(axis, U.LEAD)
     U.gap(col)
     var tape := U.sheet(col, &"plugins.puffin.snapmaker.measurements_panel", U.R_CONTROL, U.GAP, U.SM)
-    var row_tape := U.row(tape, U.GAP)
+    var row_tape := Layout.flow(tape, U.GAP)
     controls.ruler = U.button(row_tape, "Measure", preview.measure, Colors.MINT, Colors.DARK, "move", U.COMPACT)
     controls.ruler.tooltip_text = "Pick two points on the model. Nearby corners snap into place."
     distance_label = U.trim(U.txt(row_tape, "", U.SMALL, Colors.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
@@ -373,9 +383,8 @@ func _topology(side: VBoxContainer) -> void:
         U.txt(col, "%s zero-area faces skipped" % _commas(int(report.discarded)), U.SMALL, Colors.SOFT)
     if report.unitless:
         U.gap(col, 0, U.XXS)
-        var orient := U.row(col, U.SNUG)
+        var orient := Layout.flow(col, U.SNUG)
         U.txt(orient, "Upright axis", U.SMALL, Colors.SOFT)
-        U.gap(orient)
         controls.z = U.button(orient, "Z up", preview.orient.bind(false), Colors.FOG, Colors.DARK, "", U.COMPACT)
         controls.y = U.button(orient, "Y up", preview.orient.bind(true), Colors.FOG, Colors.DARK, "", U.COMPACT)
 
@@ -386,7 +395,8 @@ func _styles(side: VBoxContainer) -> void:
     U.txt(top, "Glaze", U.HEADING, Colors.DARK, U.HEAVY)
     U.gap(top)
     paint_name = U.txt(top, "", U.SMALL, Colors.SOFT)
-    var colors := U.row(col, U.GAP, BoxContainer.ALIGNMENT_CENTER)
+    var colors := Layout.flow(col, U.GAP)
+    colors.alignment = FlowContainer.ALIGNMENT_CENTER
     for i in GLAZES.size():
         var role: String = "plugins.puffin.snapmaker.glaze_"+GLAZES[i].to_lower()
         var chip := U.round_btn(colors, "", GLAZES[i], _dye.bind(i), U.ACTION, role, Colors.INK)

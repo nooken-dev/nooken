@@ -227,6 +227,23 @@ func rendered() -> bool:
     var contrast := Vector3(center.r - outside.r, center.g - outside.g, center.b - outside.b)
     return center.g > center.r * 1.3 and contrast.length() > 0.16
 
+func compact_studio() -> void:
+    var size := root.size
+    var canvas := root.content_scale_size
+    var minimum := root.min_size
+    root.min_size = Vector2i.ONE
+    root.content_scale_size = Vector2i(1000, 654)
+    root.size = Vector2i(1000, 654)
+    await settle()
+    var viewport := root.get_visible_rect()
+    check(viewport.encloses(game.ui._window_panel.get_global_rect()), "Compact window retains its heading and close action")
+    check(viewport.encloses(studio.preview.get_global_rect()), "The full turntable fits in the compact window")
+    check(viewport.encloses(studio.controls.stand.get_global_rect()), "Turntable tools wrap inside the compact window")
+    root.content_scale_size = canvas
+    root.size = size
+    root.min_size = minimum
+    await settle()
+
 func scenarios() -> void:
     var data := vase()
     var id := await deliver("Seashell vase.obj", data)
@@ -242,6 +259,7 @@ func scenarios() -> void:
         "Spiral surface has paired edges and real triangle count")
     check(absf(studio.report.dimensions[2] - 84.0) < 0.0001 and studio.report.volume > 0,
         "Real measurements and signed volume")
+    await compact_studio()
     await click("Measure")
     var middle: Vector2 = studio.preview.get_global_rect().get_center()
     await pick(middle + Vector2(-102, 20))

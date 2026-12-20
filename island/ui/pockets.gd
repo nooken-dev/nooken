@@ -200,9 +200,12 @@ func _slot_controls(panel:Control,count:int,id:String):
     apply.disabled=count==db.pocket_slots
 
 func _preview(panel:Control,count:int):
+    var focus:=panel.get_viewport().gui_get_focus_owner()
+    var focused:=focus!=null and panel.is_ancestor_of(focus)
     app.args.count=count
     U.clear(panel)
     _slot_controls(panel,count,"")
+    if focused:panel.find_child("PocketCount%d"%count,true,false).grab_focus()
 
 func _resize(plan:Dictionary):
     if db.pocket_resize(plan.pocket_slots)!=plan:

@@ -22,7 +22,7 @@ var _frame: Book
 var _scroll: ScrollContainer
 var _time: Label
 var _tabs: HBoxContainer
-var _updates_tab: Button
+var _tab_buttons: Dictionary[String, Button] = {}
 var _page: VBoxContainer
 var _media: VBoxContainer
 var _radio_labels := {}
@@ -53,8 +53,9 @@ func draw(hud):
     var layout := _frame.setup(app, "Phone", "")
     var close := _frame.close_button
     close.name = "PhoneClose"
-    close.tooltip_text = "Close phone · Tab or Esc"
-    close.accessibility_name = close.tooltip_text
+    var phone_key: String = ui.key_hint("phone", "Tab")
+    close.tooltip_text = "Close phone · %sEsc" % (phone_key + " or " if phone_key else "")
+    close.accessibility_name = "Close phone"
     var head := U.row(layout, U.MD)
     U.texture(head, ui.badge("phone"), U.ICON_FEATURE)
     var header := U.col(head, 0)
@@ -63,7 +64,9 @@ func draw(hud):
     _time = U.trim(U.txt(header, "", U.CAPTION, U.SOFT))
     app.plugins.call_hook(&"phone_header", [head])
     _tabs = U.row(layout, U.SM)
+    _build_tabs()
     _scroll = U.scroll(layout)
+    _scroll.follow_focus = true
     U.min_height(_scroll, U.TILE_LG)
     _scroll.name = "PhoneScroll"
     _page = U.col(U.pad(_scroll, U.SNUG, U.SNUG), U.MD)
@@ -96,7 +99,7 @@ func leave():
     _frame = null
     _time = null
     _tabs = null
-    _updates_tab = null
+    _tab_buttons.clear()
     _list = null
     _tasks = null
 
@@ -122,34 +125,33 @@ func _select(tab: String):
     U.clear(_page)
     _scroll.scroll_vertical = 0
     if _tab == "updates": _unread = 0
-    _draw_tabs()
+    for id: String in _tab_buttons:
+        U.set_choice(_tab_buttons[id], id == _tab, false)
+    _update_badge()
     match _tab:
         "controls": _controls()
         "island": _island()
         "updates": _updates()
 
 
-func _draw_tabs():
-    if not is_instance_valid(_tabs): return
-    U.clear(_tabs)
+func _build_tabs() -> void:
     for tab: String in TABS:
-        var active := tab == _tab
         var title: String = TABS[tab]
         var button := U.button(_tabs, title, _select.bind(tab), U.FACE, U.INK, "", U.ACTION, U.XS, U.R_SMALL, U.SMALL)
-        U.set_choice(button, active, false)
         button.name = "Phone" + tab.capitalize()
         button.clip_text = true
         button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
         button.tooltip_text = title
         U.stretch(button)
-        if tab == "updates": _updates_tab = button
-    _update_badge()
+        _tab_buttons[tab] = button
 
 
 func _update_badge():
-    if not is_instance_valid(_updates_tab): return
-    _updates_tab.text = "Updates %d" % _unread if _unread else "Updates"
-    _updates_tab.tooltip_text = "%d unread updates" % _unread if _unread else "Recent updates"
+    var button: Button = _tab_buttons.get("updates")
+    if not is_instance_valid(button): return
+    button.text = "Updates %d" % _unread if _unread else "Updates"
+    button.tooltip_text = "%d unread updates" % _unread if _unread else "Recent updates"
+    button.accessibility_name = button.text + (", selected" if _tab == "updates" else "")
 
 
 func _controls():
@@ -336,8 +338,10 @@ func _updates():
 
 
 func _clear_notices():
+    var keep_focus := _all_read.has_focus()
     _notices.clear()
     _render_notices()
+    if keep_focus: _tab_buttons["updates"].grab_focus()
 
 
 func _render_notices():

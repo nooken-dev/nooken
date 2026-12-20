@@ -77,7 +77,11 @@ func _task(key:String)->Dictionary:
 func _row(key:String):
     var task:=_task(key)
     var row=U.row(U.sheet(entries,U.WHITE,U.R_GROUP,U.LG,U.MD))
-    chat.studio._decorate(key,"computer",row,62)
+    var corners = app.work_corners()
+    if corners:
+        corners._decorate(key,"computer",row,U.px(U.EMBLEM))
+    else:
+        U.texture(row,U.Art.icon("computer"),U.EMBLEM)
     var desc=U.col(row,U.XXS,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(desc)
     var top=U.row(desc,U.SM)

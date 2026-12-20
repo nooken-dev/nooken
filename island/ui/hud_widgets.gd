@@ -83,6 +83,7 @@ func _build_clock() -> void:
     _ui.clock = clock
     clock.name = "IslandClock"
     clock.accessibility_name = "Clock and weather. Open Environment settings."
+    clock.tooltip_text = "Clock and weather\nOpen Environment settings\nRight-click to edit widgets"
     _time = U.row(clock, U.SM, BoxContainer.ALIGNMENT_BEGIN)
     U.fill(_time)
     var readout := U.col(_time, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
