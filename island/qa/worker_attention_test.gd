@@ -246,6 +246,95 @@ func _rain_umbrella() -> void:
         "Snow cancels the umbrella routine and reduced motion uses a steady raised paw")
     db.settings.reduced_motion = false
 
+func _check_highlight(act) -> void:
+    match act.routine:
+        Attention.Routine.FLAGS:
+            check(act.lift > .12 and act.poles[0].position.y > 1. and act.poles[1].position.y > 1.,
+                "The worker jumps with both flags aloft")
+        Attention.Routine.BELL:
+            check(act.cart.visible and act.arcs.any(func(arc): return arc.visible),
+                "A peal radiates from the trolley after a mallet hit")
+        Attention.Routine.BUBBLES:
+            check(act.bubbles.size() == 12 and act.bubbles.all(func(dot): return dot.visible),
+                "All twelve bubbles form the question mark before popping")
+        Attention.Routine.LOOKOUT:
+            check(act.crate.visible and act.scope.visible and act.lift > .4,
+                "The worker raises the spyglass on the crate")
+        Attention.Routine.GLIDER:
+            check(act.plane.position.distance_to(act.palms[act.hand]) > .95 and act.trail[0].visible,
+                "The glider flies free of the paw with a visible trail")
+
+func _ground_acts(agent: Dictionary, view, left: Rect2) -> void:
+    var names := ["flags", "bell", "bubbles", "lookout", "glider"]
+    var highlights := [2.89, 1.72, 3.65, 2.06, 1.96]
+    for i in names.size():
+        var label: String = names[i]
+        var expected: Attention.Routine = Attention.GROUND[i + 1]
+        if i:
+            crew.external(agent, "command")
+            check(await _wait(func(): return not work.seeking and not actor._field.act and actor.attention_offset.is_zero_approx()),
+                "The worker puts the last prop away before " + label)
+            var x := root.size.x - left.size.x if i % 2 else .0
+            view.move_frame(Vector2(x, .0))
+            await create_timer(.45).timeout
+            crew.external(agent, "question")
+        var approach := Engine.get_process_frames()
+        var start := _at()
+        var walked := false
+        var deadline := Time.get_ticks_msec() + 18000
+        while Time.get_ticks_msec() < deadline:
+            if _showing("attention_act") and actor._field.act: break
+            if actor._gait.move > .1 and _at().distance_to(start) > .12: walked = true
+            await process_frame
+        if not _showing("attention_act") or work.attention_routine != expected:
+            check(false, "Expected " + label + " in the open half. " + _describe())
+            await _snapshot(label + "-missed")
+            return
+        var act = actor._field.act
+        var spot := _at()
+        var screen: Vector2 = stage.camera.unproject_position(actor.global_position)
+        print("TAKE ", label, " ", approach, " ", Engine.get_process_frames(), " ", screen, " ", spot, " ", work.attention_hand)
+        check(walked or spot.distance_to(start) < .28, label + " begins after walking into place")
+        var cues := [0]
+        act.sounded.connect(func(_cue): cues[0] += 1)
+        var peak := .0
+        var captured := false
+        var stable := true
+        var moved_paw := false
+        var paw: Vector3 = actor._palms[act.hand]
+        deadline = Time.get_ticks_msec() + 26000
+        while Time.get_ticks_msec() < deadline:
+            if not is_instance_valid(act) or actor._field.act != act or act.cycle >= 2: break
+            if act.elapsed > .5:
+                stable = stable and act.is_visible_in_tree() and spot.distance_to(_at()) < .11
+                moved_paw = moved_paw or actor._palms[act.hand].distance_to(paw) > .12
+                peak = maxf(peak, act.lift)
+            if not captured and act.time > highlights[i]:
+                captured = true
+                _check_highlight(act)
+                await _snapshot(label)
+            await process_frame
+        print("CUT ", label, " ", Engine.get_process_frames())
+        check(captured and stable and is_instance_valid(act) and act.cycle == 2 and moved_paw and cues[0] >= 4,
+            label + " repeats with moving paws and timed sound from the same spot")
+        if expected == Attention.Routine.LOOKOUT: check(peak > .57, "The visitor jumps clear of the crate")
+        if not is_instance_valid(act): return
+    # Only the pear tree remains exposed. Then reveal enough ground to
+    # stand on, with too little room for the plane to circle the visitor.
+    var before := _at()
+    view.assign(Rect2(.0, .0, root.size.x - .22 * root.size.y, root.size.y))
+    await create_timer(.8).timeout
+    check(work.seeking and not work.waving_for_attention and not actor._field.act,
+        "The glider is put away while no routine fits")
+    view.assign(Rect2(.0, .0, root.size.x - .54 * root.size.y, root.size.y))
+    check(await _wait(func(): return work.waving_for_attention and work.attention_routine != Attention.Routine.GLIDER \
+        and _at().distance_to(before) > .2 and actor.assignment in ["screen_knock", "question", "attention_act"]),
+        "Covering the flight path makes the worker walk to a narrower routine")
+    await _snapshot("after-glider")
+    view.assign(left)
+    db.settings.reduced_motion = true
+    check(await _wait(_showing.bind("attention_still")) and not actor._field.act, "Reduced motion puts the ground props away")
+
 func exercise():
     await boot()
     game.force_input = true
@@ -258,10 +347,14 @@ func exercise():
         await done()
         return
     var rain_study := "--rain-study" in OS.get_cmdline_user_args()
-    if rain_study or U.theme_mode(db.settings) == "dark":
+    var acts_study := "--ground-acts" in OS.get_cmdline_user_args()
+    if rain_study or acts_study or U.theme_mode(db.settings) == "dark":
         db.settings.agent_characters = [{"app":"t3","characters":["axolotl"]}]
     _weather("Rain" if rain_study else "Clear")
-    stage.arrive("bay", Vector2(0., 7.4), 0.)
+    stage.arrive("bay", Vector2(4.1, 8.5) if acts_study else Vector2(0., 7.4), 0.)
+    if acts_study:
+        stage.frame_screens(PI, Vector3(.0, 1.15, 10.7), 7.16, 12.)
+        crew._ground_turn = 1 # The regular test covers the opening knock.
     if rain_study: stage.frame_screens(0., stage.look, stage.distance, 19.)
     desk.prepare_screens()
     desk.set_process(false)
@@ -280,7 +373,8 @@ func exercise():
     game.feeds.active = 0
     var view = space.views[0]
     var size := Vector2(root.size)
-    var left := Rect2(Vector2.ZERO, size * Vector2(.61, 1.))
+    var study_width := minf(.5, 1. - .84 * size.y / size.x)
+    var left := Rect2(Vector2.ZERO, size * Vector2(study_width if acts_study else .61, 1.))
     view.assign(left)
     var agent := {"token":"attention-agent", "kind":"t3", "state":"live", "computer":space.computer}
     check(crew.external(agent, "question"), "Report a question while another app has focus")
@@ -290,6 +384,10 @@ func exercise():
         return
     work = crew.by_visitor[crew.for_app(agent.token)]
     actor = stage.visitors[work.name].actor
+    if acts_study:
+        await _ground_acts(agent, view, left)
+        await done()
+        return
     if rain_study:
         await _rain_umbrella()
         await done()

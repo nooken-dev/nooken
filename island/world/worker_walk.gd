@@ -49,6 +49,7 @@ var attention_routine := Attention.Routine.NONE
 var attention_hand := 0
 var attention_air := Vector3.INF
 var attention_running := false
+var ground_turn := 0
 var quiet_until := 0
 var reported_until := 0
 var reviewed := false
@@ -543,8 +544,11 @@ func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bo
     # Losing one spot does not end a routine that still fits somewhere else.
     if space.allows(routine) and _plan_attention(world, guest, at, space, routine):
         return waving_for_attention
-    for next: Attention.Routine in [Attention.Routine.UMBRELLA, Attention.Routine.KNOCK,
-            Attention.Routine.BALLOONS, Attention.Routine.WAVE]:
+    var choices := [Attention.Routine.UMBRELLA]
+    for i in Attention.GROUND.size():
+        choices.append(Attention.GROUND[(ground_turn + i) % Attention.GROUND.size()])
+    choices.append_array([Attention.Routine.BALLOONS, Attention.Routine.WAVE])
+    for next: Attention.Routine in choices:
         if next != routine and space.allows(next) and _plan_attention(world, guest, at, space, next):
             return waving_for_attention
     reset_route()
@@ -673,6 +677,10 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
     guest.home = home if area==work_area else at
     pace = .0
     if _continue_balloon(world, guest.actor, space): return
+    var field = guest.actor._field
+    if field and field.act and field.act.lift > .0 and (field.act.retiring or not window_attention or not space or not space.visible \
+            or not space.allows(attention_routine) or not space.fits(world, guest.actor, at, attention_routine, attention_hand)):
+        if field.act.finish_landing(): return
     var following := follows_player() and not seeking
     if world.editing or world.free_cam or (not seeking and not following and (action in FINISHED or action=="question")): return
     if props.island_seat:

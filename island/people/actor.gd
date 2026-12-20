@@ -189,6 +189,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		if _field.umbrella: _field.umbrella.free()
 		if _field.balloons: _field.balloons.free()
 		if _field.knock: _field.knock.free()
+		if _field.act: _field.act.free()
 	_field = null
 	assignment = ""
 	attention_offset = Vector3.ZERO

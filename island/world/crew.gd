@@ -24,6 +24,7 @@ var _pending := ""
 var _pending_route := 0
 var _deadline := 0
 var _route_order := 0
+var _ground_turn := 0
 var app_revision := 0
 var _seen := {}
 var _archived := {}
@@ -480,7 +481,12 @@ func advance(dt: float, animate := true) -> void:
                 continue
             var page := _browser_page(work)
             if work.set_browsing(page!=null) and work.token: app_revision += 1
+            # Rotate opening acts across requests, never across animation loops.
+            var fresh := calling and not work.window_attention
+            if fresh: work.ground_turn = _ground_turn
             work.tick(world,guest,step,attention)
+            if fresh and work.attention_routine in Attention.GROUND:
+                _ground_turn = (Attention.GROUND.find(work.attention_routine) + 1) % Attention.GROUND.size()
             var can_review: bool = work.seeking and work.token!="" and _can_open(work)
             work.props.update(app,work,guest,step,page,can_review)
     if animate and workers: _routes(workers.keys())
@@ -534,6 +540,8 @@ func render() -> void:
             _occupied.append(field.knock.bounds(world.camera))
         if field and field.balloons and field.balloons.is_visible_in_tree():
             _occupied.append(Attention.Balloons.sweep_bounds(world.camera, visitor.actor.global_position + visitor.actor.attention_offset))
+        if field and field.act and field.act.is_visible_in_tree():
+            _occupied.append(Attention.act_bounds(world.camera, visitor.actor.global_position, field.act.routine, field.act.hand))
     if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     _occupied.append_array(_window_rects)

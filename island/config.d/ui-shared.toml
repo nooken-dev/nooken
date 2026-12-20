@@ -63,6 +63,20 @@ spark = "$attention_flame_core"
 smoke = "$attention_ash"
 vapor = "$attention_vapor"
 
+[ui.palette.shared.attention_acts]
+# Nautical flags, signal cart, crate, spyglass, paper glider and bubble film.
+coral = "$attention_coral"
+sea = "$attention_sea"
+ink = "$attention_navy"
+wood = "$attention_maple"
+plank = "$attention_honey"
+brass = "$attention_brass"
+paper = "$attention_pearl"
+foam = "$raised_surface"
+sky = "$attention_lagoon"
+rose = "$attention_balloon_berry"
+iris = "$attention_iris"
+
 [ui.palette.shared.attention_balloons]
 # The three helium envelopes.
 lagoon = "$attention_lagoon"
