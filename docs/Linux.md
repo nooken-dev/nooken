@@ -132,6 +132,8 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 
 Window titles take 28 to 32 physical pixels, even when the island UI scales up. App fullscreen hides the entire bar. On Wayland, hover over a link, text field or resize handle to see the app's cursor. Moving across tiles leaves the keyboard with the current app until you click another one.
 
+Use **Settings → Desktop & HUD → Window layout → Window appearance → Corner radius** to shape the Puffin Bay frame. Hosted Wayland apps such as Chrome draw square corners when they honor the compositor's edge hints. An app can still draw its own shapes inside that frame.
+
 **Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Live bindings, client processes, workspace membership, minimization and tile order belong to this play session. Island objects, headset choice, work corners, saved files, profile data, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. A client may choose a different size. Use Quick find to reopen a **Recent** profile. Each app controls whether it reopens documents and tabs.
 
 ### What a computer owns
