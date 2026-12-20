@@ -91,6 +91,21 @@ class TextMeasurementsTests(unittest.TestCase):
         self.assertEqual(case["text"], {"status": "unavailable", "matches": [], "coverage": {
             "native": {"runs": 1, "unmatched": None}, "guide": {"runs": None, "unmatched": None}}})
 
+    def test_web_game_uses_godot_fonts_and_physical_control_bounds(self):
+        button = {"type": "Button", "text": "Save", "pixel_rect": [12, 20, 74, 32],
+                  "font_family": "Nunito", "font_size": 20, "font_weight": 900}
+        native = {"visible_controls": [button], "canvas_scale": [0.625, 0.625]}
+        web = {"control_backend": "godot", "visible_controls": [
+            {**button, "pixel_rect": [13, 20, 74, 32], "painted_font_size": 12.5}
+        ]}
+
+        control, = review.style_comparison(native, web)
+        text, = review.text_comparison(native, web)["matches"]
+        self.assertEqual(control["rect_delta"], [1, 0, 0, 0])
+        self.assertEqual(control["guide_font"], control["native_font"])
+        self.assertEqual(text["guide"]["control_rect_px"], [13, 20, 74, 32])
+        self.assertEqual(text["font_size_delta_px"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

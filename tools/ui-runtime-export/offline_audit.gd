@@ -1,0 +1,310 @@
+extends Node
+## Bridge the exact live scene to browser-side capture without supplying UI.
+
+const Sample := preload("res://offline_sample.gd")
+const Paint := preload("res://ui/paint.gd")
+const WindowPreview := preload("res://options/window_preview.gd")
+const KeyBindings := preload("res://desktop/keybindings.gd")
+const MATTE := Color("#35424a")
+
+var _game: Node
+var _options: Dictionary
+var _preferences: Dictionary
+var _last_action: Dictionary
+var _action: JavaScriptObject
+var _read: JavaScriptObject
+
+
+func _ready() -> void:
+    if not Sample.enabled(): return
+    _options = Sample.browser_options()
+    get_tree().root.child_entered_tree.connect(_entered)
+    if _options.get("capture", false):
+        _matte.call_deferred()
+        _hide_outer_camera()
+    if OS.has_feature("web") and _options.get("capture", false):
+        _action = JavaScriptBridge.create_callback(_browser_action)
+        _read = JavaScriptBridge.create_callback(_browser_read)
+        var window := JavaScriptBridge.get_interface("window")
+        window.puffinGameAction = _action
+        window.puffinReadState = _read
+    _publish()
+    for child in get_tree().root.get_children(): _entered(child)
+
+
+func _entered(child: Node) -> void:
+    var script: Script = child.get_script()
+    if not script: return
+    if script.resource_path == "res://core/launch.gd":
+        child.qa_path = "user://offline-preview"
+    elif script.resource_path == "res://core/island.gd":
+        child.started.connect(_started.bind(child), CONNECT_ONE_SHOT)
+
+
+func _started(game: Node) -> void:
+    _game = game
+    _preferences = game.db.settings.duplicate(true)
+    game.force_input = _options.get("capture", false)
+    if _options.get("capture", false):
+        game.stage.light.edge.get_parent().hide()
+        _hide_outer_camera()
+    game.screen_change.connect(_route_changed)
+    _open.call_deferred(String(_options.get("route", "")))
+    _publish.call_deferred()
+    print("OFFLINE LIVE GAME ", JSON.stringify({"route":game.mode, "revision":game.db.revision,
+        "platform":_options.get("platform", "portable"),
+        "registered_routes":game.pages.size(), "renderer":RenderingServer.get_current_rendering_method()}))
+
+
+func _route_changed(_old: String, _current: String) -> void:
+    if _options.get("capture", false): _hide_outer_camera()
+    _publish.call_deferred()
+
+
+func _matte() -> void:
+    var backing := CanvasLayer.new()
+    backing.layer = -1
+    get_tree().root.add_child(backing)
+    var fill := ColorRect.new()
+    fill.color = MATTE
+    fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    backing.add_child(fill)
+    fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _hide_outer_camera() -> void:
+    RenderingServer.viewport_set_disable_3d(get_tree().root.get_viewport_rid(), true)
+
+
+func _open(page: String, args := {}) -> void:
+    if not is_instance_valid(_game) or not _game.initialized: return
+    if page in ["", "phone", "build", "launcher"] or _game.pages.has(page):
+        _game.open(page, args, false)
+    _publish.call_deferred()
+
+
+func _browser_action(args: Array) -> void:
+    if not _options.get("capture", false) or not is_instance_valid(_game) or args.is_empty(): return
+    _last_action = {"action":String(args[0]),"status":"complete"}
+    match args[0]:
+        "open":
+            if args.size() > 1:
+                var params: Variant = JSON.parse_string(String(args[2])) if args.size() > 2 else {}
+                if params is Dictionary: _open(String(args[1]), params)
+        "back": _game.back()
+        "reset":
+            _reset()
+        "focus", "reveal":
+            var name := String(args[1]) if args.size() > 1 else ""
+            _last_action.target = name
+            _last_action.status = "pending"
+            _prepare.call_deferred(String(args[0]), name)
+    _publish.call_deferred()
+
+
+func _reset() -> void:
+    var focus := get_tree().root.gui_get_focus_owner()
+    if focus: focus.release_focus()
+    var workspace = _game.monitors.workspace
+    if workspace:
+        workspace.palette.dismiss(false)
+        _game.monitors.leave()
+    _game.close_all()
+    _game.db.settings.clear()
+    _game.db.settings.merge(_preferences.duplicate(true))
+    _game.apply_settings()
+    _game.set_vsync(_game.db.vsync_enabled())
+    if workspace:
+        if workspace.keys.bindings:
+            var replacement := KeyBindings.new()
+            replacement.work_corners_enabled = workspace.keys.bindings.work_corners_enabled
+            replacement.setup(_game.db)
+            workspace.keys.bindings = replacement
+        workspace._read_layout()
+        workspace._refresh_config()
+        _game.ui.refresh_keys()
+    _game.db.persist("settings", _game.db.settings)
+
+
+func _prepare(action: String, target: String) -> void:
+    var matches: Array[Control] = []
+    for control: Control in _game.find_children("*", "Control", true, false):
+        if String(control.name) == target and _part_of_root(control): matches.append(control)
+    if matches.size() != 1:
+        _last_action.merge({"status":"error","reason":"Expected one visible control named %s, found %s." % [target, matches.size()]}, true)
+        _publish()
+        return
+    var control := matches[0]
+    var parent := control.get_parent()
+    while parent != get_tree().root:
+        if parent is ScrollContainer: parent.ensure_control_visible(control)
+        parent = parent.get_parent()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    if is_instance_valid(control) and action == "focus":
+        control.grab_focus()
+        await get_tree().process_frame
+    if not is_instance_valid(control) or (action == "focus" and not control.has_focus()):
+        _last_action.merge({"status":"error","reason":"Could not %s %s." % [action, target]}, true)
+    else:
+        _last_action.status = "complete"
+    _publish()
+
+
+func _browser_read(_args: Array) -> void:
+    _publish()
+
+
+func _publish() -> void:
+    if OS.has_feature("web"):
+        JavaScriptBridge.eval("window.puffinGameState=" + JSON.stringify(_state()))
+
+
+func _state() -> Dictionary:
+    if not is_instance_valid(_game) or not _game.initialized: return {"ready":false}
+    var window := get_tree().root
+    var result := {"ready":true, "scene":"res://world.tscn", "game_script":_game.get_script().resource_path,
+        "renderer":RenderingServer.get_current_rendering_method(), "viewport":[window.size.x,window.size.y],
+        "appearance":Paint.theme_mode(_game.db.settings), "route":_game.mode, "mode":_game.mode,
+        "platform":_options.get("platform", "portable")}
+    if not _options.get("capture", false): return result
+    var routes: Array = _game.pages.keys()
+    routes.append_array(["phone", "build", "launcher"])
+    routes.sort()
+    var controls: Array[Dictionary] = []
+    for control: Control in _game.find_children("*", "Control", true, false):
+        if not _part_of_root(control) or control.size.x <= 1. or control.size.y <= 1.: continue
+        if String(control.name).begins_with("@") and not (control is BaseButton or control is LineEdit
+            or control is Label or control is RichTextLabel or control is TextEdit or control is Range
+            or control is ScrollContainer):
+            continue
+        controls.append(_control_state(control))
+    var workspace = _game.monitors.workspace
+    result.merge({"matte":MATTE.to_html(), "args":_game.args.duplicate(true), "last_action":_last_action.duplicate(),
+        "work_focus":_game.work_focus.active,
+        "nested_desktop":_game.feeds.nested,
+        "key_editor":workspace != null and workspace.palette.editor != null,
+        "registered_routes":routes, "revision":_game.db.revision, "controls":controls,
+        "settings":{"quality":_game.db.graphics_quality(), "theme":_game.db.settings.get("app_theme", "")}})
+    var frame := _layout_frame()
+    if not frame.is_empty(): result.frame = frame
+    return result
+
+
+func _layout_frame() -> Dictionary:
+    var preview := get_tree().root.find_child("WindowPreview", true, false) as WindowPreview
+    if not is_instance_valid(preview) or not _part_of_root(preview) or not WindowPreview.SCENES.has(preview.mode):
+        return {}
+    var stable := not preview.is_processing()
+    var final_frame: Array = WindowPreview.SCENES[preview.mode].back()
+    return {"mode":"settled" if stable else "playing", "layout":preview.mode,
+        "active_animations":0 if stable else 1, "stable":stable, "windows_in_final_layout":final_frame.size()}
+
+
+func _part_of_root(control: Control) -> bool:
+    var root := get_tree().root
+    if not control.is_visible_in_tree() or control.get_viewport() != root or is_zero_approx(control.self_modulate.a):
+        return false
+    var parent: Node = control
+    while parent != root:
+        if parent.is_queued_for_deletion() or (parent is CanvasLayer and not parent.visible): return false
+        if parent is CanvasItem and is_zero_approx(parent.modulate.a): return false
+        parent = parent.get_parent()
+    return true
+
+
+func _pixel_rect(control: Control) -> Rect2:
+    var transform := control.get_viewport().get_final_transform() * control.get_global_transform_with_canvas()
+    return transform * Rect2(Vector2.ZERO, control.size)
+
+
+func _rect_data(rect: Rect2) -> Array:
+    return [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+
+
+func _control_state(control: Control) -> Dictionary:
+    var root := get_tree().root
+    var rect := _pixel_rect(control)
+    var clip := rect.intersection(Rect2(Vector2.ZERO, Vector2(root.size)))
+    var parent := control.get_parent()
+    while parent != root and clip.has_area():
+        if parent is Control and (parent.clip_contents or parent is ScrollContainer):
+            clip = clip.intersection(_pixel_rect(parent))
+        parent = parent.get_parent()
+    var text := ""
+    var secret: bool = control is LineEdit and control.secret
+    if control is Button or control is Label or control is RichTextLabel or control is TextEdit or (control is LineEdit and not secret):
+        text = control.text
+    var key := &"default_color" if control is RichTextLabel else &"font_color"
+    var focusable := control.focus_mode != Control.FOCUS_NONE
+    if control is BaseButton and control.disabled: focusable = false
+    var state := {"name":str(control.name), "text":text, "accessible_name":control.accessibility_name,
+        "kind":control.get_class(), "type":control.get_class(), "semantic_text":_semantic_text(control, text),
+        "tooltip":control.tooltip_text, "visible":clip.has_area(),
+        "rect":_rect_data(rect), "pixel_rect":_rect_data(rect),
+        "clipped_pixel_rect":_rect_data(clip) if clip.has_area() else [],
+        "focusable":focusable, "focused":control.has_focus(), "focus_visible":control.has_focus(true)}
+    if control is BaseButton:
+        var mode: int = control.get_draw_mode()
+        var marker := control.get_node_or_null("ChoiceMark") as Control
+        state.merge({"disabled":control.disabled, "hovered":control.is_hovered(), "draw_mode":mode,
+            "pressed":mode in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED],
+            "selected":control.button_pressed or control.accessibility_name.ends_with(" selected")
+            or (marker != null and marker.visible)})
+        match mode:
+            BaseButton.DRAW_PRESSED: key = &"font_pressed_color"
+            BaseButton.DRAW_HOVER: key = &"font_hover_color"
+            BaseButton.DRAW_HOVER_PRESSED: key = &"font_hover_pressed_color"
+            BaseButton.DRAW_DISABLED: key = &"font_disabled_color"
+            _:
+                if control.has_focus(true): key = &"font_focus_color"
+    if control is OptionButton:
+        var popup: PopupMenu = control.get_popup()
+        state.merge({"popup_visible":popup.visible, "selected_index":control.selected,
+            "popup_focused_item":popup.get_focused_item()})
+    if control is LineEdit or control is TextEdit:
+        state.placeholder = control.placeholder_text
+        state.editable = control.editable
+        state.disabled = not control.editable
+        if not control.editable: key = &"font_uneditable_color"
+    if secret: state.text_redacted = true
+    if control is Range:
+        state.merge({"value":control.value, "minimum":control.min_value, "maximum":control.max_value})
+        if control is Slider:
+            state.editable = control.editable
+            state.disabled = not control.editable
+    if control is ScrollContainer:
+        state.merge({"scroll_x":control.scroll_horizontal, "scroll_y":control.scroll_vertical})
+    if control is RichTextLabel:
+        state.rendered_text = control.get_parsed_text()
+        state.uniform_font = not control.bbcode_enabled
+    if text or control is BaseButton or control is LineEdit or control is TextEdit:
+        var font_type := &"normal_font" if control is RichTextLabel else &"font"
+        var size_type := &"normal_font_size" if control is RichTextLabel else &"font_size"
+        var font := control.get_theme_font(font_type)
+        var size := control.get_theme_font_size(size_type)
+        var color := control.get_theme_color(key if control.has_theme_color(key) else &"font_color")
+        if control is Label and control.label_settings:
+            var settings: LabelSettings = control.label_settings
+            if settings.font: font = settings.font
+            size = control.get_rendered_font_size()
+            color = settings.font_color
+        var weight := font.get_font_weight()
+        if font is FontVariation:
+            var axis := TextServerManager.get_primary_interface().name_to_tag("wght")
+            weight = int(font.variation_opentype.get(axis, weight))
+        state.merge({"font_family":font.get_font_name(), "font_size":size, "font_weight":weight,
+            "painted_font_size":size * rect.size.y / control.size.y, "text_color":"#" + color.to_html()})
+    return state
+
+
+func _semantic_text(control: Control, text: String) -> String:
+    if control is LineEdit and control.placeholder_text: return control.placeholder_text
+    if control.accessibility_name: return control.accessibility_name
+    if text: return text
+    if control is BaseButton:
+        var hotkey := control.get_node_or_null("Hotkey")
+        for label: Label in control.find_children("*", "Label", true, false):
+            if hotkey and (hotkey == label or hotkey.is_ancestor_of(label)): continue
+            if label.is_visible_in_tree() and label.text: return label.text.strip_edges()
+    return ""

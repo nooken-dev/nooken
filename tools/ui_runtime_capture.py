@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Capture the live game inside its offline Web export at physical pixel size."""
+
+import argparse
+from hashlib import file_digest
+import json
+from pathlib import Path
+import re
+import sys
+import time
+from urllib.parse import urlencode
+
+if __package__:
+    from .ui_pixels import APPEARANCES, DEFAULT_CASES, DEFAULT_VIEWPORTS, read_cases
+    from .ui_pixels_browser import Input, Page, Unavailable, chromium, find_browser, milliseconds, skip_reason
+else:
+    from ui_pixels import APPEARANCES, DEFAULT_CASES, DEFAULT_VIEWPORTS, read_cases
+    from ui_pixels_browser import Input, Page, Unavailable, chromium, find_browser, milliseconds, skip_reason
+
+
+WAIT_FOR_GAME = """new Promise((resolve, reject) => {
+    const end = performance.now() + 45000;
+    const check = () => {
+        const panel = document.querySelector('#live-game');
+        const frame = panel?.querySelector('iframe');
+        const state = window.puffinRuntimeState;
+        if (panel?.dataset.status === 'error') reject(new Error(panel.dataset.error));
+        else if (state?.ready) resolve({
+            state, frame:[frame.clientWidth, frame.clientHeight], online:navigator.onLine,
+            scale:devicePixelRatio, diagnostics:window.puffinRuntimeDiagnostics,
+        });
+        else if (performance.now() >= end) reject(new Error('The game UI did not become ready'));
+        else setTimeout(check,70);
+    };
+    check();
+})"""
+PLATFORMS = ("omarchy", "portable")
+PANELS = ("OptionsPage", "MenuSheet", "MenuHeader", "MenuRail", "Launcher", "AppLibrary", "WindowPreview")
+
+
+class GameInput(Input):
+    """Resolve live game controls, then send Chromium's normal input events."""
+
+    def _target(self, target, action):
+        control = self.control(self.state(), target)
+        if control is None:
+            raise ValueError(f"Game control {target!r} is unavailable")
+        if action in ("focus", "type"):
+            self.prepare("focus", control["name"])
+            return
+        if action not in ("scroll", "assert_visible"):
+            control = self.control(self.prepare("reveal", control["name"]), target)
+        rect = (control or {}).get("clipped_pixel_rect", [])
+        if len(rect) != 4 or rect[2] <= 0 or rect[3] <= 0:
+            raise ValueError(f"Game control {target!r} is outside the viewport")
+        x, y, width, height = rect
+        return x + width / 2, y + height / 2
+
+    def command(self, *args):
+        return self.page.run("(...parameters) => window.puffinRuntimeCommand(...parameters)", *args)
+
+    def state(self):
+        state = self.command("read")
+        if not isinstance(state, dict) or not state.get("ready"):
+            raise RuntimeError("The game did not expose its live capture state")
+        return state
+
+    def settle(self):
+        self.page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+
+    def activate_canvas(self, viewport):
+        if self.command("focus_canvas") is not False:
+            return
+        center = (viewport[0] / 2, viewport[1] / 2)
+        self._mouse("mouseMoved", center)
+        self._mouse("mousePressed", center, "left", 1, clickCount=1)
+        self._mouse("mouseReleased", center, "left", clickCount=1)
+        self.settle()
+        if self.command("focus_canvas") is False:
+            raise RuntimeError("The browser did not activate the game canvas")
+
+    def settled_layout(self, layout):
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            state = self.state()
+            frame = state.get("frame", {})
+            if frame.get("layout") == layout and frame.get("stable"):
+                return state
+            time.sleep(0.08)
+        raise ValueError(f"The {layout!r} window preview did not settle")
+
+    def prepare(self, action, name):
+        self.command(action, name)
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            self.settle()
+            state = self.state()
+            result = state.get("last_action", {})
+            if result.get("action") != action or result.get("target") != name:
+                continue
+            if result.get("status") == "complete":
+                return state
+            if result.get("status") == "error":
+                raise ValueError(result["reason"])
+        raise ValueError(f"The game did not {action} {name!r}")
+
+    def step(self, step):
+        action = step["action"]
+        if action in ("key", "type") and self.command("focus_canvas") is False:
+            raise ValueError("The browser did not focus the game canvas")
+        if action == "key":
+            # Native key steps act on the current focus, including an open popup.
+            step = {**step, "target": None, "value": step.get("key", step.get("value"))}
+        elif action == "scroll" and "value" not in step:
+            step = {**step, "value": step.get("amount", 120)}
+        elif action == "type":
+            value = step.get("value", step.get("text"))
+            if not isinstance(value, str):
+                raise ValueError("Type requires insertion text")
+            if target := step.get("target"):
+                self._target(target, "type")
+            for character in value:
+                self.page.call("Input.dispatchKeyEvent", type="keyDown", key=character, text=character)
+                self.page.call("Input.dispatchKeyEvent", type="keyUp", key=character)
+            time.sleep(milliseconds(step.get("ms", 0)))
+            return
+        super().step(step)
+
+    @staticmethod
+    def control(state, target):
+        if target.startswith("text:"):
+            text = target.removeprefix("text:")
+            matches = [control for control in state["controls"]
+                       if text in (control.get("text"), control.get("accessible_name"), control.get("semantic_text"))]
+        else:
+            matches = [control for control in state["controls"] if control["name"] == target]
+        if len(matches) > 1:
+            actionable = [control for control in matches if control.get("focusable", True)
+                          and control.get("type", control.get("kind")) not in ("Label", "RichTextLabel")]
+            if actionable:
+                matches = actionable
+        if len(matches) > 1:
+            raise ValueError(f"Game control {target!r} is ambiguous")
+        return matches[0] if matches else None
+
+    def assert_state(self, state, assertion):
+        target = assertion.get("target")
+        control = self.control(state, target) if target else None
+        for key, expected in assertion["expect"].items():
+            if key == "args":
+                actual = {name: state.get("args", {}).get(name) for name in expected}
+            elif key == "visible":
+                actual = bool(control and control.get("visible", True))
+            else:
+                actual = (control or {}).get(key, state.get(key))
+            if actual != expected:
+                raise ValueError(f"{target or 'Game'} {key} is {actual!r}, expected {expected!r}")
+
+
+def capture_case(driver, case, viewport, appearance, output, routes):
+    spec = case.get("native")
+    identifier = case["id"]
+    if reason := (spec or {}).get("skip_reason") or skip_reason(spec, "page"):
+        return {"id": identifier, "status": "skipped", "reason": reason}
+    if spec["page"] and spec["page"] not in routes:
+        return {"id": identifier, "status": "skipped", "reason": "The Web game does not register this native route"}
+    if any(key in spec for key in ("host_wait", "tutorial", "update_state")) or any(
+            "host_wait" in step for step in spec.get("steps", [])):
+        return {"id": identifier, "status": "skipped", "reason": "This case needs a native host or a dedicated fixture"}
+    try:
+        if driver.down:
+            driver._mouse("mouseMoved", (-1, -1), buttons=1)
+            driver._mouse("mouseReleased", (-1, -1), button="left", clickCount=1)
+            driver.down = False
+        else:
+            driver._mouse("mouseMoved", (-1, -1))
+        driver.pointer = None
+        driver.command("reset")
+        driver.command("open", spec["page"], json.dumps(spec.get("args", {})))
+        driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
+        state = driver.state()
+        mode = "quick_find" if spec["page"] == "launcher" else spec["page"]
+        initial = spec.get("expected_initial_page", spec.get("expected_page", mode) if not spec.get("steps") else mode)
+        if state["mode"] != initial:
+            raise ValueError(f"The route opened {state['mode']!r}, expected {initial!r}")
+        for step in spec.get("steps", []):
+            driver.step(step)
+            driver.settle()
+            if "expect" in step:
+                driver.assert_state(driver.state(), step)
+        if spec.get("steps"):
+            driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
+            state = driver.state()
+        expected_mode = spec.get("expected_page", mode)
+        if state["mode"] != expected_mode:
+            raise ValueError(f"Final game mode is {state['mode']!r}, expected {expected_mode!r}")
+        for assertion in spec.get("assertions", []):
+            driver.assert_state(state, assertion)
+        if layout := spec.get("settled_layout"):
+            state = driver.settled_layout(layout)
+        driver.settle()
+        if tuple(state["viewport"]) != viewport:
+            raise ValueError(f"Game viewport is {state['viewport']}, expected {viewport}")
+        if state["appearance"] != appearance:
+            raise ValueError(f"Game appearance is {state['appearance']!r}, expected {appearance!r}")
+        name = identifier + ".png"
+        (output / name).write_bytes(driver.page.capture(viewport))
+        return {"id": identifier, "status": "captured", "path": name, "details": evidence(state, spec)}
+    except (ValueError, RuntimeError, KeyError, Unavailable) as error:
+        return {"id": identifier, "status": "error", "reason": str(error)}
+
+
+def evidence(state, spec):
+    controls = [{**control, "type": control["kind"]} if "type" not in control else control
+                for control in state["controls"]]
+    state = {**state, "controls": controls}
+    targets = dict.fromkeys(list(PANELS) + spec.get("measure", []) + [step["target"] for step in
+                           spec.get("steps", []) + spec.get("assertions", []) if step.get("target")])
+    measurements = {}
+    for target in targets:
+        control = GameInput.control(state, target)
+        if control:
+            measurements[target] = control
+    visible_controls = [control for control in controls if control["visible"] and
+                        (control.get("focusable", True) or control.get("text") or control.get("accessible_name"))]
+    focus = next((control["name"] for control in visible_controls if control.get("focused")), None)
+    return {**state, "control_backend": "godot", "controls": measurements, "visible_controls": visible_controls, "focus": focus}
+
+
+def capture(preview, browser, viewport, appearance, output, manifest, digest, platform="omarchy"):
+    output.mkdir(parents=True)
+    with chromium(browser, viewport) as (cdp, _):
+        target = cdp.call("Target.createTarget", url="about:blank")["targetId"]
+        session = cdp.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
+        page = Page(cdp, session)
+        page.call("Page.enable")
+        page.call("Page.bringToFront")
+        page.call("Network.enable")
+        page.call("Network.emulateNetworkConditions", offline=True, latency=0, downloadThroughput=0, uploadThroughput=0)
+        page.call("Emulation.setDeviceMetricsOverride", width=viewport[0], height=viewport[1],
+                  deviceScaleFactor=1, mobile=False)
+        query = urlencode({"game": "1", "capture": "1", "appearance": appearance, "platform": platform})
+        page.call("Page.navigate", url=preview.as_uri() + "?" + query)
+        boot = page.evaluate(WAIT_FOR_GAME)
+        state = boot["state"]
+        if state.get("platform", "portable") != platform:
+            raise RuntimeError(f"The browser game did not start the {platform!r} fixture")
+        if any((tuple(state["viewport"]) != viewport, tuple(boot["frame"]) != viewport, boot["online"],
+                boot["scale"] != 1, state["appearance"] != appearance,
+                "#" + state["matte"][:6] != manifest["matte"].lower())):
+            raise RuntimeError("The browser fixture size, appearance, matte or offline state disagrees")
+        driver = GameInput(page)
+        driver.activate_canvas(viewport)
+        routes = set(state["registered_routes"])
+        evidence = {
+            "viewport": viewport, "appearance": appearance, "matte": manifest["matte"],
+            "game_scene": state["scene"], "renderer": state["renderer"], "platform": platform,
+            "browser": cdp.call("Browser.getVersion")["product"], "preview_sha256": digest,
+            "inventory": {"routes": sorted(routes), "unpaired_routes": sorted(routes - {
+                spec["page"] for case in manifest["cases"] if (spec := case.get("native")) and "page" in spec
+            })},
+            "cases": [capture_case(driver, case, viewport, appearance, output, routes) for case in manifest["cases"]],
+        }
+        evidence["diagnostics"] = page.evaluate("window.puffinRuntimeDiagnostics")
+    (output / "results.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    counts = {name: sum(row["status"] == name for row in evidence["cases"])
+              for name in ("captured", "skipped", "error")}
+    print(f"Game Web {viewport[0]}x{viewport[1]} {appearance} · {counts}", flush=True)
+    for case in evidence["cases"]:
+        if case["status"] == "error":
+            print(f"  {case['id']} · {case['reason']}", flush=True)
+    boundaries = {case["id"] for case in manifest["cases"] if case.get("boundary")}
+    return not counts["error"] and all(row["status"] != "skipped" or row["id"] in boundaries for row in evidence["cases"])
+
+
+def comparison_manifest(manifest, dimensions):
+    cases = []
+    for case in manifest["cases"]:
+        entry = dict(case)
+        native = entry.get("native")
+        reason = (native or {}).get("skip_reason") or skip_reason(native, "page")
+        if reason:
+            entry["web"] = {"skip_reason": reason}
+            entry.setdefault("boundary", reason)
+        else:
+            entry["web"] = {"route": native["page"], "fixture": "godot-web"}
+            entry.pop("boundary", None)
+        cases.append(entry)
+    return {**manifest, "viewports": list(dimensions), "cases": cases, "guide_capture": "godot-web"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preview", type=Path, required=True, help="Offline guide with the Godot export embedded")
+    parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
+    parser.add_argument("--case", action="append", help="Limit to a case ID or glob")
+    parser.add_argument("--viewport", action="append", default=[])
+    parser.add_argument("--appearance", action="append", choices=APPEARANCES, default=[])
+    parser.add_argument("--platform", choices=PLATFORMS, default="omarchy", help="Offline desktop fixture")
+    parser.add_argument("--browser", default=find_browser())
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    dimensions = args.viewport or DEFAULT_VIEWPORTS
+    if not args.browser or any(not re.fullmatch(r"[1-9]\d{2,3}x[1-9]\d{2,3}", item) for item in dimensions):
+        parser.error("Select Chromium and use WIDTHxHEIGHT viewports.")
+    manifest = comparison_manifest(read_cases(args.cases, args.case), dimensions)
+    preview = args.preview.resolve(strict=True)
+    with preview.open("rb") as file:
+        digest = file_digest(file, "sha256").hexdigest()
+    args.out.mkdir(parents=True)
+    (args.out / "cases.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    complete = True
+    for size in dimensions:
+        viewport = tuple(map(int, size.split("x")))
+        for appearance in args.appearance or APPEARANCES:
+            try:
+                complete = capture(preview, args.browser, viewport, appearance,
+                                   args.out / size / appearance / "guide", manifest, digest, args.platform) and complete
+            except (OSError, RuntimeError, ValueError) as error:
+                print(f"Game Web {size} {appearance} · {error}", file=sys.stderr)
+                complete = False
+    return not complete
+
+
+if __name__ == "__main__":
+    sys.exit(main())

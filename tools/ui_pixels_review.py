@@ -25,8 +25,12 @@ def name_key(name):
     return re.sub(r"(?:,? selected| · (?:on|off))$", "", unicodedata.normalize("NFKC", name).casefold())
 
 
+def godot_evidence(details, surface):
+    return surface == "native" or details.get("control_backend") == "godot"
+
+
 def font(control, details, surface):
-    if surface == "guide":
+    if not godot_evidence(details, surface):
         info = control.get("font") or {}
         size = info.get("size", "")
         if not isinstance(size, str) or not re.fullmatch(r"[0-9.]+px", size):
@@ -51,12 +55,13 @@ def font(control, details, surface):
     if not size:
         return None
     scale = details.get("canvas_scale", [1, 1])
-    return {"family": control.get("font_family"), "logical_px": size, "physical_px": size * scale[1],
+    pixels = control.get("painted_font_size", size * scale[1])
+    return {"family": control.get("font_family"), "logical_px": size, "physical_px": pixels,
             "weight": control.get("font_weight")}
 
 
 def controls(details, surface):
-    if surface == "guide":
+    if not godot_evidence(details, surface):
         return details.get("controls", [])
     return [control for control in details.get("visible_controls", []) if control.get("type") not in ("Label", "RichTextLabel")]
 
@@ -77,7 +82,7 @@ def rating(score, observation, evidence):
 def review(details, surface, viewport, case, evidence):
     items = controls(details, surface)
     measured = {}
-    if surface == "native":
+    if godot_evidence(details, surface):
         anchors = ("OptionsPage", "MenuSheet", "Launcher", "AppLibrary")
         panels = [(name, value.get("pixel_rect")) for name, value in details.get("controls", {}).items() if name in anchors]
     else:
@@ -105,12 +110,12 @@ def review(details, surface, viewport, case, evidence):
         observation = (f"The smallest measured {subject} uses {smallest:.2f} physical px. "
                        f"The audit flags sizes below {MIN_CONTROL_FONT_PX} px for manual reading checks.")
         measured["legibility"] = rating(2 if smallest >= MIN_CONTROL_FONT_PX else 1, observation, evidence)
-    spec = case.get("native" if surface == "native" else "web", {})
+    spec = case.get("native" if godot_evidence(details, surface) else "web") or {}
     steps = spec.get("steps", [])
     checks = spec.get("assertions") or spec.get("expect") or [step for step in steps if step.get("expect")]
     if checks:
         measured["state"] = rating(2, "The case passed its recorded state assertions after executing the declared actions.", evidence)
-    active = details.get("focus") if surface == "native" else any(control.get("focused") for control in items)
+    active = details.get("focus") or any(control.get("focused") for control in items)
     if checks and active and any(step.get("action") == "key" for step in steps):
         measured["keyboard"] = rating(2, "The case completed its keyboard sequence and recorded a focus target.", evidence)
     return measured
@@ -127,7 +132,7 @@ def style_comparison(native, guide):
     matched = []
     for name in sorted(native_controls.keys() & guide_controls.keys()):
         left, right = native_controls[name], guide_controls[name]
-        lb, rb = left.get("pixel_rect"), right.get("rect")
+        lb, rb = left.get("pixel_rect"), right.get("pixel_rect", right.get("rect"))
         delta = [round(end - start, 3) for start, end in zip(lb, rb)] if lb and rb else None
         matched.append({"label": label(left), "rect_delta": delta,
                         "native_font": font(left, native, "native"), "guide_font": font(right, guide, "guide")})
@@ -135,7 +140,8 @@ def style_comparison(native, guide):
 
 
 def literal_text_runs(details, surface):
-    evidence = details.get("visible_controls" if surface == "native" else "text_runs")
+    godot = godot_evidence(details, surface)
+    evidence = details.get("visible_controls" if godot else "text_runs")
     if not isinstance(evidence, list):
         return None
     groups = defaultdict(list)
@@ -143,7 +149,7 @@ def literal_text_runs(details, surface):
         if not isinstance(run, dict) or run.get("visible") is False:
             continue
         text = run.get("text")
-        if surface == "native":
+        if godot:
             if run.get("type") not in NATIVE_TEXT_CONTROLS:
                 continue
             if run["type"] == "RichTextLabel":
@@ -158,7 +164,7 @@ def positive_number(value):
 
 
 def text_font(run, details, surface):
-    if surface == "guide":
+    if not godot_evidence(details, surface):
         info = run.get("font")
         if not isinstance(info, dict) or not (measurement := font(run, details, surface)):
             return None
@@ -174,9 +180,20 @@ def text_font(run, details, surface):
     if not positive_number(size):
         return None
     scale = details.get("canvas_scale")
-    size_px = size * scale[1] if isinstance(scale, list) and len(scale) == 2 and positive_number(scale[1]) else None
+    size_px = run.get("painted_font_size")
+    if size_px is None and isinstance(scale, list) and len(scale) == 2 and positive_number(scale[1]):
+        size_px = size * scale[1]
     return {"family": run.get("font_family"), "logical_px": size, "physical_px": size_px,
             "weight": run.get("font_weight")}
+
+
+def text_observation(text, run, measured_font, godot):
+    if godot:
+        geometry = {"type": run["type"], "control_rect_px": run.get("pixel_rect"),
+                    "visible_control_rect_px": run.get("clipped_pixel_rect") or None}
+    else:
+        geometry = {"text_range_rect_px": run.get("rect"), "visible_text_range_rect_px": run.get("visible_rect")}
+    return {"text": text, **geometry, "font": measured_font, "text_color": run.get("text_color")}
 
 
 def text_comparison(native, guide):
@@ -197,17 +214,10 @@ def text_comparison(native, guide):
         left_size = left_font["physical_px"] if left_font else None
         right_size = right_font["physical_px"] if right_font else None
         size_delta = right_size - left_size if left_size is not None and right_size is not None else None
-        # A native control's layout box includes alignment space and padding.
-        # Keep it separate from the browser's literal text range.
         matches.append({
             "text": key,
-            "native": {"text": left_text, "type": left_run["type"],
-                       "control_rect_px": left_run.get("pixel_rect"),
-                       "visible_control_rect_px": left_run.get("clipped_pixel_rect") or None,
-                       "font": left_font, "text_color": left_run.get("text_color")},
-            "guide": {"text": right_text, "text_range_rect_px": right_run.get("rect"),
-                      "visible_text_range_rect_px": right_run.get("visible_rect"),
-                      "font": right_font, "text_color": right_run.get("text_color")},
+            "native": text_observation(left_text, left_run, left_font, True),
+            "guide": text_observation(right_text, right_run, right_font, godot_evidence(guide, "guide")),
             "font_size_delta_px": size_delta,
         })
     for counts in coverage.values():

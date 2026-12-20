@@ -1,0 +1,172 @@
+--- a/project.godot
++++ b/project.godot
+@@ -8,11 +8,14 @@
+ config/version="1.0.0"
+ config/description="A living island for files, tools and devices"
+ run/main_scene="res://world.tscn"
+-config/features=PackedStringArray("4.8", "Forward Plus")
++config/features=PackedStringArray("4.8", "GL Compatibility")
+ config/use_custom_user_dir=true
+ config/custom_user_dir_name="GameOS/Puffin Bay"
+ boot_splash/show_image=false
+ boot_splash/bg_color=Color(0.07,0.2,0.192,1)
++
++[autoload]
++OfflineAudit="*res://offline_audit.gd"
+
+ [display]
+ display_server/driver.linuxbsd="wayland"
+@@ -34,10 +37,10 @@
+ [physics]
+ common/physics_ticks_per_second=120
+ common/physics_interpolation=true
+-3d/physics_engine="Jolt Physics"
++3d/physics_engine="GodotPhysics3D"
+
+ [rendering]
+-renderer/rendering_method="forward_plus"
++renderer/rendering_method="gl_compatibility"
+ renderer/rendering_method.mobile="mobile"
+ rendering_device/driver.windows="vulkan"
+ ; A desktop texture changes every frame. Larger upload tiles reduce copy
+--- a/config/game_config.gd
++++ b/config/game_config.gd
+@@ -9,6 +9,7 @@
+ const FRAGMENTS := "config.d"
+ const POLL_SECONDS := .35
+ const PaletteNames := preload("res://config/palette_names.gd")
++const OfflineSample := preload("res://offline_sample.gd")
+ static var _active: GameConfig
+ static var _sections: Dictionary = {}
+ static var _bundled: Dictionary = {}
+@@ -31,6 +32,9 @@
+ func _ready() -> void:
+     _active = self
+     _sections = {}
++    if OfflineSample.enabled():
++        _index_sections(bundled_values(), "", _sections)
++        return
+     if not ClassDB.class_exists("GameConfigParser"): return
+     _parser = ClassDB.instantiate("GameConfigParser")
+     if paths.is_empty(): _configure_paths()
+@@ -174,6 +178,7 @@
+
+
+ static func bundled_values() -> Dictionary:
++    if OfflineSample.enabled(): return OfflineSample.sample().get("config", {})
+     if not ClassDB.class_exists("GameConfigParser"): return {}
+     var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
+     var values: Variant = _merge_sources(stock_sources(), parser)
+@@ -276,7 +281,7 @@
+
+ static func _color_setting(section: String, key: String, bundled: bool) -> Variant:
+     if not bundled: return _value(section, key)
+-    if not _bundled_loaded and ClassDB.class_exists("GameConfigParser"):
++    if not _bundled_loaded and (OfflineSample.enabled() or ClassDB.class_exists("GameConfigParser")):
+         _bundled_loaded = true
+         _index_sections(bundled_values(), "", _bundled)
+     var entries: Dictionary = _bundled.get(section, {})
+--- a/core/state.gd
++++ b/core/state.gd
+@@ -13,6 +13,7 @@
+ const MAX_POCKETS := 10
+ const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
+ const Config := preload("res://config/game_config.gd")
++const OfflineSample := preload("res://offline_sample.gd")
+ var pocket_slots := 6
+
+ var native
+@@ -53,7 +54,9 @@
+ var redo_stack: Array = []
+
+ func setup(folder: String) -> String:
+-    if preload("res://desktop/platform.gd").hosted():
++    if OfflineSample.enabled():
++        native = OfflineSample.new()
++    elif preload("res://desktop/platform.gd").hosted():
+         native = load("res://desktop/presenter.gd").new()
+     elif ClassDB.class_exists("IslandBridge"):
+         native = ClassDB.instantiate("IslandBridge")
+--- a/core/window_layout.gd
++++ b/core/window_layout.gd
+@@ -158,7 +158,7 @@
+     # frame callbacks when synchronized. Both modes keep the same swapchain.
+     var intel := _wayland and OS.get_environment("PUFFIN_WSLG") != "1" and \
+         RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
+-        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
++        RenderingServer.get_video_adapter_type() == ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU") and \
+         RenderingServer.get_video_adapter_vendor() == "Intel"
+     var mailbox := intel or OS.get_environment("PUFFIN_DOZEN") == "1"
+     var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
+--- a/world/light.gd
++++ b/world/light.gd
+@@ -47,14 +47,15 @@
+ # GPU the desktop compositor and the island compete for memory bandwidth.
+ static func compact_gpu() -> bool:
+     return OS.get_name()=="Linux" and RenderingServer.get_video_adapter_type() in [
+-        RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU]
++        ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU"),
++        ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_CPU")]
+
+
+ # A software renderer stays on its original, smaller target. The new
+ # shader and antialiasing path is for hardware running Forward+.
+ func integrated_scene() -> bool:
+     return OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
+-        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
++        RenderingServer.get_video_adapter_type()==ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU")
+
+
+ func _setup_contact(camera: Camera3D) -> void:
+@@ -275,7 +276,7 @@
+     # with the nearest quarter of the atlas covering the first six metres.
+     var high_pcf := value==2 and OS.get_name()=="Linux" and \
+         RenderingServer.get_current_rendering_method()=="forward_plus" and \
+-        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
++        RenderingServer.get_video_adapter_type()==ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_DISCRETE_GPU")
+     var filtered_sun := ultra or high_pcf
+     daylight.directional_shadow_blend_splits=not filtered_sun
+     daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
+--- a/desktop/feeds.gd
++++ b/desktop/feeds.gd
+@@ -1,7 +1,7 @@
+ extends Node
+ ## A player-approved window lives only in this game session. Geometry and
+ ## input are in the cropped client coordinate system, independent of DPI.
+-const WindowTexture = preload("res://desktop/window_texture.gd")
++const WindowTexture = preload("res://offline_window_texture.gd")
+ const Stats=preload("res://desktop/stats.gd")
+ # Extra information for the nested Wayland keyboard (linux/bridge/src/desktop.rs).
+ const VK_KP_ENTER := 0x10d
+@@ -49,7 +49,7 @@
+         var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+         if is_finite(hz) and hz >= 30.:
+             OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
+-    host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
++    host=0 if nested or OS.has_feature("web") else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+     add_child(stats)
+     add_child(cursor)
+     if nested: cursor.setup(native)
+--- a/desktop/platform.gd
++++ b/desktop/platform.gd
+@@ -4,7 +4,7 @@
+     return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
+
+ static func wayland() -> bool:
+-    return OS.get_name() == "Linux" or hosted()
++    return OS.get_name() == "Linux" or hosted() or preload("res://offline_sample.gd").omarchy_enabled()
+
+ static func profile() -> String:
+     if hosted():
+--- a/desktop/desktop_keys.gd
++++ b/desktop/desktop_keys.gd
+@@ -20,7 +20,8 @@
+     space = manager
+     desk = space.desk
+     game = desk.app
+-    if OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
++    if preload("res://offline_sample.gd").omarchy_enabled() or (OS.get_name() == "Linux"
++        and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME")):
+         bindings = Bindings.new()
+         bindings.setup(game.db)
+     Config.watch(space,["input","input.shortcuts"],_reload_config)

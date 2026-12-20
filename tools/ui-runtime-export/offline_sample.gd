@@ -1,0 +1,205 @@
+extends RefCounted
+## Web transport for the private sample island. All data comes from a fresh
+## native QA install and lives in this document's isolated in-memory session.
+
+const DATA := "res://offline_sample.dat"
+const OBJECTS := "res://offline_objects.pack"
+static var _snapshot: Dictionary
+static var _options: Dictionary
+
+var _root: String
+var _preferences: Dictionary
+var _objects: Dictionary
+var _events: Array[Dictionary]
+var _jobs: Dictionary
+var _next_job := 0
+var _next_id := 0
+
+
+static func enabled() -> bool:
+    return OS.has_feature("web") or OS.get_environment("PUFFIN_OFFLINE_WEB_FIXTURE") == "1"
+
+
+static func browser_options() -> Dictionary:
+    if not OS.has_feature("web"): return {}
+    if _options.is_empty():
+        var options: Variant = JSON.parse_string(JavaScriptBridge.eval("""
+            (() => {
+                const query = new URLSearchParams(location.search);
+                const hash = new URLSearchParams(location.hash.slice(1));
+                const supplied = window.puffinPreview || {};
+                const platform = supplied.platform || query.get("platform") || hash.get("platform");
+                return JSON.stringify({
+                    appearance: supplied.appearance || hash.get("appearance") || "",
+                    route: supplied.route || hash.get("route") || "",
+                    platform: platform === "omarchy" ? "omarchy" : "portable",
+                    capture: supplied.capture === true || (query.has("capture") && query.get("capture") !== "0")
+                });
+            })()
+            """))
+        _options = options if options is Dictionary else {"platform":"portable"}
+    return _options
+
+
+static func omarchy_enabled() -> bool:
+    return browser_options().get("platform", "portable") == "omarchy"
+
+
+static func sample() -> Dictionary:
+    if _snapshot.is_empty():
+        var reader := FileAccess.open(DATA, FileAccess.READ)
+        if reader: _snapshot = reader.get_var()
+    return _snapshot
+
+
+func configure(folder: String) -> String:
+    if not folder.begins_with("user://offline-preview"):
+        return _unavailable("outside the isolated island profile")
+    var seed := sample()
+    if seed.is_empty(): return _unavailable("without the bundled native sample")
+    _root = folder
+    _preferences = seed.preferences.duplicate(true)
+    _objects = seed.island.duplicate(true)
+    for entry: Dictionary in _preferences.projects.values():
+        entry.path = folder.path_join(String(entry.path).get_file())
+        DirAccess.make_dir_recursive_absolute(entry.path)
+    if OS.has_feature("web"):
+        var appearance: String = browser_options().get("appearance", "")
+        if appearance in ["light", "dark"]: _preferences.settings.app_theme = appearance
+    DirAccess.make_dir_recursive_absolute(folder)
+    var files := ZIPReader.new()
+    if files.open(OBJECTS) != OK: return _unavailable("without the bundled starting objects")
+    for path: String in files.get_files():
+        if not path.begins_with("Objects/") or ".." in path.split("/"): continue
+        var target := folder.path_join(path)
+        DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+        var out := FileAccess.open(target, FileAccess.WRITE)
+        if not out: return _unavailable("because the sample object folder could not be written")
+        out.store_buffer(files.read_file(path))
+        out.close()
+    return JSON.stringify({"ready":true})
+
+
+func catalog() -> String:
+    return JSON.stringify(sample().catalog)
+
+
+func setup_info() -> String:
+    return JSON.stringify({"apps":{}, "studio":_root.path_join("Studio")})
+
+
+func load_island() -> String:
+    return JSON.stringify(_objects)
+
+
+func prefs(group: String, contents: String) -> String:
+    if contents:
+        var parsed: Variant = JSON.parse_string(contents)
+        if not parsed is Dictionary: return _unavailable("for an invalid settings document")
+        _preferences[group] = parsed
+    return JSON.stringify(_preferences.get(group, {}))
+
+
+func uid() -> String:
+    _next_id += 1
+    return "offline-%06d" % _next_id
+
+
+func start(job: String, arguments: String) -> String:
+    var params: Variant = JSON.parse_string(arguments)
+    if not params is Dictionary: return _unavailable("for an invalid job payload")
+    var reply: Dictionary
+    match job:
+        "recover": reply = {"items":[]}
+        "read", "info":
+            reply = _file_job(job, params)
+        _:
+            return _unavailable(job)
+    _next_job += 1
+    _jobs[job] = int(_jobs.get(job, 0)) + 1
+    _events.append({"id":_next_job, "phase":"complete", "data":reply})
+    return JSON.stringify({"id":_next_job})
+
+
+func _file_job(job: String, params: Dictionary) -> Dictionary:
+    var asset: String = params.get("asset", "")
+    if not asset.is_valid_filename():
+        return {"error":"Choose a valid sample file."}
+    var base := _root.path_join("Objects").path_join(asset)
+    var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(base.path_join("object.json")))
+    if not meta is Dictionary: return {"error":"The file is outside the bundled sample."}
+    var path := base.path_join("content").path_join(String(meta.name).get_file())
+    if job == "info":
+        meta.path = path
+        meta.asset = asset
+        return meta
+    var file := FileAccess.open(path, FileAccess.READ)
+    if not file or file.get_length() > 1024 * 1024:
+        return {"error":"That sample cannot be opened as offline text."}
+    var name := path.get_file()
+    return {"text":file.get_as_text(), "name":name, "path":path, "asset":asset}
+
+
+func poll() -> String:
+    var payload := JSON.stringify(_events)
+    _events.clear()
+    return payload
+
+
+func cancel(job: int) -> void:
+    _events = _events.filter(func(item: Dictionary) -> bool: return item.id != job)
+
+
+func change(_patch: String, _commit: bool) -> String:
+    return _unavailable("for island construction and object transfers")
+
+
+func can_stand(_area: String, _position: Vector2, _radius: float) -> bool:
+    return true
+
+
+func walk(_area: String, original: Vector2, _delta: Vector2, _radius: float) -> Vector2:
+    return original
+
+
+func cancel_path() -> void:
+    pass
+
+
+func poll_path() -> Variant:
+    return null
+
+
+func poll_worker_path(_id: String) -> Variant:
+    return null
+
+
+func worker_path(_id: String, _area: String, _from: Vector2, _to: Vector2, _radius: float, _coast: PackedVector2Array) -> void:
+    pass
+
+
+func desktop_clipboard_generation() -> int:
+    return 0
+
+
+func desktop_command(_host: int, action: String, _slot: int, _argument: String) -> String:
+    match action:
+        "list": return JSON.stringify({"windows":[]})
+        "info": return JSON.stringify({"monitors":[], "detached_agents":[]})
+        "catalog", "catalog_poll": return JSON.stringify({"apps":[], "icons":{}, "pending":false, "revision":1})
+        "metrics": return JSON.stringify({})
+        "pump": return JSON.stringify({"count":0})
+        "end_metrics", "shutdown": return JSON.stringify({})
+    return _unavailable("host application " + action)
+
+
+func media(action: String, _value: String) -> String:
+    return JSON.stringify({}) if action == "shutdown" else _unavailable("native media " + action)
+
+
+func web(_slot: int, action: String, _value: String, _size: Rect2i) -> String:
+    return JSON.stringify({}) if action in ["shutdown", "provider", "zooms"] else _unavailable("host browser " + action)
+
+
+func _unavailable(feature: String) -> String:
+    return JSON.stringify({"error":"The offline sample is unavailable for %s." % feature})
