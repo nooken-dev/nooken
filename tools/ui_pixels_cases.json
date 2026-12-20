@@ -1195,7 +1195,8 @@
         "route": "archive",
         "steps": [
           {"action": "click", "target": "[data-act='selectVisibleArchive']"},
-          {"action": "click", "target": "[data-act='restoreArchive:original']"}
+        {"action": "click", "target": "[data-act='restoreArchive:original']"},
+        {"action": "focus", "target": ".archive-search"}
         ],
         "settle_ms": 3150,
         "expect": {"visible": [".archive-empty strong", ".archive-search:focus"], "hidden": [".archive-row", "#notice:not([hidden])"]}
