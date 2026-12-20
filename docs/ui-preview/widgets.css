@@ -37,9 +37,9 @@
 .system-rings{width:calc(2 * var(--watch-ring) + var(--icon-gap));flex:none}
 .w-watch .system-rings{width:calc(2 * (var(--watch-ring) + var(--watch-dial-inset)));padding:var(--watch-dial-inset);box-sizing:border-box;background:var(--watch-widget-dial);border-radius:50%}
 .metrics-values{display:grid;grid-template-columns:repeat(var(--watch-columns,2),minmax(0,1fr));gap:var(--watch-gap);flex:1;min-width:0;white-space:nowrap}
-.metrics-values :is(small,b){display:block;overflow:hidden;text-overflow:ellipsis}
-.metrics-values small{font-weight:800;color:var(--metric);font-size:var(--watch-label-size)}
-.metrics-values b{font-size:var(--watch-value-size);font-variant-numeric:tabular-nums}
+.metrics-values>span{display:flex;flex-direction:column;align-items:center;gap:var(--watch-reading-gap);min-width:0}
+.metrics-values .sym{color:var(--metric);width:var(--watch-icon-size);height:var(--watch-icon-size);flex:none}
+.metrics-values b{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:var(--watch-value-size);font-variant-numeric:tabular-nums}
 .w-watch[data-narrow] .system-rings{display:none}
 .w-watch[data-narrow] .widget-face{padding:var(--watch-gap)}
 .w-watch[data-narrow] .metrics-values b{font-size:var(--watch-narrow-value-size)}
@@ -57,7 +57,7 @@
 .widget-themed .w-environment .widget-face{padding:8px 14px 13px}
 .widget-themed .w-environment .widget-face:before{content:none}
 .widget-themed .clock-readout .sym{color:var(--clock-weather);filter:none}
-.widget-themed .metrics-values small{color:var(--sea)}
+.widget-themed .metrics-values .sym{color:var(--sea)}
 .widget-themed .printer-video{background:var(--hover-fill)}
 .widget-stage{background:var(--bay-day) left 75%/cover;border-radius:16px;display:flex;justify-content:center;padding:16px 28px;min-width:0}
 .widget-edge{position:absolute;z-index:4;left:100%;top:0;bottom:0;display:flex;align-items:center;justify-content:center;width:27px;cursor:ew-resize;touch-action:none;outline:none}

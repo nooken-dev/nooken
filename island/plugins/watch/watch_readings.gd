@@ -6,15 +6,15 @@ const LABELS := ["CPU", "Memory", "Disk free"]
 const SHORT := ["CPU", "RAM", "FREE"]
 const DEFAULT_HUD_METRICS := ["cpu", "ram", "gpu", "disk_free"]
 const HUD_METRICS := {
-    "cpu": {"label":"CPU usage", "short":"CPU", "detail":"Load across all logical processors.", "accent":"cpu", "ring":true},
-    "ram": {"label":"RAM usage", "short":"RAM", "detail":"Share of system memory in use.", "accent":"memory", "ring":true},
-    "gpu": {"label":"GPU usage", "short":"GPU", "detail":"Load on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
-    "disk_free": {"label":"Disk free", "short":"Disk free", "detail":"Available space on the drive that holds your island.", "accent":"disk", "ring":true},
-    "gpu_temperature": {"label":"GPU temperature", "short":"GPU temp", "detail":"Rendering GPU temperature in °C when its sensor is available.", "accent":"gpu", "ring":false},
-    "vram": {"label":"Video memory used", "short":"VRAM", "detail":"Memory in use on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
-    "disk_used": {"label":"Disk usage", "short":"Disk used", "detail":"Share of the island drive’s storage in use.", "accent":"disk", "ring":true},
-    "ram_available": {"label":"Available RAM", "short":"RAM free", "detail":"System memory available to apps.", "accent":"memory", "ring":false},
-    "logical_cpus": {"label":"Logical processors", "short":"CPU threads", "detail":"Logical processors available to the game.", "accent":"cpu", "ring":false},
+    "cpu": {"label":"CPU usage", "icon":"processor", "detail":"Load across all logical processors.", "accent":"cpu", "ring":true},
+    "ram": {"label":"RAM usage", "icon":"memory", "detail":"Share of system memory in use.", "accent":"memory", "ring":true},
+    "gpu": {"label":"GPU usage", "icon":"graphics_card", "detail":"Load on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
+    "disk_free": {"label":"Disk free", "icon":"disk_drive", "detail":"Available space on the drive that holds your island.", "accent":"disk", "ring":true},
+    "gpu_temperature": {"label":"GPU temperature", "icon":"temperature", "detail":"Rendering GPU temperature in °C when its sensor is available.", "accent":"gpu", "ring":false},
+    "vram": {"label":"Video memory used", "icon":"graphics_card", "detail":"Memory in use on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
+    "disk_used": {"label":"Disk usage", "icon":"disk_drive", "detail":"Share of the island drive’s storage in use.", "accent":"disk", "ring":true},
+    "ram_available": {"label":"Available RAM", "icon":"memory", "detail":"System memory available to apps.", "accent":"memory", "ring":false},
+    "logical_cpus": {"label":"Logical processors", "icon":"grid", "detail":"Logical processors available to the game.", "accent":"cpu", "ring":false},
 }
 
 var serial := 0

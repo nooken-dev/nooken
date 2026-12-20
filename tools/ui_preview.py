@@ -24,7 +24,8 @@ ROLES = {
     "ring": "button_focus", "red": "coral", "rim": "frame_rim", "key": "keycap",
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
     **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
-        "clock_background", "foreground", "cpu", "memory", "disk", "gpu",
+        "clock_background", "foreground", "screen", "glass_edge", "case_wall",
+        "cpu", "memory", "disk", "gpu",
         "cpu_track", "memory_track", "disk_track", "widget_surface", "widget_outline",
         "widget_dial", "widget_track", "widget_ink", "widget_cpu", "widget_memory",
         "widget_gpu", "widget_disk",
@@ -42,7 +43,8 @@ METRICS = {
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "watch-height": "ROW_LG", "watch-compact-height": "HERO", "watch-ring": "WIDGET_RING",
-    "watch-label-size": "CAPTION", "watch-value-size": "LEAD", "watch-narrow-value-size": "SMALL",
+    "watch-icon-size": "ICON_MD", "watch-reading-gap": "XXS",
+    "watch-value-size": "LEAD", "watch-narrow-value-size": "SMALL",
     "watch-pad": "LG", "watch-pad-vertical": "MD", "watch-dial-inset": "SNUG", "watch-gap": "SM",
     "watch-wide-layout": "WIDGET_WIDTH", "watch-cell": "SHORT",
 }

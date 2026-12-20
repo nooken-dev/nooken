@@ -892,7 +892,11 @@ memory_track = "#1e504e"
 # Inactive part of the free storage ring.
 disk_track = "#3b4c40"
 # Face and storage bar background of the watch.
-screen = "#0e272f"
+screen = "$watch_face_surface_dark"
+# Contrast marks on the physical strap swatches and ring endpoints.
+swatch_check_dark = "$watch_face_surface_dark"
+swatch_check_light = "$wearable_widget_text"
+ring_highlight = "$wearable_widget_text"
 # Background of the selected reading chart.
 chart_background = "#193840"
 # Reflection on the strap swatches.

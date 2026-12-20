@@ -164,7 +164,7 @@ body[data-view=projects] #book{width:min(calc(var(--book-width) + 330px),100%)}
 .key-list span{font-weight:750;font-size:16px}
 .paints{justify-content:center}
 .watch-face{display:grid;place-items:center;height:198px}
-.watch-face>div{display:grid;place-items:center;border-radius:42px;background:#122b33;color:#fff9e9;width:185px;height:185px;border:8px solid var(--strap,#377c7a);box-shadow:0 5px #165353;outline:3px solid #152f39;padding:18px 3px}
+.watch-face>div{display:grid;place-items:center;border-radius:42px;background:var(--watch-screen);color:var(--watch-foreground);width:185px;height:185px;border:8px solid var(--strap,#377c7a);box-shadow:0 5px var(--watch-case-wall);outline:3px solid var(--watch-glass-edge);padding:18px 3px}
 .watch-face span{font-size:var(--watch-narrow-value-size);font-weight:var(--button-weight)}
 .meeting-guests{--art:64px;grid-template-columns:repeat(3,1fr)}
 .meeting-guests .bay-card{justify-items:center;padding:10px 4px}

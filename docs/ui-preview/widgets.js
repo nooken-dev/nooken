@@ -67,7 +67,7 @@ const widgetMarkup={
     <span class="printer-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l6-4v12l-6-4z" stroke-linejoin="round"/></svg></span>`,
   watch:()=>`${rings(values.watchMetricIds,true)}<span class="metrics-values">${values.watchMetricIds.map(id=>{
     const metric=watchMetrics[id]
-    return `<span data-metric="${id}" style="--metric:var(--watch-widget-${metric.accent})"><small>${esc(metric.short)}</small><b>${watchSamples[id][0]}</b></span>`
+    return `<span data-metric="${id}" title="${esc(metric.label)}" style="--metric:var(--watch-widget-${metric.accent})">${glyph(metric.icon)}<b>${watchSamples[id][0]}</b></span>`
   }).join('')}</span>`,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
     <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,

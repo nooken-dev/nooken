@@ -16,7 +16,7 @@ var _grid: GridContainer
 var _dial := Control.new()
 var _ids: Array[String] = []
 var _rings: Array[String] = []
-var _labels: Dictionary[String, Label] = {}
+var _glyphs: Dictionary[String, TextureRect] = {}
 var _values: Dictionary[String, Label] = {}
 
 
@@ -68,8 +68,7 @@ func height_for(width: int, compact: bool) -> int:
     var layout := _layout(width, compact)
     var rows := ceili(float(_ids.size()) / layout.columns)
     var font := U.font(U.STRONG)
-    var lines := ceili(font.get_height(U.px(U.CAPTION))) + ceili(font.get_height(U.px(layout.value_size)))
-    var cell := lines + U.px(U.TIGHT)
+    var cell := U.px(U.ICON_MD) + U.px(U.XXS) + ceili(font.get_height(U.px(layout.value_size)))
     var content: int = maxi(layout.dial, rows * cell + maxi(0, rows - 1) * layout.gap)
     return maxi(U.px(U.HERO if compact else U.ROW_LG), content + 2 * int(layout.vertical))
 
@@ -96,7 +95,7 @@ func _style() -> void:
         U.style_button(_card, U.FACE if themed else SURFACE, ink, U.R_GROUP, 0,
             U.CONTROL_OUTLINE if themed else BORDER, true, U.RULE, U.XXS)
     for id in _ids:
-        U.font_color(_labels[id], U.PINE if themed else _accent(id))
+        U.glyph_icon(_glyphs[id], Data.HUD_METRICS[id].icon, U.PINE if themed else _accent(id))
         U.font_color(_values[id], ink)
 
 
@@ -123,15 +122,18 @@ func _refresh() -> void:
 
 func _rebuild_readings() -> void:
     U.clear(_grid)
-    _labels.clear()
+    _glyphs.clear()
     _values.clear()
     _rings.clear()
     for id in _ids:
         var metric: Dictionary = Data.HUD_METRICS[id]
         if metric.ring and _rings.size() < 4: _rings.append(id)
-        var cell := U.stretch(U.col(_grid, U.TIGHT))
-        _labels[id] = U.trim(U.txt(cell, metric.short, U.CAPTION, _accent(id), U.STRONG))
-        var value := U.trim(U.txt(cell, "", U.LEAD, INK, U.STRONG))
+        var cell := U.stretch(U.col(_grid, U.XXS))
+        var glyph := U.glyph(cell, metric.icon, U.ICON_MD, _accent(id))
+        glyph.name = "MetricGlyph_" + id
+        glyph.size_flags_horizontal = U.MID
+        _glyphs[id] = glyph
+        var value := U.trim(U.txt(cell, "", U.LEAD, INK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
         value.name = "MetricValue_" + id
         U.interface_text(value)
         _values[id] = value

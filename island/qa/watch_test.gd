@@ -1,6 +1,7 @@
 extends "res://qa/managed_windows.gd"
 ## An isolated island and live machine readings. Never load a player's save.
 const Readings = preload("res://plugins/watch/watch_readings.gd")
+const WatchFace = preload("res://plugins/watch/watch_face.gd")
 const Actions = preload("res://desktop/agent_game.gd")
 const ID := "puffin.watch"
 
@@ -69,6 +70,16 @@ func run_desks():
     check(watch.readings.serial >= 2 and watch.readings.levels.min_axis_index() >= 0 and
         watch.readings.levels[watch.readings.levels.min_axis_index()] >= 0., "Preview receives all three native readings")
     check(not actor.get_accessory(ID) and not watch.worn,"Preview keeps current outfit")
+    var face := game.ui.find_child("WatchFace", true, false) as WatchFace
+    check(face and face._screen_color().get_luminance() < .3, "The dark Watch face uses dark glass")
+    game.modules.options.set_theme_index(1)
+    await pause(.28)
+    check(face and face.is_visible_in_tree() and face._screen_color().get_luminance() > .75 and
+        WatchFace.Art.foreground().get_luminance() < .4, "The open Watch updates to light glass and dark text")
+    await shot("watch-face-light")
+    game.modules.options.set_theme_index(0)
+    await pause(.28)
+    check(face and face._screen_color().get_luminance() < .3, "The same Watch face can return to dark appearance")
     await shot("watch-face")
     if not await tap_named(game.ui,"WatchDisk"): return
     if not await tap_named(game.ui,"Band1"): return

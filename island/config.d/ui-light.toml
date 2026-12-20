@@ -566,6 +566,21 @@ skin_warm = "#ee9364"
 skin_caramel = "#c06d43"
 
 [ui.palette.light.watch]
+# Glass, text and chart colors on the open watch face.
+screen = "$editable_surface"
+foreground = "$menu_rim"
+secondary = "$watch_face_secondary_light"
+chart_background = "$watch_monitor_dial"
+chart_grid = "$watch_monitor_outline"
+glass_seal = "$menu_bevel"
+glass_edge = "$watch_monitor_outline"
+# Metric type, filled arcs and unfilled tracks over the light glass.
+cpu = "$watch_cpu_label_on_light"
+memory = "$primary_ink_on_light"
+disk = "$watch_disk_label_on_light"
+cpu_track = "$watch_cpu_track_light"
+memory_track = "$watch_memory_track_light"
+disk_track = "$watch_disk_track_light"
 # Surface and outline of the island system monitor.
 widget_surface = "$watch_monitor_surface"
 widget_outline = "$watch_monitor_outline"
