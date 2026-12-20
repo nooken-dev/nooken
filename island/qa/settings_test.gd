@@ -3,6 +3,7 @@ extends "res://qa/ui_test.gd"
 ## isolated save. The quit check always cancels, including on a dedicated host.
 const View := preload("res://options/settings_view.gd")
 const U := preload("res://ui/paint.gd")
+const Rules := preload("res://world/character_rules.gd")
 var _patch: String
 
 
@@ -151,6 +152,7 @@ func exercise() -> void:
     await _press("app_theme1")
     await _page("environment")
     await _shot("light")
+    await _character_rules()
     await _page("audio")
     await _managed_preferences()
     await _compact()
@@ -175,12 +177,60 @@ func exercise() -> void:
         "The frame limit, 3D scale and VSync survive a fresh profile load")
     check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.81) and not U.Palette.dark,
         "The master level and appearance survive a fresh profile load")
+    var rules := Rules.active(db.settings)
+    check(rules.size() == 1 and rules[0].model == "gpt-6.3-astra" and rules[0].characters == ["fox","owl"],
+        "The saved character pool survives a fresh profile load")
     await done()
+
+
+func _character_rules() -> void:
+    await _page("agents")
+    await _press("AddCharacterRule")
+    var model := _control("CharacterModel") as OptionButton
+    model.select(model.item_count-1)
+    model.item_selected.emit(model.selected)
+    var field := _control("CharacterModelID") as LineEdit
+    field.text = "gpt-6.3-astra"
+    field.text_changed.emit(field.text)
+    check(_control("SaveCharacterRule").disabled,"A character rule needs at least one character")
+    await _press("Character_fox")
+    await _press("Character_owl")
+    check(_control("Character_fox").accessibility_name == "Fox, selected"
+        and _control("Character_owl").accessibility_name == "Owl, selected","Select multiple named character tiles")
+    await _press("PreviewCharacterPick")
+    _layout("Character editor")
+    await _shot("character-editor")
+    await _press("SaveCharacterRule")
+    var stored: Array = db.prefs("settings").get(Rules.KEY,[])
+    check(stored.size() == 1 and stored[0].app == "t3" and stored[0].model == "gpt-6.3-astra",
+        "Save the full model ID under the selected agent app")
+    await _press("AddCharacterRule")
+    model = _control("CharacterModel") as OptionButton
+    model.select(2)
+    model.item_selected.emit(2)
+    await _press("Character_puffin")
+    await _press("SaveCharacterRule")
+    check(_control("SaveCharacterRule") != null and Rules.active(db.settings).size() == 1,
+        "A duplicate target leaves the saved rule intact")
+    await keyboard(KEY_ESCAPE)
+    await process_frame
+    check(game.args.category == "agents" and not _control("SaveCharacterRule"),"Escape returns to the character rules")
+    await _press("AddCharacterRule")
+    model = _control("CharacterModel") as OptionButton
+    model.select(1)
+    model.item_selected.emit(1)
+    await _press("Character_rabbit")
+    await _press("SaveCharacterRule")
+    check(Rules.active(db.settings).size() == 2,"Save an app-wide default beside the exact model rule")
+    await _press("EditCharacterRule1")
+    await _press("RemoveCharacterRule")
+    check(Rules.active(db.settings).size() == 1 and _control("EditCharacterRule0") != null,
+        "Remove a single character rule from the profile")
 
 
 func _managed_preferences() -> void:
     var file := FileAccess.open(_patch, FileAccess.WRITE)
-    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n")
+    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
     file.close()
     for i in 120:
         if not _control("master").editable: break
@@ -190,10 +240,16 @@ func _managed_preferences() -> void:
     await _page("graphics")
     check(_control("FrameLimit").disabled and Engine.max_fps == 45 and _control("render_percent").value == 80,
         "Managed graphics values update live")
+    await _page("agents")
+    var rules := Rules.active(db.settings)
+    check(_control("AddCharacterRule").disabled and _control("EditCharacterRule0").disabled
+        and rules.size() == 1 and rules[0].app == "opencode","Configuration can manage the character rules")
     DirAccess.remove_absolute(_patch)
     for i in 120:
-        if _control("render_percent").editable: break
+        if not _control("AddCharacterRule").disabled: break
         await create_timer(.05).timeout
+    check(Rules.active(db.settings)[0].app == "t3","Removing the override restores the saved character rules")
+    await _page("graphics")
     check(_control("render_percent").value == 70 and is_equal_approx(AudioServer.get_bus_volume_linear(0),.81),
         "Removing the patch restores saved graphics and master volume")
 
@@ -213,3 +269,8 @@ func _compact(large := false) -> void:
         _layout(("scaled " if large else "compact ") + key)
         if key == "environment": await _shot("scaled" if large else "compact")
         if large and key == "audio": await _shot("scaled-audio")
+        if key == "agents":
+            await _press("EditCharacterRule0")
+            _layout("scaled character editor" if large else "compact character editor")
+            if large: await _shot("scaled-character-editor")
+            await _press("CancelCharacterRule")

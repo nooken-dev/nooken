@@ -8,6 +8,7 @@ const Door = preload("res://world/visitor_door.gd")
 const Activity = preload("res://core/worker_activity.gd")
 const Config = preload("res://config/game_config.gd")
 const Appearance = preload("res://world/worker_appearance.gd")
+const CharacterRules = preload("res://world/character_rules.gd")
 const Tag = preload("res://ui/worker_tag.gd")
 const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
@@ -18,6 +19,7 @@ var world
 var jobs
 var workers := {}
 var by_visitor := {}
+var observed_characters := {}
 var _next := 0
 var _pending := ""
 var _pending_route := 0
@@ -99,11 +101,12 @@ func _on_turn(key: String) -> void:
     if not work: work = _allocate(identity)
     var provider: String = turn.task.get("provider","codex")
     var claude := provider=="claude"
-    if work.name and (work.model=="puffin")!=claude:
+    if work.name and work.chat_provider!=provider:
         _release(identity)
         work = _allocate(identity)
     if work.job!=turn.id:
-        work.model = "puffin" if claude else "otter"
+        work.chat_provider = provider
+        if not work.name: work.model = "puffin" if claude else "otter"
         work.source = "Claude Code" if claude else "Pip (Codex)"
         if work.aside: work.set_aside(world,false)
         if not work.name or work.area!=db.area: work.work_area = ""
@@ -176,6 +179,11 @@ func _identify(work: Runner, record: Dictionary, fallback: String, role_changed 
     if not role_changed and work.model_id==model_id and work.harness==harness: return
     work.model_id = model_id
     work.harness = harness
+    var target := CharacterRules.target(work)
+    if not observed_characters.has(target.app): observed_characters[target.app] = {"models":{},"runtimes":{}}
+    var observed: Dictionary = observed_characters[target.app]
+    if target.model: observed.models[target.model] = true
+    if target.runtime: observed.runtimes[target.runtime] = true
     if work.name: _dress(work,world.visitors[work.name].actor)
 
 func _dress(work: Runner, actor) -> void:
@@ -188,10 +196,16 @@ func _appoint(work: Runner) -> void:
     var parent: Runner
     if work.is_helper() and (not work.token or work.parent_session):
         parent = workers.get(_app_key(work.token,work.parent_session) if work.token else "pip:"+work.project)
-    var parent_animal := work.model
-    if parent: parent_animal = parent.model if parent.name else Appearance.preferred_animal(parent)
-    work.model = Appearance.animal(work,parent_animal,by_visitor.values())
-    var primary := work.model=="otter" and not work.token and not work.session and not by_visitor.has("otter")
+    var visitors := by_visitor.values()
+    var rule := CharacterRules.match_rule(CharacterRules.active(db.settings),CharacterRules.target(work))
+    if rule:
+        work.character_rule = CharacterRules.key(rule)
+        work.model = CharacterRules.choose(rule,work.character_rule,visitors)
+    else:
+        var parent_animal := work.model
+        if parent: parent_animal = parent.model if parent.name else Appearance.preferred_animal(parent)
+        work.model = Appearance.animal(work,parent_animal,visitors)
+    var primary := work.model=="otter" and work.chat_provider=="codex" and not by_visitor.has("otter")
     if primary:
         work.name = "otter"
     else:
@@ -607,6 +621,7 @@ func _menu(params: Dictionary) -> void:
     if _can_open(work):
         choices.push_front(["Open","Open parent conversation","launch","Return to the parent agent’s conversation."]
             if work.is_helper() else ["Open","Open conversation","launch","Return to this agent’s window."])
+    choices.insert(1,["AssignCharacter","Assign character…","shirt","Edit which characters arrive for this agent app and model."])
     for item: Array in choices:
         var main: bool = item[0]=="Open"
         var button := U.button(box,item[1],_choose.bind(params,item[0]),U.PINE if main else U.WHITE,
@@ -625,9 +640,10 @@ func _choose(params: Dictionary, action: String) -> void:
     var work: Runner = by_visitor.get(params.visitor)
     app.close_all()
     if not work or work.job!=params.job or work.dismissed: return
-    if work.live=="failed" and action not in ["Open","Archive"]: return
+    if work.live=="failed" and action not in ["Open","Archive","AssignCharacter"]: return
     match action:
         "Open": _talk(work.name)
+        "AssignCharacter": app.open("settings",{"category":"agents","agent_target":CharacterRules.target(work)})
         "Follow": _follow(work,true)
         "StopFollowing": _follow(work,false)
         "Settle": _aside(work,true)

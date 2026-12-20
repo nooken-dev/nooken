@@ -3,6 +3,7 @@ extends PanelContainer
 ## effects stay in Options so pages, shortcuts and agents use the same paths.
 const U := preload("res://ui/paint.gd")
 const PREVIEW := preload("res://shaders/settings_preview.gdshader")
+const AgentCharacters := preload("res://options/agent_characters.gd")
 const CATEGORIES := {
     "environment": ["Environment", "island"],
     "appearance": ["Appearance", "moon"],
@@ -12,6 +13,7 @@ const CATEGORIES := {
     "controls": ["Controls", "keyboard"],
     "connectivity": ["Connectivity", "wifi"],
     "integrations": ["Integrations", "group"],
+    "agents": ["Agent characters", "agent"],
     "system": ["System", "sliders"],
 }
 const MAIN_CHANNELS := {
@@ -39,6 +41,7 @@ var _limit: OptionButton
 var _detail: Label
 var _reset: Button
 var _managed: Label
+var _characters: AgentCharacters
 
 
 func setup(controller, args: Dictionary) -> void:
@@ -135,6 +138,7 @@ func select(key: String) -> void:
         "controls": _controls()
         "connectivity": _connectivity()
         "integrations": _integrations()
+        "agents": _agents()
         "system": _system()
     refresh()
 
@@ -368,6 +372,18 @@ func _integrations() -> void:
         _link(links,"OpenHomeAssistant","Home Assistant","Manage smart home devices.","home",app.open.bind("home_assistant"))
     if app.pages.has("agent_access"):
         _link(links,"AgentAccess","Agent access","Manage permissions for connected agents.","agent",app.open.bind("agent_access"))
+
+
+func _agents() -> void:
+    _characters = AgentCharacters.new()
+    _body.add_child(_characters)
+    var target: Dictionary = app.args.get("agent_target",{})
+    app.args.erase("agent_target")
+    _characters.setup(app,target)
+
+
+func cancel_agent_rule() -> bool:
+    return _current == "agents" and is_instance_valid(_characters) and _characters.cancel_edit()
 
 
 func _system() -> void:
