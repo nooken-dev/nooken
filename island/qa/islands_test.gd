@@ -37,6 +37,9 @@ func exercise():
     game.equip("pocket_usb")
     await keyboard(KEY_T)
     await capture("map")
+    var destination := travel.choices["bay"] as Button
+    check(absf(destination.get_global_rect().get_center().y-travel.add_button.get_global_rect().get_center().y)<=1.,
+        "Island choices and New island are centered on the same line")
     check(game.mode=="islands" and travel.chart.points.has("shore") and travel.chart.points.has("cottage"),"Travel shortcut opens live map with objects")
     await hit(travel.chart.global_position+travel.chart.points.cottage)
     check(travel.marked=="cottage" and travel.pin_label.text=="Shell Cottage","Click actual cottage on the map")

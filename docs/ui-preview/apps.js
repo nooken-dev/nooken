@@ -78,7 +78,16 @@ commands.forgetHome=()=>{
 }
 group('Workspace','work')
 const desks=['Seaside Studio','Garden nook','Harbor desk']
-register('projects','Work corners','work',()=>preview(values.selectedDesk%3,desks[values.selectedDesk])+miniChoices('selectedDesk',desks)+actions(to('desktop','Enter Work Focus','desktop','primary'),act('Add corner','cornerForm:new','plus'),act('Edit corner','cornerForm:edit','edit'))+links('computer','corner_settings','corner_sites','drawer','board','meetings','window_settings'))
+function deskApps(){
+  const apps=[['browser','Chrome','browser'],['t3','T3 Code','t3'],['mousepad','Mousepad','editor'],
+    ['terminal','Terminal','terminal'],['codex','Codex CLI','codex'],['opencode','OpenCode'],['claude','Claude']]
+  return `<div class="bay-tiles desk-apps">${apps.map(([art,label,page])=>
+    `<button class="choice" ${page?`data-go="${page}"`:`data-demo="${label}"`}>${badge(art)}<span>${label}</span></button>`
+  ).join('')}</div>`
+}
+register('projects','Work corners','work',()=>preview(values.selectedDesk%3,desks[values.selectedDesk])+miniChoices('selectedDesk',desks)+actions(to('desktop','Enter Work Focus','desktop','primary'),act('Add corner','cornerForm:new','plus'),act('Edit corner','cornerForm:edit','edit'))+deskApps()+
+  card('For next time',hint(deskDetails[values.selectedDesk]?.cornerNotes||'Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks.'))+
+  links('computer','corner_settings','corner_sites','drawer','board','meetings','window_settings'))
 register('corner_settings','Corner settings','settings',()=>card('Shared by every desk in this corner',
   links(['drawer','Browse the project folder.','Project files'],'corner_sites','corner_preset'))+
   card('On this computer',links('corner_desks','window_settings'),hint('Window names, positions and the current layout follow this desk.')))
@@ -95,7 +104,7 @@ register('corner_preset','App set','grid',()=>title('Start with a preset')+
   card('Choose apps',rows(...Object.entries(presetApps).map(([app,label])=>set('start_'+app,label))))+
   pick('deskLayout','Window layout',['Use default',...layouts])+
   actions(act('Cancel','back','','cancel'),act('Save set','back','check','primary')))
-register('computer','Computer','desktop',()=>object('computer',desks[values.selectedDesk]+' · Desk 1')+actions(to('desktop','Open desktop','desktop','primary'),to('device_link','Link computer','link'))+chips(['browser','editor','drawer','board','keypad','app_library','t3','codex','system_panel']))
+register('computer','Computer','desktop',()=>object('computer',desks[values.selectedDesk]+' · Desk 1')+actions(to('desktop','Open desktop','desktop','primary'),to('device_link','Link computer','link'),to('app_library','All apps','grid'))+deskApps()+links('drawer','board','keypad','system_panel'))
 const cornerFinishes=['Harbour','Apricot','Ink','Wisteria','Tide','Sunflower']
 const deskDetails=desks.map((name,i)=>({cornerName:name,projectPath:'Projects / '+name,cornerColor:i,cornerSites:0,cornerNotes:''}))
 let editedDesk=-1

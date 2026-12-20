@@ -1,35 +1,74 @@
 extends VBoxContainer
-## Inline color editor. Linear RGB triples keep their exact unedited components.
+## Anchored color editor. Linear RGB triples keep their exact unedited components.
 ## Palette literals can additionally edit opacity in bytes or as a percentage.
 const U := preload("res://ui/paint.gd")
 
 signal picked(value: Variant)
 signal dismissed
 
-class Swatch extends Control:
+class Swatch extends TextureRect:
     var color := Color.TRANSPARENT:
         set(value):
+            if color == value: return
             color = value
-            queue_redraw()
+            _paint()
 
-    func _draw() -> void:
-        var chip := StyleBoxFlat.new()
-        var tile := size/4.
-        var radius := mini(U.px(U.R_SMALL),floori(minf(tile.x,tile.y)))
-        if color.a < 1:
-            var light := U.background(U.WHITE)
-            var dark := U.background(U.SOFT)
-            for y in 4:
-                for x in 4:
-                    chip.corner_radius_top_left = radius if x==0 and y==0 else 0
-                    chip.corner_radius_top_right = radius if x==3 and y==0 else 0
-                    chip.corner_radius_bottom_left = radius if x==0 and y==3 else 0
-                    chip.corner_radius_bottom_right = radius if x==3 and y==3 else 0
-                    chip.bg_color = light if (x+y)%2 else dark
-                    draw_style_box(chip,Rect2(Vector2(x,y)*tile,tile))
-        chip.set_corner_radius_all(radius)
-        chip.bg_color = color
-        draw_style_box(chip,Rect2(Vector2.ZERO,size))
+    func _ready() -> void:
+        expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        resized.connect(_paint)
+        U.watch_palette(self,_paint)
+        _paint()
+
+    # Use the same antialiased disc for a Button icon and a live preview.
+    # Composite transparency over the checkerboard inside the circle only.
+    static func disc(value: Color, side := U.px(U.ICON_MD)) -> Texture2D:
+        var bitmap := Image.create(side,side,false,Image.FORMAT_RGBA8)
+        var radius := side*.5
+        var light := U.background(U.WHITE).blend(value)
+        var dark := U.background(U.SOFT).blend(value)
+        var rim := U.foreground(U.INK)
+        var line := U.px(U.RULE)
+        for y in side:
+            for x in side:
+                var depth := radius-Vector2(x+.5-radius,y+.5-radius).length()
+                if depth <= -.5: continue
+                var tint := light if (floori(x*4./side)+floori(y*4./side))%2 else dark
+                tint = tint.lerp(rim,clampf(line+.5-depth,0.,1.)*.48)
+                bitmap.set_pixel(x,y,Color(tint,clampf(depth+.5,0.,1.)))
+        return ImageTexture.create_from_image(bitmap)
+
+    func _paint() -> void:
+        var side := floori(minf(size.x,size.y))
+        if side>0: texture = disc(color,side)
+
+
+# Keep the spectrum and the two slider tracks inside the same rounded masks.
+class Ramp:
+    static func mask(parent: Control, radius: StringName) -> Panel:
+        var surface := U.panel(parent,U.WHITE,radius)
+        U.fill(surface)
+        surface.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+        surface.show_behind_parent = true
+        return surface
+
+    static func layer(surface: Panel, colors: PackedColorArray, direction := Vector2.RIGHT) -> Gradient:
+        var texture := GradientTexture2D.new()
+        texture.fill_to = direction
+        texture.gradient = Gradient.new()
+        var offsets := PackedFloat32Array()
+        for i in colors.size(): offsets.append(float(i)/(colors.size()-1))
+        texture.gradient.offsets = offsets
+        texture.gradient.colors = colors
+        var view := U.texture(surface,texture,0.)
+        view.stretch_mode = TextureRect.STRETCH_SCALE
+        U.fill(view)
+        return texture.gradient
+
+    static func checks(canvas: Control) -> void:
+        var side := U.px(U.SNUG)
+        for x in ceili(canvas.size.x/side):
+            canvas.draw_rect(Rect2(x*side,(x%2)*side,side,side),U.background(U.SOFT))
 
 
 class Spectrum extends Control:
@@ -37,8 +76,7 @@ class Spectrum extends Control:
     var hue := 0.0
     var saturation := 0.0
     var brightness := 1.0
-    var _hue := GradientTexture2D.new()
-    var _shade := GradientTexture2D.new()
+    var _hue: Gradient
 
     func _ready() -> void:
         U.watch_draw(self)
@@ -46,11 +84,9 @@ class Spectrum extends Control:
         mouse_default_cursor_shape = Control.CURSOR_CROSS
         accessibility_name = "Saturation and brightness. Use the arrow keys to adjust."
         U.min_height(self,U.EDIT_SHORT)
-        _hue.gradient = Gradient.new()
-        _hue.fill_to = Vector2.RIGHT
-        _shade.gradient = Gradient.new()
-        _shade.fill_to = Vector2.DOWN
-        _shade.gradient.colors = PackedColorArray([Color(0,0,0,0),Color.BLACK])
+        var surface := Ramp.mask(self,U.R_SMALL)
+        _hue = Ramp.layer(surface,[Color.WHITE,Color.RED])
+        Ramp.layer(surface,[Color(0,0,0,0),Color.BLACK],Vector2.DOWN)
         focus_entered.connect(queue_redraw)
         focus_exited.connect(queue_redraw)
 
@@ -58,15 +94,14 @@ class Spectrum extends Control:
         hue = h
         saturation = s
         brightness = v
-        _hue.gradient.colors = PackedColorArray([Color.WHITE,Color.from_hsv(hue,1,1)])
+        _hue.set_color(1,Color.from_hsv(hue,1,1))
         queue_redraw()
 
     func _draw() -> void:
         var rect := Rect2(Vector2.ZERO,size)
-        draw_texture_rect(_hue,rect,false)
-        draw_texture_rect(_shade,rect,false)
         var line := U.px(U.FOCUS)
-        if has_focus(): draw_rect(rect.grow(line),U.foreground(&"button_focus"),false,line)
+        var edge := &"button_focus" if has_focus() else U.CONTROL_OUTLINE
+        draw_style_box(U.plate(U.CLEAR,U.R_SMALL,0,0,0,edge,U.FOCUS,false),rect)
         var marker := size*Vector2(saturation,1.-brightness)
         draw_circle(marker,U.px(U.SNUG),Color.BLACK,false,line*2.,true)
         draw_circle(marker,U.px(U.SNUG),Color.WHITE,false,line,true)
@@ -98,35 +133,107 @@ var _color: Color
 var _spectrum: Spectrum
 var _hue: HSlider
 var _opacity: HSlider
+var _alpha_ramp: Gradient
 var _preview: Swatch
 var _hex: LineEdit
 var _error: Label
 var _apply: Button
 var _channels: Array[LineEdit] = []
 var _linear := false
+var _popup := Popover.new()
+
+
+# Keep overlays in the editor's theme and lifetime, outside the scrolling
+# rows' minimum size. Only the picker blocks interaction with the list.
+class Popover extends Control:
+    var anchor: Control
+    var panel: PanelContainer
+    var clip: ScrollContainer
+    var _content: Control
+
+    func open(editor: Control, target: Control, content: Control, blocking: bool) -> void:
+        anchor = target
+        _content = content
+        top_level = true
+        mouse_filter = MOUSE_FILTER_STOP if blocking else MOUSE_FILTER_IGNORE
+        editor.add_child(self)
+        U.fill(self)
+        panel = U.sheet(self,U.PAPER,U.R_GROUP,U.MD,U.LG)
+        panel.mouse_filter = MOUSE_FILTER_STOP
+        clip = U.scroll(panel)
+        var inset := U.pad(clip,U.SNUG,U.SNUG)
+        U.stretch(inset)
+        inset.add_child(content)
+        resized.connect(_place)
+        content.minimum_size_changed.connect(_place)
+        anchor.item_rect_changed.connect(_place)
+        _place()
+        # The content finishes measuring after insertion. Fade without
+        # tweening a stale position over the final anchor placement.
+        if blocking:
+            panel.modulate.a = 0.
+            U.motion(panel,func(value: float): panel.modulate.a = value,0.,1.,.14,U.EXPO)
+
+    func _place() -> void:
+        if not is_instance_valid(anchor) or not is_inside_tree(): return
+        var bounds := get_viewport_rect().grow(-U.px(U.LG))
+        var gap := U.px(U.SM)
+        var trigger := anchor.get_global_rect()
+        var height := _content.get_combined_minimum_size().y + 2*(U.px(U.LG)+U.px(U.SNUG))
+        panel.size = Vector2(U.px(U.LIMIT)+U.px(U.XXL),height).min(bounds.size)
+        var extent := panel.size
+        var at := Vector2(trigger.get_center().x-extent.x*.5,trigger.position.y-gap-extent.y)
+        if at.y < bounds.position.y:
+            at.y = trigger.end.y+gap
+            if at.y+extent.y > bounds.end.y:
+                at.y = trigger.get_center().y-extent.y*.5
+                if trigger.end.x+gap+extent.x <= bounds.end.x: at.x = trigger.end.x+gap
+                elif trigger.position.x-gap-extent.x >= bounds.position.x: at.x = trigger.position.x-gap-extent.x
+        panel.position = at.clamp(bounds.position,bounds.end-extent).round()
+
+    func close() -> void:
+        hide()
+        queue_free()
 
 
 static func swatch(parent: Control, label: String, action: Callable, color: Color, height: StringName) -> Button:
-    var button := U.button(parent,"",action,U.FOG,U.INK,"",height,0,U.R_CONTROL)
-    U.min_width(button,height)
-    button.tooltip_text = label
-    button.accessibility_name = label
+    var button := U.round_btn(parent,"",label,action,height)
     var result := Swatch.new()
     result.name = "Chip"
     result.color = color
     result.mouse_filter = Control.MOUSE_FILTER_IGNORE
     button.add_child(result)
     U.fill(result,U.SNUG)
-    U.watch_draw(result)
     return button
 
 
-func setup(original: Variant, current: Color, compact: bool) -> void:
+func present(owner_view: Control, anchor: Button, key: String, original: Variant, current: Color) -> void:
+    _popup.name = "ColorPopover"
+    _popup.open(owner_view,anchor,self,true)
+    _popup.gui_input.connect(_outside)
+    _build(key,original,current)
+    _spectrum.grab_focus.call_deferred()
+
+
+func _outside(event: InputEvent) -> void:
+    if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+        _popup.accept_event()
+        dismissed.emit()
+
+
+func close() -> void:
+    _popup.close()
+
+
+func _build(key: String, original: Variant, current: Color) -> void:
     _source = original
     _initial = current
     _linear = original is Array
     _color = current
     U.separation(self,U.SM)
+    var title := U.row(self,U.SM)
+    U.trim(U.txt(title,key,U.BODY,U.PINE,U.HEAVY))
+    var cancel := U.round_btn(title,"close","Cancel color",dismissed.emit,U.COMPACT)
     _spectrum = Spectrum.new()
     _spectrum.name = "Spectrum"
     add_child(_spectrum)
@@ -146,18 +253,20 @@ func setup(original: Variant, current: Color, compact: bool) -> void:
             _sync()
         )
     var count := 3 if _linear else 4
-    var channels := U.grid(self,2 if compact and not _linear else count,U.SM)
+    var channels := U.grid(self,count,U.SM)
     for i in count:
         var cell := U.col(channels,U.XXS)
         U.stretch(cell)
         var label := ["Red","Green","Blue","Alpha"][i] as String
-        U.txt(cell,label,U.CAPTION,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(cell,label.left(1),U.CAPTION,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
         var field := U.input(cell,"0","",U.COMPACT)
         field.name = "Byte"+label
         field.accessibility_name = label+" from 0 to 255"
         field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
         field.clear_button_enabled = false
         field.max_length = 3
+        # Four equally sized cells share the available width.
+        field.add_theme_constant_override("minimum_character_width",0)
         field.alignment = HORIZONTAL_ALIGNMENT_CENTER
         U.interface_text(field)
         _channels.append(field)
@@ -176,27 +285,47 @@ func setup(original: Variant, current: Color, compact: bool) -> void:
     _hex.text_changed.connect(_hex_edit)
     _error = U.wrap(U.txt(self,"",U.CAPTION,&"settings.destructive_text"))
     var actions := U.row(self,U.SM,BoxContainer.ALIGNMENT_END)
-    U.button(actions,"Cancel",dismissed.emit,U.FOG,U.INK,"",U.TOOL).name = "ColorCancel"
+    U.button(actions,"Cancel",dismissed.emit,U.CANCEL_FILL,U.ACTIVE_INK,"",U.TOOL).name = "ColorCancel"
     _apply = U.button(actions,"Use color",_choose,U.PINE,U.WHITE,"check",U.TOOL)
     _apply.name = "ColorApply"
+    cancel.focus_previous = cancel.get_path_to(_apply)
+    _apply.focus_next = _apply.get_path_to(cancel)
     _sync(null,true)
 
 
 func _slider(id: String, label: String, maximum: int) -> HSlider:
-    var bar := U.row(self,U.SM)
-    U.txt(bar,label,U.SMALL,U.INK,U.HEAVY)
+    var section := U.col(self,0)
+    var bar := U.row(section,U.SM)
+    U.stretch(U.txt(bar,label,U.SMALL,U.INK,U.HEAVY))
     var slider := HSlider.new()
     slider.name = id
     slider.max_value = maximum
     slider.step = 1.
     slider.accessibility_name = label
     slider.scrollable = false
-    bar.add_child(slider)
+    section.add_child(slider)
     U.min_height(slider,U.COMPACT)
     U.stretch(slider)
-    var number := U.txt(bar,"",U.CAPTION,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
-    number.name = "Output"
-    U.min_width(number,U.HERO)
+    U.txt(bar,"",U.CAPTION,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT).name = "Output"
+    bar.name = "Readout"
+    U.style_slider(slider)
+    var surface := Ramp.mask(slider,U.R_CHIP)
+    surface.anchor_top = .5
+    surface.anchor_bottom = .5
+    U.bind_appearance(surface,^"offset_top",func(): return -U.px(U.SNUG))
+    U.bind_appearance(surface,^"offset_bottom",U.px.bind(U.SNUG))
+    if id=="Hue":
+        var colors := PackedColorArray()
+        for i in 7: colors.append(Color.from_hsv(i/6.,1.,1.))
+        Ramp.layer(surface,colors)
+    else:
+        var checks := U.layer(surface)
+        checks.draw.connect(Ramp.checks.bind(checks))
+        U.watch_draw(checks)
+        _alpha_ramp = Ramp.layer(surface,[Color.TRANSPARENT,Color.WHITE])
+    slider.add_theme_stylebox_override("slider",U.plate(U.CLEAR,U.R_CHIP,0,U.SNUG,0,U.CONTROL_OUTLINE,U.RULE))
+    for state in ["grabber_area","grabber_area_highlight"]:
+        slider.add_theme_stylebox_override(state,StyleBoxEmpty.new())
     return slider
 
 
@@ -212,10 +341,11 @@ func _sync(active: LineEdit = null, from_rgb := false) -> void:
     if from_rgb and _color.s > 0: _hue.set_value_no_signal(_color.h*360.)
     var saturation := _color.s if from_rgb or _color.v > 0. else _spectrum.saturation
     _spectrum.update_color(_hue.value/360.,saturation,_color.v)
-    _hue.get_parent().get_node("Output").text = "%d°" % roundi(_hue.value)
+    _hue.get_parent().get_node("Readout/Output").text = "%d°" % roundi(_hue.value)
     if _opacity:
         _opacity.set_value_no_signal(_color.a8)
-        _opacity.get_parent().get_node("Output").text = "%d%%" % roundi(_color.a*100.)
+        _alpha_ramp.colors = PackedColorArray([Color(_color,0.),Color(_color,1.)])
+        _opacity.get_parent().get_node("Readout/Output").text = "%d%%" % roundi(_color.a*100.)
     if active != _hex: _hex.text = "#"+_color.to_html(not _linear and _color.a8<255)
     for i in _channels.size():
         if _channels[i] != active:

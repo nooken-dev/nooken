@@ -2,6 +2,7 @@ extends RefCounted
 ## Field guide available from Skipper, the phone and F1. Stable chapter
 ## indexes keep saved Back entries and existing navigation working.
 const U = preload("res://ui/paint.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const CHAPTERS := [
     {
         "name": "Explore", "badge": "game", "icon": "house", "title": "Make yourself at home",
@@ -415,7 +416,7 @@ static func _topic(app, chapter: int) -> Dictionary:
             if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
     return topic
 
-static func draw(app, body: VBoxContainer, chapter: int, change: Callable) -> void:
+static func draw(app, body: VBoxContainer, actions: Control, chapter: int, change: Callable) -> void:
     var info: Dictionary = _topic(app,chapter)
     var row := U.row(body,U.SM)
     U.wrap(U.txt(row,"Field guide",U.BODY,U.INK,U.HEAVY))
@@ -437,10 +438,9 @@ static func draw(app, body: VBoxContainer, chapter: int, change: Callable) -> vo
     U.wrap(U.txt(content,info.tip,U.SMALL,U.SOFT)).name = "GuideTip"
     for i in info.keys.size():
         _entry(content,info.keys[i],i)
-    var footer := HFlowContainer.new()
-    U.separation(footer,U.GAP,&"h_separation")
-    U.separation(footer,U.GAP,&"v_separation")
-    body.add_child(footer)
+    var footer := Layout.flow(actions,U.GAP)
+    U.stretch(footer)
+    footer.alignment = FlowContainer.ALIGNMENT_END
     _jump(app,footer,info.action,"GuideAction")
     _jump(app,footer,info.also,"GuideAlternative")
     if info.has("extra"): _jump(app,footer,info.extra,"GuideExtra")

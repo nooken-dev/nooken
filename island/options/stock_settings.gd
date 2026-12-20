@@ -32,6 +32,7 @@ var _dirty := {}
 var _errors := {}
 var _visible_rows := {}
 var _palette: Picker
+var _suggestion_popup: Picker.Popover
 var _suggestions: VBoxContainer
 var _suggestion_field: LineEdit
 var _highlight := 0
@@ -131,7 +132,7 @@ func _turn(amount: int) -> void:
 func _render(keep_scroll := false) -> void:
     if not is_inside_tree(): return
     _dismiss_suggestions()
-    _palette = null
+    _close_picker()
     _errors.clear()
     _visible_rows.clear()
     U.clear(_rows)
@@ -165,10 +166,15 @@ func _render(keep_scroll := false) -> void:
 
 func _build_row(row: VBoxContainer, field: Dictionary) -> void:
     var title := U.row(row,U.SM)
-    var label := U.wrap(U.txt(title,field.key,U.BODY,U.INK,U.HEAVY))
+    var name_group := U.row(title,U.SM)
+    U.stretch(name_group)
+    var label := U.wrap(U.txt(name_group,field.key,U.BODY,U.INK,U.HEAVY))
+    # Keep the reset next to the last letter while allowing long keys to wrap.
+    U.bind_appearance(label,^"custom_maximum_size:x",func():
+        return ceilf(U.font(U.HEAVY).get_string_size(field.key,HORIZONTAL_ALIGNMENT_LEFT,-1,U.px(U.BODY)).x))
     label.tooltip_text = field.path
     label.accessibility_name = field.path
-    var reset := U.round_btn(title,"undo","Restore "+field.key,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
+    var reset := U.round_btn(name_group,"undo","Restore "+field.key,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
     reset.name = "ResetField"
     reset.visible = _data.draft.has(field.path) or _dirty.has(field.path)
     var managed := _data.manual.has(field.path)
@@ -276,10 +282,10 @@ func _change_list(row: Control, field: Dictionary, index: int) -> void:
         if controls: _focus.call_deferred(controls.back())
 
 
-func _focus(control: Control) -> void:
+func _focus(control: Control, reveal := true) -> void:
     if is_instance_valid(control) and control.is_inside_tree():
         control.grab_focus()
-        _scroll.ensure_control_visible(control)
+        if reveal: _scroll.ensure_control_visible(control)
 
 
 func _field(parent: Control, row: Control, field: Dictionary, val: Variant, index := -1) -> LineEdit:
@@ -317,7 +323,7 @@ func _edited(text: String, control: LineEdit, row: Control, field: Dictionary, i
     elif field.kind=="color":
         val = text.strip_edges()
         if val.begins_with("$") and _data.variable_allowed(field):
-            _suggest(control,row,field,val)
+            _suggest(control,field,val)
         elif control == _suggestion_field: _dismiss_suggestions()
         if _data.resolved(field,val)==null:
             reason = "Choose a valid variable." if val.begins_with("$") else "Enter #RRGGBB or #RRGGBBAA."
@@ -402,36 +408,37 @@ func _save() -> void:
     _status.text = "Applied to this island. Some settings take effect on reopening."
 
 
+func _close_picker() -> void:
+    if is_instance_valid(_palette):
+        _palette.close()
+        _palette = null
+
+
 func _pick(row: Control, field: Dictionary) -> void:
     _dismiss_suggestions()
     if is_instance_valid(_palette):
-        var toggle := _palette.get_parent()==row
-        _palette.queue_free()
-        _palette = null
-        if toggle: return
+        _close_picker()
+        return
     var current: Variant = _data.value(field)
     var color: Variant = _data.resolved(field,current)
     if not color is Color: return
     _palette = Picker.new()
     _palette.name = "StockColor"
-    row.add_child(_palette)
-    row.move_child(_palette,2 if _compact else 1)
-    _palette.setup(current,color,_compact)
+    var swatch := row.find_child("ColorSwatch",true,false) as Button
+    _palette.present(self,swatch,field.key,current,color)
     _palette.picked.connect(func(val: Variant):
+        _close_picker()
         _stage(row,field,val)
         _refresh_row(row,field)
-        _palette = null
-        _focus.call_deferred(row.find_child("ColorSwatch",true,false))
+        _focus.call_deferred(row.find_child("ColorSwatch",true,false),false)
     )
     _palette.dismissed.connect(func():
-        _palette.queue_free()
-        _palette = null
-        _focus.call_deferred(row.find_child("ColorSwatch",true,false))
+        _close_picker()
+        _focus.call_deferred(swatch,false)
     )
-    _focus.call_deferred(_palette.get_node("Spectrum"))
 
 
-func _suggest(control: LineEdit, row: Control, field: Dictionary, raw: String) -> void:
+func _suggest(control: LineEdit, field: Dictionary, raw: String) -> void:
     _dismiss_suggestions()
     var needle := raw.substr(1).to_lower()
     var matches := []
@@ -442,8 +449,9 @@ func _suggest(control: LineEdit, row: Control, field: Dictionary, raw: String) -
         matches.append([key,color])
         if matches.size()>=6: break
     if not matches: return
-    _suggestions = U.col(row,U.XS)
-    row.move_child(_suggestions,2 if _compact else 1)
+    _suggestion_popup = Picker.Popover.new()
+    _suggestions = U.col(null,U.SM)
+    _suggestion_popup.open(self,control,_suggestions,false)
     _suggestion_field = control
     _highlight = 0
     for match_item: Array in matches:
@@ -454,9 +462,7 @@ func _suggest(control: LineEdit, row: Control, field: Dictionary, raw: String) -
         choice.tooltip_text = variable
         U.interface_text(choice)
         choice.set_meta("variable",variable)
-        var icon := Image.create(U.px(U.ICON_MD),U.px(U.ICON_MD),false,Image.FORMAT_RGBA8)
-        icon.fill(match_item[1])
-        choice.icon = ImageTexture.create_from_image(icon)
+        U.bind_appearance(choice,^"icon",Picker.Swatch.disc.bind(match_item[1]))
     _focus_option(0)
 
 
@@ -464,7 +470,7 @@ func _focus_option(change: int) -> void:
     _highlight = posmod(_highlight+change,_suggestions.get_child_count())
     for option: Button in _suggestions.get_children():
         U.set_choice(option,option.get_index()==_highlight,false)
-    if change: _scroll.ensure_control_visible(_suggestions.get_child(_highlight))
+    if change: _suggestion_popup.clip.ensure_control_visible(_suggestions.get_child(_highlight))
 
 
 func _choose(variable: String) -> void:
@@ -480,9 +486,10 @@ func _choose(variable: String) -> void:
 func _dismiss_suggestions() -> void:
     if is_instance_valid(_suggestions):
         if _errors.has(_suggestion_field):
-            _suggestions.get_parent().get_node("FieldError").show()
-        _suggestions.hide()
-        _suggestions.queue_free()
+            var row: Control = _visible_rows[_suggestion_field.get_meta("stock_path")]
+            row.get_node("FieldError").show()
+        _suggestion_popup.close()
+        _suggestion_popup = null
     _suggestions = null
     _suggestion_field = null
 
@@ -504,7 +511,7 @@ func _input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
     elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
         if not is_instance_valid(_suggestions): return
-        if _suggestions.get_global_rect().has_point(event.position) or _suggestion_field.get_global_rect().has_point(event.position): return
+        if _suggestion_popup.panel.get_global_rect().has_point(event.position) or _suggestion_field.get_global_rect().has_point(event.position): return
         _dismiss_suggestions()
         _summary()
 

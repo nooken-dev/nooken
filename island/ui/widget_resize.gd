@@ -17,15 +17,17 @@ func setup(column) -> void:
     _column = column
     focus_mode = Control.FOCUS_ALL
     mouse_default_cursor_shape = Control.CURSOR_HSIZE
-    tooltip_text = "Drag to resize. Double-click to restore the default width."
+    accessibility_description = "Drag to resize. Double-click to restore the default width."
     mouse_entered.connect(update_hover,CONNECT_DEFERRED)
     mouse_exited.connect(update_hover,CONNECT_DEFERRED)
     focus_entered.connect(update_hover,CONNECT_DEFERRED)
     focus_exited.connect(update_hover,CONNECT_DEFERRED)
     visibility_changed.connect(_cancel_if_hidden)
+    get_window().focus_exited.connect(_cancel_drag)
     U.watch_draw(self)
-    _readout = U.txt(self, "", U.SMALL, &"hud_widgets.ink", U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-    _readout.add_theme_stylebox_override("normal", U.plate(&"watch.clock_background", U.R_SMALL, U.MD, U.SM))
+    _readout = U.txt(self, "", U.SMALL, U.KEYCAP, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    _readout.add_theme_stylebox_override("normal", U.plate(U.FRAME_RIM, U.R_SMALL, U.MD, U.SM))
+    _readout.z_index = 2
     _readout.hide()
 
 
@@ -37,17 +39,29 @@ func fit(maximum: int) -> void:
     accessibility_name = "Widget width, %d pixels. Use Left or Right to resize." % _column.actual_width
     _readout.text = "%d px" % _column.actual_width
     _readout.reset_size()
-    _readout.position = Vector2(-_readout.size.x - U.px(U.XS), (size.y - _readout.size.y) * .5)
+    # Keep the value above the stack, on the outside of the drag strip.
+    # When a viewport edge is close, use the free side of the column.
+    var gap := U.px(U.SM)
+    var bounds := get_viewport_rect().grow(-gap)
+    var at := global_position + Vector2(size.x+gap,-_readout.size.y-gap)
+    if at.x+_readout.size.x > bounds.end.x:
+        at.x = global_position.x-_readout.size.x-gap
+    _readout.global_position = at.clamp(bounds.position,bounds.end-_readout.size).round()
     queue_redraw()
 
 
 func _cancel_if_hidden() -> void:
-    if _drag and not is_visible_in_tree(): _finish(true)
+    if not is_visible_in_tree(): _cancel_drag()
+
+
+func _cancel_drag() -> void:
+    if _drag: _finish(true)
 
 
 func _finish(cancel: bool) -> void:
     _drag = false
     _readout.hide()
+    release_focus()
     _column.set_width(_original if cancel else _column.actual_width, not cancel)
     update_hover()
 
@@ -55,6 +69,7 @@ func _finish(cancel: bool) -> void:
 func _gui_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         if event.pressed and event.double_click:
+            release_focus()
             _column.set_width(_column.DEFAULT_WIDTH)
         elif event.pressed:
             grab_focus()
@@ -67,6 +82,9 @@ func _gui_input(event: InputEvent) -> void:
         update_hover()
         accept_event()
     elif event is InputEventMouseMotion and _drag:
+        if not event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+            _finish(false)
+            return
         var width := roundi(position.x + event.position.x - _start)
         _column.set_width(mini(width, _limit), false)
         accept_event()
@@ -97,7 +115,8 @@ func _input(event: InputEvent) -> void:
 func update_hover() -> void:
     if not is_inside_tree(): return
     var over := get_viewport().gui_get_hovered_control()
-    var active := _drag or has_focus() or over == self
+    var active := _drag or has_focus()
+    _readout.visible = active
     var show_edge: bool = _column._dragged.is_empty() and (active or (over and _column.is_ancestor_of(over)))
     var target := Vector2(1. if active else 0.,1. if show_edge else 0.)
     if _target == target: return

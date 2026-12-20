@@ -2,13 +2,13 @@ Object.assign(values,{phoneTab:0,buildSection:0,dayPhoto:0,appFilter:0,patternTo
 group('Island','island')
 register('hud','Island HUD','game',null,'start game home widgets')
 function phoneControls(){
-  return links(['connections',values.wifi?'Puffin Bay':'Off'],['bluetooth',values.bluetooth?'Cove headphones':'Off'])+
+  return '<div class="phone-radios">'+entry('connections',values.wifi?'Puffin Bay':'Off')+entry('bluetooth',values.bluetooth?'Cove headphones':'Off')+'</div>'+
     card('Sound',speaker('systemVolume','Device volume'),speaker('effects','Game sound effects'),actions(to('sound_detail','Footsteps & typing','keyboard'),act('System sound','soundPanel','volume')))+
     sub('Now playing',tracks[values.track][1],act(values.playing?'Pause':'Play','listen',values.playing?'pause':'play'))+
-    links('tuner','media','system_panel','settings')
+    links('tuner','media')+actions(to('settings','Game settings','settings'),to('system_panel','System tray','grid'))
 }
 commands.soundPanel=()=>{values.systemTab=1;go('system_panel')}
-register('phone','Phone','phone',()=>`<header class="phone-line">${badge('phone')}<strong>Kitt’s phone</strong><span>${glyph('wifi')}${glyph('battery')}</span></header>`+
+register('phone','Phone','phone',()=>`<header class="phone-line">${badge('phone')}<div><strong>Kitt’s phone</strong><small><time data-clock></time> · <span data-dayline></span></small></div>${to('projects',desks[values.selectedDesk],'work')}</header>`+
   miniChoices('phoneTab',['Controls','Island','Updates'])+
   [phoneControls,()=>chips(['bag','camera','style','album','build','islands','meetings','devices','search','help','settings','app_library'])+links('projects','quick_find','keys'),
     ()=>sub('Notifications','Since your last visit',act('Clear','notices','check'))+(values.cleared?card('Up to date',hint('No new notifications.')):links(['worker_menu','Milo found a parcel by the pier.'],['printer_camera','Buoy stand · 68% printed'],['meeting','Design review starts at 11:30.'],['backup','Your island was backed up this morning.']))+links('codex_tasks')][values.phoneTab]())

@@ -194,7 +194,7 @@ func run_desks():
         var expected: Texture2D = game.ui.badge(item[2])
         check(not textures.is_empty() and textures[0].texture==expected
             and desk.controls.window_icon({"kind":entry[1]})==expected,
-            entry[1]+" uses the same native icon in the corner and window picker")
+            entry[1]+" uses the same artwork in the corner and window picker")
     check(Apps.native_icon("firefox")!=null and Apps.native_icon("editor")!=null and Apps.native_icon("terminal")!=null,
         "Firefox, Mousepad and Terminal decode their installed artwork")
     if FileAccess.file_exists(desktops.path_join("com.t3tools.T3Code.desktop")):

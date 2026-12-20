@@ -234,6 +234,7 @@ function layout(){
   }
   if(id==='character_rule')refreshCharacterActions()
   if(id==='hud'||id==='hud_shortcuts'){refreshClock();sizeWidgetColumn()}
+  if(id==='phone')refreshClock()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }

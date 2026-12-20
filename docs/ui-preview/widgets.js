@@ -46,7 +46,7 @@ function widgetColumn(sample=false){
   }).join('')
   return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''}" style="--widget-width:${values.widgetWidth}px">
     <div class="widget-stack">${items}</div>
-    <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" title="Drag to resize · Double-click to reset">
+    <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" aria-description="Drag to resize · Double-click to reset">
       <span></span><output>${values.widgetWidth} px</output>
     </div></aside>`
 }
@@ -87,6 +87,9 @@ function sizeWidgetColumn(){
   edge.setAttribute('aria-valuenow',w);edge.setAttribute('aria-valuetext',w+' pixels')
   edge.setAttribute('aria-valuemin',min);edge.setAttribute('aria-valuemax',limit)
   edge.querySelector('output').textContent=w+' px'
+  const rect=edge.getBoundingClientRect(),readout=edge.querySelector('output')
+  edge.classList.toggle('flip',rect.right+readout.offsetWidth+16>innerWidth)
+  edge.classList.toggle('low',rect.top<readout.offsetHeight+16)
 }
 addEventListener('resize',sizeWidgetColumn)
 document.addEventListener('input',e=>{if(e.target.id==='widgetWidth'){values.widgetWidth=+e.target.value;sizeWidgetColumn()}})
@@ -140,12 +143,26 @@ document.addEventListener('keydown',e=>{
 },true)
 document.addEventListener('pointerdown',e=>{
   const edge=e.target.closest('.widget-edge')
-  if(edge&&e.button===0){
+  if(edge&&e.button===0&&e.isPrimary&&!dragWidget){
     const col=edge.closest('.widget-column'),start=+edge.ariaValueNow
+    const events=new AbortController(),opts={signal:events.signal}
+    const end=cancel=>{
+      events.abort()
+      if(edge.hasPointerCapture(e.pointerId))edge.releasePointerCapture(e.pointerId)
+      col.classList.remove('is-sizing')
+      edge.blur()
+      dragWidget=null
+      if(cancel)changeWidth(edge,start)
+    }
+    dragWidget={cancel:()=>end(true)}
     edge.setPointerCapture(e.pointerId)
     col.classList.add('is-sizing')
-    edge.onpointermove=p=>changeWidth(edge,start+p.clientX-e.clientX)
-    edge.onlostpointercapture=()=>{edge.onpointermove=edge.onlostpointercapture=null;col.classList.remove('is-sizing')}
+    edge.addEventListener('pointermove',p=>{if(p.pointerId===e.pointerId)changeWidth(edge,start+p.clientX-e.clientX)},opts)
+    edge.addEventListener('pointerup',p=>{if(p.pointerId===e.pointerId)end(false)},opts)
+    for(const event of ['pointercancel','lostpointercapture']){
+      edge.addEventListener(event,p=>{if(p.pointerId===e.pointerId)end(true)},opts)
+    }
+    addEventListener('blur',dragWidget.cancel,opts)
     return
   }
   const item=e.target.closest('.widget-shell')

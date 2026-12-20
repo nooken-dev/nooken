@@ -5,6 +5,37 @@ const U := preload("res://ui/paint.gd")
 const FileLabel := preload("res://ui/file_label.gd")
 
 
+# An expanding button needs the icon and title centered as a single unit.
+# Native left-aligned icons otherwise sit against the edge of the button.
+static func action(parent: Control, title: String, key: String, invoke: Callable, height: StringName) -> Button:
+    var button := U.button(parent,"",invoke,U.FACE,U.INK,"",height,0,U.R_SMALL)
+    button.accessibility_name = title
+    button.tooltip_text = title
+    U.stretch(button)
+    var pair := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(pair,U.SNUG)
+    U.glyph(pair,key,U.ICON_MD).name = "ActionIcon"
+    var label := U.trim(U.txt(pair,title,U.SMALL,U.INK,U.HEAVY))
+    label.name = "ActionLabel"
+    U.bind_appearance(label,^"custom_maximum_size:x",func():
+        return ceilf(U.font(U.HEAVY).get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,U.px(U.SMALL)).x))
+    return button
+
+
+static func app_tile(parent: Control, title: String, art: Texture2D, invoke: Callable, compact := false) -> Button:
+    var button := U.button(parent,"",invoke,U.FACE,U.INK,"",U.TILE_SM if compact else U.TILE_MD,0,U.R_CONTROL)
+    button.accessibility_name = title
+    button.tooltip_text = title
+    U.style_shortcut(button,false,U.R_CONTROL)
+    U.stretch(button)
+    var box := U.col(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
+    box.name = "TileContent"
+    U.fill(box,U.SNUG)
+    U.texture(box,art,U.ICON_FEATURE if compact else U.ICON_HERO).size_flags_horizontal = U.MID
+    caption(button,box,title,false).name = "Caption"
+    return button
+
+
 static func flow(parent: Control, gap := U.SM) -> HFlowContainer:
     var actions := HFlowContainer.new()
     actions.mouse_filter = Control.MOUSE_FILTER_IGNORE

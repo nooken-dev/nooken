@@ -22,7 +22,12 @@ function attachStockPopup(panel,el){
   if(panel===pickerBox){
     panel.scrollTop=0
     // Keep lower controls reachable. On a short screen the popover can sit beside its swatch.
-    if(room<panel.offsetHeight){
+    const above=rect.top-panel.offsetHeight-8
+    if(above>=14){
+      panel.style.top=above+'px'
+      panel.style.setProperty('--from-edge','6px')
+      panel.style.setProperty('--anchor-y','bottom')
+    }else if(room<panel.offsetHeight){
       if(innerWidth-rect.right>panel.offsetWidth+24)panel.style.left=rect.right+10+'px'
       else if(rect.left>panel.offsetWidth+24)panel.style.left=rect.left-panel.offsetWidth-10+'px'
       panel.style.top=Math.max(14,Math.min(innerHeight-panel.offsetHeight-14,rect.top+(rect.height-panel.offsetHeight)/2))+'px'
@@ -111,7 +116,7 @@ function openStockPicker(swatch,row,r){
     ${slider('hue','Hue',360)}${rgb?'':slider('alpha','Opacity',255)}
     <div class="cp-channels">${[...'RGB'+(rgb?'':'A')].map((letter,i)=>`<label>${letter}<input class="sink-text" type="number" min="0" max="255" step="1" aria-label="${['Red','Green','Blue','Alpha'][i]}" data-byte="${i}"></label>`).join('')}</div>
     <div class="cp-readout"><button class="cp-before" aria-label="Revert to original color">${chipColor(original)}</button>${chipColor(original)}<input class="sink-text" aria-label="Hex color" spellcheck="false" maxlength="${rgb?7:9}"></div>
-    <div class="actions">${button('Cancel','data-cp-cancel','','cancel')}${button('Apply','data-cp-apply','check','primary')}</div>`
+    <div class="actions">${button('Cancel','data-cp-cancel','','cancel')}${button('Use color','data-cp-apply','check','primary')}</div>`
   const find=selector=>pickerBox.querySelector(selector)
   const square=find('.cp-square'),hue=find('#cp-hue'),opacity=find('#cp-alpha'),hex=find('.cp-readout input')
   const channels=[...pickerBox.querySelectorAll('[data-byte]')],apply=find('[data-cp-apply]')

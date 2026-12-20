@@ -104,7 +104,14 @@ func _drag(from: Vector2, to: Vector2, reorder := false) -> void:
         previous = point
         await process_frame
     await process_frame
-    if reorder:
+    var handle = widgets.get_node("WidgetWidthHandle")
+    if handle._drag:
+        var readout: Rect2 = handle._readout.get_global_rect()
+        check(handle._readout.is_visible_in_tree() and root.get_visible_rect().encloses(readout)
+            and not widgets.get_global_rect().intersects(readout) and not readout.has_point(to),
+            "The width stays clear of the widget stack and pointer")
+        await _snap("resize")
+    elif reorder:
         check(widgets._dragged == "watch" and widgets._ghost.position.y == 0.,
             "Dragging the face shows its ghost at the destination")
         check(widgets._cards.printer.position.y > 0.,"Printer slides away before release")
@@ -141,6 +148,14 @@ func _gestures() -> void:
     await _drag(edge,edge+Vector2.RIGHT*80.)
     check(widgets.width_px == 440 and db.prefs("settings").get("hud_widgets",{}).get("width_px") == 440,
         "Right edge drag resizes the whole stack and persists on release")
+    check(not handle.has_focus() and not handle._readout.visible and handle._hover.x==0.,
+        "Release over the edge returns it to idle without stealing arrow keys")
+    edge = handle.get_global_rect().get_center()
+    await _drag(edge,edge + Vector2.RIGHT*500.)
+    check(not handle.has_focus() and not handle._drag and not handle._readout.visible and handle._hover.x==0.,
+        "Release outside the column clears resize feedback")
+    widgets.set_width(440)
+    await settle()
     _verify_column("after resize")
     var watch: Button = widgets._cards.watch
     var printer: Button = widgets._cards.printer
