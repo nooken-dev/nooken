@@ -2,6 +2,7 @@ extends Node
 ## One launcher for every desk. The bridge enumerates Linux's application
 ## database off the main thread and keeps launch commands on the Linux side.
 const U = preload("res://ui/paint.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const COLS := 4
 const PAGE := COLS * 4
@@ -98,7 +99,7 @@ func present(params: Dictionary) -> void:
     _new_mode = U.button(top,"New window",_mode.bind(true),U.WHITE,U.PINE,"plus",U.TOOL)
     _new_mode.name = "LibraryNew"
     _open_mode.name = "LibraryResume"
-    U.badge_button(top,"close","Back    Esc",app.back,U.TOOL).name = "CloseLibrary"
+    U.round_btn(top,"close","Back    Esc",app.back,U.TOOL).name = "CloseLibrary"
     var search := U.row(body,U.GAP)
     _query = U.input(search,"Find an app by name or keyword",params.get("query",""),U.LARGE)
     _query.name = "SearchApps"
@@ -209,16 +210,9 @@ func _draw_page() -> void:
         var entry: Array = _results[i]
         var kind: String = entry[0]
         var label := Apps.display_name(kind)
-        var button := U.button(_grid,"",_open.bind(kind),U.WHITE,U.INK,"",U.TILE_SM,0,U.R_CARD)
+        var button := Layout.app_tile(_grid,label,app.ui.badge(entry[2]),_open.bind(kind),true)
         button.name = "App_"+kind
         button.set_meta("app_id",kind)
-        button.accessibility_name = label
-        button.tooltip_text = label
-        U.stretch(button)
-        var box := U.col(button,U.XS,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(box,U.SNUG)
-        U.texture(box,app.ui.badge(entry[2]),U.ICON_HERO).size_flags_horizontal = U.MID
-        U.trim(U.txt(box,label,U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
         if _live.has(kind):
             var badge := U.badge(button,str(_live[kind])+" open",U.MINT,U.PINE,U.MICRO)
             U.anchor(badge,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-6,6))
@@ -234,7 +228,11 @@ func _draw_page() -> void:
 func _highlight() -> void:
     for i in _cards.size():
         var selected := _selected % PAGE == i
-        _cards[i].add_theme_stylebox_override("normal",U.plate(U.SEA if selected else U.WHITE,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS if selected else 0))
+        var button: Button = _cards[i]
+        if button.get_meta("chosen",false) == selected: continue
+        button.set_meta("chosen",selected)
+        U.style_shortcut(button,selected,U.R_CONTROL)
+        U.font_color(button.get_node("TileContent/Caption"),U.ACTIVE_INK if selected else U.INK)
 
 func _select(index: int) -> void:
     if not _results: return

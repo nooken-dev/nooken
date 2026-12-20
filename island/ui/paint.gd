@@ -537,6 +537,7 @@ static func _draw_lip(c: Control) -> void:
     _lip.border_width_bottom = px(face.bevel)
     _lip.border_color = face.bevel_color
     _lip.set_corner_radius_all(maxi(0,face.corner_radius_bottom_left-line))
+    _lip.corner_radius_bottom_right = maxi(0,face.corner_radius_bottom_right-line)
     c.draw_style_box(_lip,area)
 
 
@@ -891,7 +892,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
             else: style.border_color=_border(border)
         if raised:
             _bevel(style,BUTTON_LIP if state == "disabled" else lip,SELECT,themed)
-        if state in ["normal","hover"] and (depth or action):
+        if state in ["normal","hover"] and (depth or action) and not c.has_meta(&"tab_title"):
             _shadow(style,depth if depth else XXS,FRAME_SHADOW,themed)
         c.add_theme_stylebox_override(state,style)
     for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
@@ -1004,8 +1005,12 @@ static func set_category(c: Button, active: bool) -> void:
         style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,0,ACTIVE_OUTLINE if active else FRAME_RIM,true,SELECT)
         # A strip the width of LG tucks behind the sheet. Center the symbol
         # on the visible tab and leave the sheet in front of the focus ring.
-        for state in ["normal","hover","pressed","hover_pressed","disabled"]:
-            bind_appearance(c.get_theme_stylebox(state),^"content_margin_right",_separation.bind(LG))
+        for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+            var surface := c.get_theme_stylebox(state) as Surface
+            surface.square_end = SIDE_RIGHT
+            surface.measure()
+            if state != "focus":
+                bind_appearance(surface,^"content_margin_right",_separation.bind(LG))
         glyph_icon(c,c.get_meta(&"button_symbol"),ink)
         c.accessibility_name = str(c.get_meta(&"tab_title")) + (", selected" if active else "")
         return

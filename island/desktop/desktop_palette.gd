@@ -109,7 +109,7 @@ func open(page := "launcher") -> void:
         var switcher := U.button(header,"Use Ctrl + Alt    "+("On" if on else "Off"),_alias,U.MINT if on else U.FOG,U.PINE,"",U.COMPACT)
         switcher.name = "AlternatePrefix"
         switcher.tooltip_text = "Use Ctrl + left Alt in place of Super when the host intercepts shortcuts."
-    U.badge_button(header,"close","Dismiss    Esc",dismiss,U.COMPACT).name = "DismissPalette"
+    U.round_btn(header,"close","Dismiss    Esc",dismiss,U.COMPACT).name = "DismissPalette"
     _field = U.input(body,"Search installed apps and open windows" if kind=="launcher" else "Filter by shortcut or action","",U.LARGE)
     _field.name = "LauncherQuery"
     _field.text_changed.connect(_search)

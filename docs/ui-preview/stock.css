@@ -52,10 +52,9 @@ body[data-view=config] #notice{top:12px;bottom:auto}
 .stock-part .sym{width:17px}
 .stock-item .stock-error,.bay-page p.cast-error{font-size:15px;color:var(--red);font-weight:900}
 .stock-chip,.cp-alpha .range:before{--checker:repeating-conic-gradient(#a6b4b8 0 25%,#f8f9f4 0 50%) 50%/12px 12px}
-.stock-chip{display:block;background:linear-gradient(var(--swatch),var(--swatch)),var(--checker);width:100%;height:100%;border-radius:inherit}
-.stock-swatch,.cp-before,.cp-readout>.stock-chip{display:block;width:45px;height:44px;min-height:44px;flex:none;border:2px solid var(--control-outline);border-radius:13px}
+.stock-chip{display:block;background:linear-gradient(var(--swatch),var(--swatch)),var(--checker);width:100%;height:100%;border-radius:50%}
+.stock-swatch,.cp-before,.cp-readout>.stock-chip{display:block;width:44px;height:44px;min-height:44px;flex:none;border:2px solid var(--control-outline);border-radius:50%}
 .stock-swatch{padding:3px;background:var(--input-face)}
-.stock-swatch .stock-chip{border-radius:8px}
 .stock-swatch:hover,.stock-swatch[aria-expanded=true]{outline:3px solid var(--sea);outline-offset:1px}
 @container(max-width:487px){
  .stock-rgb .stock-value,.stock-color .stock-value,.stock-string .stock-value{width:100%}
@@ -66,15 +65,15 @@ body[data-view=config] #notice{top:12px;bottom:auto}
  .stock-rgb .stock-value{gap:5px;align-items:end}
  .stock-rgb .rgb-part span{position:static;display:block;transform:none;margin-bottom:3px}
  .stock-rgb .rgb-part input{padding-inline:3px;text-align:center;font-size:14px}
- .stock-value .stock-swatch{width:37px}
+ .stock-value .stock-swatch{width:37px;height:37px;min-height:37px}
  .stock-number .stock-value{width:100%}
 }
 #stock-vars{width:min(344px,calc(100vw - 28px));padding:9px 9px 14px}
 #stock-vars [role=option]{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;cursor:pointer;min-height:43px;overflow-wrap:anywhere;font-size:15px;font-weight:900}
 #stock-vars [role=option]+[role=option]{margin-top:4px}
 #stock-vars [role=option][aria-selected=true]{background:var(--active);color:var(--active-ink)}
-#stock-vars .stock-chip{width:27px;height:27px;border-radius:8px;flex:none;border:1.5px solid currentColor}
-#stock-picker{width:min(324px,calc(100vw - 28px));padding:13px 16px 20px}
+#stock-vars .stock-chip{width:27px;height:27px;flex:none;border:1.5px solid currentColor}
+#stock-picker{width:min(344px,calc(100vw - 28px));padding:13px 16px 20px}
 .picker-top{flex-wrap:nowrap;font-weight:900;margin-bottom:10px}
 .picker-top b{min-width:0;overflow-wrap:anywhere;font-size:18px;line-height:1.25}
 .picker-top .round{width:36px;min-height:36px;flex:none;padding:0}

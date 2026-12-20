@@ -78,12 +78,25 @@ func phone():
     await keyboard(KEY_TAB)
     await capture("app_nav_phone"+suffix)
     fit(["PhoneCorners","PhoneConnections","PhoneBluetooth","PhoneRadio","PhoneSettings","PhoneUpdates"])
+    for id in ["PhoneCorners","PhoneSettings"]:
+        var action=field(id)
+        var icon=action.find_child("ActionIcon",true,false).get_global_rect()
+        var label=action.find_child("ActionLabel",true,false).get_global_rect()
+        check(absf(icon.merge(label).get_center().x-action.get_global_rect().get_center().x)<=1.,
+            "Center the icon and caption together on "+id)
     for id in ["PhoneT3","PhoneBrowser","PhoneWeChat","PhoneWeb","PhoneCode","PhoneApps"]:
         check(not field(id), "Keep app shortcuts off the phone · " + id)
     await press("PhoneIsland")
     fit(["PhoneToolBag","PhoneToolStyle","PhoneToolCamera"])
     await press("PhoneToolStyle")
     check(game.mode == "style", "Outfits is available in Island tools")
+    for id in ["PreviewWatch","PreviewVisor"]:
+        var accessory=field(id)
+        if not accessory: continue
+        var margin=accessory.get_theme_stylebox("normal").get_content_margin(SIDE_LEFT)
+        for state in ["pressed","hover_pressed"]:
+            check(accessory.get_theme_stylebox(state).get_content_margin(SIDE_LEFT)==margin,
+                "Accessory icon stays put on "+id+" when "+state)
     game.back()
     check(game.mode == "phone" and field("PhoneToolStyle"), "Back returns to Island tools")
     game.close_all()

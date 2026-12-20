@@ -87,7 +87,8 @@ func style_accessory(button: Button) -> void:
     button.toggle_mode = true
     U.font_color(button, U.ACTIVE_INK, &"font_pressed_color")
     U.font_color(button, U.ACTIVE_INK, &"font_hover_pressed_color")
-    var selected := U.plate(U.ACTIVE, U.R_CONTROL, U.MD, 0, 0, U.ACTIVE_OUTLINE, U.SELECT)
+    var normal := button.get_theme_stylebox("normal") as U.Surface
+    var selected := U.plate(U.ACTIVE, normal.radius, normal.horizontal, normal.vertical, 0, U.ACTIVE_OUTLINE, U.SELECT)
     button.add_theme_stylebox_override("pressed", selected)
     button.add_theme_stylebox_override("hover_pressed", selected)
 

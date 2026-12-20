@@ -2,7 +2,6 @@ extends Node
 ## The settings window owns navigation and layout. Preferences and side
 ## effects stay in Options so pages, shortcuts and agents use the same paths.
 const U := preload("res://ui/paint.gd")
-const PREVIEW := preload("res://shaders/settings_preview.gdshader")
 const AgentCharacters := preload("res://options/agent_characters.gd")
 const Book := preload("res://ui/menu_book.gd")
 const CATEGORIES := Book.SETTINGS
@@ -18,8 +17,6 @@ var _book: Book
 var _scroll: ScrollContainer
 var _body: VBoxContainer
 var _current := ""
-var _preview_copy: BackBufferCopy
-var _preview_image: ColorRect
 var _stats: Label
 var _timer := 0.
 var _scale: HSlider
@@ -43,15 +40,7 @@ func setup(controller, args: Dictionary) -> void:
     var page := _book.scroll_page()
     _body = U.col(page,U.XL)
     _managed = _hint(page,"Some settings are managed in the game configuration.")
-    _book.resized.connect(_size_preview)
-    U.watch_palette(self,_size_preview)
     select(category)
-
-
-func _size_preview() -> void:
-    if not is_instance_valid(_preview_image): return
-    var short := _book.size.y < U.px(U.TILE_XL)*3 + U.px(U.ROW_SM)
-    U.min_height(_preview_image,U.TILE_MD if short else U.TILE_XL)
 
 
 func select(key: String) -> void:
@@ -62,7 +51,6 @@ func select(key: String) -> void:
     app.args.category = key
     _book.select(key)
     _book.local_parent()
-    _release_preview()
     options.clear_preferences()
     U.clear(_body)
     _scroll.scroll_vertical = 0
@@ -118,7 +106,6 @@ func _link(parent: Control, id: String, title: String, hint: String, icon: Strin
 
 
 func _environment() -> void:
-    # The live vista sits below the controls, leaving the first rows available immediately.
     var time := _group("Time of day")
     options._choices(time,"lighting",options.LIGHTS,options.LIGHTS.find(app.wall_clock_mode))
     _hint(time,"Local time follows this computer’s clock.")
@@ -126,42 +113,9 @@ func _environment() -> void:
     _rule()
     options._switch(_body,"wildlife","Wildlife","Show birds, fish and butterflies around the island.")
     if get_viewport().disable_3d:
-        _hint(_body,"Leave Work Focus to see the island preview.")
-    elif app.db.outdoors(app.db.area):
-        _preview(_body)
-    else:
+        _hint(_body,"Leave Work Focus to see the sky and weather change.")
+    elif not app.db.outdoors(app.db.area):
         _hint(_body,"Step outside to see the sky and weather change.")
-
-
-func _release_preview() -> void:
-    if is_instance_valid(_preview_copy):
-        _preview_copy.queue_free()
-        _preview_copy = null
-    if is_instance_valid(_preview_image):
-        _preview_image.queue_free()
-        _preview_image = null
-
-
-func _preview(parent: Control) -> void:
-    _preview_copy = BackBufferCopy.new()
-    _preview_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-    app.ui.overlay.add_child(_preview_copy)
-    app.ui.overlay.move_child(_preview_copy,0)
-    var picture := ColorRect.new()
-    picture.name = "IslandPreview"
-    picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var mat := ShaderMaterial.new()
-    mat.shader = PREVIEW
-    picture.material = mat
-    _preview_image = picture
-    parent.add_child(picture)
-    _size_preview()
-    var sync := func():
-        mat.set_shader_parameter("extent",picture.size.max(Vector2.ONE))
-        mat.set_shader_parameter("radius",float(U.px(U.R_CONTROL)))
-    picture.resized.connect(sync)
-    U.watch_palette(picture,sync)
-    sync.call()
 
 
 func _appearance() -> void:
@@ -177,18 +131,6 @@ func _graphics() -> void:
     _stats = _text(readings,"",U.SMALL,U.SOFT)
     _stats.name = "FrameTime"
     U.wrap(_stats)
-    if not get_viewport().disable_3d:
-        var compare := U.button(readings,"Preview",Callable(),U.FOG,U.INK,"eye",U.TOOL)
-        compare.name = "PreviewGraphics"
-        U.interface_text(compare)
-        compare.pressed.connect(func():
-            if is_instance_valid(_preview_image):
-                _release_preview()
-                compare.text = "Preview"
-            else:
-                _preview(_body)
-                _body.move_child(_preview_image,1)
-                compare.text = "Hide preview")
     var group := _group("Graphics quality")
     options._choices(group,"quality",["Low","Balanced","High","Ultra"],app.db.graphics_quality())
     _detail = _hint(group,"")

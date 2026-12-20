@@ -3,6 +3,7 @@ extends Node
 ## the phone. Project paths are explicit. Switching corners never moves a file.
 const U=preload("res://ui/paint.gd")
 const Book := preload("res://ui/menu_book.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const Art=U.Art
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Apps=preload("res://desktop/linux_apps.gd")
@@ -469,7 +470,11 @@ func _bring_back(key:String):
     app.toast("Back on your Working list","work")
 
 func _details(key:String,bind:String):
-    var content=U.col(pane)
+    var column:=U.col(pane)
+    # App tiles can wrap to a second row. Scroll the details together so the
+    # note stays readable and the corner actions remain within reach.
+    var details:=U.scroll(column)
+    var content:=U.col(U.stretch(U.pad(details,U.SNUG,U.SNUG),true))
     var stack=db.projects[key]
     var top=U.row(content,U.LG)
     _decorate(key,"desk",top,67)
@@ -497,12 +502,11 @@ func _details(key:String,bind:String):
     U.txt(head,"For next time",U.BODY,U.INK,U.HEAVY)
     U.gap(head)
     U.round_btn(head,"edit","Edit project note",app.open.bind("corner_form",{"key":key,"bind":bind,"notes":true}),U.DENSE,U.CLEAR)
-    var note=U.scroll(pad)
     var text:String=stack.get("notes","")
     if not text:
         text="Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks." if workspaces else "Leave yourself a note here. Your browser tabs, files and Codex chat will be waiting when you come back."
-    U.wrap(U.txt(note,text,U.BODY,U.SOFT if not stack.get("notes","") else U.INK,U.REGULAR))
-    var travel=U.row(content,U.SM)
+    U.wrap(U.txt(pad,text,U.BODY,U.SOFT if not stack.get("notes","") else U.INK,U.REGULAR))
+    var travel=U.row(column,U.SM)
     if destinations:
         var one=destinations.size()==1
         var desk_label:="Visit desk" if one else "Visit a desk"
@@ -514,7 +518,7 @@ func _details(key:String,bind:String):
     house_btn=U.button(travel,"Build home",build_home.bind(key),U.MINT,U.PINE,"home", U.ACTION)
     house_btn.tooltip_text="Build a furnished project home on this island"
     var label:String="Assign to this computer" if bind else ("Return to island" if key==db.active else "Switch to this corner")
-    var actions=U.row(content,U.SM)
+    var actions=U.row(column,U.SM)
     var last=last_view(key)
     var can_resume:bool=not bind and not last.is_empty() and last.get("page")!="linux_set"
     bind_btn=U.button(actions,label,_desk_action.bind(bind,key),U.FOG if can_resume else U.PINE,U.INK if can_resume else U.WHITE,"check" if bind else "right",U.HERO,U.MD,U.R_CARD,U.BODY)
@@ -590,7 +594,8 @@ func corner_sites(params:Dictionary):
     U.button(root,"Build another workstation",build_corner.bind(key),U.PINE,U.WHITE,"build",U.LARGE)
 
 func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
-    var row:=U.row(parent,U.SM)
+    var row:=Layout.tiles(parent,4 if workspaces else 3,U.TILE_MD,U.MD)
+    row.name = "DeskApps"
     if workspaces:
         var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.portable(key)
         var web := Apps.choice(app.monitors.workspace.browser(owner))
@@ -598,35 +603,25 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
             var item := Apps.choice(entry[0])
             var title: String = "Claude" if item[0]=="claude" else item[1]
             var params := {"kind":item[0],"owner":owner}
-            var tile := _work_tile(row,item[2],title,activate.bind(key,"linux_app",params),U.WHITE,compact)
+            var tile := Layout.app_tile(row,title,ui.badge(item[2]),activate.bind(key,"linux_app",params),compact)
             tile.name = "Desk"+entry[1]
             tile.tooltip_text = "Open or resume "+title+" on "+app.monitors.workspace.title(owner)
             if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+db.projects[key].path
         return
     if OS.get_name()=="macOS":
-        var claude:=_work_tile(row,"claude","Claude",activate.bind(key,"claude"),U.FOG,compact)
+        var claude:=Layout.app_tile(row,"Claude",ui.badge("claude"),activate.bind(key,"claude"),compact)
         claude.name="DeskClaude"
         claude.tooltip_text="Open Claude Code in "+db.projects[key].name
     for native:String in Desktop.APPS:
         var entry:Dictionary=Desktop.APPS[native]
         var route:=activate.bind(key,"t3",Desktop.options(native,computer_id))
-        var tile:=_work_tile(row,entry.badge,entry.title,route,SWATCHES[_accent(key)],compact)
+        var tile:=Layout.app_tile(row,entry.title,ui.badge(entry.badge),route,compact)
         tile.name="Desk"+entry.key
         tile.tooltip_text=entry.tip
     for entry in [["browser","Browser","browser","Web"],["editor","Code","editor","Code"],["agent","Codex","codex","Codex"]]:
-        var tile:=_work_tile(row,entry[0],entry[1],activate.bind(key,entry[2]),U.FOG,compact)
+        var tile:=Layout.app_tile(row,entry[1],ui.badge(entry[0]),activate.bind(key,entry[2]),compact)
         tile.name="Desk"+entry[3]
         tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])+" in "+db.projects[key].name
-
-func _work_tile(row:Control,icon:String,title:String,route:Callable,color:Variant,compact:bool)->Button:
-    var tile:=U.button(row,"",route,color,U.INK,"",U.TILE_SM if compact else U.TILE_MD,0,U.R_CARD)
-    tile.accessibility_name=title
-    U.stretch(tile)
-    var col:=U.col(tile,U.XXS,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(col,U.XXS)
-    U.texture(col,ui.badge(icon),U.BADGE if compact else U.EMBLEM).size_flags_horizontal=U.MID
-    U.txt(col,title,U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-    return tile
 
 func _launch(which:String):
     var result=JSON.parse_string(db.native.launch(which,db.project().path))

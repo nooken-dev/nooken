@@ -128,6 +128,13 @@ func _hover() -> void:
         "The badge and puffin touch the sheet")
     check(tip != null and rail.get_index() < sheet.get_index() and tip.get_index() > sheet.get_index(),
         "The rail paints behind the paper while the hover label paints above it")
+    for tab_name in ["SettingsEnvironment","SettingsControls"]:
+        var button := _find(tab_name)
+        for state in ["normal","hover","pressed","focus","disabled"]:
+            var face := button.get_theme_stylebox(state) as StyleBoxFlat
+            check(face and face.corner_radius_top_right==0 and face.corner_radius_bottom_right==0
+                and face.corner_radius_top_left>0 and face.shadow_size==0,
+                "%s has a flat join and no spill into adjacent tabs in %s" % [tab_name,state])
     var heading := _find("SettingsCategory")
     var start := heading.get_global_rect()
     var stable := true
@@ -247,9 +254,46 @@ func _submenus() -> void:
     await keyboard(KEY_TAB)
     check(game.mode == "stock_settings" and not search.has_focus(),"Tab moves focus within the stock editor")
     await _snap("stock")
+    await _color_popup(search)
     if not await _press("MenuBack"): return
     await create_timer(.3).timeout
     _settings_frame("system")
+
+
+func _color_popup(search: LineEdit) -> void:
+    search.text = "desktop.windows.border_color"
+    search.text_changed.emit(search.text)
+    for i in 4: await process_frame
+    var swatch := _find("ColorSwatch") as Button
+    var list := _find("StockScroll") as ScrollContainer
+    var field := _find("StockValue") as LineEdit
+    var original := field.text
+    var before := swatch.get_global_rect()
+    var offset := list.scroll_vertical
+    await click(swatch)
+    await create_timer(.25).timeout
+    var picker := _find("StockColor")
+    check(picker and not list.is_ancestor_of(picker) and root.get_visible_rect().encloses(picker.get_global_rect()),
+        "The floating color editor fits without expanding the list")
+    if not picker: return
+    await click(_find("Alpha"))
+    check(_find("ColorHex").text.length()==9,"Clicking the opacity rail updates RGBA")
+    await _snap("stock-color")
+    await click(_find("ColorCancel"))
+    for i in 3: await process_frame
+    check(not _find("StockColor") and field.text==original and swatch.has_focus()
+        and swatch.get_global_rect()==before and list.scroll_vertical==offset,
+        "Cancel preserves focus, the draft, list position and row bounds")
+    await click(swatch)
+    await process_frame
+    await keyboard(KEY_ESCAPE)
+    await process_frame
+    check(game.mode=="stock_settings" and not _find("StockColor"),"Escape dismisses only the color popup")
+    await click(swatch)
+    await process_frame
+    await hit(_find("CloseOptions").get_global_rect().get_center())
+    await process_frame
+    check(game.mode=="stock_settings" and not _find("StockColor"),"Clicking outside consumes the click")
 
 
 func _compact() -> void:

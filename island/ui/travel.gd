@@ -116,7 +116,7 @@ func islands(params:Dictionary):
     U.min_height(sidebar,U.ROW_SM)
     sidebar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
     list=U.row(sidebar,U.SM,BoxContainer.ALIGNMENT_BEGIN)
-    U.stretch(list)
+    U.stretch(list,true)
     add_button=U.button(nav,"New island",app.open.bind("region_form"),U.FACE,U.INK,"plus",U.ACTION)
     add_button.size_flags_vertical=Control.SIZE_SHRINK_CENTER
     view=U.col(root,U.MD)

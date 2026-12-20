@@ -126,8 +126,13 @@ body[data-view=home_assistant]:has(.home-dashboard) #book{width:min(calc(var(--b
 .bay-looks{grid-template-columns:repeat(4,minmax(0,1fr))}
 .bay-looks img{display:block;width:100%;max-height:170px;object-fit:contain;pointer-events:none}
 .phone-line{--art:42px}
+.phone-radios{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .phone-line strong{font:25px var(--title);color:var(--sea)}
-.phone-line span{margin-left:auto;display:flex;gap:8px;color:var(--sea)}
+.phone-line small{display:block;color:var(--soft);font-size:14px;font-weight:800}
+.phone-line button{margin-left:auto;max-width:50%;flex:1;overflow-wrap:anywhere}
+.bay-page .desk-apps{grid-template-columns:repeat(4,minmax(0,1fr))}
+@container(max-width:500px){.bay-page .desk-apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:360px){.bay-page .desk-apps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bay-page :is(.item-grid,.bay-tiles,.bay-looks,.photo-grid) .choice{flex-direction:column;font-size:15px;line-height:1.15;padding:10px 6px 13px;--art:68px;gap:7px;overflow-wrap:anywhere}
 .bay-page .bay-tiles .choice{--art:49px;min-height:103px}
 .bay-tiles .choice .sym{width:38px;height:38px}
@@ -448,7 +453,7 @@ body[data-view=camera] #scene{transform:scale(var(--camera-magnification));trans
 /* Island chart and the landscape cards share the booklet's choice controls. */
 .region-nav,.region-heading,.region-footer,.region-strip{display:flex;align-items:center;gap:10px;min-width:0}
 .region-nav .chunk{flex:none}
-.region-strip{position:relative;flex:1;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;padding:6px 4px 8px}
+.region-strip{position:relative;flex:1;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;padding:7px 0}
 .region-strip .choice{flex:1 0 auto;max-width:180px;min-width:96px;min-height:var(--action);font-size:16px;padding-inline:8px}
 .region-strip .choice span,.region-heading h2,.region-footer :is(strong,p){text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .region-heading h2{flex:1;color:var(--sea);font:26px var(--title);margin:0}
@@ -478,7 +483,7 @@ body[data-view=region_form] .bay-page{gap:14px;padding-bottom:0}
 .region-options small{font-size:14px;font-weight:750}
 .region-starts{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr))}
 .region-starts .choice{--art:40px}
-body[data-view=region_form] .bay-page>.actions{position:sticky;bottom:-12px;background:var(--paper);padding-block:12px;margin:0;justify-content:flex-end;z-index:1}
+body:is([data-view=region_form],[data-view=help]) .bay-page>.actions{position:sticky;bottom:-12px;background:var(--paper);padding-block:12px;margin:0;justify-content:flex-end;z-index:1}
 @media(max-width:540px){
   .region-heading .sink-tag{display:none}
   .bay-page .region-name{grid-template-columns:minmax(0,1fr);gap:7px}

@@ -4,6 +4,13 @@ const Config=U.Config
 const Art=U.Art
 const Ink=U.Ink
 const Apps=preload("res://desktop/linux_apps.gd")
+# Use the same illustrations as the desk in the offline guide. Locally
+# supplied artwork takes precedence and other installed apps keep their icons.
+const APP_BADGES := {
+    "chrome":"browser", "firefox":"browser", "nautilus":"drawer", "editor":"mousepad",
+    "terminal":"terminal", "t3":"t3", "codex":"codex", "opencode":"opencode",
+    "claude":"claude", "claude_chat":"claude", "calculator":"calculator"
+}
 const Tutorial := preload("res://ui/tutorial.gd")
 const Book := preload("res://ui/menu_book.gd")
 # A sheet keeps its dimensions when drilling into an island or Settings page.
@@ -85,6 +92,11 @@ var badge_clock:Control
 func setup(controller):
     app=controller
     db=app.db
+    # The expanded canvas often lands between pixel sizes (e.g. 1.125 at
+    # 1080p). Give text a full second sample per axis before filtering.
+    # Keep native HiDPI sampling when it already exceeds that density.
+    get_viewport().size_changed.connect(_sample_interface)
+    _sample_interface()
     layer=10
     screen=U.layer(self)
     screen.theme=U.theme()
@@ -129,10 +141,20 @@ func setup(controller):
     agent_status(db.active)
     refresh_bar()
 
+func _sample_interface() -> void:
+    var viewport := get_viewport()
+    var scale := viewport.get_final_transform().get_scale().y
+    viewport.oversampling_override = 2.0 if scale < 2.0 else 0.0
+
 func badge(id:String,center_glyph:=false)->Texture2D:
     if Apps.uses_native_icon(id):
-        var texture := Apps.icon(id)
-        return texture if texture else U.glyph_texture(Apps.icon_fallback(id),U.PINE,false,center_glyph)
+        var custom := Apps.custom_icon(id)
+        if custom: return custom
+        var kind := id.trim_prefix("app_")
+        if not APP_BADGES.has(kind):
+            var texture := Apps.native_icon(id)
+            return texture if texture else U.glyph_texture(Apps.icon_fallback(id),U.PINE,false,center_glyph)
+        id = APP_BADGES[kind]
     var path="res://badges/"+id+".svg"
     return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
 

@@ -192,8 +192,17 @@ func _exercise_view(config: Config) -> void:
     toggle.pressed.emit()
     _check(page._data.draft.get("world.ocean.harbour_reflections")==false,"Toggling edits the draft")
     var swatch := page.find_child("ColorSwatch",true,false) as Button
-    swatch.pressed.emit()
+    page._scroll.ensure_control_visible(swatch)
     await process_frame
+    var list_height := page._rows.size.y
+    var offset := page._scroll.scroll_vertical
+    var trigger := swatch.get_global_rect()
+    swatch.pressed.emit()
+    for i in 4: await process_frame
+    _check(not page._rows.is_ancestor_of(page._palette) and page._rows.size.y==list_height
+        and page._scroll.scroll_vertical==offset and trigger==swatch.get_global_rect(),
+        "Opening the picker preserves row geometry and scroll position")
+    _check(root.get_visible_rect().encloses(page._palette.get_global_rect()),"Color controls stay inside the viewport")
     var hex := page.find_child("ColorHex",true,false) as LineEdit
     _check(hex != null and page.find_child("Alpha",true,false)==null,"RGB uses three components")
     _type(hex,"#80eeff")
@@ -218,9 +227,16 @@ func _exercise_view(config: Config) -> void:
     color.grab_focus()
     color.edit()
     await process_frame
+    var body_height := page._rows.size.y
     _press(KEY_4,36)
     await process_frame
     _check(color.text=="$" and page._suggestions!=null,"Typing $ opens variable suggestions, saw "+color.text)
+    _check(not page._rows.is_ancestor_of(page._suggestions) and page._rows.size.y==body_height,
+        "Variable suggestions float above the list")
+    var suggestion := page._suggestions.get_child(0) as Button
+    var chip := suggestion.icon.get_image()
+    _check(chip.get_pixel(0,0).a==0 and chip.get_pixel(chip.get_width()/2,chip.get_height()/2).a>0,
+        "Color variable previews are circular")
     _press(KEY_DOWN)
     _check(page._highlight==1,"Keyboard can move through suggestions")
     _press(KEY_ESCAPE)
@@ -230,6 +246,12 @@ func _exercise_view(config: Config) -> void:
     await _capture(page,"autocomplete")
     _press(KEY_ENTER)
     _check(color.text.begins_with("$navigation_") and page._suggestions==null and not page._apply.disabled,"Pick a suggested variable")
+    await process_frame
+    var undo := page.find_child("ResetField",true,false)
+    var label := undo.get_parent().get_child(0) as Label
+    var label_end := label.global_position.x + label.get_theme_font("font").get_string_size(
+        label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font")).x
+    _check(absf(undo.global_position.x-label_end)<=U.px(U.MD),"Restore sits next to the field name")
     _type(search,"preferences.hud_shortcuts.top")
     page.find_child("StockAdd",true,false).pressed.emit()
     _check(page._data.draft["preferences.hud_shortcuts.top"].size()==4,"List items can be added")

@@ -55,8 +55,6 @@ func draw(hud):
     close.name = "PhoneClose"
     close.tooltip_text = "Close phone · Tab or Esc"
     close.accessibility_name = close.tooltip_text
-    U.bind_appearance(close, ^"icon", ui.badge.bind("close"))
-    U.icon_width(close, U.ICON_XL)
     var head := U.row(layout, U.MD)
     U.texture(head, ui.badge("phone"), U.ICON_FEATURE)
     var header := U.col(head, 0)
@@ -64,12 +62,9 @@ func draw(hud):
     U.trim(U.txt(header, "Kitt’s phone", U.HEADING, U.PINE, U.HEAVY))
     _time = U.trim(U.txt(header, "", U.CAPTION, U.SOFT))
     var corner_name: String = app.db.project().get("name", "Work corners")
-    var corner := U.button(head, corner_name, app.open.bind("projects"), U.FACE, U.INK, "work", U.TOOL)
+    var corner := Layout.action(head,corner_name,"work",app.open.bind("projects"),U.TOOL)
     corner.name = "PhoneCorners"
     corner.tooltip_text = "Switch work corner · " + corner_name
-    corner.clip_text = true
-    corner.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    U.stretch(corner)
     _tabs = U.row(layout, U.SM)
     _scroll = U.scroll(layout)
     U.min_height(_scroll, U.TILE_LG)
@@ -189,9 +184,9 @@ func _controls():
     else:
         options._level(audio, "effects", "Game sound effects")
     var sound := U.row(audio, U.SM)
-    _shortcut(sound, "Footsteps & typing", "volume", app.open.bind("sound_detail"), U.COMPACT)
+    _shortcut(sound, "Footsteps & typing", "keyboard", app.open.bind("sound_detail"), U.COMPACT)
     if options.system.supported():
-        _shortcut(sound, "System sound", "settings", app.open.bind("system_panel", {"tab":"sound"}), U.COMPACT)
+        _shortcut(sound, "System sound", "volume", app.open.bind("system_panel", {"tab":"sound"}), U.COMPACT)
     var media_header := U.row(_page, U.SNUG)
     U.stretch(U.txt(media_header, "Now playing", U.SMALL, U.DARK, U.HEAVY))
     U.button(media_header, "Players", app.open.bind("media"), U.CLEAR, U.PINE, "right", U.DENSE)
@@ -215,12 +210,7 @@ func _controls():
 
 
 func _shortcut(parent: Control, title: String, icon: String, action: Callable, height: StringName) -> Button:
-    var button := U.button(parent, title, action, U.FACE, U.INK, icon, height, U.SNUG, U.R_SMALL, U.SMALL)
-    button.clip_text = true
-    button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    button.tooltip_text = title
-    U.stretch(button)
-    return button
+    return Layout.action(parent,title,icon,action,height)
 
 
 func _read_radios():
@@ -291,18 +281,10 @@ func _island():
     var grid := Layout.tiles(_page, 3, U.TILE_MD, U.MD)
     for tool in tools:
         var page:String="build_catalog" if tool[2]=="build" else tool[2]
-        var button := U.button(grid, "", app.open.bind(page), U.FACE, U.INK, "", U.TILE_MD, 0, U.R_CONTROL)
-        button.name = "PhoneTool" + tool[2].capitalize()
-        button.tooltip_text = tool[0]
-        button.accessibility_name = tool[0]
-        U.style_shortcut(button, false, U.R_CONTROL)
-        U.stretch(button)
-        var content := U.col(button, U.XS, BoxContainer.ALIGNMENT_CENTER)
-        U.fill(content, U.SM)
         var badge: String = {"islands":"travel"}.get(tool[2],tool[2])
         if not ResourceLoader.exists("res://badges/" + badge + ".svg"): badge = tool[1]
-        U.texture(content, ui.badge(badge), U.BADGE)
-        U.trim(U.txt(content, tool[0], U.SMALL, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+        var button := Layout.app_tile(grid,tool[0],ui.badge(badge),app.open.bind(page))
+        button.name = "PhoneTool" + tool[2].capitalize()
     var links := U.row(_page, U.SM)
     _shortcut(links, "Add-ons", "group", app.open.bind("plugin_content"), U.ACTION).name = "PhoneAddons"
     _shortcut(links, "Quick find", "find", app.open.bind("quick_find"), U.ACTION)

@@ -165,16 +165,21 @@ func _input(event: InputEvent) -> void:
 
 
 func _page(title: String, subtitle: String, badge: String, _width := 0, _height := 0, scrollable := false) -> VBoxContainer:
+    var book := _book(title,subtitle,badge)
+    return book.scroll_page() if scrollable else book.body
+
+
+func _book(title: String, subtitle: String, badge: String) -> Book:
     # Older callers still pass their preferred window size. One frame now
     # owns sizing, category navigation and Back throughout a nested visit.
     var book := Book.new()
-    var body := book.setup(app,title,subtitle)
+    book.setup(app,title,subtitle)
     book.sheet.name = "OptionsPage"
     book.close_button.name = "CloseOptions"
     if badge == "style" and app.pages.has("patterns"):
         var patterns := U.button(book.header,"Patterns",app.open.bind("patterns"),U.FACE,U.INK,"paint",U.TOOL)
         book.header.move_child(patterns,book.close_button.get_index())
-    return book.scroll_page() if scrollable else body
+    return book
 
 
 func theme_index() -> int:
@@ -670,8 +675,8 @@ func backup(_args: Dictionary) -> void:
 
 func help(args: Dictionary) -> void:
     var chapter := posmod(int(args.get("chapter", 0)), Guide.CHAPTERS.size())
-    var body := _page("Island controls","","help",0,0,true)
-    Guide.draw(app, body, chapter, _chapter)
+    var book := _book("Island controls","","help")
+    Guide.draw(app,book.scroll_page(),book.footer(),chapter,_chapter)
 
 
 func _chapter(index: int) -> void:

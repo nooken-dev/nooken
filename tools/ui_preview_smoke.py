@@ -94,6 +94,40 @@ frame.onload = () => {
     check(!doc.querySelector('[data-stock-input]'), 'Reset did not restore empty array')
     input('[data-filter=stock]', 'world.ocean.shallow_water')
     check(doc.querySelectorAll('.stock-rgb input').length === 3, 'Linear RGB editor')
+    const chip = '.stock-color .stock-swatch'
+    const value = '.stock-color [data-stock-input]'
+    input('[data-filter=stock]', 'desktop.windows.border_color')
+    const original = get(value).value
+    for (const [width,height] of sizes) {
+      frame.width = width
+      frame.height = height
+      frame.getBoundingClientRect()
+      const trigger = get(chip), list = get('#content')
+      trigger.scrollIntoView({block:'center'})
+      const start = trigger.getBoundingClientRect().top, scroll = list.scrollTop
+      trigger.click()
+      const panel = get('#stock-picker:popover-open'), rect = panel.getBoundingClientRect()
+      check(rect.width && rect.top>=0 && rect.left>=0 && rect.bottom<=height && rect.right<=width,
+            'Color picker outside window at '+width)
+      input('#cp-alpha','128')
+      check(get('#stock-picker [aria-label="Hex color"]').value.endsWith('80'), 'Picker opacity')
+      get('#stock-picker .actions [data-cp-cancel]').click()
+      check(get(value).value===original && list.scrollTop===scroll && trigger.getBoundingClientRect().top===start,
+            'Cancel should leave the field and scroll position unchanged')
+    }
+    input(value,'$')
+    const dot = get('#stock-vars:popover-open .stock-chip')
+    check(win.getComputedStyle(dot).borderRadius==='50%' && dot.offsetWidth===dot.offsetHeight,
+          'Circular variable preview')
+    get('#stock-vars [role=option]').click()
+    check(get(value).value.startsWith('$') && get(value).value.length>1, 'Variable selection')
+    get(chip).click()
+    input('#cp-alpha','128')
+    get('[data-cp-apply]').click()
+    check(get(value).value.endsWith('80') && !get('.stock-key [data-stock-reset]').hidden,
+          'RGBA edit and reset beside the key')
+    get('[data-stock-reset]').click()
+    check(get(value).value===original, 'Restore the original color')
     input('[data-filter=stock]', 'preferences.display.quality')
     get('[data-stock-enum]').click()
     get('#option-list button:last-child').click()

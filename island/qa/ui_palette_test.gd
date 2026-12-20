@@ -102,7 +102,7 @@ func _exercise() -> void:
             _check(app.mode == page and U.Palette.dark == (mode == "dark"),"Navigate to %s in %s appearance" % [page,mode])
             if page == "phone":
                 var close := app.ui.overlay.find_child("PhoneClose",true,false) as Button
-                _check(close != null and close.icon == app.ui.badge("close"),"Show the illustrated close button on the phone")
+                _check(close != null and close.icon == U.glyph_texture("close",U.INK),"Phone uses the same ink close symbol as other menus")
             _audit_controls(app.ui.overlay if page != "build" else app.ui.action,page+" "+mode)
             if page == "settings":
                 var view = app.modules.options._settings

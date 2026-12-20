@@ -16,12 +16,11 @@ cats.forEach((id,i)=>register(id,categories[i],symbols[i],null,terms[id]))
 const settingsPages={
   environment:()=>block(choices('time','Time of day',['Day','Sunset','Night','Local time'])+hint('Local time follows this computer’s clock.'))+
     groupRow('weather','Weather',['Clear','Rain','Snow'])+
-    block(set('wildlife','Wildlife','Show birds, fish and butterflies around the island.'),'ruled')+preview('live'),
+    block(set('wildlife','Wildlife','Show birds, fish and butterflies around the island.'),'ruled'),
   appearance:()=>block(choices('theme','Color theme',['Dark','Light','System'])+hint('System follows the light or dark appearance of your computer.'))+
     block(set('motion','Reduce motion','Limit transitions, animated decorations and flashes.'),'ruled')+
     block(links(['style','Outfit, hair, skin and accessories.'],['guide','Palette, typography and interaction reference.','UI guide','bookmark'])),
-  graphics:()=>sub('60 FPS · 16.7 ms/frame','3840 × 2160 px · Sample readings',act(values.preview?'Hide preview':'Preview','compare','eye'))+
-    (values.preview?preview('live','Ultra · Cinematic'):'')+
+  graphics:()=>sub('60 FPS · 16.7 ms/frame','3840 × 2160 px · Sample readings')+
     groupRow('quality','Graphics quality',['Low','Balanced','High','Ultra'])+
     level('render','3D render scale',50)+hint('Lower values reduce GPU load. Apps and the HUD stay sharp.')+
     block(title('Display')+rows(fps(),set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  F11'),set('battery_saver','Battery saver','Limit island FPS while running on battery power.')),'ruled')+
@@ -39,7 +38,6 @@ const settingsPages={
     card('Resources',sub('Island save drive','218 GB free of 512 GB'),progress(57),hint('Engine memory  836 MiB   ·   Video memory  2,108 MiB   ·   Sample'))+
     block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')),'ruled')
 }
-commands.compare=()=>{values.preview=!values.preview;redraw()}
 const speaker=(k,label)=>`<div class="bay-speaker">${round('data-act="mute:'+k+'"',(!values[k]?'Unmute ':'Mute ')+label,values[k]?'volume':'mute')}${range(k,label)}</div>`
 commands.mute=k=>{if(values[k]){muted.set(k,values[k]);values[k]=0}else values[k]=muted.get(k)||defaults[k];redraw()}
 register('sound_detail','Footsteps & typing','keyboard',()=>rows(speaker('effects','Sound effects'),speaker('footsteps','Footsteps'))+

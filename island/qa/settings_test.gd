@@ -72,8 +72,8 @@ func exercise() -> void:
     await create_timer(.45).timeout
     _layout("Environment")
     for id in ["weather0","weather1","weather2"]: _centered_pair(id)
-    check(_control("IslandPreview") != null and not _control("PocketSettings") and not _control("QuitGame"),
-        "Default page previews the island and keeps gameplay and session actions separate")
+    check(not _control("IslandPreview") and not _control("PocketSettings") and not _control("QuitGame"),
+        "Environment uses the live island without a second viewport copy")
     await _shot("environment")
     await _press("lighting1")
     await _press("weather1")
@@ -131,14 +131,11 @@ func exercise() -> void:
     scale.value = 70
     check(is_equal_approx(root.scaling_3d_scale,preset*.7) and db.graphics_quality() == quality,
         "Scale only the 3D budget of the current preset")
-    await _press("PreviewGraphics")
-    check(_control("IslandPreview") != null,"Compare the current scene while choosing a preset")
+    check(not _control("PreviewGraphics") and not _control("IslandPreview"),"Graphics uses the same live scene")
     await _press("quality0")
     check(_control("cinematic").disabled and _control("focus").disabled,"Unsupported effects are unavailable on Low")
     await _press("quality2")
     await _shot("graphics-high")
-    await _press("PreviewGraphics")
-    check(not _control("IslandPreview"),"Closing the comparison releases the preview")
     var sync: bool = db.vsync_enabled()
     await _press("vsync")
     check(db.vsync_enabled() != sync,"VSync updates the platform-specific preference")

@@ -82,8 +82,10 @@ func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected :
     U.fill(sheet)
     _menu_pad = U.pad(sheet,U.SECTION,U.XXL)
     var column := U.col(_menu_pad,U.SM)
-    _build_trail(column)
-    _build_header(column)
+    # Match the scroll inset so the trail, title, and body share both edges.
+    var headings := U.col(U.pad(column,U.SNUG,0),U.SM)
+    _build_trail(headings)
+    _build_header(headings)
     scroll = U.scroll(column)
     scroll.name = "SettingsScroll" if _settings else "MenuScroll"
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -297,6 +299,7 @@ func _size_title() -> void:
     # Use the frame's available width, even while an old, longer caption is
     # still setting the minimum width of the header during a window resize.
     var width := size.x - _menu_pad.get_theme_constant("margin_left") - _menu_pad.get_theme_constant("margin_right")
+    width -= U.px(U.SNUG)*2
     for action: Control in header.get_children():
         if action != picker and action.visible:
             width -= action.get_combined_minimum_size().x + header.get_theme_constant("separation")
