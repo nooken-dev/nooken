@@ -178,7 +178,8 @@ func _header(column: Control) -> void:
     var path_label := U.trim(U.txt(where, path.replace("\\", "/"), U.SMALL, U.SOFT, U.REGULAR))
     path_label.tooltip_text = Tray.tooltip(path)
     path_label.mouse_filter = Control.MOUSE_FILTER_PASS
-    U.button(bar, "Work corners", app.open.bind("projects"), U.FOG, U.INK, "work")
+    if app.work_corners():
+        U.button(bar, "Work corners", app.open.bind("projects"), U.FOG, U.INK, "work")
     var on_desktop: bool = app.args.has("return_window") or app.args.has("return_launcher") or app.args.has("return_picker")
     U.round_btn(bar, "close", "Close drawer", app.back if on_desktop else app.close_all, U.ACTION)
 
@@ -562,7 +563,8 @@ func _empty(area: Control) -> void:
     if loading:
         U.button(line, "Cancel search", _abort_search, U.WHITE, U.PINE, "close")
     elif fetch_error:
-        U.button(line, "Choose project", app.open.bind("projects"), U.WHITE, U.PINE, "work")
+        if app.work_corners():
+            U.button(line, "Choose project", app.open.bind("projects"), U.WHITE, U.PINE, "work")
     elif records.is_empty() and not controls.search.text:
         U.button(line, "Show island files" if importing else "Show project files", _switch.bind(not importing), U.PINE, U.WHITE, "right")
     else:

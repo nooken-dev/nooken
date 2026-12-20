@@ -196,8 +196,9 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         toggle.name = "MacPickerMode"
         toggle.tooltip_text = "Open apps inside the island" if _native else "Return connected windows to the Mac desktop"
     if nested:
-        U.round_btn(header,"find","Find a window or chat across corners    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
-        U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),U.ACTION,U.FOG,U.PINE).name = "PickerCorners"
+        U.round_btn(header,"find","Find a window or chat    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
+        if desk.app.work_corners():
+            U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),U.ACTION,U.FOG,U.PINE).name = "PickerCorners"
     var adding: bool = desk.layout.pending >= 0
     U.round_btn(header, "close", "Back to layout    Esc" if adding else "Back to the island    Esc", desk.cancel_picker, U.ACTION, U.FOG)
     var strip := U.scroll(page, 0., true)

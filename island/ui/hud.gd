@@ -477,7 +477,7 @@ func reveal_hud() -> void:
     var step: int = tutorial.step if teaching() else Tutorial.Step.DONE
     _reveal(quickbar, step >= Tutorial.Step.POCKETS)
     _reveal(phone_btn, step >= Tutorial.Step.PHONE)
-    _reveal(corner_btn, step >= Tutorial.Step.CORNERS)
+    _reveal(corner_btn, app.work_corners() != null and step >= Tutorial.Step.CORNERS)
     var show_widgets := widgets_unlocked()
     widgets.show_card("clock", show_widgets)
     app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])
@@ -585,9 +585,9 @@ func _style_pocket(button: Button, radius: int, selected: bool) -> void:
 func _follow_tasks():
     var jobs=app.service
     var key:String=jobs.primary_task()
-    if key and jobs.question_count()==1: app.modules.studio.prompt.monitor.view_chat(key)
+    if key and jobs.question_count()==1: app.modules.prompt.monitor.view_chat(key)
     elif not key or jobs.turns.size()+jobs.update_count()>1:app.open("codex_tasks")
-    else:app.modules.studio.prompt.monitor.view_chat(key)
+    else:app.modules.prompt.monitor.view_chat(key)
 
 func agent_status(_project:String):
     var jobs=app.service

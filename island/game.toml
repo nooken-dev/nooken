@@ -44,6 +44,9 @@ meetings_enabled = true
 # Show the bundled Home Assistant plugin on profiles without a saved Plugins choice (true or false).
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 home_assistant_enabled = true
+# Show bundled Work Corners on profiles without a saved Plugins choice (true or false).
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+work_corners_enabled = true
 
 [plugins.file_viewers]
 # Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".
@@ -967,7 +970,7 @@ place = "X"
 use = "Space"
 # Return home.
 home = "Home"
-# Work corners.
+# Open Work Corners while the plugin is enabled.
 projects = "M"
 # Islands.
 islands = "T"
@@ -985,7 +988,7 @@ import = "Ctrl+O"
 search = "Ctrl+F"
 # Paste onto island or into storage.
 paste_note = "Ctrl+V"
-# Resume project.
+# Resume the current work corner while the plugin is enabled.
 resume = "Ctrl+Space"
 # Keypad.
 keypad = "Alt+0"
@@ -1090,7 +1093,7 @@ build_redo = "Ctrl+Y"
 # Redo · alternate.
 build_redo_alt = "Ctrl+Shift+Z"
 
-# Corners
+# Work Corners shortcuts apply while the plugin is enabled.
 # Select corner 1.
 corner1 = "Ctrl+1"
 # Switch to project 1 when the game owns the keyboard.

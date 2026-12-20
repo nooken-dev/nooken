@@ -50,7 +50,7 @@ func exercise():
     size_tag="_small" if root.size.x<1240 else ""
     streams.real=db.native
     db.info.apps.codex=true
-    jobs=game.service;desk=game.modules.studio;chat=desk.prompt;logbook=chat.monitor
+    jobs=game.service;chat=game.modules.prompt;logbook=chat.monitor
     var hud=game.ui
     var screens=game.modules.screens
     var glass:Dictionary=game.stage.screen_source
@@ -79,7 +79,7 @@ func exercise():
     flush()
     await wait_ui()
     check(chat.status.text=="Reading" and chat.send.text=="Stop" and chat.start.disabled,"Current task shows its own state and Stop")
-    desk.activate("paper","codex")
+    game.open_project("paper","codex")
     await wait_ui()
     check(chat.send.text=="Send" and not chat.send.disabled and not chat.start.disabled and chat.elsewhere.visible,"Other project can compose and send while the first runs")
     check(game.stage.actor_busy and hud.task_bar.visible,"Pip remains at work after switching")

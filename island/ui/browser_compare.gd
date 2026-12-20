@@ -84,7 +84,7 @@ func stop():
         browser.last_ui=""
         browser._layout()
         browser.app.args={}
-        browser.app.modules.studio.remember("browser",browser.app.args)
+        browser.app.remember_project_surface("browser",browser.app.args)
         browser.sync()
         if browser.state.visible:browser.command("focus")
 
@@ -142,9 +142,9 @@ func sync():
     if slot!=last_slot:
         last_slot=slot
         browser.app.args={"reference":slot}
-        if browser.app.modules.studio.prompt.desk.active("browser"):browser.app.args.companion=true
-        browser.app.modules.studio.remember("browser",browser.app.args)
-    if browser.browser_full or browser.side or browser.find_bar.visible or browser.app.modules.studio.prompt.desk.active("browser"):
+        if browser.app.modules.prompt.desk.active("browser"):browser.app.args.companion=true
+        browser.app.remember_project_surface("browser",browser.app.args)
+    if browser.browser_full or browser.side or browser.find_bar.visible or browser.app.modules.prompt.desk.active("browser"):
         detach()
         return
     top.visible=true

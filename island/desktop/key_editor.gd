@@ -86,6 +86,9 @@ func _sidebar() -> void:
     U.clear(_nav)
     var choices := {"All shortcuts":"list"}
     choices.merge(Bindings.GROUPS)
+    if not model.work_corners_enabled:
+        choices.erase("Corners")
+        if _group == "Corners": _group = "All shortcuts"
     choices["Customized"] = "edit"
     for group: String in choices:
         var selected := _group == group
@@ -112,7 +115,7 @@ func _filter(keep := false) -> void:
     _matches.clear()
     var terms := _query.text.strip_edges().to_lower().replace("windows key","win").replace("super",
         Bindings.PREFIXES[model.prefix].to_lower().replace("windows","win")).replace("+"," ").split(" ",false)
-    for id: String in model.rows:
+    for id: String in model.bindings:
         var row: Dictionary = model.rows[id]
         if _group == "Customized":
             if not model.customized(id): continue

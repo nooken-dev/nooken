@@ -187,10 +187,10 @@ func unfinished_notes():
     control("PaperName").text_changed.emit("Jetty.md")
     check(paper.drafts.has("studio") and game.modules.options.has_pending_work(), "Edited notes warn on quit")
     await keyboard(KEY_ESCAPE)
-    game.modules.studio.activate("paper","note")
+    game.open_project("paper","note")
     await create_timer(.22).timeout
     check(control("PaperBody").text.is_empty() and not paper.drafts.has("paper"), "A different corner has its own fresh notepad")
-    game.modules.studio.activate("studio","bag")
+    game.open_project("studio","bag")
     await create_timer(.24).timeout
     check(control("NewPaper").text == "Resume note", "Pockets offers the unfinished note in the first corner")
     await click(control("NewPaper"))

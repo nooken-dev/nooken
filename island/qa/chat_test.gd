@@ -70,10 +70,10 @@ func exercise():
     await click(history.rows[original])
     await pause()
     check(chat.field.text=="Quiet morning by the sea" and files.tray("studio").size()==2,"Restore previous chat and both attachments")
-    game.modules.studio.activate("paper","codex")
+    game.open_project("paper","codex")
     await pause()
     check(not chat.field.text and not chat.attach.visible,"No drafts or attachments cross projects")
-    game.modules.studio.activate("studio","codex")
+    game.open_project("studio","codex")
     await pause()
     check(chat.field.text=="Quiet morning by the sea" and chat.attach.visible,"Return with state intact")
     files._discard("studio","gift_snap")
@@ -104,7 +104,7 @@ func exercise():
     await done()
 
 func studio_setup():
-    chat=game.modules.studio.prompt
+    chat=game.modules.prompt
     store=service.chats
     files=chat.files
     history=chat.history

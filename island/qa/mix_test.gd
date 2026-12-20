@@ -30,7 +30,7 @@ func exercise():
     browser.popout()
     await create_timer(.35).timeout
     check(browser.has_popout() and browser.state.pip.audible and radio.media,"An audible floating movie has priority on the island")
-    game.modules.studio.activate("paper","browser",{"url":url+"/other"})
+    game.open_project("paper","browser",{"url":url+"/other"})
     check(await page("Other corner"),"Switch corners under the movie")
     check(radio.media and absf(held-radio.position)<.04 and not radio.desk,"Changing projects never starts music over picture in picture")
     browser.restore_popup()
@@ -38,7 +38,7 @@ func exercise():
     var other=browser._other_sessions()
     var original:Dictionary=other.get("studio",{}).get("tabs",[{}])[0]
     check(radio.media and original.get("id",0)==id and browser.state.audible==original.audible and not browser.has_popout(),"The mix follows the hidden original corner, including brief quiet passages")
-    game.modules.studio.activate("studio","browser")
+    game.open_project("studio","browser")
     check(await page("Playing quietly"),"Return to the running movie")
     browser.toggle_sound(id)
     await create_timer(1.85).timeout

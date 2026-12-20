@@ -38,7 +38,7 @@ func ask(ticket: String) -> Dictionary:
         ]}}
 
 func launch(corner: String, message: String):
-    desk.activate(corner,"codex")
+    game.open_project(corner,"codex")
     chat.field.text = message
     send_offline()
     game.close_all()
@@ -49,8 +49,7 @@ func setup_workers():
     game.force_input = true
     stage = game.stage
     jobs = game.service
-    desk = game.modules.studio
-    chat = desk.prompt
+    chat = game.modules.prompt
     streams = AgentEvents.new()
     streams.real = db.native
     db.info.apps.codex = true
@@ -148,7 +147,7 @@ func answer_now():
     db.native=streams.real
 
 func questions():
-    desk.activate("paper","codex",{"chat":other})
+    game.open_project("paper","codex",{"chat":other})
     var draft := "Unsent lighthouse changes"
     chat.field.text = draft
     chat.field.grab_focus()

@@ -7,7 +7,7 @@ const points=[
   [73,58,5,14,'help','Talk to Skipper'],[82,64,7,10,'bag','Woven basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser']
 ]
-const hitTargets=()=>`<div class="hit-map">${points.map(([x,y,w,h,id,label])=>`<button class="bay-hit" data-go="${id}" aria-label="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${label}</span></button>`).join('')}</div>`
+const hitTargets=()=>`<div class="hit-map">${points.filter(p=>routeAvailable(p[4])).map(([x,y,w,h,id,label])=>`<button class="bay-hit" data-go="${id}" aria-label="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${label}</span></button>`).join('')}</div>`
 const tooltip=label=>`<span aria-hidden="true" class="hud-tip">${esc(label)}</span>`
 function tileButton(id,keyHint='',css=''){
   const label=shortcutName(id)
@@ -34,9 +34,9 @@ function corner(k){
 }
 
 function islandHUD(){
-  const label=['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]
+  const label=desks[values.selectedDesk]
   return appDock()+hitTargets()+
-    `<div class="hud-home">${tileButton('phone','Tab','home-phone')}<button class="hud-pill location" data-go="projects">${icon('work')}<span>${label}</span>${icon('down')}</button></div>
+    `<div class="hud-home">${tileButton('phone','Tab','home-phone')}${routeAvailable('projects')?'<button class="hud-pill location" data-go="projects">'+icon('work')+'<span>'+esc(label)+'</span>'+icon('down')+'</button>':''}</div>
     <div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>
     ${corner('top')}${corner('bottom')}
     ${widgetColumn()}
@@ -72,5 +72,5 @@ if(!guide&&startAt){
   closed=fieldModes.includes(view)
 }
 beginMenu()
-return {go,category,back,layout,changed,turn,key,isSettings,panel,openNavigation,unmute:()=>muted.clear(),ids:[...screens.keys()]}
+return {go,category,back,layout,changed,turn,key,workCornerShortcut,isSettings,panel,openNavigation,unmute:()=>muted.clear(),ids:[...screens.keys()]}
 })()

@@ -12,7 +12,7 @@ static func entries(app) -> Dictionary:
         "codex":["Pip chat" if app.feeds.nested else "Codex","agent"], "t3":["T3 Code","t3"],
         "album":["Album","album"], "style":["Outfits","style"],
         "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
-        "projects":["Work corners","work"], "islands":["Islands","location"], "media":["Now playing","note"]
+        "islands":["Islands","location"], "media":["Now playing","note"]
     }
     if app.modules.options.system.supported(): actions.system_panel = ["System tray","sliders"]
     if app.feeds.nested:

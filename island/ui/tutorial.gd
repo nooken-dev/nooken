@@ -55,6 +55,7 @@ func shortcuts(corner: String) -> Array:
 
 
 func _enter(next: int) -> void:
+    if next == Step.CORNERS and not _app.work_corners(): next = Step.VISOR
     step = Step.DONE if next == Step.VISOR and not _app.monitors.spatial_available() else next
     _age = 0.
     _opened = false
@@ -93,6 +94,9 @@ func _screen_changed(_previous: String, page: String) -> void:
 
 
 func _process(delta: float) -> void:
+    if step == Step.CORNERS and not _app.work_corners():
+        _advance(Step.VISOR)
+        return
     if step == Step.VISOR and not _app.monitors.spatial_available():
         _finish()
         return

@@ -151,12 +151,18 @@ const plugins=[
   {id:'home_assistant_settings',key:'homePlugin',label:'Home Assistant',ico:'home',device:'home_assistant',summary:'Control paired lights and fans and link them to island props.',reading:'Smart home devices',
     access:'Read and control lights and fans on your paired Home Assistant server',
     options:()=>card('Connection',hint('Pair a server, update your token or manage your linked props.'),actions(to('home_assistant','Open Home Assistant','home')))},
+  {id:'work_corners_settings',key:'workCornersPlugin',label:'Work Corners',ico:'work',
+    pages:['projects','corner_form','corner_sites','corner_settings','corner_desks','corner_preset'],
+    summary:'Organize project folders, saved desks, app sets and shortcuts into work corners.',
+    options:()=>rows(to('projects','Open Work Corners','work'))},
   {id:'christmas_settings',key:'christmas',label:'Christmas',ico:'spark',summary:'Seasonal furniture and animated decorations',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),hint('Enabling Christmas adds the collection to Build and animates its decorations.'),actions(act('View collection','seasonal','build','primary')))}
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
 const pluginForDevice=id=>plugins.find(p=>p.device===id)
-const available=id=>{const plugin=pluginForDevice(id);return !plugin||values[plugin.key]}
+const pluginForRoute=id=>plugins.find(p=>p.pages?.includes(id))
+const routeAvailable=id=>{const plugin=pluginForRoute(id);return !plugin||values[plugin.key]}
+const available=id=>{const plugin=pluginForDevice(id);return routeAvailable(id)&&(!plugin||values[plugin.key])}
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
 const installed=()=>plugins.map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}">
     ${p.key==='christmas'?artTile('christmas_tree'):badge(p.ico)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
@@ -167,9 +173,9 @@ register('tailscale','Tailscale','tailscale',()=>sub('Private network','Puffin B
   card('Devices',sub('Lighthouse','Linux',status('Online')),sub('Harbor Mac','macOS · Last seen yesterday'),actions(demo('Add device','plus')))+pluginLink('tailscale'))
 group('Plugin settings','group')
 for(const p of plugins){
-  register(p.id,p.label+' settings',p.ico,()=>
+  register(p.id,p.pages?p.label:p.label+' settings',p.ico,()=>
     card('',`<div class="plugin-title">${p.key==='christmas'?artTile('christmas_tree'):badge(p.ico)}${set(p.key,'Enable plugin',p.summary)}</div>`,
-      p.access?hint('Built in · 1.0.0')+hint('Access · '+p.access):'')+
+      p.access||p.pages?hint('Built in · 1.0.0')+hint(p.access?'Access · '+p.access:''):'')+
     (values[p.key]?p.options()+(p.device&&p.key!=='homePlugin'?actions(to(p.device,'Open '+p.label,'eye')):''):note('Enable this plugin to use its controls. Your preferences will be kept.')),
     'plugin configuration '+p.summary)
 }

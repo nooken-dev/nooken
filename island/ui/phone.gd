@@ -61,10 +61,7 @@ func draw(hud):
     U.stretch(header)
     U.trim(U.txt(header, "Kitt’s phone", U.HEADING, U.PINE, U.HEAVY))
     _time = U.trim(U.txt(header, "", U.CAPTION, U.SOFT))
-    var corner_name: String = app.db.project().get("name", "Work corners")
-    var corner := Layout.action(head,corner_name,"work",app.open.bind("projects"),U.TOOL)
-    corner.name = "PhoneCorners"
-    corner.tooltip_text = "Switch work corner · " + corner_name
+    app.plugins.call_hook(&"phone_header", [head])
     _tabs = U.row(layout, U.SM)
     _scroll = U.scroll(layout)
     U.min_height(_scroll, U.TILE_LG)

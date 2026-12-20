@@ -175,7 +175,7 @@ func _choose(which: String) -> void:
 
 func scenarios() -> void:
     var db = game.db
-    var studio = game.modules.studio
+    var studio = game.work_corners()
     check(desk_id != "" and game.stage.nodes.has(desk_id), "Visible keypad on the seed desk")
     check(not pad.trigger(-1) and not pad.trigger(9), "Ignore invalid shortcut numbers")
     check(_layout().size() == 9 and _layout()[4].action == "board", "Default nine key layout")
@@ -309,7 +309,7 @@ func interruption() -> void:
 
 func behavior() -> void:
     var db = game.db
-    var studio = game.modules.studio
+    var studio = game.work_corners()
     var actions = pad.actions
     game.close_all()
     await settle()
@@ -382,10 +382,10 @@ func behavior() -> void:
     var before: int = game.service.running_id
     await key(KEY_2, false, false, true)
     await settle()
-    check(game.mode == "codex" and studio.prompt.field.text == expected, "Template preserves existing draft text")
+    check(game.mode == "codex" and game.modules.prompt.field.text == expected, "Template preserves existing draft text")
     check(game.service.chats.current("studio").get("draft") == expected and game.service.running_id == before, "No Codex turn was submitted")
     game.close_all()
-    check(pad.trigger(1) and studio.prompt.field.text == expected, "Repeated tap does not duplicate an appended draft")
+    check(pad.trigger(1) and game.modules.prompt.field.text == expected, "Repeated tap does not duplicate an appended draft")
     game.close_all()
     var apps: Dictionary = db.info.apps.duplicate(true)
     db.info.apps.t3 = true

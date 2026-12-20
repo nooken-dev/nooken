@@ -18,8 +18,8 @@ func exercise():
     await boot(args[1])
     base=args[2]
     web=game.modules.browser
-    studio=game.modules.studio
-    chat=studio.prompt
+    studio=game.work_corners()
+    chat=game.modules.prompt
     panel=chat.desk
     if args[0]=="dock-again":
         await keyboard(KEY_SPACE,true)

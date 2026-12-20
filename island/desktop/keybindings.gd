@@ -23,6 +23,7 @@ const GROUPS := {"Desktop":"grid", "Apps":"laptop", "Windows":"split", "Resize":
     "Workspaces":"dwindle", "System":"settings", "Island":"location", "Movement":"move",
     "Build":"build", "Corners":"work"}
 var rows := {}
+var work_corners_enabled := true
 var prefix := WIN
 var bindings := {}
 var _index := {}
@@ -174,6 +175,10 @@ func setup(db) -> void:
     reload_defaults()
 
 
+func _available(id: String) -> bool:
+    return work_corners_enabled or (id not in ["projects","resume"] and rows[id].group != "Corners")
+
+
 func reload_defaults() -> bool:
     var previous := bindings.duplicate()
     var previous_defaults := _defaults.duplicate()
@@ -191,11 +196,11 @@ func reload_defaults() -> bool:
     # Explicit profile choices keep their priority. Edited file defaults come
     # before built-ins so a new default can replace another stock chord.
     for id: String in _changes:
-        if not conflicts(id,_changes[id]): _put(id,_changes[id])
+        if _available(id) and not conflicts(id,_changes[id]): _put(id,_changes[id])
     for id: String in rows:
-        if not bindings.has(id) and _defaults[id] != rows[id].code: _put_default(id)
+        if _available(id) and not bindings.has(id) and _defaults[id] != rows[id].code: _put_default(id)
     for id: String in rows:
-        if not bindings.has(id): _put_default(id)
+        if _available(id) and not bindings.has(id): _put_default(id)
     return prefix != previous_prefix or bindings != previous or _defaults != previous_defaults
 
 

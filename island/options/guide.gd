@@ -384,6 +384,13 @@ static func _topic(app, chapter: int) -> Dictionary:
         var rows: Array = [contribution] if contribution[0] is String else contribution
         for entry: Array in rows:
             if entry.size() == 2: topic.keys.insert(maxi(0, topic.keys.size() - 1), entry)
+    if not app.work_corners():
+        if item.name == "Work":
+            topic.tip = "Enable Work Corners in Settings → Integrations → Plugins to organize project workspaces."
+            topic.keys = []
+            topic.action = ["Plugins","plugins"]
+        else:
+            topic.keys = topic.keys.filter(func(entry): return entry[0] != "Ctrl + Space")
     if not model: return topic
     var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
         "F8":"screens","F9":"stats","Ctrl + Space":"resume","Ctrl + J":"codex"}
@@ -443,6 +450,7 @@ static func _entry(parent: Control, parts: Array, index: int) -> void:
 
 
 static func _jump(app, row: Control, recipe: Array, id: String) -> void:
+    if recipe[1] in ["projects","corner_form"] and not app.work_corners():return
     var primary := id == "GuideAction"
     var args: Dictionary = recipe[2].duplicate(true) if recipe.size() > 2 else {}
     var button := U.button(row, recipe[0], app.open.bind(recipe[1], args),

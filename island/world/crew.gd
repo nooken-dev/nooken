@@ -667,7 +667,7 @@ func _open_parent(work: Runner) -> void:
     if not _can_open(work): return
     if not work.token:
         if work.aside: _aside(work,false)
-        app.modules.studio.prompt.monitor.view_chat(work.project,work.chat)
+        app.modules.prompt.monitor.view_chat(work.project,work.chat)
         return
     if not app.feeds.select_agent(work.token,work.parent_session):
         app.toast("Parent conversation unavailable.","agent")
@@ -720,7 +720,7 @@ func open(name_: String) -> bool:
             if worker.aside: _aside(worker,false)
     elif _has_chat(worker):
         if worker.aside: _aside(worker,false)
-        app.modules.studio.prompt.monitor.view_chat(worker.project,worker.chat)
+        app.modules.prompt.monitor.view_chat(worker.project,worker.chat)
     else: app.open("codex_tasks")
     return true
 

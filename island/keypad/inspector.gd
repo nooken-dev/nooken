@@ -313,6 +313,7 @@ func _actions(parent: Control) -> void:
         for id in GROUPS[section]:
             if pad.app.feeds.nested and id in ["native","desktop_browser","wechat"]: continue
             if not pad.app.feeds.nested and id in ["app_set","split"]:continue
+            if id in ["projects","resume","corner","app_set"] and not pad.app.work_corners():continue
             var entry: Array = Layout.ACTIONS[id]
             var label := Layout.default_label(id)
             if id == "corner":

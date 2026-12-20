@@ -13,7 +13,7 @@ func exercise():
     img_tag="_small" if root.size.x<=1100 else ""
     await boot(directory)
     browser=game.modules.browser
-    studio=game.modules.studio
+    studio=game.work_corners()
     site=browser.site_info
     if args[0]=="profiles-again":await verify_again()
     else:await separate()
@@ -47,7 +47,7 @@ func separate():
     await pause()
     check(browser.profile_for("paper")=="paper" and browser.profile_for("studio")=="","Only the target corner changed")
     if not browser.profile_for("paper"):return
-    studio.activate("paper","browser",{"url":view})
+    game.open_project("paper","browser",{"url":view})
     check(await page("view · empty · empty"),"Same origin starts signed out in Field Notes")
     await pause()
     check(browser.state.profile=="paper" and is_equal_approx(browser.active_tab().zoom,1.) and browser.activity.zooms.is_empty(),"Independent site zoom")
@@ -82,19 +82,19 @@ func separate():
     await pause()
     check(db.active=="studio" and await page("view · studio · studio"),"Confirmed link opens in the destination account")
     check(browser.state.tabs.size()==2 and browser.active_tab().id!=tid and is_equal_approx(browser.active_tab().zoom,1.1),"New tab inherits the destination zoom")
-    studio.activate("paper","browser")
+    game.open_project("paper","browser")
     check(await page("view · paper · paper") and browser.active_tab().id==tid,"The first tab lives on in the original corner")
     await pause()
 
 func verify_again():
     check(browser.profile_for("paper")=="paper" and not browser.can_change_profile("paper"),"Restored settings protect unopened tabs")
     if not browser.profile_for("paper"):return
-    studio.activate("studio","browser")
+    game.open_project("studio","browser")
     check(await page("view · studio · studio") and is_equal_approx(browser.active_tab().zoom,1.1),"Retain shared session and zoom across restarts")
-    studio.activate("paper","browser")
+    game.open_project("paper","browser")
     check(await page("view · paper · paper") and is_equal_approx(browser.active_tab().zoom,.9),"Retain separate session and zoom across restarts")
     browser._clear_data()
-    studio.activate("studio","browser")
+    game.open_project("studio","browser")
     check(await until(func():return not browser.state.clearing,8000),"Finish clearing another profile while browsing")
     await pause()
     check(db.profiles.corners.paper.zooms.is_empty() and db.profiles.zooms.size()==1 and browser.saved_index(view)>=0,"Late completion clears records only for the correct account")
@@ -102,7 +102,7 @@ func verify_again():
     check(await page("view · studio · studio"),"Shared account stays signed in after clearing data elsewhere")
     if await inspect():check(site.states.get("microphone","")=="block" and site.cookie_count==1,"Keep shared permissions")
     browser.panel("")
-    studio.activate("paper","browser")
+    game.open_project("paper","browser")
     browser.navigate(view,true)
     check(await page("view · empty · empty"),"Only the separate profile lost its cookie and storage")
     check(is_equal_approx(browser.active_tab().zoom,1.),"Separate zoom reset")

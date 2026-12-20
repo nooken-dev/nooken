@@ -1,7 +1,7 @@
 extends "res://qa/ui_test.gd"
 ## No linked folder, live site or desktop program is used. All work data lives
 ## under the unique QA island created by ui_test.gd.
-const Layout = preload("res://ui/corner_order.gd")
+const Layout = preload("res://plugins/work_corners/corner_order.gd")
 var studio
 var stamp: String
 
@@ -83,7 +83,7 @@ func exercise():
     storage_rules()
     await boot()
     stamp=str(root.size.x)
-    studio=game.modules.studio
+    studio=game.work_corners()
     examples()
     var original=db.projects.demo9.duplicate(true)
     var sessions=db.profiles.sessions.duplicate(true)

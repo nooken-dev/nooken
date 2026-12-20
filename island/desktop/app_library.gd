@@ -75,8 +75,8 @@ func _reply(reply: Dictionary) -> void:
         space.refresh_dock()
         if app.monitors.mode == app.monitors.Mode.PICK:
             app.monitors.controls.populate_shortcuts()
-        if app.mode == "corner_preset":
-            app.modules.studio.workspaces._redraw()
+        if app.mode == "corner_preset" and app.work_corners():
+            app.work_corners().workspaces._redraw()
 
 func present(params: Dictionary) -> void:
     _owner = params.get("owner",space.computer)

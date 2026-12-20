@@ -20,8 +20,7 @@ func exercise():
     streams.real = db.native
     db.info.apps.codex = true
     jobs = game.service
-    desk = game.modules.studio
-    chat = desk.prompt
+    chat = game.modules.prompt
     logbook = chat.monitor
     await navigate()
     await drafts()
@@ -55,7 +54,7 @@ func navigate():
     check(db.project().thread=="" and db.project().chats[south].thread=="south-thread" and not jobs.chats.messages("studio"),"Late thread and tokens stay on the task's original conversation")
     chat.field.text = "An unsent request about sea glass"
     chat.write_for_turn = true
-    desk.activate("studio","codex",{"chat":south})
+    game.open_project("studio","codex",{"chat":south})
     await settle()
     check(db.project().chat==south and chat.field.text=="Follow up on south" and chat.files.expand("studio").labels==["south.txt"] and not chat.write_for_turn,"Direct link restores the right draft and resets edit permission")
     check(chat.send.text=="Stop" and is_instance_valid(chat.latest) and chat.latest.text=="Working on south","Linked active chat displays its own stream and Stop")
@@ -93,7 +92,7 @@ func navigate():
     logbook.view_chat("studio")
     await settle()
     check(db.project().chat==south and jobs.unseen.is_empty(),"Opening the update follows its exact chat and clears only that badge")
-    desk.activate("studio","codex",{"latest_task":true})
+    game.open_project("studio","codex",{"latest_task":true})
     check(db.project().chat==north and chat.field.text=="Keep this as a draft","Latest task navigation still follows the actual last turn")
     var reuse = chat.feed.find_children("*","Button",true,false).filter(func(b):return b.tooltip_text=="Use as draft")
     if reuse: reuse[0].pressed.emit()
@@ -114,7 +113,7 @@ func navigate():
     game.close_all()
 
 func drafts():
-    desk.activate("paper","codex")
+    game.open_project("paper","codex")
     chat.files.add_editor("paper",{"file":"notes.txt","selection":"First"})
     chat.files.render("paper",chat.attach)
     var old_chip=chat.files.chips.editor
@@ -127,10 +126,10 @@ func drafts():
     remove.pressed.emit()
     check("Second" in chat.files.expand("paper").extra,"An old attachment control cannot remove the same file in another draft")
     chat.field.text="Second draft"
-    desk.activate("paper","codex",{"chat":first})
+    game.open_project("paper","codex",{"chat":first})
     check(chat.field.text=="" and "First" in chat.files.expand("paper").extra,"Returning to an attachment-only chat restores only its selected excerpt")
     chat.field.text="Unsent notes"
-    desk.activate("paper","codex",{"chat":"missing"})
+    game.open_project("paper","codex",{"chat":"missing"})
     await settle()
     check(game.mode=="chats" and db.project().chats[first].draft=="Unsent notes","An obsolete chat link returns to the chooser instead of exposing a different conversation")
     if game.mode!="chats":return
@@ -148,7 +147,7 @@ func drafts():
 
 func open_models(key:String):
     db.native=streams
-    desk.activate(key,"models")
+    game.open_project(key,"models")
     db.native=streams.real
 
 func models():

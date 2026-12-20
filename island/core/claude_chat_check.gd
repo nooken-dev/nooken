@@ -29,7 +29,7 @@ func run(controller,check_result:Callable,press_f8:Callable,click_button:Callabl
     game.force_input=true
     if OS.get_name()=="macOS" and OS.get_environment("PUFFIN_QA_PROJECTING")=="1":
         game.monitors.mac_desktop.projecting=true
-    chat=game.modules.studio.prompt
+    chat=game.modules.prompt
     jobs=game.service
     verify.call(db.info.apps.get("claude",false),"Installed Claude Code available from the game")
     await f8.call()

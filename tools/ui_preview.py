@@ -215,7 +215,8 @@ def game_data(stock):
     characters = gd_literal(rules, "CHARACTERS")
     catalog = json.loads(source(ROOT / "bridge/catalog.json"))
     tracks = re.findall(r'"(\w+)":\["([^"]+)","([^"]+)"\],?\s*$', source(ISLAND / "audio/deck.gd"), re.M)
-    preferences = tomllib.loads(source(ISLAND / "game.toml"))["preferences"]
+    game_settings = tomllib.loads(source(ISLAND / "game.toml"))
+    preferences = game_settings["preferences"]
     editor = source(ISLAND / "options/stock_data.gd")
     stock_page = source(ISLAND / "options/stock_settings.gd")
     widgets = source(ISLAND / "ui/hud_widgets.gd")
@@ -257,7 +258,8 @@ def game_data(stock):
         "watchMetrics": gd_literal(source(ISLAND / "plugins/watch/watch_readings.gd"), "HUD_METRICS"),
         "watchDefaultMetrics": preferences["watch"]["hud_metrics"],
         "shortcuts": preferences["hud_shortcuts"], "animation": preferences["hud_animation"],
-        "presets": gd_literal(source(ISLAND / "ui/corner_workspaces.gd"), "PRESETS"),
+        "workCornersEnabled": game_settings["plugins"]["work_corners_enabled"],
+        "presets": gd_literal(source(ISLAND / "plugins/work_corners/workspaces.gd"), "PRESETS"),
     }
     return data, tabs
 

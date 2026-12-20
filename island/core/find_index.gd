@@ -13,7 +13,6 @@ const NATIVE_TERMS={
 const TOOLS=[
     ["Browser","browser","browser","internet search web site new tab"],
     ["Codex","agent","codex","Pip assistant chat tasks agent prompt"],
-    ["Work corners","work","projects","project workspace new folder"],
     ["Project files","work","drawer","source import copy drawer export"],
     ["Research board","board","board","notes references pins cards"],
     ["Pockets","bag","bag","inventory held items"],
@@ -48,16 +47,16 @@ func rebuild(app):
     var db=app.db
     current=db.active
     var linux:bool=app.feeds.nested
-    if linux:Work.rebuild(self,app)
+    var corners = app.work_corners()
+    if linux:
+        var windows: Array = app.monitors.workspace.all_windows()
+        if corners: corners.workspaces.set_snapshot(windows)
+        Work.rebuild(self,app,windows)
     var browser=app.modules.browser
     var live:Dictionary=browser._other_sessions()
     if browser.current_workspace:live[browser.current_workspace]=browser.state
-    var studio=app.modules.studio
-    var first_desk:={}
-    for o in db.objects.values():
-        if o.kind=="computer" and o.has("project") and not db.stored(o.id):
-            if not first_desk.has(o.project) or o.area==db.area:first_desk[o.project]=o.id
-    var sequence:Array=studio.corners.all.duplicate()
+    var first_desk: Dictionary = corners.search_desks() if corners else {}
+    var sequence: Array = corners.order.duplicate() if corners else []
     for key in db.projects:
         if not sequence.has(key):sequence.append(key)
     for key in sequence:
@@ -65,19 +64,8 @@ func rebuild(app):
         var project:Dictionary=db.projects[key]
         var name:String=project.name
         var here:bool=key==current
-        var offset:int=8 if here else (-7 if studio.corners.away.has(key) else 0)
-        var info:Dictionary=studio.last_view(key)
-        var label:String=studio.surface_title(info)
-        if info.get("companion",false):label+=" with Codex"
-        var status:="Current corner" if here else ("Put away" if offset<0 else "Work corner")
-        var verb:String=info.get("verb","Open" if linux and not info else "Resume")
-        if linux and first_desk.has(key):
-            var desk_sessions=studio.workspaces.sessions
-            var owner:String=desk_sessions.preferred(key)
-            if desk_sessions.linked(owner) and not db.stored(desk_sessions.desk_id(owner)):
-                first_desk[key]=desk_sessions.desk_id(owner)
-        add({"type":"corner","tag":status,"title":name,"detail":verb+" "+label,"key":key,
-            "symbol":"desk","visit":first_desk.get(key,""),"action":verb}, "project workspace "+project.path.get_file(),30+offset)
+        var offset:int=8 if here else (-7 if corners and corners.corners.away.has(key) else 0)
+        if corners: corners.index_corner(self,key,name,first_desk.get(key,""),offset)
         Work.chats(self,app,key,project,offset)
         if linux:
             add({"type":"folder","key":key,"tag":"Project folder","symbol":"folder","title":name,

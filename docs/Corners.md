@@ -2,6 +2,8 @@
 
 Press **M** on the island or choose **Corners** on the phone. Think of a corner as a project workspace. It points to one folder and remembers which computer to use, your Pip chats, board, note and shortcuts. Looking at a card is safe. Use **Switch to this corner**, open an app or visit a desk to change where you work.
 
+Work Corners is a bundled plugin and starts enabled. Manage it in **Settings → Integrations → Plugins → Work Corners**. Re-enabling it restores your saved corners and shortcuts.
+
 ## Try two projects on Linux
 
 1. Press **M** and choose **New corner**. Use **Browse** to link your project folder, or leave it blank to start with a fresh one. You can work immediately from the **Portable** desktop.

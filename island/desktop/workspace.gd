@@ -202,7 +202,7 @@ func has_windows() -> bool:
     return feeds._has_apps or feeds.clients.values().any(Apps.running)
 
 func _on_corner(_previous: String, key: String) -> void:
-    _set_owner(sessions.preferred(key))
+    if desk.app.work_corners(): _set_owner(sessions.preferred(key))
 
 func _set_owner(owner: String) -> void:
     if owner != computer:
@@ -218,14 +218,15 @@ func _set_owner(owner: String) -> void:
 func select_computer(owner: String) -> bool:
     var key := sessions.corner(owner)
     var game = desk.app
-    var changed: bool = key != "" and key != game.db.active
+    var corners = game.work_corners()
+    var changed: bool = corners != null and key != "" and key != game.db.active
     if changed:
-        if not game.db.projects.has(key) or not game.modules.studio._wake(key): return false
+        if not game.db.projects.has(key) or not corners._wake(key): return false
         if game.mode: game.close_all()
         game.db.active = key
         game.ui.refresh_bar()
     _set_owner(owner)
-    if sessions.choose(owner) or changed: game.db.remember()
+    if corners and (sessions.choose(owner) or changed): game.db.remember()
     return true
 
 func remember_focus(id: int) -> void:
@@ -237,8 +238,9 @@ func remember_focus(id: int) -> void:
     if info.get("state") != "live" or not belongs(info,computer): return
     _front[computer] = id
     if sessions.remember(info): desk.app.db.remember(true)
-    if sessions.corner(computer) == desk.app.db.active:
-        desk.app.modules.studio.remember("linux_window",info)
+    var corners = desk.app.work_corners()
+    if corners and sessions.corner(computer) == desk.app.db.active:
+        corners.remember("linux_window",info)
 
 func all_windows() -> Array:
     # Detached windows remain live on the compositor between screen bindings.
@@ -321,6 +323,19 @@ func switch_to(owner: String) -> void:
     var last: int = _front.get(owner,-1)
     desk.focus_screen(last if last in choices else choices[0])
 
+func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
+    var kind := browser(owner)
+    var target := {}
+    if links:
+        target.url = links[0]
+        if links.size()>1:target.extra_tabs = Array(links.slice(1))
+    if paired:
+        if owner!=computer and not select_computer(owner): return false
+        set_tiled(true)
+        target.together = true
+        if not launch("editor",owner,false,-1,{"together":true}):return false
+    return launch(kind,owner,false,-1,target)
+
 func open_link(link: Dictionary) -> void:
     var owner: String = link.computer
     if not sessions.scoped(owner): owner = sessions.portable(desk.app.db.active)
@@ -330,7 +345,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if kind in ["claude","claude_chat"] and not target.get("external",false):
         var corner:String=sessions.corner(owner)
         var page:="claude_chats" if kind=="claude_chat" else "claude"
-        if corner and corner!=desk.app.db.active: desk.app.modules.studio.activate(corner,page)
+        if corner and corner!=desk.app.db.active: desk.app.open_project(corner,page)
         else: desk.app.open(page)
         return true
     if kind == "claude_chat":

@@ -13,7 +13,7 @@ func exercise():
     var restore="--restore" in OS.get_cmdline_user_args()
     var remembered=FileAccess.get_file_as_string(previous).split("\n") if restore else []
     await boot(remembered[0] if restore else "")
-    studio=game.modules.studio
+    studio=game.work_corners()
     b=game.builder
     suffix="_small" if root.size.x<1200 else ""
     if restore:
@@ -107,7 +107,7 @@ func exercise():
     await settle(.91)
     check(db.area==built and game.stage.nodes.has(pc) and game.stage.nodes.has(built+"_printer"),"Enter the house from its front door")
     await capture("inside_workshop"+suffix)
-    studio.activate("studio")
+    game.open_project("studio")
     game.use(pc)
     await settle()
     check(game.mode=="computer" and db.active=="paper","New computer activates the intended work corner")

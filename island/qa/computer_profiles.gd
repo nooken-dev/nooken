@@ -96,14 +96,14 @@ func _shared_links():
     FileAccess.set_unix_permissions(opener,FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_EXECUTE_OWNER)
     await _link_with_many_windows(second)
     for kind in ["chrome","firefox"]:
-        game.modules.studio.activate(first)
+        game.open_project(first)
         space.set_browser(space.sessions.portable(first),kind)
         game.open("browser",{"url":url+"/seed"})
         var browser: int = desk.selected
         var seeded := await title_has(browser,"Saved session")
         check(seeded and not feeds.info(browser).get("computer",""),kind+" opens the shared profile from the island")
         if not seeded: continue
-        game.modules.studio.activate(second)
+        game.open_project(second)
         game.open("linux_app",{"kind":"terminal"})
         var terminal: int = desk.selected
         for attempt in 100:
@@ -130,7 +130,7 @@ func _shared_links():
 
 func _link_with_many_windows(corner: String) -> void:
     var space = desk.workspace
-    game.modules.studio.activate(corner)
+    game.open_project(corner)
     var owner: String = space.sessions.portable(corner)
     space.set_browser(owner,"firefox")
     game.open("linux_app",{"kind":"terminal"})

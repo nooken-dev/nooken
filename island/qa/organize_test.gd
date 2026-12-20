@@ -4,7 +4,7 @@ func exercise():
     await boot()
     prepare_pockets(["gift_snap","gift_letter"])
     var o=game.modules.organize
-    var studio=game.modules.studio
+    var studio=game.work_corners()
     var desk=db.root.path_join("Project by the bay")
     DirAccess.make_dir_recursive_absolute(desk)
     var letter=desk.path_join("Sample.md")

@@ -80,7 +80,7 @@ func _toggle():
     panel.visible=not panel.visible
     dock.offset_right=-414. if panel.visible else 0.
     app.args.notes=panel.visible
-    app.modules.studio.remember("reader",app.args)
+    app.remember_project_surface("reader",app.args)
     command("resize")
     if panel.visible:note.grab_focus()
 

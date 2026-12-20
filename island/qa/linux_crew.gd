@@ -17,14 +17,13 @@ func run_desks():
         feeds.stats.hide()
         await measure("island_idle")
         check(samples.back().game_fps>0.,"Collect a baseline frame sample")
-    var studio = game.modules.studio
-    var chat = studio.prompt
+    var chat = game.modules.prompt
     var jobs = game.service
     var crew = game.modules.crew
     var stage = game.stage
     var key := "studio"
     var thread: String = jobs.chats.create(key,"Paint the ferry")
-    studio.activate(key,"codex",{"chat":thread})
+    game.open_project(key,"codex",{"chat":thread})
     var base: String = db.project().path.replace("\\","/").simplify_path()
     if not base.begins_with(output.simplify_path()+"/"):
         check(false,"Studio project is inside this private test profile")

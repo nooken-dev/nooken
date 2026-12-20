@@ -12,7 +12,7 @@ func exercise():
         saved.store_string(db.root)
         saved.close()
     browser=game.modules.browser
-    studio=game.modules.studio
+    studio=game.work_corners()
     var studio_page="https://example.com/#studio"
     var paper_page="https://example.org/#field"
     if restored:

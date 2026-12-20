@@ -7,14 +7,17 @@ const Layout := preload("res://ui/menu_layout.gd")
 const Art=U.Art
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Apps=preload("res://desktop/linux_apps.gd")
+const ID := "puffin.work_corners"
+const MANIFEST := {"id":ID, "name":"Work Corners", "version":"1.0.0",
+    "description":"Organize project folders, saved desks, app sets and shortcuts into work corners.", "permissions":[]}
+
 var workspaces
 const SWATCHES=[&"studio.corner_finish_1", &"studio.corner_finish_2", &"studio.corner_finish_3", &"studio.corner_finish_4", &"studio.corner_finish_5", &"studio.corner_finish_6"]
 var app
 var ui
 var db
 var jobs
-var prompt
-var corners:=preload("res://ui/corner_order.gd").new()
+var corners:=preload("res://plugins/work_corners/corner_order.gd").new()
 var order:Array=[]
 var find_box:LineEdit
 var tabs:HBoxContainer
@@ -48,19 +51,71 @@ var accent_id:=0
 var chosen_path:=""
 var revised:=""
 
-func setup(controller):
+func activate(controller, manager) -> void:
     app=controller;ui=app.ui;db=app.db;jobs=app.service
-    app.pages.merge({"projects":projects,"computer":computer,"corner_form":corner_form,"corner_sites":corner_sites})
-    prompt=preload("res://ui/assistant.gd").new()
-    add_child(prompt)
-    prompt.setup(app,self)
+    manager.register_page(ID,"projects",projects)
+    manager.register_page(ID,"corner_form",corner_form)
+    manager.register_page(ID,"corner_sites",corner_sites)
+    manager.add_hook(ID,&"hud_actions",_hud_actions)
+    manager.add_hook(ID,&"find_tools",_find_tool)
+    manager.add_hook(ID,&"phone_header",_phone_header)
+    manager.add_hook(ID,&"agent_panels",func(): return ["projects","corner_desks","corner_preset"])
     _sort()
     if app.feeds.nested:
-        workspaces=preload("res://ui/corner_workspaces.gd").new()
+        workspaces=preload("res://plugins/work_corners/workspaces.gd").new()
         add_child(workspaces)
-        workspaces.setup(self)
+        workspaces.setup(self,manager)
 
-func send_prompt():prompt.send_prompt()
+func deactivate() -> void:
+    pass
+
+func draw_plugin_settings(page, parent: Control) -> void:
+    page.link(parent,"Open Work Corners","work","projects").name="OpenWorkCorners"
+
+func _hud_actions() -> Dictionary:
+    return {"projects":["Work corners","work","M"]}
+
+func _phone_header(parent: Control) -> void:
+    var name: String = db.project().name
+    var button := Layout.action(parent,name,"work",app.open.bind("projects"),U.TOOL)
+    button.name = "PhoneCorners"
+    button.tooltip_text = "Switch work corner · " + name
+
+func _find_tool() -> Array:
+    return ["Work corners","work","projects","project workspace new folder"]
+
+func search_desks() -> Dictionary:
+    var first_desk := {}
+    for o in db.objects.values():
+        if o.kind=="computer" and o.has("project") and not db.stored(o.id):
+            if not first_desk.has(o.project) or o.area==db.area:first_desk[o.project]=o.id
+    return first_desk
+
+func index_corner(index, key: String, name: String, desk: String, offset: int) -> void:
+    var here: bool = key == db.active
+    var info:Dictionary=last_view(key)
+    var label:String=surface_title(info)
+    if info.get("companion",false):label+=" with Codex"
+    var status:="Current corner" if here else ("Put away" if offset<0 else "Work corner")
+    var verb:String=info.get("verb","Open" if workspaces and not info else "Resume")
+    if workspaces and desk:
+        var desk_sessions=workspaces.sessions
+        var owner:String=desk_sessions.preferred(key)
+        if desk_sessions.linked(owner) and not db.stored(desk_sessions.desk_id(owner)):
+            desk=desk_sessions.desk_id(owner)
+    index.add({"type":"corner","tag":status,"title":name,"detail":verb+" "+label,"key":key,
+        "symbol":"desk","visit":desk,"action":verb}, "project workspace "+db.projects[key].path.get_file(),30+offset)
+
+func card_color(key: String) -> StringName:
+    return SWATCHES[_accent(key)]
+
+func use_project(key: String) -> bool:
+    if not _wake(key): return false
+    if key!=db.active:
+        db.active=key
+        db.remember()
+        ui.refresh_bar()
+    return true
 
 func _sort():
     corners.read(db)
@@ -138,14 +193,14 @@ func resume(key:String,fallback:=""):
             workspaces.open_set(key)
             return
         if not slot:
-            activate(key,"browser")
+            switch_to(key,"browser")
             return
     if not slot:
-        activate(key,fallback if fallback in ["codex","browser","t3"] else "browser")
+        switch_to(key,fallback if fallback in ["codex","browser","t3"] else "browser")
         return
     var page:String=slot.page
     slot.erase("page")
-    activate(key,page,slot)
+    switch_to(key,page,slot)
 
 func surface_title(slot:Dictionary)->String:
     if slot.get("page")=="linux_window":return Apps.name_of(slot)
@@ -176,9 +231,9 @@ func activate_index(index:int,work:=false):
     if work or SURFACES.has(app.mode):
         if next==db.active and SURFACES.has(app.mode):return
         resume(next,app.mode)
-    else:activate(next)
+    else:switch_to(next)
 
-func activate(key:String,dest:="",values:={}):
+func switch_to(key:String,dest:="",values:={}):
     if not db.projects.has(key) or not _wake(key):return
     var different:bool=db.active!=key
     # Clear the old navigation trail before reopening the corner's app.
@@ -195,7 +250,7 @@ func _desk_action(id:String,key:String):
     if id:
         _attach(id,key)
         return
-    activate(key)
+    switch_to(key)
 
 func _attach(id:String,key:String):
     if not db.objects.has(id) or not db.projects.has(key):return
@@ -211,7 +266,7 @@ func _attach(id:String,key:String):
     obj.project=key
     var err=db.change({"put":[obj]},true)
     if err:app.toast(err,"help");return
-    activate(key,"computer",{"id":id})
+    switch_to(key,"computer",{"id":id})
     app.toast("This computer now opens "+db.project().name,"laptop")
 
 func projects(params:Dictionary):
@@ -246,7 +301,7 @@ func projects(params:Dictionary):
     search_index.clear()
     for key in order:
         var project:Dictionary=db.projects[key]
-        search_index[key]=("%s\n%s\n%s"%[project.name,_path_label(project.path),project.get("notes","")]).to_lower().replace("\\","/")
+        search_index[key]=("%s\n%s\n%s"%[project.name,db.project_path_label(project.path),project.get("notes","")]).to_lower().replace("\\","/")
     _refresh(true)
 
 func _filter(query:String):
@@ -265,7 +320,7 @@ func _move_result(event:InputEvent):
 func _choose_result(_query:String):
     if not selected:return
     if app.args.get("bind",""):bind_btn.grab_focus()
-    else:activate(selected)
+    else:switch_to(selected)
 
 func _show_list(hidden:bool):
     if hidden==viewing_away:return
@@ -370,7 +425,7 @@ func _row(key:String)->Button:
     var project:Dictionary=db.projects[key]
     var current:bool=key==selected
     var line=U.button(rows,"",_inspect.bind(key),U.PINE if current else U.WHITE,U.INK,"",U.ROW_LG,0,U.R_CONTROL)
-    line.tooltip_text=project.name+"\n"+_path_label(project.path)
+    line.tooltip_text=project.name+"\n"+db.project_path_label(project.path)
     U.stretch(line)
     line.set_meta("highlighted",current)
     var row=U.row(line)
@@ -453,7 +508,7 @@ func _put_away(key:String):
         app.toast(db.warning,"help")
         return
     if key==db.active:
-        activate(current,"projects",{"view":current,"bind":app.args.get("bind","")})
+        switch_to(current,"projects",{"view":current,"bind":app.args.get("bind","")})
     else:
         _refresh(true)
     app.toast("Corner put away. Its files and desks are still here.","folder")
@@ -482,7 +537,7 @@ func _details(key:String,bind:String):
     var heading=U.col(top,U.XXS,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(heading)
     U.trim(U.txt(heading,stack.name,U.TITLE,U.INK,U.HEAVY))
-    var description=U.trim(U.txt(heading,_path_label(stack.path),U.SMALL,U.SOFT,U.REGULAR))
+    var description=U.trim(U.txt(heading,db.project_path_label(stack.path),U.SMALL,U.SOFT,U.REGULAR))
     description.tooltip_text=stack.path
     if workspaces and not bind:
         var settings=U.button(top,"Settings",app.open.bind("corner_settings",{"key":key}),U.FOG,U.PINE,"settings", U.TOOL)
@@ -493,7 +548,7 @@ func _details(key:String,bind:String):
     if workspaces:workspaces.details(content,key)
     else:_counts(content,key,destinations)
     _shortcuts(content,key)
-    _work_apps(content,key,true)
+    app.modules.computer.work_apps(content,key,true)
     if workspaces:workspaces.preset_bar(content,key)
     var memo=U.sheet(content,&"studio.details_panel",U.R_CARD,U.LG,U.MD)
     U.stretch(memo,true)
@@ -534,20 +589,15 @@ func _counts(content:Control,key:String,destinations:Array):
     U.badge(bar,"%d browser tab%s"%[tabs,"" if tabs==1 else "s"],U.SEA)
     U.badge(bar,"%d desk%s"%[destinations.size(),"" if destinations.size()==1 else "s"],U.FOG,U.INK)
 
-func _reveal(control:int,target:int):
+func _reveal(control: int, target: int) -> void:
     if is_instance_id_valid(control) and is_instance_id_valid(target):
         var scroll=instance_from_id(control)
         var child=instance_from_id(target)
         if scroll.is_inside_tree() and scroll.is_ancestor_of(child):
             scroll.ensure_control_visible(child)
 
-func _path_label(folder:String)->String:
-    if folder.replace("\\","/").begins_with(db.root.replace("\\","/")+"/"):
-        return "On this island   /   "+folder.get_file()
-    return folder
-
 func visit(key:String,id:String):
-    activate(key)
+    switch_to(key)
     if db.active!=key:return
     if workspaces:
         var desk_id:=id
@@ -560,11 +610,11 @@ func visit(key:String,id:String):
     await app.modules.travel.visit(id)
 
 func build_corner(key:String):
-    activate(key,"build",{"kind":"station"})
+    switch_to(key,"build",{"kind":"station"})
 
 func build_home(key:String):
     if not db.projects.has(key):return
-    activate(key)
+    switch_to(key)
     if db.active!=key:return
     if not db.outdoors(db.area):app.stage.go_to(db.area)
     app.open("build",{"kind":"project_home"})
@@ -585,173 +635,6 @@ func corner_sites(params:Dictionary):
         U.trim(U.txt(text,db.location(db.outermost(id)),U.SMALL,U.SOFT,U.REGULAR))
         U.glyph(box,"right",U.ICON,U.PINE)
     U.button(root,"Build another workstation",build_corner.bind(key),U.PINE,U.WHITE,"build",U.LARGE)
-
-func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
-    var row:=Layout.tiles(parent,4 if workspaces else 3,U.TILE_MD,U.MD)
-    row.name = "DeskApps"
-    if workspaces:
-        var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.portable(key)
-        var web := Apps.choice(app.monitors.workspace.browser(owner))
-        for entry in [[web[0],"Browser"],["t3","T3"],["editor","Code"],["terminal","Terminal"],["codex","Codex"],["opencode","OpenCode"],["claude","Claude"]]:
-            var item := Apps.choice(entry[0])
-            var title: String = "Claude" if item[0]=="claude" else item[1]
-            var params := {"kind":item[0],"owner":owner}
-            var tile := Layout.app_tile(row,title,ui.badge(item[2]),activate.bind(key,"linux_app",params),compact)
-            tile.name = "Desk"+entry[1]
-            tile.tooltip_text = "Open or resume "+title+" on "+app.monitors.workspace.title(owner)
-            if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+db.projects[key].path
-        return
-    if OS.get_name()=="macOS":
-        var claude:=Layout.app_tile(row,"Claude",ui.badge("claude"),activate.bind(key,"claude"),compact)
-        claude.name="DeskClaude"
-        claude.tooltip_text="Open Claude Code in "+db.projects[key].name
-    for native:String in Desktop.APPS:
-        var entry:Dictionary=Desktop.APPS[native]
-        var route:=activate.bind(key,"t3",Desktop.options(native,computer_id))
-        var tile:=Layout.app_tile(row,entry.title,ui.badge(entry.badge),route,compact)
-        tile.name="Desk"+entry.key
-        tile.tooltip_text=entry.tip
-    for entry in [["browser","Browser","browser","Web"],["agent","Codex","codex","Codex"]]:
-        var tile:=Layout.app_tile(row,entry[1],ui.badge(entry[0]),activate.bind(key,entry[2]),compact)
-        tile.name="Desk"+entry[3]
-        tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])+" in "+db.projects[key].name
-
-func _launch(which:String):
-    var result=JSON.parse_string(db.native.launch(which,db.project().path))
-    if result.has("error"):app.toast(result.error,"help")
-    else:app.toast("Opening desktop application","launch")
-
-func computer(params:Dictionary):
-    var id:String=params.id
-    if not db.objects.has(id):app.close_all();return
-    var pc:Dictionary=db.objects[id]
-    var key:String=pc.get("project",db.active)
-    if not db.projects.has(key):key=db.active
-    if not _wake(key):
-        app.back()
-        return
-    if key!=db.active:
-        db.active=key
-        db.remember()
-        ui.refresh_bar()
-    var owner:String=workspaces.sessions.for_desk(id) if workspaces else id
-    if workspaces:app.monitors.workspace.select_computer(owner)
-    var machine_name:String=app.monitors.workspace.title(owner) if workspaces else db.title(id)
-    var root=ui.window(machine_name,736,752 if app.feeds.nested else 812,db.location(id),true)
-    var card=U.sheet(root,SWATCHES[_accent(key)],U.R_GROUP,U.MD,U.MD)
-    var row=U.row(card,U.LG)
-    if app.modules.screens.has_shot(key):
-        U.round_btn(row,"close","Clear the still from all computers in this corner",app.modules.screens.clear.bind(key),U.TOOL,U.WHITE,U.PINE)
-        U.texture(row,app.modules.screens.shots.get(key),98,76)
-    else:U.texture(row,Art.item(db,pc),95)
-    var label=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
-    U.stretch(label)
-    U.txt(label,"Work corner",U.SMALL,U.SOFT,U.REGULAR)
-    U.trim(U.txt(label,db.project().name,U.HEADING,U.DARK,U.HEAVY))
-    U.trim(U.txt(label,_path_label(db.project().path),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=db.project().path
-    var screens:=U.button(row,"PC apps",app.open_desktop,U.PINE,U.WHITE,"laptop", U.TOOL)
-    screens.name="OpenMonitors"
-    screens.tooltip_text="Open Windows apps    F8"
-    if app.feeds.nested:
-        screens.pressed.disconnect(app.open_desktop)
-        screens.pressed.connect(app.open.bind("app_library",{"computer":id}))
-        screens.text="All apps"
-        screens.icon=U.Ink.line("grid",U.WHITE)
-        screens.tooltip_text="Search installed Linux apps on this computer"
-    if app.pages.has("board"):U.round_btn(row,"pin","Research board",app.open.bind("board"),U.LARGE,U.WHITE)
-    U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),U.LARGE,U.WHITE)
-    _work_apps(root,key,false,id)
-    _desktop_choice(root,id,Desktop.first(pc))
-    var tray=U.sheet(root,U.WHITE,U.R_CARD,U.LG,U.MD)
-    var usb=U.row(tray)
-    var inside:Array=db.inside(id)
-    U.texture(usb,Art.icon("usb",int(inside[0].style) if inside else 2),78)
-    var sub=U.col(usb,0,BoxContainer.ALIGNMENT_CENTER)
-    U.stretch(sub)
-    U.trim(U.txt(sub,db.title(inside[0].id) if inside else "USB port",U.LEAD,U.INK,U.HEAVY))
-    U.trim(U.txt(sub,"%d items on drive"%db.inside(inside[0].id).size() if inside else "Insert a drive from your pockets",U.SMALL,U.SOFT,U.REGULAR))
-    U.button(usb,"Open" if inside else "Insert",app.open.bind("storage",{"id":inside[0].id if inside else id}),U.FOG,U.INK,"right")
-    var nav=U.row(root,U.SM)
-    if app.pages.has("drawer"):
-        U.stretch(U.button(nav,"Project files",app.open.bind("drawer",{"id":inside[0].id} if inside else {}),U.FOG,U.INK,"folder",U.LARGE))
-    else:U.stretch(U.button(nav,"Assign corner",app.open.bind("projects",{"bind":id}),U.FOG,U.INK,"work",U.LARGE))
-    var keyboard=""
-    var chair=""
-    for item in db.objects.values():
-        if item.get("computer","")!=id or item.holder:continue
-        if item.kind=="keyboard":keyboard=item.id
-        if item.kind in ["chair","desk_chair"]:chair=item.id
-    if keyboard:U.stretch(U.button(nav,"Keycaps",app.open.bind("customize",{"id":keyboard}),U.FOG,U.INK,"paint",U.LARGE))
-    if chair and app.stage.nodes.has(chair):U.stretch(U.button(nav,"Stand" if app.stage.sit==chair else "Take a seat",_sit.bind(chair),U.MINT,U.PINE,"laptop",U.LARGE))
-    U.gap(root)
-    if app.feeds.nested:
-        var space = app.monitors.workspace
-        var open: Array = space.windows_at(owner)
-        var details := U.row(root,U.GAP)
-        var message := "This computer’s own app profiles" if not open else ("%d open window%s" % [open.size(),"" if open.size()==1 else "s"])
-        U.stretch(U.txt(details,message,U.SMALL,U.SOFT))
-        U.button(details,"Pip chat",activate.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name="DeskPip"
-        if workspaces._set_for(key):
-            U.button(details,"Open set",workspaces.open_set.bind(key,owner),U.MINT,U.PINE,"split", U.TOOL).name="DeskOpenSet"
-        else:
-            U.button(details,"Set up apps",app.open.bind("corner_preset",{"key":key}),U.WHITE,U.PINE,"settings", U.TOOL).name="DeskPreset"
-        var actions:=U.row(root,U.SM)
-        U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG,U.INK,"home",U.LARGE))
-        U.stretch(U.button(actions,"Resume windows" if open else "Choose an app",space.switch_to.bind(owner),U.PINE,U.WHITE,"split",U.LARGE))
-        return
-    U.txt(root,"Open on Windows",U.SMALL,U.SOFT)
-    var external=U.row(root,U.SM)
-    if db.info.apps.editor:U.stretch(U.button(external,db.info.apps.editor,_launch.bind("editor"),U.WHITE,U.INK,"launch"))
-    U.stretch(U.button(external,"Project folder",_open_folder.bind(db.project().path),U.WHITE,U.INK,"folder"))
-    var actions=U.row(root,U.SM)
-    var returning:bool=not last_view(key).is_empty()
-    U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG if returning else U.PINE,U.INK if returning else U.WHITE,"home",U.LARGE))
-    resume_btn=_resume_action(actions,key)
-
-func _desktop_choice(parent:Control,id:String,current:String):
-    var strip:=U.row(parent,U.SNUG)
-    U.glyph(strip,"pin",U.ICON_MD,U.PINE)
-    U.txt(strip,"Open first",U.SMALL,U.DARK,U.HEAVY)
-    U.gap(strip,U.XS)
-    for kind:String in [""]+Desktop.APPS.keys():
-        if app.feeds.nested and kind=="wechat":continue
-        var active:=kind==current
-        var title:=Desktop.title(kind) if kind else "Menu"
-        if app.feeds.nested and kind=="browser":title=Apps.choice(app.monitors.workspace.browser(workspaces.sessions.for_desk(id)))[1]
-        var button:=U.button(strip,title,_pin_desktop.bind(id,kind),U.PINE if active else U.FOG,
-            U.WHITE if active else U.INK,"check" if active else "",U.TOOL)
-        button.name="PinDesktop"+(Desktop.APPS[kind].key if kind else "Menu")
-        button.accessibility_name="Open "+title+" first"+(" · Selected" if active else "")
-        button.tooltip_text="Return to the computer menu" if not kind or active else "Open "+title+" first on this computer"
-        U.stretch(button)
-
-func _pin_desktop(id:String,kind:String):
-    if db.objects.get(id,{}).get("kind")!="computer" or (kind and kind not in Desktop.APPS):return
-    var machine:Dictionary=db.objects[id].duplicate(true)
-    var current:=Desktop.first(machine)
-    if kind==current:
-        if not kind:return
-        kind=""
-    machine.erase("open_t3")
-    machine.erase("open_native")
-    if kind=="t3":machine.open_t3=true
-    elif kind:machine.open_native=kind
-    var issue:String=db.change({"put":[machine]},true)
-    if issue:
-        app.toast(issue,"help")
-        return
-    app.redraw()
-    var label:String=Apps.choice(app.monitors.workspace.browser(workspaces.sessions.for_desk(id)))[1] if workspaces and kind=="browser" else Desktop.title(kind)
-    app.toast(label+" opens first. Right-click for Computer menu." if kind else "This computer opens its menu.","laptop")
-
-func _sit(id:String):
-    app.close_all()
-    app.use_world(id)
-
-func _open_folder(path:String):
-    if workspaces:return
-    if not DirAccess.dir_exists_absolute(path):app.toast("This folder isn’t available.","help");return
-    if OS.shell_open(path)!=OK:app.toast("Couldn’t open the project folder.","help")
 
 # The Windows presenter supplies UNC paths for Linux folders. Compare
 # components on the Linux side so "Bay" and "bay" remain distinct on ext4.
@@ -823,7 +706,7 @@ func corner_form(params:Dictionary):
     browse.name="BrowseCornerFolder"
     browse.tooltip_text="Choose a project folder"
     if updating and not workspaces:
-        U.round_btn(row,"launch","Open project folder",func():_open_folder(chosen_path),U.ACTION,U.FOG,U.PINE)
+        U.round_btn(row,"launch","Open project folder",func():app.modules.computer.open_folder(chosen_path),U.ACTION,U.FOG,U.PINE)
     if not updating:
         U.round_btn(row,"close","Start with an empty folder",_set_path.bind(""),U.TOOL,U.FOG)
     folder_hint=U.wrap(U.txt(root,"",U.SMALL,U.SOFT,U.REGULAR))
@@ -956,7 +839,7 @@ func save_form():
         db.remember()
         ui.refresh_bar()
         app.back()
-    else:activate(key,"projects",{"view":key})
+    else:switch_to(key,"projects",{"view":key})
     app.toast("Corner updated" if before else "Ready to work · "+title,"work")
 
 

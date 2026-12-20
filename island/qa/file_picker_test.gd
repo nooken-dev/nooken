@@ -114,7 +114,7 @@ func _corner_folder() -> bool:
     check(options.directory and options.current_folder == original,
         "Edit opens the folder picker at the current project")
     if not await Picker.respond(self,[],1): return false
-    var studio = game.modules.studio
+    var studio = game.work_corners()
     check(game.mode == "corner_form" and studio.path_box.text == original,
         "Cancel returns to the editor with the original path")
     if not await _corner_picker(): return false

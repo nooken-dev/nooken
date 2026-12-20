@@ -24,7 +24,7 @@ func exercise():
         return
     await boot()
     service=game.service
-    chat=game.modules.studio.prompt
+    chat=game.modules.prompt
     var path:String=db.project().path.path_join("pier.md")
     var f=FileAccess.open(path,FileAccess.WRITE)
     f.store_string("# Pier journal\n\nHigh tide at 08:42.\n")
@@ -43,7 +43,7 @@ func exercise():
     game.close_all()
     await capture("codex_task")
     check(game.ui.task_bar.visible and game.stage.actor_busy,"HUD and otter stay active after closing phone")
-    game.modules.studio.activate("paper")
+    game.open_project("paper")
     await click(game.ui.task_bar)
     check(game.mode=="codex" and db.active=="studio","Task button returns to the correct corner")
     var ok=await wait_for_reply()

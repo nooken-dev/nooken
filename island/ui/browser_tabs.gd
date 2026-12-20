@@ -131,7 +131,8 @@ func menu(stack:Control):
         owner._menu_item(stack,"Compare tabs" if current==int(owner.state.current) else "Read on the right","split",_menu_action.bind(menu_id,"compare"))
     owner._menu_item(stack,"Unmute tab" if tab.get("muted",false) else "Mute tab","mute" if tab.get("muted",false) else "volume",owner.toggle_sound.bind(int(tab.id)),"Ctrl M" if current==int(owner.state.current) else "")
     owner._menu_item(stack,"Duplicate tab","copy",_duplicate.bind(tab.url))
-    owner._menu_item(stack,"Move to corner","work",choose_corner.bind(tab)).disabled=not owner._http(tab.url)
+    if owner.app.work_corners():
+        owner._menu_item(stack,"Move to corner","work",choose_corner.bind(tab)).disabled=not owner._http(tab.url)
     owner._menu_item(stack,"Move to first position","left",_menu_action.bind(menu_id,"first"))
     owner._menu_item(stack,"Move to last position","right",_menu_action.bind(menu_id,"last"))
     owner._menu_item(stack,"All tabs","list",owner.panel.bind("tabs"))
@@ -164,7 +165,7 @@ func find_tab(ref:Dictionary)->int:
 func _open_result(record:Dictionary):
     if owner.db.active!=record.corner:
         if owner.db.projects.has(record.corner):
-            owner.app.modules.studio.activate(record.corner,"browser",{"find_tab":record})
+            owner.app.open_project(record.corner,"browser",{"find_tab":record})
         return
     var index:=find_tab(record)
     if index<0:
@@ -174,7 +175,7 @@ func _open_result(record:Dictionary):
     _switch(index)
 
 func choose_corner(tab:Dictionary):
-    if not tab or not owner._http(tab.url):return
+    if not owner.app.work_corners() or not tab or not owner._http(tab.url):return
     transfer={"from":owner.db.active,"id":int(tab.id),"title":owner._tab_title(tab)}
     owner.panel("move_tab",true)
 
@@ -220,7 +221,7 @@ func _send(key:String):
         transfer.url=tab.url
         owner.panel("copy_link",true)
         return
-    owner.app.modules.studio.activate(key,"browser",{"receive":{"from":transfer.from,"id":int(transfer.id)}})
+    owner.app.open_project(key,"browser",{"receive":{"from":transfer.from,"id":int(transfer.id)}})
 
 func review_copy(stack:Control):
     var key:String=transfer.get("destination","")
@@ -243,15 +244,20 @@ func _copy_to(key:String):
         owner.panel("")
         owner.app.toast("The tab changed. Review its new address before opening.","help")
         return
-    owner.app.modules.studio.activate(key,"browser",{"url":transfer.url})
+    owner.app.open_project(key,"browser",{"url":transfer.url})
 
 func listing(stack:Control):
     query=U.input(stack,"Search tabs","",U.ACTION)
-    var controls=U.row(stack,U.SNUG)
-    local_scope=U.button(controls,"This corner",_scope.bind(false),U.FOG,U.PINE,"",U.TOOL,U.SNUG)
-    scope=U.button(controls,"All corners",_scope.bind(true),U.FOG,U.PINE,"work",U.TOOL,U.SNUG)
-    U.stretch(local_scope)
-    U.stretch(scope)
+    if owner.app.work_corners():
+        var controls=U.row(stack,U.SNUG)
+        local_scope=U.button(controls,"This corner",_scope.bind(false),U.FOG,U.PINE,"",U.TOOL,U.SNUG)
+        scope=U.button(controls,"All corners",_scope.bind(true),U.FOG,U.PINE,"work",U.TOOL,U.SNUG)
+        U.stretch(local_scope)
+        U.stretch(scope)
+    else:
+        all_corners=false
+        scope=null
+        local_scope=null
     results=U.col(stack,U.SNUG)
     U.stretch(results)
     query.text_submitted.connect(_first)
@@ -267,9 +273,10 @@ func _scope(across:bool):
 
 func _set_scope():
     for b in [scope,local_scope]:
+        if not is_instance_valid(b):continue
         var enabled:bool=(b==scope)==all_corners
         b.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,U.R_SMALL,U.SNUG,0,0,U.TEAL,U.FOCUS if enabled else 0))
-    scope.tooltip_text="Include open tabs from every corner"
+    if is_instance_valid(scope): scope.tooltip_text="Include open tabs from every corner"
     others=owner._other_sessions() if all_corners else {}
     projects.clear()
     if all_corners:
