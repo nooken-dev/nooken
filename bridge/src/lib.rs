@@ -39,8 +39,6 @@ mod reader;
 mod save;
 #[cfg(windows)]
 mod site;
-#[cfg(windows)]
-mod smarthome;
 #[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/system.rs"]
 mod system;
@@ -69,7 +67,7 @@ mod workbench;
 #[path = "../../linux/bridge/src/services.rs"]
 mod linux;
 #[cfg(unix)]
-use linux::{display, reader, smarthome, t3, web, workbench};
+use linux::{display, reader, t3, web, workbench};
 
 #[cfg(windows)]
 #[doc(hidden)]

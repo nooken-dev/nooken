@@ -655,8 +655,9 @@ func item(params:Dictionary):
     if file and (o.kind=="photo" or o.get("text",false)):
         _item_action(id,buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.MINT,U.PINE,"agent")
     if o.kind=="link" and o.holder:U.button(buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",U.LARGE)
-    if o.kind in ["lamp","lamp_desk","wall_light","fan"] and app.pages.has("home_assistant"):
-        _item_action(id,buttons,"Home Assistant",app.open.bind("home_assistant",{"id":id}),U.MINT,U.PINE,"wifi")
+    var action: Dictionary = app.plugins.object_action(id)
+    if action:
+        _item_action(id,buttons,action.label,app.open.bind(action.page,{"id":id}),U.MINT,U.PINE,action.icon)
     if app.modules.devices.handles(id):_item_action(id,buttons,"Device settings",app.open.bind("devices",{"id":id}),U.MINT,U.PINE,"wifi")
     var can_carry=not spec.get("segment",false) and not spec.get("room",false) and not spec.get("roof",false) and not spec.get("wall",false)
     if can_carry and not o.group:

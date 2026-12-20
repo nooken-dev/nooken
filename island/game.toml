@@ -41,6 +41,9 @@ tailscale_enabled = true
 # Default for the bundled Meetings plugin on profiles without a saved Plugins choice (true or false).
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 meetings_enabled = true
+# Show the bundled Home Assistant plugin on profiles without a saved Plugins choice (true or false).
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+home_assistant_enabled = true
 
 [plugins.file_viewers]
 # Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".

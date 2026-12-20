@@ -1,8 +1,8 @@
 extends SceneTree
 ## Isolated Home Assistant end-to-end fixture. Never reads the user's island.
 ## All API traffic stays on a fresh 127.0.0.1 port. The bridge automatically
-## gives these roots a distinct Windows test credential, cleared on completion.
-const Page=preload("res://ui/smarthome.gd")
+## gives these roots a distinct test credential, cleared on completion.
+const Page=preload("res://plugins/home_assistant/home_assistant.gd")
 const U=preload("res://ui/paint.gd")
 const HUD=preload("res://ui/hud.gd")
 const Props=preload("res://world/props.gd")
@@ -33,6 +33,7 @@ class Harness extends Node:
     var stage:=Stage.new()
     var ui:=HUD.new()
     var service:=Service.new()
+    var work_focus := {"active":false}
     var home:=Page.new()
     var pages:Dictionary={}
     var mode:=""
@@ -58,7 +59,11 @@ class Harness extends Node:
         add_prop("path","lamp","Garden lantern",0)
         db.objects["stored"]={"id":"stored","name":"In transit","kind":"lamp_desk","holder":"bag"}
         add_child(home)
-        home.setup(self)
+        home.activate(self,self)
+    func register_page(_plugin:String,route:String,draw:Callable):
+        pages[route]=draw
+    func add_hook(_plugin:String,_hook:StringName,_callback:Callable):
+        pass
     func add_prop(id:String,kind:String,title:String,style:int):
         if stage.nodes.has(id):stage.nodes[id].free()
         var obj:=Props.make(kind,style)
@@ -278,7 +283,7 @@ func _run():
     home.form_token.text="puffin-fixture-wrong"
     await _press("ConnectHome")
     _check(requests==0 and home.pair_error!="","HTTP consent before network")
-    home.form_consent.button_pressed=true
+    await _press("TrustLan")
     await _press("ConnectHome")
     _check(requests==1 and home.pair_error.contains("token") and home.form_token.text.is_empty(),"invalid credentials erased")
     home.form_token.text=token
@@ -368,12 +373,15 @@ func _run():
     host.close_all()
     var old_requests:=requests
     before=host.db.writes.size()
+    home.deactivate()
+    _check(home.driven.is_empty() and home.spinners.is_empty() and host.db.devices.has("home"),
+        "Disabling releases prop state and keeps the pairing")
     home.free()
     host.pages.clear()
     home=Page.new()
     host.home=home
     host.add_child(home)
-    home.setup(host)
+    home.activate(host,host)
     await _idle()
     _check(home.linked("fan") and home.address.begins_with("http://127.0.0.1:") and requests==old_requests,"restored links without auto-polling")
     host.service.auto_query=true
@@ -400,7 +408,7 @@ func _run():
     await _snap("dashboard")
     host.open("home_reconnect")
     _check(home.form_url.text==home.address and not home.form_url.editable and home.form_token.secret,"same-server token replacement")
-    home.form_consent.button_pressed=true
+    await _press("TrustLan")
     home.form_token.text="invalid-replacement-token"
     await _press("ConnectHome")
     _check(home.pair_error.contains("token") and home.linked("fan"),"bad replacement leaves connection active")
@@ -409,7 +417,7 @@ func _run():
     _check(not home.error and home.devices["fan.bay"].state=="on","previous credential survived")
     host.open("home_reconnect")
     token="puffin-updated-"+str(native.uid())
-    home.form_consent.button_pressed=true
+    await _press("TrustLan")
     home.form_token.text=token
     await _press("ConnectHome")
     _check(host.mode=="home_assistant" and home.linked("fan") and not home.pair_error,"token update preserves links")

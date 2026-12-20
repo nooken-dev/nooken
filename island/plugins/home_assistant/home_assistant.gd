@@ -1,8 +1,13 @@
 extends Node
-## Optional Home Assistant panel. Bindings live in devices preferences. Live
-## readings only drive the current scene, never the island's object history.
+## Owns pairing, device panels and live prop state. Keep the saved device links
+## in their existing format so disabling the plugin only pauses their use.
+const ID := "puffin.home_assistant"
+const PAGE := "home_assistant"
+const MANIFEST := {"id": ID, "name": "Home Assistant", "version": "1.0.0",
+    "description": "Control paired lights and fans and link them to island props.", "permissions": []}
 const U=preload("res://ui/paint.gd")
-const PAGES=["home_assistant","home_reconnect","home_disconnect","home_link"]
+const Layout := preload("res://ui/menu_layout.gd")
+const PAGES=[PAGE,"home_reconnect","home_disconnect","home_link"]
 const LIGHTS=["lamp_desk","lamp","wall_light"]
 const WARM=&"smarthome.warm"
 const PEACH=&"smarthome.peach"
@@ -13,6 +18,8 @@ const STALE_MS=90000
 var app
 var ui
 var db
+var _active := false
+var _job := 0
 var site:=""
 var address:=""
 var links:Dictionary={}
@@ -34,7 +41,8 @@ var list_limit:=40
 var icons:Dictionary={}
 var form_url:LineEdit
 var form_token:LineEdit
-var form_consent:CheckBox
+var form_consent:Button
+var _allow_http := false
 var form_warning:HBoxContainer
 var form_submit:Button
 var form_feedback:Label
@@ -49,12 +57,20 @@ var chosen_level:Label
 var set_button:Button
 var edit_level:=-1
 
-func setup(controller):
+func activate(controller, manager) -> void:
     app=controller
     ui=app.ui
     db=app.db
-    app.pages.merge({"home_assistant":show_devices,"home_reconnect":_reconnect,
-        "home_link":_link_picker,"home_disconnect":_disconnect})
+    _active = true
+    manager.register_page(ID,PAGE,show_devices)
+    manager.register_page(ID,"home_reconnect",_reconnect)
+    manager.register_page(ID,"home_link",_link_picker)
+    manager.register_page(ID,"home_disconnect",_disconnect)
+    manager.add_hook(ID,&"devices_header",_devices_header)
+    manager.add_hook(ID,&"hud_actions",func(): return {PAGE: ["Home Assistant", "home", "", "device"]})
+    manager.add_hook(ID,&"find_tools",func():
+        return ["Home Assistant","home",PAGE,"smart home lights fans brightness"])
+    manager.add_hook(ID,&"object_action",_object_action)
     app.stage.regenerated.connect(_sync)
     app.tick.connect(_tick)
     app.screen_change.connect(_change)
@@ -68,6 +84,33 @@ func setup(controller):
         if site and links:
             _missing_links(-REFRESH_MS)
             _request("status")
+
+
+func deactivate() -> void:
+    _active = false
+    app.stage.regenerated.disconnect(_sync)
+    app.tick.disconnect(_tick)
+    app.screen_change.disconnect(_change)
+    if _job: app.service.cancel(_job)
+    if is_instance_valid(form_token): form_token.text = ""
+    for id: String in driven.keys(): _release(id)
+
+
+func _devices_header(directory) -> void:
+    var button: Button = directory.device_action("Home Assistant", "Smart home devices", "home", app.open.bind(PAGE))
+    button.name = "OpenHomeAssistant"
+
+
+func draw_plugin_settings(page, parent: Control) -> void:
+    var pairing: VBoxContainer = page.section(parent,"Connection")
+    U.wrap(U.txt(pairing,"Pair a server, update your token or manage your linked props.",U.SMALL,U.SOFT))
+    page.link(pairing,"Open Home Assistant","home",PAGE).name = "OpenHomeAssistant"
+
+
+func _object_action(id: String) -> Dictionary:
+    if not _kind(id): return {}
+    return {"page": PAGE, "label": "Home Assistant", "icon": "wifi", "world_label": label_for(id)}
+
 
 func _change(before:String,after:String):
     if before in PAGES:
@@ -243,7 +286,7 @@ func _tick(dt:float):
         if target:_request("read",{"entity":target})
 
 func _request(op:String,data:Dictionary={}):
-    if busy:return
+    if not _active or busy:return
     busy=op
     var args:Dictionary=data.duplicate()
     args.op=op
@@ -255,7 +298,7 @@ func _request(op:String,data:Dictionary={}):
         disconnect_button.disabled=true
         if op=="control":indicator.text="Waiting for Home Assistant…"
         elif op in ["read","refresh"]:indicator.text="Checking…"
-    app.service.request("home",args,_finished.bind(op,entity))
+    _job=app.service.request("home",args,_finished.bind(op,entity))
     # Keep credentials out of callbacks and page history.
     args.erase("token")
 
@@ -273,6 +316,8 @@ func _remember(data:Dictionary):
     devices[data.entity]=data
 
 func _finished(result:Dictionary,op:String,entity:String):
+    _job=0
+    if not _active:return
     busy=""
     if op=="status":checked=true
     if result.has("error"):
@@ -357,11 +402,10 @@ func _send(entity:String,action:String,level:=0):
     _details()
 
 
-func _window(title:String,width:int,height:int,subtitle:="")->VBoxContainer:
-    var screen:=get_viewport().get_visible_rect().size
-    var frame:VBoxContainer=ui.window(title,mini(width,int(screen.x)-46),mini(height,int(screen.y)-46),subtitle)
+func _window(title:String,width:int,height:int)->VBoxContainer:
+    var frame:VBoxContainer=ui.window(title,width,height)
     var head:=frame.get_child(0)
-    var picture:=U.texture(head,ui.badge("devices"),U.ICON_HERO)
+    var picture:=U.texture(head,ui.badge("home"),U.ICON_HERO)
     head.move_child(picture,1 if app.trail else 0)
     return frame
 
@@ -373,10 +417,6 @@ func _mark(key:String)->Texture2D:
     }
     var fill := U.svg_color(&"smarthome.control_fill")
     var geometry := '<circle cx="13" cy="13" r="10" fill="%s" stroke="%s" stroke-width="4"/>' % [fill,U.svg_color(ROLES.get(key,ROLES.grabber))]
-    if key == "unchecked":
-        geometry = '<rect x="3" y="3" width="20" height="20" rx="6" fill="%s" stroke="%s" stroke-width="2"/>' % [fill,U.svg_color(&"smarthome.checkbox_border")]
-    if key == "checked":
-        geometry = '<rect x="2" y="2" width="22" height="22" rx="6" fill="%s"/><path d="M7 13l4 4 8-9" stroke="%s" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' % [U.svg_color(&"smarthome.checkbox_selected"),U.svg_color(&"smarthome.checkbox_tick")]
     var side := U.px(U.ICON)
     var cached: Array = icons.get(key, [])
     if not cached.is_empty() and cached[0] == geometry and cached[1].get_width() == side: return cached[1]
@@ -389,18 +429,17 @@ func _mark(key:String)->Texture2D:
     return texture
 
 func _pair_form():
-    var frame:=_window("Reconnect Home Assistant" if site else "Home Assistant",792,618)
+    var frame:=_window("Reconnect Home Assistant" if site else "Home Assistant",U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
     var scroll:=U.scroll(frame)
     var body:=U.col(scroll)
     U.stretch(body)
     var banner:=U.sheet(body,COOL,U.R_GROUP,U.LG,U.GAP)
     var row:=U.row(banner)
-    U.texture(row,U.Art.icon("lamp_desk",1),86)
+    U.texture(row,U.Art.icon("lamp_desk",1),U.EMBLEM)
     var intro:=U.col(row,U.XXS)
     U.stretch(intro)
     U.txt(intro,"Your lights and fans",U.HEADING,U.DARK,U.HEAVY)
     U.wrap(U.txt(intro,"Check real devices from your phone, or link them to lamps and fans around the island.",U.SMALL,U.DARK,U.REGULAR))
-    U.texture(row,U.Art.icon("fan",0),86)
     U.gap(body,U.HAIR,U.HAIR)
     U.txt(body,"Server address",U.BODY,U.INK,U.HEAVY)
     form_url=U.input(body,"https://home.example.org  or  http://homeassistant.local:8123",address)
@@ -414,34 +453,19 @@ func _pair_form():
     form_token.secret=true
     form_token.max_length=2048
     form_token.text_submitted.connect(func(_value):_pair())
-    U.wrap(U.txt(body,"In Home Assistant, go to your profile → Security → Long-lived access tokens. The game stores your token in Windows Credential Manager.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(body,"In Home Assistant, go to your profile → Security → Long-lived access tokens. Your token is stored locally on this computer.",U.SMALL,U.SOFT,U.REGULAR))
     form_warning=U.row(body,U.SM)
-    form_consent=CheckBox.new()
+    var warning := U.wrap(U.txt(form_warning,"I trust this private network. HTTP sends my token without encryption.",U.SMALL,BRICK))
+    U.stretch(warning)
+    form_consent=U.toggle(form_warning,"Trust this private network",false,_trust_network)
     form_consent.name="TrustLan"
-    form_consent.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-    form_consent.tooltip_text="Allow an unencrypted connection on this private network"
-    form_consent.accessibility_name = form_consent.tooltip_text
-    U.style_button(form_consent,U.CLEAR,U.INK,U.R_CHIP)
-    U.min_height(form_consent,U.COMPACT)
-    U.min_width(form_consent,U.COMPACT)
-    for state in ["checked","unchecked"]:
-        U.bind_appearance(form_consent,NodePath("theme_override_icons/"+state),_mark.bind(state))
-        U.bind_appearance(form_consent,NodePath("theme_override_icons/"+state+"_disabled"),_mark.bind(state))
-    form_warning.add_child(form_consent)
-    var consent_label:=U.wrap(U.txt(form_warning,"I trust this private network. HTTP sends my token without encryption.",U.SMALL,BRICK))
-    consent_label.mouse_filter=Control.MOUSE_FILTER_STOP
-    consent_label.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-    consent_label.gui_input.connect(func(event):
-        if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not form_consent.disabled:
-            form_consent.button_pressed=not form_consent.button_pressed
-    )
+    form_consent.accessibility_description=warning.text
     form_feedback=U.wrap(U.txt(body,"",U.SMALL,BRICK))
-    var actions:=U.row(frame,U.GAP)
+    var actions:=Layout.flow(frame,U.GAP)
     if not address and error:
         U.button(actions,"Clear saved connection",app.open.bind("home_disconnect"),PEACH,BRICK,"trash",U.LARGE)
     else:
         U.button(actions,"Back",app.back,U.FOG,U.INK,"back",U.LARGE)
-    U.gap(actions)
     form_submit=U.button(actions,"Connect",_pair,U.PINE,U.WHITE,"link",U.LARGE)
     form_submit.name="ConnectHome"
     _scheme(form_url.text)
@@ -452,7 +476,12 @@ func _pair_form():
 
 func _scheme(value:String):
     form_warning.visible=value.strip_edges().to_lower().begins_with("http://")
-    form_consent.button_pressed=false
+    _allow_http=false
+    U.set_toggle(form_consent,false)
+
+func _trust_network():
+    _allow_http=not _allow_http
+    U.set_toggle(form_consent,_allow_http)
 
 func _form_state(pending:bool):
     form_url.editable=not pending and address.is_empty()
@@ -472,13 +501,13 @@ func _pair():
     elif form_token.text.strip_edges().is_empty():
         pair_error="Paste your Home Assistant token."
         form_token.grab_focus()
-    elif form_warning.visible and not form_consent.button_pressed:
+    elif form_warning.visible and not _allow_http:
         pair_error="Use HTTPS or confirm that you trust this private network."
     if pair_error:
         _form_state(false)
         return
     var input:={"url":form_url.text.strip_edges(),"token":form_token.text.strip_edges(),
-        "allow_http":form_warning.visible and form_consent.button_pressed}
+        "allow_http":form_warning.visible and _allow_http}
     form_token.text=""
     _form_state(true)
     _request("pair",input)
@@ -489,7 +518,7 @@ func _reconnect(_params:Dictionary):
     _pair_form()
 
 func _disconnect(_params:Dictionary):
-    var frame:=_window("Disconnect this home?",676,358)
+    var frame:=_window("Disconnect this home?",U.px(U.BOOK_WIDTH),U.px(U.EDIT_PAGE)+U.px(U.ROW_LG))
     var body:=U.col(U.scroll(frame),U.MD)
     U.stretch(body)
     var banner:=U.sheet(body,PEACH,U.R_CARD,U.LG,U.MD)
@@ -498,7 +527,7 @@ func _disconnect(_params:Dictionary):
     U.wrap(U.txt(info,"This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are.",U.BODY,BRICK))
     if address:U.trim(U.txt(body,address,U.SMALL,U.DARK))
     U.wrap(U.txt(body,"You can also revoke this token in your Home Assistant profile under Security.",U.SMALL,U.SOFT,U.REGULAR))
-    var buttons:=U.row(frame)
+    var buttons:=Layout.flow(frame)
     U.stretch(U.button(buttons,"Keep connected",app.back,U.FOG,U.INK,"back",U.LARGE))
     var remove:=U.button(buttons,"Disconnect",_forget,BRICK,U.WHITE,"trash",U.LARGE)
     U.stretch(remove)
@@ -513,7 +542,7 @@ func _forget():
 func show_devices(params:Dictionary):
     context=params.get("id","")
     if not checked:
-        var waiting:=_window("Home Assistant",668,240)
+        var waiting:=_window("Home Assistant",U.px(U.BOOK_WIDTH),U.px(U.EDIT_TALL))
         U.stretch(U.txt(waiting,"Checking the saved connection…",U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER),true)
         if not busy:_request("status")
         return
@@ -527,33 +556,49 @@ func show_devices(params:Dictionary):
             if devices[id].kind==_kind(context):
                 selected=id
                 break
-    var frame:=_window("Home Assistant",1070,658)
-    var head:=frame.get_child(0)
-    var refresh:=U.row(head,U.GAP)
-    head.move_child(refresh,head.get_child_count()-2)
+    var frame:=_window("Home Assistant",U.px(U.BOOK_WIDTH)+U.px(U.LIMIT),U.px(U.BOOK_HEIGHT))
+    var refresh:=U.row(frame,U.GAP)
     indicator=U.txt(refresh,"",U.SMALL,U.SOFT)
+    U.stretch(indicator)
     reload_button=U.button(refresh,"Refresh",_refresh,U.MINT,U.PINE,"reload")
     reload_button.name="RefreshHome"
-    var body:=U.row(frame,U.LG)
+    var scroll:=U.scroll(frame)
+    var body:=BoxContainer.new()
+    U.separation(body,U.LG)
+    U.attach(scroll,body)
+    U.stretch(body)
     U.stretch(body,true)
     var side:=U.col(body)
-    side.custom_minimum_size.x=clampf(get_viewport().get_visible_rect().size.x*.264,230.,316.)
     var filter:=U.input(side,"Find a light or fan",query,U.ACTION)
     filter.name="FindDevice"
     filter.text_changed.connect(_filter)
-    cards=U.col(U.scroll(side,85),U.SNUG)
+    var list_scroll:=U.scroll(side)
+    U.min_height(list_scroll,U.EDIT_TALL)
+    cards=U.col(list_scroll,U.SNUG)
     U.stretch(cards)
     var panel:=U.sheet(body,U.WHITE,U.R_GROUP,U.XL,U.LG)
+    U.stretch(panel)
     U.stretch(panel,true)
-    detail=U.col(U.scroll(panel),U.MD)
+    detail=U.col(panel,U.MD)
     U.stretch(detail)
+    var window:=get_window()
+    var fit:=func():
+        var split_width:=U.px(U.BOOK_WIDTH)
+        body.vertical=minf(window.size.x,scroll.size.x)<split_width
+        side.custom_minimum_size.x=0. if body.vertical else U.px(U.PICKER)
+    scroll.resized.connect(fit)
+    window.size_changed.connect(fit)
+    scroll.tree_exiting.connect(window.size_changed.disconnect.bind(fit),CONNECT_ONE_SHOT)
+    U.watch_palette(scroll,fit)
+    fit.call()
     var footer:=U.row(frame,U.GAP)
     var insecure:=address.begins_with("http://")
     U.glyph(footer,"wifi" if insecure else "lock",U.ICON_MD,BRICK if insecure else U.PINE)
     var host:=U.trim(U.txt(footer,address,U.SMALL,U.SOFT))
     host.tooltip_text=address
-    reconnect_button=U.button(footer,"Update token",app.open.bind("home_reconnect"),U.FOG,U.INK,"lock", U.TOOL)
-    disconnect_button=U.button(footer,"Disconnect",app.open.bind("home_disconnect"),PEACH,BRICK,"", U.TOOL)
+    var actions:=Layout.flow(frame,U.GAP)
+    reconnect_button=U.button(actions,"Update token",app.open.bind("home_reconnect"),U.FOG,U.INK,"lock", U.TOOL)
+    disconnect_button=U.button(actions,"Disconnect",app.open.bind("home_disconnect"),PEACH,BRICK,"", U.TOOL)
     disconnect_button.name="DisconnectHome"
     if not busy and not error and Time.get_ticks_msec()-listed_at>=REFRESH_MS:
         _request("refresh")
@@ -600,6 +645,8 @@ func _row(parent:Control,title:String,info:String,kind:String,style:int,choose:C
     U.trim(U.txt(words,info,U.CAPTION,U.SOFT,U.REGULAR))
     if current:U.glyph(line,"check",U.ICON,U.PINE)
     button.tooltip_text=title+"\n"+info
+    button.accessibility_name=title
+    button.accessibility_description=info
     return button
 
 func _state(data:Dictionary)->String:
@@ -646,8 +693,8 @@ func _details():
         var empty:=U.col(detail,U.SM,BoxContainer.ALIGNMENT_CENTER)
         U.gap(empty,U.HAIR,U.TOOL)
         var art:=U.row(empty,0,BoxContainer.ALIGNMENT_CENTER)
-        U.texture(art,U.Art.icon("lamp_desk",1),126)
-        U.texture(art,U.Art.icon("fan",0),126)
+        U.texture(art,U.Art.icon("lamp_desk",1),U.EMBLEM)
+        U.texture(art,U.Art.icon("fan",0),U.EMBLEM)
         var desc:="Pair lights or fans with Home Assistant, then refresh."
         if busy:desc="Checking your home…"
         elif query:desc="Try another name or entity ID."
@@ -659,7 +706,7 @@ func _details():
     var stale:=_stale(data)
     var disabled:bool=stale or pending or data.state=="unavailable" or not busy.is_empty()
     var hero:=U.row(U.sheet(detail,COOL if fan else WARM,U.R_GROUP,U.LG,U.XS))
-    U.texture(hero,U.Art.icon("fan" if fan else "lamp_desk",0 if fan else 1),116)
+    U.texture(hero,U.Art.icon("fan" if fan else "lamp_desk",0 if fan else 1),U.EMBLEM)
     var caption:=U.col(hero,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(caption)
     var name_label:=U.trim(U.txt(caption,data.name,U.HEADING,U.DARK,U.HEAVY))
@@ -686,15 +733,18 @@ func _details():
         var adjust:=U.row(level,U.LG)
         slider=HSlider.new()
         slider.name="HomeLevel"
+        slider.accessibility_name="Speed" if fan else "Brightness"
         slider.min_value=maxf(1.,float(data.step))
         slider.max_value=100
         slider.step=slider.min_value
         for shape in ["grabber","grabber_highlight","grabber_disabled"]:
             U.bind_appearance(slider,NodePath("theme_override_icons/"+shape),_mark.bind(shape))
-        slider.custom_minimum_size=Vector2(84,40)
+        U.min_width(slider,U.SHORT)
+        U.min_height(slider,U.TOOL)
         slider.add_theme_stylebox_override("slider",U.plate(U.FOG,U.R_TRACK,0,U.XS))
         slider.add_theme_stylebox_override("grabber_area",U.plate(U.TEAL,U.R_TRACK,0,U.XS))
         slider.add_theme_stylebox_override("grabber_area_highlight",U.plate(U.PINE,U.R_TRACK,0,U.XS))
+        slider.add_theme_stylebox_override("focus",U.focus_ring(U.R_CHIP))
         slider.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
         slider.scrollable=false
         slider.editable=not disabled
@@ -752,7 +802,7 @@ func _link_picker(params:Dictionary):
     var entity:String=params.get("entity","")
     var data:Dictionary=devices.get(entity,{})
     var fan:bool=data.get("kind","")=="fan"
-    var frame:=_window("Choose an island fan" if fan else "Choose an island lamp",738,578)
+    var frame:=_window("Choose an island fan" if fan else "Choose an island lamp",U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
     if not data:
         U.wrap(U.txt(frame,"Refresh your Home Assistant devices first.",U.BODY,U.SOFT))
         return

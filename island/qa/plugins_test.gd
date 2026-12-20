@@ -6,6 +6,7 @@ const ID := "example.qa"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
 const MEETINGS := "puffin.meetings"
+const HOME_ASSISTANT := "puffin.home_assistant"
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
@@ -33,6 +34,7 @@ func _run() -> void:
     await _boot(profile)
     var plugins = _app.plugins
     await _meeting_lifecycle()
+    await _home_assistant_lifecycle()
     _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
     _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
         "The bundled headset starts available and unworn")
@@ -324,6 +326,33 @@ func _meeting_lifecycle() -> void:
     _app.use(board.id)
     _check(_entry(MEETINGS).active and _app.mode == "meeting" and db.objects[board.id].meeting == board.meeting,
         "Re-enabling in Settings restores the editor with the saved drawing")
+    _app.close_all()
+
+
+func _home_assistant_lifecycle() -> void:
+    var plugins = _app.plugins
+    var routes := ["home_assistant", "home_reconnect", "home_link", "home_disconnect"]
+    _check(_entry(HOME_ASSISTANT).active and routes.all(func(route): return _app.pages.has(route)),
+        "Home Assistant starts enabled with its contributed pages")
+    _app.open("settings", {"category":"integrations"})
+    _press(_app.ui, "OpenPlugins")
+    _press(_app.ui, "Plugin_" + HOME_ASSISTANT.validate_node_name())
+    _press(_app.ui, "OpenHomeAssistant")
+    _check(_app.mode == "home_assistant", "Open Home Assistant from its plugin settings")
+    _check(plugins.set_enabled(HOME_ASSISTANT, false).is_empty() and _app.mode == "plugin_details",
+        "Disabling Home Assistant closes the panel and returns to its settings")
+    _check(not routes.any(func(route): return _app.pages.has(route)) and not HudCatalog.entries(_app).has("home_assistant"),
+        "Disabling removes Home Assistant pages and its HUD shortcut")
+    _app.open("devices")
+    _check(not _app.ui.overlay.find_child("OpenHomeAssistant",true,false), "Devices hides the disabled plugin")
+    _app.back()
+    await process_frame
+    _press(_app.ui, "TogglePlugin")
+    _check(_entry(HOME_ASSISTANT).active and HudCatalog.entries(_app).has("home_assistant"),
+        "Re-enabling restores the Home Assistant shortcut")
+    _app.open("devices")
+    _press(_app.ui, "OpenHomeAssistant")
+    _check(_app.mode == "home_assistant", "Devices opens the enabled plugin")
     _app.close_all()
 
 

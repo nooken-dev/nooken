@@ -114,7 +114,7 @@ action_hover_accent_dark = "#2c455b"
 text_primary = "#293f42"
 # Color used by ink_text, ink_border.
 text_primary_on_dark = "#f1ede5"
-# Color used by soft, media.record_power_off, smarthome.checkbox_border, and related roles.
+# Color used by soft, media.record_power_off, and related roles.
 text_secondary = "#52635d"
 # Color used by soft, editor.show_editor_text.
 text_secondary_dark = "#2a403f"

@@ -1,6 +1,7 @@
 //! Optional Home Assistant REST adapter. Only the trusted pairing form provides
 //! a URL. Every later request uses the endpoint stored with its credential.
 //! No scans, automatic commands, redirects, scripts or generic service routes.
+use crate::jobs::Context;
 use serde_json::{Value, json};
 use std::{collections::HashSet, net::IpAddr, path::Path, sync::Mutex, time::Duration};
 use ureq::{
@@ -12,6 +13,7 @@ use ureq::{
     },
 };
 use url::{Host, Url};
+#[cfg(windows)]
 use windows::{
     Win32::{
         Foundation::ERROR_NOT_FOUND,
@@ -22,15 +24,24 @@ use windows::{
     },
     core::{HSTRING, PWSTR},
 };
-use zeroize::{Zeroize, Zeroizing};
+#[cfg(windows)]
+use zeroize::Zeroize;
+use zeroize::Zeroizing;
 
 const INVALID_ADDRESS: &str =
     "Enter a Home Assistant base URL, such as https://ha.example.org or http://192.168.1.12:8123.";
 const PRIVATE_ONLY: &str =
     "HTTP needs a private LAN address or a .local hostname. Use HTTPS for remote access.";
 const BAD_SECRET: &str = "Paste a long-lived access token from your Home Assistant profile.";
+#[cfg(windows)]
 const STORAGE: &str =
     "Windows Credential Manager is unavailable. Check your Windows sign-in and try again.";
+#[cfg(target_os = "linux")]
+const STORAGE: &str = "The local Home Assistant credential store is unavailable. Check your user configuration directory.";
+#[cfg(windows)]
+const MAX_CREDENTIAL_BYTES: usize = CRED_MAX_CREDENTIAL_BLOB_SIZE as usize;
+#[cfg(target_os = "linux")]
+const MAX_CREDENTIAL_BYTES: usize = 2560;
 const NOT_PAIRED: &str = "Connect Home Assistant first.";
 const STALE: &str = "This connection has changed. Reopen Home Assistant.";
 const UNREADABLE: &str =
@@ -44,6 +55,7 @@ const AUTH: &str =
     "Home Assistant rejected this token. Check its permissions or reconnect with a new token.";
 const NOT_FOUND: &str = "This Home Assistant address or device was not found.";
 const NO_DEVICE: &str = "This device is unavailable. Refresh to check it again.";
+const CANCELLED: &str = "The Home Assistant request was cancelled.";
 const READ_LIMIT: u64 = 16 * 1024 * 1024;
 static REQUEST: Mutex<()> = Mutex::new(());
 
@@ -109,6 +121,10 @@ impl Resolver for LocalHttp {
 }
 
 fn client() -> Agent {
+    #[cfg(windows)]
+    let provider = TlsProvider::NativeTls;
+    #[cfg(target_os = "linux")]
+    let provider = TlsProvider::Rustls;
     let config = Agent::config_builder()
         .timeout_global(Some(Duration::from_millis(4600)))
         .timeout_connect(Some(Duration::from_millis(2600)))
@@ -116,7 +132,7 @@ fn client() -> Agent {
         .max_redirects(0)
         .tls_config(
             TlsConfig::builder()
-                .provider(TlsProvider::NativeTls)
+                .provider(provider)
                 .root_certs(RootCerts::PlatformVerifier)
                 .build(),
         )
@@ -133,7 +149,7 @@ impl Pair {
     fn new(base: &str, token: &str) -> Result<Self, String> {
         let base = endpoint(base)?;
         if !(16..=2048).contains(&token.len())
-            || base.as_str().len() + 1 + token.len() > CRED_MAX_CREDENTIAL_BLOB_SIZE as usize
+            || base.as_str().len() + 1 + token.len() > MAX_CREDENTIAL_BYTES
             || !token
                 .bytes()
                 .all(|c| c.is_ascii_alphanumeric() || b"-_.~+/=".contains(&c))
@@ -154,13 +170,31 @@ impl Pair {
     fn summary(&self) -> Value {
         json!({"paired":true,"url":self.base.as_str().trim_end_matches('/'),"site":self.site()})
     }
+
+    // Store the endpoint with the token so save data cannot redirect it.
+    fn encode(&self) -> Zeroizing<Vec<u8>> {
+        Zeroizing::new(format!("{}\n{}", self.base, *self.token).into_bytes())
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Self, String> {
+        std::str::from_utf8(bytes)
+            .ok()
+            .and_then(|blob| blob.split_once('\n'))
+            .and_then(|(url, token)| Pair::new(url, token).ok())
+            .ok_or_else(|| INVALID_STORED.into())
+    }
 }
 
 struct Account {
+    #[cfg(windows)]
     target: HSTRING,
+    #[cfg(target_os = "linux")]
+    path: std::path::PathBuf,
     fixture: bool,
 }
+#[cfg(windows)]
 struct Credential(*mut CREDENTIALW);
+#[cfg(windows)]
 impl Drop for Credential {
     fn drop(&mut self) {
         // SAFETY: CredReadW allocates exactly one buffer and requires CredFree.
@@ -184,20 +218,39 @@ impl Account {
                 .file_name()
                 .and_then(|s| s.to_str())
                 .is_some_and(|s| s.starts_with("PuffinBayHomeFixture-"));
-        let label = if fixture {
-            "PuffinBay.Test.HomeAssistant"
-        } else {
-            "PuffinBay.HomeAssistant"
-        };
-        Ok(Self {
-            target: HSTRING::from(format!("{label}/{fingerprint}")),
-            fixture,
-        })
+        #[cfg(windows)]
+        {
+            let label = if fixture {
+                "PuffinBay.Test.HomeAssistant"
+            } else {
+                "PuffinBay.HomeAssistant"
+            };
+            Ok(Self {
+                target: HSTRING::from(format!("{label}/{fingerprint}")),
+                fixture,
+            })
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let directory = if fixture {
+                root.with_file_name(format!(".puffin-home-assistant-test-{fingerprint}"))
+            } else {
+                dirs::config_dir()
+                    .ok_or(STORAGE)?
+                    .join("puffin-bay-home-assistant")
+            };
+            Ok(Self {
+                path: directory.join(fingerprint.as_str()),
+                fixture,
+            })
+        }
     }
+}
+
+#[cfg(windows)]
+impl Account {
     fn save(&self, pair: &Pair) -> Result<(), String> {
-        // Store the endpoint and token as one opaque blob. Island preferences
-        // cannot redirect authenticated traffic by changing a host string.
-        let mut blob = Zeroizing::new(format!("{}\n{}", pair.base, *pair.token).into_bytes());
+        let mut blob = pair.encode();
         let user = HSTRING::from(if self.fixture {
             "Puffin Bay fixture"
         } else {
@@ -241,12 +294,9 @@ impl Account {
         let bytes = unsafe {
             std::slice::from_raw_parts_mut(c.CredentialBlob, c.CredentialBlobSize as usize)
         };
-        let pair = std::str::from_utf8(bytes)
-            .ok()
-            .and_then(|b| b.split_once('\n'))
-            .and_then(|(url, token)| Pair::new(url, token).ok());
+        let pair = Pair::decode(bytes);
         bytes.zeroize();
-        pair.map(Some).ok_or_else(|| INVALID_STORED.into())
+        pair.map(Some)
     }
     fn forget(&self) -> Result<(), String> {
         // SAFETY: target names are derived only from this island's directory.
@@ -257,6 +307,10 @@ impl Account {
         }
     }
 }
+
+#[cfg(target_os = "linux")]
+#[path = "home_assistant/linux.rs"]
+mod linux;
 
 fn failure(err: ureq::Error) -> String {
     match err {
@@ -417,7 +471,7 @@ impl Pair {
             .ok_or_else(|| NO_DEVICE.into())
     }
 
-    fn control(&self, agent: &Agent, args: &Value) -> Result<Value, String> {
+    fn control(&self, ctx: &Context, agent: &Agent, args: &Value) -> Result<Value, String> {
         let id = args["entity"].as_str().ok_or(UNKNOWN)?;
         let kind = domain(id).ok_or(UNKNOWN)?;
         let (action, body) = match args["action"].as_str() {
@@ -445,6 +499,9 @@ impl Pair {
         }
         if args["action"] == "level" && (before["state"] != "on" || before["adjustable"] != true) {
             return Err("This device must be on and support level changes.".into());
+        }
+        if ctx.cancelled() {
+            return Err(CANCELLED.into());
         }
         // Use HA's service API for one exact entity. Never set its state
         // directly, never run an arbitrary action, and never retry a POST.
@@ -490,10 +547,13 @@ fn domain(id: &str) -> Option<&'static str> {
     }
 }
 
-pub fn execute(root: &Path, args: &Value) -> Result<Value, String> {
+pub fn execute(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
     let _guard = REQUEST
         .lock()
         .map_err(|_| "Restart the game to reconnect Home Assistant.")?;
+    if ctx.cancelled() {
+        return Err(CANCELLED.into());
+    }
     let account = Account::for_root(root)?;
     let op = args["op"]
         .as_str()
@@ -523,6 +583,9 @@ pub fn execute(root: &Path, args: &Value) -> Result<Value, String> {
             return Err("Disconnect the current server before switching homes.".into());
         }
         let response = pair.list(&client())?;
+        if ctx.cancelled() {
+            return Err(CANCELLED.into());
+        }
         account.save(&pair)?;
         return Ok(response);
     }
@@ -543,7 +606,7 @@ pub fn execute(root: &Path, args: &Value) -> Result<Value, String> {
             let device = pair.read_device(&client(), id)?;
             Ok(json!({"paired":true,"site":pair.site(),"device":device}))
         }
-        "control" => pair.control(&client(), args),
+        "control" => pair.control(ctx, &client(), args),
         _ => Err("Unknown Home Assistant action.".into()),
     }
 }
@@ -561,6 +624,10 @@ mod tests {
         thread::{self, JoinHandle},
     };
     use tempfile::TempDir;
+
+    fn execute(root: &Path, args: &Value) -> Result<Value, String> {
+        super::execute(&Context::isolated(), root, args)
+    }
 
     struct Fixture {
         dir: TempDir,
@@ -796,6 +863,16 @@ mod tests {
         assert_eq!(state["url"], demo.url);
         assert!(!state.to_string().contains(&demo.dummy));
         assert!(std::fs::read_dir(demo.dir.path()).unwrap().next().is_none());
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let file = Account::for_root(demo.dir.path()).unwrap().path;
+            assert_eq!(file.metadata().unwrap().mode() & 0o777, 0o600);
+            assert_eq!(
+                file.parent().unwrap().metadata().unwrap().mode() & 0o777,
+                0o700
+            );
+        }
         let control = |id: &str, action: &str, n: i32| {
             demo.call(json!({"op":"control","site":site,"entity":id,"action":action,"level":n,"url":"https://untrusted.invalid/","service":"other"})).unwrap()
         };

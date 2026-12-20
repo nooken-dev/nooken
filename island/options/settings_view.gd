@@ -316,8 +316,6 @@ func _integrations() -> void:
     _link(links,"OpenPlugins","Plugins","Manage installed plugins and their preferences.","group",app.open.bind("plugins"))
     if app.pages.has("devices"):
         _link(links,"OpenDevices","Devices","Connect devices to objects on the island.","desktop",app.open.bind("devices"))
-    if app.pages.has("home_assistant"):
-        _link(links,"OpenHomeAssistant","Home Assistant","Manage smart home devices.","home",app.open.bind("home_assistant"))
     if app.pages.has("agent_access"):
         _link(links,"AgentAccess","Agent access","Manage permissions for connected agents.","agent",app.open.bind("agent_access"))
 

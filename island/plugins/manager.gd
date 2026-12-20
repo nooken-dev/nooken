@@ -8,6 +8,7 @@ const Assets := preload("res://plugins/assets.gd")
 const Content := preload("res://plugins/content.gd")
 const FileViewers := preload("res://plugins/file_viewers.gd")
 const Meetings := preload("res://plugins/meetings/meetings.gd")
+const HomeAssistant := preload("res://plugins/home_assistant/home_assistant.gd")
 const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
@@ -70,6 +71,9 @@ func setup(controller) -> void:
         "default_enabled": U.Config.flag("plugins", "tailscale_enabled", true)}
     _records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
         "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
+    _records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
+        "script": HomeAssistant, "badge": "home",
+        "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)
@@ -99,6 +103,7 @@ func list_plugins() -> Array[Dictionary]:
         var manifest: Dictionary = record.manifest
         var permissions: Array[String] = []
         if id == TAILSCALE: permissions.append("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")
+        if id == HomeAssistant.ID: permissions.append("Read and control lights and fans on your paired Home Assistant server")
         for permission: String in manifest.permissions:
             permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
                 else Package.PERMISSIONS[permission])
@@ -239,6 +244,12 @@ func register_item_views(id: String, page: String, labels: Dictionary, icon: Str
 
 func item_view(kind: String) -> Dictionary:
     return _item_views.get(kind, {})
+
+
+func object_action(id: String) -> Dictionary:
+    for action: Dictionary in call_hook(&"object_action", [id]):
+        if action: return action
+    return {}
 
 
 func agent_plugins() -> Array:

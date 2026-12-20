@@ -629,14 +629,8 @@ grabber = "$primary"
 grabber_hover = "$focus_accent"
 # Disabled slider knob outline.
 grabber_disabled = "#98aaa6"
-# Fill of the slider knob and empty checkbox.
+# Fill of the Home Assistant slider knob.
 control_fill = "#fffcf4"
-# Border of the empty checkbox.
-checkbox_border = "$text_secondary"
-# Fill of a checked checkbox.
-checkbox_selected = "$primary"
-# Check mark over a filled checkbox.
-checkbox_tick = "$slider_handle"
 
 [ui.palette.shared.studio]
 # Text color for studio explain folder.

@@ -2,7 +2,7 @@ group('Devices','desktop')
 const pairing=()=>actions(demo('Search again','reload'),to('device_edit','Add device','plus','primary'))
 register('devices','Devices','devices',()=>{
   const list=plugins.filter(p=>p.device&&values[p.key]).map(p=>[p.device,p.reading,p.label,p.ico])
-  list.push(['device_preview','Connected · Studio desk','Seaside PC','desktop'],['home_assistant','2 linked devices','Home Assistant','home'])
+  list.push(['device_preview','Connected · Studio desk','Seaside PC','desktop'])
   return `<div class="bay-sticky">${search('Find a device')}</div>`+rows(...list.map(item=>`<div data-search="${esc(item.join(' '))}">${entry(...item)}</div>`))+empty+
     actions(to('plugins','Manage plugins','settings'),to('device_link','Link to object','link'))+pairing()
 })
@@ -17,10 +17,65 @@ Object.assign(values,{layer:136,material:0})
 register('toolpath','Toolpath','tracks',()=>object('printer','Buoy stand.gcode · 200 layers')+range('layer','Preview layer',1,200,'')+pick('material','Material',['PLA · Lagoon','PETG · Cloud','PLA · Tangerine'])+rows(set('travel','Show travel moves'),set('supports','Show supports'))+actions(to('model','Model','cube'),demo('Start print','play','primary')))
 register('plugin_content','Plugin content','group',()=>card('Snapmaker U1',sub('Connected printer','Studio · 1 machine'),links('printer_camera','plugin_file_viewer'))+card('Christmas',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(to('build','Open catalog','build')))+links('plugins'))
 register('plugin_file_viewer','Plugin files','folder',()=>search('Find a file')+itemGrid(['model','pdf','photo','code'])+empty+actions(demo('Import file','upload'),to('plugin_content','Plugin content','group')))
-register('home_assistant','Home Assistant','home',()=>sub('Seaside Studio','2 devices linked',status('Connected'))+card('Studio',set('lamp','Reading lamp'),range('brightness','Brightness'),set('fan','Desk fan'),set('automate','Follow island time'))+links('home_link','home_reconnect','home_disconnect'))
-register('home_link','Link smart device','link',()=>object('lamp_desk','Reading lamp')+pick('entity','Home entity',['Studio light','Desk fan','Porch light'])+pick('actionMode','When used',['Toggle','Turn on','Turn off'])+actions(demo('Test','play'),demo('Link','link','primary')))
-register('home_reconnect','Reconnect','reload',()=>input('Home Assistant address','haURL','http://home.local:8123')+hint('This is a simulated connection. No credentials are needed.')+actions(act('Back','back','back'),demo('Connect','wifi','primary')))
-register('home_disconnect','Disconnect home?','power',()=>hint('The island would lose control of the linked lights and fan.')+set('unlink','Remove object links too')+actions(act('Cancel','back','','cancel'),demo('Disconnect','power','danger')))
+const homeDevices=[
+  {name:'Reading lamp',entity:'light.reading_lamp',kind:'lamp_desk',on:true,level:60,step:1,prop:'Study lamp'},
+  {name:'Desk fan',entity:'fan.desk_fan',kind:'fan',on:true,level:50,step:25,prop:''}
+]
+Object.assign(values,{homeConnected:true,homeSelected:0,homeAddress:'https://home.example.org',homeTrust:false})
+const homeDevice=()=>homeDevices[values.homeSelected]
+const homePairing=updating=>card('Your lights and fans',hint('Check real devices from your phone, or link them to lamps and fans around the island.'))+
+  (updating?sub('Server address',values.homeAddress):input('Server address','homeAddress','','https://home.example.org'))+
+  sub('Long-lived access token','This preview uses sample devices. Leave the token blank.')+
+  `<div data-home-consent ${values.homeAddress.trim().toLowerCase().startsWith('http://')?'':'hidden'}>${set('homeTrust','Trust this private network','HTTP sends my token without encryption.')}</div>`+
+  actions(act('Back','back','back','cancel'),act(updating?'Update token':'Connect','connectHome','link','primary'))
+function homeDetails(){
+  const d=homeDevice()
+  const fan=d.kind==='fan'
+  values.homeLevel=d.level
+  return card('',`<div class="bay-object">${artTile(d.kind)}<div><h2>${d.name}</h2>${hint(d.entity)}
+    <span class="sink-tag">${d.on?'On · '+d.level+'%':'Off'}</span></div></div>`,
+    sub(fan?'Real fan':'Real light','Checked just now',act(d.on?'Turn off':'Turn on','homePower','','primary')),
+    d.on?`<div class="home-level">${range('homeLevel',fan?'Speed':'Brightness',d.step,100,'%',d.step)}
+      ${button('Apply','data-act="applyHomeLevel" disabled','check')}</div>`:'',
+    d.prop?sub(d.prop,'Linked prop',act('Unlink','unlinkHome')):sub('On your island',
+      fan?'Use a fan to see it spin.':'See its glow on a lamp.',to('home_link','Link a prop','link')))
+}
+register('home_assistant','Home Assistant','home',()=>values.homeConnected?
+  sub('2 devices','',act('Refresh','refreshHome','reload'))+
+  `<div class="home-dashboard"><div>${search('Find a light or fan')}${rows(...homeDevices.map((device,i)=>
+    `<button class="entry" data-act="selectHome:${i}" data-search="${device.entity}" aria-pressed="${i===values.homeSelected}">
+      <div class="home-art">${artTile(device.kind)}</div><span><b>${device.name}</b><small>${device.on?'On':'Off'}${device.prop?' · Linked':''}</small></span>
+      ${i===values.homeSelected?glyph('check'):''}</button>`))}${empty}</div>${homeDetails()}</div>`+
+  hint(values.homeAddress)+actions(to('home_reconnect','Update token','lock'),to('home_disconnect','Disconnect')):homePairing(false))
+register('home_link','Choose an island prop','link',()=>card(homeDevice().name,
+  hint('Your prop will follow this device. Linking won’t change anything in your home.'),
+  rows(...(homeDevice().kind==='fan'?['Studio fan']:['Study lamp','Garden lantern']).map(prop=>
+    act(prop,'linkHome:'+prop,'link')))))
+register('home_reconnect','Reconnect Home Assistant','home',()=>homePairing(true))
+register('home_disconnect','Disconnect this home?','home',()=>card('',
+  hint('This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are.'))+
+  hint(values.homeAddress)+hint('You can also revoke this token in your Home Assistant profile under Security.')+
+  actions(act('Keep connected','back','back','cancel'),act('Disconnect','forgetHome','trash','danger')))
+commands.selectHome=i=>{values.homeSelected=Number(i);redraw()}
+commands.homeProp=kind=>{values.homeSelected=kind==='fan'?1:0;go('home_assistant')}
+commands.homePower=()=>{homeDevice().on=!homeDevice().on;redraw()}
+commands.applyHomeLevel=()=>{homeDevice().level=Number(values.homeLevel);redraw()}
+commands.refreshHome=()=>toast('Device list refreshed.')
+commands.linkHome=prop=>{homeDevice().prop=prop;back()}
+commands.unlinkHome=()=>{homeDevice().prop='';redraw()}
+commands.connectHome=()=>{
+  const address=values.homeAddress.trim()
+  if(!/^https?:\/\//i.test(address)){toast('Enter the address of your Home Assistant server.');return}
+  if(address.toLowerCase().startsWith('http://')&&!values.homeTrust){toast('Use HTTPS or confirm that you trust this private network.');return}
+  values.homeConnected=true
+  values.homeTrust=false
+  if(view==='home_reconnect')back();else redraw()
+}
+commands.forgetHome=()=>{
+  homeDevices.forEach(device=>device.prop='')
+  Object.assign(values,{homeConnected:false,homeAddress:'',homeTrust:false})
+  back()
+}
 group('Workspace','work')
 const desks=['Seaside Studio','Garden nook','Harbor desk']
 register('projects','Work corners','work',()=>preview(values.selectedDesk%3,desks[values.selectedDesk])+miniChoices('selectedDesk',desks)+actions(to('desktop','Enter Work Focus','desktop','primary'),act('Add corner','cornerForm:new','plus'),act('Edit corner','cornerForm:edit','edit'))+links('computer','corner_settings','corner_sites','drawer','board','meetings','window_settings'))

@@ -207,7 +207,6 @@ func simulate(data:Dictionary,index:=0):
 func scenarios():
     fixture=fake_reading()
     game.service.answer=fixture
-    game.pages.home_assistant=func(args):page=args
     if not external:game.pages.browser=func(args):page=args
     simulate(fixture)
     await exercise_widget()
