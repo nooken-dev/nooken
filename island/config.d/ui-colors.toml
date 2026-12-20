@@ -292,14 +292,10 @@ catalog_selection_outline = "#d49d95"
 crop_handle = "#fffdf2"
 # Color used by t3_desk.show_desk_panel, t3_desk.show_desk_panel_text.
 desk_status_surface = "#e2eee1"
-# Light print thumbnail button and its dark appearance text.
-device_active_surface = "#e5f4e7"
-# Dark print thumbnail button and work desk panel.
+# Dark device and work desk panel.
 device_active_surface_dark = "#293937"
 # Color used by display.describe_text_text, display.describe_text_border.
 device_description_outline = "#ce9892"
-# Light placeholder around the printer icon when the slicer has no thumbnail.
-device_disabled_surface = "#dcf0e2"
 # Paper swatch used by legacy app artwork.
 document_preview_surface = "#fffceb"
 # Color used by project_drawer.detail_panel, project_drawer.detail_panel_text.

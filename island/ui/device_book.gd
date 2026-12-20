@@ -46,7 +46,7 @@ func build(app, state: Dictionary, editing: bool) -> void:
 
 
 func add_actions() -> void:
-    actions = Layout.flow(_stack)
+    actions = Layout.flow(body)
     actions.name = "DeviceActions"
     arrange()
 
@@ -61,9 +61,6 @@ func arrange() -> void:
     _back_row.visible = showing
     panel.position = Vector2.ZERO if _compact else Vector2(size.x + space, 0.)
     panel.size = size
-    if actions:
-        var holder := body if _compact and not showing else _stack
-        if actions.get_parent() != holder: actions.reparent(holder, false)
 
 
 func reveal() -> void:

@@ -130,7 +130,10 @@ const plugins=[
   {id:'visor_settings',key:'visorPlugin',label:'VR Headset',ico:'visor',device:'visor',summary:'Headset and Work Focus',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',ico:'snapmaker_u1',device:'printer_camera',summary:'Printer connection and print progress',reading:'Ready · PLA loaded',
-    options:()=>card('Printer',input('Display name','printerName','Printer'),input('Address','printerHost','printer.local'),actions(demo('Test connection','wifi')))+card('Island HUD',set('printer','Show printer widget','See the printer status and filament colors on the island.'))},
+    options:()=>card('Printer',input('Device name','printerName',localPrinters()[0]?.label||'','Workshop printer'),
+      input('Printer address','printerHost',localPrinters()[0]?.address||'','Local IPv4 or IPv4:port'),hint(printerAddressNote),
+      actions(demo('Save & test connection','wifi','primary'),localPrinters().length?act('Pair another printer','connection:printer','plus'):''))+
+      card('Island HUD',set('printer','Show printer widget','Show your current print and filament on the HUD.'))},
   {id:'tailscale_settings',key:'tailscalePlugin',label:'Tailscale',ico:'tailscale',device:'tailscale',summary:'Pendant, exit node and network preferences',reading:'Private network',
     options:()=>card('Island HUD',set('pendant','Wear pendant','Show the network widget on the island.'))+
       card('This device',set('tailscale','Connected','Puffin Bay · Sample network'),input('Host name','tsName','seaside-studio'),pick('exitNode','Exit node',['None','Lighthouse','Harbor Mac']),set('lan','Allow LAN access with exit node'))+

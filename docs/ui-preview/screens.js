@@ -217,7 +217,7 @@ register('worker_menu','Island crew','person',()=>`<div class="bay-object">${art
 register('loading','Loading screen','reload',null)
 group('Pockets','bag')
 const pockets=['usb','frame','case','link','tape','disc','photo','paper','model','mail']
-const itemLinks={usb:'drawer',frame:'display',case:'storage',link:'browser',tape:'cinema',disc:'media',paper:'note',model:'model',photo:'photo',mail:'message_content',computer:'computer',printer:'printer_camera',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',tuner:'tuner',tv:'cinema',book_divider:'shelve',whiteboard:'board'}
+const itemLinks={usb:'drawer',frame:'display',case:'storage',link:'browser',tape:'cinema',disc:'media',paper:'note',model:'model',photo:'photo',mail:'message_content',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',tuner:'tuner',tv:'cinema',book_divider:'shelve',whiteboard:'board'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 const object=(id,caption)=>`<div class="bay-object">${artTile(id)}<div><h2>${esc(values['name_'+id]||itemTitle(id))}</h2>${hint(caption)}</div></div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}

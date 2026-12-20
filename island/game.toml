@@ -54,6 +54,11 @@ work_corners_enabled = true
 # Applies the next time the file opens. Missing or disabled viewers fall back automatically.
 # gcode = "puffin.snapmaker:toolpath"
 
+[plugins.snapmaker.camera]
+# JPEG checks per second while the camera is open (default 5, from 1 to 10).
+# Applies on save. The feed displays new frames as the printer supplies them.
+poll_fps = 5
+
 [game.new_island]
 # Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.
 pocket_slots = 6

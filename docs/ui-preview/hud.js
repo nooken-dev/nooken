@@ -3,7 +3,7 @@ const points=[
   [25,37,21,27,'projects','Seaside Studio'],[18,61,14,15,'cinema','Tape deck TV'],
   [34,64,8,11,'storage','Open chest'],[39,53,6,15,'worker_menu','Talk to Milo'],
   [50,57,7,20,'style','Change outfit'],[59,69,6,8,'tuner','Cove Radio'],
-  [62,49,15,18,'computer','Use desk'],[77,51,7,14,'printer_camera','Snapmaker U1'],
+  [62,49,15,18,'computer','Use desk'],[77,51,7,14,'device_detail','Snapmaker U1'],
   [73,58,5,14,'help','Talk to Skipper'],[82,64,7,10,'bag','Woven basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser']
 ]

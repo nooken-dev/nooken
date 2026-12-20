@@ -8,10 +8,6 @@ pale = "#eaf5ef"
 pink = "#ffe0d4"
 # Accent used by the printer’s status and pairing controls.
 rust = "#963c2e"
-# Accent used by the printer’s status and pairing controls.
-deep = "#134f50"
-# Track behind the print progress bar.
-render_live_background = "#347072"
 # Border around a filament color swatch.
 temperature_panel = "#48231420"
 # X axis and its marker on the model orientation overlay.
@@ -103,10 +99,6 @@ widget_spool_rim = "$native_icon_highlight"
 widget_spool_unknown = "$snapmaker_widget_spool_unknown"
 
 [ui.palette.light.plugin_defaults.puffin.snapmaker]
-# Fill on the printer job thumbnail button.
-render_live_button = "$device_active_surface"
-# Fill behind the printer icon when no slicer thumbnail is available.
-render_live_disabled = "$device_disabled_surface"
 # Top of the model preview backdrop.
 backdrop_top = "#9fd0ce"
 # Bottom of the model preview backdrop.
@@ -133,18 +125,6 @@ highlight_pressed_idle = "#dcd7c9"
 cream = "$raised_surface_dark"
 # Surface behind the paired printer location action.
 pale = "$selected_surface_dark"
-# Fill on the printer job thumbnail button.
-render_live_button = "$device_active_surface_dark"
-# Text color for devices render live.
-render_live_button_text = "$device_active_surface"
-# Border color for devices render live.
-render_live_button_border = "$outline_dark"
-# Fill behind the printer icon when no slicer thumbnail is available.
-render_live_disabled = "$workshop_surface_dark"
-# Text color for devices render live.
-render_live_disabled_text = "$device_disabled_surface"
-# Border color for devices render live.
-render_live_disabled_border = "$outline_dark"
 # Text color for devices temperature.
 temperature_panel_text = "#a08d8520"
 # Top of the model preview backdrop.

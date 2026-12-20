@@ -25,7 +25,7 @@ func setup(controller) -> void:
     app = controller
     ui = app.ui
     db = app.db
-    app.pages.merge({"devices":devices,"device_edit":edit,"device_link":choose_prop})
+    app.pages.merge({"devices": devices, "device_detail": device_detail, "device_edit": edit, "device_link": choose_prop})
     links.setup(db)
     var dashboard := Dashboard.new()
     add_child(dashboard)
@@ -48,6 +48,7 @@ func unregister_provider(kind: String, redraw: bool) -> void:
         var step: Array = app.trail[index]
         if step[0] in ["device_edit", "device_link"] and step[1].get("kind") == kind: app.trail.remove_at(index)
     if redraw and app.initialized and app.mode == "devices": app.redraw()
+    if redraw and app.mode == "device_detail" and not handles(app.args.get("id", "")): app.back()
 
 func handles(id: String) -> bool:
     return not links.prop_kind(id).is_empty()
@@ -68,24 +69,67 @@ func provider_updated(uid: String) -> void:
 func _paint(kind: String, role: StringName) -> StringName:
     return U.scoped(links.sources.get(kind, {}).get("palette", ""), role)
 
-func _pale(kind: String) -> StringName:
-    return &"devices.pale" if kind == "hub" or not kind else _paint(kind, &"pale")
-
-func _rust(kind: String) -> StringName:
-    return &"devices.rust" if kind == "hub" or not kind else _paint(kind, &"rust")
-
 func _pair(kind:String):
     var here:=context if links.prop_kind(context)==kind else ""
     app.open("device_edit",{"kind":kind,"prop":here})
 
 func devices(params: Dictionary) -> void:
     _build_directory(params, false)
-    _book.add_actions()
-    U.button(_book.actions, "Manage plugins", app.open.bind("plugins"), U.FACE, U.INK, "settings").name = "ManagePlugins"
     for kind: String in links.kinds:
         var source := links.sources[kind]
-        U.button(_book.actions, source.pair, _pair.bind(kind), U.FACE, U.INK, source.icon)
+        if not source.has("pair"): continue
+        if not _book.actions: _book.add_actions()
+        U.button(_book.actions, source.pair, _pair.bind(kind), U.FACE, U.INK, "plus")
     _show()
+
+
+func device_detail(params: Dictionary) -> void:
+    context = params.get("id", "")
+    var kind := links.prop_kind(context)
+    if not kind:
+        app.back.call_deferred()
+        return
+    selected = links.linked(context)
+    var record := links.entry(selected) if links.kind_for(selected) == kind else {}
+    var height := U.px(U.BOOK_HEIGHT) - U.px(U.TILE_XL) if record else U.px(U.BOOK_HEIGHT) / 2
+    details = ui.window(record.get("name", db.title(context)), U.px(U.BOOK_WIDTH), height,
+        links.sources[kind].subtitle)
+    details.name = "StandaloneDevice"
+    live = null
+    if record:
+        _readout(details, record, kind)
+    else:
+        _unlinked(_scrolled_body(details), kind)
+
+
+func _scrolled_body(parent: Control) -> VBoxContainer:
+    var contents := U.col(U.scroll(parent), U.MD)
+    U.stretch(contents)
+    return contents
+
+
+func _unlinked(parent: Control, kind: String) -> void:
+    var source := links.sources[kind]
+    var records := links.items(kind)
+    var card := U.col(U.sheet(parent, U.WHITE, U.R_CARD, U.MD, U.MD), U.MD)
+    var intro := U.row(card, U.MD)
+    U.texture(intro, U.Art.icon(kind), U.EMBLEM)
+    var copy := U.col(intro, U.XS, BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(copy)
+    U.wrap(U.txt(copy, source.unlinked_title, U.HEADING, U.INK))
+    U.wrap(U.txt(copy, source.unlinked_note if records else source.empty_note, U.SMALL, U.SOFT, U.REGULAR))
+    var picker: OptionButton
+    if records:
+        var field := U.col(card, U.XS)
+        U.txt(field, source.picker, U.SMALL, U.INK, U.HEAVY)
+        picker = U.dropdown(field, source.picker)
+        for record: Dictionary in records: picker.add_item(record.name)
+    var actions := Layout.flow(card)
+    if picker:
+        U.button(actions, source.link, func(): _attach(context, records[picker.selected].id), U.ACTIVE, U.ACTIVE_INK, "link")
+    if source.has("pair"):
+        U.button(actions, source.pair, _pair.bind(kind), U.FACE if records else U.ACTIVE,
+            U.INK if records else U.ACTIVE_INK, "plus")
 
 
 func _build_directory(params: Dictionary, editing: bool) -> void:
@@ -203,22 +247,27 @@ func _show() -> void:
         return
     var record := links.entry(selected)
     var kind := links.kind_for(selected)
-    var header := U.row(details,U.GAP)
-    var title := U.col(header,0)
-    U.stretch(title)
-    U.trim(U.txt(title,record.name,U.HEADING,U.PINE,U.HEAVY))
-    U.trim(U.txt(title,links.sources[kind].subtitle,U.SMALL,_paint(kind,U.SOFT),U.REGULAR))
+    var title := U.col(details, U.XS)
+    U.trim(U.txt(title, record.name, U.HEADING, U.PINE, U.HEAVY))
+    U.trim(U.txt(title, links.sources[kind].subtitle, U.SMALL, U.SOFT, U.REGULAR))
+    _readout(details, record, kind)
+
+
+func _readout(parent: Control, record: Dictionary, kind: String) -> void:
     var provider := providers[kind]
-    provider.header(header,selected)
-    U.round_btn(header,"edit","Edit or remove",app.open.bind("device_edit",{"device":selected,"kind":kind}),U.ACTION,_paint(kind,U.FOG),_paint(kind,U.INK))
-    var readout := U.scroll(details)
+    var toolbar := Layout.flow(parent)
+    provider.header(toolbar, selected)
+    U.button(toolbar, links.sources[kind].edit, app.open.bind("device_edit", {"device": selected, "kind": kind}),
+        U.FACE, U.INK, "edit", U.TOOL)
+    var readout := U.scroll(parent)
     readout.name = "DeviceReadout"
     readout.accessibility_name = record.name
-    U.min_height(readout, U.TILE_LG)
-    live = U.col(readout, U.MD)
-    U.stretch(live,true)
-    provider.draw(live,record)
-    _location(kind)
+    if app.mode == "devices": U.min_height(readout, U.TILE_LG)
+    var content := U.col(readout, U.MD)
+    U.stretch(content, true)
+    live = U.col(content, U.MD)
+    provider.draw(live, record)
+    _location(content, kind)
 
 
 func _welcome() -> void:
@@ -229,6 +278,10 @@ func _welcome() -> void:
 # Forms entered through Devices keep the same directory. Other routes (e.g.
 # plugin management) retain their own parent and normal Back behavior.
 func _form(title: String, subtitle := "") -> VBoxContainer:
+    if app.trail and app.trail.back()[0] == "device_detail":
+        var window: VBoxContainer = ui.window(title, U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT) - U.px(U.TILE_MD), subtitle)
+        details = _scrolled_body(window)
+        return details
     if not app.trail or app.trail.back()[0] != "devices":
         return Book.new().setup(app, title, subtitle)
     _build_directory(app.trail.back()[1], true)
@@ -238,90 +291,85 @@ func _form(title: String, subtitle := "") -> VBoxContainer:
     return details
 
 
-func _location(kind:String):
-    var props:=links.attached(selected)
-    var here:bool=links.prop_kind(context)==kind
-    var prop:String=context if here else (props.front() if props else "")
-    var linked:bool=prop and prop in props
-    var base:=U.row(details,U.SM)
-    U.glyph(base,"home",U.ICON,_paint(kind,U.PINE))
+func _location(parent: Control, kind: String) -> void:
+    var props := links.attached(selected)
+    var prop: String = context if context in props else (props.front() if props else "")
+    var base := U.row(U.sheet(parent, U.WHITE, U.R_CONTROL, U.MD, U.GAP), U.SM)
+    var glyph := U.glyph(base, "home" if prop else "link", U.ICON, U.PINE)
+    glyph.size_flags_vertical = U.MID
     var where:=U.col(base,U.TIGHT)
     U.stretch(where)
-    var type_name: String = links.sources[kind].label
-    U.trim(U.txt(where,db.title(prop) if prop else "Phone only",U.BODY,_paint(kind,U.INK),U.HEAVY))
-    var subtitle:String=db.location(prop) if prop else "Link a "+type_name+" on the island"
-    if props.size()>1 and not here:subtitle+="   +%d more"%(props.size()-1)
-    U.trim(U.txt(where,subtitle,U.CAPTION,_paint(kind,U.SOFT),U.REGULAR))
-    if linked and app.modules.has("travel"):
-        var travel_label:String=app.modules.travel.label(prop)
-        if travel_label:U.round_btn(base,"location",travel_label,app.modules.travel.visit.bind(prop),U.ACTION,_pale(kind),_paint(kind,U.PINE))
-    if here and not linked:
-        U.button(base,"Link here",_attach.bind(prop,selected),_paint(kind,U.PINE),_paint(kind,U.WHITE),"link", U.TOOL)
-    else:
-        U.button(base,"Links" if props else "Link object",app.open.bind("device_link",{"device":selected,"kind":kind}),_paint(kind,U.FOG),_paint(kind,U.INK),"link", U.TOOL)
+    U.trim(U.txt(where, db.title(prop) if prop else "No island link", U.BODY, U.INK, U.HEAVY))
+    var subtitle: String = db.location(prop) if prop else "Available in Devices"
+    if props.size() > 1: subtitle += "  ·  +%d more" % (props.size() - 1)
+    U.trim(U.txt(where, subtitle, U.CAPTION, U.SOFT, U.REGULAR)).tooltip_text = subtitle
+    if prop and app.modules.has("travel"):
+        var travel_label: String = app.modules.travel.label(prop)
+        if travel_label: U.round_btn(base, "location", travel_label, app.modules.travel.visit.bind(prop), U.TOOL)
+    U.button(base, "Manage links" if props else "Link object", app.open.bind("device_link", {"device": selected, "kind": kind}),
+        U.FACE, U.INK, "link", U.TOOL)
 
 func edit(params:Dictionary):
     var uid:String=params.get("device","")
     var previous:=links.entry(uid)
     var kind: String = params.get("kind",links.kind_for(uid))
-    if not providers.has(kind):
+    var source: Dictionary = links.sources.get(kind, {})
+    if source.is_empty() or (not previous and (uid or not source.has("pair"))):
         app.back.call_deferred()
         return
     var prop: String = params.get("prop","")
-    var source := links.sources[kind]
-    var frame := _form("Edit device" if previous else source.pair)
-    var body := U.sheet(frame,U.WHITE,U.R_CARD,U.MD,U.SM)
-    var row := U.row(body,U.GAP)
-    U.texture(row,U.Art.icon(kind),U.EMBLEM)
-    var copy := U.col(row,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
-    U.stretch(copy)
-    U.txt(copy,source.subtitle,U.BODY,_paint(kind,U.DARK),U.HEAVY)
-    var note: String = source.get("edit_note",source.form_note) if previous else source.form_note
-    U.wrap(U.txt(copy,note,U.SMALL,_paint(kind,U.INK),U.REGULAR))
+    var frame := _form(source.edit if previous else source.pair, source.subtitle)
     connection_form(frame, kind, previous, prop)
 
 
 func connection_form(frame: Control, kind: String, previous: Dictionary, prop := "", embedded := false) -> void:
     var uid: String = previous.get("id", "")
     var source := links.sources[kind]
-    var fields := U.col(frame,U.SM)
-    U.txt(fields,"Device name",U.SMALL,_paint(kind,U.INK),U.HEAVY)
-    var label := U.input(fields,source.example_name,previous.get("name",""),U.LARGE,source.palette)
+    var fields: Control = frame
+    if not embedded:
+        fields = U.col(U.sheet(frame, U.WHITE, U.R_CARD, U.MD, U.MD), U.MD)
+        U.txt(fields, "Connection", U.LEAD, U.PINE, U.HEAVY)
+    var name_field := U.col(fields, U.XS)
+    U.txt(name_field, "Device name", U.SMALL, U.INK, U.HEAVY)
+    var label := U.input(name_field, source.example_name, previous.get("name", ""), U.LARGE, source.palette)
     label.accessibility_name = "Device name"
     label.max_length = 48
-    U.gap(fields,0,U.XXS)
-    U.txt(fields,source.address_label,U.SMALL,_paint(kind,U.INK),U.HEAVY)
-    var address := U.input(fields,source.example_address,previous.get(source.address_field,""),U.LARGE,source.palette)
+    var address_field := U.col(fields, U.XS)
+    U.txt(address_field, source.address_label, U.SMALL, U.INK, U.HEAVY)
+    var address := U.input(address_field, source.example_address, previous.get(source.address_field, ""), U.LARGE, source.palette)
+    U.interface_text(address)
     address.accessibility_name = source.address_label
     address.max_length = source.address_length
+    var note: String = source.get("edit_note", source.form_note) if previous else source.form_note
+    U.wrap(U.txt(address_field, note, U.SMALL, U.SOFT, U.REGULAR))
     label.text_submitted.connect(func(_value): address.grab_focus())
     if not embedded and not previous and providers[kind].has_method("suggest"):
-        providers[kind].suggest(fields,label,address)
-    var issue:=U.wrap(U.txt(frame,"",U.SMALL,_rust(kind)))
+        providers[kind].suggest(fields, label, address)
     if prop:
-        issue.text="This will link to "+db.title(prop).left(36)+" on the island."
-        U.font_color(issue,_paint(kind,U.PINE))
+        U.wrap(U.txt(fields, "This will link to %s on the island." % db.title(prop), U.SMALL, U.PINE))
+    var issue := U.wrap(U.txt(fields, "", U.SMALL, U.CORAL))
+    issue.hide()
     if not embedded and previous and providers[kind].has_method("draw_device_settings"):
         providers[kind].draw_device_settings(app.modules.options.plugin_settings, frame)
-    if not embedded: U.gap(frame)
     var foot := Layout.flow(frame)
+    foot.alignment = FlowContainer.ALIGNMENT_END
     var submit:=_save.bind(kind,uid,label,address,prop,issue,embedded)
     address.text_submitted.connect(func(_value):submit.call())
     if embedded:
         U.button(foot, "Save & test connection", submit, U.ACTIVE, U.ACTIVE_INK, "wifi").name = "SaveDeviceConnection"
         return
-    if previous:
-        U.button(foot,"Remove",_confirm_remove.bind(uid,foot,issue,kind),U.DANGER_FILL,U.ACTIVE_INK,"trash")
-    U.button(foot,"Cancel",app.back,U.CANCEL_FILL,U.ACTIVE_INK)
-    U.button(foot,"Save" if previous else source.submit,submit,U.ACTIVE,U.ACTIVE_INK,"check")
+    if previous: _remove_confirmation(frame, foot, uid)
+    U.button(foot, "Cancel", app.back, U.CANCEL_FILL, U.ACTIVE_INK)
+    U.button(foot, "Save" if previous else source.submit, submit, U.ACTIVE, U.ACTIVE_INK, "check")
     label.grab_focus.call_deferred()
     if previous:label.select_all()
 
 func _save(kind:String,uid:String,label:LineEdit,address:LineEdit,prop:String,issue:Label,embedded:bool):
     var response:=links.save(kind,uid,label.text,address.text,prop)
     if response.has("error"):
-        issue.text=response.error
-        U.font_color(issue,_rust(kind))
+        issue.text = response.error
+        issue.show()
+        (label if label.text.strip_edges().is_empty() else address).grab_focus()
         return
     if (response.changed or embedded) and providers[kind].has_method("address_saved"):
         providers[kind].address_saved(response.id)
@@ -336,7 +384,7 @@ func _save(kind:String,uid:String,label:LineEdit,address:LineEdit,prop:String,is
         _return_to(response.id)
 
 func _return_to(uid:String):
-    if app.trail and app.trail[-1][0]=="plugin_details":
+    if app.trail and app.trail.back()[0] in ["plugin_details", "device_detail"]:
         app.back()
     elif app.trail and app.trail[-1][0]=="devices":
         app.trail[-1][1]["device"]=uid
@@ -344,12 +392,23 @@ func _return_to(uid:String):
         app.back()
     else:app.open("devices",{"device":uid},false)
 
-func _confirm_remove(uid:String,row:Control,issue:Label,kind: String):
-    U.clear(row)
-    issue.text="Remove this saved device and its island links? Your real device won’t change."
-    U.font_color(issue,_rust(kind))
-    U.button(row,"Keep device",app.back,U.CANCEL_FILL,U.ACTIVE_INK)
-    U.button(row,"Remove device",_remove.bind(uid),U.DANGER_FILL,U.ACTIVE_INK,"trash")
+func _remove_confirmation(frame: Control, actions: Control, uid: String) -> void:
+    var prompt := U.sheet(frame, U.WHITE, U.R_CARD, U.MD, U.MD)
+    prompt.hide()
+    var body := U.col(prompt, U.MD)
+    U.wrap(U.txt(body, "Remove this saved device and its island links?", U.BODY, U.INK))
+    var choices := Layout.flow(body)
+    choices.alignment = FlowContainer.ALIGNMENT_END
+    var keep := U.button(choices, "Keep device", Callable(), U.CANCEL_FILL, U.ACTIVE_INK)
+    U.button(choices, "Remove device", _remove.bind(uid), U.DANGER_FILL, U.ACTIVE_INK, "trash")
+    var remove := U.button(actions, "Remove", func():
+        actions.hide()
+        prompt.show()
+        keep.grab_focus(), U.DANGER_FILL, U.ACTIVE_INK, "trash")
+    keep.pressed.connect(func():
+        prompt.hide()
+        actions.show()
+        remove.grab_focus())
 
 func _remove(uid:String):
     if not links.remove(uid):
@@ -401,5 +460,6 @@ func _attach(prop:String,uid:String):
         app.toast("Couldn’t update the link.","help")
         return
     _world()
-    if app.mode=="device_link":app.back()
-    else:_show()
+    if app.mode == "device_link": app.back()
+    elif app.mode == "device_detail": app.redraw()
+    else: _show()

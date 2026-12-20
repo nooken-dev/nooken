@@ -8,6 +8,7 @@ const Reading = preload("res://plugins/snapmaker/reading.gd")
 const Instrument = preload("res://plugins/snapmaker/instrument.gd")
 const Poll = preload("res://plugins/snapmaker/poll.gd")
 const Camera = preload("res://plugins/snapmaker/camera.gd")
+const Layout = preload("res://ui/menu_layout.gd")
 
 var app
 var db
@@ -21,6 +22,7 @@ var readings: Dictionary[String, Reading] = {}
 var empty := Reading.new()
 var selected := ""
 var live: VBoxContainer
+var scroll: ScrollContainer
 var _live_progress: ProgressBar
 var update_button: Button
 var refresh_note: Label
@@ -30,13 +32,14 @@ func source() -> Dictionary:
         "address_error": "Use a private IPv4 address and optional port.",
         "validate": Poll.printer_host, "title": "3D printers", "pair": "Pair printer",
         "submit": "Pair", "label": "printer", "link_title": "Link a printer",
-        "subtitle": "Moonraker  ·  Read only", "welcome": "Pair this 3D printer",
-        "welcome_note": "Connect to Moonraker over your local network. Printing progress and the current model will appear here.",
-        "form_note": "Use a local IPv4 address. The default port is 7125. Choose Pair to check this printer.",
-        "edit_note": "Use a local IPv4 address. The default port is 7125. Save to check a new address.",
+        "subtitle": "Moonraker  ·  Read only", "edit": "Edit printer",
+        "unlinked_title": "No printer linked", "unlinked_note": "Choose a saved printer to see its print progress and camera here.",
+        "empty_note": "Pair your Snapmaker U1 to see print progress, temperatures, and the camera.",
+        "picker": "Saved printer", "link": "Link printer",
+        "form_note": "Use the printer’s local IPv4 address. The default port is 7125.",
         "example_name": "Workshop printer", "address_label": "Printer address",
         "example_address": "Local IPv4 or IPv4:port", "address_length": 32,
-        "icon": "plus", "palette": Colors.GROUP}
+        "palette": Colors.GROUP}
 
 func start(controller) -> void:
     app = controller
@@ -93,7 +96,7 @@ func _received(uid: String, data: Dictionary) -> void:
     readings[uid] = current
     updated.emit()
     directory.provider_updated(uid)
-    if app.mode == "devices" and directory.selected == uid: _render_live()
+    if app.mode in ["devices", "device_detail"] and directory.selected == uid: _render_live()
     elif app.mode == "device_preview" and app.args.get("device") == uid:
         if not current.preview or current.image_path != app.args.get("image"): app.back()
 
@@ -110,16 +113,19 @@ func summary(record: Dictionary) -> Array:
     var snapshot := _reading(record.id)
     var busy := poll.jobs.has(record.id)
     return [snapshot.status(busy) + ("  ·  " + snapshot.percent() if snapshot.working() else ""),
-        Colors.RUST if snapshot.error else Colors.PINE]
+        U.CORAL if snapshot.error else Colors.PINE]
 
 func header(parent: Control, uid: String) -> void:
     selected = uid
-    U.round_btn(parent, "video_camera", "View printer camera", app.open.bind("printer_camera", {"device": uid}),
-        U.TOOL, Colors.FOG, Colors.INK)
-    update_button = U.button(parent,"Refresh",_user_refresh,Colors.FOG,Colors.INK,"reload", U.TOOL)
+    var camera_button := U.button(parent, "Camera", app.open.bind("printer_camera", {"device": uid}),
+        U.FACE, U.INK, "video_camera", U.TOOL)
+    camera_button.accessibility_name = "View printer camera"
+    update_button = U.button(parent, "Refresh", _user_refresh, U.FACE, U.INK, "reload", U.TOOL)
+    U.min_width(update_button, U.NORMAL)
 
 func draw(parent: Control, _record: Dictionary) -> void:
     live = parent
+    scroll = parent.find_parent("DeviceReadout") as ScrollContainer
     _render_live()
 
 func draw_device_settings(page, parent: Control) -> void:
@@ -153,7 +159,7 @@ func ambience(point: Vector3, right: Vector3) -> Vector3:
     return gain
 
 func _user_refresh():
-    if app.mode!="devices":return
+    if app.mode not in ["devices", "device_detail"]: return
     poll.query(selected)
     directory.provider_updated(selected)
     if is_instance_valid(update_button):
@@ -164,7 +170,6 @@ func _user_refresh():
 
 func _render_live():
     if not is_instance_valid(live) or not is_instance_valid(update_button):return
-    var scroll := live.get_parent() as ScrollContainer
     var offset := scroll.scroll_vertical
     var s:=_reading(selected)
     # Each reading rebuilds the card. Start at the displayed value only when
@@ -176,35 +181,33 @@ func _render_live():
     var busy:bool=poll.jobs.has(selected)
     update_button.disabled=busy
     update_button.text="Checking…" if busy else "Refresh"
-    var hero:=U.sheet(live,Colors.DEEP,U.R_GROUP,U.LG,U.LG)
-    var row:=U.row(hero,U.LG)
-    if not s.has_job() or (not s.tools and not s.bed):U.stretch(hero,true)
-    var icon:=U.button(row,"",app.open.bind("device_preview",{"device":selected,"image":s.image_path}),&"plugins.puffin.snapmaker.render_live_button",Colors.INK,"",U.TILE_XL,0,U.R_CARD)
-    U.min_width(icon, U.WIDE)
-    var art:=U.texture(icon,s.preview if s.preview else U.Art.icon("printer"),0)
-    U.fill(art,U.GAP)
+    var card := U.sheet(live, U.WHITE, U.R_CARD, U.MD, U.MD)
+    var row := U.row(U.col(card, U.SM), U.MD)
     if s.preview:
-        icon.tooltip_text="Enlarge slicer preview"
-        var expand:=U.panel(icon,Colors.DEEP,U.R_SMALL)
-        U.anchor(expand,Control.PRESET_BOTTOM_RIGHT,Vector2(29,29),Vector2(-6,-6))
-        var symbol:=U.glyph(expand,"full",U.ICON_SM,Colors.PAPER)
-        U.anchor(symbol,Control.PRESET_CENTER,Vector2(16,16))
+        var thumbnail := U.button(row, "", app.open.bind("device_preview", {"device": selected, "image": s.image_path}),
+            U.PAPER, U.INK, "", U.TILE_SM, 0, U.R_CONTROL)
+        U.min_width(thumbnail, U.TILE_SM)
+        U.fill(U.texture(thumbnail, s.preview, 0), U.SM)
+        thumbnail.accessibility_name = "Enlarge slicer preview"
+        thumbnail.tooltip_text = thumbnail.accessibility_name
     else:
-        icon.disabled=true
-        icon.mouse_default_cursor_shape=Control.CURSOR_ARROW
-        icon.add_theme_stylebox_override("disabled",U.plate(&"plugins.puffin.snapmaker.render_live_disabled",U.R_CONTROL))
-    var info:=U.col(row,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
+        var art := U.sheet(row, U.FACE, U.R_CONTROL, U.SM, U.SM)
+        art.size_flags_vertical = U.MID
+        U.texture(art, U.Art.icon("printer"), U.EMBLEM)
+    var info := U.col(row, U.XS, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(info)
     var head:=U.row(info,U.SM)
     var trouble:bool=s.state in ["offline","not ready","error","cancelled"]
-    U.badge(head,s.status(busy),Colors.PINK if trouble else (Colors.SUN if s.state=="paused" else Colors.MINT),Colors.RUST if trouble else Colors.DARK)
-    U.gap(head)
+    U.badge(head, s.status(busy), Colors.PINK if trouble else (U.ACTIVE if s.state == "paused" else U.MINT),
+        Colors.RUST if trouble else (U.ACTIVE_INK if s.state == "paused" else U.PINE), U.CAPTION)
     if s.has_job():
-        U.txt(head,s.percent(),U.TITLE,Colors.PAPER,U.HEAVY)
-        var file:=U.trim(U.txt(info,s.filename if s.filename else "Print job",U.LEAD,Colors.WHITE,U.HEAVY))
+        U.gap(head)
+        var percent := U.txt(head, s.percent(), U.HEADING, U.PINE)
+        percent.accessibility_name = "Print progress " + s.percent()
+        var file := U.trim(U.txt(info, s.filename if s.filename else "Print job", U.LEAD, U.INK, U.HEAVY))
         file.mouse_filter=Control.MOUSE_FILTER_PASS
         file.tooltip_text=s.filename
-        var bar:=U.progress_bar(info,U.MD,100.,.01,&"plugins.puffin.snapmaker.render_live_background",Colors.SUN)
+        var bar := U.progress_bar(info, U.SM)
         bar.value=start
         bar.set_meta(&"print_file",s.filename)
         _live_progress=bar
@@ -212,15 +215,15 @@ func _render_live():
         var timing:=[]
         if s.elapsed:timing.append(s.elapsed+" elapsed")
         if s.estimate>s.seconds and s.seconds>=0 and s.working():timing.append("~"+Reading.duration(s.estimate-s.seconds)+" left")
-        if timing:U.trim(U.txt(info,"   ·   ".join(timing),U.SMALL,Colors.PAPER))
+        if timing: U.wrap(U.txt(info, "  ·  ".join(timing), U.SMALL, U.INK, U.REGULAR))
         var summary:=[]
         if s.layer_caption():summary.append(s.layer_caption())
         if s.height>0:summary.append("%.1f mm tall"%s.height)
         if s.layer_height>0:summary.append("%.2f mm layers"%s.layer_height)
-        if summary:U.trim(U.txt(info,"  ·  ".join(summary),U.CAPTION,Colors.MINT,U.REGULAR))
+        if summary: U.wrap(U.txt(info, "  ·  ".join(summary), U.CAPTION, U.SOFT, U.REGULAR))
     else:
         var headline:="No active print"
-        var detail:="New prints will appear here, including a preview when your slicer supplies one."
+        var detail := "Your next print will appear here once it starts."
         match s.state:
             "unknown":
                 headline="Checking the printer" if busy else "Waiting for a reading"
@@ -231,25 +234,28 @@ func _render_live():
             "not ready","error":
                 headline="Printer needs attention"
                 detail="Check the printer’s own display and refresh when it’s ready."
-        U.trim(U.txt(info,headline,U.HEADING,Colors.PAPER,U.HEAVY))
-        U.wrap(U.txt(info,detail,U.SMALL,Colors.MINT,U.REGULAR))
+        U.wrap(U.txt(info, headline, U.HEADING, U.INK))
+        U.wrap(U.txt(info, detail, U.SMALL, U.SOFT, U.REGULAR))
     if s.tools or s.bed:_temperatures(s)
     var note:=U.row(live,U.SM)
     U.glyph(note,"history",U.ICON_SM,Colors.SOFT)
     var update:="Checked "+s.received if s.received else "No reading yet"
     if busy:update="Requesting a new reading"
     elif not service.auto_query:update+="  ·  Manual refresh"
-    refresh_note=U.trim(U.txt(note,update,U.CAPTION,Colors.SOFT,U.REGULAR))
-    if s.speed>0.:U.txt(note,"%d%% speed"%roundi(s.speed*100.),U.CAPTION,Colors.SOFT,U.REGULAR)
+    refresh_note = U.trim(U.txt(note, update, U.CAPTION, U.SOFT, U.REGULAR))
+    U.interface_text(refresh_note)
+    if s.speed > 0.: U.interface_text(U.txt(note, "%d%% speed" % roundi(s.speed * 100.), U.CAPTION, U.SOFT))
     scroll.set_deferred("scroll_vertical",offset)
 
 func _temperatures(s:Reading):
     var header:=U.row(live,U.SNUG)
     U.txt(header,"Temperatures",U.BODY,Colors.INK,U.HEAVY)
-    U.gap(header)
     var position:=s.position_caption()
-    if position:U.txt(header,position,U.SMALL,Colors.SOFT)
-    var slots:=U.row(live,U.SM)
+    if position:
+        var axes := U.trim(U.txt(header, position, U.CAPTION, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_RIGHT))
+        U.interface_text(axes)
+        axes.tooltip_text = position
+    var slots := Layout.tiles(live, s.tools.size() + int(not s.bed.is_empty()), U.TILE_MD, U.SM)
     if s.bed:_temperature(slots,"Bed",s.bed,false)
     for i in s.tools.size():
         if s.tools[i] is Dictionary:_temperature(slots,"Tool "+str(i+1),s.tools[i],s.active_tool==i,s.reel_paint(i),s.material(i))
@@ -283,9 +289,7 @@ func camera(params: Dictionary) -> void:
     if links.kind_for(uid) != "printer" or not host:
         app.back.call_deferred()
         return
-    var bounds := get_viewport().get_visible_rect().size - Vector2.ONE * U.px(U.XXL) * 2.
-    var frame: VBoxContainer = ui.window("Printer camera", mini(1024, int(bounds.x)), mini(720, int(bounds.y)),
-        record.name, false, Colors.GROUP)
+    var frame: VBoxContainer = ui.window("Printer camera", 1024, 720, record.name, false, "", 16. / 9.)
     var viewer := Camera.new()
     frame.add_child(viewer)
     viewer.start(host)
@@ -333,7 +337,8 @@ func _suggestions(result: Dictionary, container: WeakRef, label: LineEdit, addre
     if not is_instance_valid(fields) or fields.is_queued_for_deletion(): return
     var available := _available_printers(result.get("printers",[]))
     if available.is_empty(): return
-    var suggestions := U.row(fields)
-    var saved := U.button(suggestions,"Use saved printer from slicer",Callable(),Colors.MINT,Colors.PINE,"download", U.COMPACT)
-    var count := U.txt(suggestions,"%d available"%available.size() if available.size()>1 else "",U.SMALL,Colors.SOFT,U.REGULAR)
+    var suggestions := Layout.flow(fields)
+    var saved := U.button(suggestions, "Use saved printer from slicer", Callable(), U.FACE, U.INK, "download", U.COMPACT)
+    var count := U.txt(suggestions, "%d available" % available.size(), U.CAPTION, U.SOFT, U.REGULAR)
+    count.visible = available.size() > 1
     saved.pressed.connect(_fill_printer.bind(available,label,address,saved,count))
