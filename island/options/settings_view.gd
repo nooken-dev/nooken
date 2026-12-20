@@ -224,7 +224,7 @@ func _read_stats() -> void:
         if get_viewport().disable_3d:
             _stats.text = "3D rendering paused in Work Focus"
             return
-        var fps := Engine.get_frames_per_second()
+        var fps: int = app.world_rendering.frames_per_second(false)
         var size := Vector2(get_window().size) * get_viewport().scaling_3d_scale
         _stats.text = "%d FPS     %.1f ms/frame     %d × %d px" % [fps,1000./maxi(1,fps),roundi(size.x),roundi(size.y)]
     elif _current == "system":

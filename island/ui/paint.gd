@@ -433,8 +433,24 @@ static func style_slider(slider: Slider) -> void:
         slider.add_theme_stylebox_override(state,stock.get_stylebox(state,type))
     for state in ["grabber","grabber_highlight","grabber_disabled"]:
         bind_appearance(slider,NodePath("theme_override_icons/"+state),_thumb_texture.bind(state))
-    slider.add_theme_stylebox_override("focus",focus_ring(R_CHIP))
+    slider_focus(slider)
     slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+static func slider_focus(slider: Slider) -> void:
+    slider.add_theme_stylebox_override("focus",focus_ring(R_CHIP))
+    var draw_focus := _draw_slider_focus.bind(slider)
+    if not slider.draw.is_connected(draw_focus):
+        slider.draw.connect(draw_focus)
+        slider.focus_entered.connect(slider.queue_redraw)
+        slider.focus_exited.connect(slider.queue_redraw)
+        watch_draw(slider)
+
+
+static func _draw_slider_focus(slider: Slider) -> void:
+    # Native Slider draws a highlighted thumb on focus. Paint also marks the entire control.
+    if slider.has_focus(true) and slider.editable:
+        slider.draw_style_box(slider.get_theme_stylebox("focus"), Rect2(Vector2.ZERO, slider.size))
 
 
 static func progress_bar(parent: Node, height: StringName = MD, maximum := 100., step := .01,

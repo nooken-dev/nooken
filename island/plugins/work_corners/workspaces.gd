@@ -266,7 +266,9 @@ func _redraw() -> void:
         var row := U.row(chip,U.SNUG)
         U.fill(row,U.GAP)
         U.texture(row,app.ui.badge(item[2]),U.ICON_XL)
-        U.trim(U.txt(row,item[1] if Apps.available(item[0]) else "Unavailable",U.SMALL))
+        var caption := U.wrap(U.txt(row,item[1] if Apps.available(item[0]) else "Unavailable",U.SMALL))
+        caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        caption.max_lines_visible = 2
         if active: U.glyph(row,"check",U.ICON_SM,U.PINE)
     U.txt(_preview,"Window layout",U.BODY,U.INK,U.HEAVY)
     var modes := U.row(_preview,U.SM)

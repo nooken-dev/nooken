@@ -3,6 +3,7 @@ extends "res://qa/ui_test.gd"
 
 const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
+const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
 const DEFAULT_SETTLE_MS := 360
@@ -53,6 +54,10 @@ func exercise() -> void:
         await _fail("Could not read the capture cases JSON object.")
         return
     var manifest: Dictionary = json.data
+    var sample_fps: Variant = manifest.get("sample_fps", 0)
+    if (not sample_fps is float and not sample_fps is int) or sample_fps < 0 or sample_fps > 240 or sample_fps != int(sample_fps):
+        await _fail("Use an integer sample_fps of 0 to 240 in the capture cases.")
+        return
     var swatch: Variant = manifest.get("matte")
     if not swatch is String or swatch.length() != 7 or not swatch.begins_with("#") or not Color.html_is_valid(swatch):
         await _fail("Set matte to an opaque #RRGGBB color in the capture cases.")
@@ -95,8 +100,11 @@ func exercise() -> void:
     _report.display_server = DisplayServer.get_name()
     _report.renderer = RenderingServer.get_current_rendering_method()
     _report.rendering_driver = RenderingServer.get_current_rendering_driver_name()
+    _report.graphics_device = RenderingServer.get_video_adapter_name()
 
     await boot(profile)
+    game.world_rendering.sample_fps = int(sample_fps)
+    _report.sample_fps = game.world_rendering.sample_fps
     game.force_input = true
     # This full-window tint belongs to the outer island camera, alongside the 3D scene.
     game.stage.light.edge.get_parent().hide()
@@ -235,7 +243,12 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         db.settings.tutorial_step = Tutorial.Step[lesson.to_upper()]
         game.ui.start_tutorial()
         if not game.ui.teaching(): return _error(id, "The tutorial lesson is unavailable.")
-    if not page.is_empty(): game.open(page, args.duplicate(true))
+    if args.get("sample_asset") == "photo":
+        if page != "web_photo" or not AssetSample.crop(game):
+            return _error(id, "Could not open the sample photo crop.")
+    else:
+        if args.get("sample_asset") == "skipped": AssetSample.skipped(game)
+        if not page.is_empty(): game.open(page, args.duplicate(true))
     var host_issue := await _wait_host(native.get("host_wait", []))
     if host_issue: return _error(id, host_issue)
     await _settle(settle)
@@ -250,6 +263,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     for assertion: Variant in assertions:
         var problem := _assert_state(assertion)
         if problem: return _error(id, problem)
+        if assertion.has("target"): _acted.append(assertion.target)
 
     var frame := {}
     if layout_frame:
@@ -280,6 +294,7 @@ func _reset_case() -> void:
         game.monitors.workspace.palette.dismiss(false)
         if game.work_focus.active or game.monitors.is_focused(): game.monitors.leave()
     game.close_all()
+    game.service.skipped_files.clear()
     if db.hand: game.equip("")
     var owner := root.gui_get_focus_owner()
     if owner: owner.release_focus()
@@ -358,12 +373,11 @@ func _act(step: Variant) -> String:
     var action: String = step.action
     var target: Variant = step.get("target", "")
     if not target is String: return "Step target must be a string."
+    var ms := _duration(step.get("ms", step.get("value") if action == "wait" else 0))
+    if ms < 0: return "Step wait requires 0–%d ms." % MAX_WAIT_MS
     var problem := ""
     match action:
-        "wait":
-            var ms := _duration(step.get("ms", step.get("value")))
-            if ms < 0: return "Wait requires 0–%d ms." % MAX_WAIT_MS
-            await _settle(ms)
+        "wait": pass
         "key":
             problem = await _key(step)
         "click", "right_click", "hover", "press", "release", "scroll", "focus", "type":
@@ -383,6 +397,7 @@ func _act(step: Variant) -> String:
         _:
             return "Unknown native action %s." % action
     if problem: return problem
+    if action == "wait" or ms > 0: await _settle(ms)
     if step.has("host_wait"):
         problem = await _wait_host(step.host_wait)
         if problem: return problem
@@ -595,6 +610,7 @@ func _control_state(node: Control) -> Dictionary:
     var state := {"name": String(node.name), "type": type, "text": text,
         "accessible_name": node.accessibility_name, "tooltip": node.tooltip_text,
         "semantic_text": _semantic_text(node, text), "visible": visible.has_area(), "focused": node.has_focus(),
+        "fully_visible": visible.has_area() and visible.is_equal_approx(rect),
         "focus_visible": node.has_focus(true),
         "rect": _rect_data(rect), "pixel_rect": _rect_data(transform * rect),
         "clipped_pixel_rect": _rect_data(transform * visible) if visible.has_area() else []}

@@ -33,6 +33,8 @@
         const route = query.get('route') || '';
         const platform = query.get('platform') === 'portable' ? 'portable' : 'omarchy';
         const options = {capture, appearance, platform, route: /^[a-z][a-z0-9_-]*$/.test(route) ? route : ''};
+        const fps = Number(query.get('sample_fps'));
+        if (capture && Number.isInteger(fps) && fps > 0 && fps <= 240) options.sample_fps = fps;
         port.onmessage = ({data}) => {
             const {id, asset, status, state, message, command, result, error, diagnostic} = data;
             if (diagnostic) {

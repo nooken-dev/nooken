@@ -3,6 +3,7 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const Motion := preload("res://ui/hud_motion.gd")
 const Layout := preload("res://ui/menu_layout.gd")
+const Book := preload("res://ui/menu_book.gd")
 const STYLE_BANK := "HudMotionStyle"
 const TIMINGS := {"exit_ms": "Exit time", "return_ms": "Return time", "stagger_ms": "Stagger spread"}
 const TIMING_HINTS := {
@@ -29,7 +30,9 @@ func draw(_args: Dictionary) -> void:
     _sliders.clear()
     _readings.clear()
     _values = Motion.preferences(_options.db.settings.get("hud_animation"))
-    var box: VBoxContainer = _options._page("HUD animation", "", "grid", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT), true)
+    var book: Book = _options._book("HUD animation", "", "grid")
+    var box: VBoxContainer = book.scroll_page()
+    U.separation(box, U.SM)
     _build_sample(box)
     var styles := U.col(box, U.SM)
     U.txt(styles, "Transition", U.LEAD, U.INK, U.HEAVY)
@@ -46,12 +49,16 @@ func draw(_args: Dictionary) -> void:
         bar.value_changed.connect(_change_time.bind(key))
         _sliders[key] = bar
     _notice = U.wrap(U.txt(times, "", U.SMALL, U.SOFT))
-    var footer := Layout.flow(box)
+    var footer := Layout.flow(book.footer())
+    U.stretch(footer)
     U.button(footer, "Preview", _preview, U.ACTIVE, U.ACTIVE_INK, "play").name = "HudMotionPreview"
     U.button(footer, "Restore defaults", _restore, U.FACE, U.INK, "undo").name = "HudMotionDefaults"
+    var shortcuts := U.button(footer, "Shortcuts", _options.app.open.bind("hud_shortcuts"), U.FACE, U.INK, "grid")
+    shortcuts.name = "HudMotionShortcuts"
+    shortcuts.accessibility_name = "Edit HUD shortcuts"
+    shortcuts.tooltip_text = "Choose and arrange the controls shown on the HUD."
     var back: Callable = _options.app.back if _options.app.trail else _options.app.close_all
     U.button(footer, "Done", back, U.FACE, U.INK, "check").name = "HudMotionDone"
-    U.button(box, "Edit HUD shortcuts", _options.app.open.bind("hud_shortcuts"), U.FACE, U.INK, "grid")
     _refresh()
 
 

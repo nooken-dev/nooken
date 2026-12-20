@@ -123,6 +123,12 @@ func _desktop() -> void:
         if not await _press("MenuBack"): return
     check(game.mode == "settings" and game.args.category == "desktop", "Dock settings return to Desktop & HUD")
     if not await _press("OpenHudAnimation"): return
+    var scroll := _control("SettingsScroll")
+    var sheet := _control("OptionsPage")
+    for name in ["HudMotionPreview", "HudMotionDefaults", "HudMotionShortcuts", "HudMotionDone"]:
+        var action := _control(name)
+        check(action and not scroll.is_ancestor_of(action) and sheet.get_global_rect().encloses(action.get_global_rect()),
+            name + " can be used without scrolling")
     if not await _press("HudMotionStyle1"): return
     check(_control("HudMotion_stagger_ms").editable, "Center first enables stagger")
     if not await _press("HudMotionPreview"): return

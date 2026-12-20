@@ -4,6 +4,7 @@ const Config := preload("res://config/game_config.gd")
 const SECTION := "world.rendering"
 
 var drawing := true
+var sample_fps := 0
 var _viewport: RID
 var _update_mode := RenderingServer.VIEWPORT_UPDATE_WHEN_VISIBLE
 var _wayland_callbacks := false
@@ -81,8 +82,9 @@ func pace(still: bool, outdoors: bool) -> int:
     return maxi(60, idle_fps * 2)
 
 
-func frames_per_second() -> int:
-    return _fps if _next_draw > 0 and _fps > 0 else Engine.get_frames_per_second()
+func frames_per_second(include_idle := true) -> int:
+    if sample_fps > 0: return sample_fps
+    return _fps if include_idle and _next_draw > 0 and _fps > 0 else Engine.get_frames_per_second()
 
 
 func _set_drawing(value: bool) -> void:

@@ -1,27 +1,37 @@
 extends RefCounted
-## Read the real Wayland panels without changing the host or recording its names.
+## Use sample radios and read the other Wayland panels without recording host names.
 
+const ConnectionsSample := preload("res://options/connections_sample.gd")
+const SystemSample := preload("res://qa/ui_pixel_system_fixture.gd")
 const READS := {
-    "wifi": ["status"], "bluetooth": ["status"], "controls": ["status", "summary"],
+    "controls": ["status", "summary"],
     "clock": ["status", "zones"], "accounts": ["status"], "tray": ["status"],
 }
 
 var _game: Node
 var _generation := 0
 var _answers := {}
+var _system: SystemSample
+var _connections := ConnectionsSample.new()
 
 
 func setup(app: Node) -> void:
-    if not app.qa_path or DisplayServer.get_name() != "Wayland" or not app.feeds.nested:
-        return
+    if not app.qa_path: return
+    app.modules.options.connections.request = _connections.request
+    if DisplayServer.get_name() != "Wayland" or not app.feeds.nested: return
     _game = app
     _game.modules.options.system.transport = _read
-    _game.modules.options.connections.request = _read
+    if OS.get_environment("PUFFIN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
+        _system = SystemSample.new()
+        _game.ui.clock_source = _system.local_datetime
+        _game.ui._clock()
 
 
 func reset() -> void:
     _generation += 1
     _answers.clear()
+    _connections.reset()
+    if _system: _system.reset()
 
 
 func wait_for(tree: SceneTree, keys: Array) -> String:
@@ -43,6 +53,9 @@ func wait_for(tree: SceneTree, keys: Array) -> String:
 
 func _read(job: String, args: Dictionary, reply: Callable) -> void:
     var action: String = args.get("action", "")
+    if _system and SystemSample.READS.has(job):
+        _deliver.call_deferred(_system.respond(job, args), job, action, reply, _generation)
+        return
     if action not in READS.get(job, []):
         reply.call_deferred({"error": "Host changes are disabled during UI capture."})
         return
@@ -50,13 +63,7 @@ func _read(job: String, args: Dictionary, reply: Callable) -> void:
 
 
 func _reply(data: Dictionary, job: String, action: String, reply: Callable, generation: int) -> void:
-    if generation == _generation: _answers[job + "/" + action] = not data.has("error")
     match job:
-        "wifi", "bluetooth":
-            var rows: Array = data.get("networks" if job == "wifi" else "devices", [])
-            for index in rows.size():
-                rows[index].name = ("Network %02d" if job == "wifi" else "Accessory %02d") % (index + 1)
-                rows[index].id = "00:00:00:00:00:%02X" % index
         "accounts":
             for index in data.get("users", []).size():
                 var user: Dictionary = data.users[index]
@@ -69,6 +76,12 @@ func _reply(data: Dictionary, job: String, action: String, reply: Callable, gene
         "tray":
             for index in data.get("items", []).size():
                 data.items[index].title = "Tray item %02d" % (index + 1)
+    _deliver(data, job, action, reply, generation)
+
+
+func _deliver(data: Dictionary, job: String, action: String, reply: Callable, generation: int) -> void:
+    if generation == _generation and action in READS.get(job, []):
+        _answers[job + "/" + action] = not data.has("error")
     if reply.is_valid(): reply.call(data)
 
 

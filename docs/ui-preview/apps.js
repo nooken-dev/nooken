@@ -663,7 +663,7 @@ register('corner_settings','Corner settings','settings',()=>card('Shared by ever
 register('corner_desks','Choose a computer','desktop',()=>hint('Choose where this corner opens its apps.')+
   miniChoices('selectedDesk',desks)+preview(values.selectedDesk%3,desks[values.selectedDesk])+
   actions(to('desktop','Open desk','desktop','primary'),to('build','Build another workstation','build')))
-const presetApps={firefox:'Firefox',editor:'Mousepad',t3:'T3 Code',terminal:'Terminal'}
+const presetApps={firefox:'Firefox',editor:'Mousepad',t3:'T3 Code',terminal:'Terminal',claude:'Claude Code',claude_chat:'Claude Chats'}
 commands.cornerPreset=label=>{
   for(const app of Object.keys(presetApps))values['start_'+app]=gameData.presets[label].includes(app)
   redraw()

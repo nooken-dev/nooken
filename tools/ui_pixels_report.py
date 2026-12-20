@@ -211,12 +211,19 @@ def inspect_capture(root, folder, viewport, case_id, target, index):
         return finish("malformed", f"Cannot decode PNG: {error}")
 
 
-def difference_mask(left, right):
+def maximum_channel_error(left, right):
     from PIL import ImageChops
 
     red, green, blue, alpha = ImageChops.difference(left, right).split()
     rgb = ImageChops.lighter(ImageChops.lighter(red, green), blue)
-    return ImageChops.lighter(rgb, alpha).point([0] + [255] * 255)
+    return ImageChops.lighter(rgb, alpha)
+
+
+CHANGED = [0] + [255] * 255
+
+
+def difference_mask(left, right):
+    return maximum_channel_error(left, right).point(CHANGED)
 
 
 def change_metrics(changes):
@@ -237,14 +244,18 @@ def compare_images(native, guide, matte, path):
 
     if native.mode != "RGBA" or guide.mode != "RGBA" or native.size != guide.size:
         raise ValueError("Pixel comparison needs equal-size RGBA images")
-    changes = difference_mask(native, guide)
+    error = maximum_channel_error(native, guide)
+    changes = error.point(CHANGED)
+    histogram = error.histogram()
     background = Image.new("RGBA", native.size, matte)
     non_matte = {
         name: difference_mask(image, background).histogram()[255]
         for name, image in (("native", native), ("guide", guide))
     }
     save_diff(native, changes, path)
-    return dict(change_metrics(changes), non_matte_pixels=non_matte)
+    return dict(change_metrics(changes), non_matte_pixels=non_matte,
+                channel_error={"one_to_three": sum(histogram[1:4]),
+                               "four_or_more": sum(histogram[4:]), "maximum": error.getextrema()[1]})
 
 
 def baseline_asset(root, group, source, case_id):
@@ -265,6 +276,8 @@ def baseline_fixture_limits(case, previous, indexes, baseline_indexes):
     for key, label in (("browser", "Browser versions"), ("clock", "Guide capture clocks")):
         if indexes["guide"][2].get(key) != baseline_indexes["guide"][2].get(key):
             yield f"{label} differ between runs"
+    if indexes["guide"][2].get("sample_fps", 0) != baseline_indexes["guide"][2].get("sample_fps", 0):
+        yield "The sampled frame rates differ between runs"
 
 
 def baseline_frame_limit(case, previous, before, after):
@@ -334,17 +347,20 @@ def compare_baseline(case, row, images, root, group, indexes, baseline):
             capture["path"] = file.relative_to(root).as_posix()
         result[source] = capture
 
-    before_guide, after_guide = before_images["guide"], images["guide"]
-    if before_guide is not None and after_guide is not None:
-        file = baseline_asset(root, group, "diff", case_id)
-        changes = difference_mask(before_guide, after_guide)
-        save_diff(before_guide, changes, file)
-        result["guide_change"] = dict(change_metrics(changes), diff=file.relative_to(root).as_posix())
+    for source, diff_folder in (("native", "diff-native"), ("guide", "diff")):
+        before, after = before_images[source], images[source]
+        if before is None or after is None:
+            continue
+        file = baseline_asset(root, group, diff_folder, case_id)
+        changes = difference_mask(before, after)
+        save_diff(before, changes, file)
+        result[f"{source}_change"] = dict(change_metrics(changes), diff=file.relative_to(root).as_posix())
 
     before_native, after_native = before_images["native"], images["native"]
+    before_guide = before_images["guide"]
     comparison = row.get("comparison")
     if comparison and before_native is not None and before_guide is not None and not (previous or {}).get("boundary"):
-        native_changed = difference_mask(before_native, after_native).histogram()[255]
+        native_changed = result["native_change"]["changed_pixels"]
         before_count = difference_mask(before_native, before_guide).histogram()[255]
         after_count = comparison["changed_pixels"]
         limits = list(baseline_fixture_limits(case, previous, indexes, baseline["indexes"]))
@@ -434,6 +450,7 @@ def collect_results(manifest, root, sizes=(), review_path=None, baseline_path=No
     if baseline_path is not None:
         evidence = [row["baseline"] for row in rows if "baseline" in row]
         result["baseline"] = {
+            "native_pairs": sum("native_change" in item for item in evidence),
             "guide_pairs": sum("guide_change" in item for item in evidence),
             "controlled_deltas": sum(item.get("game_guide_delta", {}).get("controlled", False) for item in evidence),
             "manifest_issue": baseline_problem,
@@ -609,20 +626,20 @@ def baseline_view(row, anchor):
             sources.append(f'<li><a href="{quote(previous["path"])}">{label} before PNG</a></li>')
         elif previous["status"] != "unrequested":
             issues.append(f'<li>{label} before · {escape(previous["reason"])}</li>')
-    heading = "Guide before and after"
-    panes = ""
-    change = baseline.get("guide_change")
-    if change:
-        heading += f' · {change["changed_pixels"]:,} guide pixels changed'
+    comparisons = []
+    for source, label in (("native", "Game"), ("guide", "Guide")):
+        change = baseline.get(f"{source}_change")
+        if not change:
+            continue
         bounds = bounds_stat(change["bounds"])
-        wipe = wipe_figure(row, f"baseline-wipe-{anchor}", (baseline["guide"]["path"], "Guide before"),
-                           (row["guide"]["path"], "Guide after"), "Guide after reveal")
-        diff = diff_figure(change["diff"], row["viewport"], "Guide pixels changed")
-        panes = f'<p class="stats">{change["changed_pixels"]:,} of {change["total_pixels"]:,} pixels changed{bounds}</p><div class="panes">{wipe}{diff}</div>'
-        sources.append(f'<li><a href="{quote(row["guide"]["path"])}">Guide after PNG</a></li>')
-        sources.append(f'<li><a href="{quote(change["diff"])}">Guide change PNG</a></li>')
-    else:
-        panes = '<p class="subdued">Both guide captures are needed for the before and after view.</p>'
+        wipe = wipe_figure(row, f"baseline-wipe-{source}-{anchor}", (baseline[source]["path"], f"{label} before"),
+                           (row[source]["path"], f"{label} after"), f"{label} after reveal")
+        diff = diff_figure(change["diff"], row["viewport"], f"{label} pixels changed")
+        comparisons.append(f'<h4>{label}</h4><p class="stats">{change["changed_pixels"]:,} of '
+                           f'{change["total_pixels"]:,} pixels changed{bounds}</p><div class="panes">{wipe}{diff}</div>')
+        sources.append(f'<li><a href="{quote(row[source]["path"])}">{label} after PNG</a></li>')
+        sources.append(f'<li><a href="{quote(change["diff"])}">{label} change PNG</a></li>')
+    panes = "".join(comparisons) or '<p class="subdued">Both captures are needed for a before and after view.</p>'
     metrics = ""
     delta = baseline.get("game_guide_delta")
     if delta:
@@ -635,7 +652,7 @@ def baseline_view(row, anchor):
         else:
             issues.extend(f'<li>{escape(limit)}</li>' for limit in delta["limits"])
     return f"""
-<details class="baseline"><summary>{heading}</summary>
+<details class="baseline"><summary>Before and after</summary>
   {metrics}
   {'<ul class="source-issues">' + ''.join(issues) + '</ul>' if issues else ''}
   {panes}
@@ -709,6 +726,9 @@ def report_case(row, group_id):
         guide = comparison["non_matte_pixels"]["guide"]
         statistics = (f'<p class="stats"><strong>{changed:,} changed of {total:,} pixels{rectangle}</strong> '
                       f'<span class="subdued">Non-matte pixels · Game {native:,} · Guide {guide:,}</span></p>')
+        if changed and (severity := comparison.get("channel_error")):
+            statistics += ('<p class="stats subdued">Maximum change in any RGBA channel per pixel · '
+                           f'1–3 units {severity["one_to_three"]:,} · 4–255 units {severity["four_or_more"]:,}</p>')
         sources.append(f'<li><a href="{quote(comparison["diff"])}">Diff PNG</a></li>')
     category = f' · {escape(row["category"])}' if row["category"] else ""
     explanation = f'<p class="subdued">{escape(row["reason"])}</p>' if "reason" in row else ""
@@ -737,12 +757,14 @@ def capture_set_notes(capture_set):
         metadata = capture_set["sources"][source]["metadata"]
         if path:
             links.append(f'<li><a href="{quote(path)}">{label} capture index</a></li>')
-        if metadata.get("game_scene") and metadata.get("renderer"):
-            renderer = escape(str(metadata["renderer"]))
-            scene = escape(str(metadata["game_scene"]))
-            renderers.append(f'<p>{label} rendered {scene} with {renderer}.</p>')
+        if metadata.get("renderer"):
+            names = (metadata[key] for key in ("renderer", "rendering_driver", "graphics_device") if metadata.get(key))
+            description = escape(" · ".join(str(name) for name in names))
+            renderers.append(f'<p>{label} renderer · {description}</p>')
         if metadata.get("browser_graphics"):
             renderers.append(f'<p>Browser graphics driver {escape(str(metadata["browser_graphics"]))}</p>')
+    if fps := capture_set["sources"]["guide"]["metadata"].get("sample_fps"):
+        renderers.append(f'<p>Frame-rate readout sample · {escape(str(fps))} FPS</p>')
     if not links:
         return ""
     coverage = []
@@ -792,7 +814,8 @@ def render_report(result):
                         "The browser and native game use separate renderers and isolated sample states.</p>")
     baseline_note = ""
     if baseline is not None:
-        baseline_note = (f'<p>Baseline coverage · {baseline["guide_pairs"]:,} guide before-and-after pairs · '
+        baseline_note = (f'<p>Baseline coverage · {baseline.get("native_pairs", 0):,} game pairs · '
+                         f'{baseline["guide_pairs"]:,} guide pairs · '
                          f'{baseline["controlled_deltas"]:,} deltas with the same game reference and recorded fixtures.</p>')
         if baseline["manifest_issue"]:
             warnings.append(baseline["manifest_issue"])

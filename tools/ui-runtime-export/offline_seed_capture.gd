@@ -2,6 +2,7 @@ extends "res://qa/ui_test.gd"
 
 const Config := preload("res://config/game_config.gd")
 const Stock := preload("res://options/stock_data.gd")
+const PixelCapture := preload("res://qa/ui_pixel_capture.gd")
 const WELCOME := ["gift_picture", "gift_tape", "gift_record", "gift_snap",
     "gift_letter", "gift_table", "gift_code"]
 
@@ -53,7 +54,9 @@ func exercise() -> void:
         quit(2)
         return
     bundle.store_var({"config":values, "island":save, "catalog":catalog,
-        "preferences":preferences, "stock":{"fields":stock.fields, "names":stock.names}})
+        "preferences":preferences, "stock":{"fields":stock.fields, "names":stock.names},
+        "update":{"revision":PixelCapture.UPDATE_SOURCE, "target":PixelCapture.UPDATE_TARGET,
+            "problem":PixelCapture.UPDATE_FAILURE}})
     bundle.close()
     print("OFFLINE SAMPLE ", JSON.stringify({"revision":save.revision, "objects":save.objects.size(),
         "tiles":save.tiles.size(), "starter_items":WELCOME, "config_roots":values.keys(), "stock_fields":stock.fields.size(),

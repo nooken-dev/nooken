@@ -84,6 +84,7 @@ class PixelReportTests(unittest.TestCase):
         self.assertEqual(row["status"], "different")
         comparison = row["comparison"]
         self.assertEqual(comparison["changed_pixels"], 1)
+        self.assertEqual(comparison["channel_error"], {"one_to_three": 1, "four_or_more": 0, "maximum": 1})
         self.assertEqual(comparison["total_pixels"], 54)
         self.assertEqual(comparison["bounds"], [1, 2, 2, 3])
         self.assertEqual(comparison["non_matte_pixels"], {"native": 1, "guide": 1})
@@ -147,6 +148,7 @@ class PixelReportTests(unittest.TestCase):
         html = (self.root / "report.html").read_text(encoding="utf8")
         self.assertIn('src="9x6/light/baseline/guide/settings.png"', html)
         self.assertIn('data-reveal="Guide after" data-background="Guide before"', html)
+        self.assertIn('data-reveal="Game after" data-background="Game before"', html)
 
     def test_baseline_deltas_are_observational_when_game_or_fixtures_change(self):
         baseline = self.baseline()

@@ -296,3 +296,370 @@
          bindings = Bindings.new()
          bindings.setup(game.db)
      Config.watch(space,["input","input.shortcuts"],_reload_config)
+--- a/options/system_panel.gd
++++ b/options/system_panel.gd
+@@ -2,4 +2,5 @@
+ ## All machine controls go through native jobs. QA must supply its own transport.
+ const U := preload("res://ui/paint.gd")
++const OfflineSample := preload("res://offline_sample.gd")
+ const TABS := {
+     "tray":["Tray", "grid", "taskbar"], "sound":["Sound", "volume", "sound"],
+@@ -27,5 +28,5 @@
+
+ func supported() -> bool:
+-    return OS.get_name() in ["Linux", "Windows"]
++    return OfflineSample.omarchy_enabled() or OS.get_name() in ["Linux", "Windows"]
+
+
+@@ -37,5 +38,9 @@
+     tray.setup(app, self)
+     if not supported(): return
+-    if not app.service.qa:
++    if OfflineSample.omarchy_enabled():
++        transport = app.service.request
++        app.ui.clock_source = app.db.native.system_datetime
++        app.ui._clock()
++    elif not app.service.qa:
+         _windows = OS.get_name() == "Windows" or OS.get_environment("PUFFIN_WSLG") == "1"
+         if not _windows:
+@@ -189,4 +194,7 @@
+
+ func authorize(section: String, args: Dictionary) -> void:
++    if OfflineSample.omarchy_enabled():
++        app.toast("Account authorization requires the native computer.", "help")
++        return
+     if app.service.qa or _windows or not app.feeds.nested: return
+     var space = app.monitors.workspace
+--- a/desktop/app_library.gd
++++ b/desktop/app_library.gd
+@@ -3,6 +3,7 @@
+ ## database off the main thread and keeps launch commands on the Linux side.
+ const U = preload("res://ui/paint.gd")
+ const Apps = preload("res://desktop/linux_apps.gd")
++const Offline := preload("res://offline_sample.gd")
+ const COLS := 4
+ const GRID_ROWS := 4
+ const LIST_ROWS := 7
+@@ -43,7 +44,7 @@
+     app = controller
+     space = app.monitors.workspace
+     app.pages.app_library = present
+-    if OS.get_name()=="Linux": shortcuts.setup(app)
++    if OS.get_name()=="Linux" or Offline.omarchy_enabled(): shortcuts.setup(app)
+     set_process(false)
+     refresh()
+
+--- a/desktop/app_shortcuts.gd
++++ b/desktop/app_shortcuts.gd
+@@ -2,6 +2,7 @@
+ ## Optional shortcuts for GUI programs without a Linux menu entry. The user
+ ## selects one executable locally. No arguments, shell or executable copy.
+ const U = preload("res://ui/paint.gd")
++const Offline := preload("res://offline_sample.gd")
+ const EXECUTE := FileAccess.UNIX_EXECUTE_OWNER | FileAccess.UNIX_EXECUTE_GROUP | FileAccess.UNIX_EXECUTE_OTHER
+ const PRIVATE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
+ var app
+@@ -26,11 +27,24 @@
+ func present(_args: Dictionary) -> void:
+     path = ""
+     var body = app.ui.window("App shortcuts",716,630,"Add a Linux program that has no menu entry.")
+-    U.wrap(U.txt(body,"Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
++    var offline := Offline.omarchy_enabled()
++    U.wrap(U.txt(body,"Choose a sample program to try adding a shortcut to All apps." if offline else
++        "Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
+     var card := U.col(U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.MD))
+     var line := U.row(card,U.GAP)
+     target = U.trim(U.txt(line,"No program selected",U.SMALL,U.SOFT))
+-    U.button(line,"Choose program",_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
++    if offline:
++        var programs := U.dropdown(line,"Choose program")
++        programs.name = "SelectProgram"
++        programs.add_item("Choose program")
++        programs.set_item_disabled(0,true)
++        for program: String in Offline.SHORTCUT_PROGRAMS:
++            programs.add_item(program.get_file())
++            programs.set_item_metadata(programs.item_count - 1,program)
++        programs.select(0)
++        programs.item_selected.connect(func(index: int): _choose(programs.get_item_metadata(index)))
++    else:
++        U.button(line,"Choose program",_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
+     var footer := U.row(card,U.GAP)
+     label = U.input(footer,"Name in All apps")
+     label.max_length = 60
+@@ -40,18 +54,28 @@
+     add.disabled = true
+     U.txt(body,"My shortcuts",U.BODY,U.INK,U.HEAVY)
+     var list := U.stretch(U.col(U.scroll(body,128),U.SNUG))
+-    var folder := DirAccess.open(_folder()) if _local_folder() else null
+-    if folder:
+-        for file in folder.get_files():
+-            if file.begins_with(".") or not file.ends_with(".app") or not folder.is_link(file): continue
+-            var row := U.row(U.sheet(list,U.WHITE,U.R_CONTROL,U.MD,U.SM),U.GAP)
+-            var info := U.stretch(U.col(row,0))
+-            var program := folder.read_link(file)
+-            U.trim(U.txt(info,file.trim_suffix(".app"),U.SMALL,U.INK,U.HEAVY))
+-            U.trim(U.txt(info,program if FileAccess.file_exists(program) else "Program unavailable",U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
+-            U.round_btn(row,"minus","Remove this shortcut only",_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
++    if offline:
++        var entries: Dictionary = app.db.native.shortcut_entries()
++        var files := entries.keys()
++        files.sort()
++        for file: String in files:
++            _shortcut_row(list,file,entries[file],true)
++    else:
++        var folder := DirAccess.open(_folder()) if _local_folder() else null
++        if folder:
++            for file in folder.get_files():
++                if file.begins_with(".") or not file.ends_with(".app") or not folder.is_link(file): continue
++                var program := folder.read_link(file)
++                _shortcut_row(list,file,program,FileAccess.file_exists(program))
+     if not list.get_child_count():
+         U.txt(list,"Shortcuts you add will appear here.",U.SMALL,U.SOFT,U.REGULAR)
++
++func _shortcut_row(list: Control,file: String,program: String,available: bool) -> void:
++    var row := U.row(U.sheet(list,U.WHITE,U.R_CONTROL,U.MD,U.SM),U.GAP)
++    var info := U.stretch(U.col(row,0))
++    U.trim(U.txt(info,file.trim_suffix(".app"),U.SMALL,U.INK,U.HEAVY))
++    U.trim(U.txt(info,program if available else "Program unavailable",U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
++    U.round_btn(row,"minus","Remove this shortcut only",_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
+
+ func _pick() -> void:
+     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,"Choose a trusted Linux program",_choose,
+@@ -61,8 +85,10 @@
+     if app.mode!="app_shortcuts": return
+     path = ""
+     add.disabled = true
+-    if not program.begins_with("/") or not FileAccess.file_exists(program) or program!=program.strip_escapes() \
+-            or program.get_extension().to_lower() in ["exe","desktop"] or not (FileAccess.get_unix_permissions(program)&EXECUTE):
++    var valid := program in Offline.SHORTCUT_PROGRAMS if Offline.omarchy_enabled() else (
++        program.begins_with("/") and FileAccess.file_exists(program) and program==program.strip_escapes()
++        and program.get_extension().to_lower() not in ["exe","desktop"] and bool(FileAccess.get_unix_permissions(program)&EXECUTE))
++    if not valid:
+         app.toast("Choose a Linux executable with permission to run.","help")
+         return
+     path = program
+@@ -75,6 +101,13 @@
+     var title := label.text.strip_edges()
+     if not title or title.begins_with(".") or not title.is_valid_filename() or title != title.strip_escapes():
+         app.toast("Give this shortcut a name without slashes or special characters.","help")
++        return
++    if Offline.omarchy_enabled():
++        if not app.db.native.add_shortcut(title + ".app",path):
++            app.toast("Could not add that shortcut. Choose another name.","help")
++            return
++        app.modules.app_library.refresh(true)
++        app.back()
+         return
+     if not path or not FileAccess.file_exists(path): return
+     if not _local_folder():
+@@ -94,6 +127,11 @@
+     app.back()
+
+ func _remove(file: String) -> void:
++    if Offline.omarchy_enabled():
++        if app.db.native.remove_shortcut(file):
++            app.modules.app_library.refresh(true)
++            app.redraw()
++        return
+     var folder := DirAccess.open(_folder()) if _local_folder() else null
+     if not folder or file.get_file()!=file or not file.ends_with(".app") or not folder.is_link(file):return
+     if folder.remove(file)!=OK:
+--- a/desktop/agent_access.gd
++++ b/desktop/agent_access.gd
+@@ -3,6 +3,7 @@
+ ## device actions, account screens and this permission page stay out of reach.
+ const U = preload("res://ui/paint.gd")
+ const Config = preload("res://config/game_config.gd")
++const Offline := preload("res://offline_sample.gd")
+ const PANELS := ["phone","app_library","settings","style","tuner","sound_detail","help",
+     "islands","projects","corner_desks","corner_preset","computer"]
+ const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
+@@ -17,7 +18,8 @@
+     app.pages.agent_access = present
+
+ func present(_params: Dictionary) -> void:
+-    var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
++    var offline := Offline.omarchy_enabled()
++    var tools := not offline and Config.flag("game.session","agent_tools_enabled",true)
+     var root = app.ui.window("Agent access",738,604,"Local MCP   ·   This play session")
+     var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,U.R_CARD,U.LG,U.MD))
+     U.texture(status,app.ui.badge("agent"),U.BADGE)
+@@ -25,7 +27,8 @@
+     U.stretch(copy)
+     U.txt(copy,"Game tools are connected" if tools else "Game tools are off",U.LEAD,U.DARK,U.HEAVY)
+     U.wrap(U.txt(copy,"Agents can change the weather, build, move around, arrange windows and launch installed apps."
+-        if tools else "Set game.session.agent_tools_enabled in game.toml to let connected agents help.",U.SMALL,U.DARK,U.REGULAR))
++        if tools else ("Explore the session permissions on the sample island." if offline else
++            "Set game.session.agent_tools_enabled in game.toml to let connected agents help."),U.SMALL,U.DARK,U.REGULAR))
+     var body := U.col(U.scroll(root))
+     U.stretch(body)
+     var row := U.row(body,U.GAP)
+--- a/plugins/meetings/meetings.gd
++++ b/plugins/meetings/meetings.gd
+@@ -10,6 +10,7 @@
+ const Art := preload("res://plugins/meetings/artwork.gd")
+ const Agent := preload("res://plugins/meetings/agent.gd")
+ const Share := preload("res://plugins/meetings/source_access.gd")
++const Offline := preload("res://offline_sample.gd")
+ const ID := "puffin.meetings"
+ const MANIFEST := {"id":ID, "name":"Meetings", "version":"1.0.0",
+     "description":"Draw on whiteboards, present slides and let connected agents prepare meeting rooms.",
+@@ -53,7 +54,7 @@
+     manager.add_hook(ID, &"agent_tool", _agent_tool)
+     manager.add_hook(ID, &"agent_panels", func(): return ["meetings"])
+     manager.add_hook(ID, &"agent_source", source_access.resolve)
+-    if OS.get_name() == "Linux":
++    if OS.get_name() == "Linux" or Offline.omarchy_enabled():
+         manager.register_page(ID, "meeting_sources", source_access.present)
+         manager.add_hook(ID, &"agent_access_controls", source_access.controls)
+     app.stage.regenerated.connect(_refresh)
+--- a/options/player_update.gd
++++ b/options/player_update.gd
+@@ -2,6 +2,7 @@
+ ## The Linux player owns downloads, builds and installation across restarts.
+
+ const RESTART := 75
++const OfflineSample := preload("res://offline_sample.gd")
+
+ signal changed
+
+@@ -13,9 +14,38 @@
+ var _child := {}
+ var _output := ""
+ var _finished := false
++var _offline := OfflineSample.enabled()
++var _fixture: Dictionary
++var _fixture_reply: Dictionary
++var _fixture_due := 0
++
++
++func _init() -> void:
++    if not _offline: return
++    _fixture = OfflineSample.sample().get("update", {})
++    revision = _fixture.get("revision", "")
++    _script = ""
++    state = ""
++    problem = ""
++
++
++func offline() -> bool:
++    return _offline
++
++
++func set_offline_state(value: String) -> bool:
++    if not _offline or not supported() or value not in ["idle", "available", "ready", "error", "current"]:
++        return false
++    _fixture_reply.clear()
++    state = "" if value == "idle" else value
++    target = _fixture.target if value in ["available", "ready", "error"] else ""
++    problem = _fixture.problem if value == "error" else ""
++    changed.emit()
++    return true
+
+
+ func supported() -> bool:
++    if _offline: return not _fixture.is_empty()
+     return OS.get_name() == "Linux" and revision.length() == 40 and FileAccess.file_exists(_script)
+
+
+@@ -25,7 +55,7 @@
+
+
+ func working() -> bool:
+-    return not _child.is_empty()
++    return not _child.is_empty() or not _fixture_reply.is_empty()
+
+
+ func check() -> void:
+@@ -43,7 +73,12 @@
+     problem = ""
+     _output = ""
+     _finished = false
+-    _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
++    if _offline:
++        # Use the same terminal reply as the disposable native QA updater.
++        _fixture_reply = {"state":"available" if action == "check" else "ready", "revision":_fixture.target}
++        _fixture_due = Time.get_ticks_msec() + 250
++    else:
++        _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
+     state = phase if working() else "error"
+     if not working(): problem = "Couldn’t start the Puffin Bay updater."
+     changed.emit()
+@@ -51,9 +86,15 @@
+
+ func poll() -> void:
+     if not working(): return
+-    _child.stderr.get_buffer(4096)
+-    _output += _child.stdio.get_buffer(4096).get_string_from_utf8()
+-    var running := OS.is_process_running(_child.pid)
++    var running := false
++    if _offline:
++        if Time.get_ticks_msec() < _fixture_due: return
++        _output += JSON.stringify(_fixture_reply) + "\n"
++        _fixture_reply.clear()
++    else:
++        _child.stderr.get_buffer(4096)
++        _output += _child.stdio.get_buffer(4096).get_string_from_utf8()
++        running = OS.is_process_running(_child.pid)
+     var line := _output.find("\n")
+     var updated := false
+     while line >= 0:
+@@ -67,8 +108,9 @@
+             _finished = state in ["current","available","ready","error"]
+             updated = true
+     if not running:
+-        OS.get_process_exit_code(_child.pid)
+-        _child.clear()
++        if not _offline:
++            OS.get_process_exit_code(_child.pid)
++            _child.clear()
+         if not _finished:
+             state = "error"
+             problem = "The updater stopped before completing. Check the player log."
+--- a/ui/options.gd
++++ b/ui/options.gd
+@@ -956,6 +956,10 @@
+
+
+ func _leave_session() -> void:
++    if player_update.offline() and app.args.get("update_restart", false):
++        app.back()
++        app.toast("Restarting to install the update requires the Linux player.", "help")
++        return
+     var action: String = app.args.get("session_action", "")
+     if action:
+         app.reload_session(action)
+--- a/audio/deck.gd
++++ b/audio/deck.gd
+@@ -92,6 +92,8 @@
+     if _worker:return true
+     var f=path(key)
+     if not FileAccess.file_exists(f):return false
++    # The single-threaded Web export reads the pending track in _loaded().
++    if OS.has_feature("web"):return true
+     _worker=Thread.new()
+     _working_on=key
+     if _worker.start(_read.bind(f))==OK:return true
+@@ -139,12 +141,16 @@
+
+ func _loaded():
+     var id=_pending
+-    if not _worker or _worker.is_alive():return
+-    var song=_worker.wait_to_finish() as AudioStreamOggVorbis
+-    _worker=null
+-    if id!=_working_on:
+-        if not _load(id):_missing(id)
+-        return
++    var song:AudioStreamOggVorbis
++    if OS.has_feature("web"):
++        song=_read(path(id))
++    else:
++        if not _worker or _worker.is_alive():return
++        song=_worker.wait_to_finish() as AudioStreamOggVorbis
++        _worker=null
++        if id!=_working_on:
++            if not _load(id):_missing(id)
++            return
+     if not song or song.get_length()<1.:
+         _missing(id)
+         return

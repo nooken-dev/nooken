@@ -4,16 +4,25 @@ extends RefCounted
 
 const DATA := "res://offline_sample.dat"
 const OBJECTS := "res://offline_objects.pack"
+const TableSheet := preload("res://table/sheet.gd")
+const _MAX_TABLE_BYTES := 8 * 1024 * 1024
+const SystemSample := preload("res://offline_system_fixture.gd")
+const SHORTCUT_PROGRAMS := ["/sample/Apps/FieldNotes.AppImage", "/sample/Apps/ColorPicker", "/sample/Apps/MapEditor.AppImage"]
 static var _snapshot: Dictionary
 static var _options: Dictionary
 
 var _root: String
+var _sample_table := {}
 var _preferences: Dictionary
 var _objects: Dictionary
 var _events: Array[Dictionary]
 var _jobs: Dictionary
 var _next_job := 0
 var _next_id := 0
+var _system := SystemSample.new()
+var _host_reads: Array[String] = []
+var _shortcuts := {}
+var _shortcut_revision := 1
 
 
 static func enabled() -> bool:
@@ -32,6 +41,7 @@ static func browser_options() -> Dictionary:
                 return JSON.stringify({
                     appearance: supplied.appearance || hash.get("appearance") || "",
                     route: supplied.route || hash.get("route") || "",
+                    sample_fps: supplied.sample_fps || 0,
                     platform: platform === "omarchy" ? "omarchy" : "portable",
                     capture: supplied.capture === true || (query.has("capture") && query.get("capture") !== "0")
                 });
@@ -58,8 +68,14 @@ func configure(folder: String) -> String:
     var seed := sample()
     if seed.is_empty(): return _unavailable("without the bundled native sample")
     _root = folder
+    reset_table()
     _preferences = seed.preferences.duplicate(true)
     _objects = seed.island.duplicate(true)
+    # The starter spreadsheet needs a named shelf for the consent workflow.
+    var objects: Dictionary = _objects.objects
+    if omarchy_enabled() and objects.has("bookcase") and objects.bookcase.name.is_empty() \
+            and objects.get("gift_table", {}).get("holder") == "bookcase":
+        objects.bookcase.name = "Garden planning shelf"
     for entry: Dictionary in _preferences.projects.values():
         entry.path = folder.path_join(String(entry.path).get_file())
         DirAccess.make_dir_recursive_absolute(entry.path)
@@ -113,11 +129,19 @@ func start(job: String, arguments: String) -> String:
         "recover": reply = {"items":[]}
         "read", "info":
             reply = _file_job(job, params)
+        "table": reply = _table_job(params)
+        "controls", "clock", "accounts", "tray":
+            if not omarchy_enabled(): return _unavailable(job)
+            reply = _system.respond(job, params)
         _:
             return _unavailable(job)
     _next_job += 1
     _jobs[job] = int(_jobs.get(job, 0)) + 1
-    _events.append({"id":_next_job, "phase":"complete", "data":reply})
+    var event := {"id":_next_job, "phase":"complete", "data":reply}
+    var action: String = params.get("action", "")
+    if not reply.has("error") and action in SystemSample.READS.get(job, []):
+        event.host_read = job + "/" + action
+    _events.append(event)
     return JSON.stringify({"id":_next_job})
 
 
@@ -133,6 +157,8 @@ func _file_job(job: String, params: Dictionary) -> Dictionary:
         meta.path = path
         meta.asset = asset
         return meta
+    if asset == _sample_table.get("asset"):
+        return {"text":_sample_table.text, "name":_sample_table.name, "path":path, "asset":asset}
     var file := FileAccess.open(path, FileAccess.READ)
     if not file or file.get_length() > 1024 * 1024:
         return {"error":"That sample cannot be opened as offline text."}
@@ -140,7 +166,79 @@ func _file_job(job: String, params: Dictionary) -> Dictionary:
     return {"text":file.get_as_text(), "name":name, "path":path, "asset":asset}
 
 
+func _table_job(params: Dictionary) -> Dictionary:
+    var action: String = params.get("action", "read")
+    if action == "duplicate":
+        return {"error":"Save a copy requires the native game."}
+    if action == "paste":
+        return {"error":"Pasting into a table requires the native game."}
+    if action not in ["read", "save"]:
+        return {"error":"Unknown table action."}
+    var item: Dictionary = _objects.get("objects", {}).get("gift_table", {})
+    var asset: String = item.get("asset", "")
+    if asset.is_empty() or params.get("asset") != asset:
+        return {"error":"Choose the bundled Garden plan.csv sample."}
+    if _sample_table.is_empty():
+        var source := _file_job("info", {"asset":asset})
+        if source.has("error"): return source
+        var file := FileAccess.open(source.path, FileAccess.READ)
+        if not file or file.get_length() == 0 or file.get_length() > _MAX_TABLE_BYTES:
+            return {"error":"The bundled garden table could not be read."}
+        var text := file.get_as_text()
+        file.seek(0)
+        var rows: Array = []
+        while file.get_position() < file.get_length():
+            rows.append(Array(file.get_csv_line()))
+        _sample_table = {"asset":asset, "rows":rows, "text":text, "hash":text.sha256_text(),
+            "name":source.name, "bytes":file.get_length(), "style":{
+                "delimiter":",", "bom":false, "newline":"\r\n", "trailing":text.ends_with("\n")}}
+    if action == "read":
+        return {"rows":_sample_table.rows, "hash":_sample_table.hash, "style":_sample_table.style,
+            "name":_sample_table.name, "bytes":_sample_table.bytes}
+    if params.get("hash") != _sample_table.hash:
+        return {"conflict":true}
+    var rows: Variant = params.get("rows")
+    if not rows is Array or rows.is_empty() or rows.size() > TableSheet.MAX_ROWS:
+        return {"error":TableSheet.LIMIT}
+    var text := _table_csv(rows)
+    if text.has("error"): return text
+    var digest: String = text.text.sha256_text()
+    _sample_table.merge({"rows":rows, "text":text.text, "bytes":text.bytes, "hash":digest}, true)
+    return {"hash":digest, "bytes":text.bytes}
+
+
+func _table_csv(rows: Array) -> Dictionary:
+    var lines := PackedStringArray()
+    var byte_count := 0
+    var newline: String = _sample_table.style.newline
+    for row in rows:
+        if not row is Array or row.is_empty() or row.size() > TableSheet.MAX_COLS or row.size() * rows.size() > TableSheet.MAX_CELLS:
+            return {"error":TableSheet.LIMIT}
+        var cells := PackedStringArray()
+        for value in row:
+            if not value is String: return {"error":"Table cells contain literal text."}
+            if value.to_utf8_buffer().size() > TableSheet.MAX_FIELD:
+                return {"error":TableSheet.FIELD_LIMIT}
+            if value.contains(",") or value.contains("\"") or value.contains("\n") or value.contains("\r"):
+                value = '"' + value.replace('"', '""') + '"'
+            cells.append(value)
+        var line := ",".join(cells)
+        byte_count += line.to_utf8_buffer().size()
+        if byte_count + (lines.size() + 1) * newline.length() > _MAX_TABLE_BYTES:
+            return {"error":"This table is larger than 8 MiB."}
+        lines.append(line)
+    var text := newline.join(lines) + (newline if _sample_table.style.trailing else "")
+    return {"text":text, "bytes":text.to_utf8_buffer().size()}
+
+
+func reset_table() -> void:
+    _sample_table.clear()
+
+
 func poll() -> String:
+    for event in _events:
+        var key: String = event.get("host_read", "")
+        if key and key not in _host_reads: _host_reads.append(key)
     var payload := JSON.stringify(_events)
     _events.clear()
     return payload
@@ -148,6 +246,20 @@ func poll() -> String:
 
 func cancel(job: int) -> void:
     _events = _events.filter(func(item: Dictionary) -> bool: return item.id != job)
+
+
+func host_reads() -> Array[String]:
+    return _host_reads.duplicate()
+
+
+func reset_system_fixture() -> void:
+    _system.reset()
+    _host_reads.clear()
+    for event in _events: event.erase("host_read")
+
+
+func system_datetime() -> Dictionary:
+    return _system.local_datetime()
 
 
 func change(patch: String, commit: bool) -> String:
@@ -206,6 +318,38 @@ func worker_path(_id: String, _area: String, _from: Vector2, _to: Vector2, _radi
     pass
 
 
+func shortcut_entries() -> Dictionary:
+    return _shortcuts.duplicate()
+
+
+func add_shortcut(file: String, program: String) -> bool:
+    if not omarchy_enabled() or program not in SHORTCUT_PROGRAMS or _shortcuts.has(file): return false
+    if not file.ends_with(".app") or file.begins_with(".") or file != file.strip_escapes() or not file.is_valid_filename(): return false
+    _shortcuts[file] = program
+    _shortcut_revision += 1
+    return true
+
+
+func remove_shortcut(file: String) -> bool:
+    if not _shortcuts.erase(file): return false
+    _shortcut_revision += 1
+    return true
+
+
+func reset_shortcuts() -> bool:
+    if _shortcuts.is_empty(): return false
+    _shortcuts.clear()
+    _shortcut_revision += 1
+    return true
+
+
+func _shortcut_catalog() -> Array:
+    var apps := []
+    for file: String in _shortcuts:
+        apps.append({"kind":"xdg-" + file.sha256_text().left(32), "name":file.trim_suffix(".app")})
+    return apps
+
+
 func desktop_clipboard_generation() -> int:
     return 0
 
@@ -214,7 +358,8 @@ func desktop_command(_host: int, action: String, _slot: int, _argument: String) 
     match action:
         "list": return JSON.stringify({"windows":[]})
         "info": return JSON.stringify({"monitors":[], "detached_agents":[]})
-        "catalog", "catalog_poll": return JSON.stringify({"apps":[], "icons":{}, "pending":false, "revision":1})
+        "catalog", "catalog_poll":
+            return JSON.stringify({"apps":_shortcut_catalog(), "icons":{}, "pending":false, "revision":_shortcut_revision})
         "metrics": return JSON.stringify({})
         "pump": return JSON.stringify({"count":0})
         "end_metrics", "shutdown": return JSON.stringify({})
@@ -227,6 +372,10 @@ func media(action: String, _value: String) -> String:
 
 func web(_slot: int, action: String, _value: String, _size: Rect2i) -> String:
     return JSON.stringify({}) if action in ["shutdown", "provider", "zooms"] else _unavailable("host browser " + action)
+
+
+func print_photo(_name: String, _size: Vector2i, _pixels: PackedByteArray) -> String:
+    return JSON.stringify({"error":"Saving a crop to Pockets requires the native player."})
 
 
 func _unavailable(feature: String) -> String:
