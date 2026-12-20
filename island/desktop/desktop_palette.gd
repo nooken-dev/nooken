@@ -4,6 +4,11 @@ extends CanvasLayer
 const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const ROWS := 7
+const ACTIONS := [
+    ["All apps","grid","grid"],["Keyboard shortcuts","keys","keyboard"],["Find across computers","find","find"],
+    ["Focus mode","focus","moon"],["Files","files","folder"],["Dwindle layout","dwindle","dwindle"],
+    ["Floating layout","floating","floating"],["Tiled layout","tiled","tiled"],["Niri layout","niri","niri"]
+]
 const KEYS := [
     ["Launcher","Space"],["All apps grid","Alt + Space"],["Keyboard shortcuts","K"],
     ["Focus mode · pause island and mute game","P"],["Focus a neighboring window","←  ↑  ↓  →"],
@@ -91,7 +96,7 @@ func open(page := "launcher") -> void:
         editor = preload("res://desktop/key_editor.gd").new()
         editor.draw(self,_panel)
         return
-    _panel.custom_minimum_size.x = 704.
+    U.min_width(_panel,U.BOOK_WIDTH)
     var body := U.col(_panel,U.MD)
     var header := U.row(body,U.GAP)
     if kind == "launcher":
@@ -112,9 +117,12 @@ func open(page := "launcher") -> void:
     U.round_btn(header,"close","Dismiss    Esc",dismiss,U.COMPACT).name = "DismissPalette"
     _field = U.input(body,"Search installed apps and open windows" if kind=="launcher" else "Filter by shortcut or action","",U.LARGE)
     _field.name = "LauncherQuery"
+    # The query opens focused. Replace the rim in place so that the rounded
+    # corners stay concentric when moving between the field and header.
+    _field.add_theme_stylebox_override("focus",U.focus_ring(U.R_SMALL,U.PINE,U.SELECT,true))
     _field.text_changed.connect(_search)
     _list = U.col(body,U.XS)
-    _list.custom_minimum_size.y = ROWS*53.-4.
+    U.bind_appearance(_list,^"custom_minimum_size:y",_list_height)
     _hint = U.trim(U.txt(body,"",U.CAPTION,U.SOFT,U.REGULAR))
     _field.grab_focus()
     if kind == "launcher":
@@ -123,6 +131,10 @@ func open(page := "launcher") -> void:
         if game.modules.app_library.pending and not game.modules.app_library.indexed.is_connected(_updated):
             game.modules.app_library.indexed.connect(_updated,CONNECT_ONE_SHOT)
     _search("")
+
+
+func _list_height() -> float:
+    return ROWS * U.px(U.LARGE) + (ROWS - 1) * U.px(U.XS)
 
 
 func has_query() -> bool:
@@ -189,9 +201,7 @@ func _index() -> void:
         var label := Apps.display_name(item[0])
         _candidates.append({"name":label,"app":item[0],"icon":item[2],"tag":"New window" if running.has(item[0]) else "App",
             "terms":Apps.keywords({"kind":item[0]})})
-    for item in [["All apps","grid","all_apps"],["Keyboard shortcuts","keys","help"],["Find across computers","find","find"],
-            ["Focus mode","focus","moon"],["Files","files","folder"],["Dwindle layout","dwindle","split"],
-            ["Floating layout","floating","copy"],["Tiled layout","tiled","grid"],["Niri layout","niri","niri"]]:
+    for item in ACTIONS:
         var terms: String = item[1]
         if terms=="files":
             if Apps.available("nautilus"): continue

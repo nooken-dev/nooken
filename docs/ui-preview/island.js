@@ -129,6 +129,7 @@ function go(id,replace=false){
   if(!closed&&keyboard)(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
 }
 function defaultParent(){
+  if(view==='launcher')return 'hud'
   if(guide||closed||isSettings()||view==='index')return ''
   if(view==='window_style')return 'window_settings'
   if(pluginForPage(view))return 'plugins'
@@ -241,6 +242,7 @@ function layout(){
     }
   }
   if(id==='character_rule')refreshCharacterActions()
+  if(id==='launcher')setupLauncher()
   if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
   fitHUD()
   previewPage()
@@ -248,6 +250,10 @@ function layout(){
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
 function fitHUD(){
+  if(!guide&&view==='launcher'){
+    const query=$('#launcher-query')
+    query.placeholder=query.clientWidth<390?'Search apps and windows':query.getAttribute('aria-label')
+  }
   if(!closed&&view!=='hud_shortcuts')return
   fitDock()
   sizeWidgetColumn()

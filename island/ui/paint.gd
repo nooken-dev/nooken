@@ -977,6 +977,9 @@ static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
         size: Variant = ACTION, bg: Variant = FOG, fg: Variant = INK, themed := true) -> Button:
     var c := button(p,"",action,bg,fg,key,size,0,R_FRAME,BODY,themed)
+    # Ink and badges already carry mipmaps. Sample them like U.texture does,
+    # including when an illustrated icon is assigned after construction.
+    c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     bind_appearance(c, ^"custom_minimum_size:x", control_size.bind(size))
     c.tooltip_text = hint
     c.accessibility_name = hint
@@ -987,7 +990,11 @@ static func badge_button(parent: Node, key: String, hint: String, action: Callab
         size: Variant, bg: Variant = FOG) -> Button:
     var button := round_btn(parent,"",hint,action,size,bg)
     button.icon = badge_texture("res://badges/%s.svg" % key)
-    icon_width(button, ICON_XL if size in [DENSE, COMPACT, TOOL] else ICON_FEATURE)
+    var art := ICON if size in [DENSE, COMPACT] else ICON_XL if size == TOOL else ICON_FEATURE
+    # Icon scale and control scale can move in opposite directions. Keep the
+    # square's diagonal within the circular frame even at the smallest size.
+    bind_appearance(button, ^"theme_override_constants/icon_max_width", func() -> int:
+        return mini(_icon_width(art),floori(control_size(size) / sqrt(2.))))
     return button
 
 

@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
-SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "hud")
-STYLES = ("island", "widgets", "stock", "dock", "window-preview")
+SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "hud")
+STYLES = ("island", "widgets", "stock", "dock", "window-preview", "launcher")
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
@@ -23,6 +23,8 @@ ROLES = {
     "edge": "frame_edge", "sea": "heading", "tint": "mint", "hover-fill": "button_hover_accent",
     "ring": "button_focus", "red": "coral", "rim": "frame_rim", "key": "keycap",
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
+    "launcher-shade": "desktop.launcher_shade", "launcher-tag": "desktop.launcher_tag",
+    "launcher-selection": "teal", "launcher-focus": "pine", "input-border": "input_border",
     **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
         "clock_background", "foreground", "screen", "glass_edge", "case_wall",
         "cpu", "memory", "disk", "gpu",
@@ -42,6 +44,7 @@ METRICS = {
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
+    "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
     "watch-height": "ROW_LG", "watch-compact-height": "HERO", "watch-ring": "WIDGET_RING",
     "watch-icon-size": "ICON_MD", "watch-reading-gap": "XXS",
     "watch-value-size": "LEAD", "watch-narrow-value-size": "SMALL",
@@ -127,6 +130,8 @@ def theme_variables(stock, mode):
     for name, role in ROLES.items():
         if name in ("ink", "soft", "red") and role + "_text" in palette:
             role += "_text"
+        if name in ("launcher-selection", "launcher-focus") and role + "_border" in palette:
+            role += "_border"
         value = palette[role]
         if value.startswith("$"):
             value = stock["colors"][value[1:]]
@@ -228,6 +233,8 @@ def game_data(stock):
     # Chart color roles use Godot's &"name" StringName literal.
     regions = gd_literal(source(ISLAND / "ui/chart.gd").replace('&"chart.', '"chart.'), "STYLES")
     examples = source(ISLAND / "options/window_preview.gd")
+    launcher = source(ISLAND / "desktop/desktop_palette.gd")
+    apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
     data = {
         "menu": {
@@ -244,6 +251,11 @@ def game_data(stock):
         "windowScenes": gd_literal(examples, "SCENES"),
         "windowNotes": gd_literal(examples, "NOTES"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
+        "launcher": {
+            "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(launcher, "ACTIONS"),
+            "apps": gd_literal(apps, "SHORTCUTS"), "terms": gd_literal(apps, "TERMS"),
+            "badges": gd_literal(source(ISLAND / "ui/hud.gd"), "APP_BADGES"),
+        },
         "records": asset(SOURCE / "assets/records.webp"),
         "landscapes": landscapes,
         "regionStyles": {key: [style[0], style[4], style[3]] for key, style in regions.items()},
