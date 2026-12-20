@@ -9,7 +9,9 @@ const ID := "puffin.watch"
 func test_readings() -> void:
     var r := Readings.new()
     r.read({"serial":1,"cpu_percent":null,"disk_available_bytes":8,"disk_total_bytes":0},10)
-    check(r.levels == Vector3.ONE * -1. and r.value(0) == "—" and r.gpu_value() == "—" and r.hud_value("ram_available") == "—", "Unknown and unavailable readings aren’t shown as zero")
+    check(r.levels == Vector3.ONE * -1. and r.value(0) == "—" and r.gpu_value() == "—" and
+        r.hud_value("ram_available") == "—" and r.hud_memory_detail().is_empty(),
+        "Unknown and unavailable readings aren’t shown as zero")
     var packet := {"serial":2,"memory_total_bytes":1000,"memory_available_bytes":300,
         "cpu_percent":31.5,"disk_total_bytes":2048,"disk_available_bytes":512,"gpu_percent":42.3,
         "gpu_temperature_c":63.7,"vram_bytes":1024,"vram_total_bytes":4096,"logical_cpus":16}
@@ -19,7 +21,13 @@ func test_readings() -> void:
     check(r.hud_value("gpu_temperature") == "64 °C" and r.hud_value("vram") == "1.0 KiB" and
         r.hud_value("disk_used") == "75%" and r.hud_value("logical_cpus") == "16" and r.hud_level("vram") == .25,
         "Additional Watch metrics use the right units and ratios")
+    check(r.hud_memory_detail() == "700 / 1000 B", "The HUD prints a shared memory unit once")
     check(not r.read(packet,1050) and r.history.size() == 2,"Native samples are plotted only once")
+    packet.serial += 1
+    packet.memory_available_bytes = 1536
+    packet.memory_total_bytes = 2048
+    r.read(packet, 1090)
+    check(r.hud_memory_detail() == "512 B / 2 KiB", "The HUD keeps both units for mixed memory capacities")
     for i in 100:
         packet.serial += 1
         r.read(packet,2010+1000*i)

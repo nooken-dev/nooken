@@ -67,9 +67,19 @@ frame.onload = () => {
       const monitor = get('.w-watch .widget-face'), clock = get('.w-environment .widget-face')
       check(!monitor.querySelector('[data-clock],[data-dayline]'), 'Watch displays system readings only')
       const metrics = [...monitor.querySelectorAll('[data-metric]')]
-      check(metrics.map(el => el.dataset.metric).join() === 'cpu,ram,gpu,disk_free' &&
-            metrics.every(el => el.querySelector('.sym') && el.querySelector('b') && el.title),
-            'The Watch includes four hardware icons with named readings at '+width)
+      check(metrics.map(el => el.dataset.metric).join() === 'cpu,gpu,ram' &&
+            metrics.map(el => el.querySelector('small').textContent).join() === 'CPU,GPU,MEMORY' &&
+            metrics.every(el => el.querySelector('.sym') && el.querySelector('b') && el.title &&
+                                el.querySelector('.watch-meter').getBoundingClientRect().width > 0),
+            'The stock monitor has three labeled hardware rows with usage bars at '+width)
+      check(monitor.querySelector('.watch-capacity').textContent === '23 / 192 GiB',
+            'The memory row includes used and total capacity at '+width)
+      const gauge = monitor.querySelector('.system-rings')
+      const divider = monitor.querySelector('.watch-divider')
+      const narrow = monitor.closest('.w-watch').hasAttribute('data-narrow')
+      check((gauge.getBoundingClientRect().width > 0) === !narrow &&
+            (divider.getBoundingClientRect().width > 0) === !narrow,
+            'The gauge and divider adapt together at '+width)
       check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
             'The clock shows the date and time at '+width)
       for (const id of bay.ids) {

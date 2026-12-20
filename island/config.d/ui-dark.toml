@@ -824,14 +824,15 @@ skin_caramel = "$wardrobe_skin_shadow"
 # Surface and outline of the island system monitor.
 widget_surface = "$watch_monitor_surface_dark"
 widget_outline = "$watch_monitor_outline_dark"
-# Inset behind the circular gauge and its unfilled track.
+# Dock dial inset and the unfilled bars and rings in the HUD.
 widget_dial = "$watch_monitor_dial_dark"
 widget_track = "$watch_monitor_track_dark"
 # Text and metric accents on the system monitor.
-widget_ink = "$wearable_widget_text"
-widget_cpu = "$watch_cpu_label_on_dark"
-widget_memory = "$watch_memory_label_on_dark"
-widget_gpu = "$native_icon_lilac"
+widget_ink = "$watch_monitor_ink_dark"
+widget_muted = "$watch_monitor_muted_dark"
+widget_cpu = "$watch_monitor_cpu_dark"
+widget_memory = "$watch_monitor_memory_dark"
+widget_gpu = "$watch_monitor_gpu_dark"
 widget_disk = "$watch_disk_label_on_dark"
 # Wearable HUD clock panel on hover.
 clock_hover_background = "#174d55f5"

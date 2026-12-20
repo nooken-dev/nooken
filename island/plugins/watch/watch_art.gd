@@ -30,11 +30,18 @@ static func box(c: CanvasItem, rect: Rect2, color: Variant, radius: Variant) -> 
     c.draw_style_box(U.plate(color,radius,0,0,0,U.CLEAR,0,false),rect)
 
 
-static func pulse(c: CanvasItem, center: Vector2, scale: float, color: Color) -> void:
+static func pulse(c: CanvasItem, center: Vector2, scale: float, color: Color, rounded := false) -> void:
     var line := PackedVector2Array()
     for pt: Vector2 in [Vector2(-15,0),Vector2(-7,0),Vector2(-3,-9),Vector2(3,9),Vector2(7,0),Vector2(15,0)]:
         line.append(center + pt * scale)
-    c.draw_polyline(line,color,maxf(1.5,3.7 * scale),true)
+    if not rounded:
+        c.draw_polyline(line, color, maxf(1.5, 3.7 * scale), true)
+        return
+    var stroke := 3. * scale
+    for i in range(1, line.size()):
+        c.draw_line(line[i - 1], line[i], color, stroke, true)
+    for pt in line:
+        c.draw_circle(pt, stroke * .5, color, true, -1., true)
 
 
 static func rings(c: CanvasItem, center: Vector2, radius: float, values: Vector3, selected := -1) -> void:
