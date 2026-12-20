@@ -66,7 +66,7 @@ function input(label,key,initial='',placeholder='',area=false,maxLength=0){
 }
 const search=(label,key='list',value='')=>`<label class="bay-search">${icon('find')}<input class="sink-text" type="search" data-filter="${key}" value="${esc(value)}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off"></label>`
 const chips=entries=>`<div class="bay-tiles">${entries.map(id=>`<button class="choice" data-go="${id}">${badge(screens.get(id)?.ico||'grid')}<span>${esc(name(id))}</span></button>`).join('')}</div>`
-const progress=(n=68)=>`<div class="bay-meter" role="progressbar" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><i style="width:${n}%"></i></div>`
+const progress=(n=68,label='')=>`<div class="bay-meter" role="progressbar"${label?` aria-label="${esc(label)}"`:''} aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><i style="width:${n}%"></i></div>`
 const preview=(n,caption='')=>`<div role="img" aria-label="${esc(caption||'Island preview')}" class="bay-picture scene-${n}">${caption?'<b>'+esc(caption)+'</b>':''}</div>`
 const status=(text)=>`<span class="sink-tag ready">${icon('check')}${esc(text)}</span>`
 const keyList=list=>`<div class="key-list">${list.map(([k,info])=>`<div><kbd>${esc(k)}</kbd><span>${esc(info)}</span></div>`).join('')}</div>`
@@ -93,6 +93,7 @@ const isSettings=()=>view==='settings'
 const islandTabs=Object.keys(gameData.menu.island)
 const settingOwners={
   stats:'graphics',screens:'graphics',keys:'controls',window_style:'desktop_hud',bluetooth:'connectivity',
+  window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
   character_rule:'agents',...gameData.menu.owners
 }
 function beginMenu(){
@@ -147,11 +148,14 @@ function go(id,replace=false){
   if(guide)page=chapter
   view=guide?'settings':screens.has(id)?id:'settings'
   detail='';closed=fieldModes.includes(view)&&!guide
-  if(entering||closed||guide||isSettings()||id==='index')beginMenu()
+  if(entering||closed||guide||isSettings()||id==='index'||(root!=='settings'&&settingsDetail()))beginMenu()
   else if(root!=='settings'&&islandTabs.includes(view))root=view
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
   if(!closed&&keyboard&&!['launcher','app_library','keys','window_name'].includes(id))(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
+}
+function settingsDetail(){
+  return !guide&&!closed&&!!(settingOwners[view]||pluginForPage(view))
 }
 function defaultParent(){
   if(['launcher','app_library','device_detail','printer_camera'].includes(view))return 'hud'
@@ -180,7 +184,7 @@ function back(){
   if(returnToTutorial())return
   while(history.length&&!routeAvailable(history.at(-1).view))history.pop()
   const state=history.pop()
-  if(!state){
+  if(!state||(state.view==='hud'&&settingsDetail())){
     const parent=defaultParent()
     if(parent){go(parent,true);return}
     if(guide||closed){go('settings',true);return}
@@ -206,13 +210,23 @@ function showTrail(){
   const trail=$('#trail')
   trail.replaceChildren()
   trail.hidden=true
+  trail.toggleAttribute('data-settings-parent',settingsDetail())
   if(closed||guide)return
+  const labelFor=state=>state.guide?chapters[state.page]:state.view==='settings'?categories[state.cat]:name(state.view)
+  if(settingsDetail()){
+    const caller=history.at(-1)
+    const parent=defaultParent()
+    const label=caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
+    if(!label)return
+    trail.hidden=false
+    trail.innerHTML=act('Back','back','back')+`<span class="parent-label">${esc(label)}</span>`
+    return
+  }
   const parts=[]
   for(let i=history.length-1;i>=0&&parts.length<2;i--){
     const state=history[i]
     if(fieldModes.includes(state.view))break
-    const label=state.guide?chapters[state.page]:state.view==='settings'?categories[state.cat]:name(state.view)
-    parts.unshift(`<button class="crumb" data-act="ancestor:${i}">${esc(label)}</button>`)
+    parts.unshift(`<button class="crumb" data-act="ancestor:${i}">${esc(labelFor(state))}</button>`)
     if(i<=rootAt||state.view==='settings'||state.view==='index'||state.guide)break
   }
   if(!parts.length&&!history.length&&defaultParent())parts.push(`<button class="crumb" data-act="back">${esc(name(defaultParent()))}</button>`)
@@ -232,7 +246,8 @@ function chooseTab(i){
   render(true,'#heading')
 }
 function openNavigation(button){
-  if(guide||root==='settings')openOptions(button,guide?'UI guide':'Settings',names(),index(),navigate,icons().map(icon))
+  button.toggleAttribute('data-hide-scrollbar',!guide&&root==='settings')
+  if(guide||root==='settings')openOptions(button,guide?'UI guide':'Settings category',names(),index(),navigate,icons().map(icon))
   else openOptions(button,'Island menu',islandTabs.map(name),islandTabs.indexOf(root),chooseTab,islandTabs.map(id=>glyph(screens.get(id).ico)))
 }
 function redraw(){render(false)}
@@ -265,10 +280,12 @@ function layout(){
   if(closed&&!guide&&id==='hud'&&held>=0&&!pockets[held])held=-1
   const behind=['launcher','app_library','keys','window_name'].includes(id)?history.at(-1)?.view:''
   const desktop=behind==='desktop'||['browser','editor','t3'].includes(behind)
-  world.hidden=!closed&&!desktop
-  world.inert=desktop
+  const dockPreview=id==='dock_settings'
+  world.hidden=!closed&&!desktop&&!dockPreview
+  world.inert=desktop||dockPreview
   if(closed)world.innerHTML=workerRoutes.includes(id)?workerMenu(id):worldView()
   else if(desktop)world.innerHTML=launcherDesktop(behind)
+  else if(dockPreview)world.innerHTML=appDock(true)
   else world.replaceChildren()
   syncSharingIndicator()
   refreshGameplay()
@@ -285,6 +302,7 @@ function layout(){
   $('#flip').innerHTML=icon(guide?'settings':'bookmark')+'<span>'+(guide?'Settings':'UI guide')+'</span>'
   $('#flip').setAttribute('aria-label',guide?'Settings':'UI guide')
   showTrail()
+  $('#close').toggleAttribute('data-return',id==='dock_settings'&&history.length>0&&history.at(-1).view!=='hud')
   const rail=$('.rail')
   const island=!guide&&root!=='settings'
   rail.setAttribute('aria-label',guide?'Guide chapters':island?'Island menu':'Settings categories')
@@ -335,6 +353,7 @@ function layout(){
   if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
   fitHUD()
   fitNativeBook()
+  fitEditHud(previous)
   placeWorkerMenu()
   if(id==='loading')playLaunchPreview()
   if(id==='loading_failed')world.querySelector('.launch-sample button').focus({preventScroll:true})
@@ -352,21 +371,23 @@ function fitNativeBook(){
   const {books,owners}=gameData.menu
   const scale=nativeCanvasScale()
   const native=!closed&&!guide&&!body.hasAttribute('data-device-window')&&view!=='window_style'&&
-    (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view))&&!!scale
+    (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||!!desktopStockScopes[view])&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return
   const pixels=key=>gameData.paint.metrics[key][1]
   const width=innerWidth/scale,height=innerHeight/scale
   const left=Math.max(pixels('GUTTER')+pixels('XL'),Math.min(width*.055,pixels('TILE_MD')))
+  const room=Math.max(width-left-pixels('LG'),0)
   const maxHeight=view==='phone'?appliedStock('ui.phone.max_height_px'):pixels('BOOK_HEIGHT')
   const bookHeight=Math.min(maxHeight,height-pixels('GUTTER')-pixels('LG'))
   const top=Math.max(pixels('GUTTER'),(height-bookHeight)*.5-pixels('GAP'))
   if(view==='phone')book.style.setProperty('--phone-height-fitted',bookHeight+'px')
-  for(const [key,value] of Object.entries({'--native-book-scale':scale,'--native-book-x':left+'px','--native-book-y':top+'px'})){
+  for(const [key,value] of Object.entries({'--native-book-scale':scale,'--native-book-x':left+'px','--native-book-y':top+'px','--native-book-room':room+'px'})){
     book.style.setProperty(key,value)
   }
 }
 function fitHUD(){
+  if(view==='dock_settings'&&!guide){fitDock();return}
   if(!closed&&view!=='hud_shortcuts')return
   if(view==='hud')fitHudSpacing()
   fitDock()
@@ -378,6 +399,7 @@ function changed(key,b){
   if(guide)return
   if(key.startsWith('watchMetric_'))changeWatchMetric(key.slice('watchMetric_'.length),values[key])
   previewChange(key)
+  if(view==='dock_settings'&&key==='dockposition'){world.innerHTML=appDock(true);fitDock()}
   if(key==='channel')values.track=stationIds[values.channel][0]
   if(key==='theme'&&['style','tuner','camera','builder','tutorial','customize'].includes(view)){redraw();return}
   if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return

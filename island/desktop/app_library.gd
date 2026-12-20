@@ -268,8 +268,7 @@ func _highlight() -> void:
         if button.get_meta("chosen",false) == selected: continue
         button.set_meta("chosen",selected)
         var ink := U.ACTIVE_INK if selected else U.INK
-        U.style_button(button,U.ACTIVE if selected else U.FACE,ink,U.R_CONTROL,0,
-            U.ACTIVE_OUTLINE if selected else U.CONTROL_OUTLINE,true,U.FOCUS)
+        U.style_button(button,U.ACTIVE if selected else U.FACE,ink,U.R_CONTROL)
         U.font_color(button.get_node("Content/Caption"),ink)
         U.font_color(button.get_node("Content/Status"),U.ACTIVE_INK if selected else U.SOFT)
 

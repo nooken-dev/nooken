@@ -333,7 +333,7 @@ func _add_item(row: Control, key: String, ids: Array[int], count: int) -> Button
             _island_button = U.button(row,"",desk.leave,U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
             _island_button.name = "ReturnIsland"
             var surface := U.plate(U.RIBBON,U.R_CONTROL)
-            U.bevel(_island_button,surface,U.RIBBON_EDGE,U.SELECT)
+            U.bevel(_island_button,surface,U.RIBBON_EDGE,U.RULE)
             _island_button.add_theme_stylebox_override("disabled",surface)
             var group := U.row(_island_button,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
             U.fill(group)
@@ -402,7 +402,7 @@ func _highlight(button: Button, active: bool) -> void:
     var bg := U.RIBBON if active else U.CLEAR
     var fg := U.KEYCAP if active else U.INK
     U.style_button(button, bg, fg, U.R_CONTROL)
-    if active: U.bevel(button,button.get_theme_stylebox("normal"),U.RIBBON_EDGE,U.SELECT)
+    if active: U.bevel(button,button.get_theme_stylebox("normal"),U.RIBBON_EDGE,U.RULE)
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
 func _desk_button(row: Control, ids: Array[int]) -> Button:

@@ -84,11 +84,12 @@ function dockTask(island){
     ${sample.workspace!==workspaceNumber()?`<small class="dock-window-workspace">${sample.workspace}</small>`:''}</button>`
 }
 
-function appDock(){
-  if(!values.showDock)return ''
+function appDock(editing=false){
+  if(!values.showDock&&!editing)return ''
   const island=view==='hud', sample=deskWindow(),task=sample.state==='closed'?'':deskTask()
   const controls=lists.dock.flatMap(id=>{
     if(island&&['sound_sources','pip_activity','stats'].includes(id))return []
+    if(editing&&(id==='focus_mode'&&history.at(-1)?.view!=='desktop'||id==='stats'&&!(values.watch&&values.watchPlugin)))return []
     if(id==='focus_mode'&&(island||!workFocus))return []
     if(id==='windows')return task&&!lists.dock.includes(task)&&!hiddenDockApps.has(task)?[dockTask(island)]:[]
     if(id===task)return [dockTask(island)]
@@ -102,10 +103,10 @@ function appDock(){
     return [dockButton(id)]
   })
   const divider=markup=>markup.includes('dock-rule')
-  const standard=JSON.stringify(lists.dock)===JSON.stringify(originalLists.dock)
+  const standard=!editing&&JSON.stringify(lists.dock)===JSON.stringify(originalLists.dock)
   const items=standard?controls.filter((item,i)=>!divider(item)||i&&i<controls.length-1&&!divider(controls[i-1])):controls
   if(!items.length)return ''
-  const mode=island?'island':['reserved','overlay','auto-hide'][values.dockvisibility]
+  const mode=editing?'editor-preview':island?'island':['reserved','overlay','auto-hide'][values.dockvisibility]
   return `<nav aria-label="Desktop dock" class="app-dock ${values.dockposition?'below':'above'} ${mode}">
     <div class="dock-strip">${items.join('')}</div></nav>`
 }
@@ -229,7 +230,9 @@ function fitDock(){
   }
   for(const [key,value] of Object.entries(measure))dock.style.setProperty(key,value+'px')
   dock.style.setProperty('--dock-hide-delay',gameData.desktopDock.hideDelay+'ms')
-  const width=innerWidth*gameData.desktopDock.widthFraction
+  const scale=view==='dock_settings'?(nativeCanvasScale()||Math.min(1,Math.max(.6,innerWidth/gameData.menu.minimumWindow[0]))):1
+  dock.style.setProperty('--dock-preview-scale',scale)
+  const width=innerWidth*gameData.desktopDock.widthFraction/scale
   const strip=dock.querySelector('.dock-strip')
   dock.classList.remove('short','compact','overflow')
   strip.style.maxWidth=''

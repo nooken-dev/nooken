@@ -5,6 +5,7 @@ const U = preload("res://ui/paint.gd")
 const SettingsView := preload("res://options/settings_view.gd")
 const Guide = preload("res://options/guide.gd")
 const Book := preload("res://ui/menu_book.gd")
+const MenuLayout := preload("res://ui/menu_layout.gd")
 const StockSettings := preload("res://options/stock_settings.gd")
 const SKY_ART := [
     preload("res://art/settings/day.svg"), preload("res://art/settings/sunset.svg"),
@@ -392,10 +393,7 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
         var button := U.button(strip,"" if stamp or pair else names[index],action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
         if stamp:
-            var copy := U.col(U.fill(U.pad(button,U.SM,U.SM)),U.XS)
-            var art := U.texture(copy,SKY_ART[index],0.)
-            U.stretch(art,true)
-            U.txt(copy,names[index],U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER).name = "ChoiceLabel"
+            _sky_stamp(button,SKY_ART[index],names[index])
         elif pair:
             var copy := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
             U.fill(copy)
@@ -407,6 +405,24 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         U.stretch(button)
         _banks[key].append(button)
     _paint_choices(key, selected)
+
+
+func _sky_stamp(button: Button, texture: Texture2D, title: String) -> void:
+    var copy := U.col(U.fill(U.pad(button,U.SM,U.SM)),U.XS)
+    var art := U.texture(copy,texture,0.)
+    art.name = "ChoiceArt"
+    U.stretch(art,true)
+    var label := U.txt(copy,title,U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    label.name = "ChoiceLabel"
+    var aspect := texture.get_size().aspect()
+    var fit := func():
+        var padding := 2 * U.px(U.SM)
+        var art_height := maxf(0.,button.size.x - padding) / aspect
+        var height := ceilf(art_height + label.get_combined_minimum_size().y + U.px(U.XS) + padding)
+        button.custom_minimum_size.y = maxf(U.px(U.TILE_MD),height)
+    button.resized.connect(fit)
+    label.minimum_size_changed.connect(fit)
+    U.watch_palette(button,fit)
 
 
 func _paint_choices(key: String, selected: int) -> void:
@@ -681,27 +697,129 @@ func _backup_tool() -> String:
     return tool
 
 
-func _show_tool() -> void:
+func _backup_profile_issue() -> String:
+    if OS.get_name() != "Windows" or Platform.hosted():
+        return "The backup tool is available in the Windows game."
+    if app.qa_path or app.session_profile or db.root != OS.get_user_data_dir():
+        return "The backup tool works with the standard Windows save."
+    return ""
+
+
+func _backup_folder() -> String:
+    return db.root.get_base_dir().path_join("Puffin Bay Backups")
+
+
+func _backup_copies(folder: String) -> Array[Dictionary]:
+    var copies: Array[Dictionary] = []
+    var directory := DirAccess.open(folder)
+    if not directory: return copies
+    for filename: String in directory.get_files():
+        if filename.get_extension().nocasecmp_to("baybackup") != 0 or directory.is_link(filename): continue
+        var path := folder.path_join(filename)
+        var file := FileAccess.open(path, FileAccess.READ)
+        if not file: continue
+        copies.append({"path": path, "time": FileAccess.get_modified_time(path), "size": file.get_length()})
+    copies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+        if a.time != b.time: return a.time > b.time
+        return a.path.naturalnocasecmp_to(b.path) < 0)
+    return copies
+
+
+func _open_backup_folder() -> void:
+    var folder := _backup_folder()
+    if DirAccess.make_dir_recursive_absolute(folder) != OK or OS.shell_open(folder) != OK:
+        app.toast("Couldn’t open the backup folder.", "folder")
+
+
+func _request_backup(action: String, path := "") -> void:
+    app.open("confirm_quit", {"backup_action": action, "backup_path": path})
+
+
+func _start_backup(action: String, path: String) -> bool:
+    var issue := _backup_profile_issue()
+    if issue:
+        app.toast(issue, "help")
+        return false
     var tool := _backup_tool()
-    if not FileAccess.file_exists(tool) or OS.shell_show_in_file_manager(tool) != OK:
-        app.toast("Run Setup.cmd to install the backup tools beside the game.")
+    if not FileAccess.file_exists(tool):
+        app.toast("Run Setup.cmd to install the backup tools beside the game.", "help")
+        return false
+    var command := PackedStringArray(["--from-game", action])
+    if action == "backup":
+        if DirAccess.make_dir_recursive_absolute(_backup_folder()) != OK:
+            app.toast("Couldn’t create the backup folder.", "folder")
+            return false
+    elif action == "restore":
+        if path:
+            if path.get_base_dir() != _backup_folder() or not FileAccess.file_exists(path):
+                app.toast("This backup is no longer available in the backup folder.", "help")
+                return false
+            command.append(path)
+    else:
+        return false
+    if OS.create_process(tool, command, true) <= 0:
+        app.toast("Couldn’t open the backup tool.", "help")
+        return false
+    return true
 
 
 func backup(_args: Dictionary) -> void:
-    var body := _page("Island backups","Restore on this PC with the same Windows account and save location.","settings")
-    var steps := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.LG), U.SM)
-    _heading(steps, "folder", "Before you close the game")
-    U.wrap(U.txt(steps, "Finish any imports, save your work and use Show tools below. Quit the game and close any editors using island files.", U.BODY, U.INK, U.REGULAR))
-    _heading(steps, "history", "When the island is closed")
-    U.wrap(U.txt(steps, "Run Backup.cmd to make a new .baybackup file. Run Restore.cmd to check and restore a trusted copy. Your previous island stays in a rollback folder.", U.BODY, U.INK, U.REGULAR))
-    var privacy := U.col(U.sheet(body, &"settings.privacy_background", U.R_CARD, U.LG, U.LG), U.SNUG)
-    U.txt(privacy, "Keep your backup private", U.LEAD, DANGER, U.HEAVY)
-    U.wrap(U.txt(privacy, "Island files, local code, chats and browsing history are unencrypted. Back up linked project folders separately. Cookies, website logins and Windows credentials stay outside the archive.", U.SMALL, U.INK, U.REGULAR))
-    U.gap(body)
-    var actions := U.row(body)
-    var show := U.button(actions, "Show tools", _show_tool, U.PINE, U.WHITE, "folder")
-    show.name = "ShowTools"
-    show.tooltip_text = _backup_tool()
+    var body := _page("Island backups", "", "settings", 0, 0, true)
+    var auto_row := U.row(body)
+    var automatic := U.stretch(U.col(auto_row, U.XXS))
+    U.wrap(U.txt(automatic, "Automatic backups", U.LEAD, U.INK, U.HEAVY))
+    var manual_only := "The Windows backup tool makes manual copies while Puffin Bay is closed."
+    U.wrap(U.txt(automatic, manual_only, U.SMALL, U.SOFT, U.REGULAR))
+    var switch := U.toggle(auto_row, "Automatic backups", false, Callable())
+    switch.name = "AutomaticBackups"
+    switch.disabled = true
+    switch.tooltip_text = manual_only
+
+    var issue := _backup_profile_issue()
+    var installed := not issue and FileAccess.file_exists(_backup_tool())
+    var history := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.MD), U.SM)
+    history.name = "BackupHistory"
+    U.txt(history, "Puffin Bay", U.LEAD, U.HEADING_INK, U.HEAVY)
+    var copies: Array[Dictionary] = []
+    if not issue: copies = _backup_copies(_backup_folder())
+    if copies.is_empty():
+        U.wrap(U.txt(history, "Backups aren’t available for this save." if issue else "No backups in this folder yet.", U.SMALL, U.SOFT, U.REGULAR))
+    for index in copies.size():
+        var copy: Dictionary = copies[index]
+        var path: String = copy.path
+        if index > 0:
+            var line := U.panel(history, U.DIVIDER, U.R_TRACK)
+            U.min_height(line, U.RULE)
+        var row := U.row(history)
+        U.min_height(row, U.ROW_SM)
+        var labels := U.stretch(U.col(row, U.XXS, BoxContainer.ALIGNMENT_CENTER))
+        var stamp := Time.get_datetime_string_from_unix_time(copy.time, true).left(16) + " UTC"
+        U.interface_text(U.trim(U.txt(labels, stamp, U.SMALL, U.INK, U.HEAVY)))
+        var details := "%s · %s" % [path.get_file(), String.humanize_size(copy.size)]
+        U.trim(U.txt(labels, details, U.CAPTION, U.SOFT, U.REGULAR)).tooltip_text = details
+        var restore := U.button(row, "Restore", _request_backup.bind("restore", path), U.FACE, U.INK, "history", U.TOOL)
+        restore.name = "RestoreBackup"
+        restore.accessibility_name = "Restore " + path.get_file()
+        restore.tooltip_text = path.get_file()
+        restore.disabled = not installed
+
+    var actions := MenuLayout.flow(body)
+    var create := U.button(actions, "Back up now", _request_backup.bind("backup"), U.ACTIVE if installed else U.FACE, U.INK, "download", U.ACTION)
+    create.name = "CreateBackup"
+    create.disabled = not installed
+    var open_folder := U.button(actions, "Open folder", _open_backup_folder, U.FACE, U.INK, "folder", U.ACTION)
+    open_folder.name = "OpenBackupFolder"
+    open_folder.disabled = not issue.is_empty()
+    var load_backup := U.button(actions, "Import", _request_backup.bind("restore"), U.FACE, U.INK, "upload", U.ACTION)
+    load_backup.name = "ImportBackup"
+    load_backup.tooltip_text = "Choose a trusted .baybackup file to restore."
+    load_backup.disabled = not installed
+    if not installed:
+        var reason := issue if issue else "Run Setup.cmd to install the backup tools beside the game."
+        U.wrap(U.txt(body, reason, U.SMALL, U.SOFT, U.REGULAR))
+    var privacy := U.row(body, U.SM)
+    U.glyph(privacy, "help", U.ICON_SM, U.SOFT)
+    U.wrap(U.txt(privacy, "Backups are unencrypted. Keep them private and back up linked project folders separately.", U.SMALL, U.SOFT, U.REGULAR))
 
 
 func help(args: Dictionary) -> void:
@@ -773,6 +891,11 @@ const SESSION_PROMPTS := {
 
 func confirm_quit(params: Dictionary) -> void:
     var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), [])
+    var backup_action: String = params.get("backup_action", "")
+    if backup_action == "backup":
+        session = ["Close Puffin Bay to back up?", "Close any editors using island files. Choose a private location in the backup tool after the game closes.", "Save and open backup tool"]
+    elif backup_action == "restore":
+        session = ["Close Puffin Bay to restore?", "Use a trusted backup from this PC and save location. The tool verifies the archive, asks for confirmation and keeps the current island in a rollback folder.", "Save and open restore tool"]
     ui.dim(.42)
     var center := U.center(ui.overlay)
     U.fill(center,U.LG)
@@ -832,6 +955,9 @@ func _leave_session() -> void:
     var action: String = app.args.get("session_action", "")
     if action:
         app.reload_session(action)
+        return
+    var backup_action: String = app.args.get("backup_action", "")
+    if backup_action and not _start_backup(backup_action, app.args.get("backup_path", "")):
         return
     app.quittable = true
     app.request_quit()

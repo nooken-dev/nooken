@@ -91,7 +91,6 @@ keycap = "$keycap_legend"
 ribbon = "$book_caption"
 ribbon_edge = "$book_caption_bevel"
 heading = "$heading"
-scroll_track = "$scroll_channel"
 
 [ui.palette.light.assistant]
 # Surface fill for assistant prompt.
@@ -438,8 +437,6 @@ scroll_thumb = "$scroll_thumb_tint"
 switch_on_hover = "$heading"
 # Hover fill of a Settings toggle that is off.
 switch_off_hover = "$action_hover_accent"
-# Background of the information panel about linked local folders.
-privacy_background = "#ffeddb"
 # Panel behind the quit dialog's unsaved-work warning.
 quit_warning_background = "#ffebd9"
 # Background of the Power shortcut on the system tray.

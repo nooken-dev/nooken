@@ -22,7 +22,7 @@ In [Window appearance](../ui-preview.html#window_style), open **Windows** to sho
 
 With no running apps, the game shows the island map and camera together. The HTML preview starts with the same pair and uses an offline camera image. In supported browsers, use **Windows → Add window** once per app you want to show. Each window needs your permission. Its image stays local. Turning it off in **Windows** or leaving Window appearance ends sharing.
 
-The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space or Ctrl + Alt + K. It suggests frequently used apps and searches across windows, chats, files and game actions. Use Tab to cycle filters, the arrow keys to select a result, Enter to open it or Shift + Enter to open another app window. The preview starts with sample usage and updates suggestions as you choose apps. Its sample history resets on reload.
+The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space or Ctrl + Alt + K. It suggests frequently used apps and searches across windows, chats, files and game actions. Use Tab or Shift + Tab to cycle filters and keep focus in Search. Use the arrow keys to select a result, Enter to open it or Shift + Enter to open another app window. The preview starts with sample usage and updates suggestions as you choose apps. Its sample history resets on reload.
 
 Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl + Alt + A. Grid and List share search, selection and pagination. The preview remembers the chosen layout in browsers that allow local file storage. Use Settings → Desktop & HUD → App shortcuts to manage entries for Linux programs that lack a launcher.
 

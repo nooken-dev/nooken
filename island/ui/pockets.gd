@@ -800,7 +800,7 @@ func _swatches(frame:Control,title:String,o:Dictionary,field:String,group:=-1):
         if group>=0:col=Props.Kit.keycap_color(group,i)
         var chosen:bool=index==i
         var check=U.round_btn(line,"check" if chosen else "",Props.Kit.STYLES[i],_style.bind(o,field,i),U.ACTION,paint,U.WHITE if col.get_luminance()<.43 else U.INK)
-        check.add_theme_stylebox_override("normal",U.plate(paint,U.R_GROUP,0,0,1,U.PINE if chosen else &"pockets.swatches_panel",U.SELECT if chosen else U.RULE))
+        check.add_theme_stylebox_override("normal",U.plate(paint,U.R_GROUP,0,0,1,U.PINE if chosen else &"pockets.swatches_panel",U.RULE))
         if not chosen:check.icon=null
 
 func _style(o:Dictionary,field:String,index:int):

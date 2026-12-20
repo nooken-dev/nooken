@@ -150,7 +150,7 @@ icon_badge = 56
 icon_emblem = 64
 
 # Line
-# Dividers and input borders (1 to 2).
+# Button outlines and bevels, thin borders, and dividers (1 to 2).
 line_rule = 1
 # Focus and hover outlines (1 to 4).
 line_focus = 2
@@ -166,8 +166,14 @@ table_head = 40
 table_row = 42
 # Row number gutter (60 to 96).
 table_axis = 72
-# Scrollbar allocation (12 to 24).
+# The table gutter grows to fit the shared scrollbar when needed.
+# Table scrollbar gutter (12 to 24).
 table_bar = 16
+
+# Scrollbars
+# Scales with control_scale and updates open scrollbars on save.
+# Visible thumb thickness (4 to 12).
+scroll_thumb = 6
 
 # Field
 # Short multiline editors (88 to 136).
@@ -195,9 +201,12 @@ widget_ring = 32
 # Camera shutter diameter (72 to 96).
 special_shutter = 88
 
-# Standard menu dimensions in canvas pixels before control scaling. Constrained to the
-# available window when opened or resized. Keep a single width across categories.
+# Menu dimensions in canvas pixels before control scaling. Constrained to the
+# available window when opened or resized. Settings categories share the standard width.
 # Menu sheet width (560 to 960).
 book_width = 710
 # Menu sheet height (480 to 960).
 book_height = 748
+# Updates open sheets on save.
+# Expanded width for editors such as Edit HUD (720 to 1280).
+book_wide_width = 990

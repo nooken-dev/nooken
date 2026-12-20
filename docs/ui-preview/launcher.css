@@ -28,7 +28,7 @@ body[data-view=launcher] .bay-page{gap:12px;padding:0}
 #launcher-query::placeholder{color:var(--soft);opacity:1}
 .launcher-field button{position:absolute;inset:6px 6px 6px auto;width:var(--compact);min-height:0;border-radius:50%}
 .launcher-field button:hover{background:var(--hover-fill)}
-#launcher-filter{width:clamp(94px,21%,124px);min-height:var(--large);background:var(--button-face);color:var(--ink);border:var(--outline) solid var(--control-outline);border-radius:var(--small-corner);padding-inline:8px;font:800 14px Bay,sans-serif}
+#launcher-filter{width:clamp(94px,21%,124px);min-height:var(--large);background:var(--button-face);color:var(--ink);border:var(--button-outline) solid var(--control-outline);border-radius:var(--small-corner);padding-inline:8px;font:800 14px Bay,sans-serif}
 #launcher-results{
   display:grid;position:relative;gap:4px;align-content:start;overflow:auto;overscroll-behavior:contain;
   height:min(calc(var(--rows) * (var(--large) + 4px) - 4px),max(var(--large),calc(100dvh - 220px)));
@@ -119,7 +119,7 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 }
 #library-results[data-layout=list] .library-app small{justify-self:end}
 .library-app[aria-selected=true],.library-views .chunk[aria-pressed=true]{
-  background:var(--active);color:var(--active-ink);border-color:var(--active-outline);box-shadow:inset 0 calc(-1 * var(--selected-outline)) var(--active-lip)
+  --paint-fill:var(--active);background:var(--paint-fill);color:var(--active-ink);border-color:var(--active-outline);box-shadow:var(--active-shadow)
 }
 :is(.library-app[aria-selected=true],.library-views .chunk[aria-pressed=true]):hover{
   background:color-mix(in srgb,var(--active),var(--key) 18%);
@@ -151,7 +151,7 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 .shortcut-head .round,.shortcut-dialog-head .round{width:var(--compact);min-height:var(--compact)}
 .shortcut-prefixes{display:flex;gap:var(--outline);background:var(--button-face);padding:var(--library-tight);border-radius:var(--control-corner)}
 .shortcut-prefixes .chunk{background:transparent;border:0;box-shadow:none;min-height:var(--library-page-button);font-size:var(--library-caption)}
-.shortcut-prefixes .chunk[aria-pressed=true]{background:var(--active);color:var(--active-ink);box-shadow:inset 0 calc(-1*var(--selected-outline)) var(--active-lip)}
+.shortcut-prefixes .chunk[aria-pressed=true]{--paint-fill:var(--active);background:var(--paint-fill);color:var(--active-ink);box-shadow:inset 0 var(--button-bevel) var(--active-lip)}
 .shortcut-columns{display:grid;grid-template-columns:minmax(0,188px) minmax(0,1fr);gap:var(--library-gap)}
 .shortcut-groups{display:flex;flex-direction:column;gap:var(--library-tight)}
 .shortcut-groups .chunk{min-height:var(--compact);justify-content:flex-start;border:0;background:transparent;box-shadow:none}

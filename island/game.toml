@@ -240,7 +240,7 @@ spacing_scale = 1.0
 corner_scale = 1.0
 
 [ui.motion]
-# Duration multiplier for popups, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
+# Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
 # Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.
 duration_scale = 1.0
 # Time a short toast stays visible before fading, in seconds (0.2–30).

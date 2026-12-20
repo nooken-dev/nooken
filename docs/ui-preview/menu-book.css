@@ -16,7 +16,7 @@
 #book[data-native-book] .head{padding-block:0 var(--book-row-gap)}
 #book[data-native-book] #heading{font-size:var(--title-size);padding-right:var(--book-edge)}
 #book[data-native-book] #close{margin-right:0}
-#book[data-native-book] #content{padding-top:var(--book-row-gap);scrollbar-gutter:auto}
+#book[data-native-book] #content{padding-top:var(--book-row-gap);scrollbar-gutter:stable}
 #book[data-native-book] .perch{left:var(--book-inset-x)}
 #book[data-native-book] .ribbon{
   height:var(--book-rail);

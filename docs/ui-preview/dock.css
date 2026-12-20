@@ -8,6 +8,7 @@
 }
 .app-dock.above{top:var(--edge-space);--dock-entry:calc(-1 * var(--edge-space))}
 .app-dock.below{bottom:var(--edge-space);--dock-entry:var(--edge-space)}
+.app-dock.editor-preview{zoom:var(--dock-preview-scale);pointer-events:none}
 .dock-strip{display:flex;align-items:center;gap:var(--dock-gap);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 .app-dock.overflow .dock-strip{overflow-x:auto;overscroll-behavior-inline:contain}
 .dock-rule{height:var(--icon-size);width:var(--selected-outline);margin-inline:var(--library-tight);flex:none;background:var(--desktop-dock-divider)}
@@ -28,16 +29,16 @@
 .dock-work .sym:last-of-type{width:var(--library-small-icon);height:var(--library-small-icon)}
 .dock-work .dock-label,.dock-island .dock-label{font-size:var(--library-body)}
 .app-dock .dock-new{
-  border-radius:50%;border:var(--outline) solid var(--active-outline);
+  border-radius:50%;border:var(--button-outline) solid var(--active-outline);
   height:min(var(--cell),var(--compact));min-width:min(var(--cell),var(--compact));
-  background:var(--active);color:var(--active-ink);box-shadow:inset 0 calc(-1 * var(--selected-outline)) var(--active-lip);
+  background:var(--active);color:var(--active-ink);box-shadow:var(--active-shadow);
 }
 .dock-new .sym{width:var(--tool-size);height:var(--tool-size)}
 .app-dock .dock-new:is(:hover,:focus-visible),.dock-control[data-dock=focus_mode]:is(:hover,:focus-visible){color:var(--active-ink);background:color-mix(in srgb,var(--active),var(--button-face) 24%)}
 .app-dock .dock-new:enabled:active{box-shadow:none}
 .app-dock .dock-island{--art:var(--cell);gap:var(--library-tight)}
 .app-dock :is(.dock-island,.dock-task[aria-current]){
-  color:var(--key);background:var(--ribbon);box-shadow:inset 0 calc(-1 * var(--selected-outline)) var(--ribbon-edge)
+  color:var(--key);background:var(--ribbon);box-shadow:inset 0 var(--button-bevel) var(--ribbon-edge)
 }
 .app-dock .dock-task[aria-current]:is(:hover,:focus-visible,[aria-expanded=true]){
   background:color-mix(in srgb,var(--ribbon),var(--key) 14%);
@@ -56,7 +57,7 @@
 .dock-pages{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:var(--library-tight);margin-block-end:var(--library-gap)}
 .dock-workspace-menu .dock-pages .entry{min-height:var(--library-page-button);justify-content:center;margin:0;padding:var(--library-tight);border-radius:var(--small-corner)}
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry{
-  background:var(--button-face);border:var(--outline) solid var(--control-outline);box-shadow:inset 0 calc(-1 * var(--outline)) var(--button-lip);
+  background:var(--button-face);border:var(--button-outline) solid var(--control-outline);box-shadow:inset 0 var(--button-bevel) var(--button-lip);
 }
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry small{font-size:var(--library-caption)}
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry>span:not(.option-check){flex:1;text-align:left}

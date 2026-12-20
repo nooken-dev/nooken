@@ -43,7 +43,7 @@ func _ready() -> void:
 
 
 func _measure() -> void:
-    BAR = U.px(U.TABLE_BAR)
+    BAR = maxf(U.px(U.TABLE_BAR), U.scroll_thickness())
     NUM = U.px(U.TABLE_AXIS)
     _body = U.px(U.BODY)
     _axis = U.px(U.SMALL)
@@ -90,10 +90,11 @@ func fit() -> void:
         if not sheet.sizes.has(x):
             sheet.sizes[x] = _best(x, false, minimum) if x < sheet.width else minimum
         edge[x + 1] = edge[x] + sheet.sizes[x]
-    h.position = Vector2(NUM, available.y)
-    h.size = Vector2(available.x - NUM, BAR)
-    v.position = Vector2(available.x, TOP)
-    v.size = Vector2(BAR, available.y - TOP)
+    var rail := U.scroll_thickness()
+    h.position = Vector2(NUM, size.y - rail)
+    h.size = Vector2(available.x - NUM, rail)
+    v.position = Vector2(size.x - rail, TOP)
+    v.size = Vector2(rail, available.y - TOP)
     h.max_value = maxf(available.x - NUM, edge[-1])
     v.max_value = maxf(page, limits.y - frozen)
     h.page = available.x - NUM

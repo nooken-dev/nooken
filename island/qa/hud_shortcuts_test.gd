@@ -46,7 +46,7 @@ func check_hud_faces() -> void:
     for button: Button in [phone, game.ui.corner_btn, game.ui.settings_btn]:
         var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
         var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
-        check(normal.shadow_size > 0 and normal.border_width_top == U.px(U.SELECT)
+        check(normal.shadow_size > 0 and normal.border_width_top == U.px(U.RULE)
             and hover.bg_color != normal.bg_color and hover.border_width_top == normal.border_width_top,
             "%s keeps its raised rim on hover" % button.name)
 

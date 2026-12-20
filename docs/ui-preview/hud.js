@@ -38,7 +38,6 @@ function openHudContext(event){
   values.corner=card?2:shortcut.closest('.hud-corner').classList.contains('top')?0:1
   hudEditorFocus=shortcut?.dataset.go||''
   go('hud_shortcuts')
-  content.querySelector('[data-hud-selected]')?.scrollIntoView({block:'nearest'})
 }
 document.addEventListener('contextmenu',openHudContext)
 

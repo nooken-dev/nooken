@@ -180,7 +180,6 @@ keycap = "$keycap_legend_dark"
 ribbon = "$book_caption_dark"
 ribbon_edge = "$book_caption_bevel_dark"
 heading = "$heading_on_dark"
-scroll_track = "$scroll_channel_dark"
 
 [ui.palette.dark.archive]
 # Text color for archive sync.
@@ -644,8 +643,6 @@ scroll_thumb = "$scroll_thumb_tint_dark"
 switch_on_hover = "$heading_on_dark"
 # Hover fill of a Settings toggle that is off.
 switch_off_hover = "$action_hover_accent_dark"
-# Background of the information panel about linked local folders.
-privacy_background = "#343834"
 # Panel behind the quit dialog's unsaved-work warning.
 quit_warning_background = "#353834"
 # Background of the Power shortcut on the system tray.

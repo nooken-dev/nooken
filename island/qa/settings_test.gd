@@ -179,6 +179,7 @@ func exercise() -> void:
     await _shot("light")
     await _character_rules()
     await _page("audio")
+    await _sound_detail_navigation()
     await _managed_preferences()
     await _compact()
     var file := FileAccess.open(_patch, FileAccess.WRITE)
@@ -279,6 +280,29 @@ func _managed_preferences() -> void:
         "Removing the patch restores saved graphics and master volume")
 
 
+func _sound_detail_navigation() -> void:
+    await _press("OpenSoundDetail")
+    var back := _control("MenuBack")
+    var parent := _control("MenuParent") as Label
+    var title := _control("SettingsCategory")
+    check(game.mode == "sound_detail" and back and parent and title and back.is_visible_in_tree() and parent.text == "Audio" and
+        back.get_global_rect().end.y <= title.get_global_rect().position.y,"Audio Back and its label sit above the nested title")
+    await _shot("sound-detail")
+    await _press("MenuBack")
+    await create_timer(.3).timeout
+    check(game.mode == "settings" and game.args.category == "audio","Back returns to Audio")
+
+    game.open("sound_detail",{},false)
+    await create_timer(.3).timeout
+    back = _control("MenuBack")
+    parent = _control("MenuParent") as Label
+    check(game.mode == "sound_detail" and game.trail.is_empty() and back and parent and back.is_visible_in_tree() and parent.text == "Audio",
+        "A directly opened Settings detail shows its owning category")
+    await keyboard(KEY_ESCAPE)
+    await create_timer(.3).timeout
+    check(game.mode == "settings" and game.args.category == "audio","Escape returns a directly opened detail to Audio")
+
+
 func _compact(large := false) -> void:
     # Force the actual overlay narrow even on hosts with a minimum canvas.
     var overlay: Control = game.ui.overlay
@@ -286,6 +310,10 @@ func _compact(large := false) -> void:
     await create_timer(.3).timeout
     var picker := _control("SettingsCategory") as OptionButton
     check(picker.visible and not _control("SettingsSystem").is_visible_in_tree(),"Use one category picker on narrow displays")
+    var popup := picker.get_popup()
+    var lists := popup.find_children("*","ScrollContainer",true,false)
+    check(not lists.is_empty() and lists[0].vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER,
+        "Category popup can scroll without painting a scrollbar")
     for i in View.CATEGORIES.size():
         var key: String = View.CATEGORIES.keys()[i]
         picker.item_selected.emit(i)

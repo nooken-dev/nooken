@@ -54,6 +54,12 @@ var _settings := false
 var _ribbon: PanelContainer
 var _puffin: TextureRect
 var _menu_pad: MarginContainer
+var _heading_pad: MarginContainer
+var _body_pad: MarginContainer
+var _footer_pad: MarginContainer
+var _side_inset := 0
+var _expanded_width: StringName
+var _expansion := 0.
 var _tip: PanelContainer
 var _tip_label: Label
 var _tip_key := ""
@@ -81,20 +87,21 @@ func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected :
     sheet = U.sheet(self,U.PAPER,U.R_DIALOG,0,0)
     sheet.name = "OptionsPage" if _settings else "MenuSheet"
     U.fill(sheet)
-    _menu_pad = U.pad(sheet,U.SECTION,U.XXL)
+    _menu_pad = U.pad(sheet,U.SELECT,U.XXL)
     var column := U.col(_menu_pad,U.SM)
-    # Match the scroll inset so the trail, title, and body share both edges.
-    var headings := U.col(U.pad(column,U.SNUG,0),U.SM)
+    _heading_pad = U.pad(column,0,0)
+    var headings := U.col(_heading_pad,U.SM)
     _build_trail(headings)
     _build_header(headings)
     scroll = U.scroll(column)
     scroll.name = "SettingsScroll" if _settings else "MenuScroll"
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
     scroll.follow_focus = false
     get_viewport().gui_focus_changed.connect(_follow_focus)
-    var margin := U.pad(scroll,U.SNUG,U.SM)
-    U.stretch(margin,true)
-    body = U.col(margin,U.LG)
+    _body_pad = U.pad(scroll,0,U.SM)
+    U.stretch(_body_pad,true)
+    body = U.col(_body_pad,U.LG)
     if subtitle:
         U.wrap(U.txt(body,subtitle,U.SMALL,U.SOFT,U.REGULAR)).name = "MenuSubtitle"
     _build_perch()
@@ -117,7 +124,21 @@ func scroll_page() -> VBoxContainer:
 
 
 func footer() -> HBoxContainer:
-    return U.row(scroll.get_parent(),U.MD,BoxContainer.ALIGNMENT_END)
+    _footer_pad = U.pad(scroll.get_parent(),0,0)
+    _set_side_insets(_footer_pad)
+    return U.row(_footer_pad,U.MD,BoxContainer.ALIGNMENT_END)
+
+
+func expand_width(width: StringName) -> void:
+    _expanded_width = width
+    U.motion(self,func(value: float):
+        _expansion = value
+        _fit(),_expansion,1.,.24)
+
+
+func _set_side_insets(container: MarginContainer, trailing_gutter := 0) -> void:
+    container.add_theme_constant_override("margin_left",_side_inset)
+    container.add_theme_constant_override("margin_right",maxi(_side_inset-trailing_gutter,0))
 
 
 func _follow_focus(control: Control) -> void:
@@ -198,6 +219,7 @@ func _build_trail(column: VBoxContainer) -> void:
     _trail.name = "MenuTrail"
     U.button(_trail,"Back",_back,U.FACE,U.INK,"back",U.TOOL).name = "MenuBack"
     _parent = U.trim(U.txt(_trail,"",U.SMALL,U.INK,U.HEAVY))
+    _parent.name = "MenuParent"
     if _app.trail:
         var last: Array = _app.trail.back()
         var id: String = last[0]
@@ -207,6 +229,8 @@ func _build_trail(column: VBoxContainer) -> void:
             _base_parent = ISLAND[id][0]
         else:
             _base_parent = last[1].get("title",TITLES.get(id,id.capitalize()))
+    elif OWNERS.has(_app.mode) and not _has_desktop_return():
+        _base_parent = SETTINGS[OWNERS[_app.mode]][0]
     local_parent()
 
 
@@ -221,10 +245,14 @@ func _back() -> void:
     else: _app.back()
 
 
+func _has_desktop_return() -> bool:
+    return _app.args.has("return_window") or _app.args.has("return_picker") or _app.args.has("return_launcher")
+
+
 func _build_header(column: VBoxContainer) -> void:
     header = U.row(column,U.SM)
     header.name = "MenuHeader"
-    picker = U.dropdown(header,"Settings category" if _settings else "Island menu")
+    picker = U.dropdown(header,"Settings category" if _settings else "Island menu",_tabs == SETTINGS)
     picker.name = "SettingsCategory" if _settings else "MenuCategory"
     picker.allow_reselect = true
     picker.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -239,7 +267,8 @@ func _build_header(column: VBoxContainer) -> void:
     for key: String in _tabs: picker.add_item(_tabs[key][0])
     picker.item_selected.connect(func(i: int): _navigate.call(_tabs.keys()[i]))
     U.gap(header)
-    var returning: bool = _app.mode == "dock_settings" or (_app.mode == "window_settings" and _app.args.has("return_window"))
+    var returning: bool = (_app.mode == "dock_settings" and (not _app.trail.is_empty() or _has_desktop_return())) or (
+        _app.mode == "window_settings" and _app.args.has("return_window"))
     close_button = U.round_btn(header,"close","Close settings" if _settings else "Close menu",
         _app.back if returning else _app.close_all,U.ACTION,U.FACE,U.INK)
     close_button.name = "CloseOptions" if _settings else "WindowClose"
@@ -299,8 +328,7 @@ func _size_title() -> void:
     if not is_instance_valid(close_button) or not is_inside_tree(): return
     # Use the frame's available width, even while an old, longer caption is
     # still setting the minimum width of the header during a window resize.
-    var width := size.x - _menu_pad.get_theme_constant("margin_left") - _menu_pad.get_theme_constant("margin_right")
-    width -= U.px(U.SNUG)*2
+    var width := size.x - (_side_inset + U.px(U.SELECT))*2
     for action: Control in header.get_children():
         if action != picker and action.visible:
             width -= action.get_combined_minimum_size().x + header.get_theme_constant("separation")
@@ -325,11 +353,18 @@ func _fit() -> void:
         minimum_tab_height = maxi(minimum_tab_height,ceili(button.get_combined_minimum_size().y))
     rail.visible = area.x >= target.x + side + gutter and minf(max_height,target.y) >= (minimum_tab_height + U.px(U.SELECT))*count+gutter*2
     if not rail.visible: side = gutter
-    size = target.min(Vector2(maxf(area.x - side - gutter,0.),max_height))
+    var max_width := maxf(area.x - side - gutter,0.)
+    var width := minf(target.x,max_width)
+    if _expanded_width:
+        var wider := maxf(target.x,U.px(_expanded_width))
+        width = lerpf(width,minf(wider,max_width),_expansion)
+    size = Vector2(width,minf(target.y,max_height))
     position = Vector2(side,maxf(top,(area.y-size.y)*.5-U.px(U.GAP)))
     var compact := size.x < U.px(U.LIMIT)*2. or size.y < U.px(U.TILE_XL)*3.
-    var inset := U.px(U.LG) if compact else U.px(U.SECTION)
-    for prop in ["margin_left","margin_right"]: _menu_pad.add_theme_constant_override(prop,inset)
+    _side_inset = U.px(U.LG if compact else U.SECTION) + U.px(U.SNUG) - U.px(U.SELECT)
+    _set_side_insets(_heading_pad)
+    _set_side_insets(_body_pad,U.scroll_thickness())
+    if _footer_pad: _set_side_insets(_footer_pad)
     _menu_pad.add_theme_constant_override("margin_top",U.px(U.XXL))
     _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact else U.XXL))
     rail.position = Vector2(-U.px(U.HERO),gutter)

@@ -16,8 +16,8 @@ use std::{
     ffi::{OsStr, OsString},
     io::{self, BufRead, IsTerminal, Read, Write},
     mem::size_of,
-    os::windows::ffi::OsStringExt,
-    path::PathBuf,
+    os::windows::ffi::{OsStrExt, OsStringExt},
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 use windows_sys::Win32::UI::Controls::Dialogs::*;
@@ -53,11 +53,12 @@ impl Action {
     }
 }
 
-fn choose(action: Action) -> Result<Option<PathBuf>> {
+fn choose(action: Action, folder: Option<&Path>) -> Result<Option<PathBuf>> {
     let mut path = vec![0u16; 32_768];
     if action == Action::Backup {
-        let default = format!("Puffin Bay {}.baybackup", win::local_stamp());
-        for (dst, ch) in path.iter_mut().zip(default.encode_utf16()) {
+        let filename = format!("Puffin Bay {}.baybackup", win::local_stamp());
+        let default = folder.unwrap_or_else(|| Path::new("")).join(filename);
+        for (dst, ch) in path.iter_mut().zip(default.as_os_str().encode_wide()) {
             *dst = ch;
         }
     }
@@ -69,10 +70,15 @@ fn choose(action: Action) -> Result<Option<PathBuf>> {
         Action::Verify => "Verify a Puffin Bay backup",
         Action::Restore => "Choose a trusted Puffin Bay backup to inspect",
     });
+    let initial_folder =
+        folder.map(|dir| dir.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>());
     let mut dialog = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
         lpstrFilter: filter.as_ptr(),
         nFilterIndex: 1,
+        lpstrInitialDir: initial_folder
+            .as_ref()
+            .map_or(std::ptr::null(), |dir| dir.as_ptr()),
         lpstrDefExt: extension.as_ptr(),
         lpstrTitle: title.as_ptr(),
         lpstrFile: path.as_mut_ptr(),
@@ -91,7 +97,7 @@ fn choose(action: Action) -> Result<Option<PathBuf>> {
             },
         ..Default::default()
     };
-    // SAFETY: all dialog strings remain NUL terminated for the entire call and
+    // SAFETY: the filename buffer and dialog strings outlive the call, and
     // nMaxFile exactly bounds the UTF-16 output array.
     let ok = unsafe {
         if action == Action::Backup {
@@ -134,7 +140,13 @@ fn describe(data: &archive::Verified) {
     println!("BLAKE3    {}", data.digest.to_hex());
 }
 
+fn launched_from_game(args: &[OsString]) -> bool {
+    args.first().is_some_and(|arg| arg == "--from-game")
+}
+
 fn run(args: &[OsString]) -> Result<()> {
+    let from_game = launched_from_game(args);
+    let args = &args[usize::from(from_game)..];
     if args.len() == 1 && matches!(args[0].to_str(), Some("--help" | "-h" | "/?")) {
         println!("{HELP}");
         return Ok(());
@@ -162,7 +174,15 @@ fn run(args: &[OsString]) -> Result<()> {
     }
     let Some(path) = (match args.get(1) {
         Some(file) => Some(PathBuf::from(file)),
-        None => choose(action)?,
+        None => {
+            let folder = if from_game {
+                let library = profile()?.with_file_name("Puffin Bay Backups");
+                library.is_dir().then_some(library)
+            } else {
+                None
+            };
+            choose(action, folder.as_deref())?
+        }
     }) else {
         println!("Cancelled. Nothing changed.");
         return Ok(());
@@ -219,8 +239,10 @@ fn main() -> ExitCode {
     if let Err(err) = &result {
         eprintln!("\nStopped. {err:#}");
     }
-    // Double-clicked .exe and .cmd launches otherwise disappear immediately.
-    let picker_launch = args.is_empty() || (args.len() == 1 && Action::parse(&args[0]).is_ok());
+    // The game's console and double-clicked launches otherwise disappear immediately.
+    let picker_launch = launched_from_game(&args)
+        || args.is_empty()
+        || (args.len() == 1 && Action::parse(&args[0]).is_ok());
     if picker_launch && io::stdin().is_terminal() && io::stdout().is_terminal() {
         print!("\nPress Enter to close > ");
         let _ = io::stdout().flush();

@@ -293,15 +293,15 @@ func _picked() -> void:
         var base := Color(Layout.PAINT[i])
         if selected: U.glyph_icon(paints[i], "check", U.INK)
         else: paints[i].icon = null
-        paints[i].add_theme_stylebox_override("normal", U.plate(base, U.R_CONTROL, 0, 0, 0, U.PINE if selected else &"keypad.swatch_border", U.SELECT if selected else U.RULE))
+        paints[i].add_theme_stylebox_override("normal", U.plate(base, U.R_CONTROL, 0, 0, 0, U.PINE if selected else &"keypad.swatch_border", U.RULE))
         var hover := U.blend(base, &"keypad.swatch_hover_tint", 0.09)
-        paints[i].add_theme_stylebox_override("hover", U.plate(hover, U.R_CONTROL, 0, 0, 0, U.PINE if selected else U.TEAL, U.SELECT if selected else U.FOCUS))
+        paints[i].add_theme_stylebox_override("hover", U.plate(hover, U.R_CONTROL, 0, 0, 0, U.PINE if selected else U.TEAL, U.RULE))
     var paint: Variant = &"keypad.cap_unassigned" if entry.action == "clear" else Layout.tint(entry)
     for symbol in glyphs:
         var selected: bool = entry.icon == symbol
         var base: Variant = paint if selected else U.WHITE
-        glyphs[symbol].add_theme_stylebox_override("normal", U.plate(base, U.R_SMALL, 0, 0, 0, U.PINE if selected else U.CLEAR, U.FOCUS))
-        glyphs[symbol].add_theme_stylebox_override("hover", U.plate(base if selected else U.MINT, U.R_SMALL, 0, 0, 0, U.PINE if selected else U.TEAL, U.FOCUS))
+        glyphs[symbol].add_theme_stylebox_override("normal", U.plate(base, U.R_SMALL, 0, 0, 0, U.PINE if selected else U.CLEAR, U.RULE))
+        glyphs[symbol].add_theme_stylebox_override("hover", U.plate(base if selected else U.MINT, U.R_SMALL, 0, 0, 0, U.PINE if selected else U.TEAL, U.RULE))
 
 func _actions(parent: Control) -> void:
     var view := U.scroll(parent)

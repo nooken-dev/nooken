@@ -316,11 +316,7 @@ static func theme() -> Theme:
     bind_appearance(t, ^"TooltipLabel/colors/font_color", foreground.bind(KEYCAP))
     bind_appearance(t, ^"TooltipLabel/fonts/font", font.bind(HEAVY))
     bind_appearance(t, ^"TooltipLabel/font_sizes/font_size", _font_size.bind(SMALL))
-    for type in ["HScrollBar","VScrollBar"]:
-        for state in ["scroll","scroll_focus"]:
-            t.set_stylebox(state,type,plate(&"scroll_track",R_TRACK,XXS,XXS))
-        for state in ["grabber","grabber_highlight","grabber_pressed"]:
-            t.set_stylebox(state,type,plate(&"scroll_thumb",R_TRACK,XS,XS))
+    _install_scrollbars(t)
     for type in ["HSlider","VSlider"]:
         var vertical: bool = type == "VSlider"
         for state in ["slider","grabber_area","grabber_area_highlight"]:
@@ -339,6 +335,26 @@ static func theme() -> Theme:
     bind_appearance(t,^"ProgressBar/constants/outline_size",px.bind(FOCUS))
     _install_menu(t)
     return t
+
+
+static func scroll_thickness() -> int:
+    return px(SCROLL_THUMB) + px(XS) + px(XXS)
+
+
+static func _install_scrollbars(t: Theme) -> void:
+    for type: String in ["HScrollBar", "VScrollBar"]:
+        var vertical := type == "VScrollBar"
+        var track := StyleBoxFlat.new()
+        bind_color(track, ^"bg_color", &"scroll_track")
+        # Godot measures the clickable width from the track's content margins.
+        bind_appearance(track, ^"content_margin_left" if vertical else ^"content_margin_top", scroll_thickness)
+        var thumb := plate(&"scroll_thumb", R_TRACK, 0 if vertical else SNUG, SNUG if vertical else 0)
+        bind_appearance(thumb, ^"expand_margin_left" if vertical else ^"expand_margin_top", _inset.bind(XS,-1.))
+        bind_appearance(thumb, ^"expand_margin_right" if vertical else ^"expand_margin_bottom", _inset.bind(XXS,-1.))
+        for state in ["scroll", "scroll_focus"]:
+            t.set_stylebox(state, type, track)
+        for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+            t.set_stylebox(state, type, thumb)
 
 
 # Bind native controls too. OptionButton continues to handle focus, scrolling,
@@ -903,10 +919,11 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
     c.add_theme_stylebox_override("focus",focus_ring(radius,focus))
     var action: bool = bg in [ACTIVE,CANCEL_FILL,DANGER_FILL]
     var raised: bool = action or bg in [PAPER,FOG] or _card_fill(bg)
+    var book_tab := c.has_meta(&"tab_title")
     if line == null:
         if _border(edge).a > 0.: line = RULE
         elif raised:
-            line = FOCUS
+            line = RULE
             edge = ACTIVE_OUTLINE if action else CONTROL_OUTLINE
     var lip: Variant = BUTTON_LIP
     if bg in [ACTIVE]: lip = ACTIVE_LIP
@@ -923,8 +940,8 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
             if themed: bind_appearance(style,^"border_color",_border.bind(border))
             else: style.border_color=_border(border)
         if raised:
-            _bevel(style,BUTTON_LIP if state == "disabled" else lip,SELECT,themed)
-        if state in ["normal","hover"] and (depth or action) and not c.has_meta(&"tab_title"):
+            _bevel(style,BUTTON_LIP if state == "disabled" else lip,SELECT if book_tab else RULE,themed)
+        if state in ["normal","hover"] and (depth or action) and not book_tab:
             _shadow(style,depth if depth else XXS,FRAME_SHADOW,themed)
         c.add_theme_stylebox_override(state,style)
     for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
@@ -986,7 +1003,7 @@ static func _button_color(state: String, base_bg: Variant, _base_fg: Variant, _t
 
 static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE) -> void:
     style_button(c,ACTIVE if selected else bg,ACTIVE_INK if selected else INK,
-        radius,0,ACTIVE_OUTLINE if selected else CONTROL_OUTLINE,true,SELECT,XS)
+        radius,0,ACTIVE_OUTLINE if selected else CONTROL_OUTLINE,true,RULE,XS)
 
 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
@@ -1061,7 +1078,7 @@ static func set_category(c: Button, active: bool) -> void:
 
 static func set_choice(c: Button, active: bool, show_check := true) -> void:
     var ink := ACTIVE_INK if active else INK
-    style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,SM,ACTIVE_OUTLINE if active else CONTROL_OUTLINE,true,SELECT,XXS)
+    style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,SM,ACTIVE_OUTLINE if active else CONTROL_OUTLINE,true,RULE,XXS)
     c.accessibility_name = c.text + (", selected" if active else "")
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),ink)
     var mark := c.get_node_or_null("ChoiceMark") as Panel
@@ -1092,7 +1109,7 @@ static func toggle(parent: Node, title: String, on: bool, action: Callable) -> B
     c.draw.connect(func():
         var style: Surface = thumb.get_theme_stylebox("panel") as Surface
         if style:
-            var stroke := px(FOCUS) if c.disabled else 0
+            var stroke := px(RULE) if c.disabled else 0
             if style.border_width_top != stroke: style.set_border_width_all(stroke))
     var position_thumb := _position_thumb.bind(c,thumb)
     c.resized.connect(position_thumb)
@@ -1117,12 +1134,12 @@ static func set_toggle(c: Button, on: bool) -> void:
     c.alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_RIGHT
     c.accessibility_name = str(c.get_meta(&"setting_title")) + " · " + words
     var ink: Variant = background.bind(PAPER).unbind(1) if on else INK
-    style_button(c,HEADING_INK if on else &"settings.switch_idle",ink,R_FRAME,GAP,CONTROL_OUTLINE,true,FOCUS)
+    style_button(c,HEADING_INK if on else &"settings.switch_idle",ink,R_FRAME,GAP,CONTROL_OUTLINE,true,RULE)
     var hover := &"settings.switch_on_hover" if on else &"settings.switch_off_hover"
-    c.add_theme_stylebox_override("hover",plate(hover,R_FRAME,GAP,0,0,CONTROL_OUTLINE,FOCUS))
+    c.add_theme_stylebox_override("hover",plate(hover,R_FRAME,GAP,0,0,CONTROL_OUTLINE,RULE))
     var face := plate(PAPER if on else foreground.bind(SOFT).unbind(1),R_FRAME) as Surface
     bind_color(face,^"border_color",&"quiet_outline")
-    _bevel(face,FRAME_SHADOW,SELECT)
+    _bevel(face,FRAME_SHADOW,RULE)
     thumb.add_theme_stylebox_override("panel",face)
     if thumb.has_meta(&"slide"):
         var previous: Tween = thumb.get_meta(&"slide")
@@ -1138,7 +1155,7 @@ static func set_toggle(c: Button, on: bool) -> void:
         if tween: thumb.set_meta(&"slide",tween)
 
 
-static func dropdown(parent: Node, title: String) -> OptionButton:
+static func dropdown(parent: Node, title: String, hide_scrollbar := false) -> OptionButton:
     var c := OptionButton.new()
     c.accessibility_name = title
     c.fit_to_longest_item = false
@@ -1155,6 +1172,9 @@ static func dropdown(parent: Node, title: String) -> OptionButton:
     c.add_theme_constant_override("modulate_arrow",0)
     var popup := c.get_popup()
     popup.theme = theme()
+    if hide_scrollbar:
+        for list: ScrollContainer in popup.find_children("*","ScrollContainer",true,false):
+            list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
     popup.visibility_changed.connect(_open_dropdown.bind(c,popup))
     bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("down",INK))
     popup.about_to_popup.connect(func():
