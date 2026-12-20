@@ -1,0 +1,257 @@
+// Use the same controls and stock data as the preview. A draft in Stock settings
+// should never change the bundled values listed here.
+const manual=(()=>{
+
+const {metrics,buttons,scaleBounds}=gameData.paint
+const size=key=>metrics[key][1]
+const stock=path=>stockByPath.get(path)?.initial
+const modes=['light','dark']
+const family=type=>Object.entries(metrics).filter(([,m])=>m[0].startsWith(type+'_'))
+const role=(key,mode)=>stock(`ui.palette.${mode}.${key}`)??stock('ui.palette.shared.'+key)
+function resolve(raw,mode){
+  if(typeof raw!=='string'||!raw.startsWith('$'))return raw
+  const key=raw.slice(1)
+  return stock(`ui.colors.${mode}.${key}`)??stock('ui.colors.'+key)
+}
+const dot=value=>/^#[\da-f]{6}([\da-f]{2})?$/i.test(value)?chipColor(value):''
+const paintValue=value=>`<span class="paint-value">${dot(value)}${esc(value??'—')}</span>`
+const jump=(label,id,symbol)=>act(label,'guideJump:sink-'+id,symbol)
+commands.guideJump=jumpTo
+const text=(label,copy,extra='')=>block(title(label)+hint(copy)+extra)
+const table=(label,cols,lines)=>`<div class="data-scroll"><table class="bay-grid" aria-label="${esc(label)}">
+  <thead><tr>${cols.map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead>
+  <tbody>${lines.map(cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+
+// The compact picker highlights common roles. Variables includes every scoped role.
+const roles=['card_outline','paper','white','divider','frame_rim','frame_edge','frame_shadow','ink','soft','heading',
+  'button_face','control_outline','button_lip','active','active_ink','active_outline','active_lip','cancel_fill','danger_fill',
+  'button_hover_accent','button_focus','button_disabled_background','button_disabled_text','input_border','input_face',
+  'readonly_face','text_selection','toast_background','scroll_thumb','pine','teal','dark','sea','gold','tangerine','fog','mint','sun','coral']
+function inspector(){
+  const field=pick('guideRole','Role inspector',roles)
+  const key=roles[values.guideRole||0]
+  const uses=['surface','text','border'].filter(use=>modes.some(mode=>role(key+'_'+use,mode)!==undefined))
+  const lines=['default',...uses].map(use=>[use[0].toUpperCase()+use.slice(1),...modes.map(mode=>{
+    const raw=role(key+'_'+use,mode)??role(key,mode)
+    const value=resolve(raw,mode)
+    return paintValue(value)+(raw!==value?`<small>${esc(raw)}</small>`:'')
+  })])
+  return card('',field,table('Color role by appearance',['Use','Light','Dark'],lines),
+    hint('The default applies unless a specific use overrides it. Look up $ names in Variables.'))
+}
+function materials(){
+  const palette=[['paper','Paper'],['face','Raised surface'],['card-outline','Card edge'],['divider','Divider'],
+    ['ink','Ink'],['soft','Secondary text'],['sea','Headings & On'],['active','Selection'],['active-outline','Selected outline'],
+    ['active-ink','Selected ink'],['button-face','Button face'],['button-lip','Button bevel'],['ring','Focus'],['red','Error text'],
+    ['cancel-fill','Cancel fill'],['danger-fill','Danger fill'],['control-outline','Control outline'],['quiet-outline','Managed outline'],
+    ['hover-fill','Hover'],['fold-press','Accordion press'],['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
+  return actions(to('kitchen','Kitchen sink','build','primary'),find('Variables'))+
+    text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
+      `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
+    inspector()+
+    text('Paint roles','Switch appearance to see the same roles in the other theme. Use paper behind a dialog and white for raised surfaces.',
+      `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
+    text('Interactive controls','Pair button_face with control_outline and button_lip. A gold selection uses active_ink and a check mark. Keep keyboard focus visible after a selection. Give status tags a label and symbol.',
+      actions(to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
+}
+
+function typeAndSpacing(){
+  const samples=family('font').map(([key,m])=>
+    `<div><span class="${['HEADING','TITLE','DISPLAY'].includes(key)?'display-type':''}" style="font-size:${m[1]}px">${key[0]+key.slice(1).toLowerCase()}</span><b>${m[1]} px</b><small>${esc(m[5])}</small></div>`).join('')
+  const weights=family('weight').map(([key,[,weight]])=>`<span style="font-weight:${weight}">${key} · ${weight}</span>`).join('')
+  const ruler=(keys,property)=>`<div class="guide-ruler">${keys.map(k=>`<div><i style="${property}:${size(k)}px"></i>${k}<small>${size(k)} px</small></div>`).join('')}</div>`
+  return text('Type scale','Use Lilita One for short headings and Nunito for body text and controls. U.interface_text keeps technical values and tabular digits readable.')+
+    card('',`<div class="guide-types">${samples}</div><div class="guide-weights">${weights}</div>`)+
+    text('Gaps and insets','Use SM between a symbol and text, GAP for stacked rows and MD across a row. U.pad sets outer margins. U.sheet and U.plate own inner padding. Count each gap once.',
+      ruler(['XS','SM','GAP','MD','LG','XL','XXL','SECTION'],'width'))+
+    text('Rounded corners','Use R_SMALL for compact actions, R_CONTROL for fields and R_DIALOG for sheets. Keep the same outline through hover, focus and press.',
+      ruler(family('radius').map(([k])=>k),'border-radius'))+
+    text('Menus and dialogs','Separate menu choices and move one highlight with the pointer or arrow keys. Wrap instructions. Trim long filenames and show the full name on hover.',
+      actions(find('All metrics','Metrics'),jump('Try menus','popups','more')))
+}
+function buttonGuide(){
+  const presets=Object.entries(buttons).map(([key,parts])=>{
+    const [pad,curve,type,ink]=parts
+    const [,height,low,high]=metrics[key]
+    return `<div><div><b>U.${key}</b><small>${height} px · ${low}–${high} px</small></div>
+      <button class="chunk" data-do="try" aria-label="Try ${key}" style="min-height:${height}px;padding-inline:${size(pad)}px;border-radius:${size(curve)}px;font-size:${size(type)}px;--icon-size:${size(ink)}px">${icon('play')}Run</button>
+      <small>${parts.map(k=>`${k} ${size(k)}`).join(' · ')}</small></div>`
+  }).join('')
+  return text('Give a press some weight','Hover lifts a button and a press lowers it. Keyboard focus adds a separate ring. A disabled button keeps a readable label.',
+      actions(action('Try a press','try','check','primary'),action('Quiet action','try'),'<button class="chunk" disabled>Unavailable</button>'))+
+    text('Motion & states','Replay the easing curves and compare enabled, focused, pressed, selected, blocked and busy controls.',
+      actions(jump('Motion & states','motion','clock')))+
+    text('Button sizes','Start with U.button and U.ACTION. Use U.COMPACT inside a row and U.HERO for a featured action. Each example shows its inset, radius, type and icon size in pixels.')+
+    card('',`<div class="guide-recipes">${presets}</div>`)+
+    text('One decision at a time',`Name each U.round_btn for assistive technology. Keep round actions square. A standalone label prefers up to ${size('LIMIT')} px. Name the consequence of a destructive action and focus Cancel first.`,
+      actions(action('Try confirmation','quit','power','danger'),find('Button widths','Metrics','width_')))
+}
+function fields(){
+  return block(choices('weather','Choose one',['Clear','Rain','Snow'])+note('Try these live weather stamps on the bay.'))+
+    block(toggle('wildlife','Wildlife','Use U.toggle for a saved preference. Call U.set_toggle with the confirmed value.'))+
+    block(toggle('vsync','VSync','Managed by the game configuration.',true))+level('render','3D render scale',50)+block(fps())+
+    text('Keep the choice in place','Open U.dropdown against the field, with a check on the current value. Flip the list above the field if it needs more space. Arrows move between choices, Enter selects and Esc closes the list.')+
+    text('Slider tracks','Draw one continuous track. The fill ends under the center of the thumb, including near zero. Round only the outside ends of the track.')+
+    text('Text fields','Use U.input for a line and U.text_box for paragraphs. Give each field a label and a solid outline. Read-only values stay selectable. Explain errors and managed settings beside the field.',
+      actions(jump('Form examples','forms','edit'),find('Field sizes','Metrics','field_')))
+}
+function navigation(){
+  return text('One category, two ways in',`Use the side tabs, Q and E, or the chapter title. At 1920 × 1080 the menu opens on the left in a ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} px frame. Keep its size steady while switching tabs. The title stays visible as content scrolls.`,
+      actions(action('Open chapter list','chapters','list')))+
+    text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Restore the previous row and scroll position.',
+      actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
+    text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
+    text('Leaving a screen','Use a chevron for nested pages and a launch arrow for external actions. Keep Quit in System behind a confirmation. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
+}
+
+const art=keys=>`<div class="guide-badges">${keys.map(k=>badge(k,k)).join('')}</div>`
+let symbolQuery='',showAll=false
+function symbolGrid(){
+  const list=Object.keys(paths).filter(k=>k.includes(symbolQuery.trim().toLowerCase().replaceAll(' ','_')))
+  const limit=12
+  return `<div class="guide-glyphs">${list.slice(0,showAll?list.length:limit).map(k=>`<div>${icon(k)}<small>${esc(k)}</small></div>`).join('')}</div>`+
+    (!list.length?hint('No symbols found. Try “camera” or “folder”.'):list.length>limit?
+      act(showAll?'Show fewer':`Show all ${list.length} symbols`,'guideExpand',showAll?'up':'down'):'')
+}
+commands.guideExpand=()=>{
+  showAll=!showAll
+  $('#guide-symbols').innerHTML=symbolGrid()
+  if(!showAll)$('#guide-symbols').scrollIntoView({block:'start'})
+}
+function symbolsAndLists(){
+  return text('Ink symbols','Use U.glyph for a named line symbol. Ink draws rounded strokes on a 24-unit grid. Keep the full hit area and give icon actions an accessible name.')+
+    card('',search('Find a symbol','guide-symbols',symbolQuery),`<div id="guide-symbols">${symbolGrid()}</div>`)+
+    text('App badges','Resolve illustrated badges with U.badge_texture. Keep their proportions and tint line symbols with the foreground color.',
+      art(['phone','bag','board','browser','settings','camera','watch']))+
+    text('Rows and collections','Use one symbol, a flexible label and one trailing action. Choose U.ROW_SM through U.ROW_LG for rows and tile presets for galleries. Keep the selected row in place as content loads. Offer a next step for empty lists.',
+      actions(jump('Lists & tiles','collections','list'),find('Row sizes','Metrics','row_')))+
+    text('Tables','Keep headers and row numbers in sight. Align text left and numbers right. Outline the active cell and fill search matches. Reveal long values for editing.',
+      actions(jump('Try a table','pockets-title','grid'),find('Table sizes','Metrics','table_')))
+}
+function hud(){
+  return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
+    art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
+    text('HUD widgets','Reserve the lower left for widgets. Each fills the column width. Drag the edge to resize it or drag a widget to reorder it. A placeholder marks the drop position as other widgets slide aside. Keep each widget’s style unless the player chooses the game theme.')+
+    text('Watch readings','Choose readings in the Watch plugin settings. Hardware symbols have names in the tooltip. Readings wrap as the column narrows. On wider cards the gauge follows up to four selected percentage readings.',
+      actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+
+    text('Feedback',`A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade over ${stock('ui.motion.toast_fade_seconds')} s. Keep decisions and recovery actions on screen. Return focus after dismissal.`,
+      actions(action('Try a message','try','bell'),jump('Popups','popups','more')))+
+    block(toggle('motion','Reduce motion','Respect zero duration in U.seconds. Keep a still weather cue.'))+
+    text('Dock and windows','Collapse dock labels before moving extra actions into More. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
+      actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
+    text('Window appearance','Match the settings and preview panels in size and align their top edges. Stack the preview above the controls on compact screens. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. Preview actions leave the original windows in place.',
+      actions(to('window_style','Window appearance','window_restore')))
+}
+function pluginGuide(){
+  return text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
+      actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
+    text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
+    card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
+
+var row := U.row(parent, U.SM)
+U.txt(row, name, U.BODY, U.INK)
+U.button(row, "Run", run, U.MINT,
+    U.PINE, "play", U.COMPACT)</pre>`,
+      hint('Pass named metrics directly to Paint. For custom drawing, call U.watch_draw(self) once and use U.px(U.MD) and U.foreground(U.INK) inside _draw(). Use U.bind_color for persistent properties.'))+
+    card('Player overrides',hint('Edit game.local.toml beside game.toml. Remove a key to return to the stock value.'),
+      `<pre>[ui.metrics]
+button_compact = 40
+space_gap = 12
+radius_control = 12
+
+[ui.palette.dark]
+pine = "$focus_accent_dark"</pre>`,
+      hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host.'))+
+    text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
+      actions(to('config','Stock settings','list'),to('agents','Agent characters','agent')))
+}
+
+// Build the search index on first use. Palette keys can have different sources
+// and values for light and dark, including a per-theme $color override.
+function buildIndex(){
+  const items=[]
+  const add=(group,key,detail,pair)=>{
+    items.push({group,key,detail,pair,terms:[group,key,detail,...pair].join(' ').toLowerCase()})
+  }
+  for(const [name,[key,value,min,max,scale,use]] of Object.entries(metrics)){
+    const unit=key.startsWith('weight_')?'':' px'
+    add('Metrics','ui.metrics.'+key,`U.${name} · ${use} · ${min}–${max}${unit}${scale?' · '+scale+'_scale':''}`,[value+unit])
+  }
+  const colors=new Set(),palette=new Set()
+  for(const r of stockRows){
+    if(r.section.startsWith('ui.colors'))colors.add('$'+r.key)
+    if(r.section.startsWith('ui.palette.'))palette.add(r.path.split('.').slice(3).join('.'))
+    if(r.section==='desktop.dock'||/^ui\.(sizing|motion|loading|hud|phone|watch|tailscale)$/.test(r.section)){
+      const range=r.section==='ui.sizing'?' · '+scaleBounds[r.key].join('–'):''
+      add('Settings',r.path,r.desc+range,[r.initial])
+    }
+  }
+  for(const key of colors)add('Colors',key,'ui.colors.'+key.slice(1),modes.map(m=>resolve(key,m)))
+  for(const key of [...palette].sort()){
+    const source=modes.map(m=>`${stock(`ui.palette.${m}.${key}`)===undefined?'shared':m} ${role(key,m)??'—'}`)
+    add('Roles',key,'ui.palette · '+[...new Set(source)].join(' / '),modes.map(m=>resolve(role(key,m),m)))
+  }
+  return items
+}
+const groups=['All groups','Metrics','Colors','Roles','Settings']
+let variables,query='',offset=0,group=0
+function results(){
+  variables??=buildIndex()
+  const terms=query.toLowerCase().trim().split(/\s+/)
+  const matches=variables.filter(r=>(!group||r.group===groups[group])&&terms.every(word=>r.terms.includes(word)))
+  const count=matches.length,limit=gameData.stockPageSize
+  const controls=`<div class="guide-pager">${round('data-act="guidePage:-1"'+(!offset?' disabled':''),'Previous results','left')}
+    <span role="status">${count?`${offset+1}–${Math.min(offset+limit,count)} of ${count}`:'No matching variables'}</span>
+    ${round('data-act="guidePage:1"'+(offset+limit>=count?' disabled':''),'Next results','right')}</div>`
+  const entries=matches.slice(offset,offset+limit).map(({key,detail,pair})=>
+    `<li><div><b>${esc(key)}</b><small>${esc(detail)}</small></div>
+    <div>${pair.map((v,i)=>`<div>${pair.length>1?`<small>${i?'Dark':'Light'}</small>`:''}${paintValue(v)}</div>`).join('')}</div></li>`).join('')
+  return controls+(entries?`<ul class="guide-results">${entries}</ul>`:hint('Try a Paint name, a TOML key or a hex color.'))
+}
+function refreshResults(){
+  $('#guide-results').innerHTML=results()
+  content.scrollTop=0
+}
+commands.guidePage=direction=>{
+  offset+=Number(direction)*gameData.stockPageSize
+  refreshResults()
+  const next=content.querySelector(`[data-act="guidePage:${direction}"]:enabled`)||content.querySelector('.guide-pager button:enabled')
+  next?.focus({preventScroll:true})
+}
+const find=(label,group='',term='')=>act(label,`guideFind:${group}:${term}`,'find')
+commands.guideFind=(name,term)=>{
+  values.guideGroup=Math.max(0,groups.indexOf(name))
+  query=term
+  offset=0
+  go('guide-variables')
+  content.querySelector('[data-filter=guide-vars]').focus({preventScroll:true})
+}
+function variableIndex(){
+  if(group!==(values.guideGroup||0)){group=values.guideGroup||0;offset=0}
+  return `<div class="bay-sticky guide-filter">${search('Search name, value or description','guide-vars',query)}
+    ${pick('guideGroup','Stock values',groups)}</div>`+
+    `<div id="guide-results">${results()}</div>`+
+    text('Reading the values','Metrics use whole canvas pixels at 100% scale. Bounds apply before scaling. Weights and outlines stay unscaled. A zero corner scale gives square corners. Invalid types fall back to the stock value.',
+      actions(to('config','Try stock settings','list')))
+}
+content.addEventListener('input',event=>{
+  const field=event.target
+  if(field.dataset.filter==='guide-vars'){
+    query=field.value
+    offset=0
+    refreshResults()
+  }else if(field.dataset.filter==='guide-symbols'){
+    symbolQuery=field.value
+    showAll=false
+    $('#guide-symbols').innerHTML=symbolGrid()
+  }
+})
+const pages={
+  guide:materials,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
+  'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
+  'guide-plugins':pluginGuide,'guide-variables':variableIndex
+}
+return ()=>`<div class="bay-page guide-page">${pages[chapterIds[page]]()}
+  <div class="row pagefoot"><button data-do="prev">${icon('left')}Previous</button>
+    <span class="bookmark">${page+1} / ${chapters.length}</span><button data-do="next">Next${icon('right')}</button></div></div>`
+})()

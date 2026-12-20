@@ -216,7 +216,7 @@ fullscreen_at_start = "auto"
 # Island frame-rate ceiling on battery, in frames per second from 30 to 120. Applies immediately.
 battery_frame_cap = 60
 
-# Game and plugin design reference: docs/ui-guide.html in the project.
+# Open docs/ui-preview.html#guide for the game and plugin design reference.
 # Edit named sizes in config.d/ui-metrics.toml and colors in config.d/ui-colors.toml.
 # Override individual keys locally in game.local.toml. Scales below apply once, after lookup.
 

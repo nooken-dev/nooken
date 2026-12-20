@@ -414,6 +414,50 @@ frame.onload = () => {
     get('[data-key=homeTrust]').click()
     press('connectHome')
     check(get('.home-dashboard'), 'Consent allows simulated pairing')
+    for (const [width,height] of sizes) {
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      bay.go('hud',true)
+      get('#world-hud [data-go="guide"]').click()
+      for (const dark of [true,false]) {
+        if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
+        for (const chapter of win.eval('chapterIds')) {
+          bay.go(chapter,true)
+          const panel=get('#content')
+          check(doc.body.dataset.view==='guide' && panel.querySelector('button,h2') &&
+                panel.scrollWidth<=panel.clientWidth+1, 'Guide chapter '+chapter+' at '+width)
+        }
+      }
+      get('.pagefoot [data-do=next]').click()
+      const tiles=get('.guide-tiles .device-tools').outerHTML
+      get('[data-pick=guideRole]').click()
+      get('#option-list button:first-child').click()
+      check(get('.guide-page table').textContent.includes('$raised_outline'), 'Role inspector shows the source variable')
+      get('[data-pick=guideRole]').click()
+      get('#option-list button:nth-child(2)').click()
+      check(get('.guide-page table').textContent.includes('$dialog_surface'), 'Inspect another role')
+      press('guideFind::')
+      get('[aria-label="Next results"]').click()
+      check(!get('[aria-label="Previous results"]').disabled,'Variable pagination')
+      input('[data-filter=guide-vars]', 'U.ACTION')
+      check(get('.guide-results').textContent.includes('ui.metrics.button_action'), 'Find Paint metrics by name')
+      input('[data-filter=guide-vars]', '$raised_outline')
+      check(get('.guide-results').textContent.includes('card_outline'), 'Find roles by variable')
+      get('[data-pick=guideGroup]').click()
+      get('#option-list button:nth-child(3)').click()
+      check(!get('.guide-results').textContent.includes('card_outline'), 'Filter to color definitions')
+      bay.go('guide-symbols',true)
+      input('[data-filter=guide-symbols]', 'camera')
+      check(get('.guide-glyphs').textContent.includes('camera'), 'Search Ink symbols')
+      bay.go('guide-buttons',true)
+      check(doc.querySelectorAll('.guide-recipes button').length===7,'Show each Paint preset')
+      press('guideJump:sink-motion')
+      check(get('#sink-motion')===doc.activeElement, 'Guide opens the kitchen sink example')
+      bay.go('devices',true)
+      if(get('.device-panel').hidden)get('[data-act="selectDevice:printer_camera"]').click()
+      check(get('.device-panel .device-tools').outerHTML===tiles,'Guide and printer share the same tiles')
+    }
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
     finish({screens:bay.ids.length, sizes, errors})

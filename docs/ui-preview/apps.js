@@ -25,6 +25,8 @@ function deviceList(){
 register('devices','Devices','devices',deviceList)
 const deviceTools=()=>actions(to('plugins','Manage plugins','settings'),
   values.printerPlugin?act('Pair printer','connection:printer','plus'):'',act('Add dashboard','connection:hub','link'))
+const temperatureTiles=()=>`<div class="device-tools">${['Bed','Tool 1','Tool 2','Tool 3','Tool 4'].map((t,i)=>
+      `<div><b>${t}</b><strong>${[22,24,24,23,23][i]}°</strong>Off</div>`).join('')}</div>`
 function deviceBody(d){
   if(deviceTask)return deviceForm(d)
   if(!d)return '<h2>Device details</h2>'+hint('Choose a device or add a connection to get started.')
@@ -38,8 +40,7 @@ function deviceBody(d){
     ${round('data-act="connection:edit"','Edit or remove','edit')}</header>`
   const reading=printer?
     `<div class="device-overview">${artTile('printer')}<div>${status('Ready')}<h2>No active print</h2>${hint('New prints will appear here, including a preview when your slicer supplies one.')}</div></div>
-    <h3>Temperatures</h3><div class="device-tools">${['Bed','Tool 1','Tool 2','Tool 3','Tool 4'].map((t,i)=>
-      `<div><b>${t}</b><strong>${[22,24,24,23,23][i]}°</strong>Off</div>`).join('')}</div>${hint('Checked just now · Manual refresh')}`:
+    <h3>Temperatures</h3>${temperatureTiles()}${hint('Checked just now · Manual refresh')}`:
     `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>`
   return header+'<div class="device-readings">'+reading+'</div>'+
     sub(d.prop||'Phone only',d.prop?'Puffin Bay':'Link an object on the island',act(d.prop?'Links':'Link object','connection:link','link'))
