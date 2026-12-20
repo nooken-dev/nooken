@@ -462,12 +462,12 @@ func arrange() -> void:
 func pick_window(id: int) -> void:
     if not screens.has(id):
         return
-    layout.remember_view(id)
-    _save_edits()
-    if layout.pending != id: layout.cancel()
     var info: Dictionary = feeds.info(id)
     if workspace and info.get("state") in ["starting","live"] and not workspace.belongs(info,workspace.computer):
         if not workspace.select_computer(info.get("computer","")): return
+    layout.remember_view(id)
+    _save_edits()
+    if layout.pending != id: layout.cancel()
     _enter(Mode.PICK, id)
     if screens[id].visible: lens.frame_screen(screens[id], controls.SIDEBAR)
     else: lens.restore()
@@ -582,6 +582,7 @@ func _focus_screen(id: int, near_view: bool, from_panel: bool) -> void:
     if not info or info.get("state") in ["closed", "error"]:
         pick_window(id)
         return
+    if workspace and not workspace.sessions.available(info.get("computer","")): return
     if not wearing_visor() or screens[id].area != app.db.area: near_view = true
     if workspace:
         if near_view:

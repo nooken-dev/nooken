@@ -18,8 +18,9 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     var row:=Layout.tiles(parent,4 if app.feeds.nested else 3,U.TILE_MD,U.MD)
     row.name = "DeskApps"
     if app.feeds.nested:
-        var owner:String=app.monitors.workspace.sessions.for_desk(computer_id) if computer_id else app.monitors.workspace.sessions.portable(key)
-        var web := Apps.choice(app.monitors.workspace.browser(owner))
+        var space = app.monitors.workspace
+        var owner: String = space.sessions.for_desk(computer_id) if computer_id else space.sessions.portable(key)
+        var web := Apps.choice(space.browser(owner))
         for entry in [[web[0],"Browser"],["t3","T3"],["editor","Code"],["terminal","Terminal"],["codex","Codex"],["opencode","OpenCode"],["claude","Claude"]]:
             var item := Apps.choice(entry[0])
             var title: String = "Claude" if item[0]=="claude" else item[1]
@@ -27,7 +28,7 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
             var tile := Layout.app_tile(row,title,ui.badge(item[2]),app.open_project.bind(key,"linux_app",params),compact)
             tile.name = "Desk"+entry[1]
             tile.tooltip_text = "Open or resume "+title+" on "+app.monitors.workspace.title(owner)
-            if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+db.projects[key].path
+            if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+space.sessions.folder(owner)
         return
     if OS.get_name()=="macOS":
         var claude:=Layout.app_tile(row,"Claude",ui.badge("claude"),app.open_project.bind(key,"claude"),compact)
@@ -42,10 +43,12 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     for entry in [["browser","Browser","browser","Web"],["agent","Codex","codex","Codex"]]:
         var tile:=Layout.app_tile(row,entry[1],ui.badge(entry[0]),app.open_project.bind(key,entry[2]),compact)
         tile.name="Desk"+entry[3]
-        tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])+" in "+db.projects[key].name
+        tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])
+        if app.work_corners(): tile.tooltip_text+=" in "+db.projects[key].name
 
 func launch_native(which:String):
-    var result=JSON.parse_string(db.native.launch(which,db.project().path))
+    var folder: String = db.project().path if app.work_corners() else app.AppSessions.shared_folder(db)
+    var result=JSON.parse_string(db.native.launch(which,folder))
     if result.has("error"):app.toast(result.error,"help")
     else:app.toast("Opening desktop application","launch")
 
@@ -62,20 +65,24 @@ func computer(params:Dictionary):
     if not corners: key=db.active
     var owner:String=app.monitors.workspace.sessions.for_desk(id) if app.feeds.nested else id
     if app.feeds.nested:app.monitors.workspace.select_computer(owner)
-    var machine_name:String=app.monitors.workspace.title(owner) if app.feeds.nested else db.title(id)
+    var machine_name := "Desktop"
+    if corners: machine_name = app.monitors.workspace.title(owner) if app.feeds.nested else db.title(id)
     var root=ui.window(machine_name,736,752 if app.feeds.nested else 812,db.location(id),true)
     var finish: StringName = corners.card_color(key) if corners else U.FOG
     var card=U.sheet(root,finish,U.R_GROUP,U.MD,U.MD)
     var row=U.row(card,U.LG)
-    if app.modules.screens.has_shot(key):
+    if corners and app.modules.screens.has_shot(key):
         U.round_btn(row,"close","Clear the still from all computers in this corner",app.modules.screens.clear.bind(key),U.TOOL,U.WHITE,U.PINE)
         U.texture(row,app.modules.screens.shots.get(key),98,76)
     else:U.texture(row,Art.item(db,pc),95)
     var label=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(label)
-    if corners: U.txt(label,"Work corner",U.SMALL,U.SOFT,U.REGULAR)
-    U.trim(U.txt(label,db.project().name,U.HEADING,U.DARK,U.HEAVY))
-    U.trim(U.txt(label,db.project_path_label(db.project().path),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=db.project().path
+    if corners:
+        U.txt(label,"Work corner",U.SMALL,U.SOFT,U.REGULAR)
+        U.trim(U.txt(label,db.project().name,U.HEADING,U.DARK,U.HEAVY))
+        U.trim(U.txt(label,db.project_path_label(db.project().path),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=db.project().path
+    else:
+        U.trim(U.txt(label,"Desktop",U.HEADING,U.DARK,U.HEAVY))
     var screens:=U.button(row,"PC apps",app.open_desktop,U.PINE,U.WHITE,"laptop", U.TOOL)
     screens.name="OpenMonitors"
     screens.tooltip_text="Open Windows apps    F8"
@@ -89,7 +96,7 @@ func computer(params:Dictionary):
     if corners:
         U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),U.LARGE,U.WHITE)
     work_apps(root,key,false,id)
-    _desktop_choice(root,id,Desktop.first(pc))
+    if corners: _desktop_choice(root,id,Desktop.first(pc))
     var tray=U.sheet(root,U.WHITE,U.R_CARD,U.LG,U.MD)
     var usb=U.row(tray)
     var inside:Array=db.inside(id)
@@ -116,7 +123,8 @@ func computer(params:Dictionary):
         var space = app.monitors.workspace
         var open: Array = space.windows_at(owner)
         var details := U.row(root,U.GAP)
-        var message := "This computer’s own app profiles" if not open else ("%d open window%s" % [open.size(),"" if open.size()==1 else "s"])
+        var message := "%d open window%s" % [open.size(),"" if open.size()==1 else "s"]
+        if corners and not open: message = "This computer’s own app profiles"
         U.stretch(U.txt(details,message,U.SMALL,U.SOFT))
         U.button(details,"Pip chat",app.open_project.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name="DeskPip"
         if corners: corners.workspaces.desk_set_action(details,key,owner)
@@ -127,7 +135,8 @@ func computer(params:Dictionary):
     U.txt(root,"Open on Windows",U.SMALL,U.SOFT)
     var external=U.row(root,U.SM)
     if db.info.apps.editor:U.stretch(U.button(external,db.info.apps.editor,launch_native.bind("editor"),U.WHITE,U.INK,"launch"))
-    U.stretch(U.button(external,"Project folder",open_folder.bind(db.project().path),U.WHITE,U.INK,"folder"))
+    var folder: String = db.project().path if corners else app.AppSessions.shared_folder(db)
+    U.stretch(U.button(external,"Project folder" if corners else "Desktop folder",open_folder.bind(folder),U.WHITE,U.INK,"folder"))
     var actions=U.row(root,U.SM)
     var returning:bool=corners != null and not corners.last_view(key).is_empty()
     U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG if returning else U.PINE,U.INK if returning else U.WHITE,"home",U.LARGE))

@@ -45,6 +45,7 @@ meetings_enabled = true
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 home_assistant_enabled = true
 # Show bundled Work Corners on profiles without a saved Plugins choice (true or false).
+# Disabling it uses one shared desktop profile on every island and computer. Saved desk profiles return when enabled.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 work_corners_enabled = true
 
@@ -1122,7 +1123,7 @@ project6 = "Ctrl+Shift+6"
 [desktop.layout]
 # Default layout for desks that follow the global setting. Choose "dwindle", "tiled", "floating" or "niri". Reloads on save and follows the profile policy.
 default_window_layout = "dwindle"
-# Browser when there is no saved choice. Portable desktops share one choice, and physical computers can each choose their own. Use "firefox" or "chrome". Chrome falls back to Firefox if unavailable. Reloads on save for the next launch or link.
+# Browser when there is no saved choice. The shared desktop has one choice. With Work Corners enabled, physical computers can each choose their own. Use "firefox" or "chrome". Chrome falls back to Firefox if unavailable. Reloads on save for the next launch or link.
 default_browser = "firefox"
 # Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save.
 margin_px = 10.0

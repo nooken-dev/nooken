@@ -64,8 +64,8 @@ func _changing(before:String,after:String):
 
 func present(params:Dictionary):
     corner=params.get("corner","")
-    launch_desk=params.get("owner","")
     var has_corners: bool = app.work_corners() != null
+    launch_desk=params.get("owner","") if has_corners else ""
     if not has_corners or not db.projects.has(corner):corner=""
     if app.feeds.nested:app.modules.app_library.refresh()
     var choices: Array = Index.WORK_FILTERS if app.feeds.nested else Index.FILTERS
@@ -402,7 +402,8 @@ func follow(go:bool,fresh:=false):
                 _:
                     space.set_layout(r.command)
                     app.back()
-        "personal":app.open("linux_apps",{"owner":""})
+        "personal":
+            if corners: app.open("linux_apps",{"owner":""})
         "chat":
             if not db.projects[key].get("chats",{}).has(r.chat):_no_more();return
             if r.tag=="Needs input": app.modules.prompt.monitor.view_chat(key,r.chat)
@@ -419,7 +420,8 @@ func follow(go:bool,fresh:=false):
         "tab":
             var browser=app.modules.browser
             if r.target.has("id"):
-                var active=browser.state if browser.current_workspace==key else browser._other_sessions().get(key,{})
+                var workspace: String = key if corners else app.desktop_workspace()
+                var active=browser.state if browser.current_workspace==workspace else browser._other_sessions().get(workspace,{})
                 var found:=false
                 for t in active.get("tabs",[]):
                     if int(t.id)==r.target.id:found=true;break

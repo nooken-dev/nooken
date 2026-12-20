@@ -4,6 +4,7 @@ extends Node
 const U=preload("res://ui/paint.gd")
 const Props=preload("res://world/props.gd")
 const Desktop=preload("res://ui/desktop_apps.gd")
+const AppSessions=preload("res://desktop/app_sessions.gd")
 const Files=preload("res://desktop/file_picker.gd")
 const SharePicker=preload("res://desktop/share_picker.gd")
 const LaunchScreen := preload("res://ui/launch_screen.gd")
@@ -264,8 +265,14 @@ func install(key:String,path:String):
     instance.setup(self)
 
 func _sync_corner_controls() -> void:
-    if monitors.workspace: monitors.workspace.keys.set_work_corners(work_corners()!=null)
+    if monitors.workspace:
+        var profiles := plugins.call_hook(&"desktop_profiles")
+        monitors.workspace.use_profiles(profiles.front() if profiles else null)
+        monitors.workspace.keys.set_work_corners(work_corners()!=null)
     ui.reveal_hud()
+
+func desktop_workspace() -> String:
+    return db.active if work_corners() else AppSessions.DESKTOP
 
 func remember_project_surface(page: String, values: Dictionary) -> void:
     var corners := work_corners()
@@ -1005,11 +1012,12 @@ func label_for(id:String) -> String:
         "sorter":return "Sort deliveries"
         "plotter":return "Print photo"
         "nas":return "Network storage"
-        "toolbox":return "Craft a work corner"
+        "toolbox":return "Craft a workstation"
         "lamp_desk","wall_light","fan":return "Switch off" if o.get("lit",o.kind!="fan") else "Switch on"
         "mailbox":return "Deliveries"
         "board":return "Research board"
         "computer":
+            if not work_corners():return "Open desktop"
             var first:=Desktop.first(o)
             if feeds.nested and first=="wechat":first=""
             var label:String=Desktop.title(first) if first else "Work"
@@ -1223,7 +1231,7 @@ func use(id:String,seat_slot:=0):
             elif pages.has("board"):open("board",{"id":id})
             else:open("item",{"id":id})
         "computer":
-            var first:=Desktop.first(o)
+            var first:=Desktop.first(o) if work_corners() else ""
             if feeds.nested and first=="wechat":first=""
             if first and not mode:
                 var corner:String=o.get("project",db.active)

@@ -81,6 +81,7 @@ func _reply(reply: Dictionary) -> void:
 func present(params: Dictionary) -> void:
     _owner = params.get("owner",space.computer)
     _extra = params.get("new",false)
+    if not space.sessions.has_corners(): _owner = ""
     _slot = int(params.get("slot",-1))
     _live.clear()
     for info: Dictionary in space.windows_at(_owner):
@@ -170,7 +171,7 @@ func _browser_choices() -> void:
     U.clear(_browsers)
     _browsers.visible = Apps.available("chrome")
     if not _browsers.visible: return
-    var choice: String = "Open links on this computer with" if space.sessions.scoped(_owner) else "Open shared browser links with"
+    var choice: String = "Open links on this computer with" if space.sessions.scoped(_owner) else "Open links with"
     U.stretch(U.txt(_browsers,choice,U.SMALL))
     for kind: String in ["firefox","chrome"]:
         var on: bool = kind == space.browser(_owner)

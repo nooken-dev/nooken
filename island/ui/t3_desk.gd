@@ -35,8 +35,8 @@ func _name()->String:
 func _badge()->String:
     return "desktop_browser" if kind in ["chrome","edge","browser"] else kind
 
-func _key()->String:
-    return db.active+"/"+kind
+func _key(app_kind := "") -> String:
+    return app.desktop_workspace()+"/"+(app_kind if app_kind else kind)
 
 var app
 var db
@@ -185,7 +185,7 @@ func _ready_to_list(run:int):
     if run!=generation or app.mode!="t3":return
     if kind=="browser":
         for browser in ["chrome","edge"]:
-            if remembered.has(db.active+"/"+browser):
+            if remembered.has(_key(browser)):
                 _select_browser(browser,true)
                 return
         _browser_choice()
@@ -202,7 +202,7 @@ func _sheet(title:String,description:String)->VBoxContainer:
     var labels:=U.col(heading,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(labels)
     U.trim(U.txt(labels,title,U.TITLE,U.DARK,U.HEAVY))
-    U.trim(U.txt(labels,db.project().name,U.BODY,U.PINE))
+    if app.work_corners(): U.trim(U.txt(labels,db.project().name,U.BODY,U.PINE))
     U.wrap(U.txt(body,description,U.BODY,U.INK,U.REGULAR))
     return body
 
@@ -475,7 +475,7 @@ func _caption(button:Button,words:String,show_text:bool):
 func _dock_resized():
     if not is_instance_valid(dock):return
     var spare:=dock.offset_left+float(excluded_width)/maxf(.1,_scale().x)
-    _caption(corner,db.project().name.left(21),title_height==0 or spare>=760.)
+    if is_instance_valid(corner): _caption(corner,db.project().name.left(21),title_height==0 or spare>=760.)
     _caption(switcher,"Windows",title_height==0 or spare>=895.)
     _caption(undock,"Undock",title_height==0 or spare>=630.)
     _fit_strip()
@@ -535,8 +535,8 @@ func _remember():
     if joined:return
     joined=true
     if kind in ["chrome","edge"]:
-        remembered.erase(db.active+"/chrome")
-        remembered.erase(db.active+"/edge")
+        remembered.erase(_key("chrome"))
+        remembered.erase(_key("edge"))
     remembered[_key()]=selection
     app.remember_project_surface("t3",{"native":kind})
 

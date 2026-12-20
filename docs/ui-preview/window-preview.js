@@ -39,7 +39,7 @@ function previewChange(key){
   if(!example.isConnected)return
   if(view==='window_settings'){
     if(key==='defaultLayout')runExample(layouts[values.defaultLayout].toLowerCase())
-    else if(key==='deskLayout')runExample(layouts[deskLayout()].toLowerCase())
+    else if(key===deskLayoutKey())runExample(layouts[deskLayout()].toLowerCase())
     else if(['dockposition','dockvisibility'].includes(key))runExample(demoMode)
   }else{
     const mode=['desktopMargin','tileGap'].includes(key)?'spacing':['snapWindows','snapDistance'].includes(key)?'snap':'frame'

@@ -49,6 +49,15 @@
 .dock-control:not([aria-expanded=true],[aria-disabled=true]):is(:hover,:focus-visible) .hud-tip{
   opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:160ms
 }
+.dock-workspace-menu{width:min(480px,calc(100vw - 24px));padding:14px;background:var(--paper)}
+.dock-menu-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.dock-menu-heading strong{font:18px/1.2 var(--title)}
+.dock-menu-heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--soft)}
+.dock-pages{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:0 0 16px}
+.dock-workspace-menu .dock-pages .entry{min-height:var(--compact);justify-content:center;margin:0;padding:3px;border-radius:var(--button-corner)}
+.dock-workspace-menu .entry{background:var(--button-face);border:2px solid var(--control-outline);box-shadow:inset 0 -2px var(--divider)}
+.dock-workspace-menu .entry[aria-selected=true]{border-color:var(--active-outline)}
+@media(max-width:460px){.dock-pages{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .app-dock.short{gap:2px;--cell:44px;--art:31px}
 .short .dock-work{gap:5px;padding-inline:8px}
 .app-dock.short .dock-island{padding-inline:4px 11px;gap:4px}

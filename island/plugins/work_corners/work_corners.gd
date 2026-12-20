@@ -65,6 +65,10 @@ func activate(controller, manager) -> void:
         workspaces=preload("res://plugins/work_corners/workspaces.gd").new()
         add_child(workspaces)
         workspaces.setup(self,manager)
+        manager.add_hook(ID,&"desktop_profiles",func(): return workspaces.sessions)
+        manager.add_hook(ID,&"dock_computers",workspaces.draw_dock_computers)
+        manager.add_hook(ID,&"picker_profiles",workspaces.draw_picker_profiles)
+        manager.add_hook(ID,&"desktop_find_entries",workspaces.index_personal)
 
 func deactivate() -> void:
     pass

@@ -118,14 +118,6 @@ func dismiss() -> bool:
     _schedule_hide()
     return true
 
-func _owners() -> Array[String]:
-    var owners: Array[String] = [""]
-    for item: Dictionary in space.feeds.clients.values():
-        var owner: String = item.get("computer","")
-        if owner not in owners and space.belongs(item,owner): owners.append(owner)
-    if space.computer not in owners: owners.append(space.computer)
-    return owners
-
 func _choice(kind: String) -> Array:
     return Apps.choice(kind)
 
@@ -208,7 +200,7 @@ func refresh() -> void:
     if is_instance_valid(menu) and menu.has_meta("task_slot") and not _task_menu_matches(): dismiss()
     var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
     var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
-        desk.app.work_focus.active, space.pages.current(), ids, _owners(), _running, _unread, _questions,
+        desk.app.work_focus.active, space.pages.current(), ids, space.sessions.has_corners(), _running, _unread, _questions,
         _previewing, audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
@@ -420,11 +412,13 @@ func _desk_button(row: Control, ids: Array[int]) -> Button:
     var numbered: bool = page != 1 or ids.any(func(id): return space.pages.number(id) != page)
     var switcher := U.button(row,"",_computers,U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
     switcher.name = "SwitchComputer"
-    switcher.tooltip_text = "Computers and workspaces    ·    " + title + "    ·    Workspace " + str(page)
+    var profiles: bool = space.sessions.has_corners()
+    var menu_label := "Computers and workspaces" if profiles else "Workspaces"
+    switcher.tooltip_text = menu_label + "    ·    " + title + "    ·    Workspace " + str(page)
     switcher.accessibility_name = switcher.tooltip_text
     var identity := U.row(switcher,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.fill(identity,U.XS)
-    U.glyph(identity,"desktop" if space.computer else "phone",_tool_icon,U.PINE)
+    U.glyph(identity,"phone" if profiles and not space.computer else "desktop",_tool_icon,U.PINE)
     var label := U.txt(identity,short,U.LEAD,U.INK,U.HEAVY)
     var label_width := minf(U.px(U.TILE_LG),ceilf(label.get_minimum_size().x))
     U.trim(label)
@@ -627,42 +621,10 @@ func _position_menu(parent: Control) -> void:
     _place(menu, Vector2(center.x - extent.x * .5, y))
 
 func _computers() -> void:
-    if not _menu("Computers"): return
+    if not _menu("Computers" if space.sessions.has_corners() else "Workspaces"): return
     var list := U.col(menu,U.GAP)
     _workspaces(list)
-    var header := U.row(list,U.SM)
-    U.stretch(U.txt(header,"Computers",U.BODY,U.INK,U.HEAVY))
-    if space.desk.app.work_corners():
-        U.button(header,"Corners",space.desk.app.open.bind("projects"),U.FACE,U.INK,"work",U.COMPACT).name = "DockCorners"
-    var running: Array = space.all_windows()
-    var owners := _owners()
-    for info: Dictionary in running:
-        if info.computer not in owners: owners.append(info.computer)
-    var rows = list
-    if owners.size()>2:
-        var scroller := U.scroll(list)
-        U.min_height(scroller, U.EDIT_TALL)
-        rows = U.stretch(U.col(scroller,U.GAP))
-        U.min_width(list, U.LIMIT)
-    for owner in owners:
-        var label: String = space.title(owner)
-        var active: bool = owner == space.computer
-        var ink := U.ACTIVE_INK if active else U.INK
-        var target := U.button(rows,"",space.switch_to.bind(owner),U.FACE,U.INK,"",U.ROW_SM,0)
-        U.min_width(target, U.LIMIT)
-        U.set_choice(target, active)
-        target.set_meta("computer",owner)
-        target.accessibility_name = "Switch to " + label
-        var row := U.row(target,U.GAP)
-        U.fill(row,U.SM)
-        U.glyph(row,"laptop" if owner else "phone",U.ICON,ink)
-        var text := U.stretch(U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER))
-        U.trim(U.txt(text,label,U.SMALL,ink,U.HEAVY))
-        var location: String = space.sessions.description(owner)
-        target.tooltip_text = label + "\n" + location
-        U.trim(U.txt(text,location,U.CAPTION,ink if active else U.SOFT))
-        var count := running.filter(func(info): return space.belongs(info,owner)).size()
-        U.txt(row,str(count),U.SMALL,ink)
+    space.desk.app.plugins.call_hook(&"dock_computers", [list])
     var quiet: bool = space.desk.app.work_focus.active
     var focus := _option(list,"WorkFocus","moon","Focus mode",space.keys.prefix_hint("focus","P"),_focus,quiet)
     focus.tooltip_text = "Resume the island and game audio" if quiet else "Pause the island and mute game audio"

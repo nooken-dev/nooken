@@ -2,7 +2,7 @@
 
 Press **M** on the island or choose **Corners** on the phone. Think of a corner as a project workspace. It points to one folder and remembers which computer to use, your Pip chats, board, note and shortcuts. Looking at a card is safe. Use **Switch to this corner**, open an app or visit a desk to change where you work.
 
-Work Corners is a bundled plugin and starts enabled. Manage it in **Settings → Integrations → Plugins → Work Corners**. Re-enabling it restores your saved corners and shortcuts.
+Work Corners is a bundled plugin and starts enabled. Manage it in **Settings → Integrations → Plugins → Work Corners**. With the plugin disabled, Puffin Bay uses the shared desktop profile from every island and computer. Re-enabling it restores access to saved corners, desk profiles, and shortcuts.
 
 ## Try two projects on Linux
 

@@ -5,7 +5,7 @@ const U = preload("res://ui/paint.gd")
 const View = preload("res://desktop/flat_window.gd")
 const Layout = preload("res://desktop/window_layout.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
-const Sessions = preload("res://desktop/corner_sessions.gd")
+const Sessions = preload("res://desktop/app_sessions.gd")
 const Dock = preload("res://desktop/window_dock.gd")
 const Config = preload("res://config/game_config.gd")
 const GAP := 12.
@@ -18,7 +18,8 @@ var feeds
 var stack_clip: Control
 var stack: Control
 var dock := Dock.new()
-var sessions := Sessions.new()
+var _shared_sessions := Sessions.new()
+var sessions: Sessions = _shared_sessions
 var places := preload("res://desktop/window_places.gd").new()
 var native_windows := preload("res://desktop/native_windows.gd").new()
 var _starting: Dictionary[String,int] = {}
@@ -90,7 +91,6 @@ func setup(controller) -> void:
     sessions.setup(desk.app.db)
     places.setup(self)
     desk.app.db.corner_changed.connect(_on_corner)
-    computer = sessions.preferred(desk.app.db.active)
     _read_layout()
     Config.watch(self, ["desktop.layout", "desktop.dock", "ui.sizing", "profile"], _refresh_config)
     Config.watch(self, ["desktop.windows"], hide_title)
@@ -175,10 +175,28 @@ func _save_layout() -> void:
     settings.window_layouts = layouts
     desk.app.db.remember()
 
+func use_profiles(provider: Sessions = null) -> void:
+    var next := provider if provider else _shared_sessions
+    if sessions == next: return
+    var owner := next.preferred(desk.app.db.active)
+    if not desk.app.initialized:
+        sessions = next
+        computer = owner
+        _read_layout()
+        return
+    dock.dismiss()
+    if palette.visible: palette.dismiss(false)
+    if desk.is_focused(): desk.leave(true)
+    sessions = next
+    _set_owner(owner)
+    desk.refresh_surfaces()
+    refresh_dock()
+
 func title(owner: String) -> String:
     return sessions.title(owner)
 
 func launch_owner() -> String:
+    if not sessions.has_corners(): return ""
     if desk.app.mode == "quick_find" and desk.app.args.has("owner"):
         return desk.app.args.owner
     if desk.app.mode == "computer":
@@ -201,10 +219,11 @@ func set_browser(owner: String, kind: String) -> void:
     desk.app.db.remember()
 
 func has_windows() -> bool:
+    if not sessions.has_corners(): return not all_windows().is_empty()
     return feeds._has_apps or feeds.clients.values().any(Apps.running)
 
 func _on_corner(_previous: String, key: String) -> void:
-    if desk.app.work_corners(): _set_owner(sessions.preferred(key))
+    if sessions.has_corners(): _set_owner(sessions.preferred(key))
 
 func _set_owner(owner: String) -> void:
     if owner != computer:
@@ -215,20 +234,9 @@ func _set_owner(owner: String) -> void:
         dock.refresh()
     _next_check = 0
 
-# Entering a computer by any route also changes the folder used by Pip,
-# research, project files, keyboard shortcuts and subsequent app launches.
 func select_computer(owner: String) -> bool:
-    var key := sessions.corner(owner)
-    var game = desk.app
-    var corners = game.work_corners()
-    var changed: bool = corners != null and key != "" and key != game.db.active
-    if changed:
-        if not game.db.projects.has(key) or not corners._wake(key): return false
-        if game.mode: game.close_all()
-        game.db.active = key
-        game.ui.refresh_bar()
+    if not sessions.select(owner): return false
     _set_owner(owner)
-    if corners and (sessions.choose(owner) or changed): game.db.remember()
     return true
 
 func remember_focus(id: int) -> void:
@@ -248,7 +256,8 @@ func remember_focus(id: int) -> void:
 
 func all_windows() -> Array:
     # Detached windows remain live on the compositor between screen bindings.
-    var clients: Array = feeds.windows().filter(func(info): return Apps.running(info) and not info.get("picture", false))
+    var clients: Array = feeds.windows().filter(func(info):
+        return Apps.running(info) and not info.get("picture", false) and sessions.available(info.get("computer","")))
     # The compositor maps random process tokens. Preserve physical screen
     # order in the picker and a stable order for windows with no screen.
     var slots := {}
@@ -309,6 +318,7 @@ func _free(preferred := -1) -> int:
     return free
 
 func pick(owner: String) -> void:
+    if not sessions.has_corners(): owner = ""
     var active := ids(owner)
     var slot: int = desk.selected if desk.selected in active else _front.get(owner,-1)
     if slot not in active: slot = active.front() if active else _free()
@@ -316,6 +326,7 @@ func pick(owner: String) -> void:
 
 func switch_to(owner: String) -> void:
     dock.dismiss()
+    if not sessions.has_corners(): owner = ""
     var choices := ids(owner)
     if not choices:
         var running := windows_at(owner)
@@ -328,6 +339,7 @@ func switch_to(owner: String) -> void:
     desk.focus_screen(last if last in choices else choices[0])
 
 func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
+    if not sessions.has_corners(): owner = ""
     var kind := browser(owner)
     var target := {}
     if links:
@@ -342,10 +354,12 @@ func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
 
 func open_link(link: Dictionary) -> void:
     var owner: String = link.computer
+    if not sessions.available(owner): return
     if not sessions.scoped(owner): owner = sessions.portable(desk.app.db.active)
     launch(browser(owner),owner,false,-1,{"url":link.url})
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
+    if not sessions.has_corners(): owner = ""
     if kind in ["claude","claude_chat"] and not target.get("external",false):
         var corner:String=sessions.corner(owner)
         var page:="claude_chats" if kind=="claude_chat" else "claude"
@@ -356,8 +370,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         return true
     if kind == "claude_chat":
         return launch(browser(owner),owner,false,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
-    var key := sessions.corner(owner)
-    if not Apps.available(kind) or (owner and not key):
+    if not Apps.available(kind) or not sessions.available(owner):
         _warn("This app or computer is unavailable. Refresh All apps and try again.")
         return false
     var shared := not sessions.scoped(owner)
@@ -373,9 +386,9 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if kind == "terminal" and target.has("authorization"):
         args.authorization = target.authorization
     elif kind in Apps.FOLDER_APPS:
-        args.folder = sessions.folder(owner)
+        args.folder = desk.app.db.project().path if target.has("relative") and not sessions.has_corners() else sessions.folder(owner)
         if not args.folder:
-            _warn("This corner’s folder is unavailable.")
+            _warn("The app folder is unavailable.")
             return false
     if target.has("relative"): args.relative = target.relative
     if kind == "pdf" and target.has("pdf_asset"): args.pdf_asset = target.pdf_asset
@@ -431,6 +444,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
 func attach(token: String, preferred := -1, solo := false) -> bool:
     var slot := slot_for(token)
     if slot >= 0 and Apps.running(feeds.info(slot)):
+        if not sessions.available(feeds.info(slot).get("computer","")): return false
         if preferred >= 0 and preferred == desk.layout.pending:
             if slot == desk.layout.anchor:
                 _warn("Choose another window or launch a new one.")
@@ -445,6 +459,7 @@ func attach(token: String, preferred := -1, solo := false) -> bool:
         if solo: open_view(slot,OpenMode.AGENT)
         else: desk.focus_screen(slot)
         return true
+    if not sessions.has_corners() and not find_window(token): return false
     slot = _free(preferred)
     var reply: Dictionary = desk.bind_window(slot,token,not solo)
     if reply.has("error"):
@@ -497,6 +512,7 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
     var owner: String = info.get("computer","")
+    if not sessions.available(owner): return
     if sessions.on_desktop(info,computer): owner = computer
     var minimized: bool = hidden(id) or info.get("minimized",false)
     var same_layout: bool = showing and mode == OpenMode.DESK and owner == computer \
