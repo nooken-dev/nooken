@@ -108,12 +108,17 @@ function updateSample(steps){
   const [state,...remaining]=steps
   gameUpdate=state
   redraw()
-  if(remaining.length)window.setTimeout(()=>updateSample(remaining),450)
+  if(remaining.length)window.setTimeout(function advanceGameUpdate(){updateSample(remaining)},450)
 }
 commands.checkGameUpdate=()=>updateSample(['checking',runningBuild===nextBuild?'current':'available'])
 commands.stageGameUpdate=method=>updateSample(method==='client'?
   ['downloading','building','validating','ready']:['downloading','validating','ready'])
-commands.restartGameUpdate=()=>dialog('update')
+commands.restartGameUpdate=()=>dialog('update',{version:nextBuild,restart:()=>{
+  runningBuild=nextBuild
+  gameUpdate='current'
+  go('hud',true)
+}})
+commands.previewUpdateError=()=>{gameUpdate='error';go('system')}
 const speaker=(k,label)=>{
   const caption=(!values[k]?'Unmute ':'Mute ')+label
   return `<div class="bay-speaker">${round(`data-act="mute:${k}"`,caption,values[k]?'volume':'mute')}${range(k,label)}</div>`

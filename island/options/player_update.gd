@@ -7,8 +7,8 @@ signal changed
 
 var revision := OS.get_environment("PUFFIN_BUILD_REVISION")
 var target := ""
-var state := ""
-var problem := ""
+var state := "error" if OS.get_environment("PUFFIN_UPDATE_RECOVERED") == "1" else ""
+var problem := "The update could not start. Puffin Bay reopened the previous version." if state == "error" else ""
 var _script := OS.get_environment("PUFFIN_UPDATE_SCRIPT")
 var _child := {}
 var _output := ""

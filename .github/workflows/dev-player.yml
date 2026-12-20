@@ -19,6 +19,7 @@ jobs:
           persist-credentials: false
       - name: Package the source ZIP
         run: |
+          python3 -m unittest discover -s linux -p test_player_update.py
           printf '%s\n' "$GITHUB_SHA" > .revision
           git archive --format=zip --add-file=.revision --output=puffin-bay-source.zip HEAD island bridge linux
       - name: Publish the source ZIP

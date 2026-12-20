@@ -150,6 +150,28 @@ frame.onload = () => {
       stay.click()
       check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0] &&
             doc.activeElement === quit, 'Cancelling quit restores the System button')
+      bay.go('guide-navigation',true)
+      get('[data-act=previewUpdateError]').click()
+      check(get('.game-update [role=status]').textContent.includes('failed its SHA-256'), 'A checksum failure is visible in System')
+      get('[data-act=checkGameUpdate]').click()
+      check(get('.game-update [role=status]').textContent.includes('Checking GitHub'), 'System starts a commit check')
+      win.tickGameUpdateSample()
+      const local = get('[data-act="stageGameUpdate:client"]'), hosted = get('[data-act="stageGameUpdate:github"]')
+      if (width < 1100) local.click()
+      else hosted.click()
+      check(get('.game-update [role=status]').textContent.includes('verifying'), 'Both choices verify the ZIP')
+      win.tickGameUpdateSample()
+      if (width < 1100) {
+        check(get('.game-update [role=status]').textContent.includes('on this device'), 'The client option builds the game')
+        win.tickGameUpdateSample()
+      }
+      check(get('.game-update [role=status]').textContent.includes('temporary island'), 'The candidate boots with a temporary island')
+      win.tickGameUpdateSample()
+      get('[data-act=restartGameUpdate]').click()
+      check(get('#modalTitle').textContent === 'Restart Puffin Bay?', 'An update asks before restarting')
+      keydown(doc.activeElement, 'Escape')
+      check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0],
+            'Esc returns to the ready update')
     }
     function catalogNavigation() {
       bay.go('hud', true)
@@ -954,6 +976,11 @@ frame.onload = () => {
     get('[data-act="previewFileChoice:Ferry"]').click()
     get('[data-act=previewFileAccept]').click()
     check(get('[data-store=projectPath]').value==='Ferry', 'The selected folder returns to the work corner draft')
+    bay.go('system',true)
+    get('[data-act=restartGameUpdate]').click()
+    get('[data-do=restart_game]').click()
+    bay.go('system',true)
+    check(get('.game-update').textContent.includes('a57e061/dev'), 'System shows the new revision after restart')
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
@@ -974,6 +1001,14 @@ window.setInterval = (callback, delay, ...args) => {
     return 0
   }
   return realInterval(callback, delay, ...args)
+}
+const realTimeout = window.setTimeout
+window.setTimeout = (callback, delay, ...args) => {
+  if (callback.name === 'advanceGameUpdate') {
+    window.tickGameUpdateSample = callback
+    return 0
+  }
+  return realTimeout(callback, delay, ...args)
 }
 </scr`+`ipt>`
 frame.srcdoc = PREVIEW_SOURCE.replace('<head>', '<head>' + previewSetup)

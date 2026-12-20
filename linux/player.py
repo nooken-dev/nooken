@@ -27,6 +27,7 @@ ASSETS = {"client": "puffin-bay-source.zip", "github": "puffin-bay-linux-x86_64.
 HOME = Path.home()
 ROOT = Path(os.environ.get("PUFFIN_PLAYER_HOME", HOME / ".local/opt/puffin-bay/player")).resolve()
 SOURCE = Path(__file__).resolve().parents[1]
+LAUNCH_SOURCE = Path(os.environ.get("PUFFIN_LAUNCH_SOURCE", SOURCE))
 RESTART = 75
 
 
@@ -102,8 +103,9 @@ def download(method, commit, token, output):
     asset = next((item for item in release["assets"] if item["name"] == ASSETS[method]
                   and item["state"] == "uploaded"), None)
     if asset is None:
-        name = "GitHub build" if method == "github" else "source ZIP"
-        raise UpdateError(f"The {name} for {commit[:7]}/dev is still waiting to be published.")
+        if method == "github":
+            raise UpdateError(f"The GitHub build for {commit[:7]}/dev is unavailable. Try again or build on this device.")
+        raise UpdateError(f"GitHub Actions has yet to publish the source ZIP for {commit[:7]}/dev.")
     digest = asset.get("digest") or ""
     if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
         raise UpdateError("GitHub has not published a SHA-256 checksum for this ZIP.")
@@ -318,14 +320,17 @@ def install_agent_links(release):
                 print(f"Kept existing agent files at {dest}", file=sys.stderr)
 
 
-def launch_one(release, arguments, activate):
+def launch_one(release, arguments, activate, recovered=False):
     commit = release.name
     print(f"Puffin Bay {commit[:7]}/dev", flush=True)
     env = runtime_env(release)
     env.update(PUFFIN_PLAYER_PREPARED="1", PUFFIN_UPDATE_SCRIPT=str(release / "linux/player.py"),
-               PUFFIN_SOURCE_PROJECT=os.environ.get("PUFFIN_SOURCE_PROJECT", str(SOURCE)))
-    if (SOURCE / "island/game.local.toml").is_file() and not env.get("PUFFIN_GAME_CONFIG"):
-        env["PUFFIN_GAME_CONFIG"] = str(SOURCE / "island/game.local.toml")
+               PUFFIN_SOURCE_PROJECT=os.environ.get("PUFFIN_SOURCE_PROJECT", str(LAUNCH_SOURCE)))
+    local = LAUNCH_SOURCE / "island/game.local.toml"
+    if local.is_file() and not env.get("PUFFIN_GAME_CONFIG"):
+        env["PUFFIN_GAME_CONFIG"] = str(local)
+    if recovered:
+        env["PUFFIN_UPDATE_RECOVERED"] = "1"
     with tempfile.TemporaryDirectory(prefix=".boot-", dir=ROOT) as work:
         ready = Path(work) / "ready"
         if activate:
@@ -363,6 +368,7 @@ def launch(arguments):
                 set_selected("current", current)
         if arguments == ["--prepare"]:
             return 0
+        recovered = False
         while True:
             pending = selected("pending")
             if pending and pending != current:
@@ -379,9 +385,11 @@ def launch(arguments):
                     if not current:
                         raise UpdateError("The first installed revision did not start. See the player log.")
                     print("The update did not start. Opening the installed revision.", file=sys.stderr)
+                    recovered = True
                     continue
             else:
-                status, _ = launch_one(current, arguments, False)
+                status, _ = launch_one(current, arguments, False, recovered)
+                recovered = False
             if status != RESTART or not selected("pending"):
                 return status
 
