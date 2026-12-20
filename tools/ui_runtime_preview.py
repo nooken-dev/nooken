@@ -18,8 +18,10 @@ else:
 
 
 RUNTIME_SOURCE = ui_preview.SOURCE
+ENTRY_CASES = ui_preview.ROOT / "tools/ui_pixels_cases.json"
+ENTRY_ID = re.compile(r"[a-z][a-z0-9_-]*")
 ENGINE_NOTICES = ("Godot-LICENSE.txt", "Godot-COPYRIGHT.txt")
-FONT_NOTICES = ("Nunito-OFL.txt", "LilitaOne-OFL.txt")
+FONT_NOTICES = ("Nunito-OFL.txt", "LilitaOne-OFL.txt", "PuffinArrows-OFL.txt")
 MEDIA_TYPES = {
     ".wasm": "application/wasm",
     ".pck": "application/octet-stream",
@@ -60,6 +62,30 @@ def export_files(shell):
             raise ValueError(f"Web export byte count disagrees for {name!r}")
         assets[name] = {"size": size, "type": MEDIA_TYPES[path.suffix]}
     return settings, script, assets
+
+
+def entry_samples(cases):
+    """Serialize the deliberate initial routes and their bundled sample identifiers."""
+    entries = {}
+    for case in json.loads(cases.read_text(encoding="utf-8"))["cases"]:
+        web = case.get("web", {})
+        if "entry_args" not in web:
+            continue
+        native = case.get("native", {})
+        route, page = web.get("route", ""), native.get("page", "")
+        params, keys = native.get("args", {}), web["entry_args"]
+        if (not ENTRY_ID.fullmatch(route) or not ENTRY_ID.fullmatch(page)
+                or route in entries or case.get("boundary") or web.get("steps")
+                or any(native.get(key) for key in ("steps", "host_wait", "tutorial", "update_state", "skip_reason"))
+                or native.get("expected_page", page) != page):
+            raise ValueError(f"Web entry {case['id']!r} must describe a unique initial route")
+        if (not isinstance(params, dict) or not isinstance(keys, list)
+                or not all(isinstance(key, str) and ENTRY_ID.fullmatch(key) for key in keys)
+                or len(set(keys)) != len(keys) or set(keys) != set(params)
+                or not all(isinstance(value, str) and ENTRY_ID.fullmatch(value) for value in params.values())):
+            raise ValueError(f"Web entry {case['id']!r} requires explicit sample identifiers")
+        entries[route] = {"route": page, "args": params}
+    return entries
 
 
 def runtime_document(engine):
@@ -103,6 +129,7 @@ def write_preview(output, guide, shell, notices):
     settings.update(canvasResizePolicy=2, persistentPaths=[], serviceWorker="", ensureCrossOriginIsolationHeaders=False)
     bundle = {
         "settings": settings,
+        "entries": entry_samples(ENTRY_CASES),
         "document": runtime_document(engine_script.read_text(encoding="utf-8")),
         "assets": {name: {**asset, "id": key} for key, (name, asset) in enumerate(assets.items())},
     }
@@ -133,7 +160,7 @@ def write_preview(output, guide, shell, notices):
 #live-game[data-capture]{grid-template-rows:minmax(0,1fr)}
 #live-game[data-capture] #live-game-toolbar{display:none}
 </style>
-<button type="button" id="live-game-open" class="floating" disabled>Game UI</button>
+<button type="button" id="live-game-open" class="floating" accesskey="g" disabled>Game UI</button>
 <dialog id="live-game" aria-label="Puffin Bay game UI">
   <header id="live-game-toolbar" aria-label="Preview controls">
     <button type="button" id="live-game-back" class="chunk">UI guide</button>

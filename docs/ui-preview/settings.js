@@ -888,8 +888,8 @@ function systemSession(){
   return nativeTabsMarkup('Session actions',...Object.entries(sessionActions).map(([key,[label,symbol]])=>
     button(label,`data-act="previewSession:${key}" ${unavailable?'disabled':''}`,symbol,key==='shutdown'?'warning':'')))
 }
-function systemRefresh(label=''){
-  return `<div class="native-footer"><p data-tooltip="${esc(label)}">${esc(label)}</p>${act('Refresh','refreshComputer','reload','tint')}</div>`
+function systemRefresh(label='',style=''){
+  return `<div class="native-footer ${style}"><p data-tooltip="${esc(label)}">${esc(label)}</p>${act('Refresh','refreshComputer','reload','tint')}</div>`
 }
 const systemBack=(text,description)=>`<div class="native-picker-heading">${round('data-act="cancelNativeSettings" data-tooltip="'+description+'"',description,'back')}<h2>${esc(text)}</h2></div>`
 const soundHint='Changes apply to all apps on this computer.'
@@ -923,8 +923,8 @@ const systemPages=[
   ()=>nativeCard('native-stack',nativeLabel('On this computer','',glyph('laptop'),act('Add user','editComputerUser:new','plus','primary')),
     `<div class="native-list">${systemUsers().map((user,index)=>nativeLabel(user.name,(user.current?'You · ':'')+user.login+' · '+(user.current?'Administrator':'Standard'),
       `<span class="native-avatar" aria-hidden="true">${esc(user.name[0])}</span>`,nativeActions(act('Edit name','editComputerUser:'+index,'edit'),
-      act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock',user.current?'primary':'')),user.current?'native-row current':'native-row')).join('')}</div>`)+
-    systemRefresh(accountHint),
+      act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock',user.current?'primary':'')),user.current?'native-row native-account current':'native-row native-account')).join('')}</div>`)+
+    systemRefresh(accountHint,'native-account'),
 ]
 register('system_panel','Computer settings','sliders',()=>nativeBody('Controls for this computer',
   nativeTabsMarkup('Computer settings',...systemTabs.map(([name,symbol],i)=>button(name,`data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab?'primary':''))),

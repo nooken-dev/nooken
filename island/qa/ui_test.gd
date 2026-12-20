@@ -9,9 +9,10 @@ func _initialize():call_deferred("exercise")
 func profile_root(other:="")->String:
     var parent:=OS.get_environment("PUFFIN_QA_PROFILES")
     return parent if parent.is_absolute_path() else (other if other else OUT)
-func boot(dir:=""):
+func boot(dir:="",prepare := Callable()):
     game=App.new()
     game.qa_path=dir if dir else profile_root().path_join("ui-"+str(Time.get_ticks_usec())+str(randi()))
+    if prepare.is_valid(): prepare.call(game)
     root.add_child(game)
     await game.started
     db=game.db

@@ -295,9 +295,9 @@ register('device_edit','Edit printer','edit',()=>deviceForm(currentDevice(formDe
 register('device_link','Link a printer','link',()=>deviceLink(currentDevice(formDevice)||worldPrinter()||localPrinters()[0],true)||hint('Pair a printer to link it to the island.'))
 register('device_preview','Slicer preview','cube',()=>`<div class="device-print-preview bay-card">${artTile('model')}</div><p class="printer-camera-stamp">Buoy stand.gcode</p>`)
 const tailnetPeers=[
-  {name:'Harbor',system:'Linux',dns:'harbor.example.ts.net',ip4:'100.64.0.5',ip6:'fd7a:115c:a1e0::5',local:true,icon:'desktop'},
-  {name:'Boathouse',system:'Linux',dns:'boathouse.example.ts.net',ip6:'fd7a:115c:a1e0::6',online:true,icon:'desktop'},
-  {name:'Lighthouse',system:'iOS',ip4:'100.64.0.7',icon:'phone'}
+  {name:'Harbor',system:'Linux',dns:'harbor.example.invalid',ip4:'192.0.2.5',ip6:'2001:db8::5',local:true,icon:'desktop'},
+  {name:'Boathouse',system:'Linux',dns:'boathouse.example.invalid',ip6:'2001:db8::6',online:true,icon:'desktop'},
+  {name:'Lighthouse',system:'iOS',dns:'lighthouse.example.invalid',ip4:'192.0.2.7',icon:'phone'}
 ]
 const tailnetTabs={devices:'Devices',transfers:'Transfers',settings:'Settings'}
 const tailnetSwitches=[['dns','Use Tailscale DNS'],['routes','Use subnet routes'],['shields','Block incoming connections'],
@@ -350,7 +350,7 @@ function tailnetPanel(){
     ${hint(values.tailscale?'1 of 2 peers online':'0 of 2 peers online')}<div data-tailnet-list>${tailnetDeviceList()}</div></div>
     <div class="tailnet-inspect" data-tailnet-inspector>${tailnetInspector()}</div></div>`:''
   return `<div class="tailnet-app"><div class="tailnet-header"><div class="tailnet-title">${badge('tailscale_app')}
-    <div><h2>Tailscale</h2><p title="example.ts.net"><i class="tailnet-dot" data-online="${Boolean(values.tailscale)}" aria-hidden="true"></i> ${tailnetStatus()} · ${esc(tailnetPeers[0].name)}</p></div></div>
+    <div><h2>Tailscale</h2><p title="example.invalid"><i class="tailnet-dot" data-online="${Boolean(values.tailscale)}" aria-hidden="true"></i> ${tailnetStatus()} · ${esc(tailnetPeers[0].name)}</p></div></div>
     ${set('tailscale','Tailscale connection')}${round('data-act="tailscaleRefresh" data-tooltip="Refresh devices"'+(tailnetRefreshTimer?' disabled':''),'Refresh devices','reload')}
     ${round('data-act="back" data-tooltip="Close Tailscale"','Close Tailscale','close')}</div>
     <div class="tailnet-tabs" role="group" aria-label="Tailscale sections">${Object.entries(tailnetTabs).map(([id,label])=>
@@ -1012,23 +1012,23 @@ commands.calc=n=>{
 register('screens','Displays','desktop',()=>miniChoices('monitor',['Island','Display 2','Display 3'])+preview(values.monitor,'Display '+(values.monitor+1))+
   groupRow('screenMode','Display mode',['Island','Desktop','Mirror'])+pick('screenSize','Resolution',['1920 × 1080','2560 × 1440','3840 × 2160'])+set('mainDisplay','Make primary display')+links('window_settings','graphics'))
 register('app_library','All apps','all_apps',appLibraryPage,'installed Linux apps grid list')
-const previewPrograms=[['/home/kitt/Apps/FieldNotes.AppImage','FieldNotes','note'],
-  ['/home/kitt/Apps/ColorPicker','ColorPicker','paint'],['/home/kitt/Apps/MapEditor.AppImage','MapEditor','island']]
+const previewPrograms=[['/sample/Apps/FieldNotes.AppImage','FieldNotes','note'],
+  ['/sample/Apps/ColorPicker','ColorPicker','paint'],['/sample/Apps/MapEditor.AppImage','MapEditor','island']]
 const previewAppShortcuts=[]
 let previewProgram=-1,previewShortcutSequence=0
 register('app_shortcuts','App shortcuts','plus',()=>{
   if(body.dataset.view!=='app_shortcuts'){previewProgram=-1;delete values.shortcutName}
   const selected=previewPrograms[previewProgram]
   return hint('Add a Linux program that has no menu entry.')+
-    hint('Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps.')+
+    hint('Choose a sample program to add it to All apps. Shortcuts created in this preview use sample paths and last for this session.')+
     card('',sub(selected?.[0]||'No program selected','',act('Choose program','choosePreviewProgram','folder')),
       `<div class="row app-shortcut-editor">${input('Name in All apps','shortcutName',selected?.[1]||'','Name in All apps',false,60)}
         ${button('Add shortcut',`data-act="addPreviewShortcut" ${selected?'':'disabled'}`,'plus','primary')}</div>`)+
     title('My shortcuts')+(!previewAppShortcuts.length?hint('Shortcuts you add will appear here.'):
       rows(...previewAppShortcuts.map(item=>card('',sub(item.label,item.path,round(`data-act="removePreviewShortcut:${item.id}" title="Remove this shortcut only"`,'Remove '+item.label,'minus'))))))
 })
-commands.choosePreviewProgram=()=>openDialog('Choose a trusted Linux program',
-  hint('/home/kitt/Apps')+rows(...previewPrograms.map(([path,label],i)=>act(path.split('/').at(-1),`selectPreviewProgram:${i}`,'file',i===previewProgram?'primary':''))),'.chunk','confirmation')
+commands.choosePreviewProgram=()=>openDialog('Choose a sample program',
+  hint('/sample/Apps')+rows(...previewPrograms.map(([path,label],i)=>act(path.split('/').at(-1),`selectPreviewProgram:${i}`,'file',i===previewProgram?'primary':''))),'.chunk','confirmation')
 commands.selectPreviewProgram=index=>{
   previewProgram=Number(index)
   values.shortcutName=previewPrograms[previewProgram][1]

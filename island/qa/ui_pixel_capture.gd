@@ -102,7 +102,7 @@ func exercise() -> void:
     _report.rendering_driver = RenderingServer.get_current_rendering_driver_name()
     _report.graphics_device = RenderingServer.get_video_adapter_name()
 
-    await boot(profile)
+    await boot(profile, _host.prepare_apps)
     game.world_rendering.sample_fps = int(sample_fps)
     _report.sample_fps = game.world_rendering.sample_fps
     game.force_input = true
@@ -236,6 +236,8 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         return _error(id, "Unrecognized settled window layout.")
 
     _reset_case()
+    if args.get("sample_home", false) and not _host.prepare_home():
+        return _error(id, "The Home Assistant sample is unavailable.")
     if native.has("update_state"):
         var update_issue := _set_update_fixture(native.update_state)
         if update_issue: return _error(id, update_issue)
@@ -640,7 +642,9 @@ func _control_state(node: Control) -> Dictionary:
         state.popup_visible = node.get_popup().visible
         state.popup_focused_item = node.get_popup().get_focused_item()
     if node is LineEdit or node is TextEdit:
-        state.text = node.text
+        var secret: bool = node is LineEdit and node.secret
+        state.text = "" if secret else node.text
+        if secret: state.text_redacted = true
         state.editable = node.editable
     if node is Slider:
         state.editable = node.editable

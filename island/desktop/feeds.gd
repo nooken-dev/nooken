@@ -17,6 +17,7 @@ const VK={
 }
 var app
 var native
+var desktop_command_override: Callable
 var host:int
 var active:=-1
 var _scroll_remainder := Vector2.ZERO
@@ -60,6 +61,9 @@ func setup(controller):
 
 func _call(action:String,id:=-1,argument:="")->Dictionary:
     if not running:return {"error":"Monitors are closed."}
+    if desktop_command_override.is_valid():
+        var response: Variant = desktop_command_override.call(action,id,argument)
+        if response is Dictionary: return response
     var value=JSON.parse_string(native.desktop_command(host,action,id,argument))
     if value is Dictionary:return value
     return {"error":"Could not reach the app."}

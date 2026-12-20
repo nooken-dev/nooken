@@ -32,6 +32,7 @@ var _active: Dictionary[String, Dictionary] = {}
 var _hooks: Dictionary[StringName, Array] = {}
 var _item_views: Dictionary[String, Dictionary] = {}
 var _metrics_users := {}
+var _qa_metrics_source: RefCounted
 var _jobs: Array[Dictionary] = []
 var _requests: Dictionary[int, Dictionary] = {}
 var _sequence := 0
@@ -276,8 +277,21 @@ func own(id: String, node: Node) -> void:
     if not nodes.has(node): nodes.append(node)
 
 
+func set_qa_metrics_source(source: RefCounted) -> void:
+    if _app.qa_path and _metrics_users.is_empty(): _qa_metrics_source = source
+
+
+func uses_host_metrics() -> bool:
+    return _qa_metrics_source == null
+
+
+func _metrics_source() -> Object:
+    return _app.db.native if uses_host_metrics() else _qa_metrics_source
+
+
 func metrics_supported() -> bool:
-    return _app.db.native.has_method("system_vitals") and _app.db.native.has_method("stop_system_vitals")
+    var source := _metrics_source()
+    return source.has_method("system_vitals") and source.has_method("stop_system_vitals")
 
 
 func system_metrics(id: String) -> Dictionary:
@@ -294,13 +308,13 @@ func host_system_metrics(consumer: int) -> Dictionary:
 func _sample_system_metrics(consumer: Variant) -> Dictionary:
     if _stopping or not metrics_supported(): return {}
     _metrics_users[consumer] = true
-    var sample: Variant = JSON.parse_string(_app.db.native.system_vitals())
+    var sample: Variant = JSON.parse_string(_metrics_source().call("system_vitals"))
     return sample if sample is Dictionary else {}
 
 
 func release_system_metrics(consumer: Variant) -> void:
     if _metrics_users.erase(consumer) and _metrics_users.is_empty() and metrics_supported():
-        _app.db.native.stop_system_vitals()
+        _metrics_source().call("stop_system_vitals")
 
 
 func shutdown() -> void:
@@ -310,7 +324,7 @@ func shutdown() -> void:
         _deactivate(id)
     if not _metrics_users.is_empty():
         _metrics_users.clear()
-        _app.db.native.stop_system_vitals()
+        _metrics_source().call("stop_system_vitals")
     if _runner: _runner.shutdown()
     _runner = null
     _jobs.clear()

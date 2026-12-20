@@ -1,7 +1,10 @@
 extends RefCounted
 ## Use sample radios and read the other Wayland panels without recording host names.
 
+const AppCatalogSample := preload("res://desktop/app_catalog_sample.gd")
 const ConnectionsSample := preload("res://options/connections_sample.gd")
+const HomeSample := preload("res://plugins/home_assistant/home_assistant_sample.gd")
+const TailnetPreview := preload("res://plugins/tailscale/preview_service.gd")
 const SystemSample := preload("res://qa/ui_pixel_system_fixture.gd")
 const READS := {
     "controls": ["status", "summary"],
@@ -13,16 +16,28 @@ var _generation := 0
 var _answers := {}
 var _system: SystemSample
 var _connections := ConnectionsSample.new()
+var _home := HomeSample.new()
+var _tailnet: TailnetPreview
+
+
+func prepare_apps(app: Node) -> void:
+    if app.qa_path and app.feeds.nested and OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG") == "1":
+        app.feeds.desktop_command_override = AppCatalogSample.respond
 
 
 func setup(app: Node) -> void:
     if not app.qa_path: return
     app.modules.options.connections.request = _connections.request
+    _home.setup(app)
+    if OS.get_environment("PUFFIN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
+        _system = SystemSample.new()
+        app.plugins.set_qa_metrics_source(_system)
+        _tailnet = TailnetPreview.new()
+        _tailnet.setup(app.plugins)
     if DisplayServer.get_name() != "Wayland" or not app.feeds.nested: return
     _game = app
     _game.modules.options.system.transport = _read
-    if OS.get_environment("PUFFIN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
-        _system = SystemSample.new()
+    if _system:
         _game.ui.clock_source = _system.local_datetime
         _game.ui._clock()
 
@@ -31,7 +46,13 @@ func reset() -> void:
     _generation += 1
     _answers.clear()
     _connections.reset()
+    _home.reset()
     if _system: _system.reset()
+    if _tailnet: _tailnet.reset()
+
+
+func prepare_home() -> bool:
+    return _home.reset(true)
 
 
 func wait_for(tree: SceneTree, keys: Array) -> String:

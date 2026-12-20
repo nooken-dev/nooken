@@ -359,34 +359,25 @@
  const EXECUTE := FileAccess.UNIX_EXECUTE_OWNER | FileAccess.UNIX_EXECUTE_GROUP | FileAccess.UNIX_EXECUTE_OTHER
  const PRIVATE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
  var app
-@@ -26,11 +27,24 @@
+@@ -26,11 +27,15 @@
  func present(_args: Dictionary) -> void:
      path = ""
      var body = app.ui.window("App shortcuts",716,630,"Add a Linux program that has no menu entry.")
 -    U.wrap(U.txt(body,"Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
 +    var offline := Offline.omarchy_enabled()
-+    U.wrap(U.txt(body,"Choose a sample program to try adding a shortcut to All apps." if offline else
++    U.wrap(U.txt(body,"Choose a sample program to add it to All apps. Shortcuts created in this preview use sample paths and last for this session." if offline else
 +        "Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
      var card := U.col(U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.MD))
      var line := U.row(card,U.GAP)
      target = U.trim(U.txt(line,"No program selected",U.SMALL,U.SOFT))
 -    U.button(line,"Choose program",_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
-+    if offline:
-+        var programs := U.dropdown(line,"Choose program")
-+        programs.name = "SelectProgram"
-+        programs.add_item("Choose program")
-+        programs.set_item_disabled(0,true)
-+        for program: String in Offline.SHORTCUT_PROGRAMS:
-+            programs.add_item(program.get_file())
-+            programs.set_item_metadata(programs.item_count - 1,program)
-+        programs.select(0)
-+        programs.item_selected.connect(func(index: int): _choose(programs.get_item_metadata(index)))
-+    else:
-+        U.button(line,"Choose program",_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
++    var choose := U.button(line,"Choose program",Callable() if offline else _pick,U.MINT,U.PINE,"folder", U.TOOL)
++    choose.name = "SelectProgram"
++    if offline: choose.pressed.connect(_pick_sample.bind(choose))
      var footer := U.row(card,U.GAP)
      label = U.input(footer,"Name in All apps")
      label.max_length = 60
-@@ -40,18 +54,28 @@
+@@ -40,29 +45,53 @@
      add.disabled = true
      U.txt(body,"My shortcuts",U.BODY,U.INK,U.HEAVY)
      var list := U.stretch(U.col(U.scroll(body,128),U.SNUG))
@@ -425,7 +416,21 @@
 
  func _pick() -> void:
      app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,"Choose a trusted Linux program",_choose,
-@@ -61,8 +85,10 @@
+         "",PackedStringArray(),app.picker_home())
+
++func _pick_sample(button: Button) -> void:
++    var popup := PopupMenu.new()
++    popup.name = "SampleProgramPicker"
++    popup.theme = U.theme()
++    for program: String in Offline.SHORTCUT_PROGRAMS:
++        popup.add_item(program.get_file())
++    popup.index_pressed.connect(func(index: int): _choose(Offline.SHORTCUT_PROGRAMS[index]))
++    popup.popup_hide.connect(popup.queue_free,CONNECT_ONE_SHOT)
++    button.add_child(popup)
++    var anchor := button.get_global_rect()
++    popup.popup_on_parent(Rect2i(Vector2i(anchor.position.x,anchor.end.y + U.px(U.XS)),Vector2i(anchor.size.x,0)))
++
+ func _choose(program: String) -> void:
      if app.mode!="app_shortcuts": return
      path = ""
      add.disabled = true
@@ -438,7 +443,7 @@
          app.toast("Choose a Linux executable with permission to run.","help")
          return
      path = program
-@@ -75,6 +101,13 @@
+@@ -75,6 +104,13 @@
      var title := label.text.strip_edges()
      if not title or title.begins_with(".") or not title.is_valid_filename() or title != title.strip_escapes():
          app.toast("Give this shortcut a name without slashes or special characters.","help")
@@ -452,7 +457,7 @@
          return
      if not path or not FileAccess.file_exists(path): return
      if not _local_folder():
-@@ -94,6 +127,11 @@
+@@ -94,6 +130,11 @@
      app.back()
 
  func _remove(file: String) -> void:

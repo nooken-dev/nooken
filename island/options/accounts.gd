@@ -104,7 +104,7 @@ func _render() -> void:
     if not admin: hint = "An administrator can edit names and manage other accounts."
     if _loading: hint = "Reading local accounts…"
     if _problem: hint = _problem
-    var status := U.trim(U.txt(footer, hint, U.SMALL, BRICK if _problem else U.SOFT))
+    var status := U.wrap(U.txt(footer, hint, U.SMALL, BRICK if _problem else U.SOFT))
     status.name = "AccountsError" if _problem else "AccountsStatus"
     status.mouse_filter = Control.MOUSE_FILTER_PASS
     status.tooltip_text = hint
@@ -132,7 +132,7 @@ func _row(parent: VBoxContainer, user: Dictionary, admin: bool) -> void:
     var role := "Administrator" if user.admin else "Standard"
     var detail: String = role if title == user.username else user.username + "  ·  " + role
     if mine: detail = "You  ·  " + detail
-    var info := U.trim(U.txt(text, detail, U.SMALL, U.SOFT, U.REGULAR))
+    var info := U.wrap(U.txt(text, detail, U.SMALL, U.SOFT, U.REGULAR))
     info.name = "AccountDetails"
     info.mouse_filter = Control.MOUSE_FILTER_PASS
     info.tooltip_text = detail

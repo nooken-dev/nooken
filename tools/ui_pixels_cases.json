@@ -12,7 +12,7 @@
       "id": "phone",
       "category": "Island",
       "native": {"page": "phone"},
-      "web": {"route": "phone"}
+      "web": {"route": "phone", "entry_args": []}
     },
     {
       "id": "settings",
@@ -24,61 +24,61 @@
       "id": "settings-environment",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "environment"}},
-      "web": {"route": "environment"}
+      "web": {"route": "environment", "entry_args": ["category"]}
     },
     {
       "id": "settings-appearance",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "appearance"}},
-      "web": {"route": "appearance"}
+      "web": {"route": "appearance", "entry_args": ["category"]}
     },
     {
       "id": "settings-graphics",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "graphics"}},
-      "web": {"route": "graphics"}
+      "web": {"route": "graphics", "entry_args": ["category"]}
     },
     {
       "id": "settings-audio",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "audio"}},
-      "web": {"route": "audio"}
+      "web": {"route": "audio", "entry_args": ["category"]}
     },
     {
       "id": "settings-desktop-hud",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "desktop"}},
-      "web": {"route": "desktop_hud"}
+      "web": {"route": "desktop_hud", "entry_args": ["category"]}
     },
     {
       "id": "settings-controls",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "controls"}},
-      "web": {"route": "controls"}
+      "web": {"route": "controls", "entry_args": ["category"]}
     },
     {
       "id": "settings-connectivity",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "connectivity"}},
-      "web": {"route": "connectivity"}
+      "web": {"route": "connectivity", "entry_args": ["category"]}
     },
     {
       "id": "settings-integrations",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "integrations"}},
-      "web": {"route": "integrations"}
+      "web": {"route": "integrations", "entry_args": ["category"]}
     },
     {
       "id": "settings-agents",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "agents"}},
-      "web": {"route": "agents"}
+      "web": {"route": "agents", "entry_args": ["category"]}
     },
     {
       "id": "settings-system",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "system"}},
-      "web": {"route": "system"}
+      "web": {"route": "system", "entry_args": ["category"]}
     },
     {
       "id": "settings-game-update-available",
@@ -192,7 +192,7 @@
       "id": "settings-stock",
       "category": "Settings",
       "native": {"page": "stock_settings"},
-      "web": {"route": "config"}
+      "web": {"route": "config", "entry_args": []}
     },
     {
       "id": "settings-hud-animation",
@@ -361,7 +361,7 @@
       "id": "pockets-item",
       "category": "Inventory",
       "native": {"page": "item", "args": {"id": "pocket_usb"}},
-      "web": {"route": "item"}
+      "web": {"route": "item", "entry_args": ["id"]}
     },
     {
       "id": "rename-item",
@@ -391,7 +391,7 @@
       "id": "storage",
       "category": "Inventory",
       "native": {"page": "storage", "args": {"id": "trunk"}},
-      "web": {"route": "storage"}
+      "web": {"route": "storage", "entry_args": ["id"]}
     },
     {
       "id": "photo-album",
@@ -409,7 +409,7 @@
           {"target": "text:Display in a frame", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "photo"}
+      "web": {"route": "photo", "entry_args": ["id"]}
     },
     {
       "id": "photo-send-to",
@@ -444,7 +444,7 @@
         "settle_ms": 800,
         "assertions": [{"target": "Seek", "expect": {"visible": true, "editable": true}}]
       },
-      "web": {"route": "tuner"}
+      "web": {"route": "tuner", "entry_args": []}
     },
     {
       "id": "media-players",
@@ -468,7 +468,7 @@
       "id": "corner-settings",
       "category": "Work",
       "native": {"page": "corner_settings", "args": {"key": "studio"}},
-      "web": {"route": "corner_settings"}
+      "web": {"route": "corner_settings", "entry_args": ["key"]}
     },
     {
       "id": "corner-computers",
@@ -492,7 +492,7 @@
       "id": "work-computer",
       "category": "Work",
       "native": {"page": "computer", "args": {"id": "shore"}},
-      "web": {"route": "computer"}
+      "web": {"route": "computer", "entry_args": ["id"]}
     },
     {
       "id": "project-drawer",
@@ -518,13 +518,13 @@
           {"target": "text:Table unavailable", "expect": {"visible": false}}
         ]
       },
-      "web": {"route": "table"}
+      "web": {"route": "table", "entry_args": ["id"]}
     },
     {
       "id": "keypad",
       "category": "Work",
       "native": {"page": "keypad", "args": {"id": "shore_pad"}},
-      "web": {"route": "keypad"}
+      "web": {"route": "keypad", "entry_args": ["id"]}
     },
     {
       "id": "keypad-edit",
@@ -1042,6 +1042,62 @@
       "web": {"route": "tailscale"}
     },
     {
+      "id": "tailscale-preview-disconnected",
+      "title": "Disconnect and inspect the sample tailnet",
+      "category": "Plugins",
+      "native": {
+        "page": "tailscale",
+        "settle_ms": 600,
+        "steps": [
+          {"action": "click", "target": "TailscaleToggle", "ms": 500, "expect": {"text": "Off", "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "tailscale",
+        "steps": [{"action": "click", "target": ".tailnet-header [data-key='tailscale']"}],
+        "expect": {"visible": [".tailnet-header [data-key='tailscale'][aria-checked='false']"]}
+      }
+    },
+    {
+      "id": "tailscale-preview-ssh-options",
+      "title": "Open a sample peer’s SSH options",
+      "category": "Plugins",
+      "native": {
+        "page": "tailscale",
+        "settle_ms": 600,
+        "steps": [
+          {"action": "type", "target": "TailscaleSearch", "value": "Boathouse"},
+          {"action": "click", "target": "text:Boathouse · Online · Linux"},
+          {"action": "click", "target": "TailscaleConnectMenu", "expect": {"pressed": true}}
+        ],
+        "assertions": [{"target": "TailscaleSSHUsername", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "tailscale",
+        "steps": [
+          {"action": "type", "target": "[data-tailnet-search]", "value": "Boathouse"},
+          {"action": "click", "target": "[data-act='tailscalePeer:1']"},
+          {"action": "click", "target": "[data-act='tailscaleConnect']"}
+        ],
+        "expect": {"visible": ["[data-store='tailnetLogin']"]}
+      }
+    },
+    {
+      "id": "tailscale-preview-settings",
+      "title": "Inspect the sample tailnet preferences",
+      "category": "Plugins",
+      "native": {
+        "page": "tailscale",
+        "settle_ms": 600,
+        "steps": [{"action": "click", "target": "TailscaleSettings", "ms": 500, "expect": {"pressed": true}}]
+      },
+      "web": {
+        "route": "tailscale",
+        "steps": [{"action": "click", "target": "[data-act='tailscaleTab:settings']"}],
+        "expect": {"visible": ["[data-key='dns'][aria-checked='true']"]}
+      }
+    },
+    {
       "id": "meetings",
       "category": "Plugins",
       "native": {"page": "meetings"},
@@ -1147,7 +1203,7 @@
       "id": "version-history",
       "category": "Inventory",
       "native": {"page": "versions", "args": {"id": "gift_code"}, "settle_ms": 700},
-      "web": {"route": "versions"}
+      "web": {"route": "versions", "entry_args": ["id"]}
     },
     {
       "id": "file-sorter",
@@ -1657,28 +1713,172 @@
     {
       "id": "home-assistant-linked-devices",
       "category": "Plugins",
-      "web": {"route": "home_assistant"},
-      "boundary": "The populated native panel depends on a paired Home Assistant service and device metadata. The browser uses fictional devices."
+      "native": {
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.desk"},
+        "expected_page": "home_assistant",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "assertions": [
+          {"target": "FindDevice", "expect": {"visible": true}},
+          {"target": "UnlinkProp", "expect": {"visible": true}},
+          {"target": "text:4 devices", "expect": {"visible": true}},
+          {"target": "text:Checked at 14:23:00", "expect": {"visible": true}},
+          {"target": "HomeLevel", "expect": {"visible": true, "editable": true, "focus_visible": false}},
+          {"target": "ApplyLevel", "expect": {"visible": true, "disabled": true}},
+          {"target": "text:60%", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "home_assistant"}
+    },
+    {
+      "id": "home-assistant-slider-focus",
+      "category": "Plugins",
+      "native": {
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.desk"},
+        "expected_page": "home_assistant",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "steps": [
+          {"action": "focus", "target": "HomeLevel"}
+        ],
+        "assertions": [
+          {"target": "HomeLevel", "expect": {"visible": true, "editable": true, "focus_visible": true, "focused": true}},
+          {"target": "ApplyLevel", "expect": {"visible": true, "disabled": true}},
+          {"target": "text:60%", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "home_assistant"}
+    },
+    {
+      "id": "home-assistant-slider-applied",
+      "category": "Plugins",
+      "native": {
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.desk"},
+        "expected_page": "home_assistant",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "steps": [
+          {"action": "focus", "target": "HomeLevel"},
+          {"action": "key", "value": "ArrowRight"},
+          {"action": "click", "target": "ApplyLevel"}
+        ],
+        "assertions": [
+          {"target": "HomeLevel", "expect": {"visible": true}},
+          {"target": "ApplyLevel", "expect": {"visible": true, "disabled": true}},
+          {"target": "UnlinkProp", "expect": {"visible": true}},
+          {"target": "text:61%", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "home_assistant"}
     },
     {
       "id": "home-assistant-link-device",
       "category": "Plugins",
       "native": {
-        "page": "home_link",
-        "skip_reason": "A paired Home Assistant entity is required for the native prop picker. The offline example has a sample entity."
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.pier"},
+        "expected_page": "home_link",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "steps": [
+          {"action": "click", "target": "LinkProp"}
+        ],
+        "assertions": [
+          {"target": "Bind_harbour", "expect": {"visible": true}},
+          {"target": "text:Pier lantern", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "home_link"},
-      "boundary": "A paired Home Assistant entity is required for the native prop picker. The offline example has a sample entity."
+      "web": {"route": "home_link"}
+    },
+    {
+      "id": "home-assistant-link-applied",
+      "category": "Plugins",
+      "native": {
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.pier"},
+        "expected_page": "home_assistant",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "steps": [
+          {"action": "click", "target": "LinkProp"},
+          {"action": "click", "target": "Bind_harbour"}
+        ],
+        "assertions": [
+          {"target": "UnlinkProp", "expect": {"visible": true}},
+          {"target": "text:light.pier", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "home_assistant"}
     },
     {
       "id": "home-assistant-update-token",
       "category": "Plugins",
       "native": {
-        "page": "home_reconnect",
-        "skip_reason": "The update form needs an existing native server and credential association. The browser uses a sample address without credentials."
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.desk"},
+        "expected_page": "home_reconnect",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "steps": [
+          {"action": "click", "target": "text:Update token"},
+          {"action": "type", "target": "HomeToken", "value": "mock-home-input-redaction"}
+        ],
+        "assertions": [
+          {"target": "HomeAddress", "expect": {"visible": true, "text": "https://home-assistant.invalid", "editable": false}},
+          {"target": "HomeToken", "expect": {"visible": true, "text": "", "text_redacted": true}},
+          {"target": "ConnectHome", "expect": {"visible": true, "text": "Update token"}}
+        ]
       },
-      "web": {"route": "home_reconnect"},
-      "boundary": "The update form needs an existing native server and credential association. The browser uses a sample address without credentials."
+      "web": {"route": "home_reconnect"}
+    },
+    {
+      "id": "home-assistant-update-token-rejected",
+      "category": "Plugins",
+      "native": {
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.desk"},
+        "expected_page": "home_reconnect",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "steps": [
+          {"action": "click", "target": "text:Update token"},
+          {"action": "type", "target": "HomeToken", "value": "mock-home-input-redaction"},
+          {"action": "click", "target": "ConnectHome"}
+        ],
+        "assertions": [
+          {"target": "HomeAddress", "expect": {"visible": true, "text": "https://home-assistant.invalid", "editable": false}},
+          {"target": "HomeToken", "expect": {"visible": true, "text": "", "text_redacted": true}},
+          {"target": "text:The sample token was rejected.", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "home_reconnect"}
+    },
+    {
+      "id": "home-assistant-update-token-accepted",
+      "category": "Plugins",
+      "native": {
+        "page": "home_assistant",
+        "args": {"sample_home": true, "entity": "light.desk"},
+        "expected_page": "home_assistant",
+        "expected_initial_page": "home_assistant",
+        "settle_ms": 570,
+        "steps": [
+          {"action": "click", "target": "text:Update token"},
+          {"action": "type", "target": "HomeToken", "value": "puffin-demo-home"},
+          {"action": "click", "target": "ConnectHome"}
+        ],
+        "assertions": [
+          {"target": "FindDevice", "expect": {"visible": true}},
+          {"target": "UnlinkProp", "expect": {"visible": true}},
+          {"target": "HomeToken", "expect": {"visible": false}},
+          {"target": "HomeLevel", "expect": {"visible": true}},
+          {"target": "text:60%", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "home_assistant"}
     },
     {
       "id": "meeting-room",

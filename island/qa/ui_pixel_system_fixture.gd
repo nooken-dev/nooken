@@ -8,6 +8,8 @@ const READS := {
 }
 const TRAY_ID := "sample-sync"
 const TRAY_ENTRY := "pause-sync"
+const BYTES_PER_MIB := 1024 * 1024
+const MEMORY_USED_MIB := [1536, 1664, 1792, 1664, 1600, 1728]
 const CONTROL_DEFAULTS := {
     "available":true, "volume":65, "muted":false, "mic_volume":60, "mic_muted":false,
     "output":"speakers", "outputs":[{"id":"speakers", "name":"Speakers"},
@@ -36,6 +38,7 @@ var _controls: Dictionary
 var _clock: Dictionary
 var _utc_seconds: int
 var _paused := false
+var _vitals_started_at := -1
 
 
 func _init() -> void:
@@ -47,10 +50,30 @@ func reset() -> void:
     _clock = CLOCK_DEFAULTS.duplicate()
     _utc_seconds = Time.get_unix_time_from_datetime_string("2026-12-20T02:30:00")
     _paused = false
+    stop_system_vitals()
 
 
 func local_datetime() -> Dictionary:
     return Time.get_datetime_dict_from_unix_time(_utc_seconds + int(ZONE_MINUTES[_clock.timezone]) * 60)
+
+
+func system_vitals() -> String:
+    var now := Time.get_ticks_msec()
+    if _vitals_started_at < 0: _vitals_started_at = now
+    var second := floori(float(now - _vitals_started_at) / 1000.)
+    var used_mib: int = MEMORY_USED_MIB[second % MEMORY_USED_MIB.size()]
+    return JSON.stringify({
+        "serial":second + 1,
+        "system":"Sample",
+        "memory_total_bytes":8192 * BYTES_PER_MIB,
+        "memory_available_bytes":(8192 - used_mib) * BYTES_PER_MIB,
+        "disk_total_bytes":32768 * BYTES_PER_MIB,
+        "disk_available_bytes":30720 * BYTES_PER_MIB,
+    })
+
+
+func stop_system_vitals() -> void:
+    _vitals_started_at = -1
 
 
 func respond(job: String, args: Dictionary) -> Dictionary:

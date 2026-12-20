@@ -7,6 +7,7 @@ const Palette=preload("res://ui/palette.gd")
 const Widgets=preload("res://ui/widget_paint.gd")
 const BASE_FONT=preload("res://art/fonts/Nunito.ttf")
 const HEADING_FONT=preload("res://art/fonts/LilitaOne-Regular.ttf")
+const ARROW_FONT=preload("res://art/fonts/PuffinArrows.ttf")
 const FACE := &"button_face"
 const ACTIVE := &"active"
 const ACTIVE_INK := &"active_ink"
@@ -287,7 +288,8 @@ static func font(face: Variant = STRONG) -> Font:
         v.variation_opentype={TextServerManager.get_primary_interface().name_to_tag("wght"):weight}
         var local=SystemFont.new()
         local.font_names=PackedStringArray(["Microsoft YaHei UI","Segoe UI","Yu Gothic UI"])
-        v.fallbacks=[local]
+        # Web cannot resolve the system fonts used for these hints on desktop.
+        v.fallbacks=[ARROW_FONT,local] if OS.has_feature("web") else [local]
         _fonts[weight]=v
     return _fonts[weight]
 

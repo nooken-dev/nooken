@@ -30,6 +30,7 @@ var transferring := false
 var transfer_message := ""
 var transfer_failed := false
 var command_service
+var preview := false
 var _command: Command
 var _kind := ""
 var _read_preferences := false
@@ -39,6 +40,21 @@ var _action_success := ""
 
 func _ready() -> void:
     set_process(false)
+
+
+func use_preview_service(service: RefCounted) -> void:
+    stop()
+    preview = true
+    command_service = service
+    backend = {"path":"/sample/tailscale", "platform":"Linux", "label":"Linux"}
+    _read_preferences = false
+    _legacy = false
+    busy = ""
+    transferring = false
+    transfer_message = ""
+    transfer_failed = false
+    _clear_status("Checking", "")
+    changed.emit()
 
 
 func status_label() -> String:
@@ -147,6 +163,9 @@ func cancel_transfer() -> void:
 
 
 func ssh(id: String, login: String, use_tailscale: bool) -> void:
+    if preview:
+        action_done.emit("SSH is available in the installed game.", true)
+        return
     var device := peer(id)
     if state != "Running" or not device.get("ips", []): return
     var error := Host.ssh(backend, device.ips[0], login.strip_edges(), use_tailscale)

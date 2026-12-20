@@ -593,7 +593,7 @@ def render(stock):
     check_routes(set(screens) | set(data["menu"]["island"]) | set(data["menu"]["owners"]), tabs, scripts)
     data["native"] = {ROUTES.get(page, page): file for page, file in screens.items()}
     fonts = ISLAND / "art/fonts"
-    licenses = "\n\n".join(source(fonts / (key + "-OFL.txt")).strip() for key in ("Nunito", "LilitaOne"))
+    licenses = "\n\n".join(source(fonts / (key + "-OFL.txt")).strip() for key in ("Nunito", "LilitaOne", "PuffinArrows"))
     # Separate lines keep stock, artwork and hand-written changes reviewable in diffs.
     payload = json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False).replace("<", r"\u003c")
     template = source(SOURCE / "menu-preview.source.html")
@@ -607,6 +607,7 @@ def render(stock):
         "/* BAY_LIGHT */": theme_variables(stock, "light"), "/* BAY_DARK */": theme_variables(stock, "dark"),
         "/* BAY_METRICS */": sizes_and_motion(stock),
         "@@BODY_FONT@@": asset(fonts / "Nunito.ttf"), "@@TITLE_FONT@@": asset(fonts / "LilitaOne-Regular.ttf"),
+        "@@ARROW_FONT@@": asset(fonts / "PuffinArrows.ttf"),
         "@@MINIS@@": asset(SOURCE / "assets/items.webp"), "@@UI_REVISION@@": revision,
         "@@FONT_LICENSES@@": "\n".join(line.rstrip() for line in licenses.splitlines()),
         **{f"@@ISLAND_{tag}@@": asset(SOURCE / f"assets/bay-{file}.webp")

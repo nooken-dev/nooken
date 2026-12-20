@@ -369,10 +369,16 @@ func _clear_feedback() -> void:
 
 
 func _send_files() -> void:
+    if _client.preview:
+        _result("Sending files is available in the installed game.", true)
+        return
     var device := _client.peer(_selection)
     if device.get("can_send", false):
         _plugin.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILES, "Send files to " + device.name, _client.send_files.bind(_selection))
 
 
 func _receive_files() -> void:
+    if _client.preview:
+        _result("Receiving files is available in the installed game.", true)
+        return
     _plugin.app.file_dialog(FileDialog.FILE_MODE_OPEN_DIR, "Save Taildrop files in…", _client.receive_files)
