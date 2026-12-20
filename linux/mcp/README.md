@@ -4,30 +4,31 @@ Start the Linux game with `bash linux/run.sh` and ask a connected agent to **mak
 
 ## Connect a client
 
-Use a local stdio server named `puffin-bay`. Linux needs Python 3 and the checked-out `linux/mcp` directory. From a Linux client, use the following command with your absolute checkout path.
+Use a local stdio server named `puffin-bay`. The managed Linux player installs `~/.local/bin/puffin-bay-mcp`. The command and the bundled skill follow the game revision. The player publishes the skill in `~/.agents/skills`, Codex, Claude and OpenCode skill locations. Existing files at those destinations stay in place.
 
 ```sh
-/usr/bin/python3 -I -B /home/puffin/code/GameOS/linux/mcp/server.py
+~/.local/bin/puffin-bay-mcp
 ```
 
 For example, a Linux Codex client can use this server definition.
 
 ```toml
 [mcp_servers.puffin-bay]
-command = "/usr/bin/python3"
-args = ["-I", "-B", "/home/puffin/code/GameOS/linux/mcp/server.py"]
+command = "/home/puffin/.local/bin/puffin-bay-mcp"
 env_vars = ["XDG_RUNTIME_DIR", "PUFFIN_CLIENT_TOKEN"]
 ```
 
 For a Windows T3 Code client on the same machine, configure a stdio server that runs the adapter in the same WSL distribution and Linux account as the game. On the development machine the command is
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /usr/bin/python3 -I -B /home/puffin/code/GameOS/linux/mcp/server.py
+wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/puffin-bay-mcp
 ```
 
 Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../docs/HighRefresh.md) also accepts `--high-refresh`.
 
 A client can list tools while the game is offline. Start a new chat or reconnect clients that have cached an older list. Live calls require exactly one enabled game under the same user and runtime directory. The server checks `/run/user/<uid>` if the client leaves `XDG_RUNTIME_DIR` unset. An explicit invalid directory fails closed. The game tools follow `game.session.agent_tools_enabled` in [game.toml](../../island/game.toml) and are on by default. To disable all tools, set that key to `false`; saving the file applies within about a second while the game is running.
+
+For development against an uncommitted checkout, run `/usr/bin/python3 -I -B linux/mcp/server.py` from that checkout.
 
 ## What an agent can do
 

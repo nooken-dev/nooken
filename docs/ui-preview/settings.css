@@ -36,6 +36,8 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .settings-link>.sym:first-child{width:var(--toast-icon)}
 .settings-link b{font-size:var(--library-body)}
 .settings-link small{font-size:var(--library-name)}
+.game-update-actions{display:grid;justify-items:start;gap:var(--icon-gap)}
+.game-update .chunk{min-height:var(--picker-height)}
 [data-do=fps]{min-width:var(--library-width);justify-content:space-between}
 .settings-footer{display:flex;align-items:center;flex-wrap:wrap;gap:var(--library-gap)}
 .settings-footer>p{flex:1}

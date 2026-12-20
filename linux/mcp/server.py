@@ -14,6 +14,9 @@ import time
 MODERN = "2026-07-28"
 LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 INFO = {"name": "puffin-bay", "version": "1.6.0"}
+player_revision = Path(__file__).resolve().parents[2] / ".revision"
+if player_revision.is_file():
+    INFO["version"] = player_revision.read_text().strip()[:7] + "/dev"
 CAPABILITIES = {"tools": {}, "prompts": {}}
 X = {"type": "number", "minimum": -19, "maximum": 19}
 Z = {"type": "number", "minimum": -15, "maximum": 15}

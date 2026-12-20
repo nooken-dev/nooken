@@ -10,7 +10,7 @@ const terms={
   connectivity:'wifi bluetooth network',
   integrations:'plugins devices agents home',
   agents:'agent model character assignment rules runtime',
-  system:'shutdown restart resources power backup',
+  system:'shutdown restart resources power backup update git build version',
 }
 cats.forEach((id,i)=>register(id,categories[i],symbols[i],null,terms[id]))
 const settingsRule='<hr class="settings-rule">'
@@ -76,9 +76,44 @@ const settingsPages={
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),
   system:()=>rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Find tools for backup and recovery.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
+    gameUpdates()+
     settingsResources()+
     settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
 }
+
+let gameUpdate='idle', runningBuild='b8ae8a9/dev'
+const nextBuild='a57e061/dev'
+function gameUpdates(){
+  const messages={
+    idle:'Check GitHub main for a newer development build.',
+    checking:'Checking GitHub main…',
+    available:nextBuild+' is available from GitHub main.',
+    downloading:'Downloading and verifying the update ZIP…',
+    building:'Building Puffin Bay on this device…',
+    validating:'Testing the new build with a temporary island…',
+    ready:nextBuild+' is ready. Restart to update the game and its agent tools.',
+    current:'You’re running the latest commit on GitHub main.',
+    error:'The downloaded ZIP failed its SHA-256 check.'
+  }
+  const busy=['checking','downloading','building','validating'].includes(gameUpdate)
+  const check=button('Check for updates','data-act="checkGameUpdate"'+(busy?' disabled':''),'reload')
+  const options=['available','error'].includes(gameUpdate)?
+    act('Build on this device','stageGameUpdate:client','build')+act('Download GitHub build','stageGameUpdate:github','download'):''
+  const controls=gameUpdate==='ready'?act('Restart to update…','restartGameUpdate','reload','primary'):check+options
+  return block(title('Game updates')+hint('Version  '+runningBuild)+
+    '<div role="status">'+hint(messages[gameUpdate])+'</div><div class="game-update-actions">'+controls+'</div>',
+    'game-update')
+}
+function updateSample(steps){
+  const [state,...remaining]=steps
+  gameUpdate=state
+  redraw()
+  if(remaining.length)window.setTimeout(()=>updateSample(remaining),450)
+}
+commands.checkGameUpdate=()=>updateSample(['checking',runningBuild===nextBuild?'current':'available'])
+commands.stageGameUpdate=method=>updateSample(method==='client'?
+  ['downloading','building','validating','ready']:['downloading','validating','ready'])
+commands.restartGameUpdate=()=>dialog('update')
 const speaker=(k,label)=>{
   const caption=(!values[k]?'Unmute ':'Mute ')+label
   return `<div class="bay-speaker">${round(`data-act="mute:${k}"`,caption,values[k]?'volume':'mute')}${range(k,label)}</div>`

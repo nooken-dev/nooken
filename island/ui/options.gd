@@ -47,6 +47,7 @@ var wardrobe := preload("res://options/wardrobe.gd").new()
 var glove := preload("res://ui/glove_cursor.gd").new()
 var connections := preload("res://options/connections.gd").new()
 var system := preload("res://options/system_panel.gd").new()
+var player_update := preload("res://options/player_update.gd").new()
 var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
 var plugin_settings := preload("res://options/plugin_settings.gd").new()
 var hud_animation := preload("res://options/hud_animation.gd").new()
@@ -109,6 +110,7 @@ func _exit_tree() -> void:
 
 
 func _tick(delta: float) -> void:
+    player_update.poll()
     if app.mode == "system_panel":
         system.tick(delta)
     if _fps.visible:
@@ -896,6 +898,8 @@ func confirm_quit(params: Dictionary) -> void:
         session = ["Close Puffin Bay to back up?", "Close any editors using island files. Choose a private location in the backup tool after the game closes.", "Save and open backup tool"]
     elif backup_action == "restore":
         session = ["Close Puffin Bay to restore?", "Use a trusted backup from this PC and save location. The tool verifies the archive, asks for confirmation and keeps the current island in a rollback folder.", "Save and open restore tool"]
+    elif params.get("update_restart", false):
+        session = ["Restart Puffin Bay?", "Puffin Bay will save your island and open %s. Save any work in your open apps first." % player_update.version(player_update.target), "Save and restart"]
     ui.dim(.42)
     var center := U.center(ui.overlay)
     U.fill(center,U.LG)
@@ -960,5 +964,5 @@ func _leave_session() -> void:
     if backup_action and not _start_backup(backup_action, app.args.get("backup_path", "")):
         return
     app.quittable = true
-    app.request_quit()
+    app.request_quit(player_update.RESTART if app.args.get("update_restart", false) else 0)
 
