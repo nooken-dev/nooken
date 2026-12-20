@@ -17,7 +17,7 @@ var worn := false
 var band := 0
 var supported := false
 var _timer := Timer.new()
-var _clock: Button
+var _widget: Button
 var _dock_control: Button
 var _preview_actor
 var _preview_button: Button
@@ -35,12 +35,12 @@ func activate(controller, manager) -> void:
     _timer.timeout.connect(_poll)
     add_child(_timer)
     var ui = app.ui
-    _clock = ui.widgets.create_card("watch", "Puffin Watch", app.open.bind("watch"))
-    _clock.name = "WatchClock"
-    Glance.new().attach(self,_clock,Glance.CLOCK)
-    manager.own(ID,_clock)
+    _widget = ui.widgets.create_card("watch", "System monitor", app.open.bind("watch"))
+    _widget.name = "WatchWidget"
+    Glance.new().attach(self,_widget,Glance.HUD)
+    manager.own(ID,_widget)
     manager.add_hook(ID,&"island_shortcut",_shortcut)
-    manager.add_hook(ID,&"hud_clock",_show_clock)
+    manager.add_hook(ID,&"hud_widget_visibility",_show_widget)
     manager.add_hook(ID,&"hud_keys_changed",refresh_key)
     manager.add_hook(ID,&"hud_actions",_hud_actions)
     manager.add_hook(ID,&"dock_state",_dock_state)
@@ -67,7 +67,7 @@ func deactivate() -> void:
     _active = false
     if app.screen_change.is_connected(_screen_changed): app.screen_change.disconnect(_screen_changed)
     stop()
-    _clock.hide()
+    _widget.hide()
     if is_instance_valid(_dock_control):
         _dock_control.hide()
         _dock_control.queue_free()
@@ -77,7 +77,6 @@ func deactivate() -> void:
         _preview_button.get_parent().remove_child(_preview_button)
         _preview_button.queue_free()
     if app.stage.player_action == WRIST_POSE: app.stage.player_action = ""
-    app.ui.refresh_clock()
     if app.initialized and not app.busy: _refresh_surfaces()
 
 
@@ -121,7 +120,7 @@ func equip(on: bool, strap: int = -1, save_now := true, record_choice := true) -
     if strap >= 0: band = clampi(strap,0,Device.STRAPS.size()-1)
     worn = on
     _dress_actor(app.stage.player,worn)
-    app.ui.refresh_clock()
+    _show_widget(app.ui.widgets_unlocked())
     _sync()
     if app.mode == "watch": app.stage.player_action = WRIST_POSE if worn else ""
     updated.emit()
@@ -129,10 +128,8 @@ func equip(on: bool, strap: int = -1, save_now := true, record_choice := true) -
     if save_now and not app.db.persist("settings",app.db.settings):
         app.toast("Watch changed for this session. Couldn’t save the outfit.","help")
 
-func _show_clock(on: bool) -> bool:
-    if not _active: return false
-    app.ui.widgets.show_card("watch", on and worn)
-    return false
+func _show_widget(on: bool) -> void:
+    app.ui.widgets.show_card("watch", _active and on and worn)
 
 
 func _shortcut(event: InputEventKey) -> bool:
@@ -179,11 +176,17 @@ func stop() -> void:
     if _timer.is_stopped(): return
     _timer.stop()
     _plugins.release_system_metrics(ID)
+    app.feeds.release_resource_metrics(self)
     readings.reset()
 
 
 func _poll() -> void:
-    if not readings.read(_plugins.system_metrics(ID),Time.get_ticks_msec()): return
+    var sample: Dictionary = _plugins.system_metrics(ID)
+    # The Wayland counter measures the rendering device. The native Windows
+    # diagnostics counter measures this process's GPU activity.
+    if app.feeds.nested:
+        sample["gpu_percent"] = app.feeds.resource_metrics(self).get("gpu_percent")
+    if not readings.read(sample, Time.get_ticks_msec()): return
     if worn:
         var device: Device = app.stage.player.get_accessory(ACCESSORY)
         if device: device.levels(readings.levels)

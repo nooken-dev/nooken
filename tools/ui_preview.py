@@ -22,7 +22,11 @@ ROLES = {
     "paper": "paper", "face": "white", "ink": "ink", "soft": "soft", "seam": "slider_track",
     "edge": "frame_edge", "sea": "heading", "tint": "mint", "hover-fill": "button_hover_accent",
     "ring": "button_focus", "red": "coral", "rim": "frame_rim", "key": "keycap",
-    "shade": "frame_shadow", "disabled-face": "button_disabled_background",
+    "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
+    **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
+        "clock_background", "foreground", "cpu", "memory", "disk", "gpu",
+        "cpu_track", "memory_track", "disk_track",
+    )},
     **{f"corner-{i}": f"studio.corner_finish_{i}" for i in range(1, 7)},
     **{key.replace("_", "-"): key for key in (
         "ribbon", "ribbon_edge", "control_outline", "button_face", "button_lip", "active",
@@ -35,6 +39,8 @@ METRICS = {
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
+    "watch-height": "ROW_LG", "watch-compact-height": "HERO", "watch-ring": "WIDGET_RING",
+    "watch-label-size": "MICRO", "watch-value-size": "BODY", "watch-narrow-value-size": "CAPTION",
 }
 
 

@@ -8,19 +8,21 @@ const ID := "puffin.watch"
 func test_readings() -> void:
     var r := Readings.new()
     r.read({"serial":1,"cpu_percent":null,"disk_available_bytes":8,"disk_total_bytes":0},10)
-    check(r.levels == Vector3.ONE * -1. and r.value(0) == "—","Unknown and unavailable readings aren’t shown as zero")
+    check(r.levels == Vector3.ONE * -1. and r.value(0) == "—" and r.gpu_value() == "—", "Unknown and unavailable readings aren’t shown as zero")
     var packet := {"serial":2,"memory_total_bytes":1000,"memory_available_bytes":300,
-        "cpu_percent":31.5,"disk_total_bytes":2048,"disk_available_bytes":512}
+        "cpu_percent":31.5,"disk_total_bytes":2048,"disk_available_bytes":512,"gpu_percent":42.3}
     r.read(packet,1010)
-    check(r.levels.is_equal_approx(Vector3(.315,.7,.25)) and r.value(2) == "512 B","CPU, memory used and free disk use the right units")
+    check(r.levels.is_equal_approx(Vector3(.315,.7,.25)) and r.value(2) == "512 B" and r.gpu_value() == "42%",
+        "CPU, memory used, free disk and GPU use the right units")
     check(not r.read(packet,1050) and r.history.size() == 2,"Native samples are plotted only once")
     for i in 100:
         packet.serial += 1
         r.read(packet,2010+1000*i)
     check(r.history.size() <= 61,"Minute history is bounded")
     packet.serial += 1
+    packet.gpu_percent = 101.
     r.read(packet,400000)
-    check(r.history.size() == 1,"Pauses leave no invented trend")
+    check(r.history.size() == 1 and r.gpu_value() == "—", "Discard stale history and invalid GPU readings")
 
 
 func wrist_detail(device: Node3D) -> void:
@@ -69,8 +71,8 @@ func run_desks():
         await keyboard(KEY_ESCAPE)
         await pause(.3)
     var device: Node3D = actor.get_accessory(ID)
-    check(device and device.is_visible_in_tree() and watch._clock.visible and game.ui.clock.visible
-        and watch._clock.size.x == game.ui.clock.size.x, "Wear the watch alongside the full-width island clock")
+    check(device and device.is_visible_in_tree() and watch._widget.visible and game.ui.clock.visible
+        and watch._widget.size.x == game.ui.clock.size.x, "Wear the watch alongside the full-width island clock")
     check(db.prefs("settings").get("watch",false) and db.prefs("settings").get("watch_band") == 1,"Saved band and wear state")
     await shot("watch-hud")
     await keyboard(KEY_H)
@@ -105,7 +107,7 @@ func run_desks():
     await process_frame
     check(game.plugins.plugin(ID) == null and not game.pages.has("watch") and game.mode != "watch", "Disabling removes the Watch page and instance")
     check(not is_instance_valid(sampler) or sampler.is_stopped(),"Disabling stops the sampler")
-    check(not actor.get_accessory(ID) and game.ui.clock.visible and not game.ui.find_child("WatchClock",true,false),
+    check(not actor.get_accessory(ID) and game.ui.clock.visible and not game.ui.find_child("WatchWidget",true,false),
         "Disabling removes the mesh and Watch widget while keeping the island clock")
     await keyboard(KEY_H)
     check(game.mode != "watch","The Watch shortcut stays inactive while disabled")

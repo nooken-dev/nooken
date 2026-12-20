@@ -8,6 +8,7 @@ const SHORT := ["CPU", "RAM", "FREE"]
 var serial := 0
 var system := ""
 var threads := 0
+var gpu_percent := -1.
 var levels := Vector3(-1., -1., -1.)
 var memory_total := 0
 var memory_available := 0
@@ -21,6 +22,7 @@ func reset() -> void:
     serial = 0
     system = ""
     threads = 0
+    gpu_percent = -1.
     levels = Vector3(-1., -1., -1.)
     memory_total = 0
     memory_available = 0
@@ -44,6 +46,8 @@ func read(sample: Dictionary, now: int) -> bool:
     serial = current
     system = sample.system if sample.get("system") is String else ""
     threads = maxi(0,int(_number(sample.get("logical_cpus"))))
+    gpu_percent = _number(sample.get("gpu_percent"))
+    if gpu_percent > 100.: gpu_percent = -1.
     var cpu := _number(sample.get("cpu_percent"))
     levels.x = cpu * .01 if cpu >= 0. and cpu <= 100. else -1.
     memory_total = int(_number(sample.get("memory_total_bytes")))
@@ -76,6 +80,10 @@ func value(i: int) -> String:
     if levels[i] < 0.: return "—"
     if i == 2: return capacity(disk_available)
     return "%d%%" % roundi(levels[i] * 100.)
+
+
+func gpu_value() -> String:
+    return "%d%%" % roundi(gpu_percent) if gpu_percent >= 0. else "—"
 
 
 func detail(i: int) -> String:

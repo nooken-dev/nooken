@@ -63,6 +63,13 @@ frame.onload = () => {
       frame.height = height
       frame.getBoundingClientRect()
       check(win.innerWidth === width && win.innerHeight === height, 'Viewport did not update')
+      bay.go('hud', true)
+      const monitor = get('.w-watch .widget-face'), clock = get('.w-environment .widget-face')
+      check(!monitor.querySelector('[data-clock],[data-dayline]'), 'Watch displays system readings only')
+      check([...monitor.querySelectorAll('.metrics-values small')].map(el => el.textContent).join() === 'CPU,RAM,GPU,Disk',
+            'The Watch includes all four readings at '+width)
+      check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
+            'The clock shows the date and time at '+width)
       for (const id of bay.ids) {
         bay.go(id, true)
         const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
@@ -109,6 +116,13 @@ frame.onload = () => {
     win.back()
     get('[data-dock=hud]').click()
     check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
+    bay.go('watch_settings',true)
+    get('[data-key=watchPlugin]').click()
+    bay.go('hud',true)
+    check(!doc.querySelector('.w-watch') && get('.w-environment [data-clock]').textContent,
+          'The clock stays visible when the Watch plugin is disabled')
+    bay.go('watch_settings',true)
+    get('[data-key=watchPlugin]').click()
     bay.go('config',true)
     get('#stock-next').click()
     check(get('#stock-results').dataset.page === '1', 'Next page')
