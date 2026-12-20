@@ -32,7 +32,7 @@ def clamp(f,a=0.,b=1.): return min(b,max(a,f))
 
 # Dye slots become uniforms so switching palettes does not load or modify meshes.
 PALETTE = 'fixed oak honey bark shell main shade accent pop porcelain ink fabric weave brass trim key1 key2 key3 legend1 legend2 legend3'.split()
-FINISH = 'matte wood grain_up textile brass plastic glow ceramic metal rubber glass enamel grain_z felt spectrum quilt rug stucco shingle'.split()
+FINISH = 'matte wood grain_up textile brass plastic glow ceramic metal rubber glass enamel grain_z felt spectrum quilt rug stucco shingle pei'.split()
 def paint(col, finish=None, factor=1.):
     if isinstance(col,tuple):
         key,k,mult=col

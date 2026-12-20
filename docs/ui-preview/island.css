@@ -2,7 +2,7 @@
 body.cinematic #scene {background-size:cover;background-position:50% 50%}
 body.cinematic #brand[hidden],body.closed #dock,body.closed #hints,#world-hud[hidden],#resume[hidden],#book[hidden] {display:none}
 body.cinematic .badge,.miniature{display:inline-block;height:var(--art,32px);width:var(--art,32px);flex:none;vertical-align:middle;object-fit:contain}
-.miniature{background-image:url("@@MINIS@@");background-size:1200% 1100%;background-repeat:no-repeat}
+span.miniature{background-image:url("@@MINIS@@");background-size:1200% 1100%;background-repeat:no-repeat}
 body[data-view=index] #heading{color:var(--sea);opacity:1}
 body:not(.guide) #heading .sym{flex:none}
 #trail{margin:3px var(--pad) 9px;display:flex;align-items:center;gap:10px;min-width:0}

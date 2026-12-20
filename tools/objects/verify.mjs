@@ -23,6 +23,12 @@ for (const folder of ['', 'meshes']) {
     }
   }
 }
+const printerAssets = join('plugins', 'snapmaker', 'assets');
+mkdirSync(join(scratch, printerAssets), { recursive: true });
+copyFileSync(join(root, 'island', printerAssets, 'printer.glb'), join(scratch, printerAssets, 'printer.glb'));
+mkdirSync(join(scratch, 'shaders'), { recursive: true });
+copyFileSync(join(root, 'island', 'shaders', 'scenery_lighting.gdshaderinc'),
+  join(scratch, 'shaders', 'scenery_lighting.gdshaderinc'));
 copyFileSync(new URL('verify.gd', import.meta.url), join(scratch, 'verify.gd'));
 
 if (render) {

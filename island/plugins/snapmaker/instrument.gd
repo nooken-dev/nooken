@@ -7,7 +7,11 @@ const LCD=preload("res://devices/display.gdshader")
 const PRINT=preload("res://plugins/snapmaker/relief.gdshader")
 const U=preload("res://ui/paint.gd")
 const SPAN_MM=270.
-const BED_TRAVEL=.426
+# Match the pivots and units in tools/objects/u1.py. The travel is a 270 mm cube.
+const MODEL_SCALE := 1.36 / 1.46
+const BED_TRAVEL := .540 * MODEL_SCALE
+const BED_CEILING := .655 * MODEL_SCALE
+const SHEET_HEIGHT := .007 * MODEL_SCALE
 const MINT=&"plugins.puffin.snapmaker.display_ready"
 const AMBER=&"plugins.puffin.snapmaker.display_paused"
 const CORAL=&"plugins.puffin.snapmaker.display_error"
@@ -22,7 +26,7 @@ static func reset(node: Node3D) -> void:
     for index: int in rest.size():
         var assembly: Node3D = node.get_node(["Carriage","Rails","Bed"][index])
         assembly.position = rest[index]
-    for index in 4: node.get_node("Dock"+str(index)).show()
+    _carry_tool(node, node.get_node("Carriage") as MeshInstance3D, -1)
     var part := node.get_node_or_null("Bed/Print")
     if part: part.free()
     node.get_node("Screen").material_override = null
@@ -57,7 +61,7 @@ static func _print(bed:Node3D,s:Reading,room:float)->MeshInstance3D:
         part.name="Print"
         part.mesh=relief
         part.set_meta("image_path",s.image_path)
-        part.position.y=.0069
+        part.position.y = SHEET_HEIGHT + .0006
         bed.add_child(part)
         var finish:=ShaderMaterial.new()
         finish.shader=PRINT
@@ -74,15 +78,50 @@ static func _print(bed:Node3D,s:Reading,room:float)->MeshInstance3D:
     part.material_override.set_shader_parameter("complete",fraction)
     return part
 
+static func _carry_tool(node: Node3D, carriage: MeshInstance3D, active: int) -> MeshInstance3D:
+    var parked: MeshInstance3D
+    var cable: MeshInstance3D
+    for i in 4:
+        var dock := node.get_node("Dock%d" % i) as MeshInstance3D
+        var tether := node.get_node("Tube%d" % i) as MeshInstance3D
+        dock.visible = i != active
+        if i == active:
+            parked = dock
+            cable = tether
+            tether.extra_cull_margin = 2. * BED_TRAVEL
+        else:
+            tether.extra_cull_margin = 0.
+            tether.set_instance_shader_parameter(&"printer_tether_shift", Vector3.ZERO)
+
+    var carried := carriage.get_node_or_null("CarriedToolhead") as MeshInstance3D
+    if not parked:
+        if carried: carried.hide()
+        return null
+    if not carried:
+        carried = MeshInstance3D.new()
+        carried.name = "CarriedToolhead"
+        carriage.add_child(carried)
+    carried.mesh = parked.mesh
+    carried.material_override = parked.material_override
+    carried.show()
+    return cable
+
+
+static func _move_head(position: Vector3, carriage: MeshInstance3D, cable: MeshInstance3D) -> void:
+    carriage.position = position
+    if cable: cable.set_instance_shader_parameter(&"printer_tether_shift", position - cable.position)
+
+
 static func printer(node:Node3D,s:Reading,animate:bool):
     var old:Tween=node.get_meta("travel",null) if node.has_meta("travel") else null
     if old and old.is_valid():old.kill()
-    var carriage:=node.get_node("Carriage") as Node3D
+    var carriage := node.get_node("Carriage") as MeshInstance3D
     var rails:=node.get_node("Rails") as Node3D
     var bed:=node.get_node("Bed") as Node3D
     if not node.has_meta("printer_rest"):
         node.set_meta("printer_rest",[carriage.position,rails.position,bed.position])
-    var head:=Vector3(0.,.784,.064)
+    var rest: Array = node.get_meta("printer_rest")
+    var head: Vector3 = rest[0]
     var room:=BED_TRAVEL
     match s.state:
         "printing":_display(node,2,MINT,s.progress,s.preview)
@@ -91,31 +130,32 @@ static func printer(node:Node3D,s:Reading,animate:bool):
         "standby":_display(node,1,MINT)
         "unknown":node.get_node("Screen").material_override=null
         _:_display(node,5,AMBER if s.state in ["cancelled","not ready"] else CORAL)
-    for i in 4:node.get_node("Dock"+str(i)).visible=not(s.working() and s.active_tool==i)
+    var cable := _carry_tool(node, carriage, s.active_tool if s.working() else -1)
     if s.position.is_finite() and (s.working() or s.state in ["complete","standby","cancelled"]):
         # The game faces +Z. Moonraker Y increases away from that face.
-        head.x=lerpf(-.245,.245,clampf(s.position.x/SPAN_MM,0.,1.))
-        head.z=lerpf(.275,-.094,clampf(s.position.y/SPAN_MM,0.,1.))
+        head.x = bed.position.x + (clampf(s.position.x / SPAN_MM, 0., 1.) - .5) * BED_TRAVEL
+        head.z = bed.position.z + (.5 - clampf(s.position.y / SPAN_MM, 0., 1.)) * BED_TRAVEL
         room=BED_TRAVEL*clampf(s.position.z/SPAN_MM,0.,1.)
         if s.preview and s.state=="complete":
             var full:=clampf(BED_TRAVEL*s.height/SPAN_MM,.06,BED_TRAVEL) if s.height>0. else .308
             room=maxf(room,full)
     elif s.working():
         room=BED_TRAVEL*s.build_fraction()
-    var next_y:=.655-room
+    var next_y := BED_CEILING - room
     var part:=_print(bed,s,room)
-    var rail_z:=head.z-.001
+    var rail_z: float = head.z + rest[1].z - rest[0].z
+    # A newly picked tool starts on the current gantry pose, even mid-transition.
+    _move_head(carriage.position if animate else head, carriage, cable)
     if not animate:
-        carriage.position=head
         rails.position.z=rail_z
         bed.position.y=next_y
         return
     var tween:=node.create_tween().set_parallel(true)
     node.set_meta("travel",tween)
     tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-    tween.tween_property(carriage,"position",head,.66)
+    tween.tween_method(_move_head.bind(carriage, cable), carriage.position, head, .66)
     tween.tween_property(rails,"position:z",rail_z,.66)
     tween.tween_property(bed,"position:y",next_y,.66)
     if part and bed.position.y>next_y:
         # The platform must descend before a taller layer can occupy that space.
-        tween.tween_property(part,"scale:y",part.scale.y,.66).from(part.scale.y*maxf(.001,.655-bed.position.y)/maxf(.001,room))
+        tween.tween_property(part,"scale:y",part.scale.y,.66).from(part.scale.y*maxf(.001,BED_CEILING-bed.position.y)/maxf(.001,room))
