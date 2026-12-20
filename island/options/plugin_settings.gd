@@ -13,6 +13,7 @@ var _list: VBoxContainer
 var _feedback: Label
 var _plugin := ""
 var _removing := false
+var sample_package_picker := Callable()
 
 
 func setup(options) -> void:
@@ -168,6 +169,9 @@ func link(parent: Control, label: String, icon: String, route: String, params :=
 
 
 func _pick_package() -> void:
+    if sample_package_picker.is_valid():
+        sample_package_picker.call(_install)
+        return
     _options.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Choose a Puffin Bay plugin package", _install,
         "", PackedStringArray(["*.zip ; Puffin Bay plugin package"]))
 

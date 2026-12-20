@@ -139,6 +139,16 @@ func run_command(id: String, command: String) -> String:
     return "This plugin has no such command."
 
 
+func use_offline_sample_archive(reader: RefCounted) -> bool:
+    if not OS.has_feature("web") or _app.qa_path != "user://offline-preview" or _archive: return false
+    _archive = reader
+    return _archive != null
+
+
+func installed_package_digest(id: String) -> String:
+    return _records.get(id, {}).get("digest", "")
+
+
 func install_package(path: String) -> String:
     var bytes := Package.bytes_at(path)
     var data := Package.read(bytes, _archive, true)

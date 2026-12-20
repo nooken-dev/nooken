@@ -14,6 +14,8 @@ Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to or
 
 The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you see host-rendered [add-on commands and items](../ui-preview.html#plugin_content), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
 
+In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes or Harbor Colors. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors asks for permission to repaint the sample through Paint. Remove either package from its settings. The game guide stores its samples in a disposable profile.
+
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
 Open [System](../ui-preview.html#system) to see the running development version and try **Check for updates**. Both install choices use sample commits. Cancel the restart to return to System or choose **Save and restart** to see the newer version.

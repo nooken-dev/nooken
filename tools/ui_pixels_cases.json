@@ -1688,36 +1688,95 @@
     {
       "id": "addon-installed-settings",
       "category": "Plugins",
-      "web": {"route": "hello_settings"},
-      "boundary": "The example Island add-on is preinstalled in the browser. The clean native profile has no installed ZIP package."
+      "native": {
+        "page": "plugins", "args": {"sample_addon": "clean"},
+        "expected_page": "plugin_details", "settle_ms": 500,
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallHarborNotesZip"},
+          {"action": "wait", "ms": 130},
+          {"action": "type", "target": "DirectorySearch", "value": "Harbor Notes"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "assertions": [
+          {"target": "text:Harbor Notes settings", "expect": {"visible": true}},
+          {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
+          {"target": "RemovePlugin", "expect": {"visible": true}},
+          {"target": "text:Plugin content", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "hello_settings"}
     },
     {
       "id": "addon-enabled-content",
       "category": "Plugins",
-      "web": {"route": "plugin_content", "expect": {"visible": ["[data-act='runSamplePlugin']"]}},
-      "boundary": "The populated offline list is supplied by a sample ZIP add-on. The clean native profile has no ZIP add-ons."
+      "native": {
+        "page": "plugins", "args": {"sample_addon": "clean"},
+        "expected_page": "plugin_content", "settle_ms": 500,
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallHarborNotesZip"},
+          {"action": "wait", "ms": 130},
+          {"action": "type", "target": "DirectorySearch", "value": "Harbor Notes"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "TogglePlugin"},
+          {"action": "wait", "ms": 130},
+          {"action": "click", "target": "text:Plugin content"}
+        ],
+        "assertions": [
+          {"target": "text:Harbor marker", "expect": {"visible": true}},
+          {"target": "text:Place nearby Harbor marker", "expect": {"fully_visible": true}},
+          {"target": "text:No add-on commands or items", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "plugin_content", "expect": {"visible": ["[data-act='runSamplePlugin']"]}}
     },
     {
       "id": "addon-file-viewer",
       "category": "Plugins",
       "native": {
-        "page": "plugin_file_viewer",
-        "skip_reason": "The game needs an installed and enabled ZIP with a registered file viewer and matching asset. The offline example embeds a sample note."
+        "page": "item", "args": {"sample_addon": "enabled", "id": "gift_letter"},
+        "expected_page": "plugin_file_viewer", "settle_ms": 500,
+        "steps": [
+          {"action": "click", "target": "text:Read sample letter"}
+        ],
+        "assertions": [
+          {"target": "text:Read sample letter", "expect": {"visible": true}},
+          {"target": "text:Letter from Pip.txt", "expect": {"visible": true}},
+          {"target": "text:A note from Pip", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "plugin_file_viewer"},
-      "boundary": "The game needs an installed and enabled ZIP with a registered file viewer and matching asset. The offline example embeds a sample note."
+      "web": {"route": "plugin_file_viewer"}
     },
     {
       "id": "addon-remove-confirmation",
       "category": "Plugins",
+      "native": {
+        "page": "plugins", "args": {"sample_addon": "clean"},
+        "expected_page": "plugin_details", "settle_ms": 500,
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallHarborNotesZip"},
+          {"action": "wait", "ms": 130},
+          {"action": "type", "target": "DirectorySearch", "value": "Harbor Notes"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "TogglePlugin"},
+          {"action": "wait", "ms": 130},
+          {"action": "click", "target": "RemovePlugin"}
+        ],
+        "assertions": [
+          {"target": "text:Remove Harbor Notes?", "expect": {"visible": true}},
+          {"target": "CancelPluginRemoval", "expect": {"visible": true, "focused": true}},
+          {"target": "ConfirmPluginRemoval", "expect": {"fully_visible": true}}
+        ]
+      },
       "web": {
         "route": "hello_settings",
         "steps": [
           {"action": "click", "target": "[data-act='askSamplePluginRemoval']"}
         ],
         "expect": {"visible": ["[data-act='cancelSamplePluginRemoval']"]}
-      },
-      "boundary": "The offline add-on is supplied by the preview. An installed ZIP fixture is required to open the corresponding native removal prompt."
+      }
     },
     {
       "id": "visor-example",

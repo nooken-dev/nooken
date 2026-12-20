@@ -186,6 +186,9 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             driver._mouse("mouseMoved", (-1, -1))
         driver.pointer = None
         driver.command("reset")
+        reset = driver.state().get("last_action", {})
+        if reset.get("status") == "error":
+            raise ValueError(reset["reason"])
         if "update_state" in spec:
             update_state = spec["update_state"]
             if not isinstance(update_state, str):
@@ -204,6 +207,9 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         driver.wait_for_host(spec.get("host_wait", []))
         driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
         state = driver.state()
+        arrival = state.get("last_action", {})
+        if arrival.get("action") == "open" and arrival.get("status") == "error":
+            raise ValueError(arrival["reason"])
         mode = "quick_find" if spec["page"] == "launcher" else spec["page"]
         initial = spec.get("expected_initial_page", spec.get("expected_page", mode) if not spec.get("steps") else mode)
         if state["mode"] != initial:

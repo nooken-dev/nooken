@@ -16,11 +16,14 @@ func setup(app, manager) -> void:
     _app.pages[PAGE] = _draw
 
 
-func register(plugin: String, id: String, label: String, extensions: Array, page := PAGE, icon: Variant = "eye") -> void:
+func register(plugin: String, id: String, label: String, extensions: Array, page := PAGE, icon: Variant = "eye",
+        host_preview := Callable(), host_asset := "") -> void:
     var key := plugin + ":" + id
     if _entries.has(key): return
     var entry := {"key": key, "plugin": plugin, "id": id, "label": label, "icon": icon,
         "extensions": extensions, "page": page}
+    if host_preview.is_valid() and not host_asset.is_empty():
+        entry.merge({"host_preview": host_preview, "host_asset": host_asset})
     _entries[key] = entry
     for extension: String in extensions:
         var handlers: Array = _extensions.get_or_add(extension, [])
@@ -50,8 +53,15 @@ func match_file(item: Dictionary) -> Dictionary:
     var extension: String = item.get("filename", "").get_extension().to_lower()
     if not _extensions.has(extension): return {}
     var preferred := U.Config.text("plugins.file_viewers", extension, "")
-    if _entries.has(preferred) and extension in _entries[preferred].extensions: return _entries[preferred]
-    return _extensions[extension][0]
+    if _entries.has(preferred) and extension in _entries[preferred].extensions and _matches_asset(_entries[preferred], item):
+        return _entries[preferred]
+    for viewer: Dictionary in _extensions[extension]:
+        if _matches_asset(viewer, item): return viewer
+    return {}
+
+
+func _matches_asset(viewer: Dictionary, item: Dictionary) -> bool:
+    return not viewer.has("host_asset") or item.get("asset") == viewer.host_asset
 
 
 func _precedes(a: Dictionary, b: Dictionary) -> bool:
@@ -71,7 +81,8 @@ func _draw(args: Dictionary) -> void:
     var item: Dictionary = _app.db.objects.get(args.get("id", ""), {})
     var viewer: Dictionary = _entries.get(args.get("viewer", ""), {})
     var extension: String = item.get("filename", "").get_extension().to_lower()
-    if viewer.is_empty() or viewer.page != PAGE or not item.get("asset") or extension not in viewer.extensions:
+    if viewer.is_empty() or viewer.page != PAGE or not item.get("asset") or extension not in viewer.extensions \
+            or not _matches_asset(viewer, item):
         _app.back.call_deferred()
         return
     var group: String = "plugins." + viewer.plugin + "."
@@ -91,9 +102,18 @@ func _draw(args: Dictionary) -> void:
         var title: Variant = response.get("title")
         status.text = title.strip_escapes().left(120) if title is String else ""
         var preview: Variant = response.get("text")
-        result.text = preview.strip_escapes().left(8000) if preview is String else "This plugin returned no preview."
+        result.text = _preview_text(preview) if preview is String else "This plugin returned no preview."
+    if viewer.has("host_preview"):
+        viewer.host_preview.call(item, receive)
+        return
     _app.service.request("plugin_file_preview", {"asset": item.asset},
         _file_read.bind(viewer, extension, item.filename, _request, receive))
+
+
+func _preview_text(text: String) -> String:
+    var lines := text.left(8000).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    for index in lines.size(): lines[index] = lines[index].strip_escapes()
+    return "\n".join(lines)
 
 
 func _file_read(data: Dictionary, viewer: Dictionary, extension: String, filename: String, ticket: int, receive: Callable) -> void:

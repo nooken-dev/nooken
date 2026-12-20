@@ -20,6 +20,7 @@ ENGINE = "4.8.stable.official.6b1d9928d"
 WEB_TEMPLATE = "templates/web_nothreads_release.zip"
 SEED = "offline_seed_capture.gd"
 SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
+ADDON_SAMPLES = tuple(Path("art/samples/addons") / name for name in ("harbor-notes.zip", "harbor-colors.zip"))
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_table_paste.gd", "offline_window_texture.gd")
 
 
@@ -169,7 +170,7 @@ name="Web"
 platform="Web"
 runnable=true
 export_filter="all_resources"
-include_filter="art/samples/Pier.bin,art/samples/Tidepool.bin,offline_sample.dat,offline_objects.pack,game.toml,config.d/*.toml,plugins/*.toml,plugins/**/*.toml"
+include_filter="art/samples/Pier.bin,art/samples/Tidepool.bin,art/samples/addons/*.zip,offline_sample.dat,offline_objects.pack,game.toml,config.d/*.toml,plugins/*.toml,plugins/**/*.toml"
 exclude_filter="qa/*,bin/*,*.gdextension,desktop/window_texture.gd"
 export_path="../web/island.html"
 script_export_mode=2
@@ -219,6 +220,7 @@ def export(out: Path, executable: Path, templates: Path, bridge: Path, source: s
         )},
         "snapshot_sha256":sha256(project / "offline_sample.dat"),
         "system_sample_sha256":sha256(project / SYSTEM_SAMPLE),
+        "addon_sample_sha256":{path.name:sha256(project / path) for path in ADDON_SAMPLES},
         "starter_payload_sha256":sha256(project / "offline_objects.pack"),
         "seed":seed,
         "files":{name: {"bytes":(web / name).stat().st_size, "sha256":sha256(web / name)} for name in names},
