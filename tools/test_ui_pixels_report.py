@@ -185,6 +185,48 @@ class PixelReportTests(unittest.TestCase):
         self.assertNotIn("game_guide_delta", prior)
         self.assertTrue(report.strict_pass(result))
 
+    def test_baseline_layout_deltas_require_verified_matching_frames(self):
+        baseline = self.baseline()
+        legacy = {"controls": [{"label": "Replay window layout"}]}
+        for root in (self.root, baseline):
+            for appearance in report.APPEARANCES:
+                self.capture(appearance, "native", self.image, root=root)
+                self.capture(appearance, "guide", self.image, root=root,
+                             cases=[{"id": "settings", "status": "captured", "path": "settings.png", "details": legacy}])
+        result = report.collect_results(self.manifest, self.root, baseline_path=baseline)
+        delta = result["cases"][0]["baseline"]["game_guide_delta"]
+        self.assertFalse(delta["controlled"])
+        self.assertEqual(delta["limits"], ["The guide animation phase was not verified in both captures"])
+        self.assertTrue(report.strict_pass(result))
+
+        selector = ".layout .window"
+        self.case["web"]["settled"] = [selector]
+        (baseline / "cases.json").write_text(json.dumps(self.manifest), encoding="utf8")
+        for root, rects in ((self.root, [[2, 2, 4, 2]]), (baseline, [[1, 2, 4, 2]])):
+            for appearance in report.APPEARANCES:
+                markers = rects if appearance == "light" or root == self.root else rects * 2
+                frame = {"mode": "settled", "active_animations": 0, "stable": True, "markers": {selector: markers}}
+                self.capture(appearance, "guide", self.image, root=root,
+                             cases=[{"id": "settings", "status": "captured", "path": "settings.png", "details": {"frame": frame}}])
+        result = report.collect_results(self.manifest, self.root, baseline_path=baseline)
+        light, dark = (row["baseline"]["game_guide_delta"] for row in result["cases"])
+        self.assertTrue(light["controlled"], "The frame can match through a layout change")
+        self.assertFalse(dark["controlled"])
+        self.assertEqual(dark["limits"], ["The guide settled-frame markers differ between runs"])
+
+    def test_baseline_marks_timed_motion_observational(self):
+        self.case["web"]["settle_ms"] = 0
+        reason = report.baseline_frame_limit(self.case, self.case, {}, {})
+        self.assertEqual(reason, "The guide captures sampled live motion without a verified matching phase")
+
+    def test_baseline_checks_native_window_layout_phase(self):
+        self.case["native"]["settled_layout"] = "dwindle"
+        frame = {"frame": {"mode": "settled", "stable": True, "layout": "dwindle",
+                           "active_animations": 0, "windows_in_final_layout": 4}}
+        self.assertIsNone(report.native_frame_limit(self.case, self.case, frame, frame))
+        self.assertEqual(report.native_frame_limit(self.case, self.case, {}, frame),
+                         "The native layout phase was not verified in both captures")
+
     def test_expected_boundary_and_evidence_backed_review(self):
         self.case.pop("web")
         self.case["boundary"] = "This state requires a native file chooser."

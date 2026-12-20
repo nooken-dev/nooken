@@ -7,6 +7,7 @@ hover, press, release, focus, key, scroll, type, wait and assert_visible. Use va
 for a key chord, insertion text or a wheel delta (number or {x, y}), and ms for
 an optional delay after the step. An empty case list inventories the live routes.
 Verify final state with web.expect (view, heading, visible and hidden selectors).
+Use web.settled for selectors that identify the final frame of an animated state.
 """
 
 import argparse
@@ -215,6 +216,29 @@ ENTRY = r"""async () => {
             opacity:Number(getComputedStyle(el).opacity)}))};
 }"""
 
+SETTLED_FRAME = r"""async (selectors, timeoutMs) => {
+    const deadline = performance.now() + timeoutMs;
+    let previous;
+    while (true) {
+        const animations = new Set();
+        const markers = Object.fromEntries(selectors.map(selector => [selector,
+            [...document.querySelectorAll(selector)].filter(el =>
+                el.checkVisibility({visibilityProperty:true, opacityProperty:true})).map(el => {
+                for (const animation of el.getAnimations({subtree:true})) animations.add(animation);
+                const {x,y,width,height} = el.getBoundingClientRect();
+                return [x,y,width,height];
+            })]));
+        const active = [...animations].filter(animation => animation.pending || animation.playState === 'running').length;
+        const ready = !active && Object.values(markers).every(matches => matches.length);
+        const snapshot = JSON.stringify(markers);
+        if (!timeoutMs || ready && previous === snapshot || performance.now() >= deadline) {
+            return {markers, active_animations:active, stable:ready && (!timeoutMs || previous === snapshot)};
+        }
+        previous = ready ? snapshot : undefined;
+        await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+}"""
+
 TARGET = r"""async (selector, action) => {
     const deadline = performance.now() + 750;
     while (true) {
@@ -251,7 +275,7 @@ TARGET = r"""async (selector, action) => {
     }
 }"""
 
-OBSERVE = r"""(selectors, panelSelectors) => {
+OBSERVE = r"""(selectors, panelSelectors, timed) => {
     const controlSelector = 'button, input:not([type=hidden]), select, textarea, a[href], summary, ' +
         '[contenteditable=true], [role=button], [role=checkbox], [role=combobox], [role=menuitem], ' +
         '[role=grid][tabindex], [role=option], [role=radio], [role=slider], [role=switch], [role=tab]';
@@ -292,12 +316,12 @@ OBSERVE = r"""(selectors, panelSelectors) => {
             submit:'button', reset:'button', image:'button', number:'spinbutton'})[el.type] || el.type;
         return ({a:'link', select:'combobox', textarea:'textbox', summary:'button'})[el.localName] || el.localName;
     }
-    function clip(el, [x,y,width,height]) {
+    function clip(el, [x,y,width,height], ancestor=el.parentElement) {
         let left=x, top=y, right=x+width, bottom=y+height, scrollClipped=false;
         const topLayer = el.closest('dialog:modal, :popover-open');
         const clips = value => ['auto','scroll','hidden','clip','overlay'].includes(value);
         const scrolls = value => ['auto','scroll','overlay'].includes(value);
-        for (let parent=el.parentElement; parent && parent!==topLayer?.parentElement; parent=parent.parentElement) {
+        for (let parent=ancestor; parent && parent!==topLayer?.parentElement; parent=parent.parentElement) {
             const style=getComputedStyle(parent), bounds=parent.getBoundingClientRect();
             const zoom=parent.currentCSSZoom || 1;
             const edgeX=bounds.left + parent.clientLeft*zoom, edgeY=bounds.top + parent.clientTop*zoom;
@@ -333,6 +357,22 @@ OBSERVE = r"""(selectors, panelSelectors) => {
             disabled:el.matches(':disabled, [aria-disabled=true]'), focused:el===document.activeElement,
             focus_visible:el.matches(':focus-visible')};
     });
+    const text_runs = [];
+    const textNodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node=textNodes.nextNode(); node; node=textNodes.nextNode()) {
+        const el = node.parentElement;
+        const text = node.data.replace(/\s+/g,' ').trim();
+        if (!text || !visible(el) || el.closest('script, style, title, desc')) continue;
+        range.selectNodeContents(node);
+        const {x,y,width,height} = range.getBoundingClientRect();
+        const rect = [x,y,width,height];
+        const {visible_rect} = clip(el,rect,el);
+        if (!visible_rect) continue;
+        const style = getComputedStyle(el);
+        text_runs.push({text, rect, visible_rect, font:styleFont(el,style),
+            text_color:el.closest('svg') ? style.fill : style.color});
+    }
     const panels = Object.fromEntries(panelSelectors.map(selector => [selector,
         [...document.querySelectorAll(selector)].filter(visible).map(el => {
             const [x,y,width,height]=rectOf(el);
@@ -341,10 +381,14 @@ OBSERVE = r"""(selectors, panelSelectors) => {
                 content_overflow:[Math.max(0,el.scrollWidth-el.clientWidth), Math.max(0,el.scrollHeight-el.clientHeight)]};
         })]));
     const heading = document.querySelector('#heading');
+    const frame = timed ? {mode:'timed', animations:document.getAnimations().filter(animation =>
+        animation.playState === 'running' && animation.effect?.target?.checkVisibility?.({visibilityProperty:true})
+    ).map(animation => ({element:animation.effect.target.localName,
+        time_ms:animation.currentTime, progress:animation.effect.getComputedTiming().progress}))} : undefined;
     return {view:document.body.dataset.view, hash:location.hash, title:document.title,
         heading:heading?.textContent.trim(), appearance:document.body.classList.contains('dark') ? 'dark' : 'light',
         viewport:[innerWidth, innerHeight], device_pixel_ratio:devicePixelRatio,
-        active_element:box(document.activeElement), controls, panels,
+        active_element:box(document.activeElement), controls, panels, frame, text_runs,
         fonts:[...document.fonts].map(({family,weight,style,status}) => ({family,weight,style,status})),
         geometry:Object.fromEntries(selectors.map(selector => [selector,
             [...document.querySelectorAll(selector)].map(box).filter(Boolean).slice(0,12)]))};
@@ -619,6 +663,11 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
             raise ValueError("Preview route must be a nonempty string")
         if spec["route"] not in inventory["routes"]:
             raise Unavailable(f"Offline preview has no registered route {spec['route']!r}")
+        settle = milliseconds(spec.get("settle_ms", 300))
+        settled = spec.get("settled")
+        if settled is not None and (not isinstance(settled, list) or not settled or
+                                    any(not isinstance(selector, str) or not selector.strip() for selector in settled)):
+            raise ValueError("web.settled requires a nonempty list of CSS selectors")
         with open_preview(cdp, *preview_options) as page:
             navigate(page, spec["route"], inventory)
             actions = Input(page)
@@ -630,11 +679,17 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
                     actions.step(step)
                 except (Unavailable, ValueError, RuntimeError, KeyError) as error:
                     raise type(error)(f"Step {index} ({step.get('action')}): {error}") from error
-            time.sleep(milliseconds(spec.get("settle_ms", 300)))
+            time.sleep(settle)
             page.ready()
+            frame = None
+            if settled:
+                frame = page.run(SETTLED_FRAME, settled, 4000)
+                details["frame"] = dict(frame, mode="settled")
+                if not frame["stable"]:
+                    raise RuntimeError("Final guide frame did not settle while the requested markers were visible")
             selectors = [*MEASURE, *spec.get("measure", [])]
             selectors.extend(step["target"] for step in steps if step.get("target"))
-            details.update(page.run(OBSERVE, list(dict.fromkeys(selectors)), PANELS))
+            details.update(page.run(OBSERVE, list(dict.fromkeys(selectors)), PANELS, settle == 0 and not settled))
             if "expect" in spec:
                 failures = page.run(EXPECT, spec["expect"])
                 if failures:
@@ -642,7 +697,11 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
             if details["appearance"] != appearance:
                 raise RuntimeError(f"Expected {appearance} appearance, got {details['appearance']}")
             filename = f"{case['id']}.png"
-            (output / filename).write_bytes(page.capture(viewport))
+            png = page.capture(viewport)
+            if settled and page.run(SETTLED_FRAME, settled, 0) != frame:
+                details["frame"]["stable"] = False
+                raise RuntimeError("The guide frame changed while taking the screenshot")
+            (output / filename).write_bytes(png)
             return {**result, "status": "captured", "path": filename, "details": details}
     except Unavailable as error:
         return {**result, "status": "skipped", "reason": str(error), "details": details}

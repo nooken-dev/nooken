@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Score observable UI checks and compare the metrics of uniquely named controls."""
+"""Score observable UI checks and measure uniquely matched controls and text."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import json
+import math
 from pathlib import Path
 import re
 import unicodedata
@@ -12,6 +13,7 @@ import unicodedata
 APPEARANCES = ("light", "dark")
 SURFACES = ("native", "guide")
 MIN_CONTROL_FONT_PX = 10
+NATIVE_TEXT_CONTROLS = {"Label", "RichTextLabel", "Button", "CheckBox", "CheckButton", "OptionButton"}
 
 
 def label(control):
@@ -126,6 +128,87 @@ def style_comparison(native, guide):
     return matched
 
 
+def literal_text_runs(details, surface):
+    evidence = details.get("visible_controls" if surface == "native" else "text_runs")
+    if not isinstance(evidence, list):
+        return None
+    groups = defaultdict(list)
+    for run in evidence:
+        if not isinstance(run, dict) or run.get("visible") is False:
+            continue
+        text = run.get("text")
+        if surface == "native":
+            if run.get("type") not in NATIVE_TEXT_CONTROLS:
+                continue
+            if run["type"] == "RichTextLabel":
+                text = run.get("rendered_text")
+        if isinstance(text, str) and (key := " ".join(unicodedata.normalize("NFC", text).split())):
+            groups[key].append((text, run))
+    return groups
+
+
+def positive_number(value):
+    return type(value) in (int, float) and value > 0 and math.isfinite(value)
+
+
+def text_font(run, details, surface):
+    if surface == "guide":
+        info = run.get("font")
+        if not isinstance(info, dict) or not (measurement := font(run, details, surface)):
+            return None
+        measurement["line_height"] = info.get("line_height")
+        if not positive_number(measurement["physical_px"]):
+            measurement["physical_px"] = None
+        return measurement
+
+    # Rich text can specify a different font or size for each parsed span.
+    if run.get("type") == "RichTextLabel" and run.get("uniform_font") is not True:
+        return None
+    size = run.get("font_size")
+    if not positive_number(size):
+        return None
+    scale = details.get("canvas_scale")
+    size_px = size * scale[1] if isinstance(scale, list) and len(scale) == 2 and positive_number(scale[1]) else None
+    return {"family": run.get("font_family"), "logical_px": size, "physical_px": size_px,
+            "weight": run.get("font_weight")}
+
+
+def text_comparison(native, guide):
+    left, right = literal_text_runs(native, "native"), literal_text_runs(guide, "guide")
+    coverage = {surface: {"runs": None if groups is None else sum(map(len, groups.values())), "unmatched": None}
+                for surface, groups in zip(SURFACES, (left, right))}
+    if left is None or right is None:
+        return {"status": "unavailable", "coverage": coverage, "matches": []}
+
+    matches = []
+    for key in sorted(left.keys() & right.keys()):
+        if len(left[key]) != 1 or len(right[key]) != 1:
+            continue
+        left_text, left_run = left[key][0]
+        right_text, right_run = right[key][0]
+        left_font = text_font(left_run, native, "native")
+        right_font = text_font(right_run, guide, "guide")
+        left_size = left_font["physical_px"] if left_font else None
+        right_size = right_font["physical_px"] if right_font else None
+        size_delta = right_size - left_size if left_size is not None and right_size is not None else None
+        # A native control's layout box includes alignment space and padding.
+        # Keep it separate from the browser's literal text range.
+        matches.append({
+            "text": key,
+            "native": {"text": left_text, "type": left_run["type"],
+                       "control_rect_px": left_run.get("pixel_rect"),
+                       "visible_control_rect_px": left_run.get("clipped_pixel_rect") or None,
+                       "font": left_font, "text_color": left_run.get("text_color")},
+            "guide": {"text": right_text, "text_range_rect_px": right_run.get("rect"),
+                      "visible_text_range_rect_px": right_run.get("visible_rect"),
+                      "font": right_font, "text_color": right_run.get("text_color")},
+            "font_size_delta_px": size_delta,
+        })
+    for counts in coverage.values():
+        counts["unmatched"] = counts["runs"] - len(matches)
+    return {"status": "measured" if matches else "unmatched", "coverage": coverage, "matches": matches}
+
+
 def analyze(root, manifest):
     reviews, styles = [], []
     for size in sorted(root.iterdir()):
@@ -150,7 +233,8 @@ def analyze(root, manifest):
                 key = case["id"]
                 if key in left and key in right:
                     matches = style_comparison(left[key], right[key])
-                    styles.append({"id": key, "viewport": viewport, "appearance": appearance, "controls": matches})
+                    styles.append({"id": key, "viewport": viewport, "appearance": appearance, "controls": matches,
+                                   "text": text_comparison(left[key], right[key])})
     by_screen = {}
     for row in reviews:
         if "layout" in row["criteria"]:

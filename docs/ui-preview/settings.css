@@ -134,15 +134,30 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .settings-choices{margin-top:0}
 .settings-choices .choice{min-height:var(--settings-choice-height)}
 .choice.paint-choice{
+  --choice-ink:var(--ink);--choice-border:var(--control-outline);
+}
+.choice.paint-choice:not(.stamp,.weather){
   gap:var(--icon-gap);padding:0 calc(var(--icon-gap) - var(--button-outline));
   border-radius:var(--control-corner);font-size:var(--library-name)
 }
+.choice.paint-choice[aria-pressed=true]{--choice-ink:var(--active-ink);--choice-border:var(--active-outline)}
+.choice.paint-choice:is(:disabled,[aria-disabled=true]){box-shadow:inset 0 var(--button-bevel) var(--button-lip)}
+.choice.paint-choice:enabled:not([aria-disabled=true]):active{
+  background:rgb(from var(--paint-press) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+  border-color:rgb(from var(--choice-border) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+  color:rgb(from var(--choice-ink) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+}
+.choice.paint-choice:is(.stamp,.weather,[data-key=cursor]):enabled:active>.choice-label,
+.choice.paint-choice[data-key=cursor]:enabled:active>.sym{color:var(--choice-ink)}
 .choice.paint-choice>.mark{
   inset:calc(-1 * (var(--menu-gap) + var(--button-outline))) calc(-1 * (var(--library-tight) + var(--button-outline))) auto auto;
   width:var(--watch-icon);height:var(--watch-icon);
   background:var(--rim);color:var(--key);border:var(--outline) solid var(--key);
 }
-.choice.paint-choice>.mark .sym{width:var(--library-small-icon);height:var(--library-small-icon)}
+.choice.paint-choice>.mark .sym{
+  width:calc(var(--watch-icon) - 2 * var(--library-tight));
+  height:calc(var(--watch-icon) - 2 * var(--library-tight));
+}
 .settings-choices [data-key=cursor]>.sym{width:var(--watch-icon);height:var(--watch-icon)}
 .settings-choices [data-key=cursor]>svg.sym{fill:currentColor}
 body.glove-pointer{cursor:var(--glove-arrow),auto}
