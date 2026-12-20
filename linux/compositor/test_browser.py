@@ -209,12 +209,22 @@ def exercise(lib, path, chrome=False):
         return (lib.pb_title(d).startswith(b"Puffin ready")
                 and c.string_at(pixels + at, 4) == bytes.fromhex("173e59ff"))
 
+    def square_top_corners(pixels):
+        # Chrome's default tab-strip color should reach both ends of the top row.
+        w = args[0].value
+        return all(c.string_at(pixels + edge * 4, 4) == c.string_at(pixels + inside * 4, 4)
+                   for edge, inside in ((0, 16), (w - 1, w - 17)))
+
     try:
         proc = subprocess.Popen(command, env=env, cwd=path)
         wait(rendered, "Rendered local page")
+        if chrome:
+            wait(square_top_corners, "Square Chrome corners on open")
         lib.pb_resize(d, 1080, 768)
         wait(lambda p: (args[0].value, args[1].value) == (1080, 768) and rendered(p),
              "Resized browser")
+        if chrome:
+            wait(square_top_corners, "Square Chrome corners after resize")
         settle = time.monotonic() + 1.4
         wait(lambda p: time.monotonic() >= settle and rendered(p), "Browser UI ready")
         # Firefox uses cursor images. Chrome uses named wp_cursor_shape_v1

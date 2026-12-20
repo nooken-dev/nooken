@@ -246,6 +246,10 @@ static void window_commit(struct wl_listener *listener, void *data) {
         struct server *s = win->server;
         if (!s->main && !win->toplevel->parent)
             wlr_xdg_toplevel_set_size(win->toplevel, s->width, s->height);
+        // Every client edge meets the host frame, even when it floats on the island.
+        // Tell clients to omit their own corner rounding and shadows from the first frame.
+        wlr_xdg_toplevel_set_tiled(win->toplevel, WLR_EDGE_TOP | WLR_EDGE_RIGHT |
+                                                 WLR_EDGE_BOTTOM | WLR_EDGE_LEFT);
         wlr_xdg_toplevel_set_activated(win->toplevel, s->focused);
         if (win->toplevel->requested.fullscreen)
             wlr_xdg_toplevel_set_fullscreen(win->toplevel, true);
@@ -906,14 +910,7 @@ void pb_resize(void *server, int width, int height) {
         return;
     }
 #endif
-    struct wlr_xdg_toplevel *top = s->main->toplevel;
-    // GTK4 Papers treats ordinary configure sizes as suggestions. The game
-    // owns the frame, so let the reader fill it even when the user resizes it.
-    if (top->app_id && strcmp(top->app_id, "org.gnome.Papers") == 0) {
-        wlr_xdg_toplevel_set_tiled(top, WLR_EDGE_TOP | WLR_EDGE_RIGHT |
-                                       WLR_EDGE_BOTTOM | WLR_EDGE_LEFT);
-    }
-    wlr_xdg_toplevel_set_size(top, width, height);
+    wlr_xdg_toplevel_set_size(s->main->toplevel, width, height);
 }
 
 unsigned long long pb_cursor(void *server, unsigned long long known,
