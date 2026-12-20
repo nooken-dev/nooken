@@ -1,8 +1,8 @@
 /* A widget gets the width of the island column, independent of viewport size. */
 .widget-column{position:relative;display:block;width:var(--widget-width);max-width:100%;padding:0;isolation:isolate;user-select:none;--w-ink:#fffdf5;--w-muted:#b5cdca;--w-ok:#54f2c3;--w-shadow:0 5px 15px #061c3028}
 .widget-column.hud-left{position:absolute;pointer-events:none}
-.widget-column.hud-left :is(.widget-face,.widget-edge,.widget-collapse){pointer-events:auto}
-.widget-column.hud-left .widget-stack{pointer-events:none}
+.widget-column.hud-left :is(.widget-face,.widget-edge,.widget-collapse,.widget-restore){pointer-events:auto}
+.widget-column.hud-left .widget-stack{pointer-events:none;transition:opacity var(--scene-time) var(--quart),translate var(--scene-time) var(--quart)}
 .widget-column.is-sorting :is(.widget-edge,.widget-collapse){visibility:hidden}
 @media(pointer:coarse){.widget-column .widget-edge span{opacity:.58}}
 .widget-sample .widget-edge span{opacity:.8}
@@ -112,10 +112,13 @@
 .widget-edge.low output,.widget-sample .widget-edge output{bottom:auto;top:8px}
 .widget-edge:focus-visible output,.is-sizing .widget-edge output{opacity:1}
 .widget-collapse.round{position:absolute;right:0;bottom:100%;width:var(--compact);height:var(--compact);min-height:0;opacity:0;transition:opacity var(--hover-time) var(--quint),background-color var(--hover-time) var(--quint)}
-.widget-column:is(:hover,:focus-within,.is-collapsed) .widget-collapse{opacity:1}
+.widget-column:is(:hover,:focus-within) .widget-collapse{opacity:1}
+.widget-restore.hud-key{position:absolute;left:0;bottom:0;opacity:0;transition:opacity var(--scene-time) var(--quart),transform var(--hover-time) var(--quint),background-color var(--hover-time) var(--quint)}
+.widget-restore.hud-key .sym{width:var(--art);height:var(--art);color:var(--sea)}
 .widget-column.is-collapsed{width:max-content}
-.widget-column.is-collapsed :is(.widget-stack,.widget-edge){display:none}
-.widget-column.is-collapsed .widget-collapse{display:flex;position:relative;bottom:auto}
+.widget-column.is-collapsed .widget-stack{position:absolute;left:0;bottom:0;width:var(--widget-width);opacity:0;translate:0 var(--icon-gap)}
+.widget-column.is-collapsed :is(.widget-collapse,.widget-edge){display:none}
+.widget-column.is-collapsed .widget-restore{display:flex;position:relative;opacity:1}
 @media(pointer:coarse){.widget-collapse.round{opacity:1}}
 .widget-short .widget-stack{max-height:var(--widget-space);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
 .widget-short .widget-shell.w-printer_camera{margin-top:14px}

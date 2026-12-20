@@ -209,7 +209,7 @@ body.closed #resume:active{transform:translateY(1px)}
 .reference-row .hud-pill:hover,.held-slot .hud-pill:hover{color:var(--active)}
 .reference-row .sym{width:20px}
 .hud-corner{right:var(--gutter);justify-content:flex-end;max-width:32vw;flex-wrap:wrap;z-index:2}
-.hud-corner .hud-key{--size:clamp(44px,calc(var(--zoom) * var(--key-size)),90px)}
+:is(.hud-corner .hud-key,.widget-restore){--size:clamp(44px,calc(var(--zoom) * var(--key-size)),90px)}
 .hud-corner.top{right:calc(var(--gutter) + 191px)}
 .hud-corner.bottom,.inventory-row,.hud-left{bottom:var(--gutter)}
 .hud-corner.bottom{align-content:flex-end}
@@ -248,7 +248,7 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .hud-corner.top{right:calc(var(--gutter) + var(--gap) + 196px)}
 body.closed #resume{width:196px}
 .inventory-row .hud-key{--art:calc(.77 * var(--size))}
-.hud-corner .hud-key{--art:calc(.72 * var(--size))}
+:is(.hud-corner .hud-key,.widget-restore){--art:calc(.72 * var(--size))}
 .hud-corner.dir-2{max-height:38vh}
 .hud-corner.dir-2:has(.hud-key:nth-child(7)){overflow:auto;scrollbar-width:thin;padding:4px 10px 14px}
 .hud-corner.dir-1:has(.hud-key:nth-child(5)){max-width:24vw;overflow:auto;scrollbar-width:thin;padding:5px 9px 12px}
@@ -262,7 +262,7 @@ body.closed #resume{width:196px}
 body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1120px){
   .hud-corner.top.dir-2{max-width:38vw}
-  .hud-corner .hud-key{--size:clamp(44px,calc(var(--zoom) * var(--key-size)),58px);border-radius:17px}
+  :is(.hud-corner .hud-key,.widget-restore){--size:clamp(44px,calc(var(--zoom) * var(--key-size)),58px);border-radius:17px}
   .hud-corner.bottom.dir-2{max-width:26vw}
   .hud-corner.top{right:calc(var(--gutter) + 68px)}
   body.closed #resume{width:var(--key-size);padding-inline:0;border-radius:17px}
@@ -314,7 +314,7 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .hud-corner.top.dir-2{max-width:48vw}
   .hud-corner.bottom.dir-2{max-width:44vw}
   .hud-corner.bottom.dir-0{max-width:43vw}
-  .hud-corner .hud-key{--size:clamp(44px,11.4vw,50px);border-radius:15px}
+  :is(.hud-corner .hud-key,.widget-restore){--size:clamp(44px,11.4vw,50px);border-radius:15px}
   #world-hud .hud-key kbd{display:none}
   .hud-pill{padding-inline:9px;gap:5px}
   .reference-row{gap:6px}

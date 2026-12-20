@@ -90,7 +90,6 @@ const widgetMarkup={
 }
 const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer,watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.pendant})[id])
 let widgetsCollapsed=false
-const widgetToggleLabel=()=>widgetsCollapsed?'Expand widgets':'Collapse widgets'
 function widgetColumn(sample=false){
   const ids=activeWidgets()
   if(!values.showWidgets||!ids.length)return sample?hint('Enable a widget below to see it here.'):''
@@ -106,22 +105,23 @@ function widgetColumn(sample=false){
     </div>`
   }).join('')
   const collapsed=!sample&&widgetsCollapsed
-  return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px">
-    <div class="widget-stack" ${sample?'':'id="hud-widget-stack"'}>${items}</div>
+  return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px;--zoom:${values.iconSize/100}">
+    <div class="widget-stack" ${sample?'':'id="hud-widget-stack"'} ${collapsed?'inert':''}>${items}</div>
     <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" aria-description="Drag to resize · Double-click to reset">
       <span></span><output>${values.widgetWidth} px</output>
-    </div>${sample?'':`<button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="${!collapsed}" aria-label="${widgetToggleLabel()}" title="${widgetToggleLabel()}">${glyph(collapsed?'widget_stack':'collapse')}</button>`}</aside>`
+    </div>${sample?'':`<button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="true" aria-label="Collapse widgets" title="Collapse widgets">${glyph('collapse')}</button>
+      <button type="button" class="hud-key widget-restore" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="false" aria-label="Expand widgets" title="Expand widgets" ${collapsed?'':'inert'}>${glyph('widget_stack')}</button>`}</aside>`
 }
 commands.toggleWidgetColumn=()=>{
   const col=world.querySelector('.widget-column')
-  const button=col.querySelector('.widget-collapse')
+  const collapse=col.querySelector('.widget-collapse'),restore=col.querySelector('.widget-restore')
+  const keepFocus=[collapse,restore].includes(document.activeElement)
   widgetsCollapsed=!widgetsCollapsed
   col.classList.toggle('is-collapsed',widgetsCollapsed)
-  button.setAttribute('aria-expanded',!widgetsCollapsed)
-  button.setAttribute('aria-label',widgetToggleLabel())
-  button.title=widgetToggleLabel()
-  button.innerHTML=glyph(widgetsCollapsed?'widget_stack':'collapse')
+  col.querySelector('.widget-stack').inert=widgetsCollapsed
+  restore.inert=!widgetsCollapsed
   sizeWidgetColumn()
+  if(keepFocus)(widgetsCollapsed?restore:collapse).focus({preventScroll:true})
 }
 function widgetSettings(){
   return card('Widget area',range('widgetWidth','Column width',widgetMin,widgetMax,' px'),set('gameWidgets','Use game styling','Give every widget the current menu colors and outlines.'),

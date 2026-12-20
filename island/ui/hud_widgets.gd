@@ -27,7 +27,10 @@ var _heights: Dictionary[String, Callable] = {}
 var _stack := Control.new()
 var _edge := RESIZE.new()
 var _toggle: Button
+var _restore: Button
 var _collapsed := false
+var _expansion := 1.
+var _transition: Tween
 var _toggle_alpha := 0.
 var _toggle_fade: Tween
 var _time: HBoxContainer
@@ -53,16 +56,20 @@ func setup(ui) -> void:
     _accept_drops(self)
     _stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(_stack)
-    U.fill(_stack)
     add_child(_edge)
     _edge.setup(self)
     _toggle = U.round_btn(self, "collapse", "Collapse widgets", _toggle_widgets, U.COMPACT)
     _toggle.name = "ToggleWidgets"
     _toggle.modulate.a = 0.
     _toggle.minimum_size_changed.connect(reflow, CONNECT_DEFERRED)
+    _restore = _ui._shortcut(self, "widget_stack", "", _toggle_widgets, "Expand widgets", false)
+    _restore.name = "RestoreWidgets"
+    _restore.modulate.a = 0.
+    _restore.hide()
     _watch_controls(self)
     _watch_controls(_edge)
     _watch_controls(_toggle)
+    _watch_controls(_restore)
     _build_clock()
     U.watch_palette(self, _refresh_style)
     U.watch_draw(self)
@@ -245,7 +252,7 @@ func _update_controls() -> void:
     var reveal := _dragged.is_empty() and (
         over == self or (over and is_ancestor_of(over)) or (focus and is_ancestor_of(focus)))
     _edge.update_hover(reveal and not _collapsed)
-    var target := 1. if _collapsed or reveal else 0.
+    var target := 1. if reveal and not _collapsed else 0.
     if target == _toggle_alpha: return
     _toggle_alpha = target
     if _toggle_fade: _toggle_fade.kill()
@@ -254,16 +261,33 @@ func _update_controls() -> void:
 
 
 func _toggle_widgets() -> void:
+    var focused := (_restore if _collapsed else _toggle).has_focus()
     _collapsed = not _collapsed
+    if _transition: _transition.kill()
     if not _dragged.is_empty(): _clear_drag()
-    _stack.visible = not _collapsed
+    _set_interactive(_stack, not _collapsed)
+    _set_interactive(_restore, _collapsed)
+    _toggle.visible = not _collapsed
     if _collapsed: _edge.hide()
-    var label := "Expand widgets" if _collapsed else "Collapse widgets"
-    U.glyph_icon(_toggle, "widget_stack" if _collapsed else "collapse", U.INK)
-    _toggle.accessibility_name = label
-    _toggle.tooltip_text = label
     reflow()
+    if focused: (_restore if _collapsed else _toggle).grab_focus()
+    _transition = U.motion(self, _set_expansion, _expansion, 0. if _collapsed else 1., .24, U.QUART)
     _update_controls()
+
+
+func _set_interactive(control: Control, on: bool) -> void:
+    control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if on else Control.MOUSE_BEHAVIOR_DISABLED
+    control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if on else Control.FOCUS_BEHAVIOR_DISABLED
+
+
+func _set_expansion(value: float) -> void:
+    _expansion = value
+    # Keep both states anchored to the same bottom edge while the layout changes.
+    _stack.position.y = size.y - _stack.size.y + (1. - value) * U.px(U.SM)
+    _stack.modulate.a = value
+    _stack.visible = value > 0. or not _collapsed
+    _restore.modulate.a = 1. - value
+    _restore.visible = value < 1. or _collapsed
 
 
 func available_ids() -> Array[String]:
@@ -296,13 +320,16 @@ func reflow() -> void:
     visible = show_widgets and not shown.is_empty()
     if visible:
         var bounds: Rect2 = _ui.widget_space()
+        _ui._size_shortcut(_restore, false)
+        _restore.reset_size()
         _toggle.reset_size()
         if _collapsed:
-            _toggle.position = Vector2.ZERO
-            size = _toggle.size
+            size = _restore.size
             position = Vector2(bounds.position.x, bounds.end.y - size.y)
         else:
             _layout_stack(shown, bounds)
+        _restore.position = Vector2(0., size.y - _restore.size.y)
+        _set_expansion(_expansion)
         changed = changed or get_rect() != previous
     if changed: _ui.shortcuts.relayout.call_deferred()
     _laying_out = false
@@ -340,6 +367,7 @@ func _layout_stack(shown: Array[String], bounds: Rect2) -> void:
         card.size = Vector2(actual_width, h)
         height += ceili(card.size.y)
     size = Vector2(actual_width, height)
+    _stack.size = size
     position = Vector2(bounds.position.x, bounds.end.y - height)
     _toggle.position = Vector2(maxf(0., actual_width - _toggle.size.x), -_toggle.size.y)
     _edge.fit(maximum)

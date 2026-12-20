@@ -233,7 +233,7 @@ spacing_scale = 1.0
 corner_scale = 1.0
 
 [ui.motion]
-# Duration multiplier for popups, HUD reveals, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
+# Duration multiplier for popups, HUD reveals, widget transitions, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
 # Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.
 duration_scale = 1.0
 # Time a short toast stays visible before fading, in seconds (0.2–30).
@@ -253,9 +253,9 @@ large_shortcut_icon_size_px = 50
 compact_shortcut_size_px = 53
 # Side of badge art on compact top-right shortcuts in UI pixels (20–62), limited by the button size.
 compact_shortcut_icon_size_px = 40
-# Side of bottom-right app shortcut buttons in UI pixels (34–88).
+# Side of bottom-right app shortcut buttons and the collapsed widget tile in UI pixels (34–88).
 bottom_shortcut_size_px = 66
-# Side of bottom-right shortcut artwork in UI pixels (20–80), limited by the button size.
+# Side of bottom-right shortcut and collapsed widget artwork in UI pixels (20–80), limited by the button size.
 bottom_shortcut_icon_size_px = 50
 # Gap between bottom-right shortcuts in UI pixels (0–24).
 bottom_shortcut_gap_px = 14
