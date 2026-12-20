@@ -188,7 +188,7 @@ widget_illustrated_width = 360
 widget_height = 104
 # Space for the leading gauge in wearable widgets (88 to 100).
 widget_leading = 94
-# Gauge radius inside that space (28 to 36).
+# Wearable gauge radius and minimum radius of the printer progress ring (28 to 36).
 widget_ring = 32
 
 # Special

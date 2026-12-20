@@ -36,7 +36,7 @@ func start(host: String) -> void:
     _photo.name = "CameraImage"
     U.stretch(_photo, true)
     _placeholder = U.col(backing, U.MD, BoxContainer.ALIGNMENT_CENTER)
-    U.glyph(_placeholder, "camera", U.ICON_FEATURE, &"plugins.puffin.snapmaker.widget_muted").size_flags_horizontal = U.MID
+    U.glyph(_placeholder, "video_camera", U.ICON_FEATURE, &"plugins.puffin.snapmaker.widget_muted").size_flags_horizontal = U.MID
     _message = U.wrap(U.txt(_placeholder, "", U.LEAD, &"plugins.puffin.snapmaker.widget_ink",
         U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
     _retry = U.button(_placeholder, "Retry", _connect_camera, Colors.FOG, Colors.INK, "reload", U.TOOL)

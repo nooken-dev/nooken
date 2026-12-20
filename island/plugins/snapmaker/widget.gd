@@ -18,17 +18,14 @@ var _app
 var _status: Status
 var _card: Button
 var _body: VBoxContainer
+var _job := BoxContainer.new()
 var _diagram := Diagram.new()
 var _progress: Label
-var _meter: ProgressBar
-var _progress_fills: Dictionary[StringName, StyleBoxFlat] = {}
 var _title: Label
 var _printer_name := ""
 var _state: Label
 var _slots := Control.new()
 var _marker := Node2D.new()
-var _swatch := Control.new()
-var _spool: Label
 var _camera: Button
 var _snapshot: Reading
 var _uid := ""
@@ -48,36 +45,33 @@ func attach(app, status: Status) -> Button:
     _diagram.name = "PrinterDiagram"
     add_child(_diagram)
     U.fill(_diagram)
-    _diagram.anchor_right = ILLUSTRATION_WIDTH
+    _diagram.anchor_right = 0.
     U.bind_appearance(_diagram, ^"offset_left", U.px.bind(U.XS))
 
-    _body = U.col(self, U.XS, BoxContainer.ALIGNMENT_CENTER)
+    _body = U.col(self, U.SM)
     U.fill(_body)
     _body.anchor_left = ILLUSTRATION_WIDTH
+    _body.grow_horizontal = Control.GROW_DIRECTION_BEGIN
     U.inset_x(_body, U.XXS, U.LG)
-    var heading := U.row(_body, U.SNUG)
-    _title = U.trim(U.txt(heading, "", U.SMALL, MUTED, U.STRONG))
-    _title.resized.connect(_fit_title)
-    _build_slots(heading)
-    _build_progress()
-    var filament := U.row(_body, U.SM)
-    filament.add_child(_swatch)
-    U.min_width(_swatch, U.ICON_SM)
-    _swatch.draw.connect(_draw_swatch)
-    U.watch_draw(_swatch)
-    _spool = U.wrap(U.txt(filament, "", U.SMALL, INK, U.STRONG))
-    _spool.max_lines_visible = 2
-    _spool.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    _spool.name = "PrinterWidgetSpool"
-    _camera = U.button(filament, "", _open_camera, TRACK, INK, "camera", U.DENSE, U.SM, U.R_CONTROL)
-    _camera.name = "PrinterWidgetCamera"
-    _camera.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_ENABLED
-    _camera.mouse_filter = Control.MOUSE_FILTER_STOP
-    U.min_width(_camera, U.DENSE)
-    _camera.tooltip_text = "View printer camera"
-    _app.ui.widgets._accept_drops(_camera)
+    _body.item_rect_changed.connect(_fit_artwork)
+    _build_header()
+
+    _body.add_child(_job)
+    U.separation(_job, U.SM)
+    U.stretch(_job, true)
+    var details := U.col(_job, U.SM, BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(details, true)
+    _state = U.txt(details, "", U.LEAD, MUTED, U.HEAVY)
+    _state.name = "PrinterWidgetState"
+    _build_slots(details)
+    _progress = U.txt(_job, "", U.LEAD, INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    _progress.name = "PrinterWidgetProgress"
+    _progress.size_flags_vertical = U.MID
+    _progress.draw.connect(_draw_progress)
+    U.watch_draw(_progress)
 
     _body.minimum_size_changed.connect(_fit_card, CONNECT_DEFERRED)
+    resized.connect(_fit_progress)
     U.watch_palette(self, _fit_card)
     _fit_card()
     _app.applied_settings.connect(_motion)
@@ -86,6 +80,23 @@ func attach(app, status: Status) -> Button:
     _status.updated.connect(_refresh)
     _refresh()
     return _card
+
+
+func _build_header() -> void:
+    var heading := U.row(_body, U.XS)
+    _title = U.trim(U.txt(heading, "", U.SMALL, INK, U.STRONG))
+    _title.name = "PrinterWidgetTitle"
+    _title.resized.connect(_fit_title)
+    _camera = U.round_btn(heading, "video_camera", "View printer camera", _open_camera, U.DENSE, EDGE, INK)
+    _camera.name = "PrinterWidgetCamera"
+    U.icon_width(_camera, U.ICON_MD)
+    _camera.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_ENABLED
+    _camera.mouse_filter = Control.MOUSE_FILTER_STOP
+    _app.ui.widgets._accept_drops(_camera)
+    var grip := _card.get_node("WidgetGrip") as Button
+    var room := U.gap(heading, U.MINI)
+    room.visible = grip.visible
+    grip.visibility_changed.connect(func(): room.visible = grip.visible)
 
 
 func _motion() -> void:
@@ -117,20 +128,16 @@ func _refresh() -> void:
     _printer_name = chosen.name
     _fit_title()
     _camera.accessibility_name = "View camera on " + chosen.name
-    _camera.text = "" if s.working() else "View camera"
-    _camera.expand_icon = s.working()
-    _camera.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if s.working() else HORIZONTAL_ALIGNMENT_LEFT
     _state.text = s.status(_status.poll.jobs.has(_uid))
     var paint := _state_paint()
     U.font_color(_state, paint)
     _diagram.show_reading(s, paint)
     var progress_visible := s.has_job() and s.has_progress
-    U.type_size(_state, U.SMALL if progress_visible or s.state == "error" else U.HEADING)
-    _meter.visible = progress_visible
+    U.type_size(_state, U.LEAD if progress_visible else U.HEADING)
     _progress.visible = progress_visible
     _progress.text = s.percent() if progress_visible else ""
-    _meter.value = s.progress * 100.
-    _meter.add_theme_stylebox_override("fill", _progress_fills[paint])
+    _progress.queue_redraw()
+    _fit_progress()
 
     var lines := PackedStringArray([_printer_name, _state.text])
     if s.has_job() and s.filename: lines.append(s.filename)
@@ -148,15 +155,11 @@ func _refresh() -> void:
 func _spool_details(s: Reading) -> PackedStringArray:
     var active := s.active_tool if s.working() else -1
     var lines := PackedStringArray()
-    _spool.visible = s.working()
     _slots.queue_redraw()
     _marker.visible = active >= 0 and not s.spools[active].empty
     _marker.queue_redraw()
-    _swatch.visible = active >= 0 and not s.spools[active].colours.is_empty()
-    _swatch.queue_redraw()
     if s.working() and active < 0:
-        _spool.text = "Active spool unavailable"
-        lines.append(_spool.text)
+        lines.append("Active spool unavailable")
     for index in s.spools.size():
         var spool := s.spools[index]
         var colors := spool.colour_codes()
@@ -167,28 +170,24 @@ func _spool_details(s: Reading) -> PackedStringArray:
         elif not detail and not colors: detail = "Color unavailable"
         var caption := "Spool %d" % (index + 1)
         if detail: caption += " · " + detail
-        if index == active: _spool.text = caption
         if colors: caption += " · " + colors
         if index == active and not spool.empty: caption += " · In use"
         lines.append(caption)
     return lines
 
 
-func _build_slots(heading: HBoxContainer) -> void:
+func _build_slots(details: VBoxContainer) -> void:
     _slots.name = "PrinterWidgetSlots"
-    heading.add_child(_slots)
+    details.add_child(_slots)
+    _slots.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     _slots.size_flags_vertical = U.MID
-    U.bind_appearance(_slots, ^"custom_minimum_size", func(): return Vector2(4, 1) * U.px(U.ICON_SM))
+    U.bind_appearance(_slots, ^"custom_minimum_size", func(): return Vector2(4, 1) * U.px(U.ICON_MD))
     _slots.draw.connect(_draw_slots)
     U.watch_draw(_slots)
     _slots.add_child(_marker)
     _marker.draw.connect(_draw_marker)
     U.watch_draw(_marker)
     _diagram.turned.connect(func(angle: float): _marker.rotation = angle)
-    var grip := _card.get_node("WidgetGrip") as Button
-    var room := U.gap(heading, U.MINI)
-    room.visible = grip.visible
-    grip.visibility_changed.connect(func(): room.visible = grip.visible)
 
 
 func _draw_slots() -> void:
@@ -200,7 +199,7 @@ func _draw_slots() -> void:
         if index == _snapshot.active_tool: _marker.position = center
         var radius := step * .35
         if not spool.colours.is_empty():
-            _draw_colour(_slots, center, radius, spool.colours)
+            _draw_colour(center, radius, spool.colours)
         elif spool.detected or spool.material:
             _slots.draw_circle(center, radius, U.color(Diagram.UNKNOWN), true, -1., true)
         else:
@@ -208,41 +207,58 @@ func _draw_slots() -> void:
 
 
 func _draw_marker() -> void:
-    var radius := U.px(U.ICON_SM) * .46
+    var radius := _slots.size.y * .46
     _marker.draw_arc(Vector2.ZERO, radius, .4, TAU - .4, 32, U.color(INK), U.px(U.RULE), true)
 
 
-func _draw_swatch() -> void:
-    if not _snapshot or _snapshot.active_tool < 0: return
-    var center := _swatch.size * .5
-    _draw_colour(_swatch, center, minf(center.x, center.y), _snapshot.spools[_snapshot.active_tool].colours)
-
-
-func _draw_colour(canvas: Control, center: Vector2, radius: float, shades: PackedColorArray) -> void:
-    canvas.draw_circle(center, radius, U.color(MUTED), true, -1., true)
+func _draw_colour(center: Vector2, radius: float, shades: PackedColorArray) -> void:
+    _slots.draw_circle(center, radius, U.color(MUTED), true, -1., true)
     for i in shades.size():
-        canvas.draw_arc(center, radius * .59, TAU * i / shades.size(), TAU * (i + 1) / shades.size(),
+        _slots.draw_arc(center, radius * .59, TAU * i / shades.size(), TAU * (i + 1) / shades.size(),
             32, shades[i], radius * .59, true)
-    canvas.draw_circle(center, radius * .28, U.color(SURFACE), true, -1., true)
+    _slots.draw_circle(center, radius * .28, U.color(SURFACE), true, -1., true)
 
 
-func _build_progress() -> void:
-    var row := HFlowContainer.new()
-    _body.add_child(row)
-    U.separation(row, U.GAP, &"h_separation")
-    U.separation(row, 0, &"v_separation")
-    _progress = U.txt(row, "", U.DISPLAY, INK, U.HEAVY)
-    _progress.name = "PrinterWidgetProgress"
-    _state = U.txt(row, "", U.SMALL, MUTED, U.STRONG)
-    _state.size_flags_vertical = U.MID
-    _state.name = "PrinterWidgetState"
-    _meter = ProgressBar.new()
-    _meter.show_percentage = false
-    U.min_height(_meter, U.SM)
-    _meter.add_theme_stylebox_override("background", U.plate(TRACK, U.R_TRACK))
-    for paint: StringName in [PRINTING, PAUSED, TROUBLE, MUTED]:
-        _progress_fills[paint] = U.plate(paint, U.R_TRACK)
-    _body.add_child(_meter)
+func _fit_progress() -> void:
+    # Reserve the printing layout while idle so the camera stays in place.
+    var font := _progress.get_theme_font("font")
+    var px := _progress.get_theme_font_size("font_size")
+    var digits := font.get_string_size("100%", HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+    var printing := font.get_string_size(Reading.STATES.printing, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+    var stroke := U.px(U.SNUG)
+    var gap := U.px(U.SM)
+    var diameter := maxf(U.px(U.WIDGET_RING) * 2 + stroke, digits.x + stroke * 2 + U.px(U.GAP))
+    var info := maxf(ceilf(printing.x), _slots.custom_minimum_size.x)
+    if _progress.visible: info = maxf(info, _state.get_minimum_size().x)
+    var width := info + gap + diameter
+    _job.vertical = width > size.x * (1. - ILLUSTRATION_WIDTH) - U.px(U.XXS)
+    var stacked_height := 2 * (ceilf(digits.y) + gap) + _slots.custom_minimum_size.y
+    _job.custom_minimum_size = Vector2(0., stacked_height) if _job.vertical else Vector2(width, diameter)
+    _progress.custom_minimum_size = Vector2.ZERO if _job.vertical else Vector2.ONE * diameter
+    _progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if _job.vertical else HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _draw_progress() -> void:
+    if not _snapshot: return
+    var center := _progress.size * .5
+    var stroke := U.px(U.SNUG)
+    var ink := U.color(_state_paint())
+    if _job.vertical:
+        # At large type sizes keep the illustration and the lettering at full size.
+        var length := _progress.size.x - _progress.get_minimum_size().x - U.px(U.SM)
+        var bar := Rect2(0., center.y - stroke * .5, length, stroke)
+        _progress.draw_style_box(U.plate(TRACK, U.R_TRACK, 0, 0, 0, U.CLEAR, 0, false), bar)
+        bar.size.x *= _snapshot.progress
+        if bar.size.x > 0.: _progress.draw_style_box(U.plate(ink, U.R_TRACK, 0, 0, 0, U.CLEAR, 0, false), bar)
+        return
+    var radius := minf(center.x, center.y) - stroke * .5
+    var start := -PI * .5
+    _progress.draw_arc(center, radius, start, start + TAU, 80, U.color(TRACK), stroke, true)
+    if _snapshot.progress <= 0.: return
+    var finish := start + TAU * _snapshot.progress
+    _progress.draw_arc(center, radius, start, finish, 80, ink, stroke, true)
+    for angle in [start, finish]:
+        _progress.draw_circle(center + Vector2.from_angle(angle) * radius, stroke * .5, ink, true, -1., true)
 
 
 func _state_paint() -> StringName:
@@ -263,18 +279,28 @@ func _fit_title() -> void:
     _title.text = label
 
 
+func _fit_artwork() -> void:
+    # Let larger lettering borrow horizontal space from the illustration.
+    _diagram.offset_right = _body.position.x - U.px(U.XXS)
+
+
 func _fit_card() -> void:
     _fit_title()
+    _fit_progress()
+    _fit_artwork()
     # Reserve space for the tubes in the stack, but let them rise above the glass.
     var crown := U.px(U.SECTION)
-    var height := maxf(U.px(U.TILE_LG), _body.get_combined_minimum_size().y + U.px(U.XXL))
+    var top := U.px(U.GAP)
+    var bottom := U.px(U.MD)
+    var height := maxf(U.px(U.TILE_LG), _body.get_combined_minimum_size().y + top + bottom)
     _card.custom_minimum_size.y = height + crown
-    _body.offset_top = crown
+    _body.offset_top = crown + top
+    _body.offset_bottom = -bottom
     for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
         var plate := _card.get_theme_stylebox(state) as StyleBoxFlat
         plate.expand_margin_top = -crown + (U.px(U.FOCUS) if state == "focus" else 0)
     var grip := _card.get_node("WidgetGrip") as Button
-    grip.position.y = crown + U.px(U.GAP)
+    grip.position.y = crown + top + (_camera.get_combined_minimum_size().y - grip.size.y) * .5
 
 
 func _open() -> void:
