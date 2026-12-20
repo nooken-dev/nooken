@@ -622,6 +622,60 @@
       }
     },
     {
+      "id": "settings-window-layout-tiled",
+      "category": "Settings",
+      "native": {
+        "page": "window_settings",
+        "steps": [{"action": "click", "target": "DefaultTiled"}],
+        "assertions": [{"target": "DefaultTiled", "expect": {"selected": true}}],
+        "settled_layout": "tiled"
+      },
+      "web": {
+        "route": "window_settings",
+        "steps": [{"action": "click", "target": "[data-key='defaultLayout'][data-val='1']"}],
+        "settled": [
+          ".window-example[data-mode='tiled']:has(.sample-desktop > .sample-window:nth-child(4):last-child)",
+          ".window-example[data-mode='tiled'] .sample-window"
+        ]
+      }
+    },
+    {
+      "id": "settings-window-layout-floating",
+      "category": "Settings",
+      "native": {
+        "page": "window_settings",
+        "steps": [{"action": "click", "target": "DefaultFloating"}],
+        "assertions": [{"target": "DefaultFloating", "expect": {"selected": true}}],
+        "settled_layout": "floating"
+      },
+      "web": {
+        "route": "window_settings",
+        "steps": [{"action": "click", "target": "[data-key='defaultLayout'][data-val='2']"}],
+        "settled": [
+          ".window-example[data-mode='floating']:has(.sample-desktop > .sample-window:nth-child(3):last-child)",
+          ".window-example[data-mode='floating'] .sample-window"
+        ]
+      }
+    },
+    {
+      "id": "settings-window-layout-niri",
+      "category": "Settings",
+      "native": {
+        "page": "window_settings",
+        "steps": [{"action": "click", "target": "DefaultNiri"}],
+        "assertions": [{"target": "DefaultNiri", "expect": {"selected": true}}],
+        "settled_layout": "niri"
+      },
+      "web": {
+        "route": "window_settings",
+        "steps": [{"action": "click", "target": "[data-key='defaultLayout'][data-val='3']"}],
+        "settled": [
+          ".window-example[data-mode='niri']:has(.sample-desktop > .sample-window:nth-child(3):last-child)",
+          ".window-example[data-mode='niri'] .sample-window"
+        ]
+      }
+    },
+    {
       "id": "settings-window-appearance",
       "category": "Settings",
       "native": {

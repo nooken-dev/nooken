@@ -422,6 +422,7 @@ def collect_results(manifest, root, sizes=(), review_path=None, baseline_path=No
     result = {
         "schema": 1,
         "matte": matte,
+        "guide_capture": manifest.get("guide_capture", "html"),
         "viewports": [list(viewport) for viewport in viewports],
         "capture_sets": capture_sets,
         "cases": rows,
@@ -730,10 +731,16 @@ def report_case(row, group_id):
 
 def capture_set_notes(capture_set):
     links = []
+    renderers = []
     for source, (_, label) in SOURCES.items():
         path = capture_set["sources"][source]["path"]
+        metadata = capture_set["sources"][source]["metadata"]
         if path:
             links.append(f'<li><a href="{quote(path)}">{label} capture index</a></li>')
+        if metadata.get("game_scene") and metadata.get("renderer"):
+            renderer = escape(str(metadata["renderer"]))
+            scene = escape(str(metadata["game_scene"]))
+            renderers.append(f'<p>{label} rendered {scene} with {renderer}.</p>')
     if not links:
         return ""
     coverage = []
@@ -744,7 +751,8 @@ def capture_set_notes(capture_set):
         routes = inventory.get(key) if isinstance(inventory, dict) else None
         if isinstance(routes, list) and routes and all(isinstance(route, str) for route in routes):
             coverage.append(f'<p>{label} ({len(routes)})</p><pre>{escape(", ".join(routes))}</pre>')
-    return f'<details><summary>Capture indexes and route coverage</summary><ul class="links">{"".join(links)}</ul>{"".join(coverage)}</details>'
+    return (f'<details><summary>Capture indexes and route coverage</summary><ul class="links">{"".join(links)}</ul>'
+            f'{"".join(renderers)}{"".join(coverage)}</details>')
 
 
 def render_report(result):
@@ -776,6 +784,10 @@ def render_report(result):
     result_options = "".join(f'<option value="{key}">{label}</option>' for key, label in STATUSES.items() if result["summary"][key])
     measurements = '<li><a href="style-metrics.json">Control and typography measurements</a></li>' if result.get("control_measurements") else ''
     baseline = result.get("baseline")
+    capture_note = ""
+    if result.get("guide_capture") == "godot-web":
+        capture_note = ("<p>The offline guide runs the game's UI scene in a Godot Web export. "
+                        "The browser and native game use separate renderers and isolated sample states.</p>")
     baseline_note = ""
     if baseline is not None:
         baseline_note = (f'<p>Baseline coverage · {baseline["guide_pairs"]:,} guide before-and-after pairs · '
@@ -789,6 +801,7 @@ def render_report(result):
   <header>
     <h1>Puffin Bay UI pixel report</h1>
     <p>Game screenshots and the standalone guide captured at the same viewport and appearance.</p>
+    {capture_note}
     <ul class="summary" aria-label="Comparison results">{summary}</ul>
     {baseline_note}
     {''.join(f'<p class="warning">{warning}</p>' for warning in warnings)}
