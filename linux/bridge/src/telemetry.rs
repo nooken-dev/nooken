@@ -1,4 +1,5 @@
-//! F9 only. CPU is this process's share of the VM/host's available CPU time.
+//! Desktop statistics and the Watch share one device sampler. CPU is this
+//! process's share of the VM or host's available CPU time.
 //! NVIDIA's counters describe the entire device, including other applications.
 //! Keep one optional sampler in the background, never run a command per frame.
 use serde_json::{Value, json};
@@ -29,18 +30,39 @@ fn cpu_ticks() -> Option<(u64, u64)> {
     Some((user + fields.next()?.parse::<u64>().ok()?, total))
 }
 
-fn nvidia_row(adapter: &str, row: &str) -> Option<(f64, u64)> {
-    let mut fields = row.rsplitn(3, ',');
-    let mib = fields.next()?.trim().parse::<u64>().ok()?;
-    let gpu = fields.next()?.trim().parse::<f64>().ok()?;
-    let name = fields.next()?.trim();
-    if name.is_empty() || !adapter.contains(name) || !(0.0..=100.).contains(&gpu) {
-        return None;
-    }
-    Some((gpu, mib.checked_mul(1048576)?))
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct GpuReading {
+    utilization: Option<f64>,
+    temperature: Option<f64>,
+    used: Option<u64>,
+    total: Option<u64>,
 }
 
-type Readout = Arc<Mutex<Option<(Instant, f64, u64)>>>;
+fn bounded(field: &str, maximum: f64) -> Option<f64> {
+    let value = field.trim().parse().ok()?;
+    (0.0..=maximum).contains(&value).then_some(value)
+}
+
+fn memory_bytes(field: &str) -> Option<u64> {
+    field.trim().parse::<u64>().ok()?.checked_mul(1048576)
+}
+
+fn nvidia_row(adapter: &str, row: &str) -> Option<GpuReading> {
+    let mut fields = row.rsplitn(5, ',');
+    let total = memory_bytes(fields.next()?);
+    let used = memory_bytes(fields.next()?);
+    let temperature = bounded(fields.next()?, 150.);
+    let utilization = bounded(fields.next()?, 100.);
+    let name = fields.next()?.trim();
+    (!name.is_empty() && adapter.contains(name)).then_some(GpuReading {
+        utilization,
+        temperature,
+        used,
+        total,
+    })
+}
+
+type Readout = Arc<Mutex<Option<(Instant, GpuReading)>>>;
 
 #[derive(Default)]
 pub(super) struct Counters {
@@ -65,7 +87,7 @@ impl Counters {
         };
         let Ok(mut process) = Command::new(path)
             .args([
-                "--query-gpu=name,utilization.gpu,memory.used",
+                "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total",
                 "--format=csv,noheader,nounits",
                 "--loop-ms=500",
             ])
@@ -84,10 +106,10 @@ impl Counters {
             .name("Puffin GPU".into())
             .spawn(move || {
                 for row in BufReader::new(stdout).lines().map_while(Result::ok) {
-                    if let Some((load, bytes)) = nvidia_row(&adapter, &row)
+                    if let Some(reading) = nvidia_row(&adapter, &row)
                         && let Ok(mut readout) = channel.lock()
                     {
-                        *readout = Some((Instant::now(), load, bytes));
+                        *readout = Some((Instant::now(), reading));
                     }
                 }
             })
@@ -107,9 +129,16 @@ impl Counters {
             .try_lock()
             .ok()
             .and_then(|guard| *guard)
-            .filter(|(at, ..)| at.elapsed() < Duration::from_secs(2));
-        json!({"serial":self.serial, "cpu_percent":cpu,
-            "gpu_percent":card.map(|v|v.1),"vram_bytes":card.map(|v|v.2)})
+            .filter(|(at, _)| at.elapsed() < Duration::from_secs(2))
+            .map(|(_, reading)| reading);
+        json!({
+            "serial": self.serial,
+            "cpu_percent": cpu,
+            "gpu_percent": card.and_then(|v| v.utilization),
+            "gpu_temperature_c": card.and_then(|v| v.temperature),
+            "vram_bytes": card.and_then(|v| v.used),
+            "vram_total_bytes": card.and_then(|v| v.total),
+        })
     }
 }
 
@@ -131,11 +160,33 @@ mod tests {
     #[test]
     fn optional_gpu_requires_the_rendering_adapter() {
         assert_eq!(
-            nvidia_row("Microsoft Direct3D12 (NVIDIA A)", "NVIDIA A, 17, 820"),
-            Some((17., 820 * 1048576))
+            nvidia_row(
+                "Microsoft Direct3D12 (NVIDIA A)",
+                "NVIDIA A, 17, 35.60, 820, 8192"
+            ),
+            Some(GpuReading {
+                utilization: Some(17.),
+                temperature: Some(35.6),
+                used: Some(820 * 1048576),
+                total: Some(8192 * 1048576),
+            })
         );
-        assert_eq!(nvidia_row("NVIDIA B", "NVIDIA A, 20, 23"), None);
-        assert_eq!(nvidia_row("NVIDIA A", "NVIDIA A, [N/A], 23"), None);
+        assert_eq!(nvidia_row("NVIDIA B", "NVIDIA A, 20, 60, 23, 8192"), None);
+        assert_eq!(
+            nvidia_row("NVIDIA A", "NVIDIA A, [N/A], 69.44, 23, [N/A]"),
+            Some(GpuReading {
+                utilization: None,
+                temperature: Some(69.44),
+                used: Some(23 * 1048576),
+                total: None,
+            })
+        );
+        assert_eq!(
+            nvidia_row("NVIDIA A", "NVIDIA A, 0, nan, 0, 8192")
+                .unwrap()
+                .temperature,
+            None
+        );
         let mut counters = Counters::start("Other");
         assert_eq!(counters.read()["gpu_percent"], Value::Null);
         assert!(cpu_ticks().is_some());

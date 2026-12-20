@@ -66,7 +66,7 @@ frame.onload = () => {
       bay.go('hud', true)
       const monitor = get('.w-watch .widget-face'), clock = get('.w-environment .widget-face')
       check(!monitor.querySelector('[data-clock],[data-dayline]'), 'Watch displays system readings only')
-      check([...monitor.querySelectorAll('.metrics-values small')].map(el => el.textContent).join() === 'CPU,RAM,GPU,Disk',
+      check([...monitor.querySelectorAll('.metrics-values small')].map(el => el.textContent).join() === 'CPU,RAM,GPU,Disk free',
             'The Watch includes all four readings at '+width)
       check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
             'The clock shows the date and time at '+width)
@@ -121,6 +121,12 @@ frame.onload = () => {
     get('[data-dock=hud]').click()
     check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
     bay.go('watch_settings',true)
+    get('[data-key=watchMetric_gpu_temperature]').click()
+    bay.go('hud',true)
+    check(get('.w-watch [data-metric=gpu_temperature]').textContent.includes('56 °C'),
+          'Selecting GPU temperature shows the sensor on the preview HUD')
+    bay.go('watch_settings',true)
+    get('[data-key=watchMetric_gpu_temperature]').click()
     get('[data-key=watchPlugin]').click()
     bay.go('hud',true)
     check(!doc.querySelector('.w-watch') && get('.w-environment [data-clock]').textContent,

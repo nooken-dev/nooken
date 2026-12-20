@@ -4,11 +4,26 @@ extends RefCounted
 const SPAN := 60000
 const LABELS := ["CPU", "Memory", "Disk free"]
 const SHORT := ["CPU", "RAM", "FREE"]
+const DEFAULT_HUD_METRICS := ["cpu", "ram", "gpu", "disk_free"]
+const HUD_METRICS := {
+    "cpu": {"label":"CPU usage", "short":"CPU", "detail":"Load across all logical processors.", "accent":"cpu", "ring":true},
+    "ram": {"label":"RAM usage", "short":"RAM", "detail":"Share of system memory in use.", "accent":"memory", "ring":true},
+    "gpu": {"label":"GPU usage", "short":"GPU", "detail":"Load on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
+    "disk_free": {"label":"Disk free", "short":"Disk free", "detail":"Available space on the drive that holds your island.", "accent":"disk", "ring":true},
+    "gpu_temperature": {"label":"GPU temperature", "short":"GPU temp", "detail":"Rendering GPU temperature in °C when its sensor is available.", "accent":"gpu", "ring":false},
+    "vram": {"label":"Video memory used", "short":"VRAM", "detail":"Memory in use on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
+    "disk_used": {"label":"Disk usage", "short":"Disk used", "detail":"Share of the island drive’s storage in use.", "accent":"disk", "ring":true},
+    "ram_available": {"label":"Available RAM", "short":"RAM free", "detail":"System memory available to apps.", "accent":"memory", "ring":false},
+    "logical_cpus": {"label":"Logical processors", "short":"CPU threads", "detail":"Logical processors available to the game.", "accent":"cpu", "ring":false},
+}
 
 var serial := 0
 var system := ""
 var threads := 0
 var gpu_percent := -1.
+var gpu_temperature_c := -1.
+var vram_used := -1
+var vram_total := -1
 var levels := Vector3(-1., -1., -1.)
 var memory_total := 0
 var memory_available := 0
@@ -23,6 +38,9 @@ func reset() -> void:
     system = ""
     threads = 0
     gpu_percent = -1.
+    gpu_temperature_c = -1.
+    vram_used = -1
+    vram_total = -1
     levels = Vector3(-1., -1., -1.)
     memory_total = 0
     memory_available = 0
@@ -48,6 +66,10 @@ func read(sample: Dictionary, now: int) -> bool:
     threads = maxi(0,int(_number(sample.get("logical_cpus"))))
     gpu_percent = _number(sample.get("gpu_percent"))
     if gpu_percent > 100.: gpu_percent = -1.
+    gpu_temperature_c = _number(sample.get("gpu_temperature_c"))
+    if gpu_temperature_c > 150.: gpu_temperature_c = -1.
+    vram_used = int(_number(sample.get("vram_bytes")))
+    vram_total = int(_number(sample.get("vram_total_bytes")))
     var cpu := _number(sample.get("cpu_percent"))
     levels.x = cpu * .01 if cpu >= 0. and cpu <= 100. else -1.
     memory_total = int(_number(sample.get("memory_total_bytes")))
@@ -84,6 +106,31 @@ func value(i: int) -> String:
 
 func gpu_value() -> String:
     return "%d%%" % roundi(gpu_percent) if gpu_percent >= 0. else "—"
+
+
+func hud_value(id: String) -> String:
+    match id:
+        "cpu": return value(0)
+        "ram": return value(1)
+        "gpu": return gpu_value()
+        "disk_free": return value(2)
+        "gpu_temperature": return "%d °C" % roundi(gpu_temperature_c) if gpu_temperature_c >= 0. else "—"
+        "vram": return capacity(vram_used)
+        "disk_used": return "%d%%" % roundi(100. * (1. - levels.z)) if levels.z >= 0. else "—"
+        "ram_available": return capacity(memory_available) if levels.y >= 0. else "—"
+        "logical_cpus": return str(threads) if threads > 0 else "—"
+    return "—"
+
+
+func hud_level(id: String) -> float:
+    match id:
+        "cpu": return levels.x
+        "ram": return levels.y
+        "gpu": return gpu_percent * .01
+        "disk_free": return levels.z
+        "disk_used": return 1. - levels.z if levels.z >= 0. else -1.
+        "vram": return float(vram_used) / vram_total if vram_total > 0 and vram_used >= 0 and vram_used <= vram_total else -1.
+    return -1.
 
 
 func detail(i: int) -> String:

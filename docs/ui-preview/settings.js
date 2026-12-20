@@ -129,7 +129,7 @@ for(const [id,k,label] of [['connections','wifi','Wi-Fi'],['bluetooth','bluetoot
 // Only a plugin's own configuration page owns its preferences. Device views show readings and commands.
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',ico:'watch',device:'watch',summary:'Watch strap and system monitor',reading:'CPU 2% · RAM 11%',
-    options:()=>card('Watch',set('watch','Wear watch','Show system readings in the island HUD.'),pick('watch_band','Watch strap',['Lagoon','Mandarin','Blueberry','Graphite']))},
+    options:()=>card('Watch',set('watch','Wear watch','Show system readings in the island HUD.'),pick('watch_band','Watch strap',['Lagoon','Mandarin','Blueberry','Graphite']))+watchMetricSettings()},
   {id:'visor_settings',key:'visorPlugin',label:'VR Headset',ico:'visor',device:'visor',summary:'Headset and Work Focus',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',ico:'snapmaker_u1',device:'printer_camera',summary:'Printer connection and print progress',reading:'Ready · PLA loaded',

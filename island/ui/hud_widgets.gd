@@ -23,6 +23,7 @@ var _order: Array[String] = []
 var _cards: Dictionary[String, Button] = {}
 var _offered: Dictionary[String, bool] = {}
 var _captions: Dictionary[String, String] = {}
+var _heights: Dictionary[String, Callable] = {}
 var _edge := RESIZE.new()
 var _time: HBoxContainer
 var _clock_info: VBoxContainer
@@ -78,7 +79,7 @@ func _build_clock() -> void:
     _time.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 
 
-func create_card(id: String, title: String, open: Callable) -> Button:
+func create_card(id: String, title: String, open: Callable, measure_height := Callable()) -> Button:
     var card := U.button(self, "", open, U.CLEAR, &"hud_widgets.ink", "", 0, 0, U.R_FRAME)
     card.hide()
     card.accessibility_name = title
@@ -90,6 +91,7 @@ func create_card(id: String, title: String, open: Callable) -> Button:
     _cards[id] = card
     _offered[id] = false
     _captions[id] = title
+    if measure_height.is_valid(): _heights[id] = measure_height
     if id not in _order: _order.append(id)
     card.tree_exiting.connect(_forget.bind(id, card), CONNECT_ONE_SHOT)
     card.minimum_size_changed.connect(reflow, CONNECT_DEFERRED)
@@ -105,6 +107,7 @@ func _forget(id: String, card: Button) -> void:
     _cards.erase(id)
     _offered.erase(id)
     _captions.erase(id)
+    _heights.erase(id)
     _destinations.erase(id)
     reflow.call_deferred()
 
@@ -186,7 +189,7 @@ func set_hidden_card(id: String, hide_card: bool) -> void:
 
 
 func _skin(id: String) -> void:
-    if id == "printer": return # The printer has a raised illustration above its frame.
+    if id in ["printer", "watch"]: return # These cards bind their own artwork and surface roles.
     var card := _cards[id]
     if game_style:
         U.style_button(card, U.FACE, U.INK, U.R_GROUP)
@@ -249,10 +252,12 @@ func reflow() -> void:
         var width := maxi(1, mini(width_px, maximum))
         var wanted := U.px(U.GAP) * (shown.size() - 1)
         for id in shown:
+            if _heights.has(id):
+                wanted += int(_heights[id].call(width, false))
+                continue
             match id:
                 "printer": wanted += U.px(U.TILE_LG) + U.px(U.SECTION)
                 "clock": wanted += U.px(U.TILE_SM)
-                "watch": wanted += U.px(U.ROW_LG)
                 _: wanted += U.px(U.WIDGET_HEIGHT)
         var small := wanted > bounds.size.y
         var resized_cards := width != actual_width or small != compact
@@ -265,9 +270,9 @@ func reflow() -> void:
         for id in shown:
             var card := _cards[id]
             var h := U.px(U.HERO) if compact else U.px(U.WIDGET_HEIGHT)
-            if id == "watch" and not compact: h = U.px(U.ROW_LG)
-            if id == "printer": h = int(card.custom_minimum_size.y)
-            if id == "clock":
+            if _heights.has(id): h = int(_heights[id].call(actual_width, compact))
+            elif id == "printer": h = int(card.custom_minimum_size.y)
+            elif id == "clock":
                 var content := ceili(_time.get_combined_minimum_size().y)
                 if game_style: content += 2 * U.px(U.SM)
                 h = maxi(U.px(U.HERO) if compact else U.px(U.ROW_LG), content)

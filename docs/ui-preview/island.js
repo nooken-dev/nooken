@@ -247,6 +247,7 @@ addEventListener('resize',fitHUD)
 document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return
+  if(key.startsWith('watchMetric_'))changeWatchMetric(key.slice('watchMetric_'.length),values[key])
   if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return
   if(['gameWidgets','showWidgets'].includes(key)||plugins.some(p=>p.key===key)||['quality','hudStyle','preview','wifi','bluetooth','playing','style'].includes(key)){
     redraw()
