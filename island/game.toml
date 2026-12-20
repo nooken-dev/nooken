@@ -83,7 +83,8 @@ fps = false
 # Use the glove cursor instead of the system pointer.
 glove_cursor = false
 # Keep app launch indicators still, skip display-rack rotation, and use a steady attention lantern in place of lightning and foreground knocks.
-# Also stop the printer widget’s spool animation, keep Christmas toys, lights and flames still and hide the firework bursts.
+# Update Watch meters instantly and stop the printer widget’s spool animation.
+# Keep Christmas toys, lights and flames still and hide the firework bursts.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"
@@ -233,7 +234,7 @@ spacing_scale = 1.0
 corner_scale = 1.0
 
 [ui.motion]
-# Duration multiplier for popups, HUD reveals, widget transitions, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
+# Duration multiplier for popups, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
 # Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.
 duration_scale = 1.0
 # Time a short toast stays visible before fading, in seconds (0.2–30).

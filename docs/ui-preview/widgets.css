@@ -75,6 +75,10 @@
 .watch-meter,.watch-meter>span{display:block;height:var(--meter-height);border-radius:var(--watch-track-corner)}
 .watch-meter{overflow:hidden;background:var(--meter-track)}
 .watch-meter>span{background:var(--metric)}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.reduce) .w-watch .watch-meter>span{transition:width calc(var(--progress-time) * var(--watch-motion-scale)) var(--quint)}
+  body:not(.reduce) .w-watch [data-watch-ring]{transition:stroke-dasharray calc(var(--progress-time) * var(--watch-motion-scale)) var(--quint)}
+}
 .watch-capacity {
   color:var(--meter-muted);font-size:var(--metric-detail);font-weight:var(--watch-detail-weight);
 }

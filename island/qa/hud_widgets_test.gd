@@ -31,6 +31,7 @@ func run() -> void:
     check(monitor.find_child("MemoryCapacity", true, false) != null, "The memory row includes a capacity line")
     check(monitor.accessibility_name.contains("CPU usage") and monitor.tooltip_text.contains("RAM usage"),
         "The monitor retains full metric names for tooltips and accessibility")
+    _watch_motion()
     await _sizes()
     await _gestures()
     await _collapse("desktop-light")
@@ -79,6 +80,54 @@ func _verify_column(label: String) -> void:
             var fits := rect.grow(1.).encloses(child.get_global_rect())
             if not fits: print("Overflow ",child.name," ",child.get_global_rect()," outside ",rect)
             check(fits, "Visible label fits %s %s" % [id,label])
+
+
+func _watch_motion() -> void:
+    var watch = game.plugins.plugin("puffin.watch")
+    var bar := watch._widget.find_child("MetricBar_cpu", true, false) as ProgressBar
+    watch._timer.stop()
+    watch.readings.reset()
+    watch.updated.emit()
+    var now := Time.get_ticks_msec()
+    watch.readings.read({"serial": 1, "cpu_percent": 20.}, now)
+    watch.updated.emit()
+    check(is_equal_approx(bar.value, .2), "The first valid Watch sample renders without a sweep")
+
+    watch.readings.read({"serial": 2, "cpu_percent": 80.}, now + 1000)
+    watch.updated.emit()
+    var movement: Tween = bar.get_meta(&"fill_transition", null)
+    check(movement and is_equal_approx(bar.value, .2), "A fresh Watch sample animates from the previous level")
+    if movement:
+        movement.pause()
+        movement.custom_step(.035)
+        var midway := bar.value
+        check(midway > .2 and midway < .8, "The animated meter passes through intermediate levels")
+        watch.updated.emit()
+        check(bar.get_meta(&"fill_transition") == movement, "A repeated reading leaves the transition running")
+        watch.readings.read({"serial": 3, "cpu_percent": 10.}, now + 1200)
+        watch.updated.emit()
+        var reversal: Tween = bar.get_meta(&"fill_transition")
+        check(reversal != movement and is_equal_approx(bar.value, midway),
+            "A newer Watch sample retargets from the visible level")
+        watch.readings.read({"serial": 4, "cpu_percent": null}, now + 1400)
+        watch.updated.emit()
+        check(is_zero_approx(bar.value) and not reversal.is_valid(), "An unavailable reading clears the meter immediately")
+
+    watch.readings.read({"serial": 5, "cpu_percent": 10.}, now + 1600)
+    watch.updated.emit()
+    watch.readings.read({"serial": 6, "cpu_percent": 90.}, now + 1800)
+    watch.updated.emit()
+    db.settings.reduced_motion = true
+    game.apply_settings()
+    check(is_equal_approx(bar.value, .9), "Enabling reduced motion finishes the active Watch transition immediately")
+    watch.readings.read({"serial": 7, "cpu_percent": 30.}, now + 2000)
+    watch.updated.emit()
+    check(is_equal_approx(bar.value, .3), "Watch meters update instantly with reduced motion")
+    db.settings.reduced_motion = false
+    game.apply_settings()
+    watch.readings.reset()
+    watch.updated.emit()
+    watch._sync()
 
 
 func _sizes() -> void:
