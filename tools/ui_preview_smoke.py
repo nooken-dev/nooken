@@ -255,6 +255,41 @@ frame.onload = () => {
     bay.go('config',true)
     get('#stock-next').click()
     check(get('#stock-results').dataset.page === '1', 'Next page')
+    input('[data-filter=stock]', 'HUD spacing')
+    const spacingInput=key=>'[data-path="ui.hud.'+key+'_px"] input'
+    const spacing={phone_margin_left:52,phone_margin_top:16,phone_gap:5,
+      top_shortcut_margin_right:60,top_shortcut_margin_top:21,top_shortcut_gap:7,
+      widget_margin_left:14,widget_margin_bottom:51,widget_gap:8,
+      bottom_shortcut_margin_right:41,bottom_shortcut_margin_bottom:13,bottom_shortcut_gap:4,
+      quickbar_margin_bottom:27,quickbar_gap:23}
+    input(spacingInput('phone_margin_left'),'-2')
+    check(get(spacingInput('phone_margin_left')).getAttribute('aria-invalid')==='true','Reject negative HUD padding below automatic')
+    for(const [key,value] of Object.entries(spacing))input(spacingInput(key),String(value))
+    input('[data-path="desktop.dock.edge_margin_px"] input','32')
+    frame.width=1920
+    frame.height=1080
+    frame.getBoundingClientRect()
+    bay.go('hud',true)
+    check(get('.hud-home').offsetLeft!==52,'HUD ignores drafts')
+    bay.go('config',true)
+    get('#stock-apply').click()
+    bay.go('hud',true)
+    const phone=get('.hud-home'),settings=get('#resume'),top=get('.hud-corner.top')
+    const apps=get('.hud-corner.bottom'),column=get('.hud-left'),bar=get('.inventory-row')
+    const right=el=>el.offsetLeft+el.offsetWidth,bottom=el=>el.offsetTop+el.offsetHeight
+    const gap=el=>parseFloat(win.getComputedStyle(el).gap)
+    check(phone.offsetTop===16 && phone.offsetLeft===52 && gap(phone)===5,'Phone and work corner insets')
+    check(right(settings)===1860 && top.offsetTop===21 && settings.offsetTop===21 &&
+          settings.offsetLeft-right(top)===7 && gap(top)===7,'Top shortcuts include the gap to Settings')
+    check(column.offsetLeft===14 && bottom(column)===1029 && gap(get('.widget-stack'))===8,'Widget insets and gap')
+    check(right(apps)===1879 && bottom(apps)===1067 && gap(apps)===4,'App shortcut insets and gap')
+    check(bottom(bar)===1053 && gap(bar)===23 && get('.app-dock').offsetTop===32,'Pocket and dock spacing')
+    bay.go('config',true)
+    get('#stock-clear').click()
+    get('#stock-apply').click()
+    frame.width=390
+    frame.height=844
+    frame.getBoundingClientRect()
     input('[data-filter=stock]', 'preferences.hud_widgets.hidden')
     get('[data-stock-add]').click()
     input('[data-stock-input]', 'watch')

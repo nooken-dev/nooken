@@ -13,6 +13,39 @@ function tileButton(id,keyHint='',css=''){
   const label=shortcutName(id)
   return `<button class="hud-key ${css}" data-go="${id}" aria-label="${esc(label)}">${badge(shortcutIcon(id))}${keyHint?'<kbd>'+keyHint+'</kbd>':''}${tooltip(label)}</button>`
 }
+// Read the applied profile only. Draft changes stay in the Stock settings editor.
+function fitHudSpacing(){
+  const hud=key=>appliedStock('ui.hud.'+key+'_px')
+  const scale=appliedStock('ui.sizing.spacing_scale')
+  const spacing=n=>Math.round(n*scale)
+  const gap=(key,metric)=>spacing(hud(key)<0?appliedStock('ui.metrics.space_'+metric):hud(key))
+  const automatic=Math.min(hud('bottom_shortcut_margin'),Math.round(innerWidth*.02))
+  const below=world.querySelector('.app-dock.below')
+  const setPx=(key,n)=>body.style.setProperty('--'+key,n+'px')
+  for(const [group,edges] of [['phone',['top','left']],['top_shortcut',['top','right']],
+    ['widget',['left','bottom']],['bottom_shortcut',['right','bottom']],['quickbar',['bottom']]]){
+    for(const edge of edges){
+      const n=hud(group+'_margin_'+edge)
+      const inset=edge==='bottom'&&below?Math.max(0,automatic-11):automatic
+      setPx(group.replace('_','-')+'-'+edge,n<0?inset:spacing(n))
+    }
+  }
+  setPx('phone-gap',gap('phone_gap','lg'))
+  setPx('top-shortcut-gap',gap('top_shortcut_gap','md'))
+  setPx('bottom-shortcut-gap',spacing(hud('bottom_shortcut_gap')))
+  setPx('widget-gap',gap('widget_gap','gap'))
+  setPx('widget-compact-gap',gap('widget_gap','snug'))
+  const count=values.pocket_slots
+  const value=hud(count>8?'quickbar_dense_gap':'quickbar_gap')
+  const requested=spacing(value<0?Math.min(count>8?9:13,Math.round(innerWidth*.007)):value)
+  const width=Math.min(hud('quickbar_width'),innerWidth*(innerWidth<=940 ? .92 : .44))
+  // A phone-sized preview can be narrower than the game's minimum canvas.
+  const fit=Math.max(0,Math.floor((width-count*28)/(count-1)))
+  const separation=Math.min(requested,fit)
+  setPx('quickbar-gap',separation)
+  setPx('pocket-size',Math.min(hud('quickbar_slot_size'),Math.max(56,Math.round(innerWidth*.0415)),
+    Math.floor((width+separation)/count)-separation))
+}
 function pocketsRow(){
   return `<div class="inventory-row" role="group" aria-label="Pockets" style="--count:${values.pocket_slots}">${pockets.slice(0,values.pocket_slots).map((id,i)=>`<button class="hud-key pocket" aria-label="${esc(itemTitle(id))}" data-act="equip:${i}" aria-pressed="${held===i}">${artTile(id)}<kbd>${(i+1)%10}</kbd>${tooltip(itemTitle(id))}</button>`).join('')}</div>`
 }

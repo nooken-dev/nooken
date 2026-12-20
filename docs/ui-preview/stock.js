@@ -15,6 +15,10 @@ const stockByPath=new Map(stockRows.map(r=>[r.path,r]))
 const colorNames=new Map(stockRows.filter(r=>r.section==='ui.colors').map(r=>['$'+r.key,r]).sort(([a],[b])=>a.localeCompare(b)))
 const stockDraft=new Map()
 const stockApplied=new Map()
+function appliedStock(path){
+  const row=stockByPath.get(path)
+  return stockApplied.get(row.i)??row.initial
+}
 const currentValue=r=>stockDraft.has(r.i)?stockDraft.get(r.i):r.initial
 const charField=stockByPath.get('preferences.agents.agent_characters')
 const variableAllowed=r=>r.section.startsWith('ui.')||r.initial==='palette'

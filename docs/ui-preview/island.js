@@ -260,6 +260,7 @@ function layout(){
 }
 function fitHUD(){
   if(!closed&&view!=='hud_shortcuts')return
+  if(view==='hud')fitHudSpacing()
   fitDock()
   sizeWidgetColumn()
 }

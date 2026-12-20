@@ -155,6 +155,10 @@ func reset_appearance() -> void:
     _load_appearance()
 
 
+func top_gap() -> int:
+    return U.scaled(ui.hud_gap("top_shortcut_gap_px",U.MD),"spacing")
+
+
 func rebuild() -> void:
     _buttons.clear()
     ui.pocket_btn = null
@@ -162,10 +166,10 @@ func rebuild() -> void:
     _space = _available_space()
     _group(_bottom,"bottom")
     _group(_top,"top")
-    var margin: float = ui.EDGE_MARGIN
-    var y: float = _top.get_rect().end.y + ui.SHORTCUT_GAP if _top.visible else margin
-    if ui.settings_btn.visible: y = maxf(y,ui.settings_btn.get_rect().end.y + ui.SHORTCUT_GAP)
-    U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(66,25),Vector2(-margin,y))
+    var margin: Vector2 = ui.shortcut_margin(true)
+    var y: float = _top.get_rect().end.y + U.px(U.MD) if _top.visible else margin.y
+    if ui.settings_btn.visible: y = maxf(y,ui.settings_btn.get_rect().end.y + U.px(U.MD))
+    U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(66,25),Vector2(-margin.x,y))
     ui.arrange_hud()
 
 
@@ -174,8 +178,7 @@ func button_for(id: String) -> Button:
 
 
 func _available_space() -> Array[Rect2]:
-    var margin: float = ui.EDGE_MARGIN
-    return [ui.shortcut_space(true,margin),ui.shortcut_space(false,margin),ui.shortcut_space(false,margin,true)]
+    return [ui.shortcut_space(true),ui.shortcut_space(false),ui.shortcut_space(false,true)]
 
 
 func relayout() -> void:
@@ -194,17 +197,16 @@ func _group(frame: ScrollContainer, corner: String) -> void:
     ui._reveal(frame,not ids.is_empty())
     if ids.is_empty(): return
 
-    var gap: Variant = U.MD if top else Config.integer("ui.hud","bottom_shortcut_gap_px",14,0,24)
-    var margin: float = ui.EDGE_MARGIN
+    var gap: Variant = ui.hud_gap("top_shortcut_gap_px",U.MD) if top else Config.integer("ui.hud","bottom_shortcut_gap_px",14,0,24)
     var body := U.col(frame,gap)
     var separation := body.get_theme_constant("separation")
     var side: float = U.control_size(ui.shortcut_side(top))
     var direction: String = appearance[corner + "_direction"]
-    var bounds: Rect2 = ui.shortcut_space(top,margin)
+    var bounds: Rect2 = ui.shortcut_space(top)
     # Long horizontal strips sit above the inventory so they can use the full width.
     if not top and (bounds.size.x < side or (direction == "horizontal" and
         ids.size() * (side + separation) - separation > bounds.size.x)):
-        bounds = ui.shortcut_space(false,margin,true)
+        bounds = ui.shortcut_space(false,true)
     _place_buttons(body,corner,ids,direction,gap,separation,side,bounds.size)
 
     var natural := body.get_combined_minimum_size()

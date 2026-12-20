@@ -335,10 +335,14 @@ func reflow() -> void:
     _laying_out = false
 
 
+func _gap(small: bool) -> int:
+    return U.scaled(_ui.hud_gap("widget_gap_px",U.SNUG if small else U.GAP),"spacing")
+
+
 func _layout_stack(shown: Array[String], bounds: Rect2) -> void:
     var maximum := mini(WIDTH_LIMITS.y, int(bounds.size.x) - U.px(U.ICON_MD))
     var width := maxi(1, mini(width_px, maximum))
-    var wanted := U.px(U.GAP) * (shown.size() - 1)
+    var wanted := _gap(false) * (shown.size() - 1)
     for id in shown:
         if _heights.has(id):
             wanted += int(_heights[id].call(width, false))
@@ -353,7 +357,7 @@ func _layout_stack(shown: Array[String], bounds: Rect2) -> void:
     compact = small
     if resized_cards: presentation_changed.emit()
     _fit_clock()
-    var gap := U.px(U.SNUG if compact else U.GAP)
+    var gap := _gap(compact)
     var height := gap * (shown.size() - 1)
     for id in shown:
         var card := _cards[id]
@@ -420,7 +424,7 @@ func _move(id: String, destination: int, include_inactive := false) -> void:
                 _order[i] = shown[index]
                 index += 1
         _save("order", _order)
-    _place(_visible_ids(), U.px(U.SNUG if compact else U.GAP), true)
+    _place(_visible_ids(), _gap(compact), true)
 
 
 func _card_input(event: InputEvent, id: String, card: Button) -> void:
@@ -472,7 +476,7 @@ func _input(event: InputEvent) -> void:
     var slot := _drop_slot(card.get_rect().get_center().y)
     if slot != _slot:
         _slot = slot
-        _place(_visible_ids(), U.px(U.SNUG if compact else U.GAP), true)
+        _place(_visible_ids(), _gap(compact), true)
 
 
 func _drop_slot(y: float) -> int:
@@ -512,7 +516,7 @@ func _clear_drag() -> void:
 func _notification(what: int) -> void:
     if what == NOTIFICATION_DRAG_END and not _dragged.is_empty():
         _clear_drag()
-        _place(_visible_ids(), U.px(U.SNUG if compact else U.GAP), true)
+        _place(_visible_ids(), _gap(compact), true)
 
 
 func _draw() -> void:

@@ -131,6 +131,8 @@ function symbolsAndLists(){
 function hud(){
   return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
     art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
+    text('HUD spacing','In System → Stock settings, search for “HUD spacing” to adjust the phone, shortcuts, widgets, numbered pockets and dock. Where available, −1 follows the automatic layout. Zero removes the space. Choose Apply and return to the island to see the result.',
+      actions(to('config','Stock settings','sliders'),find('Spacing defaults','Settings','HUD spacing')))+
     text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button, then use the shortcut tile to bring the widgets back. Drag the edge to resize the column or drag a widget to reorder it. A placeholder marks the drop position as other widgets slide aside. Keep each widget’s style unless the player chooses the game theme.')+
     text('Watch readings','Choose readings in the Watch plugin settings. Hardware symbols have names in the tooltip. Readings wrap as the column narrows. On wider cards the gauge follows up to four selected percentage readings.',
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+

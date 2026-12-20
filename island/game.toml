@@ -245,6 +245,7 @@ toast_fade_seconds = 0.24
 
 [ui.hud]
 # Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling.
+# Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width.
 # Side of the phone and top-right badge buttons in UI pixels (36–88). Updates the island HUD on save.
 large_shortcut_size_px = 66
 # Side of badge art on large shortcuts in UI pixels (24–80), limited by the button size.
@@ -257,18 +258,43 @@ compact_shortcut_icon_size_px = 40
 bottom_shortcut_size_px = 66
 # Side of bottom-right shortcut and collapsed widget artwork in UI pixels (20–80), limited by the button size.
 bottom_shortcut_icon_size_px = 50
-# Gap between bottom-right shortcuts in UI pixels (0–24).
-bottom_shortcut_gap_px = 14
-# Margin from the right and bottom of the viewport for bottom-right shortcuts in UI pixels (0–64).
+# Shared HUD spacing for automatic edge padding and camera margins in UI pixels (0–64, default 38).
+# Capped at 2% of the window width. The individual margins below override it on save.
 bottom_shortcut_margin_px = 38
+# HUD spacing · Top padding for the phone and work corner in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+phone_margin_top_px = -1
+# HUD spacing · Left padding for the phone in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+phone_margin_left_px = -1
+# HUD spacing between the phone and work corner, in UI pixels (-1–32). Use -1 for space_lg (16). Updates on save.
+phone_gap_px = -1
+# HUD spacing · Top padding for the top-right shortcuts and Settings in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+top_shortcut_margin_top_px = -1
+# HUD spacing · Right padding for Settings or the last top shortcut in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+top_shortcut_margin_right_px = -1
+# HUD spacing between top-right shortcuts, including Settings, in UI pixels (-1–32). Use -1 for space_md (12). Updates on save.
+top_shortcut_gap_px = -1
+# HUD spacing · Left padding for the clock and widgets in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+widget_margin_left_px = -1
+# HUD spacing · Bottom padding for the clock and widgets in UI pixels (-1–128), measured from the dock or screen edge. Use -1 for automatic. Updates on save.
+widget_margin_bottom_px = -1
+# HUD spacing between widgets in UI pixels (-1–32). Use -1 for space_gap (10) or space_snug (6) when compact. Updates on save.
+widget_gap_px = -1
+# HUD spacing · Right padding for the bottom shortcuts in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+bottom_shortcut_margin_right_px = -1
+# HUD spacing · Bottom padding for the shortcuts in UI pixels (-1–128), measured from the dock or screen edge. Use -1 for automatic. Updates on save.
+bottom_shortcut_margin_bottom_px = -1
+# HUD spacing between bottom-right shortcuts in UI pixels (0–24, default 14). Updates on save.
+bottom_shortcut_gap_px = 14
 # Maximum width of the numbered pocket row in UI pixels (560–840).
 quickbar_width_px = 720
 # Maximum side of a numbered pocket slot in UI pixels (42–88). Slots shrink to fit the row.
 quickbar_slot_size_px = 80
-# Separation of numbered pocket slots in UI pixels (0–24).
-quickbar_gap_px = 13
-# Separation of numbered pocket slots once nine or more are visible, in UI pixels (0–20).
-quickbar_dense_gap_px = 9
+# HUD spacing · Bottom padding for numbered pockets in UI pixels (-1–128), measured from the dock or screen edge. Use -1 for automatic. Updates on save.
+quickbar_margin_bottom_px = -1
+# HUD spacing between up to eight numbered pocket slots in UI pixels (-1–24). Use -1 for automatic (up to 13). Updates on save.
+quickbar_gap_px = -1
+# HUD spacing between nine or ten numbered pocket slots in UI pixels (-1–20). Use -1 for automatic (up to 9). Updates on save.
+quickbar_dense_gap_px = -1
 # Padding around item artwork inside each numbered pocket slot in UI pixels (0–18).
 quickbar_icon_padding_px = 9.0
 # Default opacity behind a new modal dialog (0–1). Some panels set their own opacity.
@@ -1210,7 +1236,7 @@ items = ["workspace", "divider", "windows", "new", "divider", "audio", "system",
 # Dock behavior in app views. "reserved" sets aside space, "overlay" uses the full work area, and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
 # The dimensions below use canvas pixels and update the dock on save.
-# Space between the dock and its edge, from 0 to 48 (default 18).
+# HUD spacing · Padding between the dock and its screen edge in canvas pixels, from 0 to 48 (default 18). Updates on save.
 edge_margin_px = 18.0
 # Height of dock cells, from 28 to 64 (default 42).
 item_size_px = 42
