@@ -319,7 +319,7 @@ static func _protected(game, ids: Array) -> bool:
         if bindings.get(id, "") or (links is Dictionary and links.has(id)): return true
     for o: Dictionary in db.objects.values():
         if (_public(db, o.kind) and not bindings.get(o.id, "")
-                and not (game.modules.has("smarthome") and game.modules.smarthome.linked(o.id))):
+                and not (links is Dictionary and links.has(o.id))):
             continue
         var owner: String = o.id
         for depth in 12:
@@ -532,8 +532,7 @@ static func _prune_removal(game, selected: Dictionary) -> int:
         if o.group: groups.get_or_add(o.group, []).append(o.id)
         if (not selected.has(o.id) or o.holder or not _public(db, o.kind)
                 or pinned.has(o.id) or bindings.get(o.id, "")
-                or (links is Dictionary and links.has(o.id))
-                or (game.modules.has("smarthome") and game.modules.smarthome.linked(o.id))):
+                or (links is Dictionary and links.has(o.id))):
             selected.erase(o.id)
             keep.append(o.id)
     while keep:

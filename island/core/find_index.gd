@@ -21,7 +21,7 @@ const TOOLS=[
     ["Builder","build","build","design house construction furniture walls"],
     ["Camera","camera","camera","photo screenshot"],
     ["Photo album","album","album","images gallery photographs"],
-    ["Devices","devices","devices","3D printer home assistant lights fan"],
+    ["Devices","devices","devices","3D printer paired devices"],
     ["Desk keys","keypad","keypad","keyboard shortcuts macros"],
     ["Island archive","cabinet","archive","recover restore files"],
     ["Cove Radio","tuner","tuner","songs music stations mix soundtrack ambient sound stereo"],

@@ -12,12 +12,12 @@ const cats=Object.keys(nativeTabs)
 const defaults={
   volume:100,effects:73,ambience:57,radio:42,typing:66,footsteps:100,quality:3,render:100,fps:0,vsync:true,
   cursor:0,focus:true,cinematic:true,battery_saver:true,fullscreen:true,show_fps:false,preview:false,
-  side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,christmas:true,visor:false,
+  side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,homePlugin:true,christmas:true,visor:false,
   watch_band:0,style:0,hat:0,hair:0,skin:0,playing:true,channel:0,track:1,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
   power:1,autoTime:true,wifi:true,bluetooth:true,tailscale:true,dns:true,routes:true,updates:true,
-  agentTools:true,permission:1,printerProgress:68,home:true,lamp:true,pattern:0,snap:1,roofs:true,grid:true,
+  agentTools:true,permission:1,printerProgress:68,pattern:0,snap:1,roofs:true,grid:true,
   desk:0,showDock:true,showWidgets:true,theme:1
 }
 Object.assign(values,defaults)
@@ -87,7 +87,6 @@ const isSettings=()=>view==='settings'
 const islandTabs=Object.keys(gameData.menu.island)
 const settingOwners={
   stats:'graphics',screens:'graphics',keys:'controls',window_style:'desktop_hud',bluetooth:'connectivity',
-  home_assistant:'integrations',home_link:'integrations',home_reconnect:'integrations',home_disconnect:'integrations',
   character_rule:'agents',...gameData.menu.owners
 }
 function beginMenu(){
@@ -129,6 +128,7 @@ function defaultParent(){
   if(guide||closed||isSettings()||view==='index')return ''
   if(view==='window_style')return 'window_settings'
   if(pluginForPage(view))return 'plugins'
+  if(['home_link','home_reconnect','home_disconnect'].includes(view))return 'home_assistant'
   return root==='settings'?cats[cat]:root!==view?root:''
 }
 function back(){
@@ -217,15 +217,16 @@ function layout(){
   const rail=$('.rail')
   const island=!guide&&root!=='settings'
   rail.setAttribute('aria-label',guide?'Guide chapters':island?'Island menu':'Settings categories')
-  rail.hidden=id==='index'
-  heading.disabled=id==='index'
+  const homePanel=['home_assistant','home_link','home_reconnect','home_disconnect'].includes(id)
+  rail.hidden=id==='index'||homePanel
+  heading.disabled=id==='index'||homePanel
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
     const label=id==='index'?'Puffin Bay':island?'Island':'Settings'
     $('.ribbon').innerHTML=glyph(island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:selected().name)
     $('#close').setAttribute('aria-label',isSettings()?'Close settings':'Return to island')
-    if(!isSettings())heading.innerHTML=esc(selected().name)+(id==='index'?'':icon('down'))
+    if(!isSettings())heading.innerHTML=esc(selected().name)+(id==='index'||homePanel?'':icon('down'))
     if(island){
       rail.innerHTML=islandTabs.map((id,i)=>`<span class="rail-slot"><button data-hub="${i}" aria-label="${esc(name(id))}" ${id===root?'aria-current="page"':''}>${glyph(screens.get(id).ico)}</button><span class="rail-label" aria-hidden="true">${esc(name(id))}</span></span>`).join('')
       $('#switch').innerHTML='<kbd>Q</kbd><kbd>E</kbd>Menu'
@@ -286,9 +287,18 @@ document.addEventListener('input',e=>{
     if(grid)grid.outerHTML=itemGrid(pockets.slice(0,Number(el.value)))
   }
   if(el.dataset.store)values[el.dataset.store]=el.value
+  if(el.dataset.store==='homeAddress'){
+    values.homeTrust=false
+    const consent=content.querySelector('[data-home-consent]')
+    consent.hidden=!el.value.trim().toLowerCase().startsWith('http://')
+    const control=consent.querySelector('[role=switch]')
+    control.setAttribute('aria-checked','false')
+    control.textContent='Off'
+  }
   if(el.hasAttribute('data-unit')){
     const counter=el.closest('.level').querySelector('output')
     if(counter)counter.textContent=el.value+el.dataset.unit
+    if(el.id==='homeLevel')content.querySelector('[data-act=applyHomeLevel]').disabled=Number(el.value)===homeDevice().level
   }
 })
 document.addEventListener('click',e=>{
@@ -320,7 +330,7 @@ function tileList(ids){
 }
 function directory(quick=false){
   const results=[...groups].map(([g])=>{
-    const visible=[...screens.values()].filter(s=>s.group===g&&s.id!=='index')
+    const visible=[...screens.values()].filter(s=>s.group===g&&s.id!=='index'&&(!quick||available(s.id)))
     if(!visible.length)return ''
     return `<section data-cluster><h3>${esc(g)}</h3><div class="screen-links">${visible.map(s=>`<button class="entry" data-search="${esc(g+' '+s.id+' '+s.keywords)}" data-go="${s.id}">${badge(s.ico)}<span>${esc(s.name)}</span>${icon('right')}</button>`).join('')}</div></section>`
   }).join('')

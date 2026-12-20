@@ -154,14 +154,6 @@ pub mod display {
     }
 }
 
-pub mod smarthome {
-    use super::*;
-
-    pub fn execute(_: &Path, _: &Value) -> Result<Value, String> {
-        Err("Home Assistant pairing requires the Windows credential store.".into())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

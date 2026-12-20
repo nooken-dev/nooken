@@ -14,7 +14,6 @@ static func entries(app) -> Dictionary:
         "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
         "projects":["Work corners","work"], "islands":["Islands","location"], "media":["Now playing","note"]
     }
-    if app.pages.has("home_assistant"): actions.home_assistant = ["Home Assistant","home"]
     if app.modules.options.system.supported(): actions.system_panel = ["System tray","sliders"]
     if app.feeds.nested:
         actions.t3[1] = "app_t3"
@@ -43,7 +42,7 @@ static func entries(app) -> Dictionary:
 
 static func is_device(id: String, entry: Array) -> bool:
     # Plugin entries can add a category after the optional key hint.
-    return id in ["devices","connections","home_assistant"] or id.begins_with(PAIRED_DEVICE) \
+    return id in ["devices","connections"] or id.begins_with(PAIRED_DEVICE) \
         or (entry.size() > 3 and entry[3] == "device")
 
 

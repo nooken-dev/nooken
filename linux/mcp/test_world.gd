@@ -123,7 +123,7 @@ func exercise():
     var fan := tool("build", {"kind":"fan", "x":-4, "z":-4})
     check(tool("interact", {"id":fan.id, "action":"on"}).saved, "Turn on a local fan")
     var local_fan: Dictionary = db.objects.values().filter(func(o): return o.kind == "fan" and o.area == land)[0]
-    var home = game.modules.smarthome
+    var home = game.plugins.plugin("puffin.home_assistant")
     home.site = "offline-test"
     home.links[local_fan.id] = "fan.test"
     check(home._save(), "Save an offline test pairing")

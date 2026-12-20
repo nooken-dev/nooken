@@ -198,7 +198,9 @@ commands.hold=id=>{held=pockets.indexOf(id);selectedItem=id;go('hud');toast(item
 register('bag','Pockets','bag',()=>sub('Quick slots',values.pocket_slots+' items equipped',to('pocket_slots','Edit','sliders'))+itemGrid(pockets.slice(0,values.pocket_slots))+
   title('In your bag')+itemGrid(['mail','photo','paper','pdf','model','archive','sheet','code'].filter(i=>!pockets.slice(0,values.pocket_slots).includes(i)))+links('storage','organize','search','import_issues'),'inventory bag')
 register('item','Item details','cube',()=>object(selectedItem,'Seaside Studio · '+(catalog.find(i=>i[0]===selectedItem)?.[2]||'Object'))+
-  actions(to(itemLinks[selectedItem]||'customize','Use','enter','primary'),act('Hold','hold:'+selectedItem,'pointer'),demo('Place','location'))+links('rename','customize','send_to','versions','shelve','archive'))
+  actions(to(itemLinks[selectedItem]||'customize','Use','enter','primary'),act('Hold','hold:'+selectedItem,'pointer'),demo('Place','location'),
+    available('home_assistant')&&['lamp','lamp_desk','wall_light','fan'].includes(selectedItem)?act('Home Assistant','homeProp:'+selectedItem,'wifi'):'')+
+  links('rename','customize','send_to','versions','shelve','archive'))
 register('storage','Storage','drawer',()=>object('case','Garden path · 8 of 24 slots')+progress(33)+itemGrid(['photo','usb','code','link','pdf','tape','archive','disc'])+actions(to('organize','Organize','grid'),to('bag','Take to pockets','bag')))
 register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(o=>values.christmas||o[2]!=='Christmas').map(o=>o[0]))+empty)
 register('rename','Rename item','edit',()=>object(selectedItem,'Item name')+input('New name','name_'+selectedItem,itemTitle(selectedItem))+actions(act('Cancel','back','','cancel'),act('Save name','back','check','primary')))

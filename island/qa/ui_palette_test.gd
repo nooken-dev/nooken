@@ -326,10 +326,11 @@ func _audit_stock(app, folder: String) -> void:
             if page and not _open_page(app,page): continue
             await process_frame
             if page == "home_assistant":
+                var home = app.plugins.plugin("puffin.home_assistant")
                 var deadline := Time.get_ticks_msec() + 2500
-                while not app.modules.smarthome.checked and Time.get_ticks_msec() < deadline:
+                while not home.checked and Time.get_ticks_msec() < deadline:
                     await process_frame
-                _check(app.modules.smarthome.checked,"Render the device setup form")
+                _check(home.checked,"Render the device setup form")
             _check(app.mode == page,"Open %s for the %s contrast audit" % [page,mode])
             for control: Control in app.ui.find_children("*","Control",true,false):
                 if control.is_visible_in_tree(): _contrast_control(control,mode+"/"+page)

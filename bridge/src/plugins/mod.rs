@@ -1,6 +1,8 @@
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
 
+#[cfg(any(windows, target_os = "linux"))]
+pub(crate) mod home_assistant;
 mod meetings;
 pub(crate) mod snapmaker;
 

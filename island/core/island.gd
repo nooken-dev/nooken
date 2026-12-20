@@ -162,7 +162,6 @@ func _boot():
     install("studio","res://ui/studio.gd")
     install("t3","res://ui/t3_desk.gd")
     install("media","res://core/playback.gd")
-    install("smarthome","res://ui/smarthome.gd")
     install("browser","res://ui/browser.gd")
     install("web_photo","res://ui/web_photo.gd")
     install("editor","res://ui/editor.gd")
@@ -941,8 +940,8 @@ func label_for(id:String) -> String:
     if db.hand and db.accepts(id,db.objects[db.hand]):
         return "Insert "+db.title(db.hand) if db.spec(id).capacity==1 else "Store in "+db.title(id)
     if stage.sit==id:return "Stand up"
-    if o.kind in ["lamp","lamp_desk","wall_light","fan"] and modules.has("smarthome") and modules.smarthome.linked(id):
-        return modules.smarthome.label_for(id)
+    var action := plugins.object_action(id)
+    if action.get("world_label",""):return action.world_label
     if db.spec(id).get("room",false):return "Enter "+db.title(id)
     if db.spec(id).get("seat",false):return "Sit down"
     var view := plugins.item_view(o.kind)
@@ -1074,6 +1073,7 @@ func _world_action(id:String)->WorldAction:
     if db.spec(id).has("storage_fixture"):return WorldAction.APPROACH
     if db.spec(id).get("file",false) and plugins.file_viewers.match_file(db.objects[id]):return WorldAction.VIEW
     if modules.has("devices") and modules.devices.handles(id):return WorldAction.APPROACH
+    if plugins.object_action(id).get("world_label",""):return WorldAction.APPROACH
     match kind:
         "board":
             if db.hand and (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link"):
@@ -1085,8 +1085,6 @@ func _world_action(id:String)->WorldAction:
             return WorldAction.VIEW
         "pdf","model","code","paper","sheet","mail":
             return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
-        "lamp":
-            if modules.has("smarthome") and modules.smarthome.linked(id):return WorldAction.APPROACH
         "door","gate","lamp_desk","wall_light","fan",\
         "tuner","keyboard","keypad","debug_console",\
         "cabinet","crest_rug","garden_flag","studio_sign","sorter","plotter",\
@@ -1140,8 +1138,9 @@ func use(id:String,seat_slot:=0):
     if modules.devices.handles(id):
         open("devices",{"id":id})
         return
-    if o.kind in ["lamp","lamp_desk","wall_light","fan"] and modules.has("smarthome") and modules.smarthome.linked(id):
-        open("home_assistant",{"id":id})
+    var action := plugins.object_action(id)
+    if action.get("world_label",""):
+        open(action.page,{"id":id})
         return
     if db.spec(id).get("room",false):
         enter_room(id)

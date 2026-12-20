@@ -411,7 +411,7 @@ func run(game):
     verify(not app.service.first_install and db.objects.has("gift_tape") and db.objects.has("gift_picture") and db.objects.has("gift_record"),"Audio, film and photos delivered")
     verify(db.settings.get("souvenirs",false) and db.prefs("settings").get("souvenirs",false),"Complete welcome set committed")
     verify(app.stage.nodes.has("shore") and app.stage.nodes.has("daylight"),"3D workbench and picture frame")
-    verify(app.modules.has("devices") and app.modules.has("options") and app.modules.has("smarthome"),"Device and world controls")
+    verify(app.modules.has("devices") and app.modules.has("options"),"Device and world controls")
     verify(db.devices.printers.is_empty() and db.devices.hubs.is_empty(),"New profile waits for explicit device pairing")
     verify(app.modules.has("studio") and app.modules.has("browser") and app.modules.has("editor"),"Work apps")
     verify(app.modules.has("media") and app.modules.has("workshop"),"Media and tools")

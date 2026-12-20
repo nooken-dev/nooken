@@ -308,7 +308,10 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         "table" => crate::table::execute(ctx, root, &args),
         "drawer" => crate::drawer::execute(ctx, root, &args),
         "bookmarks" => crate::bookmarks::execute(&args),
-        "home" => crate::smarthome::execute(root, &args),
+        #[cfg(any(windows, target_os = "linux"))]
+        "home" => crate::plugins::home_assistant::execute(ctx, root, &args),
+        #[cfg(not(any(windows, target_os = "linux")))]
+        "home" => Err("Home Assistant pairing requires the Windows or Linux version.".into()),
         "print_toolpath" => toolpath::execute(ctx, root, &args),
         "printer_suggestions" => Ok(json!({"printers": printer::known()})),
         "printer" => printer::query(root, args["host"].as_str().unwrap_or("")),

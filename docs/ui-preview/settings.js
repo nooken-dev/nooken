@@ -33,7 +33,7 @@ const settingsPages={
     block(title('Island')+links(['hud_shortcuts','Arrange shortcuts and widgets on the island.'],['hud_animation','Preview transitions for the HUD, dock and windows.']),'ruled'),
   controls:()=>groupRow('cursor','Mouse pointer',['System','Glove'])+links(['keys','Find a key binding or browse available commands.'],['help','Movement, camera and interaction shortcuts.']),
   connectivity:()=>links(['connections',values.wifi?'Connected to Puffin Bay':'Find networks and manage connections.'],['bluetooth',values.bluetooth?'Cove headphones · Paired':'Pair and manage nearby devices.']),
-  integrations:()=>links(['plugins','Find a plugin and change its settings.'],['devices','View connected devices and link them to island objects.'],['home_assistant','Manage smart home devices.'],['agent_access','Manage permissions for connected agents.']),
+  integrations:()=>links(['plugins','Find a plugin and change its settings.'],['devices','View connected devices and link them to island objects.'],['agent_access','Manage permissions for connected agents.']),
   agents:()=>characterRules(),
   system:()=>links(['system_panel','System sound, power, date and accounts.'],['backup','Find tools for backup and recovery.'],['config','Try changes to the stock configuration in this preview.'])+
     card('Resources',sub('Island save drive','218 GB free of 512 GB'),progress(57),hint('Engine memory  836 MiB   ·   Video memory  2,108 MiB   ·   Sample'))+
@@ -142,6 +142,9 @@ const plugins=[
       card('Network',...[[ 'dns','Use Tailscale DNS'],['routes','Accept subnet routes'],['shields','Block incoming connections'],['ssh','Allow SSH'],['advertise','Offer as exit node'],['updates','Automatic updates']].map(a=>set(...a)),actions(demo('Sign out','power')))},
   {id:'meetings_settings',key:'meetingsPlugin',label:'Meetings',ico:'group',summary:'Meeting rooms, presentations and shared files',
     options:()=>links('meetings','meeting_sources')},
+  {id:'home_assistant_settings',key:'homePlugin',label:'Home Assistant',ico:'home',device:'home_assistant',summary:'Control paired lights and fans and link them to island props.',reading:'Smart home devices',
+    access:'Read and control lights and fans on your paired Home Assistant server',
+    options:()=>card('Connection',hint('Pair a server, update your token or manage your linked props.'),actions(to('home_assistant','Open Home Assistant','home')))},
   {id:'christmas_settings',key:'christmas',label:'Christmas',ico:'spark',summary:'Seasonal furniture and animated decorations',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),hint('Enabling Christmas adds the collection to Build and animates its decorations.'),actions(act('View collection','seasonal','build','primary')))}
 ]
@@ -159,8 +162,9 @@ register('tailscale','Tailscale','tailscale',()=>sub('Private network','Puffin B
 group('Plugin settings','group')
 for(const p of plugins){
   register(p.id,p.label+' settings',p.ico,()=>
-    card('',`<div class="plugin-title">${p.key==='christmas'?artTile('christmas_tree'):badge(p.ico)}${set(p.key,'Enable plugin',p.summary)}</div>`)+
-    (values[p.key]?p.options()+(p.device?actions(to(p.device,'Open '+p.label,'eye')):''):note('Enable this plugin to use its controls. Your preferences will be kept.')),
+    card('',`<div class="plugin-title">${p.key==='christmas'?artTile('christmas_tree'):badge(p.ico)}${set(p.key,'Enable plugin',p.summary)}</div>`,
+      p.access?hint('Built in · 1.0.0')+hint('Access · '+p.access):'')+
+    (values[p.key]?p.options()+(p.device&&p.key!=='homePlugin'?actions(to(p.device,'Open '+p.label,'eye')):''):note('Enable this plugin to use its controls. Your preferences will be kept.')),
     'plugin configuration '+p.summary)
 }
 commands.seasonal=()=>{values.buildSection=sections.indexOf('Christmas');go('build')}

@@ -56,6 +56,12 @@ body:not(.guide) #heading .sym{flex:none}
 .bay-card h3{color:var(--sea)}
 .bay-page .bay-card p{white-space:pre-line}
 .bay-card .row+.row{border-top:2px dashed var(--divider);padding-top:12px}
+.home-dashboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start;gap:16px}
+.home-dashboard>div{display:grid;gap:12px;min-width:0}
+.home-dashboard .home-art{flex:none}
+.home-level{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+body[data-view=home_assistant]:has(.home-dashboard) #book{width:min(calc(var(--book-width) + 320px),100%)}
+@media(max-width:810px){.home-dashboard{grid-template-columns:minmax(0,1fr)}}
 .bay-rows{gap:12px}
 .bay-page .entry>span:not(.mark){flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
 .bay-page .entry b{font-weight:1000}
@@ -64,6 +70,7 @@ body:not(.guide) #heading .sym{flex:none}
 #content .bay-card .entry{background:var(--paper)}
 #content .bay-page .entry:hover{background:var(--hover-fill);transform:none}
 #content .bay-page .entry.picked{background:var(--active);color:var(--active-ink)}
+#content .home-dashboard .entry[aria-pressed=true]{background:var(--hover-fill);color:var(--sea)}
 /* A moving tab must not split the backdrop into fresh compositor tiles on hover.
    Keep the paper, the scrolling content and each moving tab independently backed.
    The label remains a sibling so it still draws above the paper. */

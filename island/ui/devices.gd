@@ -96,8 +96,6 @@ func devices(params:Dictionary):
     for kind: String in links.kinds:
         for record in links.items(kind): _row(record, kind)
     app.plugins.call_hook(&"devices_header", [self])
-    if app.pages.has("home_assistant"):
-        device_action("Home Assistant", "Smart home devices", "home", app.open.bind("home_assistant"))
     _directory.finish()
     var actions := Layout.flow(frame)
     U.button(actions, "Manage plugins", app.open.bind("plugins"), U.FACE, U.INK, "settings").name = "ManagePlugins"
