@@ -218,8 +218,12 @@ function layout(){
   body.dataset.view=id
   body.style.setProperty('--camera-magnification',id==='camera'?[1,1.28,2.22,3.2][values.lens]:1)
   if(closed&&!guide&&id==='hud'&&held>=values.pocket_slots)held=-1
-  world.hidden=!closed
+  const behind=id==='launcher'?history.at(-1)?.view:''
+  const desktop=behind==='desktop'||['browser','editor','t3'].includes(behind)
+  world.hidden=!closed&&!desktop
+  world.inert=desktop
   if(closed)world.innerHTML=worldView()
+  else if(desktop)world.innerHTML=launcherDesktop(behind)
   else world.replaceChildren()
   $('#brand').dataset.go='index'
   $('#brand').hidden=closed||id==='index'

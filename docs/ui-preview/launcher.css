@@ -1,4 +1,10 @@
-body[data-view=launcher] main{justify-content:center;align-items:center;padding:var(--pad);background:var(--launcher-shade)}
+body[data-view=launcher] main{justify-content:center;align-items:center;padding:var(--pad)}
+body[data-view=launcher] main::before{content:"";position:absolute;inset:0;z-index:1;background:var(--launcher-shade)}
+body[data-view=launcher] :is(#book,#brand,#dock,#notice){z-index:2}
+.launcher-app-background{
+  position:absolute;inset:var(--pad);overflow:hidden;padding:var(--pad);
+  background:var(--paper);border:var(--outline) solid var(--control-outline);border-radius:var(--dialog-corner)
+}
 body[data-view=launcher] :is(.rail,.perch,.head,#trail,#hints){display:none}
 body[data-view=launcher] #book{height:auto;max-height:100%;display:flex}
 body[data-view=launcher] .sheet{width:100%;height:auto;max-height:100%;padding:0;border-radius:var(--dialog-corner)}
