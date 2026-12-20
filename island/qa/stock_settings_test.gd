@@ -207,12 +207,13 @@ func _check_hud_spacing(app: App) -> void:
 
 func _wait_for_world(app: App, speed: float, shadow: bool) -> void:
     var deadline := Time.get_ticks_msec()+5000
-    while Time.get_ticks_msec()<deadline:
-        if is_equal_approx(app.stage.walking_speed(false),speed) and Appearance.settings().show_shadow==shadow:
-            _check(true,"Applied settings reach the game")
+    # The config signal can arrive before a slow layout frame finishes.
+    while not is_equal_approx(app.stage.walking_speed(false),speed) or Appearance.settings().show_shadow!=shadow:
+        if Time.get_ticks_msec()>=deadline:
+            _check(false,"The game should have walk speed %s and show shadow %s" % [speed,shadow])
             return
         await process_frame
-    _check(false,"The game should have walk speed %s and show shadow %s" % [speed,shadow])
+    _check(true,"Applied settings reach the game")
 
 
 func _exercise_view(config: Config) -> void:
