@@ -262,6 +262,7 @@ def game_data(stock):
         "badges": {p.stem: asset(p) for p in sorted((ISLAND / "badges").glob("*.svg"), key=lambda p: p.name)},
         "windowScenes": gd_literal(examples, "SCENES"),
         "windowNotes": gd_literal(examples, "NOTES"),
+        "windowGroups": gd_literal(stock_page, "WINDOW_GROUPS"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
         "launcher": {
             "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(find_index, "ACTIONS"),

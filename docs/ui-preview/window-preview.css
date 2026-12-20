@@ -51,6 +51,7 @@
 #preview-sources .source-line>.sym{color:var(--sea)}
 #preview-sources [data-add-window]{margin-top:8px;width:100%}
 .inline.live-desktop{height:clamp(144px,29vh,210px)}
+@media(max-height:740px){.inline.live-desktop{height:clamp(108px,18vh,144px)}}
 .inline.live-desktop header{font-size:16px;gap:6px}
 .inline.live-desktop header .chunk{font-size:14px;padding-inline:8px}
 @container (height < 110px){.live-window .region-north,.live-window .region-pin{display:none}}

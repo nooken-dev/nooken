@@ -330,11 +330,28 @@ func _exercise_view(config: Config) -> void:
     _check(not page._data.applied.has("preferences.hud_shortcuts.top"),"An empty Add item editor does not save an empty shortcut")
     config._poll(true)
     _check(Config.number("world.ocean","wave_speed",0.)==2.6,"Applied controls update actual config")
+    _type(search,"world.ocean.wave_speed")
+    var restore := page.find_child("ResetField",true,false) as Button
+    _check(restore.visible,"A saved non-default value can be restored")
+    restore.pressed.emit()
+    _check(not page.find_child("ResetField",true,false).visible and not page._apply.disabled,
+        "Restoring a saved value hides the icon immediately and leaves Apply enabled")
+    _type(search,"world.ocean.harbour_reflections")
+    page.find_child("StockToggle",true,false).pressed.emit()
+    _check(not page.find_child("ResetField",true,false).visible and not page._apply.disabled,
+        "Returning a saved toggle to its default hides the icon before Apply")
     page._reset.pressed.emit()
+    _check(page._reset.disabled and not page._apply.disabled,"Restored defaults can still be applied")
     page._apply.pressed.emit()
     config._poll(true)
     _check(Config.number("world.ocean","wave_speed",0.)==1.,"Reset all restores defaults after Apply")
+    var legacy := FileAccess.open(config.profile_patch,FileAccess.WRITE)
+    legacy.store_string(Stock.HEADER+"[world.ocean]\nwave_speed = 1.0\n")
+    legacy.close()
+    page._load(true)
     _type(search,"world.ocean.wave_speed")
+    _check(not page.find_child("ResetField",true,false).visible and page._reset.disabled,
+        "A saved override equal to the factory value does not offer a restore action")
     _type(page.find_child("StockValue",true,false),"3.0")
     var external := FileAccess.open(config.paths[-1],FileAccess.WRITE)
     external.store_string("[world.ocean]\nwave_speed = 2.75\n")

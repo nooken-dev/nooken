@@ -12,6 +12,12 @@ const stockRows=config.map(([section,key,raw,desc,file],i)=>{
   return {i,section,key,raw,desc,file,path,initial,kind,ints,options,labels:indexLabels[path]?.map((l,j)=>options[j]+' · '+l)||options}
 })
 const stockByPath=new Map(stockRows.map(r=>[r.path,r]))
+const windowGroups=new Map(Object.entries(gameData.windowGroups).flatMap(([group,keys])=>keys.map(key=>[key,group])))
+const windowFields=stockRows.filter(r=>['desktop.windows','desktop.layout'].includes(r.section))
+const windowRows=[...windowGroups.keys()].flatMap(key=>windowFields.filter(r=>r.key===key))
+  .concat(windowFields.filter(r=>!windowGroups.has(r.key)))
+const stockScope=()=>view==='window_style'?windowRows:stockRows
+const inStockScope=r=>view!=='window_style'||windowRows.includes(r)
 const colorNames=new Map(stockRows.filter(r=>r.section==='ui.colors').map(r=>['$'+r.key,r]).sort(([a],[b])=>a.localeCompare(b)))
 const stockDraft=new Map()
 const stockApplied=new Map()
@@ -20,6 +26,7 @@ function appliedStock(path){
   return stockApplied.get(row.i)??row.initial
 }
 const currentValue=r=>stockDraft.has(r.i)?stockDraft.get(r.i):r.initial
+const hasRestorableFields=()=>[...stockDraft.keys()].some(i=>inStockScope(stockRows[i]))
 const charField=stockByPath.get('preferences.agents.agent_characters')
 const variableAllowed=r=>r.section.startsWith('ui.')||r.initial==='palette'
 const asHex=n=>bound(Math.round(n),0,255).toString(16).padStart(2,'0')
@@ -50,6 +57,13 @@ const stockInput=(r,v,index=-1,label='',props='')=>{
   return `<input id="${id}" class="sink-text" ${num} data-stock-input="${index}" value="${esc(number&&index<0&&!stockDraft.has(r.i)?r.raw:v)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(r.key+(label?' '+label:''))}" aria-describedby="desc-${r.i}" ${props}>`
 }
 const chipColor=color=>`<i class="stock-chip" style="--swatch:${color}"></i>`
+function stockBounds(r){
+  if(r.kind!=='number')return null
+  const range=r.desc.match(/(?:^|[^\d.−-])(-?\d+(?:\.\d+)?)(?:–| to )(-?\d+(?:\.\d+)?)(?![\d.]\d)/)
+  if(!range)return null
+  const min=Number(range[1]),max=Number(range[2])
+  return min<max&&min<=r.initial&&r.initial<=max?[min,max]:null
+}
 function stockControl(r){
   const v=currentValue(r),label=esc(r.key)
   if(r.kind==='boolean')return `<button class="switch" role="switch" data-stock-bool aria-label="${label}" aria-checked="${v}">${v?'On':'Off'}</button>`
@@ -68,24 +82,24 @@ function stockControl(r){
     return v.map((n,j)=>`<label class="stock-part"><span>${j+1}</span>${stockInput(r,n,j,'item '+(j+1))}${dynamic?round('data-cut="'+j+'"'+(rates&&v.length===1?' disabled':''),'Remove item '+(j+1),'minus'):''}</label>`).join('')+
       (dynamic?button('Add item','data-stock-add'+(v.length>=max?' disabled':''),'plus'):'')
   }
-  const range=r.kind==='number'&&r.desc.match(/(?:^|[^\d.−-])(-?\d+(?:\.\d+)?)(?:–| to )(-?\d+(?:\.\d+)?)(?![\d.]\d)/)
-  const limits=range&&+range[1]<=v&&+range[2]>=v?`min="${range[1]}" max="${range[2]}"`:''
+  const range=stockBounds(r)
+  const limits=range?`min="${range[0]}" max="${range[1]}"`:''
   return stockInput(r,v,-1,'',limits)
 }
 function pendingChanges(){
   const keys=new Set([...stockDraft.keys(),...stockApplied.keys()])
-  return [...keys].filter(i=>JSON.stringify(stockDraft.get(i))!==JSON.stringify(stockApplied.get(i)))
+  return [...keys].filter(i=>inStockScope(stockRows[i])&&JSON.stringify(stockDraft.get(i))!==JSON.stringify(stockApplied.get(i)))
 }
-const countChanges=count=>count?count+' pending':stockRows.length.toLocaleString('en-US')+' fields'
+const countChanges=count=>count?count+' pending':stockScope().length.toLocaleString('en-US')+' fields'
 function stockPage(){
-  const count=pendingChanges().length
+  const count=pendingChanges().length, rows=stockScope()
   return `<div class="bay-sticky stock-top">${search('Find a field, value or configuration file','stock')}
     <div><span id="stock-count" role="status">${countChanges(count)}</span><span class="stock-info">Preview only · Reload to reset</span></div></div>
-    <div id="stock-results" data-page="0">${stockResults(stockRows,0)}</div>
+    <div id="stock-results" data-page="0">${stockResults(rows,0)}</div>
     <div class="stock-pager">${round('id="stock-prev" disabled','Previous page','left')}
-      <span id="stock-range" role="status">${stockRange(stockRows,0)}</span>
-      ${round('id="stock-next"'+(stockRows.length<=gameData.stockPageSize?' disabled':''),'Next page','right')}
-      ${round('id="stock-clear"'+(stockDraft.size?'':' disabled'),'Restore stock values','undo')}
+      <span id="stock-range" role="status">${stockRange(rows,0)}</span>
+      ${round('id="stock-next"'+(rows.length<=gameData.stockPageSize?' disabled':''),'Next page','right')}
+      ${round('id="stock-clear"'+(hasRestorableFields()?'':' disabled'),'Restore stock values','undo')}
       ${button('Apply','id="stock-apply"'+(count?'':' disabled'),'check','primary')}</div>`
 }
 function stockRange(rows,page){
@@ -97,14 +111,15 @@ function stockResults(rows,page){
   const start=page*gameData.stockPageSize
   const sectionMap=new Map()
   for(const r of rows.slice(start,start+gameData.stockPageSize)){
-    if(!sectionMap.has(r.section))sectionMap.set(r.section,[])
-    sectionMap.get(r.section).push(r)
+    const group=(view==='window_style'&&windowGroups.get(r.key))||r.section
+    if(!sectionMap.has(group))sectionMap.set(group,[])
+    sectionMap.get(group).push(r)
   }
   return [...sectionMap].map(([section,rows])=>`<section class="bay-card stock-section" data-cluster><header><h3>${esc(section)}</h3>${hint(rows[0].file)}</header>${rows.map(row=>stockMarkup(row)).join('')}</section>`).join('')
 }
 function renderStockResults(query,page=0){
   const term=query.trim().toLowerCase(),target=$('#stock-results')
-  const rows=term?stockRows.filter(r=>stockSearch(r).toLowerCase().includes(term)):stockRows
+  const scope=stockScope(), rows=term?scope.filter(r=>stockSearch(r).toLowerCase().includes(term)):scope
   const last=Math.max(0,Math.ceil(rows.length/gameData.stockPageSize)-1)
   page=Math.min(last,Math.max(0,page))
   target.dataset.page=page
@@ -121,19 +136,28 @@ function stockSummary(){
   const invalid=content.querySelector('.stock-error:not([hidden]),[data-completing]')
   $('#stock-count').textContent=invalid?'Check the highlighted value.':countChanges(count)
   $('#stock-apply').disabled=!!invalid||!count
-  $('#stock-clear').disabled=!stockDraft.size
+  $('#stock-clear').disabled=!hasRestorableFields()
 }
-function stockMarkup(r,label=r.key){
-  const changed=stockDraft.has(r.i)
+function stockMarkup(r){
+  const inWindowStyle=view==='window_style'
+  const caption=inWindowStyle?r.key.replace(/_px$/,' (px)').replaceAll('_',' '):r.key
+  const label=inWindowStyle?caption[0].toUpperCase()+caption.slice(1):caption
+  const desc=r.desc&&!(inWindowStyle&&windowGroups.has(r.key))
+  const range=inWindowStyle&&stockBounds(r)
+  let slider=''
+  if(range){
+    const [min,max]=range, value=currentValue(r)
+    slider=`<div class="range" style="--fraction:${(value-min)/(max-min)}"><input type="range" data-stock-slider min="${min}" max="${max}" step="${max<=1?.01:1}" value="${value}" aria-label="${esc(label)}"></div>`
+  }
   return `<div class="bay-setting stock-item stock-${r.kind}" data-stock="${r.i}" data-path="${esc(r.path)}" data-search="${esc(stockSearch(r))}">
-    <div class="stock-line"><div class="stock-key"><b>${esc(label)}</b><button data-stock-reset aria-label="Reset ${esc(r.key)}" title="Restore default" ${changed?'':'hidden'}>${icon('undo')}</button></div>
+    <div class="stock-line"><div class="stock-key"><b title="${esc(r.path+(r.desc?'\n'+r.desc:''))}">${esc(label)}</b><button data-stock-reset aria-label="Restore default for ${esc(label)}" title="Restore default" ${stockDraft.has(r.i)?'':'hidden'}>${icon('undo')}</button></div>
     <div class="stock-value">${stockControl(r)}</div></div>
-    <p id="desc-${r.i}" ${r.desc?'':'hidden'}>${esc(r.desc)}</p><span class="stock-error" role="status" hidden></span></div>`
+    ${slider}<p id="desc-${r.i}" ${desc?'':'hidden'}>${esc(r.desc)}</p><span class="stock-error" role="status" hidden></span></div>`
 }
 function stockStatus(row,r,msg=''){
   const error=row.querySelector('.stock-error')
   error.textContent=msg;error.hidden=!msg
-  row.querySelector('[data-stock-reset]').hidden=!stockDraft.has(r.i)&&!msg
+  row.querySelector('[data-stock-reset]').hidden=!stockDraft.has(r.i)
   row.dataset.search=stockSearch(r)
   stockSummary()
 }
@@ -146,6 +170,11 @@ function paintStockChip(row,r){
 function updateStock(row,r,value,replace=false){
   noteDraft(r,value)
   if(replace)row.querySelector('.stock-value').innerHTML=stockControl(r)
+  const slider=row.querySelector('[data-stock-slider]')
+  if(slider){
+    slider.value=value
+    slider.parentElement.style.setProperty('--fraction',(slider.value-slider.min)/(slider.max-slider.min))
+  }
   stockStatus(row,r)
   if(view==='window_style')previewField(r)
   if(r.kind==='color'||r.kind==='rgb'){
@@ -202,13 +231,18 @@ document.addEventListener('beforeinput',e=>{
 })
 document.addEventListener('input',e=>{
   if(e.target.hasAttribute('data-stock-input'))stockEdited(e.target)
+  if(e.target.hasAttribute('data-stock-slider')){
+    const field=e.target.closest('[data-stock]').querySelector('[data-stock-input]')
+    field.value=e.target.value
+    stockEdited(field)
+  }
 })
 document.addEventListener('focusin',e=>{
   if(e.target.matches('.stock-color input,.stock-number input,.rgb-part input'))e.target.select()
 })
 document.addEventListener('click',e=>{
   const b=e.target.closest('button')
-  if(!b)return
+  if(!b||b.disabled)return
   if(b.id==='stock-prev'||b.id==='stock-next'){
     renderStockResults($('[data-filter=stock]').value,Number($('#stock-results').dataset.page)+(b.id==='stock-next'?1:-1))
     return
@@ -240,8 +274,12 @@ document.addEventListener('click',e=>{
     toast('Applied to this preview. Reload to reset.');return
   }
   if(b.id==='stock-clear'){
-    stockDraft.clear()
+    const restoreLayout=stockDraft.has(stockByPath.get('desktop.layout.default_window_layout').i)
+    for(const r of stockScope())stockDraft.delete(r.i)
+    const scroll=content.scrollTop
     renderStockResults($('[data-filter=stock]').value,Number($('#stock-results').dataset.page))
+    content.scrollTop=scroll
+    if(view==='window_style')runExample('frame',restoreLayout?'default_window_layout':'')
     toast('Stock values restored');return
   }
   const row=b.closest('[data-stock]')
