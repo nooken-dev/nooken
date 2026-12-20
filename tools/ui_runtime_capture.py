@@ -164,7 +164,7 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         return {"id": identifier, "status": "skipped", "reason": reason}
     if spec["page"] and spec["page"] not in routes:
         return {"id": identifier, "status": "skipped", "reason": "The Web game does not register this native route"}
-    if any(key in spec for key in ("host_wait", "tutorial", "update_state")) or any(
+    if any(key in spec for key in ("host_wait", "update_state")) or any(
             "host_wait" in step for step in spec.get("steps", [])):
         return {"id": identifier, "status": "skipped", "reason": "This case needs a native host or a dedicated fixture"}
     try:
@@ -176,13 +176,21 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             driver._mouse("mouseMoved", (-1, -1))
         driver.pointer = None
         driver.command("reset")
-        driver.command("open", spec["page"], json.dumps(spec.get("args", {})))
+        lesson = spec.get("tutorial")
+        if lesson:
+            if not isinstance(lesson, str):
+                raise ValueError("The tutorial lesson must be a name")
+            driver.command("tutorial", lesson)
+        if spec["page"]:
+            driver.command("open", spec["page"], json.dumps(spec.get("args", {})))
         driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
         state = driver.state()
         mode = "quick_find" if spec["page"] == "launcher" else spec["page"]
         initial = spec.get("expected_initial_page", spec.get("expected_page", mode) if not spec.get("steps") else mode)
         if state["mode"] != initial:
             raise ValueError(f"The route opened {state['mode']!r}, expected {initial!r}")
+        if lesson and state.get("tutorial") != {"active": True, "lesson": lesson.lower()}:
+            raise ValueError(f"The Web game did not start tutorial lesson {lesson!r}")
         for step in spec.get("steps", []):
             driver.step(step)
             driver.settle()

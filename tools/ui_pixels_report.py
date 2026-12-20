@@ -691,7 +691,7 @@ def report_case(row, group_id):
         capture = row[source]
         details = capture.get("details", {})
         metadata[name] = {key: value for key, value in capture.items() if key != "details"}
-        metadata[name]["observed"] = {key: details[key] for key in ("mode", "view", "heading", "focus", "hover", "canvas_scale", "viewport", "samples", "frame") if key in details}
+        metadata[name]["observed"] = {key: details[key] for key in ("mode", "view", "heading", "focus", "hover", "canvas_scale", "viewport", "samples", "frame", "tutorial") if key in details}
         if capture["status"] not in ("captured", "unrequested"):
             issues.append(f'<li>{name} · {escape(capture["reason"])}</li>')
         if "path" in capture:
