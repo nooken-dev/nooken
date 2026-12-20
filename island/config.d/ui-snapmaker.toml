@@ -81,8 +81,14 @@ reel_3 = "$snapmaker_reel_3"
 reel_4 = "$snapmaker_reel_4"
 # Line color of deposited filament in a G-code preview.
 toolpath_line = "$snapmaker_toolpath_line"
+# Smoked glass, edge reflection, labels and empty part of the progress track.
+widget_surface = "$snapmaker_widget_surface"
+widget_edge = "$snapmaker_widget_edge"
+widget_ink = "$native_icon_highlight"
+widget_muted = "$snapmaker_widget_secondary"
+widget_track = "$snapmaker_widget_track"
 # Printer HUD progress, active spool outline and job status on the dark widget surface.
-widget_progress = "$focus_accent_text_on_dark"
+widget_progress = "$snapmaker_display_ready"
 # Printer HUD progress, active spool outline and status while paused.
 widget_paused = "$selection_accent"
 # Printer HUD status when it needs attention or is offline.
@@ -92,8 +98,8 @@ widget_shell = "$snapmaker_widget_shell"
 widget_trim = "$snapmaker_widget_shell_shadow"
 widget_chamber = "$snapmaker_widget_chamber"
 # The spool flanges, their highlight, and windings with no reported color.
-widget_spool_flange = "$snapmaker_widget_spool_flange"
-widget_spool_rim = "$wearable_widget_muted_text"
+widget_spool_flange = "$snapmaker_widget_graphite"
+widget_spool_rim = "$native_icon_highlight"
 widget_spool_unknown = "$snapmaker_widget_spool_unknown"
 
 [ui.palette.light.plugin_defaults.puffin.snapmaker]

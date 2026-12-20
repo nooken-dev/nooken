@@ -12,6 +12,7 @@ const REELS=[&"plugins.puffin.snapmaker.reel_1", &"plugins.puffin.snapmaker.reel
 
 class Spool:
     var empty := false
+    var detected := false
     var material := ""
     var colours: PackedColorArray
     var from_file := false
@@ -104,6 +105,7 @@ func _read_spool(config: Dictionary, index: int) -> Spool:
     var spool := Spool.new()
     var loaded: Variant = _slot(config.get("filament_exist"), index)
     spool.empty = loaded is bool and not loaded
+    spool.detected = loaded is bool and loaded
     if spool.empty: return spool
 
     spool.material = _line(_slot(config.get("filament_type"), index))

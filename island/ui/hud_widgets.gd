@@ -1,5 +1,5 @@
 extends VBoxContainer
-## HUD widgets share the watch’s footprint and one saved on-island order.
+## HUD widgets share a left edge and one saved on-island order.
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const RADIUS := U.R_FRAME
@@ -31,7 +31,8 @@ func create_card(id: String, title: String, open: Callable) -> Button:
     var card := U.button(self, "", open, color, &"hud_widgets.ink", "", 0, 0, RADIUS)
     card.hide()
     card.focus_mode = Control.FOCUS_ALL
-    card.size_flags_horizontal = Control.SIZE_FILL
+    card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+    U.min_width(card, U.WIDGET_WIDTH)
     U.bind_appearance(card, ^"custom_minimum_size:y", func(): return maxf(U.metric(U.WIDGET_HEIGHT), U.px(U.WIDGET_HEIGHT)))
     _ui._style_shortcut(card, color, RADIUS, &"watch.clock_hover_background")
     var grip := U.button(card, "", Callable(), U.CLEAR, &"hud_widgets.muted", "grip", U.MINI, 0)
