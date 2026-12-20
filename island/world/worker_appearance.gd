@@ -8,15 +8,21 @@ const ACCESSORIES := {"codex":4, "claude":2, "opencode":1, "t3":3}
 static func identifier(value: Variant) -> String:
     if not value is String: return ""
     var id: String = value.strip_edges()
-    if id.length()>96: return ""
+    if id.length()>128: return ""
     for ch: String in id:
         if not (ch.is_valid_ascii_identifier() or ch.is_valid_int() or ch in "-./:@+[] "): return ""
     return id
 
-static func harness_name(value: String) -> String:
+static func harness_id(value: String) -> String:
     match value.to_lower():
-        "codex", "openai-codex", "codex-app-server": return "Codex"
-        "claude", "claude-code", "claude-agent": return "Claude Code"
+        "openai-codex", "codex-app-server": return "codex"
+        "claude-code", "claude-agent": return "claude"
+        _: return value.to_lower()
+
+static func harness_name(value: String) -> String:
+    match harness_id(value):
+        "codex": return "Codex"
+        "claude": return "Claude Code"
         "opencode": return "OpenCode"
         "t3": return "T3 Code"
         _: return value

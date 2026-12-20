@@ -25,6 +25,10 @@ Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring
 
 T3 Code and OpenCode can give a conversation a different animal when they report its model. Look for the barn owl with a compass and field pockets, or the axolotl with a waterproof radio and a hydrophone. Hover over a worker’s label to see its full model and harness when available. Click a root agent to open its conversation. A subagent’s bubble opens its parent conversation when the app can confirm the destination.
 
+Open **Settings → Agent characters** to choose which animals represent your agents. Pick an app and a detected model or enter the full model ID. **Any model** sets a default for the app. Use **Runtime** to distinguish agents using different runtimes inside the same app. Right-click a worker and choose **Assign character…** to start with that worker’s details.
+
+Select one character for a fixed appearance or several for a random pick when a worker arrives. The island prefers characters that are free for that rule. Exact model rules take priority over app defaults. Within either match, a specific runtime takes priority over **Any runtime**. The rules are saved with the island profile and each worker keeps its character for the visit.
+
 ## Open an existing Claude profile
 
 Press **F8 → Claude → Open Claude** on Linux or macOS. The same in-game panel as Pip shows streaming replies, attachments, tasks and follow-ups. Use the **Codex** or **Claude** button to switch providers without losing a draft. Each provider remembers its own conversation in each corner.
@@ -95,7 +99,7 @@ Minimize T3 Code or press **Esc** to see its worker. Click the worker or press *
 
 Workers keep their identity when you move a tab or minimize the app. The bubble shows the chat title above the activity and starts with **Subagent** for delegated work. A bubble with no available parent is informational. Hover to see more of a long title, the app name and any tab or conversation number. Right-click a helper to see which worker it is helping. **Settle**, **Snooze** and **Archive** act on the chosen character. The dock prioritizes pending input across the window.
 
-When OpenCode requests permission, its red panda approaches with a green button in one paw and a red button in the other. Hover over the green button to see the action and its scope, then press it to allow that request once. The red button uses OpenCode’s reject action. Click the character to open its exact conversation for ordinary questions, longer permission prompts, or **Always allow**.
+When OpenCode requests permission, its worker approaches with a green button in one paw and a red button in the other. Hover over the green button to see the action and its scope, then press it to allow that request once. The red button uses OpenCode’s reject action. Click the character to open its exact conversation for ordinary questions, longer permission prompts, or **Always allow**.
 
 You can archive an individual visit. Empty launch screens, saved chat history and remote profiles do not spawn workers. Reports from an MCP client that only identifies the window are rejected when several active conversations could have sent them.
 

@@ -138,7 +138,9 @@ func _input(event: InputEvent) -> void:
         return
     if app._choosing_file():
         return
-    if event.keycode == KEY_ESCAPE and app.mode == "system_panel" and system.cancel_prompt():
+    if event.keycode == KEY_ESCAPE and app.mode == "settings" and is_instance_valid(_settings) and _settings.cancel_agent_rule():
+        app.consume()
+    elif event.keycode == KEY_ESCAPE and app.mode == "system_panel" and system.cancel_prompt():
         app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode == "connections" and connections.cancel_prompt():
         app.consume()

@@ -3,6 +3,7 @@ extends "res://qa/agent_world_test.gd"
 ## The stage, job bindings, label placement and assignment gestures are live.
 
 const CAST := {"codex":"fox", "opencode":"red_panda", "t3":"rabbit", "claude":"puffin"}
+const Rules := preload("res://world/character_rules.gd")
 
 class Preview:
     var token := ""
@@ -181,6 +182,60 @@ func helper_lifecycle() -> void:
     crew._native_events([],[])
     for frame in 19: crew.advance(.065)
 
+func configured_cast() -> void:
+    var astra := "gpt-6.3-astra"
+    var mimo := "xiaomi-token-plan-cn/mimo-v2.6-pro"
+    db.settings[Rules.KEY] = [
+        {"app":"t3","model":astra,"characters":["fox","owl"]},
+        {"app":"t3","model":mimo,"runtime":"opencode","characters":["rabbit"]},
+        {"app":"t3","model":mimo,"characters":["otter"]},
+        {"app":"t3","runtime":"opencode","characters":["red_panda"]},
+        {"app":"t3","characters":["puffin"]},
+        {"app":"opencode","model":mimo,"characters":["axolotl"]},
+    ]
+    var records := [
+        {"id":"1","model":astra,"harness":"codex"},
+        {"id":"2","model":astra,"harness":"opencode","parent":"1"},
+        {"id":"3","model":astra,"harness":"codex"},
+        {"id":"4","model":mimo,"harness":"opencode"},
+        {"id":"5","model":mimo,"harness":"codex"},
+        {"id":"6","harness":"opencode"},
+        {"id":"7"},
+    ]
+    for record: Dictionary in records: record.merge({"activity":"search","serial":1})
+    var t3 := {"token":"cast-t3","kind":"t3","state":"live","instance":0,
+        "agent_activity":{"workers":records},"computer":game.monitors.workspace.computer}
+    var opencode := {"token":"cast-opencode","kind":"opencode","state":"live","instance":0,
+        "agent_activity":{"workers":[{"id":"1","model":mimo,"harness":"opencode","activity":"search","serial":1}]},
+        "computer":game.monitors.workspace.computer}
+    crew._native_events([t3,opencode],[])
+    for frame in 19: crew.advance(.065)
+    var cast := []
+    for i in range(1,8): cast.append(crew.workers["app:cast-t3:%d" % i].model)
+    check(cast[0] in ["fox","owl"] and cast[1] in ["fox","owl"] and cast[0]!=cast[1] and cast[2] in ["fox","owl"],
+        "New arrivals pick within the rule, prefer available animals and can reuse a full pool")
+    check(cast.slice(3) == ["rabbit","otter","red_panda","puffin"] and crew.workers["app:cast-opencode:1"].model == "axolotl",
+        "Specific model and runtime rules take priority, with separate assignments for each host app")
+    var first = crew.workers["app:cast-t3:1"]
+    var actor = stage.visitors[first.name].actor
+    db.settings[Rules.KEY][0].characters = ["puffin"]
+    records[0].model = mimo
+    records.append({"id":"8","model":astra,"harness":"codex","activity":"search","serial":1})
+    crew._native_events([t3,opencode],[])
+    for frame in 19: crew.advance(.065)
+    check(stage.visitors[first.name].actor == actor and actor.kind == cast[0]
+        and crew.workers["app:cast-t3:8"].model == "puffin","Rule edits apply to new arrivals and preserve live visitors")
+    game.open("worker_menu",{"visitor":first.name,"job":first.job,"at":Vector2.ZERO})
+    var action := game.ui.overlay.find_child("AgentAssignCharacter",true,false) as Button
+    if action: action.pressed.emit()
+    var field := game.ui.overlay.find_child("CharacterModel",true,false) as OptionButton
+    check(game.mode == "settings" and game.args.category == "agents" and field and field.get_selected_metadata() == mimo,
+        "A worker’s menu opens its app and reported model in the character editor")
+    game.close_all()
+    db.settings.erase(Rules.KEY)
+    crew._native_events([],[])
+    for frame in 19: crew.advance(.065)
+
 func parent_shortcut() -> void:
     var root_record := {"id":"1","serial":1,"activity":"think"}
     var other_record := {"id":"2","serial":1,"activity":"think","selected":true}
@@ -237,6 +292,7 @@ func exercise():
     await setup_workers()
     crew = game.modules.crew
     wardrobe()
+    configured_cast()
     helper_lifecycle()
     await parent_shortcut()
     var clients := []
