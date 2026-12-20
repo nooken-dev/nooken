@@ -3,6 +3,7 @@ extends Node
 
 const Sample := preload("res://offline_sample.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
+const AddonSample := preload("res://plugins/sample_addons.gd")
 const ConnectionsSample := preload("res://options/connections_sample.gd")
 const HomeSample := preload("res://plugins/home_assistant/home_assistant_sample.gd")
 const TailnetPreview := preload("res://plugins/tailscale/preview_service.gd")
@@ -13,6 +14,7 @@ const Tutorial := preload("res://ui/tutorial.gd")
 const MATTE := Color("#35424a")
 
 var _game: Node
+var _addons: AddonSample
 var _table_clipboard := ""
 var _options: Dictionary
 var _preferences: Dictionary
@@ -77,6 +79,10 @@ func _started(game: Node) -> void:
     _tailnet.setup(game.plugins)
     if Sample.omarchy_enabled() and game.modules.has("app_library"):
         game.install("agent_access", "res://desktop/agent_access.gd")
+    var demo := AddonSample.new()
+    var addon_issue := demo.attach(game)
+    if addon_issue: push_warning(addon_issue)
+    else: _addons = demo
     _preferences = game.db.settings.duplicate(true)
     _notices = game.ui.handset._notices.duplicate(true)
     _unread_notices = game.ui.handset._unread
@@ -130,6 +136,12 @@ func _open(page: String, args := {}) -> void:
     if page == "import_issues" or args.get("sample_asset") == "skipped": AssetSample.skipped(_game)
     if args.get("sample_home", false): _home.reset(true)
     if page == "home_link" and not args.has("entity"): args = args.merged({"entity":HomeSample.LINK_DEVICE})
+    if _options.get("capture", false) and args.has("sample_addon"):
+        var issue := "The sample add-ons are unavailable."
+        if _addons and args.sample_addon is String: issue = _addons.prepare(args.sample_addon)
+        if issue:
+            _last_action.merge({"status": "error", "reason": issue}, true)
+            return
     if page in ["", "phone", "build", "launcher"] or _game.pages.has(page):
         _game.open(page, args, false)
     _publish.call_deferred()
@@ -215,6 +227,10 @@ func _reset() -> void:
         workspace._refresh_config()
         _game.ui.refresh_keys()
     _game.db.persist("settings", _game.db.settings)
+    if _addons:
+        var issue := _addons.reset()
+        if issue:
+            _last_action.merge({"status": "error", "reason": issue}, true)
 
 
 func _prepare(action: String, target: String) -> void:

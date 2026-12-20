@@ -289,7 +289,7 @@ static func font(face: Variant = STRONG) -> Font:
         var local=SystemFont.new()
         local.font_names=PackedStringArray(["Microsoft YaHei UI","Segoe UI","Yu Gothic UI"])
         # Web cannot resolve the system fonts used for these hints on desktop.
-        v.fallbacks=[ARROW_FONT,local] if OS.has_feature("web") else [local]
+        v.fallbacks=[ARROW_FONT,load("res://art/fonts/PuffinReturn.ttf"),local] if OS.has_feature("web") else [local]
         _fonts[weight]=v
     return _fonts[weight]
 

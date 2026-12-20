@@ -29,6 +29,7 @@ func draw(_args: Dictionary) -> void:
     _scrolls.clear()
     _lists.clear()
     var box: VBoxContainer = options._page("Customize dock", "", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
+    U.separation(box, U.GAP)
     _drag_scroll = Timer.new()
     _drag_scroll.wait_time = .03
     _drag_scroll.timeout.connect(_scroll_while_dragging)

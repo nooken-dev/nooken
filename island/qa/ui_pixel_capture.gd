@@ -4,6 +4,7 @@ extends "res://qa/ui_test.gd"
 const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
+const AddonSample := preload("res://plugins/sample_addons.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
 const DEFAULT_SETTLE_MS := 360
@@ -24,6 +25,7 @@ var _pointer := Vector2(-1, -1)
 var _held := false
 var _acted: Array[String] = []
 var _host := Host.new()
+var _addons: AddonSample
 var _settings: Dictionary
 var _update
 
@@ -235,9 +237,18 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if not layout_frame is String or (layout_frame and not WindowPreview.Picker.CHOICES.has(layout_frame)):
         return _error(id, "Unrecognized settled window layout.")
 
-    _reset_case()
+    var reset_issue := _reset_case()
+    if reset_issue: return _error(id, reset_issue)
     if args.get("sample_home", false) and not _host.prepare_home():
         return _error(id, "The Home Assistant sample is unavailable.")
+    if args.has("sample_addon"):
+        if not args.sample_addon is String: return _error(id, "Expected a sample add-on state name.")
+        var demo := AddonSample.new()
+        var issue := demo.attach(game)
+        if issue: return _error(id, issue)
+        _addons = demo
+        issue = _addons.prepare(args.sample_addon)
+        if issue: return _error(id, issue)
     if native.has("update_state"):
         var update_issue := _set_update_fixture(native.update_state)
         if update_issue: return _error(id, update_issue)
@@ -282,7 +293,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     return {"id": id, "status": "captured", "path": file, "details": details}
 
 
-func _reset_case() -> void:
+func _reset_case() -> String:
     if _held:
         # Cancel a pending button activation by releasing outside its target.
         _motion(Vector2(-1, -1))
@@ -310,6 +321,12 @@ func _reset_case() -> void:
     _acted.clear()
     _host.reset()
     if _update and not _update.working(): _set_update_fixture("idle")
+    if _addons:
+        var issue := _addons.reset()
+        if issue: return issue
+        _addons.detach()
+        _addons = null
+    return ""
 
 
 func _install_update_fixture(profile: String) -> String:

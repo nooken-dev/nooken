@@ -21,7 +21,7 @@ RUNTIME_SOURCE = ui_preview.SOURCE
 ENTRY_CASES = ui_preview.ROOT / "tools/ui_pixels_cases.json"
 ENTRY_ID = re.compile(r"[a-z][a-z0-9_-]*")
 ENGINE_NOTICES = ("Godot-LICENSE.txt", "Godot-COPYRIGHT.txt")
-FONT_NOTICES = ("Nunito-OFL.txt", "LilitaOne-OFL.txt", "PuffinArrows-OFL.txt")
+FONT_NOTICES = ("Nunito-OFL.txt", "LilitaOne-OFL.txt", "PuffinArrows-OFL.txt", "PuffinReturn-OFL.txt")
 MEDIA_TYPES = {
     ".wasm": "application/wasm",
     ".pck": "application/octet-stream",
