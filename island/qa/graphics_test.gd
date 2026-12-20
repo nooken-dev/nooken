@@ -60,6 +60,7 @@ func exercise():
     walk.app = game
     await walk.measure()
     check(walk.problems.is_empty(), "Movement and camera input cover the standard walking route")
+    await _shoreline_visibility()
     await RenderingServer.frame_post_draw
     var before := root.get_texture().get_image().get_size()
     game.work_focus.enter()
@@ -105,6 +106,38 @@ func exercise():
     # Let the final MSAA and shadow atlas changes present before teardown.
     for frame in 18: await process_frame
     await done()
+
+
+func _shoreline_visibility() -> void:
+    var viewport := SubViewport.new()
+    viewport.size = Vector2i(640,360)
+    viewport.world_3d = root.world_3d
+    viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    root.add_child(viewport)
+    var camera := Camera3D.new()
+    camera.cull_mask = 1 << 19
+    viewport.add_child(camera)
+    camera.make_current()
+    var shore: Node3D = game.stage.bay.get_node("Archipelago")
+    for kind: String in ["Verge", "Shingle", "Starfish"]:
+        var batches := shore.find_children(kind+"*", "MultiMeshInstance3D", false, false)
+        check(not batches.is_empty(), "%s batches are generated on the shoreline"%kind)
+        if batches.is_empty(): continue
+        var detail := batches[0] as MultiMeshInstance3D
+        var layers := detail.layers
+        detail.layers = camera.cull_mask
+        var center := detail.global_transform * detail.get_aabb().get_center()
+        var eye := center + Vector3(0.,16.,30.)
+        camera.look_at_from_position(eye,center)
+        await RenderingServer.frame_post_draw
+        check(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_OBJECTS_IN_FRAME)>0,
+            "%s renders when the zoomed-out camera can see it"%kind)
+        camera.look_at(2.*eye-center)
+        await RenderingServer.frame_post_draw
+        check(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_OBJECTS_IN_FRAME)==0,
+            "%s is culled when the camera looks away"%kind)
+        detail.layers = layers
+    viewport.queue_free()
 
 
 func _ultra(sun: DirectionalLight3D, light):

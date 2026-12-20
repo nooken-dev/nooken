@@ -302,7 +302,7 @@ func _reefs(land: Node3D) -> void:
 
 
 func _ground_detail(land: Node3D) -> void:
-	# Group each sector independently so unseen beach details can be culled.
+	# Separate batches let the renderer cull shore details by view.
 	for sector in 12:
 		var mounts: Dictionary = {"verge":[],"shingle":[],"starfish":[]}
 		for s in 12:
@@ -333,7 +333,6 @@ func _ground_detail(land: Node3D) -> void:
 			detail.multimesh = batch
 			detail.name = "%s%d"%[kind.to_pascal_case(),sector]
 			detail.material_override = Pieces.material_for(sector%3 if kind=="verge" else 0, batch.mesh)
-			detail.visibility_range_end = 27.
 			if kind != "verge":
 				detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(detail)
