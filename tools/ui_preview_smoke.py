@@ -595,10 +595,29 @@ frame.onload = () => {
         check(blink,'The balloon torch has a blinking animation')
         blink.pause()
         const {duration,delay}=blink.effect.getTiming()
-        for(const [at,lit] of [[.09,true],[.18,false],[.30,true],[.40,false],[.51,true],[.64,false]]) {
-          blink.currentTime=delay+duration*at
-          check((parseFloat(win.getComputedStyle(torch).opacity)>.8)===lit,'Three distinct torch blinks')
+        for(const beat of [0,2,4,8,12,16,22,24,26]) {
+          const units=beat>=8&&beat<=16?3:1
+          for(const [at,lit] of [[beat+.5,true],[beat+units-.5,true],[beat+units+.5,false]]) {
+            blink.currentTime=delay+duration*at/34
+            check((parseFloat(win.getComputedStyle(torch).opacity)>.8)===lit,'SOS flash at '+at)
+          }
         }
+        const worker=get('.attention-worker'),rise=worker.getAnimations()[0]
+        rise.pause()
+        const place=progress=>{
+          rise.currentTime=rise.effect.getTiming().duration*progress
+          return worker.getBoundingClientRect()
+        }
+        const ground=place(.55),sky=place(1)
+        check(Math.abs(ground.x-sky.x)<1&&sky.y<ground.y&&get('.attention-paw').getAnimations().length,
+              'The worker waves after a vertical launch')
+        press('attentionGap:side')
+        const landing=worker.getAnimations()[0]
+        check(landing?.animationName==='cue-land','The worker must land before changing position')
+        landing.pause()
+        landing.currentTime=landing.effect.getTiming().duration*.6
+        const halfway=worker.getBoundingClientRect()
+        check(Math.abs(halfway.x-sky.x)<1&&halfway.y>sky.y,'Vertical descent stays in the launch column')
         press('attentionGap:covered')
         check(show()==='waiting','A fully covered island pauses the cue')
         values.motion=previousMotion

@@ -48,6 +48,7 @@ var waving_for_attention := false
 var attention_routine := Attention.Routine.NONE
 var attention_hand := 0
 var attention_air := Vector3.INF
+var attention_running := false
 var quiet_until := 0
 var reported_until := 0
 var reviewed := false
@@ -99,6 +100,10 @@ var _reading_delivery := false
 var _taking_walk := false
 var _attention_windows: Array[Rect2] = []
 var _blocked_attention_spots: Array[Vector2] = []
+var _launch_windows: Array[Rect2] = []
+var _launch_view := Transform3D.IDENTITY
+var _launch_viewport := Rect2()
+var _launch_fov := .0
 
 func is_helper() -> bool:
     return subagent or (not token and not session.is_empty())
@@ -217,9 +222,11 @@ func reset_route() -> void:
     _reached = false
     waving_for_attention = false
     attention_air = Vector3.INF
+    attention_running = false
     _reset = true
 
 func _new_plan() -> void:
+    attention_running = false
     points.clear()
     route_id += 1
     station = ""
@@ -385,19 +392,72 @@ func _hold_attention(guest: Dictionary, space: Attention) -> void:
         _reached = true
         waving_for_attention = true
     look_at = space.camera.global_position
-    if attention_air.is_finite():
-        look_at += guest.actor.position - attention_air
+
+func _launch_is_clear(world, guest: Dictionary, point: Vector2) -> bool:
+    if _blocked_attention_spots.any(func(blocked: Vector2): return point.distance_squared_to(blocked) < .09):
+        return false
+    return _safe(world, guest, point, 1.28) and not _attention_reserved(world, point)
+
+func _ready_to_lift(guest: Dictionary, at: Vector2, space: Attention, air: Vector3) -> void:
+    _hold_attention(guest, space)
+    # The planned point can differ from the last step by a few centimeters.
+    # Keep the ascent and the landing directly above the feet that stopped.
+    attention_air = Vector3(at.x, air.y, at.y)
+    _launch_windows.assign(space.windows)
+    _launch_view = space.camera.global_transform
+    _launch_viewport = space.viewport
+    _launch_fov = space.camera.fov
+
+func _launch_view_moved(space: Attention) -> bool:
+    if space.viewport != _launch_viewport or space.windows.size() != _launch_windows.size(): return true
+    var camera := space.camera.global_transform
+    if camera.origin.distance_squared_to(_launch_view.origin) > .018 \
+            or camera.basis.z.dot(_launch_view.basis.z) < .9998 or absf(space.camera.fov - _launch_fov) > .45:
+        return true
+    for i in _launch_windows.size():
+        var frame := space.windows[i]
+        var before := _launch_windows[i]
+        if frame.position.distance_squared_to(before.position) > 4. or frame.size.distance_squared_to(before.size) > 4.:
+            return true
+    return false
+
+func land_balloon(actor) -> bool:
+    if actor.assignment != "balloon_attention": return false
+    var balloons: Attention.Balloons = actor._field.balloons
+    if balloons.phase == Attention.Balloons.Phase.DONE:
+        actor.set_assignment("")
+        return false
+    if balloons.land(): reset_route()
+    look_at = _launch_view.origin - actor.attention_offset
+    return true
+
+func _continue_balloon(world, actor, space: Attention) -> bool:
+    if actor.assignment != "balloon_attention": return false
+    var balloons: Attention.Balloons = actor._field.balloons
+    if balloons.phase >= Attention.Balloons.Phase.DESCEND or not window_attention or not space or not space.visible \
+            or not attention_air.is_finite() or world.editing or world.free_cam \
+            or not space.allows(Attention.Routine.BALLOONS) or _launch_view_moved(space):
+        return land_balloon(actor)
+    if balloons.phase == Attention.Balloons.Phase.HOVER and _retry <= .0:
+        if not space.balloon_sight(world, actor, attention_air): return land_balloon(actor)
+        _retry = .28
+    look_at = space.camera.global_position - actor.attention_offset
+    return true
 
 func _plan_attention(world, guest: Dictionary, at: Vector2, space: Attention, routine: Attention.Routine) -> bool:
     if routine == Attention.Routine.BALLOONS:
-        var airborne := space.balloon_spot(world, guest.actor)
+        var airborne := space.balloon_spot(world, guest.actor, func(point: Vector2): return _launch_is_clear(world, guest, point))
         if not airborne.is_finite(): return false
+        var point := Vector2(airborne.x, airborne.z)
+        reset_route()
         attention_routine = routine
-        waving_for_attention = false
-        _hold_attention(guest, space)
-        attention_air = airborne
-        look_at += guest.actor.position - airborne
-        _retry = .28
+        if point.distance_squared_to(at) < .018:
+            _ready_to_lift(guest, at, space, airborne)
+        else:
+            attention_air = airborne
+            desired = point
+            _reset = false
+            _retry = .21
         return true
     for point: Vector2 in space.spots(world, guest.actor, at, routine):
         if _blocked_attention_spots.any(func(blocked: Vector2): return point.distance_squared_to(blocked) < .09): continue
@@ -417,6 +477,26 @@ func _plan_attention(world, guest: Dictionary, at: Vector2, space: Attention, ro
         return true
     return false
 
+func _run_from_strike(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
+    var eye := space.camera.global_position
+    var forward := (Vector2(eye.x, eye.z) - at).normalized()
+    for distance: float in [2.48, 1.84, 1.22, .77]:
+        for angle: float in [.0, -.32, .32, -.57, .57]:
+            var target := at + forward.rotated(angle) * distance
+            if not _safe(world, guest, target, 1.28) or _attention_reserved(world, target): continue
+            if not space.fits(world, guest.actor, target, Attention.Routine.WAVE, 0, 6.): continue
+            if not space.clear_sight(world, guest.actor, target, Attention.Routine.WAVE, 0): continue
+            if not space.clear_sight(world, guest.actor, at.lerp(target, .5), Attention.Routine.WAVE, 0): continue
+            var feet := Vector3(target.x, world.altitude(target), target.y)
+            if space.camera.unproject_position(feet).y > space.viewport.end.y - 10.: continue
+            if world._try_move(at, target - at, .365).distance_to(target) > .08: continue
+            reset_route()
+            desired = target
+            _reset = false
+            attention_running = true
+            return true
+    return false
+
 func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
     if not space.visible:
         if not _reset: reset_route()
@@ -428,14 +508,29 @@ func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bo
     var routine := attention_routine
     var actor = guest.actor
     var destination := desired if desired.is_finite() else goal
+    if attention_running:
+        if space.raining and not space.reduced_motion and not _reached and at.distance_to(destination) > .18 \
+                and space.fits(world, actor, destination, Attention.Routine.WAVE, 0):
+            return false
+        # The run ends on the ground. Route back to a clear, repeatable stage.
+        reset_route()
+    elif actor.assignment == "rain_umbrella" and actor._field.umbrella.finished() \
+            and space.raining and not space.reduced_motion and waving_for_attention:
+        if _run_from_strike(world, guest, at, space): return false
+        # In a very small clearing, take out a new umbrella where we stand.
+        actor._field.umbrella.begin()
     if space.allows(routine) and not _reset:
         var check_sight := not waving_for_attention or _retry <= .0
         var arrived := waving_for_attention or _reached or at.distance_squared_to(destination) < .18 * .18
         if routine == Attention.Routine.BALLOONS:
-            if space.balloon_fits(attention_air) and (not check_sight or space.balloon_sight(world, attention_air)):
-                _hold_attention(guest, space)
-                if check_sight: _retry = .28
+            var air := Vector3(at.x, attention_air.y, at.y) if arrived else attention_air
+            if space.balloon_fits(actor, air) and (not check_sight or space.balloon_sight(world, actor, air)):
+                if not arrived: return false
+                # The last step can still be braking or turning. Commit the
+                # column at the actual stopping point on the equip frame.
+                _ready_to_lift(guest, at, space, air)
                 return true
+            if arrived and destination.is_finite(): _blocked_attention_spots.append(destination)
         elif arrived:
             if space.fits(world, actor, at, routine, attention_hand) \
                     and (not check_sight or space.clear_sight(world, actor, at, routine, attention_hand)):
@@ -577,6 +672,7 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
     guest.target = at
     guest.home = home if area==work_area else at
     pace = .0
+    if _continue_balloon(world, guest.actor, space): return
     var following := follows_player() and not seeking
     if world.editing or world.free_cam or (not seeking and not following and (action in FINISHED or action=="question")): return
     if props.island_seat:
@@ -628,7 +724,8 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
         return
     look_at = Vector3.INF
     guest.target = points[0]
-    if window_attention and attention_routine == Attention.Routine.KNOCK: pace = 2.57
+    if attention_running: pace = 5.36
+    elif window_attention: pace = 2.39
     elif seeking or following: pace = clampf(at.distance_to(player)*1.33,2.85,5.8)
     elif _taking_walk: pace = 1.22+.24*float(posmod(identity.hash(),7))/6.
     else: pace = 1.68

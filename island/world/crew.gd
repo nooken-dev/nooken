@@ -446,8 +446,10 @@ func advance(dt: float, animate := true) -> void:
             continue
         if work.token and not work.is_helper():
             work.review(foreground==work.token and work.selected and not _opening.has(work.token),dt)
-        # Finish transitions already underway even when Work Focus suspends the island.
-        if not animate and not work.passage: continue
+        # A balloon signal lands when Work Focus hides the island.
+        if not animate and not work.passage:
+            if work.name: work.land_balloon(world.visitors[work.name].actor)
+            continue
         if animate and not work.token and work.live=="question":
             work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         if work.dismissed or (work.reviewed and not work.aside and not work.follow_player):

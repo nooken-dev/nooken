@@ -660,9 +660,13 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var dip := -.047 * (_motion - _pickup * uphill) * (1. - _gait.move)
 	dip += .022 * cheer + .014 * cheer * toe_wave
 	dip -= .008 * _sleepy
+	if on_assignment:
+		dip -= _field.crouch
 	if _walls:
 		dip -= _walls.duck
 	var pelvis := _gait.update(_frame, floor_height, speed, dt, _sit, dip, toe, _age, flat_floor_height)
+	if on_assignment and _field.dangle > .0:
+		_gait.dangle(_field.dangle, _field.elapsed)
 	footfall = _gait.landed
 	var swing := _gait.swing
 	var sway := _gait.sway
@@ -704,7 +708,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	for i in 2:
 		_arm(i, breath)
 	_attachments(action)
-	_attention_lift(dt)
+	_attention_lift()
 	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
@@ -714,13 +718,9 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_lie_down()
 
 
-func _attention_lift(dt: float) -> void:
-	# Walking and footing stay anchored to the ground as balloons lift the rig.
-	var target := Vector3.ZERO
-	if assignment == "balloon_attention" and _field.balloon_target.is_finite():
-		target = _TASK.Balloons.lift(global_position, _field.balloon_target, _field.elapsed)
-	attention_offset = attention_offset.lerp(target, 1. - exp(-dt * (7. if target == Vector3.ZERO else 4.)))
-	if attention_offset.length_squared() < .0001: attention_offset = Vector3.ZERO
+func _attention_lift() -> void:
+	# A jump or a balloon ride only moves the dressed rig along world up.
+	attention_offset = Vector3.UP * _field.lift if assignment else Vector3.ZERO
 	_attention_model_offset = global_basis.inverse() * attention_offset if not attention_offset.is_zero_approx() else Vector3.ZERO
 	_model.position += _attention_model_offset
 

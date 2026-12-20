@@ -131,6 +131,7 @@ function symbolsAndLists(){
 const attentionGaps={side:'Side gap',sky:'Sky gap',covered:'Covered'}
 const attentionStatus={knock:'Foreground knocks',umbrella:'Rain umbrella',balloons:'Balloon torch',wave:'Raised paw',waiting:'Waiting for space'}
 const attentionDemo={gap:'side',rain:false,routine:'knock'}
+const strikeDelay=()=>2.85+Math.random()*2.4+'s'
 function attentionChoice(fresh=false){
   const {gap,rain,routine}=attentionDemo
   const available=gap==='covered'?[]:gap==='sky'?(values.motion?[]:['balloons']):
@@ -143,6 +144,14 @@ function refreshAttention(fresh=false){
   if(!demo)return
   const {gap,rain,routine}=attentionDemo
   const scene=demo.querySelector('.attention-scene')
+  if(scene.dataset.routine==='balloons'&&routine!=='balloons'&&!values.motion){
+    const worker=getComputedStyle(scene.querySelector('.attention-worker'))
+    scene.style.setProperty('--lift',worker.bottom)
+    scene.style.setProperty('--column',worker.left)
+    scene.dataset.landing=''
+  }
+  if(values.motion||routine==='balloons')delete scene.dataset.landing
+  if(routine==='umbrella'&&(fresh||scene.dataset.routine!==routine))scene.style.setProperty('--wait',strikeDelay())
   if(fresh){scene.dataset.routine='';scene.getBoundingClientRect()}
   Object.assign(scene.dataset,{gap,routine})
   demo.querySelector('[role=status]').textContent=attentionStatus[routine]
@@ -151,6 +160,14 @@ function refreshAttention(fresh=false){
     button.setAttribute('aria-pressed',String(button.dataset.act===`attentionGap:${gap}`))
   }
 }
+document.addEventListener('animationend',event=>{
+  const scene=event.target.closest('.attention-scene')
+  if(!scene)return
+  if(event.animationName==='cue-land'){
+    delete scene.dataset.landing
+    refreshAttention(true)
+  }else if(event.animationName==='cue-dash'&&scene.dataset.routine==='umbrella')refreshAttention(true)
+})
 commands.attentionGap=gap=>{attentionDemo.gap=gap;refreshAttention()}
 commands.attentionRain=()=>{attentionDemo.rain=!attentionDemo.rain;refreshAttention()}
 commands.attentionReplay=()=>refreshAttention(true)
@@ -162,17 +179,24 @@ function attentionExample(){
   const theme=values.theme===0||values.theme===2&&systemDark.matches?'dark':'light'
   const layers={
     letters:'attention_knock.letters',outline:'attention_knock.ink',cloth:'attention_umbrella.cloth',
-    trim:'attention_umbrella.trim',rib:'attention_umbrella.frame',flame:'attention_umbrella.ember',
-    bolt:'attention_umbrella.bolt_fringe',lagoon:'attention_balloons.lagoon',sun:'attention_balloons.sun',
+    trim:'attention_umbrella.trim',panel:'attention_umbrella.panel',rib:'attention_umbrella.frame',flame:'attention_umbrella.ember',
+    bolt:'attention_umbrella.bolt_fringe',corona:'attention_umbrella.corona',spark:'attention_umbrella.spark',
+    soot:'attention_umbrella.smoke',vapor:'attention_umbrella.vapor',lagoon:'attention_balloons.lagoon',sun:'attention_balloons.sun',
     berry:'attention_balloons.berry',torch:'attention_balloons.light',
   }
   const colors=Object.entries(layers).map(([key,value])=>`--cue-${key}:${resolve(role(value,theme),theme)}`).join(';')
   const sample=`<div data-attention-demo>
-    <div class="attention-scene" data-gap="${gap}" data-routine="${routine}" style="${esc(colors)}" aria-hidden="true">
+    <div class="attention-scene" data-gap="${gap}" data-routine="${routine}" style="${esc(colors)};--wait:${strikeDelay()}" aria-hidden="true">
       <div class="attention-worker"><img src="${portraits.axolotl}" alt="">
+        <i class="attention-paw"></i>
         <div class="attention-knocks"><b>KNOCK!</b><b>KNOCK!</b><b>KNOCK!</b></div>
-        <div class="attention-umbrella"><i></i><b></b><em></em></div><div class="attention-bolt"></div>
-        <div class="attention-balloons"><i></i><i></i><i></i></div><i class="attention-torch"></i>
+        <div class="attention-umbrella"><i></i><b></b><em></em>
+          <svg class="attention-bolt" viewBox="0 0 100 140" preserveAspectRatio="none" fill="none" stroke-linejoin="round">
+            <path d="M77 0 59 26 62 32 45 46 49 54 30 77 48 79 37 93 55 106 49 115 53 120 50 140"/>
+            <path d="M45 46 23 55 27 60 5 83M48 79 67 75 73 87 83 86 98 99M55 106 76 113 73 119 87 128"/>
+          </svg>
+        </div>
+        <div class="attention-balloons"><i></i><i></i><i></i></div><i class="attention-lamp"></i><i class="attention-torch"></i>
       </div><div class="attention-window"><i></i></div>
     </div>
     <div class="attention-options actions">${Object.entries(attentionGaps).map(([id,label])=>
@@ -180,7 +204,7 @@ function attentionExample(){
       ${button('Rain',`data-act="attentionRain" aria-pressed="${rain}"`)}
       ${act('New request','attentionReplay','reload')}</div>
     <p role="status">${attentionStatus[routine]}</p></div>`
-  return text('Agent attention','The worker repeats a cue while there’s room for it. Rain enables the umbrella. Move the sample window to try the balloon torch or cover the island.',sample)
+  return text('Agent attention','Workers walk into view and repeat a cue while it fits. Try a new request in rain for the umbrella. Leave sky open for a wave and an SOS signal. Moving the window brings the worker straight down before another walk.',sample)
 }
 function hud(){
   return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,

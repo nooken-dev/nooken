@@ -285,10 +285,13 @@ func _return(world, guest: Dictionary, player: Vector2, dt: float, crowd: Crowd)
 
 func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: Vector2, dt: float, crowd: Crowd) -> Vector2:
 	speed = .0
+	var actor = guest.actor
+	if actor.assignment == "balloon_attention":
+		guest.vel = Vector2.ZERO
+		return goal
 	if _away > .0:
 		_return(world, guest, goal, dt, crowd)
 		return goal
-	var actor = guest.actor
 	if not actor.visible:
 		return goal
 	var at := crowd.positions[crowd.current]

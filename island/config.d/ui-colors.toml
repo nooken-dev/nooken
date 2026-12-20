@@ -235,10 +235,19 @@ pocket_pressed_dark = "#36546c"
 pocket_outline_dark = "#879cac"
 
 # Agent request surfaces, text and device keys.
-# Cyan fringe of the umbrella's lightning strike.
-attention_lightning = "#55dcff"
+# Helium balloon and water droplets.
+attention_lagoon = "#55dcff"
+# Ionized air along the lightning channel and the fading outer glow.
+attention_lightning = "#8be4ff"
+attention_corona = "#7065ed"
 # Dark metal of the umbrella's exposed ribs.
 attention_umbrella_frame = "#392e37"
+# Tangerine fabric, the burning hem and its amber core, soot and lit vapor.
+attention_canopy = "#ff9034"
+attention_fire = "#ff4014"
+attention_flame_core = "#ffab23"
+attention_ash = "#392f40"
+attention_vapor = "#c3c5d7"
 # Rose-colored balloon on the outer tether.
 attention_balloon_berry = "#ef769c"
 request_surface_light = "#fff2d9"
