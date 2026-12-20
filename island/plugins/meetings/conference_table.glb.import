@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://c1sqngeir54y"
-path="res://.godot/imported/conference_table.glb-ce9920155f54c7c085ec56f749354062.scn"
+path="res://.godot/imported/conference_table.glb-76e4c3cf43968921d56e5280eabc773e.scn"
 
 [deps]
 
 source_file="res://plugins/meetings/conference_table.glb"
-dest_files=["res://.godot/imported/conference_table.glb-ce9920155f54c7c085ec56f749354062.scn"]
+dest_files=["res://.godot/imported/conference_table.glb-76e4c3cf43968921d56e5280eabc773e.scn"]
 
 [params]
 

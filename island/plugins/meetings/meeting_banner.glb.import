@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dfwjt10bo6wmt"
-path="res://.godot/imported/meeting_banner.glb-6471ace3fbaf008e736fc47144226566.scn"
+path="res://.godot/imported/meeting_banner.glb-edfc478d30ccf75ed46bb8d94a5d9e90.scn"
 
 [deps]
 
 source_file="res://plugins/meetings/meeting_banner.glb"
-dest_files=["res://.godot/imported/meeting_banner.glb-6471ace3fbaf008e736fc47144226566.scn"]
+dest_files=["res://.godot/imported/meeting_banner.glb-edfc478d30ccf75ed46bb8d94a5d9e90.scn"]
 
 [params]
 
