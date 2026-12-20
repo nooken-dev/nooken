@@ -235,8 +235,12 @@ pocket_pressed_dark = "#36546c"
 pocket_outline_dark = "#879cac"
 
 # Agent request surfaces, text and device keys.
-# Cyan fringe of the attention lantern's lightning strike.
-lantern_lightning = "#55dcff"
+# Cyan fringe of the umbrella's lightning strike.
+attention_lightning = "#55dcff"
+# Dark metal of the umbrella's exposed ribs.
+attention_umbrella_frame = "#392e37"
+# Rose-colored balloon on the outer tether.
+attention_balloon_berry = "#ef769c"
 request_surface_light = "#fff2d9"
 request_hover_light = "#ffeacc"
 request_pressed_light = "#ffdfab"

@@ -1,14 +1,22 @@
 extends RefCounted
-## Project the space a standing visitor needs for a lantern or a knock.
+## Project the space each routine needs in the parts of the island still visible.
 ## Window frames and camera projections are both in viewport coordinates.
-const Lantern := preload("res://people/attention_lantern.gd")
+const Umbrella := preload("res://people/attention_umbrella.gd")
+const Balloons := preload("res://people/attention_balloons.gd")
 const Knock := preload("res://people/attention_knock.gd")
+const Art := preload("res://people/attention_art.gd")
 const SAMPLES := [.1, .3, .5, .7, .9]
-const LANTERN_SAMPLES := [.08, .22, .36, .5, .64, .78, .92]
+const FOREGROUND_X := [.50, .35, .65, .20, .80, .10, .90]
+const FOREGROUND_Y := [.965, .92, .84, .75, .64, .52, .36]
+const SKY_DEPTHS := [12., 16., 20., 25., 31., 38., 46., 55., 66.]
+enum Routine { NONE, KNOCK, UMBRELLA, BALLOONS, WAVE }
 var camera: Camera3D
 var viewport: Rect2
 var windows: Array[Rect2]
-var knock_enabled := true
+var visible := true
+var reduced_motion := false
+var outdoors := true
+var raining := false
 var _exposed: Array[Rect2] = []
 var _sampled := false
 
@@ -17,25 +25,39 @@ func _init(view: Camera3D, bounds: Rect2, frames: Array[Rect2]) -> void:
     viewport = bounds
     windows = frames
 
-func fits(world, actor, at: Vector2, margin := 0., lantern := false, hand := -1) -> bool:
+func allows(routine: Routine) -> bool:
+    match routine:
+        Routine.KNOCK: return not reduced_motion
+        Routine.UMBRELLA: return raining
+        Routine.BALLOONS: return outdoors and not reduced_motion
+        Routine.WAVE: return true
+        _: return false
+
+func fits(world, actor, at: Vector2, routine: Routine, hand: int, margin := .0) -> bool:
+    if not at.is_finite(): return false
     var height: float = actor.pick_height()
     var feet := Vector3(at.x, world.altitude(at), at.y)
-    var chest := feet + Vector3.UP * height * .44
+    var half_width := .60 if actor.kind == "axolotl" else .55
+    var width := 2. * half_width
+    var bottom := feet if routine == Routine.KNOCK else feet + Vector3.UP * height * .44
     var top := feet + Vector3.UP * (height + .12)
-    if camera.is_position_behind(top) or camera.is_position_behind(chest): return false
+    if camera.is_position_behind(top) or camera.is_position_behind(bottom): return false
     # Include room beside the model for a raised paw.
-    var side := camera.global_basis.x * (.60 if actor.kind == "axolotl" else .55)
+    var side := camera.global_basis.x * half_width
     var body := Rect2(camera.unproject_position(top - side), Vector2.ZERO)
     body = body.expand(camera.unproject_position(top + side))
-    body = body.expand(camera.unproject_position(chest - side))
-    body = body.expand(camera.unproject_position(chest + side))
+    body = body.expand(camera.unproject_position(bottom - side))
+    body = body.expand(camera.unproject_position(bottom + side))
     if not _uncovered(body.grow(margin)): return false
-    if not lantern: return true
-    if hand >= 0: return _lantern_uncovered(feet, height, hand, margin)
-    return _lantern_uncovered(feet, height, 0, margin) or _lantern_uncovered(feet, height, 1, margin)
-
-func _lantern_uncovered(feet: Vector3, height: float, hand: int, margin: float) -> bool:
-    var sweep := Lantern.sweep_bounds(camera, feet, height, hand)
+    var sweep: Rect2
+    match routine:
+        Routine.KNOCK:
+            var shoes := AABB(Vector3(-half_width, -.025, -.36), Vector3(width, .20, .77))
+            var footing := Art.projected(camera, shoes, Transform3D(Art.face_camera(camera, feet), feet))
+            if not footing.has_area() or not _uncovered(footing.grow(margin)): return false
+            sweep = Knock.sweep_bounds(camera, feet, height, hand)
+        Routine.UMBRELLA: sweep = Umbrella.sweep_bounds(camera, feet, height, hand, reduced_motion)
+        _: return true
     return sweep.has_area() and _uncovered(sweep.grow(margin))
 
 func _uncovered(frame: Rect2) -> bool:
@@ -44,36 +66,19 @@ func _uncovered(frame: Rect2) -> bool:
         if window.intersects(frame): return false
     return true
 
-func clear_sight(world, actor, at: Vector2, lantern := false, hand := 0) -> bool:
+func clear_sight(world, actor, at: Vector2, routine: Routine, hand: int) -> bool:
     var feet := Vector3(at.x, world.altitude(at), at.y)
     var height: float = actor.pick_height()
     var head := feet + Vector3.UP * height * .86
     if not _clear_ray(world, head): return false
-    if not lantern: return true
-    var light := Lantern.estimated_grip(camera, feet, height, hand) * (Lantern.turn(0., true, hand) * Lantern.LIGHT_AT)
-    return _clear_ray(world, light) or _clear_ray(world, light + Vector3.UP * .15)
+    match routine:
+        Routine.KNOCK: return _clear_ray(world, Knock.estimated_impact(camera, feet, height, hand))
+        Routine.UMBRELLA: return _clear_ray(world, Umbrella.estimated_grip(camera, feet, height, hand) * Umbrella.TIP)
+        _: return true
 
-func available_hand(world, actor, at: Vector2, preferred: int, margin: float) -> int:
-    var feet := Vector3(at.x, world.altitude(at), at.y)
-    var height: float = actor.pick_height()
+func available_hand(world, actor, at: Vector2, routine: Routine, preferred: int, margin: float) -> int:
     for hand: int in [preferred, 1 - preferred]:
-        if _lantern_uncovered(feet, height, hand, margin) and clear_sight(world, actor, at, true, hand):
-            return hand
-    return -1
-
-func knock_fits(world, actor, at: Vector2, hand: int, margin := 0.) -> bool:
-    if not at.is_finite() or not fits(world, actor, at, margin): return false
-    var feet := Vector3(at.x, world.altitude(at), at.y)
-    var shape := Knock.sweep_bounds(camera, feet, actor.pick_height(), hand)
-    return shape.has_area() and _uncovered(shape.grow(margin))
-
-func knock_sight(world, actor, at: Vector2, hand: int) -> bool:
-    var feet := Vector3(at.x, world.altitude(at), at.y)
-    return clear_sight(world, actor, at) and _clear_ray(world, Knock.estimated_impact(camera, feet, actor.pick_height(), hand))
-
-func knock_hand(world, actor, at: Vector2, preferred: int) -> int:
-    for hand: int in [preferred, 1 - preferred]:
-        if knock_fits(world, actor, at, hand, 9.) and knock_sight(world, actor, at, hand):
+        if fits(world, actor, at, routine, hand, margin) and clear_sight(world, actor, at, routine, hand):
             return hand
     return -1
 
@@ -109,54 +114,65 @@ func _exposed_areas() -> Array[Rect2]:
             _exposed = remainder
     return _exposed
 
-func knock_spots(world, actor, start: Vector2) -> Array[Vector2]:
-    var candidates: Array[Vector2] = []
-    var scores: Dictionary[Vector2, float] = {}
-    var anchor: float = actor.pick_height() * .74
-    var plane := Plane(Vector3.UP, world.altitude(start) + anchor)
-    var start_depth := -camera.to_local(Vector3(start.x, plane.d, start.y)).z
-    if start_depth <= 8.8 and (knock_fits(world, actor, start, 0, 9.) or knock_fits(world, actor, start, 1, 9.)):
-        scores[start] = start_depth
-        candidates.append(start)
-    for area: Rect2 in _exposed_areas():
-        # Start with the strips nearest the bottom of the view. Project a
-        # face-height point so a large head can still fit at the new depth.
-        for y: float in [.95, .86, .75, .63, .51, .39, .27]:
-            for x: float in [.50, .35, .65, .20, .80, .10, .90]:
-                var screen := area.position + area.size * Vector2(x, y)
-                var hit: Variant = plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
-                if hit == null: continue
-                var at := Vector2(hit.x, hit.z)
-                var travel := start.distance_to(at)
-                var depth := -camera.to_local(Vector3(at.x, world.altitude(at) + anchor, at.y)).z
-                if travel > 11. or depth > maxf(6.5, start_depth + .36): continue
-                if not knock_fits(world, actor, at, 0, 9.) and not knock_fits(world, actor, at, 1, 9.): continue
-                scores[at] = depth + .17 * travel
-                candidates.append(at)
-    candidates.sort_custom(func(a: Vector2, b: Vector2): return scores[a] < scores[b])
-    return candidates
-
-func spots(world, actor, start: Vector2, lantern := false) -> Array[Vector2]:
-    _exposed_areas()
-    var candidates: Array[Vector2] = []
-    if lantern:
-        # The lantern stands to one side of the visitor. Try short steps
-        # around the current spot before sampling the larger open areas.
+func spots(world, actor, start: Vector2, routine: Routine) -> Array[Vector2]:
+    var foreground := routine == Routine.KNOCK
+    var candidates: Array[Vector2] = [start]
+    if routine == Routine.UMBRELLA:
         var side := Vector2(camera.global_basis.x.x, camera.global_basis.x.z).normalized()
         for distance: float in [.38, .68, 1.02, 1.48, 2.08]:
             for direction in 8:
-                var nearby := start + side.rotated(direction * TAU / 8.) * distance
-                if fits(world, actor, nearby, 10., true): candidates.append(nearby)
-    var height: float = world.altitude(start) + actor.pick_height() * (.94 if lantern else .72)
+                candidates.append(start + side.rotated(direction * TAU / 8.) * distance)
+    var height: float = world.altitude(start) if foreground else world.altitude(start) + actor.pick_height() * .80
     var plane := Plane(Vector3.UP, height)
-    var samples := LANTERN_SAMPLES if lantern else SAMPLES
-    for area: Rect2 in _exposed:
-        for y: float in samples:
-            for x: float in samples:
-                var screen := area.position + area.size * Vector2(x,y)
-                var hit = plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
-                if hit == null: continue
-                var at := Vector2(hit.x, hit.z)
-                if fits(world, actor, at, 10., lantern): candidates.append(at)
-    candidates.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(start) < b.distance_squared_to(start))
+    for area: Rect2 in _exposed_areas():
+        for y: float in (FOREGROUND_Y if foreground else SAMPLES):
+            for x: float in (FOREGROUND_X if foreground else SAMPLES):
+                var screen := area.position + area.size * Vector2(x, y)
+                var hit: Variant = plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
+                if hit != null: candidates.append(Vector2(hit.x, hit.z))
+    if not foreground:
+        candidates.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(start) < b.distance_squared_to(start))
+        return candidates
+    var scores: Dictionary[Vector2, float] = {}
+    var origin := camera.unproject_position(Vector3(start.x, world.altitude(start), start.y))
+    for at: Vector2 in candidates:
+        var feet := Vector3(at.x, world.altitude(at), at.y)
+        var screen := camera.unproject_position(feet)
+        var travel := start.distance_to(at)
+        var foreground_y := (screen.y - viewport.position.y) / viewport.size.y
+        if foreground_y >= .59 and foreground_y <= .94 and travel <= 16. and not camera.is_position_behind(feet):
+            scores[at] = screen.y - viewport.size.y * .004 * travel - .08 * absf(screen.x - origin.x)
+    candidates.assign(scores.keys())
+    candidates.sort_custom(func(a: Vector2, b: Vector2): return scores[a] > scores[b])
     return candidates
+
+func balloon_fits(feet: Vector3, margin := .0) -> bool:
+    if not feet.is_finite(): return false
+    var frame := Balloons.sweep_bounds(camera, feet)
+    return frame.has_area() and _uncovered(frame.grow(margin))
+
+func balloon_sight(world, feet: Vector3) -> bool:
+    return feet.y > world.altitude(Vector2(feet.x, feet.z)) + .72 \
+        and _clear_ray(world, feet) and _clear_ray(world, feet + Vector3.UP * 2.33)
+
+func balloon_spot(world, actor) -> Vector3:
+    var sky := Rect2(viewport.position, viewport.size * Vector2(1., .32))
+    var reserved: Array[Rect2] = []
+    for guest: Dictionary in world.visitors.values():
+        var work = guest.get("work")
+        if work and guest.actor != actor and work.attention_air.is_finite():
+            reserved.append(Balloons.sweep_bounds(camera, work.attention_air).grow(8.))
+    for depth: float in SKY_DEPTHS:
+        for hole: Rect2 in _exposed_areas():
+            var area := hole.intersection(sky)
+            if not area.has_area(): continue
+            # The dock can split one usable sky lane into several smaller rectangles.
+            for y: float in [.54, .79, .29, .93, .10]:
+                for x: float in FOREGROUND_X:
+                    var screen := area.position + area.size * Vector2(x, y)
+                    var feet := camera.project_position(screen, depth) - Vector3.UP * Balloons.HEIGHT * .47
+                    if not balloon_fits(feet, 6.) or not balloon_sight(world, feet): continue
+                    var frame := Balloons.sweep_bounds(camera, feet)
+                    if not reserved.any(func(other: Rect2): return other.intersects(frame)):
+                        return feet
+    return Vector3.INF

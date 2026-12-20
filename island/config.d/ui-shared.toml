@@ -45,22 +45,29 @@ letters = "$selection_accent"
 ink = "$heading"
 glass = "$mint_highlight_text"
 
-[ui.palette.shared.attention_lantern]
+[ui.palette.shared.attention_umbrella]
 # White center and cyan fringe of the lightning strike.
 bolt_core = "$raised_surface"
-bolt_fringe = "$lantern_lightning"
-# Cool tint of the scenery and the air ripple at the point of impact.
-strike_light = "$secondary"
-# Enamel inside the shutters and on the lantern's case.
-enamel = "$primary"
-# Brass shutter edges, handle bands and fittings.
-brass = "$selection_accent"
-# Amber light inside the lens and its warm spill.
+bolt_fringe = "$attention_lightning"
+# Waterproof fabric and the seam trim and handle.
+cloth = "$primary"
+trim = "$selection_accent"
+# Umbrella ribs and the shaft inside the fabric.
+frame = "$attention_umbrella_frame"
+# Colors at the edge and center of the flames.
 ember = "$warning_accent"
-# Pale bands around the lens.
+spark = "$selection_accent"
+
+[ui.palette.shared.attention_balloons]
+# The three helium envelopes.
+lagoon = "$attention_lightning"
+sun = "$selection_accent"
+berry = "$attention_balloon_berry"
+# Harness straps, torch casing and hardware.
+harness = "$attention_umbrella_frame"
+trim = "$selection_accent"
+# Warm-white torch lens, beam and glare.
 light = "$request_surface_light"
-# Gold sparks thrown from the finial when lightning hits.
-mote = "$selection_accent"
 
 [ui.palette.shared.board]
 # Overlay color for board style.

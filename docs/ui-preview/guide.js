@@ -128,6 +128,60 @@ function symbolsAndLists(){
     text('Tables','Keep headers and row numbers in sight. Align text left and numbers right. Outline the active cell and fill search matches. Reveal long values for editing.',
       actions(jump('Try a table','pockets-title','grid'),find('Table sizes','Metrics','table_')))
 }
+const attentionGaps={side:'Side gap',sky:'Sky gap',covered:'Covered'}
+const attentionStatus={knock:'Foreground knocks',umbrella:'Rain umbrella',balloons:'Balloon torch',wave:'Raised paw',waiting:'Waiting for space'}
+const attentionDemo={gap:'side',rain:false,routine:'knock'}
+function attentionChoice(fresh=false){
+  const {gap,rain,routine}=attentionDemo
+  const available=gap==='covered'?[]:gap==='sky'?(values.motion?[]:['balloons']):
+    [...(rain?['umbrella']:[]),...(values.motion?[]:['knock']),'wave']
+  attentionDemo.routine=!fresh&&available.includes(routine)?routine:available[0]||'waiting'
+}
+function refreshAttention(fresh=false){
+  attentionChoice(fresh)
+  const demo=$('[data-attention-demo]')
+  if(!demo)return
+  const {gap,rain,routine}=attentionDemo
+  const scene=demo.querySelector('.attention-scene')
+  if(fresh){scene.dataset.routine='';scene.getBoundingClientRect()}
+  Object.assign(scene.dataset,{gap,routine})
+  demo.querySelector('[role=status]').textContent=attentionStatus[routine]
+  demo.querySelector('[data-act="attentionRain"]').setAttribute('aria-pressed',String(rain))
+  for(const button of demo.querySelectorAll('[data-act^="attentionGap:"]')){
+    button.setAttribute('aria-pressed',String(button.dataset.act===`attentionGap:${gap}`))
+  }
+}
+commands.attentionGap=gap=>{attentionDemo.gap=gap;refreshAttention()}
+commands.attentionRain=()=>{attentionDemo.rain=!attentionDemo.rain;refreshAttention()}
+commands.attentionReplay=()=>refreshAttention(true)
+systemMotion.addEventListener('change',()=>queueMicrotask(()=>refreshAttention()))
+function attentionExample(){
+  attentionChoice()
+  const {gap,rain,routine}=attentionDemo
+  const {portraits}=gameData.agentRules
+  const theme=values.theme===0||values.theme===2&&systemDark.matches?'dark':'light'
+  const layers={
+    letters:'attention_knock.letters',outline:'attention_knock.ink',cloth:'attention_umbrella.cloth',
+    trim:'attention_umbrella.trim',rib:'attention_umbrella.frame',flame:'attention_umbrella.ember',
+    bolt:'attention_umbrella.bolt_fringe',lagoon:'attention_balloons.lagoon',sun:'attention_balloons.sun',
+    berry:'attention_balloons.berry',torch:'attention_balloons.light',
+  }
+  const colors=Object.entries(layers).map(([key,value])=>`--cue-${key}:${resolve(role(value,theme),theme)}`).join(';')
+  const sample=`<div data-attention-demo>
+    <div class="attention-scene" data-gap="${gap}" data-routine="${routine}" style="${esc(colors)}" aria-hidden="true">
+      <div class="attention-worker"><img src="${portraits.axolotl}" alt="">
+        <div class="attention-knocks"><b>KNOCK!</b><b>KNOCK!</b><b>KNOCK!</b></div>
+        <div class="attention-umbrella"><i></i><b></b><em></em></div><div class="attention-bolt"></div>
+        <div class="attention-balloons"><i></i><i></i><i></i></div><i class="attention-torch"></i>
+      </div><div class="attention-window"><i></i></div>
+    </div>
+    <div class="attention-options actions">${Object.entries(attentionGaps).map(([id,label])=>
+      button(label,`data-act="attentionGap:${id}" aria-pressed="${id===gap}"`)).join('')}
+      ${button('Rain',`data-act="attentionRain" aria-pressed="${rain}"`)}
+      ${act('New request','attentionReplay','reload')}</div>
+    <p role="status">${attentionStatus[routine]}</p></div>`
+  return text('Agent attention','The worker repeats a cue while there’s room for it. Rain enables the umbrella. Move the sample window to try the balloon torch or cover the island.',sample)
+}
 function hud(){
   return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
     art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
@@ -141,6 +195,7 @@ function hud(){
     text('Feedback',`Toasts look for clear space above the numbered pockets or beside open panels. If the screen is full, the phone keeps the message. A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade in place. Keep decisions and recovery actions on screen. Return focus after dismissal.`,
       actions(action('Try a message','try','bell'),jump('Popups','popups','more')))+
     block(toggle('motion','Reduce motion','Respect zero duration in U.seconds. Keep a still weather cue.'))+
+    attentionExample()+
     text('Dock and windows','Collapse dock labels before moving extra actions into More. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
     text('Window appearance','Match the settings and preview panels in size and align their top edges. Stack the preview above the controls on compact screens. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. Preview actions leave the original windows in place.',

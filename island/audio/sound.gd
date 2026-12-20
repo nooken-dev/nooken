@@ -22,7 +22,7 @@ const _FX := {
 	"success": preload("res://audio/fx/success.ogg"),
 	"error": preload("res://audio/fx/error.ogg"),
 	"notification": preload("res://audio/fx/notification.ogg"),
-	"lantern_thunder": preload("res://audio/fx/lantern_thunder.ogg"),
+	"attention_thunder": preload("res://audio/fx/lantern_thunder.ogg"),
 	"click": preload("res://audio/fx/click.ogg"),
 	"page": preload("res://audio/fx/page.ogg"),
 	"door": preload("res://audio/fx/door.ogg"),
@@ -343,7 +343,7 @@ func cue(kind: String) -> void:
 	if key in ["drop", "open", "close", "page", "door", "camera", "click", "screen_knock"]:
 		pitch = _rng.randf_range(.945, 1.053)
 	# Frequent actions should leave space for music and speech.
-	var gain:=_common_cue_gain if key in ["door","pickup","satchel","drop","print","dial","page","lantern_thunder"] else _cue_gain
+	var gain:=_common_cue_gain if key in ["door","pickup","satchel","drop","print","dial","page","attention_thunder"] else _cue_gain
 	_play(_FX[key], pitch, gain)
 
 

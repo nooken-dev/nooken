@@ -423,8 +423,10 @@ func advance(dt: float, animate := true) -> void:
         _window_rects = app.monitors.island_window_rects()
         if _window_rects:
             attention = Attention.new(world.camera, app.get_viewport().get_visible_rect(), _window_rects)
-            attention.knock_enabled = not app.get_viewport().disable_3d \
-                and not Config.preferred(db.settings, "preferences.display", "reduced_motion", false)
+            attention.visible = not app.get_viewport().disable_3d
+            attention.reduced_motion = Config.preferred(db.settings, "preferences.display", "reduced_motion", false)
+            attention.outdoors = db.outdoors(db.area)
+            attention.raining = attention.outdoors and world.weather.mode == "Rain"
     _door.refresh(app,island and not app.carry.dragging)
     var now := Time.get_ticks_msec()
     var step := minf(dt,.066)
@@ -524,10 +526,12 @@ func render() -> void:
         heads[name_] = face
         _occupied.append(face)
         var field = visitor.actor._field
-        if field and field.lantern and field.lantern.is_visible_in_tree():
-            _occupied.append(field.lantern.bounds(world.camera))
+        if field and field.umbrella and field.umbrella.is_visible_in_tree():
+            _occupied.append(field.umbrella.bounds(world.camera))
         if field and field.knock and field.knock.is_visible_in_tree():
             _occupied.append(field.knock.bounds(world.camera))
+        if field and field.balloons and field.balloons.is_visible_in_tree():
+            _occupied.append(Attention.Balloons.sweep_bounds(world.camera, visitor.actor.global_position + visitor.actor.attention_offset))
     if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     _occupied.append_array(_window_rects)
