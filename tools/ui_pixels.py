@@ -156,6 +156,8 @@ def capture_viewport(args, viewport, destination, manifest):
                               PUFFIN_UI_PIXELS_APPEARANCE=appearance, PUFFIN_UI_PIXELS_RESOLUTION=viewport)
             if args.live_web:
                 native_env["PUFFIN_UI_PIXELS_SYSTEM_SAMPLE"] = "1"
+                if args.web_platform == "omarchy":
+                    native_env["PUFFIN_UI_PIXELS_APP_CATALOG"] = "1"
             native_cmd = [
                 "dbus-run-session", "--", str(args.godot), "--path", str(args.project),
                 "--display-driver", "wayland", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",

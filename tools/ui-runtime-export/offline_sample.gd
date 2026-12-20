@@ -4,7 +4,9 @@ extends RefCounted
 
 const DATA := "res://offline_sample.dat"
 const OBJECTS := "res://offline_objects.pack"
+const AppCatalogSample := preload("res://desktop/app_catalog_sample.gd")
 const TableSheet := preload("res://table/sheet.gd")
+const TablePaste := preload("res://offline_table_paste.gd")
 const _MAX_TABLE_BYTES := 8 * 1024 * 1024
 const SystemSample := preload("res://offline_system_fixture.gd")
 const SHORTCUT_PROGRAMS := ["/sample/Apps/FieldNotes.AppImage", "/sample/Apps/ColorPicker", "/sample/Apps/MapEditor.AppImage"]
@@ -13,6 +15,7 @@ static var _options: Dictionary
 
 var _root: String
 var _sample_table := {}
+var _table_copies := {}
 var _preferences: Dictionary
 var _objects: Dictionary
 var _events: Array[Dictionary]
@@ -41,6 +44,8 @@ static func browser_options() -> Dictionary:
                 return JSON.stringify({
                     appearance: supplied.appearance || hash.get("appearance") || "",
                     route: supplied.route || hash.get("route") || "",
+                    entry_args: supplied.entry_args && typeof supplied.entry_args === "object" &&
+                        !Array.isArray(supplied.entry_args) ? supplied.entry_args : {},
                     sample_fps: supplied.sample_fps || 0,
                     platform: platform === "omarchy" ? "omarchy" : "portable",
                     capture: supplied.capture === true || (query.has("capture") && query.get("capture") !== "0")
@@ -130,6 +135,11 @@ func start(job: String, arguments: String) -> String:
         "read", "info":
             reply = _file_job(job, params)
         "table": reply = _table_job(params)
+        "versions":
+            var source := _file_job("read", params)
+            if source.has("error"): reply = source
+            elif params.get("action") == "list": reply = {"versions":[]}
+            else: reply = {"error":"This sample has no earlier versions."}
         "controls", "clock", "accounts", "tray":
             if not omarchy_enabled(): return _unavailable(job)
             reply = _system.respond(job, params)
@@ -147,6 +157,11 @@ func start(job: String, arguments: String) -> String:
 
 func _file_job(job: String, params: Dictionary) -> Dictionary:
     var asset: String = params.get("asset", "")
+    var copy: Dictionary = _table_copies.get(asset, {})
+    if copy.has("item_id"):
+        if job == "info":
+            return {"name":copy.name, "bytes":copy.bytes, "asset":asset, "path":""}
+        return {"text":copy.text, "bytes":copy.bytes, "name":copy.name, "asset":asset, "path":""}
     if not asset.is_valid_filename():
         return {"error":"Choose a valid sample file."}
     var base := _root.path_join("Objects").path_join(asset)
@@ -158,27 +173,26 @@ func _file_job(job: String, params: Dictionary) -> Dictionary:
         meta.asset = asset
         return meta
     if asset == _sample_table.get("asset"):
-        return {"text":_sample_table.text, "name":_sample_table.name, "path":path, "asset":asset}
+        return {"text":_sample_table.text, "bytes":_sample_table.bytes, "name":_sample_table.name, "path":path, "asset":asset}
     var file := FileAccess.open(path, FileAccess.READ)
     if not file or file.get_length() > 1024 * 1024:
         return {"error":"That sample cannot be opened as offline text."}
     var name := path.get_file()
-    return {"text":file.get_as_text(), "name":name, "path":path, "asset":asset}
+    return {"text":file.get_as_text(), "bytes":file.get_length(), "name":name, "path":path, "asset":asset}
 
 
 func _table_job(params: Dictionary) -> Dictionary:
     var action: String = params.get("action", "read")
-    if action == "duplicate":
-        return {"error":"Save a copy requires the native game."}
-    if action == "paste":
-        return {"error":"Pasting into a table requires the native game."}
-    if action not in ["read", "save"]:
+    if action == "paste": return TablePaste.decode(params.get("text"))
+    if action not in ["read", "save", "duplicate"]:
         return {"error":"Unknown table action."}
     var item: Dictionary = _objects.get("objects", {}).get("gift_table", {})
-    var asset: String = item.get("asset", "")
-    if asset.is_empty() or params.get("asset") != asset:
-        return {"error":"Choose the bundled Garden plan.csv sample."}
-    if _sample_table.is_empty():
+    var seed: String = item.get("asset", "")
+    var asset: String = params.get("asset", "")
+    var copy: Dictionary = _table_copies.get(asset, {})
+    if asset.is_empty() or (asset != seed and not copy.has("item_id")):
+        return {"error":"Choose the bundled Garden plan.csv sample or a copy from this session."}
+    if asset == seed and _sample_table.is_empty():
         var source := _file_job("info", {"asset":asset})
         if source.has("error"): return source
         var file := FileAccess.open(source.path, FileAccess.READ)
@@ -192,10 +206,11 @@ func _table_job(params: Dictionary) -> Dictionary:
         _sample_table = {"asset":asset, "rows":rows, "text":text, "hash":text.sha256_text(),
             "name":source.name, "bytes":file.get_length(), "style":{
                 "delimiter":",", "bom":false, "newline":"\r\n", "trailing":text.ends_with("\n")}}
+    var target := _sample_table if asset == seed else copy
     if action == "read":
-        return {"rows":_sample_table.rows, "hash":_sample_table.hash, "style":_sample_table.style,
-            "name":_sample_table.name, "bytes":_sample_table.bytes}
-    if params.get("hash") != _sample_table.hash:
+        return {"rows":target.rows, "hash":target.hash, "style":target.style,
+            "name":target.name, "bytes":target.bytes}
+    if action == "save" and params.get("hash") != target.hash:
         return {"conflict":true}
     var rows: Variant = params.get("rows")
     if not rows is Array or rows.is_empty() or rows.size() > TableSheet.MAX_ROWS:
@@ -203,8 +218,53 @@ func _table_job(params: Dictionary) -> Dictionary:
     var text := _table_csv(rows)
     if text.has("error"): return text
     var digest: String = text.text.sha256_text()
-    _sample_table.merge({"rows":rows, "text":text.text, "bytes":text.bytes, "hash":digest}, true)
+    if action == "duplicate": return _duplicate_table(target, rows, text, digest)
+    target.merge({"rows":rows, "text":text.text, "bytes":text.bytes, "hash":digest}, true)
     return {"hash":digest, "bytes":text.bytes}
+
+
+func _duplicate_table(source: Dictionary, rows: Array, payload: Dictionary, digest: String) -> Dictionary:
+    var asset := "table-" + uid()
+    var kind: String = _objects.objects.gift_table.kind
+    var title: String = source.name.get_basename() + " (copy)"
+    var filename := title + ".csv"
+    _table_copies[asset] = {"asset":asset, "name":filename, "kind":kind, "rows":rows,
+        "text":payload.text, "bytes":payload.bytes, "hash":digest, "style":source.style.duplicate()}
+    return {"asset":asset, "kind":kind, "filename":filename, "name":title, "bytes":payload.bytes}
+
+
+func _store_table_copy(plan: Dictionary, commit: bool) -> String:
+    var item: Variant = plan.put[0]
+    if not item is Dictionary: return _unavailable("for island construction and object transfers")
+    var copy: Dictionary = _table_copies.get(item.get("asset", ""), {})
+    if copy.is_empty() or copy.has("item_id") or _objects.objects.has(item.get("id", "")):
+        return _unavailable("for island construction and object transfers")
+    if plan.revision != _objects.revision:
+        return JSON.stringify({"error":"The island changed. Please retry."})
+    if item.get("kind") != copy.kind or item.get("filename") != copy.name or item.get("bytes") != copy.bytes:
+        return JSON.stringify({"error":"The sample table copy does not match its file."})
+    var bag := {}
+    var locker := {}
+    for existing: Dictionary in _objects.objects.values():
+        match existing.holder:
+            "bag": bag[int(existing.slot)] = true
+            "@locker": locker[int(existing.slot)] = true
+    var slot := 0
+    while bag.has(slot): slot += 1
+    var holder := "bag"
+    if slot >= _objects.pocket_slots:
+        holder = "@locker"
+        slot = 0
+        while locker.has(slot): slot += 1
+    if item.get("holder") != holder or item.get("slot") != slot:
+        return JSON.stringify({"error":"The table copy needs its next available pocket or locker slot."})
+    var id: String = item.get("id", "")
+    if id.is_empty(): return JSON.stringify({"error":"The table copy has no item identifier."})
+    if commit:
+        copy.item_id = id
+        _objects.objects[id] = item.duplicate(true)
+        _objects.revision = int(_objects.revision) + 1
+    return JSON.stringify({"revision":_objects.revision})
 
 
 func _table_csv(rows: Array) -> Dictionary:
@@ -231,8 +291,13 @@ func _table_csv(rows: Array) -> Dictionary:
     return {"text":text, "bytes":text.to_utf8_buffer().size()}
 
 
-func reset_table() -> void:
+func reset_table() -> Array:
+    var removed: Array = []
+    for copy: Dictionary in _table_copies.values():
+        if copy.has("item_id") and _objects.objects.erase(copy.item_id): removed.append(copy.item_id)
+    _table_copies.clear()
     _sample_table.clear()
+    return removed
 
 
 func poll() -> String:
@@ -264,6 +329,9 @@ func system_datetime() -> Dictionary:
 
 func change(patch: String, commit: bool) -> String:
     var resize: Variant = JSON.parse_string(patch)
+    if resize is Dictionary and resize.size() == 3 and resize.has_all(["put", "player", "revision"]) \
+            and resize.put is Array and resize.put.size() == 1:
+        return _store_table_copy(resize, commit)
     # GameState supplies the resize plan and the revision of its source snapshot.
     if not resize is Dictionary or resize.size() != 3 or not resize.has_all(["pocket_slots", "put", "revision"]):
         return _unavailable("for island construction and object transfers")
@@ -350,16 +418,24 @@ func _shortcut_catalog() -> Array:
     return apps
 
 
+func system_vitals() -> String:
+    return _system.system_vitals()
+
+
+func stop_system_vitals() -> void:
+    _system.stop_system_vitals()
+
+
 func desktop_clipboard_generation() -> int:
     return 0
 
 
-func desktop_command(_host: int, action: String, _slot: int, _argument: String) -> String:
+func desktop_command(_host: int, action: String, slot: int, argument: String) -> String:
     match action:
         "list": return JSON.stringify({"windows":[]})
         "info": return JSON.stringify({"monitors":[], "detached_agents":[]})
-        "catalog", "catalog_poll":
-            return JSON.stringify({"apps":_shortcut_catalog(), "icons":{}, "pending":false, "revision":_shortcut_revision})
+        "catalog", "catalog_poll", "launch":
+            return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))
         "metrics": return JSON.stringify({})
         "pump": return JSON.stringify({"count":0})
         "end_metrics", "shutdown": return JSON.stringify({})

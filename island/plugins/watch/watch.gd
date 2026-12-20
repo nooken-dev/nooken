@@ -218,7 +218,7 @@ func _poll() -> void:
     var sample: Dictionary = _plugins.system_metrics(ID)
     # The Wayland counter measures the rendering device. The native Windows
     # diagnostics counter measures this process's GPU activity.
-    if app.feeds.nested:
+    if app.feeds.nested and _plugins.uses_host_metrics():
         var device_sample: Dictionary = app.feeds.resource_metrics(self)
         for key in ["gpu_percent", "gpu_temperature_c", "vram_bytes", "vram_total_bytes"]:
             sample[key] = device_sample.get(key)

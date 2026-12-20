@@ -98,6 +98,8 @@ static func platform_name(os: String) -> String:
 static func connection_state(button: Button, connected: bool) -> void:
     U.set_toggle(button, connected)
     U.min_width(button, U.SHORT)
+    # Keep the shared On track behind the paper-colored thumb.
+    if connected: return
     U.style_button(button, U.CLEAR, U.INK, U.R_SMALL, U.SM, EDGE)
     button.add_theme_stylebox_override("hover", U.plate(&"tailscale.hover", U.R_SMALL, U.SM, 0, 0, EDGE, U.RULE))
     button.add_theme_stylebox_override("focus", U.focus_ring(U.R_SMALL, FOCUS))

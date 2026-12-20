@@ -15,6 +15,13 @@
         ? Uint8Array.fromBase64(data)
         : Uint8Array.from(atob(data), char => char.charCodeAt(0));
 
+    function guideRoute() {
+        const view = document.body.dataset.view;
+        if (view !== 'settings') return view;
+        const selected = document.querySelector('.rail [data-nav][aria-current="page"]');
+        return Object.keys(nativeTabs)[Number(selected?.dataset.nav)] || view;
+    }
+
     function start() {
         if (dialog.open) return;
         bundle ||= JSON.parse(entry.textContent);
@@ -30,9 +37,13 @@
         const appearance = ['light', 'dark'].includes(requestedAppearance)
             ? requestedAppearance
             : (document.body.classList.contains('dark') ? 'dark' : 'light');
-        const route = query.get('route') || '';
+        const requested = query.get('route');
+        const selected = requested ?? guideRoute();
+        const sample = !capture && Object.hasOwn(bundle.entries, selected) ? bundle.entries[selected] : null;
+        const route = sample?.route || (/^[a-z][a-z0-9_-]*$/.test(requested || '') ? requested : '');
         const platform = query.get('platform') === 'portable' ? 'portable' : 'omarchy';
-        const options = {capture, appearance, platform, route: /^[a-z][a-z0-9_-]*$/.test(route) ? route : ''};
+        const options = {capture, appearance, platform, route};
+        if (sample) options.entry_args = sample.args;
         const fps = Number(query.get('sample_fps'));
         if (capture && Number.isInteger(fps) && fps > 0 && fps <= 240) options.sample_fps = fps;
         port.onmessage = ({data}) => {

@@ -20,7 +20,7 @@ ENGINE = "4.8.stable.official.6b1d9928d"
 WEB_TEMPLATE = "templates/web_nothreads_release.zip"
 SEED = "offline_seed_capture.gd"
 SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
-RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_window_texture.gd")
+RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_table_paste.gd", "offline_window_texture.gd")
 
 
 def sha256(path: Path) -> str:

@@ -99,6 +99,7 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .native-footer{display:flex;align-items:center;gap:var(--library-gap)}
 .native-footer p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--library-name)}
 .native-footer .chunk{flex:none}
+.native-account p{overflow:visible;white-space:normal;overflow-wrap:anywhere}
 .native-audio-range,.native-power-row,.native-picker-heading{display:flex;align-items:center;gap:var(--dialog-gap)}
 .native-audio-range .level,.native-picker-heading>.sink-text{flex:1;min-width:0}
 .native-audio-range .level,.native-power-row .level{display:flex;flex-direction:row-reverse;align-items:center;gap:var(--dialog-gap);margin:0;min-width:0}

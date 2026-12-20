@@ -20,6 +20,8 @@ var ui
 var db
 var _active := false
 var _job := 0
+var transport: Callable
+var clock_source: Callable
 var site:=""
 var address:=""
 var links:Dictionary={}
@@ -147,7 +149,8 @@ func _save()->bool:
     else:
         content.erase("home")
     if content==db.devices:return true
-    if not db.persist("devices",content):
+    # The sample transport keeps device links in this session.
+    if not transport.is_valid() and not db.persist("devices",content):
         app.toast("Couldn’t save these device links.","help")
         return false
     db.devices=content
@@ -298,7 +301,9 @@ func _request(op:String,data:Dictionary={}):
         disconnect_button.disabled=true
         if op=="control":indicator.text="Waiting for Home Assistant…"
         elif op in ["read","refresh"]:indicator.text="Checking…"
-    _job=app.service.request("home",args,_finished.bind(op,entity))
+    var reply := _finished.bind(op,entity)
+    if transport.is_valid(): transport.call(args,reply)
+    else: _job=app.service.request("home",args,reply)
     # Keep credentials out of callbacks and page history.
     args.erase("token")
 
@@ -312,7 +317,7 @@ func _missing_links(seen:int):
 func _remember(data:Dictionary):
     if not data.get("entity",""):return
     data.seen=Time.get_ticks_msec()
-    data.stamp=Time.get_time_string_from_system()
+    data.stamp=clock_source.call() if clock_source.is_valid() else Time.get_time_string_from_system()
     devices[data.entity]=data
 
 func _finished(result:Dictionary,op:String,entity:String):

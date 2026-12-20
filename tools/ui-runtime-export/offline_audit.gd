@@ -4,6 +4,8 @@ extends Node
 const Sample := preload("res://offline_sample.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const ConnectionsSample := preload("res://options/connections_sample.gd")
+const HomeSample := preload("res://plugins/home_assistant/home_assistant_sample.gd")
+const TailnetPreview := preload("res://plugins/tailscale/preview_service.gd")
 const Paint := preload("res://ui/paint.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
 const KeyBindings := preload("res://desktop/keybindings.gd")
@@ -11,6 +13,7 @@ const Tutorial := preload("res://ui/tutorial.gd")
 const MATTE := Color("#35424a")
 
 var _game: Node
+var _table_clipboard := ""
 var _options: Dictionary
 var _preferences: Dictionary
 var _notices: Array[Dictionary]
@@ -20,6 +23,8 @@ var _action: JavaScriptObject
 var _read: JavaScriptObject
 var _fullscreen_change: JavaScriptObject
 var _connections := ConnectionsSample.new()
+var _home := HomeSample.new()
+var _tailnet := TailnetPreview.new()
 
 
 func _ready() -> void:
@@ -64,7 +69,12 @@ func _entered(child: Node) -> void:
 
 func _started(game: Node) -> void:
     _game = game
+    game.modules.table.read_clipboard = _read_table_clipboard
+    game.modules.table.write_clipboard = _write_table_clipboard
     game.modules.options.connections.request = _connections.request
+    _home.setup(game)
+    if not _options.get("capture", false): _home.reset(true)
+    _tailnet.setup(game.plugins)
     if Sample.omarchy_enabled() and game.modules.has("app_library"):
         game.install("agent_access", "res://desktop/agent_access.gd")
     _preferences = game.db.settings.duplicate(true)
@@ -76,11 +86,19 @@ func _started(game: Node) -> void:
         game.stage.light.edge.get_parent().hide()
         _hide_outer_camera()
     game.screen_change.connect(_route_changed)
-    _open.call_deferred(String(_options.get("route", "")))
+    _open.call_deferred(String(_options.get("route", "")), _options.get("entry_args", {}))
     _publish.call_deferred()
     print("OFFLINE LIVE GAME ", JSON.stringify({"route":game.mode, "revision":game.db.revision,
         "platform":_options.get("platform", "portable"),
         "registered_routes":game.pages.size(), "renderer":RenderingServer.get_current_rendering_method()}))
+
+
+func _read_table_clipboard() -> String:
+    return _table_clipboard
+
+
+func _write_table_clipboard(text: String) -> void:
+    _table_clipboard = text
 
 
 func _route_changed(_old: String, _current: String) -> void:
@@ -110,6 +128,8 @@ func _open(page: String, args := {}) -> void:
         _publish.call_deferred()
         return
     if page == "import_issues" or args.get("sample_asset") == "skipped": AssetSample.skipped(_game)
+    if args.get("sample_home", false): _home.reset(true)
+    if page == "home_link" and not args.has("entity"): args = args.merged({"entity":HomeSample.LINK_DEVICE})
     if page in ["", "phone", "build", "launcher"] or _game.pages.has(page):
         _game.open(page, args, false)
     _publish.call_deferred()
@@ -149,9 +169,14 @@ func _reset() -> void:
         _game.monitors.leave()
     _game.close_all()
     _game.service.skipped_files.clear()
-    _game.db.native.reset_table()
+    var copies: Array = _game.db.native.reset_table()
+    for id: String in copies: _game.db.objects.erase(id)
+    if not copies.is_empty(): _game.db.changed.emit(copies, [])
+    _table_clipboard = ""
     _game.modules.table.sessions.clear()
     _connections.reset()
+    _home.reset()
+    _tailnet.reset()
     _game.db.native.reset_system_fixture()
     _game.modules.options.player_update.set_offline_state("idle")
     _game.ui.dismiss_toast()
