@@ -30,6 +30,7 @@ var corner:=""
 var launch_desk:=""
 var _activity:=[]
 var _until_refresh:=0.
+var _covered_windows: Array[Window] = []
 
 func setup(controller):
     app=controller
@@ -61,8 +62,24 @@ func _changing(before:String,after:String):
         index.rows.clear()
         results.clear()
         buttons.clear()
+        if after!="quick_find":
+            for window in _covered_windows:
+                if not is_instance_valid(window) or window.is_queued_for_deletion(): continue
+                var unfocusable := window.unfocusable
+                window.unfocusable = true
+                window.show()
+                window.unfocusable = unfocusable
+            _covered_windows.clear()
+
+func cover_window(window: Window) -> void:
+    _covered_windows.append(window)
+    window.hide()
 
 func present(params:Dictionary):
+    # Embedded floating players draw above the game canvases and get input
+    # first. Keep their sessions alive while the Launcher takes the screen.
+    for window in app.get_viewport().get_embedded_subwindows():
+        if window.always_on_top: cover_window(window)
     corner=params.get("corner","")
     var has_corners: bool = app.work_corners() != null
     launch_desk=params.get("owner","") if has_corners else ""

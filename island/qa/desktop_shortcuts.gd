@@ -71,6 +71,30 @@ func modified_drag(start: Vector2, end: Vector2, button := MOUSE_BUTTON_LEFT) ->
     await pause(.4)
 
 
+func _launcher_field_color(query: LineEdit) -> Color:
+    await RenderingServer.frame_post_draw
+    var frame := root.get_texture().get_image()
+    var point := query.get_global_rect().position + query.size * Vector2(.9,.5)
+    var pixel := point * Vector2(frame.get_size()) / root.get_visible_rect().size
+    return frame.get_pixelv(Vector2i(pixel))
+
+
+func _check_launcher_over(web: int, reference: Color, source: String) -> bool:
+    var query: LineEdit = game.modules.quick_find.query
+    var opened: bool = game.mode == "quick_find" and is_instance_valid(query) and query.has_focus()
+    check(opened, source + " opens the Launcher with search focused")
+    if not opened: return false
+    var point := query.get_global_rect().position + query.size * Vector2(.9,.5)
+    check(space.hit(point).get("id", -1) == web, source + " keeps the live browser behind the search field")
+    var color := await _launcher_field_color(query)
+    check(absf(color.r-reference.r) + absf(color.g-reference.g) + absf(color.b-reference.b) < .04,
+        source + " paints the search field above the browser")
+    query.release_focus()
+    await click(query)
+    check(query.has_focus(), source + " lets the pointer focus the search field")
+    return true
+
+
 func run_desks():
     var owner: String = space.computer
     if "--work-ultra" in OS.get_cmdline_user_args():
@@ -109,6 +133,7 @@ func run_desks():
     if game.mode!="quick_find": return
     await pause(.4)
     await shot("launcher")
+    var launcher_field := await _launcher_field_color(finder.query)
     await type_query("firefox")
     check(finder.query.text=="firefox" and finder.results and finder.results[0].get("kind")=="firefox","Typing filters the installed app list")
     await keyboard(KEY_ENTER)
@@ -156,7 +181,14 @@ func run_desks():
     await chord(KEY_A)
     await chord(KEY_V)
     check(await title_has(web,"Puffin input bc",3.),"Super+C and Super+V use the app’s private clipboard")
-    await chord(KEY_N,SUPER|SHIFT)
+    if not await tap_named(space.dock,"NewWindow"): return
+    if not await _check_launcher_over(web,launcher_field,"Dock Launcher"): return
+    await type_query("mousepad")
+    var found_editor: bool = not finder.results.is_empty() and finder.results[0].get("kind")=="editor"
+    check(found_editor,"Searching over the browser finds another app")
+    if not found_editor: return
+    await click(finder.buttons[0])
+    check(game.mode.is_empty(),"Clicking a Launcher result opens another app")
     var edit := await ready_slot("editor",owner)
     if edit < 0: return
     var a = space.views[web]
@@ -202,7 +234,7 @@ func run_desks():
     w = a.bounds.size.x
     await modified_drag(from,from-Vector2(35,0),MOUSE_BUTTON_RIGHT)
     check(a.bounds.size.x>w and not space._split,"Super+right drag adjusts the divider and releases the pointer")
-    await _floating_and_pages(web,edit,calc)
+    await _floating_and_pages(web,edit,calc,launcher_field)
     await _work(web,edit,calc)
     await _visor_and_focus(web)
     await _palette_actions(web,owner)
@@ -232,7 +264,7 @@ func _app_shortcuts(web: int) -> void:
     check(feeds.active==web,"The browser can resume after the game picker closes")
 
 
-func _floating_and_pages(web: int, edit: int, calc: int) -> void:
+func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) -> void:
     var a = space.views[web]
     var b = space.views[edit]
     var c = space.views[calc]
@@ -252,6 +284,13 @@ func _floating_and_pages(web: int, edit: int, calc: int) -> void:
     check(space.fullscreen_id==web and a.bounds==Rect2(Vector2.ZERO,Vector2(root.size)) and not b.visible and not space.dock.visible,"Super+F gives the app the entire viewport")
     check(root.disable_3d and not game.work_focus.active and game.stage.can_process(),"Fullscreen app skips hidden 3D without pausing island life")
     space.set_focus(true)
+    await chord(KEY_SPACE,prefix)
+    await pause(.25)
+    if not await _check_launcher_over(web,launcher_field,"Keyboard Launcher in fullscreen Focus"): return
+    await keyboard(KEY_ESCAPE)
+    await pause(.3)
+    check(game.mode.is_empty() and space.fullscreen_id==web and feeds.active==web,
+        "Dismissing the Launcher returns input to the fullscreen browser")
     await keyboard(KEY_ESCAPE)
     check(space.fullscreen_id==web and feeds.active==web,"Escape stays with the focused app even in desktop fullscreen")
     await chord(KEY_ESCAPE,prefix|SHIFT)

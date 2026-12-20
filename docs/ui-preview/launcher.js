@@ -3,6 +3,17 @@ const launcherHistory=new Map([['t3',[4,Date.now()]],['chrome',[2,Date.now()]],[
 const launcherRoutes={grid:'app_library',focus:'focus_mode',files:'drawer',firefox:'browser',chrome:'browser',
   nautilus:'drawer',claude:'codex',claude_chat:'chats',opencode:'t3'}
 
+function launcherDesktop(from){
+  if(from==='desktop')return desktopHUD()
+  const app=screens.get(from)
+  return desktopHUD()+`<section class="launcher-app-background">
+    <h2>${esc(app.name)}</h2><div class="bay-page">${app.draw()}</div></section>`
+}
+
+$('main').addEventListener('click',event=>{
+  if(view==='launcher'&&event.target===event.currentTarget)back()
+})
+
 function launcherWeight(id){
   const [weight,at]=launcherHistory.get(id)||[0,Date.now()]
   return weight*2**(-Math.max(0,Date.now()-at)/(86400000*gameData.launcher.halfLife))

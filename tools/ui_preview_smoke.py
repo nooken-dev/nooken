@@ -432,6 +432,15 @@ frame.onload = () => {
         bay.go('browser',true)
         check(get('#content').textContent.includes('New tab') &&
               !get('#content').textContent.includes('Island journal'), 'Browser starts on New tab')
+        doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:' ',ctrlKey:true,altKey:true,bubbles:true}))
+        const search=get('#launcher-query'), app=get('.launcher-app-background')
+        const field=search.getBoundingClientRect(), windowBounds=app.getBoundingClientRect()
+        const x=field.left+field.width/2, y=field.top+field.height/2
+        check(x>windowBounds.left && x<windowBounds.right && y>windowBounds.top && y<windowBounds.bottom &&
+              doc.elementFromPoint(x,y)===search && doc.activeElement===search && get('#world-hud').inert,
+              'Launcher is visible and interactive above the open browser at '+width)
+        get('main').click()
+        check(doc.body.dataset.view==='browser', 'Dismissing the Launcher restores the browser')
         bay.go('build',true)
         check(!bay.ids.includes('patterns') && !doc.querySelector('#content [data-go=patterns]'),
               'Builder has no pattern editor')

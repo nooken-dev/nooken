@@ -123,6 +123,23 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
         var previous: int = feeds.info(slot).frames
         await pause(.25)
         check(feeds.info(slot).frames > previous, "Video PiP continues to deliver frames outside app focus")
+    if document:
+        var original := picture.position
+        picture.position = Vector2i(root.get_visible_rect().get_center()) - Vector2i(picture.size.x / 2, 180)
+        var position := picture.position
+        picture.unfocusable = false
+        picture.grab_focus()
+        for down in [true,false]:
+            _event(KEY_K,down,KEY_MASK_CTRL | KEY_MASK_ALT)
+            await process_frame
+        await pause(.3)
+        check(game.mode == "quick_find" and not picture.visible and game.modules.quick_find.query.has_focus(),
+            "Launcher opens above even a focused floating browser window")
+        if game.mode == "quick_find": await keyboard(KEY_ESCAPE)
+        await pause(.25)
+        check(picture.visible and picture.position == position and feeds.info(slot).state == "live"
+            and feeds.active == chrome, "Dismissing the Launcher restores the same floating window and browser input")
+        picture.position = original
     var center := Vector2(picture.position) + Vector2(picture.size) * .5
     var before := picture.position
     await drag(center, center - Vector2(80, 58))

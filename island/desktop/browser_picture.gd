@@ -64,7 +64,10 @@ func setup(space, slot: int, info: Dictionary, order: int) -> void:
     focus_exited.connect(_unfocus)
     mouse_exited.connect(_leave_client)
     window_input.connect(_client_input)
-    show()
+    if space.desk.app.mode == "quick_find":
+        space.desk.app.modules.quick_find.cover_window(self)
+    else:
+        show()
 
 
 func _process(_dt: float) -> void:
@@ -125,7 +128,9 @@ func _focus_for_pointer() -> void:
 
 func _client_input(event: InputEvent) -> void:
     if event is InputEventKey:
-        _keys.track_alt(event)
+        if _keys.handle(event):
+            set_input_as_handled()
+            return
         if event.pressed and event.keycode == KEY_ESCAPE:
             _close()
         elif _feeds.focus(_slot):

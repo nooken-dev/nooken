@@ -21,6 +21,7 @@ const MENU_PAGES := ["app_shortcuts","corner_settings","corner_desks","corner_pr
 const WIDE_PAGES := ["projects","machine","archive","organize"]
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
+const LAUNCHER_LAYER := 100 # Above desktop panels and below the app cursor.
 var EDGE_MARGIN: float:
     get: return minf(Config.integer("ui.hud","bottom_shortcut_margin_px",38,0,64),roundf(play.size.x * .02))
 const CORNER_SURFACE := &"hud.corner_background"
@@ -41,6 +42,8 @@ var _dock_bounds := Rect2()
 var _dock_top := true
 var action:Control
 var overlay:Control
+var _menu_overlay: Control
+var _launcher_overlay: Control
 var _window_panel: Control
 var _window_entry: Tween
 var _leaving: Control
@@ -111,7 +114,14 @@ func setup(controller):
     _play_hints=U.layer(play)
     play_motion=Motion.new(play,play_top,play_bottom,[play_world,_play_hints])
     action=U.layer(screen)
-    overlay=U.layer(screen)
+    _menu_overlay=U.layer(screen)
+    overlay=_menu_overlay
+    var launcher_canvas := CanvasLayer.new()
+    launcher_canvas.layer=LAUNCHER_LAYER
+    screen.add_child(launcher_canvas)
+    visibility_changed.connect(func(): launcher_canvas.visible=visible)
+    _launcher_overlay=U.layer(launcher_canvas)
+    _launcher_overlay.theme=screen.theme
     floating=U.layer(screen)
     if app.feeds.nested:
         # Messages stay visible over live apps, even when Focus mutes the
@@ -739,15 +749,17 @@ func wipe():
     if _window_entry: _window_entry.kill()
     _window_entry = null
     if is_instance_valid(_leaving):
-        remove_child(_leaving)
+        _leaving.get_parent().remove_child(_leaving)
         _leaving.queue_free()
         _leaving = null
     if app.mode.is_empty() and is_instance_valid(_window_panel) and overlay.is_ancestor_of(_window_panel):
-        _leaving = Motion.close_window(self,overlay,_window_panel,db.settings.get("hud_animation"))
+        var canvas := _launcher_overlay.get_parent() as CanvasLayer if overlay == _launcher_overlay else self
+        _leaving = Motion.close_window(canvas,overlay,_window_panel,db.settings.get("hud_animation"))
     _window_panel = null
-    overlay.modulate.a = 1.
     if is_instance_valid(toast_node):toast_node.queue_free()
     U.clear(overlay)
+    overlay = _launcher_overlay if app.mode == "quick_find" else _menu_overlay
+    overlay.modulate.a = 1.
     U.clear(action)
     current=""
     info.visible=false
