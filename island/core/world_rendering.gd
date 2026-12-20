@@ -6,6 +6,7 @@ const SECTION := "world.rendering"
 var drawing := true
 var _viewport: RID
 var _update_mode := RenderingServer.VIEWPORT_UPDATE_WHEN_VISIBLE
+var _wayland_callbacks := false
 var _room_fps := 0
 var _outdoor_fps := 0
 var _room_delay_usec := 0
@@ -21,6 +22,7 @@ func setup(viewport: Viewport) -> void:
     if DisplayServer.get_name() == "headless": return
     _viewport = viewport.get_viewport_rid()
     _update_mode = RenderingServer.viewport_get_update_mode(_viewport)
+    _wayland_callbacks = DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_WAYLAND_NATIVE_FIFO") != "1"
     RenderingServer.frame_pre_draw.connect(_count_draw)
     configure()
 
@@ -54,11 +56,20 @@ func wake(now := -1) -> void:
 func pace(still: bool, outdoors: bool) -> int:
     var now := Time.get_ticks_usec()
     var idle_fps := _outdoor_fps if outdoors else _room_fps
-    if idle_fps == 0 or not still or (Engine.max_fps > 0 and Engine.max_fps <= idle_fps):
+    if idle_fps == 0 or not still:
         wake(now)
         return 0
     var delay := _outdoor_delay_usec if outdoors else _room_delay_usec
     if now - _last_activity < delay: return 0
+    # Godot's emulated Wayland VSync expects a surface commit on each draw.
+    # An empty draw can make the visible window time out waiting for a frame callback.
+    if _wayland_callbacks and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED:
+        _next_draw = 0
+        _set_drawing(true)
+        return idle_fps
+    if Engine.max_fps > 0 and Engine.max_fps <= idle_fps:
+        wake(now)
+        return 0
     var due := now >= _next_draw
     if due:
         var interval := roundi(1000000. / idle_fps)
