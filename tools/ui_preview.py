@@ -451,6 +451,17 @@ def game_data(stock):
     for preview, game in (("volume", "master"), ("radio", "music"), ("typing", "key_level"),
                           ("effects", "effects"), ("ambience", "ambience"), ("footsteps", "footsteps")):
         settings_defaults[preview] = round(sound[game] * 100)
+    settings_view = source(ISLAND / "options/settings_view.gd")
+    setting_choices = {
+        key: gd_literal(settings_view, name)
+        for key, name in (("theme", "COLOR_THEME"), ("quality", "GRAPHICS_QUALITY"), ("cursor", "MOUSE_POINTER"))
+    }
+    options = source(ISLAND / "ui/options.gd")
+    setting_choices["quality"]["details"] = gd_literal(options, "DETAIL")
+    if len(setting_choices["quality"]["choices"]) != len(setting_choices["quality"]["details"]):
+        raise ValueError("Each Graphics quality choice needs a detail")
+    setting_choices["time"] = gd_literal(options, "LIGHTS")
+    setting_choices["weather"] = gd_literal(options, "WEATHER")
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
         # Only Paint's named recipes and bounds need additional metadata.
@@ -492,7 +503,7 @@ def game_data(stock):
             "hideDelay": gd_literal(desktop_dock, "HIDE_DELAY_MS"),
             "revealEdge": gd_literal(desktop_dock, "REVEAL_EDGE"),
         },
-        "graphicsDetails": gd_literal(source(ISLAND / "ui/options.gd"), "DETAIL"),
+        "settingChoices": setting_choices,
         "gloveCursor": glove_cursor(stock),
         "dock": game_settings["desktop"]["dock"],
         "audioSamples": {
