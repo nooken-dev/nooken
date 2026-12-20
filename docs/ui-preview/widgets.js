@@ -89,6 +89,8 @@ const widgetMarkup={
   tailscale:()=>`${glyph('link')} Tailscale <b>${values.tailscale?'Linked':'Offline'}</b>`
 }
 const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer,watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.pendant})[id])
+let widgetsCollapsed=false
+const widgetToggleLabel=()=>widgetsCollapsed?'Expand widgets':'Collapse widgets'
 function widgetColumn(sample=false){
   const ids=activeWidgets()
   if(!values.showWidgets||!ids.length)return sample?hint('Enable a widget below to see it here.'):''
@@ -103,11 +105,23 @@ function widgetColumn(sample=false){
 
     </div>`
   }).join('')
-  return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''}" style="--widget-width:${values.widgetWidth}px">
-    <div class="widget-stack">${items}</div>
+  const collapsed=!sample&&widgetsCollapsed
+  return `<aside aria-label="Island widgets" class="widget-column ${sample?'widget-sample':'hud-left'} ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px">
+    <div class="widget-stack" ${sample?'':'id="hud-widget-stack"'}>${items}</div>
     <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" aria-description="Drag to resize · Double-click to reset">
       <span></span><output>${values.widgetWidth} px</output>
-    </div></aside>`
+    </div>${sample?'':`<button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="${!collapsed}" aria-label="${widgetToggleLabel()}" title="${widgetToggleLabel()}">${glyph(collapsed?'full':'collapse')}</button>`}</aside>`
+}
+commands.toggleWidgetColumn=()=>{
+  const col=world.querySelector('.widget-column')
+  const button=col.querySelector('.widget-collapse')
+  widgetsCollapsed=!widgetsCollapsed
+  col.classList.toggle('is-collapsed',widgetsCollapsed)
+  button.setAttribute('aria-expanded',!widgetsCollapsed)
+  button.setAttribute('aria-label',widgetToggleLabel())
+  button.title=widgetToggleLabel()
+  button.innerHTML=glyph(widgetsCollapsed?'full':'collapse')
+  sizeWidgetColumn()
 }
 function widgetSettings(){
   return card('Widget area',range('widgetWidth','Column width',widgetMin,widgetMax,' px'),set('gameWidgets','Use game styling','Give every widget the current menu colors and outlines.'),
@@ -127,7 +141,7 @@ setInterval(refreshClock,10000)
 const bound=(n,min,max)=>Math.max(min,Math.min(max,n))
 function sizeWidgetColumn(){
   const col=document.querySelector('.widget-column')
-  if(!col)return
+  if(!col||col.classList.contains('is-collapsed'))return
   const edge=col.querySelector('.widget-edge')
   let limit=widgetMax
   if(col.classList.contains('hud-left')){
@@ -136,7 +150,7 @@ function sizeWidgetColumn(){
     const stop=bar&&bar.offsetTop<innerHeight-bottom?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
     limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
     const top=world.querySelector('.reference-row')
-    const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12
+    const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12-col.querySelector('.widget-collapse').offsetHeight
     col.style.setProperty('--widget-space',Math.max(110,height)+'px')
     col.classList.toggle('widget-short',height<438)
     col.classList.toggle('widget-compact',height<326)

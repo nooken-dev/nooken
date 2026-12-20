@@ -18,10 +18,6 @@ func setup(column) -> void:
     focus_mode = Control.FOCUS_ALL
     mouse_default_cursor_shape = Control.CURSOR_HSIZE
     accessibility_description = "Drag to resize. Double-click to restore the default width."
-    mouse_entered.connect(update_hover,CONNECT_DEFERRED)
-    mouse_exited.connect(update_hover,CONNECT_DEFERRED)
-    focus_entered.connect(update_hover,CONNECT_DEFERRED)
-    focus_exited.connect(update_hover,CONNECT_DEFERRED)
     visibility_changed.connect(_cancel_if_hidden)
     get_window().focus_exited.connect(_cancel_drag)
     U.watch_draw(self)
@@ -63,7 +59,7 @@ func _finish(cancel: bool) -> void:
     _readout.hide()
     release_focus()
     _column.set_width(_original if cancel else _column.actual_width, not cancel)
-    update_hover()
+    _column._update_controls()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -79,7 +75,7 @@ func _gui_input(event: InputEvent) -> void:
             _readout.show()
         elif _drag:
             _finish(false)
-        update_hover()
+        _column._update_controls()
         accept_event()
     elif event is InputEventMouseMotion and _drag:
         if not event.button_mask & MOUSE_BUTTON_MASK_LEFT:
@@ -112,13 +108,10 @@ func _input(event: InputEvent) -> void:
     get_viewport().set_input_as_handled()
 
 
-func update_hover() -> void:
-    if not is_inside_tree(): return
-    var over := get_viewport().gui_get_hovered_control()
+func update_hover(reveal: bool) -> void:
     var active := _drag or has_focus()
     _readout.visible = active
-    var show_edge: bool = _column._dragged.is_empty() and (active or (over and _column.is_ancestor_of(over)))
-    var target := Vector2(1. if active else 0.,1. if show_edge else 0.)
+    var target := Vector2(1. if active else 0., 1. if active or reveal else 0.)
     if _target == target: return
     _target = target
     if _tween: _tween.kill()
