@@ -259,7 +259,7 @@ func _toggle_widgets() -> void:
     _stack.visible = not _collapsed
     if _collapsed: _edge.hide()
     var label := "Expand widgets" if _collapsed else "Collapse widgets"
-    U.glyph_icon(_toggle, "full" if _collapsed else "collapse", U.INK)
+    U.glyph_icon(_toggle, "widget_stack" if _collapsed else "collapse", U.INK)
     _toggle.accessibility_name = label
     _toggle.tooltip_text = label
     reflow()

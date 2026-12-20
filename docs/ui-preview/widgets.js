@@ -110,7 +110,7 @@ function widgetColumn(sample=false){
     <div class="widget-stack" ${sample?'':'id="hud-widget-stack"'}>${items}</div>
     <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" aria-description="Drag to resize · Double-click to reset">
       <span></span><output>${values.widgetWidth} px</output>
-    </div>${sample?'':`<button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="${!collapsed}" aria-label="${widgetToggleLabel()}" title="${widgetToggleLabel()}">${glyph(collapsed?'full':'collapse')}</button>`}</aside>`
+    </div>${sample?'':`<button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="${!collapsed}" aria-label="${widgetToggleLabel()}" title="${widgetToggleLabel()}">${glyph(collapsed?'widget_stack':'collapse')}</button>`}</aside>`
 }
 commands.toggleWidgetColumn=()=>{
   const col=world.querySelector('.widget-column')
@@ -120,7 +120,7 @@ commands.toggleWidgetColumn=()=>{
   button.setAttribute('aria-expanded',!widgetsCollapsed)
   button.setAttribute('aria-label',widgetToggleLabel())
   button.title=widgetToggleLabel()
-  button.innerHTML=glyph(widgetsCollapsed?'full':'collapse')
+  button.innerHTML=glyph(widgetsCollapsed?'widget_stack':'collapse')
   sizeWidgetColumn()
 }
 function widgetSettings(){
