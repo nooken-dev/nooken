@@ -16,7 +16,7 @@ cats.forEach((id,i)=>register(id,categories[i],symbols[i],null,terms[id]))
 const settingsPages={
   environment:()=>block(choices('time','Time of day',['Day','Sunset','Night','Local time'])+hint('Local time follows this computer’s clock.'))+
     groupRow('weather','Weather',['Clear','Rain','Snow'])+
-    block(set('wildlife','Wildlife','Show birds, fish and butterflies around the island.'),'ruled'),
+    block(set('wildlife','Wildlife','Show birds, fish and insects around the island.'),'ruled'),
   appearance:()=>block(choices('theme','Color theme',['Dark','Light','System'])+hint('System follows the light or dark appearance of your computer.'))+
     block(set('motion','Reduce motion','Limit transitions, animated decorations and flashes.'),'ruled')+
     block(links(['style','Outfit, hair, skin and accessories.'],['guide','Palette, typography and interaction reference.','UI guide','bookmark'])),

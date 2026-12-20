@@ -3,6 +3,7 @@ extends Node3D
 
 const Config := preload("res://config/game_config.gd")
 const Pieces := preload("res://scenery/pieces.gd")
+const Flight := preload("res://ecology/flight_path.gd")
 const FALL := preload("res://scenery/fall.gdshader")
 const FOAM := preload("res://scenery/foam.gdshader")
 const SHOREWASH := preload("res://scenery/shorewash.gdshader")
@@ -12,17 +13,19 @@ const EMBERS := preload("res://scenery/fireflies.gdshader")
 const CLOUD := preload("res://scenery/cloud.gdshader")
 const HEADLAND := Vector3(2.1,0.,-30.3)
 var _rng := RandomNumberGenerator.new()
+var _flight_rng := RandomNumberGenerator.new()
 var _tide := -.83
 var _surfaces: Array[ShaderMaterial] = []
 var _wash: ShaderMaterial
 var _plane: PlaneMesh
 var _clouds := Node3D.new()
-var _birds: Array[Node3D] = []
-var _insects: Array[Node3D] = []
+var _birds: Array[MeshInstance3D] = []
+var _gull_flights: Array[Flight] = []
+var _meadow_wings := MultiMeshInstance3D.new()
+var _wildlife := true
 var _glow := MultiMeshInstance3D.new()
 var _beacon := SpotLight3D.new()
 var _harbor := OmniLight3D.new()
-var _elapsed := 0.
 var _boat_time := 0.
 var _cloud_time := 0.
 var _beacon_time := 0.
@@ -39,11 +42,11 @@ const MOORINGS := [
 	Vector4(3.393,27.591,0.,1.),Vector4(-13.8,-29.76,.48,1.061),
 	Vector4(9.951,32.677,-.274,.914),Vector4(-33.286,-2.047,1.251,.953),
 	Vector4(31.135,-8.84,1.521,1.04)]
-const GULL_PATHS := [
+const GULL_RANGES := [
 	Vector4(2.2,-24.73,6.34,.25),Vector4(5.34,-24.14,5.31,.128),
 	Vector4(-4.,25.46,4.52,1.18),Vector4(10.54,25.02,4.94,.717)
 ]
-const MEADOW_PATHS := [
+const MEADOWS := [
 	Vector2(-6.4,-16.7),Vector2(3.8,-16.55),Vector2(-15.45,-15.74),
 	Vector2(20.41,-8.8),Vector2(20.22,4.4),Vector2(-20.43,-5.9),
 	Vector2(-20.64,10.32),Vector2(4.37,16.78),Vector2(-3.41,16.29)
@@ -94,22 +97,34 @@ func _configure_motion() -> void:
 	_boat_speed = Config.number("world.scenery","boat_rocking",1.,0.,4.)
 	_beacon.light_color = Config.color("world.scenery","lighthouse_color",Color("ffd987"))
 	_harbor.light_color = Config.color("world.scenery","pier_lantern_color",Color("ffb063"))
+	for mat in _surfaces:
+		if mat.shader == FLIGHT:
+			mat.set_shader_parameter("motion_speed",_scenery_speed)
 	set_time(_evening)
 
 
 func set_time(night: float) -> void:
 	_evening = night
-	_glow.visible = night > .43 and _precipitation.is_zero_approx()
 	_beacon.visible = _native and night > .26
 	_beacon.light_energy = night*Config.number("world.scenery","lighthouse_energy",4.846,0.,12.)
 	_harbor.visible = night > .04
 	_harbor.light_energy = night*Config.number("world.scenery","pier_lantern_energy",1.19,0.,8.)
-	for bird in _birds:
-		bird.visible = night < .86
-	for insect in _insects:
-		insect.visible = night < .69 and _precipitation.is_zero_approx()
+	_wildlife_visibility()
 	for mat in _surfaces:
 		mat.set_shader_parameter("evening",night)
+
+
+func set_wildlife(enabled: bool) -> void:
+	if _wildlife != enabled:
+		_wildlife = enabled
+		_wildlife_visibility()
+
+
+func _wildlife_visibility() -> void:
+	_glow.visible = _wildlife and _evening>.43 and _precipitation.is_zero_approx()
+	for bird in _birds:
+		bird.visible = _wildlife and _evening<.86
+	_meadow_wings.visible = _wildlife and _evening<.69 and _precipitation.is_zero_approx()
 
 
 func set_home(enabled: bool) -> void:
@@ -350,29 +365,62 @@ func _sky_life() -> void:
 	var wings := _skin(FLIGHT)
 	var flutter := _skin(FLIGHT)
 	flutter.set_shader_parameter("butterfly",true)
-	for i in GULL_PATHS.size():
-		var bird := _body("gull",Vector3.ZERO,.814+i*.053)
+	for i in GULL_RANGES.size():
+		var area: Vector4 = GULL_RANGES[i]
+		var at := Vector3(area.x+_flight_rng.randf_range(-area.z,area.z),2.+area.w,area.y)
+		var bird := _body("gull",at,.814+i*.053,0.,false)
 		bird.material_override = wings
-		bird.set_instance_shader_parameter("offset",i*.812)
+		bird.set_instance_shader_parameter("offset",_flight_rng.randf_range(0.,10.))
 		bird.extra_cull_margin = .31
 		_birds.append(bird)
-	for i in MEADOW_PATHS.size():
-		var insect := _body("butterfly",Vector3.ZERO,_rng.randf_range(.73,1.049))
-		insect.material_override = flutter
-		insect.set_instance_shader_parameter("offset",i*.721)
-		insect.extra_cull_margin = .11
-		_insects.append(insect)
+		var flight := Flight.new()
+		flight.reset(at)
+		_gull_course(flight,area)
+		_gull_flights.append(flight)
+	var meadow_wings := MultiMesh.new()
+	meadow_wings.transform_format = MultiMesh.TRANSFORM_3D
+	meadow_wings.use_custom_data = true
+	meadow_wings.mesh = Pieces.mesh_for("butterfly")
+	meadow_wings.instance_count = MEADOWS.size()
+	for i in MEADOWS.size():
+		var meadow: Vector2 = MEADOWS[i]
+		var size := _rng.randf_range(.73,1.049)
+		var at := Vector3(meadow.x,.72,meadow.y)
+		meadow_wings.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*size),at))
+		meadow_wings.set_instance_custom_data(i,Color(_flight_rng.randf(),_flight_rng.randf(),0.,0.))
+	_meadow_wings.name = "Meadow butterflies"
+	_meadow_wings.material_override = flutter
+	_meadow_wings.multimesh = meadow_wings
+	_meadow_wings.extra_cull_margin = 1.72
+	_meadow_wings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_meadow_wings.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	add_child(_meadow_wings)
 	_process(0.)
+
+
+func _gull_course(flight: Flight, area: Vector4) -> void:
+	var heading := flight.velocity.normalized()
+	var target := flight.point
+	var best := -INF
+	for i in 5:
+		var reach := _flight_rng.randf_range(-1.38,1.38)*area.z
+		var candidate := Vector3(area.x+reach,_flight_rng.randf_range(1.67,3.57)+area.w,
+			area.y+_flight_rng.randf_range(-1.7,3.2))
+		var travel := candidate-flight.point
+		var score := minf(1.3,travel.length()*.18)+heading.dot(travel.normalized())*.42+_flight_rng.randf()*.41
+		if score>best:
+			best = score
+			target = candidate
+	var bend := Vector3(0.,_flight_rng.randf_range(-.26,.89),_flight_rng.randf_range(-1.24,1.51))
+	flight.aim(target,maxf(1.9,flight.point.distance_to(target)/_flight_rng.randf_range(1.13,2.21)),bend)
 
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	_elapsed += delta*_scenery_speed
 	_boat_time += delta*_boat_speed
 	_cloud_time += delta*_cloud_speed
 	_beacon_time += delta*_beacon_speed
-	var t := _elapsed
 	_clouds.rotation.y = .00194*_cloud_time
 	_beacon.rotation.y = _beacon_time*.577
 	for i in _boats.size():
@@ -380,19 +428,18 @@ func _process(delta: float) -> void:
 		_boats[i].position.y = _tide+.041*swaying
 		_boats[i].rotation.x = .0173*swaying
 		_boats[i].rotation.z = .041*cos(_boat_time*1.48+i)
-	for i in _birds.size():
-		var path: Vector4 = GULL_PATHS[i]
-		var phase := t*(.432+.027*i)+i*2.133
-		var h := 1.319+.413*sin(phase*2.1)+path.w
-		_birds[i].position = Vector3(path.x+path.z*sin(phase),h,path.y+1.173*cos(phase))
-		_birds[i].rotation = Vector3(-.08*cos(phase*2.1),atan2(path.z*cos(phase),-1.173*sin(phase)),.27*sin(phase))
-	for i in _insects.size():
-		var center: Vector2 = MEADOW_PATHS[i]
-		var phase := t*(1.029+.093*i)+i*1.203
-		var h := .703+.218*sin(phase*1.91)+.057*sin(phase*6.61)
-		_insects[i].position = Vector3(center.x+.882*sin(phase),h,center.y+.37*sin(2.*phase))
-		_insects[i].rotation = Vector3(-.307*cos(phase*1.91),atan2(.882*cos(phase),.74*cos(2.*phase)),.12*sin(phase))
-
+	if _wildlife and _scenery_speed>0.:
+		var dt := minf(delta,.066)*_scenery_speed
+		for i in _birds.size():
+			var bird := _birds[i]
+			if not bird.visible:
+				continue
+			var flight := _gull_flights[i]
+			if flight.finished():
+				_gull_course(flight,GULL_RANGES[i])
+			flight.advance(dt)
+			bird.position = flight.point
+			flight.orient(bird,dt,2.9)
 
 
 func _nightfall() -> void:
@@ -404,7 +451,7 @@ func _nightfall() -> void:
 	glints.mesh = sprite
 	glints.instance_count = 64
 	for i in glints.instance_count:
-		var corner: Vector2 = MEADOW_PATHS[i%MEADOW_PATHS.size()]
+		var corner: Vector2 = MEADOWS[i%MEADOWS.size()]
 		var pos := Vector3(corner.x+_rng.randf_range(-1.236,1.236),_rng.randf_range(.343,1.246),corner.y+_rng.randf_range(-1.156,1.167))
 		glints.set_instance_transform(i,Transform3D(Basis.IDENTITY,pos))
 		glints.set_instance_custom_data(i,Color(_rng.randf(),_rng.randf_range(.672,1.14),0.,1.))
@@ -425,4 +472,3 @@ func _nightfall() -> void:
 	_harbor.position = Vector3(-2.252,.456,28.84)
 	_harbor.omni_range = 3.126
 	add_child(_harbor)
-
