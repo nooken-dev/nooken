@@ -890,9 +890,7 @@ body[data-view=home_assistant]:has(.home-dashboard) #book{width:min(calc(var(--b
 .paints{justify-content:center}
 .watch-face{display:grid;place-items:center;height:198px}
 .watch-face>div{display:grid;place-items:center;border-radius:42px;background:#122b33;color:#fff9e9;width:185px;height:185px;border:8px solid var(--strap,#377c7a);box-shadow:0 5px #165353;outline:3px solid #152f39;padding:18px 3px}
-.watch-face b{font:44px var(--title)}
-.watch-face span{font-size:13px}
-.watch-face strong{color:#ffb7a7}
+.watch-face span{font-size:var(--watch-narrow-value-size);font-weight:var(--button-weight)}
 .meeting-guests{--art:64px;grid-template-columns:repeat(3,1fr)}
 .meeting-guests .bay-card{justify-items:center;padding:10px 4px}
 .data-scroll{overflow:auto;border:2px solid var(--divider);border-radius:15px;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
@@ -28008,7 +28006,12 @@ register('devices','Devices','devices',()=>{
 register('device_edit','Edit device','edit',()=>input('Display name','deviceName','Seaside PC')+pick('deviceKind','Kind',['Computer','Printer','Custom device'])+input('Address','deviceHost','seaside.local')+input('Port','devicePort','8080')+set('notifyDevice','Show notifications')+actions(demo('Test','wifi'),demo('Save device','check','primary'),demo('Forget','trash','danger')))
 register('device_link','Link to object','link',()=>object('computer','Seaside Studio · Desk 1')+pick('paired','Device',['Seaside PC','Studio laptop','Snapmaker U1'])+set('wake','Wake device when used')+actions(to('devices','Cancel','','cancel'),demo('Link device','link','primary')))
 register('device_preview','Device preview','desktop',()=>preview(0,'Seaside PC · Live view sample')+sub('1920 × 1080','Connected over local network',status('Online'))+actions(to('desktop','Open desktop','desktop','primary'),to('device_edit','Edit','edit'))+links('device_link','connections'))
-register('watch','Puffin Watch','watch',()=>`<div class="watch-face" style="--strap:${['#377c7a','#d67739','#6575b3','#525967'][values.watch_band]}"><div><b data-clock>${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><span>Seaside Studio</span><strong>82% battery</strong></div></div>`+card('System monitor',keyList([...telemetry.map(([label,v])=>[label,v]),['Uptime','4h 28m']]),hint('Sample readings from the island desktop.'))+pluginLink('watch'))
+register('watch','Puffin Watch','watch',()=>{
+  const gpu=telemetry.find(([label])=>label==='GPU')[1]
+  const readings=telemetry.filter(([label])=>label!=='GPU').map(([label,value])=>[label==='Disk'?'Disk free':label,value])
+  return `<div class="watch-face" style="--strap:${['#377c7a','#d67739','#6575b3','#525967'][values.watch_band]}"><div>${rings()}<span>WSL · GPU ${gpu}</span></div></div>`+
+    card('System monitor',keyList(readings))+pluginLink('watch')
+})
 register('visor','VR Headset','visor',()=>card('Headset',sub('Island view','Desktop is ready',status('Connected')),actions(to('desktop','Enter Work Focus','desktop','primary')))+pluginLink('visor'))
 register('printer_camera','Snapmaker U1','snapmaker_u1',()=>object('printer',(values.printerName||'Printer')+' · Camera preview')+card('Printer status',sub('Snapmaker U1','Four spools loaded · PLA',status('Ready')),keyList([['Nozzle','24 °C'],['Bed','22 °C']]))+links('model','toolpath')+pluginLink('printer_camera'))
 register('model','3D model','cube',()=>object('model','Buoy stand.stl · 2.4 MB')+keyList([['Width','72 mm'],['Depth','54 mm'],['Height','40 mm']])+range('zoom','Scale',25,200)+actions(demo('Rotate','rotate'),to('toolpath','View toolpath','eye','primary'),to('send_to','Send to','send')))

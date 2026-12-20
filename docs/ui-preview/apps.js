@@ -9,7 +9,12 @@ register('devices','Devices','devices',()=>{
 register('device_edit','Edit device','edit',()=>input('Display name','deviceName','Seaside PC')+pick('deviceKind','Kind',['Computer','Printer','Custom device'])+input('Address','deviceHost','seaside.local')+input('Port','devicePort','8080')+set('notifyDevice','Show notifications')+actions(demo('Test','wifi'),demo('Save device','check','primary'),demo('Forget','trash','danger')))
 register('device_link','Link to object','link',()=>object('computer','Seaside Studio · Desk 1')+pick('paired','Device',['Seaside PC','Studio laptop','Snapmaker U1'])+set('wake','Wake device when used')+actions(to('devices','Cancel','','cancel'),demo('Link device','link','primary')))
 register('device_preview','Device preview','desktop',()=>preview(0,'Seaside PC · Live view sample')+sub('1920 × 1080','Connected over local network',status('Online'))+actions(to('desktop','Open desktop','desktop','primary'),to('device_edit','Edit','edit'))+links('device_link','connections'))
-register('watch','Puffin Watch','watch',()=>`<div class="watch-face" style="--strap:${['#377c7a','#d67739','#6575b3','#525967'][values.watch_band]}"><div><b data-clock>${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><span>Seaside Studio</span><strong>82% battery</strong></div></div>`+card('System monitor',keyList([...telemetry.map(([label,v])=>[label,v]),['Uptime','4h 28m']]),hint('Sample readings from the island desktop.'))+pluginLink('watch'))
+register('watch','Puffin Watch','watch',()=>{
+  const gpu=telemetry.find(([label])=>label==='GPU')[1]
+  const readings=telemetry.filter(([label])=>label!=='GPU').map(([label,value])=>[label==='Disk'?'Disk free':label,value])
+  return `<div class="watch-face" style="--strap:${['#377c7a','#d67739','#6575b3','#525967'][values.watch_band]}"><div>${rings()}<span>WSL · GPU ${gpu}</span></div></div>`+
+    card('System monitor',keyList(readings))+pluginLink('watch')
+})
 register('visor','VR Headset','visor',()=>card('Headset',sub('Island view','Desktop is ready',status('Connected')),actions(to('desktop','Enter Work Focus','desktop','primary')))+pluginLink('visor'))
 register('printer_camera','Snapmaker U1','snapmaker_u1',()=>object('printer',(values.printerName||'Printer')+' · Camera preview')+card('Printer status',sub('Snapmaker U1','Four spools loaded · PLA',status('Ready')),keyList([['Nozzle','24 °C'],['Bed','22 °C']]))+links('model','toolpath')+pluginLink('printer_camera'))
 register('model','3D model','cube',()=>object('model','Buoy stand.stl · 2.4 MB')+keyList([['Width','72 mm'],['Depth','54 mm'],['Height','40 mm']])+range('zoom','Scale',25,200)+actions(demo('Rotate','rotate'),to('toolpath','View toolpath','eye','primary'),to('send_to','Send to','send')))
