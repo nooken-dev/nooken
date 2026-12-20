@@ -107,6 +107,7 @@ func _begin():
     if not _current():cancel();return
     dragging=true
     stage.footpath.cancel()
+    if origin.holder=="bag":app.builder.set_carry_grid(true)
     # A drag previews the destination. Distant objects stay in the
     # scene until the courier actually reaches them.
     var local:bool=db.stored(source) or db.native.in_reach(area,db.player,source,Vector2.ZERO)
@@ -147,6 +148,7 @@ func cancel():
         if stage.carried_by_builder.has(source) and stage.nodes.has(source):stage.nodes[source].visible=true
         stage.carried_by_builder.erase(source)
         app.builder._unghost()
+        if origin.holder=="bag":app.builder.set_carry_grid(false)
         ui.current=""
         stage.interest=""
         dragging=false

@@ -213,6 +213,7 @@ function panel(){
   return '<div class="bay-page">'+(isSettings()?settingsPages[cats[cat]]():selected().draw())+'</div>'
 }
 function layout(){
+  cancelPocketDrop()
   const id=guide?'guide':view
   body.style.setProperty('--return-time',values.hudStyle===4?'0ms':values.returnMs+'ms')
   body.dataset.view=id

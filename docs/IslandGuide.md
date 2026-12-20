@@ -109,6 +109,8 @@ Choose **Pockets → Pocket slots** to set the number of slots from 1 to 10. Red
 
 You can drag small objects, travel chests and baskets directly from the world, Pockets, an open container or the numbered circles. As you start dragging, the island comes into view. The card shows where the item will go. Mint corners mark a container or device that can take it. To place it on a table, point at a free part of the tabletop.
 
+Dragging from Pockets or a numbered circle shows the placement grid. Keep the entire footprint inside the grid and look for **Place on ground** or **Place on floor** before releasing. The grid disappears when you release or cancel.
+
 - Drop a file on an island USB drive, including a drive in a quick slot. Put the drive in a chest or plug it into a computer. Everything inside travels with it. When a drive is plugged in, drop a Windows file on the computer or its open USB port to copy it to that drive. Without an inserted drive, those drops land in Pockets.
 - Drop a photograph onto a frame. If the frame already holds a print, the old one returns to Pockets. Drop a tape on a TV or a record on a stereo to start playback. Drag a file or web bookmark to a research board to pin a reference while the original stays put.
 - Drag a prop to the Pockets button to take it with you or to an empty circle to choose its slot. Drag between occupied circles to swap items. A compatible drive, case, basket or frame accepts the item inside it. Use **Move to slot** in the item's details for a direct swap.
