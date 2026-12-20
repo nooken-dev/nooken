@@ -113,7 +113,7 @@ func summary(record: Dictionary) -> Array:
 
 func header(parent: Control, uid: String) -> void:
     selected = uid
-    U.round_btn(parent, "camera", "View printer camera", app.open.bind("printer_camera", {"device": uid}),
+    U.round_btn(parent, "video_camera", "View printer camera", app.open.bind("printer_camera", {"device": uid}),
         U.TOOL, Colors.FOG, Colors.INK)
     update_button = U.button(parent,"Refresh",_user_refresh,Colors.FOG,Colors.INK,"reload", U.TOOL)
 
