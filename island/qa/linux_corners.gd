@@ -535,9 +535,9 @@ func test_presets() -> void:
     await pause(.25)
     if not await tap_named(game.ui,"CornerWindows"):return
     check(finder.results.size()==2 and finder.results.all(func(item):return item.get("key")=="studio"),"Corner windows button filters the list to this project")
-    check(not finder.chips.has("Island") and not finder.chips.has("Tools"),"Corner filter does not offer categories with no project scope")
+    check("Island" not in finder.filters and "Tools" not in finder.filters,"Corner filter limits results to the selected scope")
     if not await tap_named(game.ui,"EveryCorner"): return
-    check(finder.chips.has("Tools"),"Search everywhere restores the app launchers")
+    check("Tools" in finder.filters,"Search everywhere restores the app launchers")
     check(finder.index.find("Field notes","Files").any(func(row):return row.get("type")=="folder" and row.get("key")=="paper"),"Files leads to the real project folder without scanning it")
     check(finder.results.size()>=4 and finder.results.any(func(item):return item.get("key")=="paper"),"All corners widens the same search")
     game.close_all()
@@ -741,7 +741,8 @@ func prepare_restore():
     space.attach(existing[0].token)
     await pause(.4)
     if not await tap_named(space,"NewWindow"):return
-    if not await tap_named(space,"NewFirefox"):return
+    await type_query("firefox")
+    await keyboard(KEY_ENTER,false,true)
     var second:=await ready_slot("firefox","shore")
     if second<0:return
     check(feeds.info(second).instance==1 and db.prefs("projects").studio.resume.instance==1,"Second profile remembered by number before quit")

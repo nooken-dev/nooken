@@ -249,7 +249,8 @@ func run_desks():
     await pause(.3)
     check(feeds.active==chrome and feeds.info(chrome).token==token and space.all_windows().size()==1,"Ctrl + L on the island reuses this desk's chosen browser")
     if not await tap_named(space,"NewWindow"):return
-    if not await tap_named(space,"NewFirefox"):return
+    await type_query("firefox")
+    await keyboard(KEY_ENTER,false,true)
     var firefox := await ready_slot("firefox","shore")
     if firefox < 0:return
     check(await title_has(firefox,"Puffin ready"),"Firefox is still a separate browser")
@@ -266,18 +267,20 @@ func run_desks():
     if not await tap_named(space,"NewWindow"):return
     # A background worker can finish while the launcher is open. That
     # refreshes the shelf, and should leave the current choice untouched.
-    var picker = space.dock.menu
+    var finder = game.modules.quick_find
+    var query: LineEdit = finder.query
     space.dock._unread += 1
     space.dock.refresh()
     await pause(.12)
-    check(is_instance_valid(picker) and space.dock.menu==picker,"A background status change leaves the new-window chooser open")
+    check(game.mode=="quick_find" and finder.query==query and query.has_focus(),"A background status change leaves the Launcher focused")
     space.dock._unread -= 1
     space.dock.refresh()
-    if not await tap_named(space,"NewAllApps"):
+    if not await tap_named(game.ui,"LaunchGrid"):
         await shot("missing-new-apps")
         return
     if not await finished_scan():return
-    check(library._extra and library._owner=="shore","Dock All apps creates a new window here")
+    check(not library._extra and library._owner=="shore","Launcher opens All apps on the current computer")
+    await keyboard(KEY_ESCAPE)
     await keyboard(KEY_ESCAPE)
     await pause(.2)
     check(feeds.active == firefox and desk.selected == firefox,"Escape returns to the exact app")

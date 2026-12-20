@@ -31,7 +31,7 @@ Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix d
 
 | Action | Keys |
 | --- | --- |
-| Open the launcher | **Super + Space** |
+| Open the Launcher | **Super + Space** or **Ctrl + Alt + K** |
 | Open or resume a result | **Enter** |
 | Request a separate app instance | **Shift + Enter** |
 | Move through results | **Up / Down**, **Tab / Shift + Tab**, **Page Up / Down** or the wheel |
@@ -48,7 +48,7 @@ Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix d
 
 Search for `finder`, `files` or `file manager` for Files. On Linux, Puffin Bay prefers [GNOME Files](Linux.md#files-inside-the-game) inside the current computer. When Files is unavailable it can use an installed file manager or the active corner's project drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
 
-On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as Space, arrows, Shift + arrows, numbers, Shift + F, J, T and P. In the keyboard guide, toggle **Use Ctrl + Alt** to change this preference. Right Alt is reserved for AltGr. **Ctrl + Alt + K** and **Ctrl + Alt + A** retain Quick find and All apps. Bindings that need a further Ctrl or Alt, and app editing shortcuts, use Super. If a host shortcut takes precedence, use the dock or launcher.
+On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as Space, arrows, Shift + arrows, numbers, Shift + F, J, T and P. In the keyboard guide, toggle **Use Ctrl + Alt** to change this preference. Right Alt is reserved for AltGr. **Ctrl + Alt + K** opens the Launcher and **Ctrl + Alt + A** opens All apps. Bindings that need a further Ctrl or Alt, and app editing shortcuts, use Super. If a host shortcut takes precedence, open the Launcher from the dock.
 
 ## Arrange windows
 

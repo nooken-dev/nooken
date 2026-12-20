@@ -278,7 +278,8 @@ func run_desks():
     if not await check_dock(web): return
     if not await tap_named(space,"NewWindow"): return
     await shot("new-window")
-    if not await tap_named(space,"NewEditor"): return
+    await type_query("editor")
+    await keyboard(KEY_ENTER,false,true)
     var edit := await ready_slot("editor","shore")
     if edit < 0: return
     check(web != edit and space.views[web].visible and space.views[edit].visible,"Opening a second app keeps Firefox visible")
@@ -413,7 +414,8 @@ func run_desks():
     await pause(1.)
     check(feeds.active == web and not b.visible and feeds.info(web).token == original,"Closing one app leaves the other running")
     if not await tap_named(space,"NewWindow"): return
-    if not await tap_named(space,"NewFirefox"): return
+    await type_query("firefox")
+    await keyboard(KEY_ENTER,false,true)
     var extra := await ready_slot("firefox","shore")
     if extra < 0: return
     check(extra != web and feeds.info(extra).instance == 1 and feeds.info(extra).token != original and await title_has(extra,"Puffin ready"),"New Firefox opens side by side with its own profile")

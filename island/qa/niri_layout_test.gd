@@ -71,7 +71,7 @@ func run_desks():
     var strip = space.tiles.strip
     var offset: float = strip.offset
     await chord(KEY_2,prefix)
-    check(space.palette.visible and space.tiles.strip != strip,"An empty workspace has its own scrolling strip")
+    check(game.mode=="quick_find" and space.tiles.strip != strip,"An empty workspace has its own scrolling strip")
     await chord(KEY_1,prefix)
     check(feeds.active == last and space.tiles.strip == strip and is_equal_approx(strip.offset,offset),
         "Switching back restores the previous strip and its scroll position")
@@ -185,27 +185,27 @@ func check_dock_customization(id: int) -> void:
         "The live preview moves to the top before closing the editor")
     if not await tap_named(game.ui, "dock_position1"): return
     check(db.prefs("settings").get("dock_position") == "bottom", "The dock editor saves the selected edge")
-    var find_preview: Control = bar.find_child("FindWindows", true, false)
+    var find_preview: Control = bar.find_child("NewWindow", true, false)
     if find_preview:
         await click(find_preview)
         check(game.mode == "dock_settings", "Clicking the dock preview leaves the editor open")
     var shown: ScrollContainer = game.ui.find_child("ShownDockItems", true, false)
     var hidden: ScrollContainer = game.ui.find_child("HiddenDockItems", true, false)
     if not shown or not hidden: return
-    var find: Control = shown.find_child("DockItem_find", true, false)
+    var find: Control = shown.find_child("DockItem_new", true, false)
     var workspace: Control = shown.find_child("DockItem_workspace", true, false)
     await drag_dock(find, workspace.get_global_rect().position + Vector2(50, 6))
-    check(db.settings.get("dock_items", []).front() == "find", "Dragging before a row changes the dock order")
+    check(db.settings.get("dock_items", []).front() == "new", "Dragging before a row changes the dock order")
     var system: Control = shown.find_child("DockItem_system", true, false)
     await drag_dock(system, hidden.get_global_rect().get_center())
     check("system" not in db.settings.dock_items and hidden.find_child("DockItem_system", true, false) != null,
         "Dragging to Hidden removes a dock control")
     var editor: Control = shown.find_child("DockItem_app_editor", true, false)
-    find = shown.find_child("DockItem_find", true, false)
+    find = shown.find_child("DockItem_new", true, false)
     await drag_dock(editor, find.get_global_rect().position + Vector2(50, 6))
-    check(db.prefs("settings").get("dock_items", []).slice(0, 2) == ["app:editor", "find"],
+    check(db.prefs("settings").get("dock_items", []).slice(0, 2) == ["app:editor", "new"],
         "A running app can move ahead of other dock controls and saves its position")
-    var find_button: Control = bar.find_child("FindWindows", true, false)
+    var find_button: Control = bar.find_child("NewWindow", true, false)
     var task: Control = bar.find_child("Window%d" % id, true, false)
     check(bar.is_visible_in_tree() and task and find_button and task.global_position.x < find_button.global_position.x
         and bar.global_position.y > root.get_visible_rect().get_center().y
@@ -258,13 +258,13 @@ func check_dock_dividers(shown: ScrollContainer, hidden: ScrollContainer, bar: C
     await drag_dock(add, first)
     var entries: Array = db.prefs("settings").get("dock_items", [])
     var preview_row := bar.get_child(0)
-    check(entries.slice(0, 3) == ["divider", "app:editor", "find"] and entries.count("divider") == 4
+    check(entries.slice(0, 3) == ["divider", "app:editor", "new"] and entries.count("divider") == 4
         and str(preview_row.get_child(0).name).begins_with("Divider"),
         "Drag in another divider at the start and see it on the dock immediately")
     var divider: Control = shown.find_child("DockItem_divider_0", true, false)
-    var find: Control = shown.find_child("DockItem_find", true, false)
+    var find: Control = shown.find_child("DockItem_new", true, false)
     await drag_dock(divider, find.get_global_rect().end - Vector2(55, 5))
-    check(db.settings.dock_items.slice(0, 3) == ["app:editor", "find", "divider"],
+    check(db.settings.dock_items.slice(0, 3) == ["app:editor", "new", "divider"],
         "Moving a divider puts it exactly between the chosen controls")
     divider = shown.find_child("DockItem_divider_0", true, false)
     await drag_dock(divider, hidden.get_global_rect().get_center())

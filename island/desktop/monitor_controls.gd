@@ -196,7 +196,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         toggle.name = "MacPickerMode"
         toggle.tooltip_text = "Open apps inside the island" if _native else "Return connected windows to the Mac desktop"
     if nested:
-        U.round_btn(header,"find","Find a window or chat    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
+        U.round_btn(header,"find","Launcher    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("launcher"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
         if desk.app.work_corners():
             U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),U.ACTION,U.FOG,U.PINE).name = "PickerCorners"
     var adding: bool = desk.layout.pending >= 0
@@ -265,7 +265,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var remove := U.button(footer, "Detach" if nested and Apps.running(info) else "Remove screen", _remove, U.FOG, U.INK, "minus" if nested else "trash", U.ACTION)
     remove.name = "RemoveScreen"
     remove.visible = not adding
-    remove.tooltip_text = "Detach this screen. Find the running app in Quick find.    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K") if nested else "Remove this screen and stop its capture. The app stays open."
+    remove.tooltip_text = "Detach this screen. Find the running app in the Launcher.    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K") if nested else "Remove this screen and stop its capture. The app stays open."
     if nested and not adding:
         var profile := U.row(page,U.SNUG)
         U.trim(U.txt(profile, desk.workspace.sessions.description(desk.workspace.computer),U.CAPTION,U.SOFT))

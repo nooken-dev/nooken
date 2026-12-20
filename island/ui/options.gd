@@ -204,7 +204,7 @@ func _apply_theme(mode: String) -> void:
 
 func _edit_keys() -> void:
     app.close_all()
-    app.monitors.workspace.palette.open("keys")
+    app.monitors.workspace.palette.open()
 
 
 func clear_preferences() -> void:

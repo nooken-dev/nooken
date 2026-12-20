@@ -386,7 +386,7 @@ func _work_corners_lifecycle() -> void:
     _check(not _app.ui.overlay.find_child("PhoneCorners",true,false), "The phone hides the disabled corner selector")
     _app.open("quick_find", {"query":"work corners"})
     var find = _app.modules.quick_find
-    _check(not find.chips.has("Corners") and not find.index.rows.any(func(item):
+    _check("Corners" not in find.filters and not find.index.rows.any(func(item):
         return item.type == "corner" or item.get("page") == "projects"), "Quick Find excludes the disabled corners")
     _app.open("computer", {"id":"shore"})
     _check(_app.mode == "computer" and _app.ui.overlay.find_child("DeskApps",true,false),

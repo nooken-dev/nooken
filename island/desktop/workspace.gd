@@ -179,6 +179,8 @@ func title(owner: String) -> String:
     return sessions.title(owner)
 
 func launch_owner() -> String:
+    if desk.app.mode == "quick_find" and desk.app.args.has("owner"):
+        return desk.app.args.owner
     if desk.app.mode == "computer":
         return sessions.for_desk(desk.app.args.id)
     if desk.is_focused(): return computer
@@ -236,6 +238,8 @@ func remember_focus(id: int) -> void:
         return
     _starting.erase(info.get("token",""))
     if info.get("state") != "live" or not belongs(info,computer): return
+    if id != _agent_view and desk.app.modules.has("quick_find"):
+        desk.app.modules.quick_find.usage.use_app(info.kind)
     _front[computer] = id
     if sessions.remember(info): desk.app.db.remember(true)
     var corners = desk.app.work_corners()
@@ -347,6 +351,8 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         var page:="claude_chats" if kind=="claude_chat" else "claude"
         if corner and corner!=desk.app.db.active: desk.app.open_project(corner,page)
         else: desk.app.open(page)
+        if desk.app.mode in ["chats","codex"]:
+            desk.app.modules.quick_find.usage.use_app(kind)
         return true
     if kind == "claude_chat":
         return launch(browser(owner),owner,false,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
@@ -487,7 +493,7 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     desk.panel_transition.finish()
     id = native_windows.focus_target(id)
     var old_view = desk.flat
-    var from_palette: bool = palette.visible
+    var from_palette: bool = palette.visible or desk.app.mode=="quick_find"
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
     var owner: String = info.get("computer","")
@@ -513,6 +519,7 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     elif desk.selected != id:
         desk._blur()
     desk.selected = id
+    if desk.app.mode=="quick_find": desk.app.close_all()
     pages.reveal(id)
     # Temporary single-window views leave the other clients and their desk
     # layout intact. An agent conversation gets its own centered frame.
@@ -605,7 +612,7 @@ func _removed(id: int) -> void:
             desk.focus_screen(remaining[0])
         elif desk.app.work_focus.active:
             desk.leave(true)
-            if not palette.visible: palette.open()
+            if not palette.visible and not desk.app.mode: desk.app.open("launcher",{"owner":computer})
         else: desk.leave()
     elif showing: reflow()
     refresh_dock()
@@ -888,7 +895,7 @@ func hit(point: Vector2) -> Dictionary:
     return {}
 
 func hover_title(front: Dictionary, point: Vector2) -> void:
-    if not front or fullscreen_id >= 0 or palette.visible:
+    if not front or fullscreen_id >= 0 or palette.visible or desk.app.mode=="quick_find":
         hide_title()
         return
     var view = views[front.id]
@@ -1005,7 +1012,7 @@ func set_focus(value: bool) -> void:
             var last: int = _front.get(computer,-1)
             desk.focus_screen(last if last in choices else choices[0])
         else:
-            palette.open("launcher")
+            game.open("launcher",{"owner":computer})
     if value == game.work_focus.active: return
     if value:
         game.carry.cancel()

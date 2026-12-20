@@ -4,7 +4,7 @@ extends RefCounted
 const Apps = preload("res://desktop/linux_apps.gd")
 const Work = preload("res://core/worker_activity.gd")
 
-static func rebuild(index, app, windows: Array) -> void:
+static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
     var space = app.monitors.workspace
     var sessions = space.sessions
     var seen := {}
@@ -45,12 +45,9 @@ static func rebuild(index, app, windows: Array) -> void:
     # even when neither the dock nor any Personal window is open.
     index.add({"type":"personal","tag":"Personal","symbol":"desktop_browser","title":"Personal apps",
         "detail":"Open the personal app picker","action":"Choose app"},"personal computer profile browser t3 phone",16)
-    index.add({"type":"app","tag":"Tool","symbol":"desktop_browser","title":"All apps","page":"app_library",
-        "detail":"Find installed Linux applications on this computer","action":"Browse"},"app library launcher programs installed linux applications",23)
     for item in Apps.entries():
-        var owner: String = space.launch_owner()
-        index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),"kind":item[0],"owner":owner,
-            "detail":space.title(owner)+"   ·   Open or resume","action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)
+        index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),"kind":item[0],"owner":launch_owner,
+            "detail":space.title(launch_owner),"action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)
     for tool in [["Pip chat","agent","codex","codex assistant chats prompt conversations"],["Pip tasks","work","codex_tasks","codex activity jobs workers running agent tasks"]]:
         index.add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
             "detail":app.db.project().name if tool[2]=="codex" else "All conversations"},tool[3],24)

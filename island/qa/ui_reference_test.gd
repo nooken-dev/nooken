@@ -17,6 +17,52 @@ func _snap(tag: String) -> void:
         await capture("reference-%d-%s" % [root.size.x,tag])
 
 
+func _launcher() -> void:
+    var finder = game.modules.quick_find
+    for appearance in ["light","dark"]:
+        U.apply_theme(appearance)
+        game.open("launcher")
+        await create_timer(.3).timeout
+        var sheet := _find("Launcher")
+        check(sheet and root.get_visible_rect().encloses(sheet.get_global_rect()) and finder.query.has_focus(),
+            "Launcher fits at %s in %s appearance and opens with search focused" % [root.size,appearance])
+        if not sheet: break
+        check(finder.results and finder.results[0].type in ["launcher","app","window"], "Empty search starts with apps")
+        await _snap("launcher-"+appearance)
+        await keyboard(KEY_TAB)
+        check(finder.filter!="All" and finder.picker.selected==1 and finder.query.has_focus(),"Tab cycles the Launcher filter")
+        await keyboard(KEY_ESCAPE)
+    U.apply_theme(U.theme_mode(db.settings))
+
+
+func _launcher_ranking() -> void:
+    var finder = game.modules.quick_find
+    for attempt in 3:
+        game.open("launcher",{"query":"cove radio","filter":"Tools"})
+        await keyboard(KEY_ENTER)
+        check(game.mode=="tuner","Launcher opens the exact tool on use %d" % (attempt+1))
+        game.close_all()
+    game.open("quick_find")
+    await process_frame
+    check(finder.results and finder.results[0].get("page")=="tuner","Both routes show the most-used tool at the top")
+    finder.query.text="camera"
+    finder.query.text_changed.emit("camera")
+    check(finder.results and finder.results[0].get("page")=="camera","A clear name match wins over usage")
+    await keyboard(KEY_ESCAPE)
+    var until := Time.get_ticks_msec()+3000
+    while "settings" in db._preference_jobs and Time.get_ticks_msec()<until:
+        await process_frame
+    var saved: Dictionary = db.prefs("settings").get(finder.usage.GROUP,{})
+    var radio: Dictionary = saved.get("tool:tuner",{})
+    check(saved.size()==1 and radio.get("weight",0.)>2.9 and radio.size()==2,
+        "Launcher usage saves the app ID, weight and time")
+    if radio:
+        var restored := preload("res://core/launcher_usage.gd").new()
+        restored.setup(db)
+        var after := restored.scores(radio.at+14.*86400.)
+        check(is_equal_approx(after.get("tool:tuner",0.),radio.weight*.5),"Older use contributes half after the configured time")
+
+
 func _press(id: String) -> bool:
     var button := _find(id) as BaseButton
     if not button or not button.is_visible_in_tree() or button.disabled:
@@ -333,6 +379,7 @@ func exercise() -> void:
         print("Reference window ",root.size," canvas ",root.get_visible_rect().size)
         await _hud()
         await _island_actions()
+        await _launcher()
         if not await _press("HudPhone"): break
         await create_timer(.3).timeout
         check(game.mode == "phone" and _find("PhoneClose") != null,"Open the phone from the island")
@@ -361,4 +408,5 @@ func exercise() -> void:
         if size == SMALL: await _compact()
         if not await _press("CloseOptions"): break
         check(not game.mode,"Close returns to the island")
+    await _launcher_ranking()
     await done()

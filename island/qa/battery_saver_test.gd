@@ -112,7 +112,7 @@ func _desktop_cases() -> void:
     check(game.work_focus.active and root.disable_3d and Engine.max_fps == ORIGINAL_CAP,
         "Work Focus restores the desktop frame cap when it pauses the island")
     space.set_focus(false)
-    space.palette.dismiss(false)
+    game.close_all()
     check(not root.disable_3d and Engine.max_fps == STOCK_CAP, "Leaving Work Focus restores the island battery cap")
 
     # A deterministic frame exercises the real desktop layout with no app process.

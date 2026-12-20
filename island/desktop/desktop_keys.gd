@@ -129,7 +129,25 @@ func handle(event: InputEvent) -> bool:
         return false
     if event.echo and _claimed.has(physical):
         if not _prefix(event) or physical not in [KEY_MINUS,KEY_EQUAL,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]: return true
-    if game.mode or game.busy: return false
+    if game.busy: return false
+    if not event.shift_pressed and not altgr(event):
+        var find: bool = key==KEY_K and event.ctrl_pressed and event.alt_pressed and not event.meta_pressed
+        var launcher: bool = key==KEY_SPACE and _prefix(event) and not (event.ctrl_pressed and event.meta_pressed)
+        if (find or launcher) and not _busy():
+            if not event.echo:
+                if launcher and event.meta_pressed and event.alt_pressed: game.open("app_library")
+                else: game.modules.quick_find.toggle()
+            return _swallow(event,physical)
+    if game.mode:
+        if (game.mode=="quick_find" and key==KEY_A and event.ctrl_pressed and event.alt_pressed
+                and not event.meta_pressed and not event.shift_pressed and not altgr(event)):
+            if not event.echo: game.open("app_library",{"owner":game.modules.quick_find.launch_desk})
+            return _swallow(event,physical)
+        if game.mode=="quick_find" and _prefix(event) and not altgr(event) and not event.echo:
+            var alias: bool = not event.meta_pressed
+            if _in_launcher(key,event.shift_pressed,event.alt_pressed and not alias,event.ctrl_pressed and not alias,alias):
+                return _swallow(event,physical)
+        return false
     if physical == KEY_META or event.meta_pressed and physical in [KEY_SHIFT,KEY_CTRL,KEY_ALT]:
         return _swallow(event,physical)
     if space.palette.visible:
@@ -139,10 +157,8 @@ func handle(event: InputEvent) -> bool:
         if key == KEY_F8 and not event.alt_pressed:
             if not event.echo: desk.cycle_app(-1 if event.shift_pressed else 1)
             return _swallow(event,physical)
-        if event.alt_pressed and not event.shift_pressed and key in [KEY_A,KEY_K]:
-            if not event.echo:
-                if key == KEY_A: game.open("app_library")
-                else: game.modules.quick_find.toggle()
+        if event.alt_pressed and not event.shift_pressed and key==KEY_A:
+            if not event.echo: game.open("app_library")
             return _swallow(event,physical)
     if _busy() or desk.mode in [desk.Mode.PICK,desk.Mode.EDIT]:
         # Do not leak the unmodified letter into a native text selection
@@ -188,6 +204,9 @@ func _native(event: InputEventKey, physical: int) -> bool:
     if id == "lock":
         if not repeat: game.modules.options.system.request("controls",{"action":"lock"},_locked)
         return true
+    if id in ["launcher","quick_find"]:
+        if not repeat and not _busy(): game.modules.quick_find.toggle()
+        return true
     if game.mode:
         if id == "keys":
             if not repeat: game.modules.options._edit_keys()
@@ -195,9 +214,12 @@ func _native(event: InputEventKey, physical: int) -> bool:
         if id in ["fullscreen","desktop_fullscreen"] and game.mode != "browser":
             if not repeat: game.modules.options._toggle("fullscreen")
             return true
-        if id == "quick_find":
-            if not repeat: game.modules.quick_find.toggle()
+        if game.mode=="quick_find" and id in ["app_library","all_apps"]:
+            if not repeat: game.open("app_library",{"owner":game.modules.quick_find.launch_desk})
             return true
+        if game.mode=="quick_find" and id and not repeat:
+            var code: int = bindings.rows[id].code
+            return _in_launcher(code & KEY_CODE_MASK,bool(code & KEY_MASK_SHIFT),bool(code & KEY_MASK_ALT),bool(code & KEY_MASK_CTRL),false)
         return false
     if physical == KEY_META or event.meta_pressed and physical in [KEY_SHIFT,KEY_CTRL,KEY_ALT]: return true
     if palette.visible:
@@ -214,12 +236,12 @@ func _native(event: InputEventKey, physical: int) -> bool:
     var code: int = row.code
     var key := code & KEY_CODE_MASK
     if repeat and (not _claimed.has(physical) or key not in [KEY_MINUS,KEY_EQUAL,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]): return true
-    if id in ["keys","launcher","app_library","all_apps"]:
-        if id in ["app_library","all_apps"]: palette._grid()
-        elif palette.visible and palette.kind == id: palette.dismiss()
-        else: palette.open(id)
+    if id in ["keys","app_library","all_apps"]:
+        if id in ["app_library","all_apps"]: game.open("app_library")
+        elif palette.visible: palette.dismiss()
+        else: palette.open()
         return true
-    if palette.visible and palette.kind == "keys": return event.meta_pressed
+    if palette.visible: return event.meta_pressed
     if not palette.visible:
         match id:
             "cycle","reverse","next","prev":
@@ -231,7 +253,6 @@ func _native(event: InputEventKey, physical: int) -> bool:
             "screens","desktop_screens": game.open_desktop()
             "stats","desktop_stats": game.feeds.toggle_stats()
             "fullscreen","desktop_fullscreen": game.modules.options._toggle("fullscreen")
-            "quick_find": game.modules.quick_find.toggle()
             "back":
                 if desk.mode != desk.Mode.USE: return false
                 desk.back_from_app()
@@ -258,6 +279,21 @@ func _locked(reply: Dictionary) -> void:
 func _dispatch(code: int, repeat: bool) -> bool:
     return _action(code & KEY_CODE_MASK,bool(code & KEY_MASK_SHIFT),bool(code & KEY_MASK_ALT),
         bool(code & KEY_MASK_CTRL),false,repeat)
+
+
+func _in_launcher(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool) -> bool:
+    if not shift and not alt and not ctrl and (key==KEY_SLASH if alias else key==KEY_K):
+        game.modules.quick_find._keys()
+        return true
+    if not game.modules.quick_find.query.text.is_empty(): return false
+    if key==KEY_P and not ctrl and not alt and not shift:
+        game.modules.quick_find.follow_focus()
+        return true
+    if key in [KEY_ENTER,KEY_KP_ENTER] or shift and key in [KEY_A,KEY_B,KEY_F,KEY_N,KEY_Q]:
+        return not alt and _start_app(key,shift,ctrl)
+    if not alt and (key==KEY_TAB or key>=KEY_0 and key<=KEY_9):
+        return _action(key,shift,alt,ctrl,alias,false)
+    return false
 
 
 func island_event(event: InputEventKey) -> InputEventKey:
@@ -295,16 +331,6 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
             if ctrl: page.previous()
             else: page.cycle(-1 if shift else 1)
         return true
-    if space.palette.visible:
-        # Empty workspaces offer search, but direct launch shortcuts must
-        # still work. Leave a partially typed query alone.
-        if space.palette.kind!="launcher" or space.palette.has_query() or repeat: return false
-        if not alt and (key in [KEY_ENTER,KEY_KP_ENTER] or shift and key in [KEY_A,KEY_B,KEY_F,KEY_N,KEY_Q]):
-            return _start_app(key,shift,ctrl)
-        if key==KEY_P and not ctrl and not alt and not shift:
-            space.set_focus(not game.work_focus.active)
-            return true
-        return false
     if key in DIR and not alt and not ctrl:
         if not repeat or shift:
             if not space.showing:
@@ -329,12 +355,8 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
             KEY_F11: game.modules.options._toggle("fullscreen")
             _: pass
         if key in [KEY_F8,KEY_F9,KEY_F11]: return true
-    if key == KEY_SPACE and not ctrl and not shift:
-        if alt: game.open("app_library")
-        else: space.palette.open("launcher")
-        return true
     if (key == KEY_K and not alias or key == KEY_SLASH and alias) and not shift and not alt and not ctrl:
-        space.palette.open("keys")
+        space.palette.open()
         return true
     if key == KEY_P and not ctrl and not shift and not alt:
         space.set_focus(not game.work_focus.active)
@@ -438,9 +460,9 @@ func _focus_from_world(step: Vector2) -> void:
     desk.focus_screen(current)
 
 
-func open_files() -> bool:
+func open_files(owner = null) -> bool:
     var kind := Apps.file_manager()
-    if kind: return space.launch(kind,space.launch_owner(),true)
+    if kind: return space.launch(kind,space.launch_owner() if owner==null else owner,true)
     game.open("drawer")
     return game.mode=="drawer"
 
@@ -479,7 +501,8 @@ func _pointer(event: InputEventMouseButton) -> bool:
     var modified := not action.is_empty() if bindings else _prefix(event)
     if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
         var step := -1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1
-        if modified and not game.mode and not _busy() and (space.showing or space.palette.visible):
+        var empty_launcher: bool = game.mode=="quick_find" and game.modules.quick_find.query.text.is_empty()
+        if modified and not _busy() and (empty_launcher or not game.mode and space.showing):
             if bindings: step = -1 if action == "wheel_prev" else 1
             if event.pressed: space.pages.cycle(step)
             return true

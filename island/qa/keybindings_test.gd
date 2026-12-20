@@ -58,9 +58,9 @@ func _configure() -> void:
     check(not model.hint("keys") and model.hint("launcher")=="Win + K","Replace clears only the conflicting action")
     await keyboard(KEY_ESCAPE)
     await chord(KEY_SPACE)
-    check(not palette.visible,"Old launcher binding is inactive")
+    check(game.mode!="quick_find","Old launcher binding is inactive")
     await chord(KEY_K)
-    check(palette.kind=="launcher","Replacement dispatches the launcher")
+    check(game.mode=="quick_find","Replacement dispatches the launcher")
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_ESCAPE)
     await pause(.3)
@@ -91,9 +91,9 @@ func _configure() -> void:
     var bag: Button = game.ui.pocket_btn
     check(bag.get_node("Hotkey").get_child(0).text=="U" and bag.tooltip_text.contains("U"),"HUD and tooltip reflect the new shortcut")
     await chord(KEY_SPACE)
-    check(not palette.visible,"Windows + Space no longer launches after changing Super")
+    check(game.mode!="quick_find","Windows + Space no longer launches after changing Super")
     await chord(KEY_SPACE,ALT)
-    check(palette.kind=="launcher","New modifier launches")
+    check(game.mode=="quick_find","New modifier launches")
     await keyboard(KEY_ESCAPE)
     _event(KEY_ALT,true,ALIAS,0,KEY_LOCATION_RIGHT)
     _event(KEY_K,true,ALIAS,0x40)
@@ -101,7 +101,7 @@ func _configure() -> void:
     _event(KEY_ALT,false,0,0,KEY_LOCATION_RIGHT)
     check(not game.mode and not palette.visible,"AltGr stays available for typing")
     await chord(KEY_SEMICOLON,ALT)
-    check(palette.kind=="keys","Custom editor shortcut works")
+    check(palette.visible,"Custom editor shortcut works")
     await keyboard(KEY_ESCAPE)
 
 
@@ -121,11 +121,11 @@ func _restored() -> void:
     if not await tap_named(palette,"Super"+str(ALIAS)): return
     await keyboard(KEY_ESCAPE)
     await chord(KEY_K,ALIAS)
-    check(palette.kind=="keys","Ctrl + left Alt can act as Super")
+    check(palette.visible,"Ctrl + left Alt can act as Super")
     if not await tap_named(palette,"Super"+str(CTRL)): return
     await keyboard(KEY_ESCAPE)
     await chord(KEY_K,CTRL)
-    check(palette.kind=="keys","Ctrl can act as Super")
+    check(palette.visible,"Ctrl can act as Super")
     if not await tap_named(palette,"Super"+str(SUPER)): return
     await type_query("move window")
     if not await tap_named(palette,"Bind_drag"): return
@@ -161,6 +161,6 @@ func _restored() -> void:
     check(game.mode=="connections" and game.modules.options.connections._radio=="bluetooth","Bluetooth shortcut selects the correct radio")
     await keyboard(KEY_ESCAPE)
     await chord(KEY_SPACE)
-    check(palette.kind=="launcher","Restored Win + Space launches")
+    check(game.mode=="quick_find","Restored Win + Space launches")
     await keyboard(KEY_ESCAPE)
     model.restore()

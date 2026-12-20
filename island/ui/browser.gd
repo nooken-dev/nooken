@@ -852,7 +852,7 @@ func panel(view:String,force:=false):
         U.round_btn(z,"plus","Zoom in   Ctrl + +",perform.bind("larger"),U.COMPACT,LEDGE)
         _menu_item(stack,"Take a page photo","camera",perform.bind("photograph"),"Ctrl Shift X").disabled=empty
         _menu_item(stack,"Search tabs","list",panel.bind("tabs"),"Ctrl Shift A")
-        _menu_item(stack,"Quick find","find",app.modules.quick_find.toggle,"Ctrl Alt K")
+        _menu_item(stack,"Launcher","launcher",app.modules.quick_find.toggle,"Ctrl Alt K")
         if app.work_corners():
             _menu_item(stack,"Move tab to corner","work",tab_tools.choose_corner.bind(active_tab())).disabled=empty
         _menu_item(stack,"Favorites","bookmark",panel.bind("favorites"),"Ctrl Shift O")

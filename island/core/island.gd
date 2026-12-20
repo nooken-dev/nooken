@@ -485,6 +485,9 @@ func _input(event:InputEvent):
         if workspace.keys.handle(event):
             consume()
             return
+        if mode=="quick_find":
+            if event is InputEventKey and event.pressed and modules.quick_find.shortcut(event):consume()
+            return
         if workspace.palette.visible or (work_focus.active and not mode and not monitors.is_focused()):return
         if event is InputEventKey:
             # The desktop has arbitrated its shortcuts. A focused Wayland
@@ -771,6 +774,7 @@ func _unhandled_input(event:InputEvent):
 
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
+    if page=="launcher":page="quick_find"
     if page in ["claude","claude_chats","pip_chat"]:
         params=params.duplicate()
         params.provider="codex" if page=="pip_chat" else "claude"
@@ -789,7 +793,7 @@ func open(page:String,params:Dictionary={},remember:=true):
             return
     if feeds.nested:
         var space = monitors.workspace
-        if page in work_focus.RETURN_PANELS and (monitors.is_focused() or (work_focus.active and not mode)):
+        if page in work_focus.RETURN_PANELS and mode!="quick_find" and (monitors.is_focused() or (work_focus.active and not mode and page!="quick_find")):
             params=params.duplicate()
             if not monitors.is_focused():
                 params.return_launcher=true
@@ -808,6 +812,9 @@ func open(page:String,params:Dictionary={},remember:=true):
         elif mode in ["codex","chats","drawer","codex_tasks","review_patch","message_content","keypad"] or params.has("relative"):
             owner = space.sessions.portable(db.active)
         if page=="app_library":
+            params = params.duplicate()
+            params.owner = owner
+        if page=="quick_find" and not params.has("owner"):
             params = params.duplicate()
             params.owner = owner
         if page=="linux_apps":
@@ -910,14 +917,17 @@ func back():
         var from=args
         close_all()
         if from.has("return_launcher"):
-            monitors.workspace.palette.open()
+            open("launcher",{"owner":monitors.workspace.computer})
             return
         if from.has("return_picker"):
             monitors.workspace.pick(from.return_picker)
             return
         var id:int=monitors.workspace.slot_for(from.return_window)
         if id>=0 and feeds.info(id).get("state") in ["live","starting"]:
-            monitors.focus_screen(id,from.get("return_flat",true))
+            if monitors.mode==monitors.Mode.USE and monitors.selected==id:
+                monitors.restore_launcher_input()
+            else:
+                monitors.focus_screen(id,from.get("return_flat",true))
         return
     if trail:
         var prev=trail.pop_back()

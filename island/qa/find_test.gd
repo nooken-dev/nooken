@@ -84,7 +84,7 @@ func exercise():
         check(top().get("key")=="paper" and not game.modules.browser.current_workspace,"Search words can span a browser title and corner")
     await search("secret=omit")
     check(searcher.results.is_empty() and searcher.action.disabled,"Private query strings do not create search hits")
-    await click(searcher.chips.All)
+    searcher.choose("All")
     await search("Unpublished details")
     check(searcher.results.is_empty(),"Card titles are indexed without their bodies")
     await search("height observations")
