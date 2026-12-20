@@ -741,6 +741,8 @@ def capture_set_notes(capture_set):
             renderer = escape(str(metadata["renderer"]))
             scene = escape(str(metadata["game_scene"]))
             renderers.append(f'<p>{label} rendered {scene} with {renderer}.</p>')
+        if metadata.get("browser_graphics"):
+            renderers.append(f'<p>Browser graphics driver {escape(str(metadata["browser_graphics"]))}</p>')
     if not links:
         return ""
     coverage = []

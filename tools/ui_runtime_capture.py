@@ -227,9 +227,10 @@ def evidence(state, spec):
     return {**state, "control_backend": "godot", "controls": measurements, "visible_controls": visible_controls, "focus": focus}
 
 
-def capture(preview, browser, viewport, appearance, output, manifest, digest, platform="omarchy", response_timeout=120):
+def capture(preview, browser, viewport, appearance, output, manifest, digest, platform="omarchy",
+            response_timeout=120, env=None):
     output.mkdir(parents=True)
-    with chromium(browser, viewport, response_timeout=response_timeout) as (cdp, _):
+    with chromium(browser, viewport, response_timeout=response_timeout, env=env) as (cdp, _):
         target = cdp.call("Target.createTarget", url="about:blank")["targetId"]
         session = cdp.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
         page = Page(cdp, session)
@@ -252,10 +253,12 @@ def capture(preview, browser, viewport, appearance, output, manifest, digest, pl
         driver = GameInput(page)
         driver.activate_canvas(viewport)
         routes = set(state["registered_routes"])
+        graphics = cdp.call("SystemInfo.getInfo").get("gpu", {}).get("auxAttributes", {})
         evidence = {
             "viewport": viewport, "appearance": appearance, "matte": manifest["matte"],
             "game_scene": state["scene"], "renderer": state["renderer"], "platform": platform,
             "browser": cdp.call("Browser.getVersion")["product"], "preview_sha256": digest,
+            "browser_graphics": graphics.get("glRenderer"),
             "inventory": {"routes": sorted(routes), "unpaired_routes": sorted(routes - {
                 spec["page"] for case in manifest["cases"] if (spec := case.get("native")) and "page" in spec
             })},
