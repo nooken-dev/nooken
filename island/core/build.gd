@@ -95,6 +95,7 @@ func _configure_grid() -> void:
     _fine_spacing = Config.number("builder.grid","shift_spacing",.01,.005,2.)
     fingerprint = ""
     if stage.editing: set_grid()
+    elif lines.visible: set_carry_grid(true)
 
 func reset_camera(selected := false) -> void:
     if selected:
@@ -113,9 +114,6 @@ func enter(id:="",pick_kind:="",place_only:=false,options:Dictionary={}):
     stage.hide_roofs=true
     stage.velocity=Vector2.ZERO
     stage.plan_center-=Vector2.DOWN.rotated(-stage.yaw)*.05
-    var size:Vector2=db.dimensions(db.area)*2.
-    lines.mesh.size=size
-    lines.material_override.set_shader_parameter("full_size",size)
     step_index=clampi(Config.preferred(db.settings,"preferences.builder","snap",1),0,STEPS.size()-1)
     _snap_changed=false
     set_grid(false)
@@ -394,9 +392,19 @@ func grid_spacing()->float:
     return maxf(_guide_spacing,snap_spacing())
 
 func set_grid(redraw:=true):
-    lines.visible=stage.editing and grid_enabled
-    lines.material_override.set_shader_parameter("spacing",grid_spacing())
+    _draw_grid(stage.editing and grid_enabled,grid_spacing())
     if redraw:refresh.emit()
+
+func set_carry_grid(active:bool):
+    if not stage.editing:_draw_grid(active,_guide_spacing)
+
+func _draw_grid(active:bool,spacing:float):
+    if active:
+        var size:Vector2=db.dimensions(db.area)*2.
+        lines.mesh.size=size
+        lines.material_override.set_shader_parameter("full_size",size)
+        lines.material_override.set_shader_parameter("spacing",spacing)
+    lines.visible=active
 
 func cycle_roofs():
     stage.hide_roofs=not stage.hide_roofs

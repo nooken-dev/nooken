@@ -227,6 +227,36 @@ body.closed #resume:active{transform:translateY(1px)}
 .inventory-row{bottom:var(--quickbar-bottom);gap:var(--quickbar-gap);justify-content:center}
 .inventory-row .hud-key{--size:var(--pocket-size);--art:calc(.77 * var(--size));border-radius:50%}
 .inventory-row .hud-tip{top:auto;bottom:calc(100% + 10px)}
+.pocket-dragging :is(#book,#brand,#dock,#hints,.hud-tip){display:none}
+.pocket-grid{
+  --grid-ink:color-mix(in srgb,var(--key) 40%,transparent);
+  position:absolute;inset:30% 12% 12%;
+  transform:perspective(100vh) rotateX(38deg);
+  border:var(--outline) solid var(--clock-weather);
+  background:linear-gradient(90deg,var(--grid-ink) 1px,transparent 1px),linear-gradient(var(--grid-ink) 1px,transparent 1px);
+  background-size:8.3333% 10%;
+}
+.pocket-drop{position:absolute;inset:0;z-index:7;pointer-events:none}
+.pocket-ghost{
+  --art:var(--key-size);position:absolute;left:var(--drop-x);top:var(--drop-y);
+  translate:-50% -85%;display:grid;justify-items:center;
+}
+.pocket-ghost:before{
+  content:"";position:absolute;inset:72% 0 -8%;border:var(--outline) solid var(--tint);
+  background:color-mix(in srgb,var(--tint) 45%,transparent);transform:skewX(-12deg) rotate(var(--drop-turn,0deg));
+}
+.pocket-ghost>*{position:relative;rotate:var(--drop-turn,0deg)}
+.pocket-drop[data-blocked] .pocket-ghost:before{border-color:var(--red);background:color-mix(in srgb,var(--red) 45%,transparent)}
+.pocket-drop-card{
+  --width:min(258px,calc(100% - 2 * var(--gutter)));
+  position:absolute;inline-size:var(--width);display:grid;gap:var(--watch-line-gap);
+  left:clamp(var(--gutter),var(--drop-x) + var(--gutter),100% - var(--width) - var(--gutter));
+  top:max(var(--gutter),var(--drop-y) - 3 * var(--key-size));
+  padding:var(--gap);border-radius:var(--card-corner);background:var(--carry-background);color:var(--carry-ink);
+}
+.pocket-drop-card b{color:var(--carry-title)}
+.pocket-drop-card small{color:var(--carry-hint)}
+.pocket-drop[data-blocked] strong{color:var(--carry-unavailable)}
 .held-slot{bottom:calc(var(--quickbar-bottom) + var(--pocket-size) + 24px)}
 .fps-chip.hud-pill{position:absolute;top:var(--gutter)}
 #world-hud button.fps-chip{translate:-50% 0;transform:none}

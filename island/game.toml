@@ -681,7 +681,8 @@ coarse_spacing = 0.5
 normal_spacing = 0.25
 # Fine furniture snap distance in meters, from 0.01 to 2.
 fine_spacing = 0.05
-# Minimum distance between visible grid lines in meters, from 0.05 to 2.
+# Minimum spacing of visible lines in Build Mode and the spacing during pocket drags.
+# In meters, from 0.05 to 2. Applies on save.
 minimum_guide_spacing = 0.25
 # Furniture snap distance while holding Shift in meters, from 0.005 to 2.
 shift_spacing = 0.01

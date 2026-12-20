@@ -60,6 +60,90 @@ function equip(i){
 }
 commands.equip=i=>equip(+i)
 const inHand=()=>held<0?'':`<button class="hud-pill" data-go="item">${icon('pointer')}${esc(itemTitle(selectedItem))}<kbd>${(held+1)%10}</kbd></button>`
+let pocketDrag=null
+function beginPocketDrop(){
+  body.setPointerCapture(pocketDrag.pointer)
+  body.classList.add('pocket-dragging')
+  $('#notice').hidden=true
+  if(!closed){
+    world.hidden=false
+    world.innerHTML=islandHUD()
+    fitHudSpacing()
+    fitDock()
+    sizeWidgetColumn()
+  }
+  world.querySelector('.pocket-grid').hidden=false
+  world.insertAdjacentHTML('beforeend',`<div class="pocket-drop" data-blocked>
+    <div class="pocket-ghost" aria-hidden="true">${artTile(pocketDrag.item)}</div>
+    <div class="pocket-drop-card"><b>${esc(itemTitle(pocketDrag.item))}</b><strong role="status"></strong><small>R rotates · Esc cancels</small></div>
+  </div>`)
+  pocketDrag.preview=world.lastElementChild
+}
+function aimPocketDrop(x,y){
+  const {preview}=pocketDrag
+  const valid=document.elementFromPoint(x,y)?.classList.contains('pocket-grid')===true
+  preview.toggleAttribute('data-blocked',!valid)
+  preview.style.setProperty('--drop-x',x+'px')
+  preview.style.setProperty('--drop-y',y+'px')
+  const status=preview.querySelector('[role=status]')
+  const message=valid?'Place on ground':'Keep the full footprint inside the build area.'
+  if(status.textContent!==message)status.textContent=message
+  return valid
+}
+function cancelPocketDrop(){
+  if(!pocketDrag)return
+  const {preview}=pocketDrag
+  pocketDrag=null
+  if(!preview)return
+  body.classList.remove('pocket-dragging')
+  world.querySelector('.pocket-grid').hidden=true
+  preview.remove()
+  if(!closed){
+    world.hidden=true
+    world.replaceChildren()
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||guide||modal.open||flyout)return
+  const slot=e.target.closest('.inventory-row [data-act^="equip:"]')
+  const tile=view==='bag'?e.target.closest('.item-grid [data-act^="item:"]'):null
+  const item=slot?pockets[+slot.dataset.act.split(':')[1]]:tile?.dataset.act.slice(5)
+  if(item)pocketDrag={pointer:e.pointerId,x:e.clientX,y:e.clientY,item,turn:0}
+})
+document.addEventListener('pointermove',e=>{
+  if(pocketDrag?.pointer!==e.pointerId)return
+  if(!pocketDrag.preview){
+    if(Math.hypot(e.clientX-pocketDrag.x,e.clientY-pocketDrag.y)<9)return
+    beginPocketDrop()
+  }
+  aimPocketDrop(e.clientX,e.clientY)
+})
+document.addEventListener('pointerup',e=>{
+  if(pocketDrag?.pointer!==e.pointerId||e.button!==0)return
+  const valid=pocketDrag.preview&&aimPocketDrop(e.clientX,e.clientY)
+  const item=pocketDrag.item
+  cancelPocketDrop()
+  if(valid){
+    if(view==='bag')go('hud')
+    toast(itemTitle(item)+' placed on the ground')
+  }
+})
+document.addEventListener('dragstart',e=>{if(pocketDrag)e.preventDefault()})
+document.addEventListener('pointercancel',cancelPocketDrop)
+addEventListener('blur',cancelPocketDrop)
+document.addEventListener('contextmenu',e=>{
+  if(pocketDrag?.preview){e.preventDefault();cancelPocketDrop()}
+})
+document.addEventListener('keydown',e=>{
+  if(!pocketDrag?.preview)return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  if(e.key==='Escape')cancelPocketDrop()
+  else if(e.key.toLowerCase()==='r'&&!e.repeat){
+    pocketDrag.turn-=e.shiftKey?15:90
+    pocketDrag.preview.style.setProperty('--drop-turn',pocketDrag.turn+'deg')
+  }
+},true)
 const hotKeys={bag:'I',camera:'C',build:'B',phone:'Tab',projects:'M',watch:'H',visor:'V',islands:'T',help:'F1'}
 function corner(k){
   const buttons=lists[k].filter(available)
@@ -68,7 +152,7 @@ function corner(k){
 
 function islandHUD(){
   const label=desks[values.selectedDesk]
-  return appDock()+hitTargets()+
+  return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+appDock()+hitTargets()+
     `<div class="hud-home">${tileButton('phone','Tab','home-phone')}${routeAvailable('projects')?'<button class="hud-pill location" data-go="projects">'+icon('work')+'<span>'+esc(label)+'</span>'+icon('down')+'</button>':''}</div>
     <div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>
     ${corner('top')}${corner('bottom')}

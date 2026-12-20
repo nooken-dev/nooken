@@ -70,6 +70,32 @@ func finish():
 func title(name:String):
     check(c.dragging and c.preview.get("kind","")==name and not c.preview.has("error"),"Preview "+name+" for "+c.source)
 
+func pocket_grid():
+    stage.arrive("bay",Vector2(0.,14.),PI)
+    stage.orbit=PI
+    stage.pitch=53.
+    stage.snap_view()
+    var grid:MeshInstance3D=game.builder.lines
+    var slot:=quick("gift_tape")
+    var inside:=plane(Vector3(1.2,0.,14.3))
+    var outside:=plane(Vector3(1.2,0.,15.3))
+    await move(slot)
+    await button(slot,true)
+    check(not grid.visible,"Pressing a pocket slot leaves the grid hidden")
+    await move(inside,true)
+    title("place")
+    check(grid.visible and not stage.editing and grid.mesh.size==db.dimensions(db.area)*2.,"Pocket drag shows the build area in play")
+    await move(outside,true)
+    check(grid.visible and c.preview.get("error","").begins_with("Keep the full footprint"),"The grid stays visible outside the permitted drop area")
+    await capture("drag_pocket_grid"+suffix)
+    await keyboard(KEY_ESCAPE)
+    await finish()
+    check(not grid.visible and db.objects.gift_tape.holder=="bag","Escape hides the grid and keeps the file in its pocket")
+    await drag(slot,inside)
+    await finish()
+    check(not grid.visible and not db.objects.gift_tape.holder,"Dropping on open ground hides the grid")
+    await keyboard(KEY_Z,true)
+
 func exercise():
     await boot()
     # Bring the extra starter photo into a real slot for the frame swap.
@@ -98,6 +124,7 @@ func exercise():
     check(game.ui.quick[3]=="gift_tape" and db.revision==unchanged+3,"Redo a pocket swap")
     await keyboard(KEY_Z,true)
     if failures:await done();return
+    await pocket_grid()
     stage.arrive("bay",Vector2(-3.06,5.96),PI)
     stage.snap_view()
     await create_timer(.26).timeout
@@ -108,8 +135,9 @@ func exercise():
     await create_timer(.38).timeout
     await drag(tile("gift_snap"),pixel("daylight"))
     check(c.dragging and c.preview.has("error") and stage.pick(tip)=="lower_pear","A tree intercepts the drop instead of sending a photo through it")
+    check(game.builder.lines.visible,"Dragging from the Pockets panel shows the grid")
     await finish()
-    check(game.mode=="bag" and game.ui.overlay.visible and db.revision==base,"A blocked drop reopens the original Pockets view")
+    check(game.mode=="bag" and game.ui.overlay.visible and db.revision==base and not game.builder.lines.visible,"A blocked drop hides the grid and reopens Pockets")
     stage.pitch=49.
     stage.orbit=.55
     stage.snap_view()
@@ -129,7 +157,7 @@ func exercise():
     check(db.objects.gift_picture.holder=="bag" and db.objects.gift_snap.holder=="daylight","Redo rehangs the print")
     game.open("storage",{"id":"trunk"})
     await create_timer(.38).timeout
-    var mount=db.world_transform(db.objects.deck)*Vector3(-.13,db.spec("deck").size[2],.46)
+    var mount=db.world_transform(db.objects.deck)*Vector3(-.52,db.spec("deck").size[2],.46)
     await drag(tile("gift_code"),plane(mount))
     title("place")
     check(c.preview.get("target")=="deck","Drag a real code document from a case to the angled table")

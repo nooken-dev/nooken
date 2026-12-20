@@ -133,6 +133,8 @@ function hud(){
     art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
     text('HUD spacing','In System → Stock settings, search for “HUD spacing” to adjust the phone, shortcuts, widgets, numbered pockets and dock. Where available, −1 follows the automatic layout. Zero removes the space. Choose Apply and return to the island to see the result.',
       actions(to('config','Stock settings','sliders'),find('Spacing defaults','Settings','HUD spacing')))+
+    text('Pocket drop grid','Drag an item from Pockets or a numbered slot to show the build-area boundary. Keep the whole footprint inside the grid. R rotates the item, and releasing it or pressing Esc hides the grid.',
+      actions(to('bag','Open Pockets','bag')))+
     text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button, then use the shortcut tile to bring the widgets back. Drag the edge to resize the column or drag a widget to reorder it. A placeholder marks the drop position as other widgets slide aside. Keep each widget’s style unless the player chooses the game theme.')+
     text('Watch readings','Choose readings in the Watch plugin settings. The bars and gauge glide to each new reading. Reduce motion updates them instantly. The gauge follows up to four selected readings and moves out of the way on narrow cards.',
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+

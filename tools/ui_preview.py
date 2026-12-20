@@ -26,6 +26,8 @@ ROLES = {
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
     "launcher-shade": "desktop.launcher_shade", "launcher-tag": "desktop.launcher_tag",
     "launcher-selection": "teal", "launcher-focus": "pine", "input-border": "input_border",
+    "carry-background": "dark", "carry-ink": "white", "carry-hint": "sun",
+    "carry-title": "carry.item_title", "carry-unavailable": "carry.unavailable",
     **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
         "clock_background", "foreground", "screen", "glass_edge", "case_wall",
         "cpu", "memory", "disk", "gpu",
@@ -134,7 +136,7 @@ def theme_variables(stock, mode):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
     properties = []
     for name, role in ROLES.items():
-        if name in ("ink", "soft", "red") and role + "_text" in palette:
+        if name in ("ink", "soft", "red", "carry-ink", "carry-hint") and role + "_text" in palette:
             role += "_text"
         if name in ("launcher-selection", "launcher-focus") and role + "_border" in palette:
             role += "_border"
