@@ -15,7 +15,8 @@ STYLES = ("island", "widgets", "stock", "dock", "window-preview", "launcher")
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
-ROUTES = {"stock_settings": "config", "plugin_details": "watch_settings", "build_catalog": "build"}
+ROUTES = {"stock_settings": "config", "plugin_details": "watch_settings", "build_catalog": "build",
+          "quick_find": "launcher"}
 # CSS names differ from the native role names only in this adapter. Text usages take
 # precedence over surface colors (particularly ink on the dark appearance).
 ROLES = {
@@ -45,6 +46,7 @@ METRICS = {
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
+    "control-corner": "R_CONTROL", "launcher-inset": "XL",
     "watch-ring": "WIDGET_RING", "watch-compact-height": "HERO", "watch-rule": "RULE",
     "watch-pad": "MD", "watch-pad-wide": "XL", "watch-gap": "SM", "watch-gap-wide": "LG",
     "watch-row-narrow": "SNUG", "watch-line-gap": "XXS", "watch-line-gap-wide": "XS",
@@ -239,7 +241,8 @@ def game_data(stock):
     # Chart color roles use Godot's &"name" StringName literal.
     regions = gd_literal(source(ISLAND / "ui/chart.gd").replace('&"chart.', '"chart.'), "STYLES")
     examples = source(ISLAND / "options/window_preview.gd")
-    launcher = source(ISLAND / "desktop/desktop_palette.gd")
+    launcher = source(ISLAND / "ui/quick_find.gd")
+    find_index = source(ISLAND / "core/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
     data = {
@@ -258,7 +261,9 @@ def game_data(stock):
         "windowNotes": gd_literal(examples, "NOTES"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
         "launcher": {
-            "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(launcher, "ACTIONS"),
+            "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(find_index, "ACTIONS"),
+            "filters": gd_literal(find_index, "WORK_FILTERS"), "tools": gd_literal(find_index, "TOOLS"),
+            "halfLife": game_settings["desktop"]["launcher"]["usage_half_life_days"],
             "apps": gd_literal(apps, "SHORTCUTS"), "terms": gd_literal(apps, "TERMS"),
             "badges": gd_literal(source(ISLAND / "ui/hud.gd"), "APP_BADGES"),
         },

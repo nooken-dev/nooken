@@ -273,7 +273,7 @@ func search(params:Dictionary):
         var on:bool=category==k
         var chip=U.button(row,k if k else "All",_category.bind(k),U.FACE,U.INK,"",U.TOOL)
         U.set_choice(chip,on,false)
-    U.button(row,"Quick find",_quick_search,U.MINT,U.PINE,"find",U.TOOL).tooltip_text="Across work corners, tabs and items    "+app.ui.key_hint("quick_find","Ctrl + Alt + K")
+    U.button(row,"Launcher",_quick_search,U.MINT,U.PINE,"find",U.TOOL).tooltip_text="Search apps, windows, tabs and items    "+app.ui.key_hint("quick_find","Ctrl + Alt + K")
     if db.archive:
         U.button(row,"Archive",_archived,U.MINT,U.PINE,"folder",U.TOOL)
     _new_list(frame,1)

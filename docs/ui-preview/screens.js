@@ -10,7 +10,7 @@ function phoneControls(){
 commands.soundPanel=()=>{values.systemTab=1;go('system_panel')}
 register('phone','Phone','phone',()=>`<header class="phone-line">${badge('phone')}<div><strong>Kitt’s phone</strong><small><time data-clock></time> · <span data-dayline></span></small></div>${to('projects',desks[values.selectedDesk],'work')}</header>`+
   miniChoices('phoneTab',['Controls','Island','Updates'])+
-  [phoneControls,()=>chips(['bag','camera','style','album','build','islands','meetings','devices','search','help','settings','app_library'])+links('projects','quick_find','keys'),
+  [phoneControls,()=>chips(['bag','camera','style','album','build','islands','meetings','devices','search','help','settings','app_library'])+links('projects','launcher','keys'),
     ()=>sub('Notifications','Since your last visit',act('Clear','notices','check'))+(values.cleared?card('Up to date',hint('No new notifications.')):links(['worker_menu','Milo found a parcel by the pier.'],['printer_camera','Buoy stand · 68% printed'],['meeting','Design review starts at 11:30.'],['backup','Your island was backed up this morning.']))+links('codex_tasks')][values.phoneTab]())
 values.phoneTab=['controls','island','updates'].indexOf(gameData.phoneTab)
 commands.notices=()=>{values.cleared=true;redraw()}

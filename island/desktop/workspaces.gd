@@ -85,7 +85,7 @@ func go(index: int, move := false, follow := true) -> void:
     else:
         # An empty workspace goes directly to app search. Esc always exits.
         desk.leave(true)
-        space.palette.open("launcher")
+        desk.app.open("launcher",{"owner":space.computer})
     space.refresh_dock()
 
 

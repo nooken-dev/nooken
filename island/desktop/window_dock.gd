@@ -320,10 +320,9 @@ func _add_item(row: Control, key: String, ids: Array[int], count: int) -> Button
         "workspace":
             return _desk_button(row, ids)
         "new":
-            var add := U.round_btn(row,"plus","New window on " + space.title(space.launch_owner()),_new_window,minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
+            var add := U.round_btn(row,"plus","Launcher    "+space.keys.prefix_hint("launcher","Space"),
+                desk.app.open.bind("launcher"),minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
             add.name = "NewWindow"
-        "find":
-            return _tool(row, "FindWindows", "find", "", "Find windows, apps and chats    " + space.keys.hint("quick_find", "Ctrl + Alt + K"), desk.app.open.bind("quick_find"))
         "audio":
             if audio.sources: audio.button(row)
         "system":
@@ -667,7 +666,7 @@ func _computers() -> void:
     var quiet: bool = space.desk.app.work_focus.active
     var focus := _option(list,"WorkFocus","moon","Focus mode",space.keys.prefix_hint("focus","P"),_focus,quiet)
     focus.tooltip_text = "Resume the island and game audio" if quiet else "Pause the island and mute game audio"
-    _option(list,"KeyboardShortcuts","keyboard","Keyboard shortcuts",space.keys.prefix_hint("keys","K","/"),space.palette.open.bind("keys"))
+    _option(list,"KeyboardShortcuts","keyboard","Keyboard shortcuts",space.keys.prefix_hint("keys","K","/"),space.palette.open)
     _option(list,"CustomizeDock","sliders","Customize dock","",space.desk.app.open.bind("dock_settings"))
     _option(list,"WindowSettings","settings","Window layout",space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
     var available := size.y - bar.size.y - _edge_margin - U.px(U.SECTION)
@@ -678,36 +677,6 @@ func _computers() -> void:
         list.reparent(scroller,false)
         U.stretch(list)
     _position_menu(bar.find_child("SwitchComputer",true,false))
-
-func _new_window() -> void:
-    if not _menu("WindowLauncher"): return
-    var owner: String = space.launch_owner()
-    menu.set_meta("owner",owner)
-    var list := U.col(menu)
-    var header := U.row(list,U.SM)
-    U.stretch(U.txt(header,"New window",U.BODY,U.INK,U.HEAVY))
-    var launcher := U.button(header,"Launcher",space.palette.open,U.FACE,U.INK,"find",U.COMPACT)
-    launcher.name = "QuickLauncher"
-    launcher.tooltip_text = "Search apps and windows    " + space.keys.prefix_hint("launcher","Space")
-    var all := U.button(header,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":owner}),U.ACTIVE,U.ACTIVE_INK,"grid",U.COMPACT)
-    all.name = "NewAllApps"
-    all.tooltip_text = "Open any installed Linux app in a new window"
-    var grid := U.grid(list,5,U.GAP)
-    for entry in Apps.shortcuts():
-        var tile := U.button(grid,"",_launch.bind(entry[0]),U.FACE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
-        tile.name = "New"+str(entry[0]).capitalize()
-        tile.accessibility_name = "New "+str(entry[1])+" window"
-        tile.tooltip_text = "Open a separate profile" if space.sessions.scoped(owner) and entry[0] in ["firefox","chrome","t3"] else tile.accessibility_name
-        U.min_width(tile, U.TILE_SM)
-        var items := U.col(tile,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(items)
-        U.texture(items,space.desk.controls._icon(entry[2]),U.ICON_XL).size_flags_horizontal = U.MID
-        U.txt(items,entry[1],U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-    _position_menu(bar.find_child("NewWindow",true,false))
-
-func _launch(kind: String) -> void:
-    dismiss()
-    space.launch(kind,space.launch_owner(),true)
 
 func _at_reveal_edge() -> bool:
     if not get_global_rect().has_point(_pointer): return false

@@ -284,7 +284,7 @@ func _island():
         button.name = "PhoneTool" + tool[2].capitalize()
     var links := U.row(_page, U.SM)
     _shortcut(links, "Add-ons", "group", app.open.bind("plugin_content"), U.ACTION).name = "PhoneAddons"
-    _shortcut(links, "Quick find", "find", app.open.bind("quick_find"), U.ACTION)
+    _shortcut(links, "Launcher", "launcher", app.open.bind("launcher"), U.ACTION)
 
 
 func notice(message: String, icon: String):

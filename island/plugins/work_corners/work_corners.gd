@@ -292,7 +292,7 @@ func projects(params:Dictionary):
     rows=U.col(scroll,U.SNUG)
     U.stretch(rows)
     if workspaces:
-        U.button(nav,"Find windows & chats",app.open.bind("quick_find"),U.WHITE,U.PINE,"find",U.LARGE).name="FindWork"
+        U.button(nav,"Launcher",app.open.bind("launcher"),U.WHITE,U.PINE,"find",U.LARGE).name="FindWork"
     add_btn=U.button(nav,"New corner",app.open.bind("corner_form",{"bind":bind}),U.MINT,U.PINE,"plus",U.LARGE)
     pane=U.sheet(body,U.WHITE,U.R_DIALOG,U.XL,U.LG)
     U.stretch(pane,true)

@@ -32,6 +32,16 @@ const TOOLS=[
 ]
 const FILTERS=["All","Corners","Files","Web","Island","Tools"]
 const WORK_FILTERS=["All","Windows","Chats","Corners","Files","Web","Island","Tools"]
+const ACTIONS := [
+    ["All apps","grid","grid","app library programs installed linux applications"],
+    ["Keyboard shortcuts","keys","keyboard","hotkeys bindings guide"],
+    ["Focus mode","focus","moon","quiet freeze performance work pause mute"],
+    ["Files","files","folder","finder folders file manager explorer documents"],
+    ["Dwindle layout","dwindle","dwindle","split tiling"],
+    ["Floating layout","floating","floating","float"],
+    ["Tiled layout","tiled","tiled","tile"],
+    ["Niri layout","niri","niri","scroll scrolling columns tiling"]
+]
 var rows:Array[Dictionary]=[]
 var current:=""
 
@@ -40,6 +50,10 @@ func add(record:Dictionary,terms:String,base:int):
     record.rank=base
     record.name_key=record.title.to_lower()
     record.terms=(record.name_key+" "+record.tag+" "+record.detail+" "+terms).to_lower()
+    if record.type in ["window","launcher"]:
+        record.usage_key = "app:" + record.kind
+    elif record.type == "app":
+        record.usage_key = "native:" + record.native if record.has("native") else "tool:" + record.page
     rows.append(record)
 
 func rebuild(app):
@@ -49,9 +63,14 @@ func rebuild(app):
     var linux:bool=app.feeds.nested
     var corners = app.work_corners()
     if linux:
+        var launch_owner: String = app.monitors.workspace.launch_owner()
         var windows: Array = app.monitors.workspace.all_windows()
         if corners: corners.workspaces.set_snapshot(windows)
-        Work.rebuild(self,app,windows)
+        Work.rebuild(self,app,windows,launch_owner)
+        for item in ACTIONS:
+            if item[1] == "files" and Apps.available("nautilus"): continue
+            add({"type":"command","command":item[1],"tag":"Action","symbol":item[2],"title":item[0],
+                "detail":app.monitors.workspace.title(launch_owner),"action":"Open"},item[3],23)
     var browser=app.modules.browser
     var live:Dictionary=browser._other_sessions()
     if browser.current_workspace:live[browser.current_workspace]=browser.state
@@ -146,37 +165,60 @@ func _matches_filter(record:Dictionary,filter:String)->bool:
         "Files":return record.type in ["file","code","archive","folder"]
         "Web":return record.type in ["tab","star"] or record.get("kind","") in ["firefox","chrome"] or record.get("web",false)
         "Island":return record.type in ["thing","file"]
-        "Tools":return record.type in ["app","launcher","personal"]
+        "Tools":return record.type in ["app","launcher","personal","command"]
     return true
 
-func find(value:String,filter:String,corner:="")->Array:
+func find(value:String,filter:String,corner:="",usage:={})->Array:
     var hits:=[]
-    var needle:=value.strip_edges().to_lower().replace("\\","/")
-    var words:=needle.split(" ",false)
+    var words:=value.strip_edges().to_lower().replace("\\","/").split(" ",false)
+    var needle := " ".join(words)
+    var suggestions := needle.is_empty() and corner.is_empty() and filter in ["All","Tools"]
     for record in rows:
         if corner and record.get("key","")!=corner:continue
         if filter!="All" and not _matches_filter(record,filter):continue
         if record.type=="window" and not Apps.numbers_match(record,words):continue
         var score:int=record.rank
+        var app_name: String = record.get("app_name", "").to_lower()
+        var name_key: String = record.name_key
+        var fuzzy: bool = record.type in ["window","launcher","app","command"]
         var match_all:=true
         for word in words:
             if not word in record.terms:
-                match_all=false
-                break
-            if record.name_key.begins_with(word):score+=49
-            elif word in record.name_key:score+=25
+                if not fuzzy or word.length() < 2 or not (word.is_subsequence_of(name_key) or word.is_subsequence_of(app_name)):
+                    match_all=false
+                    break
+                score -= 24
+            if name_key.begins_with(word):score+=49
+            elif word in name_key:score+=25
         if not match_all:continue
+        var exact := false
+        var weight: float = usage.get(record.get("usage_key",""),0.)
         if needle:
+            var app_alias: bool = needle == record.get("kind") or (needle == "finder" and
+                (record.get("kind") == "nautilus" or record.get("command") == "files"))
+            exact = needle in [name_key, app_name] or app_alias
             if record.type=="window" and record.has("token") and needle in [record.kind,Apps.choice(record.kind)[1].to_lower()]:
                 # A named or numbered live app is still a better match than
                 # a similarly named launcher, even on another computer.
                 score+=181
                 if record.get("app_name","").to_lower()==needle:score+=8
-            elif record.name_key==needle or record.get("app_name","").to_lower()==needle:score+=150
-            elif record.name_key.begins_with(needle):score+=60
-            elif needle in record.name_key:score+=22
+            elif exact:score+=150
+            elif name_key.begins_with(needle):score+=60
+            elif needle in name_key:score+=22
+            score += int(minf(36., 12. * log(1. + weight)))
+        record.exact = exact
+        record.suggestion = weight if suggestions and weight >= .25 and record.type in ["launcher","app"] else 0.
+        record.quick_access = suggestions and (record.type in ["launcher","app"] or record.has("token"))
         record.score=score
         hits.append(record)
-    hits.sort_custom(func(a,b):return a.score>b.score if a.score!=b.score else a.order<b.order)
+    hits.sort_custom(_before)
     return hits
+
+
+func _before(a: Dictionary, b: Dictionary) -> bool:
+    if a.suggestion != b.suggestion: return a.suggestion > b.suggestion
+    if a.quick_access != b.quick_access: return a.quick_access
+    if a.exact != b.exact: return a.exact
+    if a.score != b.score: return a.score > b.score
+    return a.order < b.order
 

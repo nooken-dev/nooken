@@ -56,7 +56,7 @@ const CHAPTERS := [
         "tip": "Link a folder, then Build home or Build workstation. Saving in a linked folder changes the original on your computer.",
         "action": ["Work corners", "projects"],
         "also": ["New corner", "corner_form"],
-        "extra": ["Quick find", "quick_find"],
+        "extra": ["Launcher", "quick_find"],
         "keys": [
             ["M", "Choose a work corner on the island."],
             ["Ctrl + 1 – 6", "Switch to an assigned work corner."],
@@ -154,7 +154,7 @@ const CHAPTERS := [
         "action": ["Project files", "drawer"],
         "keys": [
             ["Ctrl + K", "Open your desktop editor in this corner."],
-            ["Quick find", "Search files remembered by this corner."],
+            ["Launcher", "Search files remembered by this corner."],
             ["Source pin", "Open the linked project file."],
             ["Read text", "Read an island copy from its item details."]
         ]
@@ -290,7 +290,7 @@ const LINUX_TOPICS := {
     "Work": {
         "name":"Corners", "badge":"work", "icon":"computer", "title":"One corner for each project",
         "tip":"A corner holds a folder, board and Pip chats. You can start without a desk. Each computer keeps separate app profiles and a layout.",
-        "action":["Work corners","projects"], "also":["Quick find","quick_find"],
+        "action":["Work corners","projects"], "also":["Launcher","quick_find"],
         "keys":[
             ["M","Open Settings on a corner for keys and Pip preferences."],
             ["Computer","Pick a desk or use the portable profile."],
@@ -321,11 +321,11 @@ const LINUX_TOPICS := {
         ]
     },
     "Web tools": {
-        "name":"Quick find","badge":"find","icon":"shelf","title":"Find work across your island",
-        "tip":"Search window titles and Pip chat names. Type a few words together, like “research firefox minimized”. Use the pencil to name a window.",
-        "action":["Quick find","quick_find"],"also":["Chats","quick_find",{"filter":"Chats"}],
+        "name":"Launcher","badge":"launcher","icon":"shelf","title":"Find work across your island",
+        "tip":"The Launcher suggests apps you use often. Search app names, windows, Pip chats and files across computers. Use the pencil to name a window.",
+        "action":["Launcher","quick_find"],"also":["Chats","quick_find",{"filter":"Chats"}],
         "keys":[
-            ["Ctrl + Alt + K","Open from the island or a running app."],
+            ["Super + Space / Ctrl + Alt + K","Open from the island or a running app."],
             ["Windows","Find apps by desk, name or status."],
             ["Chats","Find Pip chats and coding agent windows."],
             ["Recent","Reopen an app profile after it closed."],
@@ -333,6 +333,7 @@ const LINUX_TOPICS := {
             ["Tab","Cycle filters. Add Shift to go back."],
             ["↑ / ↓","Select a result."],
             ["Enter","Open the highlighted match."],
+            ["Shift + Enter","Open another window for the highlighted app."],
             ["Ctrl + Enter","Visit the object when a location appears."],
             ["Esc","Return to the app you were using."]
         ]

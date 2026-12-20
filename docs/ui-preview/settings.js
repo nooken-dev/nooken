@@ -81,15 +81,15 @@ function advancedWindows(){
 register('window_style','Window appearance','window_restore',()=>card('Frame',set('titleBar','Show title bar'),set('windowBorder','Show border'),range('borderWidth','Border width',1,12,' px'),range('windowRadius','Corner radius',0,64,' px'),stockMarkup(stockByPath.get('desktop.windows.border_color'),'Border color'))+
   card('Shadows',set('windowShadow','Show shadow'),pick('shadowQuality','Quality',['Low','Medium','High']),range('windowShadowSize','Size',0,40,' px'),range('windowShadowOpacity','Opacity'))+
   card('Tiling',set('snapWindows','Snap windows'),range('snapDistance','Snap distance',4,72,' px'),range('tileGap','Tile gap',0,48,' px'),range('desktopMargin','Margin',0,64,' px'))+advancedWindows()+links('desktop','config'))
-const dockIds=['projects','divider','windows','launcher','divider','quick_find','sound_sources','system_panel','pip_activity','stats','focus_mode','divider','window_settings','hud']
+const dockIds=['projects','divider','windows','launcher','divider','sound_sources','system_panel','pip_activity','stats','focus_mode','divider','window_settings','hud']
 // This sample desktop has a printer and a watch paired. The network pendant can be added in Edit HUD.
 const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}
 const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
-const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','tailscale','codex','t3','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','quick_find','board','style','desktop']
-const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'New window',quick_find:'Find',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island'}
+const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','tailscale','codex','t3','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','board','style','desktop']
+const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island'}
 const shortcutName=id=>widgetLabels[id]||name(id)
 const dockName=id=>dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'

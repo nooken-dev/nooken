@@ -104,11 +104,13 @@ function beginMenu(){
 function snapshot(){
   const el=document.activeElement
   return {view,cat,guide,page,root,rootAt,scroll:content.scrollTop,held,selectedItem,
+    launcher:view==='launcher'?[$('#launcher-query')?.value,$('#launcher-filter')?.value]:null,
     origin:el?.dataset.go||el?.dataset.act,query:content.querySelector('[data-filter]')?.value,
     stockPage:Number(content.querySelector('#stock-results')?.dataset.page||0)}
 }
 function go(id,replace=false){
   if(!id)return
+  id=routeAliases[id]||id
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const keyboard=document.activeElement?.matches(':focus-visible')||document.activeElement===heading
   if(modal.open)modal.close()
@@ -126,7 +128,7 @@ function go(id,replace=false){
   if(entering||closed||guide||isSettings()||id==='index')beginMenu()
   else if(root!=='settings'&&islandTabs.includes(view))root=view
   render(true)
-  if(!closed&&keyboard)(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
+  if(!closed&&keyboard&&id!=='launcher')(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
 }
 function defaultParent(){
   if(view==='launcher')return 'hud'
@@ -150,6 +152,7 @@ function back(){
   ;({view,cat,guide,page,held,selectedItem,root,rootAt}=state)
   closed=fieldModes.includes(view)&&!guide
   render(true)
+  if(state.launcher)setupLauncher(...state.launcher)
   const query=content.querySelector('[data-filter]')
   if(query&&(state.query||state.stockPage)){query.value=state.query||'';filter(query,state.stockPage)}
   content.scrollTop=state.scroll
@@ -250,10 +253,6 @@ function layout(){
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
 function fitHUD(){
-  if(!guide&&view==='launcher'){
-    const query=$('#launcher-query')
-    query.placeholder=query.clientWidth<390?'Search apps and windows':query.getAttribute('aria-label')
-  }
   if(!closed&&view!=='hud_shortcuts')return
   fitDock()
   sizeWidgetColumn()
@@ -378,12 +377,12 @@ const empty='<p class="bay-empty" hidden>No matches. Try a different search.</p>
 function tileList(ids){
   return `<div class="bay-tiles">${ids.map(id=>`<button class="choice" data-search="${id}" data-go="${id}">${badge(screens.get(id).ico)}${esc(name(id))}</button>`).join('')}</div>`
 }
-function directory(quick=false){
+function directory(){
   const results=[...groups].map(([g])=>{
-    const visible=[...screens.values()].filter(s=>s.group===g&&s.id!=='index'&&routeAvailable(s.id)&&(!quick||available(s.id)))
+    const visible=[...screens.values()].filter(s=>s.group===g&&s.id!=='index'&&routeAvailable(s.id))
     if(!visible.length)return ''
     return `<section data-cluster><h3>${esc(g)}</h3><div class="screen-links">${visible.map(s=>`<button class="entry" data-search="${esc(g+' '+s.id+' '+s.keywords)}" data-go="${s.id}">${badge(s.ico)}<span>${esc(s.name)}</span>${icon('right')}</button>`).join('')}</div></section>`
   }).join('')
-  return `<div class="bay-sticky">${search(quick?'Find an app, tool or setting':'Search all screens and settings')}</div>`+
-   (quick?'':actions(to('hud','Island','island','primary'),to('settings','Settings','settings'),to('guide','UI guide','bookmark'),to('kitchen','Kitchen sink','build')))+results+empty
+  return `<div class="bay-sticky">${search('Search all screens and settings')}</div>`+
+    actions(to('hud','Island','island','primary'),to('settings','Settings','settings'),to('guide','UI guide','bookmark'),to('kitchen','Kitchen sink','build'))+results+empty
 }

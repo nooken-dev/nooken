@@ -68,7 +68,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     var space = desk.workspace
     if tool == "puffin_workspace": return _workspace(game,space,args)
     if tool == "puffin_list_apps": return _apps(game,space,args)
-    if space.palette.visible and tool in ["puffin_ui","puffin_control"]:
+    if (space.palette.visible or game.mode=="quick_find") and tool in ["puffin_ui","puffin_control"]:
         return {"error":"Dismiss the launcher or shortcuts panel with puffin_open_panel back first."}
     if tool == "puffin_ui": return game.modules.agent_access.inspect(args)
     if game._choosing_file(): return {"error":"Finish choosing a file first."}
@@ -82,7 +82,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if game.mode in ["build","keypad","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
         return {"error":"Return from the editor first."}
     if tool == "puffin_open_panel": return _panel(game,args.get("panel",""))
-    if space.palette.has_query():
+    if game.mode=="quick_find" and not game.modules.quick_find.query.text.is_empty():
         return {"error":"Finish searching or dismiss the launcher with puffin_open_panel back first."}
     if tool == "puffin_app_set":
         var corners = game.work_corners()
@@ -137,7 +137,8 @@ static func _layout(game, owner: String) -> String:
     return game.monitors.workspace.layout_for(owner)
 
 static func _current_panel(game,space) -> String:
-    if space.palette.visible: return "launcher" if space.palette.kind=="launcher" else "shortcuts"
+    if space.palette.visible: return "shortcuts"
+    if game.mode=="quick_find": return "launcher"
     return game.mode if game.mode else game.monitors.Mode.keys()[game.monitors.mode].to_lower()
 
 static func _workspace(game,space,args: Dictionary) -> Dictionary:
@@ -309,14 +310,15 @@ static func _panel(game,panel: String) -> Dictionary:
     if not _allows_panel(game,panel): return INVALID
     if game.mode == "keypad" and game.modules.keypad.dirty():return {"error":"Finish editing desk keys first."}
     var space = game.monitors.workspace
-    if space.palette.visible and panel not in ["launcher","shortcuts"]:
+    if space.palette.visible and panel!="shortcuts":
         space.palette.dismiss(panel=="back")
         if panel=="back": return {"panel":_current_panel(game,space)}
     match panel:
-        "launcher","shortcuts":
+        "launcher","quick_find": game.open("launcher")
+        "shortcuts":
             if game.mode: game.close_all()
             if game.monitors.mode == game.monitors.Mode.PICK: game.monitors.leave()
-            space.palette.open("keys" if panel=="shortcuts" else "launcher")
+            space.palette.open()
         "back":
             if game.mode: game.back()
             elif game.monitors.is_focused(): game.monitors.leave()

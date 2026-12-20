@@ -17,8 +17,6 @@ static func entries(app) -> Dictionary:
     if app.modules.options.system.supported(): actions.system_panel = ["System tray","sliders"]
     if app.feeds.nested:
         actions.t3[1] = "app_t3"
-        actions.launcher = ["Launcher","launcher"]
-        actions.quick_find = ["Quick find","find"]
         actions.app_library = ["All apps","all_apps"]
         for entry: Array in Apps.entries():
             if entry[0] != "t3": actions["app_" + entry[0]] = [entry[1],entry[2]]
@@ -29,6 +27,7 @@ static func entries(app) -> Dictionary:
             actions.app_library = ["Mac apps","all_apps"]
             actions.mac_claude = ["Claude Code","claude"]
             actions.mac_claude_chat = ["Claude Chats","claude"]
+    actions.launcher = ["Launcher","launcher"]
     for provided in app.plugins.call_hook(&"hud_actions"):
         if provided is Dictionary: actions.merge(provided)
     var links = app.modules.devices.links

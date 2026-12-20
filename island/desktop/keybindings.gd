@@ -45,7 +45,7 @@ func _init() -> void:
     _add("keys","Keyboard shortcuts",WIN | KEY_K)
     _add("app_library","Browse all apps",WIN | ALT | KEY_SPACE)
     _add("all_apps","All apps · alternate",CTRL | ALT | KEY_A)
-    _add("quick_find","Find windows and chats",CTRL | ALT | KEY_K)
+    _add("quick_find","Launcher (alternate shortcut)",CTRL | ALT | KEY_K)
     _add("focus","Toggle Focus mode",WIN | KEY_P)
     _add("screens","Apps and screen layout · island",KEY_F8,"game")
     _add("stats","Show desktop statistics · island",KEY_F9,"game")

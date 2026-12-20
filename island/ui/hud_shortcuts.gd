@@ -96,6 +96,7 @@ func read_pins(saved: Variant) -> Dictionary:
         var prior := {key:saved_ids} if saved_ids is Array else {}
         var ids: Array = Config.preferred(prior,PREFERENCES,key,fallback[corner])
         for id in ids:
+            if id=="quick_find": id="launcher"
             if result[corner].size() >= capacity(corner): break
             if id is String and actions.has(id) and id not in result.top and id not in result.bottom:
                 result[corner].append(id)
@@ -294,7 +295,6 @@ func _activate(id: String) -> void:
     if id == "mac_claude": app.open("claude")
     elif id == "mac_claude_chat": app.open("claude_chats")
     elif id == "codex": app.open("pip_chat")
-    elif id == "launcher": app.monitors.workspace.palette.open()
     elif id.begins_with("app_") and id != "app_library":
         app.open("linux_app",{"kind":id.trim_prefix("app_")})
     else: app.open(id)

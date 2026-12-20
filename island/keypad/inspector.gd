@@ -168,7 +168,7 @@ func _default(parent: Control, entry: Dictionary) -> void:
     if pad.app.feeds.nested:
         match entry.action:
             "find":
-                main = "Quick find"
+                main = "Launcher"
                 sub = "Search windows, chats and island objects across corners."
             "drawer": sub = "Edit a text file in Mousepad or copy files to Pockets."
             "codex": sub = "Pip uses Codex. Opening a chat never sends a message."

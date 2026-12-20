@@ -28,13 +28,13 @@ func launch_wechat(query: String) -> int:
     await type_query(query)
     var deadline := Time.get_ticks_msec() + 8000
     while Time.get_ticks_msec() < deadline:
-        var entries: Array = space.palette._entries
+        var entries: Array = game.modules.quick_find.results
         var index := entries.find_custom(func(entry: Dictionary) -> bool:
-            var name := str(entry.name).to_lower()
+            var name := str(entry.title).to_lower()
             return (name == query.to_lower() or (query == "wechat" and name == "微信")) \
-                and str(entry.get("app", "")).begins_with("xdg-"))
+                and str(entry.get("kind", "")).begins_with("xdg-"))
         if index >= 0:
-            var app_id: String = entries[index].app
+            var app_id: String = entries[index].kind
             var owner: String = space.computer
             for step in index: await keyboard(KEY_DOWN)
             await keyboard(KEY_ENTER)

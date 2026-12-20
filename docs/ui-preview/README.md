@@ -6,7 +6,7 @@ The demo opens on a furnished island with example printer, system monitor and cl
 
 The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The yellow plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and use **More** for overflow. Layout offers Dwindle, Tiled, Floating and Niri. Window layout and Window appearance share the game’s sample window positions. The preview sits above the controls when there’s no room beside them.
 
-The [Launcher](../ui-preview.html#launcher) opens with search focused. Type an app or action, use the arrow keys or scroll to choose a result, then press Enter. Shift + Enter previews opening another window. The sample uses the game's bundled badges, so private icon overrides never enter the HTML.
+The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space or Ctrl + Alt + K. It suggests frequently used apps and searches across windows, chats, files and game actions. Use Tab to cycle filters, the arrow keys to select a result, Enter to open it or Shift + Enter to open another app window. The preview starts with sample usage and updates suggestions as you choose apps. Its sample history resets on reload.
 
 Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
 

@@ -137,7 +137,7 @@ function workCornerPage(){
   const nav=search('Find by name, folder or note')+actions(
     act('Working  '+(desks.length-awayCorners.size),'cornerList:working','case',showAway?'':'primary'),
     act('Put away  '+awayCorners.size,'cornerList:away','folder',showAway?'primary':''))+
-    rows(...choices)+empty+actions(to('quick_find','Find windows & chats','find'),act('New corner','cornerForm:new','plus','primary'))
+    rows(...choices)+empty+actions(to('launcher','Launcher','find'),act('New corner','cornerForm:new','plus','primary'))
   const item=deskDetails[inspectedDesk]
   let details=hint('Choose a work corner.')
   if(item){
@@ -210,7 +210,7 @@ prepareCorner(-1)
 register('corner_sites','Visit a desk','laptop',()=>hint(desks[values.selectedDesk])+
   links(['computer','On this island',desks[values.selectedDesk]+' · Desk 1'])+
   actions(to('build','Build another workstation','build','primary')))
-register('keypad','Desk keys','keypad',()=>pick('keyProfile','Layout',['Studio','Editing','Music'])+chips(['browser','editor','drawer','meeting','tuner','camera','codex','quick_find','settings'])+actions(demo('Edit layout','edit'),demo('Add key','plus'),to('keys','Shortcuts','keyboard')))
+register('keypad','Desk keys','keypad',()=>pick('keyProfile','Layout',['Studio','Editing','Music'])+chips(['browser','editor','drawer','meeting','tuner','camera','codex','launcher','settings'])+actions(demo('Edit layout','edit'),demo('Add key','plus'),to('keys','Shortcuts','keyboard')))
 register('drawer','Project drawer','drawer',()=>sub('Seaside Studio','Projects / Island notes',demo('New folder','plus'))+search('Search this folder')+itemGrid(['paper','code','pdf','sheet','model','photo','usb','archive','mail'])+empty+links('organize','search','versions'))
 register('reader','Document reader','file',()=>sub('Tide report.pdf','Page 1 of 3',to('report_notes','Notes','edit'))+preview(1)+card('Evening tide',hint('At low tide, the path opens from the garden gate to the lighthouse. Leave before dusk to make the return ferry.'),hint('The next crossing departs from Harbor Landing at 18:20.'))+actions(demo('Previous','left'),demo('Next','right'),to('document_link','Copy link','link')))
 register('report_notes','Reading notes','edit',()=>card('Tide report · Page 1',hint('“The path opens from the garden gate to the lighthouse.”'))+input('Your notes','reportNotes','Mark the path on the island map.','',true)+actions(to('reader','Read','file'),demo('Save notes','check','primary')))
@@ -250,7 +250,7 @@ group('System','desktop')
 register('desktop','Work Focus','work',null)
 register('windows','Open windows','grid',()=>sub(computers[values.desk],'1 window',to('desktop','Overview','desktop'))+
   rows(sub(deskTaskName(),name(deskTask()),act('Rename','renameWindow','edit')))+links(['projects','Move or open a workspace'])+
-  actions(to('launcher','New window','plus','primary'),to('window_settings','Layout','dwindle')))
+  actions(to('launcher','Launcher','plus','primary'),to('window_settings','Layout','dwindle')))
 commands.renameWindow=()=>{values.newWindowName=windowNames[values.desk];go('window_name')}
 commands.saveWindowName=()=>{windowNames[values.desk]=values.newWindowName||'';back()}
 register('window_name','Name this window','edit',()=>input('Window name','newWindowName',windowNames[values.desk],'e.g. Release checks')+
@@ -283,8 +283,7 @@ register('app_library','All apps','all_apps',()=>search('Search apps')+tileList(
 register('app_shortcuts','App shortcuts','plus',()=>hint('Add a Linux program that has no menu entry.')+
   card('Program',sub('No program selected','',demo('Choose program','folder')),input('Shortcut name','shortcutName','','App name'),
     actions(demo('Add shortcut','plus','primary')))+card('My shortcuts',hint('Shortcuts you add will appear here.'))+links('app_library'))
-register('launcher','Launcher','launcher',launcherPage,'search installed apps and open windows')
-register('quick_find','Quick find','find',()=>directory(true))
+register('launcher','Launcher','launcher',launcherPage,'quick find search installed apps windows chats and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
 register('stats','Performance','sliders',()=>card('Frame time',sub('60 FPS','16.7 ms per frame · Sample'),progress(60),keyList([['GPU','Forward+ · Ultra'],['Scene','3840 × 2160'],['Render scale',values.render+'%'],['Video memory','2,108 MiB']]))+set('show_fps','Show frame rate')+links('graphics','debug_console'))
 register('debug_console','Debug console','terminal',()=>search('Filter events')+card('Session log',...['Loaded Seaside Studio','Ready · 88 registered panels','Connected island controls','Previewing local UI'].map((s,i)=>`<div data-search="log">${sub('10:4'+i,s)}</div>`))+empty+input('Command','debugCommand','','Type a console command…')+actions(demo('Run','enter'),to('debug_clear','Clear','trash','danger'))+links('stats'))

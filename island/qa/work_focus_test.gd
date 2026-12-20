@@ -170,7 +170,7 @@ func _reports() -> void:
     var phone_at: Vector2 = hud.phone_btn.global_position
     var pockets_at: Vector2 = hud.quickbar.global_position
     space.set_focus(true)
-    check(space.palette.visible and game.work_focus.active,"Focus starts at Launcher when no application is open")
+    check(game.mode=="quick_find" and game.work_focus.active,"Focus starts at Launcher when no application is open")
     var slide: Tween = hud._play_tween
     check(slide != null and hud.play.visible and hud.play.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED,
         "The departing HUD stays visible and releases pointer input")
@@ -189,7 +189,8 @@ func _reports() -> void:
     game.toast("Update ready","agent")
     check(game.ui.notices.get_parent().layer>space.palette.layer and game.ui.notices.mouse_behavior_recursive==Control.MOUSE_BEHAVIOR_DISABLED,
         "Notices remain visible without intercepting app input")
-    space.palette.dismiss()
+    game.back()
+    await process_frame
     check(_engine()==_before and not game.work_focus.active,"Dismissing the empty launcher restores the island")
     check(hud.play.visible and hud.phone_btn.global_position.y < phone_at.y and hud.quickbar.global_position.y > pockets_at.y,
         "The HUD returns from the edges")

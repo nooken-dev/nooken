@@ -111,13 +111,13 @@ func run_desks():
     await type_query("finder")
     var until := Time.get_ticks_msec()+10000
     while game.modules.app_library.pending and Time.get_ticks_msec()<until: await pause(.05)
-    var rows: Array = space.palette._entries
+    var rows: Array = game.modules.quick_find.results
     if Apps.available("nautilus"):
-        check(Apps.file_manager()=="nautilus" and rows and rows[0].get("app")=="nautilus"
-            and not rows.any(func(row):return row.get("cmd")=="files"),
+        check(Apps.file_manager()=="nautilus" and rows and rows[0].get("kind")=="nautilus"
+            and not rows.any(func(row):return row.get("command")=="files"),
             "Finder prefers GNOME Files without a duplicate launcher action")
     else:
-        check(rows and rows[0].get("cmd")=="files","Finder keeps the Files action without Nautilus")
+        check(rows and rows[0].get("command")=="files","Finder keeps the Files action without Nautilus")
     await keyboard(KEY_ESCAPE)
     check(space.tiles.saved_mode({"tiled":false})=="floating" and space.tiles.saved_mode({"tiled":true})=="tiled","Legacy layout choices survive migration")
     _event(KEY_ALT,true,ALIAS,0,KEY_LOCATION_RIGHT)
@@ -127,21 +127,23 @@ func run_desks():
     check(not game.work_focus.active and not space.palette.visible,"AltGr text does not invoke a desktop shortcut")
     await chord(KEY_SPACE)
     var palette = space.palette
-    check(palette.visible and palette.kind=="launcher" and palette._field.has_focus(),"Super+Space opens the keyboard launcher from the island")
-    if not palette.visible: return
+    var finder = game.modules.quick_find
+    check(game.mode=="quick_find" and finder.query.has_focus(),"Super+Space opens the keyboard launcher from the island")
+    if game.mode!="quick_find": return
     await pause(.4)
     await shot("launcher")
     await type_query("firefox")
-    check(palette._field.text=="firefox" and palette._entries and palette._entries[0].get("app")=="firefox","Typing filters the installed app list")
+    check(finder.query.text=="firefox" and finder.results and finder.results[0].get("kind")=="firefox","Typing filters the installed app list")
     await keyboard(KEY_ENTER)
     var web := await ready_slot("firefox",owner)
     if web < 0: return
     check(await title_has(web,"Puffin ready"),"Launcher starts real Firefox with the local test page")
+    check(finder.usage.scores().get("app:firefox",0.)>0.,"Opening a live hosted app teaches the Launcher")
     await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
     await keyboard(KEY_B)
     check(await title_has(web,"Puffin input b",3.),"Keyboard goes to browser text field")
     await chord(KEY_K)
-    check(palette.visible and palette.kind=="keys" and feeds.active<0,"Super+K pauses app input while looking up bindings")
+    check(palette.visible and feeds.active<0,"Super+K pauses app input while looking up bindings")
     if not palette.visible: return
     await shot("shortcuts")
     await keyboard(KEY_PAGEDOWN)
@@ -154,7 +156,7 @@ func run_desks():
     check(not palette.visible and feeds.active==web,"Escape returns the keyboard to the original client")
     if legacy:
         await chord(KEY_SLASH,ALIAS)
-        check(palette.visible and palette.kind=="keys","Ctrl+Alt+/ works when the host reserves Super")
+        check(palette.visible,"Ctrl+Alt+/ works when the host reserves Super")
     else:
         await chord(KEY_K)
         check(palette.visible and palette.editor != null,"Win + K reopens the binding editor")
@@ -297,14 +299,14 @@ func _floating_and_pages(web: int, edit: int, calc: int) -> void:
     await chord(KEY_TAB,SUPER|CTRL)
     check(space.pages.current()==2 and feeds.active==web,"Super+Ctrl+Tab returns to the former workspace")
     await chord(KEY_1,SUPER|ALT|SHIFT)
-    check(space.pages.current()==2 and space.pages.number(web)==1 and space.palette.visible,"Moving the last window silently opens the launcher on the empty workspace")
+    check(space.pages.current()==2 and space.pages.number(web)==1 and game.mode=="quick_find","Moving the last window silently opens the launcher on the empty workspace")
     await chord(KEY_1,prefix)
-    check(a.visible and b.visible and c.visible and not space.palette.visible,"Workspace 1 restores all three live windows")
+    check(a.visible and b.visible and c.visible and game.mode!="quick_find","Workspace 1 restores all three live windows")
     await chord(KEY_0)
-    check(space.pages.current()==10 and space.palette.visible,"Zero opens workspace ten")
+    check(space.pages.current()==10 and game.mode=="quick_find","Zero opens workspace ten")
     await chord(KEY_ENTER)
     var term := await ready_slot("terminal",space.computer)
-    check(term>=0 and space.pages.current()==10 and not space.palette.visible and not a.visible,"Direct launch shortcuts also work on a new workspace")
+    check(term>=0 and space.pages.current()==10 and game.mode!="quick_find" and not a.visible,"Direct launch shortcuts also work on a new workspace")
     if term>=0:
         await chord(KEY_W)
         await pause(.7)
@@ -315,9 +317,9 @@ func _floating_and_pages(web: int, edit: int, calc: int) -> void:
     await chord(KEY_L,SUPER|ALT)
     check(space.layout_name=="dwindle","Reverse cycle to Dwindle")
     await _cycle_wheel(MOUSE_BUTTON_WHEEL_DOWN)
-    check(space.pages.current()==2 and space.palette.visible,"Super+wheel enters an empty workspace")
+    check(space.pages.current()==2 and game.mode=="quick_find","Super+wheel enters an empty workspace")
     await _cycle_wheel(MOUSE_BUTTON_WHEEL_UP)
-    check(space.pages.current()==1 and not space.palette.visible and feeds.active==web,"Super+wheel works in the empty launcher too")
+    check(space.pages.current()==1 and game.mode!="quick_find" and feeds.active==web,"Super+wheel works in the empty launcher too")
     await chord(KEY_L)
     await chord(KEY_T)
     check(space.tiles.is_tile(web) and not space.tiles.is_tile(edit) and not space.tiles.is_tile(calc),"Super+T tiles only the selected window on a floating desk")
@@ -450,7 +452,7 @@ func _visor_and_focus(web: int) -> void:
     await chord(KEY_P)
     await chord(KEY_7,SUPER|SHIFT)
     await chord(KEY_M)
-    check(space.hidden(web) and game.work_focus.active and space.palette.visible and root.disable_3d,"Minimizing the final window keeps the quiet desktop and launcher")
+    check(space.hidden(web) and game.work_focus.active and game.mode=="quick_find" and root.disable_3d,"Minimizing the final window keeps the quiet desktop and launcher")
     await type_query("firefox")
     await keyboard(KEY_ENTER)
     await pause(.35)
@@ -463,8 +465,8 @@ func _visor_and_focus(web: int) -> void:
 func _palette_actions(web: int, owner: String) -> void:
     await chord(KEY_SPACE,prefix)
     await type_query("firefox")
-    var palette = space.palette
-    check(palette.visible and palette._entries and palette._entries[0].has("token"),"A matching running window ranks above a new instance")
+    var finder = game.modules.quick_find
+    check(game.mode=="quick_find" and finder.results and finder.results[0].has("token"),"A matching running window ranks above a new instance")
     await keyboard(KEY_ENTER)
     check(feeds.active==web and space.ids(owner).size()==3,"Enter resumes the existing window without a duplicate")
     await chord(KEY_SPACE)
@@ -480,7 +482,7 @@ func _palette_actions(web: int, owner: String) -> void:
     check(game.mode=="app_library","Super+Alt+Space opens All apps")
     if game.mode: game.close_all()
     await chord(KEY_K,ALIAS)
-    check(game.mode=="quick_find","Existing Ctrl+Alt+K still finds items across computers")
+    check(game.mode=="quick_find","Ctrl+Alt+K opens the same Launcher across computers")
     if game.mode: game.close_all()
     await chord(KEY_F,SUPER|SHIFT)
     var original := ""

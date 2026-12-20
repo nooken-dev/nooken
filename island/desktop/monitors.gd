@@ -84,7 +84,10 @@ func _changed(before: String, after: String) -> void:
                 focus_screen.call_deferred(selected,close_up)
     if after:
         if workspace: workspace.palette.dismiss(false)
-        leave(after in app.work_focus.DESKTOP_PANELS, after == "app_library" and mode == Mode.PICK)
+        if workspace and after=="quick_find" and mode==Mode.USE:
+            _blur()
+        else:
+            leave(after in app.work_focus.DESKTOP_PANELS, after == "app_library" and mode == Mode.PICK)
     elif workspace and app.work_focus.active: workspace.check_focus.call_deferred()
     if workspace: workspace.refresh_dock()
 
@@ -93,6 +96,10 @@ func is_focused() -> bool:
 
 func app_has_keyboard() -> bool:
     return mode == Mode.USE and _keyboard and feeds.active == selected
+
+func restore_launcher_input() -> void:
+    _pending_focus = feeds.info(selected).get("state") == "starting" or flat.resizing()
+    if not _pending_focus: _keyboard = feeds.focus(selected)
 
 func cancel_workspace_input() -> bool:
     return workspace.dock.dismiss() or workspace.cancel_preview() or (flat.visible and flat.cancel())

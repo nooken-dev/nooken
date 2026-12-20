@@ -712,7 +712,7 @@ ctrl_alt_alias = "auto"
 # Saved custom shortcuts take precedence. A changed default wins over a conflicting stock chord in the same context.
 
 # Desktop
-# Open launcher.
+# Open the Launcher for apps, windows, chats, files and game actions.
 launcher = "Super+Space"
 # Keyboard shortcuts.
 keys = "Super+K"
@@ -720,7 +720,7 @@ keys = "Super+K"
 app_library = "Super+Alt+Space"
 # All apps · alternate.
 all_apps = "Ctrl+Alt+A"
-# Find windows and chats.
+# Alternate shortcut for the same Launcher. On WSLg and Windows this uses Ctrl + Alt + K.
 quick_find = "Ctrl+Alt+K"
 # Toggle Focus mode.
 focus = "Super+P"
@@ -1177,6 +1177,11 @@ title_text_px = 13
 # Maximum title-bar icon width in physical pixels before fitting to narrow tiles, from 10 to 28. Updates open windows on save.
 button_icon_px = 18
 
+[desktop.launcher]
+# Number of days for an app's past use to contribute half as much to ranking.
+# Default 14 days, from 1 to 90. Applies to the next search or app use after a reload.
+usage_half_life_days = 14.0
+
 [desktop.dock]
 # Edge used by the dock on the island, in app views and in the dock editor's live preview.
 # Use "top" or "bottom". Reloads on save and follows the profile policy.
@@ -1184,10 +1189,11 @@ position = "top"
 # Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
 # "windows" shows open windows for unlisted apps. Use "app:<kind>" to place an app's open windows (for example "app:chrome"),
 # or "hide:<kind>" to hide that app's windows from the dock. Use "divider" as often as needed, including at either end.
+# "new" opens the Launcher. Older lists can still use "find" for the same control.
 # The first entry for each other control or app wins. Unknown controls are ignored.
 # The dock switches to icons and then allows horizontal scrolling as it fills.
 # Sound, Pip, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
-items = ["workspace", "divider", "windows", "new", "divider", "find", "audio", "system", "pip", "watch", "focus", "divider", "layout", "island"]
+items = ["workspace", "divider", "windows", "new", "divider", "audio", "system", "pip", "watch", "focus", "divider", "layout", "island"]
 # Dock behavior in app views. "reserved" sets aside space, "overlay" uses the full work area, and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
 # The dimensions below use canvas pixels and update the dock on save.

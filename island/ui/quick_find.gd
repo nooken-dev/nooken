@@ -5,25 +5,29 @@ const U=preload("res://ui/paint.gd")
 const Index=preload("res://core/find_index.gd")
 const FROM=["","browser","editor","t3","phone","search","projects","computer","codex","chats","codex_tasks","board","drawer","bag","islands","tuner"]
 const CHUNK:=18
+const ROWS:=7
 var app
 var ui
 var db
 var index:=Index.new()
+var usage := preload("res://core/launcher_usage.gd").new()
 var query:LineEdit
 var list:VBoxContainer
 var scroll:ScrollContainer
 var count:Label
 var action:Button
 var rename:Button
+var new_window:Button
 var alias_box:LineEdit
 var visit:Button
-var chips:={}
+var picker:OptionButton
 var results:=[]
 var buttons:Array[Button]=[]
 var selected:=0
 var filter:="All"
 var filters:=Index.FILTERS
 var corner:=""
+var launch_desk:=""
 var _activity:=[]
 var _until_refresh:=0.
 
@@ -31,6 +35,7 @@ func setup(controller):
     app=controller
     db=app.db
     ui=app.ui
+    usage.setup(db)
     if app.feeds.nested:
         filters=Index.WORK_FILTERS
         app.pages.window_name=window_name
@@ -55,67 +60,73 @@ func _changing(before:String,after:String):
         _activity.clear()
         index.rows.clear()
         results.clear()
-        chips.clear()
         buttons.clear()
 
 func present(params:Dictionary):
     corner=params.get("corner","")
+    launch_desk=params.get("owner","")
     var has_corners: bool = app.work_corners() != null
     if not has_corners or not db.projects.has(corner):corner=""
     if app.feeds.nested:app.modules.app_library.refresh()
     var choices: Array = Index.WORK_FILTERS if app.feeds.nested else Index.FILTERS
     filters=choices.filter(func(k):return (has_corners or k!="Corners") and (not corner or k not in ["Tools","Island"]))
-    ui.dim(.38)
-    var shell:=U.sheet(ui.overlay,U.PAPER,U.R_FRAME,U.XXL,U.XL)
-    U.anchor(shell,Control.PRESET_CENTER,Vector2(910 if app.feeds.nested else 850,765))
-    shell.name="QuickFind"
+    ui.dim()
+    U.bind_color(ui.shade,^"color",&"desktop.launcher_shade")
+    var center := U.center(ui.overlay)
+    center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    U.fill(center,U.XL)
+    var shell:=U.sheet(center,U.PAPER,U.R_DIALOG,U.XL,U.XL)
+    shell.name="Launcher"
     var box:=U.col(shell,U.MD)
     var top:=U.row(box,U.GAP)
-    U.texture(top,ui.badge("find"),U.BADGE)
-    U.txt(top,"Quick find",U.TITLE,U.INK,U.HEAVY)
-    U.key(top,"Ctrl  Alt  K",U.FOG,U.SOFT)
-    U.gap(top)
+    U.texture(top,ui.badge("launcher"),U.ICON_FEATURE)
+    U.stretch(U.trim(U.txt(top,"Launcher",U.HEADING,U.INK,U.HEAVY)))
     if corner:
-        U.trim(U.txt(top,db.projects[corner].name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),94.)
-        U.button(top,"All corners",_everywhere,U.MINT,U.PINE,"close",U.TOOL).name="EveryCorner"
-    else:
-        U.trim(U.txt(top,"All corners" if app.feeds.nested and has_corners else db.project().name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),94.)
-    U.round_btn(top,"close","Go back    Esc",app.back,U.TOOL,U.FOG)
-    var hint := "Search windows, apps, chats and files" if app.feeds.nested else "Find a tab, file, card, place or tool"
-    if has_corners: hint = "Search windows, apps, chats, corners and files" if app.feeds.nested else "Find a corner, tab, file, card, place or tool"
-    query=U.input(box,hint,params.get("query",""),U.HERO)
-    query.name="Query"
+        U.round_btn(top,"close","Search all corners · "+db.projects[corner].name,_everywhere,U.COMPACT,U.MINT,U.PINE).name="EveryCorner"
+    if app.feeds.nested:
+        var keys = app.monitors.workspace.keys
+        U.badge_button(top,"all_apps","All apps    "+keys.hint("app_library","Super + Alt + Space"),_all_apps,U.COMPACT).name="LaunchGrid"
+        U.round_btn(top,"keyboard","Keyboard shortcuts    "+keys.prefix_hint("keys","K","/"),_keys,U.COMPACT,U.FOG,U.PINE)
+    U.round_btn(top,"close","Dismiss    Esc",app.back,U.COMPACT).name="DismissPalette"
+    var search := U.row(box,U.SM)
+    query=U.input(search,"Search apps, windows, chats and files" if app.feeds.nested else "Search apps, tabs, chats and files",params.get("query",""),U.LARGE)
+    query.name="LauncherQuery"
+    query.accessibility_name="Search"
     query.max_length=200
-    U.type_size(query, U.LEAD)
-    var categories:=U.row(box,U.SNUG)
-    chips={}
+    U.bind_appearance(query,^"theme_override_styles/focus",U.focus_ring.bind(U.R_SMALL,U.PINE,U.SELECT,true))
+    picker=U.dropdown(search,"Filter launcher results")
+    picker.name="LauncherFilter"
+    U.min_width(picker,U.TILE_MD)
+    U.min_height(picker,U.LARGE)
     for k in filters:
-        chips[k]=U.button(categories,k,choose.bind(k),U.FOG,U.PINE,"", U.COMPACT)
-        chips[k].name="Filter"+k
-    U.gap(categories)
-    count=U.txt(categories,"",U.SMALL,U.SOFT)
-    var pad:=U.sheet(box,U.WHITE,U.R_CARD,U.SM,U.SM)
-    U.stretch(pad,true)
-    scroll=U.scroll(pad)
+        picker.add_item("Apps & tools" if k=="Tools" else k)
+    picker.item_selected.connect(func(i: int): choose(filters[i]))
+    scroll=U.scroll(box)
     list=U.col(scroll,U.XS)
     U.stretch(list)
     var foot:=U.row(box,U.SM)
-    U.key(foot,"↑ ↓",U.FOG,U.INK)
-    U.txt(foot,"Move",U.SMALL,U.SOFT,U.REGULAR)
-    U.gap(foot,U.XS)
-    U.key(foot,"Tab",U.FOG,U.INK)
-    U.txt(foot,"Filter",U.SMALL,U.SOFT,U.REGULAR)
-    U.gap(foot)
+    count=U.trim(U.txt(foot,"",U.CAPTION,U.SOFT,U.REGULAR))
+    U.stretch(count)
     if app.feeds.nested:
-        rename=U.button(foot,"Name",_name_result,U.FOG,U.PINE,"edit", U.ACTION)
+        rename=U.round_btn(foot,"edit","Name this window",_name_result,U.COMPACT,U.FOG,U.PINE)
         rename.name="NameWindow"
-        rename.tooltip_text="Give this app a name you can find again"
-    visit=U.button(foot,"Visit",follow.bind(true),U.MINT,U.PINE,"location", U.ACTION)
+        new_window=U.round_btn(foot,"plus","Open another window    Shift + Enter",follow.bind(false,true),U.COMPACT,U.FOG,U.PINE)
+        new_window.name="OpenNewWindow"
+    visit=U.button(foot,"Visit",follow.bind(true),U.MINT,U.PINE,"location",U.COMPACT)
     visit.name="GoThere"
     visit.tooltip_text="Walk over to this object    Ctrl + Enter"
-    action=U.button(foot,"Open",follow.bind(false),U.PINE,U.WHITE,"right", U.ACTION)
+    action=U.button(foot,"Open",follow.bind(false),U.PINE,U.WHITE,"right",U.COMPACT)
     action.name="OpenResult"
     action.tooltip_text="Open the highlighted match    Enter"
+    var fit := func():
+        shell.custom_minimum_size.x = minf(center.size.x,U.px(U.BOOK_WIDTH))
+        var chrome := (top.get_combined_minimum_size().y + search.get_combined_minimum_size().y
+            + foot.get_combined_minimum_size().y + 3. * U.px(U.MD) + 2. * U.px(U.XL))
+        var rows := ROWS * U.px(U.LARGE) + (ROWS - 1) * U.px(U.XS)
+        scroll.custom_minimum_size.y = clampf(center.size.y - chrome,U.px(U.LARGE),rows)
+    center.resized.connect(fit)
+    U.watch_palette(shell,fit)
+    fit.call()
     index.rebuild(app)
     if app.feeds.nested:
         _activity=_state()
@@ -169,12 +180,21 @@ func _everywhere():
     app.args.erase("corner")
     app.redraw()
 
+func _all_apps():
+    app.open("app_library",{"owner":launch_desk})
+
+func _keys():
+    app.back()
+    app.monitors.workspace.palette.open()
+
+func follow_focus():
+    var on: bool = not app.work_focus.active
+    app.back()
+    app.monitors.workspace.set_focus(on)
+
 func choose(target:String):
     filter=target if target in filters else "All"
-    for category in chips:
-        var active: bool = category == filter
-        U.style_button(chips[category],U.PINE if active else U.FOG,U.WHITE if active else U.PINE,U.R_SMALL,U.GAP)
-        chips[category].tooltip_text="Search "+category.to_lower()
+    picker.select(filters.find(filter))
     _find(query.text)
     query.grab_focus()
 
@@ -182,7 +202,7 @@ func _find(value:String):
     if app.mode!="quick_find":return
     app.args.query=value
     app.args.filter=filter
-    results=index.find(value,filter,corner)
+    results=index.find(value,filter,corner,usage.scores())
     U.clear(list)
     buttons.clear()
     scroll.scroll_vertical=0
@@ -195,30 +215,23 @@ func _find(value:String):
         count.text="%d match%s"%[results.size(),"" if results.size()==1 else "es"]
     selected=-1
     if not results:
-        var placeholder:=U.center(list)
-        placeholder.custom_minimum_size.y=320.
-        var help:=U.col(placeholder,U.SM,BoxContainer.ALIGNMENT_CENTER)
-        U.texture(help,U.Art.icon("puffin"),95).size_flags_horizontal=U.MID
-        U.txt(help,"Nothing here yet",U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(help,"Try another corner or search all corners." if corner else "Try a shorter name or switch to All.",U.SMALL,U.SOFT,U.REGULAR)
-        U.button(help,"Search all corners" if corner else "Clear search",_everywhere if corner else _clear,U.MINT,U.PINE,"find",U.TOOL)
+        U.txt(list,"No matches. Try a shorter name or another filter.",U.SMALL,U.SOFT,U.REGULAR)
         visit.visible=false
-        if app.feeds.nested:rename.visible=false
+        if app.feeds.nested:
+            rename.visible=false
+            new_window.visible=false
         action.disabled=true
         action.text="Open"
         return
     _append()
     _select(0,false)
 
-func _clear():
-    query.text=""
-    choose("All")
-
 func _symbol(r:Dictionary)->Texture2D:
     if r.type in ["file","thing"]:
         var obj:Dictionary=db.objects.get(r.id,{})
         if obj:return U.Art.item(db,obj)
     var symbol:String=r.get("symbol","find")
+    if r.has("kind"): return app.monitors.controls._icon(symbol)
     return U.Art.icon(symbol) if symbol in U.Art.IDS else ui.badge(symbol)
 
 func _append(more:Button=null):
@@ -228,18 +241,21 @@ func _append(more:Button=null):
     var until:=mini(results.size(),buttons.size()+CHUNK)
     for n in range(buttons.size(),until):
         var r:Dictionary=results[n]
-        var btn:=U.button(list,"",_open.bind(n),U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
+        var btn:=U.button(list,"",_open.bind(n),U.CLEAR,U.INK,"",U.LARGE,0,U.R_CONTROL)
         U.stretch(btn)
         btn.name="Hit"+str(n)
         btn.tooltip_text=r.title+"\n"+r.detail
         var row:=U.row(btn)
         U.fill(row,U.SNUG)
-        U.texture(row,_symbol(r),U.BADGE)
+        if r.type=="command":
+            U.glyph(row,r.symbol,U.ICON_LG,U.PINE).size_flags_vertical=U.MID
+        else:
+            U.texture(row,_symbol(r),U.ICON_LG).size_flags_vertical=U.MID
         var labels:=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(labels)
-        U.trim(U.txt(labels,r.title,U.BODY,U.INK,U.HEAVY))
-        U.trim(U.txt(labels,r.detail,U.SMALL,U.SOFT,U.REGULAR))
-        var badge:Variant=U.SEA if r.type in ["tab","star"] else U.FOG
+        U.trim(U.txt(labels,r.title,U.SMALL,U.INK,U.HEAVY))
+        U.trim(U.txt(labels,r.detail,U.CAPTION,U.INK,U.REGULAR))
+        var badge:Variant=U.SEA if r.type in ["tab","star"] else &"desktop.launcher_tag"
         if r.type=="corner" or r.tag in ["Open","Working","Starting"]:badge=U.MINT
         if r.tag in ["Detached","Minimized","New reply","Needs input"]:badge=U.SUN
         if r.type=="chat" and r.tag=="Pip chat":badge=U.SEA
@@ -247,14 +263,10 @@ func _append(more:Button=null):
         if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=&"quick_find.append_paint"
         U.badge(row,r.tag.left(25),badge,U.INK,U.CAPTION)
         if r.type=="window":
-            U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),U.TOOL,U.FOG,U.PINE).name="NameHit"+str(n)
-        var travel_label:String=app.modules.travel.label(r.get("visit",""))
+            U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),U.COMPACT,U.FOG,U.PINE).name="NameHit"+str(n)
+        var travel_label: String = app.modules.travel.label(r.get("visit",""))
         if travel_label:
-            U.round_btn(row,"location",travel_label+" · "+r.title,_go.bind(n),U.TOOL,U.MINT,U.PINE)
-        else:
-            var next:=U.glyph(row,"right",U.ICON,U.SOFT)
-            U.min_width(next, U.TOOL)
-        U.gap(row,U.XXS)
+            U.round_btn(row,"location",travel_label+" · "+r.title,_go.bind(n),U.COMPACT,U.MINT,U.PINE)
         buttons.append(btn)
     if until<results.size():
         var next:=U.button(list,"More results",Callable(),U.FOG,U.INK,"down", U.TOOL)
@@ -265,12 +277,14 @@ func _select(n:int,reveal:=true):
     if not results:return
     n=clampi(n,0,results.size()-1)
     while n>=buttons.size():_append(list.get_node_or_null("More"))
-    if selected>=0 and selected<buttons.size():buttons[selected].add_theme_stylebox_override("normal",U.plate(U.WHITE,U.R_CONTROL))
+    if selected>=0 and selected<buttons.size():U.style_button(buttons[selected],U.CLEAR,U.INK,U.R_CONTROL)
     selected=n
     buttons[n].add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS))
     action.text=results[n].action+"    ↵"
     action.disabled=false
-    if app.feeds.nested:rename.visible=results[n].type=="window"
+    if app.feeds.nested:
+        rename.visible=results[n].type=="window"
+        new_window.visible=_can_open_new(results[n])
     var travel_label:String=app.modules.travel.label(results[n].get("visit",""))
     visit.visible=not travel_label.is_empty()
     visit.text=travel_label
@@ -283,15 +297,16 @@ func _reveal(n:int):
     if app.mode=="quick_find" and n==selected and n<buttons.size():
         scroll.ensure_control_visible(buttons[n])
 
-func _go(n:int):
-    _select(n,false)
-    follow(true)
-
 func _open(n:int):
     _select(n,false)
     follow(false)
 
+func _go(n:int):
+    _select(n,false)
+    follow(true)
+
 func shortcut(e:InputEventKey)->bool:
+    if e.meta_pressed or e.alt_pressed:return false
     match e.keycode:
         KEY_UP,KEY_DOWN,KEY_PAGEDOWN,KEY_PAGEUP:
             var step:=6 if e.keycode in [KEY_PAGEDOWN,KEY_PAGEUP] else 1
@@ -299,7 +314,7 @@ func shortcut(e:InputEventKey)->bool:
         KEY_TAB:
             if not e.echo:choose(filters[posmod(filters.find(filter)+(-1 if e.shift_pressed else 1),filters.size())])
         KEY_ENTER,KEY_KP_ENTER:
-            if not e.echo:follow(e.ctrl_pressed)
+            if not e.echo:follow(e.ctrl_pressed,e.shift_pressed)
         KEY_ESCAPE:
             if not e.echo:app.back()
         _:
@@ -321,7 +336,7 @@ func window_name(params:Dictionary):
     alias_box.name="WindowLabel"
     alias_box.max_length=36
     alias_box.text_submitted.connect(func(_text):_save_name())
-    U.wrap(U.txt(root,"Use this name in the dock and Quick find. It stays with "+name_text+" on this computer when you reopen it. Clear the name to use the app title again.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(root,"Use this name in the dock and Launcher. It stays with "+name_text+" on this computer when you reopen it. Clear the name to use the app title again.",U.SMALL,U.SOFT,U.REGULAR))
     U.gap(root)
     var row=U.row(root,U.GAP,BoxContainer.ALIGNMENT_END)
     U.button(row,"Cancel",app.back,U.FOG,U.INK,"",U.LARGE)
@@ -343,7 +358,11 @@ func _no_more():
     _find(query.text)
     app.toast("That result changed. Please choose again.","find")
 
-func follow(go:bool):
+func _can_open_new(item: Dictionary) -> bool:
+    return item.type in ["window","launcher"] and item.kind not in ["claude","claude_chat"] and Index.Apps.available(item.kind)
+
+
+func follow(go:bool,fresh:=false):
     if app.mode!="quick_find" or selected<0 or selected>=results.size():return
     var r:Dictionary=results[selected]
     var key:String=r.get("key",db.active)
@@ -359,6 +378,9 @@ func follow(go:bool):
             corners.visit(project,id)
         else:app.modules.pockets.visit(id)
         return
+    if fresh:
+        if _can_open_new(r): app.monitors.workspace.launch(r.kind,r.owner,true)
+        return
     match r.type:
         "window":
             var space=app.monitors.workspace
@@ -370,6 +392,16 @@ func follow(go:bool):
                 if r.owner and space.sessions.corner(r.owner)!=key:_no_more();return
                 space.launch(r.kind,r.owner,false,-1,{"instance":r.instance})
         "launcher":app.monitors.workspace.launch(r.kind,r.owner)
+        "command":
+            var space = app.monitors.workspace
+            match r.command:
+                "grid": _all_apps()
+                "keys": _keys()
+                "files": space.keys.open_files(launch_desk)
+                "focus": follow_focus()
+                _:
+                    space.set_layout(r.command)
+                    app.back()
         "personal":app.open("linux_apps",{"owner":""})
         "chat":
             if not db.projects[key].get("chats",{}).has(r.chat):_no_more();return
@@ -415,4 +447,5 @@ func follow(go:bool):
             var options:={"address":true} if r.page=="browser" else {}
             if r.has("native"):options.native=r.native
             app.open(r.page,options,false)
+            if app.mode==r.page: usage.use(r.usage_key)
 

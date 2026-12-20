@@ -4,7 +4,7 @@ const deskTask=()=>values.desk?'browser':'t3'
 const windowNames=['','']
 const deskTaskName=()=>windowNames[values.desk]||name(deskTask())
 const deskLayout=()=>values.deskLayout?values.deskLayout-1:values.defaultLayout
-const dockSymbols={projects:'desktop',launcher:'plus',quick_find:'find',system_panel:'sliders',
+const dockSymbols={projects:'desktop',launcher:'plus',system_panel:'sliders',
   sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
 
 function dockButton(id,title='',art='',kind=''){

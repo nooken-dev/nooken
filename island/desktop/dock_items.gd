@@ -4,12 +4,11 @@ const WINDOWS := "windows"
 const DIVIDER := "divider"
 const APP := "app:"
 const HIDDEN_APP := "hide:"
-const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "find", "audio", "system", "pip", "watch", "focus", DIVIDER, "layout", "island"]
+const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "audio", "system", "pip", "watch", "focus", DIVIDER, "layout", "island"]
 const CONTROLS := {
     "workspace": ["Computers & workspaces", "laptop"],
     WINDOWS: ["Other open windows", "grid"],
-    "new": ["New window", "plus"],
-    "find": ["Find", "find"],
+    "new": ["Launcher", "plus"],
     "audio": ["Sound sources", "volume"],
     "system": ["System", "sliders"],
     "pip": ["Pip activity", "agent"],
@@ -28,7 +27,7 @@ static func clean(entries: Array) -> Array[String]:
         if entry == DIVIDER:
             result.append(entry)
             continue
-        var key: String = entry
+        var key: String = "new" if entry=="find" else entry
         if key.begins_with(HIDDEN_APP): key = APP + key.trim_prefix(HIDDEN_APP)
         if not CONTROLS.has(key):
             if not key.begins_with(APP) or not key.trim_prefix(APP).replace("-", "_").is_valid_ascii_identifier():

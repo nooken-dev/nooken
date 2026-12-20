@@ -208,11 +208,11 @@ func _check_return(web: int) -> void:
     check(_presenting(web),"Fullscreen delivery resumes with changed pixels")
     print("PACING_PHASE direct-blue")
     await pause(.5)
-    space.palette.open()
+    game.open("launcher")
     await pause(.25)
-    check(RenderingServer.render_loop_enabled and not _presenting(web) and space.palette.visible,
+    check(RenderingServer.render_loop_enabled and not _presenting(web) and game.mode=="quick_find",
         "Launcher interrupts exclusive presentation")
-    space.palette.dismiss()
+    game.back()
     await pause(.4)
     check(_presenting(web) and feeds.active==web,"Launcher returns to the live browser")
     game.toast("Focus notification","agent")
