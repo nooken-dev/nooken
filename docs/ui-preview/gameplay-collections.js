@@ -227,7 +227,7 @@ function destinationsFor(id,device){
 function createPlacedContainer(kind){
   if(!inventorySpec(kind).capacity)return kind
   const id='placed-container-'+ ++builtContainerSerial
-  inventoryRecords.set(id,{kind:inventoryKind(kind),built:true,location:'Puffin Bay'})
+  inventoryRecords.set(id,{kind:inventoryKind(kind),name:pocketTitle(kind),built:true,location:'Puffin Bay'})
   inventoryBoxes.set(id,[])
   return id
 }

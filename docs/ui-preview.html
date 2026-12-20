@@ -33715,7 +33715,7 @@ function placeBuildPiece(x,y){
   rememberBuild()
   if(mode==='move'&&selection)builderState.paint.splice(builderState.paint.indexOf(selection),1)
   if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
-  else builderState.paint.push({id:piece,x,y,angle,finish})
+  else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish})
   const slot=pockets.indexOf(piece)
   if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
   if(only&&lockerItems.includes(piece))lockerItems.splice(lockerItems.indexOf(piece),1)
@@ -33730,6 +33730,7 @@ function placeOnIsland(event){
 commands.builderRemove=(record=true)=>{
   const i=builderState.paint.indexOf(builderState.selection)
   if(i<0)return
+  if(record&&inventoryBoxes.get(builderState.selection.id)?.length){toast('Empty the container before removing it.');return}
   if(record)rememberBuild()
   builderState.paint.splice(i,1)
   clearBuild();redraw()
@@ -33925,6 +33926,7 @@ const albumSource=index=>gameData.album[index]?.[3]||albumId(index)
 const deskObjects=['tv','wall_cinema','radio','computer','frame','wall_frame']
 const storagePageSize=9
 let inventoryBox='trunk',nextInventoryBox='',sendItem='usb',sendDevice='',requestedSend=null
+let builtContainerSerial=0
 const importedBytes=new Map()
 
 function inventoryKind(id){
@@ -34116,11 +34118,19 @@ commands.openSend=(id,device='')=>{requestedSend={id,device};go('send_to')}
 function destinationsFor(id,device){
   return [...inventoryBoxes].filter(([box])=>{
     const kind=inventoryKind(box)
+    if(inventoryRecords.get(box)?.built&&!storedIn(box)&&!builderState.paint.some(piece=>piece.id===box))return false
     if(!inventoryAccepts(box,id)||storedIn(id)===box)return false
     if(storedOffIsland(box)&&deskObjects.includes(kind))return false
     if(device==='tv')return televisions.includes(kind)
     return !device||kind===device
   }).sort(([a],[b])=>inventorySpec(a).capacity-inventorySpec(b).capacity)
+}
+function createPlacedContainer(kind){
+  if(!inventorySpec(kind).capacity)return kind
+  const id='placed-container-'+ ++builtContainerSerial
+  inventoryRecords.set(id,{kind:inventoryKind(kind),name:pocketTitle(kind),built:true,location:'Puffin Bay'})
+  inventoryBoxes.set(id,[])
+  return id
 }
 register('send_to','Send to…','send',()=>{
   const candidates=destinationsFor(sendItem,sendDevice)
@@ -34304,7 +34314,7 @@ commands.placeLayout=id=>{
 commands.originalFinishes=()=>{builderState.planFinish=null;redraw()}
 function layoutPieces(plan,x,y,angle,finish){
   const radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians)
-  return plan.pieces.map(piece=>({...piece,x:x+piece.x*cos-piece.y*sin,y:y+piece.x*sin+piece.y*cos,
+  return plan.pieces.map(piece=>({...piece,id:createPlacedContainer(piece.id),x:x+piece.x*cos-piece.y*sin,y:y+piece.x*sin+piece.y*cos,
     angle:(piece.angle+angle)%360,finish:finish??piece.finish}))
 }
 const fallbackLayout=()=>({name:'Oak workbench set',icon:'desk',pieces:[{id:'desk',x:0,y:0,angle:0,finish:0}],yard:false,omitted:0})
