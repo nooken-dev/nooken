@@ -28,6 +28,7 @@ function settingsLevel(key,label,min=0,max=100,unit='%',step=1,tip='',disabled=f
 const soundChannels=[['volume','Master volume'],['effects','Sound effects'],['ambience','Ambience'],['radio','Cove Radio']]
 const soundSamples={volume:'click',effects:'click',ambience:'bird0',radio:'success'}
 const themeTip='Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance.'
+const {quality:graphicsQuality,time:timeChoices,weather:weatherChoices}=gameData.settingChoices
 const graphicsReadout=()=>{
   const [width,height]=[innerWidth,innerHeight].map(size=>Math.round(size*values.render/100))
   return `60 FPS     16.7 ms/frame     ${width} × ${height} px`
@@ -59,14 +60,14 @@ const graphicsEffect=(key,label,copy,available)=>available?set(key,label,copy):
   set(key,label,copy,true).replace('aria-checked="true"','aria-checked="false"').replace('>On</button>','>Off</button>')
 values.fullscreen=false
 const settingsPages={
-  environment:()=>block(choices('time','Time of day',['Day','Sunset','Night','Local time'])+hint('Local time follows this computer’s clock.'))+
-    groupRow('weather','Weather',['Clear','Rain','Snow'])+
+  environment:()=>block(choices('time','Time of day',timeChoices)+hint('Local time follows this computer’s clock.'))+
+    groupRow('weather','Weather',weatherChoices)+
     settingsRule+set('wildlife','Wildlife','Show birds, fish and insects around the island.'),
-  appearance:()=>block(title('Color theme')+settingsChoices('theme','Color theme',['Dark','Light','System'],[themeTip,themeTip,themeTip])+
+  appearance:()=>block(preferenceChoices('theme',gameData.settingChoices.theme.choices.map(()=>themeTip))+
     hint('System follows the operating system’s light or dark appearance. Changes also apply to supported apps.'))+
     settingsRule+set('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
   graphics:()=>`<p id="settings-graphics-readout">${graphicsReadout()}</p>`+
-    block(choices('quality','Graphics quality',['Low','Balanced','High','Ultra'])+hint(gameData.graphicsDetails[values.quality]))+
+    block(preferenceChoices('quality')+hint(graphicsQuality.details[values.quality]))+
     block(level('render','3D render scale',50)+hint('Lower values reduce GPU load. Apps and the HUD stay sharp.'))+
     fps().replace('<h3>Frame rate limit</h3>','<div><h3>Frame rate limit</h3><p>Choose 30 FPS to save power on the desktop.</p></div>')+
     rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
@@ -79,7 +80,7 @@ const settingsPages={
     rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.'),settingsLink('tuner','Choose a station or play a song.','Cove Radio','note')),
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
     settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.'))),
-  controls:()=>block(title('Mouse pointer')+settingsChoices('cursor','Mouse pointer',['System','Glove'],[],['pointer','glove']))+
+  controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+
     rows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.')),
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
@@ -202,11 +203,15 @@ group('Desktop','desktop')
 const layouts=['Dwindle','Tiled','Floating','Niri']
 const dockVisibility=['Reserve space','Overlay','Auto-hide']
 const dockTips=['Keep the dock visible and make room for it.','Keep the dock visible above app windows.','Move to the dock’s screen edge to show it over your windows.']
+function preferenceChoices(key,tips=[],symbols=[]){
+  const {label,choices}=gameData.settingChoices[key]
+  return title(esc(label))+settingsChoices(key,label,choices,tips,symbols)
+}
 function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
   return `<div class="choices choices-text settings-choices" style="--n:${options.length}" role="group" aria-label="${esc(label)}">${options.map((option,i)=>{
     const selected=values[key]===i
     const art=symbols[i]==='glove'?`<img class="sym" alt="" src="${gameData.gloveCursor.arrow}">`:symbols[i]?glyph(symbols[i]):''
-    return `<button class="choice" data-key="${key}" data-val="${i}" aria-pressed="${selected}" ${tips[i]?tooltipAttr(tips[i]):''} ${locked?'disabled':''}>${art}<span class="choice-label">${esc(option)}</span>${selected?mark:''}</button>`
+    return `<button class="choice paint-choice" type="button" data-key="${key}" data-val="${i}" aria-pressed="${selected}" ${tips[i]?tooltipAttr(tips[i]):''} ${locked?'disabled':''}>${art}<span class="choice-label">${esc(option)}</span>${selected?mark:''}</button>`
   }).join('')}</div>`
 }
 const dockPosition=()=>[
@@ -536,7 +541,7 @@ register('hud_animation','HUD animation','play',()=>{
   const styles=hudStyles.map((label,index)=>{
     const selected=index===values.hudStyle
     const tip=hudStyleTips[index]
-    return `<button type="button" class="choice" data-act="hudMotionStyle:${index}" aria-pressed="${selected}" ${tip?tooltipAttr(tip):''}>${esc(label)}${selected?mark:''}</button>`
+    return `<button type="button" class="choice paint-choice" data-act="hudMotionStyle:${index}" aria-pressed="${selected}" ${tip?tooltipAttr(tip):''}>${esc(label)}${selected?mark:''}</button>`
   }).join('')
   const timings=Object.entries(hudTimings).map(([key,[label,min,max,tip]])=>settingsLevel(key,label,min,max,' ms',10,tip,hudTimingDisabled(key)))
   return `<div class="hud-motion-sample" role="img" aria-label="HUD entrance and exit animation">

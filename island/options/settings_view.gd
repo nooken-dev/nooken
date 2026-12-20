@@ -9,6 +9,18 @@ const MAIN_CHANNELS := {
     "master": "Master volume", "effects": "Sound effects",
     "ambience": "Ambience", "music": "Cove Radio"
 }
+const COLOR_THEME := {
+    "label": "Color theme",
+    "choices": ["Dark", "Light", "System"],
+}
+const GRAPHICS_QUALITY := {
+    "label": "Graphics quality",
+    "choices": ["Low", "Balanced", "High", "Ultra"],
+}
+const MOUSE_POINTER := {
+    "label": "Mouse pointer",
+    "choices": ["System", "Glove"],
+}
 const LIMITS := [0,30,60,90,120,144,165,240]
 
 var options
@@ -138,8 +150,8 @@ func _environment() -> void:
 
 
 func _appearance() -> void:
-    var theme_group := _group("Color theme")
-    options._choices(theme_group,"app_theme",["Dark","Light","System"],options.theme_index())
+    var theme_group := _group(COLOR_THEME.label)
+    options._choices(theme_group,"app_theme",COLOR_THEME.choices,options.theme_index())
     _hint(theme_group,"System follows the operating system’s light or dark appearance. Changes also apply to supported apps.")
     _rule()
     options._switch(_body,"reduced_motion","Reduce motion","Limit animated decorations, launch indicators and flashes.")
@@ -151,8 +163,8 @@ func _graphics() -> void:
     _stats.name = "FrameTime"
     U.interface_text(_stats)
     U.wrap(_stats)
-    var group := _group("Graphics quality")
-    options._choices(group,"quality",["Low","Balanced","High","Ultra"],app.db.graphics_quality())
+    var group := _group(GRAPHICS_QUALITY.label)
+    options._choices(group,"quality",GRAPHICS_QUALITY.choices,app.db.graphics_quality())
     _detail = _hint(group,"")
     var scale := U.col(_body,U.XS)
     var line := U.row(scale)
@@ -278,8 +290,8 @@ func _desktop() -> void:
 
 
 func _controls() -> void:
-    var pointer := _group("Mouse pointer")
-    options._choices(pointer,"cursor",["System","Glove"],int(options.glove.enabled))
+    var pointer := _group(MOUSE_POINTER.label)
+    options._choices(pointer,"cursor",MOUSE_POINTER.choices,int(options.glove.enabled))
     var links := U.col(_body,U.SM)
     if app.feeds.nested:
         _link(links,"EditKeybindings","Keyboard shortcuts",app.monitors.workspace.keys.prefix_hint("keys","K","/"),"keyboard",options._edit_keys,true)

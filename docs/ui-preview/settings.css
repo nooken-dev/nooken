@@ -132,7 +132,17 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
   .native-picker-heading{flex-wrap:wrap}
 }
 .settings-choices{margin-top:0}
-.settings-choices .choice{min-height:var(--settings-choice-height);gap:var(--icon-gap)}
+.settings-choices .choice{min-height:var(--settings-choice-height)}
+.choice.paint-choice{
+  gap:var(--icon-gap);padding:0 calc(var(--icon-gap) - var(--button-outline));
+  border-radius:var(--control-corner);font-size:var(--library-name)
+}
+.choice.paint-choice>.mark{
+  inset:calc(-1 * (var(--menu-gap) + var(--button-outline))) calc(-1 * (var(--library-tight) + var(--button-outline))) auto auto;
+  width:var(--watch-icon);height:var(--watch-icon);
+  background:var(--rim);color:var(--key);border:var(--outline) solid var(--key);
+}
+.choice.paint-choice>.mark .sym{width:var(--library-small-icon);height:var(--library-small-icon)}
 .settings-choices [data-key=cursor]>.sym{width:var(--watch-icon);height:var(--watch-icon)}
 .settings-choices [data-key=cursor]>svg.sym{fill:currentColor}
 body.glove-pointer{cursor:var(--glove-arrow),auto}
@@ -321,15 +331,7 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .hud-motion-styles{display:grid;gap:var(--icon-gap)}
 .hud-motion-styles h2{margin:0;font-size:var(--settings-lead);font-weight:var(--button-weight);line-height:1.45}
 .hud-motion-styles>[role=group]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--library-tile)),1fr));gap:var(--icon-gap)}
-.hud-motion-styles .choice{
-  min-height:var(--picker-height);padding:0 calc(var(--icon-gap) - var(--button-outline));
-  border-radius:var(--control-corner);font-size:var(--library-name)
-}
-.hud-motion-styles .choice .mark{
-  inset:calc(-1 * (var(--menu-gap) + var(--button-outline))) calc(-1 * (var(--library-tight) + var(--button-outline))) auto auto;
-  width:var(--watch-icon);height:var(--watch-icon);background:var(--rim);border-color:var(--key)
-}
-.hud-motion-styles .mark svg{width:var(--library-small-icon);height:var(--library-small-icon)}
+.hud-motion-styles .choice{min-height:var(--picker-height)}
 .hud-motion-timings{
   gap:var(--icon-gap);padding:calc(var(--library-gap) - var(--outline)) calc(var(--dialog-gap) - var(--outline));
 }
