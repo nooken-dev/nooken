@@ -27,6 +27,8 @@ var _acted: Array[String] = []
 var _host := Host.new()
 var _addons: AddonSample
 var _settings: Dictionary
+var _notices: Array[Dictionary]
+var _unread_notices: int
 var _update
 
 
@@ -124,6 +126,8 @@ func exercise() -> void:
         await _fail("A game configuration override prevents the requested appearance.")
         return
     _settings = db.settings.duplicate(true)
+    _notices = game.ui.handset._notices.duplicate(true)
+    _unread_notices = game.ui.handset._unread
     var declared := {}
     for entry: Dictionary in cases:
         var target: Variant = entry.get("native")
@@ -326,6 +330,10 @@ func _reset_case() -> String:
         if issue: return issue
         _addons.detach()
         _addons = null
+    game.ui.dismiss_toast()
+    game.ui.handset._notices = _notices.duplicate(true)
+    game.ui.handset._unread = _unread_notices
+    game.ui.handset._update_badge()
     return ""
 
 
