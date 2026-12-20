@@ -29,6 +29,7 @@ func run() -> void:
     _verify_column("dark game theme")
     await _snap("dark")
     await _compact()
+    await _clock_without_plugins()
     game.quittable = true
     await game.shutdown()
     print("WIDGET QA: ",checked," checks, ",bad," failures")
@@ -232,9 +233,28 @@ func _compact() -> void:
     widgets.set_width(544,false)
     await settle()
     _verify_column("small viewport")
+    check(game.ui.date.is_visible_in_tree() and not game.ui.date.text.is_empty(),
+        "The clock keeps its date on a narrow display")
     await _snap("compact")
+    game.modules.options.set_theme_index(1)
+    await settle()
+    _verify_column("small viewport in light appearance")
+    await _snap("compact-light")
     check(widgets.width_px == 544 and widgets.actual_width < 544,
         "Small screens keep the preferred width but fit the usable area")
     root.size = Vector2i(1920,1080)
     await settle()
     check(widgets.actual_width == 544,"Returning to desktop restores the preferred width")
+
+
+func _clock_without_plugins() -> void:
+    var clock: Button = game.ui.clock
+    for id in ["puffin.watch", "puffin.snapmaker", "puffin.tailscale"]:
+        check(game.plugins.set_enabled(id, false).is_empty(), "Disable widget provider " + id)
+    await settle()
+    check(widgets._visible_ids() == ["clock"] and clock == game.ui.clock and clock.is_visible_in_tree(),
+        "The same built-in clock remains when all widget plugins are disabled")
+    await press(clock)
+    await settle()
+    check(game.mode == "settings" and game.args.get("category") == "environment",
+        "The clock still opens Environment settings")

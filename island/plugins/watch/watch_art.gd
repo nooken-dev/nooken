@@ -1,5 +1,5 @@
 extends RefCounted
-## The wrist, clock and workspace shelf all use the same three measures.
+## The wrist, island widget and workspace shelf all use the same three measures.
 const U = preload("res://ui/paint.gd")
 const Config = U.Config
 const Data = preload("res://plugins/watch/watch_readings.gd")

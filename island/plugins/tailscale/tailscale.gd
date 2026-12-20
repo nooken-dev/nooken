@@ -44,7 +44,7 @@ func activate(controller, manager) -> void:
         if app.mode != PAGE: app.toast(message, "help" if failed else APP_BADGE))
     app.screen_change.connect(_screen_changed)
     manager.register_page(ID, PAGE, _page)
-    manager.add_hook(ID, &"hud_clock", _show_widget)
+    manager.add_hook(ID, &"hud_widget_visibility", _show_widget)
     manager.add_hook(ID, &"hud_actions", func(): return {PAGE: ["Tailscale", APP_BADGE, "", "device"]} if _active else {})
     manager.add_hook(ID, &"devices_header", _devices_header)
     manager.add_hook(ID, &"find_tools", func(): return ["Tailscale", APP_BADGE, PAGE, "tailnet VPN addresses IP MagicDNS Taildrop SSH network pendant"])
@@ -122,9 +122,8 @@ func _sync_poll(opening := false) -> void:
         client.refresh()
 
 
-func _show_widget(show_controls: bool) -> bool:
+func _show_widget(show_controls: bool) -> void:
     app.ui.widgets.show_card(PAGE, _active and show_controls and worn)
-    return false
 
 
 func _fit_widget() -> void:
@@ -222,7 +221,7 @@ func equip(on: bool, save_now := true) -> void:
 func _equip(on: bool) -> void:
     worn = on
     _dress(app.stage.player, worn)
-    app.ui.refresh_clock()
+    _show_widget(app.ui.widgets_unlocked())
     _sync_poll()
     equipped.emit()
 

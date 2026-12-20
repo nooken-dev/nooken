@@ -123,7 +123,8 @@ hair = 0
 skin = 0
 # Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural.
 hat = 0
-# Wear the Puffin Watch and show its readings in the HUD.
+# Wear the Puffin Watch and show its system readings in the HUD.
+# Applies on save when managed by TOML, or immediately when changed in the game.
 watch = false
 # Watch strap index, 0 to 3. Lagoon, Mandarin, Blueberry, Graphite.
 watch_band = 0
@@ -158,9 +159,10 @@ stagger_ms = 120
 [preferences.hud_widgets]
 # HUD widgets from top to bottom. Each of tailscale, printer, watch and clock can appear once.
 # Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder.
-# The printer appears when paired. Managed preferences update on save.
+# The clock is built in. The watch appears when worn and the printer appears when paired.
+# Managed preferences update on save.
 order = ["tailscale", "printer", "watch", "clock"]
-# Hide these widget IDs in Edit HUD. Restored widgets follow their plugin's visibility.
+# Hide these widget IDs in Edit HUD. Restored plugin widgets follow their plugin's visibility.
 # Same IDs as order. Managed changes apply on save.
 hidden = []
 # Preferred width of the column in canvas pixels (168–544). Limited by the available
@@ -276,7 +278,7 @@ notice_limit = 24
 duplicate_notice_ms = 4000
 
 [ui.watch]
-# How often the HUD reads the existing native watch sampler, in seconds (0.1–1.25).
+# Seconds between Watch reads (0.1–1.25). Applies on save.
 poll_seconds = 0.2
 # Opacity of the backdrop behind the watch panel (0–1).
 backdrop_opacity = 0.22

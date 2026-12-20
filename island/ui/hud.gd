@@ -378,6 +378,7 @@ func _hud():
     _keycaps.held = U.key(held_row,"",U.FRAME_RIM,U.KEYCAP)
     play_bottom.add_child(widgets)
     widgets.setup(self)
+    widgets.show_card("clock", true)
     quickbar.resized.connect(_bar_moved,CONNECT_DEFERRED)
     info=U.sheet(_play_hints,&"hud.hint_background",U.R_SMALL,U.MD,U.SM)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -477,15 +478,15 @@ func reveal_hud() -> void:
     _reveal(quickbar, step >= Tutorial.Step.POCKETS)
     _reveal(phone_btn, step >= Tutorial.Step.PHONE)
     _reveal(corner_btn, step >= Tutorial.Step.CORNERS)
-    refresh_clock()
+    var show_widgets := widgets_unlocked()
+    widgets.show_card("clock", show_widgets)
+    app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])
+    widgets.reflow()
     agent_status(db.active)
     arrange_hud()
 
-func refresh_clock() -> void:
-    var show_clock := not teaching() or tutorial.step >= Tutorial.Step.PHONE
-    var replaced: bool = true in app.plugins.call_hook(&"hud_clock",[show_clock])
-    widgets.show_card("clock",show_clock and not replaced)
-    widgets.reflow()
+func widgets_unlocked() -> bool:
+    return not teaching() or tutorial.step >= Tutorial.Step.PHONE
 
 func _reveal(control: Control, on: bool) -> void:
     if control.get_parent() is Motion.Slot: control.get_parent().visible = on

@@ -19,7 +19,7 @@ func activate(app, manager) -> void:
     status.start(app)
     var widget := Widget.new()
     manager.own(ID, widget.attach(app, status))
-    manager.add_hook(ID, &"hud_clock", widget.show_controls)
+    manager.add_hook(ID, &"hud_widget_visibility", widget.show_controls)
     manager.add_hook(ID, &"devices_header", _devices_header)
     add_child(studio)
     studio.setup(app, MESH_FORMATS)
@@ -30,7 +30,7 @@ func activate(app, manager) -> void:
     manager.register_file_viewer(ID, "model", "Inspect model", MESH_FORMATS, "model")
     manager.register_file_viewer(ID, "toolpath", "Preview toolpath", TOOLPATH_FORMATS, "toolpath")
     manager.add_hook(ID, &"mechanical_ambience", status.ambience)
-    if app.initialized: app.ui.refresh_clock()
+    widget.show_controls(app.ui.widgets_unlocked())
 
 
 func _devices_header(directory) -> void:

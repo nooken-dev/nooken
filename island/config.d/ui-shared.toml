@@ -885,7 +885,7 @@ chip = "$secondary_dark"
 drop = "$focus_accent_text_on_dark"
 
 [ui.palette.shared.watch]
-# Panel under the wearable HUD clock.
+# Panel under the Watch system monitor.
 clock_background = "#10363bf5"
 # Main type and bright highlights on the watch display.
 foreground = "$wearable_widget_text"
@@ -897,6 +897,8 @@ cpu = "#ff8c72"
 memory = "#5ce5bc"
 # Color of the free storage ring, label and chart line.
 disk = "#ffd26c"
+# Label for GPU utilization in the Watch widget.
+gpu = "$native_icon_lilac"
 # Inactive part of the CPU ring.
 cpu_track = "#3b4041"
 # Inactive part of the memory ring.
@@ -907,8 +909,6 @@ disk_track = "#3b4c40"
 screen = "#0e272f"
 # Background of the selected reading chart.
 chart_background = "#193840"
-# Divider below the time on the wearable HUD clock.
-glance_divider = "#ffffff28"
 # Reflection on the strap swatches.
 swatch_reflection = "$overlay_reflection"
 # Dashed grid lines on the watch's timeline.

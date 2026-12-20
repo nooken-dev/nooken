@@ -33,6 +33,8 @@ var _threaded_patches := false
 var _queued_uploads := {}
 var next_update:=0
 var next_counter:=0
+var _resource_sample: Dictionary = {}
+var _resource_users: Dictionary[Node, bool] = {}
 var last_problem:=""
 var _previews := {}
 signal agent_snapshot(monitors:Array,detached:Array)
@@ -266,10 +268,25 @@ func _send_key(id:int,event:InputEventKey)->bool:
 func type_text(id:int,text:String)->bool:
     return active==id and native.desktop_text(id,text)
 
+# The diagnostics overlay and the Watch share the same native sampler.
+func resource_metrics(consumer: Node) -> Dictionary:
+    _resource_users[consumer] = true
+    var now := Time.get_ticks_usec()
+    if now >= next_counter:
+        next_counter = now + 450000
+        _resource_sample = _call("metrics", -1, RenderingServer.get_video_adapter_name() if nested else "")
+    return _resource_sample
+
+func release_resource_metrics(consumer: Node) -> void:
+    if _resource_users.erase(consumer) and _resource_users.is_empty():
+        _call("end_metrics")
+        _resource_sample.clear()
+        next_counter = 0
+
 func toggle_stats():
     if stats.enabled:
         stats.stop()
-        _call("end_metrics")
+        release_resource_metrics(stats)
     else:
         refresh()
         stats.start(clients)
@@ -444,9 +461,7 @@ func _process(_dt:float):
         next_update=start+235000
         refresh()
     if stats.enabled:
-        if start>=next_counter:
-            next_counter=start+450000
-            stats.resources(_call("metrics",-1,RenderingServer.get_video_adapter_name() if nested else ""))
+        stats.resources(resource_metrics(stats))
         stats.end(start,clients)
 
 func shutdown():
@@ -459,6 +474,9 @@ func shutdown():
     images.clear()
     clients.clear()
     _call("shutdown")
+    _resource_users.clear()
+    _resource_sample.clear()
+    next_counter = 0
     running=false
 
 func _exit_tree():

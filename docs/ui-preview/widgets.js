@@ -17,20 +17,19 @@ function printerArt(){
     ${filament.map((c,i)=>`<circle cx="${94+i*36}" cy="${147-i*5}" r="7" fill="${c}" stroke="#a5b5cb" stroke-width="2"/>`).join('')}
     <circle cx="216" cy="253" r="5" fill="#ffa833"/></svg>`
 }
-const telemetry=[['CPU','2%',2,'#ff886d'],['RAM','11%',11,'#56efd0'],['Free','542 GiB',54,'#ffd16e']]
+const telemetry=[['CPU','2%','cpu',2],['RAM','11%','memory',11],['GPU','24%','gpu'],['Disk','542 GiB','disk',54]]
 const rings=()=>`<svg class="system-rings" viewBox="0 0 84 84" aria-hidden="true" fill="none">
-  ${telemetry.map(([,v,n,c],i)=>`<g stroke-width="7"><circle cx="42" cy="42" r="${38-9*i}" stroke="#385253"/>
-    <circle cx="42" cy="42" r="${38-9*i}" stroke="${c}" stroke-dasharray="${n} 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 42 42)"/></g>`).join('')}
-  <path d="M31 42h6l3-8 5 16 3-8h5" stroke="#fffbe9" stroke-width="3" stroke-linejoin="round"/></svg>`
+  ${telemetry.filter(([, , , level])=>level!==undefined).map(([, , role, level],i)=>`<g stroke-width="7"><circle cx="42" cy="42" r="${38-9*i}" stroke="var(--watch-${role}-track)"/>
+    <circle cx="42" cy="42" r="${38-9*i}" stroke="var(--watch-${role})" stroke-dasharray="${level} 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 42 42)"/></g>`).join('')}
+  <path d="M31 42h6l3-8 5 16 3-8h5" stroke="var(--watch-foreground)" stroke-width="3" stroke-linejoin="round"/></svg>`
 const widgetMarkup={
   printer_camera:()=>`${printerArt()}<span class="printer-body"><span class="machine-name">${esc(values.printerName||'Printer')}</span>
     <span class="machine-state">Ready</span><span class="material-row">${filament.map(c=>`<i style="--spool:${c}"></i>`).join('')}<span>PLA</span></span>
     <small class="machine-extra">Nozzle 24 °C &nbsp;·&nbsp; Bed 22 °C</small></span>
     <span class="printer-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l6-4v12l-6-4z" stroke-linejoin="round"/></svg></span>`,
-  watch:()=>`${rings()}<span class="metrics"><span class="metrics-time"><b data-clock></b><span data-dayline></span></span>
-    <span class="metrics-values">${telemetry.map(([label,v,n,c])=>`<span style="--metric:${c}"><small>${label}</small><b>${v}</b></span>`).join('')}<span class="wide-metric"><small>Up</small><b>4h 28m</b></span></span></span>`,
+  watch:()=>`${rings()}<span class="metrics-values">${telemetry.map(([label,value,role])=>`<span style="--metric:var(--watch-${role})"><small>${label}</small><b>${value}</b></span>`).join('')}</span>`,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
-    <span data-dayline></span><span data-long-date></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
+    <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
   tailscale:()=>`${glyph('link')} Tailscale <b>${values.tailscale?'Linked':'Offline'}</b>`
 }
 const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer,watch:values.watch,environment:true,tailscale:values.pendant})[id])
@@ -38,9 +37,13 @@ function widgetColumn(sample=false){
   const ids=activeWidgets()
   if(!values.showWidgets||!ids.length)return sample?hint('Enable a widget below to see it here.'):''
   const items=ids.map(id=>{
-    const label=widgetLabels[id]
+    const label={
+      printer_camera:'Printer, ready. Open camera',
+      watch:'System monitor. '+telemetry.map(([name,value])=>`${name==='Disk'?'Disk free':name} ${value}`).join(', '),
+      environment:'Clock and weather. Open Environment settings.'
+    }[id]||widgetLabels[id]
     return `<div class="widget-shell w-${id}" data-widget="${id}">
-      <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-label="${esc(label+(id==='printer_camera'?', ready. Open camera':''))}" data-go="${id}">${widgetMarkup[id]()}</button>
+      <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-label="${esc(label)}" data-go="${id}">${widgetMarkup[id]()}</button>
 
     </div>`
   }).join('')
@@ -60,8 +63,8 @@ commands.widgetDefault=()=>{values.widgetWidth=widgetDefault;redraw()}
 function refreshClock(){
   const now=new Date()
   const time=now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false})
-  const date=style=>now.toLocaleDateString('en-US',{weekday:style,month:style,day:'numeric'}).replace(',','  ·  ')
-  for(const [selector,text] of [['[data-clock]',time],['[data-dayline]',date('short')],['[data-long-date]',date('long')]])
+  const date=now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}).replace(',','  ·  ')
+  for(const [selector,text] of [['[data-clock]',time],['[data-dayline]',date]])
     document.querySelectorAll(selector).forEach(el=>{if(el.textContent!==text)el.textContent=text})
 }
 setInterval(refreshClock,10000)

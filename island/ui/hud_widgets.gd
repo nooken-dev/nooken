@@ -228,9 +228,8 @@ func _fit_clock() -> void:
     var small := actual_width < U.px(U.PICKER)
     var tiny := compact or small
     _clock_info.visible = not compact and actual_width >= U.px(U.WIDGET_ILLUSTRATED_WIDTH) + U.px(U.TOOL)
-    _ui.date.visible = not compact
     U.type_size(_ui.stamp, U.TITLE if tiny else U.CLOCK)
-    U.type_size(_ui.date, U.CAPTION if small else U.LEAD)
+    U.type_size(_ui.date, U.CAPTION if tiny else U.LEAD)
     _ui.badge_clock.visible = _ui.stamp.get_combined_minimum_size().x + U.px(U.SECTION) + U.px(U.ICON_XL) < actual_width
     if _clock_info.visible:
         _project.text = _ui.db.project().name
@@ -253,6 +252,7 @@ func reflow() -> void:
             match id:
                 "printer": wanted += U.px(U.TILE_LG) + U.px(U.SECTION)
                 "clock": wanted += U.px(U.TILE_SM)
+                "watch": wanted += U.px(U.ROW_LG)
                 _: wanted += U.px(U.WIDGET_HEIGHT)
         var small := wanted > bounds.size.y
         var resized_cards := width != actual_width or small != compact
@@ -265,6 +265,7 @@ func reflow() -> void:
         for id in shown:
             var card := _cards[id]
             var h := U.px(U.HERO) if compact else U.px(U.WIDGET_HEIGHT)
+            if id == "watch" and not compact: h = U.px(U.ROW_LG)
             if id == "printer": h = int(card.custom_minimum_size.y)
             if id == "clock":
                 var content := ceili(_time.get_combined_minimum_size().y)
