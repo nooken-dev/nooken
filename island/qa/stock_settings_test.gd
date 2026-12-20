@@ -52,6 +52,9 @@ func _exercise() -> void:
     _check(choice.kind=="enum","Indexed enum type")
     _check(rgb.kind=="rgb","Linear color type")
     _check(stock.verify_number(ocean,"8.0",ocean.initial)!="","Out-of-range value rejected")
+    var margin: Dictionary = stock.fields["ui.hud.phone_margin_left_px"]
+    _check(margin.initial == -1 and margin.bounds == [-1.,128.],
+        "HUD margins allow automatic spacing, zero and up to 128 UI pixels")
     _check(stock.resolved(palette,"$navigation_mark") is Color,"Variable resolves")
     var nav: Dictionary = stock.fields["ui.colors.navigation_mark"]
     _check(stock.resolved(nav,"$navigation_mark")==null,"Circular variable rejected")
@@ -126,6 +129,7 @@ func _exercise_island(profile: String) -> void:
         var search := app.find_child("StockSearch",true,false) as LineEdit
         _check(search!=null and app.mode=="stock_settings","Actual menu loads the stock editor")
         if search:
+            _stage_hud_spacing(search)
             _type(search,"world.movement.walk_speed")
             _type(app.find_child("StockValue",true,false),"3.5")
             _type(search,"desktop.windows.show_shadow")
@@ -142,12 +146,63 @@ func _exercise_island(profile: String) -> void:
             app.find_child("StockResetAll",true,false).pressed.emit()
             app.find_child("StockApply",true,false).pressed.emit()
             await _wait_for_world(app,3.5,true)
+            app.close_all()
+            await create_timer(.4).timeout
+            _check_hud_spacing(app)
             app.open("stock_settings",{},false)
             await create_timer(.3).timeout
             app.find_child("StockResetAll",true,false).pressed.emit()
             app.find_child("StockApply",true,false).pressed.emit()
             await _wait_for_world(app,2.94,true)
+            _check(app.ui.phone_btn.get_global_rect().position == Vector2.ONE * app.ui.EDGE_MARGIN,
+                "Restore stock values returns the phone to the responsive margin")
     await app.shutdown()
+
+
+func _stage_hud_spacing(search: LineEdit) -> void:
+    _type(search,"HUD spacing")
+    var page: View = search.get_parent().get_parent()
+    var edits := {"phone_margin_left_px":52,"phone_margin_top_px":16,"phone_gap_px":5,
+        "top_shortcut_margin_right_px":60,"top_shortcut_margin_top_px":21,"top_shortcut_gap_px":7,
+        "widget_margin_left_px":14,"widget_margin_bottom_px":51,"widget_gap_px":8,
+        "bottom_shortcut_margin_right_px":41,"bottom_shortcut_margin_bottom_px":13,
+        "bottom_shortcut_gap_px":4,"quickbar_margin_bottom_px":27,"quickbar_gap_px":23,
+        "quickbar_dense_gap_px":0}
+    _check(page._visible_rows.has("desktop.dock.edge_margin_px") and page._next.disabled,
+        "One HUD spacing search includes the dock and all four corners")
+    for key: String in edits:
+        var row: Control = page._visible_rows.get("ui.hud."+key)
+        if not row:
+            _check(false,"Missing HUD spacing field "+key)
+            return
+        _type(row.find_child("StockValue",true,false),str(edits[key]))
+    _check(Config.integer("ui.hud","phone_margin_left_px",-1)==-1,"Editing spacing leaves the HUD alone until Apply")
+
+
+func _check_hud_spacing(app: App) -> void:
+    var ui = app.ui
+    var size: Vector2 = ui.play.size
+    var phone: Rect2 = ui.phone_btn.get_global_rect()
+    var settings: Rect2 = ui.settings_btn.get_global_rect()
+    var top: Rect2 = ui.play_top.get_node("HudTop").get_global_rect()
+    var bottom: Rect2 = ui.play_bottom.get_node("HudBottom").get_global_rect()
+    var column: Rect2 = ui.widgets.get_global_rect()
+    var camera: Rect2 = ui.shortcuts.button_for("camera").get_global_rect()
+    var visor: Rect2 = ui.shortcuts.button_for("visor").get_global_rect()
+    _check(phone.position==Vector2(52,16) and ui.corner_btn.global_position.x-phone.end.x==5,
+        "Phone margins and work corner gap apply independently")
+    _check(size.x-settings.end.x==60 and settings.position.y==21 and top.position.y==21
+        and settings.position.x-top.end.x==7 and visor.position.x-ui.pocket_btn.get_global_rect().end.x==7,
+        "Top shortcuts share the Settings inset and gap")
+    _check(column.position.x==14 and size.y-column.end.y==51,"Widget column has its own left and bottom padding")
+    _check(size-bottom.end==Vector2(41,13) and ui.shortcuts.button_for("tuner").global_position.x-camera.end.x==4,
+        "Bottom shortcuts use their own margins and gap")
+    _check(size.y-ui.quickbar.get_global_rect().end.y==27
+        and ui.quick_slot(1).global_position.x-ui.quick_slot(0).get_global_rect().end.x==23,
+        "Numbered pockets accept a larger gap and an independent bottom margin")
+    app.db.change(app.db.pocket_resize(10))
+    _check(ui.quickbar.get_child_count()==10 and ui.quickbar.get_theme_constant("separation")==0,
+        "A full row of pockets can use a separate zero gap")
 
 
 func _wait_for_world(app: App, speed: float, shadow: bool) -> void:
@@ -293,7 +348,7 @@ func _exercise_view(config: Config) -> void:
     for theme in ["dark","light"]:
         U.apply_theme(theme)
         for width in [380,630]:
-            for q in ["world.ocean.","ui.colors.navigation_selection","preferences.display.","desktop.layout.","media.playback.rates","preferences.hud_shortcuts.","preferences.hud_widgets."]:
+            for q in ["world.ocean.","ui.colors.navigation_selection","preferences.display.","desktop.layout.","media.playback.rates","preferences.hud_shortcuts.","preferences.hud_widgets.","HUD spacing"]:
                 page.size = Vector2(width,360)
                 _type(search,q)
                 await process_frame

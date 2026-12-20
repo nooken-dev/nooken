@@ -23,8 +23,6 @@ const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
 var EDGE_MARGIN: float:
     get: return minf(Config.integer("ui.hud","bottom_shortcut_margin_px",38,0,64),roundf(play.size.x * .02))
-var SHORTCUT_GAP: int:
-    get: return U.px(U.MD)
 const CORNER_SURFACE := &"hud.corner_background"
 var app
 var db
@@ -203,7 +201,14 @@ func _hotkey(button: Button, words: String) -> void:
     var cap := U.key(button,words,U.FRAME_RIM,U.KEYCAP)
     cap.name = "Hotkey"
     var place := func():
-        U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(U.px(U.SNUG),U.px(U.SM)))
+        var overhang := Vector2(U.px(U.SNUG),U.px(U.SM))
+        if is_instance_valid(quickbar) and quickbar.is_ancestor_of(button):
+            overhang.y = minf(overhang.y,hud_margin("quickbar_margin_bottom_px",true))
+        elif play_bottom.is_ancestor_of(button):
+            overhang = overhang.min(shortcut_margin(false))
+        elif not _left.is_ancestor_of(button):
+            overhang.x = minf(overhang.x,shortcut_margin(true).x)
+        U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,overhang)
     cap.minimum_size_changed.connect(place)
     place.call()
 
@@ -231,6 +236,7 @@ func _queue_hud_layout() -> void:
 func _refresh_hud_layout() -> void:
     _layout_queued = false
     _size_shortcut(phone_btn)
+    U.separation(_left,hud_gap("phone_gap_px",U.LG))
     _place_left()
     refresh_bar()
     if not shortcuts.pins.is_empty(): shortcuts.rebuild()
@@ -239,6 +245,7 @@ func reserve_dock(bounds: Rect2, top: bool) -> void:
     if _dock_bounds == bounds and _dock_top == top: return
     _dock_bounds = bounds
     _dock_top = top
+    _position_quickbar()
     widgets.reflow()
     shortcuts.relayout.call_deferred()
     arrange_hud()
@@ -247,47 +254,70 @@ func dock_clearance() -> float:
     if not _dock_bounds.has_area(): return 0.
     return _dock_bounds.end.y if _dock_top else play.size.y - _dock_bounds.position.y
 
+
+func hud_gap(key: String, automatic: StringName) -> Variant:
+    var value := Config.integer("ui.hud",key,-1,-1,32)
+    return automatic if value < 0 else value
+
+
+func hud_margin(key: String, bottom := false) -> float:
+    var value := Config.integer("ui.hud",key,-1,-1,128)
+    if value >= 0: return U.scaled(value,"spacing")
+    # Keep the original, tighter spacing above a bottom dock for automatic margins.
+    if bottom and not _dock_top and _dock_bounds.has_area(): return maxf(0.,EDGE_MARGIN - 11.)
+    return EDGE_MARGIN
+
+
+func shortcut_margin(top: bool) -> Vector2:
+    if top:
+        return Vector2(hud_margin("top_shortcut_margin_right_px"),hud_margin("top_shortcut_margin_top_px"))
+    return Vector2(hud_margin("bottom_shortcut_margin_right_px"),hud_margin("bottom_shortcut_margin_bottom_px",true))
+
+
 # The visible pocket row owns its exact width. Both corners can therefore size
 # against the same rectangle, independent of widget content or shortcut order.
-func _stack_above_pockets() -> bool:
+func _stack_above_pockets(edge: float) -> bool:
     return is_instance_valid(quickbar) and quickbar.visible and (
-        quickbar.position.x < EDGE_MARGIN + U.px(U.PICKER) + SHORTCUT_GAP)
+        quickbar.position.x < edge + U.px(U.PICKER) + U.px(U.MD))
 
 
 func widget_space() -> Rect2:
-    var edge := EDGE_MARGIN
-    var x_limit := play.size.x * .5 - SHORTCUT_GAP
-    var y_limit := play.size.y - edge
+    var edge := hud_margin("widget_margin_left_px")
+    var gap := U.px(U.MD)
+    var x_limit := play.size.x * .5 - gap
+    var y_limit := play.size.y - hud_margin("widget_margin_bottom_px",true)
     if is_instance_valid(quickbar) and quickbar.visible:
-        if _stack_above_pockets():
-            y_limit = quickbar.position.y - SHORTCUT_GAP
-            if is_instance_valid(_held) and _held.visible: y_limit = _held.position.y - SHORTCUT_GAP
+        if _stack_above_pockets(edge):
+            y_limit = minf(y_limit,quickbar.position.y - gap)
+            if is_instance_valid(_held) and _held.visible: y_limit = minf(y_limit,_held.position.y - gap)
         else:
-            x_limit = quickbar.position.x - SHORTCUT_GAP
+            x_limit = quickbar.position.x - gap
     var y := _left.get_rect().end.y + U.px(U.XL)
     if is_instance_valid(task_bar) and task_bar.visible: y = maxf(y,task_bar.get_rect().end.y + U.px(U.XL))
     y += dock_clearance()
     return Rect2(Vector2(edge,y),Vector2(maxf(1.,x_limit-edge),maxf(1.,y_limit-y)))
 
 
-func shortcut_space(top: bool, margin: float, above_pockets := false) -> Rect2:
-    var left := margin
-    var edge := margin
-    var right := play.size.x - margin
+func shortcut_space(top: bool, above_pockets := false) -> Rect2:
+    var margin := shortcut_margin(top)
+    var left := EDGE_MARGIN
+    var edge := margin.y
+    var right := play.size.x - margin.x
+    var gap := U.px(U.MD)
     var safe_height := play.size.y * .5
     if top:
-        if _left.visible: left = maxf(left,_left.get_rect().end.x + SHORTCUT_GAP)
-        if settings_btn.visible: right = settings_btn.position.x - SHORTCUT_GAP
+        if _left.visible: left = maxf(left,_left.get_rect().end.x + gap)
+        if settings_btn.visible: right = settings_btn.position.x - shortcuts.top_gap()
         if _dock_top: safe_height -= dock_clearance()
         safe_height -= U.px(U.DENSE)
     else:
         if quickbar.visible:
-            if above_pockets or _stack_above_pockets():
-                edge = maxf(edge,play.size.y - quickbar.position.y + SHORTCUT_GAP)
-                if _held.visible: left = maxf(left,_held.get_rect().end.x + SHORTCUT_GAP)
-            else: left = maxf(left,quickbar.get_rect().end.x + SHORTCUT_GAP)
-        if widgets.visible: left = maxf(left,widgets.get_rect().end.x + SHORTCUT_GAP)
-        if not _dock_top: safe_height -= maxf(0.,dock_clearance() - U.px(U.MD))
+            if above_pockets or _stack_above_pockets(margin.x):
+                edge = maxf(edge,play.size.y - quickbar.position.y + gap)
+                if _held.visible: left = maxf(left,_held.get_rect().end.x + gap)
+            else: left = maxf(left,quickbar.get_rect().end.x + gap)
+        if widgets.visible: left = maxf(left,widgets.get_rect().end.x + gap)
+        if not _dock_top: safe_height -= dock_clearance()
     var extent := Vector2(maxf(1.,right - left),maxf(1.,safe_height - edge))
     var y := edge if top else play.size.y - edge - extent.y
     return Rect2(Vector2(left,y),extent)
@@ -297,11 +327,12 @@ func arrange_hud() -> void:
     var bottom := 0.
     if _dock_bounds.has_area():
         if _dock_top:
+            var gap := U.px(U.SNUG)
             for child: Control in play_top.get_children():
-                if not child.visible or not child.get_rect().grow(6.).intersects(_dock_bounds): continue
-                top = maxf(top, _dock_bounds.end.y + 6. - child.position.y)
+                if not child.visible or not child.get_rect().grow(gap).intersects(_dock_bounds): continue
+                top = maxf(top, _dock_bounds.end.y + gap - child.position.y)
         else:
-            bottom = maxf(0., dock_clearance() - 11.)
+            bottom = dock_clearance()
     # A centred dock can share the edge with corner controls when their bounds allow it.
     play_motion.reserve_edges(Vector2(top,bottom))
 
@@ -332,7 +363,7 @@ func quick_slot(index: int) -> Button:
     return quickbar.get_child(index).get_child(0)
 
 func _hud():
-    _left=U.row(play_top,U.LG)
+    _left=U.row(play_top,hud_gap("phone_gap_px",U.LG))
     phone_btn=_shortcut(play_motion.slot(_left),"phone","Tab",app.open.bind("phone"),"Open your phone")
     phone_btn.name = "HudPhone"
     corner_btn=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.INK,"",U.HERO,0)
@@ -400,10 +431,11 @@ func _hud():
     _clock()
 
 func _place_left() -> void:
-    U.anchor(_left,Control.PRESET_TOP_LEFT,Vector2.ZERO,Vector2.ONE * EDGE_MARGIN)
+    var margin := Vector2(hud_margin("phone_margin_left_px"),hud_margin("phone_margin_top_px"))
+    U.anchor(_left,Control.PRESET_TOP_LEFT,Vector2.ZERO,margin)
     if is_instance_valid(task_bar):
         U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(U.px(U.LIMIT),U.px(U.LARGE)),
-            Vector2(EDGE_MARGIN,_left.get_rect().end.y + U.px(U.LG)))
+            Vector2(margin.x,_left.get_rect().end.y + U.px(U.LG)))
         widgets.reflow()
     shortcuts.relayout.call_deferred()
     arrange_hud()
@@ -414,12 +446,18 @@ func place_settings(pinned: bool) -> void:
     if not settings_btn.visible: return
     var line: HBoxContainer = _settings_label.get_parent()
     var side := roundi(U.control_size(shortcut_side()))
-    var room := play.size.x - EDGE_MARGIN - _left.get_rect().end.x - SHORTCUT_GAP
-    var expanded := room > U.px(U.PICKER) + (side + SHORTCUT_GAP) * 4
+    var margin := shortcut_margin(true)
+    var room := play.size.x - margin.x - _left.get_rect().end.x - U.px(U.MD)
+    var expanded := room > U.px(U.PICKER) + (side + shortcuts.top_gap()) * 4
     _settings_label.visible = expanded
     _keycaps.settings.visible = expanded
     var width: float = maxf(side, line.get_combined_minimum_size().x + 2 * U.px(U.LG)) if expanded else side
-    U.anchor(settings_btn,Control.PRESET_TOP_RIGHT,Vector2(width,side),Vector2(-EDGE_MARGIN,EDGE_MARGIN))
+    U.anchor(settings_btn,Control.PRESET_TOP_RIGHT,Vector2(width,side),Vector2(-margin.x,margin.y))
+
+
+func _position_quickbar() -> void:
+    quickbar.position.y = play.size.y - hud_margin("quickbar_margin_bottom_px",true) - quickbar.size.y
+    if _held.visible: _held.position.y = quickbar.position.y - U.px(U.XXL) - _held.size.y
 
 
 func _bar_moved() -> void:
@@ -521,8 +559,11 @@ func refresh_bar():
     corner_btn.tooltip_text=corner_btn.accessibility_name+"   M\nResume this corner   Ctrl + Space"
     U.clear(quickbar)
     quick=db.pocket_bar()
-    var gap := Config.integer("ui.hud","quickbar_dense_gap_px",9,0,20) if quick.size()>8 else Config.integer("ui.hud","quickbar_gap_px",13,0,24)
-    gap = mini(gap,roundi(play.size.x * .007))
+    var dense := quick.size() > 8
+    var spacing := Config.integer("ui.hud","quickbar_dense_gap_px" if dense else "quickbar_gap_px",-1,-1,20 if dense else 24)
+    if spacing < 0: spacing = mini(9 if dense else 13,roundi(play.size.x * .007))
+    U.separation(quickbar,spacing)
+    var gap := quickbar.get_theme_constant("separation")
     var limit := Config.integer("ui.hud","quickbar_width_px",720,560,840)
     var budget := mini(limit,floori(play.size.x * .44))
     var slots := maxi(1,quick.size())
@@ -531,8 +572,7 @@ func refresh_bar():
     var side := mini(max_side,maxi(U.px(U.HERO),roundi(play.size.x * .0415)))
     var dim := mini(side,floori(float(budget+gap)/slots)-gap)
     var extent := slots * dim + (slots - 1) * gap
-    quickbar.add_theme_constant_override("separation",gap)
-    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim),Vector2(0,-EDGE_MARGIN))
+    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim))
     for i in quick.size():
         var id:String=quick[i]
         var picked:bool=id!="" and id==db.hand
@@ -565,8 +605,8 @@ func refresh_bar():
         var text_width := _held_title.get_theme_font("font").get_string_size(_held_title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,
             _held_title.get_theme_font_size("font_size")).x
         var width := minf(U.px(U.LIMIT),ceilf(text_width) + _held_title.get_parent().get_combined_minimum_size().x + 2 * U.px(U.MD))
-        U.anchor(_held,Control.PRESET_CENTER_BOTTOM,Vector2(width,U.px(U.ACTION)),
-            Vector2(0,-EDGE_MARGIN - dim - U.px(U.XXL)))
+        U.anchor(_held,Control.PRESET_CENTER_BOTTOM,Vector2(width,U.px(U.ACTION)))
+    _position_quickbar()
     _bar_moved.call_deferred()
     U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 

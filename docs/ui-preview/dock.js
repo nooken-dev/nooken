@@ -99,6 +99,8 @@ world.addEventListener('click',event=>{
 function fitDock(){
   const dock=world.querySelector('.app-dock')
   if(!dock)return
+  const edge=appliedStock('desktop.dock.edge_margin_px')
+  dock.style.setProperty('--edge-space',edge+'px')
   let width=innerWidth-24
   if(view==='hud'&&!values.dockposition){
     const left=world.querySelector('.hud-home').getBoundingClientRect().right
@@ -118,6 +120,7 @@ function fitDock(){
     const extras=[...dock.querySelectorAll('[data-go]:not(.dock-new,.dock-island)')].reverse()
     while(dock.offsetWidth>width&&extras.length)extras.shift().hidden=true
   }
+  body.style.setProperty('--dock-clearance',edge+dock.offsetHeight+'px')
   for(const button of dock.querySelectorAll('button:not([hidden])')){
     const tip=button.querySelector('.hud-tip'),x=button.getBoundingClientRect().left+button.offsetWidth/2
     const margin=tip.offsetWidth/2+8
