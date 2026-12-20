@@ -85,7 +85,7 @@ def tools(tool):
              {"panel": choice("island", "back", "phone", "apps", "windows", "quick_find", "launcher", "shortcuts",
                               "projects", "settings", "style", "tuner", "sound_detail", "bag",
                               "build", "camera", "album", "islands", "devices", "media",
-                              "keypad", "chats", "codex_tasks", "help", "patterns", "board",
+                              "keypad", "chats", "codex_tasks", "help", "board",
                               "agent_access")}, ["panel"]),
         tool("puffin_ui", "Discover available in-game panel controls. The player can enable "
              "access for this play session under Settings > Integrations > Agent access. Only game widgets "

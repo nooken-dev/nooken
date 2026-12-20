@@ -206,7 +206,6 @@ pub fn allowed(method: &str, configured: bool) -> bool {
                 | "t3_window"
                 | "media"
                 | "frame"
-                | "editor"
                 | "send_screen"
                 | "read_screen"
                 | "web_photo"

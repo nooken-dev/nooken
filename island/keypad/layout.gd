@@ -18,7 +18,7 @@ const PAINT := ["7ce0c4", "a7d8ff", "cebcfa", "ffae84", "ffda74", "fff1ce", "ffa
 const ACTIONS := {
     "resume": ["Resume", "work", 0, "Reopen this corner’s latest workspace."],
     "browser": ["Browser", "browser", 1, "Return to this corner’s browser tabs."],
-    "editor": ["Code", "terminal", 2, "Open the project in Workbench."],
+    "editor": ["Code", "terminal", 2, "Open the project in your text editor."],
     "codex": ["Codex", "agent", 3, "Open this corner’s Codex conversation."],
     "board": ["Pinboard", "pin", 4, "Open project notes and references."],
     "drawer": ["Drawer", "folder", 5, "Browse this corner’s project files."],
@@ -27,7 +27,7 @@ const ACTIONS := {
     "find": ["Find", "find", 0, "Find an object anywhere on the islands."],
     "web": ["Web set", "link", 1, "Open up to four links in fresh browser tabs."],
     "app_set": ["App set", "grid", 0, "Open this corner’s saved apps together, or set them up."],
-    "split": ["Split desk", "split", 2, "Open the browser beside Workbench."],
+    "split": ["Split desk", "split", 2, "Tile Firefox beside Mousepad."],
     "draft": ["Draft", "edit", 3, "Put a draft in Codex. You decide when to send."],
     "corner": ["Resume", "history", 0, "Resume a particular work corner."],
     "visit": ["Visit", "location", 7, "Travel to a computer, desk or workshop."],

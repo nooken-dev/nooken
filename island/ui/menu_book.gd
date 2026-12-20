@@ -28,7 +28,7 @@ const OWNERS := {
 const TITLES := {
     "window_settings":"Window layout", "dock_settings":"Customize dock", "hud_shortcuts":"Edit HUD",
     "hud_animation":"HUD animation", "plugins":"Plugins", "plugin_details":"Plugin settings",
-    "sound_detail":"Footsteps & typing", "system_panel":"Computer settings", "stock_settings":"Stock settings",
+    "sound_detail":"Footsteps & desk keys", "system_panel":"Computer settings", "stock_settings":"Stock settings",
     "connections":"Connections", "backup":"Island backups"
 }
 

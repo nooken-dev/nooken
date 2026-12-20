@@ -75,12 +75,9 @@ var browser_full:=false
 var was_mode:=Window.MODE_WINDOWED
 var page_full:=false
 var split_ratio:=.49
-var pane_width:=0.
 var pane_pixels:=0
-var paired:=false
 var split_pane:Control
 var sash:Panel
-var split_btn:Button
 var dragging:=false
 var top:Panel
 var bar:HBoxContainer
@@ -131,8 +128,6 @@ func _change(previous:String,next:String):
     compare.forget()
     hints.close()
     dragging=false
-    if app.modules.has("editor"):app.modules.editor.leave_split()
-    paired=false
     if browser_full:_fullscreen(false,true)
     if is_instance_valid(find_bar) and find_bar.visible:_end_find()
     focused=false
@@ -326,7 +321,6 @@ func _task_status(_key):
 func show_browser(params:Dictionary):
     _switching=true
     focused=true
-    paired=false
     split_ratio=clampf(float(db.project().get("split_ratio",.49)),.34,.64)
     empty=false
     last_ui=""
@@ -383,10 +377,9 @@ func show_browser(params:Dictionary):
     if params.get("address",false):focus_address()
     if params.get("tray_file"):tray.prepare(params.tray_file)
     if params.get("panel"):panel(params.panel)
-    if params.get("paired",false):toggle_split()
     # Returning from another app should not open the same link a second time.
-    app.args={"paired":paired}
-    if not paired and params.has("reference") and state.tabs.size()>1:compare.start(int(params.reference))
+    app.args={}
+    if params.has("reference") and state.tabs.size()>1:compare.start(int(params.reference))
     app.modules.island_view.bind_work("browser",top.find_child("IslandViewButton",true,false))
     if params.get("companion",false):app.modules.studio.prompt.desk.open()
 
@@ -418,8 +411,6 @@ func _compose():
     strip.gui_input.connect(_scroll_tabs)
     U.round_btn(topline,"plus","New tab    Ctrl + T",new_home,U.COMPACT,U.GHOST,U.WHITE)
     U.round_btn(topline,"down","Search tabs   Ctrl + Shift + A",panel.bind("tabs"),U.COMPACT,U.GHOST,U.WHITE)
-    split_btn=U.round_btn(topline,"split","Open Workbench beside the browser",toggle_split,U.COMPACT,U.GHOST,U.WHITE)
-    U.button(topline,"Code",app.open.bind("editor"),U.CLEAR,U.WHITE,"terminal", U.COMPACT).tooltip_text="Workbench    Ctrl + Shift + K"
     agent=U.button(topline,"Codex",app.modules.studio.prompt.desk.toggle,U.GHOST,U.WHITE,"agent", U.COMPACT)
     agent.tooltip_text="Show Codex beside the page    Ctrl + Shift + J"
     U.gap(topline,U.XS)
@@ -462,7 +453,8 @@ func _compose():
     split_pane=U.layer(sheet)
     split_pane.mouse_filter=Control.MOUSE_FILTER_STOP
     split_pane.visible=false
-    split_pane.offset_top=108.
+    split_pane.offset_left=6.
+    split_pane.offset_top=50.
     compare.compose(split_pane)
     sash=U.panel(sheet,U.DARK,0)
     sash.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -470,7 +462,9 @@ func _compose():
     sash.gui_input.connect(_drag)
     sash.visible=false
     sash.anchor_bottom=1.
-    sash.offset_top=108.
+    sash.offset_left=-6.
+    sash.offset_right=6.
+    sash.offset_top=split_pane.offset_top
     var handle=U.panel(sash,U.MINT,U.R_TRACK)
     U.anchor(handle,Control.PRESET_CENTER,Vector2(4.,57.))
     _task_status("")
@@ -478,7 +472,7 @@ func _compose():
 
 func _resize_chrome():
     if focused and is_instance_valid(sheet):
-        if compare.active() or paired:_layout()
+        if compare.active():_layout()
         elif empty:_fit_home()
 
 func _layout():
@@ -490,17 +484,6 @@ func _layout():
     var comparison:bool=compare.active() and not browser_full and not rail.visible and not find_bar.visible and not docked
     var gutter:float=chat.size+chat.BAR if docked else 0.
     pane_pixels=get_window().size.x
-    pane_width=maxf(sheet.size.x-gutter,1.)
-    var density:float=maxf(float(pane_pixels)/maxf(sheet.size.x,1.),.25)
-    var simultaneous:bool=docked and paired and _fits_chat(chat)
-    var split:bool=(paired or comparison) and not browser_full and not rail.visible and (not docked or simultaneous)
-    var ratio:float=split_ratio
-    if simultaneous:
-        # Keep the saved split, clamping it only for this view so dragging
-        # Codex and resizing the window never crushes the editor or page.
-        var first_width:float=clampf(pane_width*ratio,maxf(395.,442./density)+6.,pane_width-maxf(477.,502./density)-6.)
-        ratio=first_width/pane_width
-    var inset:=ratio*gutter
     # Give each address box the same vertical space. On a narrow half
     # keep navigation, site info and the menu, and hide duplicate shortcuts.
     bar.anchor_right=split_ratio if comparison else 1.
@@ -511,40 +494,21 @@ func _layout():
     downloads_button.visible=wide
     tray_button.visible=wide
     pop.visible=not comparison or sheet.size.x*split_ratio>626.
-    dock.anchor_right=ratio if split else 1.
-    dock.offset_right=-389. if rail.visible else (-6.-inset if split else -gutter)
+    dock.anchor_right=split_ratio if comparison else 1.
+    dock.offset_right=-389. if rail.visible else (-6. if comparison else -gutter)
     bookmarks.strip.visible=data.get("favorites_bar",false) and not browser_full and not comparison and not find_bar.visible
     dock.offset_top=0. if browser_full else (165. if find_bar.visible else (149. if bookmarks.strip.visible else 108.))
     rail.offset_top=dock.offset_top
-    split_pane.anchor_left=ratio
-    split_pane.offset_left=6.-inset
-    split_pane.offset_right=-gutter
-    split_pane.offset_top=50. if comparison else dock.offset_top
-    sash.anchor_left=ratio
-    sash.anchor_right=ratio
-    sash.offset_left=-6.-inset
-    sash.offset_right=6.-inset
-    sash.offset_top=split_pane.offset_top
-    sash.visible=split
-    split_pane.visible=split
+    split_pane.anchor_left=split_ratio
+    sash.anchor_left=split_ratio
+    sash.anchor_right=split_ratio
+    sash.visible=comparison
+    split_pane.visible=comparison
     app.modules.island_view.layout()
     if docked:app.modules.studio.prompt.desk.layout()
     elif state.visible:command("resize")
-    if split and paired:
-        if not app.modules.editor.join_split(split_pane):
-            paired=false
-            _layout()
-            return
-    elif app.modules.has("editor"):app.modules.editor.leave_split()
     if compare.active():compare.sync()
-    split_btn.add_theme_stylebox_override("normal",U.plate(U.TEAL if paired else U.GHOST,U.R_CARD))
-    split_btn.tooltip_text="Hide the side editor" if paired else "Open Workbench beside the browser"
-    if docked and not simultaneous:split_btn.tooltip_text="Show Workbench in place of Codex"
     if empty:_fit_home()
-
-func _fits_chat(chat)->bool:
-    var free:float=sheet.size.x-chat.size-chat.BAR
-    return free>=906. and free*get_window().size.x/maxf(sheet.size.x,1.)>=970.
 
 func _drag(event:InputEvent):
     if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
@@ -555,27 +519,12 @@ func _drag(event:InputEvent):
             dragging=false
             db.persist("projects",db.projects)
     if event is InputEventMouseMotion and dragging:
-        _move_split(sheet.get_local_mouse_position().x/maxf(pane_width,1.))
+        _move_split(sheet.get_local_mouse_position().x/maxf(sheet.size.x,1.))
 
 func _move_split(ratio:float):
     split_ratio=clampf(ratio,.34,.64)
     db.project().split_ratio=split_ratio
     _layout()
-
-func toggle_split():
-    if not focused or not app.modules.has("editor"):return
-    var chat=app.modules.studio.prompt.desk
-    if chat.active("browser") and not _fits_chat(chat):
-        chat.close()
-        if paired:return
-    if side:panel("")
-    if compare.active():compare.forget()
-    paired=not paired
-    _layout()
-    app.args={"paired":paired}
-    if chat.active("browser"):app.args.companion=true
-    app.modules.studio.remember("browser",app.args)
-    if not paired and not empty:command("focus")
 
 func _fit_home():
     landing.fit()
@@ -911,7 +860,6 @@ func panel(view:String,force:=false):
         _menu_item(stack,"Downloads","download",panel.bind("downloads"),"Ctrl J")
         _menu_item(stack,"File tray","upload",panel.bind("tray"),"Ctrl Shift U")
         _menu_item(stack,"End comparison" if compare.active() else "Compare two tabs","split",compare.toggle,"Ctrl Shift S").disabled=state.tabs.size()<2
-        _menu_item(stack,"Show editor side by side" if not paired else "Hide side editor","split",toggle_split)
         _menu_item(stack,"Show still on project screens","eye",app.modules.screens.send_to_desks.bind("browser")).disabled=empty
         _menu_item(stack,"Find on page","find",_show_find,"Ctrl F").disabled=empty
         _menu_item(stack,"Full screen","full",perform.bind("theater"),"F11").disabled=empty
@@ -1054,11 +1002,9 @@ func perform(action:String):
             else:app.close_all()
         "island":app.close_all()
         "quick_find":app.modules.quick_find.toggle.call_deferred()
-        "editor":app.open(action)
         "codex":app.modules.studio.prompt.desk.toggle()
         "corner1","corner2","corner3","corner4","corner5","corner6":
             app.modules.studio.activate_index(int(action.right(1))-1,true)
-        "split":toggle_split()
         "compare":compare.toggle()
         "photograph":app.modules.web_photo.take()
         "favorites_bar":bookmarks.toggle()
@@ -1128,7 +1074,6 @@ func shortcut(e:InputEventKey)->bool:
             KEY_L:cmd="address"
             KEY_F:cmd="find"
             KEY_M:cmd="mute"
-            KEY_K:cmd="editor"
             KEY_A:
                 if e.shift_pressed:cmd="tabs"
             KEY_Q:

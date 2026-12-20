@@ -105,6 +105,8 @@ func validate(key: Dictionary) -> String:
     match key.action:
         "app_set":
             if not app.feeds.nested:return "App sets are available in the Linux workspace."
+        "split":
+            if not app.feeds.nested:return "Tiling apps is available in the Linux workspace."
         "item":
             if db.archive.has(target):return ""
             if not obj:
@@ -143,7 +145,7 @@ func validate(key: Dictionary) -> String:
     return ""
 
 func split_label() -> String:
-    return "Tile with Mousepad" if app.feeds.nested else "Split with code"
+    return "Tile with Mousepad"
 
 func describe(key: Dictionary) -> String:
     var issue := validate(key)
@@ -154,7 +156,7 @@ func describe(key: Dictionary) -> String:
         "corner": return "Resume %s" % db.projects[key.target].name
         "web":
             var count := urls(key).size()
-            return "%s%s%s" % [Links.host(urls(key)[0]), "  +  %d more" % (count - 1) if count > 1 else "", "   ·   " + split_label() if key.get("paired", false) else ""]
+            return "%s%s%s" % [Links.host(urls(key)[0]), "  +  %d more" % (count - 1) if count > 1 else "", "   ·   " + split_label() if app.feeds.nested and key.get("paired", false) else ""]
         "native":
             if not app.feeds.nested: return "Open project in %s" % db.info.apps.editor
     return explanation(key.action)
@@ -219,12 +221,11 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
                 else:_open_item(db.objects[key.target])
             "web":
                 var sites := urls(key)
-                app.open("browser", {"url": sites[0], "paired": key.get("paired", false) == true})
+                app.open("browser", {"url": sites[0]})
                 for i in range(1, sites.size()):
                     if app.mode != "browser":
                         return false
                     navigate.call(sites[i], true)
-            "split": app.open("browser", {"paired": true})
             "draft": return _insert_draft(str(key.body).strip_edges())
             _: return false
     return true

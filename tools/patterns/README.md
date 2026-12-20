@@ -1,8 +1,8 @@
 # Pattern assets and checks
 
-Player instructions live in [Patterns.md](../../docs/Patterns.md). The editor owns local drafts and a library in the profile's `patterns.json`. An object carries its own `pattern` dictionary with exactly three strings. A name has 1–40 characters. The palette contains sixteen consecutive six-digit RGB hex colours. `pixels` holds 24 rows of 24 hex indices, from the top left. Both hex fields use lowercase. A pattern can travel with an item without the original photo or a library entry.
+Previously customized decor stores its artwork in a `pattern` dictionary with exactly three strings. A name has 1–40 characters. The palette contains sixteen consecutive six-digit RGB hex colours. `pixels` holds 24 rows of 24 hex indices, from the top left. Both hex fields use lowercase. A pattern can travel with an item without the original photo or a library entry.
 
-The three frames share the island’s six furniture stains. Each model has one static Blender mesh and one reusable print panel. The banner's cloth motion lives in the vertex shader. It has no CPU animation loop. The 3D editor preview redraws the rug and sign only on changes. The pocket icons use a small transparent atlas and an exact copy of the stitches, cached for up to 48 designs.
+The three frames share the island’s six furniture stains. Each model has one static Blender mesh and one reusable print panel. The banner's cloth motion lives in the vertex shader. It has no CPU animation loop. The pocket icons use a small transparent atlas and an exact copy of the stitches, cached for up to 48 designs.
 
 ## Reproduce the assets
 
@@ -30,11 +30,8 @@ The Blender script accepts optional names after `--scratch` to rebuild individua
 ```powershell
 $native = @('--path', $project, '--position', '4300,200', '--audio-driver', 'Dummy', '--disable-vsync')
 & $godot @native --resolution 1600x960 --script res://check.gd -- bench
-& $godot --path $project --headless --script res://photo_bench.gd
 & $godot @native --resolution 1600x960 --script res://qa/patterns_test.gd
-& $godot @native --resolution 1600x960 --script res://qa/patterns_test.gd -- restore
-& $godot @native --resolution 1000x654 --script res://qa/patterns_test.gd -- compact
-& $godot @native --resolution 1000x654 --script res://qa/patterns_test.gd -- compact restore
+& $godot @native --resolution 1000x654 --script res://qa/patterns_test.gd
 ```
 
-The stage check renders all three models on a new island. The optional benchmark measures median and p95 over two passes per load at the chosen resolution and records `timing.json`. The image benchmark only uses the shipped North Point photo. The editor checks exercise the actual app, the Rust bridge and PNG delivery. Each first pass creates its own profile, then the matching restore pass opens that exact profile. Captures and profiles stay under `target/patterns`.
+The stage check renders all three models on a new island. The optional benchmark measures median and p95 over two passes per load at the chosen resolution and records `timing.json`. The compatibility check verifies saved designs and inventory thumbnails using an isolated profile. Captures and profiles stay under `target/patterns`.

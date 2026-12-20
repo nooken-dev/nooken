@@ -49,7 +49,7 @@ mod table;
 #[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/tailscale.rs"]
 mod tailscale;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod terminal;
 #[cfg(windows)]
 mod web;
@@ -60,14 +60,16 @@ mod window_capture;
 #[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/wireless.rs"]
 mod wireless;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod workbench;
 
 #[cfg(unix)]
 #[path = "../../linux/bridge/src/services.rs"]
 mod linux;
+#[cfg(all(unix, not(feature = "godot")))]
+use linux::workbench;
 #[cfg(unix)]
-use linux::{display, reader, t3, web, workbench};
+use linux::{display, reader, t3, web};
 
 #[cfg(windows)]
 #[doc(hidden)]

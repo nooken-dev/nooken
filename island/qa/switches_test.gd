@@ -1,6 +1,5 @@
 extends "res://qa/ui_test.gd"
-## Simulated in-game controls and a disposable island. The separate
-## keyboard_sound test covers a live Workbench code view.
+## Simulate in-game controls and verify independent desk keypad sounds on a disposable island.
 var sound
 var stage
 func ctrl(id:String):
@@ -105,7 +104,8 @@ func exercise():
         check(is_equal_approx(sound.get(key),.39),"Set · "+key)
     await press("StepGrass")
     await press("DoneSound")
-    check(is_equal_approx(db.prefs("settings").footsteps,.39),"Save mix before leaving")
+    await create_timer(.3).timeout
+    check(is_equal_approx(db.prefs("settings").get("footsteps",-1.),.39),"Save the mix after leaving")
     game.close_all()
     game.use("shore_keys")
     await bounds("keyboard_setup")

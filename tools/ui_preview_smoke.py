@@ -221,6 +221,17 @@ frame.onload = () => {
       for (const dark of [true,false]) {
         bay.go('appearance',true)
         if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
+        bay.go('desktop',true)
+        check(!doc.querySelector('.desk-window'), 'Work Focus opens without sample windows')
+        check(get('[data-dock=launcher]'), 'Work Focus keeps the app launcher')
+        bay.go('browser',true)
+        check(get('#content').textContent.includes('New tab') &&
+              !get('#content').textContent.includes('Island journal'), 'Browser starts on New tab')
+        bay.go('build',true)
+        check(!bay.ids.includes('patterns') && !doc.querySelector('#content [data-go=patterns]'),
+              'Builder has no pattern editor')
+        bay.go('style',true)
+        check(!doc.querySelector('#content [data-go=patterns]'), 'Outfits has no pattern editor')
         bay.go('integrations')
         check(!doc.querySelector('#content [data-go=home_assistant]'), 'Home Assistant settings belong to Plugins')
         get('#content [data-go=plugins]').click()

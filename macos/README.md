@@ -45,7 +45,7 @@ bash macos/browser/build.sh
 open "$HOME/Applications/Puffin Bay Preview.app"
 ```
 
-Use an unused destination. Saves are stored in `~/Library/Application Support/Puffin Bay Preview`. The game can use a compatible optional libmpv at `/opt/homebrew/lib/libmpv.2.dylib` for film playback. Some system services and Windows-specific workbench views are unavailable.
+Use an unused destination. Saves are stored in `~/Library/Application Support/Puffin Bay Preview`. The game can use a compatible optional libmpv at `/opt/homebrew/lib/libmpv.2.dylib` for film playback. Some system services are unavailable.
 
 ## Native desktop test
 

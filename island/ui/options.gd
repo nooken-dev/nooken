@@ -61,8 +61,6 @@ var _active_theme := ""
 var _settings: SettingsView
 var _before_mute := {}
 var _quit_state := []
-var _keeping := false
-var _keep_error := ""
 
 
 func setup(controller) -> void:
@@ -129,8 +127,6 @@ func _changing_page(previous: String, next: String) -> void:
         system.leave()
     if previous == "connections":
         connections.leave()
-    if previous == "confirm_quit" and next != "confirm_quit":
-        _keep_error = ""
     if previous == "hud_animation": hud_animation.leave()
     if previous in ["plugins","plugin_details"]: plugin_settings.leave()
     if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings","window_settings","phone"]:
@@ -176,9 +172,6 @@ func _book(title: String, subtitle: String, badge: String) -> Book:
     book.setup(app,title,subtitle)
     book.sheet.name = "OptionsPage"
     book.close_button.name = "CloseOptions"
-    if badge == "style" and app.pages.has("patterns"):
-        var patterns := U.button(book.header,"Patterns",app.open.bind("patterns"),U.FACE,U.INK,"paint",U.TOOL)
-        book.header.move_child(patterns,book.close_button.get_index())
     return book
 
 
@@ -314,13 +307,13 @@ func _follow_default(box: Control) -> void:
 
 
 func sound_detail(args: Dictionary) -> void:
-    var box := _page("Footsteps & typing","Both levels follow the Sound effects slider.","settings")
+    var box := _page("Footsteps & desk keys","Both levels follow the Sound effects slider.","settings")
     var card := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.LG), U.MD)
     switch_set.render(card, app, args.get("corner", app.db.active))
     var levels := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.SNUG)
     _level(levels, "effects", "Sound effects")
     _level(levels, "footsteps", "Footsteps")
-    _level(levels, "key_level", "Typing")
+    _level(levels, "key_level", "Desk keys")
     U.txt(box,"Check your levels",U.LEAD,U.INK,U.HEAVY)
     var row := HFlowContainer.new()
     box.add_child(row)
@@ -577,7 +570,6 @@ func reset_volumes() -> void:
         _before_mute.erase(key)
         db.settings[key] = Config.number(SOUND,key,VOLUMES[key],0.,1.)
     app.apply_sound_settings()
-    app.modules.editor.refresh_typing()
     _refresh_preferences()
     db.remember()
 
@@ -604,7 +596,6 @@ func _volume(value: float, key: String, label: Label) -> void:
     # Apply each drag sample to the mixer. Coalesce writes to disk.
     app.apply_sound_settings()
     if app.mode == "sound_detail": switch_set.refresh()
-    if key in ["key_level","effects"]: app.modules.editor.refresh_typing()
     save_soon()
 
 
@@ -699,17 +690,12 @@ func snapshot() -> void:
 
 func _warnings() -> Array:
     var warnings := []
-    var editor = app.modules.get("editor")
-    if editor and editor.dirty():
-        warnings.append(["edit", "You have unsaved Workbench tabs."])
     if app.modules.has("pockets") and app.modules.pockets.paper.drafts:
         warnings.append(["edit", "You have unfinished notes in Pockets."])
     if app.modules.has("drawer") and app.modules.drawer.busy():
         warnings.append(["folder", "Project files are still being copied."])
     if app.modules.has("keypad") and app.modules.keypad.dirty():
         warnings.append(["terminal", "Your desk keys have unsaved edits."])
-    if app.modules.has("patterns") and app.modules.patterns.dirty():
-        warnings.append(["paint", "Your latest pattern draft hasn’t been saved."])
     if app.modules.has("versions") and app.modules.versions.copying:
         warnings.append(["history", "A previous version is still being recovered."])
     if app.modules.has("board") and app.modules.board.dirty():
@@ -718,8 +704,6 @@ func _warnings() -> Array:
         warnings.append(["download", "Web downloads are still in progress."])
     if app.modules.has("table") and app.modules.table.dirty():
         warnings.append(["edit", "Tables has unsaved changes."])
-    if editor and editor.has_shell():
-        warnings.append(["terminal", "Closing the terminal can stop running commands."])
     if app.service.running_id:
         var count: int = app.service.turns.size()
         warnings.append(["agent", "A Codex task is still running." if count == 1 else "%d Codex tasks are still running." % count])
@@ -776,58 +760,17 @@ func confirm_quit(params: Dictionary) -> void:
             var row := U.row(notes, U.SM)
             U.glyph(row, warning[0], U.ICON_MD, DANGER)
             U.txt(row, warning[1], U.SMALL, DANGER)
-    var editor = app.modules.get("editor")
-    var dirty: bool = editor != null and editor.dirty()
-    if dirty or _keeping:
-        var drafts := U.sheet(box, U.MINT, U.R_CONTROL, U.MD, U.MD)
-        var actions := U.col(drafts, U.SM)
-        var message := "Restore unsaved code on this PC next time. Project files stay untouched."
-        if _quit_state.size() > 1:
-            message += " Other unfinished work can still be lost."
-        U.wrap(U.txt(actions, message, U.SMALL, U.PINE, U.REGULAR))
-        var keep_label := "Keep drafts and continue" if session else "Keep drafts and quit"
-        var keep := U.button(actions, "Keeping drafts…" if _keeping else keep_label, _keep_and_quit, U.PINE, U.WHITE, "edit", U.LARGE)
-        keep.name = "KeepDrafts"
-        keep.disabled = _keeping or not editor.launched
-    if _keep_error:
-        U.wrap(U.txt(box, _keep_error, U.SMALL, DANGER))
     var buttons := U.row(box)
     var stay := U.button(buttons,"Stay here",app.back,U.CANCEL_FILL,U.ACTIVE_INK,"",U.LARGE)
     U.stretch(stay).name = "CancelQuit"
-    var exit_text := "Discard and quit" if dirty else ("Quit anyway" if _quit_state else "Save and quit")
-    if session: exit_text = "Discard drafts and continue" if dirty else session[2]
+    var exit_text: String = session[2] if session else ("Quit anyway" if _quit_state else "Save and quit")
     var exit := U.button(buttons,exit_text,_quit,U.DANGER_FILL,U.ACTIVE_INK,"",U.LARGE)
     U.stretch(exit).name = "ApproveQuit"
-    stay.disabled = _keeping
-    exit.disabled = _keeping
 
 
 func _ask_quit() -> void:
-    if app.modules.has("editor"):
-        await app.modules.editor.prepare_quit()
     if app.mode == "settings":
         app.open("confirm_quit")
-
-
-func _keep_and_quit() -> void:
-    if app.busy or app.quittable or _keeping:
-        return
-    if _quit_state != _warnings():
-        app.redraw()
-        return
-    app.busy = true
-    _keeping = true
-    _keep_error = ""
-    app.redraw()
-    _keep_error = await app.modules.editor.keep_drafts()
-    _keeping = false
-    app.busy = false
-    if app.mode != "confirm_quit":
-        return
-    if _keep_error or _quit_state != _warnings():
-        app.redraw()
-        return
-    _leave_session()
 
 
 func _quit() -> void:
@@ -836,13 +779,6 @@ func _quit() -> void:
     if _quit_state != _warnings():
         app.redraw()
         return
-    var editor = app.modules.get("editor")
-    if editor and editor.launched and editor.dirty():
-        var result: Dictionary = editor.command("discard-drafts")
-        if result.has("error"):
-            _keep_error = result.error
-            app.redraw()
-            return
     _leave_session()
 
 

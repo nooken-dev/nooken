@@ -1,9 +1,9 @@
-Object.assign(values,{phoneTab:0,buildSection:0,dayPhoto:0,appFilter:0,patternTool:0,ink:1,albumFilter:0,playhead:33,monitor:0,mediaPlaying:false,volumeMedia:70,zoom:100,capGrid:false,selectedDesk:0,spot:0,meetingMic:true,screenMode:0,systemLocation:0,previewMode:0})
+Object.assign(values,{phoneTab:0,buildSection:0,dayPhoto:0,appFilter:0,albumFilter:0,playhead:33,monitor:0,mediaPlaying:false,volumeMedia:70,zoom:100,capGrid:false,selectedDesk:0,spot:0,meetingMic:true,screenMode:0,systemLocation:0,previewMode:0})
 group('Island','island')
 register('hud','Island HUD','game',null,'start game home widgets')
 function phoneControls(){
   return '<div class="phone-radios">'+entry('connections',values.wifi?'Puffin Bay':'Off')+entry('bluetooth',values.bluetooth?'Cove headphones':'Off')+'</div>'+
-    card('Sound',speaker('systemVolume','Device volume'),speaker('effects','Game sound effects'),actions(to('sound_detail','Footsteps & typing','keyboard'),act('System sound','soundPanel','volume')))+
+    card('Sound',speaker('systemVolume','Device volume'),speaker('effects','Game sound effects'),actions(to('sound_detail','Footsteps & desk keys','keyboard'),act('System sound','soundPanel','volume')))+
     sub('Now playing',tracks[values.track][1],act(values.playing?'Pause':'Play','listen',values.playing?'pause':'play'))+
     links('tuner','media')+actions(to('settings','Game settings','settings'),to('system_panel','System tray','grid'))
 }
@@ -206,7 +206,7 @@ register('search','Find a prop','find',()=>search('Find furniture, files or devi
 register('rename','Rename item','edit',()=>object(selectedItem,'Item name')+input('New name','name_'+selectedItem,itemTitle(selectedItem))+actions(act('Cancel','back','','cancel'),act('Save name','back','check','primary')))
 commands.back=back
 register('send_to','Send to','send',()=>object(selectedItem,'Choose where to send this item.')+links(['storage','8 of 24 slots'],['drawer','Seaside Studio'],['devices','Paired computers'],['meeting','Share with attendees'])+actions(demo('Export a copy','download')))
-register('customize','Customize','paint',()=>object(selectedItem,'Choose a finish and a pattern.')+groupRow('pattern','Finish',['Natural','Lagoon','Berry','Citrus'])+pick('surfacePattern','Pattern',['Original','Waves','Wildflowers','Gingham'])+set('mirrorPrint','Mirror design')+actions(to('patterns','Pattern Studio','brush'),demo('Apply','check','primary')))
+register('customize','Customize','paint',()=>object(selectedItem,'Choose a finish.')+groupRow('pattern','Finish',['Natural','Lagoon','Berry','Citrus'])+actions(demo('Apply','check','primary')))
 register('import_issues','Import issues','error',()=>card('2 items need attention',sub('Boardwalk.mov','The file is too large.',demo('Skip')),sub('Kitt.png','A copy already exists.',demo('Replace')))+actions(demo('Try again','reload','primary'),to('bag','Done','check')))
 register('pocket_slots','Pocket slots','grid',()=>range('pocket_slots','Number of slots',4,10,'')+itemGrid(pockets.slice(0,values.pocket_slots))+note('Use number keys on the island to select a slot. The tenth slot uses 0.')+actions(to('hud','See on island','eye','primary')))
 register('note','Note','file',()=>input('Title','noteName','Before the boat leaves')+input('Note','noteBody','Pick up the prints from the studio.\nTake a photo of the cherry trees.\nMeet Milo by the mailbox.','',true)+actions(demo('Save note','check','primary'),to('send_to','Share','send'),to('versions','History','history')))
@@ -223,7 +223,7 @@ register('build','Build catalog','build',()=>{
   const tab=visible[values.buildSection]
   return miniChoices('buildSection',visible)+search('Find in '+tab)+
     itemGrid(catalog.filter(o=>o[2]===tab).map(o=>o[0]),'place')+empty+
-    actions(to('my_layouts','Layouts','grid'),to('build_tools','Build tools','sliders'),to('patterns','Patterns','paint'))
+    actions(to('my_layouts','Layouts','grid'),to('build_tools','Build tools','sliders'))
 })
 commands.place=id=>{selectedItem=id;go('builder')}
 register('builder','Build mode','build',null,'rotate move place snap tools')
@@ -235,17 +235,6 @@ register('remove_layout','Remove layout?','trash',()=>card('Seaside office',hint
 register('machine','Machines','settings',()=>object('sorter','File sorter · Running')+progress(62)+pick('machineMode','Sort by',['File kind','Name','Date'])+set('autoRun','Run automatically')+links('route','wire','storage'))
 register('route','Delivery route','send',()=>card('File sorter',pick('from','From',['Inbox','Project drawer','Printer']),pick('to','To',['Studio shelf','Travel chest','Outbox']),pick('filter','Accept',['All files','Photos','Documents','Models']))+actions(demo('Test route','play'),demo('Save route','check','primary')))
 register('wire','Connect devices','link',()=>object('hub','2 of 4 ports in use')+rows(sub('Port 1','Computer',demo('Unplug')),sub('Port 2','File sorter',demo('Unplug')))+pick('port','Available port',['3','4'])+pick('linkDevice','Device',['Printer','Plotter','NAS'])+actions(demo('Connect','link','primary')))
-const colors=['#fff6d8','#116958','#ffb52e','#ed7562','#397fab','#273746']
-let pixels=Array.from({length:144},(_,i)=>{
-  let x=i%12,y=Math.floor(i/12)
-  return Math.abs(x-5.5)+Math.abs(y-5.5)<4?2:Math.abs(x-5.5)+Math.abs(y-5.5)===5?3:y>8?4:0
-})
-function pixelBoard(){
-  return `<div class="pixel-board">${pixels.map((c,i)=>`<button data-act="pixel:${i}" aria-label="Pixel ${i+1}" style="--paint:${colors[c]}"></button>`).join('')}</div>`
-}
-commands.pixel=i=>{if(values.patternTool===3)values.ink=pixels[i];else if(values.patternTool===1)pixels.fill(values.ink);else pixels[i]=values.patternTool===2?0:values.ink;redraw()}
-register('patterns','Pattern Studio','patterns',()=>input('Pattern name','patternName','Sun on the water')+miniChoices('patternTool',['Brush','Fill','Erase','Sample'])+pixelBoard()+
-  `<div class="paints">${colors.map((c,i)=>`<button class="round" aria-label="Ink ${i+1}" aria-pressed="${values.ink===i}" style="background:${c};color:${[0,2,3].includes(i)?'#253936':'white'}" data-set="ink:${i}">${values.ink===i?icon('check'):''}</button>`).join('')}</div>`+actions(demo('Save pattern','check','primary'),to('customize','Use on item','paint')))
 group('Media','photos')
 const photoNames=['Morning at the cottage','Golden hour','Night in the bay']
 register('camera','Camera','camera',null)

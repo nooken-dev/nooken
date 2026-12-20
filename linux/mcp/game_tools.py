@@ -59,14 +59,14 @@ def tools(tool):
               "fps": switch("Show the frame rate while exploring."),
               "wildlife": switch("Show birds, butterflies and fish.")}, []),
         tool("puffin_set_sound", "Set one or more island audio levels (integer percentages, "
-             "0 is silent), directional sound or the active corner's Workbench typing sound. "
+             "0 is silent), directional sound or the active corner's desk keypad sound. "
              "Does not alter the system mixer or listen to input.",
              {"master": level("Master game volume, independent of hosted apps."),
               "effects": level("Game actions, including footsteps and typing."),
               "ambience": level("Sea, birds and weather."),
               "music": level("Cove Radio volume."),
               "footsteps": level("Footsteps relative to effects."),
-              "key_level": level("Typing relative to effects."),
+              "key_level": level("Desk keypad sounds relative to effects."),
               "directional": switch("Pan sounds according to their location."),
               "switch": text("Off, Felt, Maple, Porcelain or Ink.")}, []),
         tool("puffin_radio", "Control Cove Radio. Supply a station or track ID from puffin_settings, "

@@ -7,10 +7,8 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('../',import.meta.url)))
 const dir = join(root,'target/godot/pack/Notices')
-const workbench = join(root,'workbench','dist')
 const licenses = join(root,'docs','licenses')
 mkdirSync(dir,{recursive:true})
-for(const file of readdirSync(workbench).filter(s=>s.endsWith('.txt')))copyFileSync(join(workbench,file),join(dir,'Workbench-'+file))
 copyFileSync(join(root,'target/godot/Godot.txt'),join(dir,'Godot.txt'))
 copyFileSync(join(root,'island/art/fonts/Nunito-OFL.txt'),join(dir,'Nunito-OFL.txt'))
 
@@ -51,5 +49,5 @@ for(const pkg of meta.packages){
 }
 const text=['Rust package sources and licenses','This list includes build and test dependencies. Source releases are linked under the corresponding package.', ...inventory,...[...sources].map(([license,index])=>'==== '+index+' ====\n\n'+license)]
 writeFileSync(join(dir,'Rust.txt'),text.join('\n\n')+'\n')
-console.log('Notices collected for Godot, Nunito, Workbench and '+inventory.length+' Rust packages.')
+console.log('Notices collected for Godot, Nunito and '+inventory.length+' Rust packages.')
 

@@ -17,9 +17,9 @@ House windows look out over a miniature of the region. The light, weather and an
 ## Your first desk
 
 - **M** opens [Work corners](Corners.md). Choose **New corner** to link a project folder. Files saved directly in that folder change on your computer.
-- **Ctrl + K** opens Workbench. Use **Ctrl + P** to find a file and **Ctrl + Enter** in the picker to open it beside another. **Ctrl + Shift + V** previews Markdown. The preview renders HTML as text. Ctrl-click an HTTP or HTTPS reference to review its destination. **Ctrl + Alt + L** reviews a link under the editor cursor, including a local server. Choose **Open beside** to keep the editor and web page visible together.
-- **Ctrl + L** opens the [browser](Browser.md). **Ctrl + Shift + S** compares two tabs and **Ctrl + Shift + P** floats a page over the island. The focused site receives **Esc**. **Ctrl + Shift + Q** returns to the island from the browser or Workbench.
-- **Ctrl + Space** resumes your corner’s latest view. **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to launch several project pages beside Workbench.
+- **Ctrl + K** opens the installed text editor for this work corner.
+- **Ctrl + L** opens the [browser](Browser.md). **Ctrl + Shift + S** compares two tabs and **Ctrl + Shift + P** floats a page over the island. The focused site receives **Esc**. **Ctrl + Shift + Q** returns to the island from the browser.
+- **Ctrl + Space** resumes your corner’s latest view. **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to open several project pages together.
 - **Ctrl + Shift + J** puts Codex beside a website or the editor. The palm tree button can show a live island view while you work. Take a seat or mirror the page on a nearby desk.
 - **Ctrl + J** on the island opens [Codex](Connections.md). A Draft key leaves the message unsent. Check the corner, attachments and edit permission before choosing **Send** or pressing **Ctrl + Enter**.
 
@@ -83,7 +83,7 @@ Hold an item and click a compatible container. **X** places it in the world. **C
 
 | What you have | What to try |
 | --- | --- |
-| A photograph | Put it into a frame or [design a pattern](Patterns.md). |
+| A photograph | Put it into a frame. |
 | A movie or song | Hold the tape or record and use a TV or stereo. A wall cinema accepts either a tape or a photograph. Press **Q** in the [player](Playback.md) for the queue. |
 | A CSV or TSV file | Open [Tables](Tables.md) to sort, edit and save the island copy. |
 | A 3D model | Open it to inspect the shape and dimensions. |
@@ -144,9 +144,9 @@ Press **B → Storage → Display rack**. New islands include one in the starter
 
 ## Leave a source pin
 
-Place the cursor in a saved project file in Workbench. Press **Ctrl + Alt + P** or click **Source pin**, check the line and column, then confirm. Open **Pockets**, hold the marker and press **X** to place it on a desk. You can also put it in a case, carry it on a USB drive or [assign it to a desk key](Keypad.md).
+Open **Project files**, select a text file, and choose **Make source pins**. Open **Pockets**, hold the marker and press **X** to place it on a desk. You can also put it in a case, carry it on a USB drive or [assign it to a desk key](Keypad.md).
 
-Use the marker to switch to the right corner and open that position in Workbench, even if a different project is active. Unsaved edits in an open tab stay there. A pin remembers a path and position, so it can point to different code after an edit. If the line is gone, the caret moves to the end. For a renamed or moved source, open that file and create a new pin.
+Use the marker to switch to its corner and open the live file in the desktop editor. Create a new pin after a file moves or changes name.
 
 **Saving edits changes your live file.** Moving, recoloring, renaming, archiving or removing the pin only changes the world. To get separate editable bytes, choose **Copy to pockets**. USB ZIPs include copied files and web bookmarks. The pins themselves stay in Puffin Bay.
 

@@ -413,6 +413,7 @@ func review(args:Dictionary):
     var row=U.row(root)
     U.button(row,"Copy patch",owner._copy.bind(patch),U.FOG,U.INK,"copy",U.LARGE)
     U.gap(row)
-    U.button(row,"Mousepad" if app.feeds.nested else "Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",U.LARGE)
+    if app.feeds.nested:
+        U.button(row,"Mousepad",app.open.bind("editor"),U.MINT,U.PINE,"terminal",U.LARGE)
     U.button(row,"Return to chat",app.back,U.PINE,U.WHITE,"back",U.LARGE)
 

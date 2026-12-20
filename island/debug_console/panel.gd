@@ -151,7 +151,6 @@ func _clear(area: String, revision: int, patch: Dictionary) -> void:
 func _request(action: String) -> void:
     if app.mode != "debug_console" or app.checking_quit: return
     app.checking_quit = true
-    await app.modules.editor.prepare_quit()
     app.checking_quit = false
     if app.mode == "debug_console":
         app.open("confirm_quit", {"session_action": action})

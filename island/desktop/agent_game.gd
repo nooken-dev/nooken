@@ -161,7 +161,6 @@ static func _set_sound(game, args: Dictionary) -> Dictionary:
         else: return {"error":"Unknown or invalid audio setting."}
     game.db.settings.merge(changes,true)
     game.apply_settings()
-    game.modules.editor.refresh_typing()
     return _save(game,_sound(game))
 
 static func _set_outfit(game, args: Dictionary) -> Dictionary:

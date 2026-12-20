@@ -12,8 +12,6 @@ var surface:=""
 var panel:PanelContainer
 var grip:Panel
 var quote:Button
-var code_quote:Button
-var help_text:Label
 var expand:Button
 var shut:Button
 var size:=DEFAULT_SIZE
@@ -32,15 +30,13 @@ func toggle():
     else:open()
 
 func open():
-    if active() or app.mode not in ["editor","browser"]:return
-    var room=app.modules[app.mode]
+    if active() or app.mode!="browser":return
+    var room=app.modules.browser
     if not is_instance_valid(room.dock):return
-    if app.mode=="browser":
-        if room.browser_full:room._fullscreen(false,true)
-        room.hints.close()
-        if room.side:room.panel("")
-    elif not room.showing:return
-    surface=app.mode
+    if room.browser_full:room._fullscreen(false,true)
+    room.hints.close()
+    if room.side:room.panel("")
+    surface="browser"
     size=clampf(float(db.project().get("chat_width",DEFAULT_SIZE)),MIN_SIZE,784.)
     var parent=room.dock.get_parent()
     panel=U.sheet(parent,U.PAPER,0,U.LG,U.MD)
@@ -58,25 +54,21 @@ func open():
     var thumb=U.panel(grip,U.MINT,U.R_TRACK)
     U.anchor(thumb,Control.PRESET_CENTER,Vector2(4.,57.))
     _remember(true)
-    if surface=="browser":room._layout()
-    else:layout()
-    if surface=="editor" or not room.empty:room.command("address")
+    room._layout()
+    if not room.empty:room.command("address")
     _mount()
 
 func layout():
     if not active() or not is_instance_valid(panel):return
-    var room=app.modules[surface]
+    var room=app.modules.browser
     if not is_instance_valid(room.dock):return
     panel.offset_top=room.dock.offset_top
     grip.offset_top=panel.offset_top
     panel.offset_left=-size
     grip.offset_left=-size-BAR
     grip.offset_right=-size
-    if surface=="editor":room.dock.offset_right=grip.offset_left
-    _adapt_quote()
     app.modules.island_view.layout()
-    if (surface=="editor" and room.showing) or (surface=="browser" and room.state.visible):
-        room.command("resize")
+    if room.state.visible:room.command("resize")
 
 func _resize(event:InputEvent):
     if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
@@ -93,8 +85,7 @@ func _resize(event:InputEvent):
 func set_size(value:float,persist:=true):
     if not active():return
     size=roundf(clampf(value,MIN_SIZE,784.))
-    if surface=="browser":app.modules.browser._layout()
-    else:layout()
+    app.modules.browser._layout()
     if persist and size!=db.project().get("chat_width",DEFAULT_SIZE):
         db.project().chat_width=size
         db.persist("projects",db.projects)
@@ -106,24 +97,17 @@ func _remember(on:bool):
 
 func close():
     if not active():return
-    var room=app.modules[surface]
-    var browser=surface=="browser"
+    var room=app.modules.browser
     _remember(false)
     leave()
     if not is_instance_valid(room.dock):return
-    if browser:room._layout()
-    else:
-        room.dock.offset_right=0.
-        app.modules.island_view.layout()
-        room.command("resize")
-    if not browser or not room.empty:room.command("focus")
+    room._layout()
+    if not room.empty:room.command("focus")
 
 func leave():
     if not active():return
     owner.save_draft()
     owner.clear_session()
-    code_quote=null
-    help_text=null
     surface=""
     resizing=false
     for child in [panel,grip]:
@@ -136,39 +120,20 @@ func leave():
 func include(params:Dictionary):
     if not active() or owner.key!=db.active:return
     if not params.get("file","") and not params.get("selection",""):
-        app.toast("Select code or open a project file first.","agent")
+        app.toast("Select text or open a page first.","agent")
         return
     owner.files.add_editor(owner.key,params)
     owner.files.render(owner.key,owner.attach)
-    if params.get("from","")=="editor" and app.modules.editor.showing:app.modules.editor.command("address")
-    else:app.modules[surface].command("address")
+    app.modules.browser.command("address")
     owner.field.grab_focus()
 
 func collect():
-    if surface=="browser":
-        var web=app.modules.browser
-        if web.empty:app.toast("Open a page to include its address and selection.","browser")
-        else:web.command("clip","dock")
-    elif surface=="editor":app.modules.editor.command("select_for_chat")
-
-func collect_code():
-    if surface=="browser" and app.modules.editor.paired:
-        app.modules.editor.command("select_for_chat")
-
-func _adapt_quote():
-    if not is_instance_valid(code_quote):return
-    var both:bool=surface=="browser" and app.modules.browser.split_pane.visible
-    code_quote.visible=both
-    quote.text="Add page" if both else "Include selection"
-    if is_instance_valid(help_text):
-        if both:help_text.text="Add a passage from the page, code from the editor, or both. Check the attachments before sending."
-        else:
-            var context="Choose text on the page" if surface=="browser" else "Select a few lines in the editor"
-            help_text.text=context+" and choose Include selection. Check your draft before sending."
+    var web=app.modules.browser
+    if web.empty:app.toast("Open a page to include its address and selection.","browser")
+    else:web.command("clip","dock")
 
 func remount():
     U.clear(panel)
-    help_text=null
     _mount()
 
 func _mount():
@@ -202,11 +167,8 @@ func _mount():
     U.stretch(owner.feed)
     owner.compose=U.col(root,U.SM)
     var line2=U.row(owner.compose,U.SM)
-    quote=U.button(line2,"Include selection",collect,U.MINT,U.PINE,"browser" if surface=="browser" else "terminal",U.TOOL,U.SM)
-    quote.tooltip_text="Add selected page text, title and URL to your draft" if surface=="browser" else "Add the active file name and selected code to your draft"
-    code_quote=U.button(line2,"Add code",collect_code,U.MINT,U.PINE,"terminal",U.TOOL,U.SM)
-    code_quote.tooltip_text="Add the active file name and selected code to your draft"
-    _adapt_quote()
+    quote=U.button(line2,"Include selection",collect,U.MINT,U.PINE,"browser",U.TOOL,U.SM)
+    quote.tooltip_text="Add selected page text, title and URL to your draft"
     owner.add_model_button(line2,true)
     owner.attach=U.sheet(owner.compose,U.SEA,U.R_CONTROL,U.SM,U.XS)
     owner.files.render(owner.key,owner.attach)
@@ -225,9 +187,7 @@ func welcome():
     var white=U.sheet(owner.feed,U.WHITE,U.R_CARD,U.XL,U.XL)
     var info=U.col(white,U.SM)
     U.wrap(U.txt(info,"What are we working on?",U.LEAD,U.DARK,U.HEAVY))
-    help_text=U.txt(info,"",U.SMALL,U.SOFT,U.REGULAR)
-    U.wrap(help_text)
-    _adapt_quote()
+    U.wrap(U.txt(info,"Choose text on the page and choose Include selection. Check your draft before sending.",U.SMALL,U.SOFT,U.REGULAR))
     U.button(info,"Summarize this project",owner._example.bind("Summarize this project and tell me where to start."),U.FOG,U.INK,"spark", U.TOOL)
     U.button(info,"Review recent changes",owner._example.bind("Review the latest changes and suggest tests."),U.FOG,U.INK,"spark", U.TOOL)
 

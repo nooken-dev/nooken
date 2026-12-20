@@ -231,10 +231,11 @@ func scenarios() -> void:
     check(pad.editing and _layout()[0].action == "resume", "Blocked link stops the entire layout save")
     await type_area(inspector.fields.addresses, base + "studio\n" + base + "research")
     field(inspector.fields.label, "Research")
-    await click("Split with code")
+    if game.feeds.nested:await click("Tile with Mousepad")
     await click("Lilac keycap")
     await click("Bookmark icon")
-    check(pad.keys[0].hue == 2 and pad.keys[0].icon == "bookmark" and pad.keys[0].paired, "Independent tint, engraving and split-view toggle")
+    check(pad.keys[0].hue == 2 and pad.keys[0].icon == "bookmark" and pad.keys[0].get("paired",false)==game.feeds.nested,
+        "Independent tint, engraving and platform app tiling")
     await capture("web")
     await hit(center(1))
     await _choose("draft")
@@ -420,15 +421,14 @@ func behavior() -> void:
     else:
         var previous: Callable = game.pages.browser
         calls = []
-        game.pages.browser = func(params): calls.append([params.url, params.paired])
+        game.pages.browser = func(params): calls.append([params.url, params.get("paired",false)])
         actions.navigate = func(url, fresh): calls.append([url, fresh])
-        check(pad.trigger(0) and calls == [[base + "studio", true], [base + "research", true]], "Web set opens both links in order, paired with code")
+        check(pad.trigger(0) and calls == [[base + "studio", false], [base + "research", true]], "Web set opens both links in order")
         game.close_all()
         game.pages.browser = previous
 
 func live_browser() -> void:
     var browser = game.modules.browser
-    var editor = game.modules.editor
     await key(KEY_1, false, false, true)
     var peers := []
     var delivered := {}
@@ -455,7 +455,7 @@ func live_browser() -> void:
         await create_timer(0.027).timeout
     check(delivered.has("/research") and delivered.has("/studio"), "WebView2 loaded both requested local documents")
     check(game.mode == "browser" and browser.state.tabs.size() == 2 and browser.active_tab().get("title") == "Research", "The last tab is live and selected")
-    check(browser.paired and editor.paired and not browser.last_bounds.intersects(editor.last_bounds), "The real editor and real browser share the window without overlap")
+    check(not game.pages.has("editor") and not browser.split_pane.is_visible_in_tree(),"A legacy split setting opens just the browser on Windows")
     game.close_all()
     game.open("keypad", {"edit": true})
     await settle()

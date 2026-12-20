@@ -385,9 +385,45 @@ fn file_set(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
     Ok(json!({"items":items,"skipped":skipped}))
 }
 
-// Windows canonicalize returns a \\?\ path. Compare canonical paths, never
-// lexical prefixes. Junctions or symlinks cannot redirect a document save.
-fn project_path(root: &Path, args: &Value, new: bool) -> Result<PathBuf, String> {
+#[cfg(windows)]
+pub(crate) fn relative_path(path: &str) -> bool {
+    if path.is_empty()
+        || path.len() > 4096
+        || path.contains([':', '<', '>', '"', '|', '?', '*'])
+        || path.chars().any(char::is_control)
+        || !Path::new(path)
+            .components()
+            .all(|p| matches!(p, Component::Normal(_)))
+    {
+        return false;
+    }
+    path.split(['\\', '/']).all(|part| {
+        let name = part.split('.').next().unwrap_or("").to_uppercase();
+        !part.is_empty()
+            && part.len() <= 236
+            && !part.ends_with(['.', ' '])
+            && !part.eq_ignore_ascii_case(".git")
+            && !matches!(
+                name.as_str(),
+                "AUX" | "CON" | "PRN" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
+            )
+            && !(name.chars().count() == 4
+                && (name.starts_with("COM") || name.starts_with("LPT"))
+                && name.ends_with(|c: char| c.is_numeric()))
+    })
+}
+
+#[cfg(unix)]
+pub(crate) fn relative_path(path: &str) -> bool {
+    !path.is_empty()
+        && path.len() <= 4096
+        && path
+            .split('/')
+            .all(|name| safe_leaf(name) && !name.eq_ignore_ascii_case(".git"))
+}
+
+// Compare canonical paths so junctions and links cannot redirect a document save.
+pub(crate) fn project_path(root: &Path, args: &Value, new: bool) -> Result<PathBuf, String> {
     let folder = jobs::folder(root, args)?.canonicalize().map_err(msg)?;
     let rel = Path::new(
         args["relative"]

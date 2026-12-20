@@ -99,7 +99,7 @@ register('corner_settings','Corner settings','settings',()=>card('Shared by ever
 register('corner_desks','Choose a computer','desktop',()=>hint('Choose where this corner opens its apps.')+
   miniChoices('selectedDesk',desks)+preview(values.selectedDesk%3,desks[values.selectedDesk])+
   actions(to('desktop','Open desk','desktop','primary'),to('build','Build another workstation','build')))
-const presetApps={firefox:'Firefox',editor:'Workbench',t3:'T3 Code',terminal:'Terminal'}
+const presetApps={firefox:'Firefox',editor:'Mousepad',t3:'T3 Code',terminal:'Terminal'}
 commands.cornerPreset=label=>{
   for(const app of Object.keys(presetApps))values['start_'+app]=gameData.presets[label].includes(app)
   redraw()
@@ -145,7 +145,7 @@ register('reader','Document reader','file',()=>sub('Tide report.pdf','Page 1 of 
 register('report_notes','Reading notes','edit',()=>card('Tide report · Page 1',hint('“The path opens from the garden gate to the lighthouse.”'))+input('Your notes','reportNotes','Mark the path on the island map.','',true)+actions(to('reader','Read','file'),demo('Save notes','check','primary')))
 register('document_link','Document link','link',()=>input('File','docFile','Tide report.pdf')+input('Page','docPage','1')+input('Text to display','docLink','Evening tide')+actions(demo('Copy link','copy','primary'),to('board','Pin on board','pin')))
 register('table','Table viewer','grid',()=>sub('Deliveries.csv','4 rows · 3 columns',demo('Export','download'))+search('Filter deliveries')+`<div class="data-scroll"><table class="bay-grid"><thead><tr><th>Item</th><th>Recipient</th><th>Delivery</th></tr></thead><tbody>${[['Parcel','Milo','10:30'],['Postcard','Skipper','11:45'],['Flowers','Kitt','14:00'],['Letter','Pip','18:20']].map(([a,b,c])=>`<tr data-search=""><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>`+empty+links('drawer','organize'))
-register('board','Research board','board',()=>actions(to('note','Add note','plus','primary'),to('album','Pin photo','pin'),to('document_link','Link','link'))+`<div class="pin-board">${card('Field study',preview(0),to('reader','Tide report','file'))}${card('To do',hint('Photograph the pier at sunset.'),hint('Send the result to Milo.'),to('note','Edit','edit'))}${card('References',links('table','browser'))}${card('Colour study',preview(1),to('patterns','Patterns','paint'))}</div>`)
+register('board','Research board','board',()=>actions(to('note','Add note','plus','primary'),to('album','Pin photo','pin'),to('document_link','Link','link'))+`<div class="pin-board">${card('Field study',preview(0),to('reader','Tide report','file'))}${card('To do',hint('Photograph the pier at sunset.'),hint('Send the result to Milo.'),to('note','Edit','edit'))}${card('References',links('table','browser'))}${card('Colour study',preview(1))}</div>`)
 register('meetings','Meetings','group',()=>card('Today',links(['meeting','11:30 · 3 guests','Island design review'],['meeting','14:00 · 2 guests','Garden plans']))+input('Meeting name','meetingName','','New meeting')+actions(demo('Schedule','clock'),to('meeting','Start meeting','play','primary'))+links('meeting_sources','meetings_settings'))
 register('meeting_sources','Meeting sources','folder',()=>hint('Read only · This play session')+
   card('Storage',pick('sourceShelf','Review files in',['Studio shelf','Harbor chest']),
@@ -153,17 +153,13 @@ register('meeting_sources','Meeting sources','folder',()=>hint('Read only · Thi
     hint('Connected agents could read these files and later edits for this session.'))+
   actions(act('Cancel','back','','cancel'),demo('Share files','check','primary')))
 register('meeting','Meeting room','group',()=>sub('Island design review','3 people · Studio')+`<div class="meeting-guests">${['otter','puffin','computer'].map((id,i)=>card(['Milo','Skipper','Kitt'][i],artTile(id))).join('')}</div>`+rows(set('meetingMic','Microphone'),set('meetingCam','Camera'),set('shareBoard','Share board'))+actions(to('board','Whiteboard','board'),to('send_to','Share','send'),to('meetings','Leave','power','danger')))
-register('browser','Browser','browser',()=>actions(act('Back','back','back'),demo('Refresh','reload'),to('corner_sites','Bookmarks','bookmark'),to('drawer','File tray','folder'))+input('Address','url','https://puffin.example/island')+miniChoices('webTab',['Island journal','New tab','Downloads'])+[
-  ()=>card('Island journal',preview(0),hint('Our new studio is open. Look for the teal door across from the radio.'),actions(to('web_photo','View image','photos'),to('reader','Read field notes','file'))),
+register('browser','Browser','browser',()=>actions(act('Back','back','back'),demo('Refresh','reload'),to('corner_sites','Bookmarks','bookmark'),to('drawer','File tray','folder'))+input('Address','url','','Search or enter an address')+miniChoices('webTab',['New tab','Downloads'])+[
   ()=>chips(['board','drawer','reader','corner_sites']),
   ()=>card('Downloads',sub('Tide report.pdf','Ready',to('reader','Open')),sub('Studio photo','Ready',to('web_photo','View')))
 ][values.webTab]())
 Object.assign(values,{webTab:0,modelChoice:0,chatMode:0})
-register('web_photo','Web image','photos',()=>preview(0,'Studio photo')+hint('Image from Island journal · 3840 × 2160')+actions(to('album','Save to album','photos','primary'),to('board','Pin','pin'),to('send_to','Share','send')))
-register('editor','Workbench','editor',()=>sub('Island notes','Projects / welcome.md',to('drawer','Open','folder'))+miniChoices('docMode',['Edit','Preview','Split'])+
-  (values.docMode!==1?input('welcome.md','editorText','Welcome to the island!\n\nThe boat leaves at sunset.\nMeet us by the green door.','',true):'')+
-  (values.docMode?card('Preview',hint(values.editorText??'Welcome to the island!\n\nThe boat leaves at sunset.\nMeet us by the green door.')):'')+actions(demo('Save','check','primary'),to('versions','Versions','history'),to('codex','Ask Pip','agent')))
-Object.assign(values,{docMode:0})
+register('web_photo','Web image','photos',()=>preview(0,'Studio photo')+hint('3840 × 2160')+actions(to('album','Save to album','photos','primary'),to('board','Pin','pin'),to('send_to','Share','send')))
+register('editor','Mousepad','mousepad',()=>sub('Seaside Studio','Project folder',to('drawer','Files','folder'))+input('Document','mousepadText','','',true))
 group('Assistants','agent')
 const chatTitles=['A map for the morning ferry','Organize the studio','New garden layout']
 register('codex','Pip chat','codex',()=>sub('Pip','Seaside Studio',to('chats','Chats','threads'))+card('Kitt',hint('What should I do before the boat leaves?'))+card('Pip',hint('Pick up your print, then stop by the mailbox. The boat leaves Harbor Landing at sunset.'),actions(to('message_content','Details','more'),to('pip_activity','Activity','history')))+input('Message Pip','chatMessage','','Ask about your island…',true)+actions(to('codex_files','Attach','plus'),to('models','Model','sliders'),demo('Send','send','primary'))+links('codex_tasks','agent_access'))
@@ -174,19 +170,21 @@ commands.renameChat=()=>{if(values.chatName?.trim())chatTitles[0]=values.chatNam
 register('models','Models','sliders',()=>pick('modelChoice','Provider',['Codex','Claude','OpenCode'])+groupRow('chatMode','Reasoning effort',['Low','Medium','High','Max'])+set('fastMode','Fast mode')+links('claude_profile','agent_access'))
 register('claude_profile','Claude profile','claude',()=>input('Profile name','profile','Studio')+pick('loginType','Connection',['Local session','Managed account'])+pick('permission','Approval',['Always ask','Ask for changes','Allow'])+actions(demo('Connect','link'),demo('Save profile','check','primary')))
 register('codex_files','Attach files','folder',()=>search('Search project files')+itemGrid(['paper','pdf','photo','sheet','code','archive'])+empty+actions(to('drawer','Browse','folder'),demo('Attach','plus','primary')))
-register('codex_tasks','Pip tasks','list',()=>card('In progress',sub('Map the ferry route','2 of 3 stops marked',to('pip_activity','View','eye')),progress(67))+links(['review_patch','Ready for review','Update the journal'],['chat_preview','Done','Organize the studio'])+actions(to('codex','New task','plus','primary')))
+register('codex_tasks','Pip tasks','list',()=>card('In progress',sub('Map the ferry route','2 of 3 stops marked',to('pip_activity','View','eye')),progress(67))+links(['review_patch','Ready for review','Update the ferry schedule'],['chat_preview','Done','Organize the studio'])+actions(to('codex','New task','plus','primary')))
 register('pip_activity','Pip activity','history',()=>sub('Map the ferry route','Working · 2 of 3',demo('Stop','stop','danger'))+progress(67)+keyList([['10:12','Opened the studio map'],['10:13','Found the pier'],['10:14','Drawing the final path…']])+links('review_patch','message_content'))
 register('review_patch','Review changes','file',()=>card('welcome.md',hint('1 addition · 1 deletion'),`<div class="patch-preview"><del>− The boat leaves in the afternoon.</del><ins>+ The boat leaves at sunset.</ins></div>`)+actions(demo('Reject','close','danger'),demo('Accept changes','check','primary'))+links('editor','codex'))
 register('message_content','Message details','file',()=>card('Pip · 10:14',hint('Pick up your print, then stop by the mailbox. The boat leaves Harbor Landing at sunset.'),actions(demo('Copy','copy'),to('note','Save as note','edit')))+links('pip_activity','codex'))
 register('t3','T3 Code','t3',()=>sub('Seaside Studio','Island notes · Local workspace',status('Ready'))+links('chats','codex_tasks','review_patch','codex_files','models')+actions(to('codex','New thread','plus','primary'),to('desktop','Open on desktop','desktop')))
 group('System','desktop')
 register('desktop','Work Focus','work',null)
-register('windows','Open windows','grid',()=>sub(desks[values.selectedDesk],'2 windows',to('desktop','Overview','desktop'))+links(['editor',values.windowName||'welcome.md · Workbench'],['browser','Island journal · Web'],['projects','Move or open a workspace'],'window_name')+actions(to('launcher','New window','plus','primary'),to('window_settings','Layout','dwindle')))
-commands.saveWindowName=()=>{values.windowName=values.newWindowName||'';back()}
-commands.cancelWindowName=()=>{values.newWindowName=values.windowName;back()}
-register('window_name','Name this window','edit',()=>input('Window name','newWindowName',values.windowName,'e.g. Release checks')+
+register('windows','Open windows','grid',()=>sub(computers[values.desk],'1 window',to('desktop','Overview','desktop'))+
+  rows(sub(deskTaskName(),name(deskTask()),act('Rename','renameWindow','edit')))+links(['projects','Move or open a workspace'])+
+  actions(to('launcher','New window','plus','primary'),to('window_settings','Layout','dwindle')))
+commands.renameWindow=()=>{values.newWindowName=windowNames[values.desk];go('window_name')}
+commands.saveWindowName=()=>{windowNames[values.desk]=values.newWindowName||'';back()}
+register('window_name','Name this window','edit',()=>input('Window name','newWindowName',windowNames[values.desk],'e.g. Release checks')+
   hint('Use this name in the dock and Quick find. Clear the name to use the app title again.')+
-  actions(act('Cancel','cancelWindowName','','cancel'),act('Save name','saveWindowName','check','primary')))
+  actions(act('Cancel','back','','cancel'),act('Save name','saveWindowName','check','primary')))
 register('focus_mode','Focus mode','moon',()=>card('Work Focus',hint('Keep your apps in view while the island is paused.'),set('quiet','Do not disturb'),set('muteIsland','Mute island audio'),actions(to('desktop','Enter Work Focus','work','primary'),to('hud','Return to island','island')))+links('window_settings','dock_settings'))
 register('sound_sources','Sound sources','volume',()=>card('Device',speaker('systemVolume','Speakers'),speaker('micVolume','Microphone'))+card('Applications',speaker('volume','Island'),speaker('radio','Cove Radio'),speaker('volumeMedia','Browser'))+actions(act('System sound','soundPanel','sliders'),to('audio','Game sound','volume')))
 register('calculator','Calculator','calculator',()=>`<div class="bay-calc"><output id="bay-result" aria-live="polite">${esc(calcText)}</output>${['AC','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','±','='].map(n=>act(n,'calc:'+n,'',n==='='?'primary':'')).join('')}</div>`)
@@ -210,7 +208,7 @@ commands.calc=n=>{
 }
 register('screens','Displays','desktop',()=>miniChoices('monitor',['Island','Display 2','Display 3'])+preview(values.monitor,'Display '+(values.monitor+1))+
   groupRow('screenMode','Display mode',['Island','Desktop','Mirror'])+pick('screenSize','Resolution',['1920 × 1080','2560 × 1440','3840 × 2160'])+set('mainDisplay','Make primary display')+links('window_settings','graphics'))
-register('app_library','All apps','all_apps',()=>search('Search apps')+tileList(['browser','editor','drawer','calculator','board','codex','t3','projects','meeting','devices','tuner','camera','album','phone','patterns','keypad','settings','terminal','stats','screens','debug_console','windows','sound_sources','focus_mode','app_shortcuts'])+empty)
+register('app_library','All apps','all_apps',()=>search('Search apps')+tileList(['browser','editor','drawer','calculator','board','codex','t3','projects','meeting','devices','tuner','camera','album','phone','keypad','settings','terminal','stats','screens','debug_console','windows','sound_sources','focus_mode','app_shortcuts'])+empty)
 register('app_shortcuts','App shortcuts','plus',()=>hint('Add a Linux program that has no menu entry.')+
   card('Program',sub('No program selected','',demo('Choose program','folder')),input('Shortcut name','shortcutName','','App name'),
     actions(demo('Add shortcut','plus','primary')))+card('My shortcuts',hint('Shortcuts you add will appear here.'))+links('app_library'))

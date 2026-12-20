@@ -48,7 +48,7 @@ func exercise():
     await computer()
     await other_routes()
     corners()
-    check(not game.modules.editor.launched and not game.modules.browser.current_workspace and not game.service.running_id,
+    check(not game.pages.has("editor") and not game.modules.browser.current_workspace and not game.service.running_id,
         "Navigation launched no real work session")
     await done()
 

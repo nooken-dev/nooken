@@ -62,16 +62,14 @@ Puffin Bay remembers the island window and the two picture-in-picture players se
 
 ## Try a project
 
-For Linux, follow the [two-project walkthrough](docs/Corners.md#try-two-projects-on-linux). The steps below use the original Windows browser and Workbench.
+For Linux, follow the [two-project walkthrough](docs/Corners.md#try-two-projects-on-linux). The steps below use the Windows Godot client.
 
 1. **Make a desk.** Press **M → New corner**. Give it a name. Leave the folder blank for a private local project or link a folder on this computer. Keep shared [website sign-ins](docs/Browser.md#website-sign-ins) or use **Separate** for a different account. Choose **Build workstation** for just a desk, or **Build home** for a furnished study, workshop or media room. Preview a plot, rotate with **R**, then click the ground or choose **Build here**. Leave Builder with **B**.
-2. **Collect references.** Press **Ctrl + L**, visit a page and select a passage. The browser menu can pin it to the corner’s research board with its title and URL. Press **Ctrl + Shift + X** to [crop a picture](docs/Browser.md#take-a-page-photo) and keep it in a frame. **Ctrl + Shift + S** compares two pages. The split button opens code beside a page. Personalize a new tab with this project’s shortcuts and an island photograph.
-3. **Write and test.** Press **Ctrl + K** from the island. Use **Ctrl + P** to find a file, **Ctrl + N** for a new one and **Ctrl + S** to save. Use **Ctrl + Alt + P** on a saved file to make a [source pin](docs/IslandGuide.md#leave-a-source-pin) you can place on your desk. A terminal is available on demand. **Ctrl + Shift + J** opens Codex beside the editor or browser. A wide window fits all three. Review the page and code attachments before sending.
-4. **Come back later.** Use **Ctrl + Shift + Q** to return to the island from the browser or editor. **Ctrl + Space** resumes your last work view. Assign other projects to **Ctrl + 1–6** in Work corners. Add **Shift** to switch and resume work in one step.
+2. **Collect references.** Press **Ctrl + L**, visit a page and select a passage. The browser menu can pin it to the corner’s research board with its title and URL. Press **Ctrl + Shift + X** to [crop a picture](docs/Browser.md#take-a-page-photo) and keep it in a frame. **Ctrl + Shift + S** compares two pages. Personalize a new tab with this project’s shortcuts and an island photograph.
+3. **Write and test.** Press **Ctrl + K** from the island to open your installed text editor. Select files in **Project files** to put [source pins](docs/IslandGuide.md#leave-a-source-pin) on your desk. **Ctrl + Shift + J** opens Codex beside the browser. Review any attached passages before sending.
+4. **Come back later.** Use **Ctrl + Shift + Q** to return to the island from the browser. **Ctrl + Space** resumes your last work view. Assign other projects to **Ctrl + 1–6** in Work corners. Add **Shift** to switch and resume work in one step.
 
-If you quit with unsaved code, **Keep drafts and quit** preserves Workbench tabs under your Windows account without changing project files. Find the **Kept drafts** badge in Work corners the next time you play. For protection while the game is running, enable **Ctrl + , → Recover unsaved edits** in each corner’s editor. [Recovery](workbench/README.md#recover-unsaved-edits) is off by default. Save important work before making a backup.
-
-**Linked folders are live.** Saving in Workbench can change your actual project. Source pins remember live files and positions. Dropping a file on the island makes a separate managed copy. Try dropping a single picture onto a table or shelf. Dropping a folder offers to link it. Moving a prop changes its place in Puffin Bay.
+**Linked folders are live.** Your desktop editor saves changes directly to the linked folder. Source pins open the live files. Dropping a file on the island makes a separate managed copy. Try dropping a single picture onto a table or shelf. Dropping a folder offers to link it. Moving a prop changes its place in Puffin Bay.
 
 ## Explore and build
 
@@ -84,7 +82,7 @@ If you quit with unsaved code, **Keep drafts and quit** preserves Workbench tabs
 | Tab · F1 · Esc | Open your phone, see the guide or go back. Esc on the island opens Settings with empty hands. |
 | H | Check [Puffin Watch](docs/IslandGuide.md#puffin-watch) and wear it to show CPU, memory and free disk space |
 | I · 1–6 · X | Open Pockets, hold a quick item or place it |
-| Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside the browser and editor. |
+| Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside the game browser and hosted Linux apps. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
 | Ctrl + V | [Preview clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a picture, editable note or web compass |
 | B · T · C | Build, visit another island or take an in-game photograph |
@@ -95,7 +93,7 @@ Choose **Homes → Quick room** or build walls, windows, doors and roofs yoursel
 
 ## Listen
 
-Press **Tab** and tap the music strip for [Cove Radio](docs/Playback.md#cove-radio). Choose a station, take a record to play on the stereo or turn a sleeve into a framed picture. The radio pauses for audible websites, movies and your work apps. **Play at work** lets you choose which projects have music. **Own station** remembers the station, track and listening position for one project. Open **Settings → Audio** for separate effects, ambience and music levels. Directional sound turns nearby water, printing and garden chimes with the camera. **Footsteps & typing** adjusts footfalls independently and lets you audition four keyboards. Typing sounds start off in each work corner.
+Press **Tab** and tap the music strip for [Cove Radio](docs/Playback.md#cove-radio). Choose a station, take a record to play on the stereo or turn a sleeve into a framed picture. The radio pauses for audible websites, movies and your work apps. **Play at work** lets you choose which projects have music. **Own station** remembers the station, track and listening position for one project. Open **Settings → Audio** for separate effects, ambience and music levels. Directional sound turns nearby water, printing and garden chimes with the camera. **Footsteps & desk keys** adjusts footfalls independently and lets you audition four desk keypad sounds. The keypad starts silent in each work corner.
 
 [Listen to a short sampler](evidence/native/Cove-Radio.mp3) · [See the 13 original sleeves](tools/record_art/README.md)
 
@@ -112,9 +110,8 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 | Move around, store, restore and display files | [Island guide](docs/IslandGuide.md) |
 | Switch projects, assign shortcuts, put away finished work | [Work corners](docs/Corners.md) |
 | Manage sites, favorites, tabs, uploads, downloads and PiP | [Browser](docs/Browser.md) |
-| Edit code, preview Markdown, compare Git changes or use a terminal | [Workbench](workbench/README.md) |
 | Send tasks and connect project tools | [Codex and devices](docs/Connections.md) |
-| Program desk shortcuts or design custom decor | [Desk keys](docs/Keypad.md) and [Patterns](docs/Patterns.md) |
+| Program desk shortcuts | [Desk keys](docs/Keypad.md) |
 | Watch local films, add captions or edit CSV data | [Playback](docs/Playback.md) and [Tables](docs/Tables.md) |
 | Connect lights and fans | [Home Assistant](docs/SmartHome.md) |
 | Recover work, check archive contents and understand exclusions | [Backups](docs/Backups.md) |
@@ -133,11 +130,11 @@ From the project root in PowerShell, run the command that matches your task.
 node tools/verify.mjs --public --compact
 ```
 
-- Setup installs pinned Godot 4.8 tools and libmpv under `%LOCALAPPDATA%\GameOSTools`, plus the Windows templates under the Godot configuration directory. It builds and checks Workbench, compiles the Rust GDExtension and backup helper, imports assets and checks a staged export before publishing to `dist`.
+- Setup installs pinned Godot 4.8 tools and libmpv under `%LOCALAPPDATA%\GameOSTools`, plus the Windows templates under the Godot configuration directory. It compiles the Rust GDExtension and backup helper, imports assets and checks a staged export before publishing to `dist`.
 - **--dev** stops at an editor-ready [project.godot](island/project.godot). The bridge uses godot-rust with the 4.7 API on the 4.8 runtime. **--refresh-art** re-renders inventory miniatures, home previews and furnished room plans from real meshes.
 - **--check** adds Rust tests, formatting, Clippy and native integration suites. **--verify-web** checks example.org from the exported game and includes public web tests with **--check**. The **--compact** and **--web-audio** options also work with **--check**. **--offline** uses previously installed tools and cached dependencies. Close the running build and editor before updating their DLLs.
 - **verify.mjs** uses disposable profiles and local browser fixtures. **--public** includes live public web pages. **--compact** selects 1000 × 654. **--web-audio** also plays a quiet local movie through WebView2 to check music ducking. Logs and JSON reports are in `target/godot/checks`. **--native-windows** adds a two-launch check with the real island, browser and movie windows. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in Codex tasks and physical device commands.
 - **node tools/tour/record.mjs** records the [guided walkthrough](tools/tour/README.md) with in-engine audio and a disposable character, project and island.
 - A packaged self-check is available by running `dist\GameOS.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
 
-The game and UI live under [island](island/). [bridge](bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [workbench](workbench/) is the embedded editor. [backup](backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
+The game and UI live under [island](island/). [bridge](bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [backup](backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.

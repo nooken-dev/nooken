@@ -608,9 +608,6 @@ func item(params:Dictionary):
             U.button(buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
     elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:
         U.button(buttons,"Edit table",app.open.bind("table",{"id":id}),U.PINE,U.WHITE,"edit",U.LARGE)
-        U.button(buttons,"Open as text",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.MINT,U.PINE,"terminal")
-    elif file and o.get("text",false):
-        U.button(buttons,"Edit in Workbench",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.PINE,U.WHITE,"terminal",U.LARGE)
     elif file and OS.get_name()=="Windows" and o.get("filename","").get_extension().to_lower() in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:
         U.button(buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",U.LARGE)
     elif spec.get("room",false):
@@ -638,6 +635,8 @@ func item(params:Dictionary):
         _item_action(id,buttons,"Manage contents" if o.kind!="usb" else "Open drive",app.open.bind("storage",{"id":id}),U.PINE,U.WHITE,"folder",U.LARGE)
     elif (app.modules.devices.handles(id) or o.kind in ["link","fan","lamp_desk","wall_light","door","gate"]) and not o.holder:
         U.button(buttons,app.label_for(id),_use.bind(id),U.PINE,U.WHITE,"right",U.LARGE)
+    if file and o.get("text",false):
+        U.button(buttons,"Read text",_read_text.bind(o.asset,buttons),U.FOG,U.INK,"file").name="ReadText"
     if file and o.get("text",false) and app.pages.has("versions"):
         U.button(buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
     var item_view: Dictionary = app.plugins.item_view(o.kind)
@@ -646,8 +645,6 @@ func item(params:Dictionary):
     if app.pages.has("board"):
         if file or o.kind=="link":_item_action(id,buttons,"Pin to research board",app.modules.board.pin_item.bind(id),U.FOG,U.INK,"pin")
         elif o.kind=="board" and on_island:U.button(buttons,"Open board",app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",U.LARGE)
-    if (o.kind=="photo" or o.kind in Props.Patterns.IDS) and app.pages.has("patterns"):
-        _item_action(id,buttons,"Make a pattern" if o.kind=="photo" else "Edit pattern",app.open.bind("patterns",{"id":id}),U.MINT,U.PINE,"paint")
     if o.kind in ["keypad","keyboard"] and app.pages.has("keypad"):
         _item_action(id,buttons,"Desk keys",app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"terminal")
     if file and o.has("asset") and app.pages.has("browser"):
@@ -689,6 +686,23 @@ func item(params:Dictionary):
             despawn.tooltip_text="Remove from the world. Ctrl + Z to undo."
     if not spec.get("yard",false) or db.outdoors(db.area):
         U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.ACTIVE,U.ACTIVE_INK,"move",U.LARGE))
+
+func _read_text(asset: String, parent: Control) -> void:
+    var button := parent.get_node("ReadText") as Button
+    button.disabled = true
+    app.service.request("read",{"asset":asset},func(data: Dictionary):
+        if not is_instance_valid(button) or not button.is_inside_tree():return
+        if data.has("error"):
+            button.disabled = false
+            app.toast(data.error,"help")
+            return
+        var text := U.text_box(parent,"",U.EDIT_PAGE)
+        text.accessibility_name = data.name
+        text.text = data.text
+        text.editable = false
+        parent.move_child(text,button.get_index())
+        button.queue_free()
+    )
 
 func _open_document(id:String):
     if OS.get_name()!="Windows":return
@@ -765,10 +779,9 @@ func customize(params:Dictionary):
     if keys:
         var extra=Layout.flow(frame)
         var corner=preload("res://keypad/layout.gd").corner_for(db,o)
-        U.stretch(U.button(extra,"Workbench",app.modules.studio.activate.bind(corner,"editor"),U.MINT,U.PINE,"terminal",U.TOOL))
         var audio=U.button(extra,"Key sounds",app.open.bind("sound_detail",{"corner":corner}),U.FOG,U.PINE,"volume",U.TOOL)
         audio.name="MixKeyboard"
-        audio.tooltip_text="Try typing sounds for "+db.projects[corner].name
+        audio.tooltip_text="Try desk keypad sounds for "+db.projects[corner].name
         if app.pages.has("keypad"):U.stretch(U.button(extra,"Desk keys",app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"edit"))
     U.gap(frame)
     U.button(frame,"Done",app.back,U.ACTIVE,U.ACTIVE_INK,"check")

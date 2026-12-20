@@ -10,7 +10,6 @@ var path := OUT.path_join("case-%s-%s" % [Time.get_ticks_usec(), randi()])
 var checked := 0
 var bad := 0
 var opened_url := ""
-var editor_target := {}
 
 func _initialize() -> void:
     call_deferred("run")
@@ -343,13 +342,19 @@ func scenarios() -> void:
     check(game.mode == "table" and game.args.id == "gift_table", "Open the actual CSV ledger from the board")
     game.back()
     await settle()
-    var editor: Callable = game.pages.editor
-    game.pages.editor = func(params: Dictionary): editor_target = params
     board._open_card(card_id("gift_code"))
-    check(game.mode == "editor" and editor_target.get("asset") == game.db.objects.gift_code.asset,
-        "Code card passes its managed asset to Workbench")
+    check(game.mode == "item" and game.args.id == "gift_code","Code card opens its managed file details")
+    var read: Button = game.ui.overlay.find_child("ReadText",true,false)
+    check(read != null,"Managed text can still be read from item details")
+    if read:
+        read.pressed.emit()
+        for attempt in 30:
+            if not is_instance_valid(read): break
+            await create_timer(.07).timeout
+        var fields: Array[Node] = game.ui.overlay.find_children("*","TextEdit",true,false)
+        check(fields.size()==1 and not fields[0].editable and not fields[0].text.is_empty(),
+            "Read the saved file without an editor")
     game.back()
-    game.pages.editor = editor
     await settle()
     board._open_card(card_id("gift_record"))
     check(game.mode == "item" and game.args.id == "gift_record", "A loose record opens its physical media controls")

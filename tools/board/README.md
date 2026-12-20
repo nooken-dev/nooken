@@ -25,5 +25,5 @@ Rebuild the mesh and cork texture from the repository root with Blender 5.2.
 
 Import the updated assets with the project’s Godot setup. The catalog dimensions are 2.10 m wide, 0.72 m deep and 1.95 m high. The front points along local +Z. The live surface measures 1.888 × 1.180 m, centered at (0, 1.19, 0.0965).
 
-Run `godot --path island --resolution 1000x654 --script res://qa/board_test.gd` on an imported Windows build. The test creates a disposable profile and a local mesh fixture. It intercepts the browser and Workbench handoffs before opening pages. It exercises the real photo, table, item, storage and model routes. Screenshots go to `target/board`.
+Run `godot --path island --resolution 1000x654 --script res://qa/board_test.gd` on an imported Windows build. The test creates a disposable profile and a local mesh fixture. It intercepts the browser handoff before opening pages. It exercises the real photo, table, item, storage and model routes. Screenshots go to `target/board`.
 

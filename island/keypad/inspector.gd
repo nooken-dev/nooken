@@ -198,10 +198,11 @@ func _web(parent: Control, entry: Dictionary) -> void:
     fields.tab.tooltip_text = "Add a link from this corner’s open tabs"
     U.stretch(fields.tab)
     fields.tab.visible = not pad.app.feeds.nested
-    var split := U.button(row, "Split with code", _toggle, U.WHITE, U.INK, "split", U.TOOL)
-    U.stretch(split)
-    fields.split = split
-    _sync_split()
+    if pad.app.feeds.nested:
+        var split := U.button(row, "Tile with Mousepad", _toggle, U.WHITE, U.INK, "split", U.TOOL)
+        U.stretch(split)
+        fields.split = split
+        _sync_split()
 
 func _toggle() -> void:
     key().paired = not key().get("paired", false)
@@ -215,7 +216,7 @@ func _sync_split() -> void:
     button.text = pad.actions.split_label() + ("  ·  On" if paired else "")
     U.glyph_icon(button, "check" if paired else "split", U.PINE)
     button.add_theme_stylebox_override("normal", U.plate(U.MINT if paired else U.WHITE, U.R_CONTROL, U.MD, 0, 0, U.TEAL if paired else U.CLEAR, U.FOCUS))
-    button.tooltip_text = "Tile Mousepad next to Firefox" if pad.app.feeds.nested else "Open Workbench next to these pages"
+    button.tooltip_text = "Tile Mousepad next to Firefox"
 
 func _draft(parent: Control, entry: Dictionary) -> void:
     var area := U.text_box(parent, "Write a prompt to review before sending…", U.EDIT_MEDIUM)
@@ -311,7 +312,7 @@ func _actions(parent: Control) -> void:
         var grid := U.grid(list, 3, U.SNUG)
         for id in GROUPS[section]:
             if pad.app.feeds.nested and id in ["native","desktop_browser","wechat"]: continue
-            if not pad.app.feeds.nested and id=="app_set":continue
+            if not pad.app.feeds.nested and id in ["app_set","split"]:continue
             var entry: Array = Layout.ACTIONS[id]
             var label := Layout.default_label(id)
             if id == "corner":

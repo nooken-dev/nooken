@@ -124,8 +124,6 @@ func _catalog(params:Dictionary):
     var actions:=Layout.flow(page)
     U.button(actions,"Layouts",app.modules.plans.library,U.FACE,U.INK,"grid").name="CatalogLayouts"
     U.button(actions,"Build tools",app.open.bind("build"),U.ACTIVE,U.ACTIVE_INK,"sliders").name="CatalogTools"
-    if app.pages.has("patterns"):
-        U.button(actions,"Patterns",app.open.bind("patterns"),U.FACE,U.INK,"paint").name="CatalogPatterns"
 
 func _pick_first(_query:String):
     if _catalog_grid.get_child_count():
@@ -480,10 +478,6 @@ func _placement():
                 _icon(row,"plus","Larger",_resize.bind(axis,1))
             if db.outdoors(db.area):
                 U.button(stack,"Roof included" if b.prefab_roof else "Open top",_toggle_top,U.MINT,U.PINE,"home",U.TOOL,U.SNUG)
-        elif b.mode=="place" and b.kind in b.Props.Patterns.IDS and app.pages.has("patterns"):
-            var options:Dictionary={"kind":b.kind,"style":b.tint}
-            if b.base and b.base[0].has("pattern"):options.pattern=b.base[0].pattern
-            U.button(stack,"Design pattern",app.open.bind("patterns",options),U.MINT,U.PINE,"paint",U.TOOL,U.SM)
         elif b.kind=="layout":
             U.txt(stack,"%d pieces"%b.plan.pieces.size(),U.SMALL,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
             U.button(stack,"Original finishes",_reset_finishes,U.MINT,U.PINE,"paint",U.TOOL,U.SM)

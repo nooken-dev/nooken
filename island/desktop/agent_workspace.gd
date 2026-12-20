@@ -20,7 +20,7 @@ const FIELDS := {
 }
 const PANELS := ["island","back","phone","apps","windows","quick_find","launcher","shortcuts","projects","settings",
     "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media",
-    "keypad","chats","codex_tasks","help","patterns","board","agent_access"]
+    "keypad","chats","codex_tasks","help","board","agent_access"]
 const EDGES := {"left":Vector2(0,.5),"right":Vector2(1,.5),"top_left":Vector2.ZERO,
     "top_right":Vector2.RIGHT,"bottom_left":Vector2.DOWN,"bottom_right":Vector2.ONE}
 const INVALID := {"error":"Invalid desktop arguments."}
@@ -79,7 +79,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if tool == "puffin_control": return game.modules.agent_access.operate(args)
     if game.mode and game.mode not in ["app_library","computer"] and not _allows_panel(game,game.mode):
         return {"error":"Finish the current island action first."}
-    if game.mode in ["build","patterns","keypad","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
+    if game.mode in ["build","keypad","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
         return {"error":"Return from the editor first."}
     if tool == "puffin_open_panel": return _panel(game,args.get("panel",""))
     if space.palette.has_query():

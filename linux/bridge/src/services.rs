@@ -58,14 +58,6 @@ pub mod web {
 pub mod workbench {
     use super::*;
 
-    pub fn relative_path(path: &str) -> bool {
-        !path.is_empty()
-            && path.len() <= 4096
-            && path
-                .split('/')
-                .all(|name| crate::files::safe_leaf(name) && !name.eq_ignore_ascii_case(".git"))
-    }
-
     #[derive(Default)]
     pub struct Workbench;
 
@@ -87,6 +79,7 @@ pub mod workbench {
             }
         }
 
+        #[cfg(not(feature = "godot"))]
         pub fn presented_view(&self) -> Option<Infallible> {
             None
         }
@@ -173,7 +166,7 @@ mod tests {
 
     #[test]
     fn project_documents_use_safe_native_leaf_names() {
-        assert!(workbench::relative_path("src/main.rs"));
+        assert!(crate::files::relative_path("src/main.rs"));
         for path in [
             "../../main.rs",
             "/etc/passwd",
@@ -181,7 +174,7 @@ mod tests {
             "dir//name",
             "C:/bad",
         ] {
-            assert!(!workbench::relative_path(path));
+            assert!(!crate::files::relative_path(path));
         }
     }
 }

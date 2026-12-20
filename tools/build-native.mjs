@@ -50,17 +50,13 @@ function compile(release) {
     const dll=join(root,'bridge/target',release?'release':'debug',extension+'.dll')
     if(!existsSync(out)||hash(dll)!==hash(out))copyFileSync(dll,out)
 }
-function npm(...args) {
-    // All command names and arguments are fixed below. No paths are interpolated.
-    command(process.env.ComSpec||'cmd.exe',['/d','/c','npm.cmd',...args],join(root,'workbench'))
-}
 function verify(){
     const log=godot('package-check',['--position','4300,200','--resolution','1600x960','--audio-driver','Dummy',
         '--','--verify-island',...(flags.has('--verify-web')?['--verify-web']:[])],join(staging,'GameOS.exe'))
     const diagnostics=log.split(/\r?\n/).find(l=>l.startsWith('DIAGNOSTIC '))
     if(!diagnostics)throw Error('No self-check report in package-check.log')
     const report=JSON.parse(diagnostics.slice('DIAGNOSTIC '.length))
-    const minimum=flags.has('--verify-web')?47:44
+    const minimum=flags.has('--verify-web')?41:38
     if(!Array.isArray(report.problems)||report.problems.length||!Number.isInteger(report.checks)||report.checks<minimum)
         throw Error('Package self-check incomplete. Expected at least '+minimum+' checks.')
     console.log('Exported game passed '+report.checks+' startup checks in a clean profile.')
@@ -100,8 +96,6 @@ function publish(){
 if(!flags.has('--publish-only')){
     if(!offline)command(ps,['-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File','tools/bootstrap.ps1',...(dev?[]:['-WithTemplates'])])
     if(!existsSync(editor))throw Error('Use Setup.cmd without --offline to install Godot.')
-    if(!flags.has('--skip-npm-ci'))npm('ci','--no-audit','--no-fund',...(offline?['--offline']:[]))
-    npm('run','check')
     if(flags.has('--check')){
         cargo(['test','--lib'])
         cargo(['test'],'backup')

@@ -354,14 +354,6 @@ describe_text_text = "$device_description_outline"
 # Border color for display describe.
 describe_text_border = "$device_description_outline"
 
-[ui.palette.dark.editor]
-# Text color for editor show editor.
-show_editor_text = "$text_secondary_dark"
-# Text color for editor show editor.
-show_editor_text_text = "$editor_highlight_text"
-# Border color for editor show editor.
-show_editor_text_border = "$outline_dark"
-
 [ui.palette.dark.guide]
 # Background of the guide's chapter index.
 index_background = "#303a36"
@@ -378,19 +370,17 @@ banner_build = "#383733"
 # Banner background on the guide's Work page.
 banner_work = "#293b3d"
 # Banner background on the guide's Media page.
-banner_media = "$guide_workbench_surface"
+banner_media = "$guide_media_surface"
 # Banner background on the guide's Travel page.
 banner_travel = "#293a38"
-# Banner background on the guide's Patterns page.
-banner_patterns = "#313436"
 # Banner background on the guide's Saves page.
 banner_saves = "#383b33"
 # Banner background on the guide's Browser page.
 banner_browser = "#29393f"
 # Banner background on the guide's Web Tools page.
 banner_web_tools = "#3d3d31"
-# Banner background on the guide's Workbench page.
-banner_workbench = "$guide_workbench_surface"
+# Banner background on the guide's Project files page.
+banner_project_files = "$guide_media_surface"
 # Banner background on the guide's Transfers page.
 banner_transfers = "#293b3c"
 # Banner background on the guide's Desk Keys page.
@@ -517,70 +507,6 @@ sync_hover = "$shortcut_hover_dark"
 sync_hover_text = "$sync_hover"
 # Border color for organize sync.
 sync_hover_border = "$outline_dark"
-
-[ui.palette.dark.patterns]
-# Hover fill for the selected pattern tab.
-tab_hover_active = "#268169"
-# Hover fill for an inactive pattern tab.
-tab_hover = "#5a4b30"
-# Bottom of the wooden drawing loom.
-loom_base = "#493128"
-# Outer wood frame around the cloth.
-loom_outer_wood = "#815039"
-# Border line on the outer frame of the loom.
-loom_outer_border = "#a16a44"
-# Inner wood frame around the cloth.
-loom_inner_wood = "#a7754d"
-# Border line on the inner frame of the loom.
-loom_inner_border = "#ca9964"
-# Dark wood lining inside the loom.
-loom_trim = "#69402e"
-# Wood at the bottom of the loom opening.
-loom_well = "#432d27"
-# Lines marking the joints on the frame.
-loom_joint = "#956140"
-# Shadows beneath the loom's brass pegs.
-loom_peg_shadow = "#52392d"
-# Rims of the loom's brass pegs.
-loom_peg_rim = "#b27135"
-# Tops of the loom's brass pegs.
-loom_peg_face = "#e6b45c"
-# Highlights on the loom's brass pegs.
-loom_peg_shine = "#fff0bd"
-# Backdrop behind the 3D pattern preview.
-preview_background = "#263b3c"
-# Decorative specks on the pattern preview.
-preview_speck = "#d2e8de60"
-# Soft shadow beneath the patterned prop preview.
-preview_shadow = "#07131335"
-# Crop corner guides on an imported photo.
-crop_corner = "#fff1c1"
-# Outer rim of the color mixer handle.
-mixer_handle_outer = "#132528"
-# Inner rim of the color mixer handle.
-mixer_handle_inner = "#dffbf2"
-# Border between the color picker and its surround.
-mixer_panel_border = "#84c4b773"
-# Ring around the selected thread or trim swatch.
-swatch_selected_border = "#6bdabb"
-# Ring around a hovered thread or trim swatch.
-swatch_hover_border = "#87ecd0"
-# Light ring inside the active thread swatch border.
-swatch_ring = "#cde7df"
-# Shadow of the round swatches.
-swatch_shadow = "#0a181955"
-# Reflection on the round thread swatches.
-swatch_shine = "#fff7df60"
-# Divider lines between the editable stitches. Alpha controls the strength.
-grid_joint = "#14282f54"
-# Bevel highlight on the editable stitches. Alpha controls the strength.
-grid_highlight = "#d7ebe719"
-# Guide line showing an active mirror axis on the cloth.
-grid_mirror_axis = "#f4cd75eb"
-# Outer ring around the hovered or mirrored stitch.
-grid_cursor_outline = "#18393c"
-# Inner highlight around the hovered or mirrored stitch.
-grid_cursor_highlight = "#fffecc"
 
 [ui.palette.dark.pockets]
 # Button fill or label for pockets item.

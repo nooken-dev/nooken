@@ -117,7 +117,7 @@ func _loading(error := "") -> void:
         U.button(options, "Go back", app.back, U.FOG, U.DARK, "back")
         var item: Dictionary = db.objects.get(app.args.get("id", ""), {})
         if _supported(item):
-            U.button(options, "Open as text", app.open.bind("editor", {"asset": item.asset, "name": item.filename}),
+            U.button(options, "View file", app.open.bind("item", {"id": item.id}),
                 U.PINE, U.WHITE, "file")
 
 func _received(data: Dictionary, item: Dictionary, generation: int, reload: bool) -> void:

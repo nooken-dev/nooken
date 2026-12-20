@@ -131,7 +131,6 @@ func frame():
 
 # The Linux bridge owns the availability/status responses for legacy views.
 func t3_window(id,cmd,sel,area): return _text("t3_window",[id,cmd,sel,area])
-func editor(id,cmd,param,area): return _text("editor",[id,cmd,param,area])
 func reader(id,cmd,param,area): return _text("reader",[id,cmd,param,area])
 func web(id,cmd,param,area): return _text("web",[id,cmd,param,area])
 func handoff(mode,assets): return _text("handoff",[mode,assets])

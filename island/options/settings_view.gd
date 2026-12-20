@@ -213,7 +213,7 @@ func _audio() -> void:
     U.interface_text(_reset)
     options._switch(_body,"directional","Directional sound","Hear nearby sounds from their position on the island.")
     var more := U.col(_body,U.SM)
-    _link(more,"OpenSoundDetail","Footsteps & typing","Adjust footstep levels and try keyboard sounds.","keyboard",app.open.bind("sound_detail"))
+    _link(more,"OpenSoundDetail","Footsteps & desk keys","Adjust footstep levels and try desk keypad sounds.","keyboard",app.open.bind("sound_detail"))
     _link(more,"TuneRadio","Cove Radio","Choose a station or play a song.","note",app.open.bind("tuner"))
 
 

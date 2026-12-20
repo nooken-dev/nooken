@@ -26,7 +26,7 @@ These are the Linux defaults. The original Windows client uses Browser, Code, Co
 
 1. Open **Desk keys** and choose **Edit keys**. Select a key and press **Change**.
 2. Choose **Web set**. Enter up to four HTTP or HTTPS addresses, one per line. The original Windows browser also offers **From open tabs**.
-3. On Linux, **Tile with Mousepad** pairs Firefox with Mousepad. The pages open as tabs in a single new Firefox window. The original Windows version pairs its browser with Workbench.
+3. On Linux, **Tile with Mousepad** pairs Firefox with Mousepad. The pages open as tabs in a single new Firefox window.
 4. Give the key a short name, choose a colour and an icon, then press **Save keys** or **Ctrl + S**.
 
 Drag a key onto another to exchange their positions. You can also select a key, press **Swap**, then select the other key. Use **Reset key** for its original action or the undo arrow for its last saved assignment. **Unassigned** leaves a slot free.

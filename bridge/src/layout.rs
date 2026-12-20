@@ -162,7 +162,7 @@ impl Item {
                     .extra
                     .get("relative")
                     .and_then(Value::as_str)
-                    .is_some_and(crate::workbench::relative_path)
+                    .is_some_and(crate::files::relative_path)
                 && ["line", "column"].iter().all(|k| {
                     self.extra
                         .get(*k)

@@ -24,7 +24,6 @@ static func entries(app) -> Dictionary:
             if entry[0] != "t3": actions["app_" + entry[0]] = [entry[1],entry[2]]
     else:
         actions.browser = ["Browser","browser"]
-        actions.editor = ["Code","editor"]
         actions.search = ["Locate","find"]
         if OS.get_name() == "macOS":
             actions.app_library = ["Mac apps","all_apps"]

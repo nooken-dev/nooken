@@ -38,7 +38,7 @@ The normal Windows save is `%APPDATA%\GameOS\Puffin Bay`. The tool reads only th
 The following stay outside the archive.
 
 - **External data.** Linked project directories, the original locations of imported files, external application state, device contents and Windows Credential Manager entries. Back up linked folders separately. The tool never follows a path from a project record.
-- **Kept Workbench drafts.** The local protected drafts folder and per-corner automatic recovery preferences are outside the archive. Open each corner marked **Kept drafts** and save the tabs you need before taking a backup or restoring a different island.
+- **Legacy Workbench drafts.** Protected drafts from an older installation are outside the archive.
 - **Runtime data.** Shared and separate WebView2 profiles (`Browser` and `WebCorners`), document viewer profiles, cookies, cache, website logins, logs, startup locks, loose downloads and staging copies of imports, exported patterns and snapshots. A finished import lives in `Objects`. Save any unimported original separately.
 - **Generated files.** Unfinished object imports and recognized temporary writes. Local work folders skip `node_modules`, `__pycache__`, `.cache`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache` and `.godot`. Ordinary files such as a local `.env` or Git history may still contain private information.
 - **Windows metadata.** The archive preserves file bytes, names and directory layout. It does not reproduce permissions, timestamps, alternate data streams or special filesystem attributes.

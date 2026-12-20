@@ -413,10 +413,9 @@ func run(game):
     verify(app.stage.nodes.has("shore") and app.stage.nodes.has("daylight"),"3D workbench and picture frame")
     verify(app.modules.has("devices") and app.modules.has("options"),"Device and world controls")
     verify(db.devices.printers.is_empty() and db.devices.hubs.is_empty(),"New profile waits for explicit device pairing")
-    verify(app.modules.has("studio") and app.modules.has("browser") and app.modules.has("editor"),"Work apps")
+    verify(app.modules.has("studio") and app.modules.has("browser"),"Work apps")
     verify(app.modules.has("media") and app.modules.has("workshop"),"Media and tools")
     verify(app.modules.has("versions") and app.modules.has("keypad") and app.modules.has("board"),"History, desk keys and research boards")
-    verify(app.modules.has("patterns"),"Pattern Studio")
     verify(app.stage.nodes.has("shore_pad") and app.db.objects.shore_pad.computer=="shore","Desk keys on a project workstation")
     var art=preload("res://ui/art.gd")
     var pieces=true
@@ -489,13 +488,6 @@ func run(game):
             if app.mode=="web_photo":app.back()
             media._eject()
         app.close_all()
-    if not preload("res://desktop/platform.gd").wayland() and app.modules.has("editor"):
-        app.use("gift_code")
-        await get_tree().create_timer(1.45).timeout
-        var editor=app.modules.editor
-        verify(editor.showing and editor.state.get("visible",false),"Native workbench")
-        app.close_all()
-        await check_source()
     if not preload("res://desktop/platform.gd").wayland() and app.modules.has("browser"):
         app.open("browser")
         await get_tree().create_timer(.2).timeout
@@ -516,19 +508,12 @@ func run(game):
                 if app.mode=="web_photo":app.back()
                 await get_tree().create_timer(.28).timeout
                 verify(app.mode=="browser" and browser.focused and not capture.source,"Return to browsing without storing a capture")
-        browser.toggle_split()
-        await get_tree().create_timer(.29).timeout
-        var desk=app.modules.editor
         var chat=app.modules.studio.prompt.desk
-        var left=UI.pixel_rect(browser.dock)
-        verify(desk.paired and desk.showing and desk.last_bounds.position.x>left.end.x,"Side by side browser and editor")
         chat.open()
         await get_tree().create_timer(.32).timeout
-        var wide=browser._fits_chat(chat)
+        var left=UI.pixel_rect(browser.dock)
         var right=UI.pixel_rect(chat.panel)
-        left=UI.pixel_rect(browser.dock)
-        var fits=desk.paired and desk.last_bounds.position.x>left.end.x and not desk.last_bounds.intersects(right) if wide else not desk.paired
-        verify(chat.active("browser") and not right.intersects(left) and fits and not app.service.running_id,"Codex fits the work area without sending a task")
+        verify(chat.active("browser") and not left.intersects(right) and not app.service.running_id,"Codex fits the browser without sending a task")
         app.close_all()
     report.checks=checks
     report.problems=problems
@@ -593,35 +578,6 @@ func check_notepad():
             var path=app.db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(item.filename)
             found=FileAccess.get_file_as_string(path)=="Grey heron by the tide pools.\n"
     verify(found and not paper.drafts,"Keep a note in Pockets or Locker")
-    app.close_all()
-
-func check_source():
-    var db=app.db
-    var name="dock-check.ts"
-    var path:String=db.project().path.path_join(name)
-    if not path.simplify_path().begins_with(db.root.simplify_path()+"/") or FileAccess.file_exists(path):
-        verify(false,"Isolated project path")
-        return
-    var f=FileAccess.open(path,FileAccess.WRITE)
-    if not f:
-        verify(false,"Create temporary source")
-        return
-    f.store_string("export const tide = 3\n")
-    f.close()
-    var marker:Dictionary=db.pin_sources(db.active,[{"relative":name,"cursor":{"line":1,"column":14}}])
-    verify(marker.has("pins"),"Pin a saved project file")
-    if not marker.has("pins"):return
-    app.open("quick_find",{"query":name+" source pin"})
-    var palette=app.modules.quick_find
-    await get_tree().create_timer(.21).timeout
-    verify(palette.results.size()==1 and palette.results[0].get("id","")==marker.pins[0].id,"Locate the source pin")
-    palette.follow(false)
-    var until=Time.get_ticks_msec()+6500
-    var shown=false
-    while not shown and Time.get_ticks_msec()<until:
-        await get_tree().create_timer(.10).timeout
-        shown=app.mode=="editor" and db.project().get("files",[]).any(func(doc):return doc.get("relative","")==name)
-    verify(shown and not app.modules.editor.dirty(),"Open the original in Workbench without modifying it")
     app.close_all()
 
 func _key(key:Key,down:bool):

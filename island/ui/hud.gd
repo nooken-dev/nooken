@@ -683,7 +683,7 @@ func toast(words:String,icon:="check"):
     var anchor_y := _held.position.y if _held.visible else quickbar.position.y
     U.anchor(toast_node,Control.PRESET_CENTER_BOTTOM,Vector2.ZERO,Vector2(0,anchor_y - play.size.y - U.px(U.XL)))
     if app.mode=="build":toast_node.position.y=screen.size.y-350.
-    elif app.mode in ["browser","editor","reader"]:toast_node.position.y=0.
+    elif app.mode in ["browser","reader"]:toast_node.position.y=0.
     elif app.mode:toast_node.position.y=screen.size.y-toast_node.size.y-14.
     U.pop(toast_node)
     var tween=toast_node.create_tween()

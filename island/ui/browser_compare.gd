@@ -55,8 +55,6 @@ func start(slot:=-1):
     if browser.side:browser.panel("")
     if browser.browser_full:browser._fullscreen(false,true)
     if browser.empty:browser._tab(current)
-    browser.paired=false
-    browser.app.modules.editor.leave_split()
     primary=int(browser.active_tab().id)
     target=int(browser.state.tabs[slot].id)
     last_slot=-1
@@ -85,7 +83,7 @@ func stop():
     if browser.focused:
         browser.last_ui=""
         browser._layout()
-        browser.app.args={"paired":false}
+        browser.app.args={}
         browser.app.modules.studio.remember("browser",browser.app.args)
         browser.sync()
         if browser.state.visible:browser.command("focus")
@@ -143,7 +141,7 @@ func sync():
         return
     if slot!=last_slot:
         last_slot=slot
-        browser.app.args={"paired":false,"reference":slot}
+        browser.app.args={"reference":slot}
         if browser.app.modules.studio.prompt.desk.active("browser"):browser.app.args.companion=true
         browser.app.modules.studio.remember("browser",browser.app.args)
     if browser.browser_full or browser.side or browser.find_bar.visible or browser.app.modules.studio.prompt.desk.active("browser"):

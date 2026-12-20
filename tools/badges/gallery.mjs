@@ -22,7 +22,7 @@ for (const line of ink.slice(ink.indexOf('const STROKES'), ink.indexOf('const ST
 
 const labels = {
   game: 'Puffin Bay', all_apps: 'All apps', phone: 'Island phone', work: 'Work corners',
-  agent: 'Pip', desktop_browser: 'Web on PC', editor: 'Workbench', bag: 'Pockets',
+  agent: 'Pip', desktop_browser: 'Web on PC', editor: 'Text editor', bag: 'Pockets',
   style: 'Outfits', find: 'Find', radio: 'Cove Radio', travel: 'Travel', board: 'Pinboard',
   keypad: 'Desk keys', drawer: 'Project drawer', more: 'More actions', pip: 'Picture in picture',
   previous10: 'Back 10 s', next10: 'Ahead 10 s', window_maximize: 'Maximize',

@@ -132,7 +132,7 @@ impl Launch {
         if let Some(relative) = &request.relative
             && (request.kind != "editor"
                 || request.folder.is_none()
-                || !crate::workbench::relative_path(relative))
+                || !crate::files::relative_path(relative))
         {
             return Err("Choose a file inside a Mousepad project folder.".into());
         }

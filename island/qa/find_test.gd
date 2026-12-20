@@ -1,4 +1,4 @@
-extends "res://qa/editor_test.gd"
+extends "res://qa/ui_test.gd"
 const Cards=preload("res://board/cards.gd")
 var searcher
 var suffix:=""
@@ -29,10 +29,9 @@ func top()->Dictionary:
 
 func exercise():
     await boot()
-    desk=game.modules.editor
     searcher=game.modules.quick_find
     suffix="_small" if root.size.x<1200 else ""
-    save("tidal.ts","export const water = 'Tide tables'\n")
+    FileAccess.open(db.project().path.path_join("tidal.ts"),FileAccess.WRITE).store_string("export const water = 'Tide tables'\n")
     db.projects.studio.files=[{"relative":"tidal.ts"}]
     db.profiles.stars=[{"url":"https://example.org/harbour","title":"Tidal annotations","folder":"Research"}]
     db.profiles.sessions.paper={"urls":["https://example.org/tide?secret=omit","https://example.org/ferry"],
@@ -63,7 +62,7 @@ func exercise():
         check(searcher.results.size()==4 and not searcher.results.any(func(item): return item.type=="tab"),"Linux indexes files, cards and saved links without importing private browser tabs")
     else:
         check(searcher.results.size()==5,"Project and island files, research, favorites and unvisited tabs share a search")
-    check(not game.modules.browser.current_workspace and not desk.launched,"Searching does not instantiate an editor or browse to a web page")
+    check(not game.modules.browser.current_workspace and not game.pages.has("editor"),"Searching does not instantiate an editor or browse to a web page")
     await capture("find_tide"+suffix)
     if game.feeds.nested:
         await keyboard(KEY_TAB)
@@ -103,27 +102,8 @@ func exercise():
         await done()
         return
     if failures:await done();return
-    await click(searcher.action)
-    check(game.mode=="editor" and db.active=="studio","Use the pin from another corner")
-    var ok=await until(READY+" && ed.getValue().includes('Tide tables')",9500)
-    check(ok==true and await until("ed.getPosition().column===9")==true,"Open a source marker at its exact position")
-    if not ok:await done();return
-    await js("ed.setValue('draft while looking elsewhere')")
-    await desk.prepare_quit()
-    await js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',code:'KeyK',ctrlKey:true,altKey:true,cancelable:true}))")
-    await settle(.46)
-    check(game.mode=="quick_find" and not desk.showing,"Shortcut reaches the palette from the native editor")
-    if game.mode!="quick_find":await done();return
-    await keyboard(KEY_ESCAPE)
-    await settle()
-    check(game.mode=="editor" and await js("ed.getValue()==='draft while looking elsewhere'")==true and desk.dirty(),"Cancel returns to the same dirty buffer")
-    game.close_all()
-    await invoke()
-    await search("tidal.ts workbench")
-    check(top().get("type")=="code","Find a saved tab by name and tool")
-    await keyboard(KEY_ENTER)
-    await settle()
-    check(game.mode=="editor" and await js("ed.getValue()==='draft while looking elsewhere'")==true,"Switch back to the existing model")
+    await search("tidal.ts project file")
+    check(top().get("type")=="code","Find a remembered file by name")
     game.close_all()
     game.equip("pocket_usb")
     await invoke()

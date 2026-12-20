@@ -23,12 +23,10 @@ static func save(target:Node, module, file:String, output:String)->bool:
             return false
         child.convert(vp.get_format())
         vp.blit_rect(child,Rect2i(Vector2i.ZERO,b.size),b.position)
-        var side=target.modules.editor
-        var compare:bool=file=="browser.png" and module.compare.active() and module.state.get("reference")!=null
-        if compare:side=module.compare
-        if compare or (file=="browser.png" and side.paired):
+        if file=="browser.png" and module.compare.active() and module.state.get("reference")!=null:
+            var side=module.compare
             if side.command("capture").has("error"):return false
-            var second=target.db.root.path_join("reference.png" if compare else "workbench.png")
+            var second=target.db.root.path_join("reference.png")
             for j in 45:
                 await target.get_tree().create_timer(.04).timeout
                 if not FileAccess.file_exists(second):continue
