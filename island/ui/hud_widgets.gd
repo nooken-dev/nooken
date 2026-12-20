@@ -24,7 +24,12 @@ var _cards: Dictionary[String, Button] = {}
 var _offered: Dictionary[String, bool] = {}
 var _captions: Dictionary[String, String] = {}
 var _heights: Dictionary[String, Callable] = {}
+var _stack := Control.new()
 var _edge := RESIZE.new()
+var _toggle: Button
+var _collapsed := false
+var _toggle_alpha := 0.
+var _toggle_fade: Tween
 var _time: HBoxContainer
 var _clock_info: VBoxContainer
 var _local_weather: Label
@@ -46,10 +51,18 @@ func setup(ui) -> void:
     mouse_filter = Control.MOUSE_FILTER_PASS
     set_process_input(false)
     _accept_drops(self)
+    _stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(_stack)
+    U.fill(_stack)
     add_child(_edge)
     _edge.setup(self)
-    mouse_entered.connect(_edge.update_hover, CONNECT_DEFERRED)
-    mouse_exited.connect(_edge.update_hover, CONNECT_DEFERRED)
+    _toggle = U.round_btn(self, "collapse", "Collapse widgets", _toggle_widgets, U.COMPACT)
+    _toggle.name = "ToggleWidgets"
+    _toggle.modulate.a = 0.
+    _toggle.minimum_size_changed.connect(reflow, CONNECT_DEFERRED)
+    _watch_controls(self)
+    _watch_controls(_edge)
+    _watch_controls(_toggle)
     _build_clock()
     U.watch_palette(self, _refresh_style)
     U.watch_draw(self)
@@ -80,13 +93,12 @@ func _build_clock() -> void:
 
 
 func create_card(id: String, title: String, open: Callable, measure_height := Callable()) -> Button:
-    var card := U.button(self, "", open, U.CLEAR, &"hud_widgets.ink", "", 0, 0, U.R_FRAME)
+    var card := U.button(_stack, "", open, U.CLEAR, &"hud_widgets.ink", "", 0, 0, U.R_FRAME)
     card.hide()
     card.accessibility_name = title
     card.accessibility_description = "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
     card.gui_input.connect(_card_input.bind(id, card))
-    card.mouse_entered.connect(_edge.update_hover, CONNECT_DEFERRED)
-    card.mouse_exited.connect(_edge.update_hover, CONNECT_DEFERRED)
+    _watch_controls(card)
     _accept_drops(card, _drag.bind(id))
     _cards[id] = card
     _offered[id] = false
@@ -219,6 +231,41 @@ func _visible_ids() -> Array[String]:
     return _order.filter(func(id: String): return _cards.has(id) and _cards[id].visible)
 
 
+func _watch_controls(control: Control) -> void:
+    control.mouse_entered.connect(_update_controls, CONNECT_DEFERRED)
+    control.mouse_exited.connect(_update_controls, CONNECT_DEFERRED)
+    control.focus_entered.connect(_update_controls, CONNECT_DEFERRED)
+    control.focus_exited.connect(_update_controls, CONNECT_DEFERRED)
+
+
+func _update_controls() -> void:
+    if not is_inside_tree(): return
+    var over := get_viewport().gui_get_hovered_control()
+    var focus := get_viewport().gui_get_focus_owner()
+    var reveal := _dragged.is_empty() and (
+        over == self or (over and is_ancestor_of(over)) or (focus and is_ancestor_of(focus)))
+    _edge.update_hover(reveal and not _collapsed)
+    var target := 1. if _collapsed or reveal else 0.
+    if target == _toggle_alpha: return
+    _toggle_alpha = target
+    if _toggle_fade: _toggle_fade.kill()
+    _toggle_fade = U.motion(_toggle, func(alpha: float): _toggle.modulate.a = alpha,
+        _toggle.modulate.a, target, .12, U.QUINT)
+
+
+func _toggle_widgets() -> void:
+    _collapsed = not _collapsed
+    if not _dragged.is_empty(): _clear_drag()
+    _stack.visible = not _collapsed
+    if _collapsed: _edge.hide()
+    var label := "Expand widgets" if _collapsed else "Collapse widgets"
+    U.glyph_icon(_toggle, "full" if _collapsed else "collapse", U.INK)
+    _toggle.accessibility_name = label
+    _toggle.tooltip_text = label
+    reflow()
+    _update_controls()
+
+
 func available_ids() -> Array[String]:
     return _order.filter(func(id: String): return _cards.has(id))
 
@@ -244,47 +291,59 @@ func reflow() -> void:
     _laying_out = true
     var shown := _visible_ids()
     if not _dragged.is_empty() and (not show_widgets or _dragged not in shown): _clear_drag()
+    var previous := get_rect()
     var changed := visible != (show_widgets and not shown.is_empty())
     visible = show_widgets and not shown.is_empty()
     if visible:
         var bounds: Rect2 = _ui.widget_space()
-        var maximum := mini(WIDTH_LIMITS.y, int(bounds.size.x) - U.px(U.ICON_MD))
-        var width := maxi(1, mini(width_px, maximum))
-        var wanted := U.px(U.GAP) * (shown.size() - 1)
-        for id in shown:
-            if _heights.has(id):
-                wanted += int(_heights[id].call(width, false))
-                continue
-            match id:
-                "printer": wanted += U.px(U.TILE_LG) + U.px(U.SECTION)
-                "clock": wanted += U.px(U.TILE_SM)
-                _: wanted += U.px(U.WIDGET_HEIGHT)
-        var small := wanted > bounds.size.y
-        var resized_cards := width != actual_width or small != compact
-        actual_width = width
-        compact = small
-        if resized_cards: presentation_changed.emit()
-        _fit_clock()
-        var gap := U.px(U.SNUG if compact else U.GAP)
-        var height := gap * (shown.size() - 1)
-        for id in shown:
-            var card := _cards[id]
-            var h := U.px(U.HERO) if compact else U.px(U.WIDGET_HEIGHT)
-            if _heights.has(id): h = int(_heights[id].call(actual_width, compact))
-            elif id == "printer": h = int(card.custom_minimum_size.y)
-            elif id == "clock":
-                var content := ceili(_time.get_combined_minimum_size().y)
-                if game_style: content += 2 * U.px(U.SM)
-                h = maxi(U.px(U.HERO) if compact else U.px(U.ROW_LG), content)
-            card.size = Vector2(actual_width, h)
-            height += ceili(card.size.y)
-        size = Vector2(actual_width, height)
-        position = Vector2(bounds.position.x, bounds.end.y - height)
-        _edge.fit(maximum)
-        _place(shown, gap, false)
-        changed = changed or resized_cards
+        _toggle.reset_size()
+        if _collapsed:
+            _toggle.position = Vector2.ZERO
+            size = _toggle.size
+            position = Vector2(bounds.position.x, bounds.end.y - size.y)
+        else:
+            _layout_stack(shown, bounds)
+        changed = changed or get_rect() != previous
     if changed: _ui.shortcuts.relayout.call_deferred()
     _laying_out = false
+
+
+func _layout_stack(shown: Array[String], bounds: Rect2) -> void:
+    var maximum := mini(WIDTH_LIMITS.y, int(bounds.size.x) - U.px(U.ICON_MD))
+    var width := maxi(1, mini(width_px, maximum))
+    var wanted := U.px(U.GAP) * (shown.size() - 1)
+    for id in shown:
+        if _heights.has(id):
+            wanted += int(_heights[id].call(width, false))
+            continue
+        match id:
+            "printer": wanted += U.px(U.TILE_LG) + U.px(U.SECTION)
+            "clock": wanted += U.px(U.TILE_SM)
+            _: wanted += U.px(U.WIDGET_HEIGHT)
+    var small := wanted + _toggle.size.y > bounds.size.y
+    var resized_cards := width != actual_width or small != compact
+    actual_width = width
+    compact = small
+    if resized_cards: presentation_changed.emit()
+    _fit_clock()
+    var gap := U.px(U.SNUG if compact else U.GAP)
+    var height := gap * (shown.size() - 1)
+    for id in shown:
+        var card := _cards[id]
+        var h := U.px(U.HERO) if compact else U.px(U.WIDGET_HEIGHT)
+        if _heights.has(id): h = int(_heights[id].call(actual_width, compact))
+        elif id == "printer": h = int(card.custom_minimum_size.y)
+        elif id == "clock":
+            var content := ceili(_time.get_combined_minimum_size().y)
+            if game_style: content += 2 * U.px(U.SM)
+            h = maxi(U.px(U.HERO) if compact else U.px(U.ROW_LG), content)
+        card.size = Vector2(actual_width, h)
+        height += ceili(card.size.y)
+    size = Vector2(actual_width, height)
+    position = Vector2(bounds.position.x, bounds.end.y - height)
+    _toggle.position = Vector2(maxf(0., actual_width - _toggle.size.x), -_toggle.size.y)
+    _edge.fit(maximum)
+    _place(shown, gap, false)
 
 
 func _stop_slide(id: String) -> void:
@@ -357,7 +416,7 @@ func _drag(at: Vector2, id: String) -> Variant:
     _centers.clear()
     for key in shown: _centers.append(_cards[key].get_rect().get_center().y)
     _dragged = id
-    _edge.update_hover()
+    _update_controls()
     _slot = shown.find(id)
     _grab = at
     var card := _cards[id]
@@ -416,7 +475,7 @@ func _clear_drag() -> void:
         _cards[_dragged].z_index = 0
         _cards[_dragged].mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
     _dragged = ""
-    _edge.update_hover()
+    _update_controls()
     _slot = -1
     set_process_input(false)
     queue_redraw()

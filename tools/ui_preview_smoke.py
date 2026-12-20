@@ -82,6 +82,18 @@ frame.onload = () => {
             'The gauge and divider adapt together at '+width)
       check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
             'The clock shows the date and time at '+width)
+      const toggle = get('.widget-collapse'), column = get('.widget-column'), edge = get('.widget-edge')
+      const expanded = column.getBoundingClientRect()
+      toggle.focus()
+      toggle.click()
+      const collapsed = column.getBoundingClientRect()
+      check(toggle.getAttribute('aria-expanded') === 'false' && !clock.offsetHeight && !edge.offsetHeight &&
+            collapsed.width === toggle.offsetWidth && collapsed.left === expanded.left && collapsed.bottom === expanded.bottom,
+            'Collapsing leaves one corner button at '+width)
+      toggle.click()
+      check(toggle.getAttribute('aria-expanded') === 'true' && doc.activeElement === toggle &&
+            column.getBoundingClientRect().width === expanded.width && clock.offsetHeight && edge.offsetHeight,
+            'Restoring keeps width and focus at '+width)
       for (const id of bay.ids) {
         bay.go(id, true)
         const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud

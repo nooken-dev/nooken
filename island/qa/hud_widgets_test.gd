@@ -33,12 +33,14 @@ func run() -> void:
         "The monitor retains full metric names for tooltips and accessibility")
     await _sizes()
     await _gestures()
+    await _collapse("desktop-light")
     await _edit_hud()
     game.modules.options.set_theme_index(0)
     check(U.Palette.dark,"Switch the same column to dark appearance")
     await settle()
     _verify_column("dark game theme")
     await _snap("dark")
+    await _collapse("desktop-dark", true)
     await _compact()
     await _clock_without_plugins()
     game.quittable = true
@@ -209,6 +211,42 @@ func _action(id: String) -> void:
     await settle()
 
 
+func _collapse(tag: String, keyboard := false) -> void:
+    var toggle := widgets.get_node("ToggleWidgets") as Button
+    var edge: Control = widgets.get_node("WidgetWidthHandle")
+    var clock: Button = widgets._cards.clock
+    var expanded: Rect2 = widgets.get_rect()
+    var order: Array[String] = widgets._visible_ids()
+    var width: int = widgets.width_px
+    var hover := InputEventMouseMotion.new()
+    hover.position = clock.get_global_rect().get_center()
+    hover.global_position = hover.position
+    root.push_input(hover, true)
+    await settle()
+    check(toggle.accessibility_name == "Collapse widgets" and is_equal_approx(toggle.modulate.a, 1.),
+        "Hover reveals the collapse action " + tag)
+    await _snap("collapse-" + tag)
+    await press(toggle)
+    await settle()
+    check(toggle.accessibility_name == "Expand widgets" and is_equal_approx(toggle.modulate.a, 1.)
+        and not edge.is_visible_in_tree() and not clock.is_visible_in_tree(),
+        "Collapse leaves the restore icon visible " + tag)
+    var collapsed: Rect2 = widgets.get_rect()
+    check(collapsed.size == toggle.size and collapsed.position.x == expanded.position.x
+        and is_equal_approx(collapsed.end.y, expanded.end.y), "Restore icon sits in the same HUD corner " + tag)
+    await _snap("collapsed-" + tag)
+    if keyboard:
+        toggle.grab_focus()
+        await _key(KEY_ENTER)
+    else:
+        await press(toggle)
+    await settle()
+    check((not keyboard or toggle.has_focus()) and clock.is_visible_in_tree() and widgets.get_rect().is_equal_approx(expanded)
+        and widgets.width_px == width and widgets._visible_ids() == order,
+        "Restoring keeps the widget width and order " + tag)
+    toggle.release_focus()
+
+
 func _edit_hud() -> void:
     var cursor: Vector2 = widgets._cards.watch.get_global_rect().get_center()
     for down in [true,false]:
@@ -256,10 +294,12 @@ func _compact() -> void:
     check(game.ui.date.is_visible_in_tree() and not game.ui.date.text.is_empty(),
         "The clock keeps its date on a narrow display")
     await _snap("compact")
+    await _collapse("compact-dark")
     game.modules.options.set_theme_index(1)
     await settle()
     _verify_column("small viewport in light appearance")
     await _snap("compact-light")
+    await _collapse("compact-light")
     check(widgets.width_px == 544 and widgets.actual_width < 544,
         "Small screens keep the preferred width but fit the usable area")
     root.size = Vector2i(1920,1080)
