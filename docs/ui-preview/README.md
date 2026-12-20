@@ -16,6 +16,8 @@ The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you see host-render
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
+Open [System](../ui-preview.html#system) to see the running development version and try **Check for updates**. Both install choices use sample commits. Cancel the restart to return to System or choose **Save and restart** to see the newer version.
+
 The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and scroll the dock to reach additional controls. Right-click a running window for actions such as Maximize and Close. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.
 
 In [Window appearance](../ui-preview.html#window_style), open **Windows** to show several windows inside one desktop. Choose running apps on this workspace, the island map or a view from the island camera. The layout picker here affects only the preview. Drag floating windows to an edge to try snapping. Scroll through Niri columns with the mouse wheel. App content starts at actual pixel size. Use **Fit entire window** to see all of a large app. Your open apps keep their size and position.

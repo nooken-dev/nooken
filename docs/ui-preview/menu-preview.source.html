@@ -1195,11 +1195,15 @@ function confirmAction(heading, description, button) {
 }
 function dialog(type){
   const busy=type==='quit_busy'
-  if(type!=='quit'&&!busy)return
+  const update=type==='update'
+  if(type!=='quit'&&!busy&&!update)return
   const warning=busy?'<div class="quit-warnings">'+icon('agent')+'<p>A Codex task is still running.</p>'+icon('computer')+
     '<p>Save your Linux work. Closing this session disconnects Wayland apps.</p></div>':''
-  const choices=action('Stay here','cancel','','cancel')+action(busy?'Quit anyway':'Save and quit','island','','danger')
-  openDialog('Leave Puffin Bay?','<p>Your island saves automatically.</p>'+warning+'<div class="actions">'+choices+'</div>',
+  const choices=action('Stay here','cancel','','cancel')+
+    action(update?'Save and restart':busy?'Quit anyway':'Save and quit',update?'restart_game':'island','','danger')
+  const message=update?'Puffin Bay will save your island and open '+nextBuild+'. Save any work in your open apps first.':
+    'Your island saves automatically.'
+  openDialog(update?'Restart Puffin Bay?':'Leave Puffin Bay?','<p>'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
     '.actions .cancel','confirmation game-quit')
   modal.querySelector('.strip>.round').remove()
   modal.style.zoom=bay.nativeCanvasScale()||1
@@ -1239,6 +1243,7 @@ if(key){
 if(task){
 if(task==='quit')dialog('quit')
 if(task==='quit_busy')dialog('quit_busy')
+if(task==='restart_game'){modal.close();runningBuild=nextBuild;gameUpdate='current';island()}
 if(task==='chapters')bay.openNavigation(b)
 if(task==='fps')openOptions(b,'Frame rate limit',limits,values.fps,i=>{values.fps=i;render(false,'[data-do="fps"]')})
 if(task==='cancel')modal.close()

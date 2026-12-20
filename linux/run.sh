@@ -17,19 +17,29 @@ if [[ ${1:-} == --mcp ]]; then
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export PUFFIN_PROJECT="${PUFFIN_SOURCE_PROJECT:-$repo}"
-export PUFFIN_GAME_CONFIG_SOURCE="${PUFFIN_GAME_CONFIG_SOURCE:-$repo/island/game.toml}"
 export PUFFIN_CODEX_EVENTS="${PUFFIN_CODEX_EVENTS:-1}"
 export PUFFIN_OPENCODE_EVENTS="${PUFFIN_OPENCODE_EVENTS:-1}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$cache/target}"
+managed=${PUFFIN_PLAYER_BUILD:-}
+prepared=${PUFFIN_PLAYER_PREPARED:-}
+if [[ -z ${PUFFIN_BUILD_REVISION:-} ]]; then
+  export PUFFIN_BUILD_REVISION="$(git rev-parse --verify HEAD 2>/dev/null || :)"
+fi
+if [[ -z $managed ]]; then
+  export PUFFIN_GAME_CONFIG_SOURCE="${PUFFIN_GAME_CONFIG_SOURCE:-$repo/island/game.toml}"
+fi
 if (( host )); then
   # Never replace the .so, game assets or rendering settings of a WSLg run.
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin-fast/puffin"
 fi
-game="$cache/island"
+game="${managed:-$cache}/island"
+compositor=${PUFFIN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
 godot="${GODOT:-godot}"
 if [[ $host == 0 && -z ${GODOT:-} && -x "$cache/wayland-engine/godot-4.8" ]]; then
   godot="$cache/wayland-engine/godot-4.8"
+elif [[ -z ${GODOT:-} && -n $managed && -x "$managed/engine/godot" ]]; then
+  godot="$managed/engine/godot"
 fi
 # Stock Godot 4.8 retains an fd for every new Wayland cursor image.
 # Our private build fixes that leak. Other builds use a sprite for bitmaps.
@@ -43,7 +53,11 @@ case "$profile" in
   release) build_flags=(--release) ;;
   *) echo "Set PUFFIN_PROFILE to debug or release." >&2; exit 2 ;;
 esac
-if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${XDG_RUNTIME_DIR:-}" ]]; then
+private_build=0
+if [[ -n $managed && ${1:-} == --prepare || ${1:-} == --update-smoke ]]; then
+  private_build=1
+fi
+if (( !private_build )) && [[ -z "${WAYLAND_DISPLAY:-}" || -z "${XDG_RUNTIME_DIR:-}" ]]; then
   echo "Start inside a Wayland desktop or a WSLg session." >&2
   exit 2
 fi
@@ -53,29 +67,35 @@ if ! command -v "$godot" >/dev/null; then
 fi
 mkdir -p "$cache"
 # Keep the lock in this shell. An app or tray process may outlive the game.
-exec 9>"$cache/session.lock"
-flock -n 9 || { echo "Puffin Bay is already building or running."; exit 1; }
+if (( !private_build )); then
+  exec 9>"$cache/session.lock"
+  flock -n 9 || { echo "Puffin Bay is already building or running."; exit 1; }
+fi
 
 # The Windows mount can be very slow for imports. Keep imported assets and
 # the Linux .so files in a dedicated, locally generated project.
-if [[ ! -d "$game" ]]; then
-  mkdir "$game"
-  touch "$game/.puffin-runtime"
+if [[ $prepared != 1 ]]; then
+  if [[ ! -d "$game" ]]; then
+    mkdir -p "$game"
+    touch "$game/.puffin-runtime"
+  fi
+  [[ -f "$game/.puffin-runtime" && ! -L "$game" && -f island/project.godot ]] || {
+    echo "Unexpected runtime folder at $game" >&2; exit 1;
+  }
+  rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
+    --exclude='/game.local.toml' --exclude='/config.d/*.local.toml' \
+    --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
+  mkdir -p "$game/bin"
+  if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
+  if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
+  cargo build --locked --manifest-path linux/bridge/Cargo.toml "${build_flags[@]}"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
+  make --no-print-directory -C linux/compositor OUT="$compositor"
 fi
-[[ -f "$game/.puffin-runtime" && ! -L "$game" && -d island && -f island/project.godot ]] || {
-  echo "Unexpected runtime folder at $game" >&2; exit 1;
-}
-rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
-  --exclude='/game.local.toml' --exclude='/config.d/*.local.toml' \
-  --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
-mkdir -p "$game/bin"
-if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
-if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
-cargo build --locked --manifest-path linux/bridge/Cargo.toml "${build_flags[@]}"
-install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
-compositor=${PUFFIN_COMPOSITOR_BUILD:-$cache/compositor}
-make --no-print-directory -C linux/compositor OUT="$compositor"
 export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
+[[ -s $PUFFIN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
+  echo "Puffin Bay's Linux libraries are missing." >&2; exit 1;
+}
 
 # WSLg already supplies Windows audio. Some launches through a shortcut
 # miss the Pulse socket environment, leaving Chrome with no microphone.
@@ -115,22 +135,28 @@ case "$renderer" in
     ;;
   *) echo "Set PUFFIN_RENDERER to auto, forward, system or gl." >&2; exit 2 ;;
 esac
-if [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 ]] ||
-   [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$cache/imported" -print -quit 2>/dev/null || :)" ]] ||
-   [[ ! -f "$cache/imported" ]]; then
+build_cache=${managed:-$cache}
+if [[ $prepared != 1 ]] && {
+  [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 || ! -f "$build_cache/imported" ]] ||
+  [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$build_cache/imported" -print -quit 2>/dev/null || :)" ]];
+}; then
   echo "Importing island assets with Linux Godot…"
-  "$godot" "${opts[@]}" --headless --import 9>&- >"$cache/import.log" 2>&1 || { tail -50 "$cache/import.log" >&2; exit 1; }
-  if grep -qE '^(SCRIPT ERROR|ERROR):' "$cache/import.log"; then
-    grep -m 12 -E '^(SCRIPT ERROR|ERROR):' "$cache/import.log" >&2
+  "$godot" "${opts[@]}" --headless --import 9>&- >"$build_cache/import.log" 2>&1 || { tail -50 "$build_cache/import.log" >&2; exit 1; }
+  if grep -qE '^(SCRIPT ERROR|ERROR):' "$build_cache/import.log"; then
+    grep -m 12 -E '^(SCRIPT ERROR|ERROR):' "$build_cache/import.log" >&2
     exit 1
   fi
-  touch "$cache/imported"
+  touch "$build_cache/imported"
 fi
 if (( host )); then
   /usr/bin/python3 -B linux/presenter/pack.py "$cache" "$godot"
   opts=()
 fi
 if [[ ${1:-} == --prepare ]]; then exit 0; fi
+if [[ ${1:-} == --update-smoke ]]; then
+  "$godot" "${opts[@]}" --headless --audio-driver Dummy --script res://qa/update_smoke.gd 9>&-
+  exit $?
+fi
 if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?

@@ -225,6 +225,10 @@ func _boot():
         else: test.run.call_deferred(self)
     if db.warning:toast(db.warning,"help")
     elif db.debug_console_delivery:toast("Debug Console delivered to "+db.title(db.debug_console_delivery),"bag")
+    var player_ready := OS.get_environment("PUFFIN_PLAYER_READY")
+    if not player_ready.is_empty():
+        var ready := FileAccess.open(player_ready,FileAccess.WRITE)
+        if ready: ready.store_string(OS.get_environment("PUFFIN_BUILD_REVISION"))
 
 func _loading(message: String, progress: float) -> void:
     if not startup: return
@@ -1485,7 +1489,7 @@ func _notification(what):
             stage.footpath.cancel()
         if initialized and mode=="build" and builder.has_gesture():builder.reset()
 
-func request_quit():
+func request_quit(exit_code := 0):
     if checking_quit:return
     _stop_file_picker()
     if initialized and not quittable and modules.has("options"):
@@ -1495,7 +1499,7 @@ func request_quit():
             return
     checking_quit=true
     await shutdown()
-    get_tree().quit()
+    get_tree().quit(exit_code)
 
 func _main_profile() -> String:
     return Platform.session_folder(qa_path)

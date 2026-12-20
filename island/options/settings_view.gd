@@ -29,6 +29,11 @@ var _detail: Label
 var _reset: Button
 var _managed: Label
 var _characters: AgentCharacters
+var _update_status: Label
+var _update_check: Button
+var _update_client: Button
+var _update_github: Button
+var _update_restart: Button
 
 
 func setup(controller, args: Dictionary) -> void:
@@ -43,6 +48,7 @@ func setup(controller, args: Dictionary) -> void:
     var page := _book.scroll_page()
     _body = U.col(page,U.XL)
     _managed = _hint(page,"Some settings are managed in the game configuration.")
+    options.player_update.changed.connect(_refresh_update)
     select(category)
 
 
@@ -322,6 +328,7 @@ func _system() -> void:
         _link(tools,"OpenSystem","Computer settings","System sound, power, date and accounts.","sliders",app.open.bind("system_panel"))
     _link(tools,"Backups","Island backups","Find tools for backup and recovery.","history",app.open.bind("backup"))
     _link(tools,"OpenStockSettings","Stock settings","Edit configuration values, colors and shortcuts.","sliders",app.open.bind("stock_settings"))
+    _game_updates()
     _resources()
     _rule()
     var session := _group("End session")
@@ -350,6 +357,62 @@ func _resources() -> void:
     _stats = _hint(usage,"")
     _stats.name = "ResourceMemory"
     U.interface_text(_stats)
+
+
+func _game_updates() -> void:
+    var update = options.player_update
+    var section := _group("Game updates")
+    var version := _hint(section,"Version  " + update.version())
+    version.name = "GameVersion"
+    U.interface_text(version)
+    if not update.supported():
+        _hint(section,"In-game updates are available in the Linux player launcher.")
+        return
+    _update_status = _hint(section,"")
+    _update_status.name = "GameUpdateStatus"
+    var controls := U.col(section,U.SM)
+    _update_check = _update_button(controls,"CheckGameUpdate","Check for updates",update.check,"reload")
+    _update_client = _update_button(controls,"BuildGameUpdate","Build on this device",update.prepare.bind("client"),"build")
+    _update_github = _update_button(controls,"DownloadGameUpdate","Download GitHub build",update.prepare.bind("github"),"download")
+    _update_restart = _update_button(controls,"RestartForUpdate","Restart to update…",_restart_for_update,"reload",true)
+    _refresh_update()
+
+
+func _update_button(parent: Control, id: String, words: String, action: Callable, icon: String, primary := false) -> Button:
+    var button := U.button(parent,words,action,U.ACTIVE if primary else U.FOG,U.ACTIVE_INK if primary else U.INK,icon,U.TOOL)
+    button.name = id
+    button.set_meta(&"agent_private",true)
+    button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+    return button
+
+
+func _refresh_update() -> void:
+    if _current != "system" or not is_instance_valid(_update_status): return
+    var update = options.player_update
+    var busy: bool = update.working()
+    var ready: bool = update.state == "ready"
+    var available: bool = not update.target.is_empty() and not busy and not ready and update.state != "current"
+    _update_check.visible = not ready
+    _update_check.disabled = busy
+    _update_client.visible = available
+    _update_github.visible = available
+    _update_restart.visible = ready
+    _update_restart.disabled = busy
+    match update.state:
+        "checking": _update_status.text = "Checking GitHub main…"
+        "current": _update_status.text = "You’re running the latest commit on GitHub main."
+        "available": _update_status.text = "%s is available from GitHub main." % update.version(update.target)
+        "downloading": _update_status.text = "Downloading and verifying the update ZIP…"
+        "building": _update_status.text = "Building Puffin Bay on this device…"
+        "validating": _update_status.text = "Testing the new build with a temporary island…"
+        "ready": _update_status.text = "%s is ready. Restart to update the game and its agent tools." % update.version(update.target)
+        "error": _update_status.text = update.problem
+        _: _update_status.text = "Check GitHub main for a newer development build."
+
+
+func _restart_for_update() -> void:
+    if options.player_update.state == "ready" and not options.player_update.working():
+        app.open("confirm_quit",{"update_restart":true})
 
 
 func refresh() -> void:

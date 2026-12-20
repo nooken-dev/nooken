@@ -14,9 +14,22 @@ On the configured Windows PC, open **Start** and search for **Puffin Bay**. The 
 wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/play.sh
 ```
 
-To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The launcher runs a private snapshot of the current local Git commit under `~/.cache/puffin/player` and watches `island/game.toml` and `island/config.d/*.toml` in the checkout. Save work in your Linux apps before quitting to load a new build. For development, to run uncommitted code, use `bash linux/run.sh`.
+To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The first launch builds a private snapshot of the local Git commit. The launcher keeps installed revisions under `~/.local/opt/puffin-bay/player`. Put local overrides in `island/game.local.toml` or set `PUFFIN_GAME_CONFIG` to the path of a TOML patch. Use `bash linux/run.sh` for uncommitted development.
 
 On a configured Linux desktop, run `bash linux/run.sh` inside the repository. [Live agent controls](../linux/mcp/README.md) are on by default and follow `game.session.agent_tools_enabled` in [game.toml](../island/game.toml). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
+
+## Game updates
+
+Start the x86-64 Linux player with `bash linux/play.sh`. Open **Settings → System → Game updates** to see the running `hash/dev` version and check GitHub `main`.
+
+- **Download GitHub build** installs the compiled Linux player from GitHub Actions. The ZIP includes Godot and both native libraries. An explicitly configured or installed patched engine still takes priority.
+- **Build on this device** downloads the source ZIP from the same commit and uses the [local build tools](#build-on-linux). Actions publishes this ZIP before the Linux build finishes.
+
+Both choices verify the published SHA-256 and start the candidate with a temporary island. Once it is ready, **Restart to update** saves the current island, closes the game and starts the candidate. If startup fails, the launcher reopens the previous revision. The launcher's `update.log` records build and preflight results.
+
+The development repository is private. The updater uses `gh auth login` credentials on Linux and can also use the Windows GitHub CLI login in WSL. For a dedicated player, create a fine-grained token with **Contents** read access to `milewski/puffin-bay` and store it in `~/.config/puffin-bay/github-token` with mode `0600`.
+
+The managed player installs the Puffin Bay MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../linux/mcp/README.md#connect-a-client) to refresh its tool list.
 
 ## Wi-Fi and Bluetooth
 
