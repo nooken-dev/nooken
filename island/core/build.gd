@@ -80,6 +80,8 @@ func setup(controller):
     lines.mesh=PlaneMesh.new()
     lines.material_override=ShaderMaterial.new()
     lines.material_override.shader=GRID
+    # The transparent floor grid sorts before the placement footprint.
+    lines.material_override.render_priority=-2
     lines.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     lines.visible=false
     stage.add_child(lines)
@@ -586,7 +588,7 @@ func room_plan(at:Vector2)->Dictionary:
             items.append(db.create(side,seed+"_"+str(n),pos,angle+PI*.5*sign_dir,tint));n+=1
     return {"put":items,"tiles":paths}
 
-func _ghost_meshes(objects:Array):
+func _ghost_meshes(objects:Array,opaque:bool):
     for c in ghosts.get_children():c.free()
     overlays.clear()
     supports.clear()
@@ -613,15 +615,15 @@ func _ghost_meshes(objects:Array):
         footprint.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         holder.add_child(footprint)
         footprint.position.y=.021
-        Props.alpha(node,.22 if o.kind!="roof" else .44)
+        if not opaque:Props.alpha(node,.22 if o.kind!="roof" else .44)
         overlays.append(footprint)
         supports.append(holder)
 
-func _set_ghost(items:Array,valid:bool):
-    var signature:=""
+func _set_ghost(items:Array,valid:bool,opaque:=false):
+    var signature:=str(opaque)
     for o in items:signature+=o.id+"-"+o.kind+"-"+str(o.style)+";"
     if supports.size()!=items.size() or signature!=ghosts.get_meta("signature",""):
-        _ghost_meshes(items)
+        _ghost_meshes(items,opaque)
         ghosts.set_meta("signature",signature)
     var poses:Dictionary={}
     for i in items.size():
