@@ -115,10 +115,10 @@ func exercise():
     if game.mode!="storage" or not pk.item_buttons.has(reader.id):
         await done()
         return
-    await click(pk.item_buttons[reader.id])
+    await click(control("MoveToPockets_"+reader.id))
     await settle()
-    check(db.objects[reader.id].holder=="bag" and control("StoredCount").text=="0 / 0","Single click takes the filtered note")
-    await click(pk.item_buttons[extra.id])
+    check(db.objects[reader.id].holder=="bag" and control("StoredCount").text=="0 / 0","Move to Pockets takes the filtered note")
+    await click(control("StoreHere_"+extra.id))
     await settle()
     check(db.objects[extra.id].holder==drive and int(db.objects[extra.id].slot)==253,"Reuse a gap in the drive without shuffling other reports")
     check(FileAccess.get_file_as_string(folder.path_join(reader.filename))=="Field report · 254\n","Original Windows bytes stay unchanged")

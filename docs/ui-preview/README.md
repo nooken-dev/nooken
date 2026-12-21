@@ -46,7 +46,7 @@ Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu)
 
 Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
 
-Open the chest on the island to try [Storage](../ui-preview.html#storage). **Inside** and **Pockets** share the same sample items as the Pockets screen. Search or turn pages in the chest, click a file to take it out, and right-click for item details. The photo viewer’s **Display in a frame** action lists compatible holders and shows **Swap** when the selected frame already holds a print.
+Right-click the chest on the island to open [Storage](../ui-preview.html#storage). **Store here** moves a compatible item from Pockets and **Move to Pockets** takes a stored item out. Select the item name for details. Use **Import files** in Storage, Pockets, or Locker to choose local files. The photo viewer’s **Display in a frame** action lists compatible holders and shows **Swap** when the selected frame already holds a print.
 
 In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or Ctrl + S. **Your layouts** opens from Builder’s folder button or from the Build catalog. Rename, forget, or place a saved set. The layout library and inventory reset with the preview session.
 

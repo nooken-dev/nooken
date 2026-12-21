@@ -10,7 +10,7 @@ var inside: bool
 var prefix: String
 var contents: Array
 var matches: Array
-var grid: GridContainer
+var rows: VBoxContainer
 var counter: Label
 var previous: Button
 var next: Button
@@ -28,10 +28,9 @@ func render(app, split: BoxContainer, items: Array, on_left: bool):
     state = opts[prefix]
     var panel := U.col(split, U.SNUG)
     U.stretch(panel, true)
-    var head := U.row(panel, U.SNUG)
-    U.txt(head, "Inside" if inside else "Pockets", U.LEAD, U.INK, U.HEAVY)
-    U.gap(head)
-    U.trim(U.txt(head, "Click to take out" if inside else "Click to insert", U.CAPTION, U.SOFT))
+    U.txt(panel, "Stored here" if inside else "In your pockets", U.LEAD, U.INK, U.HEAVY)
+    if inside and items and owner.db.next_slot("bag")>=owner.db.pocket_slots:
+        U.wrap(U.txt(panel,"Free a pocket slot to take an item out.",U.SMALL,U.SOFT,U.REGULAR))
     if items.size() > PER_PAGE or state.get("query", ""):
         var tools := U.row(panel, U.SNUG)
         search = U.input(tools, "Find a file", state.get("query", ""), U.TOOL)
@@ -49,8 +48,9 @@ func render(app, split: BoxContainer, items: Array, on_left: bool):
     U.min_height(scroll, U.TILE_LG)
     var inset := U.pad(scroll, U.XS, U.SNUG)
     U.stretch(inset)
-    grid = Layout.tiles(inset, 3, U.SHORT, U.SM)
-    grid.name = prefix + "Grid"
+    rows = U.col(inset, U.SM)
+    U.stretch(rows)
+    rows.name = prefix + "Grid"
     _filter(state.get("query", ""), true)
 
 
@@ -81,7 +81,7 @@ func _filter(query: String, resume := false):
 func _draw():
     for id in showing:owner.item_buttons.erase(id)
     showing.clear()
-    U.clear(grid)
+    U.clear(rows)
     var pages := maxi(1, ceili(matches.size() / float(PER_PAGE)))
     var page := clampi(state.page, 0, pages - 1)
     state.page = page
@@ -93,20 +93,48 @@ func _draw():
     var first := page * PER_PAGE
     for i in range(first, mini(first + PER_PAGE, matches.size())):
         var item: Dictionary = matches[i]
-        var use: Callable = owner._take.bind(item.id, false) if inside else owner._insert.bind(item.id, owner.holder)
-        owner._tile(grid, item, use, "", U.TILE_MD)
+        _item_row(item)
         showing.append(item.id)
     if matches:return
     if contents or state.query:
-        U.txt(grid, "No matches", U.SMALL, U.SOFT, U.REGULAR)
+        U.txt(rows, "No matches", U.SMALL, U.SOFT, U.REGULAR)
     elif inside:
-        U.txt(grid, "Empty", U.BODY, U.SOFT)
+        U.txt(rows, "Nothing stored here yet.", U.SMALL, U.SOFT)
     else:
-        var empty := U.col(grid, U.SM)
-        U.txt(empty, "Nothing fits yet.", U.SMALL, U.SOFT)
-        var game = owner.app
-        if owner.db.objects[owner.holder].kind != "computer":
-            U.button(empty, "Import file", game.import_files.bind("bag"), U.MINT, U.PINE, "download")
-        else:
-            U.button(empty, "Build a drive", game.open.bind("build", {"kind":"usb"}), U.MINT, U.PINE, "build")
+        U.txt(rows, "No compatible items in your pockets.", U.SMALL, U.SOFT)
+        if owner.db.objects[owner.holder].kind=="computer":
+            U.button(rows, "Build a drive", owner.app.open.bind("build", {"kind":"usb"}), U.MINT, U.PINE, "build")
+
+
+func _item_row(item:Dictionary):
+    var db=owner.db
+    var app=owner.app
+    var id:String=item.id
+    var title:String=db.title(id)
+    var row:=U.row(rows,U.SNUG)
+    var details:=U.button(row,"",app.open.bind("item",{"id":id}),U.FACE,U.INK,"",U.ACTION)
+    U.stretch(details)
+    details.accessibility_name=title
+    details.tooltip_text=title+" · View details"
+    if app.carry.portable(id):
+        details.set_meta("carry_id",id)
+        details.tooltip_text+="\nDrag onto the island"
+    details.gui_input.connect(owner._inspect_button.bind(details,id))
+    var preview:=U.row(details,U.SNUG)
+    U.fill(preview,U.SNUG)
+    U.texture(preview,U.Art.item(db,item),U.ICON_LG)
+    Layout.caption(details,preview,title,false,HORIZONTAL_ALIGNMENT_LEFT).name="FileTitle"
+    owner.item_buttons[id]=details
+
+    var destination:String="bag" if inside else owner.holder
+    var plan:Dictionary=db.transfer_plan(id,destination,not inside)
+    var problem:String=plan.get("error","")
+    var swap:bool=plan.get("put",[]).size()>1
+    var label:String="Move to Pockets" if inside else ("Swap" if swap else "Store here")
+    var invoke:Callable=owner._take.bind(id,false) if inside else owner._insert.bind(id,destination)
+    var move:=U.button(row,label,invoke,U.FOG,U.INK,"",U.ACTION)
+    move.name=("MoveToPockets_" if inside else "StoreHere_")+id
+    move.accessibility_name=label+" · "+title
+    move.disabled=not problem.is_empty()
+    move.tooltip_text=problem if problem else ("Move this item here and return the current item to Pockets." if swap else label)
 

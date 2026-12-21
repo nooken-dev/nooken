@@ -30,6 +30,9 @@ func _choose(id: String, label: String) -> void:
     check(stage.pick(at) == id, "Object is visible under the pointer · " + id)
     await hit(at, MOUSE_BUTTON_RIGHT)
     await create_timer(.26).timeout
+    if game.mode=="storage":
+        await click(_button("Options"))
+        await create_timer(.26).timeout
     var option := _button(label)
     check(game.mode == "item" and game.args.get("id") == id and option != null, "Inspect and choose " + label)
     if option:
@@ -59,8 +62,9 @@ func _orbit_over(at: Vector2) -> void:
     check(not game.mode and not game.moving_view, "Orbiting back over a prop leaves its menu closed")
 
 
-func _context_popup(id: String) -> void:
+func _context_popup(id: String, storage:=false) -> void:
     var old_size := root.size
+    var page:="storage" if storage else "item"
     for size in [Vector2i(1920,1080), Vector2i(1000,654)]:
         root.size = size
         await process_frame
@@ -68,10 +72,10 @@ func _context_popup(id: String) -> void:
             U.apply_theme(appearance)
             var point: Vector2 = stage.camera.unproject_position(stage.boxes[id].center)
             await hit(point, MOUSE_BUTTON_RIGHT)
-            var popup := game.ui.overlay.find_child("ItemDetails", true, false) as PanelContainer
-            check(game.mode == "item" and game.args.get("id") == id and popup != null
+            var popup := game.ui.overlay.find_child("StorageWindow" if storage else "ItemDetails", true, false) as PanelContainer
+            check(game.mode == page and game.args.get("id") == id and popup != null
                 and not game.ui.overlay.find_child("MenuRail", true, false),
-                "Right-click opens a standalone item window at %s in %s appearance" % [size, appearance])
+                "Right-click opens a standalone %s window at %s in %s appearance" % [page, size, appearance])
             if popup:
                 var bounds := popup.get_global_rect()
                 var viewport := root.get_visible_rect()
@@ -81,12 +85,12 @@ func _context_popup(id: String) -> void:
                 check(close and close.has_focus(), "The item window opens with Close focused")
                 await keyboard(KEY_TAB, false, true)
                 var focus := root.gui_get_focus_owner()
-                check(game.mode == "item" and focus and focus != close and popup.is_ancestor_of(focus),
-                    "Shift + Tab wraps to the last action in item details")
+                check(game.mode == page and focus and focus != close and popup.is_ancestor_of(focus),
+                    "Shift + Tab wraps to the last action")
                 await keyboard(KEY_TAB)
-                check(game.mode == "item" and close and close.has_focus(), "Tab wraps to Close in item details")
+                check(game.mode == page and close and close.has_focus(), "Tab wraps to Close")
                 if DisplayServer.get_name() != "headless" and "--capture-item-details" in OS.get_cmdline_user_args():
-                    await capture("item-details-%d-%s" % [root.size.x, appearance])
+                    await capture("%s-window-%d-%s" % [page, root.size.x, appearance])
             await keyboard(KEY_ESCAPE)
             check(not game.mode, "Escape closes the item window")
     U.apply_theme(U.theme_mode(db.settings))
@@ -221,6 +225,7 @@ func exercise():
     await wait_for_walk()
     check(not db.hand and db.objects.pocket_usb.holder == "case_a", "Insert the drive on arrival")
     _view(Vector2(6,4))
+    await _context_popup("case_a",true)
     await _choose("case_a","Manage contents")
     check(path.approaching() and not game.mode, "The inspector waits before opening storage")
     await wait_for_walk()

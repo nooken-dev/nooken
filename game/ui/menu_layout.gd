@@ -49,14 +49,17 @@ static func flow(parent: Control, gap := U.SM) -> HFlowContainer:
 
 # Keep a readable two-line caption when the grid gains or loses a column.
 # The same middle elision keeps the extension visible on inventory files.
-static func caption(tile: Button, parent: Control, title: String, selected: bool) -> Label:
+static func caption(tile: Button, parent: Control, title: String, selected: bool, alignment:=HORIZONTAL_ALIGNMENT_CENTER) -> Label:
     var ink := U.ACTIVE_INK if selected else U.INK
-    var label := U.trim(U.txt(parent, "", U.SMALL, ink, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    var label := U.trim(U.txt(parent, "", U.SMALL, ink, U.HEAVY, alignment))
+    if alignment==HORIZONTAL_ALIGNMENT_LEFT:U.stretch(label)
     U.separation(label, U.TIGHT, &"line_spacing")
     var fit := func():
-        var width := maxf(U.px(U.ROW_SM), tile.size.x - U.px(U.LG))
+        var width := label.size.x if alignment==HORIZONTAL_ALIGNMENT_LEFT else tile.size.x - U.px(U.LG)
+        width=maxf(U.px(U.ROW_SM),width)
         label.text = FileLabel.fit(title, U.font(U.HEAVY), width)
-    tile.resized.connect(fit)
+    var measured:Control=label if alignment==HORIZONTAL_ALIGNMENT_LEFT else tile
+    measured.resized.connect(fit)
     U.watch_palette(tile, fit)
     fit.call()
     return label
