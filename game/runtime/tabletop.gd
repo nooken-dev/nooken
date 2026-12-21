@@ -21,9 +21,10 @@ static func locate_ray(eye:Vector3,ray:Vector3,descriptor:Dictionary,support:Tra
         if absf(turn-snappedf(turn,PI*.5))<.245:turn=snappedf(turn,PI*.5)
         Levels.position(entry,descriptor,shelves,aim,turn)
         return ""
-    var point=Plane(Vector3.UP,support.origin.y+size[2]).intersects_ray(eye,ray)
+    var inverse:=support.affine_inverse()
+    var point=Plane(Vector3.UP,size[2]).intersects_ray(inverse*eye,inverse.basis*ray)
     if point==null:return "Aim at the table."
-    var local:Vector3=support.affine_inverse()*point
+    var local:Vector3=point
     var difference:float=angle-yaw
     var aligned:=snappedf(difference,PI*.5)
     var rotation:=aligned if absf(difference-aligned)<.26 else difference

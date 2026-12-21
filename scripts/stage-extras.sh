@@ -6,7 +6,7 @@ project=$(cd -- "$1" && pwd -P)
 selection=$2
 qa=$3
 source=${PUFFIN_PLUGIN_SOURCE:-$repo/plugins}
-known=(christmas hermes office snapmaker tailscale)
+known=(christmas hermes office moon snapmaker tailscale)
 selected=()
 test -f "$project/project.godot"
 case "$selection" in
@@ -19,7 +19,7 @@ case "$selection" in
   *)
     IFS=, read -r -a selected <<<"$selection"
     for name in "${selected[@]}"; do
-      case "$name" in christmas|hermes|office|snapmaker|tailscale) ;; *) echo "Unknown external plugin: $name" >&2; exit 2;; esac
+      case "$name" in christmas|hermes|office|moon|snapmaker|tailscale) ;; *) echo "Unknown external plugin: $name" >&2; exit 2;; esac
     done
     ;;
 esac

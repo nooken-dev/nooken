@@ -9,6 +9,13 @@ body.cinematic .badge,.miniature{display:inline-block;height:var(--art,32px);wid
 body[data-location=office] #scene{background-image:url("@@OFFICE_RECEPTION@@");background-position:center;background-size:cover}
 body[data-location=office][data-floor="2"] #scene{background-image:url("@@OFFICE_STUDIO@@")}
 span.miniature.office-miniature{background-image:url("@@OFFICE_MINIS@@");background-size:800% 1200%}
+body[data-location=moon] #scene{background-image:url("@@MOON_LANDING@@");background-position:center;background-size:cover}
+body[data-location=moon][data-lunar=far] #scene{background-image:url("@@MOON_FAR@@")}
+body[data-location=moon][data-view=builder] #scene{background-image:url("@@MOON_BUILDER@@")}
+body[data-location=moon][data-lunar=cabin] #scene{background-image:url("@@MOON_CABIN@@")}
+span.miniature.moon-miniature{background-image:url("@@MOON_MINIS@@");background-size:800% 600%}
+.lunar-flight{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:100}
+body:not([data-view=hud]) .lunar-flight{display:none}
 span.miniature{background-image:url("@@MINIS@@");background-size:1200% 1100%;background-repeat:no-repeat}
 body[data-view=index] #heading{color:var(--sea);opacity:1}
 body:not(.guide) #heading .sym{flex:none}

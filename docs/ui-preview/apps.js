@@ -652,7 +652,7 @@ function workCornerPage(){
       actions(to('corner_desks',item.cornerName+' · Portable','laptop'),to('app_library','Apps','grid'),to('codex','Pip chat','agent'))+
       keys+deskApps()+actions(to('corner_preset','Set up apps','settings'),to('drawer','Files','folder'),to('board','Board','pin'))+
       hint(item.cornerNotes||'Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks.')+
-      actions(to('corner_sites','Visit a desk','location'),to('build','Build workstation','build'),inOffice()?'':to('build','Build home','home'))+
+      actions(to('corner_sites','Visit a desk','location'),to('build','Build workstation','build'),awayFromIsland()?'':to('build','Build home','home'))+
       actions(values.selectedDesk===inspectedDesk?to('hud','Return to island','right','primary'):act('Switch to this corner','switchCorner','right','primary')))
   }
   return hint('Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume.')+

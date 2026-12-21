@@ -35,6 +35,7 @@ ROLES = {
     "desktop-performance-surface": "desktop.performance_panel",
     "desktop-dock-surface": "desktop.dock_background", "desktop-dock-divider": "desktop.dock_divider",
     "dock-office": "desktop.dock_office", "dock-office-edge": "desktop.dock_office_edge",
+    "dock-moon": "desktop.dock_moon", "dock-moon-edge": "desktop.dock_moon_edge",
     "desktop-dock-disabled": "desktop.dock_disabled_text", "desktop-title-surface": "desktop.window_active_frame",
     "desktop-title-text": "desktop.window_title_text", "desktop-window-border": "desktop.window_border",
     "desktop-inactive-title-surface": "desktop.window_inactive_frame", "desktop-inactive-title-text": "desktop.window_title_inactive_text",
@@ -488,7 +489,7 @@ def game_sources():
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "hermes", "office", "phone", "snapmaker", "tailscale"):
+    for name in ("christmas", "hermes", "office", "moon", "phone", "snapmaker", "tailscale"):
         yield from sorted((ROOT / "plugins" / name / "godot").rglob("*.gd"))
 
 
@@ -536,6 +537,8 @@ def game_data(stock):
     rules = source(ISLAND / "world/character_rules.gd")
     characters = gd_literal(rules, "CHARACTERS")
     catalog = json.loads(source(ROOT / "platform/bridge/catalog.json"))
+    moon = ROOT / "plugins/moon/godot"
+    catalog.update(json.loads(source(moon / "catalog.json")))
     radio = source(PHONE / "godot/deck.gd")
     phone = source(PHONE / "godot/plugin.gd")
     building = source(ISLAND / "ui/catalog.gd")
@@ -632,7 +635,8 @@ def game_data(stock):
             "runtimes": gd_literal(rules, "RUNTIMES"),
             "portraits": {k: asset(ISLAND / f"world/people/portraits/{k}.webp") for k in characters},
         },
-        "badges": {p.stem: asset(p) for p in sorted((ISLAND / "assets/badges").glob("*.svg"), key=lambda p: p.name)},
+        "badges": {p.stem: asset(p) for p in sorted((ISLAND / "assets/badges").glob("*.svg"), key=lambda p: p.name)}
+                  | {"dock_moon": asset(moon / "dock_moon.svg")},
         "windowScenes": gd_literal(examples, "SCENES"),
         "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
         "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),
@@ -740,6 +744,14 @@ def game_data(stock):
             "enabled": game_settings["plugins"]["phone_enabled"],
         },
         "workCornersEnabled": game_settings["plugins"]["work_corners_enabled"],
+        "moon": {
+            **json.loads(source(moon.parent / "manifest.json")),
+            "enabled": game_settings["plugins"]["moon_enabled"],
+            "guide": gd_literal(source(moon / "plugin.gd"), "GUIDE"),
+            "kinds": gd_literal(source(moon / "kit.gd"), "IDS"),
+            "outbound": asset(SOURCE / "assets/moon-outbound.webm"),
+            "returning": asset(SOURCE / "assets/moon-return.webm"),
+        },
         "office": {
             **json.loads(source(ROOT / "plugins/office/manifest.json")),
             "enabled": game_settings["plugins"]["office_enabled"],
@@ -787,6 +799,11 @@ def render(stock):
         "@@OFFICE_MINIS@@": asset(ROOT / "plugins/office/godot/miniatures.png"),
         "@@OFFICE_RECEPTION@@": asset(SOURCE / "assets/office-reception.webp"),
         "@@OFFICE_STUDIO@@": asset(SOURCE / "assets/office-studio.webp"),
+        "@@MOON_MINIS@@": asset(ROOT / "plugins/moon/godot/miniatures.png"),
+        "@@MOON_LANDING@@": asset(SOURCE / "assets/moon-landing.webp"),
+        "@@MOON_BUILDER@@": asset(SOURCE / "assets/moon-builder.webp"),
+        "@@MOON_CABIN@@": asset(SOURCE / "assets/moon-cabin.webp"),
+        "@@MOON_FAR@@": asset(SOURCE / "assets/moon-far.webp"),
         "@@MINIS@@": asset(SOURCE / "assets/items.webp"), "@@UI_REVISION@@": revision,
         "@@FONT_LICENSES@@": "\n".join(line.rstrip() for line in licenses.splitlines()),
         **{f"@@ISLAND_{tag}@@": asset(SOURCE / f"assets/bay-{file}.webp")

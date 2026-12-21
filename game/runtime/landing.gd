@@ -13,6 +13,10 @@ static func aim(stage, pointer: Vector2, target: String) -> Dictionary:
         result.transform = db.world_transform(db.objects[target])
         result.eye = lens.project_ray_origin(pointer)
         result.ray = lens.project_ray_normal(pointer)
+        if stage.surface:
+            var frame:Transform3D=(stage.table.transform*stage.surface.frame(result.transform.origin)).affine_inverse()
+            result.eye=frame*result.eye
+            result.ray=frame.basis*result.ray
     else:
         if target and not db.spec(target).get("under",false):
             return {}

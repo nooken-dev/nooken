@@ -14,7 +14,7 @@ const defaults={
   ...gameData.settingsDefaults,fps:Math.max(0,limits.indexOf(`${gameData.settingsDefaults.frame_limit} FPS`)),
   motion:systemMotion.matches||gameData.settingsDefaults.motion,fullscreen:true,preview:false,
   side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,homePlugin:true,workCornersPlugin:gameData.workCornersEnabled,christmas:true,visor:false,
-  hermesPlugin:gameData.hermes.enabled,officePlugin:gameData.office.enabled,location:'island',officeFloor:1,
+  hermesPlugin:gameData.hermes.enabled,officePlugin:gameData.office.enabled,moonPlugin:gameData.moon.enabled,lunar:'landing',location:'island',officeFloor:1,
   officeCurtains1:true,officeCurtains2:true,
   watch_band:0,style:0,hat:0,hair:0,skin:0,playing:true,channel:0,track:0,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
@@ -31,15 +31,19 @@ const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src
 const hudShortcutArt=key=>gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
 const inOffice=()=>values.location==='office'
-const locationName=()=>inOffice()?gameData.office.name:'Island'
+const onMoon=()=>values.location==='moon'
+const awayFromIsland=()=>values.location!=='island'
+const locationName=()=>onMoon()?gameData.moon.name:inOffice()?gameData.office.name:'Island'
 function artTile(id,finish=0){
+    const lunar=gameData.moon.kinds.indexOf(id)
+    if(lunar>=0)return `<span class="miniature moon-miniature" aria-hidden="true" style="background-position:${lunar%8*100/7}% ${finish%6*20}%"></span>`
     const slot=gameData.office.kinds.indexOf(id)
     if(slot>=0)return `<span class="miniature office-miniature" aria-hidden="true" style="background-position:${slot%8*100/7}% ${(Math.floor(slot/8)+2*(finish%6))*100/11}%"></span>`
     if(id==='printer')return `<img class="miniature" src="${gameData.printerPortrait}" alt="">`
     const n=tiles.indexOf(id)
     return n<0?badge(id):`<span class="miniature" aria-hidden="true" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/(Math.ceil(tiles.length/12)-1)}%"></span>`
 }
-const name=id=>id==='islands'&&inOffice()?'Travel':screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
+const name=id=>id==='islands'&&awayFromIsland()?'Travel':screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
 const register=(id,label,ico,draw,keywords='')=>{
   const [name,symbol]=gameData.menu.island[id]||[gameData.menu.titles[id]||label,ico]
   screens.set(id,{id,name,ico:symbol,draw,group:section,keywords:[keywords,gameData.native[id]].filter(Boolean).join(' ')})
@@ -299,7 +303,7 @@ function menuItems(kind,ids){
 const categoryItems=()=>guide?chapterIds:menuItems('settings',cats)
 const categoryIds=()=>guide?chapterIds:cats
 const categoryInfo=id=>(guide?guidePages:nativeTabs)[id]
-const islandSymbol=id=>id==='islands'&&inOffice()?'location':screens.get(id).ico
+const islandSymbol=id=>id==='islands'&&awayFromIsland()?'location':screens.get(id).ico
 const islandItems=()=>menuItems('island',islandTabs).filter(routeAvailable)
 function stepCategory(current,dir){
   const items=categoryItems(),ids=categoryIds()
@@ -355,6 +359,7 @@ function layout(){
   body.dataset.view=id
   body.dataset.location=values.location
   body.dataset.floor=values.officeFloor
+  body.dataset.lunar=values.lunar
   const opacity=id==='watch'?appliedStock('ui.watch.backdrop_opacity'):
     id==='photo'?appliedStock('media.photo.backdrop_opacity'):
     gameData.menu.dialogOpacity[id]??appliedStock('ui.hud.dialog_backdrop_opacity')
@@ -425,7 +430,7 @@ function layout(){
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
     const label=id==='index'?'Puffin Bay':island?locationName():'Settings'
-    $('.ribbon').innerHTML=glyph(island&&inOffice()?'work':island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
+    $('.ribbon').innerHTML=glyph(island&&onMoon()?'moon':island&&inOffice()?'work':island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
     const title=pairBook?'Pair printer':typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:title)
     $('#close').setAttribute('aria-label',id==='phone'?'Close phone':isSettings()||pairBook&&!island?'Close settings':pairBook?'Close menu':'Return to island')
@@ -556,7 +561,7 @@ addEventListener('resize',()=>{closeHudOverflow();fitHUD();fitNativeBook();fitLe
 document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return
-  if(key==='officePlugin'&&!values.officePlugin)switchLocation('island')
+  if((key==='officePlugin'&&inOffice()&&!values.officePlugin)||(key==='moonPlugin'&&onMoon()&&!values.moonPlugin))switchLocation('island')
   if(key.startsWith('watchMetric_'))changeWatchMetric(key.slice('watchMetric_'.length),values[key])
   previewChange(key)
   if(view==='dock_settings'&&['dockposition','dockapptitles'].includes(key)){world.innerHTML=appDock(true);fitDock()}
@@ -619,6 +624,11 @@ function key(k){
   if(view==='hud'&&k==='f'){
     const item=world.querySelector('[data-inspect-item]:is(:hover,:focus-visible)')
     if(item){commands.item(item.dataset.inspectItem);return true}
+  }
+  if(view==='hud'&&onMoon()&&values.lunar!=='cabin'&&['orbit_left','orbit_right'].some(id=>desktopBinding(id).toLowerCase()===k)){
+    values.lunar=values.lunar==='far'?'landing':'far'
+    redraw()
+    return true
   }
   if(view==='hud'&&k==='b'){commands.startBuilder();return true}
   if(view==='hud'&&k==='x'&&held>=0){commands.placeHeld();return true}

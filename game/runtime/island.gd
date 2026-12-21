@@ -254,6 +254,7 @@ func _loading(message: String, progress: float) -> void:
 
 func _warm_graphics() -> void:
     var rack: Node3D = stage.prepare_travel()
+    plugins.call_hook(&"warm_graphics",[rack])
     var paths: Node3D = stage.footpath.prepare_draw()
     stage.weather.prepare_draw()
     var display := preload("res://desktop/monitor_surface.gd").new()
@@ -1436,7 +1437,7 @@ func enter_room(where:String,landing:Dictionary={}):
         locations.choose("island")
         return
     if busy or where==db.area:return
-    var leaving:bool=db.outdoors(where)
+    var leaving:bool=db.outdoors(where) or db.location_areas.has(where)
     var house:String=db.area if leaving else where
     # Locate can enter another room from anywhere. The destination may
     # have no local facade. Validate it before blocking navigation.
@@ -1450,7 +1451,7 @@ func enter_room(where:String,landing:Dictionary={}):
     var transition=ui.fade
     if not leaving and stage.nodes.has(house):
         var obj=stage.nodes[house]
-        obj.create_tween().set_trans(Tween.TRANS_SINE).tween_method(func(v):Props.Pieces.set_open(obj,v),0.,1.,.29)
+        obj.create_tween().set_trans(Tween.TRANS_SINE).tween_method(stage.open_door.bind(obj,house),0.,1.,.29)
         await get_tree().create_timer(.11).timeout
     await transition.create_tween().tween_property(transition,"modulate:a",1.,.23).finished
     if landing:
@@ -1463,8 +1464,8 @@ func enter_room(where:String,landing:Dictionary={}):
         stage.arrive(o.area,dest,o.yaw)
         if stage.nodes.has(house):
             var obj=stage.nodes[house]
-            Props.Pieces.set_open(obj,1.)
-            obj.create_tween().set_trans(Tween.TRANS_SINE).tween_method(func(v):Props.Pieces.set_open(obj,v),1.,0.,.46)
+            stage.open_door(1.,obj,house)
+            obj.create_tween().set_trans(Tween.TRANS_SINE).tween_method(stage.open_door.bind(obj,house),1.,0.,.46)
     await transition.create_tween().tween_property(transition,"modulate:a",0.,.26).finished
     busy=false
     toast(db.title(db.area),"home")

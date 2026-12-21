@@ -199,7 +199,10 @@ func _slide_to_edge(previous_y: float) -> void:
 
 func _reserve_hud_space() -> void:
     var top := edge == "top"
-    var bounds := Rect2(bar.resting,bar.size) if _shown and not _previewing else Rect2()
+    # Retain the shelf's footprint during a flight. Releasing it forces
+    # every pinned shortcut to be built again on the landing frame.
+    var reserved: bool = _shown or space.desk.app.stage.travel_director != null
+    var bounds := Rect2(bar.resting,bar.size) if reserved and not _previewing else Rect2()
     space.desk.app.ui.reserve_dock(bounds,top)
 
 func _pose_shelf(phase: float) -> void:
@@ -246,7 +249,8 @@ func refresh() -> void:
     var desk = space.desk
     _previewing = desk.app.mode == "dock_settings"
     if _previewing: dismiss()
-    var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
+    var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active \
+        and not desk.app.stage.travel_director and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
     var pages: Array[int] = space.pages.visible(ids,false)
     var current: int = space.pages.current()
@@ -421,10 +425,26 @@ func _add_item(row: Control, key: String, count: int) -> Button:
 
 func _locations_changed() -> void:
     if is_instance_valid(menu) and menu.name == "LocationMenu": dismiss()
+    # The hidden walking dock already has its workspace, app and task
+    # controls. Replace just its location while the ship is in transit.
+    if space.desk.app.stage.travel_director and not space.showing:
+        var old := bar.find_child("ReturnIsland",true,false) as Button
+        if old and not bar.find_child("LocationPicker",true,false):
+            var row := old.get_parent() as Control
+            var index := old.get_index()
+            var compact: bool = not old.get_meta("location_label").visible
+            old.free()
+            var replacement := _location_button(row)
+            row.move_child(replacement,index)
+            if compact: _compact_tool(replacement,U.control_size(item_size))
+            if _groups.get_combined_minimum_size().x <= floorf(size.x*MAX_WIDTH_FRACTION):
+                _arrange.call_deferred()
+                return
     _last = ""
     if space.desk.app.initialized: refresh()
 
 func _location_badge(place: Dictionary) -> Texture2D:
+    if place.has("badge_path"): return U.badge_texture(place.badge_path)
     return space.desk.app.ui.badge(place.get("badge",place.icon))
 
 func _location_bevel(button: Button, place: Dictionary) -> void:

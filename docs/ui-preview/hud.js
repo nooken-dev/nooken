@@ -7,7 +7,14 @@ const points=[
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
 ]
-const floorFile=()=>inOffice()||storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
+const moonPoints=()=>values.lunar==='cabin'?[
+  [50,17,16,20,'computer','Use desk'],[50,61,8,22,'style','Change outfit'],
+  [88,60,14,22,'storage','Open shelf'],[50,89,20,12,'hud','Leave habitat','','moonLanding']
+]:values.lunar==='far'?[[50,60,8,22,'style','Change outfit'],[75,48,19,24,'hud','Enter lunar habitat','','moonEnter']]:[
+  [50,60,8,22,'style','Change outfit'],[34,45,21,26,'hud','Enter lunar habitat','','moonEnter'],
+  [72,53,15,16,'build','Lunar rover'],[86,56,9,22,'islands','Moon directory']
+]
+const floorFile=()=>awayFromIsland()||storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
   `<button class="bay-hit bay-floor-file" data-act="openDefaultFile:floor_notes" data-inspect-item="floor_notes"
     aria-label="${esc('Open '+pocketTitle('floor_notes'))}" style="left:68%;top:70%">
     ${pocketArt('floor_notes')}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc('Open '+pocketTitle('floor_notes'))}</span></button>`
@@ -42,7 +49,7 @@ function showHermesActivity(activity){
 commands.openHermesDashboard=()=>toast('The official Hermes Webapp opens in Puffin Bay’s hosted browser.')
 function showHermesVisitor(){
   if(!values.hermesPlugin){go('hermes_settings');return false}
-  if(inOffice())switchLocation('island')
+  if(awayFromIsland())switchLocation('island')
   go('hud')
   clearTimeout(hermesSampleTimer)
   return true
@@ -65,14 +72,14 @@ commands.hermesActivity=()=>{
     },2300)
   },1400)
 }
-const islandPoints=()=>inOffice()?[
+const islandPoints=()=>onMoon()?moonPoints():inOffice()?[
   ...officePoints(), ...(hermesActivity==='idle'?[]:[[60,64,8,19,'hermes','Open Hermes dashboard']])
 ]:points
 const hitTargets=()=>`<div class="hit-map">${islandPoints().filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)&&(p[4]!=='hermes'||values.hermesPlugin)).map(([x,y,w,h,id,label,item,floor])=>{
   const hermes=id==='hermes', setup=hermes&&hermesActivity==='setup'
   const attention=hermes&&hermesActivity==='attention'
   if(hermes)label=hermesLabel(hermesActivity)
-  return `<button class="bay-hit${hermes?' hermes-visitor':''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="officeFloor:${floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
+  return `<button class="bay-hit${hermes?' hermes-visitor':''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
 }).join('')}<div class="hermes-helpers">${hermesHelpers()}</div>${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')
@@ -717,7 +724,7 @@ function buildPlacement(){
   const findPlot=home?actions(gameAction(homePlot?'Next plot':'Find plot','buildFindPlot','location','','Find clear ground and leave room for the front door'),gameAction('Build here','buildAtCenter','check','primary','Build at the center of the view. Click on the ground to place elsewhere.')):''
   return `<aside class="builder-panel placement-panel" ${home?'data-home-plan':''}><h3>${esc(name)}</h3>
     ${['place','move','room'].includes(mode)?buildAdjust('Rotation',angle+'°','buildAngle:-90','buildAngle:90','Rotate left','Rotate   R · Shift + R for 15°',['left','rotate']):''}
-    ${room?buildAdjust('Width','W '+width+' m','buildSize:width:-2','buildSize:width:2')+buildAdjust('Depth','D '+depth+' m','buildSize:depth:-2','buildSize:depth:2')+(inOffice()?'':act(roof?'Roof included':'Open top','buildRoomRoof','home')):''}
+    ${room?buildAdjust('Width','W '+width+' m','buildSize:width:-2','buildSize:width:2')+buildAdjust('Depth','D '+depth+' m','buildSize:depth:-2','buildSize:depth:2')+(awayFromIsland()?'':act(roof?'Roof included':'Open top','buildRoomRoof','home')):''}
     ${!room&&['usb','link','photo','paper','lamp_desk','printer','frame','tuner'].includes(piece)?buildAdjust('Height',lift.toFixed(2)+' m','buildLift:-5','buildLift:5','Lower   [','Raise   ]',['down','up']):''}
     ${brushMode?act([1,3,5][brush]+' × '+[1,3,5][brush]+' brush','buildBrush','paint'):''}
     ${planOptions}${plan?hint(plan.pieces.length+' pieces')+act('Original finishes','originalFinishes','paint'):''}${mode==='scrub'||piece.startsWith('shared.')?'':finishSwatches('Finish',plan?planFinish:finish,'buildFinish',home||room,true)}
@@ -751,7 +758,7 @@ function buildSample(){
     ${piece?`<div class="build-preview" ${issue?'data-blocked':''} style="--turn:${angle}deg;--target-x:${x}%;--target-y:${y}%">${buildArt(piece)}</div>`:''}
     <header class="builder-head">${badge('build')}<h2>Builder</h2>
     ${only?'':gameIcon('Undo   Ctrl + Z','buildHistory:undo','undo',undo.length?'':'disabled')+gameIcon('Redo   Ctrl + Y','buildHistory:redo','redo',redo.length?'':'disabled')}
-    ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${inOffice()?'':gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','','Toggle roof cutaway   H')}
+    ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${awayFromIsland()?'':gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','','Toggle roof cutaway   H')}
     ${only?'':round(`data-go="islands" ${tooltipAttr('Visit or create an island')}`,'Visit or create an island','location')}</header>
     <div class="builder-done">${act('Done','buildDone','check','primary')}</div>
     ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes.map(([id,symbol,label])=>gameIcon(label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}

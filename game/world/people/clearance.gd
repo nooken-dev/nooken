@@ -67,7 +67,7 @@ class Room:
 		dirty = false
 		cells.clear()
 		var db = stage.db
-		if not db.outdoors(db.area):
+		if not db.outdoors(db.area) and not stage.surface:
 			var extent: Vector2 = db.dimensions(db.area)
 			for s in [-1., 1.]:
 				register(Vector2((extent.x + .1) * s, .0), Vector2(extent.y + .2, .1), Vector2.DOWN, .0, 2.65)
@@ -80,7 +80,7 @@ class Room:
 			if guard and (spec.get("walk", false) or spec.get("roof", false) or spec.size[2] < .34 or db.objects[id].on):
 				continue
 			var box: AABB = data.box
-			var axis: Vector3 = stage.nodes[id].basis.x
+			var axis: Vector3 = data.inv.affine_inverse().basis.x if stage.surface else stage.nodes[id].basis.x
 			var across := Vector2(axis.x, axis.z).normalized()
 			var c: Vector3 = data.center
 			var mid := Vector2(c.x, c.z)
@@ -132,7 +132,9 @@ class Part:
 	func _init(part: MeshInstance3D, fitted := true) -> void:
 		node = part
 		bounds = node.mesh.get_aabb()
-		if fitted and bounds.size[bounds.size.max_axis_index()] > .26:
+		if part.mesh.has_meta(&"clearance_points"):
+			points = part.mesh.get_meta(&"clearance_points")
+		elif fitted and bounds.size[bounds.size.max_axis_index()] > .26:
 			points = node.mesh.create_convex_shape(true, false).points
 
 	func update(inv: Transform3D) -> void:

@@ -4,6 +4,8 @@ Open [the offline preview](../ui-preview.html) or jump directly to [settings](..
 
 Use [Color & materials](../ui-preview.html#guide) to compare light and dark roles. [Type & spacing](../ui-preview.html#guide-type), [Buttons & states](../ui-preview.html#guide-buttons), [Fields & choices](../ui-preview.html#guide-fields) and [Navigation](../ui-preview.html#guide-navigation) cover layout and input. [Symbols & lists](../ui-preview.html#guide-symbols) includes a searchable Ink gallery. [HUD & feedback](../ui-preview.html#guide-hud) and [Plugins](../ui-preview.html#guide-plugins) link to working examples. [Variables](../ui-preview.html#guide-variables) searches the bundled metrics, colors, roles and settings. Draft changes in Stock settings leave these defaults intact.
 
+Open [Travel](../ui-preview.html#islands) and choose **Moon** for the recorded flight. Use Q or R for a second view, click the habitat to go inside, or open the Moon directory with T. **Build on the Moon** shows the eight pieces in all six finishes. The preview keeps separate sample edits for the Moon and the cabin. The [test guide](../../tests/README.md) describes how to capture the scenes and flights.
+
 In [Devices](../ui-preview.html#devices), search the installed devices on the left and choose one to see its controls on the right. Enter opens the first search result. On narrow screens use the Devices arrow or Esc to return to the filtered list. Pairing and editing in the preview use local sample data.
 
 Select the printer on the island to open its [centered panel](../ui-preview.html#device_detail). Try **Manage links → Unlink** to see the linking choices, then select **Link printer** to restore the sample connection. **Camera** shows a bundled image rendered from the game’s U1 model.

@@ -18,7 +18,7 @@ use std::{
 struct Spec {
     name: String,
     size: [f32; 3],
-    locations: Vec<Location>,
+    locations: Vec<String>,
     collision: Option<[f32; 2]>,
     accept: Vec<String>,
     capacity: usize,
@@ -38,12 +38,15 @@ struct Spec {
     placement: placement::Rule,
 }
 
-#[derive(Clone, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-enum Location {
-    Island,
-    Office,
+#[derive(Deserialize)]
+struct Surface {
+    location: String,
+    size: [f32; 2],
+    build: [f32; 2],
 }
+
+static SURFACES: LazyLock<HashMap<String, Surface>> =
+    LazyLock::new(|| serde_json::from_str(plugins::SURFACES).expect("location surfaces"));
 
 fn office(area: &str) -> bool {
     // '@' is not valid in saved object IDs. Existing houses named "office"
@@ -54,9 +57,8 @@ fn office(area: &str) -> bool {
 impl Spec {
     // Untagged pieces are shared. Cottage interiors belong to Island too.
     fn supports(&self, area: &str) -> bool {
-        let location = if office(area) { Location::Office } else { Location::Island };
-
-        self.locations.is_empty() || self.locations.contains(&location)
+        let location = if office(area) { "office" } else { SURFACES.get(area).map_or("island", |s| &s.location) };
+        self.locations.is_empty() || self.locations.iter().any(|id| id == location)
     }
 }
 
@@ -571,7 +573,7 @@ fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
         return false;
     };
 
-    let Some(limits) = data.dimensions(area) else {
+    let Some(limits) = data.build_limits(area) else {
         return false;
     };
 
@@ -593,7 +595,14 @@ fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
 }
 
 impl Land {
+    fn build_limits(&self, area: &str) -> Option<Vec2> {
+        SURFACES.get(area).map(|s| Vec2::from_array(s.build)).or_else(|| self.dimensions(area))
+    }
+
     fn dimensions(&self, area: &str) -> Option<Vec2> {
+        if let Some(surface) = SURFACES.get(area) {
+            return Some(Vec2::from_array(surface.size));
+        }
         if area == "bay" || self.islands.contains_key(area) {
             return Some(Vec2::new(19., 15.));
         }
@@ -622,7 +631,9 @@ impl Land {
 
         let anchor = self.objects.get(&container.on).unwrap_or(container);
 
-        if !spec.supports(&anchor.area) {
+        let parent = self.objects.get(&anchor.area).filter(|room| SURFACES.contains_key(&room.area));
+        let district = parent.map_or(anchor.area.as_str(), |room| room.area.as_str());
+        if !spec.supports(district) || (parent.is_some() && spec.room) {
             return Err(format!("{} cannot be placed in this location.", item.label()));
         }
 
@@ -847,13 +858,13 @@ impl Land {
             }
 
             let spec = o.spatial_spec();
-            let limits = self.dimensions(&o.area).ok_or("This room is not available.")?;
+            let limits = self.build_limits(&o.area).ok_or("This room is not available.")?;
 
             if spec.yard && !outdoors(&o.area) {
                 return Err("This piece belongs outdoors.".into());
             }
 
-            if spec.wall && !o.room_wall(limits) {
+            if spec.wall && (SURFACES.contains_key(&o.area) || !o.room_wall(limits)) {
                 return Err("Choose a solid wall, away from doors and windows.".into());
             }
 
@@ -880,6 +891,7 @@ impl Land {
             }
 
             if !outdoors(&o.area)
+                && !SURFACES.contains_key(&o.area)
                 && !spec.walk
                 && b.touches(
                     Obb {
@@ -1747,6 +1759,31 @@ mod tests {
         let mut other = Layout::default();
 
         assert_eq!(other.read(root).unwrap()["islands"][a]["name"], "Cedar Point");
+    }
+
+    #[test]
+    fn lunar_build_limits_and_room_ownership_survive_reload() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut layout = Layout::default();
+        commit(&mut layout, root, json!({"put":[
+            {"id":"airlock","kind":"moon_habitat","area":"@moon"},
+            {"id":"lantern","kind":"moon_beacon","area":"airlock"},
+            {"id":"desk","kind":"desk","area":"@moon","x":6}
+        ]})).unwrap();
+
+        let mut loaded = Layout::default();
+        loaded.read(root).unwrap();
+        assert!(loaded.can_stand("@moon", Vec2::new(60., 30.), 0.366));
+        assert!(!loaded.can_stand("@moon", Vec2::ZERO, 0.366));
+        for (area, kind, z) in [
+            ("@moon", "moon_crate", 22), ("bay", "moon_beacon", 5),
+            ("airlock", "moon_habitat", 0), ("@moon", "office_elevator", 6),
+        ] {
+            let patch = json!({"put":[{"id":"outside","area":area,"kind":kind,"z":z}]});
+            assert!(commit(&mut loaded, root, patch).is_err(), "{area} {kind}");
+        }
+        assert!(commit(&mut loaded, root, json!({"tiles":{"@moon:0:19":{"kind":"floor","style":2}}})).is_err());
     }
 
     #[test]

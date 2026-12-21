@@ -24,6 +24,14 @@ In the **T** directory, switch **Curtains open** off to draw the curtains across
 
 Press **B** to move desks, change finishes, draw glass partitions or add doors. You can rename a door to change its sign. **Office** contains the indoor collection and **Rooms** contains construction pieces. Each location shows only compatible items and layouts. If you take a pocket item to a location where it can’t be used, its slot stays reserved until you return.
 
+## Fly to the Moon
+
+Open the location badge in the dock or press **T** and choose **Moon**. Your character climbs into a rocket. To fly back, choose **Island** or **Office**. Each destination remembers where you left off. With **Reduced motion** enabled, the trip uses a short fade instead.
+
+Walk with **WASD** or click the ground. You can cross both poles and keep going around the globe. Turn with **Q** and **R** or drag with the right mouse button to find Earth. Watch for comets above the rim. On High and Ultra, **Distance blur** softens distant scenery. Cinematic on Ultra adds circular bokeh.
+
+Click the habitat to walk to the airlock. Inside, the desk opens your project. Step outside to return to the surface. Press **B** for the Moon collection and its six finishes. The grid shows where you can place buildings and furniture. The polar highlands are open for walking. Press **T** and choose **Return to landing site** to get back to the outpost.
+
 ## Replay the tutorial
 
 Press **Esc** on the island and choose **Controls → Replay tutorial**. The pin stays in the same spot if you walk away. Click it or choose **Walk to pin** and reach the ring. Choose **Continue** when you’re ready.

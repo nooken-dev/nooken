@@ -1,0 +1,9 @@
+{
+  "id": "puffin.moon",
+  "name": "Moon",
+  "version": "1.0.0",
+  "build_api": 1,
+  "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",
+  "permissions": [],
+  "badge": "moon"
+}

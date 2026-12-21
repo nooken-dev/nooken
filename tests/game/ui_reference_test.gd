@@ -504,6 +504,11 @@ func _workspaces() -> void:
             if not await _dock_press(dock,"ReturnIsland"): return
             var island := dock.find_child("LocationIsland",true,false) as Button
             var office := dock.find_child("LocationOffice",true,false) as Button
+            var moon := dock.find_child("LocationMoon",true,false) as Button
+            if game.locations.options().any(func(place):return place.id=="moon"):
+                check(moon and moon.icon == U.badge_texture("res://plugins/external/moon/dock_moon.svg")
+                    and moon.get_theme_stylebox("normal").bg_color == U.background(&"desktop.dock_moon"),
+                    "Moon uses the crater badge and gray ribbon in " + appearance)
             check(island and office and island.get_index() == 0 and island.has_focus() and
                 island.has_node("ChoiceMark") and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
                 "The dock location picker fits and opens with Island selected")

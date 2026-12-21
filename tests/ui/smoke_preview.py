@@ -1239,11 +1239,12 @@ frame.onload = () => {
     check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
     const locations=()=>get('#option-list:popover-open[aria-label="Choose location"]')
     get('[data-dock=hud]').click()
-    check([...locations().querySelectorAll('[role=option]')].map(el=>el.textContent.trim()).join()==='Island,Office' &&
+    check([...locations().querySelectorAll('[role=option]')].map(el=>el.textContent.trim()).join()==='Island,Office,Moon' &&
           doc.activeElement===locations().firstElementChild && doc.activeElement.matches('[aria-selected=true]'),
           'Island comes first and is the default location')
     const placeArt = el => [el.querySelector('img.badge').src,win.getComputedStyle(el).backgroundColor]
-    const islandArt = placeArt(locations().firstElementChild), officeArt = placeArt(locations().lastElementChild)
+    const islandArt = placeArt(locations().firstElementChild), officeArt = placeArt(locations().children[1])
+    const moonArt = placeArt(locations().lastElementChild)
     check(islandArt.every((value,i)=>value!==officeArt[i] && value===placeArt(get('[data-dock=hud]'))[i]),
           'The Island dock and menu match, and Office has distinct artwork and paint')
     keydown(doc.activeElement,'ArrowDown')
@@ -1265,21 +1266,36 @@ frame.onload = () => {
           'Indoor room construction excludes houses')
     bay.go('desktop',true)
     get('[data-dock=location]').click()
-    check(doc.body.dataset.view==='desktop' && doc.activeElement===locations().lastElementChild,
+    check(doc.body.dataset.view==='desktop' && doc.activeElement===locations().children[1],
           'The app-view arrow opens the picker without leaving the desktop')
     keydown(doc.activeElement,'Escape')
     check(doc.activeElement===get('[data-dock=location]'),'Escape returns focus to the location arrow')
     get('[data-dock=hud]').click()
     check(doc.body.dataset.view==='hud' && get('[data-dock=hud] .dock-label').textContent==='Office',
           'The desktop badge returns to the chosen location')
+    bay.go('islands',true)
+    get('[data-act="chooseLocation:moon"]').click()
+    check(doc.body.dataset.location==='moon' && moonArt.every((value,i)=>value!==islandArt[i] &&
+          value!==officeArt[i] && value===placeArt(get('[data-dock=hud]'))[i]), 'Moon has its own gray badge in both places')
+    get('[data-act=moonEnter]').click()
+    check(doc.body.dataset.lunar==='cabin', 'The airlock leads to the furnished cabin')
+    get('[data-act=moonLanding]').click()
+    bay.go('islands',true)
+    get('[data-act=moonBuild]').click()
+    check(doc.querySelectorAll('[data-build-piece^=moon_]').length===8,'Build with all eight lunar pieces')
     bay.go('office_settings',true)
     get('[data-key=officePlugin]').click()
+    check(doc.body.dataset.location==='moon','Disabling Office keeps the lunar location')
+    bay.go('moon_settings',true)
+    get('[data-key=moonPlugin]').click()
     bay.go('hud',true)
     check(get('[data-dock=hud][aria-disabled=true] .dock-label').textContent==='Island' &&
-          !doc.querySelector('[data-dock=hud][aria-haspopup]'),'Disabling Office leaves only Island')
+          !doc.querySelector('[data-dock=hud][aria-haspopup]'),'Disabling both locations leaves only Island')
     bay.go('build',true)
     check(!doc.querySelector('[data-act="buildSection:Office"]') && get('[data-build-piece=house]'),
           'Returning to Island restores the island catalog')
+    bay.go('moon_settings',true)
+    get('[data-key=moonPlugin]').click()
     bay.go('office_settings',true)
     get('[data-key=officePlugin]').click()
     bay.go('plugins',true)

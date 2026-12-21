@@ -46,6 +46,22 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Office and return to Island verified.")
+            if OS.get_environment("PUFFIN_QA_REQUIRE_MOON") == "1":
+                if not app.plugins.plugin("puffin.moon") or app.db.build_kind_enabled("moon_habitat"):
+                    push_error("Moon is missing or its habitat leaked into Island.")
+                    quit(1)
+                    return
+                await app.locations.choose("moon")
+                if not app.stage.surface or not app.stage.nodes.has("moon_home"):
+                    push_error("The lunar landing site is missing.")
+                    quit(1)
+                    return
+                await app.locations.choose("island")
+                if app.db.area != "bay" or app.stage.surface:
+                    push_error("Could not return from the Moon.")
+                    quit(1)
+                    return
+                print("Moon and return to Island verified.")
             if OS.get_environment("PUFFIN_QA_REQUIRE_HERMES") == "1":
                 var hermes = app.plugins.plugin("puffin.hermes")
                 if not hermes or not app.stage.interactive_character("@hermes"):

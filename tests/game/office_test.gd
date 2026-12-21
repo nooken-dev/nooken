@@ -123,7 +123,9 @@ func exercise() -> void:
     await boot(path)
     game.force_input = true
     var places: Array = game.locations.options()
-    check(places.map(func(p): return p.id) == ["island", "office"] and db.area == "bay", "Island is first and selected")
+    var expected := ["island", "office"]
+    if game.plugins.plugin("puffin.moon"): expected.append("moon")
+    check(places.map(func(p): return p.id) == expected and db.area == "bay", "Island is first and selected")
     check(not db.objects.has(DESK), "Enabling the plugin alone does not change the island")
     # Compare the durable representations, including native float precision.
     var saved := path.path_join("island.json")

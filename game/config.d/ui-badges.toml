@@ -12,6 +12,9 @@ color_37b680 = "$dock_island_leaf_shadow"
 color_fff7dc = "$dock_island_foam"
 color_ffe4ac = "$dock_office_facade"
 color_ed8757 = "$dock_office_side"
+color_e3e6eb = "$dock_moon_silver"
+color_a2aaba = "$dock_moon_shadow"
+color_808a9c = "$dock_moon_crater"
 
 # Vector fill, stroke, or gradient color used by watch.
 color_10323d = "#10323d"

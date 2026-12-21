@@ -41,19 +41,20 @@ func render_all():
     var meeting_only:="--meeting" in OS.get_cmdline_user_args()
     var christmas_only:="--christmas" in OS.get_cmdline_user_args()
     var office_only:="--office" in OS.get_cmdline_user_args()
+    var moon_only:="--moon" in OS.get_cmdline_user_args()
     var printer_only:="--printer" in OS.get_cmdline_user_args()
     var ids:=Art.BASE
     var kit:GDScript
     var collection:Image
     var arrangements:Array=[]
-    var plugin:="office" if office_only else "christmas"
-    if office_only or christmas_only:
+    var plugin:="moon" if moon_only else ("office" if office_only else "christmas")
+    if office_only or moon_only or christmas_only:
         kit=Optional.script(plugin+"/kit.gd")
         if not kit:
             push_error("Stage the %s plugin before rendering its miniatures."%plugin)
             quit(1)
             return
-        ids=kit.IDS if office_only else kit.PORTRAITS
+        ids=kit.PORTRAITS if christmas_only else kit.IDS
         if christmas_only: arrangements=kit.ARRANGEMENTS
         collection=Image.create_empty(kit.COLUMNS*Art.CELL,6*kit.ROWS*Art.CELL,false,Image.FORMAT_RGBA8)
     elif meeting_only: ids=Meetings.PORTRAITS
@@ -67,7 +68,7 @@ func render_all():
             var obj:Node3D
             if kind in arrangements:
                 obj=arrangement(arrangements.find(kind),style)
-            elif office_only:
+            elif office_only or moon_only:
                 obj=kit.make(kind,style)
             elif kind in ["otter","puffin"]:
                 obj=Actor.new()

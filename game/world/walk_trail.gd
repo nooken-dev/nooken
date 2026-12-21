@@ -85,6 +85,9 @@ func rebuild(stage, origin: Vector2, route: PackedVector2Array) -> void:
         var b := samples[i] + side
         vertices[i*2] = Vector3(a.x,stage.altitude(a)+.022,a.y)
         vertices[i*2+1] = Vector3(b.x,stage.altitude(b)+.022,b.y)
+        if stage.surface:
+            for j in [i*2, i*2+1]:
+                vertices[j] = stage.surface.frame(vertices[j]) * vertices[j]
         uv[i*2] = Vector2(lengths[i],-1.)
         uv[i*2+1] = Vector2(lengths[i],1.)
     var data := []

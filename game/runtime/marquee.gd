@@ -57,8 +57,9 @@ func drag(at:Vector2):
             if id in selection or not stage.nodes[id].visible or float(stage.hidden.get(id,0.))>.48:continue
             var data:Dictionary=stage.boxes[id]
             if data.kind=="roof" and stage.hide_roofs:continue
-            if stage.camera.is_position_behind(data.center):continue
-            if rect.has_point(stage.camera.unproject_position(data.center)):
+            var centre:Vector3=stage.table.to_global(data.draw.center) if data.has("draw") else data.center
+            if stage.camera.is_position_behind(centre):continue
+            if rect.has_point(stage.camera.unproject_position(centre)):
                 for member in db.group_ids(id):
                     if not member in selection:selection.append(member)
     var next=normalized(selection)
@@ -117,7 +118,7 @@ func refresh():
             stamp.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             stage.add_child(stamp)
             marks[id]=stamp
-        var pose:Transform3D=stage.nodes[id].transform
-        pose.origin.y+=.029
+        var pose:Transform3D=stage.nodes[id].global_transform
+        pose.origin+=pose.basis.y*.029
         marks[id].transform=pose
 

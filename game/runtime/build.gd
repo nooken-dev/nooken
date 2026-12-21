@@ -138,7 +138,7 @@ func enter(id:="",pick_kind:="",place_only:=false,options:Dictionary={}):
 func leave():
     only_place=false
     reset(false)
-    lines.visible=false
+    _draw_grid(false,grid_spacing())
     stage.hide_roofs=false
     stage.editing=false
     if _snap_changed: db.settings.snap=step_index
@@ -423,6 +423,10 @@ func set_carry_grid(active:bool):
     if not stage.editing:_draw_grid(active,_guide_spacing)
 
 func _draw_grid(active:bool,spacing:float):
+    if stage.surface:
+        stage.surface.grid(active,spacing)
+        lines.visible=false
+        return
     if active:
         var size:Vector2=db.dimensions(db.area)*2.
         lines.mesh.size=size
@@ -456,7 +460,7 @@ func _surface(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
     if wall and item.kind!="wall":return "Aim at a visible wall panel."
     if not wall and not db.catalog[item.kind].get("surface",false):
         return "Choose a clear tabletop, shelf or spot on the ground."
-    var support:Transform3D=db.world_transform(item)
+    var support:Transform3D=stage.nodes[id].global_transform if stage.surface else db.world_transform(item)
     var size:Array=db.catalog[item.kind].size
     entry.on=id
     if wall:
@@ -658,6 +662,10 @@ func _set_ghost(items:Array,valid:bool,opaque:=false):
         else:t=db.world_transform(o)
         poses[o.id]=t
         t.origin.y+=.023
+        if stage.surface:
+            var anchor:Transform3D=poses.get(o.on,t)
+            if o.on and not poses.has(o.on):anchor=db.world_transform(db.objects[o.on])
+            t=stage.table.transform*stage.surface.frame(anchor.origin)*t
         supports[i].transform=t
         overlays[i].material_override.set_shader_parameter("ink",Color("73ffce") if valid else Color("ff4238"))
 

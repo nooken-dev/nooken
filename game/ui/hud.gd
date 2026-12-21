@@ -640,6 +640,15 @@ func _clock():
 func _on_items(_ids,_keys):
     refresh_bar()
 
+func refresh_location_pockets() -> void:
+    # A flight changes only the reservation state. Keep existing controls
+    # and their focus when every pocket can travel with the player.
+    for i in quick.size():
+        var id: String = quick[i]
+        if id and quick_slot(i).disabled == db.item_available(id):
+            refresh_bar()
+            return
+
 func refresh_bar():
     corner.text=db.project().name
     var body: HBoxContainer=corner.get_parent()
