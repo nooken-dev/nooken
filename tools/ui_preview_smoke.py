@@ -995,6 +995,12 @@ frame.onload = () => {
       for (const theme of [0,1]) {
         values.theme=theme
         bay.go('hud',true)
+        if (doc.body.classList.contains('dark')) {
+          const settings = win.getComputedStyle(get('#resume'))
+          const cap = win.getComputedStyle(get('#resume kbd'))
+          check(settings.borderTopColor===cap.backgroundColor && cap.borderTopWidth==='0px',
+                'Dark HUD settings and its keycap use the stock dark rim at '+width)
+        }
         if (!doc.querySelector('.held-slot button')) get('.inventory-row [data-act^="equip:"]').click()
         const notice = get('#notice')
         win.toast('package.json   ·   Puffin Bay   ·   Ctrl + Z')

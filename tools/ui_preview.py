@@ -36,6 +36,9 @@ ROLES = {
     "desktop-inactive-title-surface": "desktop.window_inactive_frame", "desktop-inactive-title-text": "desktop.window_title_inactive_text",
     "desktop-snap-preview": "desktop.snap_preview", "desktop-snap-edge": "desktop.snap_preview_edge",
     "shortcut-shade": "desktop.shortcut_editor_shade",
+    "hud-shortcut-outline": "hud.shortcut_border", "hud-shortcut-hover-outline": "hud.shortcut_hover_border",
+    "hud-keycap-outline": "hud.keycap_border", "hud-pocket-outline": "hud.quickbar_empty_border",
+    "hud-pocket-hover-outline": "hud.quickbar_hover_border",
     "printer-camera-matte": "plugin_defaults.puffin.snapmaker.widget_chamber",
     **{f"printer-tool-{i}": f"plugin_defaults.puffin.snapmaker.reel_{i}" for i in range(1, 5)},
     **{f"tailnet-{role.replace('_', '-')}": f"tailscale.{role}" for role in (

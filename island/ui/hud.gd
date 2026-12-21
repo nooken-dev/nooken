@@ -181,7 +181,7 @@ func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &
     if c.text.is_empty():
         U.style_shortcut(c,false,radius,face)
     else:
-        U.style_button(c,face,U.INK,U.R_SMALL,U.MD,U.CONTROL_OUTLINE,true,U.RULE)
+        U.style_button(c,face,U.INK,U.R_SMALL,U.MD,&"hud.shortcut_border",true,U.BUTTON_TILE_OUTLINE,U.XS)
     var hovered: StyleBoxFlat = c.get_theme_stylebox("hover")
     U.bind_color(hovered,^"bg_color",hover)
     U.bind_color(hovered,^"border_color",&"hud.shortcut_hover_border","border")
@@ -222,7 +222,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     return b
 
 func _hotkey(button: Button, words: String) -> void:
-    var cap := U.key(button,words,U.FRAME_RIM,U.KEYCAP)
+    var cap := U.key(button,words,U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
     cap.name = "Hotkey"
     var place := func():
         var overhang := Vector2(U.px(U.SNUG),U.px(U.SM))
@@ -450,7 +450,7 @@ func _hud():
     U.fill(settings_row)
     U.glyph(settings_row,"settings",U.ICON,U.INK)
     _settings_label = U.txt(settings_row,"Settings",U.BODY,U.INK,U.HEAVY)
-    _keycaps.settings = U.key(settings_row,"Esc",U.FRAME_RIM,U.KEYCAP)
+    _keycaps.settings = U.key(settings_row,"Esc",U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
     _left.minimum_size_changed.connect(_place_left)
     _place_left()
     shortcuts.setup(app)
@@ -472,7 +472,7 @@ func _hud():
     U.inset_x(held_row,U.MD)
     U.glyph(held_row,"pointer",U.ICON_MD,U.KEYCAP)
     _held_title = U.trim(U.txt(held_row,"",U.SMALL,U.KEYCAP,U.HEAVY))
-    _keycaps.held = U.key(held_row,"",U.FRAME_RIM,U.KEYCAP)
+    _keycaps.held = U.key(held_row,"",U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
     play_bottom.add_child(widgets)
     widgets.setup(self)
     widgets.show_card("clock", true)

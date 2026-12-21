@@ -40,6 +40,7 @@ func check_hud_faces() -> void:
     var cap: Control = phone.get_node("Hotkey")
     var plate: StyleBoxFlat = cap.get_theme_stylebox("panel")
     check(plate.bg_color == U.background(U.FRAME_RIM) and plate.border_width_top > 0
+        and plate.border_color == U.background(&"hud.keycap_border")
         and cap.get_child(0).text.length() > 0, "The phone carries an outlined, readable keycap")
     check(phone.get_theme_stylebox("normal").bg_color == U.background(U.ACTIVE),
         "The phone uses the active face in both appearances")
@@ -49,6 +50,10 @@ func check_hud_faces() -> void:
         check(normal.shadow_size > 0 and normal.border_width_top == U.px(U.BUTTON_TILE_OUTLINE)
             and hover.bg_color != normal.bg_color and hover.border_width_top == normal.border_width_top,
             "%s keeps its raised rim on hover" % button.name)
+    var settings_face: StyleBoxFlat = game.ui.settings_btn.get_theme_stylebox("normal")
+    check(settings_face.border_color == U.background(&"hud.shortcut_border")
+        and (not U.Palette.dark or settings_face.border_color == U.background(U.FRAME_RIM)),
+        "The stock dark Settings shortcut takes its rim from the dark frame palette")
 
 func check_centered_icon(button: Control) -> void:
     var picture: TextureRect = button.get_node("ShortcutIcon")
