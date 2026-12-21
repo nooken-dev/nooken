@@ -16,6 +16,7 @@ var _target := Vector3.ZERO
 var _pose := Vector3.ZERO
 var _time := 0.0
 var _reduced := false
+var _walking := 0.0
 
 
 func _ready() -> void:
@@ -40,6 +41,10 @@ func set_reduced_motion(enabled: bool) -> void:
 		_settle()
 
 
+func set_walking(amount: float) -> void:
+	_walking = amount
+
+
 func _settle() -> void:
 	_pose = _target
 	_time = 0.0
@@ -57,12 +62,15 @@ func _process(delta: float) -> void:
 func _apply_pose() -> void:
 	var work := _pose.x
 	var talk := _pose.y
-	var wave := _pose.z
+	var walk := 0.0 if _reduced else _walking
+	var wave := _pose.z * (1.0 - walk)
 	var breath := sin(_time * 2.3)
 	var syllable := sin(_time * 13.0 + sin(_time * 7.0))
 	var tap := sin(_time * 8.0)
-	var bob := .009 * breath + .014 * wave * sin(_time * 6.0)
+	var step := sin(_time * 11.0)
+	var bob := .009 * breath + .014 * wave * sin(_time * 6.0) + .034 * walk * absf(step)
 	_body.position.y = .39 + bob
+	_body.rotation.z = .055 * walk * step
 	_head.position.y = .664 + .3 * bob
 	_head.rotation = Vector3(
 		-.06 + .41 * work - .09 * wave + .075 * talk * sin(_time * 6.5),
@@ -74,9 +82,9 @@ func _apply_pose() -> void:
 	_mouth.scale.y = .47 + talk * (.85 + .56 * syllable) + wave * .61
 
 	# Turn the shoulders forward to cradle the tablet, or out to wave.
-	_left.rotation = Vector3(-1.23 * work - .35 * talk, 0, .19 * (1.0 - work) + .04 * breath)
+	_left.rotation = Vector3(-1.23 * work - .35 * talk + .28 * walk * step, 0, .19 * (1.0 - work) + .04 * breath)
 	_right.rotation = Vector3(
-		(-1.25 + .14 * tap) * work - (.78 + .24 * sin(_time * 5.0)) * talk + .55 * wave,
+		(-1.25 + .14 * tap) * work - (.78 + .24 * sin(_time * 5.0)) * talk + .55 * wave - .28 * walk * step,
 		.87 * wave, -.19 * (1.0 - work) - .04 * breath - .52 * talk - (1.92 + .23 * tap) * wave)
 	_slate.visible = work > .01
 	_slate.scale = Vector3.ONE * maxf(.01, work)

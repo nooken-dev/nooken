@@ -261,8 +261,8 @@ class Browser:
             return
         self._open(pid, urls, new_window)
 
-    def open_chrome_file(self, pid, path):
-        if self.kind == "chrome" and isinstance(path, str) and os.path.isabs(path) and os.path.isfile(path):
+    def open_file(self, pid, path, kind):
+        if self.kind == kind and isinstance(path, str) and os.path.isabs(path) and os.path.isfile(path):
             self._open(pid, [Gio.File.new_for_path(path).get_uri()], False)
 
     def _open(self, pid, urls, new_window):
@@ -486,8 +486,9 @@ class Portal:
             if self.browser and isinstance(result, dict) and set(result) == {"browse", "new_window"}:
                 self.browser.open(self.app_pid, result["browse"], result["new_window"] is True)
                 return
-            if self.browser and isinstance(result, dict) and set(result) == {"chrome_file"}:
-                self.browser.open_chrome_file(self.app_pid, result["chrome_file"])
+            if self.browser and isinstance(result, dict) and set(result) in ({"chrome_file"}, {"firefox_file"}):
+                key, path = next(iter(result.items()))
+                self.browser.open_file(self.app_pid, path, key.removesuffix("_file"))
                 return
             if self.appearance and isinstance(result, dict) and set(result) == {"theme"}:
                 self.appearance.set_theme(result["theme"])

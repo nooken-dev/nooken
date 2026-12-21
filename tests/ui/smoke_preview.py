@@ -1747,6 +1747,15 @@ frame.onload = () => {
     get('.hermes-visitor').click()
     check(doc.body.dataset.view==='hud' && get('.hermes-visitor').getAttribute('aria-label')==='Open Hermes dashboard',
           'Hermes advertises the official dashboard from the island')
+    bay.go('guide-plugins',true)
+    get('[data-act=hermesSetup]').click()
+    check(get('.hermes-visitor.hermes-setup').getAttribute('aria-label')==='Set up Hermes',
+          'An unconfigured Hermes approaches the player with the setup action')
+    get('.hermes-visitor').click()
+    check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('hosted browser'),
+          'Hermes setup opens the official Webapp in the hosted browser')
+    bay.go('guide-plugins',true)
+    get('[data-act=hermesActivity]').click()
     bay.go('hermes_settings',true)
     get('[data-key=hermesPlugin]').click()
     bay.go('hud',true)

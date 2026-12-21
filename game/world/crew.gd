@@ -24,6 +24,9 @@ var _pending := ""
 var _pending_route := 0
 var _deadline := 0
 var _route_order := 0
+var _visitor_paths := {}
+var _visitor_path := {}
+var _visitor_turn := true
 var _ground_turn := 0
 var app_revision := 0
 var _seen := {}
@@ -323,8 +326,36 @@ func _place(work: Runner, guest: Dictionary, dt: float, island: bool) -> bool:
         work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
     return true
 
-# The player has a dedicated planner. Couriers take turns on one additional
-# cancellable planner. Ignore stale paths across jobs, builds and rooms.
+# The player has a dedicated planner. Couriers and other visitors take turns
+# using the other one. Ignore stale paths across jobs, builds and rooms.
+func request_visitor_path(id: String, from: Vector2, to: Vector2, radius: float, done: Callable) -> void:
+    _visitor_paths[id] = {"area": db.area, "revision": db.revision, "from": from, "to": to, "radius": radius, "done": done}
+
+func cancel_visitor_path(id: String) -> void:
+    _visitor_paths.erase(id)
+
+func _deliver_visitor_path(request: Dictionary, points: PackedVector2Array) -> void:
+    if request.done.is_valid():
+        request.done.call(points if request.area == db.area and request.revision == db.revision else PackedVector2Array())
+
+func _next_visitor_path() -> bool:
+    if not _visitor_paths: return false
+    var id: String = _visitor_paths.keys().front()
+    var request: Dictionary = _visitor_paths[id]
+    _visitor_paths.erase(id)
+    if not request.done.is_valid(): return false
+    if request.area != db.area or request.revision != db.revision:
+        _deliver_visitor_path(request, PackedVector2Array())
+        return false
+    var coast: PackedVector2Array = world.footpath._shore if db.outdoors(db.area) else PackedVector2Array()
+    var points = db.native.worker_path(request.area, request.from, request.to, request.radius, coast)
+    if points == null:
+        _visitor_path = request
+        _deadline = Time.get_ticks_msec() + 2200
+    else: _deliver_visitor_path(request, points)
+    _visitor_turn = false
+    return true
+
 func _routes(order: Array) -> void:
     if _pending:
         var work: Runner = workers.get(_pending)
@@ -333,6 +364,12 @@ func _routes(order: Array) -> void:
             if result==null and Time.get_ticks_msec()<_deadline: return
             work.received(result if result is PackedVector2Array else PackedVector2Array())
         _pending = ""
+    if _visitor_path:
+        var points = db.native.poll_worker_path()
+        if points == null and Time.get_ticks_msec() < _deadline: return
+        _deliver_visitor_path(_visitor_path, points if points != null else PackedVector2Array())
+        _visitor_path = {}
+    if _visitor_turn and _next_visitor_path(): return
     for i in order.size():
         var idx := (_route_order+i)%order.size()
         var worker: Runner = workers[order[idx]]
@@ -351,7 +388,9 @@ func _routes(order: Array) -> void:
             _deadline = Time.get_ticks_msec()+2200
         else: worker.received(path)
         _route_order = (idx+1)%order.size()
+        _visitor_turn = true
         return
+    _next_visitor_path()
 
 func _foreground() -> String:
     if app.mode or app.busy: return ""
@@ -412,7 +451,9 @@ func _depart(identity: String, work: Runner, dt: float) -> void:
     if work.passage.advance(dt,true): _release(identity)
 
 func advance(dt: float, animate := true) -> void:
-    if not workers: return
+    if not workers:
+        if animate: _routes([])
+        return
     var foreground := _foreground()
     var showing_world: bool = animate and not app.mode and not app.busy \
         and (app.force_input or app.get_window().mode!=Window.MODE_MINIMIZED) \
@@ -489,7 +530,7 @@ func advance(dt: float, animate := true) -> void:
                 _ground_turn = (Attention.GROUND.find(work.attention_routine) + 1) % Attention.GROUND.size()
             var can_review: bool = work.seeking and work.token!="" and _can_open(work)
             work.props.update(app,work,guest,step,page,can_review)
-    if animate and workers: _routes(workers.keys())
+    if animate: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
     if work.session: return work.source

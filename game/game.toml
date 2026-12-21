@@ -73,11 +73,8 @@ work_corners_enabled = true
 star_chime_enabled = true
 
 [plugins.hermes]
-  # Command used when the visitor opens Hermes. Choose "webapp" or "dashboard" for an older Hermes installation.
-  # Read when opening Hermes. An explicit dashboard_url takes priority.
-  interface = "webapp"
-  # HTTPS or loopback HTTP address of an existing official Hermes dashboard. Leave empty to use the local command.
-  # Read when opening Hermes.
+  # HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background.
+  # Applies on save. The dashboard always opens inside the Linux or WSL desktop player.
   dashboard_url = ""
 
 [plugins.file_viewers]

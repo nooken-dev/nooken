@@ -274,3 +274,5 @@ body.cinematic[data-home-connection] main{justify-content:center;align-items:cen
   .meeting-slide h2{font-size:var(--device-heading)}
 }
 .bay-hit.hermes-visitor img{height:100%;width:100%;object-fit:contain;pointer-events:none}
+.bay-hit.hermes-visitor.hermes-setup{margin-left:-6%;margin-top:1%}
+@media (prefers-reduced-motion:no-preference){.bay-hit.hermes-visitor{transition:margin .6s ease}}

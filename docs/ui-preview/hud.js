@@ -23,15 +23,29 @@ const officePoints=()=>values.officeFloor===1?[
 let hermesActivity='idle',hermesSampleTimer
 function showHermesActivity(activity){
   hermesActivity=activity
-  const image=world.querySelector('.hermes-visitor img')
-  if(image)image.src=gameData.hermes.portraits[activity]
+  const visitor=world.querySelector('.hermes-visitor')
+  if(!visitor)return
+  const setup=activity==='setup', label=setup?'Set up Hermes':'Open Hermes dashboard'
+  visitor.classList.toggle('hermes-setup',setup)
+  visitor.setAttribute('aria-label',label)
+  visitor.querySelector('.world-action').lastChild.textContent=label
+  visitor.querySelector('img').src=gameData.hermes.portraits[setup?'attention':activity]
 }
-commands.openHermesDashboard=()=>toast('Hermes opens its own dashboard in the desktop game.')
-commands.hermesActivity=()=>{
-  if(!values.hermesPlugin){go('hermes_settings');return}
+commands.openHermesDashboard=()=>toast('The official Hermes Webapp opens in Puffin Bay’s hosted browser.')
+function showHermesVisitor(){
+  if(!values.hermesPlugin){go('hermes_settings');return false}
   if(inOffice())switchLocation('island')
   go('hud')
   clearTimeout(hermesSampleTimer)
+  return true
+}
+commands.hermesSetup=()=>{
+  if(!showHermesVisitor())return
+  showHermesActivity('setup')
+  toast('Hermes needs your help getting set up. Click her or press E.')
+}
+commands.hermesActivity=()=>{
+  if(!showHermesVisitor())return
   showHermesActivity('working')
   hermesSampleTimer=setTimeout(()=>{
     showHermesActivity('attention')
@@ -43,7 +57,11 @@ commands.hermesActivity=()=>{
     },2300)
   },1400)
 }
-const hitTargets=()=>`<div class="hit-map">${(inOffice()?officePoints():points).filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)&&(p[4]!=='hermes'||values.hermesPlugin)).map(([x,y,w,h,id,label,item,floor])=>`<button class="bay-hit${id==='hermes'?' hermes-visitor':''}" ${floor?`data-act="officeFloor:${floor}"`:item==='basket'?'data-act="openStorage:basket"':id==='hermes'?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${id==='hermes'?`<img src="${gameData.hermes.portraits[hermesActivity]}" alt="">`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
+const hitTargets=()=>`<div class="hit-map">${(inOffice()?officePoints():points).filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)&&(p[4]!=='hermes'||values.hermesPlugin)).map(([x,y,w,h,id,label,item,floor])=>{
+  const hermes=id==='hermes', setup=hermes&&hermesActivity==='setup'
+  if(setup)label='Set up Hermes'
+  return `<button class="bay-hit${hermes?' hermes-visitor':''}${setup?' hermes-setup':''}" ${floor?`data-act="officeFloor:${floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${gameData.hermes.portraits[setup?'attention':hermesActivity]}" alt="">`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
+}).join('')}${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')
   if(!target)return

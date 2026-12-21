@@ -1176,7 +1176,7 @@ func interaction_target()->String:
     # E answers the nearby worker. Clicking still picks the object under it.
     if not db.hand and focus_id.begins_with("@") and not mouse_id.begins_with("@"):
         var work=modules.crew.by_visitor.get(focus_id.substr(1))
-        if work and work.seeking:return focus_id
+        if (work and work.seeking) or stage.interactive_character(focus_id).get("seeking",false):return focus_id
     return mouse_id if mouse_id else focus_id
 
 func use_hover():
