@@ -1,6 +1,6 @@
 name: puffin-bay
-version: 1.0.0
-description: Share local Hermes activity and short reply previews with the Puffin Bay visitor.
+version: 1.1.0
+description: Share local Hermes activity, questions, and delegation with the Puffin Bay visitor.
 provides_hooks:
   - pre_llm_call
   - post_llm_call
@@ -8,3 +8,7 @@ provides_hooks:
   - on_session_end
   - on_human_input_request
   - on_human_input_resolved
+  - on_session_prompt
+  - on_session_prompt_settled
+  - subagent_start
+  - subagent_stop

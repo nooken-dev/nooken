@@ -1,16 +1,23 @@
 extends Node
 ## Read only the bounded, local event feed published by the Hermes observer plugin.
 signal changed(activity: String)
+signal children_changed
 signal notice(message: String)
 
-const MAX_EVENTS := 64
+const MAX_EVENTS := 96
 const MAX_BYTES := 2048
 const EXPIRES_SECONDS := 900
+const CHILD_VISIBLE_SECONDS := 3.
 
 var activity := "idle"
+var children: Dictionary[String, Dictionary] = {}
 var _directory := ""
 var _seen := {}
 var _sessions := {}
+var _prompts := {}
+var _questions := {}
+var _child_sessions := {}
+var _children_dirty := false
 var _speaking_until := 0.
 var _poll := Timer.new()
 
@@ -31,6 +38,11 @@ func stop() -> void:
     if _poll.is_inside_tree(): _poll.stop()
 
 
+func acknowledge_replies() -> void:
+    _questions.clear()
+    _refresh(Time.get_unix_time_from_system())
+
+
 func _scan(notify := true) -> void:
     var folder := DirAccess.open(_directory)
     var names := folder.get_files() if folder else PackedStringArray()
@@ -46,41 +58,102 @@ func _scan(notify := true) -> void:
         var event: Variant = JSON.parse_string(file.get_as_text())
         if event is Dictionary and event.get("version") == 1: _apply(event, now, notify)
     _seen = latest
-    for session: String in _sessions.keys():
-        if now - _sessions[session].time > EXPIRES_SECONDS: _sessions.erase(session)
-    var next := "speaking" if now < _speaking_until else ("working" if _sessions else "idle")
-    for session: Dictionary in _sessions.values():
-        if session.waiting:
-            next = "attention"
-            break
+    _refresh(now)
+
+
+func _refresh(now: float) -> void:
+    for times: Dictionary in [_sessions, _questions, _child_sessions]:
+        for id: String in times.keys():
+            if now - times[id] > EXPIRES_SECONDS: times.erase(id)
+    for session: String in _prompts.keys():
+        var waiting: Dictionary = _prompts[session]
+        for id: String in waiting.keys():
+            if now - waiting[id] > EXPIRES_SECONDS: waiting.erase(id)
+        if waiting.is_empty(): _prompts.erase(session)
+    for child: String in children.keys():
+        var state: Dictionary = children[child]
+        if now - state.time > EXPIRES_SECONDS or (state.done and now >= state.until):
+            children.erase(child)
+            _children_dirty = true
+    var next := "idle"
+    if _prompts or _questions: next = "attention"
+    elif now < _speaking_until: next = "speaking"
+    elif _sessions or children: next = "working"
     if next != activity:
         activity = next
         changed.emit(activity)
+    if _children_dirty:
+        _children_dirty = false
+        children_changed.emit()
 
 
 func _apply(event: Dictionary, now: float, notify: bool) -> void:
     var session: Variant = event.get("session")
     var time: Variant = event.get("time")
-    if not session is String or session.is_empty() or session.length() > 96: return
+    if not _identifier(session): return
     if not (time is float or time is int) or time > now + 5. or now - time > EXPIRES_SECONDS: return
+    if event.get("kind") in ["child_started", "child_finished"]:
+        _child(event, now, notify)
+        return
+    if _child_sessions.has(session):
+        _child_sessions[session] = time
+        if children.has(session): children[session].time = time
+        if event.get("kind") not in ["waiting", "resumed"]: return
     var message := ""
     match event.get("kind"):
-        "started", "resumed": _sessions[session] = {"time": time, "waiting": false}
+        "started":
+            _questions.erase(session)
+            _sessions[session] = time
+            var waiting: Dictionary = _prompts.get(session, {})
+            waiting.erase("")
+            if waiting.is_empty(): _prompts.erase(session)
         "tool":
-            if _sessions.has(session): _sessions[session].time = time
+            if _sessions.has(session): _sessions[session] = time
         "waiting":
-            var already: bool = _sessions.get(session, {}).get("waiting", false)
-            _sessions[session] = {"time": time, "waiting": true}
-            if not already: message = "Hermes needs your attention in its dashboard."
+            var id: Variant = event.get("request", "")
+            if id != "" and not _identifier(id): return
+            var waiting: Dictionary = _prompts.get_or_add(session, {})
+            if waiting.is_empty(): message = "Hermes needs your attention in her dashboard."
+            waiting[id] = time
+        "resumed":
+            var id: Variant = event.get("request", "")
+            var waiting: Dictionary = _prompts.get(session, {})
+            if waiting.erase(id) and not _child_sessions.has(session): _sessions[session] = time
+            if waiting.is_empty(): _prompts.erase(session)
         "reply":
             _sessions.erase(session)
             _speaking_until = time + 3.6
-            message = _output(event, "Hermes has a reply in its dashboard.")
+            if notify and event.get("question") == true: _questions[session] = time
+            message = _output(event, "Hermes has a reply in her dashboard.")
         "ended": _sessions.erase(session)
         "failed", "interrupted":
             _sessions.erase(session)
-            message = "Hermes stopped." if event.kind == "interrupted" else "Hermes couldn't finish. See its dashboard."
+            _prompts.erase(session)
+            _questions.erase(session)
+            message = "Hermes stopped." if event.kind == "interrupted" else "Hermes couldn't finish. See her dashboard."
     if notify and message: notice.emit(message)
+
+
+func _child(event: Dictionary, now: float, notify: bool) -> void:
+    var id: Variant = event.get("child")
+    if not _identifier(id): return
+    _child_sessions[id] = event.time
+    _sessions.erase(id)
+    if event.kind == "child_started":
+        children[id] = {"time": event.time, "done": false, "until": now + CHILD_VISIBLE_SECONDS if notify else 0.}
+        _children_dirty = true
+    elif children.has(id):
+        _prompts.erase(id)
+        if notify:
+            children[id].time = event.time
+            children[id].done = true
+            children[id].until = maxf(children[id].until, now + .65)
+        else: children.erase(id)
+        _children_dirty = true
+
+
+static func _identifier(value: Variant) -> bool:
+    return value is String and not value.is_empty() and value.length() <= 96
 
 
 static func _output(event: Dictionary, fallback: String) -> String:

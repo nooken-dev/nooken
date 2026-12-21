@@ -1,5 +1,7 @@
 extends RefCounted
-## Walk up to the player using the same routes and collision sweeps as the crew.
+## Walk to a waypoint or approach the player using the crew's routes.
+const Config := preload("res://config/game_config.gd")
+const Courtesy := preload("res://world/courtesy.gd")
 const RADIUS := .315
 const TALK_DISTANCE := 1.2
 
@@ -32,29 +34,45 @@ func advance(app, id: String, actor: Node3D, delta: float) -> bool:
         actor.set_walking(0.)
         _turn(actor, player - at, dt)
         return true
+    var speed: float = stage.walking_speed(distance > 4.) * .9
+    _walk(app, id, actor, player, dt, speed, true)
+    return false
 
+
+func move_to(app, id: String, actor: Node3D, target: Vector2, delta: float) -> void:
+    _walk(app, id, actor, target, minf(delta, .066), app.stage.walking_speed(false) * .67, false)
+
+
+func _walk(app, id: String, actor: Node3D, target: Vector2, dt: float, speed: float, approach: bool) -> void:
+    var stage = app.stage
+    var at := Courtesy._position(actor)
+    if not target.is_finite() or (not approach and at.distance_squared_to(target) < .0144):
+        actor.set_walking(0.)
+        return
     _retry -= dt
-    if not _pending and _retry <= 0. and (_points.is_empty() or _requested.distance_to(player) > .8):
-        var target := _spot(stage, id, at, player)
+    if not _pending and _retry <= 0. and (_points.is_empty() or _requested.distance_to(target) > .8):
+        var destination := _spot(stage, id, at, target) if approach else target
         _retry = .55
-        if target.is_finite():
+        if destination.is_finite():
             _pending = true
-            _requested = player
-            app.modules.crew.request_visitor_path(id, at, target, RADIUS, _received.bind(_generation))
+            _requested = target
+            app.modules.crew.request_visitor_path(id, at, destination, RADIUS, _received.bind(_generation))
     while _points and at.distance_squared_to(_points[0]) < .0036: _points.remove_at(0)
     if _points.is_empty():
         actor.set_walking(0.)
-        return false
-    var speed: float = stage.walking_speed(distance > 4.) * .9
+        return
+    speed *= Config.number("world.crew", "worker_movement_speed", 1., .65, 1.5)
     var step := (_points[0] - at).limit_length(speed * dt)
     var moved: Vector2 = stage._try_move(at, step, RADIUS)
-    # A passing player may cross the path just after the route was planned.
-    if moved.distance_to(player) < .85 and moved.distance_to(player) < distance: moved = at
+    moved = Courtesy._shorten(at, moved, app.db.player, .85)
+    if not approach:
+        for other: Dictionary in stage.interactive_characters.values():
+            if other.actor != actor and other.actor.visible:
+                moved = Courtesy._shorten(at, moved, Courtesy._position(other.actor), .72)
     if moved.distance_squared_to(at) < .000001: _points.clear()
     actor.position = Vector3(moved.x, stage.altitude(moved), moved.y)
     _turn(actor, moved - at, dt)
     actor.set_walking(clampf(moved.distance_to(at) / maxf(.0001, dt * speed), 0., 1.))
-    return false
 
 
 func _received(points: PackedVector2Array, generation: int) -> void:

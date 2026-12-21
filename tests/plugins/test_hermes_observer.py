@@ -58,9 +58,9 @@ class HermesObserverTest(unittest.TestCase):
         self.events.mkdir(parents=True)
         unrelated = self.events / "keep.json"
         unrelated.write_text("keep", encoding="utf-8")
-        for _ in range(51):
+        for _ in range(self.observer.MAX_EVENTS + 3):
             self.hooks["post_tool_call"](session_id="user-session")
-        self.assertEqual(len(list(self.events.glob("*.json"))), 49)
+        self.assertEqual(len(list(self.events.glob("*.json"))), self.observer.MAX_EVENTS + 1)
         self.assertEqual(unrelated.read_text(encoding="utf-8"), "keep")
         self.assertEqual(list(self.events.glob(".event-*")), [])
 
@@ -71,3 +71,31 @@ class HermesObserverTest(unittest.TestCase):
         self.events.write_text("occupied", encoding="utf-8")
         self.assertIsNone(self.hooks["pre_llm_call"](session_id="user-session"))
         self.assertEqual(self.events.read_text(encoding="utf-8"), "occupied")
+
+    def test_delegated_sessions_are_paired_without_exporting_the_task(self):
+        for child in ("first-secret-session", "second-secret-session"):
+            self.hooks["subagent_start"](parent_session_id="private-parent", child_session_id=child,
+                                         child_subagent_id="different-id", child_goal="secret goal")
+        self.hooks["subagent_stop"](parent_session_id="private-parent", child_session_id="second-secret-session",
+                                    child_summary="secret output", child_status="completed")
+        first, second, stopped = self._events()
+        self.assertEqual([first["kind"], second["kind"], stopped["kind"]],
+                         ["child_started", "child_started", "child_finished"])
+        self.assertNotEqual(first["child"], second["child"])
+        self.assertEqual(second["child"], stopped["child"])
+        self.assertEqual(first["session"], stopped["session"])
+        self.assertNotIn("secret", json.dumps(self._events()))
+        self.assertNotIn("private", json.dumps(self._events()))
+
+    def test_tracks_webapp_prompts_and_detects_questions_after_long_replies(self):
+        fields = {"session_id": "test-session", "prompt_id": "private-prompt", "kind": "clarify"}
+        self.hooks["on_session_prompt"](**fields, params={"question": "private text"})
+        self.hooks["on_session_prompt_settled"](**fields, reason="settled")
+        self.hooks["post_llm_call"](session_id="test-session", assistant_response="x" * 160 + "\nSail today?")
+        waiting, resumed, reply = self._events()
+        self.assertEqual([waiting["kind"], resumed["kind"]], ["waiting", "resumed"])
+        self.assertTrue(waiting["request"])
+        self.assertEqual(waiting["request"], resumed["request"])
+        self.assertNotIn("private", json.dumps([waiting, resumed]))
+        self.assertTrue(reply["question"])
+        self.assertNotIn("Sail today?", reply["preview"])

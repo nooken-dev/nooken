@@ -708,9 +708,9 @@ lantern_radius = 2.846
 lantern_energy = 0.88
 
 [world.crew]
-# Speed multiplier of agents walking to a waypoint, 0.65–1.5. Collision avoidance still controls passing.
+# Speed multiplier of agents, including Hermes, walking to a waypoint, 0.65–1.5. Collision avoidance still controls passing.
 worker_movement_speed = 1.0
-# Time multiplier for the pauses agents make at stops around the island, 0.25–4.
+# Time multiplier for the pauses agents, including Hermes subagents, make at stops around the island, 0.25–4.
 outing_pause_scale = 1.0
 # Time multiplier between spontaneous moves of the home island's ordinary residents, 0.25–4.
 resident_pause_scale = 1.0
