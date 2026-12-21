@@ -697,21 +697,26 @@ open_button = "#af4937"
 [ui.palette.shared.tutorial]
 # Fill inside the tutorial's outline around the highlighted control.
 target_fill = "$clear_fill"
-# Progress dot for the current tutorial step.
+# Progress segment for the current tutorial step.
 current_dot = "$selection_accent"
-# Progress dots for finished tutorial steps.
-complete_dot = "$selected_surface"
-# Progress dots for tutorial steps that are yet to come.
-pending_dot = "$text_secondary"
+# Fill inside the walking target on the ground.
+ground_fill = "$tour_wash"
 # Pointer, ground marker and highlighted mouse button in the tutorial.
 pointer = "$selection_accent"
-# Dark outline of the tutorial's ground marker.
-ground_outline = "$heading"
-# Outline of the tutorial's pointer arrows.
-arrow_outline = "$heading"
-# Lines dividing the buttons in the tutorial's mouse illustration.
-mouse_detail = "$heading"
-# Key label printed inside a tutorial hint.
+# Cream ripple under the walking pin and its floating footprints.
+ground_outline = "$raised_surface"
+# Gesture artwork uses the same warm ivory mouse in either appearance.
+arrow_outline = "$menu_rim_dark"
+mouse_detail = "$heading_dark"
+mouse_background = "$dialog_surface"
+mouse_shade = "$tour_ivory_edge"
+highlight = "$raised_surface"
+enamel = "$tour_sun"
+enamel_edge = "$tour_amber"
+inlay = "$pendant_enamel"
+inlay_edge = "$pendant_enamel_shadow"
+# Inset behind the animated mouse and its instructions.
+hint_background = "$tour_sea"
 key_hint = "$dialog_surface"
 
 [ui.palette.shared.typing_switches]

@@ -1268,6 +1268,7 @@ function placeBuildPiece(x,y){
   if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
   else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish,fromParcel:!!parcel||selection?.fromParcel})
   if(parcel)groundItems.delete(parcel)
+  if(view==='tutorial'&&tutorialBuilding){advanceTutorial();return}
   const slot=pockets.indexOf(piece)
   if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
   if(only&&lockerItems.includes(piece))lockerItems.splice(lockerItems.indexOf(piece),1)

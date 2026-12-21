@@ -123,6 +123,8 @@ function snapshot(){
 function go(id,replace=false,keyboardActivation=false){
   if(!id)return
   id=routeAliases[id]||id
+  if(id==='hud'&&returnToTutorial())return
+  if(id==='tutorial'&&!replace){resetTutorial();history.length=0;replace=true}
   if(id!==view)connectionPrompt=computerPrompt=null
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const active=document.activeElement
@@ -463,6 +465,7 @@ function layout(){
   fitLeadingRail()
   layoutDevices()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
+  layoutTutorial()
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
 function nativeCanvasScale(){
@@ -576,7 +579,6 @@ function key(k){
     if(run[k]){run[k]();return true}
   }
   if(view==='bag'&&k==='i'){go('hud');return true}
-  if(view==='tutorial'&&tutorialKey(k))return true
   if(!closed)return false
   if(view==='hud'&&/^[0-9]$/.test(k)){equip(k==='0'?9:Number(k)-1);return true}
   if(view==='hud'&&(k==='e'||k===' ')){

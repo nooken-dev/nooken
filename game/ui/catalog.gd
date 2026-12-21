@@ -179,6 +179,8 @@ func queue():
 func render():
     pending=false
     if app.mode!="build":return
+    # The tutorial supplies the placement prompt and exit controls for one piece.
+    if app.args.get("tutorial_piece",false):return
     if b.only_place and (b.mode!="move" or not b.base or not db.objects.has(b.base[0].id)):
         app.close_all()
         return

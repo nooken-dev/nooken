@@ -1,11 +1,9 @@
 extends RefCounted
-## A furnished starting neighbourhood. Every prop here can be moved using
-## exactly the same tools as anything you add yourself.
+## A clear first lawn, a working desk and furnished rooms to explore.
 static func make(db) -> Dictionary:
     var scene:=new()
     scene.db=db
     scene._outdoors()
-    scene._garden()
     scene._cottage()
     scene._studio()
     scene._plant()
@@ -50,38 +48,24 @@ func station(id:String,x:float,z:float,yaw:float,theme:int,project:String,luxe:=
 func _outdoors() -> void:
     add("cottage","house",-4.14,.32,0,0,{"size":1,"name":"Shell Cottage","wall_style":0,"floor_style":0})
     add("printshop","shop",7.4,-5.45,0,1,{"size":2,"name":"The Bindery","wall_style":2,"floor_style":1})
-    add("post","mailbox",-1.67,2.96,-.27,1)
     add("harbour","lamp",-6.65,3.16)
-    add("dusk","lamp",5.47,-2.79,0.,1)
-    station("shore",2.52,3.09,-.22,0,"studio")
-    add("u1","printer",4.73,3.14,-.26,0,{"name":db.devices.printers[0].name if db.devices.printers.size()>0 else "3D printer","printer":0})
-    add("telly","tv",-4.35,5.37,.34,1)
-    add("trunk","case",-2.19,5.16,.2,0)
+    station("shore",4.16,1.45,-.32,0,"studio")
+    add("u1","printer",9.65,-1.75,-.26,0,{"name":db.devices.printers[0].name if db.devices.printers.size()>0 else "3D printer","printer":0})
+    add("telly","tv",-8.88,5.37,.34,1)
+    add("trunk","case",-4.42,5.16,.2,0)
     var deck:=add("deck","table",-6.49,5.36,.25,1)
     top("daylight","frame",deck,0.,0.,0.,1,{"name":"The first day"})
     top("debug_console","debug_console",deck,.22,.43,-.15,0)
-    add("wash","basket",4.81,5.21,-.23,0)
-    add("knoll","lamp",6.58,5.26,-.2,0)
-    add("wireless","radio",1.42,5.93,-.09,1)
-    for x in [2,4,6]:
-        add("fence_"+str(x),"fence",x,.4,0.,0)
-    add("corner_cherry","cherry_tree",3.55,-.88,.73,0)
-    add("gatehouse","rose_arch",0.,.4,0.,0)
-    add("red_pear","pear_tree",6.69,2.05,-.32,1)
+    add("wash","basket",-11.6,-8.37,-.23,0)
+    add("wireless","radio",-5.02,6.42,-.09,1)
+    add("red_pear","pear_tree",7.38,2.45,-.32,1)
     add("west_pear","pear_tree",-8.28,3.38,1.42,0)
     add("lower_pear","pear_tree",-6.4,8.12,-.5,1)
-    add("low_bush","bush",-3.35,7.22,-.25,1)
-    add("red_tulips","tulips",1.87,8.16,.11,1)
-    add("door_tulips","tulips",-.826,1.75,.01,0)
-    add("lilacs","bush",4.3,7.22,.32,2)
-    add("rustle","bush",-5.69,3.19,0.,0)
-    add("bloom","bush",5.2,1.22,-.1,1)
-    add("rockpool","rock",2.89,7.48,0.,1)
-    for p in [[-2.45,3.39,1],[-1.49,6.02,2],[-4.52,6.95,0],[-5.94,7.1,3],[1.87,1.07,2],[3.41,1.44,0],[3.95,6.13,1],[5.54,4.08,3],[1.31,7.18,0],[-2.66,8.23,2]]:
-        add("","flowers",p[0],p[1],0.,p[2])
-    for z in range(-12,15):
-        var a:=0 if z<8 else (1 if z<11 else 0)
-        for x in range(a-1,a+1):tile(x,z)
+    add("door_tulips","tulips",-2.37,3.01,.01,0)
+    add("orchard","cherry_tree",2.8,-5.9,.66,3)
+    add("reading","garden_bench",.03,-13.51,.0,2)
+    for z in range(-12,5):
+        for x in [-1,0]:tile(x,z)
     for x in range(-5,-1):
         tile(x,3)
         tile(x,4)
@@ -94,7 +78,7 @@ func _outdoors() -> void:
     add("picnic","table",-10,-8.38,0.,3)
     top("atlas","link",items.back(),0.,0.,-.4,2,{"url":"https://en.wikipedia.org/","name":"Encyclopedia"})
     for x in [-11,-9]:add("","chair",x,-9.69,0.,1)
-    add("field","basket",9.7,-2.42,.55,1)
+    add("field","basket",10.97,-2.7,.55,1)
     add("reserve","shelf",10.92,-4.9,-1.57,1)
     # Pockets have room for all kinds of tools. The first photo, tape,
     # record and letters are copied into the save by the delivery service.
@@ -116,30 +100,6 @@ func display(id:String,x:float,z:float,yaw:float,paint:int):
     add(id+"_photo","frame",-.41,0.,0.,paint,{"on":id,"y":heights[2]})
     add(id+"_dial","tuner",.46,0.,0.,(paint+3)%6,{"on":id,"y":heights[1]})
     add(id+"_stick","usb",-.43,0.,0.,(paint+4)%6,{"on":id,"y":heights[0]})
-
-func _garden() -> void:
-    # A quiet west garden. The central panel opens onto a large clear lawn to
-    # the east so a first build never requires removing the starter village.
-    add("west_pool","koi_pond",-9.42,-1.03,.12,0)
-    add("garden_cherry","cherry_tree",-11.35,-3.55,.3,0)
-    add("garden_landmark","stone_lantern",-7.95,1.58,-.18,0)
-    add("walk","stepping_stones",-10.,.98+1.,.16,0)
-    add("lake_seat","garden_bench",-12.25,.16,PI/2.,0)
-    add("lawn","picnic",-13.16,4.07,-.13,1)
-    add("beach_shade","parasol",-14.24,2.68,-.15,1)
-    add("mill","windmill",-15.08,-2.8,.36,2)
-    for p in [[-11.9,-2.1],[-14.2,-1.23],[-15.07,-1.09],[-12.58,1.92]]:
-        add("","sunflowers",p[0],p[1],.1,0)
-    for p in [[-8.91,-3.74],[-9.58,3.82],[-11.34,1.62],[-12.19,5.74]]:
-        add("","tulips",p[0],p[1],.25,1)
-    for x in [-14,-12,-10,-8]:add("","hedge",x,-5.,0.,0)
-    for x in [-11,-10,-9,-8]:tile(x,4)
-    add("north_pool","koi_pond",2.31,-5.83,-.31,4)
-    add("north_garden","stone_lantern",1.46,-3.11,-.25,1)
-    add("petals","tulips",2.54,-3.32,.01,4)
-    add("orchard","cherry_tree",3.78,-9.32,.66,3)
-    add("reading","garden_bench",.03,-13.51,.0,2)
-    for x in [-2.12,2.1]:add("","sunflowers",x,-13.39,0.,0)
 
 func _cottage() -> void:
     where="cottage"
@@ -208,14 +168,14 @@ func _plant()->void:
     # These are seed-only planting exclusions. Players can build or plant freely.
     footprints.append(Rect2(-16.76,6.62,7.52,7.67))
     footprints.append(Rect2(10.28,-13.53,7.48,7.63))
-    var kinds:={"pear_tree":19,"fir":20,"rock":12,"bush":22,"flowers":54}
+    var kinds:={"pear_tree":9,"fir":10,"rock":5,"bush":8,"flowers":14}
     for kind in kinds:
         var remaining:int=kinds[kind]
         for attempt in range(800):
             var point:=Vector2(rng.randf_range(-17.9,17.9),rng.randf_range(-14.1,14.1))
             if absf(point.x)<7.4 and point.y>-2.6 and point.y<9.5:continue
             if absf(point.x)<2.3 and point.y>-13.:continue
-            if point.x>10. and point.y>2. and point.y<11.:continue
+            if point.x>9. and point.y>2. and point.y<11.:continue
             if tiles.has("bay:%d:%d"%[floori(point.x),floori(point.y)]):continue
             var gap:float={"pear_tree":2.52,"fir":2.53,"rock":1.88,"bush":1.45,"flowers":1.13}[kind]
             var rect:=Rect2(point-Vector2.ONE*gap*.5,Vector2.ONE*gap)

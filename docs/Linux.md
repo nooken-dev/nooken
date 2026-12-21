@@ -365,7 +365,7 @@ GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s te
 
 The **t3-crew** test opens the installed T3 Code in an empty, disposable profile. It replays synthetic run and tool statuses to check the rabbit’s appearance, independent work, input requests, window restoration and retirement. It runs without a provider request.
 
-The **tutorial** test uses new islands to walk, orbit, zoom and open the first HUD tools through real game inputs. It relaunches the player to verify unfinished, completed, skipped and older saves.
+The **tutorial** test walks to the pin, rotates the camera, zooms, opens Pockets and the phone, and places flowers. It opens a browser with a disposable profile and Calculator, tries Tiled and Niri, switches focus, restores the layout and replays the tour from Settings. It relaunches the player to verify unfinished, completed, skipped and older saves.
 
 The **launch** test opens a disposable island in the graphical player, checks that the loading screen appears before play and records first-use frame times. It saves a screenshot in the test directory. Puffin Bay submits render samples at the saved graphics preset before revealing the island. Godot also keeps its per-driver shader and pipeline caches in the local profile.
 

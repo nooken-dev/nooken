@@ -320,6 +320,7 @@ func _controls() -> void:
         _link(links,"EditKeybindings","Keyboard shortcuts","Browse and edit bindings for the desktop.","keyboard",
             app.open.bind("stock_settings",{"sections":["input.shortcuts"],"title":"Keyboard shortcuts"}))
     _link(links,"ControlsGuide","Island controls","Movement, camera and interaction shortcuts.","help",app.open.bind("help"))
+    _link(links,"ReplayTutorial","Replay tutorial","Practice walking, building and using apps on this island.","reload",app.ui.replay_tutorial)
 
 
 func _connectivity() -> void:

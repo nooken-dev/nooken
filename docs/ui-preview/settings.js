@@ -6,7 +6,7 @@ const terms={
   graphics:'resolution render vsync battery fps ultra cinematic effects',
   audio:'music volume mute directional sound',
   desktop_hud:'window layout dock animation widgets',
-  controls:'mouse pointer glove keyboard',
+  controls:'mouse pointer glove keyboard replay tutorial',
   connectivity:'wifi bluetooth network',
   integrations:'plugins devices agents home',
   agents:'agent model character assignment rules runtime',
@@ -81,7 +81,8 @@ const settingsPages={
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
     settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.'))),
   controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+
-    rows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.')),
+    rows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.'),
+      settingsLink('tutorial','Practice walking, building and using apps on this island.','Replay tutorial','reload')),
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),

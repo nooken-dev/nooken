@@ -192,6 +192,13 @@ selected_surface_dark = "#2c455b"
 mint_highlight_text = "#f5fff7"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
 selection_accent = "#ffda68"
+# Translucent gold inside the first walking target.
+tour_wash = "#ffda6842"
+# Tutorial gesture strip, gold enamel and raised ivory artwork.
+tour_sea = "#116865"
+tour_amber = "#ed8e11"
+tour_sun = "#ffc12b"
+tour_ivory_edge = "#e1c098"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
 selection_accent_dark = "#f7d485"
 # Color used by gold, gold_text.

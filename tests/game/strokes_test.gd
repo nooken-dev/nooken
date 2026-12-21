@@ -13,6 +13,8 @@ func exercise():
     b=game.builder
     stage=game.stage
     stage.arrive("bay",Vector2(14.,10.),0.)
+    var evergreen=db.create("fir","stroke_tree",Vector2(10.,7.))
+    check(not db.change({"put":[evergreen]}),"Set up a tree at the edge of the building plot")
     game.open("build")
     stage.plan_center=Vector2(14.,6.)
     stage.plan_pitch=56.
@@ -55,7 +57,7 @@ func exercise():
     await create_timer(.27).timeout
     b.down(screen(10.,5.))
     b.motion(screen(10.,9.))
-    check("Evergreen" in b.reason,"Reject a fence that intersects a tree")
+    check("Evergreen" in b.reason,"Reject a fence that intersects a tree · "+b.reason)
     b.release(screen(10.,9.),false)
     check(count("fence")==fences,"No partial fence after rejection")
     await drag(screen(12.,5.),screen(12.,8.45))
@@ -92,6 +94,8 @@ func exercise():
     b.reset()
     game.close_all()
     stage.arrive("bay",Vector2(2.,2.),0.)
+    var rail=db.create("fence","fence_2",Vector2(2.,.4))
+    check(not db.change({"put":[rail]}),"Set up an off-grid garden fence")
     game.open("build",{"kind":"gate"})
     stage.snap_view()
     b.down(screen(2.,.4,.46))

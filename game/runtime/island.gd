@@ -528,6 +528,11 @@ func _input(event:InputEvent):
         return
     if not initialized or busy:return
     if _choosing_file():return
+    if ui.teaching():
+        if ui.tutorial.gui_input_only(event):return
+        if ui.tutorial.blocks_shortcut(event):
+            consume()
+            return
     if event is InputEventKey and ui.shortcuts.overflow_open():
         if event.is_action_pressed("ui_cancel"):
             ui.shortcuts.close_overflow()
@@ -585,7 +590,7 @@ func _input(event:InputEvent):
         if not event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and moving_view:
             moving_view=false
             var tapped:=drag_total<orbit_drag_threshold and view_start.distance_to(event.position)<orbit_drag_threshold
-            if tapped and mode=="":
+            if tapped and mode=="" and not ui.teaching():
                 var id=stage.pick(event.position)
                 if id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
                     consume()
@@ -672,7 +677,7 @@ func _input(event:InputEvent):
         var focused=get_viewport().gui_get_focus_owner()
         var typing:bool=focused is LineEdit or focused is TextEdit
         if key==KEY_ESCAPE:
-            if mode=="build" and builder.only_place:close_all()
+            if mode=="build" and (builder.only_place or args.get("tutorial_piece",false)):close_all()
             elif mode=="build" and builder.marquee.active:builder.marquee.finish(false)
             elif mode=="build" and builder.section=="Find" and (typing or (builder.mode=="select" and not builder.selected)):build_ui.close_search()
             elif mode=="build" and (builder.mode!="select" or builder.selected) and not builder.only_place:builder.reset()
@@ -823,7 +828,9 @@ func _unhandled_input(event:InputEvent):
                 elif mode=="wire":modules.workshop.wire_click(stage.pick(event.position))
                 elif mode=="":
                     var hit=stage.pick(event.position)
-                    if hit:
+                    if ui.teaching():
+                        if ui.tutorial.step==ui.Tutorial.Step.WALK and not hit:stage.footpath.press(event.position)
+                    elif hit:
                         if not carry.arm_world(hit,event.position):click_world(hit,event.position)
                     elif db.hand:open("build",{"id":db.hand,"only":true})
                     elif not moving_view:stage.footpath.press(event.position)
@@ -833,6 +840,11 @@ func _unhandled_input(event:InputEvent):
 
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
+    if ui.teaching() and not mode:
+        if page=="build" and ui.tutorial.step==ui.Tutorial.Step.BUILD:
+            params={"tutorial_piece":true,"kind":"flowers" if db.outdoors(db.area) else "floor_plant"}
+        elif page=="settings" and ui.tutorial.step==ui.Tutorial.Step.SETTINGS:
+            params={"category":"controls"}
     if page=="launcher":page="quick_find"
     if page in ["claude","claude_chats","pip_chat"]:
         params=params.duplicate()

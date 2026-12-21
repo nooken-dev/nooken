@@ -162,7 +162,7 @@ func _input(event: InputEvent) -> void:
         app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode in ["plugins","plugin_details"] and plugin_settings.cancel_prompt():
         app.consume()
-    elif event.keycode == KEY_F11 and app.mode != "browser" and not (app.feeds.nested and (
+    elif event.keycode == KEY_F11 and not app.ui.teaching() and app.mode != "browser" and not (app.feeds.nested and (
             app.monitors.workspace.keys.bindings or app.monitors.app_has_keyboard() or event.meta_pressed)):
         _toggle("fullscreen")
         app.consume()

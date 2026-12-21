@@ -371,10 +371,13 @@ func _size_perch() -> void:
     _ribbon.pivot_offset = badge * .5
     _ribbon.position = Vector2(left,badge.y * -.22) - badge * .5
     _ribbon.position.x += badge.x * ratio * .5
-    bird_width *= ratio
+    perch_puffin(_puffin,left + badge.x*ratio - bird_width*ratio*.11,bird_width*ratio)
+
+
+static func perch_puffin(bird: TextureRect, left: float, bird_width: float) -> void:
     # The wing roots meet the sheet rim at y=66 in the artwork's 118 × 90 viewBox.
-    _puffin.size = Vector2(118.,90.) * (bird_width/118.)
-    _puffin.position = Vector2(left + badge.x*ratio - bird_width*.11, U.px(U.SELECT)*.5 - 66.*bird_width/118.)
+    bird.size = Vector2(118.,90.) * (bird_width/118.)
+    bird.position = Vector2(left, U.px(U.SELECT)*.5 - 66.*bird_width/118.)
 
 
 func select(key: String, title := "") -> void:
