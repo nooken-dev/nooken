@@ -14,6 +14,18 @@ const MAX_VERTICES := 90_000
 const MAX_SURFACES := 40
 const TABLE_LIMITS := {"nodes": 48, "meshes": 24, "accessors": 128, "bufferViews": 128,
     "materials": 16, "textures": 8, "images": 8, "samplers": 8}
+# A playable character keeps each moving body part as its own mesh, so it gets a larger budget.
+const RIG_TABLE_LIMITS := {"nodes": 64, "meshes": 48, "accessors": 256, "bufferViews": 256,
+    "materials": 16, "textures": 8, "images": 8, "samplers": 8}
+const RIG_BUDGET := Vector3i(64, 60_000, 120_000)
+# Each required part and the part it must hang from. The game poses these joints every frame.
+const RIG_PARTS := {"Root": "", "Body": "Root", "Head": "Body", "Phone": "Root",
+    "ArmL": "Body", "ForearmL": "ArmL", "HandL": "ForearmL", "ArmR": "Body", "ForearmR": "ArmR", "HandR": "ForearmR",
+    "ThighL": "Root", "CalfL": "ThighL", "FootL": "CalfL", "ThighR": "Root", "CalfR": "ThighR", "FootR": "CalfR",
+    "EyeL": "Head", "LashL": "Head", "BrowL": "Head", "EyeR": "Head", "LashR": "Head", "BrowR": "Head"}
+const RIG_MESHES := ["Body", "Head", "FootL", "FootR"]
+static var _tables := TABLE_LIMITS
+static var _budget := Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES)
 const COMPONENT_BYTES := {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
 const LANES := {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 const ATTRIBUTES := {"POSITION": ["VEC3"], "NORMAL": ["VEC3"], "TANGENT": ["VEC4"],
@@ -35,9 +47,15 @@ static func validate(manifest: Dictionary, files: Dictionary) -> String:
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:
             return "%s needs a PNG icon up to %d by %d pixels." % [path, ICON_EDGE, ICON_EDGE]
     for path: String in models:
-        var problem := _check_glb(files.get(path, PackedByteArray()))
+        var problem := _check_glb(files.get(path, PackedByteArray()), _playable(manifest, path))
         if not problem.is_empty(): return "%s · %s" % [path, problem]
     return ""
+
+
+static func _playable(manifest: Dictionary, path: String) -> bool:
+    for entry: Dictionary in manifest.characters:
+        if entry.asset == path and entry.get("playable", false): return true
+    return false
 
 
 static func icon(bytes: PackedByteArray) -> Texture2D:
@@ -47,8 +65,8 @@ static func icon(bytes: PackedByteArray) -> Texture2D:
     return ImageTexture.create_from_image(image)
 
 
-static func model(bytes: PackedByteArray) -> Dictionary:
-    var problem := _check_glb(bytes)
+static func model(bytes: PackedByteArray, rig := false) -> Dictionary:
+    var problem := _check_glb(bytes, rig)
     if not problem.is_empty(): return {"error": problem}
     var document := GLTFDocument.new()
     var state := GLTFState.new()
@@ -93,7 +111,9 @@ static func _png_pixels(bytes: PackedByteArray, start: int, length: int, edge: i
     return 0
 
 
-static func _check_glb(bytes: PackedByteArray) -> String:
+static func _check_glb(bytes: PackedByteArray, rig := false) -> String:
+    _tables = RIG_TABLE_LIMITS if rig else TABLE_LIMITS
+    _budget = RIG_BUDGET if rig else Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES)
     if bytes.size() < 28 or bytes.size() > MAX_GLB or bytes.decode_u32(0) != 0x46546c67 \
             or bytes.decode_u32(4) != 2 or bytes.decode_u32(8) != bytes.size():
         return "Choose a binary glTF 2.0 model up to 8 MiB."
@@ -110,9 +130,9 @@ static func _check_glb(bytes: PackedByteArray) -> String:
         return "The GLB needs a valid glTF 2.0 description."
     if not _plain_data(data):
         return "Use static GLB geometry with embedded assets. Remove extensions, custom properties, and animations."
-    for key: String in TABLE_LIMITS:
+    for key: String in _tables:
         var entries: Variant = data.get(key, [])
-        if not _objects(entries, TABLE_LIMITS[key]): return "The GLB has too many or invalid %s." % key
+        if not _objects(entries, _tables[key]): return "The GLB has too many or invalid %s." % key
     var buffers: Variant = data.get("buffers")
     if not _objects(buffers, 1) or buffers.size() != 1 or not _uint(buffers[0].get("byteLength"), bytes.size() - binary):
         return "The GLB needs exactly one embedded buffer."
@@ -126,7 +146,34 @@ static func _check_glb(bytes: PackedByteArray) -> String:
         return "Use embedded PNG textures up to %d pixels per side and %d pixels in total." % [IMAGE_EDGE, MAX_IMAGE_PIXELS]
     var costs := _mesh_costs(data, accessors, views, bytes, binary)
     if costs.is_empty() or not _check_nodes(data, costs):
-        return "Use one static scene with at most %d triangles and %d vertices." % [MAX_TRIANGLES, MAX_VERTICES]
+        return "Use one static scene with at most %d triangles and %d vertices." % [_budget.y, _budget.z]
+    if rig: return _rig_problem(data)
+    return ""
+
+
+## A playable character uses the crew's rigid-part rig: named mesh parts that the game poses.
+static func _rig_problem(data: Dictionary) -> String:
+    var nodes: Array = data.get("nodes", [])
+    var named := {}
+    var parent := {}
+    for index in nodes.size():
+        var node: Dictionary = nodes[index]
+        var node_name: Variant = node.get("name", "")
+        if node_name is String and RIG_PARTS.has(node_name):
+            if named.has(node_name): return "A playable character needs exactly one %s part." % node_name
+            named[node_name] = index
+        for child: Variant in node.get("children", []):
+            parent[int(child)] = index
+    for part: String in RIG_PARTS:
+        if not named.has(part): return "A playable character needs a %s part. See Playable characters in the plugin guide." % part
+        var holder: String = RIG_PARTS[part]
+        var above: int = parent.get(named[part], -1)
+        if holder.is_empty():
+            if above != -1: return "Put the Root part at the top of the character's scene."
+        elif above != named[holder]:
+            return "Attach %s directly to %s in a playable character." % [part, holder]
+    for part: String in RIG_MESHES:
+        if not nodes[named[part]].has("mesh"): return "Give the %s part of a playable character a mesh." % part
     return ""
 
 
@@ -230,7 +277,7 @@ static func _mesh_costs(data: Dictionary, accessors: Array, views: Array, bytes:
     var materials: Array = data.get("materials", [])
     for mesh: Dictionary in data.get("meshes", []):
         var primitives: Variant = mesh.get("primitives")
-        if not _objects(primitives, MAX_SURFACES - total.x) or primitives.is_empty(): return []
+        if not _objects(primitives, _budget.x - total.x) or primitives.is_empty(): return []
         var mesh_cost := Vector3i.ZERO
         for primitive: Dictionary in primitives:
             if primitive.has("material") and not _uint(primitive.material, materials.size() - 1): return []
@@ -302,7 +349,7 @@ static func _check_nodes(data: Dictionary, costs: Array[Vector3i]) -> bool:
 
 static func _within_budget(cost: Vector3i) -> bool:
     # X is draw surfaces, Y is triangles, and Z is vertices.
-    return cost.x <= MAX_SURFACES and cost.y <= MAX_TRIANGLES and cost.z <= MAX_VERTICES
+    return cost.x <= _budget.x and cost.y <= _budget.y and cost.z <= _budget.z
 
 
 static func _node_transform(node: Dictionary) -> bool:

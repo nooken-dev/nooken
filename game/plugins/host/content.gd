@@ -4,6 +4,8 @@ extends Node
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
+const Actor := preload("res://world/people/actor.gd")
+const KITT := "player"
 const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
     "characters": ["Character", "person"], "wearables": ["Wearable", "shirt"]}
 const MAX_PLACED := 12
@@ -32,9 +34,20 @@ func setup(controller, manager) -> void:
     _app.db.changed.connect(_ground_changed)
 
 
+## Make a package's playable characters available to the walking player.
+func register_characters(plugin_id: String, manifest: Dictionary) -> void:
+    for item: Dictionary in manifest.characters:
+        if item.get("playable", false):
+            Actor.register_kind(_key(plugin_id, item.id), _build_character.bind(plugin_id, item.asset))
+    _apply_character.call_deferred()
+
+
 func forget(plugin_id: String) -> void:
     if _visible_packages and _visible_packages.has(plugin_id): _visible_packages = null
     var prefix := plugin_id + ":"
+    for kind: String in Actor.plugin_kinds():
+        if kind.begins_with(prefix): Actor.unregister_kind(kind)
+    if _app and _app.stage.player.kind.begins_with(prefix): _app.stage.features()
     for key: String in _placed.keys():
         if key.begins_with(prefix): _remove_model(key)
     for key: String in _equipped.keys():
@@ -119,9 +132,12 @@ func _contribution(parent: Control, plugin: String, group: String, item: Diction
     else: U.glyph(row, GROUPS[group][1], U.ICON_MD, palette + "pine")
     var names := U.stretch(U.col(row, U.HAIR))
     U.trim(U.txt(names, item.name, U.SMALL, palette + "ink"))
-    U.txt(names, GROUPS[group][0], U.CAPTION, palette + "soft", U.REGULAR)
+    var label: String = "Playable character" if item.get("playable", false) else GROUPS[group][0]
+    U.txt(names, label, U.CAPTION, palette + "soft", U.REGULAR)
     var action := "Run"
-    if group == "wearables":
+    if group == "characters" and item.get("playable", false):
+        action = "Stop playing" if _playing(key) else "Play as"
+    elif group == "wearables":
         action = "Take off" if _wearing(key) else "Wear"
     elif group != "commands":
         action = "Remove" if _placed.has(key) else "Place nearby"
@@ -153,11 +169,42 @@ func _perform(plugin: String, group: String, item: Dictionary) -> void:
         "wearables":
             if _wearing(key): _remove_wearable(key)
             else: error = _wear(plugin, key, item)
+        "characters" when item.get("playable", false):
+            error = _play(KITT if _playing(key) else key)
         _:
             if _placed.has(key): _remove_model(key)
             else: error = _place(plugin, key, item.asset)
     if not error.is_empty(): _app.toast(error, "help")
     if group != "commands": _refresh()
+
+
+func _build_character(plugin: String, asset: String) -> Node3D:
+    if not _manager: return null
+    var loaded := Assets.model(_manager.asset_bytes(plugin, asset), true)
+    return loaded.get("scene")
+
+
+func _playing(key: String) -> bool:
+    return _app.stage.player.kind == key
+
+
+func _play(kind: String) -> String:
+    if not Actor.has_kind(kind): return "Enable this plugin before playing as its character."
+    if _app.stage.flight.active: return "Wait until you land, then try again."
+    var previous: Variant = _app.db.settings.get("character")
+    _app.db.settings.character = kind
+    _app.stage.features()
+    if _app.stage.player.kind != kind:
+        if previous == null: _app.db.settings.erase("character")
+        else: _app.db.settings.character = previous
+        return "Couldn’t load this character."
+    _app.db.remember()
+    return ""
+
+
+## Apply the saved character once a package that may provide it is ready.
+func _apply_character() -> void:
+    if _app: _app.stage.features()
 
 
 func _place(plugin: String, key: String, asset: String) -> String:

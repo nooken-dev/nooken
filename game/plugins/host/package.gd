@@ -106,6 +106,11 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
                 if not _reference(asset, ".glb", files, full):
                     return {"error": "A plugin contribution is missing its GLB model."}
                 item.asset = asset
+            if group == "characters":
+                var playable: Variant = entry.get("playable", false)
+                if not playable is bool:
+                    return {"error": "Set playable to true or false for a character."}
+                item.playable = playable
             if group == "wearables":
                 var socket: Variant = entry.get("socket")
                 if not socket is String or not SOCKETS.has(socket):

@@ -1,6 +1,6 @@
 # Island guide
 
-You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Open **Phone → Island → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look.
+You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Open **Phone → Island → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look. Plugins can add characters of their own. Choose **Play as** in **Phone → Island → Add-ons** to walk as one, and **Stop playing** to return to Kitt.
 
 Click open ground to walk there. **Hold the left mouse button and drag** to draw a route. Kitt follows the glowing trail as you draw and finishes it when you let go. Press **Esc** to stop, use **WASD** to take over, or click a new destination. Drag with the right mouse button to turn the view and scroll to zoom.
 

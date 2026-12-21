@@ -113,6 +113,8 @@ var sound
 var underfoot:=preload("res://audio/underfoot.gd").new()
 signal regenerated
 signal area_changed(previous: String, current: String)
+## The walking character changed body. Accessories on the old body are gone.
+signal player_changed(actor)
 
 func setup(database) -> void:
     db=database
@@ -307,11 +309,21 @@ func interactive_character(id: String) -> Dictionary:
 
 func features(update_outfit := false):
     var section := "preferences.appearance"
+    var character := str(Config.preferred(db.settings,section,"character","player"))
+    play_as(character if Actor.has_kind(character) else "player")
     if update_outfit:
         var outfit := posmod(int(Config.preferred(db.settings,section,"outfit",0)),Actor.STYLE_NAMES.size())
         if outfit != player.style: player.set_style(outfit)
     player.set_features(int(Config.preferred(db.settings,section,"hair",0)),
         int(Config.preferred(db.settings,section,"skin",0)),int(Config.preferred(db.settings,section,"hat",0)))
+
+## Switch the walking character. Kitt is "player"; plugin characters use "plugin.id:character".
+## The saved choice stays when a plugin is disabled, so enabling it again restores the character.
+func play_as(which:String) -> void:
+    if which==player.kind or not Actor.has_kind(which) or flight.active:return
+    var outfit:=int(Config.preferred(db.settings,"preferences.appearance","outfit",0))
+    player.setup(which,outfit)
+    player_changed.emit(player)
 
 func lighting(value:float):
     night=value

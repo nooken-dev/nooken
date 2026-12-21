@@ -28,6 +28,7 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"outfit_values", _outfit_values)
     manager.add_hook(ID, &"outfit_validate", _outfit_validate)
     manager.add_hook(ID, &"outfit_apply", _wardrobe_apply)
+    manager.add_hook(ID, &"player_changed", _player_changed)
     manager.add_hook(ID, &"guide_keys", _guide_keys)
     _app.monitors.set_spatial_equipment(equip)
     var saved: Variant = Config.preferred(_app.db.settings, "preferences.controls", "visor", false)
@@ -152,6 +153,13 @@ func _wardrobe_controls(wardrobe, row: Control, draft: Dictionary) -> void:
     _preview_button = U.button(row, "VR headset", _try_on.bind(wardrobe, draft), U.FOG, U.INK, _app.ui.badge("visor"))
     _preview_button.name = "PreviewVisor"
     wardrobe.style_accessory(_preview_button)
+
+
+## Only Kitt wears the headset. Other characters leave spatial screens without changing the saved choice.
+func _player_changed(_actor) -> void:
+    var saved: Variant = Config.preferred(_app.db.settings, "preferences.controls", "visor", false)
+    if not _app.monitors.wearing_visor() and not (saved is bool and saved): return
+    if not equip(true, false, false): equip(false, false, false)
 
 
 func _try_on(wardrobe, draft: Dictionary) -> void:

@@ -31,6 +31,7 @@ var _face: MeshInstance3D
 var _surprise: int
 var _worry: int
 var _was_visible := true
+var _courier: MeshInstance3D
 
 
 # Load the skinned mesh, shader and leaf buffers once while the island opens.
@@ -43,7 +44,8 @@ func prepare(player) -> void:
     _animation = _actor.get_node("AnimationPlayer")
     _animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _skeleton = _actor.get_node("Kitt/Skeleton3D")
-    var courier: MeshInstance3D = _skeleton.get_node("Courier")
+    _courier = _skeleton.get_node("Courier")
+    var courier := _courier
     courier.material_override = player._courier.material
     courier.custom_aabb = AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.))
     courier.lod_bias = 3.
@@ -90,6 +92,13 @@ func _primed() -> void:
 func start(game, target: Dictionary) -> void:
     _world = game.stage
     _target = target
+    if not _world.player.has_courier():
+        # The gust animation is built for Kitt. Other characters arrive without it.
+        active = true
+        _landed = false
+        _was_visible = _world.player.visible
+        finish.call_deferred()
+        return
     _world.footpath.cancel()
     elapsed = 0.
     active = true
@@ -111,8 +120,12 @@ func start(game, target: Dictionary) -> void:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
         _to = Vector3(spot.x,_world.altitude(spot),spot.y)
     _was_visible = _world.player.visible
+    # Kitt's body is rebuilt after playing as another character, so copy the current fabric.
+    _courier.material_override = _world.player._courier.material
     for item in _fittings:
-        item.visible = _world.player._part[item.name].is_visible_in_tree()
+        var source: MeshInstance3D = _world.player._part[item.name]
+        item.visible = source.is_visible_in_tree()
+        item.material_override = source.material_override
     _world.player.hide()
     _actor.scale = Vector3.ONE
     _animation.play("GoThere")

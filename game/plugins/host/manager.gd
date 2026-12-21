@@ -88,6 +88,7 @@ func setup(controller) -> void:
         DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
     add_child(_content)
     _content.setup(_app, self)
+    _app.stage.player_changed.connect(func(actor): call_hook(&"player_changed", [actor]))
     add_child(file_viewers)
     file_viewers.setup(_app, self)
     add_child(_timer)
@@ -513,6 +514,7 @@ func _activate(id: String) -> String:
         return "WebAssembly plugins are unavailable in this build."
     _sequence += 1
     _active[id] = {"files": data.files, "generation": _sequence}
+    _content.register_characters(id, data.manifest)
     for viewer: Dictionary in data.manifest.viewers:
         var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
         file_viewers.register(id, viewer.id, viewer.name, viewer.extensions, FileViewers.PAGE,

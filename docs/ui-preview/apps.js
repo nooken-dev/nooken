@@ -486,12 +486,14 @@ const addonAction=(label,command,item)=>button(label,`data-act="${command}" aria
 register('plugin_content','Plugin content','group',()=>hint('Commands and items from enabled plugins.')+
   (samplePluginActive()?card('Island add-on',sub('Say hello','Command',addonAction('Run','runSamplePlugin','Say hello')),
     sub('Wharf marker','Model',addonAction(values.sampleMarker?'Remove':'Place nearby','placeSampleMarker','Wharf marker')),
-    sub('Sailor cap','Wearable',addonAction(values.sampleCap?'Take off':'Wear','wearSampleCap','Sailor cap')))
+    sub('Sailor cap','Wearable',addonAction(values.sampleCap?'Take off':'Wear','wearSampleCap','Sailor cap')),
+    sub('Lighthouse keeper','Playable character',addonAction(values.sampleKeeper?'Stop playing':'Play as','playSampleKeeper','Lighthouse keeper')))
     :card('No add-on commands or items',hint('Install and enable an add-on in Plugins to use it here.')))+
   actions(to('plugins','Manage plugins','group'),act('Done','back','check','primary')))
 commands.runSamplePlugin=()=>toast('Hello from the island')
 commands.placeSampleMarker=()=>{values.sampleMarker=!values.sampleMarker;redraw()}
 commands.wearSampleCap=()=>{values.sampleCap=!values.sampleCap;redraw()}
+commands.playSampleKeeper=()=>{values.sampleKeeper=!values.sampleKeeper;toast(values.sampleKeeper?'Playing as Lighthouse keeper':'Playing as Kitt');redraw()}
 register('plugin_file_viewer','Preview island note','eye',()=>samplePluginActive()?
   '<h2>Island notes</h2>'+card('',hint('Check the mooring ropes before the ferry arrives. Leave the lamp on for the evening crew.')):
   hint('Enable Island add-on in Plugins to preview this file.'))

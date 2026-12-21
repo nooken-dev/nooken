@@ -87,7 +87,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | --- | --- | --- |
 | `commands` | A `wasm` module on the package | Choose **Run** to send the command ID to the module. |
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
-| `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
+| `characters` | `asset` pointing to a GLB, optional `playable` | Choose **Place nearby** to display a static character. With `"playable": true`, choose **Play as** to walk the island as the character. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
@@ -96,6 +96,35 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 Export a self-contained binary glTF 2.0 (`.glb`) with one scene, static triangle meshes, core glTF materials, and embedded PNG textures. Turn off Blender custom properties, animations, skins, morph targets, cameras, and glTF extensions. Keep each GLB at most 8 MiB, with at most 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles including mesh instances. Embedded textures may be up to 1,024 pixels per edge and 2,097,152 pixels total per GLB.
 
 The game scales down placed models to fit within 2.4 m in height and 0.66 m in horizontal radius. A wearable keeps its authored origin. Place that origin at the attachment point when modeling and keep the geometry within 0.34 m for a wrist or 0.62 m for the head. Placed and worn add-on models are temporary displays. They go away when their plugin is disabled or the play session ends.
+
+### Playable characters
+
+Set `"playable": true` on a `characters` entry to offer **Play as** in Add-ons. The player walks, sits, works and travels as that character while the plugin stays enabled. **Stop playing** returns to Kitt. The game saves the choice as `character` in `[preferences.appearance]` and returns to Kitt while the plugin is disabled.
+
+```json
+"characters": [
+  {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "icon": "keeper.png", "playable": true}
+]
+```
+
+A playable character uses the same rig as the island crew: separate rigid mesh parts that the game poses every frame. Don't add bones, skins or animations. Name the nodes exactly as below and parent each one directly to the part shown. Put `Root` at the top of the scene with its origin on the ground between the feet, facing +Z.
+
+| Part | Parent | Part | Parent |
+| --- | --- | --- | --- |
+| `Root` | scene | `Phone` | `Root` |
+| `Body` | `Root` | `Head` | `Body` |
+| `ArmL`, `ArmR` | `Body` | `ForearmL`, `ForearmR` | `ArmL`, `ArmR` |
+| `HandL`, `HandR` | `ForearmL`, `ForearmR` | `ThighL`, `ThighR` | `Root` |
+| `CalfL`, `CalfR` | `ThighL`, `ThighR` | `FootL`, `FootR` | `CalfL`, `CalfR` |
+| `EyeL`, `EyeR`, `LashL`, `LashR`, `BrowL`, `BrowR` | `Head` | | |
+
+- `Body`, `Head`, `FootL` and `FootR` need meshes. The game reads each foot's outline for heel and toe roll.
+- Place each part's origin at its joint. Model at the otter's size: hips about 0.44 m above the ground, shoulders 0.27 m above the body origin and a head about 0.9 m across. The game scales the character like the crew.
+- The game shows `Lash` in place of `Eye` while blinking. `Phone` appears in the hand during phone gestures.
+- Optional crew parts work too: `Smile` with `Joy`, `Tail`, `EarL` with `EarR`, and `Notebook` with `Pencil`.
+- The character keeps the materials and textures in its GLB. Kitt's outfits, hair and the VR headset stay with Kitt. The Watch and Tailscale pendant move to the new body. Add-on wearables come off when you switch, so wear them again from Add-ons.
+- Gust travel animates Kitt only. Other characters arrive at the destination directly.
+- A playable GLB may have up to 64 nodes, 48 meshes, 64 surfaces, 60,000 triangles and 120,000 vertices. The other model limits above still apply.
 
 ### File viewers
 

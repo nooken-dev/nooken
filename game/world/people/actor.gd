@@ -47,6 +47,9 @@ const _MODELS := {
 	"owl": preload("res://world/people/owl.glb"),
 	"axolotl": preload("res://world/people/axolotl.glb")
 }
+# Plugin characters registered at runtime. Each kind is "plugin.id:character" and maps to
+# a Callable that builds a fresh Node3D whose "Root" child follows the crew's part names.
+static var _plugin_models: Dictionary[String, Callable] = {}
 const _SIDES := ["L", "R"]
 const _GAIT := preload("res://world/people/gait.gd")
 const _DAILY := preload("res://world/people/gestures.gd")
@@ -208,6 +211,13 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		add_child(hand_socket)
 		add_child(phone_socket)
 	kind = which if _MODELS.has(which) else "player"
+	var plugin_model: Node3D = null
+	if not _MODELS.has(which) and _plugin_models.has(which):
+		plugin_model = _plugin_models[which].call()
+		if plugin_model and plugin_model.has_node("Root"): kind = which
+		elif plugin_model:
+			plugin_model.free()
+			plugin_model = null
 	agent_palette = -1
 	agent_accessory = 0
 	_paint = ShaderMaterial.new() if kind == "player" else null
@@ -215,7 +225,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_wearable = null
 	_rabbit_sweater = null
 	_courier = null
-	_model = _MODELS[kind].instantiate()
+	_model = plugin_model if plugin_model else _MODELS[kind].instantiate()
 	add_child(_model)
 	_rig = _model.get_node("Root")
 	if kind != "player":
@@ -225,7 +235,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	for node: Node3D in _rig.find_children("*", "Node3D", true, false):
 		_part[node.name] = node
 		if node is MeshInstance3D:
-			node.material_override = _paint
+			# Plugin characters keep the materials authored in their GLB.
+			if not plugin_model: node.material_override = _paint
 			# Keep facial features and hands intact on reduced-detail views.
 			node.lod_bias = 3.
 	if kind == "rabbit":
@@ -296,6 +307,33 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	pose(.0, "", .0)
 
 
+## Make a plugin character available to setup(). Replaces an earlier builder for the same kind.
+static func register_kind(id: String, build: Callable) -> void:
+	if not _MODELS.has(id): _plugin_models[id] = build
+
+
+static func unregister_kind(id: String) -> void:
+	_plugin_models.erase(id)
+
+
+static func has_kind(id: String) -> bool:
+	return _MODELS.has(id) or _plugin_models.has(id)
+
+
+static func plugin_kinds() -> Array[String]:
+	return _plugin_models.keys()
+
+
+## True for Kitt, whose body includes the courier rig used by gust travel.
+func has_courier() -> bool:
+	return _courier != null
+
+
+## True for a character contributed by a plugin package.
+func from_plugin() -> bool:
+	return not _MODELS.has(kind)
+
+
 ## Mount an alternate mesh on the standing rig before the first pose.
 func _prepare_appearance() -> void:
 	pass
@@ -317,7 +355,7 @@ func set_style(index: int) -> void:
 
 ## Dress a worker without changing its rig, pose or resident's base style.
 func set_agent_outfit(palette: int, accessory: int) -> void:
-	if kind == "player" or not _model: return
+	if kind == "player" or not _model or from_plugin(): return
 	palette = clampi(palette, -1, AGENT_PALETTES - 1)
 	accessory = clampi(accessory, 0, AGENT_ACCESSORIES - 1)
 	if palette == agent_palette and accessory == agent_accessory: return
@@ -381,7 +419,7 @@ func show_phone_model(enabled: bool) -> void:
 
 
 func _dress() -> void:
-	if not _model:
+	if not _model or from_plugin():
 		return
 	var row: Array = _SWATCHES[style].duplicate()
 	if kind == "player":

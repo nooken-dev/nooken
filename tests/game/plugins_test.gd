@@ -13,6 +13,8 @@ const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
+const Assets := preload("res://plugins/host/assets.gd")
+const KEEPER := ID + ":keeper"
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
 const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042fc000b0b8201010041000b7c7b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d2c22736f756e64223a22737461725f6368696d65227d"
@@ -98,6 +100,7 @@ func _run() -> void:
     _press(_app.ui, _action("triangle"))
     _press(_app.ui, _action("visitor"))
     _press(_app.ui, _action("wrist"))
+    _playable_character()
     var placements := _app.stage.get_node_or_null("AddonPlacements") as Node3D
     _check(placements and placements.get_child_count() == 2, "Model and character contributions appear on the island")
     _check(_app.stage.player.get_accessory(&"example.qa:wrist") != null, "A wearable attaches to the player’s wrist")
@@ -112,6 +115,9 @@ func _run() -> void:
     _check(_entry(ID).version == "1.1.0" and not _entry(ID).enabled and not plugins._status_labels.has(ID),
         "Replacing a package revokes its previous activation")
     _check(_app.stage.player.get_accessory(&"example.qa:wrist") == null, "Unloading removes the wearable")
+    _check(_app.stage.player.kind == "player" and _app.db.settings.get("character") == KEEPER,
+        "Unloading a playable character returns to Kitt and keeps the saved choice")
+    _app.db.settings.erase("character")
     _check(not placements or not is_instance_valid(placements) or placements.get_child_count() == 0, "Unloading removes world contributions")
     _check(plugins.set_enabled(ID, true).is_empty(), "Approve the updated version")
     await _phone_lifecycle()
@@ -822,6 +828,30 @@ func _press(parent: Node, name: String) -> void:
     if button and button.is_visible_in_tree(): button.pressed.emit()
 
 
+func _playable_character() -> void:
+    _check(Assets._check_glb(_rig_glb(), true).is_empty(), "A rig with the crew's named parts is a valid playable character")
+    var missing := Assets._check_glb(_rig_glb(["HandL"]), true)
+    _check(missing.contains("HandL"), "A playable character without a hand part is rejected")
+    _check(not Assets._check_glb(_glb(.3), true).is_empty(), "A single static mesh is not playable")
+    var label := _app.ui.find_child(_action("keeper"), true, false) as Button
+    _check(label and label.text == "Play as", "A playable character offers Play as")
+    _press(_app.ui, _action("keeper"))
+    var player = _app.stage.player
+    _check(player.kind == KEEPER and player.from_plugin() and not player.has_courier(), "Play as swaps the walking body")
+    _check(_app.db.settings.get("character") == KEEPER, "The chosen character is saved")
+    _check(player.get_accessory(&"example.qa:wrist") == null, "Add-on wearables come off with Kitt’s body")
+    player.pose(.1, "", .5)
+    _check(player._part.HandL.is_inside_tree() and player._part.Head.is_inside_tree(), "The plugin rig poses like the crew")
+    label = _app.ui.find_child(_action("keeper"), true, false) as Button
+    _check(label and label.text == "Stop playing", "The playing character offers Stop playing")
+    _press(_app.ui, _action("keeper"))
+    _check(_app.stage.player.kind == "player" and _app.stage.player.has_courier(), "Stop playing returns to Kitt")
+    _press(_app.ui, _action("keeper"))
+    _press(_app.ui, _action("wrist"))
+    _check(_app.stage.player.kind == KEEPER and _app.stage.player.get_accessory(&"example.qa:wrist") != null,
+        "A wearable attaches to a playable character")
+
+
 func _action(contribution: String) -> String:
     return "AddonAction_" + (ID + ":" + contribution).validate_node_name()
 
@@ -840,10 +870,11 @@ func _package(path: String, version: String, api := 1) -> bool:
         "colors": {"shared": {"paper": "#daedd6", "mint_pressed": "#62a7a9",
             "pine_pressed_text": "#203d3e", "pine_hover_pressed_text": "#192745"}, "dark": {"paper": "#31492c"}},
         "models": [{"id": "triangle", "name": "Triangle", "asset": "model.glb"}],
-        "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"}],
+        "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"},
+            {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true}],
         "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "icon.png": icon.save_png_to_buffer(),
-        "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09)}
+        "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09), "keeper.glb": _rig_glb()}
     for name: String in files:
         if zip.start_file(name) != OK or zip.write_file(files[name]) != OK or zip.close_file() != OK:
             zip.close()
@@ -851,10 +882,32 @@ func _package(path: String, version: String, api := 1) -> bool:
     return zip.close() == OK
 
 
-func _glb(size: float) -> PackedByteArray:
+## The crew's part tree with one small triangle on every part, in the otter's rest positions.
+func _rig_glb(omit: Array = []) -> PackedByteArray:
+    var rest := {"Root": [0., 0., 0.], "Body": [0., .437, 0.], "Head": [0., .422, .01], "Phone": [0., 0., 0.],
+        "ArmL": [-.215, .273, 0.], "ForearmL": [0., -.163, .005], "HandL": [0., -.117, -.005],
+        "ArmR": [.215, .273, 0.], "ForearmR": [0., -.163, .005], "HandR": [0., -.117, -.005],
+        "ThighL": [-.098, .437, 0.], "CalfL": [0., -.177, .006], "FootL": [0., -.156, -.006],
+        "ThighR": [.098, .437, 0.], "CalfR": [0., -.177, .006], "FootR": [0., -.156, -.006],
+        "EyeL": [-.166, .363, .327], "LashL": [-.166, .363, .327], "BrowL": [-.166, .464, .305],
+        "EyeR": [.166, .363, .327], "LashR": [.166, .363, .327], "BrowR": [.166, .464, .305]}
+    var names: Array = rest.keys().filter(func(part: String): return part not in omit)
+    var nodes := []
+    for part: String in names:
+        var children := []
+        for child: String in names:
+            if Assets.RIG_PARTS[child] == part: children.append(names.find(child))
+        var node := {"name": part, "translation": rest[part], "mesh": 0}
+        if part == "Root": node.erase("mesh")
+        if children: node.children = children
+        nodes.append(node)
+    return _glb(.05, nodes, [names.find("Root")])
+
+
+func _glb(size: float, nodes: Array = [{"mesh": 0}], roots: Array = [0]) -> PackedByteArray:
     var triangles := PackedFloat32Array([-size, 0., 0., size, 0., 0., 0., size, 0.]).to_byte_array()
-    var description := {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0}], "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+    var description := {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": roots}],
+        "nodes": nodes, "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
         "buffers": [{"byteLength": triangles.size()}],
         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": triangles.size(), "target": 34962}],
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",

@@ -51,6 +51,7 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"wardrobe_controls", _wardrobe_controls)
     manager.add_hook(ID, &"wardrobe_preview", _wardrobe_preview)
     manager.add_hook(ID, &"wardrobe_apply", _wardrobe_apply)
+    manager.add_hook(ID, &"player_changed", func(actor): _dress(actor, worn))
     var ui = app.ui
     _widget = ui.widgets.create_card(PAGE, "Tailscale", app.open.bind(PAGE))
     manager.own(ID, _widget)

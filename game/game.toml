@@ -162,6 +162,9 @@ directional = true
 visor = false
 
 [preferences.appearance]
+# Walking character. "player" is Kitt. An enabled plugin character uses "plugin.id:character".
+# Kitt walks in place of a plugin character that isn't enabled. Applies on save.
+character = "player"
 # Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool.
 outfit = 0
 # Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac.
