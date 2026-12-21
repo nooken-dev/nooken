@@ -402,15 +402,15 @@ func _show_overflow(anchor: Button, corner: String, ids: Array) -> void:
     close_overflow(false)
     _overflow_anchor = anchor
     _overflow = Overflow.new()
-    ui.play.add_child(_overflow)
+    _overflow.theme = ui.screen.theme
+    ui.floating.add_child(_overflow)
     _overflow.dismiss_requested.connect(close_overflow)
-    _overflow.open_at(anchor,corner,_alignment(corner),ids,_overflow_button.bind(corner))
+    _overflow.open_at(anchor,corner,_alignment(corner),ids,_overflow_button.bind(corner),app.db.settings.get("hud_animation"))
 
 
-func _overflow_button(parent: Control, id: String, width: float, corner: String) -> Button:
-    var button := _build_button(parent,corner,id,width)
+func _overflow_button(parent: Control, id: String, corner: String) -> Button:
+    var button := _build_button(parent,corner,id,0.,true)
     button.name = "HudOverflow_" + id
-    button.alignment = HORIZONTAL_ALIGNMENT_LEFT
     return button
 
 
@@ -424,12 +424,11 @@ func close_overflow(restore_focus := true) -> void:
     var anchor := _overflow_anchor
     _overflow = null
     _overflow_anchor = null
-    overlay.get_parent().remove_child(overlay)
-    overlay.queue_free()
+    overlay.dismiss(ui,app.db.settings.get("hud_animation"))
     if restore_focus and is_instance_valid(anchor) and anchor.is_visible_in_tree(): anchor.grab_focus()
 
 
-func _build_button(parent: Control, corner: String, id: String, label_width := 0.) -> Button:
+func _build_button(parent: Control, corner: String, id: String, label_width := 0., in_overflow := false) -> Button:
     var title: String = actions[id][0]
     var icon: String = actions[id][1]
     var action := _activate.bind(id)
@@ -440,7 +439,8 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
     if label_width > 0.:
         button = _label_button(parent,icon,title,action,label_width)
     else:
-        button = ui._shortcut(parent,icon,key if key.length()<=3 else "",action,title,top,compact)
+        button = ui._shortcut(parent,icon,key if key.length()<=3 and not in_overflow else "",action,title,top,compact,
+            U.LARGE if in_overflow else 0)
     button.name = NAMES.get(id,"Hud_" + id)
     button.accessibility_name = TIPS.get(id,title)
     if app.monitors.workspace and app.monitors.workspace.keys.bindings:

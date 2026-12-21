@@ -197,10 +197,10 @@ func shortcut_side(top := true, compact := false) -> int:
     return roundi(base * scale * shortcuts.icon_scale())
 
 
-func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false)->Button:
+func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false,face_size:Variant=0)->Button:
     var has_custom_art := Apps.uses_native_icon(app_id) and Apps.custom_icon(app_id) != null
     var bare: bool = has_custom_art and not shortcuts.appearance.custom_icon_circles
-    var radius: Variant = U.R_CARD if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
+    var radius: Variant = U.R_CARD if not has_custom_art else roundi(U.control_size(face_size if face_size else shortcut_side(top,compact)) * .5)
     var b=U.button(row,"",action,U.FACE,U.INK,"",0,0,radius)
     b.tooltip_text=tip
     b.accessibility_name=tip
@@ -216,7 +216,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     var pic=U.texture(b,null,0)
     U.bind_icon(pic,shortcut_texture.bind(app_id))
     pic.name="ShortcutIcon"
-    _size_shortcut(b,top,compact,bare,ShortcutCatalog.CONTROL_SYMBOLS.has(app_id))
+    _size_shortcut(b,top,compact,bare,ShortcutCatalog.CONTROL_SYMBOLS.has(app_id),face_size)
     if key_text and not bare:
         _hotkey(b,key_text)
     return b
@@ -237,8 +237,9 @@ func _hotkey(button: Button, words: String) -> void:
     place.call()
 
 
-func _size_shortcut(button: Button, top := true, compact := false, bare := false, control_symbol := false) -> void:
-    var side := roundi(U.control_size(shortcut_side(top,compact)))
+func _size_shortcut(button: Button, top := true, compact := false, bare := false, control_symbol := false,
+        face_size: Variant = 0) -> void:
+    var side := roundi(U.control_size(face_size if face_size else shortcut_side(top,compact)))
     var artwork: int
     if not top: artwork = Config.integer("ui.hud","bottom_shortcut_icon_size_px",50,20,80)
     elif compact: artwork = Config.integer("ui.hud","compact_shortcut_icon_size_px",40,20,62)

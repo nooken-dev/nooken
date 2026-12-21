@@ -425,7 +425,9 @@ function closeHudOverflow(restoreFocus=true){
   hudOverflow=null
   trigger.setAttribute('aria-expanded','false')
   panel.close()
-  panel.remove()
+  const exit=panel.getAnimations()
+  if(exit.length)Promise.allSettled(exit.map(animation=>animation.finished)).then(()=>panel.remove())
+  else panel.remove()
   if(restoreFocus)trigger.focus({preventScroll:true})
 }
 commands.openHudOverflow=corner=>{
@@ -435,11 +437,14 @@ commands.openHudOverflow=corner=>{
   const panel=document.createElement('dialog')
   panel.className='hud-overflow'
   panel.dataset.hudCorner=corner
-  const title=corner[0].toUpperCase()+corner.slice(1)+' HUD shortcuts'
-  panel.setAttribute('aria-label',title)
-  panel.innerHTML=`<h2>${title}</h2><div class="hud-overflow-list">${[...rail.querySelectorAll('[data-go]')].map(button=>tileButton(button.dataset.go,'','',true)).join('')}</div>
+  panel.setAttribute('aria-label',corner[0].toUpperCase()+corner.slice(1)+' HUD shortcuts')
+  panel.innerHTML=`<div class="hud-overflow-grid">${[...rail.querySelectorAll('[data-go]')].map(button=>tileButton(button.dataset.go)).join('')}</div>
     <footer>${round('data-act="hudOverflowPage:-1"','Previous page','left')}<span></span>${round('data-act="hudOverflowPage:1"','Next page','right')}</footer>`
-  world.append(panel)
+  document.body.append(panel)
+  const motion=values.motion||values.hudStyle===4?0:appliedStock('ui.motion.duration_scale')
+  panel.style.setProperty('--enter-time',values.returnMs*motion+'ms')
+  panel.style.setProperty('--exit-time',values.exitMs*motion+'ms')
+  if(values.hudStyle===3)panel.style.setProperty('--rest','none')
   panel.addEventListener('click',event=>{
     if(event.target===panel){
       const bounds=panel.getBoundingClientRect()
@@ -448,27 +453,25 @@ commands.openHudOverflow=corner=>{
   })
   panel.showModal()
   trigger.setAttribute('aria-expanded','true')
-  const grid=panel.querySelector('.hud-overflow-list'), footer=panel.querySelector('footer')
+  const grid=panel.querySelector('.hud-overflow-grid'), footer=panel.querySelector('footer')
   const buttons=[...grid.querySelectorAll('button')]
   const previous=footer.firstElementChild, next=footer.lastElementChild
   const canvas=nativeCanvasScale()||1
   const controls=appliedStock('ui.sizing.control_scale')*canvas
-  const zoom=values.iconSize/100
-  grid.style.setProperty('--hud-overflow-row-height',Math.max(paintMetric('DENSE'),paintMetric('TOOL')*zoom)*controls+'px')
-  grid.style.setProperty('--hud-overflow-icon',paintMetric('ICON_MD')*zoom*appliedStock('ui.sizing.icon_scale')*canvas+'px')
-  const style=getComputedStyle(panel), heading=panel.querySelector('h2')
+  const side=paintMetric('LARGE')*controls
+  grid.style.setProperty('--hud-overflow-tile',side+'px')
+  const style=getComputedStyle(panel)
   const inset=paintMetric('MD')*canvas, gap=parseFloat(getComputedStyle(grid).gap)
   const padX=parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)+parseFloat(style.borderLeftWidth)+parseFloat(style.borderRightWidth)
   const padY=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth)
-  const width=Math.max(1,Math.min(paintMetric('PICKER')*canvas,innerWidth-2*inset-padX))
-  grid.style.setProperty('--hud-overflow-width',width+'px')
-  const rowHeight=Math.max(...buttons.map(button=>button.offsetHeight))
-  let height=innerHeight-2*inset-padY-heading.offsetHeight-parseFloat(style.gap)
-  let rows=Math.max(1,Math.floor((height+gap)/(rowHeight+gap)))
-  const columns=bound(Math.ceil(buttons.length/rows),1,Math.max(1,Math.floor((innerWidth-2*inset-padX+gap)/(width+gap))))
+  const width=Math.min(paintMetric('LIMIT')*canvas,innerWidth-2*inset-padX)
+  let height=innerHeight-2*inset-padY
+  let rows=Math.max(1,Math.floor((height+gap)/(side+gap)))
+  const columns=bound(Math.max(Math.ceil(Math.sqrt(buttons.length)),Math.ceil(buttons.length/rows)),1,
+    Math.max(1,Math.floor((width+gap)/(side+gap))))
   if(buttons.length>rows*columns){
     height-=footer.offsetHeight+parseFloat(style.gap)
-    rows=Math.max(1,Math.floor((height+gap)/(rowHeight+gap)))
+    rows=Math.max(1,Math.floor((height+gap)/(side+gap)))
   }
   grid.style.setProperty('--hud-overflow-columns',columns)
   hudOverflow={panel,trigger,buttons,footer,previous,next,inset,columns,perPage:rows*columns,page:0}
