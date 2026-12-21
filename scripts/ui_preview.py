@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "game"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
-SCRIPTS = ("island", "settings", "screens", "gameplay-collections", "work-apps", "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "keyboard-shortcuts", "native-desktop", "guide", "hud")
-STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window-preview", "launcher", "guide", "gameplay", "integrations", "work-apps", "native-desktop", "interface-theme")
+SCRIPTS = ("island", "settings", "screens", "gameplay-collections", "work-apps", "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "keyboard-shortcuts", "native-desktop", "performance", "guide", "hud")
+STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window-preview", "launcher", "guide", "gameplay", "integrations", "work-apps", "native-desktop", "performance", "interface-theme")
 BREAKWATER = ROOT / "plugins/breakwater"
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
@@ -31,6 +31,7 @@ ROLES = {
     "launcher-selection": "teal", "launcher-focus": "pine", "input-border": "input_border",
     "launcher-hover": "button_hover_transparent", "launcher-press": "button_pressed_transparent",
     "work-focus-start": "desktop.focus_backdrop_start", "work-focus-end": "desktop.focus_backdrop_end",
+    "desktop-performance-surface": "desktop.performance_panel",
     "desktop-dock-surface": "desktop.dock_background", "desktop-dock-divider": "desktop.dock_divider",
     "desktop-dock-workspace-outline": "desktop.dock_workspace_outline",
     "desktop-dock-disabled": "desktop.dock_disabled_text", "desktop-title-surface": "desktop.window_active_frame",
@@ -393,7 +394,7 @@ def metric_variables(stock, overrides=None):
               "compact-button-inset": compact_inset, "compact-button-corner": compact_radius, "compact-button-size": compact_size}
     weights = {"reading-weight": "REGULAR", "button-weight": "HEAVY", "tooltip-weight": "HEAVY",
                "picker-weight": "STRONG", "toast-weight": "STRONG", "watch-reading-weight": "STRONG",
-               "watch-detail-weight": "TEXT"}
+               "watch-detail-weight": "TEXT", "performance-text-weight": "TEXT", "performance-value-weight": "STRONG"}
 
     def value(token):
         key, default, *_ = stock["metrics"][token]

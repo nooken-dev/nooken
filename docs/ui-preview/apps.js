@@ -1105,7 +1105,6 @@ commands.removePreviewShortcut=id=>{
 }
 register('launcher','Launcher','launcher',launcherPage,'quick find search installed apps windows chats and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
-register('stats','Performance','sliders',()=>card('Frame time',sub('60 FPS','16.7 ms per frame · Sample'),progress(60),keyList([['GPU','Forward+ · Ultra'],['Scene','3840 × 2160'],['Render scale',values.render+'%'],['Video memory','2,108 MiB']]))+set('show_fps','Show frame rate')+links('graphics','debug_console'))
 const debugArea='Puffin Bay'
 const debugSampleSave=()=>({revision:8,removable:144,previousClear:0,diagnostics:false})
 const debugMainSave=debugSampleSave()

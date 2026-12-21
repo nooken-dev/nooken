@@ -322,6 +322,8 @@ clear_button = "#653d32"
 clear_confirm = "#9f4637"
 
 [ui.palette.dark.desktop]
+# Opaque background of the floating performance panel in Dark appearance.
+performance_panel = "$dialog_surface_dark"
 # Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
 dock_background = "$action_surface_dark"
 # Line separating groups of dock controls.
