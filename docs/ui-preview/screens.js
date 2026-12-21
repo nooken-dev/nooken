@@ -213,7 +213,11 @@ content.addEventListener('wheel',e=>{
     ${hint('Choose a floor or use the elevators beside the lobby compass.')}
     ${Object.values(gameData.office.directory).map(([title,description,art],i)=>`<div class="bay-card">${artTile(art)}
       <div><h3>${esc(title)} ${i+1===values.officeFloor?'<span class="sink-tag">You’re here</span>':''}</h3>
-      ${hint(description)}${gameAction('Go to lobby','officeFloor:'+(i+1),'location','','',`aria-label="Go to lobby · ${esc(title)}"`)}</div></div>`).join('')}
+      ${hint(description)}<div class="office-controls">
+        ${gameAction('Go to lobby','officeFloor:'+(i+1),'location','','',`aria-label="Go to lobby · ${esc(title)}"`)}
+        <label>Curtains open <button class="switch" role="switch" data-key="officeCurtains${i+1}"
+          aria-label="Curtains open · ${esc(title)}" aria-checked="${values['officeCurtains'+(i+1)]}">${values['officeCurtains'+(i+1)]?'On':'Off'}</button></label>
+      </div></div></div>`).join('')}
     ${act('Build in Office','officeBuild','build','primary')}</div>`
   commands.officeBuild=()=>{catalogGroup='Office';catalogQuery='';go('build')}
   commands.officeFloor=floor=>{

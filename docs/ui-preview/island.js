@@ -15,6 +15,7 @@ const defaults={
   motion:systemMotion.matches||gameData.settingsDefaults.motion,fullscreen:true,preview:false,
   side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,homePlugin:true,workCornersPlugin:gameData.workCornersEnabled,christmas:true,visor:false,
   hermesPlugin:gameData.hermes.enabled,officePlugin:gameData.office.enabled,location:'island',officeFloor:1,
+  officeCurtains1:true,officeCurtains2:true,
   watch_band:0,style:0,hat:0,hair:0,skin:0,playing:true,channel:0,track:0,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,

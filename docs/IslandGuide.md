@@ -20,6 +20,8 @@ Choose **Island → Office** in the dock or press **T** and choose **Office**. I
 
 Start at reception. Click a door to walk over and open it, then click it again to close it. The reception floor has open desks, private offices, a boardroom, kitchen, copy centre and washrooms. Click either lift beside the lobby compass to visit the studio, with a project gallery, maker lab, screening room, library and lounge. Press **T** for the floor directory or to return to Island.
 
+In the **T** directory, switch **Curtains open** off to draw the curtains across that floor. Reception and Studio remember their own positions. Open the curtains and lower the camera angle near a window to see the waterfront. The same time and weather choices you use on Island change the sky, the city lights and the view through the glass. On High and Ultra, **Distance blur** softens the view beyond the room. Ultra adds shafts of sunlight on clear days with Forward+.
+
 Press **B** to move desks, change finishes, draw glass partitions or add doors. You can rename a door to change its sign. **Office** contains the indoor collection and **Rooms** contains construction pieces. Each location shows only compatible items and layouts. If you take a pocket item to a location where it can’t be used, its slot stays reserved until you return.
 
 ## Replay the tutorial

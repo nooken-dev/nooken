@@ -222,7 +222,10 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .gameplay-map .region-nav>[data-act=browseIslands]{flex:1}
 .gameplay-map .region-nav{flex-wrap:wrap}
 .gameplay-panel.office-directory{gap:var(--dialog-gap)}
-.office-directory .bay-card .chunk{width:100%;justify-content:center}
+.office-directory .bay-card>div{flex:1;min-width:0}
+.office-controls,.office-controls label{display:flex;align-items:center;gap:var(--menu-gap);flex-wrap:wrap}
+.office-controls .chunk{flex:1;justify-content:center;min-height:var(--tool-height)}
+.office-controls label{flex:1.55;justify-content:space-between;font-weight:var(--button-weight)}
 .office-directory .bay-card p{margin-block:var(--icon-gap)}
 .office-directory .bay-card{display:flex;align-items:center;gap:var(--menu-gap);--art:var(--library-tile)}
 .office-directory .miniature{flex-shrink:0}

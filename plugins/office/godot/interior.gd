@@ -5,7 +5,7 @@ extends RefCounted
 const Solids := preload("res://plugins/external/office/solids.gd")
 const Kit := preload("res://plugins/external/office/kit.gd")
 const FLOOR_SHADER := preload("res://plugins/external/office/floor.gdshader")
-const SKYLINE := preload("res://plugins/external/office/skyline.gdshader")
+const Outlook := preload("res://plugins/external/office/outlook.gd")
 const LETTERS := preload("res://assets/art/fonts/LilitaOne-Regular.ttf")
 
 # Alternating solid runs and openings. Match the native room_wall limits so
@@ -16,58 +16,20 @@ const LOBBY := [-16, -1, 1, 16]
 static var _meshes := {}
 
 
-class RoomLight extends Node:
-    var stage
-    var glass := ShaderMaterial.new()
-    var last_mode := ""
-    var last_night := -1.
-    var source: OmniLight3D
-    var fixtures: Array[OmniLight3D] = []
-
-    func add_fixtures(deck: Node3D) -> void:
-        # The two host lamps cover the middle aisle. Continue that lighting
-        # into the perimeter rooms and honour live room lamp settings.
-        source = stage.light.lamps.get_child(0)
-        for x in [-10.8, 0., 10.8]:
-            for z in [-6.8, 6.8]:
-                var lamp := OmniLight3D.new()
-                lamp.position = Vector3(x, 3.6, z)
-                lamp.omni_range = 9.
-                lamp.omni_attenuation = 1.
-                lamp.light_specular = .36
-                fixtures.append(lamp)
-                deck.add_child(lamp)
-
-    func _process(_dt: float) -> void:
-        if source.light_energy != fixtures[0].light_energy or source.light_color != fixtures[0].light_color:
-            for lamp in fixtures:
-                lamp.light_color = source.light_color
-                lamp.light_energy = source.light_energy
-        if last_night != stage.night:
-            last_night = stage.night
-            glass.set_shader_parameter("evening", last_night)
-        if last_mode != stage.weather.mode:
-            last_mode = stage.weather.mode
-            glass.set_shader_parameter("weather", 2 if last_mode == "Snow" else int(last_mode == "Rain"))
-
-
-static func build(stage) -> void:
+static func build(stage, app) -> Outlook:
     var shell: Node3D = stage.room_shell
     var upstairs: bool = stage.db.area == "@office_annex"
     var style := 2 if upstairs else 0
     var deck := _deck(style, upstairs)
     shell.add_child(deck)
-    var view := RoomLight.new()
-    view.stage = stage
-    view.glass.shader = SKYLINE
-    view.glass.set_shader_parameter("upstairs", upstairs)
+    var view := Outlook.new()
     deck.add_child(view)
-    view.add_fixtures(deck)
-    view._process(0.)
-    _facade(shell, Vector2.DOWN, NORTH, style, view.glass)
-    _facade(shell, Vector2.RIGHT, SIDES, style, view.glass)
-    _facade(shell, Vector2.LEFT, SIDES, style, view.glass)
-    _facade(shell, Vector2.UP, LOBBY, style, view.glass)
+    view.setup(stage, app, upstairs)
+    _facade(shell, Vector2.DOWN, NORTH, style, view)
+    _facade(shell, Vector2.RIGHT, SIDES, style, view)
+    _facade(shell, Vector2.LEFT, SIDES, style, view)
+    _facade(shell, Vector2.UP, LOBBY, style, view)
+    return view
 
 
 static func _deck(style: int, upstairs: bool) -> MeshInstance3D:
@@ -94,7 +56,7 @@ static func _deck(style: int, upstairs: bool) -> MeshInstance3D:
     return deck
 
 
-static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, glass: ShaderMaterial) -> void:
+static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, view: Outlook) -> void:
     var side := inward.x != 0.
     for index in range(breaks.size() - 1):
         var width: float = breaks[index + 1] - breaks[index]
@@ -117,17 +79,20 @@ static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, g
         var part := _model(key, style)
         part.name = "Panel"
         part.scale.x = 2. / width
+        part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         section.add_child(part)
+        view.cast_facade(part.mesh, section.transform * part.transform)
         if role == "window":
             var pane := MeshInstance3D.new()
             var quad := QuadMesh.new()
             quad.size = Vector2(width - .1, 2.28)
-            pane.name = "Skyline"
+            pane.name = "WindowGlass"
             pane.mesh = quad
-            pane.material_override = glass
+            pane.material_override = view.glass
             pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             pane.position.y = 1.51
             part.add_child(pane)
+            view.dress_window(part, width, section.transform * part.transform)
         elif role == "arch":
             _letters(part, "EXIT", Vector3(0., 2.54, .138), 1.07, .3)
 
@@ -141,6 +106,7 @@ static func _panel(role: String, width: float) -> ArrayMesh:
     for x in range(1, int(width), 2):
         s.box(x - width * .5, 2.84, .082, 1.64, .073, .054, s.GLOW)
     if role == "window":
+        s.box(0.,2.597,.148,width+.18,.08,.117,s.GOLD)
         s.box(0., .18, 0., width, .38, .176, s.SHADE)
         s.box(0., .056, .021, width, .114, .157, s.INK)
         s.box(0., .362, 0., width, .089, .245, s.HONEY)
@@ -207,6 +173,12 @@ static func _letters(parent: Node3D, caption: String, at: Vector3, width: float,
 
 static func decorate(obj: Node3D, o: Dictionary) -> void:
     if o.kind != "door" and o.kind != "office_elevator": return
+    if o.kind == "door":
+        # Keep the sliding leaves and their jamb in the same light as the
+        # dividers. Never edit the shared Island door material.
+        for part in obj.get_children():
+            if part is MeshInstance3D and part.material_override is ShaderMaterial and part.material_override.shader == Kit.Host.GLAZE:
+                part.material_override = Kit.material(int(o.style))
     if o.kind == "door" and not o.name: return
     if not _meshes.has("sign"):
         var s := Solids.new()

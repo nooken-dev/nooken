@@ -24,7 +24,11 @@ static func material(style: int) -> ShaderMaterial:
         var swatches: PackedStringArray = Host.DYES[style].split(" ").slice(0, 15)
         swatches.append_array(PackedStringArray(Craft.EXTRA_DYES))
         for value: String in swatches:
-            colors.append(Color(value).srgb_to_linear())
+            # The darkest Ink dyes were authored for outdoor light. Keep
+            # their hue and panel contrast under the Office's solid roof.
+            var dye := Color(value).srgb_to_linear()
+            var gain := lerpf(2.94,1.,smoothstep(.019,.233,dye.get_luminance()))
+            colors.append(dye * Color(gain,gain,gain))
         var paint := ShaderMaterial.new()
         paint.shader = Host.GLAZE
         paint.set_shader_parameter("dyes", colors)
