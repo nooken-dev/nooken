@@ -439,7 +439,6 @@ func daylight()->float:
 func _process(dt:float):
     if not initialized:return
     battery_saver.poll()
-    if _app_drop:_poll_app_drop()
     ui.tick(dt)
     tick.emit(dt)
     auto_save+=dt
@@ -1456,25 +1455,24 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
         corners.link_folder(dirs.front())
         if dirs.size()>1:toast("Link one project at a time. Drop the next folder when you’re ready.","folder")
 
-# The private seat supplies only file URIs. Capture both the destination
-# and the camera ray at button-up, before waiting for the source or disk.
-func app_file_drag(slot:int,point:Vector2,release:bool)->bool:
+# Capture the destination and camera ray at button-up, before the app writes
+# its offer or the import worker touches disk.
+func app_content_drag(slot:int,point:Vector2,release:bool)->bool:
     if not initialized or busy or mode or _app_drop or _choosing_file() or work_focus.active:return false
     if not Rect2(Vector2.ZERO,ui.screen.size).has_point(point):return false
     if blocks_pointer() and not ui.pocket_rect().has_point(point) and carry._quick_at(point)<0:return false
-    if not feeds.native.desktop_drag_file(slot,release):return false
-    if release:_app_drop=_file_destination(point,true)
+    if not release:return feeds.native.desktop_drag_over_island(slot)
+    var job:String=feeds.native.desktop_drop_on_island(slot)
+    if not job:return false
+    _app_drop=_file_destination(point,true)
+    service.watch(job,_app_drop_received)
     return true
 
-func _poll_app_drop():
-    var files=feeds.native.desktop_poll_file_drop()
-    if files==null:return
+func _app_drop_received(data:Dictionary):
+    feeds.native.desktop_finish_island_drop()
     var destination:=_app_drop
     _app_drop={}
-    if files.is_empty():
-        toast("Drop up to 64 local files from an app.","help")
-        return
-    service.queue_import(files,destination.holder,"import",destination.spot)
+    modules.pockets.paper.receive_offer(data,destination,"Dropped text.txt")
 
 func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
     var landing:String="bag" if from_app else service.inbox()

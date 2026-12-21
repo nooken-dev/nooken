@@ -433,6 +433,9 @@ PYPORTAL
         # Use the regular T3 launch path in a disposable home. No access to
         # the real agent's profile or working files is needed.
         export HOME="$PUFFIN_WORKSPACE_QA/home" XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache"
+        # This suite copies from a private Wayland seat into the island.
+        # Keep its fixture data off the shared Windows clipboard.
+        unset WSL_DISTRO_NAME
         install -Dm700 tests/linux/drag_source.py "$HOME/.local/bin/puffin-t3"
         opts+=(--script res://qa/app_drop_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-files ]]; then

@@ -59,7 +59,10 @@ func setup(database, isolated:bool):
     auto_query=not isolated and db.settings.get("query_devices",true)
 
 func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Callable())->int:
-    var result:Dictionary=JSON.parse_string(db.native.start(job,JSON.stringify(args)))
+    return watch(db.native.start(job,JSON.stringify(args)),complete,progress)
+
+func watch(response:String,complete:Callable,progress:Callable=Callable())->int:
+    var result:Dictionary=JSON.parse_string(response)
     if result.has("error"):
         if complete.is_valid():complete.call_deferred(result)
         return 0

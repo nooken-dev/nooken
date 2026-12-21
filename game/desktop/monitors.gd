@@ -851,8 +851,8 @@ func _app_input(event: InputEventMouse, hit := {}, projected := false) -> bool:
                 if sent: feeds.cursor.track(selected)
                 if result == 2 and button:
                     workspace.native_windows.focus_drop.call_deferred(selected,other.id,feeds.info(other.id).token)
-            elif not other and feeds.cursor.can_drop_files and not workspace.dock.accepts(event) and not controls.accepts(event):
-                copying = app.app_file_drag(selected,event.position,button != null)
+            elif not other and feeds.cursor.can_drop_on_island and not workspace.dock.accepts(event) and not controls.accepts(event):
+                copying = app.app_content_drag(selected,event.position,button != null)
                 sent = copying
                 if sent: feeds.cursor.track(selected)
         if not sent: sent = feeds.pointer(selected, event, _last_pixel)

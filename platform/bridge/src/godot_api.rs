@@ -369,14 +369,23 @@ impl IslandBridge {
 
     #[cfg(target_os = "linux")]
     #[func]
-    fn desktop_drag_file(&mut self, slot: i64, release: bool) -> bool {
-        self.spatial_desktop.drag_file(slot, release)
+    fn desktop_drag_over_island(&mut self, slot: i64) -> bool {
+        self.spatial_desktop.drag_over_island(slot)
     }
 
     #[cfg(target_os = "linux")]
     #[func]
-    fn desktop_poll_file_drop(&mut self) -> Variant {
-        self.spatial_desktop.poll_file_drop()
+    fn desktop_drop_on_island(&mut self, slot: i64) -> GString {
+        match self.spatial_desktop.drop_on_island(slot) {
+            Some(source) => answer(self.tasks.import_drop(&self.root, source)),
+            None => GString::new(),
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_finish_island_drop(&mut self) {
+        self.spatial_desktop.finish_island_drop();
     }
 
     #[cfg(target_os = "linux")]

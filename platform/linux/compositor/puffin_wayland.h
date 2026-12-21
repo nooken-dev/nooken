@@ -107,11 +107,13 @@ unsigned long long pb_drag_image(void *server, unsigned long long known,
                                  struct pb_cursor_info *out);
 /* 0 unrelated, 1 motion sent, 2 destination accepts the drop. */
 int pb_drag_hover(void *server, void *target, double x, double y);
-/* A negative fd advertises a copy target without reading the offer. On
- * release a successful call sends the file list to a duplicate of fd and
- * ends the grab. The caller still sends the matching left button release. */
-int pb_drag_file(void *server, int fd);
-void pb_drag_file_finish(void *server);
+/* The offered MIME strings are borrowed until the next dispatch. Select one
+ * of them for a copy. A negative fd only advertises the target, otherwise
+ * the source writes the data to a duplicate of fd. On release the caller
+ * still sends the matching left button release, then finishes after reading. */
+const char *const *pb_drag_types(void *server, size_t *count);
+int pb_drag_copy(void *server, const char *mime, int fd);
+void pb_drag_copy_finish(void *server);
 void pb_button(void *server, int linux_btn_code, int down);
 void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
 /* Match the host's keypad mode before delivering the physical key. */

@@ -1,14 +1,16 @@
 extends "res://qa/managed_windows.gd"
-## Drive a real file drag through a hosted Wayland client, with a disposable
-## source and save. Check both sides of the copy and the release coordinates.
+## Drive real file and browser drags through the hosted Wayland seat.
 const MOVIE := "Bay + snow #1 雪.mp4"
+const PICTURE := "Drag picture.png"
+const PASSAGE := "Dragged text · 岸"
+const LINK := "https://example.org/from-drag"
 
 func _file(name: String) -> Dictionary:
     for item in db.objects.values():
         if item.get("filename","") == name: return item
     return {}
 
-func _drag_file(start: Vector2, dest: Vector2, cancel := false):
+func _drag_payload(start: Vector2, dest: Vector2, cancel := false):
     for i in 15:
         var p := start.lerp(dest, i / 14.)
         var motion := InputEventMouseMotion.new()
@@ -77,9 +79,9 @@ func run_desks():
     var hash := FileAccess.get_sha256(original)
     check(not hash.is_empty() and desk.ray_at(dest).is_empty() and not stage.pick(dest,"drop"),"File and ground visible together")
     var start: Vector2 = view.display_rect.get_center()
-    await _drag_file(start,dest,true)
+    await _drag_payload(start,dest,true)
     check(not _file(MOVIE) and not game._app_drop,"Returning to the app cancels the island drop")
-    await _drag_file(start,dest)
+    await _drag_payload(start,dest)
     var movie := _file(MOVIE)
     check(movie.get("kind")=="tape","Drop imports a video tape")
     await shot("drop-done")
@@ -97,13 +99,79 @@ func run_desks():
     FileAccess.open(output.path_join("multiple"),FileAccess.WRITE).close()
     check(not db.undo(),"Make room for a group in the same spot")
     var rev: int = db.revision
-    await _drag_file(start,dest)
+    await _drag_payload(start,dest)
     var pair: Array = db.objects.values().filter(func(item): return item.get("filename","") in [MOVIE,"Pier.md"] and item.id!=movie.id)
     check(pair.size()==2 and rev+1==db.revision and pair.all(func(item): return not item.holder and Vector2(item.x-movie.x,item.z-movie.z).length()<.9),"One group lands beside the pointer")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await keyboard(KEY_Z,true)
     check(pair.size()==2 and pair.all(func(item): return db.objects[item.id].holder==db.LOCKER) and db.inside("bag").size()==7,"One undo retrieves both copies to Locker without overfilling the pockets")
     await _clipboard(slot)
+    await _browser_drops(dest,Vector2(movie.x,movie.z))
+
+
+func _browser_drops(dest: Vector2, landing: Vector2) -> void:
+    if not preload("res://desktop/linux_apps.gd").available("chrome"):
+        print("Browser drop checks require Google Chrome.")
+        return
+    var image := Image.create_empty(72,54,false,Image.FORMAT_RGBA8)
+    image.fill(Color.html("123456aa"))
+    if image.save_png(output.path_join(PICTURE)) != OK:
+        check(false,"Write the disposable browser image")
+        return
+    var page := FileAccess.open(output.path_join("page.html"),FileAccess.WRITE)
+    page.store_string("""<!doctype html><meta charset="utf-8"><title>Drop image</title>
+        <style>section{position:absolute;inset:0 0 auto;height:190px;display:grid;place-items:center}
+        [hidden]{display:none} p{margin:0;font:32px/64px sans-serif}
+        #l a{display:grid;place-items:center;width:300px;height:100px}</style>
+        <section id="i"><a href="%s"><img width="240" height="144" src="%s"></a></section>
+        <section id="t" hidden><p>%s</p></section>
+        <section id="l" hidden><a href="%s">Link to the pier</a></section>
+        <script>
+        addEventListener('keydown', event => {
+            const section = document.getElementById(event.key);
+            if (!section) return;
+            document.querySelectorAll('section').forEach(el => el.hidden = el !== section);
+            document.getSelection().removeAllRanges();
+            if (event.key === 't') document.getSelection().selectAllChildren(section.firstElementChild);
+            document.title = {i:'Drop image',t:'Drop text',l:'Drop link'}[event.key];
+        });
+        </script>""" % [LINK,PICTURE,PASSAGE,LINK])
+    page.close()
+    if not space.launch("chrome","shore"):
+        check(false,"Launch hosted Chrome with the disposable drop page")
+        return
+    var chrome := await ready_slot("chrome",space.sessions.app_owner("chrome","shore"))
+    if chrome < 0: return
+    var view = space.views[chrome]
+    view.place_floating(Vector2(35,92),Vector2i(640,370))
+    await pause(.7)
+    for example in [[KEY_I,"image","photo"],[KEY_T,"text","paper"],[KEY_L,"link","link"]]:
+        await keyboard(example[0])
+        check(await title_has(chrome,"Drop "+example[1],4.),"Chrome displays the "+example[1]+" fixture")
+        var before: Array = db.objects.keys()
+        await _drag_payload(view.display_rect.get_center(),dest)
+        var timeout:=Time.get_ticks_msec()+3500
+        while db.objects.size()<=before.size() and Time.get_ticks_msec()<timeout:
+            await process_frame
+        var added: Array = db.objects.values().filter(func(item): return not before.has(item.id))
+        check(added.size()==1,"Chrome "+example[1]+" adds one item")
+        if added.size()!=1: continue
+        var item: Dictionary = added[0]
+        check(item.kind==example[2] and not item.holder and item.area=="bay" and Vector2(item.x,item.z).distance_to(landing)<.07,
+            "Chrome "+example[1]+" lands under the release point as "+example[2])
+        if item.kind=="link":
+            check(item.url==LINK,"Chrome link preserves the full destination")
+        elif item.has("asset"):
+            var stored: String = db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(item.filename)
+            if example[1]=="image":
+                var copied := Image.load_from_file(stored)
+                check(copied and copied.get_size()==image.get_size() and copied.get_pixel(0,0).to_html()=="123456aa",
+                    "Chrome image preserves the full picture and alpha")
+            elif example[1]=="text":
+                check(FileAccess.get_file_as_string(stored)==PASSAGE,"Chrome text preserves the selected Unicode text")
+        check(not desk._held and not feeds.cursor._copy_hint.visible,"Release clears the browser drag and its hint")
+        check(not db.undo() and db.objects[item.id].holder,"Undo retrieves the browser drop")
+        await pause(.25)
 
 func _clipboard(slot: int):
     for key in [KEY_I, KEY_L, KEY_T, KEY_F]:
