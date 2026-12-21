@@ -9,13 +9,15 @@ const REACH := 5.6
 const LIFT := 10.4
 const BEACHES := [Vector2(4.63,4.99),Vector2(1.72,2.01),Vector2(6.04,6.41)]
 const CELL := 3.
-const INSECT_CLEARANCE := .82
+const PATCH_SPACING := 2.65
 
 var land
 var stage
 var waypoints: Array[PackedVector2Array] = []
 var blooms: Array[Vector3] = []
-var ground_sites: Array[Transform3D] = []
+var ant_trails: Array[Vector3] = []
+var cricket_sites: Array[Vector3] = []
+var ladybird_sites: Array[Vector3] = []
 var _stones := PackedVector2Array()
 var _buckets := {}
 
@@ -63,7 +65,9 @@ func shore_step(from: Vector2, to: Vector2) -> bool:
 func rebuild() -> void:
     _buckets.clear()
     blooms.clear()
-    ground_sites.clear()
+    ant_trails.clear()
+    cricket_sites.clear()
+    ladybird_sites.clear()
     var flowers := []
     for id: String in stage.boxes:
         var entry: Dictionary = stage.boxes[id]
@@ -108,32 +112,38 @@ func rebuild() -> void:
             point = Vector3(center.x,patch[2]+.068,center.y)
         if best<INF:
             blooms.append(point)
-            _ground_site(Vector2(point.x,point.z))
-        else:
-            _ground_site(meadow)
+        # Separate territories, independent of which flower is nearest.
+        # Moving a planter shouldn't move a whole group of animals with it.
+        # Radii cover the entire motion plus the reach of the largest model.
+        _ground_site(meadow,meadow.x,.73,ant_trails)
+        _ground_site(meadow,meadow.y+2.1,.72,cricket_sites)
+        _ground_site(meadow,-meadow.x-1.4,.53,ladybird_sites)
 
 
-func _ground_site(meadow: Vector2) -> void:
-    for radius: float in [1.68,2.85,4.14]:
-        for i in 12:
-            var angle := i*TAU/12.+meadow.x
-            var heading := Vector2.from_angle(angle)
-            var center := meadow+heading*radius
-            var height: float = stage.altitude(center)
-            if height<-.025 or not _free_at(center,"",INSECT_CLEARANCE):
-                continue
-            if _flat_patch(center,heading,height):
-                ground_sites.append(Transform3D(Basis(Vector3.UP,-angle),Vector3(center.x,height+.012,center.y)))
-                return
+func _ground_site(meadow: Vector2, bearing: float, clearance: float, sites: Array[Vector3]) -> void:
+    for i in 84:
+        var center := meadow+Vector2.from_angle(bearing+i*2.4)*sqrt(1.+.79*i)
+        if not _free_at(center,"",clearance) or not _grass_patch(center,clearance):
+            continue
+        sites.append(Vector3(center.x,stage.altitude(center),center.y))
+        return
 
 
-func _flat_patch(center: Vector2, heading: Vector2, height: float) -> bool:
-    for direction: Vector2 in [heading,-heading,heading.orthogonal(),-heading.orthogonal()]:
-        if absf(stage.altitude(center+direction*INSECT_CLEARANCE)-height)>.025:
-            return false
-    for site in ground_sites:
-        if center.distance_squared_to(Vector2(site.origin.x,site.origin.z))<2.25:
-            return false
+func _grass_patch(center: Vector2, clearance: float) -> bool:
+    for sites: Array in [ant_trails,cricket_sites,ladybird_sites]:
+        for site: Vector3 in sites:
+            if center.distance_squared_to(Vector2(site.x,site.z))<PATCH_SPACING*PATCH_SPACING:
+                return false
+    # Check every tile the path can cross, including streams with level banks.
+    var lo := (center-Vector2.ONE*clearance).floor()
+    var hi := (center+Vector2.ONE*clearance).floor()
+    if lo.x < -19 or hi.x >= 19 or lo.y < -15 or hi.y >= 15:
+        return false
+    for z in range(lo.y,hi.y+1):
+        for x in range(lo.x,hi.x+1):
+            var tile = stage.db.tiles.get("%s:%d:%d" % [stage.db.area,x,z])
+            if tile and tile.kind != "meadow":
+                return false
     return true
 
 

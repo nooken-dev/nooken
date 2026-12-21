@@ -258,17 +258,46 @@ func clearance() -> void:
 
 
 func small_insects(profile: String) -> void:
-    var bud := life.habitat.blooms[0]
-    stage.arrive("bay",Vector2(bud.x,bud.z)+Vector2(1.7,0.),0.)
-    stage.lighting(0.)
-    stage.light.quality = 3
-    life._process(DT)
+    var h := life.habitat
     var batch := life.insects
-    expect(batch.visible and batch.multimesh.visible_instance_count==15,
-        "One nearby batch contains flies, crickets and ants on Ultra (count %d at %s)" %
-        [batch.multimesh.visible_instance_count,stage.player.position])
-    var patch := batch._ground_site
-    await photo("ground-insects",patch+Vector3(.68,.86,1.09),patch)
+    stage.vanish.clear()
+    stage.lighting(0.)
+    stage.light.set_quality(3)
+    var patches := h.ant_trails+h.cricket_sites+h.ladybird_sites
+    var spaced := true
+    for i in patches.size():
+        for j in i:
+            spaced = spaced and patches[i].distance_to(patches[j])>2.6
+    expect(spaced,"Crickets, ladybirds and ant trails have separate territories")
+    for group: MultiMeshInstance3D in [batch.flies,batch.ladybirds,batch.ants,batch.crickets]:
+        var mesh := group.multimesh.mesh
+        expect(mesh is ArrayMesh and mesh.get_surface_count()==1 and mesh.get_aabb().size.y>.05,
+            "%s have a single sculpted surface" % group.name)
+    var bud := h.blooms[0]
+    await inspect_insects(Vector2(bud.x+1.7,bud.z),[batch.flies])
+    await inspect_insects(Vector2(-13.,-2.7),[batch.ladybirds])
+    await inspect_insects(Vector2(-12.,9.),[batch.ants,batch.crickets])
+    stage.snap_view()
+    await photo("insect-meadow",stage.camera.position,stage.look)
+    stage.zoom = 5.2
+    stage.pitch = 43.
+    stage.snap_view()
+    await photo("insect-walk",stage.camera.position,stage.look)
+    if not batch.ants.homes.is_empty():
+        var trail := batch.ants.homes[0]
+        await photo("ant-trail",trail+Vector3(.41,1.02,1.28),trail)
+        var key := "bay:%d:%d" % [floori(trail.x),floori(trail.z)]
+        var issue := db.change({"tiles":{key:{"kind":"water","style":0}}},true)
+        expect(not issue and not h.ant_trails.has(trail),"A stream displaces a trail even on a level tile")
+        if not issue:
+            expect(not db.undo() and h.ant_trails.has(trail),"Undo restores the same trail")
+    insect_motion()
+    stage.lighting(.96)
+    life._process(DT)
+    expect(batch.visible and batch.crickets.visible and not batch.flies.visible and
+        not batch.ladybirds.visible and not batch.ants.visible,"Only crickets stay out after dark")
+    stage.lighting(0.)
+    life._process(DT)
     var override := profile.path_join(Config.STOCK_PATCH)
     var file := FileAccess.open(override,FileAccess.WRITE)
     file.store_string("[world.wildlife]\ninsects = false\nbutterfly_speed = 0.0\n")
@@ -284,6 +313,61 @@ func small_insects(profile: String) -> void:
     life._process(DT)
     expect(not batch.visible,"Distant insect habitat does not submit a batch")
     life.set_process(false)
+
+
+func inspect_insects(point: Vector2, groups: Array) -> void:
+    stage.arrive("bay",point,0.)
+    life.insects.refresh()
+    life._process(DT)
+    for group: MultiMeshInstance3D in groups:
+        expect(group.visible and group.multimesh.visible_instance_count>0,"Nearby "+group.name)
+        if not gallery or not group.visible: continue
+        var insect := group.multimesh.get_instance_transform(0)
+        var aim := insect.origin+Vector3.UP*(0. if group==life.insects.flies else .06)
+        await photo(group.name.to_lower(),aim+insect.basis*Vector3(.39,.41,.51),aim)
+
+
+func insect_motion() -> void:
+    var insects := life.insects
+    var ants := insects.ants.multimesh
+    var crickets := insects.crickets.multimesh
+    var closest := INF
+    var separation := INF
+    var stepped := false
+    var jumped := false
+    var landed := false
+    for q in 4:
+        stage.light.quality = q
+        life._process(DT)
+        var total := ants.visible_instance_count+crickets.visible_instance_count
+        total += insects.flies.multimesh.visible_instance_count+insects.ladybirds.multimesh.visible_instance_count
+        expect(total<=[7,10,13,15][q] and ants.visible_instance_count>0,"Insect quality budget")
+    if ants.visible_instance_count<3 or crickets.visible_instance_count<1:
+        expect(false,"The picnic lawn has a trail and a cricket")
+        return
+    # The dummy renderer discards MultiMesh buffers. Inspect the actual
+    # submitted positions and pigments in every windowed run, gallery or not.
+    if DisplayServer.get_name()=="headless":
+        return
+    var first := ants.get_instance_transform(0).origin
+    var colors := {}
+    for i in 3:
+        colors[ants.get_instance_custom_data(i).to_html(false)] = true
+    expect(colors.size()==3,"Three distinct ant coats on the trail")
+    for frame in 1200:
+        life._process(DT)
+        var cricket := crickets.get_instance_transform(0).origin
+        var height := cricket.y-stage.altitude(Vector2(cricket.x,cricket.z))
+        jumped = jumped or height>.18
+        landed = landed or (jumped and absf(height)<.001)
+        stepped = stepped or first.distance_to(ants.get_instance_transform(0).origin)>.4
+        for i in ants.visible_instance_count:
+            var ant := ants.get_instance_transform(i).origin
+            separation = minf(separation,ant.distance_to(cricket))
+            for j in i:
+                closest = minf(closest,ant.distance_to(ants.get_instance_transform(j).origin))
+    expect(stepped and closest>.30,"Foragers walk without overlapping for 20 seconds")
+    expect(jumped and landed and separation>1.5,"Crickets hop and land clear of the trail")
 
 
 func states() -> Array[int]:

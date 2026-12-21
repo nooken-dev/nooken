@@ -1,104 +1,62 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float dusk = 0.;
-varying flat int kind;
-varying float legs;
-varying float spread;
+varying flat int pigment;
 
-vec2 turn(vec2 p, float a) {
-    return mat2(vec2(cos(a),-sin(a)),vec2(sin(a),cos(a)))*p;
-}
-
-vec2 perch(float n, float variant) {
-    return fract(sin(vec2(n*13.37+variant,n*19.7+variant+3.))*4375.2)*2.-1.;
+mat2 turn(float a) {
+    return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
 }
 
 void vertex() {
-    kind = int(round(INSTANCE_CUSTOM.r*2.));
-    float seed = INSTANCE_CUSTOM.g;
-    float phase = INSTANCE_CUSTOM.b;
-    legs = 0.;
-    spread = 0.;
-    vec2 p = VERTEX.xz;
-    if (kind == 0) {
-        // A loose drift interrupted by short darts. The wings are lighter
-        // than the body so they read against flowers as the fly turns.
-        float t = TIME*(1.48+.41*seed)+phase*13.1;
-        float dart = sin(t*3.61+phase)*smoothstep(.15,.94,sin(t*.69));
-        vec2 offset = vec2(.36*sin(t)+.25*dart,.30*cos(t*.83)+.11*dart);
-        p = turn(p*(.13+.04*seed),atan(.36*cos(t),-.25*sin(t*.83)))+offset;
-        VERTEX.y += .12*sin(t*1.57)+.063*dart;
-        spread = .74+.26*sin(TIME*(97.+seed*17.)+phase*17.);
-    } else if (kind == 1) {
-        // Each hop ends at the next resting spot, which becomes the start
-        // of the following hop. Most of the interval is spent on the ground.
-        float t = TIME*(.168+.073*seed)+phase*6.1;
-        float cycle = floor(t);
-        float beat = fract(t);
-        vec2 from = perch(cycle,seed);
-        vec2 to = perch(cycle+1.,seed);
-        vec2 direction = to-from;
-        float hop = smoothstep(.045,.137,beat);
-        float lift = sin(hop*3.14159);
-        float yaw = atan(direction.x,direction.y);
-        vec2 last = from-perch(cycle-1.,seed);
-        float angle = atan(last.x,last.y)-yaw;
-        yaw += atan(sin(angle),cos(angle))*(1.-smoothstep(.014,.064,beat));
-        p = turn(p*(.21+.02*seed),yaw)+mix(from,to,hop)*.23;
-        VERTEX.y += .23*lift;
-        legs = lift;
-    } else {
-        float path = fract(TIME*(.145+.019*seed)+phase);
-        float side = mix(1.,-1.,INSTANCE_CUSTOM.a);
-        float t = TIME*21.+phase*37.;
-        float cover = smoothstep(.009,.068,min(path,1.-path));
-        p = p*side*.12*cover;
-        p += vec2(side*.043+.051*sin(path*10.5*side)+.013*sin(t*.61),(path-.5)*1.38*side);
-        legs = sin(t);
+    // UV paint and joint labels come from scripts/ecology/insects.py.
+    pigment = int(round(UV.x*32.));
+    int joint = int(round(UV.y));
+    if (pigment==1) COLOR.rgb *= INSTANCE_CUSTOM.rgb;
+    float phase = dot(INSTANCE_CUSTOM.rgb,vec3(19.,31.,13.))+51.*length(MODEL_MATRIX[0].xyz);
+    float side = sign(VERTEX.x);
+    if (joint==1 || joint==2) {
+        float step = TIME*(22.+3.*cos(phase))+phase+(joint==1 ? .0 : 3.14159);
+        float foot = 1.-smoothstep(.004,.030,VERTEX.y);
+        VERTEX.z += foot*.008*sin(step);
+        VERTEX.y += foot*.005*max(0.,cos(step));
+    } else if (joint==3) {
+        float tip = smoothstep(.013,.064,abs(VERTEX.x));
+        VERTEX.x += .006*tip*sin(TIME*5.6+phase+side);
+        VERTEX.z += .005*tip*cos(TIME*3.3+phase+side);
+    } else if (joint==4) {
+        vec2 hinge = vec2(side*.014,.022);
+        mat2 flap = turn(side*(.38+.65*sin(TIME*86.+phase)));
+        VERTEX.xy = flap*(VERTEX.xy-hinge)+hinge;
+        NORMAL.xy = flap*NORMAL.xy;
+    } else if (joint==5 || joint==7) {
+        // Unfold the shins at the knee before swinging the whole leg back.
+        if (joint==7) {
+            mat2 extend = turn(1.06*INSTANCE_CUSTOM.a);
+            vec2 knee = vec2(.113,-.062);
+            VERTEX.yz = extend*(VERTEX.yz-knee)+knee;
+            NORMAL.yz = extend*NORMAL.yz;
+        }
+        mat2 kick = turn(-.44*INSTANCE_CUSTOM.a);
+        vec2 hip = vec2(.049,-.015);
+        VERTEX.yz = kick*(VERTEX.yz-hip)+hip;
+        NORMAL.yz = kick*NORMAL.yz;
+    } else if (joint==6) {
+        vec2 stem = vec2(.0,.037);
+        mat2 rock = turn(.08*sin(TIME*7.4+phase));
+        VERTEX.xy = rock*(VERTEX.xy-stem)+stem;
+        NORMAL.xy = rock*NORMAL.xy;
+        VERTEX *= INSTANCE_CUSTOM.a;
+    } else if (joint==8) {
+        // Tuck the cricket's forefeet during a jump. Stay planted at rest.
+        float fold = (1.-smoothstep(.004,.047,VERTEX.y))*INSTANCE_CUSTOM.a;
+        VERTEX.yz += vec2(.018,-.023)*fold;
     }
-    VERTEX.xz = p;
-}
-
-float oval(vec2 p, vec2 center, vec2 radii) {
-    return length((p-center)/radii);
-}
-
-float limb(vec2 p, vec2 a, vec2 b, float width) {
-    vec2 d = b-a;
-    return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.))/width;
 }
 
 void fragment() {
-    vec2 p = UV*2.-1.;
-    p.x = abs(p.x);
-    float shape = 10.;
-    vec3 color = vec3(.105,.075,.048);
-    if (kind == 0) {
-        float body = min(oval(p,vec2(0.,-.13),vec2(.22,.43)),
-            oval(p,vec2(0.,.29),vec2(.25,.23)));
-        float wing = oval(vec2(p.x,p.y+p.x*.47),vec2(.42*spread,.03),vec2(.34*spread,.28));
-        shape = min(body,wing);
-        color = body<1. ? mix(vec3(.11,.19,.17),vec3(.30,.43,.37),clamp(p.y+.33,0.,1.)) : vec3(.65,.73,.63);
-    } else if (kind == 1) {
-        float body = min(oval(p,vec2(0.,-.18),vec2(.24,.63)),
-            oval(p,vec2(0.,.39),vec2(.24,.26)));
-        float hind = limb(p,vec2(.15,-.34),vec2(.57,.04-.22*legs),.079);
-        float foot = limb(p,vec2(.57,.04-.22*legs),vec2(.73,-.55-.16*legs),.045);
-        float feeler = limb(p,vec2(.11,.54),vec2(.27,.96),.028);
-        shape = min(min(body,feeler),min(hind,foot));
-        color = mix(vec3(.16,.20,.072),vec3(.50,.48,.22),clamp(.62-p.x-p.y*.21,0.,1.));
-    } else {
-        float body = min(oval(p,vec2(0.,-.45),vec2(.24,.33)),
-            min(oval(p,vec2(0.,-.02),vec2(.15,.26)),oval(p,vec2(0.,.27),vec2(.20,.19))));
-        float feet = limb(p,vec2(.06,-.12),vec2(.49,-.55+.12*legs),.055);
-        feet = min(feet,limb(p,vec2(.09,.02),vec2(.54,-.05-.12*legs),.050));
-        feet = min(feet,limb(p,vec2(.08,.14),vec2(.46,.38+.12*legs),.047));
-        shape = min(body,feet);
-        color += vec3(.10,.067,.043)*clamp(.7-p.x-p.y,0.,1.);
-    }
-    if (shape>1.) {
-        discard;
-    }
-    ALBEDO = color*(1.-.75*dusk);
+    ALBEDO = COLOR.rgb;
+    ROUGHNESS = pigment==2 ? .24 : (pigment==1 ? .44 : .79);
+    SPECULAR = pigment==2 ? .27 : .14;
+    EMISSION = COLOR.rgb*(pigment==3 ? .64 : .12)*(1.-.78*dusk);
 }

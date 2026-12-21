@@ -672,7 +672,8 @@ shorebirds = true
 sanderling_visits = true
 # Show near-shore schools of fish when wildlife is enabled.
 fish = true
-# Show flies, crickets and ants near the player in clear weather when wildlife is enabled. Updates on save.
+# Show nearby hoverflies, crickets, ants and ladybirds in clear weather when wildlife is enabled.
+# Hoverflies and ladybirds settle at dusk, ants later in the evening. Crickets stay out at night. Updates on save.
 insects = true
 # Speed multiplier of nearby butterfly flight and wing motion, 0–4. Updates on save.
 butterfly_speed = 1.0

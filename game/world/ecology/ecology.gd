@@ -86,7 +86,7 @@ func setup(world: Node3D) -> void:
         insect.set_instance_shader_parameter("hind",Color(WING_COLORS[i][1]))
         add_child(insect)
         butterflies.append(insect)
-    insects.setup()
+    insects.setup(_mesh("hoverfly"),_mesh("cricket"),_mesh("ant"),_mesh("ladybird"))
     add_child(insects)
     _fish()
     _configure_ocean()
