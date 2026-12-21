@@ -1,0 +1,30 @@
+---
+import { artifacts, href, labels, translate, trials, url, type Locale } from '../lib/site'
+import Icon from './Icon.astro'
+import '../styles/reading.css'
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const c = labels(locale)
+const t = translate(locale)
+---
+<div class="wrap play-grid">
+  <div class="reading">
+    <h1>{c.play}</h1>
+    <p>{c.trialSummary}</p>
+    <p>{t('Use a desktop browser with WebGL 2, WebAssembly, a mouse and a keyboard. The first download is large and may take a few minutes. Click inside the game, walk with WASD and open Builder with B.',
+      '请使用支持 WebGL 2 和 WebAssembly 的桌面浏览器，并准备鼠标与键盘。首次下载的文件较大，可能需要几分钟。点击游戏区域，使用 WASD 行走，按 B 打开建造菜单。',
+      'Use um navegador de computador com WebGL 2, WebAssembly, mouse e teclado. O primeiro download é grande e pode levar alguns minutos. Clique no jogo, ande com WASD e abra o construtor com B.')}</p>
+    {trials ? (
+      <a class="button" href={url(artifacts.web)} target="_blank" rel="noopener">
+        {t('Launch in a new tab', '在新标签页启动', 'Abrir em nova aba')}<Icon name="diagonal" />
+      </a>
+    ) : (
+      <p class="note">{t('This site build doesn’t include the Web trial. The Web guide explains how to build it.', '本站当前版本不含网页体验包。请参阅网页指南了解构建方式。', 'O site atual não inclui a demonstração web. O guia web explica como compilá-la.')}</p>
+    )}
+    <div class="flex flex-wrap items-center gap-5">
+      <a class="back" href={href(locale) + '#try'}><Icon name="left" />{c.try}</a>
+      <a class="back" href={href(locale, 'guides/web')}>Web · {c.guide}<Icon name="right" /></a>
+    </div>
+  </div>
+  <img src={url('media/arrival.webp')} alt={t('A sunny desk and two neighbors on the island.', '阳光下的书桌和两位邻居。', 'Uma mesa ao sol e dois vizinhos na ilha.')} width="1440" height="864" />
+</div>

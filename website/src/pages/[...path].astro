@@ -1,0 +1,38 @@
+---
+import Layout from '../components/Layout.astro'
+import Home from '../components/Home.astro'
+import Guides from '../components/Guides.astro'
+import Legal from '../components/Legal.astro'
+import Play from '../components/Play.astro'
+import Marketplace from '../components/Marketplace.astro'
+import Plugin from '../components/Plugin.astro'
+import { labels, locales, pathFor, type Locale } from '../lib/site'
+import { guideIds, guideNames, type GuideId } from '../lib/guides'
+import { plugin, pluginIds, type PluginId } from '../lib/catalog'
+
+export function getStaticPaths() {
+  const routes = [
+    '', 'guides', 'marketplace', 'play', 'privacy', 'terms',
+    ...guideIds.map(id => 'guides/' + id),
+    ...pluginIds.map(id => 'marketplace/' + id),
+  ]
+  return locales.flatMap(locale => routes.map(route => ({
+    params: { path: pathFor(locale, route) || undefined },
+    props: { locale, route },
+  })))
+}
+interface Props { locale: Locale; route: string }
+const { locale, route } = Astro.props
+const c = labels(locale)
+const [page, id] = route.split('/')
+const guide = page === 'guides' && id ? id as GuideId : undefined
+const item = page === 'marketplace' && id ? plugin(id as PluginId, locale) : undefined
+const title = guide ? guideNames(locale)[guide] : item?.name ?? c[page as 'marketplace' | 'guides' | 'play' | 'terms' | 'privacy']
+---
+<Layout {locale} {route} {title}>
+  {!page && <Home {locale} />}
+  {page === 'guides' && <Guides {locale} id={guide} />}
+  {page === 'marketplace' && (item ? <Plugin {locale} {item} /> : <Marketplace {locale} />)}
+  {page === 'play' && <Play {locale} />}
+  {(page === 'privacy' || page === 'terms') && <Legal {locale} page={page} />}
+</Layout>

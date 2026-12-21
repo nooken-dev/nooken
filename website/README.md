@@ -1,0 +1,44 @@
+# Puffin Bay website
+
+Run these commands in `website/` from a full Puffin Bay checkout. Use a current Node.js 24 release and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Check the static build before deploying `dist/`.
+
+```sh
+npm run check
+npm test
+npm run build
+npm run preview
+```
+
+Astro renders English at the root, Simplified Chinese under `zh/` and Portuguese under `pt/`. The language links retain the current route. The site has no application server. Demo nicknames and drafts stay in local storage, separated by base path and nickname.
+
+## Build configuration
+
+- Set `PUBLIC_SITE_BASE` to a path such as `/puffin-bay/` when serving from a subdirectory. The default is `/`.
+- `PUBLIC_GITHUB_URL`, `PUBLIC_X_URL` and `PUBLIC_DISCORD_URL` accept HTTPS destinations for the footer. GitHub defaults to the repository. Empty X and Discord entries show an unavailable message.
+- Set `PUBLIC_PUFFIN_TRIALS=1` only after staging the actual trial outputs. The default build links to the guides and the Web trial information page. The website pipeline and trial export are documented in [the website guide](../docs/Website.md).
+
+Keep these generated files outside Git, along with the Web export's support files.
+
+```text
+public/trial/mac/PuffinBay-Trial.zip
+public/trial/windows/PuffinBay-Trial.exe
+public/trial/web/island.html
+```
+
+## Catalog and artwork
+
+The static build reads source manifests in [plugins](../plugins/) and serves unmodified ZIPs from [the game samples](../game/assets/art/samples/addons/). The website uses the version and permissions inside each sample. The samples require the desktop game for installation. The CLI command runs from the directory containing the downloaded file.
+
+All images and footage come from this repository.
+
+- [Puffin menu artwork](../game/assets/art/menu_puffin.svg) and the [Lilita One and Nunito fonts](../game/assets/art/fonts/) are bundled locally with their font licenses.
+- The three lighting views, Office floors, Hermes poses and printer views come from [the UI guide assets](../docs/ui-preview/assets/). The Christmas image contains the first three rows of the [Builder miniature atlas](../plugins/christmas/godot/miniatures.png).
+- The screenshots are WebP conversions of [the native captures](../docs/evidence/native/) and [the desktop captures](../docs/evidence/desktop/).
+- The silent clips use [A morning in Puffin Bay](../docs/evidence/native/A-morning-in-Puffin-Bay.mp4) from 15 to 30 seconds and from 42 to 50 seconds, plus [Pip at work](../docs/evidence/desktop/pip-at-work.mp4). The originals include sound.
