@@ -7,7 +7,7 @@
 | [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
 | [Breakwater](breakwater/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 
-Christmas, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces and the matching game's native bridge. Their versioned source archives are build inputs. Core player releases ship the plugins in `game/plugins/bundled/`. Test fixtures and the example Wasm guest live under [tests](../tests/).
+Christmas, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces and the matching game's native bridge. Their versioned source archives are build inputs. Linux development updates include Snapmaker U1 so it stays available under **Settings → Integrations → Plugins** after an update. Core-only builds ship the plugins in `game/plugins/bundled/`. Test fixtures and the example Wasm guest live under [tests](../tests/).
 
 To package a first-party extension, update its `manifest.json` version and run one command from the root.
 
