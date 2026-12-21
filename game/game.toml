@@ -101,9 +101,9 @@ frame_limit = 0
 # 3D resolution as a percentage of the preset’s render budget per axis, 50 to 100.
 # Applies immediately to the island. Desktop surfaces and the HUD keep their native resolution.
 render_percent = 100
-# Blur outdoor scenery at High and Ultra graphics quality. Applies immediately.
+# Blur distant scenery at High and Ultra, including the view beyond Office windows. Applies immediately.
 focus = true
-# Add softer lighting and close-up bokeh at Ultra in Forward+. Applies immediately.
+# Add softer lighting and bokeh for close-ups and the Office skyline at Ultra in Forward+. Applies immediately.
 # Distance blur still controls whether the lens blurs the scene.
 cinematic = true
 # VSync in the regular renderer. Use "on", "off" or "auto" for the platform default.
@@ -561,6 +561,7 @@ focus_transition = 8.0
 # Strength of the optional outdoor depth-of-field blur, 0–0.5.
 focus_amount = 0.049
 # Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius).
+# The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger.
 # Zero uses standard distance blur. Applies on save.
 cinematic_focus_amount = 0.20
 # Strength of the screen-edge vignette outdoors, 0–0.5.

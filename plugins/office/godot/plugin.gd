@@ -18,6 +18,7 @@ const FLOORS := {
     "@office_annex":{"name":"Office · 2 · Studio", "size":Vector2(16, 12)},
 }
 var _app
+var _view: Node3D
 
 
 func activate(app, manager) -> void:
@@ -54,7 +55,22 @@ func prepare() -> String:
 
 
 func build_interior(stage) -> void:
-    Interior.build(stage)
+    _view = Interior.build(stage, _app)
+    _view.set_curtains(_curtains_open(_app.db.area), false)
+
+
+func _curtains_open(area: String) -> bool:
+    return _app.db.settings.get("office_curtains", {}).get(area, true)
+
+
+func _switch_curtains(area: String, toggle: Button) -> void:
+    var opened := not _curtains_open(area)
+    var db = _app.db
+    db.settings.get_or_add("office_curtains", {})[area] = opened
+    db.remember(true)
+    U.set_toggle(toggle, opened)
+    if db.area == area and is_instance_valid(_view):
+        _view.set_curtains(opened, not U.reduced_motion)
 
 
 func draw_directory(root: Control) -> void:
@@ -69,10 +85,16 @@ func draw_directory(root: Control) -> void:
         U.txt(title, floor_info[0], U.LEAD, U.INK, U.HEAVY)
         if area == _app.db.area: U.badge(title, "You’re here")
         U.wrap(U.txt(body, floor_info[1], U.SMALL, U.SOFT, U.REGULAR))
-        var visit := U.button(body, "Go to lobby", _app.locations.choose.bind("office", area),
+        var actions := U.row(body, U.MD)
+        var visit := U.button(actions, "Go to lobby", _app.locations.choose.bind("office", area),
             U.FACE, U.INK, "location", U.TOOL)
+        U.stretch(visit)
         visit.name = "OfficeLobby" + str(DIRECTORY.keys().find(area) + 1)
         visit.accessibility_name = "Go to lobby · " + floor_info[0]
+        U.wrap(U.txt(actions, "Curtains open", U.BODY, U.INK, U.HEAVY))
+        var toggle := U.toggle(actions, "Curtains open · " + floor_info[0], _curtains_open(area), Callable())
+        toggle.name = "OfficeCurtains" + str(DIRECTORY.keys().find(area) + 1)
+        toggle.pressed.connect(_switch_curtains.bind(area, toggle))
     U.button(root, "Build in Office", _app.open.bind("build_catalog", {"section":"Office"}),
         U.ACTIVE, U.ACTIVE_INK, "build").name = "OfficeBuild"
 

@@ -1,113 +1,121 @@
 shader_type spatial;
-render_mode unshaded, cull_back, fog_disabled;
+render_mode unshaded, fog_disabled;
+#include "res://plugins/external/office/atmosphere.gdshaderinc"
 
-// One panorama per facade. Draw only what the windows reveal, so an orbit
-// outside the building can never put a tower in front of the player.
-uniform float evening = 0.;
-uniform int weather = 0;
-uniform bool upstairs = false;
-varying vec2 pane;
-varying vec2 parallax;
+// World-space facade details. Window grids follow the two actual faces of
+// each building and the same windows stay occupied on both storeys.
+varying vec3 city;
+varying vec3 wall;
+varying vec2 grid;
+varying vec2 bounds;
+varying vec3 paint;
 
 void vertex() {
-    vec3 right = normalize(MODEL_MATRIX[0].xyz);
-    vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-    vec3 view = normalize(p - CAMERA_POSITION_WORLD);
-    pane = vec2(dot(p, right) * .46 + right.z * 9., 1. - UV.y);
-    parallax = vec2(dot(view,right) * .32, view.y * .21 + (upstairs ? .037 : .085));
+    city = VERTEX;
+    wall = NORMAL;
+    bounds = round(COLOR.zw*255.);
+    grid = COLOR.xy*bounds;
+    // Choose the masonry at the vertices, once per facade.
+    int kind = int(UV.x);
+    paint = vec3(.64,.679,.68);
+    if (kind==1) paint=vec3(.91,.69,.387);
+    if (kind==2) paint=vec3(.059,.18,.218);
+    if (kind==3) paint=vec3(.68,.196,.086);
+    if (kind==4) paint=vec3(.69,.842,.812);
+    if (kind==5) paint=vec3(.947,.414,.162);
+    if (kind==6) paint=vec3(.13,.294,.52);
+    if (kind==7) paint=vec3(.162,.535,.45);
+    if (kind==9) paint=vec3(.076,.127,.15);
+    if (kind==10) paint=vec3(.088,.158,.194);
+    if (kind==11) paint=mix(vec3(.018,.206,.079),vec3(.297,.6,.069),smoothstep(-.39,.84,wall.y));
+    if (kind==13) paint=vec3(.927,.115,.046);
+    if (kind==15) paint=vec3(.293,.425,.492);
+    if (kind==16) paint=vec3(.042,.261,.51);
+    if (kind==17) paint=vec3(.36,.166,.09);
+    if (kind==19) paint=vec3(.134,.383,.218);
+    if (kind==20) paint=vec3(.027,.321,.293);
+    if (kind==21) paint=vec3(.79,.142,.047);
+    if (kind==22) paint=vec3(.982,.823,.549);
 }
 
-float seed(vec2 p) {
-    vec3 q = fract(p.xyx * vec3(.1137,.0973,.1031));
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
+vec3 facade(float family, float id, out vec3 emission) {
+    vec2 pos=fract(grid);
+    vec2 edge=abs(pos-.5);
+    vec2 aa=min(fwidth(grid)*.53,vec2(.21))+.004;
+    bool tower=family==2. || family==6.;
+    vec2 size=tower ? vec2(.465,.413) : vec2(.314,.319);
+    if (family==4.) size=vec2(.215,.38);
+    if (family==3.) edge.y+=smoothstep(.61,.86,pos.y)*edge.x*edge.x*1.17;
+    vec2 pane=1.-smoothstep(size-aa,size+aa,edge);
+    float mask=pane.x*pane.y;
+    float seed=hash_cell(floor(grid)+vec2(id,id*.21));
+    float trim=smoothstep(.442-aa.y,.442+aa.y,edge.y);
+    float lintel=smoothstep(.71,.97,pos.y);
+    float corner=1.-smoothstep(.06,.23,min(grid.x,bounds.x-grid.x));
+    vec3 stone=paint*(.83-.34*lintel+.28*trim+.32*corner);
+    vec3 glazing=mix(vec3(.009,.048,.092),vec3(.126,.451,.641),
+        clamp(.13+.67*grid.y/bounds.y+.091*sin(grid.x*.73+id)+seed*.12,0.,1.));
+    // A reflected streak crosses a bank of windows. Individual panes have
+    // deep reveals, lowered shades and different lights after sunset.
+    float band=abs(fract((grid.x+grid.y*.61)*.153+id*.225)-.5);
+    glazing+=vec3(.104,.18,.221)*(1.-smoothstep(.07,.17,band));
+    float recess=smoothstep(.19,.37,pos.x)*(1.-smoothstep(.64,.88,pos.y));
+    float blind=smoothstep(.7,.731,seed)*smoothstep(.3+.31*seed,.344+.31*seed,pos.y);
+    float divider=1.-smoothstep(.006,.044+aa.x,edge.x);
+    glazing=mix(glazing*(.53+.73*recess),vec3(.634,.658,.623),blind*.77);
+    glazing*=1.-divider*(tower ? .16 : .56);
+    vec3 lamp=mix(vec3(2.24,1.126,.324),vec3(.462,1.21,1.84),step(.84,seed));
+    float occupied=smoothstep(.415,.56,seed)*smoothstep(.21,.86,evening);
+    emission=lamp*(occupied*mask*(.27+.86*fract(seed*174.))*(1.-.71*blind-.21*divider));
+    return mix(stone,glazing,mask);
 }
 
-// Roofs, stepped setbacks, windows, a shaded side and a few radio masts.
-// Nearest buildings move more slowly across the pane than the far shore.
-vec3 towers(vec2 p, vec3 scene, float layer, float dark) {
-    float block = floor(p.x);
-    float id = seed(vec2(block, layer));
-    float face = fract(p.x) - .5;
-    float span = .24 + .21 * fract(4.37 * id);
-    float h = .24 + .59 * id;
-    float step_up = p.y - h;
-    if (step_up > .0 && abs(face) < .034 && step_up < .115 && id > .72) {
-        return step_up > .097 ? vec3(1.,.273,.15) : mix(vec3(.171,.337,.451),vec3(.072,.132,.199),dark);
+vec3 harbour(vec3 view, float night) {
+    vec2 p = city.xz;
+    float swells = sin(p.x*.86 + p.y*3.6 + sin(p.x*.33) + TIME*.83);
+    float shimmer = sin(p.y*7.+p.x*.82+swells*1.3-TIME*1.21);
+    float glitter = smoothstep(.875,.99,shimmer)*smoothstep(.0,.76,swells);
+    float path = dot(normalize(view.xz+vec2(.001)),normalize(sun_dir.xz));
+    vec3 water = mix(vec3(.027,.348,.491),vec3(.012,.041,.115),night);
+    water *= .95+.053*swells+.035*shimmer;
+    water += vec3(.35,.795,.844)*glitter*(.6-.43*night);
+    if (weather==0) {
+        water += sunlight*pow(max(.0,path),42.)*(.067+glitter*.99);
     }
-    float setback = step_up > -.08 ? .12 * step(.57,id) : 0.;
-    float w = span - setback;
-    if (abs(face) > w || step_up > .0) {
-        return scene;
-    }
-    vec3 wall = mix(vec3(.166,.39,.502), vec3(.656,.785,.799), fract(id * 61.));
-    if (id < .29) {
-        wall = vec3(.823,.53,.342);
-    }
-    wall = mix(wall, vec3(.019,.062,.151) * (1.3 - .71 * id), dark);
-    float flank = face > .39 * w ? .67 : 1.;
-    vec2 cell = vec2((face + 1.) * 9., step_up * 14.);
-    vec2 frame = abs(fract(cell) - .5);
-    float glass = 1. - smoothstep(.25,.4,max(frame.x,frame.y));
-    vec3 tint = mix(vec3(.183,.404,.58), vec3(.137,.24,.417), dark);
-    float occupied = step(.53, seed(floor(cell) + block * 41.));
-    tint = mix(tint, vec3(1.72,.935,.321), dark * occupied);
-    vec3 facade = mix(wall, tint, glass * .91);
-    if (step_up > -.021 || abs(face) > w - .023) {
-        facade = wall * 1.28;
-    }
-    return facade * flank;
+    return water;
 }
 
 void fragment() {
-    float sunset = sin(PI * evening);
-    float dark = evening * evening;
-    vec2 p = pane + parallax;
-    vec3 sky = mix(vec3(.898,.937,.912),vec3(.065,.499,.98),smoothstep(.22,1.02,p.y));
-    sky = mix(sky,vec3(1.17,.525,.23),sunset * (1. - smoothstep(.23,.93,p.y)));
-    sky = mix(sky,vec3(.018,.042,.153),dark);
-    float sun = length(vec2(mod(p.x + 5.7, 12.) - 6., p.y - .81 + .23 * sunset));
-    sky += vec3(1.,.86,.536) * (.84 - .48 * dark) * (1. - smoothstep(.10,.109,sun));
-    float drift = p.x + TIME * .012;
-    vec2 wisp = vec2(mod(drift,2.) - 1., p.y - .68 - .11 * sin(drift * 1.57));
-    float crown = min(length(wisp * vec2(.54, 1.)) - .128,
-                      length((wisp + vec2(.229,.041)) * vec2(.49,1.)) - .093);
-    crown = min(crown, length((wisp - vec2(.237,-.046)) * vec2(.5,1.)) - .081);
-    float cloud = smoothstep(-.08,-.063,wisp.y) * (1. - smoothstep(-.015,.012,crown));
-    sky = mix(sky,vec3(1.11,1.054,.951),.79 * cloud * (1. - dark));
-    vec2 star = p * 29.;
-    float speck = step(.967,seed(floor(star))) * (1. - smoothstep(.02,.16,length(fract(star) - .5)));
-    sky += vec3(.75,.83,1.) * speck * dark;
-    float far_hills = .349 + .084 * sin(p.x * 1.68) + .052 * cos(p.x * 3.1);
-    vec3 horizon = mix(sky,vec3(.082,.364,.429) * (1. - dark * .83),.53);
-    vec3 scene = p.y < far_hills ? horizon : sky;
-    vec3 far_city = towers(p * vec2(3.4,1.54),scene,1.,dark);
-    scene = mix(scene,far_city,.65);
-    if (p.y < .187) {
-        float sunpath = sin(p.y * 328. - TIME + sin(17. * p.x + TIME));
-        scene = mix(vec3(.105,.513,.664),vec3(.028,.101,.182),dark);
-        scene += vec3(.14,.157,.188) * smoothstep(.75,.99,sunpath);
+    vec3 world = (MODEL_MATRIX * vec4(city,1.)).xyz;
+    vec3 ray=normalize(world-CAMERA_POSITION_WORLD);
+    float range=length(world-CAMERA_POSITION_WORLD);
+    float kind=floor(UV.x);
+    float night=smoothstep(.3,.99,evening);
+    float up=smoothstep(.34,.89,wall.y);
+    float light=max(.0,dot(wall,sun_dir));
+    vec3 color=paint;
+    vec3 emission=vec3(0.);
+    if (kind<8.) {
+        color=facade(kind,floor(UV.y),emission);
+    } else if (kind==9.) {
+        vec2 line=abs(abs(city.xz)-vec2(23.2,20.3));
+        float dash=step(.42,fract((city.x+city.z)*.31));
+        color+=vec3(.61,.53,.35)*dash*(1.-smoothstep(.03,.09,min(line.x,line.y)));
     }
-    vec2 near = pane + .42 * parallax;
-    vec3 city = towers(near * vec2(1.7,1.17) + vec2(.375,.137),scene,2.,dark);
-    scene = mix(scene, city, .92);
-    if (weather != 0) {
-        bool snow = weather == 2;
-        float grey = dot(scene,vec3(.25,.64,.11));
-        scene = mix(scene,vec3(grey),.31) * (snow ? 1.04 : .63);
-        vec2 streak = pane * vec2(21.,13.);
-        streak.y += TIME * (snow ? 1.2 : 10.);
-        streak.x += snow ? .38 * sin(TIME + pane.y * 5.) : .163 * streak.y;
-        float h = seed(floor(streak));
-        vec2 drop = fract(streak) - .5 + (vec2(h,fract(32. * h)) - .5) * .62;
-        float d = length(drop / (snow ? vec2(.069) : vec2(.028,.21)));
-        scene += vec3(.543,.693,.856) * (1. - smoothstep(.5,1.2,d)) * h;
-    }
-    float ray = fract(.85 * pane.x - .37 * pane.y + .29 * parallax.x);
-    float glint = smoothstep(.10,.13,ray) - smoothstep(.20,.24,ray);
-    scene += vec3(.55,.831,1.) * (.025 + .065 * glint);
-    if (OUTPUT_IS_SRGB) {
-        scene = pow(scene, vec3(1. / 2.2));
-    }
-    ALBEDO = scene;
+    if (weather==2) color=mix(color,vec3(.956,.979,1.),up*(kind==9. ? .43 : .97));
+    if (weather==1) color*=.72+.083*up;
+    // Warm bounce from the waterfront and cooler shade on the narrow
+    // streets. Keep some side light even on the sunward stretch of coast.
+    vec3 bounce=vec3(.48,.577,.697)+wall.x*.114+wall.y*.126+wall.z*.067;
+    vec3 diffuse=bounce+sunlight*light*(weather==0 ? 1. : .22);
+    diffuse=mix(diffuse,vec3(.058,.085,.179),night);
+    color*=diffuse*mix(.43,1.,smoothstep(-26.,-4.,city.y));
+    color+=emission;
+    if (kind==12.) color=vec3(2.2,.121,.03)*(.75+.23*sin(TIME*3.+city.x));
+    if (kind==18.) color=mix(vec3(1.,.646,.164),vec3(2.3,1.21,.261),night);
+    if (kind==14.) color=harbour(ray,night);
+    float fog=smoothstep(visibility.x,visibility.y,range)*haze;
+    fog*=weather==0 ? .29-.097*night : .52;
+    color=mix(color,horizon(ray),fog);
+    ALBEDO=OUTPUT_IS_SRGB ? pow(max(color,vec3(.0)),vec3(.45455)) : color;
 }

@@ -1,5 +1,13 @@
 extends Node3D
 
+# Interior providers can adapt the freshly calculated light without
+# compounding an earlier weather tint or replacing island lighting.
+signal applied
+
+# A glazed room can supply the far edge of its in-focus interior in camera
+# space. A closed room (or a view filled by its floor) needs no lens pass.
+var exterior_depth: Callable
+
 const Config:=preload("res://config/game_config.gd")
 var daylight:=DirectionalLight3D.new()
 var bounce:=DirectionalLight3D.new()
@@ -360,6 +368,23 @@ func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
         if not is_equal_approx(detail,_ultra_detail):
             _ultra_detail=detail
             get_viewport().mesh_lod_threshold=detail
+    if room and exterior_depth.is_valid():
+        var boundary: float = exterior_depth.call()
+        if compatibility: return
+        var far_only := blur and quality >= 2 and boundary > 0.
+        var bokeh := far_only and cinematic and _cinematic_focus_amount > 0.
+        _set_circular_bokeh(bokeh)
+        if lens.dof_blur_near_enabled: lens.dof_blur_near_enabled = false
+        if lens.dof_blur_far_enabled != far_only: lens.dof_blur_far_enabled = far_only
+        if far_only:
+            # Keep the entire room and the glass sharp. A distant skyline
+            # needs much less defocus than a close-up on the island.
+            var amount := maxf(_focus_amount,_cinematic_focus_amount * .37) if bokeh else _focus_amount
+            if not is_equal_approx(lens.dof_blur_far_distance,boundary): lens.dof_blur_far_distance = boundary
+            if not is_equal_approx(lens.dof_blur_far_transition,_focus_transition): lens.dof_blur_far_transition = _focus_transition
+            if not is_equal_approx(lens.dof_blur_amount,amount): lens.dof_blur_amount = amount
+            _last_focus_distance = -1.
+        return
     if compatibility: return
     var enabled := blur and quality>=2 and not room
     # The camera already tracks the player or inspection target. Keep that
@@ -424,3 +449,4 @@ func apply(value:float,inside:bool):
     bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
     var vignette_amount:=Config.number("world.lighting","room_vignette",.113,0.,.5) if room else Config.number("world.lighting","outdoor_vignette",.085,0.,.5)
     vignette.set_shader_parameter("amount",vignette_amount)
+    applied.emit()
