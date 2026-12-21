@@ -73,10 +73,13 @@ const preview=(n,caption='')=>`<div role="img" aria-label="${esc(caption||'Islan
 const status=(text)=>`<span class="sink-tag ready">${icon('check')}${esc(text)}</span>`
 const keyList=list=>`<div class="key-list">${list.map(([k,info])=>`<div><kbd>${esc(k)}</kbd><span>${esc(info)}</span></div>`).join('')}</div>`
 const bank={}
-function pick(key,label,list,info=''){
+function pickField(key,label,list){
   bank[key]=[label,list]
   const value=list[values[key]||0]
-  return sub(label,info,`<button class="field" data-pick="${key}" aria-label="${esc(label+', '+value)}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${esc(value)}${icon('down')}</button>`)
+  return `<button class="field" data-pick="${key}" aria-label="${esc(label+', '+value)}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${esc(value)}${icon('down')}</button>`
+}
+function pick(key,label,list,info=''){
+  return sub(label,info,pickField(key,label,list))
 }
 function popupPick(button,key){
   const [label,list]=bank[key]

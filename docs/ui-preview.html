@@ -2315,7 +2315,7 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .native-power-row{flex:1;align-items:stretch;gap:var(--library-gap);min-height:0}
 .native-power-row>.native-card:first-child{flex:.65}
 .native-lock-choice{flex:none}
-.native-lock-choice .native-label>.chunk{min-width:var(--picker-width)}
+.native-lock-choice .field{justify-content:space-between}
 .native-lock-preview{display:grid;place-items:center;min-height:310px;
   overflow:hidden;background:#0f272b;color:#c7ded5;border-radius:var(--small-corner)}
 .native-lock-prompt{display:grid;justify-items:center;gap:var(--library-tight);text-align:center;padding:var(--dialog-inset);min-width:0}
@@ -34616,10 +34616,13 @@ const preview=(n,caption='')=>`<div role="img" aria-label="${esc(caption||'Islan
 const status=(text)=>`<span class="sink-tag ready">${icon('check')}${esc(text)}</span>`
 const keyList=list=>`<div class="key-list">${list.map(([k,info])=>`<div><kbd>${esc(k)}</kbd><span>${esc(info)}</span></div>`).join('')}</div>`
 const bank={}
-function pick(key,label,list,info=''){
+function pickField(key,label,list){
   bank[key]=[label,list]
   const value=list[values[key]||0]
-  return sub(label,info,`<button class="field" data-pick="${key}" aria-label="${esc(label+', '+value)}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${esc(value)}${icon('down')}</button>`)
+  return `<button class="field" data-pick="${key}" aria-label="${esc(label+', '+value)}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${esc(value)}${icon('down')}</button>`
+}
+function pick(key,label,list,info=''){
+  return sub(label,info,pickField(key,label,list))
 }
 function popupPick(button,key){
   const [label,list]=bank[key]
@@ -36155,16 +36158,8 @@ const lockProviders=['System default','Puffin Bay','Omarchy','Swaylock','Custom 
 values.lockProvider=0
 function lockScreenChoice(){
   return nativeCard('native-lock-choice',
-    nativeLabel('Lock screen','',glyph('lock'),button(lockProviders[values.lockProvider],
-      'data-act="chooseLockScreen" aria-haspopup="listbox" aria-label="Lock screen"','down','tint')),
+    nativeLabel('Lock screen','',glyph('lock'),pickField('lockProvider','Lock screen',lockProviders)),
     hint('Used by the game and by Linux shortcuts and lid actions connected to Puffin Bay.'))
-}
-commands.chooseLockScreen=()=>{
-  const field=content.querySelector('[data-act=chooseLockScreen]')
-  openOptions(field,'Lock screen',lockProviders,values.lockProvider,index=>{
-    values.lockProvider=index
-    render(false,'[data-act=chooseLockScreen]')
-  })
 }
 commands.previewPuffinLock=()=>openDialog('Puffin Bay lock screen',
   `<div class="native-lock-preview">
