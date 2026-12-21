@@ -645,6 +645,27 @@ frame.onload = () => {
         check(get('#library-results').textContent.includes('No matching apps') && get('#library-new').disabled,
           'Empty result feedback disables New window')
         check(get('#content').scrollWidth<=get('#content').clientWidth+1,'Launcher fits at '+width)
+        input('#library-query','firefox')
+        get('.library-app').dispatchEvent(new win.MouseEvent('contextmenu',{bubbles:true,cancelable:true}))
+        check(doc.body.dataset.view==='app_key_shortcut' && doc.activeElement.id==='app-shortcut-letter',
+          'Right-click opens the editor and focuses the letter')
+        const editor=get('.app-key-editor').getBoundingClientRect()
+        check(editor.left>=0&&editor.right<=width&&editor.top>=0&&editor.bottom<=height,
+          'App key editor fits at '+width+(dark?' dark':' light'))
+        input('#app-shortcut-letter','J')
+        get('[data-save-app-key]').click()
+        check(get('#library-query').value==='firefox' && get('.library-app kbd').textContent==='J',
+          'Saving keeps the search and puts the badge on the icon')
+        input('#library-query','google chrome')
+        get('#library-query').dispatchEvent(new win.KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}))
+        input('#app-shortcut-letter','J')
+        check(get('[data-save-app-key]').disabled && get('#app-shortcut-status').textContent.includes('Firefox'),
+          'A duplicate letter names the assigned app')
+        get('.app-key-editor [data-act=back]').click()
+        input('#library-query','firefox')
+        get('.library-app').dispatchEvent(new win.MouseEvent('contextmenu',{bubbles:true,cancelable:true}))
+        get('[data-remove-app-key]').click()
+        check(!doc.querySelector('.library-app kbd'), 'Removing the shortcut clears its badge')
       }
     }
     bay.go('quick_find',true)
@@ -693,9 +714,18 @@ frame.onload = () => {
     const windowActions = () => [...get('#option-list:popover-open[aria-label="Window actions"]').querySelectorAll('[role=option]')]
     contextmenu(get(task))
     const actions = windowActions()
-    check(actions.map(row => row.querySelector('span:not(.option-check)').textContent).join() === 'Maximize,Minimize,View on the island,Close app',
+    check(actions.map(row => row.querySelector('span:not(.option-check)').textContent).join() === 'Maximize,Minimize,View on the island,Close app,App keyboard shortcut',
           'The task menu exposes the window actions')
-    actions[1].click()
+    actions[4].click()
+    check(doc.body.dataset.view==='app_key_shortcut','The dock can edit a running app’s shortcut')
+    input('#app-shortcut-letter','J')
+    get('[data-save-app-key]').click()
+    check(get(task+' kbd').textContent==='J','The running app shows the new letter on its dock icon')
+    contextmenu(get(task))
+    windowActions()[4].click()
+    get('[data-remove-app-key]').click()
+    contextmenu(get(task))
+    windowActions()[1].click()
     check(get(task).hasAttribute('data-minimized'), 'The window task remains in the dock when minimized')
     contextmenu(get(task))
     const restore = windowActions()[0]

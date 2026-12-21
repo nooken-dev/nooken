@@ -585,10 +585,13 @@ document.addEventListener('keydown',event=>{
 group('Workspace','work')
 const desks=['Seaside Studio','Garden nook','Harbor desk']
 function deskApps(){
-  const apps=[['browser','Chrome','browser'],['t3','T3 Code','t3'],['mousepad','Mousepad','editor'],
-    ['terminal','Terminal','terminal'],['codex','Codex CLI','codex'],['opencode','OpenCode'],['claude','Claude']]
-  return `<div class="bay-tiles desk-apps">${apps.map(([art,label,page])=>
-    `<button class="choice" ${page?`data-go="${page}"`:`data-demo="${label}"`}>${badge(art)}<span>${label}</span></button>`
+  const apps=[['chrome','browser','Chrome','browser'],['t3','t3','T3 Code','t3'],['editor','mousepad','Mousepad','editor'],
+    ['terminal','terminal','Terminal','terminal'],['codex','codex','Codex CLI','codex'],
+    ['opencode','opencode','OpenCode'],['claude','claude','Claude']]
+  return `<div class="bay-tiles desk-apps">${apps.map(([id,art,label,page])=>
+    `<button class="choice" data-desk-app="${id}" data-desk-art="${art}" data-desk-title="${label}"
+      aria-label="${esc(label+appKeyTip(id))}" data-tooltip="${esc(label+'\n'+appShortcutHelp)}"
+      ${page?`data-go="${page}"`:`data-demo="${label}"`}>${appIconWithKey(badge(art),id)}<span>${label}</span></button>`
   ).join('')}</div>`
 }
 const cornerSlots=[0,1,2,-1,-1,-1], awayCorners=new Map()
@@ -1052,6 +1055,14 @@ commands.calc=n=>{
 register('screens','Displays','desktop',()=>miniChoices('monitor',['Island','Display 2','Display 3'])+preview(values.monitor,'Display '+(values.monitor+1))+
   groupRow('screenMode','Display mode',['Island','Desktop','Mirror'])+pick('screenSize','Resolution',['1920 × 1080','2560 × 1440','3840 × 2160'])+set('mainDisplay','Make primary display')+links('window_settings','graphics'))
 register('app_library','All apps','all_apps',appLibraryPage,'installed Linux apps grid list')
+register('app_key_shortcut','App keyboard shortcut','keyboard',()=>`<section class="app-key-editor" aria-label="App keyboard shortcut">
+  <header>${shortcutApp.art?badge(shortcutApp.art):glyph('grid')}<div><h2>App keyboard shortcut</h2><p>${esc(shortcutApp.title)}</p></div>
+    ${round('data-act="back"','Cancel · Esc','close')}</header>
+  ${hint('Choose one letter from A to Z. Press it on the Puffin Bay desktop or with an app icon focused.')}
+  <input class="sink-text" id="app-shortcut-letter" aria-label="Shortcut letter" placeholder="A–Z" value="${esc(appKey(shortcutApp.id))}">
+  <p id="app-shortcut-status" role="status" hidden></p>
+  ${actions(appKey(shortcutApp.id)?button('Remove','data-remove-app-key','trash'):'',
+    act('Cancel','back'),button('Save','data-save-app-key','check','primary'))}</section>`)
 const previewPrograms=[['/sample/Apps/FieldNotes.AppImage','FieldNotes','note'],
   ['/sample/Apps/ColorPicker','ColorPicker','paint'],['/sample/Apps/MapEditor.AppImage','MapEditor','island']]
 const previewAppShortcuts=[]

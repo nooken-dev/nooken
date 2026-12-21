@@ -263,11 +263,12 @@ func _build(ids: Array[int]) -> void:
         count += 1
 
     var task_rows := {}
+    var keys: Dictionary = space.app_keys.assignments()
     var tools: Array[Button] = []
     for key in items:
         if windows.has(key):
             task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
-            for id in windows[key]: _task(task_rows[key],id,TASK_LABEL_WIDTH,ids)
+            for id in windows[key]: _task(task_rows[key],id,TASK_LABEL_WIDTH,ids,keys)
         else:
             var tool := _add_item(row, key, count)
             if tool: tools.append(tool)
@@ -292,7 +293,7 @@ func _build(ids: Array[int]) -> void:
     if row.get_combined_minimum_size().x > room:
         for key in task_rows:
             U.clear(task_rows[key])
-            for id in windows[key]: _task(task_rows[key],id,cell,ids)
+            for id in windows[key]: _task(task_rows[key],id,cell,ids,keys)
     if row.get_combined_minimum_size().x > room:
         for button in tools: _compact_tool(button,cell)
     if row.get_combined_minimum_size().x > room:
@@ -539,6 +540,8 @@ func _tip(id: int) -> String:
 
 func _task_tip(button: Button, id: int) -> void:
     button.accessibility_name = _tip(id)
+    var key: String = button.get_meta("app_key","")
+    if key: button.accessibility_name += "    ·    Launch shortcut " + key
     button.tooltip_text = button.accessibility_name + "\nRight-click for window actions"
 
 func _label(info: Dictionary, ids: Array[int]) -> String:
@@ -553,16 +556,16 @@ func _label(info: Dictionary, ids: Array[int]) -> String:
     return str(_choice(info.kind)[1])
 
 
-func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
+func _task(row: Control, id: int, width: float, ids: Array[int], keys: Dictionary) -> void:
     var info: Dictionary = space.feeds.info(id)
     var minimized: bool = space.hidden(id)
     var item := _choice(info.kind)
     var button := U.button(row,"",_press.bind(id),U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
     button.name = "Window%d" % id
     button.custom_minimum_size.x = width
-    button.tooltip_text = _tip(id)
-    button.accessibility_name = button.tooltip_text
-    button.tooltip_text += "\nRight-click for window actions"
+    var key: String = keys.get(info.kind,"")
+    button.set_meta("app_key",key)
+    _task_tip(button,id)
     button.gui_input.connect(_task_menu.bind(id))
     _tasks[id] = button
     var named := width >= 96.
@@ -570,6 +573,7 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     U.fill(group,U.XS if named else 0)
     var badge := U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
     audio.mark(badge,info.token)
+    space.app_keys.decorate(badge,button,key)
     if space.pages.number(id) != space.pages.current():
         _task_marker(button,str(space.pages.number(id)),U.MINT,U.PINE,PRESET_TOP_LEFT)
     var instance := int(info.get("instance",0))
@@ -606,8 +610,8 @@ func _press(id: int) -> void:
     else: space.desk.focus_screen(id)
 
 func _task_menu(event: InputEvent, id: int) -> void:
-    if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
-        return
+    if not space.app_keys.context_event(event): return
+    _tasks[id].accept_event()
     if not _menu("WindowActions%d" % id): return
     var state := _task_state(id)
     menu.set_meta("task_slot", id)
@@ -624,6 +628,10 @@ func _task_menu(event: InputEvent, id: int) -> void:
         if space.desk.spatial_available():
             _option(list,"ShowInWorld","island","View on the island","",_window_action.bind(space.desk.show_in_world.bind(id)))
     _option(list,"CloseApp","close","Close app",keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
+    var kind: String = space.feeds.info(id).kind
+    if Apps.available(kind):
+        _option(list,"EditAppShortcut","keyboard","App keyboard shortcut",_tasks[id].get_meta("app_key",""),
+            _window_action.bind(space.app_keys.edit.bind(kind)))
     _position_menu(_tasks[id])
 
 func _task_state(id: int) -> Dictionary:

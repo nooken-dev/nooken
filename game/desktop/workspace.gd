@@ -35,6 +35,7 @@ var tiles := preload("res://desktop/window_tiles.gd").new()
 var fullscreen_id := -1
 var pages := preload("res://desktop/workspaces.gd").new()
 var keys = preload("res://desktop/desktop_keys.gd").new()
+var app_keys = preload("res://desktop/app_key_shortcuts.gd").new()
 var palette = preload("res://desktop/desktop_palette.gd").new()
 var _backdrop: CanvasLayer
 var ratio := .5
@@ -81,6 +82,7 @@ func setup(controller) -> void:
     native_windows.space = self
     pages.space = self
     keys.setup(self)
+    app_keys.setup(self)
     add_child(palette)
     palette.setup(self)
     _setup_backdrop()

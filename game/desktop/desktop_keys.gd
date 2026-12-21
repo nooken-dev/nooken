@@ -120,6 +120,10 @@ func handle(event: InputEvent) -> bool:
     if not event.pressed:
         if _claimed.erase(physical): return true
         return false
+    if event.echo and _claimed.has(physical) and event.get_modifiers_mask() == 0 and physical >= KEY_A and physical <= KEY_Z:
+        return true
+    if not event.echo and _launch_assigned(event):
+        return _swallow(event,physical)
     if physical == KEY_ESCAPE:
         if event.echo and _claimed.has(physical): return true
         if not event.echo and not event.get_modifiers_mask() and not game.mode and desk.cancel_workspace_input():
@@ -185,6 +189,28 @@ func handle(event: InputEvent) -> bool:
     # Super belongs to the desktop. Never type an unbound chord as an
     # ordinary character just because we consumed its modifier.
     return _swallow(event,physical) if event.meta_pressed else false
+
+
+func _launch_assigned(event: InputEventKey) -> bool:
+    if game.busy or event.get_modifiers_mask() or event.keycode < KEY_A or event.keycode > KEY_Z: return false
+    var focus = game.get_viewport().gui_get_focus_owner()
+    if focus is LineEdit or focus is TextEdit: return false
+    if game.mode or desk.mode == desk.Mode.PICK:
+        if not focus or not focus.has_meta("app_id"): return false
+    elif not (space.showing or game.work_focus.active) or space.palette.visible or is_instance_valid(space.dock.menu) \
+            or desk.mode == desk.Mode.EDIT or desk.app_has_keyboard() or desk._pending_focus or _busy():
+        return false
+    if bindings:
+        var id := bindings.lookup(event)
+        if id and bindings.rows[id].scope in ["desktop","game"]: return false
+    var kind: String = space.app_keys.app_for(event)
+    if not kind: return false
+    if game.mode == "app_library":
+        game.modules.app_library._open(kind)
+        return true
+    if desk.mode == desk.Mode.PICK:
+        return space.launch(kind,space.computer,true,desk.selected)
+    return space.launch(kind,space.launch_owner() if game.mode else space.computer)
 
 
 func _native(event: InputEventKey, physical: int) -> bool:

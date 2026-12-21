@@ -24,7 +24,7 @@ const PREFERENCES := {
     ],
     TYPE_ARRAY: ["agent_characters", "dock_items", "hud_widget_order", "watch_hud_metrics"],
     TYPE_DICTIONARY: [
-        "hud_animation", "hud_shortcut_appearance", "hud_shortcuts", "hud_widgets", "linux_keybindings",
+        "app_key_shortcuts", "hud_animation", "hud_shortcut_appearance", "hud_shortcuts", "hud_widgets", "linux_keybindings",
         "plugins",
     ],
 }

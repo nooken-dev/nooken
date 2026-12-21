@@ -277,6 +277,7 @@ func populate_shortcuts() -> void:
     if _shortcut_grid.columns==2: return
     var grid := _shortcut_grid
     U.clear(grid)
+    var keys: Dictionary = desk.workspace.app_keys.assignments() if nested else {}
     for choice in (Apps.shortcuts() if nested else shortcuts):
         # Keep both rows available for everyday apps. Fishbowl is in All apps.
         if nested and choice[0] in ["animation","claude_chat"]: continue
@@ -294,7 +295,9 @@ func populate_shortcuts() -> void:
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
-        U.texture(slot, _icon(choice[2]), U.ICON_LG).size_flags_horizontal = U.MID
+        var art := U.texture(slot, _icon(choice[2]), U.ICON_LG)
+        art.size_flags_horizontal = U.MID
+        if nested: desk.workspace.app_keys.bind_icon(art,tile,choice[0],keys.get(choice[0],""))
         U.txt(slot, "Claude" if choice[0]=="claude" else ("Chats" if choice[0]=="claude_chat" else choice[1]), U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _claude_options() -> void:

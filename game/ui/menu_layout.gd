@@ -31,7 +31,9 @@ static func app_tile(parent: Control, title: String, art: Texture2D, invoke: Cal
     var box := U.col(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     box.name = "TileContent"
     U.fill(box,U.SNUG)
-    U.texture(box,art,U.ICON_FEATURE if compact else U.ICON_HERO).size_flags_horizontal = U.MID
+    var picture := U.texture(box,art,U.ICON_FEATURE if compact else U.ICON_HERO)
+    picture.name = "AppArt"
+    picture.size_flags_horizontal = U.MID
     caption(button,box,title,false).name = "Caption"
     return button
 
