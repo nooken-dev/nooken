@@ -29,7 +29,12 @@ var edge := "top"
 var visibility_mode := "reserved"
 var items: Array[String] = []
 var _pad := 7
-var _edge_margin := 18.
+var _edge_margin := -1.
+var _app_margin := 6.
+var _at_app_edge := false
+var _edge_offset := 0.
+var _edge_reserve := 0.
+var _edge_tween: Tween
 var _gap := 4
 var _tool_icon := 24
 var _app_icon := 32.
@@ -42,6 +47,7 @@ var _hide_at := 0
 var _pointer := Vector2.INF
 var _island_button: Button
 var _scroll: ScrollContainer
+var _groups: HBoxContainer
 var _reserved := 0.
 var _active_task := -1
 var _next_audio := 0
@@ -63,7 +69,8 @@ func setup(manager) -> void:
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
     bar.name = "Shelf"
-    bar.mouse_filter = MOUSE_FILTER_STOP
+    bar.mouse_filter = MOUSE_FILTER_IGNORE
+    bar.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
     add_child(bar)
     bar.minimum_size_changed.connect(_arrange.call_deferred)
     resized.connect(_resized)
@@ -80,7 +87,8 @@ func apply_config() -> void:
     items = Items.clean(Config.preferred({"items": saved_items if saved_items is Array else null}, SECTION, "items", Items.DEFAULT))
     item_size = Config.integer(SECTION, "item_size_px", 42, 28, 64)
     _pad = Config.integer(SECTION, "vertical_padding_px", 7, 0, 18)
-    _edge_margin = Config.number(SECTION, "edge_margin_px", 18., 0., 48.)
+    _edge_margin = Config.number(SECTION,"edge_margin_px",-1.,-1.,96.)
+    _app_margin = Config.number(SECTION,"app_edge_margin_px",6.,0.,96.)
     _gap = Config.integer(SECTION, "item_gap_px", 4, 0, 14)
     _tool_icon = mini(item_size - 4, Config.integer(SECTION, "tool_icon_px", 24, 10, 40))
     _app_icon = minf(item_size - 4., Config.number(SECTION, "app_icon_px", 32., 12., 44.))
@@ -90,7 +98,7 @@ func reserved_height() -> float:
     if visibility_mode != "reserved" or not _has_items: return 0.
     var spacing := Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
     var cell_height := U.control_size(item_size) + 2. * _pad * spacing
-    return maxf(cell_height, bar.get_combined_minimum_size().y) + _edge_margin
+    return maxf(cell_height, bar.get_combined_minimum_size().y) + _app_margin + _edge_reserve
 
 # Local playback can start before the first app or monitor is created.
 func _process(_dt: float) -> void:
@@ -140,9 +148,19 @@ func _resized() -> void:
 
 func _arrange() -> void:
     var extent := bar.get_combined_minimum_size()
-    var y := _edge_margin if edge == "top" else size.y - extent.y - _edge_margin
+    var top := edge == "top"
+    var app_edge: bool = space.showing
+    var inset := _app_margin if app_edge else _edge_margin
+    if inset < 0.:
+        var hud = space.desk.app.ui
+        inset = maxf(0.,hud.shortcut_margin(top).y+(U.control_size(hud.shortcut_side(top))-extent.y)*.5)
+    var y := inset if top else size.y - extent.y - inset
+    var previous_y := bar.resting.y
     bar.size = extent
     bar.resting = Vector2(maxf(0., (size.x - extent.x) * .5), y).round()
+    if _at_app_edge != app_edge:
+        _at_app_edge = app_edge
+        _slide_to_edge(previous_y)
     _pose_shelf(bar.phase)
     _reserve_hud_space()
     _align_menu()
@@ -150,6 +168,25 @@ func _arrange() -> void:
     if not is_equal_approx(_reserved,height):
         _reserved = height
         if space.showing: space.reflow.call_deferred()
+
+func _slide_to_edge(previous_y: float) -> void:
+    if _edge_tween: _edge_tween.kill()
+    _edge_reserve = 0.
+    _edge_offset = 0. if not _shown or _previewing or bar.phase==1. else previous_y + _edge_offset - bar.resting.y
+    var values := Motion.preferences(space.desk.app.db.settings.get("hud_animation"))
+    var duration := U.seconds(Motion.seconds(values,not _at_app_edge,false))
+    if U.reduced_motion or values.style in ["instant","fade"] or duration<=0. or is_zero_approx(_edge_offset):
+        _edge_offset = 0.
+        return
+    if _at_app_edge: _edge_reserve = maxf(0.,_edge_offset if edge=="top" else -_edge_offset)
+    _edge_tween = bar.create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+    _edge_tween.tween_method(func(offset: float):
+        _edge_offset = offset
+        _pose_shelf(bar.phase),_edge_offset,0.,duration)
+    _edge_tween.tween_callback(func():
+        _edge_tween = null
+        _edge_reserve = 0.
+        _arrange())
 
 func _reserve_hud_space() -> void:
     var top := edge == "top"
@@ -160,7 +197,7 @@ func _pose_shelf(phase: float) -> void:
     bar.phase = phase
     var offset := phase * phase
     var travel := -bar.resting.y - bar.size.y - 8. if edge == "top" else size.y - bar.resting.y + 8.
-    bar.position = bar.resting + Vector2(0., travel * offset if bar.slides else 0.)
+    bar.position = bar.resting + Vector2(0.,_edge_offset + (travel * offset if bar.slides else 0.))
     bar.modulate.a = 1. - offset
 
 func _set_present(present: bool) -> void:
@@ -225,6 +262,8 @@ func refresh() -> void:
         _last = key
         _build(ids,pages)
         _arrange.call_deferred()
+    elif _at_app_edge != space.showing:
+        _arrange.call_deferred()
     _sync_selection(rebuilt)
     var was_auto := _auto_hide
     _auto_hide = _has_items and not _previewing and space.showing and visibility_mode == "auto_hide"
@@ -248,10 +287,8 @@ func _build(ids: Array[int], pages: Array[int]) -> void:
     var scroll_at := _scroll.scroll_horizontal if _scroll else 0
     _scroll = null
     U.clear(bar)
-    var plate := U.raised_plate(_ink, U.R_GROUP, U.SM, _pad, U.XS)
-    U.bevel(bar,plate,U.BUTTON_LIP,U.SELECT)
-    bar.add_theme_stylebox_override("panel", plate)
-    var row := U.row(bar, _gap, BoxContainer.ALIGNMENT_CENTER)
+    _groups = U.row(bar,U.GAP,BoxContainer.ALIGNMENT_CENTER)
+    var row := _dock_group()
     var windows := {}
     var count := 0
     for id in ids:
@@ -268,50 +305,66 @@ func _build(ids: Array[int], pages: Array[int]) -> void:
     var keys: Dictionary = space.app_keys.assignments()
     var tools: Array[Button] = []
     for key in items:
-        if windows.has(key):
+        if key == Items.SPLITTER:
+            row = _dock_group()
+        elif windows.has(key):
             task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
             for id in windows[key]: _task(task_rows[key],id,TASK_LABEL_WIDTH,ids,keys)
         elif key == "workspace":
             _workspace_strip(row,pages)
-        else:
+        elif key != "new" or ids.is_empty():
             var tool := _add_item(row, key, count)
             if tool: tools.append(tool)
 
     # Collapse empty sections in the stock shelf. Preserve every divider a player places.
     var collapse := not _previewing and items == Items.DEFAULT
-    var divider: Control
-    var has_item := false
-    for child: Control in row.get_children():
-        if collapse and child.has_meta("divider"):
-            child.hide()
-            divider = child
-        else:
-            if divider and has_item:divider.show()
-            has_item = true
-            divider = null
-    _has_items = has_item
+    for panel: PanelContainer in _groups.get_children():
+        var divider: Control
+        var has_item := false
+        for child: Control in panel.get_child(0).get_children():
+            if child.has_meta("divider"):
+                if collapse:
+                    child.hide()
+                    divider = child
+            else:
+                if divider and has_item: divider.show()
+                has_item = true
+                divider = null
+        if not has_item:
+            _groups.remove_child(panel)
+            panel.queue_free()
+    _has_items = _groups.get_child_count() > 0
     # Keep the dock centred as windows open. Drop app names first so the fixed
     # controls stay visible longer, then scroll the row if the icons fill it.
     var cell := U.control_size(item_size)
-    var room := maxf(cell,floorf(size.x * MAX_WIDTH_FRACTION) - plate.get_minimum_size().x)
-    if row.get_combined_minimum_size().x > room:
+    var room := maxf(cell,floorf(size.x * MAX_WIDTH_FRACTION))
+    if _groups.get_combined_minimum_size().x > room:
         for key in task_rows:
             U.clear(task_rows[key])
             for id in windows[key]: _task(task_rows[key],id,cell,ids,keys)
-    if row.get_combined_minimum_size().x > room:
+    if _groups.get_combined_minimum_size().x > room:
         for button in tools: _compact_tool(button,cell)
-    if row.get_combined_minimum_size().x > room:
+    if _groups.get_combined_minimum_size().x > room:
         _scroll = U.scroll(bar,0.,true)
         _scroll.name = "DockScroll"
         _scroll.custom_minimum_size.x = room
-        row.reparent(_scroll,false)
+        _groups.reparent(_scroll,false)
         _scroll.set_deferred("scroll_horizontal",scroll_at)
         _scroll.get_h_scroll_bar().value_changed.connect(func(_value): _align_menu.call_deferred())
     if _previewing:
-        var content: Control = _scroll if _scroll else row
+        var content: Control = _scroll if _scroll else _groups
         content.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     if is_instance_valid(menu) and menu.has_meta("anchor") and not bar.find_child(menu.get_meta("anchor"), true, false):
         dismiss()
+
+func _dock_group() -> HBoxContainer:
+    var panel := PanelContainer.new()
+    panel.name = "DockGroup%d" % (_groups.get_child_count()+1)
+    var plate := U.raised_plate(_ink,U.R_GROUP,U.SM,_pad,U.XS)
+    panel.add_theme_stylebox_override("panel",plate)
+    U.bevel(panel,plate,U.BUTTON_LIP,U.SELECT)
+    _groups.add_child(panel)
+    return U.row(panel,_gap,BoxContainer.ALIGNMENT_CENTER)
 
 func _add_item(row: Control, key: String, count: int) -> Button:
     var desk = space.desk
@@ -432,15 +485,9 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
         var key: String = space.keys.prefix_hint("page%d"%number,str(number%10))
         button.tooltip_text = title + ("    ·    " + key if key else "")
         if active:
-            U.watch_draw(button)
-            button.draw.connect(_draw_active_workspace.bind(button))
-    var hint: String = "Desktop options    ·    " + space.title(space.computer)
-    U.round_btn(group,"down" if edge == "top" else "up",hint,_computers,U.MINI,U.CLEAR,U.SOFT).name = "SwitchComputer"
-
-func _draw_active_workspace(button: Button) -> void:
-    var mark := Vector2(U.px(U.ICON_XS),U.px(U.BUTTON_OUTLINE))
-    var offset := Vector2((button.size.x-mark.x)*.5,button.size.y-mark.y-U.px(U.XXS))
-    button.draw_rect(Rect2(offset.round(),mark),U.foreground(U.INK))
+            U.style_button(button,U.CLEAR,U.INK,U.R_CHIP,U.XS,&"desktop.dock_workspace_outline",true,U.BUTTON_OUTLINE)
+            button.tooltip_text += "\nClick for workspace options"
+            button.accessibility_name += ", open workspace options"
 
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
@@ -487,17 +534,23 @@ func _rename_workspace() -> void:
     U.button(footer,"Cancel",close_focused_menu,U.FACE,U.INK,"",U.COMPACT)
     U.button(footer,"Save",save,U.ACTIVE,U.ACTIVE_INK,"check",U.COMPACT).name = "SaveWorkspaceName"
     field.text_submitted.connect(func(_text): save.call())
-    _position_menu(bar.find_child("SwitchComputer",true,false))
+    _position_menu(active_workspace_button())
     field.grab_focus()
     field.select_all()
 
 func _focus_switcher() -> void:
-    var switcher := bar.find_child("SwitchComputer",true,false) as Button
+    var switcher := active_workspace_button()
     if switcher: switcher.grab_focus()
 
+func active_workspace_button() -> Button:
+    return bar.find_child("Workspace%d" % space.pages.current(),true,false) as Button
+
 func _jump(index: int) -> void:
-    dismiss()
-    if index != space.pages.current(): space.pages.go(index)
+    if index == space.pages.current():
+        _computers()
+    else:
+        dismiss()
+        space.pages.go(index)
 
 func _waiting(info: Dictionary) -> bool:
     var crew = space.desk.app.modules.get("crew")
@@ -659,14 +712,14 @@ func _computers() -> void:
     _option(list,"KeyboardShortcuts","keyboard","Keyboard shortcuts",space.keys.prefix_hint("keys","K","/"),space.palette.open)
     _option(list,"CustomizeDock","sliders","Customize dock","",space.desk.app.open.bind("dock_settings"))
     _option(list,"WindowSettings","settings","Window layout",space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
-    var available := size.y - bar.size.y - _edge_margin - U.px(U.SECTION)
+    var available := size.y - bar.size.y - absf(bar.resting.y if edge == "top" else size.y-bar.get_rect().end.y) - U.px(U.SECTION)
     if menu.get_combined_minimum_size().y>available:
         var scroller := U.scroll(menu)
         scroller.custom_minimum_size = Vector2(list.get_combined_minimum_size().x+U.px(U.LG),
             maxf(U.px(U.ROW_SM),available-U.px(U.LG)*2))
         list.reparent(scroller,false)
         U.stretch(list)
-    _position_menu(bar.find_child("SwitchComputer",true,false))
+    _position_menu(active_workspace_button())
     rename.grab_focus()
 
 func _at_reveal_edge() -> bool:
@@ -698,7 +751,7 @@ func accepts(event: InputEventMouse) -> bool:
     if not _shown or not visible or bar.phase == 1.:
         _captured = false
         return false
-    var over := bar.get_global_rect().has_point(event.position) or (is_instance_valid(menu) and menu.get_global_rect().has_point(event.position))
+    var over := _over_groups(event.position) or (is_instance_valid(menu) and menu.get_global_rect().has_point(event.position))
     var captured := _captured
     if event is InputEventMouseMotion and not event.button_mask & MOUSE_BUTTON_MASK_LEFT: _captured = false
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -706,3 +759,12 @@ func accepts(event: InputEventMouse) -> bool:
     if not over and event is InputEventMouseButton and event.pressed: dismiss()
     _schedule_hide()
     return over or captured
+
+func _over_groups(at: Vector2) -> bool:
+    if _scroll:
+        if not _scroll.get_global_rect().has_point(at): return false
+        var scrollbar := _scroll.get_h_scroll_bar()
+        if scrollbar.visible and scrollbar.get_global_rect().has_point(at): return true
+    for panel: Control in _groups.get_children():
+        if panel.get_global_rect().has_point(at): return true
+    return false

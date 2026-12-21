@@ -79,10 +79,10 @@ func check_dock(web: int) -> bool:
     if not await tap_named(space,"WindowOptions"): return false
     await shot("window-layout")
     if not await tap_named(space,"FloatWindows"): return false
-    if not await tap_named(space,"SwitchComputer"): return false
+    if not await tap_named(space,"Workspace%d" % space.pages.current()): return false
     if not await tap_named(space,"WorkFocus"): return false
     check(game.work_focus.active and feeds.active == web,"Focus from the menu keeps the app active")
-    if not await tap_named(space,"SwitchComputer"): return false
+    if not await tap_named(space,"Workspace%d" % space.pages.current()): return false
     if not await tap_named(space,"WindowSettings"): return false
     if not await tap_named(game.ui,"DefaultTiled"): return false
     check(space.layout_for("shore") == "floating" and space.layout_for("cove") == "tiled",
@@ -299,7 +299,8 @@ func run_desks():
     var original: String = feeds.info(web).token
     check(await title_has(web,"Puffin ready"), "Computer opens its own Firefox")
     if not await check_dock(web): return
-    if not await tap_named(space,"NewWindow"): return
+    game.open("launcher")
+    await process_frame
     await shot("new-window")
     await type_query("editor")
     await keyboard(KEY_ENTER,false,true)
@@ -387,7 +388,7 @@ func run_desks():
     await keyboard(KEY_F8,true)
     check(feeds.active == second,"Window cycling stays on this computer")
     check(space.title("cove") != space.title("shore"),"Identical desk names are disambiguated")
-    if not await tap_named(space, "SwitchComputer"): return
+    if not await tap_named(space, "Workspace%d" % space.pages.current()): return
     await shot("switch")
     var other: Button
     for node in space.dock.menu.find_children("*","Button",true,false):
@@ -436,7 +437,8 @@ func run_desks():
     if not await window_action(edit,"CloseApp"): return
     await pause(1.)
     check(feeds.active == web and not b.visible and feeds.info(web).token == original,"Closing one app leaves the other running")
-    if not await tap_named(space,"NewWindow"): return
+    game.open("launcher")
+    await process_frame
     await type_query("firefox")
     await keyboard(KEY_ENTER,false,true)
     var extra := await ready_slot("firefox","shore")

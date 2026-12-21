@@ -1,6 +1,6 @@
 # The Linux desktop in Puffin Bay
 
-Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. For mouse access, click the four squares beside the camera on the island or choose **+ → Launcher** in the dock.
+Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. For mouse access, click the four squares beside the camera on the island. The dock also shows a Launcher **+** while this computer has no open apps.
 
 ![Launcher on a new island showing the search field, workspace number, installed apps and keyboard hints](evidence/desktop/launcher.png)
 
@@ -79,7 +79,11 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 | Escape in the app | **Esc** |
 | Leave app fullscreen, then return to the island | **Super + Shift + Esc** |
 
-Every computer starts with workspace **1**. Number shortcuts open or move an app to the requested workspace, up to **10**, without creating any numbers in between. When an inactive workspace loses its last app, its button disappears. A minimized app still counts as open. Use the chevron beside the workspace strip and choose **Rename workspace** to save a name for the active number. The name returns whenever you use that number.
+Every computer starts with workspace **1**. Number shortcuts open or move an app to the requested workspace, up to **10**, without creating any numbers in between. When an inactive workspace loses its last app, its button disappears. A minimized app still counts as open. Select the gold-outlined workspace to open its options, including **Rename workspace**. A saved name returns whenever you use that number.
+
+In **Customize dock**, place a **Splitter** where you want a new outlined group to begin. Use **Divider** for a line between items in the same group.
+
+The island dock lines up with the HUD shortcuts by default. In Stock settings, **Island distance from the selected edge** and **App-view distance from the selected edge** set its two positions. The HUD exit and return times control how quickly it moves between them.
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 

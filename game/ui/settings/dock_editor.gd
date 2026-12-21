@@ -4,7 +4,6 @@ const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Items := preload("res://desktop/dock_items.gd")
 const Apps := preload("res://desktop/linux_apps.gd")
-const DIVIDER_ROW := Items.DIVIDER + ":"
 
 var options
 var _space
@@ -15,7 +14,7 @@ var _scrolls: Array[ScrollContainer] = []
 var _lists: Array[VBoxContainer] = []
 var _message: Label
 var _reset: Button
-var _add_divider: Button
+var _add_separator := {}
 var _indicator: ScrollContainer
 var _drop_y := 0.
 var _drag_scroll: Timer
@@ -56,12 +55,15 @@ func _column(parent: Control, title: String, shown: bool) -> void:
         U.txt(header, "Left to right", U.CAPTION, U.SOFT, U.REGULAR)
         U.min_height(header, U.DENSE)
     else:
-        _add_divider = U.button(header, "Divider", func(): _move(Items.DIVIDER, true, _shown.size()),
-            U.FACE, U.INK, "plus", U.DENSE)
-        _add_divider.name = "AddDockDivider"
-        _add_divider.tooltip_text = "Drag to place a divider, or click to add one at the end."
-        _add_divider.accessibility_name = "Add divider"
-        _add_divider.set_drag_forwarding(_drag.bind(_add_divider, Items.DIVIDER), Callable(), Callable())
+        for key: String in Items.SEPARATORS:
+            var label: String = Items.CONTROLS[key][0]
+            var button := U.button(header,label,func(): _move(key,true,_shown.size()),
+                U.FACE,U.INK,Items.CONTROLS[key][1],U.DENSE)
+            button.name = "AddDock" + label
+            button.tooltip_text = _hint(key) + " Drag to place it, or click to add it at the end."
+            button.accessibility_name = "Add " + key
+            button.set_drag_forwarding(_drag.bind(button,key),Callable(),Callable())
+            _add_separator[key] = button
     var scroll := U.scroll(column)
     U.min_height(scroll, U.TILE_LG)
     scroll.name = "ShownDockItems" if shown else "HiddenDockItems"
@@ -78,14 +80,14 @@ func _managed() -> bool:
 func refresh(focus_item := "", focus_action := "") -> void:
     _shown.clear()
     _hidden.assign(Items.CONTROLS.keys())
-    _hidden.erase(Items.DIVIDER)
+    for key in Items.SEPARATORS: _hidden.erase(key)
     _implicit.clear()
-    var dividers := 0
+    var separators := {}
     for key: String in _space.dock.items:
-        if key == Items.DIVIDER:
-            # Each divider needs a distinct row while it is being moved.
-            _shown.append(DIVIDER_ROW + str(dividers))
-            dividers += 1
+        if key in Items.SEPARATORS:
+            var index: int = separators.get(key,0)
+            _shown.append("%s:%d" % [key,index])
+            separators[key] = index+1
         elif key.begins_with(Items.HIDDEN_APP):
             _hidden.append(Items.APP + key.trim_prefix(Items.HIDDEN_APP))
         else:
@@ -102,7 +104,7 @@ func refresh(focus_item := "", focus_action := "") -> void:
     else:
         _hidden.append_array(_implicit)
     var managed := _managed()
-    _add_divider.disabled = managed
+    for button: Button in _add_separator.values(): button.disabled = managed
     _reset.disabled = managed or not options.db.settings.has("dock_items")
     _message.text = "Managed by your configuration file." if managed else "Drag to show, hide or reorder."
     for index in _lists.size():
@@ -158,10 +160,14 @@ func _icon(parent: Control, key: String) -> void:
         U.glyph(parent, Items.CONTROLS[_entry(key)][1], U.ICON_MD, U.PINE)
 
 func _entry(key: String) -> String:
-    return Items.DIVIDER if key.begins_with(DIVIDER_ROW) else key
+    var kind := key.get_slice(":",0)
+    return kind if kind in Items.SEPARATORS else key
 
 func _hint(key: String) -> String:
-    match key:
+    match _entry(key):
+        Items.DIVIDER: return "Adds a line between items within a dock group."
+        Items.SPLITTER: return "Starts a separate outlined dock group."
+        "new": return "Appears when this computer has no open apps."
         Items.WINDOWS: return "Open windows from apps without their own dock position."
         "audio": return "Appears when an app has a sound source."
         "pip": return "Appears during Pip activity or when replies are waiting."
@@ -184,7 +190,7 @@ func _drag(_at: Vector2, source: Control, key: String) -> Variant:
 func _can_drop(_at: Vector2, data: Variant, shown: bool) -> bool:
     if _managed() or not data is Dictionary or data.get("dock_editor") != _lists[0].get_instance_id():
         return false
-    if not shown and (data.item in _hidden or data.item == Items.DIVIDER): return false
+    if not shown and (data.item in _hidden or data.item in Items.SEPARATORS): return false
     var index := 0 if shown else 1
     var scroll := _scrolls[index]
     var list := _lists[index]
@@ -249,8 +255,8 @@ func _scroll_while_dragging() -> void:
 
 func _move(key: String, shown: bool, at: int, focus := "") -> void:
     if options.app.mode != "dock_settings" or _managed(): return
-    if key == Items.DIVIDER:
-        key = DIVIDER_ROW + str(_space.dock.items.count(Items.DIVIDER))
+    if key in Items.SEPARATORS:
+        key = "%s:%d" % [key,_space.dock.items.count(key)]
     var entries := _shown.duplicate()
     var from := entries.find(key)
     if from >= 0 and from < at: at -= 1
@@ -271,16 +277,18 @@ func _move(key: String, shown: bool, at: int, focus := "") -> void:
     entries.append_array(hidden)
     var items: Array[String] = []
     var focus_item := key
-    var dividers := 0
+    var separators := {}
     for item in entries:
         var entry := _entry(item)
-        if entry == Items.DIVIDER:
-            if key == item: focus_item = DIVIDER_ROW + str(dividers)
-            dividers += 1
+        if entry in Items.SEPARATORS:
+            var index: int = separators.get(entry,0)
+            if key == item: focus_item = "%s:%d" % [entry,index]
+            separators[entry] = index+1
         items.append(entry)
     _space.set_dock_items(items)
     refresh(focus_item, focus)
-    if focus and not shown and _entry(key) == Items.DIVIDER: _add_divider.grab_focus.call_deferred()
+    if focus and not shown and _entry(key) in Items.SEPARATORS:
+        _add_separator[_entry(key)].grab_focus.call_deferred()
 
 func _restore() -> void:
     _space.set_dock_items(null)

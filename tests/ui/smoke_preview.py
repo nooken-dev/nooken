@@ -721,6 +721,14 @@ frame.onload = () => {
           get('[data-act=restoreDock]').click()
           check(get('[data-act="hideDock:0"]').getAttribute('aria-label') === 'Hide Workspaces' && get('[data-act=restoreDock]').disabled,
                 'Reset restores the stock dock order '+note)
+          get('[data-act="showDock:splitter"]').click()
+          const splitter=get('[aria-label="Move Splitter earlier"]')
+          check(doc.querySelectorAll('.dock-group').length===1,'A trailing splitter leaves no empty group')
+          splitter.click()
+          const groups=[...doc.querySelectorAll('.dock-group')]
+          check(groups.length===2 && groups[0].getBoundingClientRect().right<groups[1].getBoundingClientRect().left &&
+                groups[1].querySelector('.dock-island'),'A splitter starts a separate dock group')
+          get('[data-act=restoreDock]').click()
         }
         if (id === 'hud' || id === 'desktop') {
           const dock = get('.app-dock').getBoundingClientRect()
@@ -791,18 +799,22 @@ frame.onload = () => {
         const bar=get('.app-dock').getBoundingClientRect()
         const strip=get('.dock-workspaces').getBoundingClientRect()
         const active=get('.dock-workspaces [aria-current=true]')
-        const appearanceStyle=win.getComputedStyle(active), marker=win.getComputedStyle(active,'::after')
+        const appearanceStyle=win.getComputedStyle(active)
         check(chips().join()==='1' && strip.height<=bar.height && strip.left>=bar.left && strip.right<=bar.right,
               'The workspace strip fits inline at '+width+' in '+(dark?'dark':'light')+' appearance')
-        check(appearanceStyle.backgroundColor==='rgba(0, 0, 0, 0)' && marker.content==='""' &&
-              parseFloat(marker.width)<active.getBoundingClientRect().width,
-              'The active workspace uses a short underline and a transparent button')
+        check(appearanceStyle.backgroundColor==='rgba(0, 0, 0, 0)' && appearanceStyle.boxShadow.includes('inset') &&
+              strip.width===active.getBoundingClientRect().width,
+              'Only the active workspace has a contour and there is no separate options button')
       }
     }
     bay.go('hud',true)
-    check(doc.querySelectorAll('[data-dock=launcher]').length===1,'The dock offers one Launcher')
+    check(!doc.querySelector('[data-dock=launcher]'),'An open app hides the Launcher button')
+    selectComputer('Personal')
     get('[data-dock=launcher]').click()
-    check(doc.body.dataset.view === 'launcher','The dock opens the Launcher')
+    check(doc.body.dataset.view === 'launcher','The empty computer offers the Launcher button')
+    bay.go('hud',true)
+    selectComputer('Work')
+    bay.go('launcher',true)
     const query = get('#launcher-query')
     const choose = key => query.dispatchEvent(new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}))
     check(doc.activeElement === query && get('#launcher-results [aria-selected=true]').textContent.includes('T3 Code'),
@@ -821,6 +833,15 @@ frame.onload = () => {
     input('#launcher-query', 'all apps')
     choose('Enter')
     check(doc.body.dataset.view === 'app_library', 'Enter opens the matching launcher action')
+    bay.go('hud',true)
+    selectComputer('Personal')
+    get('[data-dock=launcher]').click()
+    input('#launcher-query','calculator')
+    keydown(get('#launcher-query'),'Enter')
+    check(!doc.querySelector('[data-dock=launcher]'),'The first launched app hides the Launcher button')
+    get('[data-desktop-window=closed]').click()
+    check(doc.querySelector('[data-dock=launcher]'),'Closing the last app restores the Launcher button')
+    selectComputer('Work')
     for(const [width,height] of [sizes[0],sizes[2]]) {
       frame.width=width
       frame.height=height
@@ -1062,6 +1083,8 @@ frame.onload = () => {
     check(get(spacingInput('phone_margin_left')).getAttribute('aria-invalid')==='true','Reject negative HUD padding below automatic')
     for(const [key,value] of Object.entries(spacing))input(spacingInput(key),String(value))
     input('[data-path="desktop.dock.edge_margin_px"] input','32')
+    input('[data-filter=stock]', 'desktop.dock.app_edge_margin_px')
+    input('[data-path="desktop.dock.app_edge_margin_px"] input','12')
     frame.width=1920
     frame.height=1080
     frame.getBoundingClientRect()
@@ -1080,6 +1103,8 @@ frame.onload = () => {
     check(column.offsetLeft===14 && bottom(column)===1029 && gap(get('.widget-stack'))===8,'Widget insets and gap')
     check(right(apps)===1879 && bottom(apps)===1067 && gap(apps)===4,'App shortcut insets and gap')
     check(bottom(bar)===1053 && gap(bar)===23 && get('.app-dock').offsetTop===32,'Pocket and dock spacing')
+    bay.go('desktop',true)
+    check(get('.app-dock').offsetTop===12,'The app-view dock uses its separate stock inset')
     bay.go('config',true)
     get('#stock-clear').click()
     get('#stock-apply').click()

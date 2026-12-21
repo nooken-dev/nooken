@@ -181,8 +181,9 @@ func run_desks():
     await chord(KEY_A)
     await chord(KEY_V)
     check(await title_has(web,"Puffin input bc",3.),"Super+C and Super+V use the app’s private clipboard")
-    if not await tap_named(space.dock,"NewWindow"): return
-    if not await _check_launcher_over(web,launcher_field,"Dock Launcher"): return
+    check(not space.dock.bar.find_child("NewWindow",true,false),"Opening the first app hides the dock Launcher button")
+    await chord(KEY_SPACE)
+    if not await _check_launcher_over(web,launcher_field,"Keyboard Launcher"): return
     await type_query("mousepad")
     var found_editor: bool = not finder.results.is_empty() and finder.results[0].get("kind")=="editor"
     check(found_editor,"Searching over the browser finds another app")

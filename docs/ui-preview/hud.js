@@ -160,7 +160,6 @@ function fitHudSpacing(){
   const spacing=n=>Math.round(n*scale)
   const gap=(key,metric)=>spacing(hud(key)<0?paintMetric(metric):hud(key))
   const automatic=Math.min(hud('bottom_shortcut_margin'),Math.round(innerWidth*.02))
-  const below=world.querySelector('.app-dock.below')
   const setPx=(key,n)=>body.style.setProperty('--'+key,n+'px')
   const canvas=nativeCanvasScale()||1
   const symbolSize=Math.round(paintMetric('ICON_LG')*appliedStock('ui.sizing.icon_scale'))
@@ -173,8 +172,7 @@ function fitHudSpacing(){
     ['widget',['left','bottom']],['bottom_shortcut',['right','bottom']],['quickbar',['bottom']]]){
     for(const edge of edges){
       const n=hud(group+'_margin_'+edge)
-      const inset=edge==='bottom'&&below?Math.max(0,automatic-11):automatic
-      setPx(group.replace('_','-')+'-'+edge,n<0?inset:spacing(n))
+      setPx(group.replace('_','-')+'-'+edge,n<0?automatic:spacing(n))
     }
   }
   setPx('phone-gap',gap('phone_gap','LG'))
@@ -288,12 +286,14 @@ function fitHudShortcuts(){
         bounds=edge
       }
     }else{
-      const y=innerHeight-spacing('bottom-shortcut-bottom')-dockBottom
+      const y=innerHeight-spacing('bottom-shortcut-bottom')
+      const dockRight=dockBottom?(innerWidth+dock.offsetWidth)/2+gap:0
       const stack=alignment!=='right'||shelfLeft<inset+paintMetric('PICKER')+gap
       const needsAbove=direction===0&&sizes.reduce((sum,[w])=>sum+w+separation,-separation)>right-shelfRight-gap
       const above=stack||needsAbove||sizes[0][0]>right-shelfRight-gap
-      const left=Math.max(inset,shown(widgets)?rightOf(widgets)+gap:0,above?0:shelfRight+gap)
-      const bottom=above?Math.min(y,pockets.offsetTop-gap,shown(heldChip)?heldChip.offsetTop-gap:y):y
+      const besideDock=dockBottom&&right-dockRight>=sizes[0][0]
+      const left=Math.max(inset,shown(widgets)?rightOf(widgets)+gap:0,besideDock?dockRight:0,above||besideDock?0:shelfRight+gap)
+      const bottom=!besideDock&&(above||dockBottom)?Math.min(y-dockBottom,pockets.offsetTop-gap,shown(heldChip)?heldChip.offsetTop-gap:y):y
       bounds=edge={left,right,top:innerHeight/2,bottom}
     }
     const insetX=layout?.labels?spacing('icon-gap'):0,insetY=layout?.labels?spacing('picker-gap'):0

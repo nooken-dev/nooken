@@ -289,7 +289,7 @@ func _group(frame: Panel, corner: String) -> void:
         sizes.append(button.get_combined_minimum_size())
     if not top and not labeled and alignment == "right":
         var minimum_width := sizes[0].x
-        if direction == "horizontal":
+        if direction == "horizontal" and not ui.bottom_dock_visible():
             for i in range(1,sizes.size()): minimum_width += gap + sizes[i].x
         if minimum_width > bounds.size.x:
             bounds = ui.shortcut_space(false,true)

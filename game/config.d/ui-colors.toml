@@ -6,6 +6,8 @@
 # Dock island artwork. Both appearances repaint on save.
 dock_island_outline = "#203c41"
 dock_island_sun = "#ffcf54"
+# Golden outline on the light dock's active workspace.
+dock_workspace_ochre = "#a46b0e"
 dock_island_water = "#52cbd1"
 dock_island_sand = "#ffdb81"
 dock_island_trunk = "#cc8243"
