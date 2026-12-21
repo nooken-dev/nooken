@@ -84,8 +84,11 @@ func _apply_pose() -> void:
 
 	# Swing out from below the bob and let the hand swing forward in the wave.
 	var swing := sin(_time * 7.2)
+	var shoulder_rest := (1.0 - wave) * (1.0 - work)
 	_left.rotation = Vector3(-1.23 * work - .35 * talk + .28 * walk * step, 0, .19 * (1.0 - work) + .04 * breath)
-	_right.position = Vector3(-.169 - .022 * wave, .263 - .049 * wave, .066 * wave)
+	_right.position = Vector3(-.169 - .022 * wave,
+		.263 - .083 * wave - .041 * shoulder_rest,
+		.078 * wave + .035 * shoulder_rest)
 	_right.rotation = Vector3(
 		(-1.25 + .14 * tap) * work - (.78 + .24 * sin(_time * 5.0)) * talk - (.55 + .17 * swing) * wave - .28 * walk * step,
 		-.2 * swing * wave, -.19 * (1.0 - work) - .04 * breath - .52 * talk - (.79 + .13 * swing) * wave)
