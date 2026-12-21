@@ -428,7 +428,7 @@ register('worker_helper','Helper agent menu','agent',null,'parent conversation')
 register('worker_failed','Failed agent menu','agent',null,'archive failed task')
 group('Startup','power')
 register('install_choice','Linux setup','power',null,'first run dedicated alongside desktop lock boot')
-let installStep='choose', installMessage=''
+let installStep='choose', installMode='alongside', installMessage=''
 const installCommand='bash platform/linux/install.sh --mode dedicated'
 const installCopyMessage='Run this command in a Linux terminal.'
 function showInstallStep(step){
@@ -440,30 +440,47 @@ function showInstallStep(step){
 function focusInstall(){
   world.querySelector('[data-install-focus]')?.focus({preventScroll:true})
 }
+function installHeader(title, subtitle){
+  return `<header class="install-header"><div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>
+    <svg class="install-puffin" viewBox="-4 0 118 90" aria-hidden="true">${$('#puff').innerHTML}</svg></header>`
+}
+function installOption(mode,label,summary,symbol){
+  const selected=mode===installMode
+  return `<button type="button" class="choice install-option" data-act="installMode:${mode}" data-install-mode="${mode}"
+      aria-pressed="${selected}" aria-label="${esc(label)}" aria-describedby="install-${mode}-summary" ${selected?'data-install-focus':''}>
+    <span class="install-option-title">${icon(symbol)}${esc(label)}</span>
+    <span id="install-${mode}-summary" class="install-summary">${esc(summary)}</span>
+    ${selected?`<span class="mark" aria-hidden="true">${icon('check')}</span>`:''}</button>`
+}
+function installFooter(...buttons){return `<footer class="install-actions">${buttons.join('')}</footer>`}
 function installPreview(){
   const focus='data-install-focus'
   const form=installStep==='choose'?
-    `<h1>How will you use Puffin Bay?</h1>
-    ${button('Use alongside my desktop',`data-act="finishInstall" ${focus}`,'desktop','primary')}
-    <p>Play inside your current Linux desktop.</p>
-    ${act('Boot into Puffin Bay','installDedicated','power')}
-    <p>Make Puffin Bay your desktop and open it when this PC starts.</p>`:
-    installStep==='ready'?`<h1>Puffin Bay is ready to boot</h1>
-    <p>Restart when you’re ready. You can play in this session now.</p>
-    ${button('Continue to the island',`data-act="finishInstall" ${focus}`,'play','primary')}`:
-    `<h1>Boot into Puffin Bay</h1>
-    <p>Setup needs administrator approval. On the next boot, Puffin Bay opens at its lock screen. Use your Linux account password to unlock.</p>
-    <p>You can switch back to your previous desktop from a Linux terminal.</p>
-    ${button('Open setup terminal',`data-act="installTerminal" ${installStep==='terminal'?'disabled':''}`,'terminal','primary')}
-    ${act('Copy setup command','installCopy','copy')}
-    ${button('Back',`data-act="installBack" ${focus} ${installStep==='terminal'?'disabled':''}`,'back')}
-    ${installMessage===installCopyMessage?`<input type="text" class="sink-text" aria-label="Setup command" value="${esc(installCommand)}" readonly>`:''}
-    ${installStep==='terminal'?act('Finish sample setup','installReady','check'):''}`
+    installHeader('Welcome to Puffin Bay','Choose how the game opens on this PC.')+
+    `<div class="install-options" role="group" aria-label="How Puffin Bay opens">
+    ${installOption('alongside','Alongside your desktop','Play as an app in your current Linux desktop.','desktop')}
+    ${installOption('dedicated','Boot into Puffin Bay','Start this PC at the Puffin Bay lock screen.','power')}
+    </div>`+
+    installFooter(act('Continue','installContinue','right','primary')):
+    installStep==='ready'?
+      installHeader('Ready for the next boot','Puffin Bay will open when this PC restarts.')+
+      installFooter(button('Continue to the island',`data-act="finishInstall" ${focus}`,'play','primary')):
+    installHeader('Boot into Puffin Bay','Setup opens a Linux terminal for administrator approval.')+
+    `<div class="install-note">${icon('lock')}<div><strong>At the next boot</strong>
+      <p>Puffin Bay opens at its lock screen. Unlock with your Linux account password.</p></div></div>
+    <p class="install-details">You can restore your previous desktop from a Linux terminal.</p>`+
+    installFooter(
+      button('Back',`data-act="installBack" ${focus} ${installStep==='terminal'?'disabled':''}`,'back'),
+      act('Copy setup command','installCopy','copy'),
+      button('Open setup terminal',`data-act="installTerminal" ${installStep==='terminal'?'disabled':''}`,'terminal','primary'))+
+    (installMessage===installCopyMessage?`<input type="text" class="sink-text" aria-label="Setup command" value="${esc(installCommand)}" readonly>`:'')+
+    (installStep==='terminal'?installFooter(act('Finish sample setup','installReady','check')):'')
   return `<section class="install-choice" aria-label="Puffin Bay Linux setup">
-    <div class="install-panel sheet" style="zoom:${nativeCanvasScale()||1}">${form}
+    <div class="install-panel sheet paint-dialog" style="zoom:${nativeCanvasScale()||1}">${form}
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
 }
-commands.installDedicated=()=>showInstallStep('dedicated')
+commands.installMode=mode=>{installMode=mode;showInstallStep('choose')}
+commands.installContinue=()=>installMode==='dedicated'?showInstallStep('dedicated'):commands.finishInstall()
 commands.installBack=()=>showInstallStep('choose')
 commands.installReady=()=>showInstallStep('ready')
 commands.finishInstall=()=>go('loading',true)

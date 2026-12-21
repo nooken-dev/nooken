@@ -10,10 +10,16 @@
   --scroll-size:calc(var(--scroll-thumb-size) + var(--scroll-start-inset) + var(--scroll-end-inset));
 }
 #book[data-native-book] > .sheet{
-  border-radius:var(--dialog-corner);
   padding-block:calc(var(--book-inset-y) - var(--selected-outline));
-  box-shadow:inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade);
 }
+:is(#book[data-native-book] > .sheet,.paint-dialog){
+  --dialog-bevel:inset 0 calc(-1 * var(--book-bevel)) var(--edge);
+  --dialog-shadow:0 var(--book-bevel) var(--frame-shadow-softness) var(--shade);
+  border-radius:var(--dialog-corner);
+  box-shadow:var(--dialog-bevel),var(--dialog-shadow);
+}
+[data-control-bevels="false"] :is(#book[data-native-book] > .sheet,.paint-dialog){--dialog-bevel:0 0 transparent}
+[data-control-shadows="false"] :is(#book[data-native-book] > .sheet,.paint-dialog){--dialog-shadow:0 0 transparent}
 #book[data-native-book] .head{padding-block:0 var(--book-row-gap)}
 #book[data-native-book] #heading{font-size:var(--title-size);min-height:calc(var(--action) + var(--rule));padding-right:var(--book-edge)}
 #book[data-native-book] #close{margin-right:0}

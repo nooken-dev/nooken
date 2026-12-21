@@ -134,7 +134,7 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='hud'&&returnToTutorial())return
   if(id==='tutorial'&&!replace){resetTutorial();history.length=0;replace=true}
   if(id!==view)connectionPrompt=computerPrompt=null
-  if(id==='install_choice'&&id!==view){installStep='choose';installMessage=''}
+  if(id==='install_choice'&&id!==view){installStep='choose';installMode='alongside';installMessage=''}
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const active=document.activeElement
   const keyboard=active?.matches(':focus-visible')||active===heading
@@ -573,6 +573,14 @@ function changed(key,b){
   }
 }
 function key(k){
+  if(view==='install_choice'){
+    const focused=document.activeElement.dataset.installMode
+    if(focused&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k)){
+      commands.installMode(focused==='alongside'?'dedicated':'alongside')
+      return true
+    }
+    return false
+  }
   if(view==='wire'&&'wasd'.includes(k)&&k.length===1){wireMove(k);return true}
   const dock=document.activeElement.closest('.app-dock')
   if(dock&&k==='Tab')return false

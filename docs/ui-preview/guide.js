@@ -110,7 +110,7 @@ function navigation(){
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
         to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
-    text('First launch on Linux','Choose whether to play inside your desktop or boot straight into Puffin Bay. The dedicated choice opens an administrator setup terminal and takes effect at the next boot.',
+    text('First launch on Linux','Choose a card, then select Continue. Use Tab to reach the choices and the arrow keys to switch between them. Dedicated setup opens a terminal and takes effect at the next boot.',
       actions(to('install_choice','Try Linux setup','power')))+
     text('Linux lock screen','Choose a locker in Computer settings → Power. Enter your Linux account password to unlock. The game fades its audio and pauses until you return.',
       actions(act('Preview Puffin Bay lock screen','previewPuffinLock','lock')))+

@@ -347,15 +347,35 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
   position:fixed;inset:0;display:flex;overflow:auto;padding:var(--book-edge);background:var(--launch-background)
 }
 .install-choice .install-panel{
-  margin:auto;width:min(var(--book-width),100%);height:auto;display:grid;gap:var(--picker-inset);
-  padding:var(--book-edge) var(--launcher-inset);
-  color:var(--ink);background:var(--paper);border:var(--selected-outline) solid var(--rim);
-  border-radius:var(--dialog-corner);
-  box-shadow:inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade)
+  margin:auto;width:min(var(--book-width),100%);height:auto;min-width:0;
+  display:grid;gap:var(--dialog-gap);padding:var(--book-inset-y);color:var(--ink)
 }
-.install-panel h1{margin:0;font:var(--device-heading)/1.15 var(--title)}
-.install-panel p{margin:0;color:var(--soft);font-size:var(--device-body);font-weight:var(--picker-weight)}
-.install-panel .chunk{width:100%;white-space:normal;justify-content:flex-start;text-align:left}
+.install-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--dialog-gap)}
+.install-puffin{width:var(--hero-icon);height:var(--hero-icon)}
+.install-panel h1{margin:0 0 var(--picker-gap);font:var(--title-size)/1.15 var(--title);color:var(--sea)}
+.install-panel p{margin:0;font-size:var(--device-body);font-weight:var(--picker-weight);color:var(--soft)}
+.install-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--agent-menu-width)),1fr));gap:var(--picker-inset)}
+.install-panel .install-option{
+  min-height:var(--setup-tile-height);display:grid;align-content:center;gap:var(--icon-gap);padding:var(--picker-inset);
+  text-align:left;line-height:1.3;white-space:normal;border-radius:var(--control-corner)
+}
+.install-option-title{display:flex;align-items:center;gap:var(--icon-gap);font-size:var(--settings-lead);padding-right:var(--setup-check-size)}
+.install-summary{font-size:var(--device-body);font-weight:var(--picker-weight);color:var(--soft)}
+.install-option[aria-pressed=true] .install-summary{color:var(--active-ink)}
+.install-option .mark{
+  inset:calc(-1 * var(--book-bevel)) calc(-1 * var(--picker-gap)) auto auto;border:var(--outline) solid var(--key);
+  border-radius:var(--frame-corner);width:var(--setup-check-size);height:var(--setup-check-size);
+  background:var(--rim);color:var(--key)
+}
+.install-note{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--picker-inset);
+  background:var(--face);border-radius:var(--card-corner);padding:var(--picker-inset)
+}
+.install-note .sym{width:var(--setup-check-size);height:var(--setup-check-size)}
+.install-note strong{font-size:var(--settings-lead)}
+.install-note p{margin-top:var(--picker-gap)}
+.install-panel .install-note p,.install-panel .install-details{color:var(--ink)}
+.install-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--picker-inset)}
 body[data-view=install_choice] :is(#brand,#resume,#dock){display:none}
 .launch-sample{
   --launch-font-height:calc(1em * (var(--body-font-ascent) + var(--body-font-descent)));
