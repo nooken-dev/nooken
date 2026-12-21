@@ -51,7 +51,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
 | `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
-| `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | The item’s Open action runs the file viewer. |
+| `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
 ### Models and wearables
 
@@ -75,9 +75,9 @@ Declare up to 16 lowercase extensions per viewer, without the leading dot. The g
 }
 ```
 
-The game sends `file_open` when the player explicitly opens a matching file. `data` gives the viewer ID, filename, lowercase extension, total byte `size`, the first 8 KiB in `base64`, and a boolean `truncated`. The module receives the imported copy’s prefix without a local path or filesystem access. Return `{"preview":{"title":"Print notes","text":"Preview text"}}` to draw a title and up to 8,000 characters of plain text in the game’s viewer.
+Open File details with a right-click or F to find the matching preview action. Clicking a file on the island opens it with its default desktop app. The game sends `file_open` when the player uses the plugin viewer. `data` gives the viewer ID, filename, lowercase extension, total byte `size`, the first 8 KiB in `base64`, and a boolean `truncated`. The module receives the imported copy’s prefix without a local path or filesystem access. Return `{"preview":{"title":"Print notes","text":"Preview text"}}` to draw a title and up to 8,000 characters of plain text in the game’s viewer.
 
-The game prefers a bundled viewer when it recognizes the extension. Other viewers are ordered by plugin ID and contribution ID. To choose a different one, set the extension’s preference in `game.local.toml`. A preference takes effect on the next open. If that viewer is unavailable, the next matching enabled viewer is selected.
+The game prefers a bundled viewer when it recognizes the extension. Other viewers are ordered by plugin ID and contribution ID. To choose a different one, set the extension’s preference in `game.local.toml`. The game uses it the next time it chooses a preview action. If that viewer is unavailable, the next matching enabled viewer is selected.
 
 ```toml
 [plugins.file_viewers]
@@ -190,7 +190,7 @@ Put the path to a core WebAssembly module in `wasm`. List the events you subscri
 | --- | --- | --- |
 | `enabled` | Sent when the plugin becomes active. | Empty object |
 | `command` | Sent when the player chooses **Run**. | `command` is the manifest command ID. |
-| `file_open` | Sent to the selected viewer when the player opens a matching file. | `viewer`, `filename`, `extension`, `size`, `base64`, and `truncated`. |
+| `file_open` | Sent to the selected viewer when the player uses the plugin preview. | `viewer`, `filename`, `extension`, `size`, `base64`, and `truncated`. |
 | `area_entered` | Subscribe to receive changes of area. | `indoors` is a boolean. |
 | `item_used` | Subscribe to receive supported island item interactions. | `kind` is the item kind. |
 | `interval` | Subscribe to receive a tick about every two seconds. | Empty object |
