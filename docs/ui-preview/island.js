@@ -582,6 +582,7 @@ function changed(key,b){
   if(key.startsWith('watchMetric_'))changeWatchMetric(key.slice('watchMetric_'.length),values[key])
   previewChange(key)
   if(view==='dock_settings'&&['dockposition','dockapptitles'].includes(key)){world.innerHTML=appDock(true);fitDock()}
+  if(key==='pockets'||key==='dockposition')fitHUD()
   if(key==='channel')values.track=stationIds[values.channel][0]
   if(key==='theme'&&['style','tuner','camera','builder','tutorial','customize'].includes(view)){redraw();return}
   if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return

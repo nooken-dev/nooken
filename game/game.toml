@@ -189,6 +189,12 @@ tailscale_pendant = false
 # Changes apply to the next worker arrival, including edits made while the game is running.
 agent_characters = []
 
+[preferences.hud]
+# Edge for the numbered pockets and the held item. Use "auto", "top" or "bottom".
+# "auto" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom.
+# An auto-hidden dock still counts as being at its edge. Settings › Desktop & HUD changes it. Applies immediately.
+pockets_position = "auto"
+
 [preferences.hud_animation]
 # Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".
 # Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change.
@@ -347,6 +353,9 @@ quickbar_width_px = 720
 quickbar_slot_size_px = 80
 # HUD spacing · Bottom padding for numbered pockets in UI pixels (-1–128), measured from the dock or screen edge. Use -1 for automatic. Updates on save.
 quickbar_margin_bottom_px = -1
+# HUD spacing · Top padding for numbered pockets placed at the top in UI pixels (-1–128). Use -1 for automatic.
+# Pockets move below a top dock that would overlap them. Updates on save.
+quickbar_margin_top_px = -1
 # HUD spacing between up to eight numbered pocket slots in UI pixels (-1–24). Use -1 for automatic (up to 13). Updates on save.
 quickbar_gap_px = -1
 # HUD spacing between nine or ten numbered pocket slots in UI pixels (-1–20). Use -1 for automatic (up to 9). Updates on save.

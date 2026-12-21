@@ -12,6 +12,7 @@ const CHOICES := {
     "preferences.display.app_theme":["dark","light","system"],
     "preferences.world.lighting":["saved","Day","Sunset","Night","Local time"],
     "preferences.world.weather":["Clear","Rain","Snow"],
+    "preferences.hud.pockets_position":["auto","top","bottom"],
     "preferences.hud_animation.style":["slide","center","edges","fade","instant"],
     "preferences.hud_shortcuts.top_direction":DIRECTIONS, "preferences.hud_shortcuts.bottom_direction":DIRECTIONS,
     "display.window.fullscreen_at_start":ON_OFF, "ui.phone.opening_tab":["controls","island","updates"],

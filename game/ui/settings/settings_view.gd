@@ -21,6 +21,12 @@ const MOUSE_POINTER := {
     "label": "Mouse pointer",
     "choices": ["System", "Glove"],
 }
+const POCKETS_POSITION := {
+    "label": "Pockets position",
+    "choices": ["Auto", "Top", "Bottom"],
+    "tips": ["Use the edge opposite the dock.", "Keep the pockets at the top.", "Keep the pockets at the bottom."],
+    "hint": "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom.",
+}
 const LIMITS := [0,30,60,90,120,144,165,240]
 
 var options
@@ -308,6 +314,9 @@ func _desktop() -> void:
     tools = _group("Island")
     _link(tools,"EditHud","Edit HUD","Arrange shortcuts and widgets on the island.","grid",_open_hud_editor)
     _link(tools,"OpenHudAnimation","HUD animation","Preview transitions for the HUD, dock and windows.","play",app.open.bind("hud_animation"))
+    var pockets := _group(POCKETS_POSITION.label)
+    options._choices(pockets,"pockets_position",POCKETS_POSITION.choices,options.pockets_index(),options._pick_pockets_position)
+    _hint(pockets,POCKETS_POSITION.hint)
 
 
 func _controls() -> void:

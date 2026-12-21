@@ -592,6 +592,7 @@ def game_data(stock):
         time=["Day", "Sunset", "Night", "Local time"].index(world["lighting"] if world["lighting"] != "saved" else "Day"),
         weather=["Clear", "Rain", "Snow"].index(world["weather"]), wildlife=world["wildlife"],
         directional=sound["directional"],
+        pockets=["auto", "top", "bottom"].index(preferences["hud"]["pockets_position"]),
     )
     for preview, game in (("volume", "master"), ("radio", "music"), ("typing", "key_level"),
                           ("effects", "effects"), ("ambience", "ambience"), ("footsteps", "footsteps")):
@@ -599,7 +600,8 @@ def game_data(stock):
     settings_view = source(ISLAND / "ui/settings/settings_view.gd")
     setting_choices = {
         key: gd_literal(settings_view, name)
-        for key, name in (("theme", "COLOR_THEME"), ("quality", "GRAPHICS_QUALITY"), ("cursor", "MOUSE_POINTER"))
+        for key, name in (("theme", "COLOR_THEME"), ("quality", "GRAPHICS_QUALITY"), ("cursor", "MOUSE_POINTER"),
+                          ("pockets", "POCKETS_POSITION"))
     }
     options = source(ISLAND / "ui/options.gd")
     setting_choices["quality"]["details"] = gd_literal(options, "DETAIL")

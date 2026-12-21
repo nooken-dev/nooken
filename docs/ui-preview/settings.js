@@ -79,7 +79,8 @@ const settingsPages={
     set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
     rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.')),
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
-    settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.'))),
+    settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.')))+
+    block(preferenceChoices('pockets',gameData.settingChoices.pockets.tips)+hint(gameData.settingChoices.pockets.hint)),
   controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+
     rows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.'),
       settingsLink('tutorial','Practice walking, building and using apps on this island.','Replay tutorial','reload')),

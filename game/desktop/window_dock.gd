@@ -203,7 +203,8 @@ func _reserve_hud_space() -> void:
     # every pinned shortcut to be built again on the landing frame.
     var reserved: bool = _shown or space.desk.app.stage.travel_director != null
     var bounds := Rect2(bar.resting,bar.size) if reserved and not _previewing else Rect2()
-    space.desk.app.ui.reserve_dock(bounds,top)
+    # An auto-hidden dock still owns its edge, so Auto pockets don't jump while it slides.
+    space.desk.app.ui.reserve_dock(bounds,top,_has_items)
 
 func _pose_shelf(phase: float) -> void:
     bar.phase = phase
