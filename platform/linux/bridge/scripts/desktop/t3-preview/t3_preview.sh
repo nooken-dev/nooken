@@ -8,12 +8,16 @@ ordinary_launch() {
     exec "$launcher" "$@"
 }
 
-# Keep custom launchers, other builds and unsupported filesystems untouched.
-version=0.1.17-nightly.20261215.6275
-release=30e3a667cc0477272d23aba0ed609a7eb6815f6e0d76d980566f7fa0912931ba
-wrapper=7af2517e4dab199610dee29a5e469fa6c14d3d545228f376a22a255fe58ea077
+# An installed desktop can lag the player by one pinned release.
 resolved=$(readlink -f -- "$launcher") || ordinary_launch "$@"
 app=${resolved%/launch}
+version=${app##*/t3-}
+case "$version" in
+    0.1.18-nightly.20261221.6559) release=df9b72a0d50914aa0fb982f1c424f01f5410975200359b0a404c0d359fcae0a0 ;;
+    0.1.17-nightly.20261215.6275) release=30e3a667cc0477272d23aba0ed609a7eb6815f6e0d76d980566f7fa0912931ba ;;
+    *) ordinary_launch "$@" ;;
+esac
+wrapper=7af2517e4dab199610dee29a5e469fa6c14d3d545228f376a22a255fe58ea077
 work=${BASH_SOURCE[0]%/*}
 [[ $resolved == */.local/opt/puffin/t3-"$version"/launch &&
    -f $app/.puffin-sha256 && $(<"$app/.puffin-sha256") == "$release" &&

@@ -1,5 +1,5 @@
-// Entry point for one managed Electron main process. Only the pinned T3 build
-// knows which guest is controlled by an agent, a viewer or a recording.
+// Entry point for one managed Electron main process. The pinned T3 builds
+// identify which guest is controlled by an agent, a viewer or a recording.
 const { createHash } = require('node:crypto')
 const {
   existsSync,
@@ -15,7 +15,10 @@ const { createConnection } = require('node:net')
 const { dirname, join } = require('node:path')
 const { pathToFileURL } = require('node:url')
 
-const digest = 'd2ecc8c7edd6ebb4a052667c0d0ecd9083e3bcd9483f3e0b00ffeaad3a3fd8fe'
+const desktopDigests = new Set([
+  '12eb8ce6df0523c6e8942125fd28314250e3f56ec8e26eb71b19957f61e59abc',
+  'd2ecc8c7edd6ebb4a052667c0d0ecd9083e3bcd9483f3e0b00ffeaad3a3fd8fe',
+])
 const socketPath = process.env.PUFFIN_T3_PREVIEW_SOCKET
 const pointers = new WeakMap()
 
@@ -339,7 +342,7 @@ function start() {
       const result = next(url, context)
       if (url !== main) return result
       hook.deregister()
-      if (createHash('sha256').update(result.source).digest('hex') !== digest) return result
+      if (!desktopDigests.has(createHash('sha256').update(result.source).digest('hex'))) return result
       const anchor = 'return DesktopBrowserHost.of({'
       const mainWindow = 'yield* previewManager.setMainWindow(window);'
       const signal = 'const { threadId, tabId, phase, x, y } = command.value;'
