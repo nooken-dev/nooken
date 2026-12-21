@@ -1,7 +1,7 @@
 {
   "id": "puffin.hermes",
   "name": "Hermes Agent",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "build_api": 1,
   "description": "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works.",
   "access": ["Start the local Hermes Webapp, open its dashboard, and read local activity events"],
