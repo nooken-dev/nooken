@@ -1,17 +1,13 @@
-use std::error::Error;
-
-use fontdue::{Font, FontSettings};
 use tiny_skia as sk;
 
 const BACKGROUND: [u8; 3] = [15, 39, 43];
 const INK: [u8; 3] = [255, 247, 221];
-const SOFT: [u8; 3] = [199, 222, 213];
-const GOLD: [u8; 3] = [255, 211, 128];
+const FOCUS: [u8; 3] = [199, 222, 213];
+const WAITING: [u8; 3] = [125, 161, 156];
+const REJECTED: [u8; 3] = [255, 158, 133];
 
 pub struct Art {
     illustration: sk::Pixmap,
-    heading: Font,
-    body: Font,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -22,35 +18,21 @@ pub enum Prompt {
 }
 
 impl Art {
-    pub fn new() -> Result<Self, Box<dyn Error>> {
+    pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self {
             illustration: sk::Pixmap::decode_png(include_bytes!("../art/south-pier.png"))?,
-            heading: Font::from_bytes(
-                include_bytes!("../../../../game/assets/art/fonts/LilitaOne-Regular.ttf")
-                    .as_slice(),
-                FontSettings::default(),
-            )?,
-            body: Font::from_bytes(
-                include_bytes!("../../../../game/assets/art/fonts/Nunito.ttf").as_slice(),
-                FontSettings::default(),
-            )?,
         })
     }
 
     pub fn backdrop(&self, width: u32, height: u32, density: f32) -> Option<sk::Pixmap> {
         let mut canvas = sk::Pixmap::new(width, height)?;
-        canvas.fill(sk::Color::from_rgba8(
-            BACKGROUND[0],
-            BACKGROUND[1],
-            BACKGROUND[2],
-            255,
-        ));
+        canvas.fill(color(BACKGROUND));
         let scale = layout_scale(width, height, density);
         let iw = self.illustration.width() as f32;
         let ih = self.illustration.height() as f32;
         let fit = (474. / iw).min(262. / ih) * scale;
         let x = (width as f32 - iw * fit) / 2.;
-        let y = height as f32 / 2. - 57. * scale - ih * fit / 2.;
+        let y = height as f32 / 2. - 28. * scale - ih * fit / 2.;
         let sampling = sk::PixmapPaint {
             quality: sk::FilterQuality::Bicubic,
             ..sk::PixmapPaint::default()
@@ -76,74 +58,78 @@ impl Art {
     ) {
         let scale = layout_scale(canvas.width(), canvas.height(), density);
         let cx = canvas.width() as f32 / 2.;
-        let cy = canvas.height() as f32 / 2.;
-        let text = |canvas: &mut sk::Pixmap, font, value, size, y, color| {
-            centered_text(
-                canvas,
-                font,
-                value,
-                (cx, cy + y * scale),
-                size * scale,
-                color,
-            );
-        };
-        text(canvas, &self.heading, "Puffin Bay", 39., 99., INK);
-        let (label, color) = match state {
-            Prompt::Password => ("Enter your Linux password", SOFT),
-            Prompt::Checking => ("Checking password…", SOFT),
-            Prompt::Rejected => ("Couldn’t unlock. Try again.", GOLD),
-        };
-        text(canvas, &self.body, label, 17., 126., color);
+        let cy = canvas.height() as f32 / 2. + 132. * scale;
         let field = sk::Rect::from_xywh(
             cx - 137. * scale,
-            cy + 142. * scale,
+            cy - 21. * scale,
             274. * scale,
             42. * scale,
         )
         .unwrap();
-        let field = rounded_rect(field, 13. * scale);
-        let mut fill = sk::Paint::default();
-        fill.set_color_rgba8(15, 39, 43, 255);
-        canvas.fill_path(
-            &field,
-            &fill,
-            sk::FillRule::Winding,
-            sk::Transform::identity(),
-            None,
-        );
-        let [r, g, b] = if state == Prompt::Rejected {
-            GOLD
-        } else {
-            SOFT
-        };
-        fill.set_color_rgba8(r, g, b, 255);
-        let line = sk::Stroke {
+        let outline = rounded_rect(field, 13. * scale);
+        let mut paint = sk::Paint::default();
+        paint.set_color(color(match state {
+            Prompt::Password => FOCUS,
+            Prompt::Checking => WAITING,
+            Prompt::Rejected => REJECTED,
+        }));
+        let stroke = sk::Stroke {
             width: 1.5 * scale,
             ..sk::Stroke::default()
         };
-        canvas.stroke_path(&field, &fill, &line, sk::Transform::identity(), None);
-        // A capped mask keeps long passwords within the field.
-        let mask = "•".repeat(count.min(20));
-        let entry = if mask.is_empty() { "Password" } else { &mask };
-        text(
-            canvas,
-            &self.body,
-            entry,
-            17.,
-            169.,
-            if mask.is_empty() { SOFT } else { INK },
-        );
-        let help = if caps {
-            "Caps Lock is on · Enter to unlock"
+        canvas.stroke_path(&outline, &paint, &stroke, sk::Transform::identity(), None);
+        let mut marks = sk::PathBuilder::new();
+        if state == Prompt::Checking {
+            for offset in [-10., 0., 10.] {
+                marks.push_circle(cx + offset * scale, cy, 1.8 * scale);
+            }
+        } else if count == 0 {
+            if let Some(caret) =
+                sk::Rect::from_xywh(cx - 0.65 * scale, cy - 7. * scale, 1.3 * scale, 14. * scale)
+            {
+                marks.push_rect(caret);
+            }
         } else {
-            "Enter to unlock"
-        };
-        text(canvas, &self.body, help, 14., 207., SOFT);
+            let count = count.min(20);
+            let left = cx - (count - 1) as f32 * 5. * scale;
+            for index in 0..count {
+                marks.push_circle(left + index as f32 * 10. * scale, cy, 2.7 * scale);
+            }
+        }
+        if caps {
+            let x = field.right() - 17. * scale;
+            marks.move_to(x - 5. * scale, cy);
+            marks.line_to(x, cy - 6. * scale);
+            marks.line_to(x + 5. * scale, cy);
+            marks.line_to(x + 2. * scale, cy);
+            marks.line_to(x + 2. * scale, cy + 6. * scale);
+            marks.line_to(x - 2. * scale, cy + 6. * scale);
+            marks.line_to(x - 2. * scale, cy);
+            marks.close();
+        }
+        if let Some(marks) = marks.finish() {
+            paint.set_color(color(if state == Prompt::Checking {
+                WAITING
+            } else {
+                INK
+            }));
+            canvas.fill_path(
+                &marks,
+                &paint,
+                sk::FillRule::Winding,
+                sk::Transform::identity(),
+                None,
+            );
+        }
     }
 }
 
 fn layout_scale(width: u32, height: u32, density: f32) -> f32 {
-    density.min(width as f32 / 510.).min(height as f32 / 465.)
+    density.min(width as f32 / 510.).min(height as f32 / 360.)
+}
+
+fn color(rgb: [u8; 3]) -> sk::Color {
+    sk::Color::from_rgba8(rgb[0], rgb[1], rgb[2], 255)
 }
 
 fn rounded_rect(rect: sk::Rect, r: f32) -> sk::Path {
@@ -160,39 +146,4 @@ fn rounded_rect(rect: sk::Rect, r: f32) -> sk::Path {
     path.quad_to(l, t, l + r, t);
     path.close();
     path.finish().unwrap()
-}
-
-fn centered_text(
-    canvas: &mut sk::Pixmap,
-    font: &Font,
-    value: &str,
-    at: (f32, f32),
-    size: f32,
-    color: [u8; 3],
-) {
-    let width: f32 = value
-        .chars()
-        .map(|ch| font.metrics(ch, size).advance_width)
-        .sum();
-    let mut x = at.0 - width / 2.;
-    for ch in value.chars() {
-        let (glyph, bitmap) = font.rasterize(ch, size);
-        let left = x.round() as i32 + glyph.xmin;
-        let top = at.1.round() as i32 - glyph.height as i32 - glyph.ymin;
-        for (i, alpha) in bitmap.into_iter().enumerate() {
-            let px = left + (i % glyph.width) as i32;
-            let py = top + (i / glyph.width) as i32;
-            if px >= 0 && py >= 0 && px < canvas.width() as i32 && py < canvas.height() as i32 {
-                blend(canvas, px, py, color, f32::from(alpha) / 255.);
-            }
-        }
-        x += glyph.advance_width;
-    }
-}
-
-fn blend(canvas: &mut sk::Pixmap, x: i32, y: i32, color: [u8; 3], alpha: f32) {
-    let start = ((y as usize * canvas.width() as usize) + x as usize) * 4;
-    for (byte, sample) in canvas.data_mut()[start..start + 3].iter_mut().zip(color) {
-        *byte = (f32::from(*byte) * (1. - alpha) + f32::from(sample) * alpha).round() as u8;
-    }
 }

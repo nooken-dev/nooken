@@ -37,6 +37,7 @@ var busy:=false
 var initialized:=false
 var auto_save:=0.
 var _auto_save_seconds:=18.
+var _session_audio_gain := 1.
 var _clock_seconds:=30.
 var _keyboard_orbit_rate:=1.92
 var orbit_drag_threshold:=5.
@@ -124,9 +125,10 @@ func _boot():
     await _loading("Preparing tools and controls…",.66)
     add_child(service)
     service.setup(db,not qa_path.is_empty())
-    if not service.qa and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
+    var native_wayland: bool = not service.qa and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
             and not OS.has_environment("PUFFIN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
-            and not OS.has_environment("WSL_INTEROP") and not OS.has_environment("SSH_CONNECTION"):
+            and not OS.has_environment("WSL_INTEROP") and not OS.has_environment("SSH_CONNECTION")
+    if native_wayland:
         battery_saver.setup(service.request)
     service.notice.connect(_arrival)
     service.landed.connect(_landed)
@@ -196,6 +198,10 @@ func _boot():
     Config.watch(self,["display.window"],_reload_window_settings)
     windows.apply_minimum()
     _reload_preferences()
+    if native_wayland and db.native.has_method("session_locked"):
+        var session_pause := preload("res://desktop/session_pause.gd").new()
+        session_pause.setup(self, db.native.session_locked)
+        add_child(session_pause)
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
         if not ui.teaching():
@@ -393,14 +399,25 @@ func apply_settings():
 
 func apply_sound_settings() -> void:
     var mix := "preferences.sound"
-    # Work Focus owns the mute flag. The master fader changes gain independently.
-    AudioServer.set_bus_volume_linear(0,clampf(Config.preferred(db.settings,mix,"master",1.),0.,1.))
+    _apply_master_volume()
     sound.placement.enabled=Config.preferred(db.settings,mix,"directional",true)
     sound.key_level=clampf(Config.preferred(db.settings,mix,"key_level",.66),0.,1.)
     sound.footsteps=clampf(Config.preferred(db.settings,mix,"footsteps",1.),0.,1.)
     if db.settings.get("typing_switches") is Dictionary:sound.switches=db.settings.typing_switches
     sound.set_mix(Config.preferred(db.settings,mix,"effects",.73),Config.preferred(db.settings,mix,"ambience",.57),
         Config.preferred(db.settings,mix,"music",sound.DEFAULT_MUSIC))
+
+func set_session_audio_gain(value: float) -> void:
+    _session_audio_gain = value
+    _apply_master_volume()
+    if is_instance_valid(modules.get("media")): modules.media.set_session_gain(value)
+
+
+func _apply_master_volume() -> void:
+    # Work Focus owns the mute flag. The desktop lock scales the saved fader.
+    var master := clampf(Config.preferred(db.settings,"preferences.sound","master",1.),0.,1.)
+    AudioServer.set_bus_volume_linear(0,master * _session_audio_gain)
+
 
 func daylight()->float:
     match wall_clock_mode:

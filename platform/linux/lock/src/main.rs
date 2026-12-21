@@ -1,5 +1,6 @@
 mod art;
 mod auth;
+mod marker;
 mod route;
 mod session;
 

@@ -9,8 +9,11 @@ mod accounts;
 mod clock;
 #[path = "controls.rs"]
 mod controls;
+#[path = "lock_watch.rs"]
+mod lock_watch;
 #[path = "status_tray.rs"]
 pub(crate) mod status_tray;
+pub(crate) use lock_watch::LockWatch;
 
 /// Checks whether the caller runs on a native local Wayland desktop.
 ///
