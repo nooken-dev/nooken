@@ -8,6 +8,7 @@ const Diagnostics := preload("res://ui/debug_console/agent_diagnostics.gd")
 const Surface := preload("res://desktop/monitor_surface.gd")
 const EXTENSIONS := [
     preload("res://desktop/agent_game.gd"),
+    preload("res://desktop/agent_authoring.gd"),
     World,
     preload("res://desktop/agent_workspace.gd")
 ]

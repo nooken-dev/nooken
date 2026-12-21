@@ -89,6 +89,8 @@ def load_module(path):
     return module
 
 
+authoring = load_module(HERE / "authoring_tools.py")
+TOOLS.extend(authoring.tools(tool))
 for group in ("game_tools", "world_tools", "workspace_tools"):
     TOOLS.extend(load_module(HERE / (group + ".py")).tools(tool))
 
@@ -200,7 +202,7 @@ def list_tools(enabled):
     return tools + [entry for module, entry in PLUGIN_TOOLS.values() if module.ID in enabled]
 
 
-def submit(name, args, limit=2048):
+def submit(name, args, limit=2048, *, wait_seconds=3.5):
     folder = active_session()
     if not folder:
         return {"error": "Open one Linux Puffin Bay session with agent tools enabled (game.session.agent_tools_enabled in game.toml)."}
@@ -214,7 +216,7 @@ def submit(name, args, limit=2048):
         with temp.open("xb") as f:
             f.write(data)
         temp.replace(request)
-        deadline = time.monotonic() + 3.5
+        deadline = time.monotonic() + wait_seconds
         while time.monotonic() < deadline:
             if result.is_file() and not result.is_symlink():
                 with result.open("rb") as f:
@@ -244,6 +246,7 @@ def handle(req):
         result = {"protocolVersion": preferred if preferred in LEGACY else LEGACY[0],
                   "serverInfo": INFO, "capabilities": CAPABILITIES,
                   "instructions": " ".join([
+                      authoring.INSTRUCTIONS,
                       *(module.INSTRUCTIONS for module in enabled_plugins().values()),
                       "For object removal use puffin_despawn with an ID from puffin_objects. "
                       "To clear an island or room, use puffin_clear_area with the current area ID "
@@ -293,10 +296,14 @@ def handle(req):
 
                 if plugin:
                     payload, content = plugin[0].call(name, args, submit, report)
+                elif name == "puffin_import_collection":
+                    payload = authoring.import_collection(args, submit)
                 else:
                     if token and name in ("puffin_activity", "puffin_notify", "puffin_confirm"):
                         args = dict(args, _client=token)
                     payload = submit(name, args)
+                    if name == "puffin_authoring" and "error" not in payload:
+                        payload["guide"] = str(HERE / "README.md")
                     if (name == "puffin_open_app" and args.get("new_window")
                             and payload.get("app") in ("chrome", "firefox") and payload.get("id")):
                         report({"status": "web", "browser": payload["id"]})

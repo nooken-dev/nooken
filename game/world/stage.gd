@@ -427,7 +427,7 @@ func _hold(force:=false):
     var item:Dictionary=db.objects[held]
     var packed:bool=item.get("packed",false)
     var size:Array=db.spec(held).size
-    hands=Props.parcel(size) if packed else Props.make(item.kind,int(item.style))
+    hands=Props.parcel(size) if packed else Props.make_item(db,item)
     var factor:=minf(1.,.49/maxf(size[0],maxf(size[1],size[2])))
     hands.scale=Vector3.ONE*factor
     player.held_size=Vector3(size[0],size[2],size[1])*factor
@@ -441,7 +441,7 @@ func _add(o:Dictionary) -> void:
     var packed:bool=o.get("packed",false)
     var spec:Dictionary=db.spec(o.id)
     var dim:Array=spec.size
-    var obj:=Props.parcel(dim) if packed else Props.make(o.kind,int(o.style))
+    var obj:=Props.parcel(dim) if packed else Props.make_item(db,o)
     nodes[o.id]=obj
     table.add_child(obj)
     obj.name="Prop_"+o.id

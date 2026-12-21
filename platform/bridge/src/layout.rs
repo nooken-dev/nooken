@@ -102,6 +102,26 @@ pub static CATALOG: LazyLock<String> = LazyLock::new(|| {
 
 static ITEMS: LazyLock<BTreeMap<String, Spec>> = LazyLock::new(|| serde_json::from_str(&CATALOG).expect("island catalog"));
 
+static SHARED_OBJECT: LazyLock<Spec> = LazyLock::new(|| {
+    serde_json::from_str(r#"{"name":"Shared object","placement":{"allow":["dry"]}}"#).expect("shared object spec")
+});
+
+fn shared_kind(kind: &str) -> bool {
+    fn slug(s: &str) -> bool {
+        s.len() <= 20
+            && s.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+            && s.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
+    }
+
+    kind.strip_prefix("shared.")
+        .and_then(|rest| rest.split_once('.'))
+        .is_some_and(|(collection, object)| slug(collection) && slug(object))
+}
+
+fn item_spec(kind: &str) -> Option<&'static Spec> {
+    ITEMS.get(kind).or_else(|| shared_kind(kind).then_some(&SHARED_OBJECT))
+}
+
 // Parcel artwork dimensions in metres, shared with the game's PACKED_PROP bounds.
 static PARCEL: LazyLock<Spec> = LazyLock::new(|| Spec {
     size: [0.48, 0.38, 0.26],
@@ -173,12 +193,12 @@ impl Item {
         if !self.name.is_empty() {
             &self.name
         } else {
-            &ITEMS[&self.kind].name
+            &self.spec().name
         }
     }
 
     fn spec(&self) -> &'static Spec {
-        &ITEMS[&self.kind]
+        item_spec(&self.kind).expect("validated island item")
     }
 
     fn spatial_spec(&self) -> &'static Spec {
@@ -193,9 +213,34 @@ impl Item {
     fn dimensions(&self) -> [f32; 3] {
         if self.packed {
             PARCEL.size
+        } else if let Some(size) = self.shared_size() {
+            size
         } else {
             plugins::dimensions(&self.kind, &self.extra, self.spec().size)
         }
+    }
+
+    fn shared_size(&self) -> Option<[f32; 3]> {
+        if !shared_kind(&self.kind) {
+            return None;
+        }
+
+        let values = self.extra.get("shared_size")?.as_array()?;
+        if values.len() != 3 {
+            return None;
+        }
+
+        let mut size = [0.; 3];
+        for (index, (value, max)) in values.iter().zip([6., 6., 4.]).enumerate() {
+            let metres = value.as_f64()?;
+            if !(0.02..=max).contains(&metres) {
+                return None;
+            }
+
+            size[index] = metres as f32;
+        }
+
+        Some(size)
     }
 
     fn valid_source_pin(&self) -> bool {
@@ -611,7 +656,11 @@ impl Land {
 
         for (key, o) in &self.objects {
 
-            let spec = ITEMS.get(&o.kind).ok_or("Unknown kind of object.")?;
+            let spec = item_spec(&o.kind).ok_or("Unknown kind of object.")?;
+
+            if shared_kind(&o.kind) && o.shared_size().is_none() {
+                return Err("A shared object needs its saved width, depth and height.".into());
+            }
 
             plugins::validate_item(&o.kind, &o.extra)?;
 
@@ -677,7 +726,7 @@ impl Land {
                         .objects
                         .get(&o.holder)
                         .ok_or("Take everything out before moving this container away.")?;
-                    let spec_p = ITEMS.get(&parent.kind).ok_or("Unknown container.")?;
+                    let spec_p = item_spec(&parent.kind).ok_or("Unknown container.")?;
 
                     if !spec_p
                         .accept
@@ -738,7 +787,7 @@ impl Land {
             if !o.on.is_empty() {
 
                 let parent = self.objects.get(&o.on).ok_or("Move the items resting on it first.")?;
-                let ps = ITEMS.get(&parent.kind).ok_or("Unknown mounting surface.")?;
+                let ps = item_spec(&parent.kind).ok_or("Unknown mounting surface.")?;
 
                 if parent.packed || !parent.holder.is_empty() || !parent.on.is_empty() || parent.id == o.id {
                     return Err("Clear the surface before putting it away.".into());

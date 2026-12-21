@@ -327,6 +327,18 @@ func choose(which:String):
         base=[o]
     refresh.emit()
 
+func shared_objects_changed(kinds: Array[String]) -> void:
+    if mode == "place" and kind in kinds:
+        if not db.build_kind_enabled(kind):
+            reset()
+        elif base.size() == 1:
+            base[0].shared_size = db.catalog[kind].size.duplicate()
+            base[0].name = db.catalog[kind].name
+    elif kind == "layout" and not layouts.available(plan):
+        reset()
+    ghosts.set_meta("signature", "")
+    refresh.emit()
+
 func moving():
     if not selected:return
     selected=marquee.normalized(selected)
@@ -608,12 +620,12 @@ func _ghost_meshes(objects:Array,opaque:bool):
         ghosts.add_child(holder)
         var packed:bool=o.get("packed",false)
         var dims:Array=db.PACKED_PROP.size if packed else db.item_spec(o).size
-        var node:=Props.parcel(dims) if packed else Props.make(o.kind,int(o.style))
+        var node:=Props.parcel(dims) if packed else Props.make_item(db,o)
         holder.add_child(node)
         if not packed and o.kind!="roof":Props.update_model(db,node,o)
         if not packed and (db.catalog[o.kind].get("surface",false) or o.kind=="wall"):
             for child:Dictionary in db.mounted(o.id):
-                var sub=Props.make(child.kind,int(child.style))
+                var sub:=Props.make_item(db,child)
                 sub.transform=Transform3D(Basis(Vector3.UP,child.yaw),Vector3(child.x,child.y,child.z))
                 Props.update_model(db,sub,child)
                 holder.add_child(sub)

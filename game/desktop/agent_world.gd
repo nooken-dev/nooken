@@ -4,6 +4,7 @@ extends RefCounted
 const Stage := preload("res://world/stage.gd")
 const Build := preload("res://runtime/build.gd")
 const Homes := preload("res://runtime/project_home.gd")
+const SharedObjects := preload("res://features/objects/shared_objects.gd")
 const STARTER_HOME := "agent_starter_home"
 const STARTER_PLOT := Vector2(-4.14,.32)
 const SECTIONS := ["Homes", "Garden", "Studio", "Storage", "Media", "Homeware", "Christmas", "Office"]
@@ -55,7 +56,9 @@ static func _valid(tool: String, args: Dictionary) -> bool:
             "layer":
                 if value not in ["objects", "tiles"]: return false
             "section":
-                if value not in SECTIONS and value != "Sets": return false
+                if value not in SECTIONS and value != "Sets" and not (
+                        value is String and value.begins_with(SharedObjects.PREFIX)
+                        and SharedObjects.slug(value.trim_prefix(SharedObjects.PREFIX))): return false
             "plan":
                 if value not in PLANS: return false
             "stop", "reset", "roof", "preview", "include_rooms", "include_tiles":
@@ -126,6 +129,7 @@ static func _token(db, key: String) -> String:
 
 static func _public(db, kind: String) -> bool:
     var spec: Dictionary = db.catalog.get(kind, {})
+    if kind.begins_with(SharedObjects.PREFIX): return not spec.is_empty()
     return kind not in ["link", "code_pin"] and not spec.get("file", false) and spec.get("section") in SECTIONS
 
 
@@ -230,6 +234,9 @@ static func _catalog(db, args: Dictionary) -> Dictionary:
         if not _offered(db, kind): continue
         if args.has("section") and args.section != spec.section: continue
         var row := {"kind":kind, "name":spec.name, "section":spec.section, "size":spec.size}
+        if kind.begins_with(SharedObjects.PREFIX):
+            row.collection = db.build_collections[spec.section].name
+            row.type = spec.type
         for flag in ["small", "surface", "shelves", "wall", "segment", "roof", "room", "paint", "seat"]:
             if spec.has(flag): row[flag] = spec[flag]
         if "small" in spec.get("accept", []): row.storage = spec.capacity
@@ -244,7 +251,8 @@ static func _catalog(db, args: Dictionary) -> Dictionary:
 
 static func _describe(db, o: Dictionary) -> Dictionary:
     var row := {"id":_token(db, o.id), "kind":o.kind, "style":int(o.style)}
-    if db.catalog[o.kind].get("resizable",false): row.size = db.spec(o.id).size
+    if db.catalog[o.kind].get("resizable",false) or o.kind.begins_with(SharedObjects.PREFIX):
+        row.size = db.spec(o.id).size
     if db.hand == o.id: row.held = true
     if o.holder: return row
     var pose: Transform3D = db.world_transform(o)

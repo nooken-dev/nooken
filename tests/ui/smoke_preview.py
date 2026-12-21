@@ -636,6 +636,17 @@ frame.onload = () => {
       for (const dark of appearances) {
         visitRoutes(width, height, dark)
         settingsNavigation(width)
+        bay.go('build', true)
+        const sharedGroup = 'shared.harbor-workshop'
+        get('[data-act="buildSection:'+sharedGroup+'"]').click()
+        input('[data-filter=buildCatalog]', 'Puffin')
+        const sharedTiles = [...doc.querySelectorAll('#content [data-build-piece]')].filter(tile=>!tile.hidden)
+        check(sharedTiles.length===1 && sharedTiles[0].getAttribute('aria-label')==='Carved puffin',
+              'Find a named piece in the Shared Objects collection at '+width)
+        sharedTiles[0].click()
+        check(get('[data-act="builderGroup:'+sharedGroup+'"]').getAttribute('aria-pressed')==='true' &&
+              !doc.querySelector('.placement-panel .finish-swatches'),
+              'Place the shared asset under its collection with its authored finish at '+width)
         bay.go('hud', true)
         contextmenu(get('.bay-hit[data-go=storage]'))
         const storage=get('[data-inventory-window] .sheet')

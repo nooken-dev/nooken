@@ -260,12 +260,14 @@ static func _primitive_cost(primitive: Dictionary, accessors: Array, views: Arra
     if not _uint(primitive.indices, accessors.size() - 1): return Vector3i.ZERO
     var indices: Dictionary = accessors[int(primitive.indices)]
     var size := int(indices.count)
-    if indices.type != "SCALAR" or indices.componentType not in [5121, 5123, 5125] or size % 3 != 0:
+    # The JSON parser represents glTF numbers as floats. Array membership is type-sensitive.
+    var component := int(indices.componentType)
+    if indices.type != "SCALAR" or component not in [5121, 5123, 5125] or size % 3 != 0:
         return Vector3i.ZERO
     var view: Dictionary = views[int(indices.bufferView)]
     if view.has("byteStride"): return Vector3i.ZERO
     var at := binary + int(view.get("byteOffset", 0)) + int(indices.get("byteOffset", 0))
-    var width: int = COMPONENT_BYTES[int(indices.componentType)]
+    var width: int = COMPONENT_BYTES[component]
     for index in size:
         var offset := at + index * width
         var vertex := bytes[offset] if width == 1 else (bytes.decode_u16(offset) if width == 2 else bytes.decode_u32(offset))

@@ -276,6 +276,8 @@ function pluginGuide(){
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
     text('Hermes Agent','Click Hermes by the landing path or press E while pointing at the visitor to open the official dashboard. Hermes events change the visitor’s pose and appear in the phone’s Updates. The guide can play a sample of those events.',
       actions(act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
+    text('Shared Objects','Ask an agent to import a 3D piece or collection through Puffin Bay MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
+      actions(to('build','Build catalog','build')))+
     text('Phone','Enable the Phone plugin to use the handset, camera, photo album and Cove Radio. Its defaults include the opening tab and recent updates. Open Sound in Settings for island and mixer levels.',
       actions(to('phone_settings','Phone settings','phone')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. With Star Chime enabled, draw a five-point star in one stroke and release to hear it. Add-ons can request access to the completed pointer stroke and play a sound effect.',

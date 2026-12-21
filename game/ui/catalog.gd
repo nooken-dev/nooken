@@ -108,20 +108,38 @@ func _area_changed(previous:String,current:String):
 # in their usual order. Empty sections disappear from both sets of tabs.
 func _groups()->Array:
     var present:={"Sets":true}
-    for id in U.Art.IDS:
+    for id in _kinds():
         if db.build_kind_enabled(id):present[db.catalog[id].section]=true
     var groups:=CATEGORIES.filter(func(key):return present.has(key))
+    var shared_groups: Array[String] = []
     for key in db.build_collections:
         var collection:Dictionary=db.build_collections[key]
         if not present.has(key) and not collection.layouts.any(b.layouts.available):continue
         var places:Array=collection.get("locations",[])
-        if not places:groups.append(key)
+        if key.begins_with(db.SharedObjects.PREFIX):shared_groups.append(key)
+        elif not places:groups.append(key)
         elif db.location_of(db.area) in places:groups.push_front(key)
+    groups.append_array(shared_groups)
     return groups
 
 func _label(group:String)->String:
     if group=="Homes" and not db.kind_available("house"):return "Rooms"
-    return group
+    return db.build_collections.get(group, {}).get("name", group)
+
+func _kinds() -> Array:
+    return U.Art.IDS + db.shared_objects.entries.keys()
+
+func collections_changed() -> void:
+    if app.mode != "build_catalog": return
+    var focus: Control = app.get_viewport().gui_get_focus_owner()
+    var name := focus.name if focus else &""
+    var caret: int = focus.caret_column if focus is LineEdit else -1
+    app.redraw()
+    if name.is_empty(): return
+    var target: Control = app.ui.overlay.find_child(name, true, false)
+    if not target: target = app.ui.overlay.find_child("CatalogSearch", true, false)
+    if target is LineEdit and caret >= 0: target.caret_column = caret
+    if target: target.grab_focus()
 
 # The phone and island rail open the paged catalog. B still goes straight to
 # placement. Both layouts use the same unlocked entries, art and pin state.
@@ -194,7 +212,7 @@ func _populate(choices:Control,group:String):
         _tile(choices,"station","Workstation","computer")
         _tile(choices,"atelier","Print shop","plotter")
     if group=="Media":_tile(choices,"screening","Movie night","tv")
-    for kind in U.Art.IDS:
+    for kind in _kinds():
         if kind in Streams.KINDS or not db.build_kind_enabled(kind) or db.catalog[kind].section!=group:continue
         var spec:Dictionary=db.catalog[kind]
         _tile(choices,kind,spec.name,kind)
@@ -276,12 +294,19 @@ func render():
                 find_box.call_deferred("select_all")
             U.txt(tabs,"Enter to place    ·    Right-click to pin",U.SMALL,U.SOFT)
         else:
+            var category_row: HBoxContainer = tabs
+            var category_scroll: ScrollContainer
+            if not db.shared_objects.entries.is_empty():
+                category_scroll = U.scroll(tabs, 0., true)
+                U.min_height(category_scroll, U.ROW_LG)
+                category_row = U.row(category_scroll, U.SM)
             for group in groups:
                 var selected:bool=b.section==group
-                var cat=U.button(tabs,_label(group),_pick_category.bind(group),U.FACE,U.INK,"",U.TOOL,U.SM)
+                var cat=U.button(category_row,_label(group),_pick_category.bind(group),U.FACE,U.INK,"",U.TOOL,U.SM)
                 U.set_choice(cat,selected,false)
                 buttons[group]=cat
-            U.gap(tabs)
+                if selected and category_scroll: category_scroll.ensure_control_visible.call_deferred(cat)
+            if not category_scroll: U.gap(tabs)
             buttons.Catalog=_icon(tabs,"build","Open build catalog",app.open.bind("build_catalog",{"section":category}))
             buttons.Find=_icon(tabs,"find","Search everything    Ctrl + F",start_search)
         buttons.Pins=U.round_btn(tabs,"pin","Pinned pieces    ·    Right-click a piece to pin it",_pick_category.bind("Pins"),U.ACTION,U.ACTIVE if category=="Pins" else U.FACE,U.ACTIVE_INK if category=="Pins" else U.INK)
@@ -322,6 +347,9 @@ func _catalog_art(id:String,kind:String,style:int)->Texture2D:
     # The first three columns are the furnished plans. The last two
     # distinguish an in-place room from a house with a separate interior.
     if id=="room" and not db.kind_available("house"):return U.Art.icon("door",style)
+    if kind.begins_with(db.SharedObjects.PREFIX):
+        var shared: Texture2D = db.shared_objects.portrait(kind)
+        return shared if shared else U.Art.icon("case")
     if id not in HOME_HELP:return U.Art.icon(kind,style)
     var column:int=b.home_plan if id=="project_home" else (3 if id=="room" else 4)
     var cutout:=AtlasTexture.new()
@@ -441,7 +469,7 @@ func _results():
     for id in ["room","station","atelier","screening"]:
         if _matches(id,NAMES[id],"Sets",terms):
             options.append([id,NAMES[id],{"room":"house","station":"computer","atelier":"plotter","screening":"tv"}[id],Callable(),-1])
-    for id in U.Art.IDS:
+    for id in _kinds():
         if not db.build_kind_enabled(id):continue
         var spec:Dictionary=db.catalog[id]
         if spec.section not in CATEGORIES and not db.build_collections.has(spec.section):continue
@@ -554,7 +582,7 @@ func _placement():
             U.icon_width(btn, U.BADGE)
             if b.tint==i:btn.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_SMALL,0,0,0,U.TEAL,U.FOCUS))
             buttons["swatch_"+str(i)]=btn
-    elif b.mode!="scrub" and not group_move:
+    elif b.mode!="scrub" and not group_move and not b.kind.begins_with(db.SharedObjects.PREFIX):
         var grid=U.grid(stack,6 if b.kind=="project_home" else 3,U.SNUG if b.kind=="project_home" else U.SM)
         grid.size_flags_horizontal=U.MID
         var colors=COLOURS if b.kind in b.Props.OUTDOOR or b.kind=="project_home" else SWATCHES

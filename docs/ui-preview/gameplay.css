@@ -344,7 +344,8 @@ body[data-view=camera] #scene{transform:translate(var(--photo-x,0),var(--photo-y
 .builder-tray[data-collapsed]:not(:has(.builder-tabs)){flex-direction:row;align-items:center;justify-content:center}
 .builder-tabs{display:flex;align-items:center;gap:var(--icon-gap);overflow:auto;scrollbar-width:thin;flex-shrink:0;padding-block:var(--outline)}
 .builder-tabs>.chunk,.builder-tabs>.round{flex:none}
-.builder-tabs>.chunk{min-height:var(--compact);padding-inline:var(--icon-gap)}
+.builder-categories{display:flex;flex:1;min-width:0;gap:var(--icon-gap);overflow-x:auto;scrollbar-width:thin;padding-block:var(--outline)}
+.builder-categories>.chunk{flex:none;min-height:var(--compact);padding-inline:var(--icon-gap)}
 .builder-tabs>.bay-search{min-width:var(--action);flex:1}
 .builder-tabs .bay-search+p{white-space:nowrap;color:var(--soft)}
 .builder-pieces{display:flex;gap:var(--icon-gap);overflow:auto;min-height:0;scrollbar-color:var(--scroll-thumb) transparent;scrollbar-width:thin;padding:var(--outline)}
