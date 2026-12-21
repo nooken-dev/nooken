@@ -1,6 +1,7 @@
 extends Node
 ## Draw a small scene first, then load the game and its shared dependencies.
 const Screen := preload("res://ui/launch_screen.gd")
+const InstallChoice := preload("res://ui/install_choice.gd")
 const Logs := preload("res://ui/debug_console/logs.gd")
 const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
@@ -31,6 +32,12 @@ func _launch() -> void:
     config.use_profile(Platform.session_folder(qa_path,session_profile))
     if not config.is_inside_tree(): tree.root.add_child(config)
     get_window().min_size = Windows.configured_minimum()
+    if qa_path.is_empty() and session_profile.is_empty() and not Platform.diagnostic_profile(qa_path) \
+            and InstallChoice.should_offer(Platform.profile()):
+        var choice := InstallChoice.new()
+        add_child(choice)
+        await choice.finished
+        choice.queue_free()
     var screen: Screen
     var assets: Array[Resource] = []
     if DisplayServer.get_name() != "headless":

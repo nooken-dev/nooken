@@ -6,7 +6,7 @@ Puffin Bay runs as a nested compositor inside a Wayland or WSLg login session. I
 
 ## Play
 
-Use the Linux player on a Wayland desktop or inside WSLg. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
+Use the Linux player on a Wayland desktop or inside WSLg. For Omarchy, Arch or Ubuntu, follow the [installer and first-run guide](LinuxInstall.md) to choose alongside or dedicated boot. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
 
 On the configured Windows PC, open **Start** and search for **Puffin Bay**. The shortcut opens the last committed Linux build with MCP enabled. To launch the same build from PowerShell, run
 

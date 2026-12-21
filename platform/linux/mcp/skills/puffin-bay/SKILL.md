@@ -5,6 +5,8 @@ description: Use Puffin Bay MCP to build on the island, create live 3D asset col
 
 # Puffin Bay
 
+To install Puffin Bay on Omarchy, Arch or Ubuntu, see the [Linux setup guide](https://github.com/milewski/puffin-bay/blob/main/docs/LinuxInstall.md) in the source repository. Run `bash platform/linux/install.sh --mode alongside` for the normal desktop app, or use `--mode dedicated` when the owner wants the machine to boot into the locked Puffin Bay session. Dedicated setup takes effect at the next reboot.
+
 Use the configured `puffin-bay` MCP server. The installed Linux command is `~/.local/bin/puffin-bay-mcp`. Windows clients connected to PuffinBay WSL run this command inside the same distribution and Linux account as the game.
 
 - Read `puffin_area`, `puffin_scene`, or `puffin_workspace` before moving objects or windows. Use the IDs returned by those tools.

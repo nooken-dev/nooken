@@ -426,6 +426,61 @@ commands.worker=key=>{
 register('worker_menu','Agent menu','agent',null,'follow settle snooze archive')
 register('worker_helper','Helper agent menu','agent',null,'parent conversation')
 register('worker_failed','Failed agent menu','agent',null,'archive failed task')
+group('Startup','power')
+register('install_choice','Linux setup','power',null,'first run dedicated alongside desktop lock boot')
+let installStep='choose', installMessage=''
+const installCommand='bash platform/linux/install.sh --mode dedicated'
+const installCopyMessage='Run this command in a Linux terminal.'
+function showInstallStep(step){
+  installStep=step
+  installMessage=''
+  redraw()
+  focusInstall()
+}
+function focusInstall(){
+  world.querySelector('[data-install-focus]')?.focus({preventScroll:true})
+}
+function installPreview(){
+  const focus='data-install-focus'
+  const form=installStep==='choose'?
+    `<h1>How will you use Puffin Bay?</h1>
+    ${button('Use alongside my desktop',`data-act="finishInstall" ${focus}`,'desktop','primary')}
+    <p>Play inside your current Linux desktop.</p>
+    ${act('Boot into Puffin Bay','installDedicated','power')}
+    <p>Make Puffin Bay your desktop and open it when this PC starts.</p>`:
+    installStep==='ready'?`<h1>Puffin Bay is ready to boot</h1>
+    <p>Restart when you’re ready. You can play in this session now.</p>
+    ${button('Continue to the island',`data-act="finishInstall" ${focus}`,'play','primary')}`:
+    `<h1>Boot into Puffin Bay</h1>
+    <p>Setup needs administrator approval. On the next boot, Puffin Bay opens at its lock screen. Use your Linux account password to unlock.</p>
+    <p>You can switch back to your previous desktop from a Linux terminal.</p>
+    ${button('Open setup terminal',`data-act="installTerminal" ${installStep==='terminal'?'disabled':''}`,'terminal','primary')}
+    ${act('Copy setup command','installCopy','copy')}
+    ${button('Back',`data-act="installBack" ${focus} ${installStep==='terminal'?'disabled':''}`,'back')}
+    ${installMessage===installCopyMessage?`<input type="text" class="sink-text" aria-label="Setup command" value="${esc(installCommand)}" readonly>`:''}
+    ${installStep==='terminal'?act('Finish sample setup','installReady','check'):''}`
+  return `<section class="install-choice" aria-label="Puffin Bay Linux setup">
+    <div class="install-panel sheet" style="zoom:${nativeCanvasScale()||1}">${form}
+    ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
+}
+commands.installDedicated=()=>showInstallStep('dedicated')
+commands.installBack=()=>showInstallStep('choose')
+commands.installReady=()=>showInstallStep('ready')
+commands.finishInstall=()=>go('loading',true)
+commands.installTerminal=()=>{
+  installStep='terminal'
+  installMessage='Finish setup in the terminal, then return here.'
+  redraw()
+  world.querySelector('[data-act="installReady"]')?.focus({preventScroll:true})
+}
+commands.installCopy=()=>{
+  navigator.clipboard?.writeText(installCommand).catch(()=>{})
+  installMessage=installCopyMessage
+  redraw()
+  const command=world.querySelector('input[aria-label="Setup command"]')
+  command.focus({preventScroll:true})
+  command.select()
+}
 register('loading','Loading screen','reload',null)
 register('loading_failed','Loading failure','error',null)
 function launchPreview(failed){

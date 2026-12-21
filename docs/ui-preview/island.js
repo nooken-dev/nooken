@@ -7,7 +7,7 @@ const world=$('#world-hud'),book=$('#book'),heading=$('#heading')
 body.classList.add('cinematic')
 const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
 let view='settings',section='',photo=0,held=-1,selectedItem='usb',root='settings',rootAt=0
-const fieldModes=['hud','camera','desktop','stats','loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
+const fieldModes=['hud','camera','desktop','stats','install_choice','loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
 const assistantSettings=['models','claude_profile']
 const cats=Object.keys(nativeTabs)
 const defaults={
@@ -134,6 +134,7 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='hud'&&returnToTutorial())return
   if(id==='tutorial'&&!replace){resetTutorial();history.length=0;replace=true}
   if(id!==view)connectionPrompt=computerPrompt=null
+  if(id==='install_choice'&&id!==view){installStep='choose';installMessage=''}
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const active=document.activeElement
   const keyboard=active?.matches(':focus-visible')||active===heading
@@ -207,6 +208,10 @@ function back(keyboard=false){
     delete values.deviceName;delete values.deviceHost
   }
   if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
+  if(view==='install_choice'){
+    if(installStep==='dedicated')commands.installBack()
+    return
+  }
   if(view==='builder'&&builderBack())return
   if(['builder','camera','tuner','wire'].includes(view)&&!history.length){go('hud');return}
   if(view==='pocket_slots'){slotItem='';pocketCount=null}
@@ -474,6 +479,7 @@ function layout(){
   syncPerformance()
   fitEditHud(previous)
   placeWorkerMenu()
+  if(id==='install_choice'&&id!==previous)focusInstall()
   if(id==='loading')playLaunchPreview()
   if(id==='loading_failed')world.querySelector('.launch-sample button').focus({preventScroll:true})
   previewPage()

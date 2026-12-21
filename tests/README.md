@@ -22,6 +22,8 @@ With Hermes staged, run `res://qa/hermes_test.gd` for the visitor, official dash
 
 On Linux, run `PUFFIN_TEST_PROJECT="$qa/build/island" GODOT=/path/to/godot python3 -B tests/linux/mcp/test_authoring.py` against the prepared project. It boots an isolated island and exercises live asset import, placement, a malformed update, saved footprints across reopen, and ZIP replacement and permission review through MCP.
 
+Run `python3 -m unittest tests.linux.test_desktop_install` on Linux to check dedicated boot setup and restoration with disposable system paths.
+
 Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../docs/Linux.md#verify). On Windows, build with `scripts\launch\windows\Setup.cmd --dev` and run `node tests/run-windows.mjs`. Pass a suite name to run it alone.
 
 Run `bash scripts/launch/linux.sh --test-launcher` to check repeated launches with Google Chrome and Mousepad, and switch back to a particular Chrome window. The suite uses disposable app and island profiles.

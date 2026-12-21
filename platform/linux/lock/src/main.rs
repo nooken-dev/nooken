@@ -8,9 +8,15 @@ use std::{env, error::Error, process::ExitCode};
 
 fn run() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
+    const USAGE: &str = "Usage: puffin-lock [--ready | --boot-lock | --status | --set-provider ID | --preview FILE WIDTH HEIGHT]";
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-        [] | ["--ready"] => route::lock(false),
-        ["--game-lock"] => route::lock(true),
+        [] | ["--ready"] => route::lock(false, false),
+        ["--game-lock"] => route::lock(true, false),
+        ["--boot-lock"] => route::lock(false, true),
+        ["--help"] => {
+            println!("{USAGE}");
+            Ok(())
+        }
         ["--status"] => {
             println!("{}", serde_json::to_string(&route::status()?)?);
             Ok(())
@@ -29,7 +35,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             canvas.save_png(path)?;
             Ok(())
         }
-        _ => Err("Usage: puffin-lock [--ready | --status | --set-provider ID | --preview FILE WIDTH HEIGHT]".into()),
+        _ => Err(USAGE.into()),
     }
 }
 

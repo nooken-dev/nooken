@@ -343,6 +343,20 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .shutter:enabled:active{box-shadow:none}
 .shutter .sym{width:34px;height:34px}
 .desk-world{position:absolute;inset:0;background:#16323464;backdrop-filter:blur(13px)}
+.install-choice{
+  position:fixed;inset:0;display:flex;overflow:auto;padding:var(--book-edge);background:var(--launch-background)
+}
+.install-choice .install-panel{
+  margin:auto;width:min(var(--book-width),100%);height:auto;display:grid;gap:var(--picker-inset);
+  padding:var(--book-edge) var(--launcher-inset);
+  color:var(--ink);background:var(--paper);border:var(--selected-outline) solid var(--rim);
+  border-radius:var(--dialog-corner);
+  box-shadow:inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade)
+}
+.install-panel h1{margin:0;font:var(--device-heading)/1.15 var(--title)}
+.install-panel p{margin:0;color:var(--soft);font-size:var(--device-body);font-weight:var(--picker-weight)}
+.install-panel .chunk{width:100%;white-space:normal;justify-content:flex-start;text-align:left}
+body[data-view=install_choice] :is(#brand,#resume,#dock){display:none}
 .launch-sample{
   --launch-font-height:calc(1em * (var(--body-font-ascent) + var(--body-font-descent)));
   /* Godot Label adds this spacing between lines. */
