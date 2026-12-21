@@ -90,8 +90,14 @@ impl IslandBridge {
 
     #[cfg(target_os = "linux")]
     #[func]
-    fn session_locked(&mut self, unfocused: bool) -> bool {
-        self.lock_watch.locked(unfocused)
+    fn session_lock_state(&mut self, unfocused: bool) -> i32 {
+        self.lock_watch.state(unfocused)
+    }
+
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn session_lock_render_idle(&mut self) {
+        self.lock_watch.render_idle();
     }
 
     #[func]
