@@ -267,6 +267,10 @@ banner_pc_apps = "#ffe0bc"
 
 [ui.palette.light.hud]
 corner_background = "$hud_corner_surface"
+# Resting rim around island shortcuts and the Settings pill.
+shortcut_border = "$text_primary"
+# Outline around shortcut key labels.
+keycap_border = "$keycap_legend"
 # Resting fill on an unselected pocket slot.
 quickbar_empty_background = "$raised_surface"
 # Resting fill on the active pocket slot.

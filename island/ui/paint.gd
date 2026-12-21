@@ -1109,7 +1109,7 @@ static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
 
 static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE) -> void:
     style_button(c,ACTIVE if selected else bg,ACTIVE_INK if selected else INK,
-        radius,0,ACTIVE_OUTLINE if selected else CONTROL_OUTLINE,true,BUTTON_TILE_OUTLINE,XS)
+        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS)
 
 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
@@ -1381,11 +1381,13 @@ static func _editor_colors(c: Control, group := "") -> void:
     font_color(c,scoped(group,PINE),&"caret_color")
     bind_appearance(c, ^"theme_override_colors/selection_color", tint.bind(scoped(group,&"text_selection")))
 
-static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK)->PanelContainer:
+static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK,edge:Variant=null)->PanelContainer:
     if bg in [DARK] and fg in [WHITE]:
         bg = FRAME_RIM
         fg = KEYCAP
     var c=sheet(p,bg,R_CHIP,SM,XXS)
+    if edge != null:
+        bind_color(c.get_theme_stylebox("panel"),^"border_color",edge,"border")
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     c.size_flags_vertical=MID
     min_width(c,MINI)

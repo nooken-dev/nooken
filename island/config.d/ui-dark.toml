@@ -401,6 +401,10 @@ banner_pc_apps = "$studio_action_surface_dark"
 
 [ui.palette.dark.hud]
 corner_background = "$hud_corner_surface_dark"
+# Resting rim around island shortcuts and the Settings pill.
+shortcut_border = "$menu_rim_dark"
+# Outline around shortcut key labels, matching the dark cap surface.
+keycap_border = "$menu_rim_dark"
 # Resting fill on an unselected pocket slot.
 quickbar_empty_background = "$action_surface_dark"
 # Resting fill on the active pocket slot.
