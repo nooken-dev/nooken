@@ -34,7 +34,7 @@ var _drag_hotspot := Vector2i.ZERO
 var _drag_revision := 0
 var _dragging := false
 var _can_drag := false
-var can_drop_files := false
+var can_drop_on_island := false
 var _copy_hint: PanelContainer
 var _hidden := false
 var _prior_mode := Input.MOUSE_MODE_VISIBLE
@@ -54,7 +54,7 @@ func setup(native) -> void:
     if not native or not native.has_method("desktop_cursor") or DisplayServer.get_name() != "Wayland": return
     _native = native
     _can_drag = native.has_method("desktop_drag_image") and native.has_method("desktop_drag_to")
-    can_drop_files = _can_drag and native.has_method("desktop_drag_file") and native.has_method("desktop_poll_file_drop")
+    can_drop_on_island = _can_drag and native.has_method("desktop_drag_over_island") and native.has_method("desktop_drop_on_island")
     enabled = true
     _hardware = OS.get_environment("PUFFIN_CURSOR_FD_FIXED") == "1"
     get_window().mouse_exited.connect(leave)

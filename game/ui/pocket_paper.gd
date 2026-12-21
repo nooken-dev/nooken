@@ -59,7 +59,7 @@ func paste_here(destination: Dictionary) -> void:
     if db.native.has_method("desktop_clipboard_generation"):
         var generation: int = db.native.desktop_clipboard_generation()
         if generation and generation != _host_generation:
-            _watch(db.native.desktop_paste(), _received.bind(destination))
+            app.service.watch(db.native.desktop_paste(), receive_offer.bind(destination))
             return
     if _uses_windows_clipboard():
         app.service.request("clipboard_host", {}, _host_pasted.bind(destination))
@@ -71,7 +71,7 @@ func _host_pasted(data: Dictionary, destination: Dictionary) -> void:
     if data.is_empty():
         _paste_value(read_clipboard.call(), destination)
     else:
-        _received(data, destination)
+        receive_offer(data, destination)
 
 
 func _paste_value(value: Variant, destination: Dictionary) -> void:
@@ -84,25 +84,17 @@ func _paste_value(value: Variant, destination: Dictionary) -> void:
             image = image.duplicate()
             image.clear_mipmaps()
             image.convert(Image.FORMAT_RGBA8)
-        _watch(db.native.print_photo("Clipboard.png", image.get_size(), image.get_data()),
+        app.service.watch(db.native.print_photo("Clipboard.png", image.get_size(), image.get_data()),
             app.service.commit_delivery.bind(destination))
     elif value is PackedStringArray:
-        _received({"paths":value}, destination)
+        receive_offer({"paths":value}, destination)
     elif value is String and not value.is_empty():
         _paste_text(value, destination)
     else:
-        app.service.request("clipboard_files", {}, _received.bind(destination))
+        app.service.request("clipboard_files", {}, receive_offer.bind(destination))
 
 
-func _watch(response: String, callback: Callable) -> void:
-    var result: Dictionary = JSON.parse_string(response)
-    if result.has("error"):
-        app.toast(result.error, "help")
-    else:
-        app.service.callbacks[int(result.id)] = [callback, Callable()]
-
-
-func _received(data: Dictionary, destination: Dictionary) -> void:
+func receive_offer(data: Dictionary, destination: Dictionary, note_name := "Clipboard.txt") -> void:
     if data.has("paths"):
         if data.paths.size()>64:
             app.toast("Copy up to 64 files at a time.", "help")
@@ -111,12 +103,12 @@ func _received(data: Dictionary, destination: Dictionary) -> void:
         else:
             app.service.queue_import(PackedStringArray(data.paths), destination.holder, "import", destination.spot)
     elif data.has("clipboard_text"):
-        _paste_text(data.clipboard_text, destination)
+        _paste_text(data.clipboard_text, destination, note_name)
     else:
         app.service.commit_delivery(data, destination)
 
 
-func _paste_text(value: String, destination: Dictionary) -> void:
+func _paste_text(value: String, destination: Dictionary, note_name := "Clipboard.txt") -> void:
     var text := value.strip_edges()
     if not text:
         app.toast("Copy some text or a web link first.", "help")
@@ -125,7 +117,7 @@ func _paste_text(value: String, destination: Dictionary) -> void:
     elif _link(text):
         app.service.commit_delivery({"kind":"link","url":text,"name":Links.host(text).left(85)}, destination)
     else:
-        app.service.request("import", {"name":"Clipboard.txt","text":value}, app.service.commit_delivery.bind(destination))
+        app.service.request("import", {"name":note_name,"text":value}, app.service.commit_delivery.bind(destination))
 
 
 func paste():

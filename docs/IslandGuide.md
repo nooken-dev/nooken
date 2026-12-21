@@ -99,9 +99,11 @@ Linux and WSL launches also include the running game's terminal output. Lines ma
 
 ## Bring files into the world
 
-Drag a local file from a hosted app like T3 Code onto the island. Use **Floating** to expose the ground beside the app. When **Copy here** appears, release on open ground, a tabletop, a display shelf or a storage container. The original stays in place. This works for apps that offer local files through Wayland, including under WSL. Links and selected text don’t create files.
+Drag a file from a hosted Wayland app or drag an image, selected text, or a web link from the hosted browser. Use **Floating** to expose the ground beside the app. When **Copy here** appears, release on open ground, a tabletop, a display shelf or a storage container.
 
-The game remembers the drop point and orientation while it copies. Up to 64 files can arrive together, with the first at the pointer and the rest beside it. If the group won’t fit, the surface moves or you leave the area, look in **Pockets**. Press **Esc** to return to the island from the app. **Ctrl + Z** brings a placed group back into Pockets and **Ctrl + Y** restores its placement.
+Images become photo items when the browser supplies the image itself. Selected text becomes a note, and an HTTP or HTTPS address becomes a web compass. If the browser supplies only an image address, the compass keeps that address.
+
+The game remembers the drop point and orientation while it copies. Up to 64 files can arrive together, with the first at the pointer and the rest beside it. If the group won’t fit, the surface moves or you leave the area, look in **Pockets**. Press **Super + Shift + Esc** to return to the island from the app. **Ctrl + Z** brings a placed group back into Pockets and **Ctrl + Y** restores its placement.
 
 Choose **Import files** in Pockets, Locker, or an open storage window, then select files from your computer. **Ctrl + O** opens the same chooser for the current destination, or for Pockets when you’re on the island. The game copies the files. If they don’t fit, look in Pockets and then Locker. Open **Pockets → Skipped** to see which files couldn’t be copied.
 

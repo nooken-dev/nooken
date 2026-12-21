@@ -276,6 +276,12 @@ impl Jobs {
         self.submit(root, "paste".into(), None, move |context, root| source.receive(context, root))
     }
 
+    #[cfg(all(target_os = "linux", feature = "godot"))]
+    pub(crate) fn import_drop(&mut self, root: &Path, source: crate::desktop::file_drop::Transfer) -> Result<Value, String> {
+        self.prune_finished();
+        self.submit(root, "app_drop".into(), None, move |context, root| source.receive(context, root))
+    }
+
     /// Queues a preview or import from the Windows host clipboard, when available.
     ///
     /// # Errors

@@ -67,7 +67,7 @@ impl Api {
 
 pub(super) struct Application {
     pub(super) api: Rc<super::Api>,
-    display: Server,
+    pub(super) display: Server,
     nautilus: bool,
     pub(super) child: RefCell<Option<Child>>,
     pub(super) portal: RefCell<Option<files::Pipe>>,

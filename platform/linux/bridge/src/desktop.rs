@@ -22,7 +22,7 @@ mod cursor;
 mod draft_probe;
 #[cfg(feature = "godot")]
 #[path = "desktop/file_drop.rs"]
-mod file_drop;
+pub(crate) mod file_drop;
 #[path = "desktop/files.rs"]
 mod files;
 #[cfg(feature = "godot")]
@@ -1147,7 +1147,7 @@ pub(crate) struct Desktop {
     #[cfg(feature = "godot")]
     windows_clipboard_enabled: bool,
     #[cfg(feature = "godot")]
-    incoming_drop: Option<file_drop::Transfer>,
+    incoming_drop: Option<std::rc::Weak<windows::Application>>,
     #[cfg(feature = "godot")]
     upload: Option<PackedByteArray>,
     telemetry: Option<telemetry::Counters>,
