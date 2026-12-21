@@ -29,6 +29,7 @@ static func build(stage, app) -> Outlook:
     _facade(shell, Vector2.RIGHT, SIDES, style, view)
     _facade(shell, Vector2.LEFT, SIDES, style, view)
     _facade(shell, Vector2.UP, LOBBY, style, view)
+    view.fit_glazing()
     return view
 
 
@@ -92,7 +93,7 @@ static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, v
             pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             pane.position.y = 1.51
             part.add_child(pane)
-            view.dress_window(part, width, section.transform * part.transform)
+            view.dress_window(pane, width, section.transform * part.transform)
         elif role == "arch":
             _letters(part, "EXIT", Vector3(0., 2.54, .138), 1.07, .3)
 

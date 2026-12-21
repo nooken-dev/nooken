@@ -1,5 +1,6 @@
 shader_type sky;
 #include "res://plugins/external/office/atmosphere.gdshaderinc"
+#include "res://plugins/external/office/glazing.gdshaderinc"
 
 // TIME would invalidate the reflection map every frame, even when the
 // cubemap pass bypasses the cloud branch. Advance only in visible sky.
@@ -19,8 +20,7 @@ float bank(vec2 p) {
     return n+.125*value_noise(p*2.13);
 }
 
-void sky() {
-    vec3 ray=EYEDIR;
+vec3 waterfront_sky(vec3 ray, vec2 coords, bool cubemap) {
     float dusk=sin(PI*evening);
     float night=smoothstep(.52,1.,evening);
     float h=smoothstep(-.049,.55,ray.y);
@@ -35,8 +35,8 @@ void sky() {
         float orb=smoothstep(.99934,.99947,facing);
         sky=mix(sky,mix(vec3(4.,3.51,2.08),vec3(1.42,1.63,1.88),night),orb);
     }
-    if (!AT_CUBEMAP_PASS) {
-        vec2 stars=SKY_COORDS*vec2(490.,245.);
+    if (!cubemap) {
+        vec2 stars=coords*vec2(490.,245.);
         float spark=1.-smoothstep(.015,.101,length(fract(stars)-.5));
         sky+=vec3(1.6,1.77,2.)*step(.934,hash_cell(floor(stars)))*spark*night*smoothstep(.02,.24,ray.y);
         if (ray.y>0.) {
@@ -58,5 +58,16 @@ void sky() {
         if (ray.y<ridge) sky=mix(sky,air*vec3(.109,.404,.513),weight);
     }
     vec3 sea=mix(vec3(.053,.294,.447),vec3(.026,.07,.164),night);
-    COLOR=mix(mix(sea,air,.21),sky,smoothstep(-.084,-.021,ray.y));
+    return mix(mix(sea,air,.21),sky,smoothstep(-.084,-.021,ray.y));
+}
+
+void sky() {
+    // Keep the full sky in the lighting probe. Outside the cutaway use a
+    // quiet backdrop, continuous around the room even in the Builder view.
+    if (AT_CUBEMAP_PASS || through_glass(POSITION,EYEDIR,1000.)) {
+        COLOR=waterfront_sky(EYEDIR,SKY_COORDS,AT_CUBEMAP_PASS);
+    } else {
+        vec3 day=mix(vec3(.024,.054,.073),vec3(.102,.197,.206),smoothstep(-1.,.12,EYEDIR.y));
+        COLOR=mix(day,day*vec3(.23,.26,.49),evening);
+    }
 }

@@ -1,10 +1,12 @@
 shader_type spatial;
 render_mode unshaded, skip_vertex_transform, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
+#include "res://plugins/external/office/glazing.gdshaderinc"
 uniform bool snow = false;
 uniform float speed = 1.;
 uniform float size_scale = 1.;
 uniform float evening = 0.;
 varying flat float opacity;
+varying vec3 to_drop;
 
 void vertex() {
     vec4 seed=INSTANCE_CUSTOM;
@@ -31,10 +33,12 @@ void vertex() {
         view.xy+=normalize(vec2(axis.y,-axis.x)+vec2(.0001))*q.x*.025*size_scale;
     }
     opacity=alpha*(.72+.28*seed.w);
+    to_drop=mat3(INV_VIEW_MATRIX)*view;
     VERTEX=view;
 }
 
 void fragment() {
+    if (!through_glass(CAMERA_POSITION_WORLD,to_drop,1.)) discard;
     vec2 point=UV*2.-1.;
     float shape=snow ? 1.-smoothstep(.28,1.,length(point)) :
         (1.-smoothstep(.04,1.,abs(point.x)))*(1.-point.y*point.y);

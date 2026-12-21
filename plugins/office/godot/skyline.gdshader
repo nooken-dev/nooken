@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
 #include "res://plugins/external/office/atmosphere.gdshaderinc"
+#include "res://plugins/external/office/glazing.gdshaderinc"
 
 // World-space facade details. Window grids follow the two actual faces of
 // each building and the same windows stay occupied on both storeys.
@@ -89,6 +90,7 @@ void fragment() {
     vec3 world = (MODEL_MATRIX * vec4(city,1.)).xyz;
     vec3 ray=normalize(world-CAMERA_POSITION_WORLD);
     float range=length(world-CAMERA_POSITION_WORLD);
+    if (!through_glass(CAMERA_POSITION_WORLD,ray,range)) discard;
     float kind=floor(UV.x);
     float night=smoothstep(.3,.99,evening);
     float up=smoothstep(.34,.89,wall.y);

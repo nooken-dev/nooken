@@ -21,6 +21,46 @@ func _climate(time: String, weather: String, quality: int) -> void:
     await process_frame
 
 
+func _check_cutaway(city: MeshInstance3D) -> void:
+    if DisplayServer.get_name() == "headless": return
+    var stage = game.stage
+    var layers := []
+    for layer: CanvasLayer in game.find_children("*", "CanvasLayer", true, false):
+        if layer.visible:
+            layers.append(layer)
+            layer.hide()
+    # From the desk bank the cutaway leaves a strip above the north cornice.
+    # Toggle just the district so the test is independent of its palette.
+    stage.frame_screens(0., Vector3(0.,1.21,-6.5), 13., 20.)
+    await create_timer(.3).timeout
+    await RenderingServer.frame_post_draw
+    var scene := root.get_texture().get_image()
+    if _photos: scene.save_png(OUT+"outlook-cutaway.png")
+    city.hide()
+    await RenderingServer.frame_post_draw
+    var sky := root.get_texture().get_image()
+    city.show()
+    check(_changed_samples(scene, sky, 1.55) > 40, "The waterfront is visible through the north glazing")
+    check(_changed_samples(scene, sky, 3.5) == 0, "The waterfront cannot appear above the cutaway roof")
+    for layer in layers: layer.show()
+
+
+func _changed_samples(scene: Image, sky: Image, bottom: float) -> int:
+    # The camera projects into logical canvas units. Read actual image pixels
+    # even when the game is scaled to a narrow window.
+    var to_pixels := root.get_final_transform()
+    var camera: Camera3D = game.stage.camera
+    var changed := 0
+    for i in 60:
+        for j in 8:
+            var point := Vector3(lerpf(-5.,5.,i/59.), bottom+.11*j, -12.08)
+            var at := Vector2i(to_pixels * camera.unproject_position(point))
+            if not Rect2i(Vector2i.ZERO,scene.get_size()).has_point(at): continue
+            if absf(scene.get_pixelv(at).get_luminance()-sky.get_pixelv(at).get_luminance()) >= .05:
+                changed += 1
+    return changed
+
+
 func exercise() -> void:
     _photos = "--outlook" in OS.get_cmdline_user_args()
     await boot()
@@ -121,6 +161,7 @@ func exercise() -> void:
     await _climate("Night", "Clear", 3)
     check(not view._direct and sun.light_energy < day_strength * .35,
         "Night lights the towers and turns off sunbeams")
+    await _check_cutaway(city)
     await _photo("night", window, 0., 7., 4.1)
     await _photo("night-room", desks, angle, 23., 8.3)
     await _climate("Local time","Clear",2)
