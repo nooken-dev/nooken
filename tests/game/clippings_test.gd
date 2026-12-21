@@ -43,7 +43,7 @@ func exercise():
     await boot()
     prepare_pockets()
     paper = game.modules.pockets.paper
-    photo = game.modules.web_photo
+    photo = game.plugins.plugin("puffin.phone").web_photo
     paper.read_clipboard = contents
     await direct_paste()
     game.close_all()

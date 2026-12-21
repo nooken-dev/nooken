@@ -10,6 +10,7 @@ var saving := false
 var last_file := ""
 var _saved := {}
 var _writer: Thread
+var _restore_capture := Callable()
 var _file := ""
 var _panning := false
 var _pan := Vector2.ZERO
@@ -312,13 +313,16 @@ func snapshot() -> void:
     notices.hide()
     desktop.hide()
     app.ui.visible = false
+    _restore_capture = func():
+        app.ui.visible = true
+        desktop.visible = desktop_visible
+        notices.visible = notices_visible
+        if startup_visible and is_instance_valid(app.startup): app.startup.visible = true
     await RenderingServer.frame_post_draw
+    if not _restore_capture.is_valid(): return
     var image := get_viewport().get_texture().get_image()
-    app.ui.visible = true
-    desktop.visible = desktop_visible
-    notices.visible = notices_visible
-    if startup_visible and is_instance_valid(app.startup):
-        app.startup.visible = true
+    _restore_capture.call()
+    _restore_capture = Callable()
     if app.mode == "camera":
         var flash := ColorRect.new()
         U.bind_color(flash,^"color",U.config_color("photo.camera","flash_color",&"camera_overlay.flash"))
@@ -366,6 +370,19 @@ func _finish(result: int) -> void:
         app.toast("Couldn’t save your photo. " + error_string(result), "help")
     _file = ""
     set_process(not _saved.is_empty())
+
+
+func stop() -> void:
+    leave()
+    if _restore_capture.is_valid():
+        _restore_capture.call()
+        _restore_capture = Callable()
+        saving = false
+    if _writer:
+        var status: int = _writer.wait_to_finish()
+        _writer = null
+        _finish(status)
+    set_process(false)
 
 
 func _exit_tree() -> void:

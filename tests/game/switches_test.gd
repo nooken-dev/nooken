@@ -116,7 +116,7 @@ func exercise():
     check(not sound.typing_enabled(project) and not db.prefs("settings").typing_switches.has(project),"Turn it off again")
     game.close_all()
     await create_timer(.80).timeout
-    check(not sound.deck.media,"Playback hold has ended")
+    check(not sound.media_ducked,"Playback hold has ended")
     game.use("@otter")
     check(game.mode=="codex" and sound._greet_gap>0.,"Quiet hello opens Codex with no turn")
     check(not game.service.turn_id(project),"An otter greeting never sends a prompt")

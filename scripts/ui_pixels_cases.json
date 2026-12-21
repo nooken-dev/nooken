@@ -1067,6 +1067,29 @@
       "web": {"route": "watch"}
     },
     {
+      "id": "plugin-phone-settings",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_details",
+        "args": {"plugin": "puffin.phone", "title": "Phone settings"},
+        "assertions": [
+          {"target": "TogglePlugin", "expect": {"visible": true}},
+          {"target": "OpenPhotoAlbum", "expect": {"visible": true}},
+          {"target": "OpenCoveRadio", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "phone_settings"}
+    },
+    {
+      "id": "plugin-phone-defaults",
+      "category": "Plugins",
+      "native": {
+        "page": "phone_defaults",
+        "assertions": [{"target": "StockSearch", "expect": {"visible": true}}]
+      },
+      "web": {"route": "phone_defaults"}
+    },
+    {
       "id": "plugin-watch-settings",
       "category": "Plugins",
       "native": {

@@ -30,13 +30,14 @@ export function stageExtras(selection, qa) {
     const plugins = generatedFolder(join(project, 'plugins'))
     const external = generatedFolder(join(plugins, 'external'))
     const tests = generatedFolder(join(project, 'qa'))
-    const targets = known.map(name => [name, generatedFolder(join(external, name))])
+    const targets = ['phone', ...known].map(name => [name, generatedFolder(join(external, name))])
     mkdirSync(external, { recursive: true })
     for (const [name, target] of targets) {
         rmSync(target, { recursive: true, force: true })
-        if (!selected.includes(name)) continue
-        cpSync(join(source, name, 'godot'), target, { recursive: true, preserveTimestamps: true })
-        cpSync(join(source, name, 'manifest.json'), join(target, 'manifest.json'))
+        if (name !== 'phone' && !selected.includes(name)) continue
+        const pluginSource = name === 'phone' ? join(root, 'plugins', name) : join(source, name)
+        cpSync(join(pluginSource, 'godot'), target, { recursive: true, preserveTimestamps: true })
+        cpSync(join(pluginSource, 'manifest.json'), join(target, 'manifest.json'))
     }
     rmSync(tests, { recursive: true, force: true })
     if (qa) cpSync(join(root, 'tests', 'game'), tests, { recursive: true, preserveTimestamps: true })

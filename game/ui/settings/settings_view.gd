@@ -272,6 +272,7 @@ func _read_resources() -> void:
 func _audio() -> void:
     var volumes := _group("Volume",U.SM)
     for key: String in MAIN_CHANNELS:
+        if key == "music" and not app.pages.has("tuner"): continue
         options._level(volumes,key,MAIN_CHANNELS[key],true)
     _hint(volumes,"Release a slider to hear a sample. Speaker buttons mute each channel.")
     _reset = U.button(volumes,"Reset volume levels",options.reset_volumes,U.FOG,U.INK,"reload",U.TOOL)
@@ -281,7 +282,6 @@ func _audio() -> void:
     options._switch(_body,"directional","Directional sound","Hear nearby sounds from their position on the island.")
     var more := U.col(_body,U.SM)
     _link(more,"OpenSoundDetail","Footsteps & desk keys","Adjust footstep levels and try desk keypad sounds.","keyboard",app.open.bind("sound_detail"))
-    _link(more,"TuneRadio","Cove Radio","Choose a station or play a song.","note",app.open.bind("tuner"))
 
 
 func _open_hud_editor() -> void:

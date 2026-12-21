@@ -3,7 +3,6 @@ extends RefCounted
 ## change when a window is detached, so actions always resolve the token again.
 const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
-const RADIO := "island-radio"
 const RECORD := "island-media"
 var dock
 var space
@@ -26,11 +25,7 @@ func _phone_open() -> bool:
     return game.mode == "phone" and game.args.get("phone_tab") == "controls"
 
 func _local(items: Dictionary) -> void:
-    if game.work_focus.active or not game.modules.has("tuner"): return
-    var radio = game.sound.deck
-    if radio.ready() and (not radio.quiet() or (_open() and radio.paused and sources.has(RADIO))):
-        items[RADIO] = {"name":"Cove Radio","title":radio.TRACKS[radio.current][0],"icon":"radio",
-            "playing":not radio.quiet(),"muted":false,"can_pause":true,"id":radio.current}
+    if game.work_focus.active or not game.modules.has("media"): return
     var player = game.modules.media
     if player.device and player.ready() and not player.player.get("ended",false):
         items[RECORD] = {"name":game.db.title(player.device),"title":game.db.title(player.source),
@@ -187,7 +182,7 @@ func _row(parent: Control, token: String, item: Dictionary, compact := false) ->
     var body := U.row(jump,U.GAP)
     U.fill(body,U.SNUG)
     U.texture(body,space.desk.controls._icon(item.icon) if item.has("owner") else
-        game.ui.badge("radio" if token==RADIO else item.icon),U.ICON_LG if compact else U.ICON_XL)
+        game.ui.badge(item.icon),U.ICON_LG if compact else U.ICON_XL)
     var lines := U.col(body,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(lines)
     var where := item.name as String
@@ -224,7 +219,6 @@ func _jump(token: String, item: Dictionary) -> void:
     dock.dismiss()
     if true in game.plugins.call_hook(&"sound_source_open", [token,item]): return
     match token:
-        RADIO: game.open("tuner")
         RECORD: game.open("media")
         _:
             if not space.find_window(token):
@@ -236,8 +230,6 @@ func _jump(token: String, item: Dictionary) -> void:
 func _act(token: String, item: Dictionary, action: String) -> void:
     if sources.get(token)!=item: return
     match token:
-        RADIO:
-            if game.sound.deck.current==item.id: game.modules.tuner._toggle()
         RECORD:
             var player = game.modules.media
             if player.source!=item.id: return

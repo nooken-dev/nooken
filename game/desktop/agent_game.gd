@@ -4,7 +4,6 @@ extends RefCounted
 const Options = preload("res://ui/options.gd")
 const Wardrobe = preload("res://ui/settings/wardrobe.gd")
 const Switches = preload("res://ui/settings/switches.gd")
-const Deck = preload("res://audio/deck.gd")
 const WEATHER := {"clear":"Clear", "sun":"Clear", "sunny":"Clear", "sunny day":"Clear",
     "rain":"Rain", "rainy":"Rain", "rainy day":"Rain", "raining":"Rain",
     "snow":"Snow", "snowing":"Snow", "snowy":"Snow", "snowy day":"Snow"}
@@ -23,7 +22,10 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
         "puffin_set_graphics": return _set_graphics(game, args)
         "puffin_set_sound": return _set_sound(game, args)
         "puffin_set_outfit": return _set_outfit(game, args)
-        "puffin_radio": return _set_radio(game, args)
+        "puffin_radio":
+            var replies: Array = game.plugins.call_hook(&"agent_radio", [args])
+            if replies.is_empty(): return {"error": "Cove Radio is unavailable. Enable the Phone plugin in Settings."}
+            return replies[0] if replies[0].has("error") else _save(game, replies[0])
     return {}
 
 static func _name(value) -> String:
@@ -52,6 +54,7 @@ static func _graphics(game) -> Dictionary:
 static func _sound(game) -> Dictionary:
     var result := {"directional":game.sound.placement.enabled}
     for key in Options.VOLUMES:
+        if key == "music" and not game.pages.has("tuner"): continue
         result[key] = game.modules.options._level_percent(key)
     var index := Switches.IDS.find(game.sound.switches.get(game.db.active,""))
     result.switch = Switches.TITLES[maxi(0,index)]
@@ -65,24 +68,14 @@ static func _outfit(game) -> Dictionary:
     game.plugins.call_hook(&"outfit_values",[result])
     return result
 
-static func _radio(game) -> Dictionary:
-    var tuner = game.modules.tuner
-    var deck = game.sound.deck
-    return {"station":deck.channel, "track":deck.current, "paused":deck.paused,
-        "position":deck.position, "duration":deck.duration, "ready":deck.ready(),
-        "muted":deck.volume <= 0., "quiet_for_work":deck.desk, "quiet_for_media":deck.media,
-        "play_at_work":tuner._allow(), "separate":tuner._separate(game.db.active)}
-
 static func _settings(game) -> Dictionary:
     var result := _sky(game)
     result.graphics = _graphics(game)
     result.sound = _sound(game)
     result.outfit = _outfit(game)
-    result.radio = _radio(game)
     result.choices = {"weather":Options.WEATHER, "lighting":Options.LIGHTS, "quality":Options.QUALITY,
-        "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "stations":Deck.NAMES,
-        "app_theme":Options.APP_THEMES,
-        "playlists":Deck.LISTS, "tracks":Deck.TRACKS}
+        "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "app_theme":Options.APP_THEMES}
+    game.plugins.call_hook(&"agent_settings", [result])
     game.plugins.call_hook(&"outfit_choices",[result.choices])
     return result
 
@@ -145,6 +138,8 @@ static func _set_sound(game, args: Dictionary) -> Dictionary:
     var changes := {}
     for key in args:
         var value = args[key]
+        if key == "music" and not game.pages.has("tuner"):
+            return {"error": "Cove Radio is unavailable. Enable the Phone plugin in Settings."}
         if Options.VOLUMES.has(key):
             if not (value is int or value is float) or not is_finite(value) or value < 0 or value > 100 or int(value) != value:
                 return {"error":"Use whole percentages from 0 to 100."}
@@ -188,69 +183,3 @@ static func _set_outfit(game, args: Dictionary) -> Dictionary:
     if changes: game.stage.features(changes.has("outfit"))
     if accessory_changes: game.plugins.call_hook(&"outfit_apply",[accessory_changes])
     return _save(game,_outfit(game))
-
-static func _radio_key(value, entries: Dictionary) -> String:
-    var text := _name(value)
-    for key in entries:
-        var label = entries[key]
-        if label is Array: label = label[0]
-        if text == _name(key) or text == _name(label): return key
-    return ""
-
-static func _set_radio(game, args: Dictionary) -> Dictionary:
-    if not args: return {"error":"Supply playback settings, or read puffin_settings."}
-    var tuner = game.modules.tuner
-    var deck = game.sound.deck
-    var db = game.db
-    var station := ""
-    var track := ""
-    var action := ""
-    for key in args:
-        match key:
-            "station":
-                station = _radio_key(args.station,Deck.NAMES)
-                if not station: return {"error":"Unknown station. See puffin_settings."}
-            "track":
-                track = _radio_key(args.track,Deck.TRACKS)
-                if not track: return {"error":"Unknown song. See puffin_settings."}
-            "play_at_work","separate":
-                if not args[key] is bool: return {"error":"Expected a true or false preference."}
-            "action":
-                if not args.action is String or args.action not in ["play","pause","next","previous"]:
-                    return {"error":"Choose play, pause, next or previous."}
-                action = args.action
-            "position":
-                var v = args.position
-                if not (v is int or v is float) or not is_finite(v) or v < 0 or v > 86400:
-                    return {"error":"Choose a position in seconds."}
-            _: return {"error":"Unknown radio setting."}
-    if station and track and track not in Deck.LISTS[station]:
-        return {"error":"Choose a song from this station or omit the station."}
-    if action in ["next","previous"] and (station or track or args.has("position")):
-        return {"error":"Use next or previous separately from station, track and seek."}
-    if args.has("position") and (station or track or args.has("separate") or not deck.ready() or args.position > deck.duration):
-        return {"error":"Seek within a loaded song, separately from station, track and corner changes."}
-    # Match the tuner page's shared/corner transition without constructing its UI.
-    if args.has("separate") and args.separate != tuner._separate(db.active):
-        if args.separate:
-            tuner.remember()
-            db.settings.radio_corners[db.active] = {}
-        else:
-            db.settings.radio_corners.erase(db.active)
-            tuner._listen(db.active)
-    if args.has("play_at_work"):
-        var desks: Dictionary = db.settings.get("radio_desks",{})
-        if args.play_at_work: desks[db.active] = true
-        else: desks.erase(db.active)
-        db.settings.radio_desks = desks
-        tuner._focus_changed()
-    if track and not station and track not in Deck.LISTS[deck.channel]: station = "island"
-    if action in ["play","next","previous"] or ((station or track) and action != "pause"):
-        tuner._unmute()
-    if station and station != deck.channel: deck.change(station)
-    if track: deck.start(track)
-    if action == "pause": deck.paused = true
-    if action in ["next","previous"]: deck.step(1 if action == "next" else -1)
-    if args.has("position"): deck.seek(args.position)
-    tuner.remember()
-    return _save(game,_radio(game))

@@ -79,6 +79,7 @@ func practicing(lesson: int) -> bool:
 func _available(lesson: int) -> bool:
     if lesson == Step.KEYS: return _left_key() != "" or _right_key() != ""
     if lesson in WINDOWS: return _windows != null
+    if lesson == Step.PHONE: return _app.pages.has("phone")
     if lesson == Step.CORNERS: return _app.work_corners() != null
     if lesson == Step.VISOR: return _app.monitors.spatial_available()
     if lesson in AGENT_STEPS: return _agents.available()

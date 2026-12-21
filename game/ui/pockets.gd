@@ -28,7 +28,7 @@ var paper=preload("res://ui/pocket_paper.gd").new()
 
 func setup(controller):
     app=controller;db=app.db;ui=app.ui
-    app.pages.merge({"item":item,"bag":bag,"storage":storage,"search":search,"rename":rename_item,"album":album,"send_to":send_to,
+    app.pages.merge({"item":item,"bag":bag,"storage":storage,"search":search,"rename":rename_item,"send_to":send_to,
         "customize":customize,"import_issues":import_issues,"pocket_slots":pocket_slots})
     app.screen_change.connect(func(prev,_to):
         if prev=="storage":panes.clear())
@@ -36,13 +36,13 @@ func setup(controller):
     app.service.inventory_changed.connect(inventory_updated)
 
 func inventory_updated():
-    if app.mode in ["bag","storage","search","album"] and not _refresh_scheduled:
+    if app.mode in ["bag","storage","search"] and not _refresh_scheduled:
         _refresh_scheduled=true
         _refresh.call_deferred()
 
 func _refresh():
     _refresh_scheduled=false
-    if app.mode in ["bag","storage","search","album"]:app.redraw()
+    if app.mode in ["bag","storage","search"]:app.redraw()
 
 func _menu(title:String,subtitle:="",scrollable:=false)->VBoxContainer:
     var book:=Book.new()
@@ -83,7 +83,7 @@ func _new_list(parent:Control,cols:int):
     var inset=U.pad(scroll,U.SNUG,U.SNUG)
     U.stretch(inset)
     list=U.col(inset,U.SM)
-    grid=Layout.tiles(list,cols,U.WIDE if app.mode=="album" else U.TILE_MD)
+    grid=Layout.tiles(list,cols,U.TILE_MD)
     _limit=cols*14
     item_buttons.clear()
 
@@ -91,7 +91,7 @@ func _slot_badge(tile:Button,number:String):
     var dot=U.badge(tile,number,U.FRAME_RIM,U.KEYCAP,U.MICRO)
     U.anchor(dot,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-U.px(U.XS),U.px(U.XS)))
 
-func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.NORMAL):
+func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.NORMAL,art_size:=U.EMBLEM):
     var belongs:bool=db.hand==o.id
     var tile=U.button(target,"",callback,U.FACE,U.INK,"",height,0,U.R_CONTROL)
     U.style_shortcut(tile,belongs,U.R_CONTROL)
@@ -104,20 +104,11 @@ func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.N
     U.fill(contents,U.SNUG)
     var filename:String=db.title(o.id)
     tile.accessibility_name=filename
-    var art_size:=U.ROW_LG if app.mode=="album" else U.EMBLEM
     U.texture(contents,U.Art.item(db,o),art_size)
     Layout.caption(tile,contents,filename,belongs).name="FileTitle"
     if special:_slot_badge(tile,special)
-    if app.mode=="album":
-        tile.gui_input.connect(_inspect_button.bind(tile,o.id))
-        tile.tooltip_text+="\nRight-click for details"
     item_buttons[o.id]=tile
     return tile
-
-func _inspect_button(event:InputEvent,tile:Button,id:String):
-    if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
-        tile.accept_event()
-        app.open("item",{"id":id})
 
 func _footer(frame:Control,show_import:=true):
     var row=Layout.tiles(frame,3,U.WIDE,U.SM)
@@ -284,16 +275,6 @@ func import_issues(params:Dictionary):
     U.button(line,"Done",app.back,U.PINE,U.WHITE,"check")
     _focus_popup(frame)
 
-func album(params:Dictionary):
-    var frame=_menu("Photo album","Select a print to view it or put it into a frame.")
-    var line=U.row(frame,U.GAP)
-    search_bar=U.input(line,"Find a photo",params.get("query",""))
-    U.button(line,"New photo",app.open.bind("camera"),U.ACTIVE,U.ACTIVE_INK,"camera")
-    _new_list(frame,3)
-    _footer(frame)
-    search_bar.text_changed.connect(_filter)
-    _filter(search_bar.text)
-
 func _first(_text:String,travel:bool):
     if not _filtered:return
     var id:String=_filtered[0].id
@@ -358,7 +339,6 @@ func _filter(text:String):
                 _slot_badge(empty,str(i+1))
         return
     for o:Dictionary in entries:
-        if app.mode=="album" and o.kind!="photo":continue
         if searching:
             var spec:Dictionary=db.catalog[o.kind]
             match category:
@@ -372,9 +352,7 @@ func _filter(text:String):
                     if not spec.get("room",false):continue
                 "Storage":
                     if spec.get("capacity",0)<2 and o.kind!="cabinet":continue
-        if needle:
-            var label:String=(db.title(o.id)+" "+db.catalog[o.kind].name+" "+o.kind+" "+db.location(o.id)+" "+o.get("filename","")+" "+db.source_name(o)).to_lower()
-            if not needle in label:continue
+        if not matches_item(o, needle):continue
         _filtered.append(o)
     if searching:
         _filtered.sort_custom(func(a,b):return _sort_order(a)<_sort_order(b))
@@ -385,14 +363,19 @@ func _filter(text:String):
         var o:Dictionary=_filtered[i]
         if searching:_result(o)
         else:
-            var action=app.open.bind("photo" if app.mode=="album" else "item",{"id":o.id})
+            var action=app.open.bind("item",{"id":o.id})
             var quick:int=ui.quick.find(o.id)+1
             var badge: String=str(quick) if quick>0 and app.mode=="bag" else ""
-            if app.mode=="album":
-                _tile(grid,o,action,badge,U.TILE_LG)
-            else:_tile(grid,o,action,badge)
+            _tile(grid,o,action,badge)
     if _filtered.size()>_limit:
         U.button(grid,"More…",_more,U.MINT,U.PINE,"down",U.LARGE)
+
+func matches_item(item: Dictionary, needle: String) -> bool:
+    if needle.is_empty(): return true
+    var label: String = db.title(item.id) + " " + db.catalog[item.kind].name + " " + item.kind + " " \
+        + db.location(item.id) + " " + item.get("filename", "") + " " + db.source_name(item)
+    return needle in label.to_lower()
+
 
 func _more():
     _limit+=70
@@ -682,8 +665,6 @@ func item(params:Dictionary):
         _item_action(id,buttons,"USB port",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
     elif o.kind=="debug_console":
         _item_action(id,buttons,"Use console",app.use.bind(id),U.PINE,U.WHITE,"terminal",U.LARGE).name="UseDebugConsole"
-    elif o.kind=="tuner":
-        _item_action(id,buttons,"Tune Cove Radio",app.open.bind("tuner",{"id":id}),U.PINE,U.WHITE,"note",U.LARGE)
     elif o.kind=="cabinet":
         _item_action(id,buttons,"Island archive",app.open.bind("archive"),U.PINE,U.WHITE,"folder",U.LARGE)
     elif o.kind in ["sorter","plotter","nas","toolbox"]:

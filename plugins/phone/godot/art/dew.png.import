@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6mrcchhshs84"
-path="res://.godot/imported/low_tide.png-5531e772f9cf4a1ebd833ba988cde753.ctex"
+uid="uid://cqakqqlv0ilnc"
+path="res://.godot/imported/dew.png-b2ef929e66e85b47e46b8aca07287c0c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/low_tide.png"
-dest_files=["res://.godot/imported/low_tide.png-5531e772f9cf4a1ebd833ba988cde753.ctex"]
+source_file="res://plugins/external/phone/art/dew.png"
+dest_files=["res://.godot/imported/dew.png-b2ef929e66e85b47e46b8aca07287c0c.ctex"]
 
 [params]
 

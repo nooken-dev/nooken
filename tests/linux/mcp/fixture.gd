@@ -55,12 +55,16 @@ class Stand extends Node3D:
     func is_focused(): return mode != Mode.WALK
     func altitude(_point): return 0.
 
-# The fixture has no plugin host. Use the headset’s own validation for
-# spatial screens and keep equipment changes on the fixture actor.
+# The fixture exercises plugin contributions without opening UI.
 class Accessories:
     var headset := preload("res://plugins/bundled/visor/headset.gd").new()
+    var radio
+    var radio_agent = load("res://plugins/external/phone/agent.gd")
+
     func call_hook(hook: StringName, params: Array) -> Array:
         match hook:
+            &"agent_settings": radio_agent.describe(params[0], radio)
+            &"agent_radio": return [radio_agent.change(params[0], radio)]
             &"outfit_validate": return [headset._outfit_validate(params[0],params[1])]
             &"outfit_values": headset._outfit_values(params[0])
             &"outfit_apply":
@@ -72,6 +76,7 @@ var windows = preload("res://runtime/window_layout.gd").new()
 var stage := Stand.new()
 var monitors := stage
 var feeds := Worker.new()
+var pages := {"tuner": true}
 var modules := {"crew":feeds,"editor":stage,"watch":{"worn":true,"band":0}}
 var sound
 var trail := []
@@ -97,7 +102,8 @@ func set_visor(equipped, _save_now):
 func apply_settings():
     stage.weather.mode = db.settings.get("weather","Clear")
     wall_clock_mode = db.settings.get("lighting","Day")
-    sound.set_mix(db.settings.get("effects",.73),db.settings.get("ambience",.57),db.settings.get("music",.42))
+    sound.set_mix(db.settings.get("effects",.73),db.settings.get("ambience",.57))
+    if plugins.radio: plugins.radio.sync_volume()
     sound.switches = db.settings.get("typing_switches",{})
 
 func setup_settings():
@@ -113,18 +119,19 @@ func setup_settings():
     options._fps = PanelContainer.new()
     options._fps.hide()
     options.add_child(options._fps)
-    options.add_child(options.photo)
     root.add_child(options)
     modules.options = options
     apply_settings()
     db.settings.radio_corners = {}
-    var tuner = load("res://ui/tuner.gd").new()
+    var tuner = load("res://plugins/external/phone/tuner.gd").new()
     tuner.app = self
     tuner.db = db
     tuner.sound = sound
-    tuner.deck = sound.deck
     root.add_child(tuner)
-    modules.tuner = tuner
+    tuner.set_process(false)
+    tuner.setup_playback()
+    plugins.radio = tuner
+    process_frame.connect(func(): tuner.deck.tick(root.get_process_delta_time()))
     tuner._listen(db.active)
 
 func _initialize():
@@ -227,7 +234,7 @@ func boot():
                 return
             var good: bool = sky_ok and stage.player.style == 2 and stage.player.visor_equipped
             good = good and saved.get("quality") == 1 and saved.get("fps") == true and not db.vsync_enabled()
-            good = good and saved.get("typing_switches",{}).get(db.active) == "felt" and is_equal_approx(sound.deck.volume,.30)
+            good = good and saved.get("typing_switches",{}).get(db.active) == "felt" and is_equal_approx(plugins.radio.deck.volume,.30)
             good = good and saved.get("radio_paused") == true and saved.radio_corners.get(db.active,{}).get("song") == "lanterns"
             good = good and screen.position.is_equal_approx(Vector3(1.,2.,1.)) and db.undo_stack.size() == 1 and db.undo(true,db.area).is_empty()
             good = good and feeds.reports == ["web","read","search","carry","command","question","done","idle","edit","done"]

@@ -71,7 +71,7 @@ func exercise():
     check(field("PhoneUpdates").has_focus(), "Selecting Updates keeps the navigation button focused")
     for i in 30:
         game.toast("Delivery %d arrived at the harbor" % i, "bag")
-    check(game.ui.handset._notices.size() == 24, "Cap the history to the most recent 24 notifications")
+    check(game.plugins.plugin("puffin.phone").handset._notices.size() == 24, "Cap the history to the most recent 24 notifications")
     await capture("phone_updates")
     scroll = field("PhoneScroll") as ScrollContainer
     scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
@@ -80,7 +80,7 @@ func exercise():
         "A full notification list scrolls while the tabs stay inside the bezel")
     scroll.scroll_vertical = 0
     await press("PhoneClear")
-    check(game.ui.handset._notices.is_empty(), "Clear the recent notifications")
+    check(game.plugins.plugin("puffin.phone").handset._notices.is_empty(), "Clear the recent notifications")
     check(field("PhoneUpdates").has_focus(), "Clearing updates returns focus to the Updates tab")
     await press("PhoneControls")
     var viewport: Vector2 = game.ui.overlay.size

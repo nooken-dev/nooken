@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlongw1amjcu3"
-path="res://.godot/imported/fog.png-9f42d90ffd661ba29ab919952e0b5a90.ctex"
+uid="uid://ceglf6evrjhqc"
+path="res://.godot/imported/cove.png-ac43eee9b7cc52eb81ed83f06295b4ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/fog.png"
-dest_files=["res://.godot/imported/fog.png-9f42d90ffd661ba29ab919952e0b5a90.ctex"]
+source_file="res://plugins/external/phone/art/cove.png"
+dest_files=["res://.godot/imported/cove.png-ac43eee9b7cc52eb81ed83f06295b4ae.ctex"]
 
 [params]
 

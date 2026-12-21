@@ -22,7 +22,7 @@ func _until(ready: Callable, timeout := 4.) -> bool:
 func run_desks():
     db.settings.weather = "Rain"
     game.apply_settings()
-    var deck = game.sound.deck
+    var deck = game.plugins.plugin("puffin.phone").radio.deck
     var rain = game.stage.weather._audio
     # Changing the weather retunes the island station asynchronously. Wait for
     # the incoming track, since the outgoing track can still be playing.
@@ -49,7 +49,7 @@ func run_desks():
     mode.leave()
     check(_engine()==_before and root.get_camera_3d()==camera,"Repeated calls restore the original camera and engine settings")
     check(await _until(func(): return game.stage.clock>clock and radio.playing and rain.playing),"Weather, radio and island resume")
-    game.modules.tuner._toggle()
+    game.plugins.plugin("puffin.phone").radio._toggle()
     AudioServer.set_bus_mute(0,true)
     check(await _until(func(): return radio.stream_paused),"Manual radio pause is active")
     for i in 8:
@@ -59,7 +59,7 @@ func run_desks():
         await process_frame
     check(radio.stream_paused and deck.paused and db.settings.radio_paused and AudioServer.is_bus_mute(0),"Repeated toggles preserve manual pauses and mute")
     AudioServer.set_bus_mute(0,_before[4])
-    game.modules.tuner._toggle()
+    game.plugins.plugin("puffin.phone").radio._toggle()
     await _media(false)
     await _media(true)
     await _reports()

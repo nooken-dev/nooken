@@ -91,8 +91,8 @@ func _started(game: Node) -> void:
     if addon_issue: push_warning(addon_issue)
     else: _addons = demo
     _preferences = game.db.settings.duplicate(true)
-    _notices = game.ui.handset._notices.duplicate(true)
-    _unread_notices = game.ui.handset._unread
+    _notices = game.plugins.plugin("puffin.phone").handset._notices.duplicate(true)
+    _unread_notices = game.plugins.plugin("puffin.phone").handset._unread
     game.force_input = _options.get("capture", false)
     if _options.get("capture", false):
         game.world_rendering.sample_fps = clampi(int(_options.get("sample_fps", 0)), 0, 240)
@@ -219,9 +219,9 @@ func _reset() -> void:
     _game.db.native.reset_system_fixture()
     _game.modules.options.player_update.set_offline_state("idle")
     _game.ui.dismiss_toast()
-    _game.ui.handset._notices = _notices.duplicate(true)
-    _game.ui.handset._unread = _unread_notices
-    _game.ui.handset._update_badge()
+    _game.plugins.plugin("puffin.phone").handset._notices = _notices.duplicate(true)
+    _game.plugins.plugin("puffin.phone").handset._unread = _unread_notices
+    _game.plugins.plugin("puffin.phone").handset._update_badge()
     if _game.db.native.reset_shortcuts() and _game.modules.has("app_library"):
         _game.modules.app_library.refresh(true)
     if _game.modules.has("agent_access"):

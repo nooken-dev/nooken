@@ -654,8 +654,8 @@
      var action: String = app.args.get("session_action", "")
      if action:
          app.reload_session(action)
---- a/audio/deck.gd
-+++ b/audio/deck.gd
+--- a/plugins/external/phone/deck.gd
++++ b/plugins/external/phone/deck.gd
 @@ -92,6 +92,8 @@
      if _worker:return true
      var f=path(key)

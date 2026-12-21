@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn5ihr6rbo2sf"
-path="res://.godot/imported/paperboats.png-cac210d13badd53a01661302da0876ca.ctex"
+uid="uid://dwom0gid360te"
+path="res://.godot/imported/ink.png-37f702d1d791ca559996317c8a914e36.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/paperboats.png"
-dest_files=["res://.godot/imported/paperboats.png-cac210d13badd53a01661302da0876ca.ctex"]
+source_file="res://plugins/external/phone/art/ink.png"
+dest_files=["res://.godot/imported/ink.png-37f702d1d791ca559996317c8a914e36.ctex"]
 
 [params]
 

@@ -1626,6 +1626,22 @@ frame.onload = () => {
     check(doc.body.dataset.view === 'hud_shortcuts' && get('[data-hud-selected]').dataset.hudSelected === shortcut.dataset.go,
           'Right-click opens Edit HUD at the selected shortcut')
     bay.go('hud',true)
+    bay.go('phone_settings',true)
+    check(get('[data-go=phone_defaults]') && get('[data-go=album]') && get('[data-go=tuner]'),
+          'Phone plugin settings provide access to the defaults, album and radio')
+    get('[data-go=phone_defaults]').click()
+    input('[data-filter=stock]','opening_tab')
+    check(doc.body.dataset.view==='phone_defaults' && doc.querySelector('[data-path="ui.phone.opening_tab"]'),
+          'Phone defaults show the opening tab')
+    get('#trail [data-act=back]').click()
+    get('[data-key=phonePlugin]').click()
+    bay.go('hud',true)
+    check(!doc.querySelector('[data-go=phone],.hud-corner [data-go=camera],.hud-corner [data-go=tuner]'),
+          'Disabling Phone removes its island and HUD shortcuts')
+    bay.go('phone_settings',true)
+    get('[data-key=phonePlugin]').click()
+    bay.go('hud',true)
+    check(doc.querySelector('.hud-home [data-go=phone]'),'Re-enabling Phone restores its HUD action')
     const update = 'The catalog layout is ready.'
     win.toast(update)
     get('.hud-home [data-go=phone]').click()

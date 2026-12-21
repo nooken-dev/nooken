@@ -135,8 +135,8 @@ func exercise() -> void:
         await _fail("A game configuration override prevents the requested appearance.")
         return
     _settings = db.settings.duplicate(true)
-    _notices = game.ui.handset._notices.duplicate(true)
-    _unread_notices = game.ui.handset._unread
+    _notices = game.plugins.plugin("puffin.phone").handset._notices.duplicate(true)
+    _unread_notices = game.plugins.plugin("puffin.phone").handset._unread
     if OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG") == "1":
         var shelf := AssetSample.named_table_shelf(db.objects)
         if not shelf.is_empty():
@@ -383,9 +383,9 @@ func _reset_case() -> String:
     var printer_issue := _printer.reset()
     if printer_issue: return printer_issue
     game.ui.dismiss_toast()
-    game.ui.handset._notices = _notices.duplicate(true)
-    game.ui.handset._unread = _unread_notices
-    game.ui.handset._update_badge()
+    game.plugins.plugin("puffin.phone").handset._notices = _notices.duplicate(true)
+    game.plugins.plugin("puffin.phone").handset._unread = _unread_notices
+    game.plugins.plugin("puffin.phone").handset._update_badge()
     return ""
 
 

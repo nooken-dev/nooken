@@ -30,6 +30,9 @@ tutorial_enabled = true
 agent_tools_enabled = true
 
 [plugins]
+# Show the Phone and its camera, album and Cove Radio on profiles without a saved choice.
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+phone_enabled = true
 # Default for the bundled Puffin Watch on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 watch_enabled = true
@@ -330,20 +333,6 @@ quickbar_dense_gap_px = -1
 quickbar_icon_padding_px = 9.0
 # Default opacity behind a new modal dialog (0–1). Some panels set their own opacity.
 dialog_backdrop_opacity = 0.31
-
-[ui.phone]
-# Maximum phone width in UI pixels (330–730). The frame also fits the current window.
-max_width_px = 710
-# Maximum phone height in UI pixels (350–940). The frame also fits the current window.
-max_height_px = 748
-# Opacity of the backdrop while the phone is open (0–1).
-backdrop_opacity = 0.0
-# Default tab the next time the phone opens. Choose controls, island, or updates.
-opening_tab = "controls"
-# Number of recent updates to retain (1–80).
-notice_limit = 24
-# Time in milliseconds to suppress consecutive identical notices (0–60000). Zero keeps duplicates.
-duplicate_notice_ms = 4000
 
 [ui.watch]
 # Seconds between Watch reads (0.1–1.25). Applies on save.
@@ -738,36 +727,6 @@ pitch = 52.0
 selection_distance = 8.2
 # Downward pitch in degrees when opening Builder with a specific item selected, from 18 to 83.
 selection_pitch = 44.0
-
-[photo.camera]
-# Closest permitted orbit distance in metres, from 1 to 80. Applies live.
-min_zoom_distance = 3.31
-# Farthest permitted orbit distance in metres, from 1 to 80. Raised to the minimum if lower. Applies live.
-max_zoom_distance = 21.0
-# Wide lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
-wide_distance = 17.35
-# Standard lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
-standard_distance = 10.72
-# Zoomed lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
-zoom_in_distance = 5.36
-# Close lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
-close_distance = 3.57
-# Mouse pan sensitivity while taking pictures, from 0.1 to 4 times normal.
-pan_speed = 1.0
-# Camera pan response per second, from 1 to 100.
-pan_response = 20.0
-# Flash fade time in seconds, from 0 to 2.
-flash_seconds = 0.18
-
-[photo.web_crop]
-# Smallest magnification in the web screenshot crop view, relative to fitting the image, from 0.25 to 12.
-min_zoom = 1.0
-# Largest magnification in the web screenshot crop view, from 0.25 to 12 and no smaller than min_zoom.
-max_zoom = 6.0
-# Magnification multiplier per wheel notch, from 1.01 to 3.
-wheel_zoom_factor = 1.24
-# Magnification multiplier for each zoom button press, from 1.01 to 3.
-button_zoom_factor = 1.33333
 
 [photo.fabric_crop]
 # Smallest magnification of a photograph in the fabric pattern crop, from 1 to 12.
@@ -1355,26 +1314,6 @@ typing_burst_ms = 150
 click_burst_ms = 32
 # Interval between polls during an input burst, in microseconds from 500 to 16000.
 burst_poll_interval_us = 1500
-
-[audio.radio]
-# Default Cove Radio station. Choose "island", "sun", "jazz", "studio" or "quiet". Saved stations follow the profile policy.
-station = "island"
-# Start Cove Radio paused. A saved selection follows the profile policy.
-radio_paused = false
-# Keep Cove Radio playing while working by default. Each corner can keep a saved choice.
-play_at_work = false
-# Normal crossfade duration in seconds when a new track starts, from 0.01 to 8.
-crossfade_seconds = 0.84
-# Fade duration in seconds when radio pauses, mutes or yields to other media, from 0.01 to 4.
-pause_fade_seconds = 0.19
-# Advance a radio track this many seconds before the end, from 0 to 3 and limited on short tracks.
-advance_early_seconds = 0.95
-# Spin rate of the illustrated station sleeve disc in radians per second, from 0 to 8.
-sleeve_spin_radians_per_second = 0.92
-# Minimum time between sleeve disc redraws in seconds, from 0.01 to 0.12.
-sleeve_frame_interval_seconds = 0.033
-# Slide-in duration of a new sleeve in seconds, from 0 to 3.
-sleeve_slide_seconds = 0.34
 
 [audio.ducking]
 # Pause the radio and lower ambience while videos, browser audio or local media play.

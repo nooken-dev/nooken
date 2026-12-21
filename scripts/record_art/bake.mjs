@@ -9,7 +9,7 @@ import { covers } from './covers.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const scratch = join(here, '.proof')
-const dest = join(here, '../../game/audio/art')
+const dest = join(here, '../../plugins/phone/godot/art')
 const command =
   process.env.GODOT ??
   (process.platform === 'win32'

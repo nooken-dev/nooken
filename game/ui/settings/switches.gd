@@ -104,7 +104,7 @@ func refresh():
         cap.queue_redraw()
     if chosen<=0:hint.text="Choose a switch to hear it and use it for this corner’s desk keys."
     elif not app.sound.typing_enabled(corner):hint.text="Raise Sound effects and Desk keys to hear this corner’s keys."
-    elif app.sound.deck.media:hint.text="Typing sounds pause during browser or media playback."
+    elif app.sound.media_ducked:hint.text="Typing sounds pause during browser or media playback."
     else:hint.text="Press a desk key to hear the selected switch."
 
 func select(index:int):

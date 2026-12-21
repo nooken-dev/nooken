@@ -1,5 +1,5 @@
 extends Node
-## Preferences, personalisation and the phone camera. Each page owns its view.
+## Preferences and personalisation. Each page owns its view.
 ## Keep the current island and native jobs alive while switching between pages.
 const U = preload("res://ui/paint.gd")
 const SettingsView := preload("res://ui/settings/settings_view.gd")
@@ -59,7 +59,6 @@ var plugin_settings := preload("res://ui/settings/plugin_settings.gd").new()
 var hud_animation := preload("res://ui/settings/hud_animation.gd").new()
 var _preview: WindowPreview
 var dock_editor := preload("res://ui/settings/dock_editor.gd").new()
-var photo := preload("res://ui/settings/photo.gd").new()
 var _fps: PanelContainer
 var _reading: Label
 var _timer := 0.
@@ -80,7 +79,7 @@ func setup(controller) -> void:
     ui = app.ui
     U.watch_palette(self,glove.refresh_palette)
     app.pages.merge({
-        "settings": settings, "help": help, "style": style, "camera": camera, "stock_settings": stock_settings,
+        "settings": settings, "help": help, "style": style, "stock_settings": stock_settings,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
         "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw,
         "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw,
@@ -94,8 +93,6 @@ func setup(controller) -> void:
     plugin_settings.setup(self)
     hud_animation.setup(self)
     dock_editor.setup(self)
-    add_child(photo)
-    photo.setup(app)
     app.screen_change.connect(_changing_page)
     app.tick.connect(_tick)
     app.applied_settings.connect(_refresh_preferences)
@@ -134,7 +131,7 @@ func _tick(delta: float) -> void:
         app.redraw()
 
 
-func _changing_page(previous: String, next: String) -> void:
+func _changing_page(previous: String, _next: String) -> void:
     if previous == "system_panel":
         system.leave()
     if previous == "connections":
@@ -144,8 +141,6 @@ func _changing_page(previous: String, next: String) -> void:
     if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings","window_settings","phone"]:
         clear_preferences()
     if previous == "settings": _settings = null
-    if previous == "camera" and next != "camera":
-        photo.leave()
 
 
 func _input(event: InputEvent) -> void:
@@ -628,7 +623,9 @@ func _level(parent: Control, key: String, title: String, quick := false) -> void
 
 
 func _preview_audio(changed: bool, key: String) -> void:
-    if changed and _level_percent(key) > 0: app.sound.preview_level(key)
+    if changed and _level_percent(key) > 0:
+        app.sound.preview_level(key)
+        app.plugins.call_hook(&"sound_preview", [key])
 
 
 func _refresh_mute(key: String) -> void:
@@ -655,7 +652,7 @@ func _mute(key: String) -> void:
 
 func reset_volumes() -> void:
     for key: String in SettingsView.MAIN_CHANNELS:
-        if _managed(SOUND,key): continue
+        if _managed(SOUND,key) or (key == "music" and not app.pages.has("tuner")): continue
         _before_mute.erase(key)
         db.settings[key] = Config.number(SOUND,key,VOLUMES[key],0.,1.)
     app.apply_sound_settings()
@@ -832,14 +829,6 @@ func style(_args: Dictionary) -> void:
     wardrobe.draw(app, body)
 
 
-func camera(_args: Dictionary) -> void:
-    photo.open()
-
-
-func snapshot() -> void:
-    photo.snapshot()
-
-
 func _warnings() -> Array:
     var warnings := []
     if app.modules.has("pockets") and app.modules.pockets.paper.drafts:
@@ -861,10 +850,8 @@ func _warnings() -> Array:
         warnings.append(["bag", "File transfers may be interrupted."])
     if app.modules.has("browser") and app.modules.browser.state.get("printing",0):
         warnings.append(["file", "A PDF is still being created."])
-    if photo.saving or (app.modules.has("web_photo") and app.modules.web_photo.saving):
-        warnings.append(["camera", "A photo is still being saved."])
-    elif app.modules.has("web_photo") and app.modules.web_photo.pending():
-        warnings.append(["camera", "You have an unsaved picture."])
+    for warning: Array in app.plugins.call_hook(&"quit_warnings"):
+        if not warning.is_empty(): warnings.append(warning)
     if app.feeds.has_nested_apps():
         warnings.append(["computer", "Save your Linux work. Closing this session disconnects Wayland apps."])
     return warnings

@@ -502,7 +502,7 @@ func run(game):
         if media.frame_count>=5:
             await get_tree().create_timer(.2).timeout
             media.take_still()
-            var capture=app.modules.web_photo
+            var capture=app.plugins.plugin("puffin.phone").web_photo
             verify(app.mode=="web_photo" and capture.source and capture.source.get_size()==Vector2i(media.frame.get_size()),"Full frame capture from film")
             if app.mode=="web_photo":app.back()
             media._eject()
@@ -521,7 +521,7 @@ func run(game):
                 ready="Example Domain" in browser.active_tab().get("title","") and not browser.active_tab().get("loading",true)
             verify(ready,"Real HTTPS navigation")
             if ready:
-                var capture=app.modules.web_photo
+                var capture=app.plugins.plugin("puffin.phone").web_photo
                 await capture.take()
                 verify(app.mode=="web_photo" and capture.source and capture.source.get_width()>=320,"WebView2 capture ready for a frame")
                 if app.mode=="web_photo":app.back()
@@ -545,12 +545,12 @@ func run(game):
 
 func check_music():
     var db=app.db
-    var tuner=app.modules.tuner
-    var deck=app.sound.deck
+    var tuner=app.plugins.plugin("puffin.phone").radio
+    var deck=app.plugins.plugin("puffin.phone").radio.deck
     var complete:=true
     for key in deck.TRACKS:
         var file=FileAccess.open(deck.path(key),FileAccess.READ)
-        if not file or file.get_buffer(4).get_string_from_ascii()!="OggS" or not ResourceLoader.exists("res://audio/art/"+key+".png"):complete=false
+        if not file or file.get_buffer(4).get_string_from_ascii()!="OggS" or not ResourceLoader.exists("res://plugins/external/phone/art/"+key+".png"):complete=false
     verify(complete and deck.TRACKS.size()==13,"All Cove Radio recordings and art")
     var sounds:=0
     for group in app.sound._takes.values():

@@ -26,7 +26,7 @@ const ISLAND := {
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
     "app_shortcuts":"desktop",
-    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "agent_access":"integrations",
+    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "phone_defaults":"integrations", "agent_access":"integrations",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }
 const TITLES := {
@@ -192,7 +192,7 @@ func _settings_index() -> int:
 func _island_tabs() -> Dictionary:
     var items := {}
     for key: String in ISLAND:
-        if key in ["phone","build"] or _app.pages.has(key): items[key] = ISLAND[key]
+        if key == "build" or _app.pages.has(key): items[key] = ISLAND[key]
     return items
 
 
@@ -205,8 +205,8 @@ func _origin() -> String:
     if _app.mode == "build_catalog": return "build"
     for i in range(_app.trail.size()-1,-1,-1):
         if _tabs.has(_app.trail[i][0]): return _app.trail[i][0]
-    if _app.mode == "photo": return "album"
-    return "phone"
+    if _app.mode == "photo" and _app.pages.has("album"): return "album"
+    return "phone" if _app.pages.has("phone") else "bag"
 
 
 func _switch_page(key: String) -> void:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djqdqo1yyvuqv"
-path="res://.godot/imported/tidepool.png-1c74828688628f9a80d1b1a8766a129a.ctex"
+uid="uid://brkdl71jwtnpe"
+path="res://.godot/imported/stargaze.png-56f2949e1edac9c30743ede763611a3b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/tidepool.png"
-dest_files=["res://.godot/imported/tidepool.png-1c74828688628f9a80d1b1a8766a129a.ctex"]
+source_file="res://plugins/external/phone/art/stargaze.png"
+dest_files=["res://.godot/imported/stargaze.png-56f2949e1edac9c30743ede763611a3b.ctex"]
 
 [params]
 

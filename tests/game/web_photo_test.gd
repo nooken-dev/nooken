@@ -48,7 +48,7 @@ func exercise():
     directory=args[1];url=args[2]
     await boot(directory)
     browser=game.modules.browser
-    photo=game.modules.web_photo
+    photo=game.plugins.plugin("puffin.phone").web_photo
     if args[0]=="photo-again":
         check(photos().size()==1,"One saved photo after closing the game")
         if photos():

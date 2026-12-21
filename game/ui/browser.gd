@@ -296,7 +296,7 @@ func _event(event:Dictionary):
             if not state.get("reference") or event.source!=compare.target or event.source!=state.reference.id:return
         elif empty or not state.visible or event.source!=active_tab().get("id"):return
     if action=="photograph":
-        app.modules.web_photo.take(int(event.get("source",-1)))
+        app.plugins.call_hook(&"page_photo", [int(event.get("source", -1))])
         return
     if action=="clip":
         if active_tab().get("url")==event.url:_on_clip(event)
@@ -851,7 +851,8 @@ func panel(view:String,force:=false):
         U.round_btn(z,"minus","Zoom out   Ctrl + −",perform.bind("smaller"),U.COMPACT,LEDGE)
         U.stretch(U.button(z,zoom.text,perform.bind("normal"),PAPER,U.INK,"",U.TOOL,U.SNUG))
         U.round_btn(z,"plus","Zoom in   Ctrl + +",perform.bind("larger"),U.COMPACT,LEDGE)
-        _menu_item(stack,"Take a page photo","camera",perform.bind("photograph"),"Ctrl Shift X").disabled=empty
+        if app.pages.has("web_photo"):
+            _menu_item(stack,"Take a page photo","camera",perform.bind("photograph"),"Ctrl Shift X").disabled=empty
         _menu_item(stack,"Search tabs","list",panel.bind("tabs"),"Ctrl Shift A")
         _menu_item(stack,"Launcher","launcher",app.modules.quick_find.toggle,"Ctrl Alt K")
         if app.work_corners():
@@ -1012,7 +1013,7 @@ func perform(action:String):
         "corner1","corner2","corner3","corner4","corner5","corner6":
             if app.work_corners(): app.work_corners().activate_index(int(action.right(1))-1,true)
         "compare":compare.toggle()
-        "photograph":app.modules.web_photo.take()
+        "photograph":app.plugins.call_hook(&"page_photo", [-1])
         "favorites_bar":bookmarks.toggle()
         "devtools":
             if side:panel("")
@@ -1091,7 +1092,7 @@ func shortcut(e:InputEventKey)->bool:
             KEY_S:
                 if e.shift_pressed:cmd="compare"
             KEY_X:
-                if e.shift_pressed:cmd="photograph"
+                if e.shift_pressed and app.pages.has("web_photo"):cmd="photograph"
             KEY_T:cmd="reopen" if e.shift_pressed else "new"
             KEY_W:cmd="close"
             KEY_0:cmd="normal"

@@ -32,14 +32,13 @@ def stock():
     data = game["ui"]
     data["dock"] = game["desktop"]["dock"]
     palette = {"shared": {}, "light": {}, "dark": {}}
-    for path in sorted(FRAGMENTS.glob("ui-*.toml"), key=lambda p: p.name):
+    for path in sorted(FRAGMENTS.glob("*.toml"), key=lambda p: p.name):
         if "." in path.stem:
             continue
-        ui = tomllib.loads(path.read_text(encoding="utf8"))["ui"]
+        ui = tomllib.loads(path.read_text(encoding="utf8")).get("ui", {})
+        data.update({key: value for key, value in ui.items() if key != "palette"})
         for mode, table in ui.get("palette", {}).items():
             palette[mode].update(flatten(table))
-        if "colors" in ui:
-            data["colors"] = ui["colors"]
     data["palette"] = palette
 
     # The fallback table is also used by the loading screen before a profile exists.

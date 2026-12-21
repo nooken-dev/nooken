@@ -326,6 +326,6 @@ static func _panel(game,panel: String) -> Dictionary:
         "apps": game.open("app_library")
         "windows": game.open_desktop()
         _:
-            if panel not in ["phone","build"] and not game.pages.has(panel): return {"error":"That panel is unavailable."}
+            if panel != "build" and not game.pages.has(panel): return {"error":"That panel is unavailable."}
             game.open(panel)
     return {"panel":_current_panel(game,space)}

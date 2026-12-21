@@ -111,7 +111,7 @@ function beginMenu(){
   else if(islandTabs.includes(view))root=view
   else if(view==='archive')root=history.findLast(state=>islandTabs.includes(state.view))?.view||'phone'
   else root=({'Build':'build','Media':'album','Workspace':'projects','Assistants':'projects','Desktop':'projects','Devices':'devices','Connections':'devices'})[selected()?.group]||'phone'
-  if(!routeAvailable(root))root='phone'
+  if(!routeAvailable(root))root=routeAvailable('phone')?'phone':'bag'
 }
 function snapshot(){
   const el=document.activeElement
@@ -187,6 +187,7 @@ function defaultParent(){
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
   if(pluginForPage(view))return 'plugins'
+  if(view==='phone_defaults')return 'phone_settings'
   if(['home_link','home_reconnect','home_disconnect'].includes(view))return 'home_assistant'
   return root==='settings'?cats[cat]:root!==view?root:''
 }

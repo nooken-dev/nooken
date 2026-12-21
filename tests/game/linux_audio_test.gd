@@ -140,7 +140,7 @@ func _jump(token: String, label: String) -> bool:
 
 func run_desks():
     game.force_input = true
-    game.sound.deck.paused = true
+    game.plugins.plugin("puffin.phone").radio.deck.paused = true
     if not fixture():
         check(false,"Write the private audio fixture")
         return

@@ -58,10 +58,13 @@ func setup(controller) -> void:
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
-    for name: String in Optional.NAMES:
+    for name: String in ["phone"] + Optional.NAMES:
         var record := Optional.definition(name)
-        if not record.is_empty():
-            _records[record.manifest.id] = record
+        if record.is_empty(): continue
+        var id: String = record.manifest.id
+        _records[id] = record
+        for kind: String in record.manifest.get("build_items", []):
+            if _app.catalog.has(kind): _app.catalog[kind].plugin = id
     _records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
         "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
     _records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
@@ -112,6 +115,14 @@ func list_plugins() -> Array[Dictionary]:
             "active": _active.has(id), "error": record.error, "permissions": permissions,
             "has_interface": has_interface})
     return entries
+
+
+func settings_sections(id := "") -> Array:
+    if id: return _records.get(id, {}).get("manifest", {}).get("settings_sections", [])
+    var sections := []
+    for record: Dictionary in _records.values():
+        if record.bundled: sections.append_array(record.manifest.get("settings_sections", []))
+    return sections
 
 
 func content_plugins() -> Array[Dictionary]:
