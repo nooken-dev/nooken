@@ -9,8 +9,8 @@ const Items = preload("res://desktop/dock_items.gd")
 const SECTION := "desktop.dock"
 const EDGES := ["top", "bottom"]
 const VISIBILITY_MODES := ["reserved", "overlay", "auto_hide"]
+const APP_TITLE_MODES := ["show", "hide"]
 const MAX_WIDTH_FRACTION := .56
-const TASK_LABEL_WIDTH := 126.
 const REVEAL_EDGE := 8.
 const HIDE_DELAY_MS := 450
 
@@ -27,6 +27,7 @@ var audio := preload("res://desktop/sound_sources.gd").new()
 var item_size := 42
 var edge := "top"
 var visibility_mode := "reserved"
+var app_titles := "show"
 var items: Array[String] = []
 var _pad := 7
 var _edge_margin := -1.
@@ -83,6 +84,9 @@ func apply_config() -> void:
     var saved_visibility: Variant = settings.get("dock_visibility")
     visibility_mode = Config.preferred({"visibility": saved_visibility if saved_visibility in VISIBILITY_MODES else null},
         SECTION, "visibility", "reserved", VISIBILITY_MODES)
+    var saved_titles: Variant = settings.get("dock_app_titles")
+    app_titles = Config.preferred({"app_titles": saved_titles if saved_titles in APP_TITLE_MODES else null},
+        SECTION, "app_titles", "show", APP_TITLE_MODES)
     var saved_items: Variant = settings.get("dock_items")
     items = Items.clean(Config.preferred({"items": saved_items if saved_items is Array else null}, SECTION, "items", Items.DEFAULT))
     item_size = Config.integer(SECTION, "item_size_px", 42, 28, 64)
@@ -240,6 +244,8 @@ func refresh() -> void:
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
     var pages: Array[int] = space.pages.visible(ids)
+    var current: int = space.pages.current()
+    var members := ids.filter(func(id: int) -> bool: return space.pages.number(id)==current)
     space.pages.prune(pages)
     if not _previewing and (space.fullscreen_id >= 0 or not (space.showing or walking)):
         _auto_hide = false
@@ -249,7 +255,7 @@ func refresh() -> void:
     if is_instance_valid(menu) and menu.has_meta("task_slot") and not _task_menu_matches(): dismiss()
     var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
     var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
-        desk.app.work_focus.active, space.pages.current(), space.pages.title(space.pages.current()),
+        desk.app.work_focus.active,space.showing,current,pages.map(func(number: int) -> String: return space.pages.display_name(number)),
         ids, space.sessions.has_corners(), _running, _unread, _questions,
         _previewing, audio.sources.is_empty()])
     for id in ids:
@@ -258,11 +264,11 @@ func refresh() -> void:
         if is_instance_valid(_tasks.get(id)):
             var task: Button = _tasks[id]
             _task_tip(task, id)
-            if task.has_meta("window_label"): task.get_meta("window_label").text = _label(info, ids)
+            if task.has_meta("window_label"): task.get_meta("window_label").text = _label(info,members)
     var rebuilt := key != _last
     if rebuilt:
         _last = key
-        _build(ids,pages)
+        _build(members,pages,not ids.is_empty())
         _arrange.call_deferred()
     elif _at_app_edge != space.showing:
         _arrange.call_deferred()
@@ -275,7 +281,7 @@ func refresh() -> void:
         _set_present(_at_reveal_edge())
     _schedule_hide()
 
-func _build(ids: Array[int], pages: Array[int]) -> void:
+func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     # Background app and activity changes can rebuild the controls while a
     # menu is open. Keep the menu when its actions still apply.
     if is_instance_valid(menu):
@@ -303,18 +309,17 @@ func _build(ids: Array[int], pages: Array[int]) -> void:
         windows[key].append(id)
         count += 1
 
-    var task_rows := {}
     var keys: Dictionary = space.app_keys.assignments()
     var tools: Array[Button] = []
     for key in items:
         if key == Items.SPLITTER:
             row = _dock_group()
         elif windows.has(key):
-            task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
-            for id in windows[key]: _task(task_rows[key],id,TASK_LABEL_WIDTH,ids,keys)
+            var task_row := U.row(row,_gap,BoxContainer.ALIGNMENT_CENTER)
+            for id in windows[key]: _task(task_row,id,ids,keys)
         elif key == "workspace":
             _workspace_strip(row,pages)
-        elif key != "new" or ids.is_empty():
+        elif key != "new" or not has_open_apps:
             var tool := _add_item(row, key, count)
             if tool: tools.append(tool)
 
@@ -336,14 +341,9 @@ func _build(ids: Array[int], pages: Array[int]) -> void:
             _groups.remove_child(panel)
             panel.queue_free()
     _has_items = _groups.get_child_count() > 0
-    # Keep the dock centred as windows open. Drop app names first so the fixed
-    # controls stay visible longer, then scroll the row if the icons fill it.
+    # Keep the chosen app labels when the dock overflows.
     var cell := U.control_size(item_size)
     var room := maxf(cell,floorf(size.x * MAX_WIDTH_FRACTION))
-    if _groups.get_combined_minimum_size().x > room:
-        for key in task_rows:
-            U.clear(task_rows[key])
-            for id in windows[key]: _task(task_rows[key],id,cell,ids,keys)
     if _groups.get_combined_minimum_size().x > room:
         for button in tools: _compact_tool(button,cell)
     if _groups.get_combined_minimum_size().x > room:
@@ -475,9 +475,10 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
     var pages = space.pages
     var current: int = pages.current()
     for number in numbers:
-        var active := number == current
-        var button := U.button(group,pages.display_name(number),_jump.bind(number),U.CLEAR,
+        var active: bool = space.showing and number == current
+        var button := U.button(group,pages.display_name(number) if active else str(number),_jump.bind(number),U.CLEAR,
             U.INK if active else U.SOFT,"",U.MINI,U.XS)
+        U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.HEAVY if active else U.REGULAR))
         if button.get_minimum_size().x > U.px(U.SHORT):
             button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
             U.min_width(button,U.SHORT)
@@ -487,7 +488,6 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
         var key: String = space.keys.prefix_hint("page%d"%number,str(number%10))
         button.tooltip_text = title + ("    ·    " + key if key else "")
         if active:
-            U.style_button(button,U.CLEAR,U.INK,U.R_CHIP,U.XS,&"desktop.dock_workspace_outline",true,U.BUTTON_OUTLINE)
             button.tooltip_text += "\nClick for workspace options"
             button.accessibility_name += ", open workspace options"
 
@@ -548,7 +548,7 @@ func active_workspace_button() -> Button:
     return bar.find_child("Workspace%d" % space.pages.current(),true,false) as Button
 
 func _jump(index: int) -> void:
-    if index == space.pages.current():
+    if space.showing and index == space.pages.current():
         _computers()
     else:
         dismiss()
@@ -581,26 +581,25 @@ func _label(info: Dictionary, ids: Array[int]) -> String:
     return str(_choice(info.kind)[1])
 
 
-func _task(row: Control, id: int, width: float, ids: Array[int], keys: Dictionary) -> void:
+func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var info: Dictionary = space.feeds.info(id)
     var minimized: bool = space.hidden(id)
     var item := _choice(info.kind)
     var button := U.button(row,"",_press.bind(id),U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
     button.name = "Window%d" % id
-    button.custom_minimum_size.x = width
+    var cell := U.control_size(item_size)
+    button.custom_minimum_size.x = cell
     var key: String = keys.get(info.kind,"")
     button.set_meta("app_key",key)
     _task_tip(button,id)
     button.gui_input.connect(_task_menu.bind(id))
     _tasks[id] = button
-    var named := width >= 96.
+    var named := app_titles == "show"
     var group := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,U.XS if named else 0)
     var badge := U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
     audio.mark(badge,info.token,not key.is_empty())
     space.app_keys.decorate(badge,button,key)
-    if space.pages.number(id) != space.pages.current():
-        _task_marker(button,str(space.pages.number(id)),U.MINT,U.PINE,PRESET_TOP_LEFT)
     var instance := int(info.get("instance",0))
     if named:
         var label := U.txt(group,_label(info,ids),U.SMALL,U.INK,U.HEAVY)
@@ -610,7 +609,7 @@ func _task(row: Control, id: int, width: float, ids: Array[int], keys: Dictionar
             var number_label := U.txt(group,str(instance+1),U.SMALL,U.INK,U.HEAVY)
             number_label.name = "Instance"
             labels.append(number_label)
-        button.custom_minimum_size.x = minf(width,ceilf(group.get_combined_minimum_size().x) + U.px(U.LG))
+        button.custom_minimum_size.x = maxf(cell,minf(U.px(U.WIDE),ceilf(group.get_combined_minimum_size().x) + U.px(U.LG)))
         button.set_meta("window_label",U.trim(label))
         button.set_meta("labels",labels)
     elif instance and not _waiting(info):

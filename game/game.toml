@@ -1290,6 +1290,9 @@ items = ["workspace", "divider", "windows", "new", "divider", "audio", "system",
 # Dock behavior in app views. "reserved" (default) sets aside space, "overlay" uses the full work area,
 # and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
+# App titles in the dock. "show" (default) keeps titles when the dock scrolls. "hide" shows icons only.
+# Reloads on save and follows the profile policy.
+app_titles = "show"
 # The dimensions below use canvas pixels and update the dock on save.
 # HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. Negative values align with the HUD shortcut row (default -1). Updates on save.
 edge_margin_px = -1.0

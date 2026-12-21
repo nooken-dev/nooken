@@ -79,9 +79,11 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 | Escape in the app | **Esc** |
 | Leave app fullscreen, then return to the island | **Super + Shift + Esc** |
 
-Every computer starts with workspace **1**. Number shortcuts open or move an app to the requested workspace, up to **10**, without creating any numbers in between. When an inactive workspace loses its last app, its button disappears. A minimized app still counts as open. Select the gold-outlined workspace to open its options, including **Rename workspace**. A saved name returns whenever you use that number.
+Every computer starts with workspace **1**. Number shortcuts open or move an app to the requested workspace, up to **10**, without creating any numbers in between. When an inactive workspace loses its last app, its button disappears. A minimized app still counts as open. Bold text marks the active workspace and shows its saved name when it has one. Select it again to open **Rename workspace** and other options.
 
-In **Customize dock**, place a **Splitter** where you want a new outlined group to begin. Use **Divider** for a line between items in the same group.
+Returning to the island clears the active highlight. Select a workspace to reopen it. Maximized windows keep their size when you return to them.
+
+The dock shows only apps in the active workspace. In **Customize dock**, set **App titles** to **Always show** or **Always hide**. Place a **Splitter** where you want a new outlined group to begin. Use **Divider** for a line between items in the same group.
 
 The island dock lines up with the HUD shortcuts by default. In Stock settings, **Island distance from the selected edge** and **App-view distance from the selected edge** set its two positions. The HUD exit and return times control how quickly it moves between them.
 

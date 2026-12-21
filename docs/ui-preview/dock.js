@@ -122,44 +122,46 @@ function dockButton(id,title='',art='',kind=''){
     </button>`
 }
 
-function workspaceStrip(){
+function workspaceStrip(island){
   const tabs=visibleWorkspaces().map(number=>{
-    const title=workspaceTitle(number),key=desktopKeyLabel('page'+number),active=number===workspaceNumber()
+    const title=workspaceTitle(number),key=desktopKeyLabel('page'+number),active=!island&&number===workspaceNumber()
     return `<button type="button" class="dock-control workspace-chip" data-workspace="${number}"
       aria-label="${esc(active?title+', active, open workspace options':title)}" data-tooltip="${esc(title+(key?' · '+key:'')+(active?'\nClick for workspace options':''))}"
-      ${active?'data-dock="projects" aria-current="true" aria-haspopup="dialog" aria-expanded="false"':''}>${esc(workspaceDisplayName(number))}</button>`
+      ${active?'data-dock="projects" aria-current="true" aria-haspopup="dialog" aria-expanded="false"':''}>${esc(active?workspaceDisplayName(number):String(number))}</button>`
   }).join('')
   return `<div class="dock-workspaces" role="group" aria-label="Workspaces">${tabs}</div>`
 }
 
-function dockTask(island){
-  const sample=deskWindow()
-  const active=!island&&visibleDeskWindow(),minimized=sample.state==='minimized'
-  const id=dockTaskApp()
-  const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+deskTaskName()+' · '+workspaceTitle(sample.workspace)+appKeyTip(id)
-  return `<button type="button" class="dock-control dock-task" data-dock="${esc(deskTask())}" data-window-task
+function dockTask(sample,index,island){
+  const active=!island&&sample===deskWindow()&&visibleDeskWindow(),minimized=sample.state==='minimized'
+  const id=sampleApp(sample),title=sampleName(sample)
+  const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+title+' · '+workspaceTitle(sample.workspace)+appKeyTip(id)
+  return `<button type="button" class="dock-control dock-task" data-dock="${esc(sample.app)}" data-window-task="${index}"
     aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
-    ${appIconWithKey(badge(shortcutIcon(deskTask())),id)}<span class="dock-label">${esc(deskTaskName())}</span>
-    ${sample.workspace!==workspaceNumber()?`<small class="dock-window-workspace">${sample.workspace}</small>`:''}</button>`
+    ${appIconWithKey(badge(shortcutIcon(sample.app)),id)}${values.dockapptitles?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
 }
-const dockTaskApp=()=>deskTask()==='browser'?'chrome':deskTask()
 
 function appDock(editing=false,island=view==='hud'){
   if(!values.showDock&&!editing)return ''
-  const sample=deskWindow(),task=sample.state==='closed'?'':deskTask()
-  const hasOpenApps=deskOpenWindows().length>0
+  const windows=deskOpenWindows(),tasks=new Map()
+  windows.forEach((sample,index)=>{
+    if(sample.workspace!==workspaceNumber()||hiddenDockApps.has(sample.app))return
+    const key=lists.dock.includes(sample.app)?sample.app:'windows'
+    if(!tasks.has(key))tasks.set(key,[])
+    tasks.get(key).push(dockTask(sample,index,island))
+  })
   const controls=lists.dock.flatMap(id=>{
     if(island&&['sound_sources','pip_activity','stats'].includes(id))return []
     if(editing&&(id==='focus_mode'&&history.at(-1)?.view!=='desktop'||id==='stats'&&!(values.watch&&values.watchPlugin)))return []
     if(id==='focus_mode'&&(island||!workFocus))return []
-    if(id==='windows')return task&&!lists.dock.includes(task)&&!hiddenDockApps.has(task)?[dockTask(island)]:[]
-    if(id===task)return [dockTask(island)]
+    if(tasks.has(id))return tasks.get(id)
+    if(id==='windows'||dockApp(id))return []
     if(id==='divider')return ['<i class="dock-rule" aria-hidden="true"></i>']
     if(id==='splitter')return [null]
-    if(id==='projects')return [workspaceStrip()]
+    if(id==='projects')return [workspaceStrip(island)]
     if(id==='hud')return [dockButton(id,'Island',badge('dock_island'),'dock-island')]
     if(id==='window_settings')return [dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))]
-    if(id==='launcher')return hasOpenApps?[]:[dockButton(id,'',icon('plus'),'dock-new')]
+    if(id==='launcher')return windows.length?[]:[dockButton(id,'',icon('plus'),'dock-new')]
     if(!available(id))return []
     if(!dockSymbols[id])return [dockButton(id,name(id),badge(shortcutIcon(id)),'dock-shortcut')]
     return [dockButton(id)]
@@ -266,19 +268,23 @@ function renameWorkspace(trigger){
 }
 
 function dockWindowMenu(button){
-  const {state}=deskWindow(),maximized=state==='maximized'
+  const sample=deskOpenWindows()[Number(button.dataset.windowTask)]
+  if(!sample)return
+  const {state}=sample,maximized=state==='maximized',id=sampleApp(sample)
   const items=state==='minimized'?[['Restore','up','raise','']]:[
     [maximized?'Restore layout':'Maximize',maximized?'collapse':'full',maximized?'open':'maximized',desktopKeyLabel('maximize')],
     ['Minimize','minus','minimized',desktopKeyLabel('minimize')],['View on the island','island','visit','']]
   items.push(['Close app','close','closed',desktopKeyLabel('close')])
-  items.push(['App keyboard shortcut','keyboard','shortcut',appKey(dockTaskApp())])
+  items.push(['App keyboard shortcut','keyboard','shortcut',appKey(id)])
   openOptions(button,'Window actions',items.map(([label])=>label),-1,
     index=>{
       const action=items[index][2]
       if(action==='shortcut'){
-        const id=dockTaskApp()
-        editAppKey(id,id==='chrome'?'Google Chrome':name(deskTask()),gameData.launcher.badges[id]||shortcutIcon(deskTask()))
-      }else changeDeskWindow(action)
+        editAppKey(id,id==='chrome'?'Google Chrome':name(sample.app),gameData.launcher.badges[id]||shortcutIcon(sample.app))
+      }else{
+        selectSampleWindow(sample)
+        changeDeskWindow(action)
+      }
     },items.map(([,symbol])=>icon(symbol)))
   if(flyout!==optionList)return
   optionList.querySelectorAll('[role=option]').forEach((row,index)=>{
@@ -292,15 +298,19 @@ world.addEventListener('click',event=>{
   const workspace=event.target.closest('[data-workspace]')
   if(workspace){
     const number=Number(workspace.dataset.workspace)
-    if(number!==workspaceNumber())showWorkspace(number)
+    if(view!=='desktop'||number!==workspaceNumber())showWorkspace(number)
     else if(anchor===workspace&&flyout)closeFlyout()
     else dockMenu(workspace)
     return
   }
   const control=event.target.closest('[data-dock][aria-haspopup]')
   if(control?.hasAttribute('data-window-task')){
+    const sample=deskOpenWindows()[Number(control.dataset.windowTask)]
+    if(!sample)return
+    const minimize=view==='desktop'&&sample===deskWindow()&&visibleDeskWindow()
     closeFlyout(false)
-    changeDeskWindow(view==='desktop'&&visibleDeskWindow()?'minimized':'raise')
+    selectSampleWindow(sample)
+    changeDeskWindow(minimize?'minimized':'raise')
   }else if(control)dockMenu(control)
   const windowControl=event.target.closest('[data-desktop-window]')
   if(windowControl)changeDeskWindow(windowControl.dataset.desktopWindow)
