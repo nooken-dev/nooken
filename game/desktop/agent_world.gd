@@ -476,9 +476,15 @@ static func _starter_village(game, args: Dictionary) -> Dictionary:
         shell.name = "Shell Cottage" if not db.objects.has("cottage") else "Harbour Cottage"
         var patch := Homes.new().furnish(db,shell,0)
         patch.tiles = {}
-        for z in range(ceili(at.y+2.8),mini(ceili(at.y+5.8),floori(db.dimensions(db.area).y))):
-            var key := "%s:%d:%d" % [db.area,floori(at.x),z]
-            if not db.tiles.has(key): patch.tiles[key] = {"kind":"path","style":0}
+        var frontage := floori(at.y + float(db.catalog.house.size[1]) * .5)
+        var left := roundi(at.x) - 1
+        var limit := floori(db.dimensions(db.area).y)
+        for z in range(frontage,mini(frontage+3,limit)):
+            # On the starter lot the two outer rows meet the original landing path.
+            var right := -1 if db.area == "bay" and at == STARTER_PLOT and z > frontage else left+2
+            for x in range(left,right):
+                var key := "%s:%d:%d" % [db.area,x,z]
+                if not db.tiles.has(key): patch.tiles[key] = {"kind":"path","style":0}
         # Try the complete lot before committing any part of it.
         var result := _apply(game,patch,{"preview":true})
         if not result.has("error"):
