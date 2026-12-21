@@ -2,6 +2,7 @@ extends RefCounted
 ## Select one complete interface recipe for the shared Paint controls.
 const Config := preload("res://config/game_config.gd")
 const Spec := preload("res://ui/interface_spec.gd")
+const Parts := preload("res://ui/interface_parts.gd")
 const SECTION := "ui.interface"
 
 static var _packages: Dictionary[String, Dictionary] = {}
@@ -9,6 +10,7 @@ static var _active := ""
 static var _faces := {}
 static var _icons := {}
 static var _layouts := {}
+static var _components := {}
 static var _allow := true
 
 
@@ -31,6 +33,7 @@ static func refresh() -> bool:
     _faces = faces
     _icons = glyphs
     _layouts = recipe.get("layout", {}).duplicate(true)
+    _components = recipe.get("components", {})
     if _active:
         for slot: String in Spec.LAYOUT_KEYS:
             var fields: Dictionary = _layouts.get(slot, {})
@@ -78,6 +81,26 @@ static func layout(slot: String, page := "") -> Dictionary:
 
 static func control(key: String, fallback: Variant) -> Variant:
     return _layouts.get("controls", {}).get(key, fallback)
+
+
+static func component(part: String, state: String, field: String) -> Variant:
+    if not _active or not part: return null
+    var base := part.get_slice(".", 0)
+    var names := [part] if base == part else [part, base]
+    var states := [state]
+    if state == "hover_pressed": states.append("pressed")
+    for name: String in names:
+        for candidate: String in states:
+            var section := SECTION + ".components." + name
+            if candidate: section += ".states." + candidate
+            var local: Variant = Config.local_value(section, field)
+            if local != null and Parts.valid_value(candidate, field, local): return local
+    for name: String in names:
+        var recipe: Dictionary = _components.get(name, {})
+        for candidate: String in states:
+            var fields: Dictionary = recipe.get("states", {}).get(candidate, {}) if candidate else recipe
+            if fields.has(field): return fields[field]
+    return null
 
 
 static func ordered(slot: String, available: Array) -> Array:

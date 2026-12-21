@@ -232,6 +232,15 @@ static func px(token: StringName) -> int:
     return roundi(metric(token) * scale_for(RULES[token][3]))
 
 
+static func part_metric(part: String, state: String, field: String, fallback: Variant) -> Variant:
+    var value: Variant = Interface.component(part, state, field)
+    if value == null or (fallback is StringName and Config.local_value(METRICS, fallback) != null):
+        return fallback
+    if value is int or value is float: return int(value)
+    var token := StringName(value)
+    return token if RULES.has(token) else fallback
+
+
 # A measured extent (for example a HUD slot from ui.hud) keeps its own units.
 # Zero deliberately removes spacing, borders, corners or a minimum.
 static func scaled(value: Variant, family: String) -> int:

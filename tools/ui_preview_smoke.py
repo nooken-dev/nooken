@@ -85,6 +85,8 @@ frame.onload = () => {
         bay.go('environment', true)
         appearance(dark)
         check(style('--paper') === theme.colors[dark ? 'dark' : 'light'].paper, 'Breakwater uses the package palette')
+        check(style('--part-button-hover-border') === theme.colors[dark ? 'dark' : 'light'].button_focus &&
+              style('--part-field-border-width') === '1px', 'Breakwater previews component recipes from its manifest')
         check(get('[data-key=time]>.sym>.interface-ink').getClientRects().length > 0
               && !doc.querySelector('[data-key=weather]>svg.art'), 'Breakwater uses its own Environment symbols')
         const rail = get('.rail'), first = get('.rail button')

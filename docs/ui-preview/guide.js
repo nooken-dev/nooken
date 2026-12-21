@@ -267,7 +267,7 @@ function pluginGuide(){
     hint('To use the game’s live controls, open Game UI and choose Settings → Integrations → Plugins → Install from ZIP. Select Breakwater, review its permissions, then enable it in Plugins.')
   return breakwater+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
-    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Breakwater can also supply fonts, symbols and layout choices. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
+    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Breakwater also supplies fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its recipe change the border. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 

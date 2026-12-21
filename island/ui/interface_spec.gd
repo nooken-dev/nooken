@@ -3,6 +3,7 @@ extends RefCounted
 ## the host supplies every action and retains ownership of its live controls.
 
 const VERSION := 1
+const Parts := preload("res://ui/interface_parts.gd")
 const MAX_FONT_BYTES := 1024 * 1024
 const FONT_ROLES := ["body", "heading"]
 const LAYOUT_KEYS := {
@@ -37,8 +38,8 @@ static func read(value: Variant, files: Dictionary, full: bool) -> Dictionary:
     var version: Variant = value.get("version")
     if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != VERSION:
         return {"error": "This game supports interface recipe version %d." % VERSION}
-    if value.keys().any(func(key: String): return key not in ["version", "fonts", "icons", "layout"]):
-        return {"error": "List interface fonts, icons, and layout in the recipe."}
+    if value.keys().any(func(key: String): return key not in ["version", "fonts", "icons", "layout", "components"]):
+        return {"error": "List interface fonts, icons, layout, and components in the recipe."}
     var fonts: Variant = value.get("fonts", {})
     if not fonts is Dictionary:
         return {"error": "List interface fonts by role."}
@@ -71,9 +72,13 @@ static func read(value: Variant, files: Dictionary, full: bool) -> Dictionary:
         for field: String in fields:
             if not valid_layout_value(slot, field, fields[field]):
                 return {"error": "Unsupported interface layout value for %s.%s." % [slot, field]}
-    if fonts.is_empty() and icons.is_empty() and layout.values().all(func(fields: Dictionary): return fields.is_empty()):
-        return {"error": "The interface recipe needs a font, icon, or layout setting."}
-    return {"version": VERSION, "fonts": fonts, "icons": icons, "layout": layout}
+    var components: Variant = value.get("components", {})
+    var component_error := Parts.validate(components)
+    if component_error: return {"error": component_error}
+    if fonts.is_empty() and icons.is_empty() and components.is_empty() and \
+            layout.values().all(func(fields: Dictionary): return fields.is_empty()):
+        return {"error": "The interface recipe needs a font, icon, layout, or component setting."}
+    return {"version": VERSION, "fonts": fonts, "icons": icons, "layout": layout, "components": components}
 
 
 static func valid_layout_value(slot: String, field: String, value: Variant) -> bool:

@@ -1,7 +1,7 @@
 {
   "id": "example.breakwater",
   "name": "Breakwater",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 1,
   "description": "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances.",
   "permissions": ["host_theme"],
@@ -509,6 +509,19 @@
         "weather_clear": "M12 6L18 12L12 18L6 12ZM12 2V4M12 20V22M2 12H4M20 12H22M5 5L7 7M17 17L19 19M19 5L17 7M7 17L5 19",
         "weather_rain": "M3 14V10L7 7H9L12 4H16L19 7V9L21 11V14H3ZM8 17L6 21M13 17L11 21M18 17L16 21",
         "weather_snow": "M12 2V22M3 7L21 17M3 17L21 7M8 4L12 7L16 4M8 20L12 17L16 20M3 11L7 9L7 5M21 11L17 9L17 5M3 13L7 15L7 19M21 13L17 15L17 19"
+      },
+      "components": {
+        "button": {"states": {"hover": {"border": "button_focus", "border_width": "line_rule"}}},
+        "choice": {"radius": "radius_small", "states": {"hover": {"border": "button_focus"}}},
+        "navigation": {"radius": "radius_small", "border_width": "line_rule", "states": {
+          "normal": {"fill": "button_face", "border": "control_outline"},
+          "hover": {"border": "button_focus"}
+        }},
+        "navigation.selected": {"states": {"normal": {"fill": "active", "ink": "active_ink", "border": "active_outline"}}},
+        "dropdown": {"radius": "radius_small", "states": {"hover": {"border": "button_focus"}}},
+        "field": {"border_width": "line_rule", "padding_y": "space_xs", "states": {"focus": {"border": "button_focus"}}},
+        "popup": {"radius": "radius_small", "border_width": "line_rule"},
+        "tooltip": {"radius": "radius_small", "border_width": "line_rule", "states": {"normal": {"border": "control_outline"}}}
       },
       "layout": {
         "menu": {"anchor": "center", "align": "center", "navigation": "leading", "chrome": "plain"},

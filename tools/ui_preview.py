@@ -285,19 +285,24 @@ def stock_entries():
             comments = []
 
 
-def theme_variables(stock, mode, host_colors=None):
+def paint_colors(stock, mode, host_colors=None):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
     overrides = {**host_colors.get("shared", {}), **host_colors.get(mode, {})} if host_colors else {}
 
     def color(role, usage=""):
         key = role + "_" + usage if usage else role
         value = overrides.get(key, overrides.get(role, palette.get(key, palette.get(role))))
-        if value.startswith("$"):
-            value = stock["colors"][value[1:]]
-        if not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
-            raise ValueError(f"Invalid {mode} color for {role}")
-        return value
+        if isinstance(value, str) and value.startswith("$"):
+            value = stock["colors"].get(value[1:])
+        if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
+            return value
+        return None
 
+    return palette, color
+
+
+def theme_variables(stock, mode, host_colors=None):
+    palette, color = paint_colors(stock, mode, host_colors)
     properties = []
     for name, role in ROLES.items():
         usage = ""
@@ -308,7 +313,10 @@ def theme_variables(stock, mode, host_colors=None):
             usage = "border"
         if name in ("hover-fill", "hover-tint", "pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action"):
             usage = "surface"
-        properties.append(f"--{name}:{color(role, usage)};")
+        value = color(role, usage)
+        if value is None:
+            raise ValueError(f"Invalid {mode} color for {role}")
+        properties.append(f"--{name}:{value};")
     down_modulate = color("button_down_modulate")[1:].ljust(8, "f")
     for channel, value in zip("rgba", bytes.fromhex(down_modulate), strict=True):
         properties.append(f"--button-down-{channel}:{value / 255:.9g};")
@@ -316,6 +324,31 @@ def theme_variables(stock, mode, host_colors=None):
                       ("pressed-blend", "button_pressed_blend"), ("disabled-opacity", "disabled_opacity"),
                       ("action-hover-blend", "action_hover_blend"), ("action-bevel-blend", "action_bevel_blend")):
         properties.append(f"--{name}:{100 * palette[key]:g}%;")
+    return "\n  ".join(properties)
+
+
+def component_variables(stock, mode, theme):
+    _, color = paint_colors(stock, mode, theme["colors"])
+    metrics = {rule[0]: theme["metrics"].get(rule[0], rule[1]) for rule in stock["metrics"].values()}
+    paints = {"fill": "surface", "border": "border", "ink": "text"}
+    properties = []
+    for part, recipe in theme["interface"].get("components", {}).items():
+        if not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?", part):
+            raise ValueError(f"Invalid Paint component name {part}")
+        for state, fields in [("", recipe), *recipe.get("states", {}).items()]:
+            for key, value in fields.items():
+                identifier = "-".join(filter(None, (part, state, key))).replace(".", "-").replace("_", "-")
+                if not re.fullmatch(r"[a-z][a-z0-9-]*", identifier):
+                    raise ValueError(f"Invalid Paint component property {identifier}")
+                if key == "states":
+                    continue
+                if key in paints:
+                    resolved = color(value, paints[key])
+                else:
+                    metric = metrics.get(value, 0 if value == 0 else None)
+                    resolved = f"{metric}px" if metric is not None else None
+                if resolved is not None:
+                    properties.append(f"--part-{identifier}:{resolved};")
     return "\n  ".join(properties)
 
 
@@ -375,7 +408,8 @@ def interface_sample(stock):
     for key, path in icons.items():
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", key) or not re.fullmatch(r"[MmLlHhVvCcSsQqTtAaZz0-9 ,.+-]{1,1024}", path):
             raise ValueError(f"Invalid Ink symbol {key} in Breakwater")
-    sample.update(layout={**layout, "menus": menus, "pages": pages}, metrics=theme["metrics"], colors=theme["colors"], icons=icons)
+    sample.update(layout={**layout, "menus": menus, "pages": pages}, metrics=theme["metrics"],
+                  colors=theme["colors"], icons=icons, components=interface.get("components", {}))
     selector = "body[data-interface-theme]"
     stock_metrics = metric_variables(stock)
     styles = []
@@ -393,8 +427,10 @@ def interface_sample(stock):
         properties[face] = f"{fonts[path]},{fallback}"
         properties.update({name: f"{value:g}" for name, value in font_metrics(BREAKWATER / path, face).items()})
     declarations = "\n  ".join(f"--{key}:{value};" for key, value in properties.items())
-    styles.append(f"{selector}{{\n  {declarations}\n  {theme_variables(stock, 'light', theme['colors'])}\n}}")
-    styles.append(f"{selector}.dark{{\n  {theme_variables(stock, 'dark', theme['colors'])}\n}}")
+    styles.append(f"{selector}{{\n  {declarations}\n  {theme_variables(stock, 'light', theme['colors'])}\n"
+                  f"  {component_variables(stock, 'light', theme)}\n}}")
+    styles.append(f"{selector}.dark{{\n  {theme_variables(stock, 'dark', theme['colors'])}\n"
+                  f"  {component_variables(stock, 'dark', theme)}\n}}")
     return sample, "\n".join(styles), source(BREAKWATER / "LICENSE.txt").strip()
 
 

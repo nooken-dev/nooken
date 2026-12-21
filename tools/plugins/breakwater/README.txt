@@ -1,9 +1,11 @@
-Breakwater 1.0.0
+Breakwater 1.1.0
 
 Breakwater gives Puffin Bay the look of a coastal chart station. It uses
 oyster and slate surfaces, marine action and focus colors, amber and clay
 status colors, and flat controls. Menus open centered with leading category
-navigation. The island HUD uses labeled shortcuts.
+navigation. The island HUD uses labeled shortcuts. Component recipes
+set slimmer input outlines and stronger hover outlines on global actions,
+navigation, and choices.
 
 In Settings, open Integrations, Plugins, and Install from ZIP. Choose
 breakwater.zip, review the host theme permission, and enable Breakwater.

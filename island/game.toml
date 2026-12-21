@@ -246,6 +246,7 @@ corner_scale = 1.0
 allow_theme_packages = true
 # With an active interface recipe, local [ui.interface.menu], [ui.interface.hud],
 # [ui.interface.menus], [ui.interface.controls], and [ui.interface.window] values override its layout on save.
+# Local [ui.interface.components] tables can also change a Paint component's metrics or state colors.
 # See docs/Plugins.md for the choices and units. Omitted keys use the active recipe.
 
 [ui.motion]
