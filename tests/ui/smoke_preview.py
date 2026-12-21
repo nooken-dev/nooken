@@ -207,10 +207,18 @@ frame.onload = () => {
       const book = get('#book').getBoundingClientRect()
       const example = get('.window-example')
       const preview = example.getBoundingClientRect()
-      const frameStyle = win.getComputedStyle(get('.live-window[data-pane=map]'))
-      check(example.style.getPropertyValue('--border') === '8px' && frameStyle.borderTopColor === 'rgb(0, 0, 0)' &&
-            frameStyle.borderTopLeftRadius === '0px' && frameStyle.boxShadow !== 'none',
-            'Stock app windows show an 8 px black frame with square corners and a shadow')
+      const active = get('.live-window.focused')
+      const inactive = get('.live-window:not(.focused)')
+      const frameStyle = win.getComputedStyle(active)
+      const accent = doc.createElement('span').style
+      accent.color = win.getComputedStyle(example).getPropertyValue('--active').trim()
+      check(example.style.getPropertyValue('--border') === '4px' && frameStyle.borderTopColor === accent.color &&
+            example.style.getPropertyValue('--radius') === '12px' && frameStyle.boxShadow === 'none',
+            'Stock app windows use a rounded 4 px accent frame with shadows off')
+      check(win.getComputedStyle(inactive).borderTopColor !== accent.color,'The active preview window has the full accent')
+      inactive.dispatchEvent(new win.PointerEvent('pointerdown',{bubbles:true,button:0}))
+      check(inactive.classList.contains('focused') && win.getComputedStyle(inactive).borderTopColor === accent.color &&
+            win.getComputedStyle(active).borderTopColor !== accent.color, 'Window borders follow focus')
       check(get('#trail .parent-label').textContent === 'System' &&
             get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
       if (width === 390) {
@@ -580,7 +588,7 @@ frame.onload = () => {
             check(!get(reset).hidden && get('#stock-apply').disabled, 'An applied override can be restored '+note)
             get(reset).click()
             check(get(reset).hidden && !get('#stock-apply').disabled &&
-                  get('.window-example').style.getPropertyValue('--radius') === '0px', 'Restore hides the icon before Apply '+note)
+                  get('.window-example').style.getPropertyValue('--radius') === '12px', 'Restore hides the icon before Apply '+note)
             const gap='[data-path="desktop.layout.tile_gap_px"]'
             const field=gap+' [data-stock-input]', stockGap=get(field).value
             input(field,'25')
@@ -608,6 +616,14 @@ frame.onload = () => {
         if (id === 'hud' || id === 'desktop') {
           const dock = get('.app-dock').getBoundingClientRect()
           check(Math.abs(dock.left+dock.right-width)<2, 'Off-center dock '+note)
+          if (id === 'desktop') {
+            check(get('.app-dock').matches('.above.reserved'), 'The desktop starts with a top dock in Reserve space mode')
+            const frame = win.getComputedStyle(get('.desktop-sample-window'))
+            const accent = doc.createElement('span').style
+            accent.color = frame.getPropertyValue('--active').trim()
+            check(frame.borderTopWidth === '4px' && frame.borderTopColor === accent.color &&
+                  frame.borderTopLeftRadius === '12px' && frame.boxShadow === 'none', 'The desktop uses the stock app frame '+note)
+          }
           for (const neighbor of doc.querySelectorAll('.hud-home,.hud-corner.top,#resume:not([hidden]),.desktop-sample-window')) {
             const rect = neighbor.getBoundingClientRect()
             check(rect.left >= dock.right || rect.right <= dock.left || rect.top >= dock.bottom,

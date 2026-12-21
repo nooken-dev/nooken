@@ -1231,10 +1231,11 @@ snap_distance_px = 24.0
 show_title_bar = true
 # Draw a border on all four sides of the window.
 show_border = true
-# Border thickness in physical pixels. Defaults to 8, accepts 1 to 12 and rounds to a whole pixel.
-border_width_px = 8.0
-# Use "palette" for the desktop.window_border role, a quoted hex color, or a "$name" from ui-colors.toml.
-border_color = "palette"
+# Border thickness in physical pixels. Defaults to 4, accepts 1 to 12 and rounds to a whole pixel.
+border_width_px = 4.0
+# Use "accent" (default) for the current action accent, "palette" for the desktop.window_border role,
+# a quoted hex color, or a "$name" from ui-colors.toml.
+border_color = "accent"
 # Title-bar height at normal density in physical pixels, from 20 to 56.
 title_height_px = 28.0
 # Cap for title height at higher density in physical pixels, from 20 to 72.
@@ -1246,10 +1247,10 @@ button_width_px = 30.0
 # Minimum gap from the inside of the frame to the title controls in physical pixels, from 2 to 16.
 # Rounded corners may add clearance. Updates open windows on save.
 button_inset_px = 4.0
-# Corner radius in physical pixels, from 0 to 64. Zero gives square corners.
-corner_radius_px = 0.0
-# Draw a shadow outside hosted app windows.
-show_shadow = true
+# Corner radius in physical pixels, from 0 to 64. Defaults to 12. Zero gives square corners.
+corner_radius_px = 12.0
+# Draw a shadow outside hosted app windows. Off by default.
+show_shadow = false
 # Shadow falloff. Choose "low" for linear, "medium" for smooth, or "high" for Gaussian falloff.
 shadow_quality = "medium"
 # Shadow spread outside the frame in physical pixels, from 0 to 40, rounded to a whole pixel. Zero hides the shadow.
@@ -1273,7 +1274,7 @@ usage_half_life_days = 14.0
 
 [desktop.dock]
 # Edge used by the dock on the island, in app views and in the dock editor's live preview.
-# Use "top" or "bottom". Reloads on save and follows the profile policy.
+# Defaults to "top". Use "top" or "bottom". Reloads on save and follows the profile policy.
 position = "top"
 # Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
 # "windows" shows open windows for unlisted apps. Use "app:<kind>" to place an app's open windows (for example "app:chrome"),
@@ -1283,7 +1284,8 @@ position = "top"
 # The dock switches to icons and then allows horizontal scrolling as it fills.
 # Sound, Pip, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
 items = ["workspace", "divider", "windows", "new", "divider", "audio", "system", "pip", "watch", "focus", "divider", "layout", "island"]
-# Dock behavior in app views. "reserved" sets aside space, "overlay" uses the full work area, and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
+# Dock behavior in app views. "reserved" (default) sets aside space, "overlay" uses the full work area,
+# and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
 # The dimensions below use canvas pixels and update the dock on save.
 # HUD spacing · Padding between the dock and its screen edge in canvas pixels, from 0 to 48 (default 18). Updates on save.

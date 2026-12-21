@@ -349,7 +349,9 @@ function desktopWindowMarkup(){
   const margin=appliedStock('desktop.layout.margin_px')
   const border=appliedStock('desktop.windows.show_border')?appliedStock('desktop.windows.border_width_px'):0
   const radius=appliedStock('desktop.windows.corner_radius_px')
-  return `<section class="desktop-sample-window ${frame}" style="--desktop-margin:${margin}px;--desktop-frame-width:${border}px;--desktop-frame-radius:${radius}px" aria-label="${esc(deskTaskName())}">
+  const borderColor=resolveStockColor(stockByPath.get('desktop.windows.border_color'),appliedStock('desktop.windows.border_color'))
+  const shadow=appliedStock('desktop.windows.show_shadow')?' data-shadow':''
+  return `<section class="desktop-sample-window ${frame}"${shadow} style="--desktop-margin:${margin}px;--desktop-frame-width:${border}px;--desktop-frame-radius:${radius}px;--desktop-window-border:${borderColor}" aria-label="${esc(deskTaskName())}">
     <header>${badge(shortcutIcon(deskTask()))}<b>${esc(deskTaskName())}</b>${header}</header>
     <div class="desktop-sample-content">${app?.draw?.()||''}</div></section>`
 }

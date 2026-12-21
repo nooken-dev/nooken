@@ -224,12 +224,13 @@ func _refresh_theme() -> void:
 
 func _refresh_paint() -> void:
     if not _read_only:
-        _appearance.border_color = U.color(U.config_color(Appearance.SECTION, "border_color", &"desktop.window_border"))
-    _corners.set_shader_parameter("border_color", _appearance.border_color)
+        _appearance.border_color = Appearance.border_color()
     _highlight_paint()
     _shadow.queue_redraw()
 
 func _highlight_paint() -> void:
+    var border: Color = _appearance.border_color
+    _corners.set_shader_parameter("border_color", border if _selected else Appearance.inactive_border(border))
     _plate.bg_color = U.color(_ink if _selected else _inactive)
     U.font_color(_caption, &"desktop.window_title_text" if _selected else &"desktop.window_title_inactive_text")
     _surface.queue_redraw()

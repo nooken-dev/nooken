@@ -10,7 +10,7 @@ const SHADOW_QUALITIES := InterfaceSpec.SHADOW_QUALITIES
 static func settings() -> Dictionary:
     var recipe := U.Interface.layout("window")
     var resolved := {
-        "border_color": U.color(U.config_color(SECTION,"border_color",&"desktop.window_border")),
+        "border_color": border_color(),
         "shadow_quality": Config.text(SECTION,"shadow_quality","medium",SHADOW_QUALITIES),
         "action_side": recipe.get("action_side", "trailing"),
         "title_alignment": recipe.get("title_alignment", "left"),
@@ -22,8 +22,18 @@ static func settings() -> Dictionary:
         else:
             resolved[key] = Config.number(SECTION, key, rule[0], rule[1], rule[2])
     for key: String in InterfaceSpec.WINDOW_TOGGLES:
-        resolved[key] = Config.flag(SECTION, key, true)
+        resolved[key] = Config.flag(SECTION, key, key != "show_shadow")
     for key: String in recipe:
         if key not in ["action_side", "title_alignment"] and Config.local_value(SECTION, key) == null:
             resolved[key] = int(recipe[key]) if key in ["title_text_px", "button_icon_px"] else recipe[key]
     return resolved
+
+
+static func border_color() -> Color:
+    var role := &"desktop.window_border" if Config.text(SECTION, "border_color", "accent") == "palette" else U.ACTIVE
+    return U.color(U.config_color(SECTION, "border_color", role))
+
+
+static func inactive_border(border: Color) -> Color:
+    var frame := U.color(U.config_color(SECTION, "inactive_frame_color", &"desktop.window_inactive_frame"))
+    return Color(border.lerp(frame, .5), border.a)

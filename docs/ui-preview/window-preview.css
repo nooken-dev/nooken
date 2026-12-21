@@ -17,6 +17,8 @@
 [data-dock=bottom][data-visibility="0"] .sample-desktop{bottom:calc(var(--book-lift) + min(23cqh,var(--space)) + min(var(--action),17cqh))}
 .sample-window{position:absolute;min-width:0;overflow:hidden;display:flex;flex-direction:column;border-radius:var(--radius);background:var(--button-face);padding:min(9px,2cqh) min(16px,2.7cqh);border:var(--border) solid var(--border-paint);margin:calc(var(--tile) / 2);box-shadow:0 0 calc(var(--size)*var(--blur)) calc(var(--size)*var(--spread)) rgb(8 21 36 / var(--alpha));transition-property:left,top,width,height;transition-duration:530ms;transition-timing-function:var(--quint)}
 [data-mode=frame] .sample-window,[data-mode=spacing] .sample-window,[data-mode=snap] .sample-window,.reduce .sample-window{transition:none}
+.window-example:not([data-shadow]) .sample-window{box-shadow:none}
+.sample-window:not(.focused){border-color:color-mix(in srgb,var(--border-paint),var(--desktop-inactive-title-surface))}
 .sample-window>div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline:max(var(--mark-inset),calc(var(--radius)*.45));height:min(var(--bar-height),14cqh);min-height:0;font-size:min(var(--caption-size),6cqh)}
 .sample-window>div .sym{width:min(var(--mark-size),7cqh);margin-inline:calc((var(--mark-space) - var(--mark-size))*.5)}
 .window-example[data-field=resize_grip_px] .sample-window:last-child{outline:var(--grip) solid var(--active)}

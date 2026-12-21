@@ -62,6 +62,18 @@ func _desktop() -> void:
         and _control("StockSearch") != null, "Window appearance opens its stock fields")
     var sample = _control("WindowPreview")
     var window = _control("PreviewWindow")
+    check(sample.style.border_width_px == 4. and sample.style.corner_radius_px == 12.
+        and sample.style.border_color == U.color(U.ACTIVE) and not sample.style.show_shadow,
+        "The window preview follows the stock frame and current accent")
+    if window:
+        var selected: bool = window._selected
+        window.highlight(true)
+        var active_ink: Color = window._corners.get_shader_parameter("border_color")
+        window.highlight(false)
+        var inactive_ink: Color = window._corners.get_shader_parameter("border_color")
+        window.highlight(selected)
+        check(active_ink == U.color(U.ACTIVE) and inactive_ink != active_ink,
+            "Focusing a window gives its outline the full accent")
     var bounds := _control("WindowExample").get_global_rect()
     check(game.ui.overlay.get_global_rect().encloses(bounds),"Window preview fits inside the viewport")
     if not sample._slot.visible:
@@ -172,6 +184,10 @@ func exercise() -> void:
     root.size = Vector2i(1920, 1080)
     await boot(folder.path_join("island"))
     game.force_input = true
+    if game.feeds.nested:
+        var space = game.monitors.workspace
+        check(space.dock.edge == "top" and space.dock.visibility_mode == "reserved" and space.dock.reserved_height() > 0.,
+            "A fresh desktop reserves space for the dock at the top")
     var network = game.plugins.plugin("puffin.tailscale")
     var previous = network.client
     network.client = FixtureClient.new()

@@ -3,6 +3,7 @@ extends RefCounted
 ## Only the editor's own profile patch is writable, and only on explicit Apply.
 const Config := preload("res://config/game_config.gd")
 const Metrics := preload("res://ui/metrics.gd")
+const Paint := preload("res://ui/paint.gd")
 const HEADER := "# Puffin Bay · Stock settings. Managed by the in-game editor.\n"
 const ON_OFF := ["auto","on","off"]
 const DIRECTIONS := ["horizontal","vertical","both"]
@@ -201,8 +202,9 @@ func variable_allowed(field: Dictionary) -> bool:
 func resolved(field: Dictionary, raw: Variant) -> Variant:
     if field.kind == "rgb":
         return Color(raw[0],raw[1],raw[2]).linear_to_srgb().clamp()
-    if field.path == BORDER and raw == "palette":
-        raw = value(fields["ui.palette.shared.desktop.window_border"])
+    if field.path == BORDER:
+        if raw == "accent": return Paint.color(Paint.ACTIVE)
+        if raw == "palette": raw = value(fields["ui.palette.shared.desktop.window_border"])
     var seen := {field.path:true}
     while raw is String and raw.begins_with("$") and variable_allowed(field):
         var path: String = VARIABLE+raw.substr(1)
