@@ -7,7 +7,9 @@ use super::{
     mpv::{Decoder, Notice, PlaylistEntry},
     publication::{Generation, PlaybackStatus, Progress, Shared},
 };
+
 use serde_json::json;
+
 use std::{
     num::NonZeroU32,
     sync::mpsc::Receiver,
@@ -94,8 +96,11 @@ impl Session {
             captions,
             kind,
         } = recording;
+
         decoder.property(c"pause", "yes")?;
+
         let entry = decoder.load(&path)?.ok_or(UNREADABLE)?;
+
         Ok(Self {
             generation,
             entry,
@@ -120,6 +125,7 @@ impl Session {
     /// Refresh track and chapter metadata. Annotate attached captions with the corresponding island asset.
     fn refresh(&mut self, decoder: &Decoder, shared: &Shared) {
         let mut metadata = RecordingMetadata::read(decoder);
+
         for track in &mut metadata.tracks {
             if track.kind == TrackKind::Subtitle
                 && let Some(captions) = self
@@ -130,7 +136,9 @@ impl Session {
                 track.asset = Some(captions.asset.clone());
             }
         }
+
         let wire_metadata = json!(metadata);
+
         self.tracks = metadata.tracks;
         self.revision += 1;
         shared.update(self.generation, |publication| publication.metadata = wire_metadata);
@@ -144,7 +152,9 @@ impl Session {
     fn select(&self, decoder: &Decoder, kind: TrackKind, selection: TrackSelection) -> Result<(), String> {
         match selection {
             TrackSelection::SourceDefault => decoder.property(kind.selection_property(), kind.default_selection()),
+
             TrackSelection::Explicit(identifier) => {
+
                 if !self
                     .tracks
                     .iter()
@@ -152,7 +162,9 @@ impl Session {
                 {
                     return Err("That track is not in this recording.".into());
                 }
+
                 decoder.property(kind.selection_property(), &identifier.to_string())
+
             }
         }
     }
@@ -165,6 +177,7 @@ impl Session {
         if self.video && decoder.flag(c"pause") && decoder.flag(c"seekable") && !decoder.flag(c"eof-reached") && !decoder.flag(c"seeking") {
             decoder.seek(decoder.number(c"time-pos").max(0.))?;
         }
+
         Ok(())
     }
 
@@ -176,24 +189,30 @@ impl Session {
         if !self.video {
             return Err("Load a video before choosing captions.".into());
         }
+
         if let Some(attached) = self.attached.iter().find(|attached| attached.asset == captions.asset) {
             return self.select(decoder, TrackKind::Subtitle, TrackSelection::Explicit(attached.identifier));
         }
+
         if self.attached.len() >= 16 {
             return Err("Reopen this tape before adding more caption files.".into());
         }
+
         captions.validate()?;
         decoder.attach_captions(&captions.path, &captions.title)?;
+
         let identifier = decoder
             .integer(c"current-tracks/sub/id")
             .and_then(|identifier| u32::try_from(identifier).ok())
             .and_then(NonZeroU32::new)
             .filter(|_| decoder.flag(c"current-tracks/sub/external"))
             .ok_or("Unable to display these captions.")?;
+
         self.attached.push(AttachedCaptions {
             asset: captions.asset,
             identifier,
         });
+
         self.refresh(decoder, shared);
         Ok(())
     }
@@ -215,6 +234,7 @@ impl Session {
         decoder.property(c"sub-delay", &self.options.delay.clamp(-10., 10.).to_string())?;
         decoder.property(c"sub-scale", if self.options.large_text { "1.32" } else { "1" })?;
         decoder.property(c"sub-pos", if self.options.raise_text { "82" } else { "100" })?;
+
         if let Some(captions) = self.pending_captions.take() {
             if let Err(warning) = self.attach(decoder, shared, captions) {
                 shared.update(self.generation, |publication| publication.warning = Some(warning));
@@ -224,10 +244,13 @@ impl Session {
                 publication.warning = Some("Saved captions are unavailable.".into());
             });
         }
+
         let offset = self.options.resume;
+
         if offset > 0. && offset < decoder.number(c"duration") - 0.05 && decoder.flag(c"seekable") {
             decoder.seek(offset)?;
         }
+
         decoder.property(c"pause", if self.options.paused { "yes" } else { "no" })?;
         self.phase = LoadPhase::Ready;
         self.dirty = true;
@@ -245,6 +268,7 @@ impl Session {
             .iter()
             .find(|captions| captions.identifier.get() == subtitle)
             .map(|captions| captions.asset.clone());
+
         Progress {
             position: decoder.number(c"time-pos"),
             duration: decoder.number(c"duration"),
@@ -271,89 +295,140 @@ impl Session {
     /// Returns an error if the loaded decoder rejects the adjustment or the requested track or caption is unavailable.
     fn apply(&mut self, decoder: &Decoder, shared: &Shared, adjustment: Adjustment) -> Result<(), String> {
         self.send_status = true;
+
         match adjustment {
             Adjustment::Pause(paused) => {
+
                 self.options.paused = paused;
+
                 if self.ready() {
                     decoder.property(c"pause", if paused { "yes" } else { "no" })?;
                 }
+
             }
+
             Adjustment::Seek(position) => {
+
                 // A user seek already re-renders text at the new position.
                 self.redraw = None;
                 self.options.resume = position;
+
                 if self.ready() {
                     decoder.seek(position)?;
                 }
+
             }
+
             Adjustment::Volume(volume) => {
+
                 self.options.volume = Some(volume);
+
                 if self.ready() {
                     decoder.property(c"volume", &volume.to_string())?;
                 }
+
             }
+
             Adjustment::Speed(speed) => {
+
                 self.options.speed = Some(speed);
+
                 if self.ready() {
                     decoder.property(c"speed", &speed.to_string())?;
                 }
+
             }
+
             Adjustment::Repeat(repeat) => {
+
                 self.options.repeat = repeat;
+
                 if self.ready() {
                     decoder.property(c"loop-file", if repeat { "inf" } else { "no" })?;
                 }
+
             }
+
             Adjustment::LargeCaptions(large) => {
+
                 self.options.large_text = large;
+
                 if self.ready() {
                     decoder.property(c"sub-scale", if large { "1.32" } else { "1" })?;
                 }
+
             }
+
             Adjustment::RaiseCaptions(raised) => {
+
                 self.options.raise_text = raised;
+
                 if self.ready() {
                     decoder.property(c"sub-pos", if raised { "82" } else { "100" })?;
                 }
+
             }
+
             Adjustment::Delay(delay) => {
+
                 self.options.delay = delay;
+
                 if self.ready() {
+
                     decoder.property(c"sub-delay", &delay.to_string())?;
                     self.schedule_caption_redraw();
+
                 }
+
             }
+
             Adjustment::SelectTrack { kind, selection } => {
+
                 match kind {
                     TrackKind::Audio => self.options.audio = selection,
+
                     TrackKind::Subtitle => {
+
                         self.options.subtitle = selection;
                         self.pending_captions = None;
                         self.options.sidecar.clear();
+
                     }
                 }
+
                 if self.ready() {
+
                     self.select(decoder, kind, selection)?;
+
                     if kind == TrackKind::Subtitle {
                         self.schedule_caption_redraw();
                     }
+
                 }
+
             }
+
             Adjustment::AddCaptions(captions) => {
                 if self.ready() {
+
                     self.attach(decoder, shared, captions)?;
                     self.schedule_caption_redraw();
+
                 } else {
                     self.pending_captions = Some(captions);
                 }
             }
+
             Adjustment::Quality(quality) => {
                 if self.options.quality != quality {
+
                     self.options.quality = quality;
                     self.dirty = true;
+
                 }
             }
         }
+
         Ok(())
     }
 
@@ -373,13 +448,17 @@ impl Session {
                     *started = Some(entry);
                 }
             }
+
             Notice::End { entry, reason } if entry == self.entry && reason.rejected_recording() => return Err(UNREADABLE.into()),
+
             Notice::Loaded if matches!(self.phase, LoadPhase::Loading { started: Some(entry) } if entry == self.entry) => {
                 self.loaded(decoder, shared)?;
             }
+
             Notice::Restart if self.ready() => self.send_status = true,
             Notice::End { .. } | Notice::Loaded | Notice::Restart | Notice::Shutdown | Notice::Other => {}
         }
+
         Ok(())
     }
 
@@ -389,31 +468,47 @@ impl Session {
     /// Returns an error if the decoder cannot render a requested video frame.
     fn publish(&mut self, decoder: &Decoder, shared: &Shared, last_status: &mut Instant) -> Result<(), String> {
         if self.redraw.is_some_and(|deadline| Instant::now() >= deadline) {
+
             self.redraw = None;
+
             if let Err(warning) = self.redraw_captions(decoder) {
                 shared.update(self.generation, |publication| publication.warning = Some(warning));
             }
+
         }
+
         let repaint = decoder.changed() || self.dirty;
+
         if !self.ready() {
             return Ok(());
         }
+
         if self.video && repaint {
+
             self.dirty = false;
+
             let mut buffer = std::mem::take(&mut shared.lock().spare);
+
             decoder.frame(&mut buffer, self.options.quality)?;
+
             shared.update(self.generation, |publication| {
                 if let Some(previous) = publication.pixels.replace(buffer) {
                     publication.spare = previous;
                 }
             });
+
         }
+
         if self.send_status || last_status.elapsed() >= Duration::from_millis(62) {
+
             let progress = self.progress(decoder);
+
             shared.update(self.generation, |publication| publication.status = PlaybackStatus::Ready(progress));
             *last_status = Instant::now();
             self.send_status = false;
+
         }
+
         Ok(())
     }
 
@@ -431,9 +526,12 @@ impl Session {
 fn fail_recording(decoder: &Decoder, shared: &Shared, generation: Generation, error: String) {
     // The decoder can already be stopping after a native failure.
     let _ = decoder.stop();
+
     shared.update(generation, |publication| {
+
         publication.pixels = None;
         publication.status = PlaybackStatus::Error { error };
+
     });
 }
 
@@ -445,35 +543,52 @@ pub(super) fn decode(shared: &Shared, requests: &Receiver<WorkerMessage>, silent
     let decoder = Decoder::new(silent)?;
     let mut active: Option<Session> = None;
     let mut last_status = Instant::now();
+
     loop {
+
         let first = if active.is_none() {
+
             let Ok(message) = requests.recv() else { return Ok(()) };
+
             Some(message)
+
         } else {
             None
         };
+
         for message in first.into_iter().chain(requests.try_iter()) {
+
             let WorkerMessage::Recording(generation, command) = message else {
                 return Ok(());
             };
+
             if !shared.is_current(generation) {
                 continue;
             }
+
             match command {
                 RecordingCommand::Stop => {
+
                     active = None;
+
                     // A stopped player has no recording that can surface a warning.
                     let _ = decoder.stop();
+
                 }
+
                 RecordingCommand::Open(recording) => {
                     active = match Session::load(&decoder, generation, *recording) {
                         Ok(session) => Some(session),
+
                         Err(error) => {
+
                             fail_recording(&decoder, shared, generation, error);
                             None
+
                         }
                     };
                 }
+
                 RecordingCommand::Adjust(adjustment) => {
                     if let Some(session) = active.as_mut().filter(|session| session.generation == generation)
                         && let Err(warning) = session.apply(&decoder, shared, adjustment)
@@ -482,17 +597,25 @@ pub(super) fn decode(shared: &Shared, requests: &Receiver<WorkerMessage>, silent
                     }
                 }
             }
+
         }
+
         let Some(session) = active.as_mut() else { continue };
         let notice = decoder.poll(session.poll_interval());
+
         if matches!(notice, Notice::Shutdown) {
             return Ok(());
         }
+
         if let Err(error) = session.event(&decoder, shared, notice) {
+
             fail_recording(&decoder, shared, session.generation, error);
             active = None;
             continue;
+
         }
+
         session.publish(&decoder, shared, &mut last_status)?;
+
     }
 }

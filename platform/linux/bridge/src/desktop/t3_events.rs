@@ -3,6 +3,7 @@
 use super::agent::{agent_identifier, chat_title};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
+
 use std::{
     os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
@@ -78,6 +79,7 @@ fn activity(phase: &str, attention: bool, item: &str) -> &'static str {
     if attention {
         return "question";
     }
+
     match item {
         "command_execution" => "command",
         "file_change" => "edit",
@@ -121,7 +123,9 @@ impl Source {
             ),
             Self::Parent => return Ok("idle"),
         };
+
         let status: Option<String> = db.query_row(sql, [id], |row| row.get(0)).optional()?;
+
         Ok(match status.as_deref() {
             Some("completed") => "done",
             Some("failed") => "failed",
@@ -150,10 +154,9 @@ impl Worker {
         let item: Option<String> = row.get(6)?;
         let title: Option<String> = row.get(7)?;
         let activity = activity(&phase, row.get(5)?, item.as_deref().unwrap_or_default());
+
         Ok(Self {
-            preview: thread.is_some()
-                && activity != "question"
-                && matches!(phase.as_str(), "running" | "waiting"),
+            preview: thread.is_some() && activity != "question" && matches!(phase.as_str(), "running" | "waiting"),
             thread,
             parent: row.get(1)?,
             source: if row.get(3)? {
@@ -171,9 +174,12 @@ impl Worker {
 
     fn finish(&mut self, activity: &'static str) {
         self.preview = false;
+
         if self.activity != activity {
+
             self.activity = activity;
             self.serial += 1;
+
         }
     }
 }
@@ -195,23 +201,29 @@ impl Marker {
         let mut children = db.prepare(CHILD_IDENTITY).ok();
         let mut live = vec![false; self.workers.len()];
         let mut lead = None;
+
         for worker in query.query_map([], Worker::from_row)? {
+
             let mut worker = worker?;
-            let slot = self.workers.iter().position(|old| {
-                old.source == worker.source
-                    || (worker.thread.is_some() && old.thread == worker.thread)
-            });
+            let slot = self
+                .workers
+                .iter()
+                .position(|old| old.source == worker.source || (worker.thread.is_some() && old.thread == worker.thread));
+
             if slot.is_some_and(|index| live[index]) {
                 continue;
             }
+
             let identity = match &worker.source {
                 Source::Run(id) => runs.as_mut().map(|q| (q, id)),
                 Source::Subagent(id) => children.as_mut().map(|q| (q, id)),
                 Source::Parent => None,
             };
+
             if let Some((query, id)) = identity {
                 (worker.harness, worker.model) = query
                     .query_row([id], |row| {
+
                         let identifier = |index| {
                             row.get_ref(index)
                                 .ok()
@@ -219,12 +231,17 @@ impl Marker {
                                 .and_then(agent_identifier)
                                 .map(str::to_owned)
                         };
+
                         Ok((identifier(0), identifier(1)))
+
                     })
                     .unwrap_or_default();
             }
+
             let index = if let Some(index) = slot {
+
                 let old = &self.workers[index];
+
                 worker.serial = old.serial
                     + u64::from(
                         old.activity != worker.activity
@@ -235,28 +252,35 @@ impl Marker {
                 self.workers[index] = worker;
                 live[index] = true;
                 index
+
             } else {
+
                 live.push(true);
                 self.workers.push(worker);
                 self.workers.len() - 1
+
             };
+
             // Preserve the single-window view for older callers. A question
             // affects this worker only, including its preview eligibility.
-            if lead.is_none_or(|i: usize| {
-                self.workers[index].activity == "question" && self.workers[i].activity != "question"
-            }) {
+            if lead.is_none_or(|i: usize| self.workers[index].activity == "question" && self.workers[i].activity != "question") {
                 lead = Some(index);
             }
+
         }
+
         for (worker, active) in self.workers.iter_mut().zip(live) {
             if !active && worker.activity != "idle" {
                 worker.finish(worker.source.terminal(db)?);
             }
         }
+
         // A child may outlive its parent's turn. Keep the parent's address
         // available without replaying its reply or spawning a visitor.
         for i in 0..self.workers.len() {
+
             let child = &self.workers[i];
+
             if child.activity != "idle"
                 && let Some(parent) = &child.parent
                 && self.slot(parent).is_none()
@@ -281,7 +305,9 @@ impl Marker {
                     preview: false,
                 });
             }
+
         }
+
         self.lead = lead.or(self.lead);
         self.aggregate();
         Ok(())
@@ -291,8 +317,10 @@ impl Marker {
         if let Some(i) = self.lead
             && self.activity != self.workers[i].activity
         {
+
             self.activity = self.workers[i].activity;
             self.serial += 1;
+
         }
     }
 
@@ -300,9 +328,8 @@ impl Marker {
         if thread_id.is_empty() {
             return None;
         }
-        self.workers
-            .iter()
-            .position(|w| w.thread.as_deref() == Some(thread_id))
+
+        self.workers.iter().position(|w| w.thread.as_deref() == Some(thread_id))
     }
 
     #[cfg(any(feature = "godot", test))]
@@ -317,25 +344,44 @@ impl Marker {
 
     fn summary(&self) -> Option<Value> {
         self.lead?;
-        let workers = self.workers.iter().enumerate().map(|(index, worker)| {
-            let parent = worker.parent.as_deref().and_then(|id| self.slot(id))
-                .map(|i| (i + 1).to_string()).unwrap_or_default();
-            let mut info = json!({"id": (index+1).to_string(), "parent":parent, "inline":worker.thread.is_none(),
+
+        let workers = self
+            .workers
+            .iter()
+            .enumerate()
+            .map(|(index, worker)| {
+
+                let parent = worker
+                    .parent
+                    .as_deref()
+                    .and_then(|id| self.slot(id))
+                    .map(|i| (i + 1).to_string())
+                    .unwrap_or_default();
+
+                let mut info = json!({"id": (index+1).to_string(), "parent":parent, "inline":worker.thread.is_none(),
                                  "activity":worker.activity, "serial":worker.serial, "selected":false});
-            if worker.parent.is_some() && parent.is_empty() {
-                info["subagent"] = json!(true);
-            }
-            if !worker.title.is_empty() {
-                info["title"] = json!(worker.title);
-            }
-            if let Some(harness) = &worker.harness {
-                info["harness"] = json!(harness);
-            }
-            if let Some(model) = &worker.model {
-                info["model"] = json!(model);
-            }
-            info
-        }).collect::<Vec<_>>();
+
+                if worker.parent.is_some() && parent.is_empty() {
+                    info["subagent"] = json!(true);
+                }
+
+                if !worker.title.is_empty() {
+                    info["title"] = json!(worker.title);
+                }
+
+                if let Some(harness) = &worker.harness {
+                    info["harness"] = json!(harness);
+                }
+
+                if let Some(model) = &worker.model {
+                    info["model"] = json!(model);
+                }
+
+                info
+
+            })
+            .collect::<Vec<_>>();
+
         Some(json!({"activity":self.activity, "serial":self.serial, "workers":workers}))
     }
 }
@@ -352,55 +398,70 @@ impl Watch {
     // change counter per interval, independent of application frame rate.
     fn read(&mut self, path: &Path) -> Option<&'static str> {
         let meta = path.symlink_metadata().ok()?;
+
         if !meta.is_file() {
             return None;
         }
+
         if self.db.as_ref().map(|(ino, _)| *ino) != Some(meta.ino()) {
+
             let db = Connection::open_with_flags(
                 path,
-                OpenFlags::SQLITE_OPEN_READ_ONLY
-                    | OpenFlags::SQLITE_OPEN_NO_MUTEX
-                    | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW,
             )
             .ok()?;
+
             db.busy_timeout(Duration::ZERO).ok()?;
-            db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;")
-                .ok()?;
+            db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;").ok()?;
             self.db = Some((meta.ino(), db));
             self.version = None;
+
         }
+
         let db = &self.db.as_ref()?.1;
         let version = db.query_row("PRAGMA data_version", [], |r| r.get(0)).ok()?;
+
         if self.version == Some(version) {
             return Some("");
         }
+
         // Resolve disappearing runs in the same read snapshot as new work.
         // Publish only complete reads so a transient lock cannot split a roster.
         let snapshot = db.unchecked_transaction().ok()?;
         let mut next = self.marker.clone();
+
         next.update(&snapshot).ok()?;
         snapshot.commit().ok()?;
         self.version = Some(version);
+
         if next == self.marker {
             return Some("");
         }
+
         self.marker = next;
         Some(self.marker.activity)
     }
 
     fn unavailable(&mut self, expired: bool) -> &'static str {
         self.version = None;
+
         if expired {
             self.db = None;
         }
+
         let mut changed = false;
+
         for worker in &mut self.marker.workers {
+
             changed |= worker.preview || (expired && worker.activity != "idle");
             worker.preview = false;
+
             if expired {
                 worker.finish("idle");
             }
+
         }
+
         self.marker.aggregate();
         if changed { self.marker.activity } else { "" }
     }
@@ -426,15 +487,18 @@ impl Events {
         if std::env::var_os("PUFFIN_T3_EVENTS").is_some_and(|v| v == "0") {
             return None;
         }
+
         let profile = command
             .get_envs()
             .find(|(key, _)| *key == "T3CODE_HOME")
             .map(|(_, value)| value.map(PathBuf::from))
             .unwrap_or_else(|| std::env::var_os("T3CODE_HOME").map(PathBuf::from))
             .unwrap_or_else(|| home.join(".t3"));
+
         if !profile.is_absolute() {
             return None;
         }
+
         Self::observe(profile.join("userdata/statev2.sqlite"))
     }
 
@@ -442,37 +506,50 @@ impl Events {
         let (stop, quit) = mpsc::channel();
         let latest = Arc::new(Mutex::new(Published::default()));
         let output = latest.clone();
+
         let worker = thread::Builder::new()
             .name("t3-activity".into())
             .spawn(move || {
+
                 let mut watch = Watch::default();
                 let mut last_ok = Instant::now();
+
                 loop {
+
                     let action = match watch.read(&path) {
                         Some(action) => {
+
                             last_ok = Instant::now();
                             action
+
                         }
+
                         // Retain workers through transient locks but stop
                         // showing pixels immediately on any failed read.
                         None => watch.unavailable(last_ok.elapsed() >= Duration::from_secs(4)),
                     };
+
                     if !action.is_empty() {
+
                         let next = Published {
                             summary: watch.marker.summary(),
                             #[cfg(any(feature = "godot", test))]
                             marker: watch.marker.clone(),
                         };
+
                         *output.lock().unwrap() = next;
+
                     }
-                    if quit.recv_timeout(Duration::from_millis(250))
-                        != Err(mpsc::RecvTimeoutError::Timeout)
-                    {
+
+                    if quit.recv_timeout(Duration::from_millis(250)) != Err(mpsc::RecvTimeoutError::Timeout) {
                         break;
                     }
+
                 }
+
             })
             .ok()?;
+
         Some(Self {
             latest,
             stop,
@@ -489,22 +566,25 @@ impl Events {
         let snapshot = self.latest.try_lock().ok()?;
         let marker = &snapshot.marker;
         let slot = marker.slot(thread_id)?;
-        marker
-            .addressable(&marker.workers[slot])
-            .then(|| (slot + 1).to_string())
+
+        marker.addressable(&marker.workers[slot]).then(|| (slot + 1).to_string())
     }
 
     #[cfg(any(feature = "godot", test))]
     pub(super) fn thread_for_worker(&self, id: &str) -> Option<String> {
         let number: usize = id.parse().ok()?;
+
         if id != number.to_string() {
             return None;
         }
+
         let snapshot = self.latest.try_lock().ok()?;
         let worker = snapshot.marker.workers.get(number.checked_sub(1)?)?;
+
         if !snapshot.marker.addressable(worker) {
             return None;
         }
+
         worker.thread.clone().or_else(|| worker.parent.clone())
     }
 
@@ -524,6 +604,7 @@ impl Events {
 impl Drop for Events {
     fn drop(&mut self) {
         let _ = self.stop.send(());
+
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
@@ -536,16 +617,22 @@ mod tests {
 
     fn wait_for(condition: impl Fn() -> bool) {
         let deadline = Instant::now() + Duration::from_secs(3);
+
         while !condition() {
+
             assert!(Instant::now() < deadline, "T3 observer did not update");
+
             thread::sleep(Duration::from_millis(10));
+
         }
     }
 
     // Only metadata columns exist. Prompts, payloads and results are absent.
     fn profile(path: &Path) -> Connection {
         let db = Connection::open(path).unwrap();
-        db.execute_batch("
+
+        db.execute_batch(
+            "
             PRAGMA journal_mode=WAL;
             CREATE TABLE orchestration_v2_projection_threads(thread_id, archived_at, deleted_at, title);
             CREATE TABLE orchestration_v2_projection_runs(run_id, thread_id, status, requested_at, completed_at);
@@ -560,7 +647,9 @@ mod tests {
                 ('old','a','cancelled',1,2), ('archived','c','running',9,NULL);
             INSERT INTO orchestration_v2_projection_nodes VALUES ('stale','old','run'),('new','one','run');
             INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','stale','user_input','pending');
-        ").unwrap();
+        ",
+        )
+        .unwrap();
         db
     }
 
@@ -569,11 +658,17 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("statev2.sqlite");
         let mut watch = Watch::default();
+
         assert_eq!(watch.read(&path), None);
+
         assert!(!path.exists());
+
         let db = profile(&path);
+
         assert_eq!(watch.read(&path), Some(""));
+
         assert!(watch.db.as_ref().unwrap().1.is_readonly("main").unwrap());
+
         db.execute_batch(
             "
             INSERT INTO orchestration_v2_projection_runs VALUES ('one','a','running',3,NULL);
@@ -582,31 +677,47 @@ mod tests {
         ",
         )
         .unwrap();
+
         assert_eq!(watch.read(&path), Some("search"));
         assert_eq!(watch.read(&path), Some(""));
-        db.execute_batch("
+
+        db.execute_batch(
+            "
             INSERT INTO orchestration_v2_projection_runs VALUES ('two','b','running',4,NULL);
             INSERT INTO orchestration_v2_projection_turn_items VALUES ('b','two',NULL,'file_change','running',1);
             INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','new','dynamic_tool_call','pending');
-        ").unwrap();
+        ",
+        )
+        .unwrap();
+
         assert_eq!(watch.read(&path), Some("edit"));
-        db.execute_batch("INSERT INTO orchestration_v2_projection_turn_items VALUES ('a','one',NULL,'user_input_request','waiting',3)").unwrap();
+
+        db.execute_batch("INSERT INTO orchestration_v2_projection_turn_items VALUES ('a','one',NULL,'user_input_request','waiting',3)")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("question"));
+
         assert!(!watch.marker.workers[0].preview);
         assert!(watch.marker.workers[1].preview);
-        db.execute_batch("UPDATE orchestration_v2_projection_turn_items SET status='completed' WHERE type='user_input_request'").unwrap();
+
+        db.execute_batch("UPDATE orchestration_v2_projection_turn_items SET status='completed' WHERE type='user_input_request'")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("edit"));
-        db.execute_batch("INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','new','permission','pending')").unwrap();
+
+        db.execute_batch("INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','new','permission','pending')")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("question"));
-        db.execute_batch(
-            "UPDATE orchestration_v2_projection_runs SET status='interrupted' WHERE run_id='one'",
-        )
-        .unwrap();
+
+        db.execute_batch("UPDATE orchestration_v2_projection_runs SET status='interrupted' WHERE run_id='one'")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("edit"));
-        db.execute_batch(
-            "UPDATE orchestration_v2_projection_runs SET status='failed' WHERE run_id='two'",
-        )
-        .unwrap();
+
+        db.execute_batch("UPDATE orchestration_v2_projection_runs SET status='failed' WHERE run_id='two'")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("failed"));
         assert_eq!(Watch::default().read(&path), Some(""));
     }
@@ -617,6 +728,7 @@ mod tests {
         let path = tmp.path().join("statev2.sqlite");
         let db = profile(&path);
         let mut watch = Watch::default();
+
         db.execute_batch(
             "
             INSERT INTO orchestration_v2_projection_runs VALUES ('first','a','running',3,NULL);
@@ -625,21 +737,27 @@ mod tests {
         ",
         )
         .unwrap();
+
         assert_eq!(watch.read(&path), Some("think"));
         assert_eq!(watch.marker.workers.len(), 1);
-        db.execute_batch(
-            "INSERT INTO orchestration_v2_projection_runs VALUES ('second','b','running',4,NULL)",
-        )
-        .unwrap();
+
+        db.execute_batch("INSERT INTO orchestration_v2_projection_runs VALUES ('second','b','running',4,NULL)")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("think"));
+
         let summary = watch.marker.summary().unwrap();
+
         assert_eq!(summary["serial"], 1);
         assert_eq!(summary["workers"].as_array().unwrap().len(), 2);
         assert_eq!(summary["workers"][0]["title"], "Ferry repairs");
         assert_eq!(summary["workers"][1]["title"], "Lantern supplies");
+
         for worker in summary["workers"].as_array().unwrap() {
+
             assert_eq!(worker["activity"], "think");
             assert_eq!(worker["serial"], 1);
+
         }
 
         db.execute(
@@ -647,20 +765,30 @@ mod tests {
             ["  Ferry map\nsecond line"],
         )
         .unwrap();
+
         assert_eq!(watch.read(&path), Some("think"));
+
         let summary = watch.marker.summary().unwrap();
+
         assert_eq!(summary["workers"][0]["title"], "Ferry map");
         assert_eq!(summary["workers"][0]["serial"], 1);
 
-        db.execute_batch("
+        db.execute_batch(
+            "
             UPDATE orchestration_v2_projection_runs SET status='completed', completed_at=5 WHERE run_id='first';
             UPDATE orchestration_v2_projection_runs SET status='failed', completed_at=5 WHERE run_id='second';
-        ").unwrap();
+        ",
+        )
+        .unwrap();
+
         assert_eq!(watch.read(&path), Some("failed"));
         assert_eq!(watch.marker.workers[0].activity, "done");
         assert_eq!(watch.marker.workers[1].activity, "failed");
+
         let mut reopened = Watch::default();
+
         assert_eq!(reopened.read(&path), Some(""));
+
         assert!(reopened.marker.summary().is_none());
 
         db.execute_batch(
@@ -670,21 +798,29 @@ mod tests {
         ",
         )
         .unwrap();
+
         assert_eq!(watch.read(&path), Some("think"));
+
         let summary = watch.marker.summary().unwrap();
+
         assert_eq!(summary["workers"][0]["id"], "1");
         assert_eq!(summary["workers"][0]["serial"], 3);
         assert_eq!(summary["workers"][1]["activity"], "idle");
-        db.execute_batch("
+
+        db.execute_batch(
+            "
             UPDATE orchestration_v2_projection_runs SET status='completed', completed_at=7 WHERE run_id='third';
             INSERT INTO orchestration_v2_projection_runs VALUES ('fourth','a','running',7,NULL);
-        ").unwrap();
-        assert_eq!(watch.read(&path), Some("think"));
-        assert_eq!(watch.marker.workers[0].serial, 4);
-        db.execute_batch(
-            "UPDATE orchestration_v2_projection_threads SET deleted_at=8 WHERE thread_id='a'",
+        ",
         )
         .unwrap();
+
+        assert_eq!(watch.read(&path), Some("think"));
+        assert_eq!(watch.marker.workers[0].serial, 4);
+
+        db.execute_batch("UPDATE orchestration_v2_projection_threads SET deleted_at=8 WHERE thread_id='a'")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("idle"));
         assert_eq!(watch.marker.workers.len(), 2);
     }
@@ -694,6 +830,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("statev2.sqlite");
         let db = profile(&path);
+
         db.execute_batch(
             "
             INSERT INTO orchestration_v2_projection_runs VALUES ('one','a','running',3,NULL);
@@ -703,39 +840,57 @@ mod tests {
         ",
         )
         .unwrap();
+
         let mut watch = Watch::default();
+
         assert_eq!(watch.read(&path), Some("think"));
         assert_eq!(watch.marker.workers.len(), 2);
         assert_eq!(watch.marker.workers[1].activity, "start");
-        db.execute_batch("
+
+        db.execute_batch(
+            "
             UPDATE orchestration_v2_projection_runs SET status='completed',completed_at=5 WHERE run_id='one';
             UPDATE orchestration_v2_projection_subagents SET status='running' WHERE subagent_id='job';
-        ").unwrap();
+        ",
+        )
+        .unwrap();
+
         assert_eq!(watch.read(&path), Some("think"));
         assert_eq!(watch.marker.workers[0].activity, "done");
+
         assert!(watch.marker.workers[1].preview);
+
         let mut late = Watch::default();
+
         assert_eq!(late.read(&path), Some("think"));
+
         let summary = late.marker.summary().unwrap();
+
         assert_eq!(summary["workers"][0]["parent"], "2");
         assert_eq!(summary["workers"][1]["activity"], "idle");
         assert_eq!(summary["workers"][1]["title"], "Ferry repairs");
+
         let parent = &late.marker.workers[1];
+
         assert_eq!(parent.thread.as_deref(), Some("a"));
+
         assert!(late.marker.addressable(parent));
+
         db.execute_batch(
             "UPDATE orchestration_v2_projection_subagents
             SET status='failed',completed_at=6 WHERE subagent_id='job'",
         )
         .unwrap();
+
         assert_eq!(watch.read(&path), Some("failed"));
         assert_eq!(watch.marker.workers[0].serial, 2);
         assert_eq!(watch.marker.workers[1].serial, 3);
+
         assert!(!watch.marker.workers[1].preview);
-        db.execute_batch(
-            "UPDATE orchestration_v2_projection_threads SET archived_at=7 WHERE thread_id='b'",
-        )
-        .unwrap();
+
+        db.execute_batch("UPDATE orchestration_v2_projection_threads SET archived_at=7 WHERE thread_id='b'")
+            .unwrap();
+
         assert_eq!(watch.read(&path), Some("idle"));
         assert_eq!(watch.marker.workers[0].activity, "done");
     }
@@ -745,6 +900,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("statev2.sqlite");
         let db = profile(&path);
+
         db.execute_batch(
             r#"
             ALTER TABLE orchestration_v2_projection_runs ADD provider;
@@ -761,16 +917,23 @@ mod tests {
             "#,
         )
         .unwrap();
+
         let mut watch = Watch::default();
+
         assert_eq!(watch.read(&path), Some("think"));
+
         let summary = watch.marker.summary().unwrap();
         let workers = &summary["workers"];
+
         assert_eq!(workers[0]["harness"], "codex");
         assert_eq!(workers[0]["model"], "gpt-6.3-astra");
         assert_eq!(workers[1]["harness"], "codex");
+
         assert!(workers[1].get("model").is_none());
+
         assert_eq!(workers[2]["harness"], "opencode");
         assert_eq!(workers[2]["model"], "xiaomi/mimo");
+
         assert!(!summary.to_string().contains("private"));
 
         db.execute(
@@ -778,12 +941,12 @@ mod tests {
             [r#"{"modelSelection":{"model":"anthropic/claude-sonnet-4-6"}}"#],
         )
         .unwrap();
+
         assert_eq!(watch.read(&path), Some("think"));
+
         let summary = watch.marker.summary().unwrap();
-        assert_eq!(
-            summary["workers"][2]["model"],
-            "anthropic/claude-sonnet-4-6"
-        );
+
+        assert_eq!(summary["workers"][2]["model"], "anthropic/claude-sonnet-4-6");
         assert_eq!(summary["workers"][2]["serial"], 1);
     }
 
@@ -792,6 +955,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("statev2.sqlite");
         let db = profile(&path);
+
         db.execute_batch(
             "
             INSERT INTO orchestration_v2_projection_runs VALUES ('earlier','a','completed',3,4);
@@ -800,19 +964,26 @@ mod tests {
         ",
         )
         .unwrap();
+
         let events = Events::observe(path).unwrap();
+
         wait_for(|| events.summary().is_some());
+
         let summary = events.summary().unwrap();
+
         assert_eq!(summary["workers"][0]["activity"], "think");
         assert_eq!(summary["workers"][0]["parent"], "2");
         assert_eq!(summary["workers"][0]["title"], "Ferry repairs");
         assert_eq!(summary["workers"][1]["activity"], "idle");
         assert_eq!(events.worker_for_thread("a").as_deref(), Some("2"));
         assert_eq!(events.thread_for_worker("1").as_deref(), Some("a"));
+
         assert!(!events.active_thread("a"));
+
         db.execute_batch("UPDATE orchestration_v2_projection_subagents SET status='cancelled'")
             .unwrap();
         wait_for(|| events.worker_for_thread("a").is_none());
+
         assert!(events.thread_for_worker("1").is_none());
     }
 
@@ -821,6 +992,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("statev2.sqlite");
         let db = profile(&path);
+
         db.execute_batch(
             "
             INSERT INTO orchestration_v2_projection_runs VALUES ('one','a','running',3,NULL);
@@ -836,10 +1008,14 @@ mod tests {
         ",
         )
         .unwrap();
+
         let events = Events::observe(path).unwrap();
+
         wait_for(|| events.summary().is_some());
+
         let summary = events.summary().unwrap();
         let workers = summary["workers"].as_array().unwrap();
+
         assert_eq!(workers.len(), 3);
         assert_eq!(workers[0]["activity"], "read");
         assert_eq!(workers[1]["activity"], "edit");
@@ -851,6 +1027,7 @@ mod tests {
         assert_eq!(events.worker_for_thread("b").as_deref(), Some("2"));
         assert_eq!(events.thread_for_worker("2").as_deref(), Some("b"));
         assert_eq!(events.thread_for_worker("3").as_deref(), Some("a"));
+
         db.execute_batch(
             "
             INSERT INTO orchestration_v2_projection_runtime_requests VALUES
@@ -858,41 +1035,45 @@ mod tests {
         ",
         )
         .unwrap();
-        wait_for(|| {
-            events
-                .summary()
-                .is_some_and(|v| v["activity"] == "question")
-        });
+        wait_for(|| events.summary().is_some_and(|v| v["activity"] == "question"));
+
         let summary = events.summary().unwrap();
+
         assert_eq!(summary["workers"][0]["activity"], "read");
         assert_eq!(summary["workers"][1]["activity"], "question");
         assert_eq!(summary["workers"][2]["activity"], "question");
+
         assert!(events.active_thread("a") && !events.active_thread("b"));
 
         // App-owned work can have both a run and a subagent projection.
-        db.execute_batch("
+        db.execute_batch(
+            "
             UPDATE orchestration_v2_projection_subagents SET status='completed',completed_at=6 WHERE subagent_id='inline';
             INSERT INTO orchestration_v2_projection_runs VALUES ('two','b','running',6,NULL);
             INSERT INTO orchestration_v2_projection_turn_items VALUES ('b','two',NULL,'web_search','running',1);
-        ").unwrap();
+        ",
+        )
+        .unwrap();
         wait_for(|| events.summary().is_some_and(|v| v["activity"] == "web"));
+
         let summary = events.summary().unwrap();
         let workers = summary["workers"].as_array().unwrap();
+
         assert_eq!(workers.len(), 3);
         assert_eq!(workers[1]["activity"], "web");
         assert_eq!(workers[1]["parent"], "1");
         assert_eq!(workers[2]["activity"], "done");
         assert_eq!(events.thread_for_worker("3").as_deref(), Some("a"));
 
-        db.execute_batch("
+        db.execute_batch(
+            "
             UPDATE orchestration_v2_projection_subagents SET status='cancelled',completed_at=7 WHERE subagent_id='delegated';
             UPDATE orchestration_v2_projection_runs SET status='cancelled',completed_at=7 WHERE run_id='two';
-        ").unwrap();
-        wait_for(|| {
-            events
-                .summary()
-                .is_some_and(|v| v["workers"][1]["activity"] == "idle")
-        });
+        ",
+        )
+        .unwrap();
+        wait_for(|| events.summary().is_some_and(|v| v["workers"][1]["activity"] == "idle"));
+
         assert!(events.worker_for_thread("b").is_none());
         assert!(events.thread_for_worker("2").is_none());
         assert!(events.active_thread("a"));
@@ -903,6 +1084,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("statev2.sqlite");
         let db = profile(&path);
+
         db.execute_batch(
             "
             INSERT INTO orchestration_v2_projection_runs VALUES
@@ -912,11 +1094,15 @@ mod tests {
         ",
         )
         .unwrap();
+
         let events = Events::observe(path.clone()).unwrap();
+
         wait_for(|| events.active_thread("a") && events.active_thread("b"));
+
         for unrelated in ["", "A", "a ", "c", "one", "old"] {
             assert!(!events.active_thread(unrelated));
         }
+
         assert_eq!(
             events.summary(),
             Some(json!({"activity":"think","serial":1, "workers":[
@@ -924,8 +1110,10 @@ mod tests {
                 {"id":"2","parent":"","inline":false,"activity":"tool","serial":1,"selected":false,"title":"Ferry repairs"}
             ]}))
         );
+
         assert_eq!(events.worker_for_thread("a").as_deref(), Some("2"));
         assert_eq!(events.thread_for_worker("1").as_deref(), Some("b"));
+
         for invalid in ["", "0", "01", "+1", "-1", "b", "3"] {
             assert!(events.thread_for_worker(invalid).is_none());
         }
@@ -936,12 +1124,10 @@ mod tests {
             VALUES ('a','new','permission','pending')",
         )
         .unwrap();
-        wait_for(|| {
-            events
-                .summary()
-                .is_some_and(|v| v["activity"] == "question" && v["serial"] == 2)
-        });
+        wait_for(|| events.summary().is_some_and(|v| v["activity"] == "question" && v["serial"] == 2));
+
         assert!(!events.active_thread("a") && events.active_thread("b"));
+
         db.execute_batch(
             "UPDATE orchestration_v2_projection_runtime_requests
             SET status='resolved' WHERE node_id='new'",
@@ -957,7 +1143,9 @@ mod tests {
         )
         .unwrap();
         wait_for(|| !events.active_thread("a") && events.active_thread("b"));
+
         let summary = events.summary().unwrap();
+
         assert_eq!(summary["serial"], 3);
         assert_eq!(summary["workers"][0]["serial"], 1);
         assert_eq!(summary["workers"][1]["serial"], 4);
@@ -966,6 +1154,7 @@ mod tests {
         assert_eq!(events.thread_for_worker("2").as_deref(), Some("a"));
 
         let hidden = tmp.path().join("unavailable.sqlite");
+
         std::fs::rename(&path, &hidden).unwrap();
         wait_for(|| !events.active_thread("b"));
         std::fs::rename(hidden, &path).unwrap();
@@ -975,13 +1164,11 @@ mod tests {
             SET status='interrupted' WHERE run_id='two'",
         )
         .unwrap();
-        wait_for(|| {
-            events
-                .summary()
-                .is_some_and(|v| v["activity"] == "idle" && v["serial"] == 4)
-        });
+        wait_for(|| events.summary().is_some_and(|v| v["activity"] == "idle" && v["serial"] == 4));
+
         assert!(!events.active_thread("b"));
         assert!(events.thread_for_worker("1").is_none());
+
         assert_eq!(events.summary().unwrap()["workers"][1]["activity"], "done");
     }
 
@@ -990,19 +1177,21 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let state = tmp.path().join("desk/state");
         let mut command = Command::new("puffin-t3");
+
         command.env("T3CODE_HOME", &state);
-        for dir in [
-            tmp.path().join(".t3"),
-            tmp.path().join("desk/other"),
-            state.clone(),
-        ] {
+
+        for dir in [tmp.path().join(".t3"), tmp.path().join("desk/other"), state.clone()] {
+
             std::fs::create_dir_all(dir.join("userdata")).unwrap();
+
             let db = profile(&dir.join("userdata/statev2.sqlite"));
+
             let (thread_id, category) = if dir == state {
                 ("a", "command_execution")
             } else {
                 ("b", "web_search")
             };
+
             db.execute(
                 "INSERT INTO orchestration_v2_projection_runs VALUES ('one',?1,'running',5,NULL)",
                 [thread_id],
@@ -1013,11 +1202,16 @@ mod tests {
                 [thread_id, category],
             )
             .unwrap();
+
         }
+
         let events = Events::start(&command, tmp.path()).unwrap();
+
         wait_for(|| events.summary().is_some());
+
         assert!(events.active_thread("a"));
         assert!(!events.active_thread("b"));
+
         assert_eq!(
             events.summary(),
             Some(json!({"activity":"command","serial":1,"workers":[

@@ -1,10 +1,12 @@
 //! The background operations accepted by the native job queue.
 
 use super::{Context, folder};
+
 use crate::{
     codex,
     plugins::snapmaker::{model, printer, toolpath},
 };
+
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -57,6 +59,7 @@ impl Request {
             "printer" => Operation::Printer,
             _ => Operation::Delegated,
         };
+
         Self::Run(operation)
     }
 }
@@ -183,13 +186,16 @@ impl Operation {
 fn open_project_text(root: &Path, arguments: &Value) -> Result<Value, String> {
     let path = crate::files::project_path(root, arguments, false)?;
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+
     if !crate::files::text_file(name) {
         return Err("Choose a text or source file.".into());
     }
+
     #[cfg(windows)]
     {
         codex::launch("editor", &path)
     }
+
     #[cfg(target_os = "macos")]
     {
         std::process::Command::new("/usr/bin/open")
@@ -209,17 +215,22 @@ fn open_project_text(root: &Path, arguments: &Value) -> Result<Value, String> {
 #[cfg(unix)]
 fn run_claude(context: &Context, root: &Path, arguments: &Value) -> Result<Value, String> {
     let project = folder(root, arguments)?;
+
     if arguments["external"].as_bool() == Some(true) {
+
         let identifier = arguments["thread"]
             .as_str()
             .filter(|thread| !thread.is_empty())
             .or_else(|| arguments["fork"].as_str())
             .ok_or("Choose an existing Claude session.")?;
         let original = crate::claude_history::folder(&crate::claude::profile()?, identifier)?;
+
         if original.canonicalize().ok() != project.canonicalize().ok() || arguments["edit"] == true {
             return Err("Open the original project to edit files in this chat.".into());
         }
+
     }
+
     crate::claude_turn::run(context, root, &project, arguments)
 }
 

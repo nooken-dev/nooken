@@ -46,12 +46,17 @@ impl Browser {
     ) -> Result<(), String> {
         match command {
             PictureInPictureCommand::Float => self.float_tab(window_handle, bounds),
+
             PictureInPictureCommand::Resize => {
+
                 if let Some(floating) = &self.floating {
                     floating.tab.live()?.set_bounds(rect(bounds)).map_err(errmsg)?;
                 }
+
                 Ok(())
+
             }
+
             PictureInPictureCommand::Return => self.return_floating_tab(window_handle),
         }
     }
@@ -66,11 +71,15 @@ impl Browser {
         if self.floating.is_some() {
             return Err("Return the floating tab first.".into());
         }
+
         self.detach_reference();
+
         let parent = game_window(window_handle)?;
         let tab = self.tabs.get(self.current).ok_or("Open a tab first.")?;
         let view = tab.live()?;
+
         view.reparent(parent.0.get()).map_err(errmsg)?;
+
         let _ = view.set_bounds(rect(bounds));
         let _ = view.set_visible(true);
         let _ = view.evaluate_script(include_str!("../../scripts/web/float.js"));
@@ -80,14 +89,20 @@ impl Browser {
             origin: self.workspace.clone(),
             index: self.current,
         });
+
         if self.tabs.is_empty() {
+
             self.current = 0;
             self.visible = false;
+
         } else {
+
             self.current = self.current.min(self.tabs.len() - 1);
+
             if self.visible {
                 self.select(self.current)?;
             }
+
         }
 
         Ok(())
@@ -100,37 +115,54 @@ impl Browser {
     /// The main window handle must be valid. `WebView` reparenting or restoring the page selection can fail.
     fn return_floating_tab(&mut self, window_handle: i64) -> Result<(), String> {
         let parent = game_window(window_handle)?;
+
         if let Some(floating) = &self.floating {
+
             let view = floating.tab.live()?;
+
             view.reparent(parent.0.get()).map_err(errmsg)?;
+
             let _ = view.set_visible(false);
             let _ = view.evaluate_script(include_str!("../../scripts/web/unfloat.js"));
+
         }
+
         if let Some(floating) = self.floating.take() {
             if floating.origin == self.workspace {
+
                 let pinned_tabs = self.tabs.iter().take_while(|tab| tab.pinned).count();
+
                 let index = if floating.tab.pinned {
                     floating.index.min(pinned_tabs)
                 } else {
                     floating.index.clamp(pinned_tabs, self.tabs.len())
                 };
+
                 self.tabs.insert(index, floating.tab);
+
                 if self.visible {
+
                     // Inserting before the current view moved its index. Hide that view when selecting the returned tab.
                     self.current += usize::from(index <= self.current);
                     self.select(index)?;
+
                 } else {
                     self.current = index;
                 }
+
             } else {
+
                 let deck = self.dormant.entry(floating.origin).or_default();
                 let pinned_tabs = deck.tabs.iter().take_while(|tab| tab.pinned).count();
+
                 deck.current = if floating.tab.pinned {
                     floating.index.min(pinned_tabs)
                 } else {
                     floating.index.clamp(pinned_tabs, deck.tabs.len())
                 };
+
                 deck.tabs.insert(deck.current, floating.tab);
+
             }
         }
 
@@ -148,6 +180,7 @@ impl Browser {
             VideoProbe::Selected => self.tabs.get(self.current),
             VideoProbe::Floating => self.floating.as_ref().map(|floating| &floating.tab),
         };
+
         let view = tab.ok_or("No video test tab.")?.live()?;
         let sender = self.probe.0.clone();
 

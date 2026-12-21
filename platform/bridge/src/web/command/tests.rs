@@ -17,6 +17,7 @@ fn unknown_name_waits_for_the_selected_pane_and_updates_main_bounds() {
     assert_eq!(browser.bounds, new_bounds);
 
     let reference_bounds = [21, 45, 500, 350];
+
     assert_eq!(
         browser.command(root, 123, "ref_unrecognized", "", reference_bounds).unwrap_err(),
         "Choose a reference tab."
@@ -24,6 +25,7 @@ fn unknown_name_waits_for_the_selected_pane_and_updates_main_bounds() {
     assert_eq!(browser.bounds, new_bounds);
 
     browser.reference = Some(37);
+
     assert_eq!(
         browser.command(root, 123, "ref_unrecognized", "", reference_bounds).unwrap_err(),
         "That tab has closed."
@@ -34,6 +36,7 @@ fn unknown_name_waits_for_the_selected_pane_and_updates_main_bounds() {
 fn pending_tabs_are_reported_before_unknown_commands_or_invalid_payloads() {
     let mut browser = Browser::default();
     let root = Path::new("browser-test");
+
     browser
         .command(root, 0, "restore", r#"{"urls":["https://example.org/"]}"#, [0; 4])
         .unwrap();
@@ -66,6 +69,7 @@ fn floating_resize_does_not_bind_or_resize_the_main_window() {
 fn empty_deck_tab_cycles_preserve_the_open_tab_error() {
     let mut browser = Browser::default();
     let root = Path::new("browser-test");
+
     for operation in ["next", "previous"] {
         assert_eq!(browser.command(root, 0, operation, "", [0; 4]).unwrap_err(), "Open a tab first.");
     }
@@ -75,6 +79,7 @@ fn empty_deck_tab_cycles_preserve_the_open_tab_error() {
 fn close_with_invalid_index_falls_back_to_the_current_tab() {
     let mut browser = Browser::default();
     let root = Path::new("browser-test");
+
     browser
         .command(
             root,
@@ -96,13 +101,16 @@ fn close_with_invalid_index_falls_back_to_the_current_tab() {
 fn unknown_provider_label_keeps_the_duckduckgo_fallback() {
     let mut browser = Browser::default();
     let root = Path::new("browser-test");
+
     browser.command(root, 0, "provider", "Bing", [0; 4]).unwrap();
+
     assert_eq!(
         super::super::destination("low tide", browser.provider).unwrap(),
         "https://www.bing.com/search?q=low+tide"
     );
 
     browser.command(root, 0, "provider", "legacy provider", [0; 4]).unwrap();
+
     assert_eq!(
         super::super::destination("low tide", browser.provider).unwrap(),
         "https://duckduckgo.com/?q=low+tide"
@@ -118,6 +126,7 @@ fn reference_prefix_only_routes_page_commands() {
             action: Some(PageCommand::Navigate("https://example.org/")),
         }
     ));
+
     assert!(matches!(
         Command::parse("ref_pip_resize", ""),
         Command::Page {
@@ -131,6 +140,7 @@ fn reference_prefix_only_routes_page_commands() {
 fn download_actions_report_unavailable_transfer_ids() {
     let mut browser = Browser::default();
     let root = Path::new("browser-test");
+
     for operation in ["pause_download", "resume_download", "cancel_download"] {
         assert_eq!(
             browser.command(root, 0, operation, "expired", [0; 4]).unwrap_err(),

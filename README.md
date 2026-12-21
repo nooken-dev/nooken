@@ -152,3 +152,5 @@ node tests/run-windows.mjs --public --compact
 - A packaged self-check is available by running `dist\GameOS.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
 
 The game and UI live under [island](game/). [bridge](platform/bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [backup](platform/windows/backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
+
+Format the shared, Windows, Linux and macOS bridge sources with `node scripts/format-bridge.mjs --fix`. The script uses [rustfmt's 140-column configuration](platform/bridge/rustfmt.toml) and then applies the pinned [bclippy](https://github.com/milewski/bclippy) formatter. `node scripts/format-bridge.mjs --check` and Windows Setup `--check` verify the combined output. The first run installs bclippy into `target/bridge-format` as a development tool.

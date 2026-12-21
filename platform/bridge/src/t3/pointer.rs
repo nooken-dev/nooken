@@ -2,15 +2,14 @@
 //! selected live HWND, never into the foreground app or global input queue.
 //! Windows handles keyboard layouts, shortcuts, accessibility and IME itself.
 use super::{Session, owner};
+
 use windows::Win32::{
     Foundation::{HWND, LPARAM, POINT, RECT, WPARAM},
     Graphics::{
         Dwm::{DWMWA_CAPTION_BUTTON_BOUNDS, DwmGetWindowAttribute},
         Gdi::{ClientToScreen, ScreenToClient},
     },
-    UI::{
-        HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::IsWindowEnabled, WindowsAndMessaging::*,
-    },
+    UI::{HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::IsWindowEnabled, WindowsAndMessaging::*},
 };
 
 #[derive(Default)]
@@ -25,22 +24,30 @@ pub(super) fn title_area(hwnd: HWND, width: i32, kind: super::App) -> (i32, i32)
     let mut r = RECT::default();
     let mut p = POINT::default();
     let mut bounds = RECT::default();
+
     // SAFETY: reads only the selected window's frame metrics.
     unsafe {
+
         if GetWindowRect(hwnd, &mut r).is_err() || !ClientToScreen(hwnd, &mut p).as_bool() {
             return (0, 0);
         }
+
         let scale = (GetDpiForWindow(hwnd).max(96) as f64) / 96.;
+
         if (p.y - r.top) as f64 > scale * 16. {
             return (0, 0);
         }
+
         let mut w = (scale * 142.).round() as i32;
+
         let height = match kind {
             super::App::T3 => 52.,
             super::App::Chrome | super::App::Edge => 44.,
             super::App::WeChat => 40.,
         };
+
         let mut h = (scale * height).round() as i32;
+
         if DwmGetWindowAttribute(
             hwnd,
             DWMWA_CAPTION_BUTTON_BOUNDS,
@@ -49,16 +56,23 @@ pub(super) fn title_area(hwnd: HWND, width: i32, kind: super::App) -> (i32, i32)
         )
         .is_ok()
         {
+
             let measured = p.x + width - r.left - bounds.left;
+
             if (w - 18..=w + 16).contains(&measured) {
                 w = w.max(measured)
             }
+
             let bottom = bounds.bottom + r.top - p.y;
+
             if (h - 9..=h + 4).contains(&bottom) {
                 h = h.max(bottom)
             }
+
         }
+
         (w.min(width / 3), h)
+
     }
 }
 
@@ -95,22 +109,28 @@ impl Session {
         let Some((msg, high)) = message(code) else {
             return false;
         };
+
         let hwnd = self.app.hwnd;
         let (width, height) = self.last_frame;
+
         if !self.fitted || width < 1 || height < 1 || !self.app.live() {
             return false;
         }
+
         let wheel = (4..8).contains(&code);
         let down = code > 0 && !wheel;
         let release = code < 0;
         let mut client = RECT::default();
+
         let mut screen = POINT {
             x: x.clamp(0, width - 1),
             y: y.clamp(0, height - 1),
         };
+
         // SAFETY: this is the session's process and HWND, revalidated on
         // each event. Only scalar, explicitly listed messages are possible.
         unsafe {
+
             if IsIconic(hwnd).as_bool()
                 || !IsWindowEnabled(hwnd).as_bool()
                 || !IsWindowVisible(hwnd).as_bool()
@@ -119,22 +139,34 @@ impl Session {
                 || client.bottom != height
                 || !ClientToScreen(hwnd, &mut screen).as_bool()
             {
+
                 self.pointer.pressed = None;
                 return false;
+
             }
+
             if self.pointer.pressed.is_none() || down {
+
                 if x < 0 || y < 0 || x >= width || y >= height {
                     return false;
                 }
+
                 if y < height.min(160) {
+
                     let (w, h) = self.title_area;
+
                     if y < h && x >= width - w {
                         return false;
                     }
+
                 }
+
             }
+
             if down {
+
                 let mut result = 0;
+
                 // Don't turn a press on a native resize edge, draggable
                 // title strip or system menu into a client interaction.
                 if SendMessageTimeoutW(
@@ -151,27 +183,38 @@ impl Session {
                 {
                     return false;
                 }
+
                 if self.focus().is_err() {
                     return false;
                 }
+
             }
+
             let dest = self.pointer.pressed.unwrap_or(hwnd);
+
             if release {
                 self.pointer.pressed = None;
             }
+
             if !self.app.live() || owner(dest) != (self.app.pid, self.app.thread) {
                 return false;
             }
+
             let mut pos = screen;
+
             if !wheel && !ScreenToClient(dest, &mut pos).as_bool() {
                 return false;
             }
+
             let buttons = (keys & 0x7f) as usize | ((high as u16 as usize) << 16);
             let ok = PostMessageW(Some(dest), msg, WPARAM(buttons), xy(pos)).is_ok();
+
             if ok && down {
                 self.pointer.pressed = Some(dest);
             }
+
             ok
+
         }
     }
 }
@@ -179,14 +222,17 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn limited_mouse_protocol() {
         assert_eq!(message(4), Some((WM_MOUSEWHEEL, 120)));
         assert_eq!(message(-1), Some((WM_LBUTTONUP, 0)));
         assert_eq!(message(11), Some((WM_LBUTTONDBLCLK, 0)));
+
         assert!(message(WM_CLOSE as i32).is_none());
         assert!(message(WM_KEYDOWN as i32).is_none());
         assert!(message(WM_NCLBUTTONDOWN as i32).is_none());
+
         assert_eq!(xy(POINT { x: -4, y: 12 }).0, 0xcfffc);
     }
 }

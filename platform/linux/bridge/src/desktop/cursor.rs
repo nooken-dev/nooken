@@ -66,14 +66,15 @@ impl Desktop {
         } else {
             self.client(slot)?
         };
-        (client.has_window() && !client.suspended && !client.covered && !client.server.is_null())
-            .then_some(client)
+
+        (client.has_window() && !client.suspended && !client.covered && !client.server.is_null()).then_some(client)
     }
 
     // Unlike pointer(), this deliberately has no action capable of
     // transferring keyboard focus, scrolling, or pressing a mouse button.
     pub(crate) fn hover(&mut self, slot: i64, at: Vector2i) -> bool {
         if at.x < 0 || at.y < 0 {
+
             if let Some(c) = self.client(slot)
                 && !c.server.is_null()
                 && let Some(api) = &c.api.cursor
@@ -81,14 +82,19 @@ impl Desktop {
                 // SAFETY: a live local seat. Leaving covered clients is valid.
                 unsafe { (api.leave)(c.server) };
             }
+
             return false;
+
         }
+
         let Some(c) = self.hover_client(slot) else {
             return false;
         };
+
         let Some(api) = &c.api.cursor else {
             return false;
         };
+
         // SAFETY: compositor hit testing confines motion to this client.
         unsafe { (api.hover)(c.server, f64::from(at.x) + 0.5, f64::from(at.y) + 0.5) };
         true
@@ -101,29 +107,41 @@ impl Desktop {
         if slot == target || self.picker.is_some() {
             return 0;
         }
+
         let Some(dest) = self.hover_client(target).map(|c| c.server) else {
             return 0;
         };
+
         let Some(c) = self.input(slot) else {
             return 0;
         };
+
         let Some(hover) = c.api.cursor.as_ref().and_then(|a| a.drag_hover) else {
             return 0;
         };
+
         if !c.buttons.contains(&0x110) {
             return 0;
         }
+
         // SAFETY: both views are alive and polled only on this thread.
         unsafe {
+
             let result = hover(c.server, dest, f64::from(at.x) + 0.5, f64::from(at.y) + 0.5);
+
             if result == 0 {
                 return 0;
             }
+
             if release {
+
                 c.buttons.remove(&0x110);
                 (c.api.button)(c.server, 0x110, 0);
+
             }
+
             result
+
         }
     }
 
@@ -131,21 +149,27 @@ impl Desktop {
         let Some(c) = self.input(slot) else {
             return false.to_variant();
         };
+
         let Some(read) = c.api.cursor.as_ref().and_then(|a| a.drag_image) else {
             return false.to_variant();
         };
+
         let mut info = Info::default();
         // SAFETY: this is the current client's icon, borrowed until dispatch.
         let rev = unsafe { read(c.server, known as u64, &mut info) } as i64;
+
         if rev == 0 {
             return false.to_variant();
         }
+
         if rev == known {
             return Variant::nil();
         }
+
         if rev == 1 || !info.within(1024) {
             return varray![1].to_variant();
         }
+
         Self::image_packet(rev, &info)
     }
 
@@ -153,26 +177,35 @@ impl Desktop {
         let Some(c) = self.hover_client(slot) else {
             return false.to_variant();
         };
+
         let Some(api) = &c.api.cursor else {
             return false.to_variant();
         };
+
         let mut info = Info::default();
         // SAFETY: this client's compositor lends a snapshot until the next
         // dispatch. No app frame is polled or consumed while reading it.
         let rev = unsafe { (api.read)(c.server, known as u64, &mut info) } as i64;
+
         if rev == 0 {
             return false.to_variant();
         }
+
         if rev == known {
             return Variant::nil();
         }
+
         if info.shape != 0 || !info.valid_image() {
+
             let shape = match info.shape {
                 n @ (-1 | 1..=34) => n,
                 _ => 1,
             };
+
             return varray![rev, shape].to_variant();
+
         }
+
         Self::image_packet(rev, &info)
     }
 
@@ -181,9 +214,8 @@ impl Desktop {
         let hotspot = Vector2i::new(info.hotspot_x, info.hotspot_y);
         // SAFETY: both readers check dimensions and pointers. They return
         // exactly width * height tightly packed straight-alpha RGBA pixels.
-        let bytes = unsafe {
-            std::slice::from_raw_parts(info.rgba, (info.width * info.height * 4) as usize)
-        };
+        let bytes = unsafe { std::slice::from_raw_parts(info.rgba, (info.width * info.height * 4) as usize) };
+
         varray![rev, 0, size, hotspot, &PackedByteArray::from(bytes)].to_variant()
     }
 }
@@ -199,17 +231,17 @@ mod tests {
             height: 16,
             ..Info::default()
         };
+
         assert!(!value.valid_image());
+
         let bytes = [0u8; 16 * 16 * 4];
+
         value.rgba = bytes.as_ptr();
+
         assert!(value.valid_image());
-        for (w, h, x, y) in [
-            (129, 1, 0, 0),
-            (1, 129, 0, 0),
-            (0, 16, 0, 0),
-            (16, 16, -1, 1),
-            (16, 16, 0, 16),
-        ] {
+
+        for (w, h, x, y) in [(129, 1, 0, 0), (1, 129, 0, 0), (0, 16, 0, 0), (16, 16, -1, 1), (16, 16, 0, 16)] {
+
             let invalid = Info {
                 width: w,
                 height: h,
@@ -217,7 +249,9 @@ mod tests {
                 hotspot_y: y,
                 ..value
             };
+
             assert!(!invalid.valid_image());
+
         }
     }
 }

@@ -1,6 +1,7 @@
 //! The chooser is the only entry point for native window identities. Keep
 //! process handles local and exchange short-lived opaque tokens with Godot.
 use serde_json::{Value, json};
+
 use std::{
     collections::HashSet,
     ffi::OsString,
@@ -10,6 +11,7 @@ use std::{
     rc::Rc,
     time::{Duration, Instant},
 };
+
 use windows::{
     Win32::{
         Foundation::{HANDLE, HWND, LPARAM, RECT, WAIT_TIMEOUT},
@@ -17,17 +19,16 @@ use windows::{
         System::{
             Com::CoTaskMemFree,
             Threading::{
-                GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32,
-                PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
-                WaitForSingleObject,
+                GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+                QueryFullProcessImageNameW, WaitForSingleObject,
             },
         },
         UI::{
             HiDpi::GetDpiForWindow,
             Input::KeyboardAndMouse::IsWindowEnabled,
             Shell::{
-                FOLDERID_LocalAppData, FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86,
-                FOLDERID_System, FOLDERID_Windows, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+                FOLDERID_LocalAppData, FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86, FOLDERID_System, FOLDERID_Windows, KF_FLAG_DEFAULT,
+                SHGetKnownFolderPath,
             },
             WindowsAndMessaging::*,
         },
@@ -70,6 +71,7 @@ pub(super) fn owner(hwnd: HWND) -> (u32, u32) {
     let mut pid = 0;
     // SAFETY: writes a single process id, returns zero for a stale HWND.
     let thread = unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+
     (pid, thread)
 }
 
@@ -77,27 +79,25 @@ pub(super) fn class_name(hwnd: HWND) -> String {
     let mut class = [0u16; 256];
     // SAFETY: windows-rs passes the capacity of the writable buffer.
     let len = unsafe { GetClassNameW(hwnd, &mut class) };
+
     String::from_utf16_lossy(&class[..len.max(0) as usize])
 }
 
 fn process_path(process: HANDLE) -> Option<PathBuf> {
     let mut name = vec![0u16; 32768];
     let mut len = name.len() as u32;
+
     // SAFETY: the handle is open for query, and len counts UTF-16 elements.
     unsafe {
-        QueryFullProcessImageNameW(
-            process,
-            PROCESS_NAME_WIN32,
-            PWSTR(name.as_mut_ptr()),
-            &mut len,
-        )
-        .ok()?;
+        QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(name.as_mut_ptr()), &mut len).ok()?;
     }
+
     Some(PathBuf::from(OsString::from_wide(&name[..len as usize])))
 }
 
 fn process_name(process: HANDLE) -> Option<String> {
     let path = process_path(process)?;
+
     Some(path.file_name()?.to_string_lossy().into_owned())
 }
 
@@ -124,24 +124,18 @@ fn blocked_executable(name: &str) -> bool {
 
 pub(super) fn cloaked(hwnd: HWND) -> bool {
     let mut value = 0_u32;
+
     // SAFETY: DWMWA_CLOAKED is a DWORD. Skip windows on other virtual desktops.
-    unsafe {
-        DwmGetWindowAttribute(
-            hwnd,
-            DWMWA_CLOAKED,
-            (&mut value as *mut u32).cast(),
-            size_of::<u32>() as u32,
-        )
-        .is_ok()
-            && value != 0
-    }
+    unsafe { DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, (&mut value as *mut u32).cast(), size_of::<u32>() as u32).is_ok() && value != 0 }
 }
 
 pub(super) fn eligible(hwnd: HWND) -> bool {
     // SAFETY: read-only queries on a top-level HWND. Explorer's file windows
     // share the taskbar's process, so filter shell surfaces by window class.
     unsafe {
+
         let extra = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+
         IsWindowVisible(hwnd).as_bool()
             && GetWindowLongW(hwnd, GWL_STYLE) as u32 & WS_CHILD.0 == 0
             && extra & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0 == 0
@@ -161,6 +155,7 @@ pub(super) fn eligible(hwnd: HWND) -> bool {
                     | "SysShadow"
             )
             && !cloaked(hwnd)
+
     }
 }
 
@@ -169,24 +164,19 @@ impl Window {
         if pid == 0 || thread == 0 || owner(hwnd) != (pid, thread) {
             return None;
         }
+
         // SAFETY: request only read/query and process lifetime checks. The
         // returned handle has one owner, which closes it on every exit path.
-        let process = unsafe {
-            Owned::new(
-                OpenProcess(
-                    PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
-                    false,
-                    pid,
-                )
-                .ok()?,
-            )
-        };
+        let process = unsafe { Owned::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, pid).ok()?) };
         let exe = process_name(*process)?;
+
         if blocked_executable(&exe) {
             return None;
         }
+
         // SAFETY: the class atom is immutable for the life of this window.
         let class_atom = unsafe { GetClassLongW(hwnd, GCW_ATOM) };
+
         let window = Self {
             hwnd,
             pid,
@@ -197,6 +187,7 @@ impl Window {
             class_atom,
             token: uuid::Uuid::new_v4().simple().to_string(),
         };
+
         (class_atom != 0 && window.live()).then_some(window)
     }
 
@@ -212,6 +203,7 @@ impl Window {
 
     pub(crate) fn client_size(&self) -> (i32, i32) {
         let mut bounds = RECT::default();
+
         // SAFETY: bounds is valid for the call. Closing a window can race it.
         if self.live() && unsafe { GetClientRect(self.hwnd, &mut bounds) }.is_ok() {
             (bounds.right, bounds.bottom)
@@ -221,27 +213,28 @@ impl Window {
     }
 
     pub(super) fn calculator_package(&self) -> bool {
-        if !(self.exe.eq_ignore_ascii_case("CalculatorApp.exe")
-            || self.exe.eq_ignore_ascii_case("Calculator.exe"))
-        {
+        if !(self.exe.eq_ignore_ascii_case("CalculatorApp.exe") || self.exe.eq_ignore_ascii_case("Calculator.exe")) {
             return false;
         }
+
         let mut family = [0u16; 128];
         let mut count = family.len() as u32;
+
         // SAFETY: the process is open for limited queries, count includes the NUL.
         (unsafe { GetPackageFamilyName(*self.process, &mut count, family.as_mut_ptr()) == 0 })
             && (1..=family.len() as u32).contains(&count)
-            && String::from_utf16_lossy(&family[..count as usize - 1])
-                .eq_ignore_ascii_case("Microsoft.WindowsCalculator_8wekyb3d8bbwe")
+            && String::from_utf16_lossy(&family[..count as usize - 1]).eq_ignore_ascii_case("Microsoft.WindowsCalculator_8wekyb3d8bbwe")
     }
 
     pub(crate) fn info(self: &Rc<Self>) -> Value {
         if !self.live() {
             return Value::Null;
         }
+
         // Captions are queried for the chooser and already bound monitors,
         // never while enumerating unrelated controls or routing input.
         let mut caption = [0u16; 512];
+
         // SAFETY: bounded buffer. GetWindowTextW only reads the caption of a
         // foreign top-level window. No child text or process path is returned.
         let (len, minimized, enabled) = unsafe {
@@ -251,13 +244,16 @@ impl Window {
                 IsWindowEnabled(self.hwnd).as_bool(),
             )
         };
+
         if !self.live() {
             return Value::Null;
         }
+
         let title = String::from_utf16_lossy(&caption[..len.max(0) as usize]);
         let (width, height) = self.client_size();
         // SAFETY: query the selected top-level window at its current monitor's DPI.
         let dpi = unsafe { GetDpiForWindow(self.hwnd) };
+
         json!({
             "token": self.token, "pid": self.pid, "exe": self.exe,
             "title": if title.trim().is_empty() { &self.exe } else { title.trim() },
@@ -272,36 +268,35 @@ impl Window {
         // SAFETY: only an explicit hand-off from our own active game to the
         // selected top-level window. Never take focus back from a third app.
         unsafe {
+
             if owner(game).0 != GetCurrentProcessId() || GetForegroundWindow() != game {
                 return Err("Return to the game first.".into());
             }
+
             if !self.live() || !eligible(self.hwnd) {
                 return Err(GONE.into());
             }
+
             if IsIconic(self.hwnd).as_bool() {
                 let _ = ShowWindowAsync(self.hwnd, SW_RESTORE);
             }
+
             if !self.live() || !SetForegroundWindow(self.hwnd).as_bool() {
                 return Err("Use Alt+Tab to switch to this window.".into());
             }
+
         }
+
         Ok(())
     }
 }
 
 fn test_session() -> bool {
-    [
-        "PUFFIN_DESKTOP_QA",
-        "PUFFIN_QA_PROFILES",
-        "PUFFIN_QA_T3_PID",
-    ]
-    .iter()
-    .any(|name| std::env::var_os(name).is_some())
-        || std::env::args_os().any(|s| {
-            s == "--verify-island"
-                || s.eq_ignore_ascii_case("-BayVerify")
-                || s.eq_ignore_ascii_case("-BayMeasure")
-        })
+    ["PUFFIN_DESKTOP_QA", "PUFFIN_QA_PROFILES", "PUFFIN_QA_T3_PID"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some())
+        || std::env::args_os()
+            .any(|s| s == "--verify-island" || s.eq_ignore_ascii_case("-BayVerify") || s.eq_ignore_ascii_case("-BayMeasure"))
 }
 
 // A test run never enumerates the desktop. A missing, malformed or stale
@@ -309,37 +304,41 @@ fn test_session() -> bool {
 // contain no route from the environment to a native handle.
 fn candidates(fixture: bool) -> Result<Vec<(HWND, Option<u32>)>, String> {
     if fixture {
+
         #[cfg(debug_assertions)]
         if let Some(path) = std::env::var_os("PUFFIN_DESKTOP_QA") {
+
             #[derive(serde::Deserialize)]
             struct Entry {
                 pid: u32,
                 hwnd: usize,
             }
+
             let data = std::fs::read_to_string(path).map_err(|_| "Missing test window list.")?;
-            let records: Vec<Entry> = serde_json::from_str(data.trim_start_matches('\u{feff}'))
-                .map_err(|_| "Invalid test window list.")?;
+            let records: Vec<Entry> = serde_json::from_str(data.trim_start_matches('\u{feff}')).map_err(|_| "Invalid test window list.")?;
+
             return Ok(records
                 .into_iter()
                 .map(|entry| (HWND(entry.hwnd as *mut _), Some(entry.pid)))
                 .collect());
+
         }
+
         return Ok(Vec::new());
+
     }
+
     unsafe extern "system" fn append(hwnd: HWND, data: LPARAM) -> BOOL {
         // SAFETY: EnumWindows invokes this callback synchronously.
         unsafe { (&mut *(data.0 as *mut Vec<HWND>)).push(hwnd) };
         BOOL(1)
     }
+
     let mut handles = Vec::new();
+
     // SAFETY: the vector stays alive and exclusively borrowed until return.
-    unsafe {
-        EnumWindows(
-            Some(append),
-            LPARAM((&mut handles as *mut Vec<HWND>) as isize),
-        )
-    }
-    .map_err(|_| "Windows could not list applications.")?;
+    unsafe { EnumWindows(Some(append), LPARAM((&mut handles as *mut Vec<HWND>) as isize)) }
+        .map_err(|_| "Windows could not list applications.")?;
     Ok(handles.into_iter().map(|hwnd| (hwnd, None)).collect())
 }
 
@@ -350,8 +349,11 @@ impl Catalog {
         // temporarily cloaked window keeps its token but cannot be selected.
         let previous = std::mem::take(&mut self.choices);
         let mut descriptions = Vec::new();
+
         for (hwnd, expected_pid) in candidates(fixture)? {
+
             let (pid, thread) = owner(hwnd);
+
             // SAFETY: querying this process's own ID.
             if thread == 0
                 || expected_pid.is_some_and(|id| id != pid)
@@ -360,27 +362,34 @@ impl Catalog {
             {
                 continue;
             }
-            let prior = previous
-                .iter()
-                .find(|w| w.hwnd == hwnd && w.fixture == fixture && w.live());
+
+            let prior = previous.iter().find(|w| w.hwnd == hwnd && w.fixture == fixture && w.live());
+
             if !eligible(hwnd) {
+
                 if let Some(existing) = prior {
                     self.choices.push(Rc::clone(existing));
                 }
+
                 continue;
+
             }
-            let Some(window) = prior
-                .cloned()
-                .or_else(|| Window::discover(hwnd, pid, thread, fixture).map(Rc::new))
-            else {
+
+            let Some(window) = prior.cloned().or_else(|| Window::discover(hwnd, pid, thread, fixture).map(Rc::new)) else {
                 continue;
             };
+
             let info = window.info();
+
             if !info.is_null() && window.live() {
+
                 descriptions.push(info);
                 self.choices.push(window);
+
             }
+
         }
+
         Ok(descriptions)
     }
 
@@ -396,10 +405,13 @@ impl Catalog {
 fn known_folder(folder: GUID) -> Option<PathBuf> {
     // SAFETY: SHGetKnownFolderPath returns a NUL-terminated COM allocation.
     unsafe {
+
         let path = SHGetKnownFolderPath(&folder, KF_FLAG_DEFAULT, None).ok()?;
         let result = PathBuf::from(OsString::from_wide(path.as_wide()));
+
         CoTaskMemFree(Some(path.0.cast()));
         result.is_absolute().then_some(result)
+
     }
 }
 
@@ -426,16 +438,20 @@ pub(crate) fn launch(kind: &str) -> Result<Value, String> {
     if test_session() {
         return Err("Opening applications is disabled during verification.".into());
     }
+
     let path = installed(kind)
         .filter(|path| path.is_absolute() && path.is_file())
         .ok_or("This app is not installed in a supported location.")?;
     let mut command = Command::new(path);
+
     // A game started from an Electron tool can inherit this variable, which
     // would start Code and T3 as command-line Node runtimes.
     command.env_remove("ELECTRON_RUN_AS_NODE");
+
     if matches!(kind, "chrome" | "edge" | "code") {
         command.arg("--new-window");
     }
+
     command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -457,6 +473,7 @@ impl Cover {
         if super::placement::topmost(game) {
             return None;
         }
+
         // SAFETY: the caller checked ownership and foreground immediately before launch.
         unsafe {
             SetWindowPos(
@@ -470,6 +487,7 @@ impl Cover {
             )
         }
         .ok()?;
+
         Some(Self(game))
     }
 }
@@ -479,6 +497,7 @@ impl Drop for Cover {
         if owner(self.0).0 == std::process::id() {
             // SAFETY: restore only the host we raised, without activating it.
             unsafe {
+
                 let _ = SetWindowPos(
                     self.0,
                     Some(HWND_NOTOPMOST),
@@ -488,6 +507,7 @@ impl Drop for Cover {
                     0,
                     SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER,
                 );
+
             }
         }
     }
@@ -508,16 +528,16 @@ impl CalculatorLaunch {
         if test_session() {
             return Err("Opening applications is disabled during verification.".into());
         }
+
         // Include hidden and cloaked HWNDs. A previously open Calculator is
         // never an automatic destination, even if its title or visibility changes.
-        let before = candidates(false)?
-            .into_iter()
-            .map(|(hwnd, _)| hwnd.0 as usize)
-            .collect();
+        let before = candidates(false)?.into_iter().map(|(hwnd, _)| hwnd.0 as usize).collect();
+
         // SAFETY: never start a focus transaction on behalf of a background app.
         if owner(game).0 != std::process::id() || unsafe { GetForegroundWindow() } != game {
             return Err("Return to the game first.".into());
         }
+
         let pending = Self {
             game,
             before,
@@ -527,49 +547,55 @@ impl CalculatorLaunch {
             switched: None,
             ready: None,
         };
+
         launch("calculator")?;
         Ok(pending)
     }
 
-    pub(super) fn poll(
-        &mut self,
-        game: HWND,
-        catalog: &mut Catalog,
-    ) -> Result<Option<(String, super::placement::Placement)>, String> {
+    pub(super) fn poll(&mut self, game: HWND, catalog: &mut Catalog) -> Result<Option<(String, super::placement::Placement)>, String> {
         let elapsed = self.start.elapsed();
+
         if game != self.game || owner(game).0 != std::process::id() || test_session() {
             return Err("The game window changed during launch.".into());
         }
+
         if elapsed > Duration::from_secs(8) {
-            return Err(
-                "No new verified Calculator window appeared in time. Choose one from the list."
-                    .into(),
-            );
+            return Err("No new verified Calculator window appeared in time. Choose one from the list.".into());
         }
+
         if elapsed > Duration::from_millis(1500) {
             self.cover = None;
         }
+
         // The shell can briefly activate an existing frame during the UWP
         // handoff. Do not touch that frame, or abort on a single transition.
         // SAFETY: read-only query. A sustained third-party focus change wins.
         let foreground = unsafe { GetForegroundWindow() };
+
         if foreground == game {
             self.switched = None;
         } else {
             self.ready = None;
         }
+
         if foreground != game && self.before.contains(&(foreground.0 as usize)) {
             return self.wait_for_switch("An existing app took focus during launch.");
         }
+
         let mut matched = None;
+
         for (hwnd, _) in candidates(false)? {
+
             if self.before.contains(&(hwnd.0 as usize)) || !eligible(hwnd) {
                 continue;
             }
+
             let (pid, thread) = owner(hwnd);
+
             if pid == std::process::id() {
                 continue;
             }
+
             let Some(window) = catalog
                 .choices
                 .iter()
@@ -579,34 +605,38 @@ impl CalculatorLaunch {
             else {
                 continue;
             };
-            if super::input::calculator_client(&window).is_some()
-                && matched.replace(window).is_some()
-            {
-                return Err(
-                    "Multiple new Calculator windows appeared. Choose one from the list.".into(),
-                );
+
+            if super::input::calculator_client(&window).is_some() && matched.replace(window).is_some() {
+                return Err("Multiple new Calculator windows appeared. Choose one from the list.".into());
             }
+
         }
+
         let Some(window) = matched else {
-            if !foreground.is_invalid()
-                && foreground != game
-                && class_name(foreground) != "ApplicationFrameWindow"
-            {
-                return self
-                    .wait_for_switch("A different app took focus before Calculator was ready.");
+
+            if !foreground.is_invalid() && foreground != game && class_name(foreground) != "ApplicationFrameWindow" {
+                return self.wait_for_switch("A different app took focus before Calculator was ready.");
             }
+
             return Ok(None);
+
         };
+
         // One handoff for this launch. Never keep trying to activate the game
         // if Windows declines or the user switches to a third-party app.
         if foreground == window.hwnd && self.handoff.is_none() {
             self.handoff = Some(super::foreground::Handoff::start(game, &window, None));
         }
+
         // SAFETY: read-only query after the asynchronous handoff.
         let current = unsafe { GetForegroundWindow() };
+
         if current != game {
+
             if current == window.hwnd || current.is_invalid() {
+
                 self.switched = None;
+
                 if self
                     .handoff
                     .as_ref()
@@ -614,40 +644,43 @@ impl CalculatorLaunch {
                 {
                     return Ok(None);
                 }
-                return Err(
-                    "Windows kept Calculator in front. Return to Puffin Bay and select Calculator."
-                        .into(),
-                );
+
+                return Err("Windows kept Calculator in front. Return to Puffin Bay and select Calculator.".into());
+
             }
+
             return self.wait_for_switch("A different app took focus after Calculator opened.");
+
         }
+
         // ApplicationFrameHost can show the real client before its delayed
         // activation. Keep the cover until our own foreground is stable.
         if self.ready.is_none_or(|(hwnd, _)| hwnd != window.hwnd) {
             self.ready = Some((window.hwnd, Instant::now()));
         }
-        if self
-            .ready
-            .is_some_and(|(_, since)| since.elapsed() < Duration::from_millis(200))
+
+        if self.ready.is_some_and(|(_, since)| since.elapsed() < Duration::from_millis(200))
             || self.handoff.as_ref().is_some_and(|h| !h.finished())
         {
             return Ok(None);
         }
+
         let mut placement = super::placement::Placement::new(game, window.clone());
+
         placement.attach();
+
         if !catalog.choices.iter().any(|w| Rc::ptr_eq(w, &window)) {
             catalog.choices.push(window.clone());
         }
+
         Ok(Some((window.token.clone(), placement)))
     }
 
-    fn wait_for_switch(
-        &mut self,
-        reason: &str,
-    ) -> Result<Option<(String, super::placement::Placement)>, String> {
+    fn wait_for_switch(&mut self, reason: &str) -> Result<Option<(String, super::placement::Placement)>, String> {
         if self.switched.get_or_insert_with(Instant::now).elapsed() < Duration::from_millis(300) {
             return Ok(None);
         }
+
         Err(format!("{reason} Choose Calculator from the list."))
     }
 }
@@ -658,14 +691,7 @@ mod tests {
 
     #[test]
     fn launchers_do_not_accept_paths_or_arguments() {
-        for text in [
-            "",
-            "cmd.exe",
-            "code .",
-            "notepad /p",
-            "C:/Windows/notepad.exe",
-            "t3 ",
-        ] {
+        for text in ["", "cmd.exe", "code .", "notepad /p", "C:/Windows/notepad.exe", "t3 "] {
             assert!(installed(text).is_none());
         }
     }

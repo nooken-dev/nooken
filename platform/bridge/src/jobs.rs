@@ -7,6 +7,7 @@ use crate::codex;
 use operation::Request;
 use serde::Serialize;
 use serde_json::{Value, json};
+
 use std::{
     path::{Path, PathBuf},
     process::Command,
@@ -23,8 +24,10 @@ pub fn hidden(command: &mut Command) -> &mut Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
+
         command.creation_flags(0x0800_0000);
     }
+
     command
 }
 
@@ -52,6 +55,7 @@ impl Turn {
         let project = PathBuf::from(directory.to_string_lossy().to_lowercase());
         #[cfg(unix)]
         let project = directory;
+
         Ok(Self {
             project,
             edit: arguments["edit"].as_bool() == Some(true),
@@ -67,9 +71,11 @@ impl Turn {
         if self.thread.is_some() && self.thread == active.thread {
             return Err("This Codex conversation is already running.".into());
         }
+
         if (self.edit || active.edit) && (self.project.starts_with(&active.project) || active.project.starts_with(&self.project)) {
             return Err("A Codex edit would overlap another task’s folder. Finish that task first.".into());
         }
+
         Ok(())
     }
 }
@@ -147,6 +153,7 @@ impl Context {
     /// Requests cancellation and dismisses outstanding tool questions.
     fn stop(&self) {
         self.cancelled.store(true, Ordering::Relaxed);
+
         if let Some(inbox) = &self.inbox {
             inbox.clear();
         }
@@ -183,6 +190,7 @@ impl Default for Jobs {
     /// Initializes an empty queue and reserves zero for unqueued work.
     fn default() -> Self {
         let (sender, receiver) = mpsc::channel();
+
         Self {
             sender,
             receiver,
@@ -198,9 +206,11 @@ impl Drop for Jobs {
         for (context, _) in &self.workers {
             context.stop();
         }
+
         for (_, worker) in self.workers.drain(..) {
             let _ = worker.join();
         }
+
         #[cfg(all(target_os = "linux", feature = "godot"))]
         crate::system::status_tray::shutdown();
     }
@@ -217,19 +227,26 @@ impl Jobs {
     /// answer, or a worker that cannot be started. Worker errors appear in polled updates.
     pub fn start(&mut self, root: &Path, name: String, arguments: Value) -> Result<Value, String> {
         self.prune_finished();
+
         let operation = match Request::from_wire(&name) {
             Request::Answer => return self.answer(&arguments),
             Request::Run(operation) => operation,
         };
+
         let turn = if operation.is_agent_turn() {
+
             let incoming = Turn::from_wire(root, &arguments)?;
+
             for active in self.workers.iter().filter_map(|(context, _)| context.turn.as_ref()) {
                 incoming.ensure_compatible(active)?;
             }
+
             Some(incoming)
+
         } else {
             None
         };
+
         self.submit(root, name, turn, move |context, root| operation.run(context, root, &arguments))
     }
 
@@ -245,6 +262,7 @@ impl Jobs {
             .find(|(context, _)| identifier == Some(context.identifier) && !context.cancelled())
             .and_then(|(context, _)| context.inbox.as_deref())
             .ok_or("That question is no longer waiting.")?;
+
         inbox.answer(arguments)
     }
 
@@ -270,6 +288,7 @@ impl Jobs {
         preview: bool,
     ) -> Result<Value, String> {
         self.prune_finished();
+
         self.submit(root, "clipboard_host".into(), None, move |context, root| match clipboard {
             Some(clipboard) => clipboard.paste(context, root, preview),
             None => Ok(json!({})),
@@ -281,33 +300,47 @@ impl Jobs {
     ///
     /// # Errors
     /// Rejects oversized crops, mismatched pixel data, invalid filenames, and workers that cannot be started.
-    #[expect(clippy::case_sensitive_file_extension_comparisons, reason = "The page-crop wire contract requires the exact .png suffix.")]
+    #[expect(
+        clippy::case_sensitive_file_extension_comparisons,
+        reason = "The page-crop wire contract requires the exact .png suffix."
+    )]
     pub(crate) fn print_photo(&mut self, root: &Path, filename: String, dimensions: [i32; 2], data: &[u8]) -> Result<Value, String> {
         let [Ok(width), Ok(height)] = dimensions.map(u32::try_from) else {
             return Err("Choose a smaller area of the page.".into());
         };
+
         if !(1..=10_000).contains(&width) || !(1..=5_760).contains(&height) || width * height > 24_000_000 {
             return Err("Choose a smaller area of the page.".into());
         }
+
         let pixel_count = width * height;
         let byte_count = u32::try_from(data.len()).map_err(|_| "Incomplete picture data.")?;
+
         let color = match byte_count {
             count if count == pixel_count * 3 => image::ExtendedColorType::Rgb8,
             count if count == pixel_count * 4 => image::ExtendedColorType::Rgba8,
             _ => return Err("Incomplete picture data.".into()),
         };
+
         if !filename.ends_with(".png") || !crate::files::safe_leaf(&filename) || filename.len() > 200 {
             return Err("Give the picture a short, valid file name.".into());
         }
+
         let pixels = data.to_owned();
+
         self.prune_finished();
+
         self.submit(root, "print_photo".into(), None, move |context, root| {
+
             use image::ImageEncoder;
+
             let mut png_bytes = Vec::new();
+
             image::codecs::png::PngEncoder::new(&mut png_bytes)
                 .write_image(&pixels, width, height, color)
                 .map_err(|error| error.to_string())?;
             crate::files::bring(context, root, &filename, png_bytes.as_slice(), png_bytes.len() as u64)
+
         })
     }
 
@@ -325,10 +358,12 @@ impl Jobs {
         if self.workers.len() >= 16 {
             return Err("The workbench is busy. Please try again in a moment.".into());
         }
+
         let next_identifier = self
             .next_identifier
             .checked_add(1)
             .ok_or("The workbench ran out of job identifiers.")?;
+
         let context = Context {
             sender: self.sender.clone(),
             identifier: self.next_identifier,
@@ -337,22 +372,29 @@ impl Jobs {
             inbox: turn.as_ref().map(|_| Arc::default()),
             turn,
         };
+
         let identifier = context.identifier;
         let root = root.to_owned();
         let worker_context = context.clone();
+
         let worker = thread::Builder::new()
             .spawn(move || {
+
                 let result =
                     std::panic::catch_unwind(|| work(&worker_context, &root)).unwrap_or_else(|_| Err("The background job stopped.".into()));
+
                 if let Some(inbox) = &worker_context.inbox {
                     inbox.clear();
                 }
+
                 match result {
                     Ok(data) => worker_context.send(Update::Complete(data)),
                     Err(error) => worker_context.send(Update::Failed { error }),
                 }
+
             })
             .map_err(|error| format!("Could not start the background job: {error}"))?;
+
         self.next_identifier = next_identifier;
         self.workers.push((context, worker));
         Ok(json!({"id":identifier}))
@@ -385,12 +427,17 @@ pub fn folder(root: &Path, arguments: &Value) -> Result<PathBuf, String> {
     let path = if let Some(path) = arguments["project"].as_str().filter(|path| !path.is_empty()) {
         PathBuf::from(path)
     } else {
+
         let directory = root.join("Studio");
+
         std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
         directory
+
     };
+
     if !path.is_absolute() || !path.is_dir() {
         return Err("Choose an existing project directory.".into());
     }
+
     Ok(path)
 }

@@ -3,6 +3,7 @@
 use super::{Desktop, file_drop};
 use crate::{files, jobs::Context};
 use serde_json::{Value, json};
+
 use std::{
     ffi::CStr,
     io::{ErrorKind, Read},
@@ -69,6 +70,7 @@ impl Desktop {
             .and_then(|index| FORMATS.get(index))
             .ok_or("This selection cannot be pasted onto the island.")?
             .1;
+
         Ok(Paste { reader, kind })
     }
 }
@@ -80,73 +82,68 @@ impl Paste {
             Text => 1024 * 1024,
             Data(_) => 64 * 1024 * 1024,
         };
+
         let bytes = read_offer(self.reader, limit, || ctx.cancelled())?;
+
         match self.kind {
-            Data(ext) => files::bring(
-                ctx,
-                root,
-                &format!("Clipboard.{ext}"),
-                bytes.as_slice(),
-                bytes.len() as u64,
-            ),
+            Data(ext) => files::bring(ctx, root, &format!("Clipboard.{ext}"), bytes.as_slice(), bytes.len() as u64),
             Files => selection(&bytes),
-            Text => Ok(
-                json!({"clipboard_text": std::str::from_utf8(&bytes).map_err(|_| "Invalid clipboard text.")?}),
-            ),
+            Text => Ok(json!({"clipboard_text": std::str::from_utf8(&bytes).map_err(|_| "Invalid clipboard text.")?})),
         }
     }
 }
 
-pub(super) fn read_offer(
-    mut reader: UnixStream,
-    limit: usize,
-    cancelled: impl Fn() -> bool,
-) -> Result<Vec<u8>, &'static str> {
+pub(super) fn read_offer(mut reader: UnixStream, limit: usize, cancelled: impl Fn() -> bool) -> Result<Vec<u8>, &'static str> {
     reader
         .set_read_timeout(Some(Duration::from_millis(150)))
         .map_err(|_| "Couldn't read the clipboard.")?;
+
     let mut bytes = Vec::new();
     let mut block = [0; 65536];
     let deadline = Instant::now() + Duration::from_secs(10);
+
     loop {
+
         if cancelled() || Instant::now() >= deadline {
             return Err("Clipboard transfer interrupted. Copy the item again.");
         }
+
         match reader.read(&mut block) {
             Ok(0) if bytes.is_empty() => return Err("The clipboard is empty."),
             Ok(0) => return Ok(bytes),
             Ok(n) if bytes.len() + n <= limit => bytes.extend_from_slice(&block[..n]),
             Ok(_) => return Err("Clipboard data is too large. Copy the file itself instead."),
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted
-                ) =>
-            {
+
+            Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {
                 continue;
             }
+
             Err(_) => return Err("Couldn't read the clipboard."),
         }
+
     }
 }
 
 pub(crate) fn selection(bytes: &[u8]) -> Result<Value, String> {
     let paths = file_drop::paths(bytes);
+
     if !paths.is_empty() {
         return Ok(json!({"paths":paths}));
     }
+
     // Some browsers offer just a URI list for a copied hyperlink.
     if let Ok(text) = std::str::from_utf8(bytes) {
-        let links: Vec<_> = text
-            .lines()
-            .filter(|s| !s.starts_with('#') && !s.is_empty())
-            .collect();
+
+        let links: Vec<_> = text.lines().filter(|s| !s.starts_with('#') && !s.is_empty()).collect();
+
         if let [link] = links.as_slice()
             && (link.starts_with("https://") || link.starts_with("http://"))
         {
             return Ok(json!({"clipboard_text":link}));
         }
+
     }
+
     Err("Copy up to 64 local files or one web link.".into())
 }
 
@@ -161,8 +158,10 @@ mod tests {
             selection(b"cut\nfile:///tmp/One%20two.dat\r\n").unwrap()["paths"][0],
             "/tmp/One two.dat"
         );
+
         assert!(selection(b"file://nas/mount/private").is_err());
         assert!(selection(b"/tmp/not-an-offer").is_err());
+
         assert_eq!(
             selection(b"# link\r\nhttps://example.org/video\r\n").unwrap()["clipboard_text"],
             "https://example.org/video"
@@ -172,28 +171,29 @@ mod tests {
     #[test]
     fn receive_is_lossless_and_never_imports_an_oversize_prefix() {
         let temp = tempfile::tempdir().unwrap();
+
         let read = |kind, bytes: &[u8]| {
+
             let (reader, mut writer) = UnixStream::pair().unwrap();
+
             writer.write_all(bytes).unwrap();
             drop(writer);
             Paste { reader, kind }.receive(&Context::isolated(), temp.path())
+
         };
-        assert!(
-            read(Files, &vec![b'x'; 65537])
-                .unwrap_err()
-                .contains("too large")
-        );
+
+        assert!(read(Files, &vec![b'x'; 65537]).unwrap_err().contains("too large"));
         assert!(read(Text, &[0xfe]).is_err());
-        assert_eq!(
-            read(Text, "a\n海\n".as_bytes()).unwrap()["clipboard_text"],
-            "a\n海\n"
-        );
+
+        assert_eq!(read(Text, "a\n海\n".as_bytes()).unwrap()["clipboard_text"], "a\n海\n");
+
         let item = read(Data("bin"), b"\0\xff\x01").unwrap();
         let file = temp
             .path()
             .join("Objects")
             .join(item["asset"].as_str().unwrap())
             .join("content/Clipboard.bin");
+
         assert_eq!(std::fs::read(file).unwrap(), [0, 255, 1]);
     }
 }

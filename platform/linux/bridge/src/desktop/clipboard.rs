@@ -32,38 +32,33 @@ impl Clipboard {
         // SAFETY: matches puffin_wayland.h. The enclosing Api owns the library
         // and every Client holds an Rc<Api> until its display is destroyed.
         unsafe {
+
             let Ok(create) = lib.get::<Create>(b"pb_clipboard_create\0") else {
                 return Ok(None); // legacy single-seat builds
             };
-            let join = *lib
-                .get::<Join>(b"pb_clipboard_join\0")
-                .map_err(|e| e.to_string())?;
-            let destroy = *lib
-                .get::<Action>(b"pb_clipboard_destroy\0")
-                .map_err(|e| e.to_string())?;
+
+            let join = *lib.get::<Join>(b"pb_clipboard_join\0").map_err(|e| e.to_string())?;
+            let destroy = *lib.get::<Action>(b"pb_clipboard_destroy\0").map_err(|e| e.to_string())?;
             let handle = create();
+
             if handle.is_null() {
                 return Err("Couldn’t start the in-game clipboard.".into());
             }
+
             Ok(Some(Self {
                 handle,
                 join,
                 destroy,
                 #[cfg(feature = "godot")]
-                generation: lib
-                    .get::<Generation>(b"pb_clipboard_generation\0")
-                    .ok()
-                    .map(|s| *s),
+                generation: lib.get::<Generation>(b"pb_clipboard_generation\0").ok().map(|s| *s),
                 #[cfg(feature = "godot")]
                 read: lib.get::<Read>(b"pb_clipboard_read\0").ok().map(|s| *s),
                 #[cfg(feature = "godot")]
-                copied: lib
-                    .get::<Generation>(b"pb_clipboard_copied\0")
-                    .ok()
-                    .map(|s| *s),
+                copied: lib.get::<Generation>(b"pb_clipboard_copied\0").ok().map(|s| *s),
                 #[cfg(feature = "godot")]
                 offer: lib.get::<Offer>(b"pb_clipboard_offer\0").ok().map(|s| *s),
             }))
+
         }
     }
 
@@ -98,23 +93,14 @@ impl Clipboard {
     }
 
     #[cfg(feature = "godot")]
-    pub(super) fn request(
-        &self,
-        types: &[&std::ffi::CStr],
-        fd: std::os::fd::BorrowedFd<'_>,
-    ) -> Option<usize> {
+    pub(super) fn request(&self, types: &[&std::ffi::CStr], fd: std::os::fd::BorrowedFd<'_>) -> Option<usize> {
         use std::os::fd::AsRawFd;
+
         let read = self.read?;
         let names: Vec<_> = types.iter().map(|name| name.as_ptr()).collect();
         // SAFETY: the C side borrows the names and duplicates the fd before returning.
-        let index = unsafe {
-            read(
-                self.handle,
-                names.as_ptr(),
-                names.len() as i32,
-                fd.as_raw_fd(),
-            )
-        };
+        let index = unsafe { read(self.handle, names.as_ptr(), names.len() as i32, fd.as_raw_fd()) };
+
         usize::try_from(index).ok()?.checked_sub(1)
     }
 }

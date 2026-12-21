@@ -73,19 +73,25 @@ impl Desktop {
     /// Routes input to the active monitor and updates placement for intentional actions.
     fn dispatch(&mut self, index: i64, starts_action: bool, send: impl FnOnce(&mut input::Router) -> bool) -> bool {
         self.check_focus();
+
         if self.active != Some(index) {
             return false;
         }
+
         let Some(feed) = self.feeds.get_mut(&index) else {
             return false;
         };
+
         if starts_action {
             feed.placement.begin_action();
         }
+
         let delivered = send(&mut self.input);
+
         if starts_action {
             feed.placement.tick();
         }
+
         delivered
     }
 
@@ -125,6 +131,7 @@ mod tests {
     #[test]
     fn stale_bindings_are_never_input_destinations() {
         let mut desktop = Desktop::default();
+
         assert!(desktop.command(0, "bind", 0, "12345").is_err());
         assert!(desktop.command(0, "resize", 0, "960x640").is_err());
         assert!(!desktop.pointer(0, 1, 1, 1, 1));
@@ -135,6 +142,7 @@ mod tests {
     #[test]
     fn launch_status_and_cancel_report_idle_without_a_monitor() {
         let mut desktop = Desktop::default();
+
         for command in ["launch_status", "cancel_launch", "launch_status"] {
             assert_eq!(desktop.command(0, command, -1, "").unwrap(), json!({"pending": false}));
         }

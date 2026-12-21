@@ -16,6 +16,7 @@ use command::{Adjustment, Request};
 use publication::{Generation, PlaybackStatus, Shared};
 use serde_json::{Value, json};
 use session::{RecordingCommand, WorkerMessage};
+
 use std::{
     path::Path,
     sync::{
@@ -43,6 +44,7 @@ impl Worker {
     fn spawn(shared: &Arc<Shared>, silent: bool) -> Result<Self, String> {
         let (requests, receiver) = mpsc::channel();
         let shared = Arc::clone(shared);
+
         let thread = thread::Builder::new()
             .name("puffin-media-decoder".into())
             .spawn(move || {
@@ -51,6 +53,7 @@ impl Worker {
                 }
             })
             .map_err(|error| format!("The tape deck couldn't start: {error}"))?;
+
         Ok(Self { requests, thread, silent })
     }
 
@@ -88,6 +91,7 @@ impl Media {
         if let Some(worker) = self.worker.take() {
             worker.shutdown();
         }
+
         self.generation = self.shared.begin(PlaybackStatus::Idle);
     }
 
@@ -97,6 +101,7 @@ impl Media {
     /// Returns an error if the decoder thread cannot start or exits before accepting the recording.
     fn start(&mut self, recording: Recording) -> Result<Value, String> {
         let silent = recording.options.silent || cfg!(test);
+
         if self
             .worker
             .as_ref()
@@ -104,17 +109,24 @@ impl Media {
         {
             self.shutdown();
         }
+
         self.generation = self.shared.begin(PlaybackStatus::Loading);
+
         let worker = match &self.worker {
             Some(worker) => worker,
+
             None => match Worker::spawn(&self.shared, silent) {
                 Ok(worker) => self.worker.insert(worker),
+
                 Err(error) => {
+
                     self.shared.fail_worker(error.clone());
                     return Err(error);
+
                 }
             },
         };
+
         worker.send(self.generation, RecordingCommand::Open(Box::new(recording)))?;
         Ok(self.shared.snapshot(false))
     }
@@ -127,6 +139,7 @@ impl Media {
         if let Some(worker) = &self.worker {
             worker.send(self.generation, command)?;
         }
+
         Ok(self.shared.snapshot(false))
     }
 
@@ -137,24 +150,39 @@ impl Media {
     pub fn command(&mut self, root: &Path, command: &str, parameter: &str) -> Result<Value, String> {
         match Request::parse(command, parameter)? {
             Request::Open(options) => self.start(Recording::open(root, options)?),
+
             Request::Check(asset) => {
+
                 Recording::open(root, PlaybackOptions::for_asset(asset))?;
                 Ok(json!({"available": true}))
+
             }
+
             Request::Status => Ok(self.shared.snapshot(true)),
             Request::Tracks => Ok(self.shared.lock().metadata.clone()),
+
             Request::Shutdown => {
+
                 self.shutdown();
                 Ok(json!(PlaybackStatus::Idle))
+
             }
+
             Request::Stop => {
+
                 self.generation = self.shared.begin(PlaybackStatus::Idle);
                 self.send(RecordingCommand::Stop)
+
             }
+
             Request::Adjust(adjustment) => self.send(RecordingCommand::Adjust(adjustment)),
+
             Request::AddCaptions(asset) => {
+
                 let captions = Captions::open(root, asset)?;
+
                 self.send(RecordingCommand::Adjust(Adjustment::AddCaptions(captions)))
+
             }
         }
     }
@@ -164,10 +192,12 @@ impl Media {
         let Some(frame) = self.shared.lock().pixels.take() else {
             return Frame::default();
         };
+
         // SAFETY: initialized contiguous u32s, viewed as bytes for the duration
         // of the conversion only. PackedByteArray copies them into Godot.
         let bytes = unsafe { std::slice::from_raw_parts(frame.as_ptr().cast(), std::mem::size_of_val(frame.as_slice())) };
         let result = convert(bytes);
+
         self.shared.lock().spare = frame;
         result
     }

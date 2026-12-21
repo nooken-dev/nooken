@@ -201,5 +201,6 @@ pub(super) fn response(device: &str, mut networks: Vec<Network>) -> Value {
     });
 
     let rows: Vec<_> = networks.iter().map(|network| network.row(device)).collect();
+
     json!({"available":true,"powered":true,"networks":rows})
 }

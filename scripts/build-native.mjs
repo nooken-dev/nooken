@@ -106,7 +106,7 @@ if(!flags.has('--publish-only')){
         cargo(['test'],backupCrate)
         command('cargo',['fmt','--manifest-path','platform/windows/backup/Cargo.toml','--all','--','--check'])
         command('cargo',['clippy','--manifest-path','platform/windows/backup/Cargo.toml','--locked','--all-targets',...(offline?['--offline']:[]),'--','-D','warnings'])
-        command('cargo',['fmt','--manifest-path','platform/bridge/Cargo.toml','--all','--','--check'])
+        command(process.execPath,['scripts/format-bridge.mjs','--check',...(offline?['--offline']:[])])
         command('cargo',['clippy','--manifest-path','platform/bridge/Cargo.toml','--locked','--all-targets',...(offline?['--offline']:[]),'--','-D','warnings'])
     }
     compile(false)

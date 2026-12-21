@@ -42,6 +42,7 @@ impl OwnedGameWindow {
         if window.is_invalid() || windows_app::owner(window).0 != std::process::id() {
             return Err("Couldn’t locate the game window.");
         }
+
         Ok(Self(window))
     }
 }
@@ -82,6 +83,7 @@ impl<'argument> Command<'argument> {
             "desktop" => return Self::Monitor(Some(MonitorCommand::ShowOnDesktop)),
             _ => return Self::Monitor(None),
         };
+
         Self::Global(global)
     }
 }
@@ -158,16 +160,24 @@ impl Desktop {
     /// Reports an invalid monitor or game window, an unknown command, or a failure from the selected operation.
     pub(crate) fn command(&mut self, window_handle: i64, name: &str, index: i64, argument: &str) -> Result<Value, String> {
         let game_window = HWND(window_handle as *mut _);
+
         match Command::decode(name, argument) {
             Command::Global(command) => self.run_global_command(game_window, command),
+
             Command::Release => {
+
                 self.release_monitor(MonitorSlot::from_wire(index)?);
                 Ok(json!({}))
+
             }
+
             Command::Monitor(command) => {
+
                 let slot = MonitorSlot::from_wire(index)?;
                 let game_window = OwnedGameWindow::from_wire(game_window)?;
+
                 self.run_monitor_command(game_window, slot, command.ok_or("Unknown monitor action.")?)
+
             }
         }
     }
@@ -180,23 +190,36 @@ impl Desktop {
     fn run_global_command(&mut self, game_window: HWND, command: GlobalCommand<'_>) -> Result<Value, String> {
         let response = match command {
             GlobalCommand::Shutdown => {
+
                 self.blur();
                 self.feeds.clear();
                 *self = Self::default();
+
                 json!({})
+
             }
+
             GlobalCommand::Blur => {
+
                 self.blur();
+
                 json!({})
+
             }
+
             GlobalCommand::Metrics => self
                 .counters
                 .get_or_insert_with(telemetry::Telemetry::start)
                 .snapshot(self.device.as_deref()),
+
             GlobalCommand::EndMetrics => {
+
                 self.counters = None;
+
                 json!({})
+
             }
+
             GlobalCommand::List => json!({"windows": self.catalog.list()?}),
             #[cfg(not(feature = "godot"))]
             GlobalCommand::RefreshCatalog => return self.library.catalog(true),
@@ -205,24 +228,38 @@ impl Desktop {
             #[cfg(not(feature = "godot"))]
             GlobalCommand::CatalogIcon(key) => return self.library.icon(key),
             GlobalCommand::Launch(target) => return self.launch_application(game_window, target),
+
             GlobalCommand::LaunchStatus => {
+
                 #[cfg(not(feature = "godot"))]
                 if self.launching.is_none() {
                     return self.library.poll(game_window, &mut self.catalog);
                 }
+
                 self.poll_calculator_launch(game_window)
+
             }
+
             GlobalCommand::CancelLaunch => {
+
                 self.cancel_launch();
+
                 json!({"pending": false})
+
             }
+
             GlobalCommand::Info => {
+
                 self.check_focus();
                 self.visibility.update(&self.feeds, self.active, false);
+
                 let monitors: Vec<Value> = self.feeds.iter().map(|(&index, feed)| feed.describe(index)).collect();
+
                 json!({"monitors": monitors, "active": self.active.unwrap_or(-1)})
+
             }
         };
+
         Ok(response)
     }
 
@@ -238,30 +275,45 @@ impl Desktop {
         command: MonitorCommand<'_>,
     ) -> Result<Value, String> {
         let index = slot.0;
+
         match command {
             MonitorCommand::Bind(token) => self.bind_monitor(game_window, slot, token),
+
             MonitorCommand::Focus => {
+
                 let feed = self.feeds.get(&index).ok_or(Feed::UNBOUND)?;
+
                 if !feed.ready() {
                     return Err("Wait for a live image before using the window.".into());
                 }
+
                 let target = Rc::clone(&feed.window);
+
                 self.blur();
                 self.input.focus(game_window.0, target)?;
                 self.active = Some(index);
+
                 if let Some(feed) = self.feeds.get_mut(&index) {
                     feed.placement.attach();
                 }
+
                 self.visibility.update(&self.feeds, Some(index), true);
                 Ok(json!({"active": index}))
+
             }
+
             MonitorCommand::Resize(geometry) => self.feeds.get_mut(&index).ok_or(Feed::UNBOUND)?.resize(geometry),
+
             MonitorCommand::ShowOnDesktop => {
+
                 self.blur();
+
                 let feed = self.feeds.get_mut(&index).ok_or(Feed::UNBOUND)?;
+
                 feed.window.show_on_desktop(game_window.0)?;
                 feed.placement.restore();
                 Ok(json!({}))
+
             }
         }
     }
@@ -276,11 +328,15 @@ impl Desktop {
         self.staged = None;
         #[cfg(not(feature = "godot"))]
         self.library.cancel();
+
         match target {
             LaunchTarget::Calculator => {
+
                 self.launching = Some(windows_app::CalculatorLaunch::start(game_window)?);
                 Ok(json!({"started": true, "pending": true}))
+
             }
+
             #[cfg(not(feature = "godot"))]
             LaunchTarget::CatalogKey(key) => self.library.launch(game_window, key),
             #[cfg(feature = "godot")]
@@ -293,16 +349,25 @@ impl Desktop {
         let Some(mut launch) = self.launching.take() else {
             return json!({"pending": false});
         };
+
         match launch.poll(game_window, &mut self.catalog) {
             Ok(Some((token, mut placement))) => {
+
                 placement.begin_action();
                 self.staged = Some(placement);
+
                 json!({"pending": false, "token": token})
+
             }
+
             Ok(None) => {
+
                 self.launching = Some(launch);
+
                 json!({"pending": true})
+
             }
+
             Err(error) => json!({"pending": false, "error": error}),
         }
     }
@@ -318,14 +383,19 @@ impl Desktop {
     /// Unbinds the selected monitor, restoring its window and releasing idle capture resources.
     fn release_monitor(&mut self, slot: MonitorSlot) {
         let index = slot.0;
+
         if self.active == Some(index) {
             self.blur();
         }
+
         self.feeds.remove(&index);
         self.visibility.update(&self.feeds, self.active, false);
+
         if self.feeds.is_empty() {
+
             self.device = None;
             self.compatible = None;
+
         }
     }
 
@@ -336,11 +406,14 @@ impl Desktop {
     /// Returns an error for an invalid token, a duplicate binding, or failure to initialize capture.
     fn bind_monitor(&mut self, game_window: OwnedGameWindow, slot: MonitorSlot, token: &str) -> Result<Value, String> {
         let index = slot.0;
+
         #[cfg(not(feature = "godot"))]
         self.library.cancel();
         self.launching = None;
+
         let staged = self.staged.take();
         let window = self.catalog.select(token)?;
+
         if self
             .feeds
             .iter()
@@ -355,14 +428,17 @@ impl Desktop {
             .unwrap_or_else(|| placement::Placement::new(game_window.0, window));
         let mut feed = Feed::new(placement, device, self.compatible.clone())?;
         let response = feed.describe(index);
+
         if self.active == Some(index) {
             self.blur();
         }
+
         if let Some(existing) = self.feeds.get_mut(&index)
             && Rc::ptr_eq(&existing.window, &feed.window)
         {
             std::mem::swap(&mut existing.placement, &mut feed.placement);
         }
+
         feed.placement.attach();
         self.feeds.insert(index, feed);
         self.visibility.game = game_window.0;
@@ -379,19 +455,27 @@ impl Desktop {
         if let Some(device) = &self.device {
             return Ok(Rc::clone(device));
         }
+
         #[cfg(feature = "godot")]
         let adapter = super::gpu::adapter_luid();
         #[cfg(not(feature = "godot"))]
         let adapter = Err("Native BGRA readback".to_string());
+
         self.compatible = adapter.as_ref().err().cloned();
+
         let device = match Device::new(adapter.ok()) {
             Ok(device) => device,
+
             Err(reason) if self.compatible.is_none() => {
+
                 self.compatible = Some(reason);
                 Device::new(None)?
+
             }
+
             Err(reason) => return Err(reason),
         };
+
         self.device = Some(Rc::clone(&device));
         Ok(device)
     }
@@ -404,9 +488,11 @@ mod tests {
     #[test]
     fn release_validates_the_slot_without_requiring_a_game_window() {
         let mut desktop = Desktop::default();
+
         for slot in [0, MONITOR_LIMIT - 1] {
             assert_eq!(desktop.command(0, "release", slot, "").unwrap(), json!({}));
         }
+
         for slot in [-1, MONITOR_LIMIT] {
             assert_eq!(
                 desktop.command(0, "release", slot, "").unwrap_err(),
@@ -418,18 +504,22 @@ mod tests {
     #[test]
     fn monitor_commands_report_slot_and_window_errors_before_unknown_actions() {
         let mut desktop = Desktop::default();
+
         for command in ["bind", "focus", "resize", "desktop", "unknown action"] {
+
             assert_eq!(
                 desktop.command(0, command, -1, "").unwrap_err(),
                 "Choose a monitor between 1 and 10."
             );
             assert_eq!(desktop.command(0, command, 0, "").unwrap_err(), "Couldn’t locate the game window.");
+
         }
     }
 
     #[test]
     fn global_commands_ignore_the_monitor_slot_and_game_window() {
         let mut desktop = Desktop::default();
+
         assert_eq!(desktop.command(0, "info", -1, "").unwrap(), json!({"monitors": [], "active": -1}));
     }
 
@@ -437,6 +527,7 @@ mod tests {
     #[test]
     fn godot_catalog_commands_follow_unknown_command_validation() {
         let mut desktop = Desktop::default();
+
         for command in ["catalog", "catalog_poll", "catalog_icon"] {
             assert_eq!(
                 desktop.command(0, command, -1, "").unwrap_err(),

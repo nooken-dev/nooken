@@ -36,6 +36,7 @@ impl SearchProvider {
             Self::Bing => "https://www.bing.com/search",
             Self::Brave => "https://search.brave.com/search",
         };
+
         let query = form_urlencoded::Serializer::new(String::new()).append_pair("q", terms).finish();
 
         format!("{endpoint}?{query}")
@@ -61,9 +62,11 @@ pub fn is_http(address: &str) -> bool {
 /// The input must contain search terms or a valid HTTP(S) address.
 pub(super) fn destination(input: &str, provider: SearchProvider) -> Result<String, String> {
     let input = input.trim();
+
     if input.is_empty() {
         return Err("Type an address or something to look up.".into());
     }
+
     if let Some(url) = parse_http(input) {
         return Ok(url.into());
     }
@@ -71,12 +74,14 @@ pub(super) fn destination(input: &str, provider: SearchProvider) -> Result<Strin
     let host = input.split(['/', '?', '#']).next().unwrap_or_default().to_lowercase();
     let first_label = host.split(':').next().unwrap_or_default();
     let local = first_label == "localhost" || first_label.parse::<Ipv4Addr>().is_ok() || host.starts_with("[::1]");
+
     let intranet = host.split_once(':').is_some_and(|(label, port)| {
         !label.is_empty()
             && label.chars().all(|character| character.is_ascii_alphanumeric() || character == '-')
             && !matches!(label, "javascript" | "file" | "data" | "mailto" | "about" | "blob")
             && port.parse::<u16>().is_ok()
     });
+
     let search_operator = matches!(
         first_label,
         "site" | "filetype" | "intitle" | "inurl" | "before" | "after" | "related"

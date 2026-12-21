@@ -5,6 +5,7 @@ use crate::{plugins, save};
 use glam::{IVec2, Mat2, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     fs,
@@ -47,54 +48,53 @@ impl Shelves {
         if extent.x > self.width * 0.5 + 0.001 || extent.y > self.depth * 0.5 + 0.001 {
             return Err("Keep the item between the posts and on the shelf.".into());
         }
+
         let Some(index) = self.levels.iter().position(|y| (y - base).abs() < 0.001) else {
             return Err("Choose one of the shelves.".into());
         };
+
         if let Some(above) = self.levels.get(index + 1)
             && base + height > above - self.thickness + 0.001
         {
             return Err("Too tall here. Try the top shelf.".into());
         }
+
         Ok(())
     }
 }
+
 pub static CATALOG: LazyLock<String> = LazyLock::new(|| {
+
     // Bundle the installed catalog entries in the same order the game receives them.
     let entries: Vec<_> = std::iter::once(include_str!("../catalog.json"))
         .chain(plugins::CATALOGS.iter().copied())
-        .map(|catalog| {
-            catalog
-                .trim()
-                .strip_prefix('{')
-                .unwrap()
-                .strip_suffix('}')
-                .unwrap()
-                .trim()
-        })
+        .map(|catalog| catalog.trim().strip_prefix('{').unwrap().strip_suffix('}').unwrap().trim())
         .collect();
+
     format!("{{{}}}", entries.join(","))
+
 });
-static ITEMS: LazyLock<BTreeMap<String, Spec>> =
-    LazyLock::new(|| serde_json::from_str(&CATALOG).expect("island catalog"));
+
+static ITEMS: LazyLock<BTreeMap<String, Spec>> = LazyLock::new(|| serde_json::from_str(&CATALOG).expect("island catalog"));
+
 fn bay() -> String {
     "bay".to_owned()
 }
+
 fn outdoors(place: &str) -> bool {
     place == "bay"
         || place
             .strip_prefix("bay_")
             .is_some_and(|s| s.len() == 32 && s.bytes().all(|c| c.is_ascii_hexdigit()))
 }
+
 fn valid_region(name: &str, region: &Value) -> bool {
     name != "bay"
         && outdoors(name)
-        && region["name"].as_str().is_some_and(|s| {
-            !s.trim().is_empty() && s.chars().count() <= 52 && !s.chars().any(char::is_control)
-        })
-        && matches!(
-            region["style"].as_str(),
-            Some("bay" | "coral" | "alpine" | "autumn" | "mist")
-        )
+        && region["name"]
+            .as_str()
+            .is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= 52 && !s.chars().any(char::is_control))
+        && matches!(region["style"].as_str(), Some("bay" | "coral" | "alpine" | "autumn" | "mist"))
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -118,18 +118,15 @@ struct Item {
     #[serde(flatten)]
     extra: BTreeMap<String, Value>,
 }
+
 fn valid_pattern(v: &Value) -> bool {
     let hex = |s: &Value, n: usize| {
-        s.as_str().is_some_and(|s| {
-            s.len() == n
-                && s.bytes()
-                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        })
+        s.as_str()
+            .is_some_and(|s| s.len() == n && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
     };
+
     v.as_object().is_some_and(|m| m.len() == 3)
-        && v["name"]
-            .as_str()
-            .is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= 40)
+        && v["name"].as_str().is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= 40)
         && hex(&v["palette"], 96)
         && hex(&v["pixels"], 576)
 }
@@ -138,6 +135,7 @@ impl Item {
     fn at(&self) -> Vec2 {
         Vec2::new(self.x, self.z)
     }
+
     fn label(&self) -> &str {
         if !self.name.is_empty() {
             &self.name
@@ -145,19 +143,18 @@ impl Item {
             &ITEMS[&self.kind].name
         }
     }
+
     fn spec(&self) -> &'static Spec {
         &ITEMS[&self.kind]
     }
+
     fn dimensions(&self) -> [f32; 3] {
         plugins::dimensions(&self.kind, &self.extra, self.spec().size)
     }
+
     fn valid_source_pin(&self) -> bool {
         self.kind != "code_pin"
-            || (self
-                .extra
-                .get("project")
-                .and_then(Value::as_str)
-                .is_some_and(valid_id)
+            || (self.extra.get("project").and_then(Value::as_str).is_some_and(valid_id)
                 && self
                     .extra
                     .get("relative")
@@ -171,9 +168,11 @@ impl Item {
                 })
                 && !self.extra.contains_key("asset"))
     }
+
     fn stand(&self) -> bool {
         self.holder.is_empty() && self.on.is_empty() && !self.spec().roof
     }
+
     fn limits(&self) -> (f32, f32) {
         match self.extra.get("size").and_then(Value::as_f64).unwrap_or(1.) as i32 {
             0 => (4., 4.),
@@ -181,53 +180,59 @@ impl Item {
             _ => (6., 5.),
         }
     }
+
     fn bounds(&self, placement: bool) -> Obb {
         let spec = self.spec();
         let [w, d, _] = self.dimensions();
-        let [width, depth] = if placement {
-            [w, d]
-        } else {
-            spec.collision.unwrap_or([w, d])
-        };
+        let [width, depth] = if placement { [w, d] } else { spec.collision.unwrap_or([w, d]) };
         let axes = Mat2::from_angle(-self.yaw);
+
         let offset = if spec.wall && !matches!(self.kind.as_str(), "wall_frame" | "wall_cinema") {
             depth * 0.5 - 0.076
         } else {
             0.
         };
+
         Obb {
             center: self.at() + axes.y_axis * offset,
             half: Vec2::new(width, depth) * 0.5,
             axes,
         }
     }
+
     fn overlaps_height(&self, other: &Item) -> bool {
-        self.y < other.y + other.dimensions()[2] - 0.004
-            && other.y < self.y + self.dimensions()[2] - 0.004
+        self.y < other.y + other.dimensions()[2] - 0.004 && other.y < self.y + self.dimensions()[2] - 0.004
     }
+
     fn room_wall(&self, limits: Vec2) -> bool {
         let n = self.bounds(true).axes.y_axis;
         let width = self.spec().size[0] * 0.5;
+
         if outdoors(&self.area) || self.y < 0.38 || self.y + self.spec().size[2] > 2.641 {
             return false;
         }
+
         if n.x.abs() < 0.001 {
-            if (self.z + n.y * (limits.y - 0.051)).abs() > 0.008
-                || self.x.abs() + width > limits.x - 0.02
-            {
+
+            if (self.z + n.y * (limits.y - 0.051)).abs() > 0.008 || self.x.abs() + width > limits.x - 0.02 {
                 return false;
             }
+
             // The back wall has two bay windows. Leave the exit clear in front.
             if n.y > 0. {
                 (self.x.abs() - 3.).abs() >= width + 0.98
             } else {
                 self.x.abs() >= width + 1.02
             }
+
         } else if n.y.abs() < 0.001 {
+
             let opening = if limits.y as i32 % 2 == 0 { 2. } else { 1. };
+
             (self.x + n.x * (limits.x - 0.051)).abs() < 0.008
                 && self.z.abs() + width <= limits.y - 0.02
                 && self.z.abs() >= opening + width - 0.02
+
         } else {
             false
         }
@@ -240,50 +245,57 @@ struct Obb {
     half: Vec2,
     axes: Mat2,
 }
+
 impl Obb {
     fn half_on(self, axis: Vec2) -> f32 {
         self.half.dot((self.axes.transpose() * axis).abs())
     }
+
     fn span(self) -> Vec2 {
         Vec2::new(self.half_on(Vec2::X), self.half_on(Vec2::Y))
     }
+
     fn touches(self, other: Self, margin: f32) -> bool {
         let delta = self.center - other.center;
-        if delta.length_squared()
-            > (self.half.element_sum() + other.half.element_sum() + margin).powi(2)
-        {
+
+        if delta.length_squared() > (self.half.element_sum() + other.half.element_sum() + margin).powi(2) {
             return false;
         }
-        [
-            self.axes.x_axis,
-            self.axes.y_axis,
-            other.axes.x_axis,
-            other.axes.y_axis,
-        ]
-        .iter()
-        .all(|&n| delta.dot(n).abs() < self.half_on(n) + other.half_on(n) + margin - 0.001)
+
+        [self.axes.x_axis, self.axes.y_axis, other.axes.x_axis, other.axes.y_axis]
+            .iter()
+            .all(|&n| delta.dot(n).abs() < self.half_on(n) + other.half_on(n) + margin - 0.001)
     }
+
     fn expel(self, p: Vec2, r: f32) -> Vec2 {
         let rel = p - self.center;
+
         if rel.length_squared() > (self.half.element_sum() + r).powi(2) {
             return p;
         }
+
         let local = self.axes.transpose() * rel;
         let diff = local - local.clamp(-self.half, self.half);
         let n = diff.length_squared();
+
         if n >= r * r {
             return p;
         }
+
         let push = if n > 1e-12 {
             diff * (r / n.sqrt() - 1.)
         } else {
+
             let depth = self.half - local.abs();
+
             if depth.x < depth.y {
                 Vec2::X * (depth.x + r).copysign(local.x)
             } else {
                 Vec2::Y * (depth.y + r).copysign(local.y)
             }
+
         };
+
         p + self.axes * push
     }
 }
@@ -303,22 +315,30 @@ impl WalkGrid {
         if blocks.len() < 24 {
             return None;
         }
+
         let mut cells: HashMap<IVec2, Vec<usize>> = HashMap::new();
+
         for (i, block) in blocks.iter().enumerate() {
+
             // Use the same enclosing radius as expel(), expanded for any
             // valid walker. A little slack covers rounding at cell borders.
             let broad = block.half.element_sum() + MAX_WALK_RADIUS + 0.001;
+
             if !broad.is_finite() || broad > 30.0 || !block.center.is_finite() {
                 return None;
             }
+
             let lo = Self::cell(block.center - Vec2::splat(broad));
             let hi = Self::cell(block.center + Vec2::splat(broad));
+
             for z in lo.y..=hi.y {
                 for x in lo.x..=hi.x {
                     cells.entry(IVec2::new(x, z)).or_default().push(i);
                 }
             }
+
         }
+
         Some(Self(cells))
     }
 
@@ -329,42 +349,48 @@ impl WalkGrid {
     fn expel(&self, blocks: &[Obb], mut p: Vec2, r: f32) -> Vec2 {
         let mut cell = Self::cell(p);
         let mut next = 0;
+
         'visit_cell: loop {
+
             let candidates = self.candidates(cell);
             let start = candidates.partition_point(|&i| i < next);
+
             for &i in &candidates[start..] {
+
                 let q = blocks[i].expel(p, r);
                 let changed = q != p;
+
                 p = q;
+
                 if !changed {
                     continue;
                 }
+
                 let new_cell = Self::cell(p);
+
                 if new_cell != cell {
+
                     // A push can bring another blocker into range. Resume
                     // from the next blocker in the original resolution order.
                     cell = new_cell;
                     next = i + 1;
                     continue 'visit_cell;
+
                 }
+
             }
+
             return p;
+
         }
     }
 }
 
-fn blocked_at(
-    blocks: &[Obb],
-    grid: Option<&WalkGrid>,
-    p: Vec2,
-    r: f32,
-    obstructs: impl Fn(f32) -> bool,
-) -> bool {
+fn blocked_at(blocks: &[Obb], grid: Option<&WalkGrid>, p: Vec2, r: f32, obstructs: impl Fn(f32) -> bool) -> bool {
     let test = |b: &Obb| obstructs(b.expel(p, r).distance_squared(p));
+
     if let Some(grid) = grid {
-        grid.candidates(WalkGrid::cell(p))
-            .iter()
-            .any(|&i| test(&blocks[i]))
+        grid.candidates(WalkGrid::cell(p)).iter().any(|&i| test(&blocks[i]))
     } else {
         blocks.iter().any(test)
     }
@@ -384,6 +410,7 @@ struct Land {
     tiles: BTreeMap<String, Value>,
     revision: u64,
 }
+
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Patch {
@@ -398,6 +425,7 @@ struct Patch {
     player: Option<(String, f32, f32)>,
     revision: Option<f64>,
 }
+
 #[path = "archive.rs"]
 mod archive;
 #[path = "footpath.rs"]
@@ -420,24 +448,27 @@ pub struct Layout {
 }
 
 fn valid_id(s: &str) -> bool {
-    !s.is_empty()
-        && s.len() < 96
-        && s.bytes()
-            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+    !s.is_empty() && s.len() < 96 && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
 }
+
 fn as_vec((x, z): (f32, f32)) -> Vec2 {
     Vec2::new(x, z)
 }
+
 fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
     let mut k = key.split(':');
     let area = k.next().unwrap_or("");
+
     let Some(limits) = data.dimensions(area) else {
         return false;
     };
+
     let parse = |s: Option<&str>| s.and_then(|c| c.parse::<i32>().ok());
+
     let (Some(x), Some(z)) = (parse(k.next()), parse(k.next())) else {
         return false;
     };
+
     k.next().is_none()
         && x >= -limits.x as i32
         && x < limits.x as i32
@@ -458,43 +489,50 @@ impl Land {
         if area == "bay" || self.islands.contains_key(area) {
             return Some(Vec2::new(19., 15.));
         }
+
         let house = self.objects.get(area)?;
+
         if !ITEMS.get(&house.kind)?.room {
             return None;
         }
+
         Some(as_vec(house.limits()))
     }
+
     fn validate(&self, changed: Option<&HashSet<String>>) -> Result<(), String> {
-        if self
-            .pocket_slots
-            .is_some_and(|count| !(1..=10).contains(&count))
-        {
+        if self.pocket_slots.is_some_and(|count| !(1..=10).contains(&count)) {
             return Err("Choose between 1 and 10 pocket slots.".into());
         }
-        if self
-            .islands
-            .iter()
-            .any(|(name, record)| !valid_region(name, record))
-        {
+
+        if self.islands.iter().any(|(name, record)| !valid_region(name, record)) {
             return Err("Choose a valid island and name.".into());
         }
+
         archive::validate(self)?;
+
         let mut slots = HashSet::new();
         let mut groups = BTreeMap::new();
+
         #[derive(Default)]
         struct Space<'a> {
             ground: Vec<(&'a Item, Obb, bool)>,
             mounted: Vec<(&'a Item, Obb)>,
             doorways: Vec<Obb>,
         }
+
         let mut spaces: BTreeMap<&str, Space> = BTreeMap::new();
         let mut surfaces: BTreeMap<&str, Vec<(&Item, Obb)>> = BTreeMap::new();
+
         for (key, o) in &self.objects {
+
             let spec = ITEMS.get(&o.kind).ok_or("Unknown kind of object.")?;
+
             plugins::validate_item(&o.kind, &o.extra)?;
+
             if !valid_id(&o.id) || o.id != *key || (key == "bag" || outdoors(key)) || spec.paint {
                 return Err("This item needs a valid identity.".into());
             }
+
             if !o.at().is_finite()
                 || !o.y.is_finite()
                 || !o.yaw.is_finite()
@@ -506,86 +544,100 @@ impl Land {
             {
                 return Err("Position or colour is outside the build area.".into());
             }
+
             if !o.valid_source_pin() {
-                return Err(
-                    "A source pin needs a file and position inside its work corner.".into(),
-                );
+                return Err("A source pin needs a file and position inside its work corner.".into());
             }
+
             if let Some(pattern) = o.extra.get("pattern")
-                && (!matches!(o.kind.as_str(), "crest_rug" | "garden_flag" | "studio_sign")
-                    || !valid_pattern(pattern))
+                && (!matches!(o.kind.as_str(), "crest_rug" | "garden_flag" | "studio_sign") || !valid_pattern(pattern))
             {
-                return Err(
-                    "The pattern needs a name, 16 thread colours and 24 × 24 stitches.".into(),
-                );
+                return Err("The pattern needs a name, 16 thread colours and 24 × 24 stitches.".into());
             }
+
             if !o.group.is_empty() {
+
                 let loc = (&o.area, &o.holder, &o.on);
+
                 if let Some(prev) = groups.insert(&o.group, loc)
                     && loc != prev
                 {
                     return Err("Keep the group together, or ungroup it first.".into());
                 }
+
             }
+
             if !o.holder.is_empty() {
-                if !o.on.is_empty()
-                    || spec.room
-                    || spec.roof
-                    || (o.holder != "@locker" && (spec.segment || spec.wall))
-                {
+
+                if !o.on.is_empty() || spec.room || spec.roof || (o.holder != "@locker" && (spec.segment || spec.wall)) {
                     return Err("Choose a place on the island for this structure.".into());
                 }
-                if !o.slot.is_finite()
-                    || o.slot < 0.
-                    || o.slot.fract() != 0.
-                    || !slots.insert((&o.holder, o.slot as usize))
-                {
+
+                if !o.slot.is_finite() || o.slot < 0. || o.slot.fract() != 0. || !slots.insert((&o.holder, o.slot as usize)) {
                     return Err("Two items would occupy the same slot.".into());
                 }
+
                 if o.holder == "bag" {
                     if self.pocket_slots.is_some_and(|n| o.slot >= f32::from(n)) {
                         return Err("Pockets are full. Free a slot or add one in Settings.".into());
                     }
                 } else if o.holder != "@locker" {
+
                     let parent = self
                         .objects
                         .get(&o.holder)
                         .ok_or("Take everything out before moving this container away.")?;
                     let spec_p = ITEMS.get(&parent.kind).ok_or("Unknown container.")?;
-                    if !spec_p.accept.iter().any(|k| {
-                        k == &o.kind || k == "file" && spec.file || k == "small" && spec.small
-                    }) {
+
+                    if !spec_p
+                        .accept
+                        .iter()
+                        .any(|k| k == &o.kind || k == "file" && spec.file || k == "small" && spec.small)
+                    {
                         return Err(format!("{} doesn't fit in {}.", o.label(), parent.label()));
                     }
+
                     if o.slot as usize >= spec_p.capacity {
                         return Err(format!("{} is full.", parent.label()));
                     }
+
                 }
+
                 let mut cursor = o;
+
                 for _ in 0..8 {
+
                     let Some(parent) = self.objects.get(&cursor.holder) else {
                         break;
                     };
+
                     if parent.id == o.id {
                         return Err("Objects cannot contain themselves.".into());
                     }
+
                     cursor = parent;
+
                 }
+
                 if !matches!(cursor.holder.as_str(), "" | "bag" | "@locker") {
                     return Err("Use fewer nested containers.".into());
                 }
+
                 continue;
+
             }
+
             if !o.on.is_empty() {
-                let parent = self
-                    .objects
-                    .get(&o.on)
-                    .ok_or("Move the items resting on it first.")?;
+
+                let parent = self.objects.get(&o.on).ok_or("Move the items resting on it first.")?;
                 let ps = ITEMS.get(&parent.kind).ok_or("Unknown mounting surface.")?;
+
                 if !parent.holder.is_empty() || !parent.on.is_empty() || parent.id == o.id {
                     return Err("Clear the surface before putting it away.".into());
                 }
+
                 let bounds = o.bounds(true);
+
                 if spec.wall {
                     if !matches!(parent.kind.as_str(), "wall" | "window")
                         || o.x.abs() + bounds.half.x > ps.size[0] * 0.5 + 0.005
@@ -598,67 +650,77 @@ impl Land {
                         return Err("Pick the face of a wall with enough space.".into());
                     }
                 } else {
+
                     if !spec.small || !ps.surface {
                         return Err("Choose a suitable tabletop.".into());
                     }
+
                     let extent = o.at().abs() + bounds.span();
+
                     if let Some(shelves) = &ps.shelves {
                         shelves.check(extent, o.y, spec.size[2])?;
-                    } else if extent.x > ps.size[0] * 0.5 + 0.026
-                        || extent.y > ps.size[1] * 0.5 + 0.026
-                        || (o.y - ps.size[2]).abs() > 0.02
+                    } else if extent.x > ps.size[0] * 0.5 + 0.026 || extent.y > ps.size[1] * 0.5 + 0.026 || (o.y - ps.size[2]).abs() > 0.02
                     {
                         return Err("Keep the entire object on the table.".into());
                     }
+
                 }
+
                 let surface = surfaces.entry(&o.on).or_default();
+
                 for (p, b) in surface.iter() {
                     if o.overlaps_height(p) && bounds.touches(*b, 0.) {
                         return Err(format!("Make room beside {}.", p.label()));
                     }
                 }
+
                 surface.push((o, bounds));
+
                 let support = parent.bounds(true);
+
                 let world = Obb {
                     center: support.center + support.axes * bounds.center,
                     axes: support.axes * bounds.axes,
                     half: bounds.half,
                 };
-                spaces
-                    .entry(&parent.area)
-                    .or_default()
-                    .mounted
-                    .push((o, world));
+
+                spaces.entry(&parent.area).or_default().mounted.push((o, world));
                 continue;
+
             }
-            let limits = self
-                .dimensions(&o.area)
-                .ok_or("This room is not available.")?;
+
+            let limits = self.dimensions(&o.area).ok_or("This room is not available.")?;
+
             if spec.yard && !outdoors(&o.area) {
                 return Err("This piece belongs outdoors.".into());
             }
+
             if spec.wall && !o.room_wall(limits) {
                 return Err("Choose a solid wall, away from doors and windows.".into());
             }
+
             let b = o.bounds(true);
-            if !spec.wall
-                && (o.at().abs() + b.span())
-                    .cmpgt(limits + Vec2::splat(0.015))
-                    .any()
-            {
+
+            if !spec.wall && (o.at().abs() + b.span()).cmpgt(limits + Vec2::splat(0.015)).any() {
                 return Err("Keep the full footprint inside the build area.".into());
             }
+
             if spec.room {
+
                 let door = b.center + b.axes.y_axis * (b.half.y + 0.74);
+
                 if (door.abs() + Vec2::splat(0.39)).cmpgt(limits).any() {
                     return Err("Leave space for the front door.".into());
                 }
+
                 spaces.entry(&o.area).or_default().doorways.push(Obb {
                     center: door,
                     half: Vec2::new(0.75, 0.67),
                     axes: b.axes,
                 });
+
             }
+
             if !outdoors(&o.area)
                 && !spec.walk
                 && b.touches(
@@ -672,79 +734,73 @@ impl Land {
             {
                 return Err("Leave a path to the room exit.".into());
             }
+
             let moved = changed.is_none_or(|ids| ids.contains(key));
-            spaces
-                .entry(&o.area)
-                .or_default()
-                .ground
-                .push((o, b, moved));
+
+            spaces.entry(&o.area).or_default().ground.push((o, b, moved));
+
         }
+
         // A loaded layout is checked in full. A drag preview only has to
         // compare the pieces being moved with the other pieces in that space.
         for space in spaces.values() {
+
             for (i, &(o, b, moved)) in space.ground.iter().enumerate() {
+
                 if !moved {
                     continue;
                 }
+
                 let spec = o.spec();
+
                 for (j, &(p, a, also_moved)) in space.ground.iter().enumerate() {
+
                     if also_moved && j >= i {
                         continue;
                     }
+
                     let ps = p.spec();
-                    if spec.under != ps.under
-                        || (spec.roof != ps.roof
-                            && !spec.room
-                            && !ps.room
-                            && !spec.yard
-                            && !ps.yard)
-                    {
+
+                    if spec.under != ps.under || (spec.roof != ps.roof && !spec.room && !ps.room && !spec.yard && !ps.yard) {
                         continue;
                     }
+
                     if !o.overlaps_height(p) {
                         continue;
                     }
-                    let margin = if spec.segment && ps.segment {
-                        -0.088
-                    } else {
-                        0.
-                    };
+
+                    let margin = if spec.segment && ps.segment { -0.088 } else { 0. };
+
                     if b.touches(a, margin) {
-                        return Err(format!(
-                            "Give {} and {} a little more space.",
-                            o.label(),
-                            p.label()
-                        ));
+                        return Err(format!("Give {} and {} a little more space.", o.label(), p.label()));
                     }
+
                 }
+
             }
+
             // A projecting shelf can meet a cabinet or another accessory even
             // though its own panel and the other support do not overlap.
             for &(item, world) in &space.mounted {
+
                 if !item.spec().wall {
                     continue;
                 }
+
                 for &(other, bounds, _) in &space.ground {
-                    if other.id != item.on
-                        && item.overlaps_height(other)
-                        && world.touches(bounds, -0.002)
-                    {
-                        return Err(format!(
-                            "Make room between {} and {}.",
-                            item.label(),
-                            other.label()
-                        ));
+                    if other.id != item.on && item.overlaps_height(other) && world.touches(bounds, -0.002) {
+                        return Err(format!("Make room between {} and {}.", item.label(), other.label()));
                     }
                 }
+
                 for &(other, bounds) in &space.mounted {
-                    if other.on != item.on
-                        && item.overlaps_height(other)
-                        && world.touches(bounds, -0.002)
-                    {
+                    if other.on != item.on && item.overlaps_height(other) && world.touches(bounds, -0.002) {
                         return Err(format!("Make room for {}.", item.label()));
                     }
                 }
+
             }
+
             for entry in &space.doorways {
                 for &(o, a, _) in &space.ground {
                     if !o.spec().walk && !o.spec().roof && entry.touches(a, -0.025) {
@@ -752,42 +808,54 @@ impl Land {
                     }
                 }
             }
+
         }
+
         for (k, v) in &self.tiles {
             if !valid_tile(k, v, self) {
                 return Err("Remove flooring outside the new room first.".into());
             }
         }
+
         Ok(())
     }
 
     fn blocks(&self) -> BTreeMap<String, Vec<Obb>> {
         let mut map: BTreeMap<String, Vec<Obb>> = BTreeMap::new();
+
         for o in self.objects.values() {
+
             let s = o.spec();
+
             if s.walk || o.y >= 1.68 || o.dimensions()[2] + o.y <= 0.13 {
                 continue;
             }
+
             if s.wall && !o.on.is_empty() {
+
                 let parent = &self.objects[&o.on];
                 let pose = parent.bounds(true);
                 let local = o.bounds(false);
+
                 let world = Obb {
                     center: pose.center + pose.axes * local.center,
                     axes: pose.axes * local.axes,
                     half: local.half,
                 };
+
                 map.entry(parent.area.clone()).or_default().push(world);
                 continue;
+
             }
+
             if !o.stand() {
                 continue;
             }
+
             let b = o.bounds(false);
             let blocks = map.entry(o.area.clone()).or_default();
-            if matches!(o.kind.as_str(), "arch" | "rose_arch")
-                || o.open && matches!(o.kind.as_str(), "door" | "gate")
-            {
+
+            if matches!(o.kind.as_str(), "arch" | "rose_arch") || o.open && matches!(o.kind.as_str(), "door" | "gate") {
                 for sign in [-1., 1.] {
                     blocks.push(Obb {
                         center: b.center + b.axes.x_axis * sign * 0.849,
@@ -799,15 +867,20 @@ impl Land {
             } else {
                 blocks.push(b)
             }
+
         }
+
         map
     }
 }
+
 fn parse(bytes: &[u8]) -> Result<Land, String> {
     let data: Land = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+
     data.validate(None)?;
     Ok(data)
 }
+
 impl Layout {
     fn set_walk_blocks(&mut self, blocks: BTreeMap<String, Vec<Obb>>) {
         self.walk_grids = blocks
@@ -820,52 +893,64 @@ impl Layout {
     fn state(&self) -> Value {
         serde_json::to_value(&self.data).expect("layout contains JSON data")
     }
+
     pub fn read(&mut self, root: &Path) -> Result<Value, String> {
         let path = root.join("island.json");
         let backup = root.join("island.last.json");
         let mut recovered = false;
+
         if path.exists() || backup.exists() {
-            let load = |p| {
-                fs::read(p)
-                    .map_err(|e| e.to_string())
-                    .and_then(|b| parse(&b))
-            };
+
+            let load = |p| fs::read(p).map_err(|e| e.to_string()).and_then(|b| parse(&b));
+
             self.data = match load(&path) {
                 Ok(d) => d,
+
                 Err(reason) => {
-                    let data = load(&backup).map_err(|_| {
-                        format!("Could not load the island. Saved files were left intact. {reason}")
-                    })?;
+
+                    let data = load(&backup).map_err(|_| format!("Could not load the island. Saved files were left intact. {reason}"))?;
+
                     recovered = true;
                     data
+
                 }
             };
+
         }
+
         self.set_walk_blocks(self.data.blocks());
+
         let mut value = self.state();
+
         value["recovered"] = json!(recovered);
         Ok(value)
     }
 
     pub fn apply(&mut self, root: &Path, params: &str, commit: bool) -> Result<Value, String> {
         let mut patch: Patch = serde_json::from_str(params).map_err(|e| e.to_string())?;
-        if patch
-            .revision
-            .is_some_and(|r| r != self.data.revision as f64)
-        {
+
+        if patch.revision.is_some_and(|r| r != self.data.revision as f64) {
             return Err("The island changed. Please retry.".into());
         }
+
         let mut next = self.data.clone();
+
         if patch.pocket_slots.is_some() {
             next.pocket_slots = patch.pocket_slots;
         }
+
         let mut changed = HashSet::new();
         let mut receipt = archive::apply(&mut next, &mut changed, &patch)?;
+
         if patch.spill {
+
             let drops = spill::plan(&self.data, &patch)?;
+
             receipt["spilled"] = json!(drops);
             patch.put.extend(drops);
+
         }
+
         for (id, record) in patch.islands {
             if record.is_null() {
                 next.islands.remove(&id);
@@ -873,34 +958,43 @@ impl Layout {
                 next.islands.insert(id, record);
             }
         }
+
         for id in patch.remove {
             if let Some(o) = next.objects.remove(&id) {
+
                 if o.spec().file {
                     return Err("Put files in a pocket instead of removing them.".into());
                 }
+
                 changed.insert(id);
+
             }
         }
+
         for item in patch.put {
+
             if let Some(old) = next.objects.get(&item.id)
                 && old.kind != item.kind
             {
+
                 // Refit an existing opening in place. The spatial validator
                 // still checks occupied faces, the avatar and all attachments.
                 let refit = matches!(
                     (old.kind.as_str(), item.kind.as_str()),
-                    (
-                        "wall" | "door" | "window" | "arch",
-                        "wall" | "door" | "window" | "arch"
-                    ) | ("fence" | "gate", "fence" | "gate")
+                    ("wall" | "door" | "window" | "arch", "wall" | "door" | "window" | "arch") | ("fence" | "gate", "fence" | "gate")
                 );
+
                 if !refit {
                     return Err("Item type cannot be changed.".into());
                 }
+
             }
+
             changed.insert(item.id.clone());
             next.objects.insert(item.id.clone(), item);
+
         }
+
         for (k, v) in patch.tiles {
             if v.is_null() {
                 next.tiles.remove(&k);
@@ -908,37 +1002,47 @@ impl Layout {
                 next.tiles.insert(k, v);
             }
         }
+
         next.validate(Some(&changed))?;
+
         let blocks = next.blocks();
+
         if let Some((area, x, z)) = patch.player {
+
             let p = Vec2::new(x, z);
             let limits = next.dimensions(&area).ok_or("Leave the room first.")?;
+
             if !outdoors(&area) && (p.abs() + Vec2::splat(0.352)).cmpgt(limits).any() {
                 return Err("Move closer to the middle of the room first.".into());
             }
+
             if let Some(s) = blocks.get(&area)
-                && s.iter()
-                    .any(|b| b.expel(p, 0.352).distance_squared(p) > 0.000002)
+                && s.iter().any(|b| b.expel(p, 0.352).distance_squared(p) > 0.000002)
             {
                 return Err("Step out of the way before placing this.".into());
             }
+
         }
+
         if commit {
+
             next.revision += 1;
+
             let path = root.join("island.json");
+
             if self.data.revision > 0 {
                 save::atomic(
                     &root.join("island.last.json"),
                     &serde_json::to_vec(&self.data).map_err(|e| e.to_string())?,
                 )?;
             }
-            save::atomic(
-                &path,
-                &serde_json::to_vec(&next).map_err(|e| e.to_string())?,
-            )?;
+
+            save::atomic(&path, &serde_json::to_vec(&next).map_err(|e| e.to_string())?)?;
             self.data = next;
             self.set_walk_blocks(blocks);
+
         }
+
         receipt["revision"] = json!(self.data.revision);
         Ok(receipt)
     }
@@ -949,22 +1053,26 @@ impl Layout {
         let Some(limits) = self.data.dimensions(area) else {
             return false;
         };
+
         if !p.is_finite() || !radius.is_finite() {
             return false;
         }
+
         let r = radius.clamp(0.12, MAX_WALK_RADIUS) - 0.0005;
+
         let bounds = if outdoors(area) {
             Vec2::splat(44.)
         } else {
             limits - Vec2::splat(r)
         };
+
         if p.abs().cmpgt(bounds).any() {
             return false;
         }
+
         let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
-        !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| {
-            d >= 1e-10 || d.is_nan()
-        })
+
+        !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| d >= 1e-10 || d.is_nan())
     }
 
     /// Sweep a circular body through oriented walls in small substeps. Every
@@ -973,39 +1081,54 @@ impl Layout {
         let Some(limits) = self.data.dimensions(area) else {
             return from;
         };
+
         if !from.is_finite() || !delta.is_finite() || !radius.is_finite() {
             return from;
         }
+
         let r = radius.clamp(0.12, MAX_WALK_RADIUS);
+
         // Outside the build area the terrain mesh supplies a separate shoreline and dock.
         let bounds = if outdoors(area) {
             Vec2::splat(44.)
         } else {
             limits - Vec2::splat(r)
         };
+
         let mut p = from.clamp(-bounds, bounds);
         let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
         let grid = self.walk_grids.get(area);
         let step_count = ((delta.length() / (0.45 * r)).ceil() as usize).clamp(1, 1024);
         let step = delta.clamp_length_max(0.45 * r * 1024.) / step_count as f32;
+
         for _ in 0..step_count {
+
             let mut q = (p + step).clamp(-bounds, bounds);
+
             for _ in 0..5 {
+
                 let initial = q;
+
                 q = if let Some(grid) = grid {
                     grid.expel(blocks, q, r)
                 } else {
                     blocks.iter().fold(q, |q, b| b.expel(q, r))
                 };
+
                 q = q.clamp(-bounds, bounds);
+
                 if initial.distance_squared(q) < 1e-10 {
                     break;
                 }
+
             }
+
             if !blocked_at(blocks, grid, q, r - 0.0005, |d| d > 1e-9) {
                 p = q
             }
+
         }
+
         p
     }
 }
@@ -1018,16 +1141,21 @@ mod tests {
     #[test]
     fn walking_grid_matches_the_ordered_sweep() {
         let mut boxes = Vec::new();
+
         for z in -4i32..4 {
             for x in -5i32..5 {
+
                 let center = Vec2::new(x as f32 * 2.71, z as f32 * 2.82);
+
                 boxes.push(Obb {
                     center,
                     half: Vec2::new(0.44 + (x % 3).abs() as f32 * 0.37, 0.74),
                     axes: Mat2::from_angle((x * 3 + z) as f32 * 0.23),
                 });
+
             }
         }
+
         // A push can cross a cell boundary before reaching a later blocker.
         for center in [Vec2::new(2.87, 1.5), Vec2::new(3.35, 1.3)] {
             boxes.push(Obb {
@@ -1036,20 +1164,30 @@ mod tests {
                 axes: Mat2::IDENTITY,
             });
         }
+
         let mut indexed = Layout::default();
+
         indexed.set_walk_blocks(BTreeMap::from([("bay".into(), boxes.clone())]));
+
         assert!(indexed.walk_grids.contains_key("bay"));
+
         let mut linear = Layout::default();
+
         linear.blocks.insert("bay".into(), boxes);
+
         for i in 0..5000 {
+
             let direction = i as f32 * 2.399963;
+
             let start = if i % 5 == 0 {
                 Vec2::new(2.99, 1.5)
             } else {
                 Vec2::new(direction.cos() * 15.0, (direction * 0.739).sin() * 13.0)
             };
+
             let delta = Vec2::new(direction.sin(), direction.cos()) * (i % 11) as f32 * 0.15;
             let r = 0.12 + (i % 7) as f32 * 0.10;
+
             assert_eq!(
                 indexed.walk("bay", start, delta, r),
                 linear.walk("bay", start, delta, r),
@@ -1060,12 +1198,14 @@ mod tests {
                 linear.can_stand("bay", start, r),
                 "stand {i} at {start:?} and radius {r}"
             );
+
         }
     }
 
     pub(super) fn commit(l: &mut Layout, root: &Path, p: Value) -> Result<Value, String> {
         l.apply(root, &p.to_string(), true)
     }
+
     #[test]
     fn pocket_limit_covers_reloads_swaps_and_archive_restores() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1074,16 +1214,23 @@ mod tests {
         let mut drive = json!({"id":"drive","kind":"usb","holder":"bag","slot":35});
         let note = json!({"id":"note","kind":"paper","holder":"drive"});
         let pin = json!({"id":"pin","kind":"link","holder":"bag","slot":2});
+
         commit(&mut land, root, json!({"put":[drive,note,pin]})).unwrap();
+
         assert_eq!(land.read(root).unwrap()["objects"]["drive"]["slot"], 35.);
+
         assert!(commit(&mut land, root, json!({"pocket_slots":3})).is_err());
+
         drive["holder"] = json!("@locker");
         commit(&mut land, root, json!({"pocket_slots":3,"put":[drive]})).unwrap();
         commit(&mut land, root, json!({"shelve":{"pin":"Pockets"}})).unwrap();
         commit(&mut land, root, json!({"pocket_slots":1})).unwrap();
+
         let snapshot = land.read(root).unwrap();
+
         assert_eq!(snapshot["pocket_slots"], 1);
         assert_eq!(snapshot["objects"]["note"]["holder"], "drive");
+
         for patch in [
             json!({"pocket_slots":0}),
             json!({"pocket_slots":11}),
@@ -1091,21 +1238,30 @@ mod tests {
             json!({"retrieve":{"pin":1}}),
             json!({"put":[{"id":"x","kind":"usb","holder":"bag","slot":1}]}),
         ] {
+
             assert!(land.apply(root, &patch.to_string(), false).is_err());
             assert!(commit(&mut land, root, patch).is_err());
+
         }
+
         assert_eq!(land.read(root).unwrap(), snapshot);
+
         commit(&mut land, root, json!({"retrieve":{"pin":0}})).unwrap();
+
         assert_eq!(land.state()["objects"]["pin"]["slot"], 0.);
     }
+
     #[test]
     fn source_pins_are_portable_locators_not_file_assets() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let mut land = Layout::default();
-        let pin = json!({"id":"here","kind":"code_pin","holder":"drive","project":"studio","relative":"src/island.ts","line":9.0,"column":3});
+        let pin =
+            json!({"id":"here","kind":"code_pin","holder":"drive","project":"studio","relative":"src/island.ts","line":9.0,"column":3});
         let drive = json!({"id":"drive","kind":"usb","holder":"bag"});
+
         commit(&mut land, root, json!({"put":[drive,pin]})).unwrap();
+
         for (key, value) in [
             ("relative", json!("C:/a")),
             ("relative", json!("../a")),
@@ -1116,10 +1272,15 @@ mod tests {
             ("column", json!(10_000_000)),
             ("asset", json!("bad")),
         ] {
+
             let mut bad = pin.clone();
+
             bad[key] = value;
+
             assert!(commit(&mut land, root, json!({"put":[bad]})).is_err());
+
         }
+
         commit(&mut land, root, json!({"remove":["here"]})).unwrap();
     }
 
@@ -1127,76 +1288,103 @@ mod tests {
     fn opening_from_a_valid_contact_never_grows_the_jamb() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
+
         for kind in ["door", "gate"] {
             for i in 0..12 {
+
                 let yaw = TAU * (i as f32 / 12.);
                 let rotation = Mat2::from_angle(-yaw);
                 let mut l = Layout::default();
                 let mut door = json!({"kind":kind, "id":"hinge","yaw":yaw});
+
                 commit(&mut l, root, json!({"put":[door]})).unwrap();
                 door["open"] = json!(true);
+
                 for side in [-1., 1.] {
                     for x in [-0.98, -0.83, -0.71, -0.62, 0.62, 0.71, 0.83, 0.98] {
+
                         let start = rotation * Vec2::new(x, side * 2.);
                         let stop = l.walk("bay", start, rotation.y_axis * side * -2., 0.366);
+
                         assert!(l.can_stand("bay", stop, 0.366));
+
                         let preview = json!({"player":["bay",stop.x,stop.y],"put":[door]});
                         let ok = l.apply(root, &preview.to_string(), false);
+
                         assert!(ok.is_ok(), "{kind} {yaw} {x} {side} {stop:?} {ok:?}");
+
                     }
                 }
+
             }
         }
     }
+
     #[test]
     fn rotated_continuous_walls_and_doorways() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
+
         for i in 0..32 {
+
             let yaw = TAU * (i as f32 / 32.);
             let rotation = Mat2::from_angle(-yaw);
             let mut l = Layout::default();
             let p = rotation.y_axis * 2.5;
             let mut door = json!({"kind":"door","id":"hinge","yaw":yaw});
             let line = rotation.x_axis * 2.;
+
             commit(&mut l,root,json!({"put":[door,{"id":"left","kind":"wall","x":-line.x,"z":-line.y,"yaw":yaw},{"id":"right","kind":"wall","x":line.x,"z":line.y,"yaw":yaw}]})).unwrap();
+
             for offset in -24..=24 {
+
                 let start = p + rotation.x_axis * offset as f32 * 0.1;
                 let end = l.walk("bay", start, -p * 3., 0.36);
-                assert!(
-                    end.dot(rotation.y_axis) >= 0.439,
-                    "tunnel: {start} -> {end}"
-                );
+
+                assert!(end.dot(rotation.y_axis) >= 0.439, "tunnel: {start} -> {end}");
+
             }
+
             door["open"] = json!(true);
             commit(&mut l, root, json!({"put":[door]})).unwrap();
+
             assert!(l.walk("bay", p, -p * 2., 0.36).distance(-p) < 0.001);
+
             door["open"] = json!(false);
+
             assert!(commit(&mut l, root, json!({"player":["bay",0,0],"put":[door]})).is_err());
+
         }
     }
+
     #[test]
     fn patterns_travel_with_their_prop_and_validate_before_writing() {
         let tmp = tempfile::tempdir().unwrap();
         let mut l = Layout::default();
-        let pattern =
-            json!({"name":"礁石","palette":"1d6a90".repeat(16),"pixels":"f0".repeat(288)});
+        let pattern = json!({"name":"礁石","palette":"1d6a90".repeat(16),"pixels":"f0".repeat(288)});
         let mut flag = json!({"id":"flag_coral","kind":"garden_flag","pattern":pattern});
+
         commit(&mut l, tmp.path(), json!({"put":[flag]})).unwrap();
+
         for (key, value) in [
             ("pixels", json!("b".repeat(575))),
             ("palette", json!("g".repeat(96))),
             ("name", json!(" ")),
         ] {
+
             flag["pattern"] = pattern.clone();
             flag["pattern"][key] = value;
+
             assert!(commit(&mut l, tmp.path(), json!({"put":[flag]})).is_err());
+
         }
     }
+
     #[test]
     fn walk_against_room_edges_and_inside_corners() {
         let tmp = tempfile::tempdir().unwrap();
         let mut l = Layout::default();
+
         commit(
             &mut l,
             tmp.path(),
@@ -1207,24 +1395,36 @@ mod tests {
             ]}),
         )
         .unwrap();
+
         assert!(!l.can_stand("home", Vec2::ZERO, 0.366));
         assert!(!l.can_stand("home", Vec2::new(3.9, 0.), 0.366));
         assert!(l.can_stand("home", Vec2::ONE, 0.366));
+
         let mut p = Vec2::ONE;
         let mut seed = 0x23daffeeu32;
+
         for _ in 0..5000 {
+
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+
             let delta = Vec2::from_angle(seed as f32 * TAU / u32::MAX as f32) * 4.;
+
             p = l.walk("home", p, delta, 0.36);
+
             for b in &l.blocks["home"] {
                 assert!(b.expel(p, 0.359).distance(p) < 0.0001)
             }
+
             assert!(p.abs().max_element() <= 3.641);
+
         }
+
         let q = l.walk("home", Vec2::ONE, Vec2::splat(-1.5), 0.36);
+
         assert!((q - Vec2::splat(0.44)).length() < 0.001);
         assert!(commit(&mut l, tmp.path(), json!({"remove":["home"]})).is_err());
     }
+
     #[test]
     fn displays_keep_real_xyz_positions_and_leave_clearance() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1235,7 +1435,9 @@ mod tests {
         let photo = file("p", "photo", 0., 0.30, 0.1);
         let drive = file("stick", "usb", 0., 1.02, 0.1);
         let frame = file("frame", "frame", 0., 1.74, 0.1);
+
         commit(&mut l, root, json!({"put":[rack,photo,drive,frame]})).unwrap();
+
         for invalid in [
             file("a", "paper", 0., 0.30, 0.1),
             file("a", "tape", 0.64, 0.34, 0.),
@@ -1246,22 +1448,33 @@ mod tests {
         ] {
             assert!(commit(&mut l, root, json!({"put":[invalid]})).is_err());
         }
+
         assert!(commit(&mut l, root, json!({"remove":["rack"]})).is_err());
+
         let mut moved = rack;
+
         moved["x"] = json!(4.);
         moved["yaw"] = json!(FRAC_PI_2);
         commit(&mut l, root, json!({"put":[moved]})).unwrap();
+
         let mut saved = Layout::default();
         let world = saved.read(root).unwrap();
+
         for item in [photo, drive, frame] {
+
             let restored = &world["objects"][item["id"].as_str().unwrap()];
+
             assert_eq!(restored["on"], "rack");
+
             for coord in ["x", "y", "z"] {
                 assert_eq!(restored[coord], item[coord]);
             }
+
         }
+
         assert!(!saved.can_stand("bay", Vec2::new(4., 0.), 0.366));
     }
+
     #[test]
     fn files_stay_with_containers_and_mounts() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1271,7 +1484,9 @@ mod tests {
         let mut drive = json!({"id":"drive","kind":"usb","holder":"mac"});
         let desk = json!({"id":"station","kind":"desk","yaw":FRAC_PI_2});
         let mac = json!({"id":"mac","kind":"computer","on":"station","y":0.86});
+
         commit(&mut l, root, json!({"put":[photo,drive,desk,mac]})).unwrap();
+
         for patch in [
             json!({"remove":["drive"]}),
             json!({"remove":["station"]}),
@@ -1283,37 +1498,43 @@ mod tests {
         ] {
             assert!(commit(&mut l, root, patch).is_err())
         }
+
         drive["holder"] = json!("bag");
         commit(&mut l, root, json!({"put":[drive]})).unwrap();
+
         assert_eq!(l.data.revision, 2);
+
         let mut l2 = Layout::default();
         let world = l2.read(root).unwrap();
+
         assert_eq!(world["objects"]["drive"]["holder"], "bag");
         assert_eq!(world["objects"]["p"]["asset"], "uuid");
+
         fs::write(root.join("island.json"), b"interrupt").unwrap();
+
         let recovered = l2.read(root).unwrap();
+
         assert_eq!(recovered["recovered"], true);
         assert_eq!(recovered["revision"], 1);
         assert_eq!(recovered["objects"]["drive"]["holder"], "mac");
     }
+
     #[test]
     fn only_panels_and_matching_openings_can_be_refitted() {
         let tmp = tempfile::tempdir().unwrap();
         let mut l = Layout::default();
         let root = tmp.path();
+
         for kind in ["wall", "door", "arch", "window", "wall"] {
             commit(&mut l, root, json!({"put":[{"id":"panel","kind":kind}]})).unwrap();
         }
+
         for kind in ["gate", "shelf", "code", "unknown"] {
             assert!(commit(&mut l, root, json!({"put":[{"id":"panel","kind":kind}]})).is_err());
         }
+
         for kind in ["fence", "gate", "fence"] {
-            commit(
-                &mut l,
-                root,
-                json!({"put":[{"id":"gate","kind":kind,"x":3}]}),
-            )
-            .unwrap();
+            commit(&mut l, root, json!({"put":[{"id":"gate","kind":kind,"x":3}]})).unwrap();
         }
     }
 
@@ -1324,38 +1545,31 @@ mod tests {
         let mut l = Layout::default();
         let a = "bay_1aa1b295cfe94da6b88c4fa49ff1c572";
         let b = "bay_2aa1b295cfe94da6b88c4fa49ff1c572";
-        assert!(
-            commit(
-                &mut l,
-                root,
-                json!({"put":[{"id":"house","area":a,"kind":"house"}]})
-            )
-            .is_err()
-        );
-        commit(&mut l,root,json!({"islands":{
-            (a):{"name":"Cedar Point","style":"alpine"},
-            (b):{"name":"Autumn","style":"autumn"}},
-            "put":[{"id":"home","area":a,"kind":"house"},{"id":"r","area":b,"kind":"case","z":3},
-                {"id":"same","kind":"house"}],
-            "tiles":{(format!("{a}:0:0")):{"kind":"floor","style":1}}
-        })).unwrap();
+
+        assert!(commit(&mut l, root, json!({"put":[{"id":"house","area":a,"kind":"house"}]})).is_err());
+
+        commit(
+            &mut l,
+            root,
+            json!({"islands":{
+                (a):{"name":"Cedar Point","style":"alpine"},
+                (b):{"name":"Autumn","style":"autumn"}},
+                "put":[{"id":"home","area":a,"kind":"house"},{"id":"r","area":b,"kind":"case","z":3},
+                    {"id":"same","kind":"house"}],
+                "tiles":{(format!("{a}:0:0")):{"kind":"floor","style":1}}
+            }),
+        )
+        .unwrap();
+
         assert!(!l.can_stand(a, Vec2::ZERO, 0.35));
         assert!(l.can_stand(b, Vec2::ZERO, 0.35));
         assert!(l.can_stand(b, Vec2::new(0., 18.), 0.35));
         assert!(commit(&mut l, root, json!({"islands":{(a):null}})).is_err());
-        assert!(
-            commit(
-                &mut l,
-                root,
-                json!({"islands":{"bay":{"name":"No","style":"bay"}}})
-            )
-            .is_err()
-        );
+        assert!(commit(&mut l, root, json!({"islands":{"bay":{"name":"No","style":"bay"}}})).is_err());
+
         let mut other = Layout::default();
-        assert_eq!(
-            other.read(root).unwrap()["islands"][a]["name"],
-            "Cedar Point"
-        );
+
+        assert_eq!(other.read(root).unwrap()["islands"][a]["name"], "Cedar Point");
     }
 
     #[test]
@@ -1365,25 +1579,16 @@ mod tests {
         let mut l = Layout::default();
         let wall = json!({"id":"a","kind":"wall","x":1});
         let preview = json!({"put":[wall],"tiles":{"bay:1:-1":{"kind":"floor","style":2}}});
+
         l.apply(root, &preview.to_string(), false).unwrap();
+
         assert_eq!(l.data.revision, 0);
+
         assert!(!root.join("island.json").exists());
+
         commit(&mut l, root, preview).unwrap();
-        assert!(
-            commit(
-                &mut l,
-                root,
-                json!({"put":[{"id":"a2","kind":"desk","x":1}]})
-            )
-            .is_err()
-        );
-        assert!(
-            commit(
-                &mut l,
-                root,
-                json!({"tiles":{"bay:20:10":{"kind":"path","style":1}}})
-            )
-            .is_err()
-        );
+
+        assert!(commit(&mut l, root, json!({"put":[{"id":"a2","kind":"desk","x":1}]})).is_err());
+        assert!(commit(&mut l, root, json!({"tiles":{"bay:20:10":{"kind":"path","style":1}}})).is_err());
     }
 }

@@ -14,10 +14,7 @@ pub mod web {
 
     pub fn is_http(s: &str) -> bool {
         url::Url::parse(s).is_ok_and(|url| {
-            matches!(url.scheme(), "http" | "https")
-                && url.has_host()
-                && url.username().is_empty()
-                && url.password().is_none()
+            matches!(url.scheme(), "http" | "https") && url.has_host() && url.username().is_empty() && url.password().is_none()
         })
     }
 
@@ -25,14 +22,7 @@ pub mod web {
     pub struct Browser;
 
     impl Browser {
-        pub fn command(
-            &mut self,
-            _: &Path,
-            _: i64,
-            action: &str,
-            _: &str,
-            _: [i32; 4],
-        ) -> Result<Value, String> {
+        pub fn command(&mut self, _: &Path, _: i64, action: &str, _: &str, _: [i32; 4]) -> Result<Value, String> {
             match action {
                 // The island sends preferences on boot. Report the empty
                 // session so the UI can close without changing saved tabs.
@@ -40,6 +30,7 @@ pub mod web {
                     "available":false,"events":[],"tabs":[],"visible":false,
                     "current":0,"workspace":"","pip":null,"downloads":[]
                 })),
+
                 _ => Err(DESK.into()),
             }
         }
@@ -62,19 +53,14 @@ pub mod workbench {
     pub struct Workbench;
 
     impl Workbench {
-        pub fn command(
-            &mut self,
-            _: &Path,
-            _: i64,
-            action: &str,
-            _: &str,
-            _: [i32; 4],
-        ) -> Result<Value, String> {
+        pub fn command(&mut self, _: &Path, _: i64, action: &str, _: &str, _: [i32; 4]) -> Result<Value, String> {
             match action {
                 "available-drafts" => Ok(json!({"available":[]})),
+
                 "hide" | "shutdown" | "status" => Ok(json!({
                     "available":false,"visible":false,"terminal":false,"events":[]
                 })),
+
                 _ => Err(DESK.into()),
             }
         }
@@ -99,13 +85,7 @@ pub mod t3 {
     pub struct Dock;
 
     impl Dock {
-        pub fn command(
-            &mut self,
-            _: i64,
-            action: &str,
-            _: &str,
-            _: [i32; 4],
-        ) -> Result<Value, String> {
+        pub fn command(&mut self, _: i64, action: &str, _: &str, _: [i32; 4]) -> Result<Value, String> {
             match action {
                 "leave" | "shutdown" => Ok(json!({"available":false})),
                 _ => Err(DESK.into()),
@@ -154,12 +134,12 @@ mod tests {
     #[test]
     fn native_views_do_not_claim_to_open() {
         let mut browser = web::Browser;
-        let call = |browser: &mut web::Browser, action| {
-            browser.command(Path::new("/"), 0, action, "", [0; 4])
-        };
+        let call = |browser: &mut web::Browser, action| browser.command(Path::new("/"), 0, action, "", [0; 4]);
         let initial = call(&mut browser, "zooms").unwrap();
+
         assert_eq!(initial["visible"], false);
         assert_eq!(initial["tabs"], json!([]));
+
         assert!(call(&mut browser, "workspace").is_err());
         assert!(call(&mut browser, "new").is_err());
     }
@@ -167,13 +147,8 @@ mod tests {
     #[test]
     fn project_documents_use_safe_native_leaf_names() {
         assert!(crate::files::relative_path("src/main.rs"));
-        for path in [
-            "../../main.rs",
-            "/etc/passwd",
-            ".git/config",
-            "dir//name",
-            "C:/bad",
-        ] {
+
+        for path in ["../../main.rs", "/etc/passwd", ".git/config", "dir//name", "C:/bad"] {
             assert!(!crate::files::relative_path(path));
         }
     }
