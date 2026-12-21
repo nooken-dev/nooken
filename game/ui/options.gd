@@ -7,6 +7,7 @@ const Guide = preload("res://ui/settings/guide.gd")
 const Book := preload("res://ui/menu_book.gd")
 const MenuLayout := preload("res://ui/menu_layout.gd")
 const StockSettings := preload("res://ui/settings/stock_settings.gd")
+const SettingsBackup := preload("res://config/settings_backup.gd")
 const SKY_ART := [
     preload("res://assets/art/settings/day.svg"), preload("res://assets/art/settings/sunset.svg"),
     preload("res://assets/art/settings/night.svg"), preload("res://assets/art/settings/local.svg")
@@ -712,31 +713,12 @@ func _refresh_preferences() -> void:
     if is_instance_valid(_settings): _settings.refresh()
 
 
-func _backup_tool() -> String:
-    var tool := OS.get_executable_path().get_base_dir().path_join("PuffinBayBackup.exe")
-    if OS.has_feature("editor"):
-        tool = ProjectSettings.globalize_path("res://../dist/PuffinBayBackup.exe").simplify_path()
-    return tool
-
-
-func _backup_profile_issue() -> String:
-    if OS.get_name() != "Windows" or Platform.hosted():
-        return "The backup tool is available in the Windows game."
-    if app.qa_path or app.session_profile or db.root != OS.get_user_data_dir():
-        return "The backup tool works with the standard Windows save."
-    return ""
-
-
-func _backup_folder() -> String:
-    return db.root.get_base_dir().path_join("Puffin Bay Backups")
-
-
 func _backup_copies(folder: String) -> Array[Dictionary]:
     var copies: Array[Dictionary] = []
     var directory := DirAccess.open(folder)
     if not directory: return copies
     for filename: String in directory.get_files():
-        if filename.get_extension().nocasecmp_to("baybackup") != 0 or directory.is_link(filename): continue
+        if filename.get_extension().to_lower() != SettingsBackup.EXTENSION or directory.is_link(filename): continue
         var path := folder.path_join(filename)
         var file := FileAccess.open(path, FileAccess.READ)
         if not file: continue
@@ -748,93 +730,61 @@ func _backup_copies(folder: String) -> Array[Dictionary]:
 
 
 func _open_backup_folder() -> void:
-    var folder := _backup_folder()
-    if DirAccess.make_dir_recursive_absolute(folder) != OK or OS.shell_open(folder) != OK:
+    var folder := SettingsBackup.folder(db.root)
+    if DirAccess.make_dir_recursive_absolute(folder) != OK:
         app.toast("Couldn’t open the backup folder.", "folder")
+        return
+    # WSLg can have a picker without an installed Linux file manager.
+    if OS.get_name() == "Linux" and OS.has_environment("WSL_DISTRO_NAME"):
+        var translated := []
+        if OS.execute("/usr/bin/wslpath", ["-w", folder], translated) == 0 and translated:
+            var windows_path := str(translated[0]).strip_edges()
+            if OS.create_process("/mnt/c/Windows/explorer.exe", [windows_path]) > 0: return
+    if OS.shell_open(folder) != OK: app.toast("Couldn’t open the backup folder.", "folder")
 
 
-func _request_backup(action: String, path := "") -> void:
-    app.open("confirm_quit", {"backup_action": action, "backup_path": path})
+func _create_settings_backup() -> void:
+    var result := SettingsBackup.create(db, app.game_config)
+    if result.has("error"):
+        app.toast(result.error, "help")
+        return
+    app.redraw()
+    var create := ui.overlay.find_child("CreateBackup", true, false) as Button
+    if create: create.grab_focus.call_deferred()
+    app.toast("Settings backup saved.", "check")
 
 
-func _start_backup(action: String, path: String) -> bool:
-    var issue := _backup_profile_issue()
-    if issue:
-        app.toast(issue, "help")
-        return false
-    var tool := _backup_tool()
-    if not FileAccess.file_exists(tool):
-        app.toast("Run Setup.cmd to install the backup tools beside the game.", "help")
-        return false
-    var command := PackedStringArray(["--from-game", action])
-    if action == "backup":
-        if DirAccess.make_dir_recursive_absolute(_backup_folder()) != OK:
-            app.toast("Couldn’t create the backup folder.", "folder")
-            return false
-    elif action == "restore":
-        if path:
-            if path.get_base_dir() != _backup_folder() or not FileAccess.file_exists(path):
-                app.toast("This backup is no longer available in the backup folder.", "help")
-                return false
-            command.append(path)
-    else:
-        return false
-    if OS.create_process(tool, command, true) <= 0:
-        app.toast("Couldn’t open the backup tool.", "help")
-        return false
-    return true
+func _import_settings_backup() -> void:
+    app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Import settings backup", _confirm_settings_restore,
+        "", PackedStringArray(["*.baysettings ; Puffin Bay settings"]), SettingsBackup.folder(db.root))
+
+
+func _confirm_settings_restore(path: String) -> void:
+    if app.mode != "backup": return
+    var data := SettingsBackup.read(path, app.game_config)
+    if data.has("error"):
+        app.toast(data.error, "help")
+        return
+    app.open("confirm_quit", {"settings_restore": data, "backup_name": path.get_file().strip_escapes()})
 
 
 func backup(_args: Dictionary) -> void:
-    var body := _page("Island backups", "", "settings", 0, 0, true)
-    var issue := _backup_profile_issue()
-    var installed := issue.is_empty() and FileAccess.file_exists(_backup_tool())
-    var copies: Array[Dictionary] = []
-    if issue.is_empty(): copies = _backup_copies(_backup_folder())
-    _draw_backups(body, issue, installed, copies)
-
-
-func _draw_backups(body: VBoxContainer, issue: String, installed: bool, copies: Array[Dictionary]) -> void:
-    if installed:
-        var auto_row := U.row(body)
-        var automatic := U.stretch(U.col(auto_row, U.XXS))
-        U.wrap(U.txt(automatic, "Automatic backups", U.LEAD, U.INK, U.HEAVY))
-        var manual_only := "The Windows backup tool makes manual copies while Puffin Bay is closed."
-        U.wrap(U.txt(automatic, manual_only, U.SMALL, U.SOFT, U.REGULAR))
-        var switch := U.toggle(auto_row, "Automatic backups", false, Callable())
-        switch.name = "AutomaticBackups"
-        switch.disabled = true
-        switch.tooltip_text = manual_only
-    else:
-        var status := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.MD), U.XS)
-        status.name = "BackupAvailability"
-        U.wrap(U.txt(status, "Backup history is read-only" if issue.is_empty() else "Backups unavailable",
-            U.LEAD, U.HEADING_INK, U.HEAVY))
-        var reason := issue if issue else "Run Setup.cmd to install the backup tools beside the game."
-        U.wrap(U.txt(status, reason, U.SMALL, U.SOFT, U.REGULAR))
-
-    if issue.is_empty(): _draw_backup_history(body, copies, installed)
-
+    var body := _page("Settings backups", "", "settings", 0, 0, true)
+    U.wrap(U.txt(body, "Copy your game preferences and Stock settings between devices.", U.BODY, U.SOFT, U.REGULAR))
     var actions := MenuLayout.flow(body)
-    var create := U.button(actions, "Back up now", _request_backup.bind("backup"), U.ACTIVE if installed else U.FACE, U.INK, "download", U.ACTION)
-    create.name = "CreateBackup"
-    create.disabled = not installed
-    var open_folder := U.button(actions, "Open folder", _open_backup_folder, U.FACE, U.INK, "folder", U.ACTION)
-    open_folder.name = "OpenBackupFolder"
-    open_folder.disabled = not issue.is_empty()
-    var load_backup := U.button(actions, "Import", _request_backup.bind("restore"), U.FACE, U.INK, "upload", U.ACTION)
-    load_backup.name = "ImportBackup"
-    load_backup.tooltip_text = "Choose a trusted .baybackup file to restore."
-    load_backup.disabled = not installed
+    U.button(actions, "Back up now", _create_settings_backup, U.ACTIVE, U.ACTIVE_INK, "download").name = "CreateBackup"
+    U.button(actions, "Open folder", _open_backup_folder, U.FACE, U.INK, "folder").name = "OpenBackupFolder"
+    U.button(actions, "Import", _import_settings_backup, U.FACE, U.INK, "upload").name = "ImportBackup"
+    _draw_backup_history(body, _backup_copies(SettingsBackup.folder(db.root)))
     var privacy := U.row(body, U.SM)
     U.glyph(privacy, "help", U.ICON_SM, U.SOFT)
-    U.wrap(U.txt(privacy, "Backups are unencrypted. Keep them private and back up linked project folders separately.", U.SMALL, U.SOFT, U.REGULAR))
+    U.wrap(U.txt(privacy, "Keep your backups private.", U.SMALL, U.SOFT, U.REGULAR))
 
 
-func _draw_backup_history(body: VBoxContainer, copies: Array[Dictionary], installed: bool) -> void:
+func _draw_backup_history(body: VBoxContainer, copies: Array[Dictionary]) -> void:
     var history := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.MD), U.SM)
     history.name = "BackupHistory"
-    U.txt(history, "Puffin Bay", U.LEAD, U.HEADING_INK, U.HEAVY)
+    U.txt(history, "Backup history", U.LEAD, U.HEADING_INK, U.HEAVY)
     if copies.is_empty():
         U.wrap(U.txt(history, "No backups in this folder yet.", U.SMALL, U.SOFT, U.REGULAR))
     for index in copies.size():
@@ -850,11 +800,11 @@ func _draw_backup_history(body: VBoxContainer, copies: Array[Dictionary], instal
         U.interface_text(U.trim(U.txt(labels, stamp, U.SMALL, U.INK, U.HEAVY)))
         var details := "%s · %s" % [path.get_file(), String.humanize_size(copy.size)]
         U.trim(U.txt(labels, details, U.CAPTION, U.SOFT, U.REGULAR)).tooltip_text = details
-        var restore := U.button(row, "Restore", _request_backup.bind("restore", path), U.FACE, U.INK, "history", U.TOOL)
+        var restore := U.button(row, "Restore", _confirm_settings_restore.bind(path), U.FACE, U.INK, "history", U.TOOL)
         restore.name = "RestoreBackup"
         restore.accessibility_name = "Restore " + path.get_file()
         restore.tooltip_text = path.get_file()
-        restore.disabled = not installed
+
 
 func help(args: Dictionary) -> void:
     var chapter := posmod(int(args.get("chapter", 0)), Guide.CHAPTERS.size())
@@ -923,11 +873,8 @@ const SESSION_PROMPTS := {
 
 func confirm_quit(params: Dictionary) -> void:
     var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), [])
-    var backup_action: String = params.get("backup_action", "")
-    if backup_action == "backup":
-        session = ["Close Puffin Bay to back up?", "Close any editors using island files. Choose a private location in the backup tool after the game closes.", "Save and open backup tool"]
-    elif backup_action == "restore":
-        session = ["Close Puffin Bay to restore?", "Use a trusted backup from this PC and save location. The tool verifies the archive, asks for confirmation and keeps the current island in a rollback folder.", "Save and open restore tool"]
+    if params.has("settings_restore"):
+        session = ["Restore settings?", "This replaces your preferences and Stock settings. Puffin Bay keeps a copy of your current settings and reloads the island. Save any work in your open apps first.", "Restore and reload"]
     elif params.get("update_restart", false):
         session = ["Restart Puffin Bay?", "Puffin Bay will save your island and open %s. Save any work in your open apps first." % player_update.version(player_update.target), "Save and restart"]
     ui.dim(.42)
@@ -947,6 +894,10 @@ func confirm_quit(params: Dictionary) -> void:
     var text := U.stretch(U.col(title, U.TIGHT))
     U.wrap(U.txt(text, session[0] if session else "Leave Puffin Bay?", U.TITLE, U.INK, U.HEAVY))
     U.wrap(U.txt(text, session[1] if session else "Your island saves automatically.", U.BODY, U.SOFT, U.REGULAR))
+    if params.has("settings_restore"):
+        var file := U.trim(U.txt(text, params.backup_name, U.SMALL, U.INK, U.HEAVY))
+        U.interface_text(file)
+        file.tooltip_text = params.backup_name
     _quit_state = _warnings()
     if _quit_state:
         var paper := U.sheet(box, &"settings.quit_warning_background", U.R_CONTROL, U.MD, U.MD)
@@ -990,8 +941,10 @@ func _leave_session() -> void:
     if action:
         app.reload_session(action)
         return
-    var backup_action: String = app.args.get("backup_action", "")
-    if backup_action and not _start_backup(backup_action, app.args.get("backup_path", "")):
+    if app.args.has("settings_restore"):
+        var problem := SettingsBackup.restore(db, app.game_config, app.args.settings_restore)
+        if problem: app.toast(problem, "help")
+        else: app.reload_session("reset")
         return
     app.quittable = true
     app.request_quit(player_update.RESTART if app.args.get("update_restart", false) else 0)

@@ -407,13 +407,10 @@ func exit_dialog() -> void:
     await press("SettingsSystem")
     await press("Backups")
     await capture("backups")
-    var backup_status := control("BackupAvailability")
-    check(game.mode == "backup" and backup_status and not control("AutomaticBackups") and not control("BackupHistory"),
-        "Unavailable backups show a reason before the actions")
+    check(game.mode == "backup" and control("BackupHistory"), "Show settings backup history")
     for id in ["CreateBackup", "OpenBackupFolder", "ImportBackup"]:
         var tool := control(id) as Button
-        check(tool and tool.disabled and backup_status and backup_status.global_position.y < tool.global_position.y,
-            id + " stays disabled below the explanation in an isolated save")
+        check(tool and not tool.disabled, id + " works in an isolated save")
     await press("MenuBack")
     check(game.mode == "settings" and game.args.category == "system", "Backing out returns to System settings")
     await press("QuitGame")

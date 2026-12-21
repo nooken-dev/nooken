@@ -85,7 +85,7 @@ const settingsPages={
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),
-  system:()=>rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Find tools for backup and recovery.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
+  system:()=>rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
     gameUpdates()+
     settingsResources()+
     settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
@@ -860,50 +860,51 @@ register('agent_access','Agent access','agent',()=>`<div class="agent-access">
   <footer class="agent-access-footer">${hint('Permissions turn off when you quit.')}${act('Done','back')}</footer>
 </div>`)
 commands.toggleAgentPermission=key=>{values[key]=!values[key];redraw()}
-let backupExample='sample'
-const backupSamples=[['Today · 09:40','Automatic · 48 MB'],['Yesterday · 18:10','Manual · 47 MB']]
-const readOnlyBackupSamples=[
-  ['2026-12-21 09:40 UTC','48 MB','Island-new.baybackup'],
-  ['2026-12-20 18:10 UTC','47 MB','Island-old.baybackup'],
+const backupSamples=[
+  ['2026-12-21 09:40 UTC','2.4 KiB','Settings 2026-12-21 17-40-00 04e67b53.baysettings'],
+  ['2026-12-20 18:10 UTC','2.2 KiB','Settings 2026-12-21 02-10-00 3d2089fa.baysettings'],
 ]
-const backupPrivacy='Backups are unencrypted. Keep them private and back up linked project folders separately.'
-register('backup','Island backups','history',()=>{
-  const sample=backupExample==='sample'
-  const available=backupExample!=='unavailable'
-  const readOnly=backupExample==='readonly'
-  const installed=available&&!readOnly
-  const status=installed?(sample?set('backup','Automatic backups','Keep a copy of your island before major changes.'):
-    set('manualBackup','Automatic backups','The Windows backup tool makes manual copies while Puffin Bay is closed.',true)):
-    card(readOnly?'Backup history is read-only':'Backups unavailable',
-      hint(readOnly?'Run Setup.cmd to install the backup tools beside the game.':'The backup tool is available in the Windows game.'))
-  const backups=sample?backupSamples:readOnly?readOnlyBackupSamples:[]
-  const entries=backups.length?backups.map(([date,info,archive])=>sub(date,archive?`${archive} · ${info}`:info,
-    button('Restore',`data-act="previewBackup:restore" aria-label="Restore ${esc(archive||date)}"${installed?'':' disabled'}`,'history'))):
-    [hint('No backups in this folder yet.')]
-  const control=(label,mode,symbol,style='',tip='')=>{
-    const enabled=mode==='folder'?available:installed
-    return button(label,`data-act="previewBackup:${mode}" ${tip?`data-tooltip="${esc(tip)}"`:''} ${enabled?'':'disabled'}`,symbol,enabled?style:'')
-  }
-  return status+(available?card(sample?'Seaside Studio':'Puffin Bay',...entries):'')+
-    actions(control('Back up now','backup','download','primary'),control('Open folder','folder','folder'),
-      control('Import','restore','upload','','Choose a trusted .baybackup file to restore.'))+
-    note(sample?'These sample backups stay in the mock.':backupPrivacy)
+let settingsBackups=[]
+let nextSettingsBackup=1
+register('backup','Settings backups','history',()=>{
+  const entries=settingsBackups.map(([date,size,file],i)=>sub(date,`${file} · ${size}`,
+    button('Restore',`data-act="restoreBackup:${i}" aria-label="Restore ${esc(file)}"`,'history')))
+  return hint('Copy your game preferences and Stock settings between devices.')+
+    actions(act('Back up now','createBackup','download','primary'),act('Open folder','openBackupFolder','folder'),
+      act('Import','importBackup','upload'))+
+    card('Backup history',...(entries.length?entries:[hint('No backups in this folder yet.')]))+
+    note('Keep your backups private.')
 })
-commands.backupExample=mode=>{backupExample=mode;go('backup')}
-commands.previewBackup=mode=>{
-  if(mode==='folder'){toast('Puffin Bay Backups · Sample folder');return}
-  const create=mode==='backup'
-  const title=create?'Close Puffin Bay to back up?':'Close Puffin Bay to restore?'
-  const copy=create?'Close any editors using island files. Choose a private location in the backup tool after the game closes.':
-    'Use a trusted backup from this PC and save location. The tool verifies the archive, asks for confirmation and keeps the current island in a rollback folder.'
-  const stay=action('Stay here','cancel','','cancel')
-  const proceed=act(create?'Save and open backup tool':'Save and open restore tool',`continueBackupExample:${mode}`,'','danger')
-  openDialog(title,hint(copy)+actions(stay,proceed),'.actions .cancel','confirmation')
+commands.backupExample=mode=>{settingsBackups=mode==='sample'?[...backupSamples]:[];go('backup')}
+function addSettingsBackup(label){
+  const date=new Date().toISOString().slice(0,16).replace('T',' ')
+  const id=String(nextSettingsBackup++).padStart(8,'0')
+  settingsBackups.unshift([date+' UTC','2.4 KiB',`${label} ${date.replace(':','-')}-00 ${id}.baysettings`])
 }
-commands.continueBackupExample=mode=>{
+commands.createBackup=()=>{
+  addSettingsBackup('Settings')
+  redraw()
+  $('[data-act=createBackup]').focus({preventScroll:true})
+  toast('Settings backup saved.')
+}
+commands.openBackupFolder=()=>toast('Settings Backups · Sample folder')
+commands.importBackup=()=>openDialog('Import settings backup',
+  card('',sub('Island settings.baysettings','2.4 KiB',act('Open','chooseSettingsBackup','folder')))+
+  actions(action('Cancel','cancel','','cancel')),'.actions .cancel')
+commands.chooseSettingsBackup=()=>{
   modal.close()
-  toast(mode==='backup'?'The sample backup tool would ask where to save the archive.':
-    'The sample restore tool would verify the archive and ask for typed confirmation.')
+  confirmSettingsRestore('Island settings.baysettings')
+}
+commands.restoreBackup=index=>confirmSettingsRestore(settingsBackups[Number(index)][2])
+function confirmSettingsRestore(file){
+  const copy='This replaces your preferences and Stock settings. Puffin Bay keeps a copy of your current settings and reloads the island. Save any work in your open apps first.'
+  openDialog('Restore settings?',hint(copy)+hint(file)+actions(action('Stay here','cancel','','cancel'),
+    act('Restore and reload','continueSettingsRestore','','danger')),'.actions .cancel','confirmation')
+}
+commands.continueSettingsRestore=()=>{
+  modal.close()
+  addSettingsBackup('Settings before restore')
+  go('hud',true)
 }
 const systemTabs=[['Tray','grid'],['Sound','volume'],['Power','power'],['Date & time','clock'],['Accounts','person']]
 const sessionActions={lock:['Lock','lock'],suspend:['Sleep','moon','Lock this computer and put it to sleep?'],restart:['Restart','reload','Restart this computer? Open apps will close.'],

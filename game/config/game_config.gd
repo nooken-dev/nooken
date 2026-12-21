@@ -9,6 +9,7 @@ const STOCK_PATCH := "stock-settings.toml"
 const FRAGMENTS := "config.d"
 const POLL_SECONDS := .35
 const PaletteNames := preload("res://config/palette_names.gd")
+const Platform := preload("res://desktop/platform.gd")
 static var _active: GameConfig
 static var _sections: Dictionary = {}
 static var _local_sections: Dictionary = {}
@@ -53,7 +54,7 @@ func _exit_tree() -> void:
 ## A launch can reuse this service across test saves. Never carry the last
 ## island's overrides into the new save or edit the player's manual TOML.
 func use_profile(folder: String) -> void:
-    var next := folder.path_join(STOCK_PATCH) if folder else ""
+    var next := Platform.host_path(folder).path_join(STOCK_PATCH) if folder else ""
     if next == profile_patch: return
     profile_patch = next
     if _parser:

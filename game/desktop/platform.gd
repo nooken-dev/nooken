@@ -11,6 +11,16 @@ static func profile() -> String:
         return OS.get_environment("PUFFIN_USERDIR").replace("\\","/")
     return OS.get_user_data_dir()
 
+
+static func host_path(path: String) -> String:
+    if not hosted(): return path
+    if path.begins_with("/mnt/") and path.length() >= 7 and path[6] == "/" and path[5] in "abcdefghijklmnopqrstuvwxyz":
+        return path[5].to_upper()+":"+path.substr(6)
+    if path.begins_with("/") and not path.begins_with("//"):
+        return "//wsl.localhost/" + OS.get_environment("PUFFIN_DISTRO") + path
+    return path
+
+
 ## A diagnostic boot creates its folder after the loading screen. Do not
 ## consult a player’s save while waiting for that isolated profile.
 static func diagnostic_profile(qa_path: String) -> bool:

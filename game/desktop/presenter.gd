@@ -1,6 +1,7 @@
 extends RefCounted
 ## Only loaded by the opt-in WSL view. Keep Linux paths in the Linux save,
 ## translating directory fields only at the Windows file API boundary.
+const Platform := preload("res://desktop/platform.gd")
 var link = ClassDB.instantiate("PuffinLink")
 var share := "//wsl.localhost/" + OS.get_environment("PUFFIN_DISTRO")
 const LOST := '{"error":"Lost the Puffin Linux connection. Reopen the island."}'
@@ -20,10 +21,7 @@ func _linux(path: String) -> String:
     return path
 
 func host_path(path: String) -> String:
-    if path.begins_with("/mnt/") and path.length() >= 7 and path[6] == "/" and path[5] in "abcdefghijklmnopqrstuvwxyz":
-        return path[5].to_upper()+":"+path.substr(6)
-    if path.begins_with("/") and not path.begins_with("//"): return share+path
-    return path
+    return Platform.host_path(path)
 
 func _text(method: String, args: Array = []) -> String:
     var value = link.exchange(method,args)
