@@ -75,7 +75,10 @@ func rebuild() -> void:
         var box: AABB = entry.box
         var radius := Vector2(box.size.x,box.size.z).length()*.5
         var margin := .0
-        match entry.kind:
+        # A packed plant is a parcel. Keep its obstacle bounds, but it has
+        # no flower mesh or canopy until it is unpacked again.
+        var kind: String = "" if entry.packed else entry.kind
+        match kind:
             "house", "shop":
                 margin = .389
             "fir", "pear_tree", "cherry_tree", "parasol":

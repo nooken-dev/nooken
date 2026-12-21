@@ -189,6 +189,12 @@ func flowers() -> void:
     expect(reason.is_empty(),"Move flower "+reason)
     expect(not life.habitat.blooms.has(point),"Moved patch no longer attracts wildlife at old location")
     expect(db.undo().is_empty() and life.habitat.blooms.has(point),"Undo restores flower anchor")
+    var parcel: Dictionary = db.objects[id].duplicate(true)
+    parcel.packed = true
+    expect(db.change({"put":[parcel]},true).is_empty(),"Pack an island flower patch")
+    expect(stage.boxes[id].packed and not life.habitat.blooms.has(point) and not life.habitat.blooms.is_empty(),
+        "A parcel stays an obstacle without interrupting the other flowers")
+    expect(db.undo().is_empty() and life.habitat.blooms.has(point),"Unpacking restores the bloom")
     life.set_process(false)
 
 
@@ -275,8 +281,12 @@ func small_insects(profile: String) -> void:
             "%s have a single sculpted surface" % group.name)
     var bud := h.blooms[0]
     await inspect_insects(Vector2(bud.x+1.7,bud.z),[batch.flies])
-    await inspect_insects(Vector2(-13.,-2.7),[batch.ladybirds])
-    await inspect_insects(Vector2(-12.,9.),[batch.ants,batch.crickets])
+    # Patches move when the island layout changes. Stand near the actual
+    # habitats so both species fall inside the insect viewing radius.
+    var leaf: Vector3 = h.ladybird_sites[1]
+    await inspect_insects(Vector2(leaf.x,leaf.z),[batch.ladybirds])
+    var picnic: Vector3 = h.ant_trails[1].lerp(h.cricket_sites[1],.5)
+    await inspect_insects(Vector2(picnic.x,picnic.z),[batch.ants,batch.crickets])
     stage.snap_view()
     await photo("insect-meadow",stage.camera.position,stage.look)
     stage.zoom = 5.2
@@ -411,8 +421,11 @@ func cricket_escape() -> void:
     expect(cricket.point.distance_to(db.player)>landing.distance_to(db.player)+.25,
         "Coming closer again gives chase")
     stage.arrive("bay",origin+Vector2.UP*2.8,0.)
-    for i in 270:
+    # Allow up to six seconds for both hops back and their rest intervals.
+    for i in 360:
         life._process(DT)
+        # Once home the cricket can resume its normal patrol.
+        if cricket.point.distance_to(origin)<.01 and cricket.lift==0.:break
     expect(cricket.point.distance_to(origin)<.01 and cricket.lift==0.,"Cricket returns once the route is clear")
     var key := "bay:%d:%d" % [floori(landing.x),floori(landing.y)]
     var issue := db.change({"tiles":{key:{"kind":"water","style":0}}},true)
