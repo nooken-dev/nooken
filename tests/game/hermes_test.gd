@@ -17,11 +17,13 @@ func exercise() -> void:
     DirAccess.make_dir_recursive_absolute(_events)
     var config := profile.path_join("qa.toml")
     var file := FileAccess.open(config, FileAccess.WRITE)
-    file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n")
+    # Start with an explicit dashboard so this suite never starts a real Hermes
+    # gateway. The Linux browser handoff is exercised with an isolated gateway.
+    file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n" +
+        "\n[plugins.hermes]\ndashboard_url = \"http://127.0.0.1:39129\"\n")
     file.close()
     OS.set_environment("PUFFIN_GAME_CONFIG", config)
     OS.set_environment("HERMES_HOME", home)
-    OS.set_environment("PUFFIN_HERMES_EXECUTABLE", OS.get_executable_path())
     _publish("reply", "An earlier reply", 30.)
     await boot(profile.path_join("Island"))
     var plugin = game.plugins.plugin(ID)
@@ -36,8 +38,8 @@ func exercise() -> void:
     var visitor: Dictionary = game.stage.interactive_character("@hermes")
     check(game.label_for("@hermes") == "Open Hermes dashboard" and actor.is_visible_in_tree(), "Hermes is available by the landing path")
     check(not game.pages.has("hermes") and game.mode.is_empty(), "The plugin adds no chat, connection or approval screen")
-    var command: PackedStringArray = plugin.dashboard_command()
-    check(command[-1] == "webapp" and command[-2] == OS.get_executable_path(), "The visitor launches the official Hermes Webapp command")
+    check(plugin._dashboard_address("http://127.0.0.1:9120/") and not plugin._dashboard_address("http://127.0.0.1@outside.test/"),
+        "An existing dashboard can use loopback HTTP or HTTPS")
     var camera: Camera3D = game.stage.camera
     var target: Vector2 = camera.unproject_position(actor.position + Vector3.UP * .8)
     check(game.stage.pick(target) == "@hermes", "The 3D visitor can be picked through the island camera")
@@ -46,6 +48,22 @@ func exercise() -> void:
     check(_opened and game.mode.is_empty(), "The visitor runs its dashboard action without opening a game panel")
     check(_notices.is_empty() and observer.activity == "idle", "Old output is never posted again at startup")
     await _snap("visitor")
+
+    var origin := Vector2(actor.position.x, actor.position.z)
+    var player: Vector2 = game.stage.free_spot("bay", origin + Vector2(-3., 1.8))
+    game.stage.arrive("bay", player, 0.)
+    plugin.service._set_setup(true)
+    check(game.label_for("@hermes") == "Set up Hermes", "A first-time Hermes profile offers setup from the island")
+    check(await _wait(func(): return plugin._asked), "Hermes follows the route to the player and asks for setup")
+    check(Vector2(actor.position.x, actor.position.z).distance_to(origin) > .8 and game.stage.nearby() == "@hermes",
+        "The setup visitor walks to interaction range and is available with E")
+    await _snap("setup")
+    plugin.service._set_setup(false)
+    check(game.label_for("@hermes") == "Open Hermes dashboard", "A configured profile returns to its dashboard action")
+    var stopped := actor.position
+    game.stage.arrive("bay", player + Vector2(2., 3.), 0.)
+    await create_timer(.7).timeout
+    check(actor.position.distance_to(stopped) < .01, "Hermes stops following when a provider is connected")
 
     _publish("started")
     check(await _wait(func(): return observer.activity == "working"), "A Hermes turn event changes the visitor to working")

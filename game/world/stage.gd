@@ -1094,6 +1094,9 @@ func nearby()->String:
         if character.is_empty(): continue
         var loc: Vector3 = character.actor.position
         var distance := at.distance_to(Vector2(loc.x, loc.z))
+        if distance < 1.66 and character.get("seeking", false) and not db.hand \
+                and db.native.in_reach(db.area, at, id, Vector2(loc.x, loc.z)):
+            return id
         if distance < 1.66 and distance < best:
             found = id
             best = distance

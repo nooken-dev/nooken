@@ -52,7 +52,7 @@ func _verify() -> void:
                     push_error("The Hermes plugin or its visitor is missing.")
                     quit(1)
                     return
-                if app.label_for("@hermes") != "Open Hermes dashboard" or app.pages.has("hermes"):
+                if app.label_for("@hermes") not in ["Open Hermes dashboard", "Set up Hermes"] or app.pages.has("hermes"):
                     push_error("Hermes did not register its official dashboard action.")
                     quit(1)
                     return

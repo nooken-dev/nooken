@@ -8,7 +8,7 @@ use std::{
     collections::HashSet,
     ffi::OsString,
     fs,
-    os::unix::fs::DirBuilderExt,
+    os::unix::fs::{DirBuilderExt, MetadataExt},
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -76,6 +76,21 @@ pub(crate) fn web_link(link: &str) -> bool {
         && crate::web::is_http(link)
 }
 
+// A hosted sign-in handoff has to reach Firefox without its credential in argv.
+fn owner_browser_page(page: &Path, runtime: &Path) -> bool {
+    let folder = runtime.join("puffin-browser");
+    if !runtime.is_absolute() || page.parent() != Some(folder.as_path())
+        || !page.file_name().and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("open-") && name.ends_with(".html")) {
+        return false;
+    }
+    let uid = rustix::process::geteuid().as_raw();
+    let private = |info: &fs::Metadata| info.uid() == uid && info.mode() & 0o077 == 0;
+    [runtime, folder.as_path()].iter().all(|path| {
+        fs::symlink_metadata(path).is_ok_and(|info| info.is_dir() && private(&info))
+    }) && fs::symlink_metadata(page).is_ok_and(|info| info.is_file() && private(&info))
+}
+
 impl Launch {
     pub(super) fn with_kind(kind: &str) -> Self {
         Self {
@@ -138,6 +153,8 @@ impl Launch {
             ("default_app", Some(path)) if path.is_absolute() && (path.is_file() || path.is_dir()) => {}
             ("chrome", Some(path))
                 if cfg!(feature = "godot") && request.url.is_none() && !request.new_window && path.is_absolute() && path.is_file() => {}
+            ("firefox", Some(path)) if cfg!(feature = "godot") && request.url.is_none() && !request.new_window
+                && std::env::var_os("XDG_RUNTIME_DIR").is_some_and(|runtime| owner_browser_page(path, Path::new(&runtime))) => {}
             ("default_app", _) | (_, Some(_)) => return Err("Choose an available local file or folder.".into()),
             _ => {}
         }
@@ -230,7 +247,7 @@ impl Launch {
                         .split_once("://")
                         .is_some_and(|(_, bare)| title.contains(bare.trim_end_matches('/')))
             })
-            || ((self.folder.is_some() || (self.kind == "chrome" && self.target.is_some())) && title.contains('/'))
+            || ((self.folder.is_some() || (self.browser() && self.target.is_some())) && title.contains('/'))
         {
             fallback
         } else {
@@ -255,6 +272,9 @@ impl Launch {
             && let Some(path) = &self.target
         {
             return Some(serde_json::json!({"chrome_file":path}));
+        }
+        if self.kind == "firefox" && let Some(path) = &self.target {
+            return Some(serde_json::json!({"firefox_file":path}));
         }
 
         if !self.browser() || (self.url.is_none() && !self.new_window) {
@@ -365,7 +385,7 @@ impl Launch {
         project: Option<&Path>,
         root: &Path,
     ) -> std::io::Result<()> {
-        if self.folder.is_some() || self.url.is_some() || (self.kind == "chrome" && self.target.is_some()) {
+        if self.folder.is_some() || self.url.is_some() || (self.browser() && self.target.is_some()) {
             // A client may repeat its arguments in startup diagnostics.
             command.stderr(Stdio::null());
         }
@@ -414,12 +434,11 @@ impl Launch {
 
         self.set_profile(command, &data, qa.as_deref())?;
 
-        if self.kind == "chrome"
-            && let Some(path) = &self.target
-        {
+        if self.browser() && let Some(path) = &self.target {
 
             let url = url::Url::from_file_path(path).map_err(|()| std::io::Error::other("Choose an absolute local document."))?;
 
+            if self.kind == "firefox" { command.arg("-url"); }
             command.arg(url.as_str());
 
         }
@@ -888,6 +907,24 @@ mod tests {
 
         assert!(Launch::parse(&json!({"kind":"chrome","target":photo,"url":"https://example.org"}).to_string()).is_err());
         assert!(Launch::parse(&json!({"kind":"chrome","target":home.path()}).to_string()).is_err());
+    }
+
+    #[test]
+    fn a_browser_handoff_requires_an_owner_private_file() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let runtime = tempfile::tempdir().unwrap();
+        fs::set_permissions(runtime.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        let folder = runtime.path().join("puffin-browser");
+        fs::DirBuilder::new().mode(0o700).create(&folder).unwrap();
+        let page = tempfile::Builder::new().prefix("open-").suffix(".html").tempfile_in(&folder).unwrap();
+        assert!(owner_browser_page(page.path(), runtime.path()));
+
+        let symlink = folder.join("open-symlink.html");
+        std::os::unix::fs::symlink(page.path(), &symlink).unwrap();
+        assert!(!owner_browser_page(&symlink, runtime.path()));
+        fs::set_permissions(page.path(), fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(!owner_browser_page(page.path(), runtime.path()));
     }
 
     #[cfg(feature = "godot")]
