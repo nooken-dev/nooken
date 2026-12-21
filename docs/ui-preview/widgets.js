@@ -8,12 +8,22 @@ const printerSample={
     {material:'PLA+',colors:['#2B9686']},{material:'PLA',colors:['#EE5A64','#F5B453']}
   ]
 }
-function printerReel(spool,index,position=''){
-  const sideways=position==='', active=index===printerSample.active, {colors}=spool
+const {image:spoolPhoto,crop:spoolPhotoCrop,size:spoolPhotoSize}=gameData.printerSpoolPhoto
+const spoolPhotoDefs=document.createElementNS('http://www.w3.org/2000/svg','svg')
+spoolPhotoDefs.setAttribute('aria-hidden','true')
+spoolPhotoDefs.classList.add('printer-photo-defs')
+spoolPhotoDefs.innerHTML=`<defs>
+  <image id="printer-spool-source" href="${spoolPhoto}" width="${spoolPhotoSize[0]}" height="${spoolPhotoSize[1]}"/>
+  <mask id="printer-spool-face-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+    <circle cx="50" cy="50" r="40" fill="white"/><circle cx="50.6" cy="49.08" r="12.44" fill="black"/>
+  </mask>
+</defs>`
+document.body.append(spoolPhotoDefs)
+function printerReel(spool,index,position){
+  const active=index===printerSample.active, {colors}=spool
   const flange='var(--printer-spool-flange)', hub='var(--printer-widget-chamber)', rim='var(--printer-spool-rim)'
   const edge=active?'var(--printer-accent)':rim
-  return `<svg class="printer-spool${active?' is-feeding':''}" viewBox="${sideways?'0 0 48 32':'0 0 32 48'}" ${position} aria-hidden="true">
-    <g ${sideways?'transform="translate(48 0) rotate(90)"':''}>
+  return `<svg class="printer-spool${active?' is-feeding':''}" viewBox="0 0 32 48" ${position} aria-hidden="true">
     <ellipse cx="20" cy="24" rx="11" ry="20" fill="${flange}" stroke="${hub}"/>
     <path d="M12 7h8a9 17 0 0 1 0 34h-8Z" fill="${colors[0]}"/>
     ${colors.length>1?`<path d="M17 7h3a9 17 0 0 1 0 34h-3a9 17 0 0 0 0-34Z" fill="${colors[1]}"/>`:''}
@@ -25,7 +35,20 @@ function printerReel(spool,index,position=''){
           fill="${colors[i%colors.length]}" transform="rotate(${angle})"/>`).join('')}
       </g>
       <circle r="5" fill="${hub}" stroke="${rim}" stroke-width="2"/>
-    </g></g>
+    </g>
+  </svg>`
+}
+function printerSpoolFace({colors},active){
+  const segment=100/colors.length
+  return `<svg class="printer-spool${active?' is-feeding':''}" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="49" fill="none" stroke="var(--printer-spool-rim)" stroke-opacity=".55" stroke-width="2"/>
+    ${colors.map((color,index)=>`<circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="10"
+      pathLength="100" stroke-dasharray="${segment} 100" stroke-dashoffset="${-index*segment}" transform="rotate(-90 50 50)"/>`).join('')}
+    <g class="printer-face-turn" mask="url(#printer-spool-face-mask)">
+      <svg class="printer-face-photo" x="10" y="10" width="80" height="80" viewBox="${spoolPhotoCrop.join(' ')}" preserveAspectRatio="none" overflow="hidden">
+        <use href="#printer-spool-source"/>
+      </svg>
+    </g>
   </svg>`
 }
 function printerArt(){
@@ -47,7 +70,7 @@ function printerMarkup(printer){
     <span class="machine-header"><span class="machine-name" data-name="${esc(printer.label)}">${esc(printer.label)}</span></span>
     <span class="printer-reading"><span class="machine-state">${state}</span><span class="printer-percent">${progress}%</span></span>
     <span class="printer-track" aria-hidden="true"><span style="width:${progress}%"></span></span>
-    <span class="printer-spools" aria-hidden="true">${spools.map((spool,i)=>`<span ${i===active?'data-active':''}>${printerReel(spool,i)}</span>`).join('')}</span>
+    <span class="printer-spools" aria-hidden="true">${spools.map((spool,i)=>`<span ${i===active?'data-active':''}>${printerSpoolFace(spool,i===active)}</span>`).join('')}</span>
     <small class="machine-extra">${detail}</small></span>`
 }
 function printerReadout(printer){
@@ -174,7 +197,7 @@ function widgetColumn(){
     return `<div class="widget-shell w-${id}" data-widget="${id}">
       <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-label="${esc(tip.replaceAll('\n',', '))}"
         aria-description="Drag or press Alt + Up or Down to reorder. Right-click to edit widgets." ${tooltipAttr(tip)} ${route}>${widgetMarkup[id](printer)}</button>
-      ${printer?`<button class="printer-video" aria-label="${esc(camera)}" ${tooltipAttr(camera)}
+      ${printer?`<button class="round printer-video" aria-label="${esc(camera)}" ${tooltipAttr(camera)}
         data-act="openPrinterCamera:${esc(printer.id)}">${glyph('video_camera')}</button>`:''}
     </div>`
   }).join('')
@@ -287,6 +310,13 @@ let dragWidget=null
 document.addEventListener('keydown',e=>{
   if(dragWidget&&e.key==='Escape'){
     dragWidget.cancel();e.stopImmediatePropagation();e.preventDefault();return
+  }
+  const camera=e.target.closest('.printer-video')
+  if(camera&&(e.key==='Enter'||e.key===' ')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if(!e.repeat)camera.click()
+    return
   }
   const edge=e.target.closest('.widget-edge'),el=e.target.closest('.widget-shell')
   if(edge){

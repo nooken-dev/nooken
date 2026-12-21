@@ -76,6 +76,8 @@
 .printer-spools .printer-spool {
   width:calc(100% - var(--printer-compact-gap));height:calc(var(--printer-reel-height) - var(--printer-compact-gap));
 }
+.printer-photo-defs{position:absolute;width:0;height:0;pointer-events:none}
+.printer-face-turn{transform-box:view-box;transform-origin:center}
 .printer-spools>[data-active]:after {
   content:"";position:absolute;bottom:0;height:var(--printer-spool-mark);
   width:min(100%,var(--device-icon-small));border-radius:var(--meter-corner);
@@ -87,15 +89,14 @@
 .widget-compact .machine-header{display:none}
 .printer-video {
   display:none;place-items:center;width:var(--printer-tool-size);height:var(--printer-tool-size);min-height:0;
-  padding:0;border-radius:50%;background:var(--printer-widget-edge);color:var(--printer-ink);
+  padding:0;color:var(--ink);
   position:absolute;top:var(--printer-pad);right:var(--printer-pad);
 }
-.printer-video:hover{background:var(--hover-fill);color:var(--ink)}
 .printer-video svg{width:var(--tool-icon)}
 .w-printer_camera[data-camera] .printer-video{display:grid}
 .clock-details{display:none}
 @media(prefers-reduced-motion:no-preference) {
-  body:not(.reduce) .is-feeding .printer-winding{animation:printer-reel-turn calc(3s * var(--widget-motion-scale,1)) linear infinite}
+  body:not(.reduce) .is-feeding :is(.printer-winding,.printer-face-turn){animation:printer-reel-turn calc(3s * var(--widget-motion-scale,1)) linear infinite}
 }
 @keyframes printer-reel-turn{to{transform:rotate(1turn)}}
 .w-watch {
@@ -175,7 +176,6 @@
   --printer-ink:var(--ink);--printer-muted:var(--soft);--printer-accent:var(--pine-ink);--printer-track:var(--seam);
 }
 .widget-themed .w-printer_camera .widget-face{background:var(--face);border:var(--rule) solid var(--control-outline);box-shadow:none}
-.widget-themed .printer-video{background:var(--hover-fill);color:var(--ink)}
 .widget-edge{position:absolute;z-index:4;left:100%;top:0;bottom:0;display:flex;align-items:center;justify-content:center;width:27px;cursor:ew-resize;touch-action:none;outline:none}
 .widget-edge span{width:7px;height:56px;border-radius:8px;border:1.5px solid #122e3cb3;background:#fffdf4db;box-shadow:0 1px 5px #0730404d;opacity:0;transition:height 120ms var(--quint),opacity 120ms}
 .widget-column:is(:hover,:focus-within) .widget-edge span{opacity:1}

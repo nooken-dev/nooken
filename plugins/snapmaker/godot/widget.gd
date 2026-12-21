@@ -85,7 +85,7 @@ func _build_header() -> void:
     _title = U.trim(U.txt(heading, "", U.CAPTION, INK, U.STRONG))
     _title.name = "PrinterWidgetTitle"
     _title.resized.connect(_fit_title)
-    _camera = U.round_btn(heading, "video_camera", "View printer camera", _open_camera, U.DENSE, EDGE, INK)
+    _camera = U.round_btn(heading, "video_camera", "View printer camera", _open_camera, U.DENSE)
     _camera.name = "PrinterWidgetCamera"
     U.icon_width(_camera, U.ICON_MD)
     _camera.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_ENABLED
