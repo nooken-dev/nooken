@@ -9,10 +9,12 @@ const Layout := preload("res://plugins/external/moon/layout.gd")
 const Globe := preload("res://plugins/external/moon/globe.gd")
 const Cabin := preload("res://plugins/external/moon/cabin.gd")
 const Launch := preload("res://plugins/external/moon/launch.gd")
+const Relay := preload("res://plugins/external/moon/relay.gd")
 const GUIDE := "Walk around the Moon or orbit the camera to find Earth. Build within the marked belt around the equator."
 var _app
 var _landscape: Dictionary
 var _trip: Launch
+var _relay: Relay
 
 
 func activate(app, manager) -> void:
@@ -33,6 +35,8 @@ func activate(app, manager) -> void:
 func deactivate() -> void:
     if is_instance_valid(_trip): _trip.queue_free()
     _trip = null
+    if is_instance_valid(_relay): _relay.queue_free()
+    _relay = null
     _app.db.build_collections.erase("Moon")
     _app.locations.remove("moon")
 
@@ -49,9 +53,18 @@ func _warm_graphics(rack: Node3D) -> void:
         samples.add_child(item)
         item.position = Vector3(i*5.-20.,11.,0.)
     Globe.warm_graphics(samples,_landscape)
+    # Keep the miniature under the disposable rack. A live launch rig
+    # must never inherit the warm-up camera's transform or tiny scale.
+    var preview := Launch.new()
+    samples.add_child(preview)
+    preview.warm_graphics()
+    var gate := Relay.new()
+    samples.add_child(gate)
+    gate.warm_graphics()
+    _relay = Relay.new()
+    _app.stage.add_child(_relay)
     _trip = Launch.new()
     _app.stage.add_child(_trip)
-    _trip.warm_graphics(samples)
 
 
 func prepare() -> String:
@@ -87,12 +100,28 @@ func decorate(node: Node3D, item: Dictionary) -> void:
     if item.kind == "moon_dish": _app.stage.surface.dishes.append(node)
 
 
-func travel(land: Callable) -> void:
+func travel(land: Callable, destination: String) -> void:
+    # Only an open-air route has room for the rocket. Keep the same
+    # transport in both directions, including saved rooms and Office floors.
+    var db = _app.db
+    var saved: Array = db.settings.get("location_returns",{}).get(destination,[])
+    var target: String = saved[0] if saved and saved[0] is String else ("bay" if destination=="island" else "@moon")
+    if destination not in ["island","moon"] or not _outdoor(db.area) or not _outdoor(target):
+        if not is_instance_valid(_relay):
+            _relay = Relay.new()
+            _app.stage.add_child(_relay)
+        _relay.start(_app,land)
+        await _relay.finished
+        return
     if not is_instance_valid(_trip):
         _trip = Launch.new()
         _app.stage.add_child(_trip)
     _trip.start(_app,land)
     await _trip.finished
+
+
+func _outdoor(area: String) -> bool:
+    return area=="@moon" or _app.db.outdoors(area)
 
 
 func draw_directory(root: Control) -> void:

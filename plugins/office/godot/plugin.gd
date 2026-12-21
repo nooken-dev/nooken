@@ -31,6 +31,12 @@ func activate(app, manager) -> void:
         "badge":"dock_office", "ribbon":&"desktop.dock_office", "edge":&"desktop.dock_office_edge",
         "area":"@office", "spawn":LOBBY}, FLOORS)
     manager.add_hook(ID, &"object_action", _action)
+    manager.add_hook(ID, &"warm_graphics", _warm_graphics)
+
+
+func _warm_graphics(rack: Node3D) -> void:
+    if _app.db.area not in FLOORS:
+        Interior.warm_graphics(rack, _app.stage.light)
 
 
 func deactivate() -> void:

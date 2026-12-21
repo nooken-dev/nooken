@@ -2,6 +2,44 @@ extends RefCounted
 const SPACE := preload("res://plugins/external/moon/space.gdshader")
 const LAND := preload("res://plugins/external/moon/earth.svg")
 static var _sphere: SphereMesh
+static var _sequence := 0
+
+# The view selects a patch of sky only when a pass starts. After that
+# the comet belongs to the stars, even if the player turns or walks.
+var _age := -.8
+var _duration := 0.
+var _span := 0.
+var _projection := 0.
+var _slope := 0.
+var _side := 1.
+var _tint := 0.
+
+
+func advance(sky: MeshInstance3D, camera: Camera3D, delta: float) -> void:
+    _age += delta
+    if _age < 0.: return
+    var paint := sky.material_override as ShaderMaterial
+    if _duration == 0.:
+        var index := _sequence
+        _sequence += 1
+        _side = 1. if index%2 == 0 else -1.
+        _slope = [-.21,.17,.11,-.16,.24,-.08][index%6]
+        _tint = fmod(float(index)*.618034,1.)
+        _duration = lerpf(6.4,8.1,_tint)
+        var viewport := camera.get_viewport().get_visible_rect().size
+        _span = clampf(viewport.aspect()*.55,.54,1.45)
+        _projection = .5*camera.get_camera_projection().y.y
+        paint.set_shader_parameter("comet_axes",camera.global_basis.transposed()*sky.global_basis)
+    var t := clampf(_age/_duration,0.,1.)
+    var height := .24+_slope*(t-.5)+.035*sin(PI*t)
+    var heading := Vector2(_side*2.*_span,_slope+.035*PI*cos(PI*t)).normalized()
+    var head := Vector2(_side*lerpf(-_span,_span,t),height)
+    var glow := smoothstep(0.,.11,t)*(1.-smoothstep(.86,1.,t))
+    paint.set_shader_parameter("comet",Vector4(head.x,head.y,heading.x,heading.y))
+    paint.set_shader_parameter("passage",Vector4(_projection,_age,glow,_tint))
+    if t>=1.:
+        _age = -lerpf(5.5,9.5,_tint)
+        _duration = 0.
 
 
 static func material() -> ShaderMaterial:

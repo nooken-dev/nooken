@@ -33,18 +33,12 @@ func _ready() -> void:
     add_child(_stars)
 
 
-# Retain this single launch rig between trips. Releasing its GPU resources
-# and rebuilding them on the first visible frame can stall the compositor.
-func warm_graphics(samples: Node3D) -> void:
-    global_transform = samples.global_transform
+func warm_graphics() -> void:
     _fx.fire(.24,0.,1.,.75)
     _stars.position = Vector3(13.,0.,0.)
     _stars.scale = Vector3.ONE*6.
     _stars.material_override.set_shader_parameter("cover",1.)
     show()
-    await RenderingServer.frame_post_draw
-    hide()
-    transform = Transform3D.IDENTITY
 
 
 static func backdrop() -> MeshInstance3D:
@@ -94,6 +88,12 @@ func _setup_shot() -> void:
     _zoom = _stage.camera.fov
     var at := _pilot.origin
     var db = _stage.db
+    _find_site(at,db)
+    _hide_bystanders()
+    _fx.position = _base.origin
+
+
+func _find_site(at: Vector3, db) -> void:
     var best := -1
     # Try a clear patch in view, then around the player's other sides.
     for angle in [0.,-.72,.72,-1.5,1.5,PI]:
@@ -110,6 +110,9 @@ func _setup_shot() -> void:
     if _stage.surface:
         _base.origin.y -= 2.49*2.49/(2.*_stage.surface.RADIUS)
     if best<4: _base.origin.y += .82
+
+
+func _hide_bystanders() -> void:
     for guest: Dictionary in _stage.visitors.values():
         if guest.actor.visible and guest.actor.position.distance_to(_base.origin)<3.3:
             _bystanders.append(guest.actor)
@@ -118,8 +121,6 @@ func _setup_shot() -> void:
         if guest.actor.visible and guest.actor.position.distance_to(_base.origin)<3.3:
             _bystanders.append(guest.actor)
             guest.actor.hide()
-    _fx.position = _base.origin
-    _stage.camera.fov = _zoom
 
 
 func _restore() -> void:

@@ -6,6 +6,8 @@ This is a first-party Godot extension. Select `moon` with `PUFFIN_EXTERNAL_PLUGI
 
 The native bridge reads the plugin's `catalog.json` and `areas.json` at compile time so saves remain readable even with the Godot extension disabled. Rebuild the bridge when changing either file. The host supplies shared inventory, navigation, lighting, accessibility and profile storage.
 
+The rocket flies between open ground and the lunar surface. An indoor stop, including either Office floor, uses a two-way teleport pad. Both follow the host travel speed and reduced motion settings. The Moon draws depth of field on the terrain and solid objects before drawing the helmet glass. The sky stays sharp.
+
 The surface uses metres of longitude at the equator and metres along a meridian. Its circumference is 120 m. The build belt keeps houses away from the polar singularities and leaves a clear crossing at the map boundary. The paint shader and camera use the same elevation function. Materials and the illustrated sky are continuous across the join.
 
 Run [Moon QA](../../tests/README.md) with an isolated profile. `res://qa/miniatures.gd` accepts `-- --moon` for the Builder atlas.

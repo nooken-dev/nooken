@@ -753,6 +753,8 @@ def game_data(stock):
             "kinds": gd_literal(source(moon / "kit.gd"), "IDS"),
             "outbound": asset(SOURCE / "assets/moon-outbound.webm"),
             "returning": asset(SOURCE / "assets/moon-return.webm"),
+            "fromOffice": asset(SOURCE / "assets/office-moon.webm"),
+            "toOffice": asset(SOURCE / "assets/moon-office.webm"),
         },
         "office": {
             **json.loads(source(ROOT / "plugins/office/manifest.json")),

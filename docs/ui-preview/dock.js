@@ -84,6 +84,7 @@ const spatialAction=()=>onMoon()?'View on the Moon':inOffice()?'View in '+gameDa
 commands.chooseLocation=id=>{
   if(!dockPlaces().some(place=>place.id===id))return
   const flight=onMoon()!==(id==='moon')
+  const relay=inOffice()||id==='office'
   switchLocation(id)
   go('hud')
   document.querySelector('.lunar-flight')?.remove()
@@ -93,7 +94,9 @@ commands.chooseLocation=id=>{
   clip.muted=true
   clip.playsInline=true
   clip.setAttribute('aria-hidden','true')
-  clip.src=onMoon()?gameData.moon.outbound:gameData.moon.returning
+  clip.dataset.transport=relay?'relay':'rocket'
+  clip.src=relay?(onMoon()?gameData.moon.fromOffice:gameData.moon.toOffice)
+                :(onMoon()?gameData.moon.outbound:gameData.moon.returning)
   clip.playbackRate=gameplayStock('world.animation.travel_speed')
   clip.onended=clip.onerror=()=>clip.remove()
   body.append(clip)

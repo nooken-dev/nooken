@@ -1292,6 +1292,14 @@ frame.onload = () => {
           'The desktop badge returns to the chosen location')
     bay.go('islands',true)
     get('[data-act="chooseLocation:moon"]').click()
+    if(!win.eval('values.motion')){
+      check(get('.lunar-flight').dataset.transport==='relay','Office to Moon uses the teleport pad')
+      bay.go('islands',true)
+      get('[data-act="chooseLocation:office"]').click()
+      check(get('.lunar-flight').dataset.transport==='relay','Moon to Office uses the teleport pad')
+      bay.go('islands',true)
+      get('[data-act="chooseLocation:moon"]').click()
+    }
     check(doc.body.dataset.location==='moon' && moonArt.every((value,i)=>value!==islandArt[i] &&
           value!==officeArt[i] && value===placeArt(get('[data-dock=hud]'))[i]), 'Moon has its own gray badge in both places')
     get('[data-act=moonEnter]').click()

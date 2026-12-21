@@ -111,7 +111,11 @@ func transition(id: String, land: Callable) -> void:
         hud.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
         hud.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
         hud.modulate.a = 0.
-        await provider.travel(land)
+        var notices: Control = _app.ui.notices
+        var opacity := notices.modulate.a
+        notices.modulate.a = 0.
+        await provider.travel(land, id)
+        notices.modulate.a = opacity
         hud.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
         hud.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
         hud.create_tween().tween_property(hud,"modulate:a",1.,.16)

@@ -12,11 +12,15 @@ var dishes: Array[Node3D] = []
 var _stage
 var _ground: ShaderMaterial
 var _sky: MeshInstance3D
+var _heavens := Heavens.new()
 var _time := 0.
 var _still := false
 var _last_focus := Vector2.INF
 var _dust := Dust.new()
-var _blur_limit := 0.
+var _optics: MeshInstance3D
+var _previous_lens: CameraAttributes
+var _cinematic := false
+var _lens_profile := Vector4.ZERO
 
 
 static func axes(at: Vector2) -> Basis:
@@ -39,6 +43,13 @@ func build(stage, spec: Dictionary) -> void:
     name = "LunarGlobe"
     _ground = Terrain.build(self, RADIUS, Vector2(spec.build[0],spec.build[1]))
     _sky = Heavens.build(self)
+    if not stage.light.compatibility:
+        # Reuse the player's lens controls but limit depth of field to
+        # lunar geometry. The stock post-process also blurs the stars.
+        _previous_lens = stage.camera.attributes
+        stage.camera.attributes = null
+        _optics = _focus_plane()
+        _sky.add_child(_optics)
     add_child(_dust)
     Suit.equip(stage.player)
     _motion()
@@ -53,6 +64,8 @@ static func warm_graphics(samples: Node3D, spec: Dictionary) -> void:
     var sky := Heavens.build(samples)
     sky.scale = Vector3.ONE*.08
     sky.position = Vector3(37.,0.,0.)
+    if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+        samples.add_child(_focus_plane())
     var helmet := Suit.helmet()
     samples.add_child(helmet)
     helmet.position = Vector3(6.,0.,0.)
@@ -61,17 +74,44 @@ static func warm_graphics(samples: Node3D, spec: Dictionary) -> void:
     dust.kick(Transform3D.IDENTITY,3.)
 
 
+static func _focus_plane() -> MeshInstance3D:
+    var plane := MeshInstance3D.new()
+    plane.name = "LunarFocus"
+    plane.mesh = QuadMesh.new()
+    plane.extra_cull_margin = 2.
+    plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var material := ShaderMaterial.new()
+    material.shader = preload("res://plugins/external/moon/focus.gdshader")
+    material.render_priority = -112
+    plane.material_override = material
+    return plane
+
+
 func _motion() -> void:
     _still = GameConfig.preferred(_stage.db.settings,"preferences.display","reduced_motion",false)
     _dust.visible = not _still
-    # The horizon is only a few metres beyond the outpost at this scale.
-    _blur_limit = GameConfig.number("world.lighting","cinematic_focus_amount",.20,0.,.24)*.42
+    if _still: _sky.material_override.set_shader_parameter("passage",Vector4.ZERO)
 
 
 func focus_lens(light) -> void:
+    if _cinematic != light.cinematic: relight()
+    if not _optics: return
     var lens: CameraAttributesPractical = light.lens
-    if light.cinematic and lens.dof_blur_near_enabled and lens.dof_blur_amount>_blur_limit:
-        lens.dof_blur_amount = _blur_limit
+    var active: bool = lens.dof_blur_far_enabled and not _stage.travel_director
+    if _optics.visible != active: _optics.visible = active
+    if not active: return
+    # At the default walking distance the lunar horizon is just five
+    # metres past the player. Start the ramp inside that short interval.
+    var portrait: bool = light.cinematic and lens.dof_blur_near_enabled
+    var distance: float = _stage.distance
+    var band := 1.08+.048*distance if portrait else 1.85+.058*distance
+    var ramp := maxf(.1,lens.dof_blur_far_transition*.65)
+    var radius := minf(6.,lens.dof_blur_amount*(29. if portrait else 57.))
+    var profile := Vector4(distance,band,ramp,radius)
+    if profile.is_equal_approx(_lens_profile): return
+    _lens_profile = profile
+    _optics.material_override.set_shader_parameter("lens",profile)
+    _optics.material_override.set_shader_parameter("cinematic",portrait)
 
 
 func footfall(speed: float) -> void:
@@ -82,6 +122,8 @@ func footfall(speed: float) -> void:
 
 
 func _exit_tree() -> void:
+    if _previous_lens and is_instance_valid(_stage.camera):
+        _stage.camera.attributes = _previous_lens
     if is_instance_valid(_stage.player): _stage.player.detach_accessory(&"LunarHelmet")
 
 
@@ -89,14 +131,17 @@ func relight() -> void:
     var light = _stage.light
     light.lamps.visible = false
     light.env.fog_density = 0.
-    light.env.ambient_light_color = Color("afbeff")
-    light.env.ambient_light_energy = .53
-    light.env.tonemap_exposure = .96
-    light.daylight.light_energy = 1.63
-    light.daylight.light_color = Color("fff1dd")
-    light.daylight.rotation_degrees = Vector3(-35.,-43.,0.)
-    light.bounce.light_color = Color("90cfff")
-    light.bounce.light_energy = .42
+    _cinematic = light.cinematic
+    # Preserve a cool night side under the low sun. Cinematic changes
+    # the lighting even with depth of field switched off.
+    light.env.ambient_light_color = Color("9aaeff" if _cinematic else "afbeff")
+    light.env.ambient_light_energy = .41 if _cinematic else .53
+    light.env.tonemap_exposure = 1.02 if _cinematic else .96
+    light.daylight.light_energy = 1.88 if _cinematic else 1.63
+    light.daylight.light_color = Color("ffdfbf" if _cinematic else "fff1dd")
+    light.daylight.rotation_degrees = Vector3(-26. if _cinematic else -35.,-43.,0.)
+    light.bounce.light_color = Color("81caff" if _cinematic else "90cfff")
+    light.bounce.light_energy = .76 if _cinematic else .42
 
 
 func reset_view() -> void:
@@ -109,7 +154,12 @@ func grid(active: bool, spacing: float) -> void:
 
 
 func _process(delta: float) -> void:
+    if _stage.travel_director:
+        _sky.global_position = _stage.camera.global_position
+        if _optics: _optics.hide()
     if _still: return
+    if not _stage.travel_director:
+        _heavens.advance(_sky,_stage.camera,delta)
     _time += delta
     _sky.material_override.set_shader_parameter("elapsed", _time)
     for i in range(dishes.size()-1,-1,-1):
