@@ -4,6 +4,10 @@ extends Control
 const U := preload("res://ui/paint.gd")
 const Reading := preload("res://plugins/external/snapmaker/reading.gd")
 const REEL := preload("res://plugins/external/snapmaker/spool.gdshader")
+const REEL_PHOTO := preload("res://plugins/external/snapmaker/spool-photo.jpg")
+# The left spool in the Snapmaker support photo. The guide uses the same crop.
+const REEL_FACE_CROP := [31, 669, 792, 786]
+const REEL_PHOTO_SIZE := [1941, 1456]
 const UNKNOWN := &"plugins.puffin.snapmaker.widget_spool_unknown"
 const EXTENT := Vector2(360, 432)
 # Only a sliver of the windings on the right clears the front door.
@@ -30,9 +34,14 @@ func _ready() -> void:
         paint.set_shader_parameter("angle", 0.)
         reel.material = paint
         if rack:
-            paint.set_shader_parameter("sideways", true)
-            paint.set_shader_parameter("tilt", .42)
-            paint.set_shader_parameter("depth", .55)
+            var crop := Vector4(
+                float(REEL_FACE_CROP[0]) / REEL_PHOTO_SIZE[0],
+                float(REEL_FACE_CROP[1]) / REEL_PHOTO_SIZE[1],
+                float(REEL_FACE_CROP[2]) / REEL_PHOTO_SIZE[0],
+                float(REEL_FACE_CROP[3]) / REEL_PHOTO_SIZE[1])
+            paint.set_shader_parameter("front_facing", true)
+            paint.set_shader_parameter("spool_photo", REEL_PHOTO)
+            paint.set_shader_parameter("photo_crop", crop)
         reel.show_behind_parent = not rack and index >= 2
         reel.mouse_filter = Control.MOUSE_FILTER_IGNORE
         reels.append(reel)
@@ -50,8 +59,8 @@ func _fit() -> void:
         var step := size.x / MOUNTS.size()
         var gap := U.px(U.XS)
         var room := maxf(0., size.y - gap)
-        var width := minf(room * 1.5, maxf(0., step - gap))
-        var extent := Vector2(width, width * (2. / 3.))
+        var side := minf(room, maxf(0., step - gap))
+        var extent := Vector2.ONE * side
         for index in reels.size():
             var reel := reels[index]
             reel.size = extent

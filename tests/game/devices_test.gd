@@ -327,9 +327,11 @@ func exercise_widget():
         and progress.get_global_rect().end.y <= meter.get_global_rect().position.y
         and meter.get_global_rect().end.y <= slots.get_global_rect().position.y,
         "The progress bar and four spools fit below the status and percentage")
-    check(slots.reels.size() == 4 and slots.reels[1].size.x > slots.reels[1].size.y
+    var spool_face := slots.reels[1].material as ShaderMaterial
+    check(slots.reels.size() == 4 and is_equal_approx(slots.reels[1].size.x, slots.reels[1].size.y)
+        and spool_face.get_shader_parameter("front_facing") and spool_face.get_shader_parameter("spool_photo") != null
         and highlighted.call(1) and not highlighted.call(0),
-        "Four sideways spools mark the second holder in use")
+        "Four front-facing spool photographs mark the second holder in use")
     check(widget.size.x==game.ui.widgets.actual_width and widget.get_theme_stylebox("normal").expand_margin_top<0
         and diagram.get_global_rect().end.x<=progress.get_global_rect().position.x,
         "The wider widget leaves the cable loops above the surface and clear of the readout")
@@ -416,15 +418,30 @@ func exercise_camera(button: Button):
     var record: Dictionary = db.devices.printers[0]
     var original: String = record.host
     record.host = "127.0.0.1:%d" % listener.get_local_port()
-    await press(button)
-    var viewer = game.ui.overlay.find_child("PrinterCamera",true,false)
-    check(viewer != null and game.mode == "printer_camera" and game.args.device == record.id,
-        "The camera button opens the paired printer directly")
-    if viewer:
-        await camera_frames(listener,viewer)
+    var previous := 0 if U.Palette.dark else 1
+    for appearance in [1, 0]:
+        game.modules.options.set_theme_index(appearance)
+        await settle()
+        var theme := "light" if appearance else "dark"
+        var ink := button.get_theme_color("font_color")
+        for mode in ["normal", "hover", "pressed", "hover_pressed"]:
+            var face := button.get_theme_stylebox(mode) as StyleBoxFlat
+            var bg := face.bg_color.srgb_to_linear().get_luminance()
+            var fg := face.bg_color.blend(ink).srgb_to_linear().get_luminance()
+            check((maxf(bg, fg) + .05) / (minf(bg, fg) + .05) >= 3.,
+                "Camera icon contrast in %s appearance during %s" % [theme, mode])
+        await press(button)
+        var viewer = game.ui.overlay.find_child("PrinterCamera",true,false)
+        check(viewer != null and game.mode == "printer_camera" and game.args.device == record.id,
+            "The camera button opens the paired printer in " + theme)
+        if viewer and appearance == 1:
+            await camera_frames(listener,viewer)
         game.close_all()
-        check(not viewer.is_processing() and not viewer._pending and not viewer._photo.texture,
-            "Closing the camera stops requests and drops the frame")
+        if viewer:
+            check(not viewer.is_processing() and not viewer._pending and not viewer._photo.texture,
+                "Closing the camera stops requests and drops the frame in " + theme)
+        await settle()
+    game.modules.options.set_theme_index(previous)
     listener.stop()
     record.host = original
     await settle()

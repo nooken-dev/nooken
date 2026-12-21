@@ -560,6 +560,8 @@ def game_data(stock):
     library = source(ISLAND / "desktop/app_library.gd")
     desktop_keys = source(ISLAND / "desktop/keybindings.gd")
     desktop_dock = source(ISLAND / "desktop/window_dock.gd")
+    snapmaker = ROOT / "plugins/snapmaker/godot"
+    printer_diagram = source(snapmaker / "printer_diagram.gd")
     dialog_opacity = {name: float(re.search(r"\bui\.dim\((0?\.\d+)\)", source(ISLAND / f"ui/{script}.gd"))[1])
                       for name, script in (("tuner", "tuner"), ("board", "board"), ("keypad", "keypad"),
                                            ("drawer", "project_drawer"), ("confirm_quit", "options"))}
@@ -670,6 +672,11 @@ def game_data(stock):
         "workBrowserShortcuts": gd_literal(source(ISLAND / "ui/browser_home.gd"), "INITIAL"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
+        "printerSpoolPhoto": {
+            "image": asset(snapmaker / "spool-photo.jpg"),
+            "crop": gd_literal(printer_diagram, "REEL_FACE_CROP"),
+            "size": gd_literal(printer_diagram, "REEL_PHOTO_SIZE"),
+        },
         "rack": {side: asset(SOURCE / f"assets/rack-{side}.webp") for side in ("front", "back")},
         "landscapes": landscapes,
         "regionStyles": {key: [style[0], style[4], style[3]] for key, style in regions.items()},

@@ -459,7 +459,7 @@ frame.onload = () => {
       const toggle = get('.widget-collapse'), restore = get('.widget-restore')
       const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
       const printer = get('.w-printer_camera')
-      check(printer.querySelectorAll('.printer-spools .printer-spool').length === 4 &&
+      check(printer.querySelectorAll('.printer-spools .printer-face-photo use[href="#printer-spool-source"]').length === 4 &&
             printer.querySelector('.printer-track').offsetWidth > 0 &&
             printer.querySelector('.printer-percent').textContent === '68%',
             'The printer keeps all four spools and progress visible at '+width)
@@ -491,6 +491,11 @@ frame.onload = () => {
       check(toggle.getAttribute('aria-expanded') === 'true' && doc.activeElement === toggle && !stack.inert && restore.inert &&
             column.getBoundingClientRect().width === expanded.width && clock.offsetHeight && !!edge.offsetHeight === resizable,
             'Restoring keeps width and focus at '+width)
+      if (width === 1920) {
+        keydown(printer.querySelector('.printer-video'),'Enter')
+        check(doc.body.dataset.view === 'printer_camera' && get('.printer-camera-frame img').offsetWidth > 0,
+              'The focused HUD camera button opens the printer camera')
+      }
       for (const dark of appearances) {
         visitRoutes(width, height, dark)
         settingsNavigation(width)
