@@ -216,6 +216,7 @@ func _switch_desk():
     var desks:Dictionary=db.settings.get("radio_desks",{})
     desks[db.active]=on
     db.settings.radio_desks=desks
+    _focus_changed()
     _work_button()
     _keep()
 
