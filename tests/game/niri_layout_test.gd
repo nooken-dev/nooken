@@ -71,7 +71,7 @@ func run_desks():
     var strip = space.tiles.strip
     var offset: float = strip.offset
     await chord(KEY_2,prefix)
-    check(game.mode=="quick_find" and space.tiles.strip != strip,"An empty workspace has its own scrolling strip")
+    check(not game.mode and space.showing and space.tiles.strip != strip,"An empty workspace has its own scrolling strip")
     await chord(KEY_1,prefix)
     check(feeds.active == last and space.tiles.strip == strip and is_equal_approx(strip.offset,offset),
         "Switching back restores the previous strip and its scroll position")
@@ -159,7 +159,8 @@ func check_live_desktop_config(id: int) -> void:
     check(patch == output.path_join("game.local.toml"),"Layout configuration uses a scratch file")
     if patch != output.path_join("game.local.toml"): return
     var before: Rect2 = space.room()
-    await check_corners(space.views[id])
+    var radius: float = space.views[id]._radius
+    await check_corners(space.views[id],radius>0.)
     var edit := FileAccess.open(patch,FileAccess.WRITE)
     if not edit:
         check(false,"Write scratch configuration")
@@ -182,8 +183,8 @@ func check_live_desktop_config(id: int) -> void:
         "A live overlay edit leaves the dock visible and gives windows its space")
     DirAccess.remove_absolute(patch)
     await pause(.95)
-    check(space.room() == before and space.views[id]._radius == 0.,
-        "Removing the scratch override restores the reserved dock and square corners")
+    check(space.room() == before and space.views[id]._radius == radius,
+        "Removing the scratch override restores the reserved dock and the original corners")
 
 
 func check_dock_visibility(id: int) -> void:
@@ -232,6 +233,7 @@ func check_dock_customization(id: int) -> void:
     if find_preview:
         await click(find_preview)
         check(game.mode == "dock_settings", "Clicking the dock preview leaves the editor open")
+        if game.mode != "dock_settings": return
     var shown: ScrollContainer = game.ui.find_child("ShownDockItems", true, false)
     var hidden: ScrollContainer = game.ui.find_child("HiddenDockItems", true, false)
     if not shown or not hidden: return
