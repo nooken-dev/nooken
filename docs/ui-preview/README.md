@@ -36,7 +36,7 @@ The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space o
 
 Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl + Alt + A. Grid and List share search, selection and pagination. The preview remembers the chosen layout in browsers that allow local file storage. Use Settings → Desktop & HUD → App shortcuts to manage entries for Linux programs that lack a launcher.
 
-Right-click an app in All apps or the Launcher, or select it and press Shift + F10, to open its [App keyboard shortcut](../ui-preview.html#app_key_shortcut). Running apps offer the same editor in their dock menu. Save one letter from A to Z to add a badge to the app icon. Press the letter on the desktop or with an app icon focused. Use **Remove** to clear the assignment.
+Right-click an app in All apps, the Launcher or the island HUD, or select one and press Shift + F10, to open its [App keyboard shortcut](../ui-preview.html#app_key_shortcut). Running apps offer the same editor in their dock menu. Type or record a letter with optional modifiers. Confirm **Replace shortcut** if the same keys already belong to an app or an island action. The app icon shows its assignment. Use **Remove** to clear it.
 
 Use [Keyboard shortcuts](../ui-preview.html#keys) to search actions and try editing a shortcut. The Settings book uses the game’s logical canvas at supported game window sizes. At smaller browser sizes the title opens a compact picker with the same categories.
 

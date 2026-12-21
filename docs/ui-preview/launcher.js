@@ -3,22 +3,41 @@ const launcherHistory=new Map([['t3',[4,Date.now()]],['chrome',[2,Date.now()]],[
 const launcherRoutes={grid:'app_library',focus:'focus_mode',files:'drawer',firefox:'browser',chrome:'browser',
   nautilus:'drawer',claude:'codex',claude_chat:'chats',opencode:'t3'}
 const appKeyStore='puffin-bay.app-launch-letters'
-const appLaunchLetters=new Map()
-let shortcutApp={id:'firefox',title:'Firefox',art:'firefox'}
+const replacedKeyStore='puffin-bay.replaced-app-shortcuts'
+const appLaunchShortcuts=new Map(),replacedAppActions=new Set()
+let shortcutApp={id:'calculator',title:'Calculator',art:'calculator',hud:null}
 const appShortcutHelp='Right-click or Shift + F10 for keyboard shortcut'
+const appModifiers=['Super','Ctrl','Alt','Shift']
+function normalizeAppKey(value){
+  const parts=String(value||'').toLowerCase().split('+').map(part=>part.trim())
+  const letter=parts.pop()
+  if(!/^[a-z]$/.test(letter))return ''
+  const aliases={super:'Super',win:'Super',windows:'Super',meta:'Super',ctrl:'Ctrl',control:'Ctrl',alt:'Alt',shift:'Shift'}
+  const mods=new Set(parts.map(part=>aliases[part]))
+  if(mods.has(undefined)||mods.size!==parts.length)return ''
+  return [...appModifiers.filter(mod=>mods.has(mod)),letter.toUpperCase()].join(' + ')
+}
 try{
   for(const [id,key] of Object.entries(JSON.parse(localStorage.getItem(appKeyStore)||'{}')))
-    if(/^[A-Z]$/.test(key))appLaunchLetters.set(id,key)
+    if(normalizeAppKey(key))appLaunchShortcuts.set(id,normalizeAppKey(key))
+  for(const id of JSON.parse(localStorage.getItem(replacedKeyStore)||'[]'))replacedAppActions.add(id)
 }catch{}
-const appKey=id=>appLaunchLetters.get(id)||''
+const appKey=id=>appLaunchShortcuts.get(id)||''
 const appKeyTip=id=>appKey(id)?' · Launch shortcut '+appKey(id):''
-const appIconWithKey=(art,id)=>`<span class="app-key-art">${art}${appKey(id)?`<kbd aria-hidden="true">${esc(appKey(id))}</kbd>`:''}</span>`
+const compactAppKey=key=>key.replace('Super + ','⊞').replace('Ctrl + ','⌃').replace('Alt + ','⌥').replace('Shift + ','⇧')
+const appIconWithKey=(art,id)=>`<span class="app-key-art">${art}${appKey(id)?`<kbd class="app-shortcut-badge" aria-hidden="true">${esc(compactAppKey(appKey(id)))}</kbd>`:''}</span>`
 const appContextKey=e=>e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'
-const appForKey=e=>!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&/^[a-z]$/i.test(e.key)
-  ?[...appLaunchLetters].find(([,key])=>key===e.key.toUpperCase())?.[0]:undefined
+const appEventKey=e=>e.isComposing||e.getModifierState('AltGraph')?'':normalizeAppKey(eventDesktopChord(e,eventShortcutKey(e)))
+const builtInAppConflicts=key=>key?[...desktopShortcuts.values()].filter(row=>row.group!=='Build'&&
+  normalizeAppKey(translateDesktopChord(desktopBinding(row.key)))===key):[]
+const appForKey=e=>{
+  const key=appEventKey(e)
+  if(!key||e.repeat||builtInAppConflicts(key).length)return ''
+  return [...appLaunchShortcuts].find(([,binding])=>binding===key)?.[0]||''
+}
 
-function editAppKey(id,title,art){
-  shortcutApp={id,title,art}
+function editAppKey(id,title,art,hud=null){
+  shortcutApp={id,title,art,hud}
   go('app_key_shortcut')
 }
 document.addEventListener('contextmenu',event=>{
@@ -43,28 +62,59 @@ document.addEventListener('keydown',event=>{
   }
 })
 function saveAppKey(key){
-  if(key)appLaunchLetters.set(shortcutApp.id,key)
-  else appLaunchLetters.delete(shortcutApp.id)
-  try{localStorage.setItem(appKeyStore,JSON.stringify(Object.fromEntries(appLaunchLetters)))}catch{}
+  if(key){
+    for(const [id,chord] of appLaunchShortcuts)if(chord===key)appLaunchShortcuts.delete(id)
+    for(const row of builtInAppConflicts(key)){
+      replacedAppActions.add(row.key)
+      shortcutChanges.delete(row.key)
+    }
+    appLaunchShortcuts.set(shortcutApp.id,key)
+  }else appLaunchShortcuts.delete(shortcutApp.id)
+  persistAppKeys()
   back()
+}
+function persistAppKeys(){
+  try{
+    localStorage.setItem(appKeyStore,JSON.stringify(Object.fromEntries(appLaunchShortcuts)))
+    localStorage.setItem(replacedKeyStore,JSON.stringify([...replacedAppActions]))
+  }catch{}
 }
 function setupAppKeyEditor(){
   const field=$('#app-shortcut-letter'),status=$('#app-shortcut-status'),save=$('[data-save-app-key]')
-  const key=()=>field.value.trim().toUpperCase()
+  const record=$('[data-record-app-key]')
+  const key=()=>normalizeAppKey(field.value)
+  let recording=false,conflicts=[]
+  function setRecording(active){
+    recording=active
+    record.lastChild.textContent=active?'Listening…':'Record'
+    if(!active)field.focus()
+  }
   function validate(){
-    const valid=/^[A-Z]$/.test(key())
-    const owner=[...appLaunchLetters].find(([id,letter])=>letter===key()&&id!==shortcutApp.id)?.[0]
-    const title=launcherEntries().find(item=>item.app===owner)?.label||owner
-    status.textContent=owner?`${key()} is already assigned to ${title}.`:field.value&&!valid?'Enter one letter from A to Z.':''
+    const owner=[...appLaunchShortcuts].find(([id,binding])=>binding===key()&&id!==shortcutApp.id)?.[0]
+    const title=owner&&(launcherEntries().find(item=>item.app===owner)?.label||owner)
+    conflicts=[...(title?[title]:[]),...builtInAppConflicts(key()).map(row=>row.title)]
+    status.textContent=conflicts.length?`${key()} is assigned to ${conflicts.join(', ')}. Replace shortcut will clear the previous assignment.`:
+      field.value&&!key()?'Use a letter with optional Ctrl, Alt, Shift or Super.':''
     status.hidden=!status.textContent
-    save.disabled=!valid||!!owner
+    save.lastChild.textContent=conflicts.length?'Replace shortcut':'Save'
+    save.disabled=!key()
+  }
+  record.onclick=()=>setRecording(!recording)
+  record.onkeydown=e=>{
+    if(!recording)return
+    e.preventDefault()
+    e.stopPropagation()
+    if(e.key==='Escape'){setRecording(false);return}
+    const chord=appEventKey(e)
+    if(chord&&!e.repeat){field.value=chord;validate();setRecording(false)}
   }
   field.oninput=validate
   field.onkeydown=e=>{
-    if(e.key==='Enter'&&!e.isComposing&&!save.disabled){e.preventDefault();save.click()}
+    if(e.key==='Enter'&&!e.isComposing&&!save.disabled&&!conflicts.length){e.preventDefault();save.click()}
   }
   save.onclick=()=>saveAppKey(key())
   $('[data-remove-app-key]')?.addEventListener('click',()=>saveAppKey(''))
+  $('[data-edit-app-hud]')?.addEventListener('click',()=>openHudShortcutEditor(shortcutApp.hud.corner,shortcutApp.hud.id))
   validate()
   field.focus({preventScroll:true})
   field.select()
@@ -142,11 +192,17 @@ function launcherPage(){
 }
 
 function launcherShortcut(event){
-  if(guide||modal.open||flyout||event.isComposing||event.getModifierState('AltGraph'))return false
+  if(event.defaultPrevented||guide||modal.open||flyout||event.isComposing||event.getModifierState('AltGraph'))return false
   const chord=eventDesktopChord(event,eventShortcutKey(event))
   const assigned=id=>translateDesktopChord(desktopBinding(id))===chord
   const run=action=>{if(!event.repeat)action();return true}
   const alias=usesCtrlAltAlias()
+  if((view==='hud'||view==='desktop')&&!event.target.closest?.('input,textarea,[contenteditable],.desktop-window')){
+    const id=appForKey(event)
+    if(id)return run(()=>{
+      if(!restoreSampleApp(id))openSampleWindow(id,launcherEntries().find(item=>item.app===id)?.label||id)
+    })
+  }
   if(assigned('launcher')||assigned('quick_find')||alias&&chord==='Ctrl+Alt+Space')
     return run(()=>view==='launcher'?back():go('launcher'))
   if(assigned('app_library')||assigned('all_apps'))return run(()=>view==='app_library'?back():go('app_library'))
@@ -155,7 +211,7 @@ function launcherShortcut(event){
     openingShortcutReference=chord==='Ctrl+Alt+Slash'
     go('keys')
   })
-  if(assigned('focus')||alias&&chord==='Ctrl+Alt+P')return run(toggleWorkFocus)
+  if(assigned('focus')||alias&&desktopBinding('focus')!=='off'&&chord==='Ctrl+Alt+P')return run(toggleWorkFocus)
   if(view==='hud'&&assigned('screens'))return run(()=>go('screens'))
   if(view==='hud'&&assigned('stats'))return run(()=>go('stats'))
   if(view!=='desktop')return false

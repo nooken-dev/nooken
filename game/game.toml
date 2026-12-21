@@ -779,10 +779,11 @@ super_key = "windows"
 ctrl_alt_alias = "auto"
 
 [input.app_shortcuts]
-# Default launch letters for Linux app registry IDs. Leave empty to assign no letters.
-# Each entry uses an app ID and one letter A–Z. Example: [{ app = "firefox", key = "F" }].
+# Default launch shortcuts for Linux app registry IDs. Leave empty for no assignments.
+# Each entry uses an app ID and A–Z with optional Ctrl, Alt, Shift or Super.
+# Example: [{ app = "firefox", key = "Ctrl+Shift+F" }].
 # Changes apply on save. Profile assignments and removals win over these defaults.
-# Letters work on the desktop or with an app icon focused.
+# Built-in conflicts require confirmation in the editor. Shortcuts work on the island and desktop.
 defaults = []
 
 [input.shortcuts]

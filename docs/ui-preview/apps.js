@@ -1058,11 +1058,13 @@ register('app_library','All apps','all_apps',appLibraryPage,'installed Linux app
 register('app_key_shortcut','App keyboard shortcut','keyboard',()=>`<section class="app-key-editor" aria-label="App keyboard shortcut">
   <header>${shortcutApp.art?badge(shortcutApp.art):glyph('grid')}<div><h2>App keyboard shortcut</h2><p>${esc(shortcutApp.title)}</p></div>
     ${round('data-act="back"','Cancel · Esc','close')}</header>
-  ${hint('Choose one letter from A to Z. Press it on the Puffin Bay desktop or with an app icon focused.')}
-  <input class="sink-text" id="app-shortcut-letter" aria-label="Shortcut letter" placeholder="A–Z" value="${esc(appKey(shortcutApp.id))}">
+  ${hint('Type a letter or a combination such as Ctrl + Z, or record it below.')}
+  <div class="app-key-entry"><input class="sink-text" id="app-shortcut-letter" aria-label="App keyboard shortcut" placeholder="e.g. C or Ctrl + Z" value="${esc(appKey(shortcutApp.id))}">
+    ${button('Record','data-record-app-key','keyboard')}</div>
   <p id="app-shortcut-status" role="status" hidden></p>
   ${actions(appKey(shortcutApp.id)?button('Remove','data-remove-app-key','trash'):'',
-    act('Cancel','back'),button('Save','data-save-app-key','check','primary'))}</section>`)
+    act('Cancel','back'),button('Save','data-save-app-key','check','primary'))}
+  ${shortcutApp.hud?button('Edit HUD shortcuts','data-edit-app-hud','grid'):''}</section>`)
 const previewPrograms=[['/sample/Apps/FieldNotes.AppImage','FieldNotes','note'],
   ['/sample/Apps/ColorPicker','ColorPicker','paint'],['/sample/Apps/MapEditor.AppImage','MapEditor','island']]
 const previewAppShortcuts=[]

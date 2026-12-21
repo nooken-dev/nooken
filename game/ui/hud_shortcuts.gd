@@ -435,19 +435,28 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
     var top := corner == "top"
     var compact := top and id in ["launcher","help","system_panel"]
     var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
+    var native_app: String = icon.trim_prefix("app_") if Apps.uses_native_icon(icon) else ""
+    var app_keys = app.monitors.workspace.app_keys if app.feeds.nested else null
     var button: Button
     if label_width > 0.:
         button = _label_button(parent,icon,title,action,label_width)
     else:
-        button = ui._shortcut(parent,icon,key if key.length()<=3 and not in_overflow else "",action,title,top,compact)
+        button = ui._shortcut(parent,icon,key if key.length()<=3 and not in_overflow and not native_app else "",action,title,top,compact)
     button.name = NAMES.get(id,"Hud_" + id)
     button.accessibility_name = TIPS.get(id,title)
-    if app.monitors.workspace and app.monitors.workspace.keys.bindings:
-        var binding: String = ui.key_hint(id,"")
-        button.accessibility_name = title + ("    " + binding if binding else "")
+    if app_keys and (app.monitors.workspace.keys.bindings or not app_keys.stock_action_enabled(id)):
+        button.accessibility_name = title + ("    " + key if key else "")
     button.tooltip_text = button.accessibility_name
+    var edit_hint := EDIT_HINT
+    if app_keys and native_app:
+        var badge := button.get_node_or_null("ShortcutIcon") as Control
+        var chord: String = app_keys.assignments().get(native_app,"")
+        app_keys.decorate(badge if badge else button,button,chord)
+        button.set_meta("app_id",native_app)
+        button.tooltip_text = title + ("    " + chord if chord else "")
+        edit_hint = "\nRight-click or Shift + F10 for keyboard shortcut"
     if not ui.teaching():
-        button.tooltip_text += EDIT_HINT
+        button.tooltip_text += edit_hint
         button.gui_input.connect(_edit.bind(corner,id))
     app.plugins.call_hook(&"hud_shortcut_built", [id, button])
     return button
@@ -467,6 +476,14 @@ func _label_button(slot: Control, icon: String, title: String, action: Callable,
 
 
 func _edit(event: InputEvent, corner: String, id: String) -> void:
+    if app.feeds.nested:
+        var keys = app.monitors.workspace.app_keys
+        var icon: String = actions[id][1]
+        if Apps.uses_native_icon(icon) and keys.context_event(event):
+            app.consume()
+            close_overflow(false)
+            keys.edit(icon.trim_prefix("app_"),{"corner":corner,"shortcut":id})
+            return
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
         app.consume()
         close_overflow(false)

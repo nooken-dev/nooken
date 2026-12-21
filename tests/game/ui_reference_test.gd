@@ -147,6 +147,81 @@ func _app_library() -> void:
     U.apply_theme(U.theme_mode(db.settings))
 
 
+func _app_shortcut_conflicts() -> void:
+    if not game.feeds.nested: return
+    var keys = game.monitors.workspace.app_keys
+    var hud = game.ui.shortcuts
+    var pins: Dictionary = hud.pins.duplicate(true)
+    for id in ["camera","app_calculator"]:
+        hud.pins.top.erase(id)
+        hud.pins.bottom.erase(id)
+        hud.pins.bottom.push_front(id)
+    hud.rebuild()
+    await create_timer(.3).timeout
+    var calculator: Button = hud._buttons.get("app_calculator")
+    if not calculator:
+        check(false,"The island HUD has the pinned Calculator")
+        return
+    await hit(calculator.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+    await create_timer(.3).timeout
+    var field := _find("AppShortcutLetter") as LineEdit
+    if not field:
+        check(false,"Right-click edits the pinned Calculator keyboard shortcut")
+        return
+    field.text = "C"
+    field.text_changed.emit(field.text)
+    check(_find("AppShortcutStatus").text.contains("Camera") and _find("SaveAppShortcut").text == "Replace shortcut",
+        "The editor identifies Camera's existing C shortcut")
+    await keyboard(KEY_ENTER)
+    check(game.mode=="app_key_shortcut" and not keys.assignments().has("calculator"),
+        "Typing a conflict and pressing Enter leaves the existing shortcut in place")
+    if not await _press("SaveAppShortcut"): return
+    await create_timer(.3).timeout
+    calculator = hud._buttons.get("app_calculator")
+    var camera: Button = hud._buttons.get("camera")
+    var badge: Node = calculator.find_child("AppShortcutBadge",true,false) if calculator else null
+    check(camera and not camera.find_child("Hotkey",true,false) and not camera.tooltip_text.contains("    C"),
+        "Replacing C clears Camera's badge and shortcut hint")
+    check(badge and badge.get_child(0).text == "C","Replacing C adds the badge to the pinned Calculator")
+    await _snap("app-shortcut-hud")
+    keys.edit("terminal")
+    await create_timer(.3).timeout
+    field = _find("AppShortcutLetter") as LineEdit
+    field.text = "C"
+    field.text_changed.emit(field.text)
+    check(_find("AppShortcutStatus").text.contains("Calculator"),"The editor also identifies app-to-app conflicts")
+    if not await _press("SaveAppShortcut"): return
+    check(not keys.assignments().has("calculator") and keys.assignments().get("terminal") == "C",
+        "Replacing an app assignment keeps the chord on only the new app")
+    keys.edit("calculator")
+    await create_timer(.3).timeout
+    if not await _press("RecordAppShortcut"): return
+    await keyboard(KEY_Z,true)
+    field = _find("AppShortcutLetter") as LineEdit
+    check(field.text == "Ctrl + Z" and _find("AppShortcutStatus").text.contains("Undo item move"),
+        "Recording Ctrl + Z detects the existing island undo binding")
+    if not await _press("SaveAppShortcut"): return
+    check(keys.assignments().get("calculator") == "Ctrl + Z","Confirmed modifier combinations are saved")
+    keys.edit("calculator")
+    await create_timer(.3).timeout
+    field = _find("AppShortcutLetter") as LineEdit
+    field.text = "Super + D"
+    field.text_changed.emit(field.text)
+    await keyboard(KEY_ENTER)
+    var chord := InputEventKey.new()
+    chord.keycode = KEY_D
+    chord.meta_pressed = true
+    check(keys.app_for(chord) == "calculator","A typed Super combination resolves to the assigned app")
+    var desktop_keys = game.monitors.workspace.keys
+    if desktop_keys.alternate():
+        chord.meta_pressed = false
+        chord.ctrl_pressed = true
+        chord.alt_pressed = true
+        check(keys.app_for(chord) == "calculator","WSLg also recognizes Ctrl + left Alt for an assigned Super combination")
+    hud.pins = pins
+    hud.rebuild()
+
+
 func _press(id: String) -> bool:
     var button := _find(id) as BaseButton
     if not button or not button.is_visible_in_tree() or button.disabled:
@@ -645,4 +720,5 @@ func exercise() -> void:
     root.size = DESKTOP
     await create_timer(.5).timeout
     await _app_library()
+    await _app_shortcut_conflicts()
     await done()

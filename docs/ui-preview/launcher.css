@@ -138,7 +138,7 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 .library-empty b{color:var(--ink);font-size:var(--library-body)}
 .library-empty .sym{width:var(--library-art);height:var(--library-art);color:var(--sea)}
 .app-key-art{position:relative;display:inline-flex;flex:none}
-.app-key-art kbd{
+.app-key-art kbd.app-shortcut-badge{
   position:absolute;inset:0 0 auto auto;pointer-events:none;
   padding:var(--outline) var(--library-tight);border-radius:var(--chip-corner);
   background:var(--active);color:var(--active-ink);font:var(--weight-heavy) var(--library-status)/1.15 var(--body),sans-serif
@@ -154,6 +154,9 @@ body[data-view=app_key_shortcut] .bay-page{padding:0}
 .app-key-editor header h2{margin:0;font:var(--library-heading)/1.1 var(--title)}
 .app-key-editor p{margin:0;color:var(--soft);font-size:var(--library-name)}
 .app-key-editor .sink-text{min-height:var(--action)}
+.app-key-entry{display:flex;gap:var(--icon-gap)}
+.app-key-entry .sink-text{flex:1;min-width:0}
+.app-key-entry .chunk{min-height:var(--action)}
 .app-key-editor .actions{justify-content:flex-end}
 .app-key-editor .actions .chunk{min-height:var(--compact)}
 

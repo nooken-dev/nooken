@@ -447,11 +447,11 @@ func _process(dt:float):
                 stage.orbit += dt * _keyboard_orbit_rate * (float(bindings.held("orbit_left")) - float(bindings.held("orbit_right")))
         else:
             move=Vector2(
-                float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
-                float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+                float(_held_stock_key("walk_right",KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(_held_stock_key("walk_left",KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+                float(_held_stock_key("walk_backward",KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(_held_stock_key("walk_forward",KEY_W) or Input.is_key_pressed(KEY_UP))
             )
             if not stage.editing:
-                stage.orbit+=dt*_keyboard_orbit_rate*(float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_R)))
+                stage.orbit+=dt*_keyboard_orbit_rate*(float(_held_stock_key("orbit_left",KEY_Q))-float(_held_stock_key("orbit_right",KEY_R)))
     modules.crew.advance(dt)
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
     stage.footpath.perform()
@@ -785,7 +785,9 @@ func _input(event:InputEvent):
                 KEY_X:
                     if db.hand:open("build",{"id":db.hand,"only":true})
                     elif db.objects.has(mouse_id):approach(mouse_id,open.bind("build",{"id":mouse_id}))
-                KEY_C:open("camera")
+                KEY_C:
+                    if custom or not feeds.nested or monitors.workspace.app_keys.stock_action_enabled("camera"):
+                        open("camera")
                 KEY_SPACE:
                     if db.hand:open("item",{"id":db.hand})
                     else:use_hover()
@@ -802,6 +804,9 @@ func _input(event:InputEvent):
 
 func consume():
     get_viewport().set_input_as_handled()
+
+func _held_stock_key(id: String, key: Key) -> bool:
+    return Input.is_key_pressed(key) and (not feeds.nested or monitors.workspace.app_keys.stock_action_enabled(id))
 
 func _unhandled_input(event:InputEvent):
     if not initialized or busy or _choosing_file() or monitors.is_focused() or mode not in ["","build","camera","wire"]:return

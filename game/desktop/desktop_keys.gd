@@ -46,7 +46,8 @@ func _reload_config() -> void:
 
 
 func hint(id: String, fallback: String) -> String:
-    return bindings.hint(id) if bindings else fallback
+    if bindings: return bindings.hint(id)
+    return fallback if space.app_keys.stock_action_enabled(id) else ""
 
 
 func prefix_hint(id: String, key: String, alias := "") -> String:
@@ -120,10 +121,17 @@ func handle(event: InputEvent) -> bool:
     if not event.pressed:
         if _claimed.erase(physical): return true
         return false
-    if event.echo and _claimed.has(physical) and event.get_modifiers_mask() == 0 and physical >= KEY_A and physical <= KEY_Z:
+    if event.echo and _claimed.has(physical) and physical >= KEY_A and physical <= KEY_Z:
         return true
+    if game.mode == space.app_keys.PAGE and space.app_keys.record(event):
+        return _swallow(event,physical)
     if not event.echo and _launch_assigned(event):
         return _swallow(event,physical)
+    if not bindings and (not game.mode or game.mode == "quick_find") and not altgr(event):
+        var desktop_only: bool = game.mode == "quick_find" or desk.is_focused()
+        var text_focus = game.get_viewport().gui_get_focus_owner()
+        if not (text_focus is LineEdit or text_focus is TextEdit) and space.app_keys.stock_claimed(event,desktop_only):
+            return _swallow(event,physical)
     if physical == KEY_ESCAPE:
         if event.echo and _claimed.has(physical): return true
         if not event.echo and not event.get_modifiers_mask() and not game.mode and desk.cancel_workspace_input():
@@ -192,17 +200,14 @@ func handle(event: InputEvent) -> bool:
 
 
 func _launch_assigned(event: InputEventKey) -> bool:
-    if game.busy or event.get_modifiers_mask() or event.keycode < KEY_A or event.keycode > KEY_Z: return false
+    if not space.app_keys.event_code(event) or altgr(event) or _busy() or game.busy: return false
     var focus = game.get_viewport().gui_get_focus_owner()
     if focus is LineEdit or focus is TextEdit: return false
     if game.mode or desk.mode == desk.Mode.PICK:
         if not focus or not focus.has_meta("app_id"): return false
-    elif not (space.showing or game.work_focus.active) or space.palette.visible or is_instance_valid(space.dock.menu) \
-            or desk.mode == desk.Mode.EDIT or desk.app_has_keyboard() or desk._pending_focus or _busy():
-        return false
-    if bindings:
-        var id := bindings.lookup(event)
-        if id and bindings.rows[id].scope in ["desktop","game"]: return false
+    else:
+        if space.palette.visible or is_instance_valid(space.dock.menu) or desk.mode == desk.Mode.EDIT or game.ui.teaching(): return false
+        if (desk.app_has_keyboard() or desk._pending_focus) and not _prefix(event): return false
     var kind: String = space.app_keys.app_for(event)
     if not kind: return false
     if game.mode == "app_library":
@@ -210,7 +215,7 @@ func _launch_assigned(event: InputEventKey) -> bool:
         return true
     if desk.mode == desk.Mode.PICK:
         return space.launch(kind,space.computer,true,desk.selected)
-    return space.launch(kind,space.launch_owner() if game.mode else space.computer)
+    return space.launch(kind,space.launch_owner() if game.mode or not space.showing else space.computer)
 
 
 func _native(event: InputEventKey, physical: int) -> bool:
