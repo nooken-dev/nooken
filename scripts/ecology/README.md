@@ -8,6 +8,8 @@ Flower beds attract butterflies only where the flight envelope is clear. The fis
 
 The meadow insects use one instanced mesh per species and share a contact shadow batch. Hoverflies circle separate blooms. Ants follow short curved trails in pairs or trios, with one forager carrying a folded leaf. Crickets and ladybirds each get their own patch. Habitat checks the full reach of each route against scenery and painted tiles when the island changes. A patch keeps its colour variations and timing as the player walks between sites.
 
+Crickets take higher, faster leaps away from an approaching player. Each checks the route for other patches, props and water before jumping, then remembers safe landings until the way home is clear. Set `world.wildlife.cricket_flee_radius` in metres to change the reaction distance. The default is 1.55 and zero keeps only the small idle hops.
+
 The four models in [insects.py](insects.py) use millimetres, with +Y up and +Z forward. The baker converts them to metres. The shader reads paint and joint numbers from the two UV coordinates. Instance RGB tints the shell. Alpha controls the cricket's kick or the ant's leaf. To rebake just these models, put `ant cricket ladybird hoverfly` after the final `--` in the Blender command below.
 
 ## Regenerate and exercise
