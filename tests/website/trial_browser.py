@@ -5,6 +5,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from time import monotonic, sleep
 from urllib.request import Request, urlopen
 
 from scripts.ui_pixels_browser import Page, chromium, find_browser
@@ -13,6 +14,19 @@ from scripts.ui_pixels_browser import Page, chromium, find_browser
 class StaticSite(SimpleHTTPRequestHandler):
     def log_message(self, _format, *_args):
         pass
+
+
+def wait_for_document(page, path):
+    deadline = monotonic() + 15
+    while monotonic() < deadline:
+        try:
+            if page.evaluate(f"location.pathname === {path!r} && document.readyState !== 'loading'"):
+                return
+        except RuntimeError as error:
+            if "context" not in str(error).lower():
+                raise
+        sleep(.05)
+    raise RuntimeError(f"The browser did not finish opening {path}.")
 
 
 def verify(site, executable, screenshot):
@@ -50,6 +64,7 @@ def verify(site, executable, screenshot):
                 navigation = page.call("Page.navigate", url=base)
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the website: {error}")
+                wait_for_document(page, "/")
                 links = page.evaluate("""[...document.querySelectorAll('#try .pass a')].map(link => ({
                   url:link.getAttribute('href'),download:link.hasAttribute('download')
                 }))""")
@@ -63,6 +78,7 @@ def verify(site, executable, screenshot):
                 navigation = page.call("Page.navigate", url=f"{base}/play/")
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the Web trial: {error}")
+                wait_for_document(page, "/play/")
                 startup = page.evaluate("""new Promise(resolve => {
                   const deadline = performance.now() + 210000;
                   let positioned = false;
