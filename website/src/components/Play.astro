@@ -7,13 +7,13 @@ const { locale } = Astro.props
 const c = labels(locale)
 const t = translate(locale)
 ---
-<div class="wrap play-grid">
+<div class:list={['wrap', trials ? 'play-session' : 'play-grid']}>
   <div class="reading">
     <h1>{c.play}</h1>
     <p>{c.trialSummary}</p>
-    <p>{t('Use a desktop browser with WebGL 2, WebAssembly, a mouse and a keyboard. The first download is large and may take a few minutes. Click inside the game, walk with WASD and open Builder with B.',
-      '请使用支持 WebGL 2 和 WebAssembly 的桌面浏览器，并准备鼠标与键盘。首次下载的文件较大，可能需要几分钟。点击游戏区域，使用 WASD 行走，按 B 打开建造菜单。',
-      'Use um navegador de computador com WebGL 2, WebAssembly, mouse e teclado. O primeiro download é grande e pode levar alguns minutos. Clique no jogo, ande com WASD e abra o construtor com B.')}</p>
+    <p>{t('Use a desktop browser with WebGL 2, WebAssembly, a mouse and a keyboard. The first download is large and may take a few minutes. Click inside the game, walk with WASD and open Pockets with I.',
+      '请使用支持 WebGL 2 和 WebAssembly 的桌面浏览器，并准备鼠标与键盘。首次下载的文件较大，可能需要几分钟。点击游戏区域，使用 WASD 行走，按 I 打开口袋。',
+      'Use um navegador de computador com WebGL 2, WebAssembly, mouse e teclado. O primeiro download é grande e pode levar alguns minutos. Clique no jogo, ande com WASD e abra os bolsos com I.')}</p>
     {trials ? (
       <a class="button" href={url(artifacts.web)} target="_blank" rel="noopener">
         {t('Launch in a new tab', '在新标签页启动', 'Abrir em nova aba')}<Icon name="diagonal" />
@@ -26,5 +26,9 @@ const t = translate(locale)
       <a class="back" href={href(locale, 'guides/web')}>Web · {c.guide}<Icon name="right" /></a>
     </div>
   </div>
-  <img src={url('media/arrival.webp')} alt={t('A sunny desk and two neighbors on the island.', '阳光下的书桌和两位邻居。', 'Uma mesa ao sol e dois vizinhos na ilha.')} width="1440" height="864" />
+  {trials ? (
+    <iframe id="trial-game" src={url(artifacts.web)} title={c.play} allow="autoplay; fullscreen" allowfullscreen></iframe>
+  ) : (
+    <img src={url('media/arrival.webp')} alt={t('A sunny desk and two neighbors on the island.', '阳光下的书桌和两位邻居。', 'Uma mesa ao sol e dois vizinhos na ilha.')} width="1440" height="864" />
+  )}
 </div>
