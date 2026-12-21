@@ -26,7 +26,7 @@ def verify(site, executable, screenshot):
                 with urlopen(Request(f"{base}/trial/{asset}", method="HEAD"), timeout=10) as reply:
                     if int(reply.headers["Content-Length"]) < 1_000_000:
                         raise RuntimeError(f"The packaged trial file is incomplete: {asset}")
-            with chromium(executable, viewport, response_timeout=150, loopback_http=True,
+            with chromium(executable, viewport, response_timeout=240, loopback_http=True,
                           browser_args=("--enable-unsafe-swiftshader",)) as (cdp, _):
                 target = cdp.call("Target.createTarget", url="about:blank")["targetId"]
                 session = cdp.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
@@ -47,17 +47,37 @@ def verify(site, executable, screenshot):
                   addEventListener('error', event => record(event.message));
                   addEventListener('unhandledrejection', event => record(event.reason));
                 }""")
-                navigation = page.call("Page.navigate", url=f"{base}/trial/web/island.html")
+                navigation = page.call("Page.navigate", url=base)
+                if error := navigation.get("errorText"):
+                    raise RuntimeError(f"Could not load the website: {error}")
+                links = page.evaluate("""[...document.querySelectorAll('#try .pass a')].map(link => ({
+                  url:link.getAttribute('href'),download:link.hasAttribute('download')
+                }))""")
+                expected = [
+                    {"url":"/trial/mac/PuffinBay-Trial.zip","download":True},
+                    {"url":"/trial/windows/PuffinBay-Trial.exe","download":True},
+                    {"url":"/play/","download":False},
+                ]
+                if links != expected:
+                    raise RuntimeError(f"Unexpected links in Try it first: {links}")
+                navigation = page.call("Page.navigate", url=f"{base}/play/")
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the Web trial: {error}")
                 startup = page.evaluate("""new Promise(resolve => {
-                  const deadline = performance.now() + 135000;
+                  const deadline = performance.now() + 210000;
+                  let positioned = false;
                   function check() {
-                    if (window.puffinGameState?.ready) return resolve({ready:true});
-                    const status = document.querySelector('#status-notice');
+                    const frame = document.getElementById('trial-game');
+                    if (frame && !positioned) {
+                      frame.scrollIntoView({block:'center', behavior:'instant'});
+                      positioned = true;
+                    }
+                    const game = frame?.contentWindow;
+                    if (game?.puffinGameState?.ready) return resolve({ready:true});
+                    const status = game?.document.querySelector('#status-notice');
                     if ((status?.checkVisibility() && status.innerText.trim()) || performance.now() > deadline) {
-                      return resolve({ready:false, status:status?.innerText, url:location.href,
-                        console:window.trialConsole, resources:performance.getEntriesByType('resource').map(
+                      return resolve({ready:false, status:status?.innerText, url:frame?.src,
+                        console:game?.trialConsole, resources:game?.performance.getEntriesByType('resource').map(
                           entry => ({file:entry.name, bytes:entry.decodedBodySize}))});
                     }
                     setTimeout(check, 125);
@@ -66,16 +86,20 @@ def verify(site, executable, screenshot):
                 })""")
                 if not startup["ready"]:
                     raise RuntimeError(f"The Godot island did not start: {startup}")
-                state = page.evaluate("window.puffinGameState")
+                state = page.evaluate("document.getElementById('trial-game').contentWindow.puffinGameState")
                 if state["scene"] != "res://world.tscn" or state["renderer"] != "gl_compatibility":
                     raise RuntimeError(f"Unexpected scene or renderer: {state}")
-                page.evaluate("document.querySelector('canvas').focus()")
+                page.evaluate("""(() => {
+                  const game = document.getElementById('trial-game');
+                  game.contentWindow.focus();
+                  game.contentDocument.querySelector('canvas').focus();
+                })()""")
                 for event in ("rawKeyDown", "keyUp"):
                     page.call("Input.dispatchKeyEvent", type=event, key="F8", code="F8", windowsVirtualKeyCode=119)
                 notice = page.evaluate("""new Promise(resolve => {
                   const start = performance.now();
                   function check() {
-                    const notice = window.puffinGameState?.trial_notice;
+                    const notice = document.getElementById('trial-game').contentWindow.puffinGameState?.trial_notice;
                     if (notice || performance.now() - start > 10000) return resolve(notice || '');
                     setTimeout(check, 50);
                   }

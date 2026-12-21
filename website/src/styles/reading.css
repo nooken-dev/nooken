@@ -23,6 +23,8 @@
 .guide-index a p { margin-top: .25rem; font-size: 1rem; }
 .play-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 5%; }
 .play-grid img { width: 100%; height: 100%; object-fit: cover; border-radius: 50% 50% 5% 5% / 44% 44% 5% 5%; }
+.play-session { padding-block: clamp(2.5rem, 6vw, 6rem); }
+.play-session iframe { display: block; width: 100%; aspect-ratio: 16 / 10; min-height: 24rem; margin-top: 2rem; border: 0; background: var(--sea); }
 @media(max-width: 800px) {
   .read-grid,.guide-index section,.play-grid { grid-template-columns: 1fr; gap: 2rem; }
   .read-grid aside { position: static; }
