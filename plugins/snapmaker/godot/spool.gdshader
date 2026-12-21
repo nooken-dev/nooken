@@ -8,8 +8,10 @@ uniform vec4 hub : source_color;
 uniform vec4 rim : source_color;
 uniform vec4 accent : source_color;
 uniform bool empty = false;
+uniform bool sideways = false;
 uniform float angle = 0.;
-const float tilt = .44;
+uniform float tilt = .44;
+uniform float depth = .37;
 
 // Distances are in reel radii. Keep even the narrowest rim smooth at HUD size.
 float inside(float distance_to_edge) {
@@ -26,9 +28,9 @@ vec3 winding(float fraction) {
 }
 
 void fragment() {
-    vec2 p = UV * vec2(1.6, 2.4) - vec2(.6, 1.2);
+    vec2 uv = sideways ? vec2(UV.y, 1. - UV.x) : UV;
+    vec2 p = uv * vec2(1.6, 2.4) - vec2(.6, 1.2);
     p.y += p.x * .13;
-    const float depth = .37;
     float back = length(disk(p - vec2(depth, 0.)));
     vec3 color = mix(hub.rgb, flange.rgb, inside(back - .94));
     color = mix(color, rim.rgb, .46 * inside(abs(back - .9) - .035));

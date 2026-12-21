@@ -298,11 +298,15 @@ func exercise_widget():
     var title := widget.find_child("PrinterWidgetTitle",true,false) as Label
     var camera := widget.find_child("PrinterWidgetCamera",true,false) as Button
     var progress := widget.find_child("PrinterWidgetProgress",true,false) as Label
+    var meter := widget.find_child("PrinterWidgetProgressBar",true,false) as ProgressBar
     var state := widget.find_child("PrinterWidgetState",true,false) as Label
     var diagram := widget.find_child("PrinterDiagram",true,false) as Diagram
-    var slots := widget.find_child("PrinterWidgetSlots",true,false) as Control
-    var marker := slots.get_child(0) as Node2D
+    var slots := widget.find_child("PrinterWidgetSlots",true,false) as Diagram
+    var highlighted := func(index: int) -> bool:
+        var paint := slots.reels[index].material as ShaderMaterial
+        return paint.get_shader_parameter("accent") != paint.get_shader_parameter("hub")
     check(widget.is_visible_in_tree() and progress.text=="68%" and state.text=="Printing"
+        and meter.visible and is_equal_approx(meter.value, .681)
         and "Spool 2 · PETG · #27B4E2 · In use" in widget.tooltip_text,
         "Widget shows progress and keeps the active material in the tooltip")
     var labels := widget.find_children("*","Label",true,false)
@@ -319,13 +323,13 @@ func exercise_widget():
         and absf(title.get_global_rect().get_center().y - action.get_center().y) <= 1.
         and action.end.y <= progress.get_global_rect().position.y,
         "The camera has a named action beside the printer title, above progress")
-    check(state.get_global_rect().end.y <= slots.get_global_rect().position.y
-        and is_equal_approx(state.get_global_rect().position.x, slots.get_global_rect().position.x)
-        and not state.get_global_rect().intersects(progress.get_global_rect())
-        and not slots.get_global_rect().intersects(progress.get_global_rect()),
-        "The four colors line up below the print status and clear the progress indicator")
-    check(slots.size.x == 4 * slots.size.y and marker.visible and is_equal_approx(marker.position.x,slots.size.x * .375),
-        "Four color dots mark the second spool in use")
+    check(not state.get_global_rect().intersects(progress.get_global_rect())
+        and progress.get_global_rect().end.y <= meter.get_global_rect().position.y
+        and meter.get_global_rect().end.y <= slots.get_global_rect().position.y,
+        "The progress bar and four spools fit below the status and percentage")
+    check(slots.reels.size() == 4 and slots.reels[1].size.x > slots.reels[1].size.y
+        and highlighted.call(1) and not highlighted.call(0),
+        "Four sideways spools mark the second holder in use")
     check(widget.size.x==game.ui.widgets.actual_width and widget.get_theme_stylebox("normal").expand_margin_top<0
         and diagram.get_global_rect().end.x<=progress.get_global_rect().position.x,
         "The wider widget leaves the cable loops above the surface and clear of the readout")
@@ -334,22 +338,23 @@ func exercise_widget():
     next.head.extruder = "extruder3"
     simulate(next)
     check(await turning_spools(diagram)==[3],"A tool change moves the animation to the far side")
-    check(is_equal_approx(marker.position.x,slots.size.x * .875) and
-        is_equal_approx(marker.rotation,diagram.reels[3].material.get_shader_parameter("angle")),
-        "The moving ring follows a hidden spool")
+    check(highlighted.call(3) and not highlighted.call(1) and await turning_spools(slots)==[3],
+        "The illustrated spool row highlights and turns the active reel")
     widget.hide()
     check(not diagram.is_processing(),"A hidden widget stops animating")
     widget.show()
     db.settings.reduced_motion = true
     game.apply_settings()
-    check(not diagram.is_processing() and marker.visible and "Spool 4 · PLA" in widget.accessibility_name,
+    check(not diagram.is_processing() and not slots.is_processing() and highlighted.call(3)
+        and "Spool 4 · PLA" in widget.accessibility_name,
         "Reduce Motion stops the reels and keeps the active color marked")
     db.settings.reduced_motion = false
     game.apply_settings()
     check(diagram.is_processing(),"Turning off Reduce Motion restarts the active spool")
     next.filament.filament_exist[3] = false
     simulate(next)
-    check(not diagram.is_processing() and not marker.visible,"An empty holder cannot feed filament")
+    check(not diagram.is_processing() and not slots.is_processing() and not highlighted.call(3),
+        "An empty holder cannot feed filament")
     next.erase("head")
     simulate(next)
     check(not diagram.is_processing() and "Active spool unavailable" in widget.tooltip_text,"No spinning without a known tool")
@@ -357,7 +362,7 @@ func exercise_widget():
     paused.state = "paused"
     paused.head.extruder = "extruder3"
     simulate(paused)
-    check(state.text=="Paused" and not diagram.is_processing() and marker.visible
+    check(state.text=="Paused" and not diagram.is_processing() and highlighted.call(3)
         and "Spool 4 · PLA · #EE5A64 / #F5B453" in widget.tooltip_text,"A tool change updates both colors of the active spool")
     var far_side := diagram.reels[3].material as ShaderMaterial
     var bands: PackedColorArray = far_side.get_shader_parameter("filament")
@@ -372,7 +377,8 @@ func exercise_widget():
     partial.filament.filament_color_rgba[1] = "FFFFFFFF"
     partial.erase("progress")
     simulate(partial)
-    check(not progress.visible and "Spool 2 · Slicer PLA · #FFF2BF" in widget.tooltip_text,
+    check(not progress.visible and not meter.visible and is_zero_approx(meter.value)
+        and "Spool 2 · Slicer PLA · #FFF2BF" in widget.tooltip_text,
         "The widget labels a mapped slicer color and leaves unavailable progress blank")
     partial.filament.extruder_map_table[1] = 1
     simulate(partial)
@@ -382,13 +388,14 @@ func exercise_widget():
     await settle()
     check(camera.is_visible_in_tree() and camera.get_global_rect().is_equal_approx(action),
         "The camera stays in the same place between jobs")
-    check(state.text=="Ready" and diagram.is_visible_in_tree() and not diagram.is_processing() and not marker.visible
+    check(state.text=="Ready" and diagram.is_visible_in_tree() and not diagram.is_processing() and not highlighted.call(3)
         and "Spool 2 · PETG · #27B4E2" in widget.tooltip_text,
         "The widget shows loaded spools while the printer is idle")
     simulate({"state":"complete","filament":fixture.filament,"head":fixture.head})
     check(progress.text=="100%" and not diagram.is_processing(),"The last spool stops when the print finishes")
     simulate({"error":"Printer unavailable."})
-    check(state.text=="Offline" and not diagram.is_processing() and not marker.visible and not progress.visible,
+    check(state.text=="Offline" and not diagram.is_processing() and not highlighted.call(3) and not progress.visible
+        and not meter.visible,
         "An offline printer clears old progress and filament")
     simulate(fixture)
     await settle()
