@@ -59,7 +59,7 @@
 .fairy-sprite b{left:auto;right:96%;transform-origin:bottom right;border-radius:14% 100% 6% 100%}
 @keyframes fairy-beat{to{scale:.52 .84}}
 @keyframes fairy-pull{0%,8%,26%,74%,90%,100%{transform:none}16%,82%{transform:translateY(9%) rotate(-7deg)}20%{transform:translateY(-6%) rotate(7deg)}}
-@keyframes fairy-cork{0%,16%,83%,100%{transform:none}20%,78%{transform:translate(-440%,-180%) rotate(-32deg)}}
+@keyframes fairy-cork{0%,16%,83%,100%{transform:none}20%,78%{transform:translate(-620%,10%) rotate(-32deg)}}
 @keyframes fairy-call{0%,10%,100%{box-shadow:0 0 6px var(--cue-gold)}4%,14%{box-shadow:0 0 16px 5px var(--cue-petal)}}
 @keyframes fairy-flight{0%,18%,80%,100%{transform:scale(.42)}22%,76%{transform:translateY(-135%) scale(.23)}27%{transform:translate(80%,-315%)}34%,46%{transform:translate(56%,-290%) scale(1.35)}57%{transform:translate(-121%,-406%)}64%{transform:translate(-254%,-306%)}70%{transform:translate(-83%,-334%)}}
 @keyframes cue-listen{0%,44%,93%{rotate:0deg}55%,79%{rotate:9deg}}
