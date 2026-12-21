@@ -49,6 +49,11 @@ func _trip(to: String, record := false) -> void:
             "Office uses the relay and the open island uses the rocket (%s to %s)"%[from,to])
         check(not relay or not is_instance_valid(plugin._trip) or not plugin._trip.visible,
             "Keep the rocket out of the Office transfer")
+        if relay:
+            var pad = stage.travel_director
+            check(pad._screen.is_visible_in_tree() and pad._field.is_visible_in_tree()
+                and pad._sparks.multimesh.instance_count>0 and pad._sparks.is_visible_in_tree(),
+                "The transfer draws the refractive lens, column and ice particles together")
     var footage := from+"-"+to if relay else to
     while game.busy and Time.get_ticks_msec()<deadline:
         if _film:
@@ -82,6 +87,10 @@ func _trip(to: String, record := false) -> void:
         print("MOON draw pipeline compilations during flight ",int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))-compilations)
         print("MOON flight to %s %.2fs p95 %.2f ms max %.2f ms at %.2fs" % [to,(previous-start)*.000001,frames[int(.95*frames.size())],slowest,phase])
     check(not game.busy and game.locations.current()==to,"Travel to "+to)
+    if relay and animated:
+        var pad = game.plugins.plugin(ID)._relay
+        check(not pad._screen.is_visible_in_tree() and not pad._sparks.is_visible_in_tree(),
+            "Transfer effects stop after landing")
     if to!="moon": check(stage.camera.attributes==stage.light.lens,"Restore the destination camera lens")
     check(animated == (not U.reduced_motion),"Flight respects reduced motion")
     check(not stage.travel_director and stage.player.visible and stage.player.scale.is_equal_approx(Vector3.ONE),
@@ -122,6 +131,17 @@ func exercise() -> void:
     var stage = game.stage
     check(db.area=="bay" and not db.objects.has("moon_home"),"No buildings until the first visit")
     check(game.locations.options().any(func(e):return e.id=="moon"),"Moon is installed")
+    if _film and "--comets" in args:
+        db.settings.merge({"quality":3,"cinematic":true,"focus":true},true)
+        stage.apply_graphics()
+        await game.locations.choose("moon")
+        for layer: CanvasLayer in game.find_children("*","CanvasLayer",true,false): layer.hide()
+        for i in 646:
+            await RenderingServer.frame_post_draw
+            root.get_texture().get_image().save_jpg(OUT+"moon-comets-%03d.jpg"%i,.985)
+            await process_frame
+        await done()
+        return
     if _film and "--office" in args:
         await game.locations.choose("office")
         await _trip("moon")
@@ -210,20 +230,30 @@ func _check_comets() -> void:
     var stage = game.stage
     var sky: MeshInstance3D = stage.surface.get_node("Firmament")
     var pass_by = stage.surface._heavens.get_script().new()
+    var dust: MultiMeshInstance3D = sky.get_node("CometDust")
     pass_by.advance(sky,stage.camera,1.5)
     var first: Vector4 = sky.material_override.get_shader_parameter("comet")
     var axes: Basis = sky.material_override.get_shader_parameter("comet_axes")
+    var birth: Vector4 = dust.material_override.get_shader_parameter("passage")
     stage.orbit += .38
     stage.snap_view()
     pass_by.advance(sky,stage.camera,2.)
     check(pass_by._duration>=6. and axes==sky.material_override.get_shader_parameter("comet_axes"),
         "The slow comet stays anchored to the sky while the view turns")
+    var now: Vector4 = dust.material_override.get_shader_parameter("passage")
+    check(dust.visible and dust.multimesh.use_custom_data and now.y>birth.y
+        and now==sky.material_override.get_shader_parameter("passage")
+        and axes==dust.material_override.get_shader_parameter("comet_axes"),
+        "The fragments advance on the same flight clock and sky axes as the nucleus")
     stage.orbit -= .38
     stage.snap_view()
     pass_by.advance(sky,stage.camera,10.)
+    check(not dust.visible,"No particle draw between flybys")
     pass_by.advance(sky,stage.camera,.7-pass_by._age)
     var second: Vector4 = sky.material_override.get_shader_parameter("comet")
     check(first.z*second.z<0. and not is_equal_approx(first.w,second.w),"Successive comets vary direction and slope")
+    var track: Vector3 = dust.material_override.get_shader_parameter("track")
+    check(dust.visible and second.z*track.x>0.,"The ice trail changes course with the second comet")
 
 
 func _screens() -> void:
@@ -318,5 +348,9 @@ func _house(path: String) -> void:
     game.apply_settings()
     await _trip("moon")
     check(db.player.distance_to(returned)<.04,"Resume the saved Moon position")
+    check(not game.stage.surface.get_node("Firmament/CometDust").visible,"Reduced motion suppresses comet particles")
+    if game.plugins.plugin("puffin.office"):
+        await _trip("office")
+        await _trip("moon")
     check(game.plugins.set_enabled(ID,false)=="" and db.area=="bay" and db.objects.has("qa_beacon"),"Disable safely without losing furnishings")
     check(game.plugins.set_enabled(ID,true)=="" and db.objects.size()==count,"Re-enable without duplicating the outpost")

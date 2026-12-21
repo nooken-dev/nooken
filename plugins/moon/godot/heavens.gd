@@ -1,5 +1,7 @@
 extends RefCounted
 const SPACE := preload("res://plugins/external/moon/space.gdshader")
+const Motes := preload("res://plugins/external/moon/motes.gd")
+const DUST := preload("res://plugins/external/moon/comet_dust.gdshader")
 const LAND := preload("res://plugins/external/moon/earth.svg")
 static var _sphere: SphereMesh
 static var _sequence := 0
@@ -19,6 +21,7 @@ func advance(sky: MeshInstance3D, camera: Camera3D, delta: float) -> void:
     _age += delta
     if _age < 0.: return
     var paint := sky.material_override as ShaderMaterial
+    var dust: Motes = sky.get_node("CometDust")
     if _duration == 0.:
         var index := _sequence
         _sequence += 1
@@ -29,14 +32,20 @@ func advance(sky: MeshInstance3D, camera: Camera3D, delta: float) -> void:
         var viewport := camera.get_viewport().get_visible_rect().size
         _span = clampf(viewport.aspect()*.55,.54,1.45)
         _projection = .5*camera.get_camera_projection().y.y
-        paint.set_shader_parameter("comet_axes",camera.global_basis.transposed()*sky.global_basis)
+        var axes := camera.global_basis.transposed()*sky.global_basis
+        paint.set_shader_parameter("comet_axes",axes)
+        dust.paint.set_shader_parameter("comet_axes",axes)
+        dust.paint.set_shader_parameter("track",Vector3(_side*_span,_slope,_duration))
     var t := clampf(_age/_duration,0.,1.)
     var height := .24+_slope*(t-.5)+.035*sin(PI*t)
     var heading := Vector2(_side*2.*_span,_slope+.035*PI*cos(PI*t)).normalized()
     var head := Vector2(_side*lerpf(-_span,_span,t),height)
     var glow := smoothstep(0.,.11,t)*(1.-smoothstep(.86,1.,t))
     paint.set_shader_parameter("comet",Vector4(head.x,head.y,heading.x,heading.y))
-    paint.set_shader_parameter("passage",Vector4(_projection,_age,glow,_tint))
+    var passage := Vector4(_projection,_age,glow,_tint)
+    paint.set_shader_parameter("passage",passage)
+    dust.paint.set_shader_parameter("passage",passage)
+    dust.visible = glow>0.
     if t>=1.:
         _age = -lerpf(5.5,9.5,_tint)
         _duration = 0.
@@ -49,7 +58,7 @@ static func material() -> ShaderMaterial:
     return sky
 
 
-static func build(parent: Node3D) -> MeshInstance3D:
+static func build(parent: Node3D, warming := false) -> MeshInstance3D:
     var sky := MeshInstance3D.new()
     sky.name = "Firmament"
     if not _sphere:
@@ -61,4 +70,8 @@ static func build(parent: Node3D) -> MeshInstance3D:
     sky.material_override = material()
     sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(sky)
+    var dust := Motes.new(DUST,106.)
+    dust.name = "CometDust"
+    dust.visible = warming
+    sky.add_child(dust)
     return sky

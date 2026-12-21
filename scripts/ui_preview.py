@@ -754,6 +754,7 @@ def game_data(stock):
             "returning": asset(SOURCE / "assets/moon-return.webm"),
             "fromOffice": asset(SOURCE / "assets/office-moon.webm"),
             "toOffice": asset(SOURCE / "assets/moon-office.webm"),
+            "comets": asset(SOURCE / "assets/moon-comets.webm"),
         },
         "office": {
             **json.loads(source(ROOT / "plugins/office/manifest.json")),

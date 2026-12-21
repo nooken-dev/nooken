@@ -32,6 +32,22 @@ const hudShortcutArt=key=>gameData.hudControlSymbols[key]?glyph(gameData.hudCont
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
 const inOffice=()=>values.location==='office'
 const onMoon=()=>values.location==='moon'
+function syncLunarSky(){
+  const existing=$('#scene .lunar-sky')
+  if(!onMoon()||values.lunar!=='landing'||values.motion||guide||view==='builder'){
+    existing?.remove()
+    return
+  }
+  if(existing)return
+  const sky=document.createElement('video')
+  sky.className='lunar-sky'
+  sky.muted=sky.loop=sky.playsInline=true
+  sky.setAttribute('aria-hidden','true')
+  sky.src=gameData.moon.comets
+  $('#scene').append(sky)
+  sky.play().catch(()=>sky.remove())
+}
+systemMotion.addEventListener('change',syncLunarSky)
 const awayFromIsland=()=>values.location!=='island'
 const locationName=()=>onMoon()?gameData.moon.name:inOffice()?gameData.office.name:'Island'
 function artTile(id,finish=0){
@@ -360,6 +376,7 @@ function layout(){
   body.dataset.location=values.location
   body.dataset.floor=values.officeFloor
   body.dataset.lunar=values.lunar
+  syncLunarSky()
   const opacity=id==='watch'?appliedStock('ui.watch.backdrop_opacity'):
     id==='photo'?appliedStock('media.photo.backdrop_opacity'):
     gameData.menu.dialogOpacity[id]??appliedStock('ui.hud.dialog_backdrop_opacity')

@@ -41,7 +41,7 @@ func warm_graphics() -> void:
     show()
 
 
-static func backdrop() -> MeshInstance3D:
+static func noise_field() -> ImageTexture:
     if not _field:
         # The GPU interpolates this repeatable random field. Cloud detail
         # and the star shutter are evaluated at the viewport resolution.
@@ -53,12 +53,16 @@ static func backdrop() -> MeshInstance3D:
         var noise := Image.create_from_data(256,256,false,Image.FORMAT_RGBA8,bytes)
         noise.generate_mipmaps()
         _field = ImageTexture.create_from_image(noise)
+    return _field
+
+
+static func backdrop() -> MeshInstance3D:
     var stars := MeshInstance3D.new()
     stars.mesh = QuadMesh.new()
     stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var paint := ShaderMaterial.new()
     paint.shader = preload("res://plugins/external/moon/transit.gdshader")
-    paint.set_shader_parameter("field",_field)
+    paint.set_shader_parameter("field",noise_field())
     paint.render_priority = -64
     stars.material_override = paint
     return stars
