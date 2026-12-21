@@ -817,6 +817,14 @@ frame.onload = () => {
     check(performancePanel.hidden,'F9 hides Performance')
     function selectComputer(name) {
       const island=doc.body.dataset.view==='hud'
+      if(!doc.querySelector('.workspace-chip')){
+        const choice=doc.createElement('button')
+        choice.dataset.set='desk:'+['Work','Home','Personal'].indexOf(name)
+        doc.body.append(choice)
+        choice.click()
+        choice.remove()
+        return
+      }
       if(island)get('.workspace-chip').click()
       get('[data-dock=projects]').click()
       get('#option-list [aria-label="Switch to '+name+'"]').click()
@@ -832,8 +840,8 @@ frame.onload = () => {
       key:String(number%10),code:'Digit'+number%10,metaKey:true,shiftKey:shift,bubbles:true,cancelable:true
     }))
     check(chips().join()==='1'&&!doc.querySelector('#option-list:popover-open'),'The dock starts with a single inline workspace')
-    check(workspaceChord(2) && chips().join()==='1,2' && doc.body.dataset.view==='desktop' &&
-          get('[data-workspace="2"]').matches('[aria-current=true]'),'A number shortcut selects an empty workspace without a popup')
+    check(workspaceChord(2) && chips().join()==='1' && doc.body.dataset.view==='desktop' &&
+          !doc.querySelector('.workspace-chip[aria-current]'),'A number shortcut selects an empty workspace without adding a dock button')
     check(!doc.querySelector('[data-window-task]'),'Apps from workspace 1 are absent on an empty workspace')
     const desktopPerformance=()=>doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{
       key:'F9',metaKey:true,bubbles:true,cancelable:true
@@ -843,20 +851,28 @@ frame.onload = () => {
           performancePanel.textContent.includes('Received 60/s'),'Super+F9 opens Performance over the desktop')
     desktopPerformance()
     check(performancePanel.hidden,'Super+F9 closes Performance without switching workspaces')
+    get('[data-workspace="1"]').click()
+    workspaceChord(2,true)
+    check(chips().join()==='2' && get('[data-workspace="2"]').matches('[aria-current=true]'),
+          'Moving the only app replaces its former workspace button')
     workspace().click()
     get('#option-list button').click()
     check(doc.activeElement===get('#workspace-name'),'Rename focuses the name field')
     input('#workspace-name','  Island Notes  ')
     get('#workspace-rename [type=submit]').click()
     check(get('[data-workspace="2"]').textContent==='Island Notes','The workspace chip shows the saved name')
-    get('[data-workspace="1"]').click()
-    check(chips().join()==='1','The inactive empty workspace disappears')
     workspaceChord(5,true)
     check(chips().join()==='5' && get('[data-workspace="5"]').matches('[aria-current=true]') &&
           get('.dock-task').dataset.dock==='t3','Moving the only app creates only its numbered destination')
     workspaceChord(2)
+    check(chips().join()==='5','An empty named workspace stays hidden after switching to it')
+    bay.go('launcher',true)
+    input('#launcher-query','calculator')
+    keydown(get('#launcher-query'),'Enter')
     check(chips().join()==='2,5' && get('[data-workspace="2"]').textContent==='Island Notes',
-          'The saved name returns and occupied workspace numbers stay fixed')
+          'Opening a window restores the saved name and preserves occupied workspace numbers')
+    get('[data-desktop-window=closed]').click()
+    check(chips().join()==='5','Closing the last app hides its workspace button')
     get('[data-workspace="5"]').click()
     check(get('[data-window-task]').dataset.dock==='t3'&&!doc.querySelector('.dock-window-workspace'),
           'Switching to an occupied workspace restores its dock apps without a workspace badge')
@@ -889,6 +905,7 @@ frame.onload = () => {
     bay.go('hud',true)
     check(!doc.querySelector('[data-dock=launcher]'),'An open app hides the Launcher button')
     selectComputer('Personal')
+    check(!doc.querySelector('.dock-workspaces'),'A computer without apps has no workspace strip')
     get('[data-dock=launcher]').click()
     check(doc.body.dataset.view === 'launcher','The empty computer offers the Launcher button')
     bay.go('hud',true)
@@ -917,9 +934,11 @@ frame.onload = () => {
     get('[data-dock=launcher]').click()
     input('#launcher-query','calculator')
     keydown(get('#launcher-query'),'Enter')
-    check(!doc.querySelector('[data-dock=launcher]'),'The first launched app hides the Launcher button')
+    check(!doc.querySelector('[data-dock=launcher]') && chips().join()==='1',
+          'The first launched app creates the workspace strip and hides the Launcher button')
     get('[data-desktop-window=closed]').click()
-    check(doc.querySelector('[data-dock=launcher]'),'Closing the last app restores the Launcher button')
+    check(doc.querySelector('[data-dock=launcher]') && !doc.querySelector('.dock-workspaces'),
+          'Closing the last app removes the workspace strip and restores the Launcher button')
     selectComputer('Work')
     for(const [width,height] of [sizes[0],sizes[2]]) {
       frame.width=width

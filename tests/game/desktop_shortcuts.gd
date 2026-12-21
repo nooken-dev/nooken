@@ -108,6 +108,7 @@ func run_desks():
     prefix = ALIAS if legacy else SUPER
     if legacy and not space.keys.alternate(): space.keys.toggle_alternate()
     check(space.layout_name=="dwindle" and space.pages.current()==1,"New desktop starts on Dwindle workspace 1")
+    check(not space.dock.bar.find_child("WorkspaceStrip",true,false),"The dock starts without a workspace strip")
     if not await tap_named(game.ui,"HudLauncher"):return
     await type_query("finder")
     var until := Time.get_ticks_msec()+10000
@@ -139,6 +140,7 @@ func run_desks():
     await keyboard(KEY_ENTER)
     var web := await ready_slot("firefox",owner)
     if web < 0: return
+    check(space.dock.active_workspace_button()!=null,"The first app creates a workspace button")
     check(await title_has(web,"Puffin ready"),"Launcher starts real Firefox with the local test page")
     check(finder.usage.scores().get("app:firefox",0.)>0.,"Opening a live hosted app teaches the Launcher")
     await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
@@ -327,11 +329,19 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(feeds.active==web and a.visible and not space.hidden(web),"A single dock click restores the minimized application")
     var token: String = feeds.info(web).token
     space.pages.rename(1,"Main desk")
-    space.pages.rename(2,"Browser desk")
     await chord(KEY_2,SUPER|SHIFT)
     check(space.pages.current()==2 and space.pages.number(web)==2 and a.visible and not b.visible and not c.visible,"Move and follow changes only one window’s workspace")
     check(space.pages.members()==[web] and feeds.active==web and feeds.info(web).token==token,"The live session survives a workspace move")
     var dock = space.dock
+    if not await tap_named(dock,"Workspace2") or not await tap_named(dock,"NameWorkspace"): return
+    var field := dock.menu.find_child("WorkspaceName",true,false) as LineEdit
+    check(field.has_focus() and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
+        "The workspace name editor fits and focuses its field")
+    field.text = "  Browser desk  "
+    await keyboard(KEY_ENTER)
+    await process_frame
+    check(not dock.menu and db.prefs("settings").desktop_workspaces[space.computer][1] == "Browser desk",
+        "Renaming saves the name separately from the workspace lifetime")
     check(dock._tasks.keys()==[web] and dock.active_workspace_button().text=="Browser desk" and
         dock.bar.find_child("Workspace1",true,false).text=="1",
         "The dock shows only this workspace's app and displays its name on the active button")
@@ -350,25 +360,29 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(dock.active_workspace_button().text=="Main desk" and not dock._tasks.has(web) and dock._tasks.size()==2,
         "Switching back updates the name and replaces the dock apps")
     await chord(KEY_TAB,SUPER|CTRL)
-    check(space.pages.current()==2 and feeds.active==web,"Super+Ctrl+Tab returns to the former workspace")
+    check(space.pages.current()==2 and feeds.active==web and dock.active_workspace_button().text=="Browser desk",
+        "Returning to the former workspace restores its saved name")
     await chord(KEY_1,SUPER|ALT|SHIFT)
     check(space.pages.current()==2 and space.pages.number(web)==1 and space.showing and not game.mode,
         "Sending the last window keeps the active workspace empty and leaves the Launcher closed")
+    check(not dock.bar.find_child("Workspace2",true,false) and dock.bar.find_child("Workspace1",true,false),
+        "Sending the last window removes the empty workspace button immediately")
     await chord(KEY_1,prefix)
     check(a.visible and b.visible and c.visible and not game.mode and not space.dock.bar.find_child("Workspace2",true,false),
         "Workspace 1 restores the live windows and the vacated workspace disappears")
     await chord(KEY_0)
-    check(space.pages.current()==10 and space.showing and not game.mode and space.pages.visible(space.ids(space.computer))==[1,10],
-        "Zero opens an empty workspace ten without creating the intervening workspaces")
+    check(space.pages.current()==10 and space.showing and not game.mode and not dock.active_workspace_button(),
+        "Zero opens an empty workspace ten without adding a workspace button")
     await chord(KEY_ENTER)
     var term := await ready_slot("terminal",space.computer)
-    check(term>=0 and space.pages.current()==10 and game.mode!="quick_find" and not a.visible,"Direct launch shortcuts also work on a new workspace")
+    check(term>=0 and space.pages.current()==10 and game.mode!="quick_find" and not a.visible and dock.active_workspace_button(),
+        "Direct launch adds the workspace button when its first app opens")
     if term>=0:
         await chord(KEY_W)
         var closed_by := Time.get_ticks_msec()+5000
         while space.pages.members() and Time.get_ticks_msec()<closed_by: await pause(.1)
-        check(space.pages.current()==10 and space.pages.members().is_empty() and space.showing and not game.mode,
-            "Closing the last app keeps the current workspace empty")
+        check(space.pages.current()==10 and space.pages.members().is_empty() and space.showing and not game.mode and
+            not dock.active_workspace_button(),"Closing the last app removes the active workspace button")
     await chord(KEY_1)
     desk.focus_screen(web)
     await chord(KEY_L)

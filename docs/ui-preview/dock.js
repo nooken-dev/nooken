@@ -39,8 +39,10 @@ function selectSampleWindow(target){
   deskWindows[desktopIndex()]=target
 }
 
-function visibleWorkspaces(){
-  return [...new Set([workspaceNumber(),...deskOpenWindows().map(window=>window.workspace)])].sort((a,b)=>a-b)
+function visibleWorkspaces(windows=deskOpenWindows(),includeCurrent=true){
+  const pages=new Set(windows.map(window=>window.workspace))
+  if(includeCurrent)pages.add(workspaceNumber())
+  return [...pages].sort((a,b)=>a-b)
 }
 
 function switchWorkspace(number){
@@ -123,8 +125,8 @@ function dockButton(id,title='',art='',kind=''){
     </button>`
 }
 
-function workspaceStrip(island){
-  const tabs=visibleWorkspaces().map(number=>{
+function workspaceStrip(island,windows){
+  const tabs=visibleWorkspaces(windows,false).map(number=>{
     const title=workspaceTitle(number),key=desktopKeyLabel('page'+number),active=!island&&number===workspaceNumber()
     return `<button type="button" class="dock-control workspace-chip" data-workspace="${number}"
       aria-label="${esc(active?title+', active, open workspace options':title)}" data-tooltip="${esc(title+(key?' · '+key:'')+(active?'\nClick for workspace options':''))}"
@@ -178,7 +180,7 @@ function appDock(editing=false,island=view==='hud'){
     if(id==='windows'||dockApp(id))return []
     if(id==='divider')return ['<i class="dock-rule" aria-hidden="true"></i>']
     if(id==='splitter')return [null]
-    if(id==='projects')return [workspaceStrip(island)]
+    if(id==='projects')return windows.length?[workspaceStrip(island,windows)]:[]
     if(id==='hud')return [dockButton(id,'Island',badge('dock_island'),'dock-island')]
     if(id==='window_settings')return [dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))]
     if(id==='launcher')return windows.length?[]:[dockButton(id,'',icon('plus'),'dock-new')]

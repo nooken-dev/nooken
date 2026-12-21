@@ -26,8 +26,9 @@ func _names(owner: String) -> Array:
     return names.slice(0,MAX_WORKSPACES) if names is Array else []
 
 
-func visible(ids: Array[int]) -> Array[int]:
-    var used: Array[int] = [current()]
+func visible(ids: Array[int], include_current := true) -> Array[int]:
+    var used: Array[int] = []
+    if include_current: used.append(current())
     for id in ids:
         var page := number(id)
         if page not in used: used.append(page)
@@ -36,8 +37,9 @@ func visible(ids: Array[int]) -> Array[int]:
 
 
 func prune(used: Array[int]) -> void:
+    var active := current()
     for index in range(1,MAX_WORKSPACES+1):
-        if index in used: continue
+        if index == active or index in used: continue
         var key := _page_key(space.computer,index)
         space.tiles.discard_workspace(key)
         _last_focus.erase(key)
