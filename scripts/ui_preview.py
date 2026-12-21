@@ -134,7 +134,7 @@ METRICS = {
     "menu-nav-width": "BOOK_NAV_WIDTH", "menu-corner": "R_GROUP",
     "tool-height": "TOOL", "tool-icon": "ICON_MD",
     "dialog-gap": "LG", "frame-shadow-softness": "HAIR",
-    "hero-icon": "ICON_HERO", "setup-tile-height": "TILE_MD", "setup-check-size": "ICON_LG",
+    "hero-icon": "ICON_HERO", "setup-tile-height": "TILE_MD", "setup-check-size": "ICON_LG", "setup-plugin-list-height": "EDIT_PAGE",
     "book-margin": "GUTTER", "book-edge": "LG", "book-inset-y": "XXL", "book-inset-x": "SECTION",
     "book-bevel": "SNUG", "book-row-gap": "SM", "book-lift": "GAP", "book-tab": "ROW_MD",
     "book-rail": "HERO", "book-bird": "TILE_SM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
@@ -629,6 +629,8 @@ def game_data(stock):
         "assistantSample": {"models": gd_literal(pip_sample, "MODELS"),
                             "chat": gd_literal(pip_sample, "CHAT_NAME"),
                             "claudeFolder": gd_literal(pip_sample, "CLAUDE_FOLDER")},
+        "setupPluginDefaults": {key.removesuffix("_enabled"): value for key, value in game_settings["plugins"].items()
+                                if key.endswith("_enabled") and isinstance(value, bool)},
         "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],
         "agentRules": {
             "characters": characters, "apps": gd_literal(rules, "APPS"),

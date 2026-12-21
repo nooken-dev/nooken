@@ -13,6 +13,7 @@ const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
+const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
 const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042fc000b0b8201010041000b7c7b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d2c22736f756e64223a22737461725f6368696d65227d"
 
@@ -32,6 +33,7 @@ func _run() -> void:
     var file := FileAccess.open(config, FileAccess.WRITE)
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n")
     file.close()
+    await _initial_plugin_choices(folder)
     OS.set_environment("PUFFIN_GAME_CONFIG", config)
     var profile := folder.path_join("Island")
     await _boot(profile)
@@ -505,6 +507,35 @@ func _has_preview() -> bool:
     for label: Label in _app.ui.overlay.find_children("*","Label",true,false):
         if label.text == "The plugin opened the file." and label.is_visible_in_tree(): return true
     return false
+
+
+func _initial_plugin_choices(folder: String) -> void:
+    var config := folder.path_join("setup.toml")
+    var file := FileAccess.open(config, FileAccess.WRITE)
+    file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n[plugins]\nvisor_enabled = false\n")
+    file.close()
+    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    var profile := folder.path_join("SetupIsland")
+    var selection := {"puffin.watch": false, VISOR: true, ID: true}
+    _check(StartupChoices.save(profile, selection), "First-run setup can write plugin choices before the island exists")
+    await _boot(profile)
+    var stored: Dictionary = _app.db.prefs("settings").get("plugins", {})
+    _check(not _entry("puffin.watch").enabled and not _entry("puffin.watch").active
+        and _entry(VISOR).active, "Setup choices apply before plugin activation and override stock defaults")
+    _check(stored.get("puffin.watch") == false and stored.get(VISOR) == true and not stored.has(ID)
+        and not FileAccess.file_exists(StartupChoices.path(profile)),
+        "Setup choices are saved on the island without granting approval to other packages")
+    _check(_app.plugins.set_enabled("puffin.watch", true).is_empty(), "Settings can change the initial plugin choice")
+    await _app.shutdown()
+    _app.queue_free()
+    await process_frame
+    _check(StartupChoices.save(profile, selection), "Stage a retry of the original setup choices")
+    await _boot(profile)
+    _check(_entry("puffin.watch").active and not FileAccess.file_exists(StartupChoices.path(profile)),
+        "A retry preserves the player's saved plugin choice")
+    await _app.shutdown()
+    _app.queue_free()
+    await process_frame
 
 
 func _boot(profile: String) -> void:

@@ -381,7 +381,24 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .install-note strong{font-size:var(--settings-lead)}
 .install-note p{margin-top:var(--picker-gap)}
 .install-panel .install-note p,.install-panel .install-details{color:var(--ink)}
+.install-plugin-list{
+  display:grid;align-content:start;gap:var(--picker-inset);
+  height:var(--setup-plugin-list-height);overflow:auto;overscroll-behavior:contain;
+  background:var(--face);border:var(--rule) solid var(--card-outline);
+  border-radius:var(--card-corner);padding:var(--picker-inset);scroll-padding:var(--picker-inset)
+}
+.install-plugin-row{
+  --plugin-icon:var(--badge-size);
+  display:grid;grid-template-columns:var(--plugin-icon) minmax(0,1fr) auto;align-items:center;gap:var(--picker-inset)
+}
+.install-plugin-row>:is(.badge,.sym){width:var(--plugin-icon);height:var(--plugin-icon);max-width:none}
+.install-plugin-row>.sym{color:var(--pine-ink)}
+.install-plugin-row strong{font-size:var(--device-body);font-weight:var(--button-weight)}
+.install-panel .install-plugin-description{font-size:var(--device-small);font-weight:var(--reading-weight)}
 .install-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--picker-inset)}
+@media(max-width:500px){
+  .install-plugin-row{--plugin-icon:var(--device-icon-small);gap:var(--icon-gap)}
+}
 body[data-view=install_choice] :is(#brand,#resume,#dock){display:none}
 .launch-sample{
   --launch-font-height:calc(1em * (var(--body-font-ascent) + var(--body-font-descent)));

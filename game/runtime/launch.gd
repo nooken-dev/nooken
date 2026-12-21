@@ -35,6 +35,7 @@ func _launch() -> void:
     if qa_path.is_empty() and session_profile.is_empty() and not Platform.diagnostic_profile(qa_path) \
             and InstallChoice.should_offer(Platform.profile()):
         var choice := InstallChoice.new()
+        choice.profile = Platform.profile()
         add_child(choice)
         await choice.finished
         choice.queue_free()
