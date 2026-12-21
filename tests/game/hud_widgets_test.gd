@@ -41,6 +41,11 @@ func run() -> void:
     check(U.Palette.dark,"Switch the same column to dark appearance")
     await settle()
     _verify_column("dark game theme")
+    var printer_state := widgets.find_child("PrinterWidgetState",true,false) as Label
+    var printer_meter := widgets.find_child("PrinterWidgetProgressBar",true,false) as ProgressBar
+    var printer_fill := printer_meter.get_theme_stylebox("fill") as StyleBoxFlat
+    check(printer_fill.bg_color == printer_state.get_theme_color("font_color"),
+        "The print progress fill stays as legible as the status in the dark game theme")
     await _snap("dark")
     await _collapse("desktop-dark", true)
     await _compact()
@@ -131,7 +136,7 @@ func _watch_motion() -> void:
 
 
 func _sizes() -> void:
-    for width in [168,360,544]:
+    for width in [168,280,360,544]:
         widgets.set_width(width,false)
         await settle()
         _verify_column(str(width))
@@ -147,8 +152,17 @@ func _sizes() -> void:
         await _snap(str(width))
         var extra: Control = widgets.find_child("PrinterWidgetDetail",true,false)
         var camera: Control = widgets.find_child("PrinterWidgetCamera",true,false)
-        check(extra.is_visible_in_tree() == (width == 544) and camera.is_visible_in_tree() == (width >= 360),
+        var art: Control = widgets.find_child("PrinterDiagram",true,false)
+        var slots: Control = widgets.find_child("PrinterWidgetSlots",true,false)
+        var meter: ProgressBar = widgets.find_child("PrinterWidgetProgressBar",true,false)
+        var printer: Button = widgets._cards.printer
+        check(extra.is_visible_in_tree() == (width == 544) and camera.is_visible_in_tree() == (width >= 280)
+            and art.is_visible_in_tree() == (width >= 360),
             "Printer reveals details as more width becomes available")
+        check(slots.is_visible_in_tree() and meter.is_visible_in_tree()
+            and printer.get_global_rect().encloses(slots.get_global_rect())
+            and printer.get_global_rect().encloses(meter.get_global_rect()),
+            "All filament colors and the progress bar fit at width %d" % width)
     widgets.set_width(360)
     await settle()
 

@@ -450,6 +450,24 @@ frame.onload = () => {
       }
       const toggle = get('.widget-collapse'), restore = get('.widget-restore')
       const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
+      const printer = get('.w-printer_camera')
+      check(printer.querySelectorAll('.printer-spools .printer-spool').length === 4 &&
+            printer.querySelector('.printer-track').offsetWidth > 0 &&
+            printer.querySelector('.printer-percent').textContent === '68%',
+            'The printer keeps all four spools and progress visible at '+width)
+      if (width === 1920) {
+        keydown(edge,'Home')
+        check(!printer.querySelector('.u1-art').getBoundingClientRect().width &&
+              !printer.querySelector('.printer-video').offsetWidth &&
+              printer.querySelector('.printer-spools [data-active]').offsetWidth > 0,
+              'Minimum widget width gives the active filament spool room')
+        keydown(edge,'End')
+        check(printer.querySelector('.u1-art').getBoundingClientRect().width > 0 &&
+              printer.querySelector('.machine-extra').offsetWidth > 0 &&
+              printer.querySelector('.printer-video').offsetWidth > 0,
+              'Maximum widget width shows the printer artwork and job details')
+        edge.dispatchEvent(new win.MouseEvent('dblclick',{bubbles:true}))
+      }
       const expanded = column.getBoundingClientRect()
       const resizable = !!edge.offsetHeight
       toggle.focus()

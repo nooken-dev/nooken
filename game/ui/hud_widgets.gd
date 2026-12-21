@@ -349,7 +349,6 @@ func _layout_stack(shown: Array[String], bounds: Rect2) -> void:
             wanted += int(_heights[id].call(width, false))
             continue
         match id:
-            "printer": wanted += U.px(U.TILE_LG) + U.px(U.SECTION)
             "clock": wanted += U.px(U.TILE_SM)
             _: wanted += U.px(U.WIDGET_HEIGHT)
     var small := wanted + _toggle.size.y > bounds.size.y
@@ -364,7 +363,6 @@ func _layout_stack(shown: Array[String], bounds: Rect2) -> void:
         var card := _cards[id]
         var h := U.px(U.HERO) if compact else U.px(U.WIDGET_HEIGHT)
         if _heights.has(id): h = int(_heights[id].call(actual_width, compact))
-        elif id == "printer": h = int(card.custom_minimum_size.y)
         elif id == "clock":
             var content := ceili(_time.get_combined_minimum_size().y)
             if game_style: content += 2 * U.px(U.SM)
