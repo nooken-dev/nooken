@@ -145,7 +145,7 @@ function go(id,replace=false,keyboardActivation=false){
   const entering=closed||guide||view==='index'||replace
   if(id==='hud'){history.length=0;workFocus=true}
   else if(!replace&&(id!==view||guide))history.push(snapshot())
-  if(id==='hud_shortcuts'&&!replace&&view!=='hud'&&view!=='hud_shortcuts'){values.corner=0;hudEditorFocus=''}
+  if(id==='hud_shortcuts'&&!replace&&view!=='hud'&&view!=='hud_shortcuts'&&!(view==='app_key_shortcut'&&shortcutApp.hud)){values.corner=0;hudEditorFocus=''}
   if(id==='camera'&&view!=='camera')resetCamera()
   if(id==='display'&&view!=='display')resetRack()
   if(id==='wire'&&view!=='wire'){wirePan=[0,0];wireCursor=null}
@@ -595,6 +595,7 @@ function key(k){
   if(view==='hud'&&k==='b'){commands.startBuilder();return true}
   if(view==='hud'&&k==='x'&&held>=0){commands.placeHeld();return true}
   const shortcut={Tab:'phone',i:'bag',c:'camera',m:'projects',h:'watch',v:'visor',e:'item',' ':'item',f:'item',t:'islands'}
+  if(shortcut[k]&&desktopShortcuts.has(shortcut[k])&&desktopBinding(shortcut[k])==='off')return false
   if(shortcut[k]&&view==='hud'&&routeAvailable(shortcut[k])){go(shortcut[k]);return true}
   return false
 }

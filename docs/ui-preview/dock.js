@@ -358,13 +358,6 @@ world.addEventListener('keydown',event=>{
   event.preventDefault()
   dockWindowMenu(task)
 })
-document.addEventListener('keydown',event=>{
-  if(event.defaultPrevented||view!=='desktop'||flyout||modal.open||event.target.closest?.('input,textarea,[contenteditable],.desktop-window'))return
-  const id=appForKey(event)
-  if(!id)return
-  event.preventDefault()
-  if(!restoreSampleApp(id))showDemo(launcherEntries().find(item=>item.app===id)?.label||id)
-})
 world.addEventListener('pointermove',event=>{
   const dock=world.querySelector('.app-dock.auto-hide')
   if(!dock)return

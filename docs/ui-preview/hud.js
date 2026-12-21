@@ -40,17 +40,29 @@ document.addEventListener('contextmenu',event=>{
 })
 const tooltipAttr=label=>`data-tooltip="${esc(label)}"`
 const editShortcutTip='Right-click to edit HUD shortcuts'
+function openHudShortcutEditor(corner,id){
+  values.corner=corner
+  hudEditorFocus=id
+  go('hud_shortcuts')
+}
 function openHudContext(event){
   if(event.defaultPrevented||view!=='hud'||guide||!closed||modal.open||flyout)return
   const shortcut=event.target.closest('.hud-corner [data-go],.hud-corner [data-more-hud],.hud-overflow [data-go]')
   const card=event.target.closest('.hud-left [data-widget]')
   if(!shortcut&&!card)return
   event.preventDefault()
-  values.corner=card?2:shortcut.closest('[data-hud-corner]').dataset.hudCorner==='top'?0:1
-  hudEditorFocus=shortcut?.dataset.go||''
-  go('hud_shortcuts')
+  const corner=card?2:shortcut.closest('[data-hud-corner]').dataset.hudCorner==='top'?0:1
+  const id=shortcut?.dataset.go||''
+  if(shortcut?.hasAttribute('data-app-shortcut')){
+    editAppKey(id,shortcutName(id),hudShortcutIcon(id),{corner,id})
+    return
+  }
+  openHudShortcutEditor(corner,id)
 }
 document.addEventListener('contextmenu',openHudContext)
+document.addEventListener('keydown',event=>{
+  if(appContextKey(event)&&event.target.closest?.('[data-app-shortcut]'))openHudContext(event)
+})
 
 const notice=$('#notice')
 const toastControls=['#book .sheet','#book .rail','#brand','#resume','#dock','#hints','dialog[open]',
@@ -120,11 +132,16 @@ function tileButton(id,keyHint='',css='',labelled=false){
   const label=shortcutName(id)
   const titles={phone:'Open your phone',camera:'Take a picture',help:'Controls and shortcuts',
     system_panel:'System tray and controls',build:'Arrange and build',codex:'Pip chat',t3:'T3 Code'}
-  const hotkey=keyHint||({launcher:'Super + Space',codex:'Ctrl + J',t3:'Ctrl + T'})[id]
-  const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+editShortcutTip)
+  const app=['calculator','t3'].includes(id)
+  if(desktopShortcuts.has(id)&&desktopBinding(id)==='off')keyHint=''
+  const hotkey=app?appKey(id):keyHint||({launcher:'Super + Space',codex:'Ctrl + J'})[id]
+  const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+(app?appShortcutHelp:editShortcutTip))
   const key=hudShortcutIcon(id)
   const control=gameData.hudControlSymbols[key]||!badges[key]?' data-control-symbol':''
-  return `<button class="hud-key ${css}" data-go="${id}"${control} aria-label="${esc(titles[id]||label)}" ${tooltipAttr(tip)}>${hudShortcutArt(key)}${labelled?`<span>${esc(label)}</span>`:keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
+  const art=hudShortcutArt(key)
+  return `<button class="hud-key ${css}" data-go="${id}"${control}${app?' data-app-shortcut':''}
+    aria-label="${esc((titles[id]||label)+(app?appKeyTip(id):''))}" ${tooltipAttr(tip)}>${app?appIconWithKey(art,id):art}
+    ${labelled?`<span>${esc(label)}</span>`:keyHint&&!app?'<kbd>'+keyHint+'</kbd>':''}</button>`
 }
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
 function shortcutTileSize(kind){

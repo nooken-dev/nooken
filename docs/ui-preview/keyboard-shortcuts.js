@@ -32,7 +32,7 @@ function translateDesktopChord(chord){
 }
 function desktopBinding(id){
   const row=desktopShortcuts.get(id)
-  return row?shortcutChanges.get(id)??appliedStock(row.path):'off'
+  return row?shortcutChanges.get(id)??(replacedAppActions.has(id)?'off':appliedStock(row.path)):'off'
 }
 function desktopKeyLabel(id){
   const binding=desktopBinding(id)
@@ -222,6 +222,13 @@ function recordDesktopShortcut(row,refresh){
   let pending='off',conflicts=[]
   const record=(chord,others=[])=>{
     for(const other of others)shortcutChanges.set(other.key,'off')
+    if(chord!=='off'){
+      replacedAppActions.delete(row.key)
+      if(row.group!=='Build'){
+        for(const [id,key] of appLaunchShortcuts)if(key===normalizeAppKey(translateDesktopChord(chord)))appLaunchShortcuts.delete(id)
+      }
+      persistAppKeys()
+    }
     if(chord===appliedStock(row.path))shortcutChanges.delete(row.key)
     else shortcutChanges.set(row.key,chord)
     dialog.close()
@@ -234,8 +241,11 @@ function recordDesktopShortcut(row,refresh){
       (other.group==='Build'&&row.group==='Build'||other.group!=='Build'&&row.group!=='Build'||
        (row.group==='Build'?inBuild(other.key):inBuild(row.key)))&&desktopBinding(other.key)!=='off'&&
        translateDesktopChord(desktopBinding(other.key))===translateDesktopChord(chord))
-    if(!conflicts.length){record(chord);return}
-    message.textContent=`${translateDesktopChord(chord).split('+').join(' + ')} is assigned to ${conflicts.map(other=>other.title).join(', ')}. Replace it?`
+    const names=conflicts.map(other=>other.title)
+    const app=row.group!=='Build'&&[...appLaunchShortcuts].find(([,key])=>key===normalizeAppKey(translateDesktopChord(chord)))?.[0]
+    if(app)names.push(launcherEntries().find(item=>item.app===app)?.label||app)
+    if(!names.length){record(chord);return}
+    message.textContent=`${translateDesktopChord(chord).split('+').join(' + ')} is assigned to ${names.join(', ')}. Replace it?`
     replace.hidden=false
     replace.focus()
   }
@@ -269,6 +279,8 @@ function resetDesktopShortcuts(refresh){
   dialog.querySelector('[data-cancel-reset]').onclick=()=>dialog.close()
   dialog.querySelector('[data-confirm-reset]').onclick=()=>{
     shortcutChanges.clear()
+    replacedAppActions.clear()
+    persistAppKeys()
     shortcutPrefix=''
     dialog.close()
     refresh('Default shortcuts restored.')

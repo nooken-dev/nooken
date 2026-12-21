@@ -31,7 +31,7 @@ The development repository is private. The updater uses `gh auth login` credenti
 
 The managed player installs the Puffin Bay MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../platform/linux/mcp/README.md#connect-a-client) to refresh its tool list.
 
-Give an installed app a launch letter by right-clicking its icon in **All apps** or the **Launcher**. You can also select the app and press **Shift + F10**, or choose **App keyboard shortcut** from its dock menu. Save a letter from **A** to **Z** to show it on the app icon. Press the letter when the desktop or an app icon has keyboard focus. Letters stay with your profile across workspaces, and **Remove** frees the letter for another app.
+Right-click an installed app in **All apps**, the **Launcher** or the island HUD to edit its keyboard shortcut. You can also press **Shift + F10** on a selected app or choose **App keyboard shortcut** from its dock menu. Type or record a letter from **A** to **Z** with optional Ctrl, Alt, Shift or Super. If another action uses it, **Replace shortcut** clears that assignment. The shortcut appears on the app icon and works on the island and desktop. On WSLg, **Ctrl + left Alt** can stand in for Super when Windows owns the combination.
 
 ## Wi-Fi and Bluetooth
 

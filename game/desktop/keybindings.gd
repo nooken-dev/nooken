@@ -287,6 +287,13 @@ func assign(id: String, code: int) -> void:
     save()
 
 
+func unassign(ids: Array[String]) -> void:
+    for id: String in ids:
+        _put(id,0)
+        _changes[id] = 0
+    save()
+
+
 func restore() -> void:
     _saved_prefix = 0
     _changes.clear()
@@ -331,11 +338,14 @@ func lookup(event: InputEventWithModifiers, building := false) -> String:
 
 
 func label(code: int) -> String:
-    if not code: return "Unassigned"
-    var physical := translate(code)
+    return physical_label(translate(code))
+
+
+static func physical_label(physical: int, super_name := "Win") -> String:
+    if not physical: return "Unassigned"
     var parts := PackedStringArray()
     for bit in [WIN,CTRL,ALT,SHIFT]:
-        if physical & bit: parts.append("Win" if bit == WIN else ("Shift" if bit == SHIFT else PREFIXES[bit]))
+        if physical & bit: parts.append(super_name if bit == WIN else ("Shift" if bit == SHIFT else PREFIXES[bit]))
     var key := physical & KEY_CODE_MASK
     if BUTTONS.has(key - MOUSE): parts.append(BUTTONS[key - MOUSE])
     else: parts.append(LABELS.get(key,OS.get_keycode_string(key)))

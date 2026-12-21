@@ -50,13 +50,20 @@ func launch_letter() -> bool:
     check(game.mode == "app_library" and library._query.text == "letter","Saving the app letter preserves the search")
     await type_word("p")
     check(game.mode == "app_library" and library._query.text == "letterp","Assigned letters still type in search")
-    await keyboard(KEY_BACKSPACE)
-    library._cards.front().grab_focus()
-    await keyboard(KEY_P)
-    var id := await ready_slot(kind,"shore")
+    space.app_keys.edit(kind)
+    await pause(.3)
+    var chord: LineEdit = game.ui.overlay.find_child("AppShortcutLetter",true,false)
+    chord.text = "Ctrl + Z"
+    chord.text_changed.emit(chord.text)
+    if not await tap_named(game.ui,"SaveAppShortcut"): return false
+    game.close_all()
+    var owner: String = space.launch_owner()
+    await keyboard(KEY_Z,true)
+    var id := await ready_slot(kind,owner)
     if id < 0: return false
     var task: Node = space.dock.find_child("Window"+str(id),true,false)
-    check(task and task.find_child("AppShortcutBadge",true,false),"The same launch letter appears on the running app")
+    var badge: Node = task.find_child("AppShortcutBadge",true,false) if task else null
+    check(badge and badge.get_child(0).text == "⌃Z","The reassigned combination launches from the island and appears on the running app")
     feeds.close_app(id)
     DirAccess.remove_absolute(desktops.path_join("letter-calculator.desktop"))
     await pause(.45)

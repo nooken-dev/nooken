@@ -290,10 +290,12 @@ func _propose(code: int) -> void:
         _message.text = "Choose a modified mouse gesture." if model.rows[_capture].scope in ["drag","wheel"] else "Choose a different key for this action."
         return
     var other := model.conflicts(_capture,code)
-    if other:
+    var app: String = palette.space.app_keys.bound_app(model.translate(code)) if _uses_app_keys() else ""
+    if other or app:
         _pending = code
         var titles := PackedStringArray()
         for action in other: titles.append("“%s”" % model.rows[action].title)
+        if app: titles.append("“%s”" % palette.space.app_keys.Apps.display_name(app))
         _message.text = "%s is already assigned. Replace will clear %s." % [model.label(code)," and ".join(titles)]
         button.show()
         return
@@ -306,9 +308,13 @@ func _replace() -> void:
 
 func _save(code: int) -> void:
     var title: String = model.rows[_capture].title
+    if code and _uses_app_keys(): palette.space.app_keys.clear_app(model.translate(code))
     model.assign(_capture,code)
     _cancel()
     _changed(title + "    ·    " + model.label(code))
+
+func _uses_app_keys() -> bool:
+    return model.rows[_capture].scope not in ["build","drag","wheel"]
 
 
 func _reset_all() -> void:
