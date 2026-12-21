@@ -1,6 +1,7 @@
 extends MeshInstance3D
 const INLAY=preload("res://assets/shaders/inlay.gdshader")
 var material:=ShaderMaterial.new()
+var surface
 var streams:=preload("res://world/streams/streams.gd").new()
 var _painted_heights: Dictionary[Vector2i, float] = {}
 const NATURAL_HEIGHT := .002
@@ -57,8 +58,15 @@ func rebuild(db, extra:Dictionary={}) -> void:
         var start:=vertices.size()
         for corner:Vector2i in CORNERS:
             var point=p+corner
-            vertices.push_back(Vector3(point.x,.008,point.y))
-            normals.push_back(Vector3.UP)
+            var pos:=Vector3(point.x,.008,point.y)
+            if surface:
+                pos.y+=.01
+                var frame:Transform3D=surface.frame(pos)
+                vertices.push_back(frame*pos)
+                normals.push_back(frame.basis.y)
+            else:
+                vertices.push_back(pos)
+                normals.push_back(Vector3.UP)
             uvs.push_back(Vector2(corner))
             colors.push_back(c)
         for n in TRI:indexes.push_back(start+n)

@@ -19,6 +19,7 @@ const MAX_STROKE_POINTS := 256
 const STROKE_SPACING_PIXELS := 2.
 
 var active := false
+var crossing := false
 var target := Vector2.ZERO
 var carried := ""
 
@@ -135,6 +136,9 @@ static func _outline(bay: Bay) -> PackedVector2Array:
 ## Find the first intersection at the actual floor level. In particular,
 ## clicks on the sloping beach and the lower jetty must land where pointed.
 func ground(mouse: Vector2) -> Vector2:
+    if _stage.surface:
+        var hit: Variant = _stage.point(mouse)
+        return Vector2(hit.x,hit.z) if hit != null else Vector2.INF
     var eye: Vector3 = _stage.camera.project_ray_origin(mouse)
     var ray: Vector3 = _stage.camera.project_ray_normal(mouse)
     if ray.y > -.01:
@@ -435,6 +439,11 @@ func _request() -> void:
     _revision = _db.revision
     _pending_since = -1
     _stage.velocity = Vector2.ZERO
+    crossing = _stage.surface != null and not _drawing and not approaching() and _stage.surface.clear_crossing(_origin,target)
+    if crossing:
+        _queue.clear()
+        _route.append(target)
+        return
     if approaching():
         _aim = _position(_subject, _aim)
         if not _aim.is_finite():
@@ -493,6 +502,7 @@ func _poll() -> void:
 
 
 func _stop() -> void:
+    crossing = false
     held = false
     _drawing = false
     _stroke_points.clear()
@@ -632,6 +642,10 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
     if _drawing: _follow_stroke(dt,pos)
     var rate: float = _stage.walking_speed(running)
     var dist := pos.distance_to(_route[_step])
+    var arc := Vector2.ZERO
+    if crossing:
+        arc = _stage.surface.bearing(pos,target)
+        dist = arc.length()
     var turn := _turn_speed(pos, rate)
     while _step + 1 < _route.size():
         var corner := clampf(turn * dt * .7, .028, .085)
@@ -670,7 +684,7 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
     var brake := 12. * dt
     var limit := sqrt(brake * brake + turn * turn + 48. * dist) - brake
     var speed := minf(rate, minf(limit, dist / maxf(dt, .00001)))
-    var direction := pos.direction_to(_route[_step])
+    var direction := arc.normalized() if crossing else pos.direction_to(_route[_step])
     if _drawing and _step+1 < _route.size():
         var next := _route[_step].direction_to(_route[_step+1])
         if direction.dot(next) > .2:
@@ -692,10 +706,10 @@ func _place(at: Vector2, sliding := false) -> void:
     _marker = at
     var height: float = _stage.altitude(at)
     if _level(at,height):
-        _cursor.position = Vector3(at.x,height+.024,at.y)
+        _cursor.transform = _stage.project_pose(Transform3D(Basis.IDENTITY,Vector3(at.x,height+.024,at.y)))
         if _cursor.mesh != _flat_cursor: _cursor.mesh = _flat_cursor
     else:
-        _cursor.position = Vector3.ZERO
+        _cursor.transform = Transform3D.IDENTITY
         _cursor.mesh = _drape(at)
     _cursor.visible = true
     if sliding: return

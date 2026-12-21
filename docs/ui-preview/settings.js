@@ -799,6 +799,8 @@ const plugins=[
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
   {id:'office_settings',key:'officePlugin',label:gameData.office.name,ico:gameData.office.badge,
     summary:gameData.office.description,version:gameData.office.version},
+  {id:'moon_settings',key:'moonPlugin',label:gameData.moon.name,ico:gameData.moon.badge,
+    summary:gameData.moon.description,version:gameData.moon.version},
   {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,ico:'spark',
     summary:gameData.starChime.description,version:gameData.starChime.version},
   samplePlugin,breakwaterPlugin

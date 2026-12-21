@@ -16,6 +16,8 @@ bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
 ```
 
+With Moon staged, run `res://qa/moon_test.gd`. It checks the round trip, great circles, picking, dust, building, a cabin save and reload, reduced motion and disabling the extension. Use `-- --desktop-lab --capture-moon` for GPU captures, High and Cinematic orbits, and both appearances at 1920 × 1080 and 1000 × 654. Add `--bench` for flight timings and draw pipeline compilation counts without per-frame image capture. For the offline preview, run separately with `--fixed-fps 60` before the script and `-- --capture-moon --film` after it. The two JPEG sequences in `target/godot/` are the source for the outbound and return WebM clips.
+
 With Office staged, run `res://qa/office_test.gd` and `res://qa/location_catalog_test.gd` in the same isolated setup. They exercise location controls, both floors, walking, doors, elevators, customization, reloads and asset compatibility. A rendered Office run with `-- --capture-office` also writes both floor backgrounds and light and dark screen captures under the build’s `target/godot/`. The two lobby captures supply `docs/ui-preview/assets/office-{reception,studio}.webp`.
 
 With Hermes staged, run `res://qa/hermes_test.gd` for the visitor, official dashboard action, and local event handling. Add `-- --capture-hermes` to a rendered run for island captures. Run `python3 -m unittest tests.plugins.test_hermes_observer` to check the companion Hermes event writer.

@@ -78,12 +78,26 @@ function toggleWorkFocus(){
 commands.toggleWorkFocus=toggleWorkFocus
 
 const dockPlaces=()=>[{id:'island',name:'Island',art:'dock_island'},
-  ...(values.officePlugin?[{id:'office',name:gameData.office.name,art:'dock_office'}]:[])]
-const spatialAction=()=>values.location==='island'?'View on the island':'View in '+gameData.office.name
+  ...(values.officePlugin?[{id:'office',name:gameData.office.name,art:'dock_office'}]:[]),
+  ...(values.moonPlugin?[{id:'moon',name:gameData.moon.name,art:'dock_moon'}]:[])]
+const spatialAction=()=>onMoon()?'View on the Moon':inOffice()?'View in '+gameData.office.name:'View on the island'
 commands.chooseLocation=id=>{
   if(!dockPlaces().some(place=>place.id===id))return
+  const flight=onMoon()!==(id==='moon')
   switchLocation(id)
   go('hud')
+  document.querySelector('.lunar-flight')?.remove()
+  if(!flight||values.motion)return
+  const clip=document.createElement('video')
+  clip.className='lunar-flight'
+  clip.muted=true
+  clip.playsInline=true
+  clip.setAttribute('aria-hidden','true')
+  clip.src=onMoon()?gameData.moon.outbound:gameData.moon.returning
+  clip.playbackRate=gameplayStock('world.animation.travel_speed')
+  clip.onended=clip.onerror=()=>clip.remove()
+  body.append(clip)
+  clip.play().catch(()=>clip.remove())
 }
 
 function changeDeskWindow(action){

@@ -70,6 +70,9 @@
 :is(.app-dock .dock-island,#option-list[aria-label="Choose location"] .entry):has(>[data-badge=dock_office]){
   --place-fill:var(--dock-office);--place-edge:var(--dock-office-edge)
 }
+:is(.app-dock .dock-island,#option-list[aria-label="Choose location"] .entry):has(>[data-badge=dock_moon]){
+  --place-fill:var(--dock-moon);--place-edge:var(--dock-moon-edge)
+}
 .app-dock .dock-island[aria-disabled=true]{cursor:default;color:var(--desktop-dock-disabled)}
 .app-dock .dock-island[aria-disabled=true]:active{transform:none}
 #option-list[aria-label="Choose location"]{

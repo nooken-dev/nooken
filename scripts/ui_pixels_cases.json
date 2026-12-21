@@ -1198,6 +1198,16 @@
       "web": {"route": "office_settings"}
     },
     {
+      "id": "plugin-moon-settings",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_details",
+        "args": {"plugin": "puffin.moon", "title": "Moon settings"},
+        "assertions": [{"target": "TogglePlugin", "expect": {"visible": true}}]
+      },
+      "web": {"route": "moon_settings"}
+    },
+    {
       "id": "tailscale",
       "category": "Plugins",
       "native": {"page": "tailscale"},

@@ -82,6 +82,7 @@ const pluginSuites = {
     christmas: ['christmas_test'],
     hermes: ['hermes_test'],
     office: ['office_test','location_catalog_test'],
+    moon: ['moon_test','location_catalog_test'],
     snapmaker: ['board_test','devices_test','hud_widgets_test','model_test','plugins_test','services_test'],
     tailscale: ['desktop_preferences_test','hud_widgets_test','tailscale_test']
 }

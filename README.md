@@ -11,7 +11,7 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 | Folder | Contents |
 | --- | --- |
 | [game/](game/) | Godot project, game configuration, runtime, world, gameplay features, interface, and bundled plugins |
-| [plugins/](plugins/) | Independently packaged Christmas, Office, Snapmaker U1, and Tailscale extensions, plus installable themes |
+| [plugins/](plugins/) | Independently packaged Christmas, Office, Moon, Snapmaker U1, and Tailscale extensions, plus installable themes |
 | [platform/](platform/) | Native bridge and Linux, Windows, and macOS integrations |
 | [scripts/](scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](tests/) | Game and platform suites, UI checks, and plugin fixtures |

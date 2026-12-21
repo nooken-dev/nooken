@@ -48,7 +48,7 @@ func remove(id: String) -> void:
 
 func restore() -> void:
     var db = _app.db
-    if not _valid(_saved) or not db.location_areas.has(_saved[0]): return
+    if not _valid(_saved) or not db.location_areas.has(db.region_of(_saved[0])): return
     var id: String = db.location_of(_saved[0])
     var problem: String = _places[id].provider.prepare()
     if problem:
@@ -87,8 +87,44 @@ func choose(id: String, floor_id := "") -> void:
     _app.carry.cancel()
     _app.stage.footpath.cancel()
     _app.busy = true
+    await transition(id, _arrive.bind(entry, floor_id))
+    _app.busy = false
+    _app.toast(_app.db.title(_app.db.area), entry.icon)
+
+
+func flight_provider(id: String):
+    if id == current(): return null
+    for destination in [id, current()]:
+        var provider = _places.get(destination, {}).get("provider")
+        if provider and provider.has_method("travel"): return provider
+    return null
+
+
+# The host owns the save and arrival. A location can animate both sides of
+# the change and call the supplied landing once the old scene is concealed.
+func transition(id: String, land: Callable) -> void:
+    var provider = flight_provider(id)
+    if provider and not GameConfig.preferred(_app.db.settings, "preferences.display", "reduced_motion", false):
+        # Keep the HUD laid out and its textures resident during flight.
+        # Rebuilding every pocket on the landing frame interrupts the reveal.
+        var hud: Control = _app.ui.play
+        hud.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+        hud.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+        hud.modulate.a = 0.
+        await provider.travel(land)
+        hud.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+        hud.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+        hud.create_tween().tween_property(hud,"modulate:a",1.,.16)
+        if _app.feeds.nested: _app.monitors.workspace.refresh_dock()
+        return
     var fade: Control = _app.ui.fade
     await fade.create_tween().tween_property(fade, "modulate:a", 1., .23).finished
+    land.call()
+    await fade.create_tween().tween_property(fade, "modulate:a", 0., .26).finished
+
+
+func _arrive(entry: Dictionary, floor_id: String) -> void:
+    var id: String = entry.id
     if floor_id:
         _app.stage.arrive(floor_id, entry.spawn, PI)
     elif id == "island":
@@ -99,14 +135,11 @@ func choose(id: String, floor_id := "") -> void:
             _app.stage.arrive(saved[0], Vector2(saved[1], saved[2]), saved[3])
         else:
             _app.stage.arrive(entry.area, entry.spawn, PI)
-    await fade.create_tween().tween_property(fade, "modulate:a", 0., .26).finished
-    _app.busy = false
-    _app.toast(_app.db.title(_app.db.area), entry.icon)
 
 
 func _arrived(previous: String, _area: String) -> void:
     if current() == _app.db.location_of(previous): return
     _app.focus_id = ""
     _app.mouse_id = ""
-    _app.ui.refresh_bar()
+    _app.ui.refresh_location_pockets()
     changed.emit()

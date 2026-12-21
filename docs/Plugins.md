@@ -2,7 +2,7 @@
 
 Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
 
-Christmas, Hermes Agent, Office, Snapmaker U1, and Tailscale are optional first-party extensions that can be included when building the game. The [plugin source and packaging guide](../plugins/README.md) explains how to select or build each package.
+Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale are optional first-party extensions that can be included when building the game. The [plugin source and packaging guide](../plugins/README.md) explains how to select or build each package.
 
 **Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Puffin Bay opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose and the phone’s **Updates** reflect Hermes activity.
 
@@ -21,6 +21,8 @@ hermes plugins enable puffin-bay
 Restart a running Hermes gateway to load the observer. Use the matching `HERMES_HOME` when launching Puffin Bay for a non-default Hermes profile. Each delegated subagent gets its own walking Hermes visitor and leaves when its work ends. Hermes approaches you when a question or approval needs a response. Click her or use **E** when **Respond to Hermes** appears to answer in the Webapp. The observer uses [Hermes lifecycle hooks](https://hermesagent.com/docs/developer-guide/observer-hooks) to write a bounded local feed under `plugin-data/puffin-bay/events` for those cues and short redacted reply previews. The full conversation stays in Hermes.
 
 Hermes starts enabled when the extension is included. Set `hermes_enabled = false` under `[plugins]` to default to disabled for profiles without a saved choice. Disabling the Puffin Bay plugin removes the visitor and stops its activity updates.
+
+**Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
 **Office** adds a [two-floor workplace](IslandGuide.md#visit-the-office) to the dock and Travel. It starts enabled when included in the build. To change the initial choice for profiles without a saved preference, set `office_enabled = false` under `[plugins]`. Turning Office off in Settings returns you to Island. Both floors and any items reserved in Pockets stay in your save for the next time you enable Office.
 

@@ -263,7 +263,8 @@ func _ground_plan(p:Vector2,id:="")->Dictionary:
     if id:
         var desk:Dictionary=db.objects[id]
         next.on=id
-        var problem:=Top.locate(stage,p,db.spec(source),db.world_transform(desk),db.spec(id).size,desk.yaw,angle,next)
+        var pose:Transform3D=stage.nodes[id].global_transform if stage.surface else db.world_transform(desk)
+        var problem:=Top.locate(stage,p,db.spec(source),pose,db.spec(id).size,desk.yaw,angle,next)
         if problem:return {"error":problem}
         if db.spec(id).has("shelves"):title=preload("res://runtime/display_levels.gd").name_of(db.spec(id).shelves,next.y)
         else:title="Place on "+db.title(id)

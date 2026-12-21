@@ -3,7 +3,7 @@
 # Hex values accept #RRGGBB or #RRGGBBAA. Saving repaints all roles that use the variable.
 
 [ui.colors]
-# Dock artwork. Both locations share outlines, sunlight, glass or water, and foliage.
+# Dock artwork. Locations share outlines, sunlight, glass or water, and foliage.
 # Both appearances repaint on save.
 dock_island_outline = "#203c41"
 dock_island_sun = "#ffcf54"
@@ -21,6 +21,14 @@ dock_office_surface = "#584695"
 dock_office_edge = "#3c306c"
 dock_office_surface_dark = "#554887"
 dock_office_edge_dark = "#372d60"
+# Moon badge, gray location button and matching menu choice. Repaint on save.
+dock_moon_surface = "#596270"
+dock_moon_edge = "#363f4d"
+dock_moon_surface_dark = "#515a69"
+dock_moon_edge_dark = "#303745"
+dock_moon_silver = "#e3e6eb"
+dock_moon_shadow = "#a2aaba"
+dock_moon_crater = "#808a9c"
 
 # Raised controls, menu frames, focus and field states.
 menu_rim = "#273b3d"

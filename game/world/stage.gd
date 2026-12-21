@@ -41,6 +41,10 @@ var ground:=preload("res://world/floor.gd").new()
 var camera:=Camera3D.new()
 var player:=Actor.new()
 var table:=Node3D.new()
+# Optional location projection. Saves, walking and interaction distances stay
+# in map metres. Render geometry and rays meet in the surface's local frame.
+var surface
+var travel_director
 var room_shell:=Node3D.new()
 var visitors:Dictionary={}
 var interactive_characters: Dictionary[String, Dictionary] = {}
@@ -210,6 +214,7 @@ func reset_walking_view() -> void:
     var outdoors:bool=db.outdoors(db.area)
     pitch=walking_pitch(outdoors)
     zoom=walking_zoom(outdoors)
+    if surface:surface.reset_view()
 
 func _configure_lighting() -> void:
     light.configure()
@@ -228,6 +233,7 @@ func apply_graphics() -> void:
 
 func _update_focus() -> void:
     light.focus(distance,_distance_blur and not editing,work_view.is_empty() and screen_view.is_empty() and not flight.active)
+    if surface:surface.focus_lens(light)
 
 func prepare_travel() -> Node3D:
     # On the first render of a room, the driver can synchronously compile
@@ -314,7 +320,8 @@ func lighting(value:float):
     if christmas: christmas.set_time(night)
     Props.Garden.set_time(night)
     Props.Interiors.set_time(night)
-    light.apply(night,not db.outdoors(db.area))
+    light.apply(night,surface == null and not db.outdoors(db.area))
+    if surface:surface.relight()
     weather.relight()
     ecology.relight(night)
     ground.streams.set_time(night)
@@ -341,8 +348,13 @@ func rebuild():
     rotating.clear()
     sliding.clear()
     carried_by_builder.clear()
+    surface=null
+    table.transform=Transform3D.IDENTITY
+    ground.transform=Transform3D.IDENTITY
+    footpath.transform=Transform3D.IDENTITY
     for child in room_shell.get_children():child.free()
     if not outside:_interior()
+    ground.surface=surface
     ground.rebuild(db)
     for o:Dictionary in db.objects.values():_add(o)
     _connect_roofs()
@@ -381,6 +393,10 @@ func _interior():
     if db.location_areas.has(db.area):
         db.location_areas[db.area].provider.build_interior(self)
         return
+    var provider=db.location_areas.get(db.region_of(db.area),{}).get("provider")
+    if provider and provider.has_method("build_room"):
+        provider.build_room(self)
+        return
     var ext:Vector2=db.dimensions(db.area)
     var obj:Dictionary=db.objects[db.area]
     var style:=int(obj.get("wall_style",obj.style))
@@ -399,6 +415,16 @@ func _interior():
     for x in [-1.5,1.5]:
         _panel("wall",style,Vector2(x,ext.y+.08),PI,.5)
     preload("res://views/windows.gd").fit(self)
+
+func open_door(amount:float,model:Node3D,id:String) -> void:
+    var provider=db.location_areas.get(db.region_of(id),{}).get("provider")
+    if provider and provider.has_method("open_door"):provider.open_door(model,amount)
+    else:Props.Pieces.set_open(model,amount)
+
+func project_pose(pose:Transform3D,on:="")->Transform3D:
+    if not surface:return pose
+    var anchor:Vector3=db.world_transform(db.objects[on]).origin if on else pose.origin
+    return surface.frame(anchor)*pose
 
 func _panel(kind:String,style:int,where:Vector2,rot:float,wide:=1.):
     var obj=Props.make(kind,style)
@@ -453,6 +479,9 @@ func _add(o:Dictionary) -> void:
     var box:=AABB(Vector3(-extent.x*.5,0.,-extent.z*.5),extent)
     if not packed and (o.kind in Props.Interiors.WALL_IDS or o.kind in Props.Holiday.WALL):box.position.z=-.076
     boxes[o.id]={"inv":obj.transform.affine_inverse(),"box":box,"center":obj.transform*box.get_center(),"kind":o.kind,"packed":packed}
+    if surface:
+        obj.transform=project_pose(obj.transform,o.on)
+        boxes[o.id].draw={"inv":obj.transform.affine_inverse(),"center":obj.transform*box.get_center()}
     _prop_queries_dirty=true
     if packed:
         Props.shade(obj,dim[0]+.11,dim[1]+.1,.006)
@@ -467,7 +496,7 @@ func _add(o:Dictionary) -> void:
     if spec.get("roof",false) and hide_roofs:
         hidden[o.id]=1.
         obj.visible=false
-    if extent.y+obj.position.y>=1.13 or spec.get("roof",false) or spec.get("wall",false):
+    if surface or extent.y+obj.position.y>=1.13 or spec.get("roof",false) or spec.get("wall",false):
         blocks[o.id]=boxes[o.id]
         blocks[o.id].occluder=box.grow(.138)
     if o.kind not in Props.OUTDOOR and not o.on and not spec.get("wall",false) and not spec.get("segment",false) and not spec.get("roof",false) and not spec.get("under",false):
@@ -579,7 +608,12 @@ func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
     velocity=velocity.move_toward(input_vector*rate,(_acceleration if input_vector else _braking)*dt)
     var speed:=0.
     var start:Vector2=Vector2(player.position.x,player.position.z) if sit else db.player
-    var dest:=start if sit else _try_move(start,velocity*dt,RADIUS)
+    var dest:=start
+    if not sit:
+        if surface and (not footpath.active or footpath.crossing) and not velocity.is_zero_approx():
+            dest=surface.advance(start,velocity*dt,RADIUS)
+        else:
+            dest=_try_move(start,velocity*dt,RADIUS)
     var intended:=dest
     var outside:bool=db.outdoors(db.area)
     var guests:=visitors.values()
@@ -596,7 +630,7 @@ func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
             _walking_crowd.moved(guest.actor)
     if not sit:
         var travel:Vector2=dest-db.player
-        speed=travel.length()/maxf(dt,.00001)
+        speed=minf(rate,travel.length()/maxf(dt,.00001)) if surface else travel.length()/maxf(dt,.00001)
         if velocity.length()>.06:db.heading=lerp_angle(db.heading,atan2(velocity.x,velocity.y),1.-exp(-_turn_response*dt))
         db.player=dest
         player.position=Vector3(dest.x,altitude(dest),dest.y)
@@ -638,6 +672,7 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     if not action and hands:action="carry"
     player.set_interest(gaze)
     player.pose(speed,action,dt,not sit.is_empty(),_seating.weight)
+    if surface and player.footfall and not sit:surface.footfall(speed)
     if sound and player.footfall and not sit:
         sound.step(underfoot.sample(self,db.player),speed)
     if sound:sound.set_coast(clampf((maxf(absf(db.player.x)-15.,absf(db.player.y)-11.))*.12,0.,1.) if db.outdoors(db.area) else 0.)
@@ -692,9 +727,10 @@ func place_camera(dt:float):
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
     camera.position=look+arm*distance
     camera.look_at(look)
+    if surface:surface.focus()
     _update_focus()
     cut_faces.clear()
-    if not db.outdoors(db.area):
+    if not db.outdoors(db.area) and not surface:
         # A shallow orbit near a corner can put the camera outside two sides
         # at once. Remove those faces even at grazing angles, including trim.
         var direction=Vector2(arm.x,arm.z).normalized()
@@ -745,8 +781,9 @@ func _connect_roofs():
         canopies.append(cluster)
 
 func _in_sightline(data:Dictionary,eye:Vector3,heart:Vector3,shoulder:Vector3)->bool:
-    if eye.distance_squared_to(data.center)>(distance+4.)*(distance+4.):return false
-    var inv:Transform3D=data.inv
+    var draw:Dictionary=data.get("draw",data)
+    if eye.distance_squared_to(draw.center)>(distance+4.)*(distance+4.):return false
+    var inv:Transform3D=draw.inv
     var origin:=inv*eye
     var middle:=inv*heart
     var box:AABB=data.occluder
@@ -760,7 +797,7 @@ func _in_sightline(data:Dictionary,eye:Vector3,heart:Vector3,shoulder:Vector3)->
 # The builder pans freely through structures. Clear only the immediate
 # foreground so ordinary walls and roof panels stay available for picking.
 func _lens_mask(data:Dictionary,eye:Vector3)->float:
-    var local:Vector3=data.inv*eye
+    var local:Vector3=data.get("draw",data).inv*eye
     var box:AABB=data.box
     var closest:=local.clamp(box.position,box.end)
     return 1.-smoothstep(.27,.77,local.distance_to(closest))
@@ -826,6 +863,11 @@ func _occlusion(dt:float):
         for guest:Dictionary in visitors.values():
             _actor_mask(guest.actor,eye,smoothstep(0.,1.,guest.passing._fade))
     var heart=flight.focus if flight.active else player.position+Vector3.UP*.88
+    if surface:
+        var local:=table.transform.affine_inverse()
+        eye=local*eye
+        heart=local*heart
+        shoulder=local.basis*shoulder
     var open:={}
     var ghost:=_scenery_fade
     if flight.active:
@@ -877,6 +919,9 @@ func _occlusion(dt:float):
 
 func tick(dt:float,move:Vector2,running:bool):
     clock+=dt
+    if travel_director:
+        travel_director.advance(dt)
+        return
     if floori(clock-dt)!=floori(clock):Props.Interiors.tick()
     for k in rotating:
         rotating[k].rotate_z(dt*10.6)
@@ -924,6 +969,7 @@ func _visit(id:String,dt:float):
 
 func point(mouse:Vector2,y:=0.) -> Variant:
     var ray=camera.project_ray_normal(mouse)
+    if surface:return surface.point(camera.project_ray_origin(mouse),ray,y)
     return Plane(Vector3.UP,y).intersects_ray(camera.project_ray_origin(mouse),ray)
 
 func _refresh_prop_queries() -> void:
@@ -937,7 +983,7 @@ func _refresh_prop_queries() -> void:
         var center: Vector3 = data.center
         var local: AABB = data.box
         var inverse: Transform3D = data.inv
-        var pose := inverse.affine_inverse()
+        var pose:Transform3D = data.get("draw",data).inv.affine_inverse() if surface else inverse.affine_inverse()
         data.pick_box = local.grow(.032 if data.packed or db.catalog[kind].get("small",false) else .004)
         data.pick_order = order
         order += 1
@@ -957,7 +1003,7 @@ func _refresh_prop_queries() -> void:
         if not data.packed and kind in ["wall","window","fence","arch","roof","rug","snowflake_rug","pear_tree","fir","bush","rock","flowers"]:
             continue
         var entry: bool = db.catalog[kind].get("room",false)
-        var aim := pose * Vector3(0.,0.,2.36) if entry else center
+        var aim:Vector3 = inverse.affine_inverse() * Vector3(0.,0.,2.36) if entry else center
         # Furniture has a squared center cutoff of 8 m². For a room,
         # the 1.84 m use radius is measured from its doorway instead.
         var margin := Vector2.ONE * (1.85 if entry else 2.84)
@@ -973,6 +1019,11 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
     var dir:=lens.project_ray_normal(mouse)
     var mounting:=for_kind=="mount"
     var closest:=1e10
+    if surface:
+        var local:=table.transform.affine_inverse()
+        origin=local*origin
+        dir=local.basis*dir
+        closest=surface.ground_distance(origin,dir)
     var best_order := -1
     var found:=""
     var falling:=vanish.falling
@@ -989,7 +1040,7 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             if for_kind=="segment" and (data.packed or not db.catalog[data.kind].get("segment",false)):continue
             if for_kind=="brush" and not data.packed and data.kind in ["rug","snowflake_rug","roof","wall_frame","wall_cinema"]:continue
             if for_kind=="solid" and not data.packed and data.kind in ["rug","snowflake_rug","roof","flowers"]:continue
-            var inv:Transform3D=data.inv
+            var inv:Transform3D=data.get("draw",data).inv
             var bounds:AABB=data.pick_box
             var start:Vector3=inv*origin
             var ray := inv.basis*dir
@@ -1010,6 +1061,9 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
                 best_order=order
                 found=id
     if not editing and not for_kind:
+        if surface:
+            origin=lens.project_ray_origin(mouse)
+            dir=lens.project_ray_normal(mouse)
         var furniture:=found
         for id in visitors:
             var guest:Dictionary=visitors[id]
@@ -1043,7 +1097,7 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
                 closest = origin.distance_to(hit)
         # The near wall is cut away. Its invisible exit volume must not
         # intercept a click on a visitor walking in through the arch.
-        if not found.begins_with("@") and not db.outdoors(db.area):
+        if not found.begins_with("@") and not db.outdoors(db.area) and not surface:
             var end:Vector2=db.dimensions(db.area)
             var exit_hit=AABB(Vector3(-1,0,end.y-.49),Vector3(2,2.32,.62)).intersects_ray(origin,dir)
             if exit_hit!=null and origin.distance_to(exit_hit)<closest:found="@exit"
@@ -1066,6 +1120,7 @@ func screen_anchor(id:String)->Vector2:
         var data=boxes[id]
         at=data.center if db.catalog[data.kind].get("room",false) else data.center+Vector3.UP*data.box.size.y*.5
         if db.catalog[data.kind].get("room",false):at=nodes[id].transform*Vector3(0.,2.,2.2)
+        if surface:at=nodes[id].to_global(Vector3(0.,2.,2.2) if db.catalog[data.kind].get("room",false) else Vector3.UP*data.box.size.y)
     else:return Vector2(-1000,-1000)
     if sit==id and sit:at=player.position+Vector3.UP*1.79
     if camera.is_position_behind(at):return Vector2(-1000,-1000)
@@ -1076,7 +1131,7 @@ func nearby()->String:
     var best=1.84
     var found:=""
     var at:Vector2=db.player
-    if not db.outdoors(db.area) and at.distance_to(Vector2(0,db.dimensions(db.area).y))<1.68:return "@exit"
+    if not surface and not db.outdoors(db.area) and at.distance_to(Vector2(0,db.dimensions(db.area).y))<1.68:return "@exit"
     for name in visitors:
         var guest:Dictionary=visitors[name]
         if not guest.actor.visible or not guest.passing.selectable():continue
@@ -1186,11 +1241,11 @@ func seat_entry(id:String,slot:=0) -> Vector2:
     var surfaces:Array=Seating.SURFACES.get(item.get("kind",""),[])
     if slot<0 or slot>=surfaces.size():return Vector2.INF
     var surface:Vector3=surfaces[slot]
-    var seat:Node3D=nodes[id]
+    var seat_pose:Transform3D=item.inv.affine_inverse()
     var front:float=item.box.end.z+RADIUS+.045
     var outside:=.31 if surface.x>0. else -.31
     for side in [0.,outside,-outside]:
-        var world:=seat.transform*Vector3(surface.x+side,0.,front)
+        var world:=seat_pose*Vector3(surface.x+side,0.,front)
         var at:=Vector2(world.x,world.z)
         if db.outdoors(db.area) and not bay.can_walk(at):continue
         if db.native.can_stand(db.area,at,RADIUS+.025) and db.native.in_reach(db.area,at,id,at):return at
@@ -1203,7 +1258,7 @@ func settle(id:String,animate:=true,preferred:=0):
     var o:Dictionary=db.objects[id]
     footpath.cancel()
     stand(true)
-    var seat:Node3D=nodes[id]
+    var seat_pose:Transform3D=boxes[id].inv.affine_inverse()
     var pos:=seat_offset(o.kind,player,slot)
     desk_keys=""
     if o.kind in ["chair","desk_chair"]:
@@ -1212,7 +1267,7 @@ func settle(id:String,animate:=true,preferred:=0):
             var item:Dictionary=boxes[key]
             if item.kind!="keyboard":continue
             var center:Vector3=item.center
-            var feet:Vector3=seat.to_local(center)
+            var feet:Vector3=boxes[id].inv*center
             var delta:float=Vector2(feet.x-pos.x,feet.z-pos.z).length()
             if delta<closest and feet.z>pos.z:
                 desk_keys=key
@@ -1224,16 +1279,16 @@ func settle(id:String,animate:=true,preferred:=0):
         at=seat_entry(id,slot)
         if not at.is_finite():
             var front:float=boxes[id].box.end.z+RADIUS+.15
-            var edge:=seat.transform*Vector3(pos.x,0.,front)
+            var edge:=seat_pose*Vector3(pos.x,0.,front)
             at=free_spot(db.area,Vector2(edge.x,edge.z))
         db.player=at
         player.position=Vector3(at.x,altitude(at),at.y)
-    db.heading=seat.rotation.y
+    db.heading=o.yaw
     sit=id
     _seat_id=id
     _seat_slot=slot
     velocity=Vector2.ZERO
-    _seating.begin(player,seat.transform*pos,seat.rotation.y,true,animate)
+    _seating.begin(player,seat_pose*pos,o.yaw,true,animate)
     if not animate:_fit_desk()
 
 func _fit_desk():

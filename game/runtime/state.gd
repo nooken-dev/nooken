@@ -292,7 +292,10 @@ func apply_shared_objects(kinds: Array[String]) -> void:
 func kind_available(kind:String,place:="") -> bool:
     var spec:Dictionary=catalog.get(kind,{})
     if spec.is_empty() or (spec.has("plugin") and not active_plugins.has(spec.plugin)):return false
-    return not spec.has("locations") or location_of(place if place else area) in spec.locations
+    var target := place if place else area
+    if not spec.has("locations"):return true
+    if spec.get("room",false) and objects.has(target) and location_areas.has(region_of(target)):return false
+    return location_of(target) in spec.locations
 
 func item_available(id:String) -> bool:
     if not objects.has(id):return false
@@ -662,10 +665,13 @@ func outdoors(place:String)->bool:
     return place=="bay" or islands.has(place)
 
 func area_available(place:String)->bool:
-    return outdoors(place) or location_areas.has(place) or (objects.has(place) and spec(place).get("room",false))
+    if outdoors(place) or location_areas.has(place):return true
+    if not objects.has(place) or not spec(place).get("room",false):return false
+    var region:String=objects[place].area
+    return outdoors(region) or location_areas.has(region)
 
 func location_of(place:String)->String:
-    return location_areas.get(place,{}).get("location","island")
+    return location_areas.get(region_of(place),{}).get("location","island")
 
 func region_of(place:String)->String:
     return place if outdoors(place) or location_areas.has(place) else objects.get(place,{}).get("area","bay")

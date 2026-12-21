@@ -59,10 +59,10 @@ func route(target:Dictionary)->Route:
     var end:Vector2=target.spot
     if db.area!=target.area:
         var indoors:=0.
-        if not db.outdoors(db.area):
+        if not db.outdoors(db.area) and not db.location_areas.has(db.area):
             indoors+=start.distance_to(app.stage.entrance(db.area))
             start=app.stage.destination(db.area).spot
-        if not db.outdoors(target.area):
+        if not db.outdoors(target.area) and not db.location_areas.has(target.area):
             indoors+=end.distance_to(app.stage.entrance(target.area))
             end=app.stage.destination(target.area).spot
         return Route.FLIGHT if indoors+start.distance_to(end)>=FLIGHT_DISTANCE else Route.DOOR
@@ -129,6 +129,7 @@ func islands(params:Dictionary):
         finder=null
         entry.provider.draw_directory(root)
         return
+    if locations.size()>2:nav=U.row(root,U.MD)
     browse=U.button(nav,"Find island",_browse,U.FACE,U.INK,"find",U.ACTION)
     browse.name="BrowseIslands"
     U.stretch(browse)
@@ -307,7 +308,13 @@ func _depart(target:Dictionary,build:bool,from_map:=false):
     if app.work_focus.active:app.monitors.workspace.set_focus(false)
     if app.mode:app.close_all()
     if db.area!=target.area:_remember_landing()
-    if way==Route.FLIGHT:
+    var destination:String=db.location_of(target.area)
+    var provider=app.locations.current_entry().get("provider")
+    if way==Route.FLIGHT and (app.locations.flight_provider(destination) or (provider and provider.has_method("travel"))):
+        app.busy=true
+        await app.locations.transition(destination,app.stage.land.bind(target))
+        app.busy=false
+    elif way==Route.FLIGHT:
         app.busy=true
         ui.set_play_visible(false)
         app.stage.flight.start(app,target)

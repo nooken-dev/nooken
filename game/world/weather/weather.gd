@@ -132,7 +132,9 @@ func relight() -> void:
     var lighting = _stage.light
     var env: Environment = lighting.env
     var sun: DirectionalLight3D = lighting.daylight
-    lighting.apply(dusk, not outside)
+    # A location with its own sky has already set its light and focus.
+    # Clear the rain uniforms without replacing that lighting with a room.
+    if not _stage.surface: lighting.apply(dusk, not outside)
     if visible_weather:
         var haze := Config.color("world.weather","snow_fog_color",Color("d3e4f1")) if snow else Config.color("world.weather","rain_fog_color",Color("a0bacb"))
         var wash := Config.color("world.weather","snow_light_color",Color("e4eeff")) if snow else Config.color("world.weather","rain_light_color",Color("c6e1f2"))
