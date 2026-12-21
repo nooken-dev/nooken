@@ -13,7 +13,7 @@ const Config := preload("res://config/game_config.gd")
 const MenuBook := preload("res://ui/menu_book.gd")
 const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window",
     "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3",
-    "claude", "claude_chats", "pip_chat", "codex", "chats"]
+    "claude", "claude_chats", "pip_chat", "codex", "chats", "reader"]
 var game_config: Config
 var db=preload("res://runtime/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
