@@ -537,6 +537,11 @@ func _input(event:InputEvent):
     var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     if feeds.nested:
         var workspace = monitors.workspace
+        if event is InputEventKey and workspace.dock.menu_has_focus():
+            if event.is_action_pressed("ui_cancel"):
+                workspace.dock.close_focused_menu()
+                consume()
+            return
         if workspace.keys.handle(event):
             consume()
             return

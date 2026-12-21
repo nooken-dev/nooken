@@ -47,28 +47,37 @@
 .app-dock .dock-island[aria-current]:active{transform:none}
 .app-dock .dock-control[data-dock=focus_mode]{color:var(--active-ink);background:var(--active)}
 .dock-window-workspace{position:absolute;inset:0 auto auto 0;background:var(--tint);color:var(--ink);border-radius:var(--small-corner);padding-inline:var(--library-tight)}
-.dock-workspace-number,.dock-window-workspace{font-size:var(--library-caption)}
+.dock-window-workspace{font-size:var(--library-caption)}
 .dock-task[data-minimized]::after{content:'';position:absolute;bottom:var(--outline);width:var(--icon-size);height:var(--selected-outline);border-radius:var(--small-corner);background:var(--active)}
-.dock-workspace-menu{width:min(480px,calc(100vw - 24px));padding:var(--dialog-gap);background:var(--paper)}
+.dock-workspace-menu{
+  width:min(max(var(--workspace-rename-width),calc(var(--workspace-columns) * (var(--workspace-tile-width) + var(--library-tight)) + 2 * var(--dialog-gap))),calc(100vw - 24px));
+  padding:var(--dialog-gap);background:var(--paper)
+}
 .dock-menu-heading{display:flex;justify-content:space-between;align-items:center;gap:var(--icon-gap);margin-block-end:var(--menu-gap)}
 .dock-menu-heading strong{font-size:var(--library-body);font-weight:var(--weight-heavy,900)}
 .dock-menu-heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}
 .dock-menu-heading .chunk{min-height:var(--compact)}
-.dock-pages{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:var(--library-tight);margin-block-end:var(--library-gap)}
+.dock-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--workspace-tile-width)),1fr));gap:var(--library-tight);margin-block-end:var(--library-gap)}
 .dock-workspace-menu .dock-pages .entry{min-height:var(--library-page-button);justify-content:center;margin:0;padding:var(--library-tight);border-radius:var(--small-corner)}
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry{
   background:var(--button-face);border:var(--button-outline) solid var(--control-outline);box-shadow:inset 0 var(--button-bevel) var(--button-lip);
 }
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry small{font-size:var(--library-caption)}
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry>span:not(.option-check){flex:1;text-align:left}
-.dock-workspace-menu .dock-pages .entry>span:not(.option-check){text-align:center}
+.dock-workspace-menu .dock-pages .entry>span:not(.option-check){min-width:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dock-workspace-menu .dock-pages [data-add-workspace]{width:var(--library-page-button);border-radius:50%}
 .dock-workspace-menu .entry span small{display:block;font-weight:600}
 #option-list.dock-workspace-menu .entry[aria-selected=true]{border-color:var(--active-outline);background:var(--active);color:var(--active-ink)}
 .dock-pages .entry[data-occupied]:not([aria-selected=true]){background:var(--tint);color:var(--ink)}
 #option-list[aria-label="Window actions"]{width:max-content;max-width:calc(100vw - 2 * var(--launcher-inset))}
-@media(max-width:460px){.dock-pages{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#workspace-rename{width:min(calc(var(--workspace-rename-width) + 2 * var(--dialog-gap)),calc(100vw - 24px));padding:var(--dialog-gap);background:var(--paper)}
+#workspace-rename form{display:grid;gap:var(--library-gap)}
+#workspace-rename input{width:100%;min-height:var(--action);color:var(--ink);background:var(--button-face);border-radius:var(--small-corner)}
+#workspace-rename .actions{justify-content:flex-end}
 .short :is(.dock-task,.dock-shortcut) .dock-label,.compact .dock-label,.compact .dock-work .sym:last-of-type{display:none}
 .app-dock.short :is(.dock-task,.dock-shortcut),.app-dock.compact :is(.dock-work,.dock-island){min-width:var(--cell);padding:0}
+.app-dock.compact .dock-work{padding-inline:var(--library-tight)}
+.compact .dock-work .dock-label{display:block;max-width:var(--workspace-tile-width)}
 body:has(.app-dock.own-row) :is(.hud-home,.reference-row,#resume){margin-top:max(0px,var(--dock-clearance) + var(--library-tight) - min(var(--phone-top),var(--top-shortcut-top)))}
 body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left){margin-bottom:var(--dock-clearance)}
 .app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) var(--dock-hide-delay)}

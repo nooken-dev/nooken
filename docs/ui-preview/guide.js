@@ -257,7 +257,7 @@ function hud(){
     attentionExample()+
     text('Agent menu','Right-click an agent to open its menu at the pointer. Open the conversation, assign a character, follow, settle, snooze or archive. A helper can link to the parent conversation. A failed task only shows its remaining actions.',
       actions(to('worker_menu','Agent menu','agent'),to('worker_helper','Helper menu','agent'),to('worker_failed','Failed task menu','error')))+
-    text('Dock and windows','Collapse dock labels first when space is tight. Scroll the dock to reach the remaining shortcuts. Right-click a running window for its window actions. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
+    text('Dock and windows','The desktop button shows the active workspace. Open it to add up to ten workspaces with + or choose Rename workspace to name the active one. Enter saves the name and Esc closes the editor. The dock trims long names when space is tight. Scroll to reach the remaining shortcuts. Right-click a running window for its window actions. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
     text('Window appearance','Match the settings and preview panels in size and align their top edges. Stack the preview above the controls on compact screens. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. Preview actions leave the original windows in place.',
       actions(to('window_appearance_stock','Window appearance','window_restore')))

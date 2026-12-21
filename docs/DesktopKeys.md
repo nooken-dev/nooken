@@ -79,6 +79,8 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 | Escape in the app | **Esc** |
 | Leave app fullscreen, then return to the island | **Super + Shift + Esc** |
 
+The dock shows the active workspace by name. A new desktop starts with **Workspace 1**. Open its menu and select **+** to add a workspace, up to ten. Select a tile to switch and choose **Rename workspace** to name the active one. Clear the name to restore its numbered label. Each computer saves its own workspace count and names. Number shortcuts create any missing workspaces through the selected number, and cycling visits the workspaces already created.
+
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 
 Choose a default under **Settings → Desktop & HUD → Window layout**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window layout → Use default** from the dock.

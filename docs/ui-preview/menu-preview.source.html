@@ -661,6 +661,16 @@ dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:non
 <div role="status" id="notice" hidden></div>
 </main><dialog data-ui aria-labelledby="modalTitle"></dialog>
 <div data-ui class="flyout choice-list" id="option-list" popover="manual" role="listbox"></div>
+<div data-ui class="flyout" id="workspace-rename" popover="manual" role="dialog" aria-labelledby="workspace-rename-title">
+  <form>
+    <strong id="workspace-rename-title">Rename workspace</strong>
+    <input id="workspace-name" class="field" aria-label="Workspace name" maxlength="48">
+    <div class="actions">
+      <button type="button" class="chunk" data-workspace-cancel>Cancel</button>
+      <button type="submit" class="chunk primary">Save</button>
+    </div>
+  </form>
+</div>
 <div id="control-tooltip" role="tooltip" popover="manual"></div>
 <template id="sink-template">
   <div class="sink">
