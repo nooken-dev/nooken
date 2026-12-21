@@ -67,6 +67,7 @@ class TestAuthoring(unittest.TestCase):
         env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime), XDG_DATA_HOME=str(root / "data"),
                    XDG_CONFIG_HOME=str(root / "config"), XDG_STATE_HOME=str(root / "state"),
                    PUFFIN_GAME_CONFIG=str(config), PUFFIN_BUILD_REVISION="authoring-qa")
+        self.game_env = env
         self.log = root / "game.log"
         with self.log.open("w") as log, subprocess.Popen(
             [os.environ.get("GODOT", "godot"), "--headless", "--path", project, "--audio-driver", "Dummy"],
@@ -161,6 +162,18 @@ class TestAuthoring(unittest.TestCase):
                 bundle.writestr("plugin.json", json.dumps(manifest))
                 bundle.writestr("shape.glb", glb(0.8))
 
+        stage()
+        manifest["id"] = PLUGIN + ".terminal"
+        stage()
+        terminal = [sys.executable, "-I", "-B", SERVER, "--install-plugin", folder / filename]
+        installed = json.loads(subprocess.check_output(terminal, env=self.game_env, text=True))
+        self.assertTrue(installed["installed"])
+        self.assertFalse(installed["active"])
+        self.assertEqual(installed["id"], manifest["id"])
+        repeat = json.loads(subprocess.check_output(terminal, env=self.game_env, text=True))
+        self.assertEqual(repeat["installed_digest"], installed["digest"])
+        self.assertEqual(list(folder.glob("puffin-install-*.zip")), [])
+        manifest["id"] = PLUGIN
         stage()
         self.assertIn("error", self.call("install_plugin", filename="../" + filename))
         first = self.call("install_plugin", filename=filename)

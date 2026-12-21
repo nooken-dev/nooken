@@ -464,6 +464,8 @@ func arrange() -> void:
 func pick_window(id: int) -> void:
     if not screens.has(id):
         return
+    if not app.allow_host_apps():
+        return
     var info: Dictionary = feeds.info(id)
     if workspace and info.get("state") in ["starting","live"] and not workspace.belongs(info,workspace.computer):
         if not workspace.select_computer(info.get("computer","")): return

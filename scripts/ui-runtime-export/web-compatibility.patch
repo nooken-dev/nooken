@@ -31,10 +31,10 @@
  ; A desktop texture changes every frame. Larger upload tiles reduce copy
 --- a/config/game_config.gd
 +++ b/config/game_config.gd
-@@ -9,6 +9,8 @@
- const FRAGMENTS := "config.d"
+@@ -10,6 +10,8 @@
  const POLL_SECONDS := .35
  const PaletteNames := preload("res://config/palette_names.gd")
+ const Platform := preload("res://desktop/platform.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
 +const OFFLINE_AUDIT_SESSION := {"agent_tools_enabled":false, "tutorial_enabled":false}
  static var _active: GameConfig
@@ -70,7 +70,7 @@
 +
 +
 +func _offline_local_sections() -> Dictionary:
-+    return {"game.session":OFFLINE_AUDIT_SESSION.duplicate()} if _offline_capture() else {}
++    return {"game.session":OFFLINE_AUDIT_SESSION.duplicate()} if Platform.trial() or _offline_capture() else {}
 +
 +
 +func _offline_sections() -> Dictionary:
@@ -213,14 +213,13 @@
      return ""
 --- a/runtime/state.gd
 +++ b/runtime/state.gd
-@@ -13,6 +13,7 @@
- const MAX_POCKETS := 10
- const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
+@@ -16,5 +16,6 @@
+ const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
  const Config := preload("res://config/game_config.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
+ const SharedObjects := preload("res://features/objects/shared_objects.gd")
+ var shared_objects := SharedObjects.new()
  var pocket_slots := 6
-
- var native
 @@ -53,7 +54,9 @@
  var redo_stack: Array = []
 
@@ -294,12 +293,12 @@
      if nested: cursor.setup(native)
 --- a/desktop/platform.gd
 +++ b/desktop/platform.gd
-@@ -4,7 +4,7 @@
+@@ -11,7 +11,7 @@
      return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
 
  static func wayland() -> bool:
 -    return OS.get_name() == "Linux" or hosted()
-+    return OS.get_name() == "Linux" or hosted() or preload("res://offline_sample.gd").omarchy_enabled()
++    return not trial() and (OS.get_name() == "Linux" or hosted() or load("res://offline_sample.gd").omarchy_enabled())
 
  static func profile() -> String:
      if hosted():
@@ -501,11 +500,12 @@
      if folder.remove(file)!=OK:
 --- a/desktop/agent_access.gd
 +++ b/desktop/agent_access.gd
-@@ -3,6 +3,7 @@
+@@ -3,7 +3,8 @@
  ## device actions, account screens and this permission page stay out of reach.
  const U = preload("res://ui/paint.gd")
  const Config = preload("res://config/game_config.gd")
 +const Offline := preload("res://offline_sample.gd")
+ const TutorialAgents := preload("res://ui/tutorial_agents.gd")
  const PANELS := ["phone","app_library","settings","style","tuner","sound_detail","help",
      "islands","projects","corner_desks","corner_preset","computer"]
  const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
