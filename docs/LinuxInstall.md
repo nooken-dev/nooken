@@ -12,7 +12,9 @@ bash platform/linux/install.sh
 
 The installer installs the distribution’s build and runtime packages, provisions Rust and Godot 4.8 as needed, and prepares the managed player. It opens Puffin Bay on Wayland. If you ran setup from a text console or over SSH, open **Puffin Bay** in your app menu once you’re back on your desktop.
 
-- **Use alongside my desktop** opens the island inside your current desktop. Use the app menu or `~/.local/bin/puffin-bay` to launch it again. Your Linux desktop continues to handle login and locking.
+Choose a card and select **Continue**.
+
+- **Alongside your desktop** opens the island inside your current desktop. Use the app menu or `~/.local/bin/puffin-bay` to launch it again. Your Linux desktop continues to handle login and locking.
 - **Boot into Puffin Bay** opens a terminal for system setup. Finish the sudo prompts and return to the game. On the next boot the PC opens the Puffin Bay lock screen. Unlock with the Linux password for the account that ran setup. Use **Super + Ctrl + L** or **Settings → System → Computer settings → Power → Lock** to lock again. The dedicated session also locks after ten minutes of inactivity, when the lid closes, and before suspend. Quitting returns to the text login prompt.
 
 The first-run choice appears before the tutorial on a fresh native Wayland profile. Existing islands go straight to the game. Use the commands below to change the boot mode on an existing installation. WSLg runs alongside Windows.

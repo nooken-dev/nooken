@@ -4,7 +4,13 @@ signal finished
 
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
+const PUFFIN := preload("res://assets/art/menu_puffin.svg")
+
 enum Step { CHOOSE, DEDICATED, READY }
+enum Mode { ALONGSIDE, DEDICATED }
+
+var _mode := Mode.ALONGSIDE
+var _options: Array[Dictionary] = []
 
 var _step := Step.CHOOSE
 var _center: CenterContainer
@@ -67,25 +73,37 @@ func _show(step: Step) -> void:
     if is_instance_valid(_panel):
         _center.remove_child(_panel)
         _panel.queue_free()
-    _panel = U.sheet(_center)
+    _options.clear()
+    _panel = U.sheet(_center, U.PAPER, U.R_DIALOG, U.XXL, U.XXL)
     _resize_panel()
-    var body := U.col(_panel, U.MD)
+    var body := U.col(_panel, U.LG)
     var focus: Button
     match step:
         Step.CHOOSE:
-            _label(body, "How will you use Puffin Bay?", U.HEADING)
-            focus = _action(body, "Use alongside my desktop", _alongside, U.ACTIVE, "desktop")
-            U.wrap(U.txt(body, "Play inside your current Linux desktop.", U.BODY, U.SOFT))
-            _action(body, "Boot into Puffin Bay", _show.bind(Step.DEDICATED), U.FOG, "power")
-            U.wrap(U.txt(body, "Make Puffin Bay your desktop and open it when this PC starts.", U.BODY, U.SOFT))
+            _header(body, "Welcome to Puffin Bay", "Choose how the game opens on this PC.")
+            var options := _flow(body)
+            _option(options, Mode.ALONGSIDE, "Alongside your desktop",
+                "Play as an app in your current Linux desktop.", "desktop")
+            _option(options, Mode.DEDICATED, "Boot into Puffin Bay",
+                "Start this PC at the Puffin Bay lock screen.", "power")
+            _select_mode(_mode)
+            var footer := _flow(body, FlowContainer.ALIGNMENT_END)
+            _action(footer, "Continue", _continue, U.ACTIVE, "right")
+            focus = _options[_mode].button
         Step.DEDICATED:
-            _label(body, "Boot into Puffin Bay", U.HEADING)
-            _label(body, "Setup needs administrator approval. On the next boot, Puffin Bay opens at its lock screen. Use your Linux account password to unlock.")
-            _label(body, "You can switch back to your previous desktop from a Linux terminal.")
-            _open = _action(body, "Open setup terminal", _open_terminal, U.ACTIVE, "terminal")
+            _header(body, "Boot into Puffin Bay", "Setup opens a Linux terminal for administrator approval.")
+            var note := U.row(U.sheet(body, U.WHITE, U.R_CARD, U.MD, U.MD), U.MD)
+            U.glyph(note, "lock", U.ICON_LG)
+            var copy := U.col(note, U.XS)
+            U.stretch(copy)
+            U.txt(copy, "At the next boot", U.LEAD, U.INK, U.HEAVY)
+            _label(copy, "Puffin Bay opens at its lock screen. Unlock with your Linux account password.")
+            _label(body, "You can restore your previous desktop from a Linux terminal.")
+            var footer := _flow(body, FlowContainer.ALIGNMENT_END)
+            _back = _action(footer, "Back", _show.bind(Step.CHOOSE), U.FOG, "back")
+            _action(footer, "Copy setup command", _copy_command, U.FOG, "copy")
+            _open = _action(footer, "Open setup terminal", _open_terminal, U.ACTIVE, "terminal")
             _open.disabled = not FileAccess.file_exists("/usr/bin/foot")
-            _action(body, "Copy setup command", _copy_command, U.FOG, "copy")
-            _back = _action(body, "Back", _show.bind(Step.CHOOSE), U.FOG, "back")
             _command = U.input(body, "Setup command")
             _command.name = "SetupCommand"
             _command.editable = false
@@ -95,9 +113,9 @@ func _show(step: Step) -> void:
             _command.hide()
             focus = _back
         Step.READY:
-            _label(body, "Puffin Bay is ready to boot", U.HEADING)
-            _label(body, "Restart when you’re ready. You can play in this session now.")
-            focus = _action(body, "Continue to the island", finished.emit, U.ACTIVE, "play")
+            _header(body, "Ready for the next boot", "Puffin Bay will open when this PC restarts.")
+            var footer := _flow(body, FlowContainer.ALIGNMENT_END)
+            focus = _action(footer, "Continue to the island", finished.emit, U.ACTIVE, "play")
     _status = U.wrap(U.txt(body, "", U.BODY, U.SOFT))
     _status.hide()
     if step == Step.DEDICATED and _open.disabled:
@@ -109,6 +127,64 @@ func _resize_panel() -> void:
     if not is_instance_valid(_panel): return
     var available := get_viewport().get_visible_rect().size.x - 2 * U.px(U.LG)
     _panel.custom_minimum_size.x = minf(U.px(U.BOOK_WIDTH), available)
+
+
+func _header(parent: Node, title: String, subtitle: String) -> void:
+    var header := U.row(parent, U.LG)
+    var text := U.col(header, U.XS)
+    U.stretch(text)
+    U.wrap(U.txt(text, title, U.DISPLAY, U.HEADING_INK))
+    U.wrap(U.txt(text, subtitle, U.BODY, U.SOFT))
+    U.texture(header, PUFFIN, U.ICON_HERO)
+
+
+func _flow(parent: Node, alignment := FlowContainer.ALIGNMENT_BEGIN) -> HFlowContainer:
+    var flow := HFlowContainer.new()
+    flow.alignment = alignment
+    U.separation(flow, U.MD, &"h_separation")
+    U.separation(flow, U.MD, &"v_separation")
+    parent.add_child(flow)
+    U.stretch(flow)
+    return flow
+
+
+func _option(parent: Node, mode: Mode, title: String, summary: String, symbol: String) -> void:
+    var tile := U.pad(parent, 0, 0)
+    U.stretch(tile, true)
+    U.min_width(tile, U.LIMIT)
+    var button := U.button(tile, "", _select_mode.bind(mode), U.FOG)
+    button.name = "AlongsideDesktop" if mode == Mode.ALONGSIDE else "DedicatedDesktop"
+    button.accessibility_description = summary
+    U.stretch(button, true)
+    U.min_height(button, U.TILE_MD)
+    var copy := U.col(U.pad(tile, U.MD, U.MD), U.SM, BoxContainer.ALIGNMENT_CENTER)
+    var header := U.row(copy, U.SM)
+    var icon := U.glyph(header, symbol, U.ICON)
+    var label := U.wrap(U.txt(header, title, U.LEAD, U.INK, U.HEAVY))
+    U.stretch(label)
+    U.gap(header, U.ICON_LG)
+    var details := U.wrap(U.txt(copy, summary, U.BODY, U.SOFT))
+    _options.append({"button": button, "title": label, "details": details, "icon": icon, "symbol": symbol})
+
+
+func _select_mode(mode: Mode) -> void:
+    _mode = mode
+    for index in _options.size():
+        var option := _options[index]
+        var active := index == mode
+        var ink := U.ACTIVE_INK if active else U.INK
+        U.set_choice(option.button, active)
+        option.button.accessibility_name = option.title.text + (", selected" if active else "")
+        U.font_color(option.title, ink)
+        U.font_color(option.details, ink if active else U.SOFT)
+        U.glyph_icon(option.icon, option.symbol, ink)
+
+
+func _continue() -> void:
+    if _mode == Mode.DEDICATED:
+        _show(Step.DEDICATED)
+    else:
+        _alongside()
 
 
 func _action(parent: Node, words: String, activate: Callable, fill: StringName, symbol: String) -> Button:
@@ -175,7 +251,16 @@ func _check_setup() -> void:
         _message("Setup hasn’t finished. Open the terminal again or copy the setup command.")
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+    if not event is InputEventKey or not is_instance_valid(_panel): return
     if _step == Step.DEDICATED and not _back.disabled and event.is_action_pressed("ui_cancel"):
         get_viewport().set_input_as_handled()
         _show(Step.CHOOSE)
+    elif _step == Step.CHOOSE:
+        if not (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") \
+                or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down")): return
+        var focused := get_viewport().gui_get_focus_owner()
+        if focused != _options[Mode.ALONGSIDE].button and focused != _options[Mode.DEDICATED].button: return
+        get_viewport().set_input_as_handled()
+        _select_mode(Mode.DEDICATED if focused == _options[Mode.ALONGSIDE].button else Mode.ALONGSIDE)
+        _options[_mode].button.grab_focus()
