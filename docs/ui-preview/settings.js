@@ -925,16 +925,8 @@ const lockProviders=['System default','Puffin Bay','Omarchy','Swaylock','Custom 
 values.lockProvider=0
 function lockScreenChoice(){
   return nativeCard('native-lock-choice',
-    nativeLabel('Lock screen','',glyph('lock'),button(lockProviders[values.lockProvider],
-      'data-act="chooseLockScreen" aria-haspopup="listbox" aria-label="Lock screen"','down','tint')),
+    nativeLabel('Lock screen','',glyph('lock'),pickField('lockProvider','Lock screen',lockProviders)),
     hint('Used by the game and by Linux shortcuts and lid actions connected to Puffin Bay.'))
-}
-commands.chooseLockScreen=()=>{
-  const field=content.querySelector('[data-act=chooseLockScreen]')
-  openOptions(field,'Lock screen',lockProviders,values.lockProvider,index=>{
-    values.lockProvider=index
-    render(false,'[data-act=chooseLockScreen]')
-  })
 }
 commands.previewPuffinLock=()=>openDialog('Puffin Bay lock screen',
   `<div class="native-lock-preview">

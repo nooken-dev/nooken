@@ -118,7 +118,7 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .native-power-row{flex:1;align-items:stretch;gap:var(--library-gap);min-height:0}
 .native-power-row>.native-card:first-child{flex:.65}
 .native-lock-choice{flex:none}
-.native-lock-choice .native-label>.chunk{min-width:var(--picker-width)}
+.native-lock-choice .field{justify-content:space-between}
 .native-lock-preview{display:grid;place-items:center;min-height:310px;
   overflow:hidden;background:#0f272b;color:#c7ded5;border-radius:var(--small-corner)}
 .native-lock-prompt{display:grid;justify-items:center;gap:var(--library-tight);text-align:center;padding:var(--dialog-inset);min-width:0}
