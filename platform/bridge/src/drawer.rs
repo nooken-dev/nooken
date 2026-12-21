@@ -25,9 +25,8 @@ use uuid::Uuid;
 use windows::Win32::{
     Foundation::HANDLE,
     Storage::FileSystem::{
-        BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_REPARSE_POINT,
-        FILE_ATTRIBUTE_SYSTEM, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-        FILE_READ_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, GetFileInformationByHandle,
+        BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_SYSTEM, FILE_FLAG_BACKUP_SEMANTICS,
+        FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, GetFileInformationByHandle,
     },
 };
 
@@ -52,16 +51,10 @@ const MAX_FILES: usize = 10_000;
 const MAX_NAMES: usize = 1_500_000;
 const MAX_PATH: usize = 2048;
 #[cfg(windows)]
-const ATTR_MASK: u32 =
-    FILE_ATTRIBUTE_REPARSE_POINT.0 | FILE_ATTRIBUTE_HIDDEN.0 | FILE_ATTRIBUTE_SYSTEM.0;
+const ATTR_MASK: u32 = FILE_ATTRIBUTE_REPARSE_POINT.0 | FILE_ATTRIBUTE_HIDDEN.0 | FILE_ATTRIBUTE_SYSTEM.0;
 
 fn normal(name: &str) -> bool {
-    let base = name
-        .split('.')
-        .next()
-        .unwrap_or("")
-        .trim_end()
-        .to_ascii_uppercase();
+    let base = name.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
     !name.is_empty()
         && name.len() <= 236
         && !name.starts_with(['.', '~', '$'])
@@ -70,13 +63,8 @@ fn normal(name: &str) -> bool {
         && !name
             .chars()
             .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
-        && !matches!(
-            base.as_str(),
-            "NUL" | "CON" | "PRN" | "AUX" | "CLOCK$" | "CONIN$" | "CONOUT$"
-        )
-        && !(base.chars().count() == 4
-            && (base.starts_with("COM") || base.starts_with("LPT"))
-            && base.ends_with(|c: char| c.is_numeric()))
+        && !matches!(base.as_str(), "NUL" | "CON" | "PRN" | "AUX" | "CLOCK$" | "CONIN$" | "CONOUT$")
+        && !(base.chars().count() == 4 && (base.starts_with("COM") || base.starts_with("LPT")) && base.ends_with(|c: char| c.is_numeric()))
 }
 
 fn private(s: &str) -> bool {
@@ -187,51 +175,49 @@ fn allowed(name: &str, dir: bool) -> bool {
         )
     } else {
         let ext = s.rsplit('.').next().unwrap_or("");
-        !matches!(
-            s.as_str(),
-            "desktop.ini" | "thumbs.db" | "ntuser.dat" | "npm-debug.log"
-        ) && !matches!(
-            ext,
-            "pem"
-                | "key"
-                | "keys"
-                | "crt"
-                | "cer"
-                | "der"
-                | "csr"
-                | "asc"
-                | "gpg"
-                | "pfx"
-                | "p12"
-                | "jks"
-                | "kdbx"
-                | "kdb"
-                | "ppk"
-                | "keytab"
-                | "ovpn"
-                | "p8"
-                | "pkcs8"
-                | "licx"
-                | "sqlite"
-                | "sqlite3"
-                | "db"
-                | "db3"
-                | "bak"
-                | "swp"
-                | "tmp"
-                | "part"
-                | "temp"
-                | "pdb"
-                | "dll"
-                | "exe"
-                | "msi"
-                | "o"
-                | "pyc"
-                | "class"
-                | "lnk"
-                | "url"
-                | "appref-ms"
-        )
+        !matches!(s.as_str(), "desktop.ini" | "thumbs.db" | "ntuser.dat" | "npm-debug.log")
+            && !matches!(
+                ext,
+                "pem"
+                    | "key"
+                    | "keys"
+                    | "crt"
+                    | "cer"
+                    | "der"
+                    | "csr"
+                    | "asc"
+                    | "gpg"
+                    | "pfx"
+                    | "p12"
+                    | "jks"
+                    | "kdbx"
+                    | "kdb"
+                    | "ppk"
+                    | "keytab"
+                    | "ovpn"
+                    | "p8"
+                    | "pkcs8"
+                    | "licx"
+                    | "sqlite"
+                    | "sqlite3"
+                    | "db"
+                    | "db3"
+                    | "bak"
+                    | "swp"
+                    | "tmp"
+                    | "part"
+                    | "temp"
+                    | "pdb"
+                    | "dll"
+                    | "exe"
+                    | "msi"
+                    | "o"
+                    | "pyc"
+                    | "class"
+                    | "lnk"
+                    | "url"
+                    | "appref-ms"
+            )
     }
 }
 
@@ -266,8 +252,7 @@ impl Pins {
             .open(path)
             .map_err(|_| TRAVERSAL)?;
         let meta = file.metadata().map_err(|_| TRAVERSAL)?;
-        if !meta.is_dir() || !visible(&meta) || path.canonicalize().map_err(|_| TRAVERSAL)? != path
-        {
+        if !meta.is_dir() || !visible(&meta) || path.canonicalize().map_err(|_| TRAVERSAL)? != path {
             return Err(TRAVERSAL.into());
         }
         self.0.push(file);
@@ -304,8 +289,7 @@ fn plain_file(path: &Path) -> Result<File> {
     }
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: File owns the handle for the entire call. info is writable.
-    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info) }
-        .map_err(|_| INVALID)?;
+    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info) }.map_err(|_| INVALID)?;
     if info.nNumberOfLinks != 1 {
         return Err("Linked files stay outside the drawer.".into());
     }
@@ -323,11 +307,8 @@ fn project(root: &Path, args: &Value) -> Result<(PathBuf, Pins)> {
     if path != root.join("Studio") && path != root.join("Field Notes") {
         let registered = save::prefs(root, "projects", "")?;
         let found = registered.as_object().is_some_and(|all| {
-            all.values().any(|entry| {
-                entry["path"]
-                    .as_str()
-                    .is_some_and(|saved| Path::new(saved) == path)
-            })
+            all.values()
+                .any(|entry| entry["path"].as_str().is_some_and(|saved| Path::new(saved) == path))
         });
         if !found {
             return Err(PROJECT.into());
@@ -344,10 +325,7 @@ fn project(root: &Path, args: &Value) -> Result<(PathBuf, Pins)> {
     if base.starts_with(&folder)
         || folder.starts_with(base.join("Objects"))
         || folder.parent().is_none()
-        || folder
-            .file_name()
-            .and_then(|s| s.to_str())
-            .is_none_or(|name| !allowed(name, true))
+        || folder.file_name().and_then(|s| s.to_str()).is_none_or(|name| !allowed(name, true))
     {
         return Err(PROJECT.into());
     }
@@ -414,9 +392,7 @@ fn scan(ctx: &Context, base: &Path, args: &Value, #[cfg(unix)] pins: &Pins) -> R
             let Some(name) = e.file_name().to_str() else {
                 return false;
             };
-            (ft.is_dir() || ft.is_file())
-                && allowed(name, ft.is_dir())
-                && (!ft.is_dir() || e.metadata().is_ok_and(|m| visible(&m)))
+            (ft.is_dir() || ft.is_file()) && allowed(name, ft.is_dir()) && (!ft.is_dir() || e.metadata().is_ok_and(|m| visible(&m)))
         })
         .build();
     let mut entries = Vec::new();
@@ -442,11 +418,9 @@ fn scan(ctx: &Context, base: &Path, args: &Value, #[cfg(unix)] pins: &Pins) -> R
             return false;
         }
         let file = relative.rsplit('/').next().unwrap_or("");
-        entries.push(
-            json!({"relative":relative,"bytes":meta.len(),"kind":files::classify(file),
+        entries.push(json!({"relative":relative,"bytes":meta.len(),"kind":files::classify(file),
             "pinnable":files::text_file(file) && meta.len() <= 8*1024*1024 && crate::files::relative_path(relative),
-            "ticket":ticket(base,relative,meta)}),
-        );
+            "ticket":ticket(base,relative,meta)}));
         if last.elapsed().as_millis() > 180 {
             ctx.progress(json!({"found":entries.len()}));
             last = Instant::now();
@@ -495,15 +469,10 @@ fn check_contents(file: &mut File, name: &str) -> Result<()> {
         r#"(?im)^[ \t]*(?:-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|(?:export[ \t]+)?["']?(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|aws_secret_access_key|password|private_key)["']?[ \t]*[:=][ \t]*["']?[a-z0-9_+/.\-=]{8,})"#
     ).expect("valid signature"));
     let mut bytes = Vec::new();
-    file.take(64 * 1024)
-        .read_to_end(&mut bytes)
-        .map_err(|_| INVALID)?;
+    file.take(64 * 1024).read_to_end(&mut bytes).map_err(|_| INVALID)?;
     file.rewind().map_err(|_| INVALID)?;
     if pattern.is_match(&String::from_utf8_lossy(&bytes)) {
-        return Err(
-            "This text appears to contain a private key or credential. Choose a different file."
-                .into(),
-        );
+        return Err("This text appears to contain a private key or credential. Choose a different file.".into());
     }
     Ok(())
 }
@@ -537,14 +506,16 @@ fn bring(ctx: &Context, root: &Path, base: &Path, pins: &mut Pins, args: &Value)
     files::bring(ctx, root, name, file, len)
 }
 
-// Optional, explicit low-resolution previews. Return raw pixels so even the
-// small thumbnail needs no image decoder on the rendering thread.
-fn thumbnail(ctx: &Context, base: &Path, pins: &mut Pins, args: &Value) -> Result<Value> {
+/// Returns a bounded preview as raw pixels so the rendering thread can display it directly.
+///
+/// # Errors
+/// Rejects unavailable, changed, unsupported, or oversized files and propagates cancellation.
+fn thumbnail(context: &Context, base: &Path, pins: &mut Pins, arguments: &Value) -> Result<Value> {
     use base64::{Engine, engine::general_purpose::STANDARD};
     use image::ImageDecoder;
     const SKIP: &str = "A preview is unavailable for this photo.";
-    let (name, file, len) = selected(base, pins, args)?;
-    if files::classify(name) != "photo" || len > 32 * 1024 * 1024 {
+    let (name, file, bytes) = selected(base, pins, arguments)?;
+    if files::classify(name) != files::FileKind::Photo || bytes > 32 * 1024 * 1024 {
         return Err(SKIP.into());
     }
     let mut reader = image::ImageReader::new(std::io::BufReader::new(file))
@@ -557,21 +528,19 @@ fn thumbnail(ctx: &Context, base: &Path, pins: &mut Pins, args: &Value) -> Resul
     reader.limits(limits);
     let mut decoder = reader.into_decoder().map_err(|_| SKIP)?;
     let orientation = decoder.orientation().ok();
-    if ctx.cancelled() {
+    if context.cancelled() {
         return Err(CANCELLED.into());
     }
     let image = image::DynamicImage::from_decoder(decoder).map_err(|_| SKIP)?;
-    if ctx.cancelled() {
+    if context.cancelled() {
         return Err(CANCELLED.into());
     }
     let mut resized = image.thumbnail(224, 224);
     if let Some(orientation) = orientation {
-        resized.apply_orientation(orientation)
+        resized.apply_orientation(orientation);
     }
-    let thumb = resized.into_rgba8();
-    Ok(
-        json!({"width":thumb.width(),"height":thumb.height(),"rgba":STANDARD.encode(thumb.into_raw())}),
-    )
+    let thumbnail = resized.into_rgba8();
+    Ok(json!({"width":thumbnail.width(),"height":thumbnail.height(),"rgba":STANDARD.encode(thumbnail.into_raw())}))
 }
 
 fn unused_name(name: &str, occupied: impl Fn(&str) -> Result<bool>) -> Result<String> {
@@ -604,42 +573,43 @@ fn unused_name(name: &str, occupied: impl Fn(&str) -> Result<bool>) -> Result<St
     Err("There is no available name here. Choose another folder.".into())
 }
 
+/// Copies a managed asset into the pinned project without overwriting a destination file.
+///
+/// # Errors
+/// Rejects invalid assets, unavailable paths, and private source contents, and propagates transfer failures.
 #[cfg(windows)]
-fn send(ctx: &Context, root: &Path, base: &Path, pins: &mut Pins, args: &Value) -> Result<Value> {
-    let asset = args["asset"].as_str().ok_or(INVALID)?;
-    if asset.len() != 32 || !asset.bytes().all(|b| b.is_ascii_hexdigit()) {
+fn send(context: &Context, root: &Path, base: &Path, pins: &mut Pins, arguments: &Value) -> Result<Value> {
+    let asset = arguments["asset"].as_str().ok_or(INVALID)?;
+    if asset.len() != 32 || !asset.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err(INVALID.into());
     }
     let objects = root.canonicalize().map_err(|_| INVALID)?.join("Objects");
-    let dir = objects.join(asset);
-    let content = dir.join("content");
-    for folder in [&objects, &dir, &content] {
-        pins.directory(folder)?
+    let asset_directory = objects.join(asset);
+    let stored_files = asset_directory.join("content");
+    for folder in [&objects, &asset_directory, &stored_files] {
+        pins.directory(folder)?;
     }
-    let _meta = plain_file(&dir.join("object.json"))?;
+    let _metadata = plain_file(&asset_directory.join("object.json"))?;
     let source = files::file_path(root, asset)?;
     let name = source
         .file_name()
-        .and_then(|s| s.to_str())
-        .filter(|s| allowed(s, false))
+        .and_then(|filename| filename.to_str())
+        .filter(|filename| allowed(filename, false))
         .ok_or(INVALID)?;
-    let mut file = plain_file(&content.join(name))?;
+    let mut file = plain_file(&stored_files.join(name))?;
     check_contents(&mut file, name)?;
-    let len = file.metadata().map_err(|_| INVALID)?.len();
-    if ctx.cancelled() {
+    let bytes = file.metadata().map_err(|_| INVALID)?.len();
+    if context.cancelled() {
         return Err(CANCELLED.into());
     }
-    let folder = args["folder"].as_str().unwrap_or("");
+    let folder = arguments["folder"].as_str().unwrap_or("");
     let destination = if folder.is_empty() {
         base.to_owned()
     } else {
         pins.walk(base, &segments(folder)?, true)?
     };
     let candidate = unused_name(name, |candidate| {
-        destination
-            .join(candidate)
-            .try_exists()
-            .map_err(|_| TRAVERSAL.into())
+        destination.join(candidate).try_exists().map_err(|_| TRAVERSAL.into())
     })?;
     let path = destination.join(&candidate);
     let relative = path
@@ -648,43 +618,75 @@ fn send(ctx: &Context, root: &Path, base: &Path, pins: &mut Pins, args: &Value) 
         .and_then(Path::to_str)
         .ok_or(TRAVERSAL)?
         .replace('\\', "/");
-    if ctx.cancelled() {
+    if context.cancelled() {
         return Err(CANCELLED.into());
     }
     // Existing export writes a sibling .part, then uses MoveFileW without
     // replacement. A name taken during the copy always wins over our export.
-    files::execute(ctx, root, "export", &json!({"asset":asset,"path":path}))?;
-    Ok(json!({"relative":relative,"bytes":len,"renamed":candidate!=name}))
+    files::export_asset(context, root, &path, asset)?;
+    Ok(json!({"relative":relative,"bytes":bytes,"renamed":candidate!=name}))
 }
 
-pub fn execute(ctx: &Context, root: &Path, args: &Value) -> Result<Value> {
-    if ctx.cancelled() {
+/// Jobs supported by the linked project drawer.
+enum DrawerAction {
+    /// List visible project files and their metadata.
+    Scan,
+    /// Bring a selected project file onto the island.
+    Import,
+    /// Read a small image preview from a selected project file.
+    Thumbnail,
+    /// Send a managed island file to the project folder.
+    Export,
+    /// Return the eligible indices in a filename selection.
+    Filter,
+}
+
+impl DrawerAction {
+    /// Decodes the drawer operation after the project has been validated.
+    ///
+    /// # Errors
+    /// Returns a wire error for a missing or unsupported action name.
+    fn parse(action: Option<&str>) -> std::result::Result<Self, &'static str> {
+        match action {
+            Some("scan") => Ok(Self::Scan),
+            Some("import") => Ok(Self::Import),
+            Some("thumbnail") => Ok(Self::Thumbnail),
+            Some("export") => Ok(Self::Export),
+            Some("filter") => Ok(Self::Filter),
+            _ => Err("Unknown drawer action."),
+        }
+    }
+}
+
+/// Validates the linked project and runs the requested drawer operation.
+///
+/// # Errors
+/// Rejects cancelled jobs, invalid projects, missing or unsupported actions, and rejected file operations.
+pub fn execute(context: &Context, root: &Path, arguments: &Value) -> Result<Value> {
+    if context.cancelled() {
         return Err(CANCELLED.into());
     }
-    let (base, mut pins) = project(root, args)?;
-    match args["action"].as_str() {
-        Some("scan") => scan(
-            ctx,
+    let (base, mut pins) = project(root, arguments)?;
+    match DrawerAction::parse(arguments["action"].as_str())? {
+        DrawerAction::Scan => scan(
+            context,
             &base,
-            args,
+            arguments,
             #[cfg(unix)]
             &pins,
         ),
-        Some("import") => bring(ctx, root, &base, &mut pins, args),
-        Some("thumbnail") => thumbnail(ctx, &base, &mut pins, args),
-        Some("export") => send(ctx, root, &base, &mut pins, args),
-        Some("filter") => {
-            let files = args["files"].as_array().ok_or(INVALID)?;
+        DrawerAction::Import => bring(context, root, &base, &mut pins, arguments),
+        DrawerAction::Thumbnail => thumbnail(context, &base, &mut pins, arguments),
+        DrawerAction::Export => send(context, root, &base, &mut pins, arguments),
+        DrawerAction::Filter => {
+            let files = arguments["files"].as_array().ok_or(INVALID)?;
             let eligible = files
                 .iter()
                 .enumerate()
-                .filter_map(|(index, name)| {
-                    name.as_str().filter(|s| allowed(s, false)).map(|_| index)
-                })
+                .filter_map(|(index, name)| name.as_str().filter(|filename| allowed(filename, false)).map(|_| index))
                 .collect::<Vec<_>>();
             Ok(json!({"eligible":eligible}))
         }
-        _ => Err("Unknown drawer action.".into()),
     }
 }
 
@@ -706,12 +708,7 @@ mod tests {
             let project = temp.path().join("Desk");
             fs::create_dir_all(&project).unwrap();
             fs::create_dir_all(&root).unwrap();
-            save::prefs(
-                &root,
-                "projects",
-                &json!({"studio":{"path":project}}).to_string(),
-            )
-            .unwrap();
+            save::prefs(&root, "projects", &json!({"studio":{"path":project}}).to_string()).unwrap();
             Self {
                 temp,
                 root,
@@ -729,10 +726,7 @@ mod tests {
             execute(&self.ctx, &self.root, &args)
         }
         fn scan(&self) -> Vec<Value> {
-            self.call(json!({"action":"scan"})).unwrap()["entries"]
-                .as_array()
-                .unwrap()
-                .clone()
+            self.call(json!({"action":"scan"})).unwrap()["entries"].as_array().unwrap().clone()
         }
         fn transfer(&self, mut entry: Value) -> Result<Value> {
             entry["action"] = json!("import");
@@ -741,6 +735,16 @@ mod tests {
         fn asset(&self, name: &str, body: &[u8]) -> Value {
             files::bring(&self.ctx, &self.root, name, body, body.len() as u64).unwrap()
         }
+    }
+
+    #[test]
+    fn an_unknown_drawer_action_still_requires_a_linked_project() {
+        let fixture = Fixture::new();
+        assert_eq!(
+            execute(&fixture.ctx, &fixture.root, &json!({"action":"invalid"})).unwrap_err(),
+            PROJECT
+        );
+        assert_eq!(fixture.call(json!({"action":"invalid"})).unwrap_err(), "Unknown drawer action.");
     }
 
     #[test]
@@ -792,9 +796,7 @@ mod tests {
             rows.iter()
                 .all(|m| m["ticket"].is_string() && !m.to_string().contains("never transmit"))
         );
-        let matches = f
-            .call(json!({"action":"scan","search":"SPR sky photos/"}))
-            .unwrap();
+        let matches = f.call(json!({"action":"scan","search":"SPR sky photos/"})).unwrap();
         assert_eq!(matches["entries"][0]["relative"], "Photos/Spring sky.JPEG");
         assert_eq!(matches["entries"].as_array().unwrap().len(), 1);
         assert_eq!(matches["entries"][0]["kind"], "photo");
@@ -808,9 +810,7 @@ mod tests {
     #[test]
     fn real_binary_roundtrip_never_overwrites_any_project_file() {
         let f = Fixture::new();
-        let body = (0..1_300_000)
-            .map(|i| ((i * 13) % 256) as u8)
-            .collect::<Vec<_>>();
+        let body = (0..1_300_000).map(|i| ((i * 13) % 256) as u8).collect::<Vec<_>>();
         f.add("影片/Footage.mov", &body);
         let selection = f.scan().remove(0);
         let prop = f.transfer(selection).unwrap();
@@ -823,22 +823,13 @@ mod tests {
         assert_eq!(out["relative"], "影片/Footage (2).mov");
         assert_eq!(out["renamed"], true);
         assert_eq!(f.call(args).unwrap()["relative"], "影片/Footage (3).mov");
-        assert_eq!(
-            fs::read(f.project.join("影片/Footage (2).mov")).unwrap(),
-            body
-        );
-        assert_eq!(
-            fs::read_to_string(f.project.join("影片/Footage.mov")).unwrap(),
-            "new project edit"
-        );
+        assert_eq!(fs::read(f.project.join("影片/Footage (2).mov")).unwrap(), body);
+        assert_eq!(fs::read_to_string(f.project.join("影片/Footage.mov")).unwrap(), "new project edit");
         let nested = f
             .call(json!({"action":"export","asset":prop["asset"],"folder":"From the game/Clips"}))
             .unwrap();
         assert_eq!(nested["relative"], "From the game/Clips/Footage.mov");
-        assert_eq!(
-            fs::read(f.project.join("From the game/Clips/Footage.mov")).unwrap(),
-            body
-        );
+        assert_eq!(fs::read(f.project.join("From the game/Clips/Footage.mov")).unwrap(), body);
     }
 
     #[test]
@@ -871,22 +862,17 @@ mod tests {
             "foo/drive.lnk",
         ] {
             assert!(
-                f.call(json!({"action":"import","relative":path,"ticket":entry["ticket"]}))
-                    .is_err(),
+                f.call(json!({"action":"import","relative":path,"ticket":entry["ticket"]})).is_err(),
                 "{path}"
             );
             if !path.is_empty() && path != "nul.csv" && path != "foo/drive.lnk" {
                 assert!(
-                    f.call(json!({"action":"export","asset":managed["asset"],"folder":path}))
-                        .is_err(),
+                    f.call(json!({"action":"export","asset":managed["asset"],"folder":path})).is_err(),
                     "{path}"
                 );
             }
         }
-        assert!(
-            f.call(json!({"action":"export","asset":"../settings.json"}))
-                .is_err()
-        );
+        assert!(f.call(json!({"action":"export","asset":"../settings.json"})).is_err());
         let root = f.temp.path();
         let outside = root.join("Other project");
         fs::create_dir_all(&outside).unwrap();
@@ -910,15 +896,9 @@ mod tests {
         f.add("report.txt", "api_key=\"placeholder_only\"");
         assert!(f.transfer(f.scan().remove(0)).is_err());
         let private = f.asset("hidden.pem", b"placeholder");
-        assert!(
-            f.call(json!({"action":"export","asset":private["asset"]}))
-                .is_err()
-        );
+        assert!(f.call(json!({"action":"export","asset":private["asset"]})).is_err());
         let private = f.asset("notes.txt", b"-----BEGIN PRIVATE KEY-----\nplaceholder");
-        assert!(
-            f.call(json!({"action":"export","asset":private["asset"]}))
-                .is_err()
-        );
+        assert!(f.call(json!({"action":"export","asset":private["asset"]})).is_err());
         assert!(!f.project.join("notes.txt").exists());
     }
 
@@ -938,16 +918,9 @@ mod tests {
         #[cfg(windows)]
         use std::os::windows::fs::symlink_dir;
         if symlink_dir(&out, f.project.join("jump")).is_ok() {
-            assert!(
-                f.scan()
-                    .iter()
-                    .all(|m| !m["relative"].as_str().unwrap().starts_with("jump/"))
-            );
+            assert!(f.scan().iter().all(|m| !m["relative"].as_str().unwrap().starts_with("jump/")));
             let prop = f.asset("letter.txt", b"hello");
-            assert!(
-                f.call(json!({"action":"export","asset":prop["asset"],"folder":"jump"}))
-                    .is_err()
-            );
+            assert!(f.call(json!({"action":"export","asset":prop["asset"],"folder":"jump"})).is_err());
             assert!(!out.join("letter.txt").exists());
         }
     }
@@ -990,8 +963,6 @@ mod tests {
         let started = jobs.start(&f.root, "drawer".into(), args).unwrap();
         jobs.cancel(started["id"].as_u64().unwrap());
         drop(jobs);
-        assert!(
-            fs::read_dir(f.root.join("Objects")).map_or(true, |mut rows| rows.next().is_none())
-        );
+        assert!(fs::read_dir(f.root.join("Objects")).map_or(true, |mut rows| rows.next().is_none()));
     }
 }

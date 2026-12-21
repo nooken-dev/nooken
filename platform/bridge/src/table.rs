@@ -3,7 +3,10 @@
 //! atomic writer. Unchanged fields retain their exact original spelling.
 use crate::{files, jobs::Context};
 use serde_json::{Value, json};
-use std::{borrow::Cow, path::Path};
+use std::{
+    borrow::Cow,
+    path::{Path, PathBuf},
+};
 
 type Result<T> = std::result::Result<T, String>;
 const BYTES: usize = 8 * 1024 * 1024;
@@ -11,8 +14,7 @@ const ROWS: usize = 50_000;
 const COLS: usize = 512;
 const CELLS: usize = 250_000;
 const FIELD: usize = 256 * 1024;
-const LIMIT: &str =
-    "Tables opens up to 50,000 rows, 512 columns and 250,000 cells. Try opening the text instead.";
+const LIMIT: &str = "Tables opens up to 50,000 rows, 512 columns and 250,000 cells. Try opening the text instead.";
 const SIZE: &str = "This table is larger than 8 MiB.";
 const CELL_SIZE: &str = "A cell is larger than 256 KiB.";
 const INVALID: &str = "This table contains an invalid value.";
@@ -41,8 +43,7 @@ fn format_error(record: usize) -> String {
 }
 
 fn shape(row_count: usize, width: usize) -> Result<()> {
-    if width == 0 || row_count == 0 || width > COLS || row_count > ROWS || width * row_count > CELLS
-    {
+    if width == 0 || row_count == 0 || width > COLS || row_count > ROWS || width * row_count > CELLS {
         return Err(LIMIT.into());
     }
     Ok(())
@@ -124,10 +125,7 @@ impl<'s> Source<'s> {
                         Cow::Borrowed(body)
                     }
                 } else {
-                    while at < bytes.len()
-                        && bytes[at] != sep
-                        && !matches!(bytes[at], b'\r' | b'\n')
-                    {
+                    while at < bytes.len() && bytes[at] != sep && !matches!(bytes[at], b'\r' | b'\n') {
                         at += 1
                     }
                     Cow::Borrowed(&text[start..at])
@@ -182,14 +180,7 @@ impl<'s> Source<'s> {
         Value::Array(
             self.records
                 .iter()
-                .map(|r| {
-                    Value::Array(
-                        r.fields
-                            .iter()
-                            .map(|f| Value::String(f.value.to_string()))
-                            .collect(),
-                    )
-                })
+                .map(|r| Value::Array(r.fields.iter().map(|f| Value::String(f.value.to_string())).collect()))
                 .collect(),
         )
     }
@@ -235,12 +226,7 @@ impl<'s> Source<'s> {
                 && check.records.len() == rows.len()
                 && check.records.iter().zip(rows).all(|(record, input)| {
                     let row = input.as_array().expect("validated cells");
-                    row.len() == record.fields.len()
-                        && record
-                            .fields
-                            .iter()
-                            .zip(row)
-                            .all(|(a, b)| b.as_str() == Some(&a.value))
+                    row.len() == record.fields.len() && record.fields.iter().zip(row).all(|(a, b)| b.as_str() == Some(&a.value))
                 })
             {
                 return Ok(body);
@@ -249,17 +235,8 @@ impl<'s> Source<'s> {
         Err("Check the delimiters in this table. The island copy is unchanged.".into())
     }
 
-    fn encode_fields(
-        &self,
-        rows: &[Value],
-        origins: Option<&Vec<Value>>,
-        explicit: bool,
-    ) -> Result<String> {
-        let mut out = if self.bom {
-            BOM.to_owned()
-        } else {
-            String::new()
-        };
+    fn encode_fields(&self, rows: &[Value], origins: Option<&Vec<Value>>, explicit: bool) -> Result<String> {
+        let mut out = if self.bom { BOM.to_owned() } else { String::new() };
         let mut width = 0;
         if rows.is_empty() {
             return Err(INVALID.into());
@@ -273,11 +250,7 @@ impl<'s> Source<'s> {
             shape(rows.len(), width)?;
             let original = if let Some(ids) = origins {
                 let id = ids.get(r).and_then(Value::as_i64).ok_or(INVALID)?;
-                if id < 0 {
-                    None
-                } else {
-                    self.records.get(id as usize)
-                }
+                if id < 0 { None } else { self.records.get(id as usize) }
             } else {
                 self.records.get(r)
             };
@@ -297,8 +270,7 @@ impl<'s> Source<'s> {
                 // A final blank record needs explicit quotes in a file
                 // without a trailing line break. Otherwise it disappears.
                 let blank = last && !self.trailing && r > 0 && row.len() == 1 && text.is_empty();
-                let ambiguous =
-                    explicit && (text.contains([',', ';', '\t', '"']) || text.starts_with(BOM));
+                let ambiguous = explicit && (text.contains([',', ';', '\t', '"']) || text.starts_with(BOM));
                 if let Some(prev) = old
                     && prev.value == text
                     && !blank
@@ -339,6 +311,10 @@ impl<'s> Source<'s> {
     }
 }
 
+/// Parses pasted plain text as literal cells, including multiline tab-delimited selections.
+///
+/// # Errors
+/// Rejects oversized or malformed clipboard data and input containing NULs.
 fn paste(text: &str) -> Result<Value> {
     if text.len() > BYTES {
         return Err(SIZE.into());
@@ -357,57 +333,135 @@ fn paste(text: &str) -> Result<Value> {
     Ok(json!({"rows":Source::parse(text,true,true)?.values()}))
 }
 
-pub fn execute(ctx: &Context, root: &Path, args: &Value) -> Result<Value> {
-    let action = args["action"].as_str().unwrap_or("read");
-    if action == "paste" {
-        return paste(args["text"].as_str().ok_or(INVALID)?);
-    }
-    let id = args["asset"].as_str().ok_or(MANAGED)?;
-    let source = files::file_path(root, id)?
-        .canonicalize()
-        .map_err(|_| MANAGED)?;
-    let base = root.canonicalize().map_err(|_| MANAGED)?;
-    if source.parent() != Some(base.join("Objects").join(id).join("content").as_path()) {
-        return Err(MANAGED.into());
-    }
-    let extension = source
-        .extension()
-        .and_then(|v| v.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    if !matches!(extension.as_str(), "csv" | "tsv") {
-        return Err(MANAGED.into());
-    }
-    let tab = extension == "tsv";
-    if action == "duplicate" {
-        let body = Source::draft(&args["style"], tab).encode(args)?;
-        let title = source
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("Table");
-        let title = if title.len() <= 200 { title } else { "Table" };
-        let name = format!("{title} (copy).{extension}");
-        return files::bring(ctx, root, &name, body.as_bytes(), body.len() as u64);
-    }
-    // Build the managed read/write requests here. No path, create flag,
-    // project or relative filename from a UI payload is passed through.
-    let old = files::execute(ctx, root, "read", &json!({"asset":id}))?;
-    if action == "save" && old["hash"] != args["hash"] {
-        return Ok(json!({"conflict":true}));
-    }
-    let source = Source::parse(old["text"].as_str().ok_or(INVALID)?, tab, false)?;
-    match action {
-        "read" => Ok(json!({"rows":source.values(),"style":source.style(),
-            "hash":old["hash"],"name":old["name"],"bytes":old["bytes"]})),
-        "save" => {
-            let text = source.encode(args)?;
-            let write = json!({"asset":id,"text":text,"hash":old["hash"]});
-            match files::execute(ctx, root, "write", &write) {
-                Err(problem) if problem.contains("changed on disk") => Ok(json!({"conflict":true})),
-                result => result,
-            }
+/// A command targeting the clipboard or an existing island table.
+enum TableAction {
+    /// Decode clipboard text without opening an asset.
+    Paste,
+    /// Save the request's rows as a separate island copy.
+    Duplicate,
+    /// Read or edit the contents of the selected table.
+    Edit(EditAction),
+}
+
+/// Operations resolved after opening the table contents.
+#[derive(Clone, Copy)]
+enum EditAction {
+    /// Return the current rows and style.
+    Read,
+    /// Replace the current rows if the caller's version is up to date.
+    Save,
+    /// Report the unsupported action after ordinary asset and format checks.
+    Unknown,
+}
+
+impl TableAction {
+    /// Decodes a wire action. Missing or non-string actions select the default read.
+    fn parse(action: Option<&str>) -> Self {
+        match action {
+            Some("paste") => Self::Paste,
+            Some("duplicate") => Self::Duplicate,
+            Some("read") | None => Self::Edit(EditAction::Read),
+            Some("save") => Self::Edit(EditAction::Save),
+            Some(_) => Self::Edit(EditAction::Unknown),
         }
-        _ => Err("Unknown table action.".into()),
+    }
+}
+
+/// Naming and delimiter conventions of an editable island table.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TableFormat {
+    /// A comma-separated file, with alternate separators allowed for existing data.
+    Csv,
+    /// A file that always uses tabs between cells.
+    Tsv,
+}
+
+impl TableFormat {
+    /// Returns the canonical filename suffix for a copy.
+    fn extension(self) -> &'static str {
+        match self {
+            Self::Csv => "csv",
+            Self::Tsv => "tsv",
+        }
+    }
+}
+
+/// A table asset with a supported suffix and a path within its managed content directory.
+struct TableAsset<'request> {
+    /// The managed asset identifier from the request.
+    asset: &'request str,
+    /// Resolved path used for the table's original filename.
+    path: PathBuf,
+    /// Format selected by the original filename suffix.
+    format: TableFormat,
+}
+
+impl<'request> TableAsset<'request> {
+    /// Resolves an island table and checks that its content path is inside the managed asset directory.
+    ///
+    /// # Errors
+    /// Rejects missing or invalid assets, unsupported suffixes, and content paths outside the asset directory.
+    fn open(root: &Path, arguments: &'request Value) -> Result<Self> {
+        let asset = arguments["asset"].as_str().ok_or(MANAGED)?;
+        let path = files::file_path(root, asset)?.canonicalize().map_err(|_| MANAGED)?;
+        let base = root.canonicalize().map_err(|_| MANAGED)?;
+        if path.parent() != Some(base.join("Objects").join(asset).join("content").as_path()) {
+            return Err(MANAGED.into());
+        }
+        let format = match path.extension().and_then(|extension| extension.to_str()) {
+            Some(extension) if extension.eq_ignore_ascii_case("csv") => TableFormat::Csv,
+            Some(extension) if extension.eq_ignore_ascii_case("tsv") => TableFormat::Tsv,
+            _ => return Err(MANAGED.into()),
+        };
+        Ok(Self { asset, path, format })
+    }
+
+    /// Saves the supplied rows as a new copy using the request's style and the original table format.
+    ///
+    /// # Errors
+    /// Rejects invalid rows and propagates cancellation or storage failures.
+    fn duplicate(&self, context: &Context, root: &Path, arguments: &Value) -> Result<Value> {
+        let body = Source::draft(&arguments["style"], self.format == TableFormat::Tsv).encode(arguments)?;
+        let title = self.path.file_stem().and_then(|stem| stem.to_str()).unwrap_or("Table");
+        let title = if title.len() <= 200 { title } else { "Table" };
+        let name = format!("{title} (copy).{}", self.format.extension());
+        files::bring(context, root, &name, body.as_bytes(), body.len() as u64)
+    }
+
+    /// Reads or saves the selected table. A concurrent change returns the existing conflict response.
+    ///
+    /// # Errors
+    /// Reports invalid table contents, unsupported actions, and any non-conflict file failures.
+    fn edit(&self, root: &Path, arguments: &Value, action: EditAction) -> Result<Value> {
+        let previous = files::read_managed_document(root, self.asset)?;
+        if matches!(action, EditAction::Save) && arguments["hash"].as_str() != Some(previous.hash.as_str()) {
+            return Ok(json!({"conflict":true}));
+        }
+        let source = Source::parse(&previous.text, self.format == TableFormat::Tsv, false)?;
+        match action {
+            EditAction::Read => Ok(json!({"rows":source.values(),"style":source.style(),
+                "hash":previous.hash,"name":previous.name,"bytes":previous.bytes})),
+            EditAction::Save => {
+                let text = source.encode(arguments)?;
+                match files::replace_managed_document(root, self.asset, &previous.hash, &text) {
+                    Err(problem) if problem.contains("changed on disk") => Ok(json!({"conflict":true})),
+                    result => result,
+                }
+            }
+            EditAction::Unknown => Err("Unknown table action.".into()),
+        }
+    }
+}
+
+/// Runs a clipboard or managed table operation requested by the game.
+///
+/// # Errors
+/// Rejects malformed clipboard input, missing or invalid tables, unsupported actions, and storage failures.
+pub fn execute(context: &Context, root: &Path, arguments: &Value) -> Result<Value> {
+    match TableAction::parse(arguments["action"].as_str()) {
+        TableAction::Paste => paste(arguments["text"].as_str().ok_or(INVALID)?),
+        TableAction::Duplicate => TableAsset::open(root, arguments)?.duplicate(context, root, arguments),
+        TableAction::Edit(action) => TableAsset::open(root, arguments)?.edit(root, arguments, action),
     }
 }
 
@@ -415,19 +469,11 @@ pub fn execute(ctx: &Context, root: &Path, args: &Value) -> Result<Value> {
 mod tests {
     use super::*;
     fn import(root: &Path, name: &str, text: &str) -> Value {
-        files::bring(
-            &Context::isolated(),
-            root,
-            name,
-            text.as_bytes(),
-            text.len() as u64,
-        )
-        .unwrap()
+        files::bring(&Context::isolated(), root, name, text.as_bytes(), text.len() as u64).unwrap()
     }
     #[test]
     fn preserve_spelling_bom_escapes_and_mixed_newlines() {
-        let original =
-            "\u{feff}\"Name\",Qty,Notes\r\nLily,\"007\",\"one,\r\ntwo \"\"stars\"\"\"\nMoss,03,\r";
+        let original = "\u{feff}\"Name\",Qty,Notes\r\nLily,\"007\",\"one,\r\ntwo \"\"stars\"\"\"\nMoss,03,\r";
         let source = Source::parse(original, false, false).unwrap();
         let mut args = json!({"rows":source.values()});
         assert_eq!(args["rows"][1][2], "one,\r\ntwo \"stars\"");
@@ -436,10 +482,7 @@ mod tests {
         assert_eq!(source.encode(&args).unwrap(), original.replace("007", "19"));
         args["rows"][2][2] = json!("literal, \"quote\"");
         let saved = source.encode(&args).unwrap();
-        assert_eq!(
-            Source::parse(&saved, false, false).unwrap().values(),
-            args["rows"]
-        );
+        assert_eq!(Source::parse(&saved, false, false).unwrap().values(), args["rows"]);
     }
 
     #[test]
@@ -447,10 +490,7 @@ mod tests {
         let table = Source::parse("Name;Cost\r\nSnow;\"0,10\"\nCloud;2,55", false, false).unwrap();
         let rows = table.values();
         let args = json!({"rows":[rows[0],rows[2],rows[1]],"origins":[0,2,1]});
-        assert_eq!(
-            table.encode(&args).unwrap(),
-            "Name;Cost\r\nCloud;2,55\nSnow;\"0,10\""
-        );
+        assert_eq!(table.encode(&args).unwrap(), "Name;Cost\r\nCloud;2,55\nSnow;\"0,10\"");
     }
 
     #[test]
@@ -469,10 +509,7 @@ mod tests {
             assert_eq!(src.encode(&json!({"rows":src.values()})).unwrap(), text);
         }
         let src = Source::parse("A", false, false).unwrap();
-        assert_eq!(
-            src.encode(&json!({"rows":[["A"],[""]]})).unwrap(),
-            "A\r\n\"\""
-        );
+        assert_eq!(src.encode(&json!({"rows":[["A"],[""]]})).unwrap(), "A\r\n\"\"");
         let tab = Source::parse("x,y\tz\n一\t二", true, false).unwrap();
         assert_eq!(tab.values(), json!([["x,y", "z"], ["一", "二"]]));
     }
@@ -488,10 +525,7 @@ mod tests {
             let rows = src.values();
             let args = json!({"rows":[rows[1],rows[0]],"origins":[1,0]});
             let saved = src.encode(&args).unwrap();
-            assert_eq!(
-                Source::parse(&saved, false, false).unwrap().values(),
-                args["rows"]
-            );
+            assert_eq!(Source::parse(&saved, false, false).unwrap().values(), args["rows"]);
         }
         let titled = Source::parse("Species\nName;Count\nIris;6", false, false).unwrap();
         assert_eq!(titled.values()[2][1], "6");
@@ -506,6 +540,34 @@ mod tests {
             json!([["a", "one\ntwo"], ["001", "=2+2"]])
         );
         assert!(paste("\"unfinished\n").is_err());
+    }
+
+    #[test]
+    fn an_unknown_table_action_still_checks_asset_and_content_first() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let context = Context::isolated();
+        let ready = import(root, "Ready.tsv", "name\tcount");
+        let malformed = import(root, "Broken.csv", "name,\"broken\"tail");
+
+        assert_eq!(execute(&context, root, &json!({"action":"invalid"})).unwrap_err(), MANAGED);
+        assert_eq!(
+            execute(&context, root, &json!({"action":"invalid","asset":malformed["asset"]})).unwrap_err(),
+            format_error(1)
+        );
+        assert_eq!(
+            execute(&context, root, &json!({"action":"invalid","asset":ready["asset"]})).unwrap_err(),
+            "Unknown table action."
+        );
+    }
+
+    #[test]
+    fn a_non_string_table_action_defaults_to_reading_the_managed_asset() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let asset = import(root, "Counts.TSV", "pear\t002");
+        let result = execute(&Context::isolated(), root, &json!({"action":7,"asset":asset["asset"]})).unwrap();
+        assert_eq!(result["rows"], json!([["pear", "002"]]));
     }
 
     #[test]
@@ -528,20 +590,13 @@ mod tests {
         let prop = files::execute(&ctx, root, "import", &json!({"path":file})).unwrap();
         let id = &prop["asset"];
         let table = execute(&ctx, root, &json!({"asset":id})).unwrap();
-        let mut save =
-            json!({"action":"save","asset":id,"hash":table["hash"],"rows":table["rows"]});
+        let mut save = json!({"action":"save","asset":id,"hash":table["hash"],"rows":table["rows"]});
         save["rows"][1][1] = json!("=2+2");
         let changed = execute(&ctx, root, &save).unwrap();
         assert_ne!(changed["hash"], table["hash"]);
-        assert_eq!(
-            std::fs::read_to_string(&file).unwrap(),
-            "title,count\npear,001"
-        );
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "title,count\npear,001");
         let path = files::file_path(root, id.as_str().unwrap()).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(&path).unwrap(),
-            "title,count\npear,=2+2"
-        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "title,count\npear,=2+2");
         std::fs::write(&path, "outside edit").unwrap();
         assert_eq!(execute(&ctx, root, &save).unwrap()["conflict"], true);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "outside edit");

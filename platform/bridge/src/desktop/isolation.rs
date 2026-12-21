@@ -31,8 +31,7 @@ impl Visibility {
         requested: Option<i64>,
         explicit: bool,
     ) {
-        let candidate =
-            |f: &&Feed| f.chrome && !matches!(f.state, "error" | "closed") && f.window.live();
+        let candidate = |feed: &&Feed| feed.chrome && !feed.is_terminal() && feed.window.live();
         let Some(source) = requested
             .or(self.last)
             .and_then(|n| feeds.get(&n))

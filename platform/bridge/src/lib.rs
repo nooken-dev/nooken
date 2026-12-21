@@ -1,3 +1,5 @@
+//! Native services shared by Puffin Bay's Godot extension and Unreal bridge.
+
 mod bookmarks;
 #[cfg(all(windows, debug_assertions))]
 mod capture;
@@ -73,6 +75,11 @@ use linux::{display, reader, t3, web};
 
 #[cfg(windows)]
 #[doc(hidden)]
+/// Runs the companion process that hosts an app window on Windows.
+///
+/// # Errors
+///
+/// Returns an error when the host request is invalid or Windows cannot attach the window.
 pub fn run_window_host() -> Result<(), String> {
     t3::run_host()
 }

@@ -171,7 +171,7 @@ impl Activity {
             plugin.join("server.js"),
             b"export default {id:'puffin-bay', setup(){}}\n",
         )?;
-        fs::write(plugin.join("tui.js"), include_bytes!("opencode.js"))?;
+        fs::write(plugin.join("tui.js"), include_bytes!("../../scripts/desktop/opencode.js"))?;
         let fifo = files.0.join("events");
         mkfifoat(CWD, &fifo, Mode::RUSR | Mode::WUSR)?;
         mkfifoat(CWD, files.0.join("select"), Mode::RUSR | Mode::WUSR)?;

@@ -1,8 +1,10 @@
 //! Translate the app-server's structured tools to small, transient world
 //! events. Never include commands, arguments, outputs, patches or search terms.
+use crate::files::{self as island_files, FileKind};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
+/// Returns a displayable filename for an island activity event.
 fn leaf(path: &str) -> Option<&str> {
     let name = path.rsplit(['/', '\\']).next()?;
     if name.is_empty()
@@ -10,7 +12,7 @@ fn leaf(path: &str) -> Option<&str> {
         || name.chars().count() > 80
         || !name
             .chars()
-            .all(|c| c.is_alphanumeric() || " ._-()".contains(c))
+            .all(|character| character.is_alphanumeric() || " ._-()".contains(character))
     {
         return None;
     }
@@ -30,10 +32,10 @@ fn leaf(path: &str) -> Option<&str> {
     ]
     .iter()
     .any(|part| lower.contains(part))
-        || (!crate::files::text_file(name)
+        || (!island_files::text_file(name)
             && !matches!(
-                crate::files::classify(name),
-                "photo" | "pdf" | "sheet" | "model" | "paper" | "disc" | "tape"
+                island_files::classify(name),
+                FileKind::Photo | FileKind::Pdf | FileKind::Sheet | FileKind::Model | FileKind::Paper | FileKind::Disc | FileKind::Tape
             ))
     {
         return None;

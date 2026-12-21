@@ -8,7 +8,7 @@ const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const { test } = require('node:test')
 const { setTimeout: delay } = require('node:timers/promises')
-const helper = join(__dirname, '../../platform/linux/bridge/src/desktop/t3_preview')
+const helper = join(__dirname, '../../platform/linux/bridge/scripts/desktop/t3-preview/t3_preview')
 
 function tab(threadId, at, type = 'webview') {
   return {

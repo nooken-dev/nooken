@@ -158,8 +158,14 @@ impl Preview {
         let path = base.join(format!("pv-{}", uuid::Uuid::new_v4().simple()));
         fs::DirBuilder::new().mode(0o700).create(&path)?;
         let dir = Directory(path);
-        fs::write(dir.0.join("t3_preview.sh"), include_str!("t3_preview.sh"))?;
-        fs::write(dir.0.join("t3_preview.cjs"), include_str!("t3_preview.cjs"))?;
+        fs::write(
+            dir.0.join("t3_preview.sh"),
+            include_str!("../../scripts/desktop/t3-preview/t3_preview.sh"),
+        )?;
+        fs::write(
+            dir.0.join("t3_preview.cjs"),
+            include_str!("../../scripts/desktop/t3-preview/t3_preview.cjs"),
+        )?;
         let listener = UnixListener::bind(dir.0.join("sock"))?;
         let (stop, cancel) = UnixStream::pair()?;
         let latest = Arc::new(Mutex::new(None));
