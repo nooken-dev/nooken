@@ -131,6 +131,19 @@ pub(super) fn scan() -> Result<Catalog, String> {
     read_catalog(&mut command)
 }
 
+#[cfg(feature = "godot")]
+pub(crate) fn file_uses_chrome(path: &str) -> bool {
+    let file = Path::new(path);
+
+    file.is_absolute()
+        && file.is_file()
+        && scanner()
+            .arg("--chrome-handler")
+            .arg(file)
+            .output()
+            .is_ok_and(|output| output.status.success() && output.stdout == b"chrome\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

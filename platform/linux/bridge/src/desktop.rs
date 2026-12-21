@@ -59,6 +59,8 @@ pub(super) mod unreal;
 #[path = "desktop/windows.rs"]
 mod windows;
 #[cfg(feature = "godot")]
+pub(crate) use catalog::file_uses_chrome;
+#[cfg(feature = "godot")]
 use godot::prelude::*;
 use libloading::Library;
 use serde_json::{Value, json};
@@ -1276,6 +1278,11 @@ impl Desktop {
 
                 event["computer"] = json!(client.launch.computer);
                 event["background"] = json!(Some(token) != focused);
+
+                if event.get("chrome_file").is_some() && client.launch.kind == "chrome" {
+                    event["chrome_instance"] = json!(client.launch.instance);
+                }
+
                 return Some(event);
 
             }

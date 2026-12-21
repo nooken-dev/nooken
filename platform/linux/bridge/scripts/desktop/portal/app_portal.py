@@ -259,6 +259,13 @@ class Browser:
         if any(not isinstance(url, str) or not url.lower().startswith(("http://", "https://"))
                for url in urls):
             return
+        self._open(pid, urls, new_window)
+
+    def open_chrome_file(self, pid, path):
+        if self.kind == "chrome" and isinstance(path, str) and os.path.isabs(path) and os.path.isfile(path):
+            self._open(pid, [Gio.File.new_for_path(path).get_uri()], False)
+
+    def _open(self, pid, urls, new_window):
         # The launcher has exec'd the installed browser. Keep its private
         # display and bus, but let the browser route this invocation normally.
         binary = os.readlink(f"/proc/{pid}/exe")
@@ -478,6 +485,9 @@ class Portal:
             result = json.loads(raw.decode("utf-8"))
             if self.browser and isinstance(result, dict) and set(result) == {"browse", "new_window"}:
                 self.browser.open(self.app_pid, result["browse"], result["new_window"] is True)
+                return
+            if self.browser and isinstance(result, dict) and set(result) == {"chrome_file"}:
+                self.browser.open_chrome_file(self.app_pid, result["chrome_file"])
                 return
             if self.appearance and isinstance(result, dict) and set(result) == {"theme"}:
                 self.appearance.set_theme(result["theme"])

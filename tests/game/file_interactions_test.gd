@@ -77,11 +77,15 @@ func _reject_host_opener() -> void:
     var document := _association.path_join("Host only.csv")
     _write(document,"A,B\n1,2\n")
     check(game.monitors.workspace.open_path(document),"Check the registered CSV handler")
-    var slot: int = game.monitors.selected
+    var refused := false
     var until := Time.get_ticks_msec()+5000
-    while game.feeds.info(slot).get("state") == "starting" and Time.get_ticks_msec() < until:
+    while Time.get_ticks_msec() < until:
+        var window: Dictionary = game.feeds.info(game.monitors.selected)
+        if window.get("kind") == "default_app" and window.get("state") == "error":
+            refused = true
+            break
         await process_frame
-    check(game.feeds.info(slot).get("state") == "error" and not FileAccess.file_exists(_association.path_join("host-launched")),
+    check(refused and not FileAccess.file_exists(_association.path_join("host-launched")),
         "A host-only association reports an error without invoking the host opener")
 
 

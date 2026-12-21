@@ -56,8 +56,13 @@ impl Inbox {
         let mut buffer = [0; 8193];
         let size = self.socket.recv(&mut buffer).ok()?;
         let target = std::str::from_utf8(&buffer[..size]).ok()?;
+        let local_file = |path: &str| size <= 8192 && path.starts_with('/') && !path.contains('\0');
 
-        if size <= 8192 && target.starts_with('/') && !target.contains('\0') {
+        if let Some(path) = target.strip_prefix("chrome\0") {
+            return local_file(path).then(|| json!({"chrome_file":path}));
+        }
+
+        if local_file(target) {
             return Some(json!({"path":target}));
         }
 

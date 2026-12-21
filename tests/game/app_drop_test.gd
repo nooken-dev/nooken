@@ -145,7 +145,10 @@ func _browser_drops(dest: Vector2, landing: Vector2) -> void:
     var view = space.views[chrome]
     view.place_floating(Vector2(35,92),Vector2i(640,370))
     await pause(.7)
-    for example in [[KEY_I,"image","photo"],[KEY_T,"text","paper"],[KEY_L,"link","link"]]:
+    if not await title_has(chrome,"Drop image"):
+        check(false,"Chrome loads the disposable drop page")
+        return
+    for example in [[KEY_T,"text","paper"],[KEY_L,"link","link"],[KEY_I,"image","photo"]]:
         await keyboard(example[0])
         check(await title_has(chrome,"Drop "+example[1],4.),"Chrome displays the "+example[1]+" fixture")
         var before: Array = db.objects.keys()
@@ -170,8 +173,33 @@ func _browser_drops(dest: Vector2, landing: Vector2) -> void:
             elif example[1]=="text":
                 check(FileAccess.get_file_as_string(stored)==PASSAGE,"Chrome text preserves the selected Unicode text")
         check(not desk._held and not feeds.cursor._copy_hint.visible,"Release clears the browser drag and its hint")
+        if example[1]=="image":
+            await _open_dropped_photo(chrome,item.id)
         check(not db.undo() and db.objects[item.id].holder,"Undo retrieves the browser drop")
         await pause(.25)
+
+
+func _open_dropped_photo(chrome: int, id: String) -> void:
+    var config := output.path_join("config")
+    var applications := output.path_join("data/applications")
+    DirAccess.make_dir_recursive_absolute(applications)
+    var entry := FileAccess.open(applications.path_join("puffin-qa-chrome.desktop"),FileAccess.WRITE)
+    entry.store_string("[Desktop Entry]\nName=QA Chrome\nType=Application\nExec=/usr/bin/google-chrome-stable %U\nMimeType=image/png;\n")
+    entry.close()
+    var associations := FileAccess.open(config.path_join("mimeapps.list"),FileAccess.WRITE)
+    associations.store_string("[Default Applications]\nimage/png=puffin-qa-chrome.desktop;\n")
+    associations.close()
+    var current: Dictionary = feeds.info(chrome)
+    var windows: Array = feeds.windows().map(func(window): return window.token)
+    await leave_hosted_app()
+    game.click_world(id)
+    check(await title_has(chrome,PICTURE,6.),"Open the dropped photo in the current Chrome window")
+    var opened: Dictionary = feeds.info(chrome)
+    check(opened.get("token")==current.token and opened.get("pid")==current.pid
+        and opened.get("computer")==current.computer and opened.get("instance")==current.instance
+        and feeds.windows().all(func(window): return window.token in windows),
+        "Opening the photo reuses the same Chrome profile and never starts a default-app window")
+
 
 func _clipboard(slot: int):
     for key in [KEY_I, KEY_L, KEY_T, KEY_F]:
