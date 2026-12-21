@@ -1,0 +1,75 @@
+---
+import { guideNames, playerIds, creatorIds, guides, type GuideId } from '../lib/guides'
+import { labels, docsUrl, href, url, translate, trialUrl, trials, type Locale } from '../lib/site'
+import Command from './Command.astro'
+import Icon from './Icon.astro'
+import '../styles/reading.css'
+interface Props { locale: Locale; id?: GuideId }
+const { locale, id } = Astro.props
+const c = labels(locale)
+const t = translate(locale)
+const names = guideNames(locale)
+const data = guides(locale)
+const guide = id && data[id]
+const groups = [{ name:c.players, ids:playerIds }, { name:c.creators, ids:creatorIds }]
+const platform = id === 'windows' || id === 'mac' || id === 'web' ? id : undefined
+---
+{guide && id ? (
+  <div class="wrap read-grid">
+    <aside>
+      <a href={href(locale, 'guides')} class="back"><Icon name="left" />{c.guides}</a>
+      <nav aria-label={c.guides}>
+        {groups.map(group => (
+          <div>
+            <b>{group.name}</b>
+            {group.ids.map(key => <a href={href(locale, 'guides/' + key)} aria-current={key === id ? 'page' : undefined}>{names[key]}</a>)}
+          </div>
+        ))}
+      </nav>
+    </aside>
+    <article class="reading">
+      <h1>{names[id]}</h1>
+      <p class="lead">{guide.intro}</p>
+      {platform && (
+        <div class="note">
+          <p>{c.trialSummary}</p>
+          {trials ? <a class="button" href={trialUrl(locale, platform)} download={platform !== 'web'}>{c.platform[platform]}<Icon name={platform === 'web' ? 'play' : 'download'} /></a> :
+            <p>{t('Trial files are unavailable in this deployment. Use the build instructions below.', '本站目前没有提供体验包。请参阅下方构建说明。', 'Esta versão do site não contém a demonstração. Siga as instruções de compilação abaixo.')}</p>}
+        </div>
+      )}
+      <p class="notice">{c.private}</p>
+      {guide.steps.map(([heading, text, code]) => (
+        <section>
+          <h2>{heading}</h2>
+          <p>{text}</p>
+          {code?.startsWith('~/.local/bin/puffin-bay-mcp --install-plugin') &&
+            <a class="back mt-4" href={url('samples/harbor-notes.zip')} download><Icon name="download" />harbor-notes.zip</a>}
+          {code && <Command {code} {locale} />}
+        </section>
+      ))}
+      <section>
+        <h2>{c.github}</h2>
+        {guide.sources.map(path => <a class="source-link" href={docsUrl(path)}>{path}<Icon name="diagonal" /></a>)}
+      </section>
+      <a href={href(locale, id === 'plugins' ? 'marketplace' : 'guides')} class="button mt-12">
+        {id === 'plugins' ? c.marketplace : c.guides}<Icon name="right" />
+      </a>
+    </article>
+  </div>
+) : (
+  <div class="wrap guide-index">
+    <h1>{c.guides}</h1>
+    {groups.map(group => (
+      <section>
+        <h2>{group.name}</h2>
+        <div>
+          {group.ids.map(key => (
+            <a href={href(locale, 'guides/' + key)}>
+              <div><strong>{names[key]}</strong><p>{data[key].intro}</p></div><Icon name="right" />
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+)}

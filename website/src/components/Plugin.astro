@@ -1,0 +1,60 @@
+---
+import { labels, href, translate, url, type Locale } from '../lib/site'
+import { marketText, type plugin } from '../lib/catalog'
+import { pluginCommand } from '../lib/commands'
+import Slide from './Slide.astro'
+import Controls from './Controls.astro'
+import Lightbox from './Lightbox.astro'
+import Command from './Command.astro'
+import Icon from './Icon.astro'
+import '../styles/market.css'
+interface Props { locale: Locale; item: ReturnType<typeof plugin> }
+const { item, locale } = Astro.props
+const m = marketText(locale)
+const c = labels(locale)
+const t = translate(locale)
+---
+<div class="market">
+  <div class="wrap">
+    <a class="back" href={href(locale, 'marketplace')}><Icon name="left" />{c.marketplace}</a>
+    <div class="shop-top">
+      <h1>{item.name}</h1>
+      {item.kind === 'zip' && <a class="button" download href={url('samples/' + item.id + '.zip')}><Icon name="download" />{item.id}.zip</a>}
+    </div>
+    <p>{item.intro}</p>
+    <div class="product-grid">
+      <div data-gallery>
+        <div class="track" data-track tabindex="0" role="region" aria-label={m.details}>
+          {item.slides.map(slide => <figure><Slide {slide} {locale} /></figure>)}
+        </div>
+        <div class="flex justify-between items-center gap-4 mt-4">
+          <span>{m[item.kind]} · v{item.version}</span>
+          <Controls {locale} />
+        </div>
+        <p class="mt-5">{item.detail}</p>
+        <dl>
+          <dt>{m.permissions}</dt><dd>{item.permissions.join(', ') || m.none}</dd>
+          <dt>ID</dt><dd>{item.manifest}</dd>
+        </dl>
+      </div>
+      <section class="sheet">
+        <h2>{m.install}</h2>
+        <p>{item.how}</p>
+        <Command {locale} code={item.command} />
+        {item.kind === 'zip' && (
+          <details>
+            <summary>{t('Use a source checkout', '使用源码工作副本', 'Usar uma cópia do projeto')}</summary>
+            <p>{t('Put the ZIP in the repository root and run this command there instead.', '将 ZIP 放在仓库根目录下，在该目录执行下列替代命令。', 'Coloque o ZIP na raiz do projeto e use este comando alternativo lá.')}</p>
+            <Command {locale} code={pluginCommand(item.id, true)} />
+          </details>
+        )}
+        <div class="flex flex-wrap gap-5 mt-7">
+          <a class="back" href={item.source}>{c.github}<Icon name="diagonal" /></a>
+          <a class="back" href={href(locale, 'guides/plugins')}>{c.plugins}<Icon name="right" /></a>
+        </div>
+        <p>{c.private}</p>
+      </section>
+    </div>
+  </div>
+</div>
+<Lightbox {locale} />

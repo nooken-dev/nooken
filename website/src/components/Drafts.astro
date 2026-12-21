@@ -1,0 +1,39 @@
+---
+import { marketText } from '../lib/catalog'
+import type { Locale } from '../lib/site'
+interface Props { locale: Locale }
+const m = marketText(Astro.props.locale)
+---
+<section class="drafts" id="submit" hidden data-drafts data-saved={m.saved} data-deleted={m.deleted} data-remove={m.remove} data-empty={m.noDrafts}
+  data-required={m.required} data-invalid={m.invalid} data-storage={m.storage}>
+  <div class="draft-copy">
+    <h2>{m.submit}</h2>
+    <p><b>{m.demo}</b><br />{m.explanation}</p>
+  </div>
+  <div>
+    <form data-login>
+      <label>{m.nickname}<input name="nickname" autocomplete="nickname" required maxlength="40" /></label>
+      <button class="button">{m.signIn}</button>
+    </form>
+    <div data-panel hidden>
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <b data-account></b>
+        <button type="button" class="text-button" data-logout>{m.signOut}</button>
+      </div>
+      <form data-editor>
+        <label>{m.name}<input name="plugin" maxlength="64" required /></label>
+        <label>{m.url}<input name="repository" aria-describedby="url-help" inputmode="url" maxlength="170" required /></label>
+        <small id="url-help">{m.urlHelp}</small>
+        <label>{m.description}<textarea name="description" maxlength="320" rows="3" required></textarea></label>
+        <button class="button">{m.save}</button>
+      </form>
+      <h3>{m.list}</h3>
+      <ul data-list></ul>
+    </div>
+    <p role="status"></p>
+  </div>
+</section>
+<script>
+  import { setupDrafts } from '../lib/drafts'
+  document.querySelectorAll<HTMLElement>('[data-drafts]').forEach(setupDrafts)
+</script>

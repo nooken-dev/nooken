@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.taste-skill/
+public/trial/
+.env
+.env.*
+!.env.example
+*.log

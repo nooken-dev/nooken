@@ -1,0 +1,97 @@
+export const languages = { en: 'English', zh: '简体中文', pt: 'Português' } as const
+export type Locale = keyof typeof languages
+export const locales = Object.keys(languages) as Locale[]
+export const translate = (locale: Locale) => (en: string, zh: string, pt: string) => ({ en, zh, pt })[locale]
+
+export function pathFor(locale: Locale, route = '') {
+  return [locale === 'en' ? '' : locale, route].filter(Boolean).join('/')
+}
+export function url(path: string, base = import.meta.env.BASE_URL) {
+  return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+}
+export function href(locale: Locale, route = '') {
+  const path = pathFor(locale, route)
+  return url(path ? path + '/' : '')
+}
+export const repository = 'https://github.com/milewski/puffin-bay'
+export const docsUrl = (path: string) => repository + '/blob/main/' + path
+
+export const artifacts = {
+  windows: 'trial/windows/PuffinBay-Trial.exe',
+  mac: 'trial/mac/PuffinBay-Trial.zip',
+  web: 'trial/web/island.html',
+} as const
+export type Platform = keyof typeof artifacts
+export const trials = import.meta.env.PUBLIC_PUFFIN_TRIALS === '1'
+export function trialUrl(locale: Locale, platform: Platform, enabled = trials) {
+  if (platform === 'web') return href(locale, 'play')
+  return enabled ? url(artifacts[platform]) : href(locale, 'guides/' + platform)
+}
+
+export function externalLink(value?: string) {
+  if (!value) return
+  try {
+    const link = new URL(value)
+    if (link.protocol === 'https:' && !link.username && !link.password) return link.href
+  } catch {
+    // Incomplete deployment settings leave the destination unavailable.
+  }
+}
+
+export const social = {
+  GitHub: externalLink(import.meta.env.PUBLIC_GITHUB_URL) ?? repository,
+  X: externalLink(import.meta.env.PUBLIC_X_URL),
+  Discord: externalLink(import.meta.env.PUBLIC_DISCORD_URL),
+}
+
+export function labels(locale: Locale) {
+  const t = translate(locale)
+  return {
+    skip: t('Skip to content', '跳到正文', 'Pular para o conteúdo'),
+    menu: t('Menu', '菜单', 'Menu'),
+    home: t('Home', '首页', 'Início'),
+    tour: t('Island tour', '小岛导览', 'Pela ilha'),
+    guides: t('Guides', '指南', 'Guias'),
+    players: t('For players', '玩家指南', 'Para jogar'),
+    creators: t('For creators', '开发指南', 'Para criar'),
+    marketplace: t('Marketplace', '插件市场', 'Mercado'),
+    linux: t('Install on Linux', '在 Linux 上安装', 'Instalar no Linux'),
+    try: t('Try it first', '先来试试', 'Experimente'),
+    platform: {
+      mac: t('Try on Mac', '在 Mac 上试用', 'Testar no Mac'),
+      windows: t('Try on Windows', '在 Windows 上试用', 'Testar no Windows'),
+      web: t('Try on Web', '在网页中试用', 'Testar na web'),
+    },
+    trialSummary: t(
+      'Explore a sample island for one session. Progress lasts until you leave. For real apps, the Wayland compositor and local MCP tools, use Linux.',
+      '体验版使用独立的示例小岛，进度仅保留到本次体验结束。要运行真实应用、使用 Wayland 合成器和本地 MCP 工具，请安装 Linux 版。',
+      'Explore uma ilha de exemplo durante uma sessão. O progresso dura até você sair. Para usar aplicativos reais, o compositor Wayland e ferramentas MCP locais, use o Linux.',
+    ),
+    offline: t(
+      'Trial files aren’t available here yet. Choose a platform for build instructions.',
+      '本站当前版本不含体验包。选择平台即可查看构建步骤。',
+      'Esta versão do site não inclui demonstrações. Escolha uma plataforma para ver como compilar.',
+    ),
+    guide: t('Build guide', '构建指南', 'Como compilar'),
+    setup: t('Setup guide', '运行指南', 'Como iniciar'),
+    github: t('View on GitHub', '在 GitHub 上查看', 'Ver no GitHub'),
+    private: t('Source links and workflow files require access to the private GitHub repository.', '访问源码链接和工作流文件需要私有 GitHub 仓库的访问权限。', 'Os links do código e os arquivos do fluxo de trabalho exigem acesso ao repositório privado no GitHub.'),
+    copy: t('Copy', '复制', 'Copiar'),
+    copied: t('Copied', '已复制', 'Copiado'),
+    manual: t('Select and copy the text', '请选中文本并复制', 'Selecione e copie o texto'),
+    previous: t('Previous', '上一张', 'Anterior'),
+    next: t('Next', '下一张', 'Próxima'),
+    close: t('Close', '关闭', 'Fechar'),
+    about: t('About', '关于', 'Sobre'),
+    language: t('Language', '语言', 'Idioma'),
+    links: t('Community', '社区', 'Comunidade'),
+    unavailable: t('Unavailable', '暂不可用', 'Indisponível'),
+    privacy: t('Privacy', '隐私说明', 'Privacidade'),
+    terms: t('Terms', '使用条款', 'Termos'),
+    plugins: t('Plugin guide', '插件开发', 'Guia de plugins'),
+    assets: t('3D assets', '3D 资源', 'Modelos 3D'),
+    mcp: t('Connect MCP', '连接 MCP', 'Conectar o MCP'),
+    agents: t('Agent handbook', '智能体手册', 'Manual do agente'),
+    play: t('Play in your browser', '在浏览器中游玩', 'Jogue no navegador'),
+  }
+}

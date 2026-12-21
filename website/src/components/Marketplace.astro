@@ -1,0 +1,57 @@
+---
+import { labels, href, url, type Locale } from '../lib/site'
+import { kinds, marketText, plugin, pluginIds } from '../lib/catalog'
+import Drafts from './Drafts.astro'
+import Icon from './Icon.astro'
+import '../styles/market.css'
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const c = labels(locale)
+const m = marketText(locale)
+const items = pluginIds.map(id => plugin(id, locale))
+---
+<div class="market">
+  <div class="wrap">
+    <div class="shop-top">
+      <h1>{c.marketplace}</h1>
+      <a class="button" href="#submit" hidden data-submit>{m.submit}<Icon name="down" /></a>
+    </div>
+    <p>{m.intro}</p>
+    <noscript><p>{m.noJs}</p></noscript>
+    <div class="catalog">
+      <div data-filters hidden>
+        <label>{m.search}<input type="search" /></label>
+        <div class="filters" role="group" aria-label={m.type}>
+          {(['all', ...kinds] as const).map(kind => (
+            <button data-filter={kind} aria-pressed={kind === 'all'}>
+              {m[kind]} <b>{items.filter(item => kind === 'all' || item.kind === kind).length}</b>
+            </button>
+          ))}
+        </div>
+        <a class="back" href={href(locale, 'guides/plugins')}>{c.plugins}<Icon name="right" /></a>
+      </div>
+      <div class="sheet">
+        <p data-empty hidden role="status">{m.empty}</p>
+        {items.map(item => {
+          const first = item.slides[0]
+          return (
+            <a class="listing" data-kind={item.kind} href={href(locale, 'marketplace/' + item.id)}>
+              {first.type !== 'description'
+                ? <img alt="" src={url('media/' + first.image + '.webp')} width="120" height="80" />
+                : first.colors ? <div class="swatch" aria-hidden="true">{first.colors.slice(0,6).map(color => <i style={{backgroundColor:color}} />)}</div>
+                : <div class="sample-name" aria-hidden="true">{item.name}</div>}
+              <div><strong>{item.name}</strong><p>{item.intro}</p></div>
+              <span>{m[item.kind]}<small>v{item.version}</small></span>
+              <Icon name="right" />
+            </a>
+          )
+        })}
+      </div>
+    </div>
+    <Drafts {locale} />
+  </div>
+</div>
+<script>
+  import { setupFilter } from '../lib/filter'
+  document.querySelectorAll<HTMLElement>('.market').forEach(setupFilter)
+</script>

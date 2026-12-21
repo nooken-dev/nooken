@@ -1,0 +1,15 @@
+---
+import { labels, type Locale } from '../lib/site'
+interface Props { locale: Locale; code: string }
+const { locale, code } = Astro.props
+const c = labels(locale)
+---
+<div class="command" data-copy>
+  <pre tabindex="0"><code>{code}</code></pre>
+  <button type="button" hidden data-done={c.copied} data-manual={c.manual} aria-live="polite">{c.copy}</button>
+</div>
+
+<script>
+  import { setupCopy } from '../lib/clipboard'
+  document.querySelectorAll<HTMLElement>('[data-copy]').forEach(setupCopy)
+</script>
