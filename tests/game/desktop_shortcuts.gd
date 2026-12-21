@@ -529,9 +529,10 @@ func _palette_actions(web: int, owner: String) -> void:
         await leave_hosted_app()
         await chord(KEY_SPACE)
         await type_query("finder")
+        await keyboard(KEY_TAB)
         await keyboard(KEY_ENTER)
         check(feeds.active==files and feeds.info(files).get("token")==original and space.ids(owner).size()==4,
-            "Finder restores the existing Files window")
+            "A Finder search in Windows restores the existing Files window")
         await leave_hosted_app()
     else:
         check(game.mode=="drawer" or space.ids(owner).size()>3,"Super+Shift+F keeps the file manager or drawer fallback")
