@@ -12,7 +12,7 @@ const ARCHIVES := {
     COLORS: {"path": "res://art/samples/addons/harbor-colors.zip", "title": "Harbor Colors", "button": "InstallHarborColorsZip",
         "digest": "eeebf6d7b35f9872697d6ba7be8541a861b8cbb6878f7dccf8ba9d24ddadd22a"},
     PAINT: {"path": "res://art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
-        "digest": "c6f3a2545623281e571b0b9df26ce47df0af7f18490f87c101ea6aa8b05180af"},
+        "digest": "5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"

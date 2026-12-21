@@ -14,7 +14,7 @@ const PERMISSIONS := {
     "system_metrics": "Read aggregate CPU, memory, and free disk space",
     "file_preview": "Read the first 8 KiB of an island file when you open its preview",
     "theme_overrides": "Change colors used by other plugins",
-    "host_theme": "Change game and add-on colors, type sizes, and spacing",
+    "host_theme": "Change game and add-on colors, typography, and layout",
 }
 
 
@@ -147,7 +147,7 @@ static func _host_theme(value: Variant) -> Dictionary:
             return {"error": "Use shared, light, or dark tables for host colors."}
         for role: String in entries:
             var hex: Variant = entries[role]
-            if not Palette.HOST_THEME_ROLES.has(role) or not hex is String or hex.length() != 7 \
+            if not Palette.is_host_theme_role(role) or not hex is String or hex.length() != 7 \
                     or not hex.begins_with("#") or not Color.html_is_valid(hex):
                 return {"error": "Use a supported host color role with a #RRGGBB value."}
             color_count += 1
@@ -156,7 +156,7 @@ static func _host_theme(value: Variant) -> Dictionary:
     var metrics := {}
     for key: String in entries:
         var token := StringName(key)
-        if not Metrics.HOST_THEME_METRICS.has(token):
+        if not Metrics.RULES.has(token):
             return {"error": "Unsupported host theme metric: %s." % key}
         var number: Variant = entries[key]
         var bounds: Array = Metrics.RULES[token]

@@ -263,7 +263,7 @@ function hud(){
 function pluginGuide(){
   return text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
-    text('Shared theme ZIPs','In Game UI, open Plugins and choose Install from ZIP, then Harbor Paint. Review the permission and enable it to repaint existing controls and update their spacing and type. Disable or remove it to restore the underlying theme. Explicit Stock settings and local TOML values take precedence.')+
+    text('Shared theme ZIPs','In Game UI, open Plugins and choose Install from ZIP, then Harbor Paint. Review the permission and enable it to update existing controls, including their colors, type, spacing, corners and keyboard focus rings. Disable or remove it to restore the underlying theme. Explicit Stock settings and local TOML values take precedence.')+
     text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 

@@ -22,9 +22,6 @@ const CLEAR := &"clear"
 const GHOST := &"ghost"
 const SHORTCUT_HOVER := &"shortcut_hover"
 
-const HOST_THEME_ROLES := ["button_face", "control_outline", "mint", "active", "active_ink",
-    "active_outline", "active_lip"]
-
 static var dark := false
 static var _plugin_defaults: Dictionary = {}
 static var _plugin_overrides: Dictionary = {}
@@ -52,6 +49,17 @@ static func resolve(paint: Variant, usage := "surface") -> Color:
     return value if value is Color else Color.TRANSPARENT
 
 
+static func is_host_theme_role(role: String) -> bool:
+    var split := role.rfind(".")
+    var group := role.left(split) if split >= 0 else ""
+    if split == 0 or group.get_slice(".", 0) in ["plugins", "plugin_defaults"]: return false
+    var suffix := "." + group if group else ""
+    var key := role.substr(split + 1)
+    for mode: String in ["shared", "light", "dark"]:
+        if Config.has_bundled_color("ui.palette." + mode + suffix, key): return true
+    return false
+
+
 static func color_value(group: String, key: String, usage := "") -> Variant:
     if group.begins_with("plugins."):
         var scoped: Variant = _plugin_color(group.trim_prefix("plugins."), key, usage)
@@ -65,10 +73,11 @@ static func color_value(group: String, key: String, usage := "") -> Variant:
         if shared_override is Color: return shared_override
     var tables := [section() + suffix, "ui.palette.shared" + suffix]
     var keys := [key + "_" + usage, key] if usage else [key]
-    if group.is_empty() and not _host_theme_packages.is_empty() and key in HOST_THEME_ROLES:
+    if not _host_theme_packages.is_empty():
         var mode := "dark" if dark else "light"
+        var theme_keys := keys.map(func(name: String) -> String: return group + "." + name) if group else keys
         for package: String in _host_theme_packages:
-            var themed: Variant = _package_color(_host_colors[package], keys, mode, variables)
+            var themed: Variant = _package_color(_host_colors[package], theme_keys, mode, variables)
             if not themed is Color: continue
             for name: String in keys:
                 for table: String in tables:
