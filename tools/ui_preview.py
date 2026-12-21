@@ -37,8 +37,9 @@ ROLES = {
     "desktop-snap-preview": "desktop.snap_preview", "desktop-snap-edge": "desktop.snap_preview_edge",
     "shortcut-shade": "desktop.shortcut_editor_shade",
     "hud-shortcut-outline": "hud.shortcut_border", "hud-shortcut-hover-outline": "hud.shortcut_hover_border",
+    "hud-shortcut-hover": "hud.shortcut_hover",
     "hud-keycap-outline": "hud.keycap_border", "hud-pocket-outline": "hud.quickbar_empty_border",
-    "hud-pocket-hover-outline": "hud.quickbar_hover_border",
+    "hud-pocket-hover": "hud.quickbar_hover_background", "hud-pocket-hover-outline": "hud.quickbar_hover_border",
     "printer-camera-matte": "plugin_defaults.puffin.snapmaker.widget_chamber",
     **{f"printer-tool-{i}": f"plugin_defaults.puffin.snapmaker.reel_{i}" for i in range(1, 5)},
     **{f"tailnet-{role.replace('_', '-')}": f"tailscale.{role}" for role in (
@@ -722,6 +723,7 @@ def render(stock):
         "@@RETURN_FONT@@": asset(fonts / "PuffinReturn.ttf"),
         "@@MINIS@@": asset(SOURCE / "assets/items.webp"), "@@UI_REVISION@@": revision,
         "@@FONT_LICENSES@@": "\n".join(line.rstrip() for line in licenses.splitlines()),
+        "@@HEROICONS_LICENSE@@": source(ISLAND / "ui/HEROICONS-LICENSE.txt").strip(),
         **{f"@@ISLAND_{tag}@@": asset(SOURCE / f"assets/bay-{file}.webp")
            for tag, file in (("SCENE", "day"), ("SUNSET", "sunset"), ("NIGHT", "night"))},
     }

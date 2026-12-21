@@ -135,9 +135,9 @@ commands.guideExpand=()=>{
   if(!showAll)$('#guide-symbols').scrollIntoView({block:'start'})
 }
 function symbolsAndLists(){
-  return text('Ink symbols','Use U.glyph for a named line symbol. Ink draws rounded strokes on a 24-unit grid. Keep the full hit area and give icon actions an accessible name.')+
+  return text('Ink symbols','Use U.glyph for a named line symbol. The game and preview share the same 24-unit paths from Heroicons and Puffin Bay. Keep the full hit area and give icon actions an accessible name.')+
     card('',search('Find a symbol','guide-symbols',symbolQuery),`<div id="guide-symbols">${symbolGrid()}</div>`)+
-    text('App badges','Resolve illustrated badges with U.badge_texture. Keep their proportions and tint line symbols with the foreground color.',
+    text('App badges','Resolve illustrated badges with U.badge_texture. Use U.bind_icon to sample badges and line symbols in a shortcut, and keep their proportions.',
       art(['phone','bag','board','browser','settings','camera','watch']))+
     text('Rows and collections','Use one symbol, a flexible label and one trailing action. Choose U.ROW_SM through U.ROW_LG for rows and tile presets for galleries. Keep the selected row in place as content loads. Offer a next step for empty lists.',
       actions(jump('Lists & tiles','collections','list'),find('Row sizes','Metrics','row_')))+
@@ -244,6 +244,7 @@ function hud(){
   return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
     art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
     text('Edit shortcuts','Right-click a shortcut to open its corner. The editor widens to show pinned shortcuts beside the catalog and stacks the two sections on narrow screens. Icon size and Icon circles apply to both corners. Use search to add or move a shortcut, and the arrow buttons to change its order.')+
+    text('Hover and focus','In stock Dark appearance, a shortcut lightens under the pointer and keeps its navy rim. Reach it with the keyboard to see the focus outline.')+
     text('HUD spacing','In System → Stock settings, search for “HUD spacing” to adjust the phone, shortcuts, widgets, numbered pockets and dock. Where available, −1 follows the automatic layout. Zero removes the space. Choose Apply and return to the island to see the result.',
       actions(to('config','Stock settings','sliders'),find('Spacing defaults','Settings','HUD spacing')))+
     text('Pocket drop grid','Drag an item from Pockets or a numbered slot to show the grid on the floor beneath it. Keep the whole footprint inside the gold boundary. R rotates the item, and releasing it or pressing Esc hides the grid.',

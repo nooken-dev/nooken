@@ -2,6 +2,7 @@ extends "res://ui/metrics.gd"
 const Ink=preload("res://ui/ink.gd")
 const Art=preload("res://ui/art.gd")
 const Badges=preload("res://ui/badge_paint.gd")
+const BADGE_SAMPLING := preload("res://ui/badge_sampling.gdshader")
 const Metrics := preload("res://ui/metrics.gd")
 const Palette=preload("res://ui/palette.gd")
 const Widgets=preload("res://ui/widget_paint.gd")
@@ -54,6 +55,7 @@ static var _fonts:Dictionary={}
 static var _interface_fonts := {}
 static var _theme: Theme
 static var _display_font: FontVariation
+static var _badge_sampling: ShaderMaterial
 static var reduced_motion := false
 static var audio: WeakRef
 
@@ -922,11 +924,37 @@ static func glyph(p:Node,key:String,size:Variant=ICON,colr:Variant=INK,filled:=f
 
 static func glyph_icon(c: Control, key: String, color: Variant, filled := false, themed := true) -> void:
     var property := ^"texture" if c is TextureRect else ^"icon"
+    _sample_icon(c,true)
     if themed:
         var part: String = c.get_meta(&"paint_component","")
         bind_appearance(c,property,func() -> Texture2D:
             return glyph_texture(key,_component_ink(part,"normal",color),filled))
     else: c.set_indexed(property,Ink.line(key,color,filled))
+
+
+static func bind_icon(c: Control, resolve: Callable) -> void:
+    var property := ^"texture" if c is TextureRect else ^"icon"
+    var resolve_icon := func() -> Texture2D:
+        var artwork: Texture2D = resolve.call()
+        _sample_icon(c,artwork != null and artwork.has_meta(Ink.LINE_GLYPH),
+            artwork != null and artwork.has_meta(Badges.SVG_BADGE))
+        return artwork
+    bind_appearance(c,property,resolve_icon)
+
+
+static func _sample_icon(c: Control, line_glyph: bool, illustrated_badge := false) -> void:
+    # Ink already has antialiased edges at 3x. Sampling its mip pyramid
+    # softens strokes that are only one or two pixels wide on screen.
+    c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if line_glyph else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    if not c is TextureRect: return
+    if illustrated_badge and not c.material:
+        if not _badge_sampling:
+            _badge_sampling = ShaderMaterial.new()
+            _badge_sampling.shader = BADGE_SAMPLING
+        c.material = _badge_sampling
+    elif not illustrated_badge and _badge_sampling and c.material == _badge_sampling:
+        c.material = null
+
 
 static func glyph_texture(key: String, color: Variant, filled := false, centered := false) -> Texture2D:
     return Ink.line(key,foreground(color),filled,centered)
@@ -1116,9 +1144,8 @@ static func round_btn(p: Node, key: String, hint: String, action: Callable = Cal
         size: Variant = ACTION, bg: Variant = FOG, fg: Variant = INK, themed := true) -> Button:
     var part := "button.close" if key == "close" else ""
     var c := button(p,"",action,bg,fg,key,size,0,R_FRAME,BODY,themed,part)
-    # Ink and badges already carry mipmaps. Sample them like U.texture does,
-    # including when an illustrated icon is assigned after construction.
-    c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    # Empty icon slots can receive illustrated artwork after construction.
+    if key.is_empty(): c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     bind_appearance(c, ^"custom_minimum_size:x", control_size.bind(size))
     c.tooltip_text = hint
     c.accessibility_name = hint
