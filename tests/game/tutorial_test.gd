@@ -58,6 +58,7 @@ func _agent_lessons() -> void:
     await _agent_check(func(): return tour._agents.status=="signin","An unsigned Codex needs sign-in")
     if tour._agents.status!="signin": return
     await _capture("agent-sign-in")
+    await _agent_picker_layouts()
     var before: int = db.revision
     check(not tour.agent_build_ready() and tour._card._action.text=="Sign in to Codex",
         "The island build is locked before sign-in")
@@ -94,6 +95,43 @@ func _agent_lessons() -> void:
     await _pause(.25)
     var reopen = game.ui.overlay.find_child("OpenTutorialAgent",true,false)
     check(is_instance_valid(reopen) and reopen.text=="Open Codex","Agent access can reopen the selected provider after the tour")
+
+
+func _agent_picker_layouts() -> void:
+    var card = tour._card
+    check(card._providers.size()==6,"The tutorial offers six coding agents")
+    var start_size := root.size
+    for size in [Vector2i(1920,1080),Vector2i(1000,654)]:
+        root.size = size
+        for appearance in ["light","dark"]:
+            Tour.U.apply_theme(appearance)
+            await create_timer(.25).timeout
+            var bounds: Rect2 = root.get_visible_rect()
+            check(bounds.encloses(card.get_global_rect()),"Agent picker fits at %s in %s" % [size,appearance])
+            for button: Button in card._providers.values():
+                var icon := button.find_children("*","TextureRect",true,false)[0] as TextureRect
+                check(_has_badge_art(icon.texture) and bounds.encloses(button.get_global_rect())
+                    and button.get_global_rect().encloses(icon.get_global_rect()) and not button.accessibility_name.is_empty(),
+                    button.tooltip_text+" has a visible application icon and an accessible name")
+            if "--captures" in OS.get_cmdline_user_args():
+                await capture("tutorial-agent-picker-%d-%s" % [size.x,appearance])
+    root.size = start_size
+    Tour.U.apply_theme(Tour.U.theme_mode(db.settings))
+    await create_timer(.25).timeout
+
+
+func _has_badge_art(texture: Texture2D) -> bool:
+    if not texture: return false
+    var image := texture.get_image()
+    if not image: return false
+    var colors := {}
+    for y in range(0,image.get_height(),4):
+        for x in range(0,image.get_width(),4):
+            var pixel := image.get_pixel(x,y)
+            if pixel.a > .99:
+                colors[pixel.to_html(false)] = true
+                if colors.size() > 1: return true
+    return false
 
 
 func _agent_check(condition: Callable, description: String) -> void:

@@ -753,6 +753,8 @@ let tourSuccess='',tourTurn=0,tourKey=0,tourHold=null,tourZoom=0,tourDrop=null
 let tourAgent='',tourAgentSession='',tourAgentMessage='',tourVillage=false
 let chosenIslandAgent=''
 const signedTourAgents=new Set()
+const installedTourAgents=new Set(['codex','opencode'])
+let installingTourAgent=''
 const tourAgentName=()=>gameData.tourProviders[tourAgent]?.[0]||''
 function resetPractice(){
   if(tutorialBuilding)clearBuild()
@@ -761,6 +763,7 @@ function resetPractice(){
 function resetTutorial(){
   resetPractice();tutorialStep=0;tourLayout='dwindle';tourFocus=1
   tourAgent='';tourAgentSession='';tourAgentMessage='';tourVillage=false;signedTourAgents.clear()
+  installingTourAgent=''
 }
 function tourDone(words){
   tourSuccess=words;tourDrag=null;tourHold=null;redraw()
@@ -776,7 +779,7 @@ commands.skipTutorial=()=>{resetTutorial();history.length=0;go('hud')}
 commands.passLesson=advanceTutorial
 commands.skipWindows=()=>{tutorialStep=tourSequence().findIndex(([id])=>id==='settings');redraw()}
 commands.chooseTourAgent=id=>{
-  if(!Object.hasOwn(gameData.tourProviders,id))return
+  if(installingTourAgent||!Object.hasOwn(gameData.tourProviders,id))return
   tourAgent=id;tourAgentMessage='';redraw()
 }
 commands.skipTourAgents=()=>{
@@ -806,7 +809,17 @@ commands.tutorialAction=()=>{
   const id=tourId()
   if(tourSuccess){advanceTutorial();return}
   if(id==='agent_setup'){
-    if(!tourAgent)return
+    if(!tourAgent||installingTourAgent)return
+    if(!installedTourAgents.has(tourAgent)){
+      const installing=tourAgent
+      installingTourAgent=installing
+      redraw()
+      setTimeout(function finishTourAgentInstall(){
+        installedTourAgents.add(installing)
+        if(installingTourAgent===installing){installingTourAgent='';redraw()}
+      },650)
+      return
+    }
     if(signedTourAgents.has(tourAgent)){chosenIslandAgent=tourAgent;tourAgentMessage='';advanceTutorial()}
     else{tourAgentSession='signin';redraw()}
     return
@@ -923,11 +936,16 @@ function tourDesktop(id){
 function tourAgentPanel(id){
   const name=tourAgentName()
   if(id==='agent_setup'){
-    const choices=Object.entries(gameData.tourProviders).map(([key,[provider]])=>
-      `<button type="button" class="chunk ${key===tourAgent?'selected':''}" aria-pressed="${key===tourAgent}" data-act="chooseTourAgent:${key}">${esc(provider)}</button>`).join('')
-    const status=!name?'':signedTourAgents.has(tourAgent)?`${name} is signed in on this computer.`:
+    const choices=Object.entries(gameData.tourProviders).map(([key,[provider,caption]])=>
+      `<button type="button" class="chunk tour-provider-icon" title="${esc(provider)}" aria-label="${esc(provider)}"
+        aria-pressed="${key===tourAgent}" data-act="chooseTourAgent:${key}" ${installingTourAgent?'disabled':''}>
+        ${badge(key)}<span>${esc(caption)}</span></button>`).join('')
+    const status=!name?'':installingTourAgent?`Installing ${name}…`:
+      signedTourAgents.has(tourAgent)?`${name} is signed in on this computer.`:
+      !installedTourAgents.has(tourAgent)?`Install ${name} for your Linux account to continue.`:
       'Finish sign-in in the provider’s terminal or browser, then return here.'
-    return `<div class="tour-agent-extra"><div class="tour-provider-picks">${choices}</div>${status?`<p role="status">${esc(status)}</p>`:''}</div>`
+    return `<div class="tour-agent-extra"><div class="tour-provider-picks">${choices}</div>${status?`<p role="status">${esc(status)}</p>`:''}
+      ${installingTourAgent?'<div class="tour-install-progress" role="progressbar" aria-label="Agent installation progress"></div>':''}</div>`
   }
   if(id==='agent_build'&&!tourSuccess){
     return `<div class="tour-agent-extra"><blockquote>${esc(gameData.tourRequest)}</blockquote>
@@ -959,7 +977,9 @@ function tutorialHUD(panel=false){
     words='Hold '+desktopKeyLabel(binding)+' to turn '+(binding==='orbit_left'?'left':'right')+' through 30°. Release when the bar fills.'
   }
   if(id==='zoom')words=tourZoom<2?'Scroll up twice over the island. Then you’ll scroll back.':'Now scroll down to return to your starting view.'
-  if(id==='agent_setup'&&tourAgent)action=signedTourAgents.has(tourAgent)?'Continue':'Sign in to '+tourAgentName()
+  if(id==='agent_setup'&&tourAgent&&!installingTourAgent){
+    action=signedTourAgents.has(tourAgent)?'Continue':(installedTourAgents.has(tourAgent)?'Sign in to ':'Install ')+tourAgentName()
+  }
   if(id==='agent_build')action='Open '+tourAgentName()
   if(id==='parcel'&&tourDrop){
     title='Unpack the chair';words='Furniture lands in a box. Click the box on the island to open Builder and try placing the chair.'

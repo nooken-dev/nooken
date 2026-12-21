@@ -62,7 +62,7 @@ func setup(app, first: int) -> void:
     _card.setup(_skip, _action, _skip_windows, _pass_lesson)
     if app.feeds.nested: _windows = Windows.new(app)
     _agents = Agents.new(app)
-    _card.agent_controls(Agents.PROVIDERS,_select_agent,_check_agent,_agents.install_guide,_copy_agent_request)
+    _card.agent_controls(Agents.PROVIDERS,_select_agent,_check_agent,_copy_agent_request)
     app.screen_change.connect(_screen_changed)
     # Live apps belong to a session. A new launch needs a browser again.
     _enter(Step.BROWSER if first in WINDOWS else first)
@@ -197,6 +197,9 @@ func _action() -> void:
         if _agents.status == "ready":
             _app.db.settings.tutorial_agent = _agents.provider
             _advance()
+        elif _agents.status in ["missing","install_failed"]:
+            _agents.install()
+            _agent_card()
         elif _agents.status == "signin":
             _agents.open_terminal(true)
             _agent_card()
@@ -598,7 +601,15 @@ func _agent_card() -> void:
             "checking":
                 notice = "Checking %s…" % name_
             "missing":
-                notice = "Install %s for this Linux user, then choose Check sign-in." % name_
+                notice = "Install %s for your Linux account to continue." % name_
+                action = "Install " + name_
+            "downloading":
+                notice = "Downloading %s…" % name_
+            "installing":
+                notice = "Installing %s…" % name_
+            "install_failed":
+                if notice.is_empty(): notice = "Couldn’t install %s. Check your connection and try again." % name_
+                action = "Retry installation"
             "unavailable":
                 notice = "Couldn’t check %s. Try again or choose another agent." % name_
             "signin":

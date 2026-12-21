@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -25,6 +26,8 @@ class TutorialSetupTest(unittest.TestCase):
             ("opencode", 0, '[{"id":"openai","connections":[]}]', "signin"),
             ("opencode", 0, '[{"id":"openai","connections":[{"type":"environment"}]}]', "ready"),
             ("opencode", 1, "", "unavailable"),
+            ("cursor", 0, '{"isAuthenticated": false}', "signin"),
+            ("cursor", 0, '{"isAuthenticated": true}', "ready"),
         ]
         for provider, code, data, expected in cases:
             with self.subTest(provider=provider, data=data):
@@ -32,6 +35,30 @@ class TutorialSetupTest(unittest.TestCase):
                 with patch.object(setup.subprocess, "run", return_value=reply):
                     self.assertEqual(setup.sign_in_status(provider, provider), expected)
         self.assertEqual(setup.sign_in_status(None, "claude"), "missing")
+
+    def test_copilot_uses_account_status_instead_of_starting_a_chat(self):
+        for authenticated, expected in [(False, "signin"), (True, "ready")]:
+            body = json.dumps({"result": {"isAuthenticated": authenticated}}).encode()
+            output = f"Content-Length: {len(body)}\r\n\r\n".encode() + body
+            with patch.object(setup.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=output)) as run:
+                self.assertEqual(setup.sign_in_status("copilot", "copilot"), expected)
+                self.assertEqual(run.call_args.args[0][1:3], ["--server", "--stdio"])
+                self.assertIn(b'"method":"auth.getStatus"', run.call_args.kwargs["input"])
+
+    def test_gemini_checks_that_account_setup_can_create_a_session(self):
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / "gemini"
+            binary.write_text(f"#!{sys.executable}\n" + """import json, sys
+for method, response in [
+    ("initialize", {"result": {"protocolVersion": 1}}),
+    ("session/new", {"error": {"code": -32000, "message": "Missing API key"}}),
+]:
+    request = json.loads(sys.stdin.readline())
+    assert request["method"] == method
+    print(json.dumps({"id": request["id"], **response}), flush=True)
+""")
+            binary.chmod(0o700)
+            self.assertEqual(setup.sign_in_status(binary, "gemini"), "signin")
 
     def test_chat_configs_connect_the_bundled_game_server(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -45,6 +72,12 @@ class TutorialSetupTest(unittest.TestCase):
             self.assertEqual(setup.chat_args("opencode", work), ["--standalone"])
             open_code = json.loads((work / "opencode.json").read_text())
             self.assertEqual(open_code["mcp"]["servers"]["puffin_lesson"]["command"], ["/bin/bash", launcher])
+            copilot = setup.chat_args("copilot", work)
+            self.assertEqual(json.loads(copilot[0].split("=", 1)[1])["mcpServers"]["puffin_lesson"]["args"], [launcher])
+            for provider, path in [("gemini", ".gemini/settings.json"), ("cursor", ".cursor/mcp.json")]:
+                self.assertEqual(setup.chat_args(provider, work), [])
+                settings = json.loads((work / path).read_text())
+                self.assertEqual(settings["mcpServers"]["puffin_lesson"]["args"], [launcher])
 
 
 if __name__ == "__main__":
