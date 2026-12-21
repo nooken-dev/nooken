@@ -24,6 +24,7 @@ var rename_field:LineEdit
 var _model_key:=""
 var _model_folder:=""
 var _model_request:=0
+var _model_source: Callable
 var _history_key:=""
 var _labels:={}
 var _claude:=false
@@ -300,12 +301,23 @@ func model_picker(params:Dictionary):
     if not models and not waiting:_refresh()
     else:_options()
 
+func set_model_source(source: Callable) -> void:
+    if _model_source == source: return
+    _model_source = source
+    _model_request += 1
+    models.clear()
+    waiting = false
+    problem = ""
+
+
 func _refresh():
     if waiting:return
     waiting=true
     problem=""
     _model_request+=1
-    jobs.request("models",{"project":_model_folder},_received.bind(_model_request))
+    var reply := _received.bind(_model_request)
+    if _model_source.is_valid(): _model_source.call(reply)
+    else: jobs.request("models",{"project":_model_folder},reply)
     _options()
 
 func _received(data:Dictionary,ticket:int):
@@ -336,7 +348,9 @@ func _model_row(m:Dictionary):
     U.glyph(row,"agent",U.ICON_LG,U.PINE)
     var stack=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(stack)
-    U.trim(U.txt(stack,m.name if m.name else m.model,U.BODY,U.INK,U.HEAVY))
+    var title: String = m.name if m.name else m.model
+    card.accessibility_name = title
+    U.trim(U.txt(stack,title,U.BODY,U.INK,U.HEAVY))
     var desc:String=m.description if m.get("description") else m.model
     U.trim(U.txt(stack,desc,U.CAPTION,U.SOFT,U.REGULAR))
     card.tooltip_text=desc

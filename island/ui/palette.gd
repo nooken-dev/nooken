@@ -22,10 +22,15 @@ const CLEAR := &"clear"
 const GHOST := &"ghost"
 const SHORTCUT_HOVER := &"shortcut_hover"
 
+const HOST_THEME_ROLES := ["button_face", "control_outline", "mint", "active", "active_ink",
+    "active_outline", "active_lip"]
+
 static var dark := false
 static var _plugin_defaults: Dictionary = {}
 static var _plugin_overrides: Dictionary = {}
 static var _theme_packages: Array = []
+static var _host_colors: Dictionary = {}
+static var _host_theme_packages: Array = []
 
 
 static func section() -> String:
@@ -60,6 +65,16 @@ static func color_value(group: String, key: String, usage := "") -> Variant:
         if shared_override is Color: return shared_override
     var tables := [section() + suffix, "ui.palette.shared" + suffix]
     var keys := [key + "_" + usage, key] if usage else [key]
+    if group.is_empty() and not _host_theme_packages.is_empty() and key in HOST_THEME_ROLES:
+        var mode := "dark" if dark else "light"
+        for package: String in _host_theme_packages:
+            var themed: Variant = _package_color(_host_colors[package], keys, mode, variables)
+            if not themed is Color: continue
+            for name: String in keys:
+                for table: String in tables:
+                    var local: Variant = Config.local_color_value(table, name, variables)
+                    if local is Color: return local
+            return themed
     for bundled: bool in [false, true]:
         for name: String in keys:
             for table: String in tables:
@@ -68,13 +83,17 @@ static func color_value(group: String, key: String, usage := "") -> Variant:
     return null
 
 
-static func set_plugin_colors(id: String, defaults: Dictionary, overrides: Dictionary) -> void:
+static func set_plugin_colors(id: String, defaults: Dictionary, overrides: Dictionary, host: Dictionary) -> void:
     if defaults.is_empty(): _plugin_defaults.erase(id)
     else: _plugin_defaults[id] = defaults
     if overrides.is_empty(): _plugin_overrides.erase(id)
     else: _plugin_overrides[id] = overrides
     _theme_packages = _plugin_overrides.keys()
     _theme_packages.sort()
+    if host.is_empty(): _host_colors.erase(id)
+    else: _host_colors[id] = host
+    _host_theme_packages = _host_colors.keys()
+    _host_theme_packages.sort()
 
 
 static func plugin_state(paint: Variant, state: String, usage := "") -> Variant:

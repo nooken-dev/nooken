@@ -31,15 +31,16 @@
  ; A desktop texture changes every frame. Larger upload tiles reduce copy
 --- a/config/game_config.gd
 +++ b/config/game_config.gd
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,8 @@
  const FRAGMENTS := "config.d"
  const POLL_SECONDS := .35
  const PaletteNames := preload("res://config/palette_names.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
++const OFFLINE_AUDIT_SESSION := {"agent_tools_enabled":false, "tutorial_enabled":false}
  static var _active: GameConfig
  static var _sections: Dictionary = {}
- static var _bundled: Dictionary = {}
-@@ -20,6 +21,7 @@
+ static var _local_sections: Dictionary = {}
+@@ -21,6 +23,7 @@
  var _parser: RefCounted
  var _observed: Array = []
  var _attempted: Array = []
@@ -47,31 +48,44 @@
 
  signal changed(sections: Array)
 
-@@ -31,6 +33,9 @@
- func _ready() -> void:
+@@ -33,6 +36,12 @@
      _active = self
      _sections = {}
+     _local_sections = {}
 +    if OfflineSample.enabled():
-+        _index_sections(bundled_values(), "", _sections)
++        # Use the same managed session settings as native audit.toml.
++        _local_sections = _offline_local_sections()
++        if not _local_sections.is_empty(): paths.append("audit.toml")
++        _sections = _offline_sections()
 +        return
      if not ClassDB.class_exists("GameConfigParser"): return
      _parser = ClassDB.instantiate("GameConfigParser")
      if paths.is_empty(): _configure_paths()
-@@ -122,6 +127,10 @@
-     if values == null: return
-     var sections := {}
-     _index_sections(values, "", sections)
-+    _set_sections(sections)
-+
-+
-+func _set_sections(sections: Dictionary) -> void:
-     var modified := []
-     for key in sections:
-         if _sections.get(key) != sections[key]: modified.append(key)
-@@ -129,6 +138,42 @@
-         if not sections.has(key): modified.append(key)
-     _sections = sections
+@@ -146,6 +155,67 @@
      if not modified.is_empty(): changed.emit(modified)
+
+
++func _offline_capture() -> bool:
++    return OfflineSample.browser_options().get("capture", false)
++
++
++func _offline_local_sections() -> Dictionary:
++    return {"game.session":OFFLINE_AUDIT_SESSION.duplicate()} if _offline_capture() else {}
++
++
++func _offline_sections() -> Dictionary:
++    var sections := {}
++    _index_sections(bundled_values(), "", sections)
++    _merge_tables(sections, _offline_local_sections())
++    return sections
++
++
++func offline_stock_manual() -> Dictionary:
++    var manual := {}
++    if _offline_capture():
++        for key: String in OFFLINE_AUDIT_SESSION:
++            manual["game.session."+key] = OFFLINE_AUDIT_SESSION[key]
++    return manual
 +
 +
 +func offline_stock_profile() -> bool:
@@ -90,8 +104,8 @@
 +    if not offline_stock_profile(): return "Reopen the settings for this preview."
 +    if before != _offline_stock: return "The preview settings changed. Reload before editing."
 +    var stock: Dictionary = OfflineSample.sample().get("stock", {}).get("fields", {})
-+    var sections := {}
-+    _index_sections(bundled_values(), "", sections)
++    var sections := _offline_sections()
++    var local_sections := _offline_local_sections()
 +    var next := edits.duplicate(true)
 +    for path: String in next:
 +        var field: Dictionary = stock.get(path, {})
@@ -105,13 +119,17 @@
 +            if not is_finite(value) or (field.bounds and (value < field.bounds[0] or value > field.bounds[1])):
 +                return "Check the value for %s." % path
 +        sections[section][field.key] = next[path]
++        if not local_sections.has(section): local_sections[section] = {}
++        local_sections[section][field.key] = next[path]
 +    _offline_stock = next
-+    _set_sections(sections)
++    _set_sections(sections, local_sections)
 +    return ""
-
-
++
++
  static func _read_sources(files: PackedStringArray) -> Array:
-@@ -174,6 +219,7 @@
+     var sources: Array = []
+     for path in files:
+@@ -196,6 +266,7 @@
 
 
  static func bundled_values() -> Dictionary:
@@ -119,7 +137,7 @@
      if not ClassDB.class_exists("GameConfigParser"): return {}
      var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
      var values: Variant = _merge_sources(stock_sources(), parser)
-@@ -276,7 +322,7 @@
+@@ -312,7 +383,7 @@
 
  static func _color_setting(section: String, key: String, bundled: bool) -> Variant:
      if not bundled: return _value(section, key)
@@ -130,7 +148,7 @@
      var entries: Dictionary = _bundled.get(section, {})
 --- a/options/stock_data.gd
 +++ b/options/stock_data.gd
-@@ -53,6 +53,16 @@
+@@ -53,6 +53,17 @@
          problem = "The stock editor needs a writable game profile."
          return
      _file = config.profile_patch
@@ -141,13 +159,14 @@
 +        if fields.is_empty():
 +            problem = "Couldn’t read the bundled settings."
 +            return
++        manual = config.offline_stock_manual()
 +        applied = config.offline_stock_changes()
 +        draft = applied.duplicate(true)
 +        return
      for source: Array in Config.stock_sources():
          if source[1] is String: _catalog(source[0],source[1],config)
      if fields.is_empty():
-@@ -84,6 +94,7 @@
+@@ -84,6 +95,7 @@
  func current_profile() -> bool:
      var config := Config.active()
      if not config or config.profile_patch != _file: return false
@@ -155,7 +174,7 @@
      if draft!=applied: return true
      return _same_source(_file,_source) and _same_source(config.paths[-1],_manual_source)
 
-@@ -240,7 +251,8 @@
+@@ -240,7 +252,8 @@
      var config := Config.active()
      if not config or config.profile_patch != _file or problem:
          return problem if problem else "Reopen the settings for this save."
@@ -165,7 +184,7 @@
          return "Your manual overrides changed. Reload before editing."
      var next := applied.duplicate(true)
      for path: String in paths:
-@@ -254,6 +266,16 @@
+@@ -254,6 +267,16 @@
              entry = entry.filter(func(item: String): return not item.strip_edges().is_empty())
          if entry==fields[path].initial: next.erase(path)
          else: next[path] = entry
@@ -182,7 +201,7 @@
      var source := _encode(next)
      var parsed: Variant = config.patch_sections(source)
      if parsed == null or _flat(parsed) != next:
-@@ -274,9 +296,5 @@
+@@ -274,9 +297,5 @@
      if error != OK:
          DirAccess.remove_absolute(temp)
          return "Couldn’t update settings. %s." % error_string(error)
@@ -296,6 +315,17 @@
          bindings = Bindings.new()
          bindings.setup(game.db)
      Config.watch(space,["input","input.shortcuts"],_reload_config)
+--- a/desktop/window_dock.gd
++++ b/desktop/window_dock.gd
+@@ -317,7 +317,7 @@
+         "audio":
+             if audio.sources: audio.button(row)
+         "system":
+-            if OS.get_name() in ["Linux", "Windows"]:
++            if OS.get_name() in ["Linux", "Windows"] or preload("res://offline_sample.gd").omarchy_enabled():
+                 return _tool(row, "DockSystemTray", "sliders", "", "Open the system tray and controls", desk.app.open.bind("system_panel"))
+         "pip":
+             if _running + _unread: _pip_button(row)
 --- a/options/system_panel.gd
 +++ b/options/system_panel.gd
 @@ -2,4 +2,5 @@

@@ -11,6 +11,7 @@ const HomeSample := preload("res://plugins/home_assistant/home_assistant_sample.
 const TailnetPreview := preload("res://plugins/tailscale/preview_service.gd")
 const Paint := preload("res://ui/paint.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
+const HudWidth := preload("res://offline_hud_width.gd")
 const KeyBindings := preload("res://desktop/keybindings.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const MATTE := Color("#35424a")
@@ -28,6 +29,7 @@ var _action: JavaScriptObject
 var _read: JavaScriptObject
 var _fullscreen_change: JavaScriptObject
 var _connections := ConnectionsSample.new()
+var _hud_width := HudWidth.new()
 var _pip := PipSample.new()
 var _home := HomeSample.new()
 var _tailnet := TailnetPreview.new()
@@ -135,8 +137,12 @@ func _hide_outer_camera() -> void:
 func _open(page: String, args := {}) -> void:
     if not is_instance_valid(_game) or not _game.initialized: return
     if args.has("sample_pip"):
-        if not _pip.open(page, args.sample_pip):
-            _last_action.merge({"status":"error", "reason":"Could not open the Pip sample."}, true)
+        var action := {"action":"open", "status":"pending"}
+        _last_action = action
+        var opened := await _pip.open(page, args.sample_pip)
+        if is_same(action, _last_action):
+            action.status = "complete" if opened else "error"
+            if not opened: action.reason = "Could not open the Pip sample."
         _publish.call_deferred()
         return
     if page == "web_photo":
@@ -172,6 +178,9 @@ func _browser_action(args: Array) -> void:
                 if params is Dictionary: _open(String(args[1]), params)
         "back": _game.back()
         "tutorial": _start_tutorial(String(args[1]) if args.size() > 1 else "")
+        "hud_width":
+            var sample_issue := _hud_width.arm(_game, args[1] if args.size() > 1 else null)
+            if sample_issue: _last_action.merge({"status":"error", "reason":sample_issue}, true)
         "reset":
             _reset()
         "update":
@@ -187,12 +196,14 @@ func _browser_action(args: Array) -> void:
 
 
 func _reset() -> void:
+    _hud_width.reset()
     _clear_tutorial()
     var focus := get_tree().root.gui_get_focus_owner()
     if focus: focus.release_focus()
     var workspace = _game.monitors.workspace
     if workspace:
         workspace.palette.dismiss(false)
+        workspace.dock.dismiss()
         _game.monitors.leave()
     _game.close_all()
     _pip.reset()
@@ -325,7 +336,8 @@ func _state() -> Dictionary:
         "key_editor":workspace != null and workspace.palette.editor != null,
         "registered_routes":routes, "revision":_game.db.revision, "controls":controls,
         "settings":{"quality":_game.db.graphics_quality(), "theme":_game.db.settings.get("app_theme", "")}})
-    var frame := _layout_frame()
+    var frame := _hud_width.frame()
+    if frame.is_empty(): frame = _layout_frame()
     if not frame.is_empty(): result.frame = frame
     var tutorial: Tutorial = _game.ui.tutorial
     if is_instance_valid(tutorial):
@@ -412,6 +424,7 @@ func _control_state(control: Control) -> Dictionary:
         var marker := control.get_node_or_null("ChoiceMark") as Control
         state.merge({"disabled":control.disabled, "hovered":control.is_hovered(), "draw_mode":mode,
             "pressed":mode in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED],
+            "checked":control.text == "On" if control.has_meta(&"setting_title") else control.button_pressed,
             "selected":control.button_pressed or control.accessibility_name.ends_with(" selected")
             or (marker != null and marker.visible)})
         match mode:
@@ -429,7 +442,10 @@ func _control_state(control: Control) -> Dictionary:
         state.placeholder = control.placeholder_text
         state.editable = control.editable
         state.disabled = not control.editable
-        if not control.editable: key = &"font_uneditable_color"
+        if text.is_empty() and control.placeholder_text:
+            key = &"font_placeholder_color"
+        elif not control.editable:
+            key = &"font_uneditable_color" if control is LineEdit else &"font_readonly_color"
     if secret: state.text_redacted = true
     if control is Range:
         state.merge({"value":control.value, "minimum":control.min_value, "maximum":control.max_value})

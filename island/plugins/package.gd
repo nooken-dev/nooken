@@ -1,5 +1,8 @@
 extends RefCounted
 ## A plugin ZIP is read as data. Its paths are never mounted into res://.
+const Metrics := preload("res://ui/metrics.gd")
+const Palette := preload("res://ui/palette.gd")
+
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
 const GROUPS := ["commands", "models", "characters", "wearables", "viewers"]
@@ -11,6 +14,7 @@ const PERMISSIONS := {
     "system_metrics": "Read aggregate CPU, memory, and free disk space",
     "file_preview": "Read the first 8 KiB of an island file when you open its preview",
     "theme_overrides": "Change colors used by other plugins",
+    "host_theme": "Change game and add-on colors, type sizes, and spacing",
 }
 
 
@@ -105,7 +109,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     if not manifest.viewers.is_empty() and "file_preview" not in permissions:
         return {"error": "File viewers require the file_preview permission."}
     if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
-            not events.is_empty() or permissions.any(func(permission: String): return permission != "theme_overrides")):
+            not events.is_empty() or permissions.any(func(permission: String): return permission not in ["theme_overrides", "host_theme"])):
         return {"error": "Commands, events, and permissions require a Wasm file."}
     var colors: Variant = data.get("colors", {})
     var overrides: Variant = data.get("color_overrides", {})
@@ -118,7 +122,51 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
             return {"error": "A color override needs another plugin’s ID and valid color tables."}
     manifest.colors = colors
     manifest.color_overrides = overrides
+    manifest.host_theme = {}
+    if data.has("host_theme") or "host_theme" in permissions:
+        if "host_theme" not in permissions:
+            return {"error": "Changing shared game controls requires the host_theme permission."}
+        if wasm or not seen.is_empty() or not events.is_empty() or permissions != ["host_theme"] or colors or overrides:
+            return {"error": "A host theme package may only supply shared Paint colors and metrics."}
+        var theme := _host_theme(data.get("host_theme"))
+        if theme.has("error"): return theme
+        manifest.host_theme = theme
     return manifest
+
+
+static func _host_theme(value: Variant) -> Dictionary:
+    if not value is Dictionary or value.keys().any(func(key: String): return key not in ["colors", "metrics"]):
+        return {"error": "List a host theme’s colors and metrics in host_theme."}
+    var colors: Variant = value.get("colors", {})
+    if not colors is Dictionary:
+        return {"error": "Use shared, light, or dark tables for host colors."}
+    var color_count := 0
+    for mode: String in colors:
+        var entries: Variant = colors[mode]
+        if mode not in ["shared", "light", "dark"] or not entries is Dictionary:
+            return {"error": "Use shared, light, or dark tables for host colors."}
+        for role: String in entries:
+            var hex: Variant = entries[role]
+            if not Palette.HOST_THEME_ROLES.has(role) or not hex is String or hex.length() != 7 \
+                    or not hex.begins_with("#") or not Color.html_is_valid(hex):
+                return {"error": "Use a supported host color role with a #RRGGBB value."}
+            color_count += 1
+    var entries: Variant = value.get("metrics", {})
+    if not entries is Dictionary: return {"error": "List host metrics as named whole numbers."}
+    var metrics := {}
+    for key: String in entries:
+        var token := StringName(key)
+        if not Metrics.HOST_THEME_METRICS.has(token):
+            return {"error": "Unsupported host theme metric: %s." % key}
+        var number: Variant = entries[key]
+        var bounds: Array = Metrics.RULES[token]
+        if not (number is int or number is float) or not is_finite(float(number)) \
+                or number != floorf(number) or number < bounds[1] or number > bounds[2]:
+            return {"error": "Use a whole number from %d to %d for %s." % [bounds[1], bounds[2], key]}
+        metrics[token] = int(number)
+    if color_count == 0 and metrics.is_empty():
+        return {"error": "The host theme needs a shared color or metric."}
+    return {"colors": colors, "metrics": metrics}
 
 
 static func _palette(value: Variant) -> bool:

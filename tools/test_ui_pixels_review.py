@@ -117,6 +117,41 @@ class TextMeasurementsTests(unittest.TestCase):
         self.assertEqual(text["guide"]["control_rect_px"], [13, 20, 74, 32])
         self.assertEqual(text["font_size_delta_px"], 0)
 
+    def test_web_game_pairs_field_text_and_repeated_labels_with_distinct_bounds(self):
+        button = {"type": "Button", "text": "Open", "font_size": 16, "font_weight": 900}
+        first = {**button, "pixel_rect": [10, 20, 80, 26]}
+        second = {**button, "pixel_rect": [10, 60, 80, 26]}
+        ambiguous = {**button, "pixel_rect": [110, 60, 80, 26]}
+        field = {"type": "LineEdit", "text": "", "placeholder": "Name the island", "font_size": 18}
+        note = {"type": "TextEdit", "text": "Ferry departs at seven.", "font_size": 16}
+        secret = {**field, "text": "demo secret", "text_redacted": True}
+        native = {"canvas_scale": [1, 1],
+                  "visible_controls": [first, second, ambiguous, ambiguous, field, note, secret]}
+        guide = {"control_backend": "godot", "canvas_scale": [1, 1],
+                 "visible_controls": [ambiguous, {**second, "font_size": 18}, field, first, note, secret]}
+
+        result = review.text_comparison(native, guide)
+        self.assertEqual(result["coverage"], {"native": {"runs": 6, "unmatched": 2},
+                                              "guide": {"runs": 5, "unmatched": 1}})
+        self.assertEqual([row["text"] for row in result["matches"]],
+                         ["Ferry departs at seven.", "Name the island", "Open", "Open"])
+        self.assertEqual([row["font_size_delta_px"] for row in result["matches"]], [0, 0, 0, 2])
+
+    def test_compares_active_states_and_scroll_of_unambiguous_shared_controls(self):
+        toggle = {"type": "Button", "name": "toggle", "selected": False, "checked": True,
+                  "hovered": False, "focused": False}
+        repeated = {"type": "Button", "name": "Apply", "disabled": True}
+        scroll = {"type": "ScrollContainer", "name": "List", "scroll_x": 0, "scroll_y": 266}
+        native = {"visible_controls": [toggle, repeated, repeated], "controls": {"List": scroll}}
+        guide = {"visible_controls": [{**toggle, "hovered": True}, repeated],
+                 "controls": {"List": {**scroll, "scroll_y": 959}}}
+
+        self.assertEqual(review.state_comparison(native, guide), [
+            {"control": "List", "state": "scroll_y", "native": 266, "guide": 959, "matches": False},
+            {"control": "toggle", "state": "hovered", "native": False, "guide": True, "matches": False},
+            {"control": "toggle", "state": "checked", "native": True, "guide": True, "matches": True},
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

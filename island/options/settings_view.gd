@@ -118,8 +118,8 @@ func _text(parent: Control, words: String, size_token := U.BODY, role := U.INK) 
     return label
 
 
-func _group(title: String) -> VBoxContainer:
-    var section := U.col(_body,U.MD)
+func _group(title: String, gap := U.MD) -> VBoxContainer:
+    var section := U.col(_body,gap)
     U.txt(section,title,U.LEAD,U.INK,U.HEAVY)
     return section
 
@@ -270,7 +270,7 @@ func _read_resources() -> void:
 
 
 func _audio() -> void:
-    var volumes := _group("Volume")
+    var volumes := _group("Volume",U.SM)
     for key: String in MAIN_CHANNELS:
         options._level(volumes,key,MAIN_CHANNELS[key],true)
     _hint(volumes,"Release a slider to hear a sample. Speaker buttons mute each channel.")
@@ -282,6 +282,14 @@ func _audio() -> void:
     var more := U.col(_body,U.SM)
     _link(more,"OpenSoundDetail","Footsteps & desk keys","Adjust footstep levels and try desk keypad sounds.","keyboard",app.open.bind("sound_detail"))
     _link(more,"TuneRadio","Cove Radio","Choose a station or play a song.","note",app.open.bind("tuner"))
+
+
+func _open_hud_editor() -> void:
+    var action := get_viewport().gui_get_focus_owner()
+    var keyboard := action != null and action.name == &"EditHud" and action.has_focus(true)
+    app.open("hud_shortcuts")
+    if keyboard and app.mode == "hud_shortcuts":
+        options.shortcut_editor.focus_corner()
 
 
 func _desktop() -> void:
@@ -298,7 +306,7 @@ func _desktop() -> void:
             app.open.bind("stock_settings",{"sections":["desktop.dock"],"title":"Customize dock"}))
     _rule()
     tools = _group("Island")
-    _link(tools,"EditHud","Edit HUD","Arrange shortcuts and widgets on the island.","grid",app.open.bind("hud_shortcuts"))
+    _link(tools,"EditHud","Edit HUD","Arrange shortcuts and widgets on the island.","grid",_open_hud_editor)
     _link(tools,"OpenHudAnimation","HUD animation","Preview transitions for the HUD, dock and windows.","play",app.open.bind("hud_animation"))
 
 

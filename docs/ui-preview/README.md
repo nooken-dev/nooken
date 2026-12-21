@@ -14,7 +14,7 @@ Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to or
 
 The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you see host-rendered [add-on commands and items](../ui-preview.html#plugin_content), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
 
-In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes or Harbor Colors. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors asks for permission to repaint the sample through Paint. Remove either package from its settings. The game guide stores its samples in a disposable profile.
+In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes, Harbor Colors, or Harbor Paint. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors asks for permission to repaint the sample through Paint. Harbor Paint asks for permission to update shared game and add-on colors, type sizes, and spacing. Remove a sample from its plugin settings. The game guide stores its samples in a disposable profile.
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
@@ -82,9 +82,23 @@ Open `report.html` from the output. Search by screen or interaction, then move t
 
 Pass `--baseline target/ui-pixels/previous-run` to add separate pointer-controlled before-and-after comparisons for the game and the guide. The report records when the game pixels or capture settings change. The exact game-versus-guide result uses the new captures.
 
-The [case inventory](../../tools/ui_pixels_cases.json) declares the entry route, action sequence and available counterparts. Keep intentionally platform-specific screens and guide-only examples in the inventory with a reason. The capture indexes list registered routes, actual state, physical geometry, and font measurements. The generated usability scores cover observable checks such as control names, rendered text size, panel bounds and exercised keyboard states. Record visual hierarchy, readability and task feedback observations separately in a review file. The pixel report accepts those observations with `--review`.
+The [case inventory](../../tools/ui_pixels_cases.json) declares the entry route, action sequence and available counterparts. Keep intentionally platform-specific screens and guide-only examples in the inventory with a reason. Run with `--require-counterparts` when every selected case must have an exact pair. The capture indexes list registered routes, actual state, physical geometry, and font measurements. The generated usability scores cover observable checks such as control names, rendered text size, panel bounds and exercised keyboard states. Record visual hierarchy, readability and task feedback observations separately in a review file. The pixel report accepts those observations with `--review`.
 
 Set `native.isolate_profile` when a case saves a lasting change to the sample island. That case gets its own disposable game process and keeps its original capture index. For example, the Table copy case exercises Save a copy without adding a file to the attachment picker or archive in later cases.
+
+Godot comparisons also measure the text and hints in visible fields. Repeated labels can be compared when their control type and physical bounds identify one counterpart on each side. Password values are redacted.
+
+The live comparison converts the manifest’s native wheel units to the browser’s pixel units. Both drivers send real wheel input with the same scroll factor.
+
+Edit HUD width samples replay the real Camera shortcut right-click. The audit holds the Paint width tween at its requested elapsed time while the panel entrance finishes. Its evidence records the tween phase, wall time, and physical bounds. The settled case lets both animations finish normally.
+
+Use [the hover case generator](../../tools/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each enabled, fully visible button with a unique name. It records excluded controls and cases in `coverage.json`. Run the generated `cases.json` through the live Web audit for that configuration. Use `--hover-ms` when the interaction needs time to show a tooltip.
+
+```sh
+python3 tools/ui_hover_cases.py --manifest target/ui-pixels/run/cases.json \
+  --index target/ui-pixels/run/1000x654/dark/native/results.json \
+  --case 'settings-*' --limit 50 --hover-ms 900 --out target/ui-pixels/settings-hover
+```
 
 ## Run the game's UI in the offline guide
 

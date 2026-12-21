@@ -314,6 +314,14 @@ func _sound_detail_navigation() -> void:
     check(game.mode == "settings" and _control("OpenSoundDetail").has_focus(true),
         "Escape restores focus to the originating Settings link")
 
+    await keyboard(KEY_ENTER)
+    await _press("SettingsCategory")
+    await keyboard(KEY_UP)
+    await keyboard(KEY_ENTER)
+    await process_frame
+    check(game.mode == "settings" and game.args.category == "graphics" and _control("SettingsCategory").has_focus(true),
+        "Keyboard category choice from Audio detail focuses the replacement Settings picker")
+
     game.open("sound_detail",{},false)
     await create_timer(.3).timeout
     back = _control("MenuBack")

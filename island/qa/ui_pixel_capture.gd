@@ -4,11 +4,13 @@ extends "res://qa/ui_test.gd"
 const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
+const Viewers := preload("res://qa/asset_viewer_sample.gd")
 const PipSample := preload("res://ui/pip_sample.gd")
 const AddonSample := preload("res://plugins/sample_addons.gd")
 const PrinterSample := preload("res://plugins/snapmaker/printer_capture_sample.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
+const HudWidth := preload("res://qa/ui_pixel_hud_width.gd")
 const DEFAULT_SETTLE_MS := 360
 const MAX_WAIT_MS := 5000
 const UPDATE_SOURCE := "b8ae8a91884396fee74897fd2725bf11e3074650"
@@ -27,6 +29,8 @@ var _pointer := Vector2(-1, -1)
 var _held := false
 var _acted: Array[String] = []
 var _host := Host.new()
+var _viewer_items := {}
+var _hud_width := HudWidth.new()
 var _pip := PipSample.new()
 var _addons: AddonSample
 var _printer := PrinterSample.new()
@@ -256,6 +260,15 @@ func _capture_case(entry: Dictionary) -> Dictionary:
 
     var reset_issue := _reset_case()
     if reset_issue: return _error(id, reset_issue)
+    if native.get("asset_viewer", false):
+        if not Viewers.FILES.has(page) or not args.is_empty():
+            return _error(id, "A bundled viewer case requires an empty Model Studio or Toolpath route.")
+        var item: Dictionary = _viewer_items.get(page, {})
+        if item.is_empty():
+            item = await Viewers.deliver(game, page, db.root.path_join("Asset viewer examples"))
+            if item.is_empty(): return _error(id, "Could not import the bundled viewer sample.")
+            _viewer_items[page] = item
+        args = {"id":item.id}
     if args.get("sample_home", false) and not _host.prepare_home():
         return _error(id, "The Home Assistant sample is unavailable.")
     if args.get("sample_printer", false):
@@ -277,7 +290,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         game.ui.start_tutorial()
         if not game.ui.teaching(): return _error(id, "The tutorial lesson is unavailable.")
     if args.has("sample_pip"):
-        if not _pip.open(page, args.sample_pip):
+        if not await _pip.open(page, args.sample_pip):
             return _error(id, "Could not open the Pip sample.")
     elif args.get("sample_asset") == "photo":
         if page != "web_photo" or not AssetSample.crop(game):
@@ -289,6 +302,9 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if host_issue: return _error(id, host_issue)
     await _settle(settle)
     if game.mode != initial: return _error(id, "Opening %s reached %s. Expected %s." % [page, game.mode, initial])
+    if native.has("hud_width_phase"):
+        var sample_issue := _hud_width.arm(game, native.hud_width_phase)
+        if sample_issue: return _error(id, sample_issue)
     for step: Variant in steps:
         var problem := await _act(step)
         if problem: return _error(id, problem)
@@ -301,8 +317,14 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         if problem: return _error(id, problem)
         if assertion.has("target"): _acted.append(assertion.target)
 
-    var frame := {}
-    if layout_frame:
+    var frame := _hud_width.frame()
+    var frame_deadline := Time.get_ticks_msec() + MAX_WAIT_MS
+    while frame.get("mode") == "pending" and Time.get_ticks_msec() < frame_deadline:
+        await process_frame
+        frame = _hud_width.frame()
+    if frame.get("mode") in ["error", "pending"]:
+        return _error(id, frame.get("reason", "The Edit HUD width sample did not settle."))
+    if frame.is_empty() and layout_frame:
         frame = await _settled_layout(layout_frame)
         if frame.is_empty(): return _error(id, "The requested window layout did not settle visibly.")
     var image := await _image()
@@ -317,6 +339,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
 
 
 func _reset_case() -> String:
+    _hud_width.reset()
     if _held:
         # Cancel a pending button activation by releasing outside its target.
         _motion(Vector2(-1, -1))
@@ -327,7 +350,9 @@ func _reset_case() -> String:
         tutorial.get_parent().remove_child(tutorial)
         tutorial.queue_free()
     if game.feeds.nested:
-        game.monitors.workspace.palette.dismiss(false)
+        var workspace = game.monitors.workspace
+        workspace.palette.dismiss(false)
+        workspace.dock.dismiss()
         if game.work_focus.active or game.monitors.is_focused(): game.monitors.leave()
     game.close_all()
     _pip.reset()
@@ -342,6 +367,10 @@ func _reset_case() -> String:
         game.apply_settings()
         game.set_vsync(db.vsync_enabled())
         game.configure_battery_saver()
+        if game.feeds.nested:
+            var workspace = game.monitors.workspace
+            workspace._read_layout()
+            workspace._refresh_config()
     U.apply_theme(_appearance)
     _acted.clear()
     _host.reset()
@@ -692,6 +721,7 @@ func _control_state(node: Control) -> Dictionary:
     if node is LineEdit or node is TextEdit:
         var secret: bool = node is LineEdit and node.secret
         state.text = "" if secret else node.text
+        state.placeholder = node.placeholder_text
         if secret: state.text_redacted = true
         state.editable = node.editable
     if node is Slider:

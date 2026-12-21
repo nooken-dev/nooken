@@ -193,7 +193,26 @@ const RULES := {
     BOOK_WIDE_WIDTH: [990, 720, 1280, "control"],
 }
 
+# Theme ZIPs use the same bounds as local TOML for these presentation metrics.
+const HOST_THEME_METRICS := [CAPTION, SMALL, BODY, SM, GAP, MD, LG, RULE]
+
+static var _theme_metrics: Dictionary = {}
+static var _effective_theme_metrics: Dictionary = {}
+
+
+static func set_theme_metrics(id: String, metrics: Dictionary) -> void:
+    if metrics.is_empty(): _theme_metrics.erase(id)
+    else: _theme_metrics[id] = metrics
+    _effective_theme_metrics.clear()
+    var packages := _theme_metrics.keys()
+    packages.sort()
+    for package: String in packages:
+        _effective_theme_metrics.merge(_theme_metrics[package])
+
+
 static func metric(token: StringName) -> int:
+    if _effective_theme_metrics.has(token) and Config.local_value(METRICS, token) == null:
+        return _effective_theme_metrics[token]
     var rule: Array = RULES[token]
     return Config.integer(METRICS, token, rule[0], rule[1], rule[2])
 

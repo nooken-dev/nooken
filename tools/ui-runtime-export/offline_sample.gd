@@ -10,6 +10,8 @@ const TableSheet := preload("res://table/sheet.gd")
 const TablePaste := preload("res://offline_table_paste.gd")
 const _MAX_TABLE_BYTES := 8 * 1024 * 1024
 const SystemSample := preload("res://offline_system_fixture.gd")
+const _VIEWER_ROUTES := {"model":"model", "print_toolpath":"toolpath"}
+const _MAX_VIEWER_BYTES := 64 * 1024
 const SHORTCUT_PROGRAMS := ["/sample/Apps/FieldNotes.AppImage", "/sample/Apps/ColorPicker", "/sample/Apps/MapEditor.AppImage"]
 static var _snapshot: Dictionary
 static var _options: Dictionary
@@ -136,6 +138,7 @@ func start(job: String, arguments: String) -> String:
         "read", "info":
             reply = _file_job(job, params)
         "table": reply = _table_job(params)
+        "model", "print_toolpath": reply = _viewer_job(job, params)
         "versions":
             var source := _file_job("read", params)
             if source.has("error"): reply = source
@@ -154,6 +157,44 @@ func start(job: String, arguments: String) -> String:
         event.host_read = job + "/" + action
     _events.append(event)
     return JSON.stringify({"id":_next_job})
+
+
+func sample_viewer_item(viewer: String) -> Dictionary:
+    return _viewer_sample(viewer).get("item", {}).duplicate()
+
+
+func _viewer_sample(viewer: String) -> Dictionary:
+    return sample().get("asset_viewers", {}).get(viewer, {})
+
+
+func _viewer_job(job: String, params: Dictionary) -> Dictionary:
+    var viewer: String = _VIEWER_ROUTES[job]
+    var fixture := _viewer_sample(viewer)
+    var asset: String = fixture.get("item", {}).get("asset", "")
+    if params.size() != 1 or params.get("asset") != asset or asset.length() != 32 or not asset.is_valid_hex_number():
+        return {"error":"This preview opens only the original bundled model and toolpath samples."}
+    var model := viewer == "model"
+    var folder := _root.path_join("Preview/Models" if model else "Preview/Prints")
+    var suffix := ".positions" if model else ".lines"
+    var report: Dictionary = fixture.report
+    var data: PackedByteArray = fixture.geometry
+    var expected := int(report.triangles) * (72 if report.normals else 36) if model else int(report.shown) * 24
+    if data.size() != expected or DirAccess.make_dir_recursive_absolute(folder) != OK \
+            or not _write_viewer_data(folder.path_join(asset + suffix), data):
+        return {"error":"Could not open the bundled geometry."}
+    if model and report.get("miniature", false) \
+            and not _write_viewer_data(folder.path_join(asset + ".mini"), fixture.miniature):
+        return {"error":"Could not open the bundled miniature."}
+    return report.duplicate(true)
+
+
+func _write_viewer_data(path: String, data: PackedByteArray) -> bool:
+    if data.is_empty() or data.size() > _MAX_VIEWER_BYTES: return false
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    if not file: return false
+    var written := file.store_buffer(data)
+    file.close()
+    return written
 
 
 func _file_job(job: String, params: Dictionary) -> Dictionary:

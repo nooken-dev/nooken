@@ -5,11 +5,14 @@ const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/package.gd")
 const NOTES := "example.harbor-notes"
 const COLORS := "example.harbor-colors"
+const PAINT := "example.harbor-paint"
 const ARCHIVES := {
     NOTES: {"path": "res://art/samples/addons/harbor-notes.zip", "title": "Harbor Notes", "button": "InstallHarborNotesZip",
         "digest": "7fa42625ccbae84b82ca6a5cf6600ad12df999b92326d67c104f24d68b900177"},
     COLORS: {"path": "res://art/samples/addons/harbor-colors.zip", "title": "Harbor Colors", "button": "InstallHarborColorsZip",
         "digest": "eeebf6d7b35f9872697d6ba7be8541a861b8cbb6878f7dccf8ba9d24ddadd22a"},
+    PAINT: {"path": "res://art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
+        "digest": "c6f3a2545623281e571b0b9df26ce47df0af7f18490f87c101ea6aa8b05180af"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"
@@ -62,7 +65,7 @@ func detach() -> void:
 
 func reset() -> String:
     _pick = Callable()
-    for id: String in [COLORS, NOTES]:
+    for id: String in [PAINT, COLORS, NOTES]:
         if _manager.installed_package_digest(id) != ARCHIVES[id].digest: continue
         var issue: String = _manager.remove_plugin(id)
         if issue: return issue

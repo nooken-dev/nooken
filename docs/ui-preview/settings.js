@@ -840,21 +840,31 @@ register('agent_access','Agent access','agent',()=>`<div class="agent-access">
 commands.toggleAgentPermission=key=>{values[key]=!values[key];redraw()}
 let backupExample='sample'
 const backupSamples=[['Today · 09:40','Automatic · 48 MB'],['Yesterday · 18:10','Manual · 47 MB']]
+const readOnlyBackupSamples=[
+  ['2026-12-21 09:40 UTC','48 MB','Island-new.baybackup'],
+  ['2026-12-20 18:10 UTC','47 MB','Island-old.baybackup'],
+]
 const backupPrivacy='Backups are unencrypted. Keep them private and back up linked project folders separately.'
 register('backup','Island backups','history',()=>{
   const sample=backupExample==='sample'
   const available=backupExample!=='unavailable'
-  const entries=sample?backupSamples.map(([date,info])=>sub(date,info,
-    button('Restore',`data-act="previewBackup:restore" aria-label="Restore ${esc(date)}"`,'history'))):
-    [hint(available?'No backups in this folder yet.':'Backups aren’t available for this save.')]
-  const control=(label,mode,symbol,style='',tip='')=>button(label,
-    `data-act="previewBackup:${mode}" ${tip?`data-tooltip="${esc(tip)}"`:''} ${available?'':'disabled'}`,symbol,available?style:'')
-  return (sample?set('backup','Automatic backups','Keep a copy of your island before major changes.'):
-    set('manualBackup','Automatic backups','The Windows backup tool makes manual copies while Puffin Bay is closed.',true))+
-    card(sample?'Seaside Studio':'Puffin Bay',...entries)+
+  const readOnly=backupExample==='readonly'
+  const installed=available&&!readOnly
+  const status=installed?(sample?set('backup','Automatic backups','Keep a copy of your island before major changes.'):
+    set('manualBackup','Automatic backups','The Windows backup tool makes manual copies while Puffin Bay is closed.',true)):
+    card(readOnly?'Backup history is read-only':'Backups unavailable',
+      hint(readOnly?'Run Setup.cmd to install the backup tools beside the game.':'The backup tool is available in the Windows game.'))
+  const backups=sample?backupSamples:readOnly?readOnlyBackupSamples:[]
+  const entries=backups.length?backups.map(([date,info,archive])=>sub(date,archive?`${archive} · ${info}`:info,
+    button('Restore',`data-act="previewBackup:restore" aria-label="Restore ${esc(archive||date)}"${installed?'':' disabled'}`,'history'))):
+    [hint('No backups in this folder yet.')]
+  const control=(label,mode,symbol,style='',tip='')=>{
+    const enabled=mode==='folder'?available:installed
+    return button(label,`data-act="previewBackup:${mode}" ${tip?`data-tooltip="${esc(tip)}"`:''} ${enabled?'':'disabled'}`,symbol,enabled?style:'')
+  }
+  return status+(available?card(sample?'Seaside Studio':'Puffin Bay',...entries):'')+
     actions(control('Back up now','backup','download','primary'),control('Open folder','folder','folder'),
       control('Import','restore','upload','','Choose a trusted .baybackup file to restore.'))+
-    (available?'':hint('The backup tool is available in the Windows game.'))+
     note(sample?'These sample backups stay in the mock.':backupPrivacy)
 })
 commands.backupExample=mode=>{backupExample=mode;go('backup')}

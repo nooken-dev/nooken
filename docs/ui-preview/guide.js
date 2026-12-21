@@ -108,9 +108,9 @@ function navigation(){
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
         to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
-    text('Island backups','Explore the sample history and the states for an empty Windows backup folder or a save without backup tools.',
+    text('Island backups','Try the backup and restore confirmations or see what is available without the Windows backup tool.',
       actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:manual','folder'),
-        act('Unavailable tools','backupExample:unavailable','help')))+
+        act('Read-only history','backupExample:readonly','lock'),act('Unavailable tools','backupExample:unavailable','help')))+
     text('Game updates','System shows the running version and keeps the restart behind a confirmation.',
       actions(to('system','Game updates','reload'),act('Checksum error','previewUpdateError','download')))+
     text('Hosted desktop defaults','In a session without a live workspace, Desktop & HUD opens these scoped Stock settings editors.',
@@ -263,6 +263,7 @@ function hud(){
 function pluginGuide(){
   return text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
+    text('Shared theme ZIPs','In Game UI, open Plugins and choose Install from ZIP, then Harbor Paint. Review the permission and enable it to repaint existing controls and update their spacing and type. Disable or remove it to restore the underlying theme. Explicit Stock settings and local TOML values take precedence.')+
     text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 
@@ -271,7 +272,7 @@ U.txt(row, name, U.BODY, U.INK)
 U.button(row, "Run", run, U.MINT,
     U.PINE, "play", U.COMPACT)</pre>`,
       hint('Pass named metrics directly to Paint. For custom drawing, call U.watch_draw(self) once and use U.px(U.MD) and U.foreground(U.INK) inside _draw(). Use U.bind_color for persistent properties.'))+
-    card('Player overrides',hint('Edit game.local.toml beside game.toml. Remove a key to return to the stock value.'),
+    card('Player overrides',hint('Edit game.local.toml beside game.toml. Remove a key to use the enabled theme or stock value.'),
       `<pre>[ui.metrics]
 button_compact = 40
 space_gap = 12

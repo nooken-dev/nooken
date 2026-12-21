@@ -11,6 +11,7 @@ const POLL_SECONDS := .35
 const PaletteNames := preload("res://config/palette_names.gd")
 static var _active: GameConfig
 static var _sections: Dictionary = {}
+static var _local_sections: Dictionary = {}
 static var _bundled: Dictionary = {}
 static var _bundled_loaded := false
 
@@ -31,6 +32,7 @@ static func active() -> GameConfig:
 func _ready() -> void:
     _active = self
     _sections = {}
+    _local_sections = {}
     if not ClassDB.class_exists("GameConfigParser"): return
     _parser = ClassDB.instantiate("GameConfigParser")
     if paths.is_empty(): _configure_paths()
@@ -45,6 +47,7 @@ func _exit_tree() -> void:
     if _active == self:
         _active = null
         _sections = {}
+        _local_sections = {}
 
 
 ## A launch can reuse this service across test saves. Never carry the last
@@ -111,23 +114,35 @@ func _poll(immediate := false, opening_profile := false) -> void:
     _observed = sources
     if sources == _attempted: return
     _attempted = sources
-    var values: Variant = _merge_sources(sources, _parser)
+    var local := {}
+    var stock := Array(_layer_files(MASTER))
+    var values: Variant = _merge_sources(sources, _parser, stock, local)
     if values == null and opening_profile:
         # Never reuse the previous island's settings when a new profile's
         # patch is damaged. Leave the bad file in place for manual recovery.
+        local.clear()
         if profile_patch:
             var base := sources.filter(func(entry: Array): return entry[0] != profile_patch)
-            values = _merge_sources(base,_parser)
-        if values == null: values = {}
+            values = _merge_sources(base, _parser, stock, local)
+        if values == null:
+            values = {}
+            local.clear()
     if values == null: return
     var sections := {}
+    var local_sections := {}
     _index_sections(values, "", sections)
+    _index_sections(local, "", local_sections)
+    _set_sections(sections, local_sections)
+
+
+func _set_sections(sections: Dictionary, local_sections: Dictionary) -> void:
     var modified := []
-    for key in sections:
-        if _sections.get(key) != sections[key]: modified.append(key)
-    for key in _sections:
-        if not sections.has(key): modified.append(key)
+    for key: String in sections.keys() + _sections.keys() + local_sections.keys() + _local_sections.keys():
+        if key not in modified and (_sections.get(key) != sections.get(key)
+                or _local_sections.get(key) != local_sections.get(key)):
+            modified.append(key)
     _sections = sections
+    _local_sections = local_sections
     if not modified.is_empty(): changed.emit(modified)
 
 
@@ -143,8 +158,12 @@ static func _read_sources(files: PackedStringArray) -> Array:
     return sources
 
 
-static func _merge_sources(sources: Array, parser: RefCounted) -> Variant:
+static func _merge_sources(sources: Array, parser: RefCounted, stock := [],
+        local := {}) -> Variant:
     var values := {}
+    # An export’s res:// is the packed data, even when globalize_path points
+    # at the same folder as an external master beside the executable.
+    var source_project := not OS.has_feature("template")
     for entry: Array in sources:
         var source: Variant = entry[1]
         if source == null: continue
@@ -157,6 +176,9 @@ static func _merge_sources(sources: Array, parser: RefCounted) -> Variant:
             return null
         PaletteNames.migrate(parsed.values)
         _merge_tables(values, parsed.values)
+        if not stock.is_empty() and not stock.any(func(path: String):
+            return path == entry[0] or (source_project and _same_path(path, entry[0]))):
+            _merge_tables(local, parsed.values.duplicate(true))
     return values
 
 
@@ -216,6 +238,12 @@ static func _value(section: String, key: String, fallback: Variant = null) -> Va
     return entries.get(key, fallback) if entries is Dictionary else fallback
 
 
+## Only values set by Stock settings, a manual patch or an alternate master.
+static func local_value(section: String, key: String) -> Variant:
+    var entries: Dictionary = _local_sections.get(section, {})
+    return entries.get(key)
+
+
 static func _numeric(value: Variant) -> bool:
     return (value is int or value is float) and is_finite(float(value))
 
@@ -250,10 +278,16 @@ static func color_value(section: String, key: String, bundled := false, variable
     return resolve_color(_color_setting(section, key, bundled), variables)
 
 
-static func resolve_color(value: Variant, variables: PackedStringArray) -> Variant:
+static func local_color_value(section: String, key: String, variables: PackedStringArray) -> Variant:
+    var local: Variant = local_value(section, key)
+    if local != null: return resolve_color(local, variables)
+    return resolve_color(_value(section, key), variables, true)
+
+
+static func resolve_color(value: Variant, variables: PackedStringArray, require_local_variable := false) -> Variant:
     if not value is String: return null
     if not value.begins_with("$"):
-        return Color.html(value) if Color.html_is_valid(value) else null
+        return Color.html(value) if not require_local_variable and Color.html_is_valid(value) else null
     # Named colors may point to another variable. Reject loops rather than
     # letting a malformed local patch recurse while repainting the interface.
     var visited := {}
@@ -266,8 +300,10 @@ static func resolve_color(value: Variant, variables: PackedStringArray) -> Varia
             for table in variables:
                 var hex: Variant = _color_setting(table, name, use_defaults)
                 if not hex is String: continue
-                if Color.html_is_valid(hex): return Color.html(hex)
+                var needs_local := require_local_variable and (use_defaults or local_value(table, name) == null)
+                if Color.html_is_valid(hex): return null if needs_local else Color.html(hex)
                 if hex.begins_with("$"):
+                    require_local_variable = needs_local
                     value = hex
                     break
             if value != null: break

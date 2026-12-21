@@ -10,6 +10,7 @@ const HOME_ASSISTANT := "puffin.home_assistant"
 const WORK_CORNERS := "puffin.work_corners"
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
+const SampleAddons := preload("res://plugins/sample_addons.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
 const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042e7000b0b6d010041000b677b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d7d"
@@ -85,6 +86,7 @@ func _run() -> void:
     _press(_app.ui, "PhoneAddons")
     _check(_app.mode == "plugin_content", "Phone Island opens the add-on contributions")
     await _live_plugin_metrics(config)
+    await _host_theme(folder, config)
     await _file_viewers(folder, config)
     _app.open("phone", {"phone_tab": "island"})
     _press(_app.ui, "PhoneAddons")
@@ -210,6 +212,111 @@ func _live_plugin_metrics(config: String) -> void:
     patch = FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original)
     patch.close()
+
+
+func _host_theme(folder: String, config: String) -> void:
+    var plugins = _app.plugins
+    var id := SampleAddons.PAINT
+    var sample: String = SampleAddons.ARCHIVES[id].path
+    var action := _app.ui.find_child(_action("hello"), true, false) as Button
+    var done := _app.ui.find_child("DoneAddons", true, false) as Button
+    _check(action != null and done != null, "Host theme test finds a real add-on command and native action")
+    if not action or not done: return
+    var addon_state: StyleBoxFlat = action.get_theme_stylebox("normal")
+    var native_state: StyleBoxFlat = done.get_theme_stylebox("normal")
+    var prior_appearance := U.Palette.dark
+    var deadline := Time.get_ticks_msec() + 6000
+    while U.px(U.CAPTION) != 14 and Time.get_ticks_msec() < deadline:
+        await create_timer(.025).timeout
+
+    _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled
+        and _entry(id).permissions == ["Change game and add-on colors, type sizes, and spacing"],
+        "Install Harbor Paint without granting the separate host theme permission")
+    for mode: String in ["light", "dark"]:
+        U.apply_theme(mode)
+        var stock_native := native_state.bg_color
+        var stock_addon := addon_state.bg_color
+        _check(action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10,
+            "Installed but disabled host theme leaves stock Paint metrics in " + mode)
+        action.grab_focus()
+        _check(plugins.set_enabled(id, true).is_empty(), "Approve the host theme in " + mode)
+        await process_frame
+        _check(is_instance_valid(action) and action.has_focus() and
+            action.get_theme_stylebox("normal") == addon_state and done.get_theme_stylebox("normal") == native_state,
+            "Keep the visible add-on command, native action and keyboard focus in " + mode)
+        if not is_instance_valid(action): return
+        var dark := mode == "dark"
+        _check(native_state.bg_color == Color("483870" if dark else "e3d8ff")
+            and addon_state.bg_color == Color("3b3653" if dark else "eee7fd"),
+            "Apply shared theme colors to both existing action styles in " + mode)
+        _check(done.get_theme_font_size("font_size") == 17 and native_state.content_margin_left == 13
+            and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 15
+            and addon_state.content_margin_left == 11,
+            "Apply type, insets and outlines through normal Paint presets in " + mode)
+        _check(action.get_theme_stylebox("pressed").bg_color == Color("62a7a9"),
+            "Retain the add-on author’s explicit color in " + mode)
+        _check(plugins.set_enabled(id, false).is_empty() and native_state.bg_color == stock_native
+            and addon_state.bg_color == stock_addon and action.get_theme_font_size("font_size") == 14,
+            "Disabling the host theme restores both controls in " + mode)
+
+    _check(plugins.set_enabled(id, true).is_empty(), "Re-enable the data-only ZIP")
+    var original := FileAccess.get_file_as_string(config)
+    var patch := FileAccess.open(config, FileAccess.WRITE)
+    patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nspace_gap = 10\n" +
+        "\n[ui.palette.shared]\nactive = \"#c7ace8\"\n" +
+        "\n[ui.colors]\nselected_surface_dark = \"#47546d\"\n")
+    patch.close()
+    deadline = Time.get_ticks_msec() + 6000
+    while addon_state.bg_color != Color("47546d") and Time.get_ticks_msec() < deadline:
+        await create_timer(.025).timeout
+    _check(native_state.bg_color == Color("c7ace8") and addon_state.bg_color == Color("47546d")
+        and action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10,
+        "Explicit local roles, referenced variables and stock-valued metrics override the theme")
+    patch = FileAccess.open(config, FileAccess.WRITE)
+    patch.store_string(original)
+    patch.close()
+    deadline = Time.get_ticks_msec() + 6000
+    while action.get_theme_font_size("font_size") != 15 and Time.get_ticks_msec() < deadline:
+        await create_timer(.025).timeout
+    _check(native_state.bg_color == Color("483870") and addon_state.bg_color == Color("3b3653"),
+        "Removing the local patch returns to the approved theme")
+    _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
+        and action.get_theme_font_size("font_size") == 14 and native_state.border_width_left == 1,
+        "Removing an active host theme restores stock styling and forgets approval")
+    _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled and plugins.remove_plugin(id).is_empty(),
+        "Reinstalling the same archive requires fresh approval")
+    U.apply_theme("dark" if prior_appearance else "light")
+    _reject_host_themes(folder, sample)
+
+
+func _reject_host_themes(folder: String, sample: String) -> void:
+    var archive := ZIPReader.new()
+    if archive.open(sample) != OK:
+        _check(false, "Read the Harbor Paint fixture")
+        return
+    var base: Dictionary = JSON.parse_string(archive.read_file("plugin.json").get_string_from_utf8())
+    archive.close()
+    var rejected := {
+        "the legacy plugin-only permission": {"permissions": ["theme_overrides"]},
+        "arbitrary settings": {"host_theme": {"metrics": {"font_scale": 1}}},
+        "out-of-bounds insets": {"host_theme": {"metrics": {"space_gap": 15}}},
+        "fractional type sizes": {"host_theme": {"metrics": {"font_caption": 15.5}}},
+        "transparent host colors": {"host_theme": {"colors": {"shared": {"active": "#ffffff00"}}}},
+        "plugin namespace roles": {"host_theme": {"colors": {"dark": {"plugins.example.qa.mint": "#012345"}}}},
+    }
+    var path := folder.path_join("invalid-theme.zip")
+    for label: String in rejected:
+        var manifest := base.duplicate(true)
+        manifest.merge(rejected[label], true)
+        var zip := ZIPPacker.new()
+        if zip.open(path) != OK or zip.start_file("plugin.json") != OK:
+            _check(false, "Create a theme fixture with " + label)
+            break
+        zip.write_file(JSON.stringify(manifest).to_utf8_buffer())
+        zip.close_file()
+        zip.close()
+        _check(not _app.plugins.install_package(path).is_empty() and _entry(SampleAddons.PAINT).is_empty(),
+            "Reject a host theme with " + label)
 
 
 func _file_viewers(folder: String, config: String) -> void:

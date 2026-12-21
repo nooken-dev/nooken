@@ -86,6 +86,10 @@ func draw(args: Dictionary) -> void:
     refresh(args.get("shortcut",""))
 
 
+func focus_corner() -> void:
+    _tabs[_corner].grab_focus.call_deferred()
+
+
 func _draw_pins(parent: Control) -> void:
     var list := U.col(U.stretch(U.sheet(parent,U.WHITE,U.R_GROUP,U.MD,U.SM),true),U.GAP)
     U.txt(list,"Pinned shortcuts",U.BODY,U.DARK,U.HEAVY)

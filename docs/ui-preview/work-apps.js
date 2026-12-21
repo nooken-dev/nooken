@@ -28,7 +28,8 @@ const workChats=[
   {name:'A map for the morning ferry',date:'Today',provider:0,draft:'',messages:[[samplePrompt,sampleReply]]},
   {name:'Organize the studio',date:'Yesterday',provider:0,draft:'Label the studio shelves.',messages:[]},
   {name:'New garden layout',date:'Mon',provider:0,draft:'',messages:[]},
-  {name:'Ferry schedule',date:'Today',provider:1,draft:'',messages:[]}
+  {name:gameData.assistantSample.chat,date:'Today',provider:1,draft:'',messages:[
+    ['Summarize the north pier survey and list the next checks.','Check the railing bolts when the tide is out.']]}
 ]
 let workChat=0,workProvider=0,renameWorkChat=0,workChatEditable=false,chatFileSelection=-1,chatFilePreview=-1,chatExcerpt=''
 const workChatSearch=()=>workProvider?'Search chats and folders':'Search titles, drafts and messages'
@@ -46,7 +47,8 @@ function workConversation(){
     hint('Ask about this project or describe a change.'),appAction('Summarize this project','workChatExample','spark')),'work-messages')+
     (chatFileSelection<0?'':card('',sub(workFiles[chatFileSelection].name,'Attached',appIcon('eye','Review attachment','reviewWorkAttachment')+appIcon('close','Remove attachment','detachWorkFile'))))+
     `<textarea class="sink-text work-app-compose" aria-label="Message" placeholder="Ask about this project or describe a change…" data-app-input="chatDraft">${esc(chat.draft)}</textarea>`+
-    appBar(appLink('plus','Attach an island file','codex_files'),to('models','Model','sliders'),appAction(workChatEditable?'Can edit project':'Read only','editWorkChat',workChatEditable?'edit':'lock'),
+    appBar(appLink('plus','Attach an island file','codex_files'),workProvider?to('claude_profile','Profile','settings'):to('models',assistantModelLabel(),'settings'),
+      appAction(workChatEditable?'Can edit project':'Read only','editWorkChat',workChatEditable?'edit':'lock'),
       '<small>Ctrl + Enter to send</small>',appSpacer,appDisabled(appAction('Send','sendWorkChat','send','primary'),!chat.draft.trim())))
 }
 function workChatRows(query=''){
@@ -98,8 +100,11 @@ function workAttachmentPreview(){
       `<textarea class="sink-text work-reading-notes" aria-label="File excerpt" data-attachment-excerpt>${esc(chatExcerpt||workAttachmentText(file))}</textarea>`)+
     appBar(appAction('Remove from draft','removeReviewedAttachment','close'),appSpacer,appAction('Cancel','back','','cancel'),appAction(image?'Back to draft':'Use excerpt',image?'back':'confirmWorkExcerpt','check','primary')))
 }
-commands.openWorkChat=index=>{
+function selectWorkChat(index){
   workChat=Number(index);workProvider=workChats[workChat].provider;workChatEditable=false;chatFileSelection=-1
+}
+commands.openWorkChat=index=>{
+  selectWorkChat(index)
   go('codex');appFocus(appField('chatDraft'))
 }
 commands.newWorkChat=()=>{

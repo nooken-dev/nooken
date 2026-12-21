@@ -93,7 +93,7 @@ func _sidebar() -> void:
     for group: String in choices:
         var selected := _group == group
         var b := U.button(_nav,group,_select_group.bind(group),U.MINT if selected else U.CLEAR,
-            U.PINE if selected else U.INK,choices[group], U.COMPACT)
+            U.PINE if selected else U.INK,choices[group],U.COMPACT,null,null,U.SMALL)
         b.name = "Group" + group.replace(" ","")
         b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
