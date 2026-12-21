@@ -135,7 +135,7 @@ commands.guideExpand=()=>{
   if(!showAll)$('#guide-symbols').scrollIntoView({block:'start'})
 }
 function symbolsAndLists(){
-  return text('Ink symbols','Use U.glyph for a named line symbol. The game and preview share the same 24-unit paths from Heroicons and Puffin Bay. Keep the full hit area and give icon actions an accessible name.')+
+  return text('Ink symbols','Use U.glyph for a named line symbol. The game and preview share the same 24-unit Puffin Bay paths. Keep the full hit area and give icon actions an accessible name.')+
     card('',search('Find a symbol','guide-symbols',symbolQuery),`<div id="guide-symbols">${symbolGrid()}</div>`)+
     text('App badges','Resolve illustrated badges with U.badge_texture. Use U.bind_icon to sample badges and line symbols in a shortcut, and keep their proportions.',
       art(['phone','bag','board','browser','settings','camera','watch']))+
