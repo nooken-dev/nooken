@@ -506,7 +506,7 @@ func _workspaces() -> void:
             var office := dock.find_child("LocationOffice",true,false) as Button
             var moon := dock.find_child("LocationMoon",true,false) as Button
             if game.locations.options().any(func(place):return place.id=="moon"):
-                check(moon and moon.icon == U.badge_texture("res://plugins/external/moon/dock_moon.svg")
+                check(moon and moon.icon == U.badge_texture("res://assets/badges/dock_moon.svg")
                     and moon.get_theme_stylebox("normal").bg_color == U.background(&"desktop.dock_moon"),
                     "Moon uses the crater badge and gray ribbon in " + appearance)
             check(island and office and island.get_index() == 0 and island.has_focus() and

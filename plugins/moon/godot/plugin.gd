@@ -27,7 +27,7 @@ func activate(app, manager) -> void:
     var size: Array = _landscape.size
     _landscape.size = Vector2(size[0], size[1])
     app.locations.register(self, {"id":"moon", "name":"Moon", "icon":"moon",
-        "badge_path":"res://plugins/external/moon/dock_moon.svg",
+        "badge_path":"res://assets/badges/dock_moon.svg",
         "ribbon":&"desktop.dock_moon", "edge":&"desktop.dock_moon_edge",
         "area":"@moon", "spawn":SPAWN}, areas)
 

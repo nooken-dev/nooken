@@ -543,7 +543,6 @@ def game_data(stock):
     phone = source(PHONE / "godot/plugin.gd")
     building = source(ISLAND / "ui/catalog.gd")
     plans = source(ISLAND / "runtime/project_home.gd")
-    plugin_badges = source(ISLAND / "ui/plugin_badges.gd")
     tracks = [[key, *track, track_seconds(key)] for key, track in gd_literal(radio, "TRACKS").items()]
     radio_names = gd_literal(radio, "NAMES")
     radio_lists = gd_literal(radio, "LISTS")
@@ -632,15 +631,13 @@ def game_data(stock):
                             "claudeFolder": gd_literal(pip_sample, "CLAUDE_FOLDER")},
         "setupPluginDefaults": {key.removesuffix("_enabled"): value for key, value in game_settings["plugins"].items()
                                 if key.endswith("_enabled") and isinstance(value, bool)},
-        "pluginBadges": {"names": gd_literal(plugin_badges, "NAMES"), "columns": gd_literal(plugin_badges, "COLUMNS")},
         "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],
         "agentRules": {
             "characters": characters, "apps": gd_literal(rules, "APPS"),
             "runtimes": gd_literal(rules, "RUNTIMES"),
             "portraits": {k: asset(ISLAND / f"world/people/portraits/{k}.webp") for k in characters},
         },
-        "badges": {p.stem: asset(p) for p in sorted((ISLAND / "assets/badges").glob("*.svg"), key=lambda p: p.name)}
-                  | {"dock_moon": asset(moon / "dock_moon.svg")},
+        "badges": {p.stem: asset(p) for p in sorted((ISLAND / "assets/badges").glob("*.svg"), key=lambda p: p.name)},
         "windowScenes": gd_literal(examples, "SCENES"),
         "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
         "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),
@@ -803,7 +800,6 @@ def render(stock):
         "@@ARROW_FONT@@": asset(fonts / "PuffinArrows.ttf"),
         "@@RETURN_FONT@@": asset(fonts / "PuffinReturn.ttf"),
         "@@OFFICE_MINIS@@": asset(ROOT / "plugins/office/godot/miniatures.png"),
-        "@@PLUGIN_BADGES@@": asset(ISLAND / "assets/art/plugin_badges.webp"),
         "@@OFFICE_RECEPTION@@": asset(SOURCE / "assets/office-reception.webp"),
         "@@OFFICE_STUDIO@@": asset(SOURCE / "assets/office-studio.webp"),
         "@@MOON_MINIS@@": asset(ROOT / "plugins/moon/godot/miniatures.png"),

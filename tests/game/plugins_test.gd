@@ -738,15 +738,14 @@ func _toggle(id: String) -> void:
 
 
 func _plugin_navigation() -> void:
-    var regions: Dictionary[Rect2, String] = {}
     for entry: Dictionary in _app.plugins.list_plugins():
         if not entry.bundled: continue
         var id: String = entry.id
         var tile := _app.ui.find_child("Plugin_" + id.validate_node_name(), true, false) as Button
         var textures := tile.find_children("*", "TextureRect", true, false) if tile else []
-        var art := (textures[0] as TextureRect).texture as AtlasTexture if not textures.is_empty() else null
-        _check(art != null and not regions.has(art.region), "Distinct illustrated plugin badge for " + entry.name)
-        if art: regions[art.region] = id
+        var art := (textures[0] as TextureRect).texture if not textures.is_empty() else null
+        _check(art != null and art == U.badge_texture("res://assets/badges/%s.svg" % entry.badge),
+            "Show the illustrated plugin badge for " + entry.name)
     # Set the actual menu canvas so minimum desktop sizes cannot mask compact issues.
     var overlay: Control = _app.ui.overlay
     var original := overlay.size
