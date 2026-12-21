@@ -3,6 +3,7 @@ extends RefCounted
 const Metrics := preload("res://ui/metrics.gd")
 const Palette := preload("res://ui/palette.gd")
 const InterfaceSpec := preload("res://ui/interface_spec.gd")
+const Contract := preload("res://plugins/host/contract.gd")
 
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
@@ -201,6 +202,8 @@ static func _host_theme(value: Variant, files: Dictionary, full: bool, icon: Str
         metrics[token] = int(number)
     if color_count == 0 and metrics.is_empty() and interface.is_empty():
         return {"error": "The host theme needs a shared color or metric."}
+    var unreadable := Contract.skin(colors)
+    if not unreadable.is_empty(): return {"error": unreadable}
     return {"colors": colors, "metrics": metrics, "interface": interface}
 
 

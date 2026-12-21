@@ -2,6 +2,7 @@ extends RefCounted
 ## The v1 package API admits static, self-contained visuals before involving a native decoder.
 
 const Package := preload("res://plugins/host/package.gd")
+const Contract := preload("res://plugins/host/contract.gd")
 const PNG_MAGIC := [137, 80, 78, 71, 13, 10, 26, 10]
 const ICON_EDGE := 256
 const IMAGE_EDGE := 1024
@@ -61,7 +62,20 @@ static func validate(manifest: Dictionary, files: Dictionary) -> String:
     for path: String in models:
         var problem := _check_glb(files.get(path, PackedByteArray()), _kind(manifest, path))
         if not problem.is_empty(): return "%s · %s" % [path, problem]
+    for entry: Dictionary in manifest.characters:
+        if entry.get("playable", false):
+            var problem := conformance(files.get(entry.asset, PackedByteArray()), entry)
+            if not problem.is_empty(): return problem
     return ""
+
+
+## Run the default-feature contract on a playable character or outfit.
+static func conformance(bytes: PackedByteArray, entry: Dictionary) -> String:
+    var loaded := model(bytes, RIG)
+    if loaded.has("error"): return "%s · %s" % [entry.asset, loaded.error]
+    var failures := Contract.character(loaded.scene, float(entry.get("scale", 1.)))
+    loaded.scene.free()
+    return "" if failures.is_empty() else Contract.refusal(str(entry.get("name", entry.id)), failures)
 
 
 static func _kind(manifest: Dictionary, path: String) -> int:

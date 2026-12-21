@@ -124,9 +124,23 @@ A playable character uses the same rig as the island crew: separate rigid mesh p
 - Model at the crew's size and use `"scale"` (0.4 to 2, default 1) for taller or smaller characters. The game multiplies it with the crew's own scale and adjusts the stride.
 - The game shows `Lash` in place of `Eye` while blinking. `Phone` appears in the hand during phone gestures.
 - Optional crew parts work too: `Smile` with `Joy`, `Tail`, `EarL` with `EarR`, and `Notebook` with `Pencil`.
-- The character keeps the materials and textures in its GLB. Kitt's outfits, hair and the VR headset stay with Kitt. The Watch and Tailscale pendant move to the new body. Add-on wearables come off when you switch, so wear them again from Add-ons.
+- The character keeps the materials and textures in its GLB. Kitt's outfits and hair stay with Kitt. The VR headset is sized to each character's head. The Watch and Tailscale pendant move to the new body. Add-on wearables come off when you switch, so wear them again from Add-ons.
 - Gust travel animates Kitt only. Other characters arrive at the destination directly.
 - A playable GLB may have up to 64 nodes, 48 meshes, 64 surfaces, 80,000 triangles and 120,000 vertices. The other model limits above still apply.
+
+#### Default features every character must support
+
+A plugin character can't switch off the game's own features. At install, Puffin runs every playable character and outfit, at its `scale`, through this contract. If any check fails, the whole package is refused with one plain-English line per missing feature. There are no silent fallbacks.
+
+| Feature | Rule |
+|---|---|
+| VR headset and hats | `Head` has a visible mesh 0.08 to 0.9 metres wide. |
+| Camera framing and name tag | The character is 0.5 to 2.6 metres tall. |
+| Sitting at desks and on seats | The hips sit 0.2 to 1 metre above the ground. |
+| Walking and standing | Each foot's mesh reaches within 0.06 of the ground. |
+| Carrying and holding items | Each arm reaches at least 0.1 metres, and the hands stay off the ground. |
+
+The rig rules above cover the rest: walk and idle animations, blinking and the phone gesture need the named crew parts. Puffin, not the plugin, owns the camera, the headset fit, seats and carried items, so they keep working on every character. The rules live in [contract.gd](../game/plugins/host/contract.gd).
 
 ### Places
 
@@ -140,6 +154,7 @@ A place is somewhere new to walk, such as another island or a plaza. Its GLB is 
 - You arrive 1.5 metres in from the near edge, facing in. Walk off the near edge to leave.
 - Nothing can be built in a place. Builder, inventory and saves stay on the island, so an island loads even after you remove the plugin.
 - A place GLB may have up to 64 nodes, 32 meshes, 64 surfaces, 150,000 triangles and 150,000 vertices. The other model limits above still apply.
+- A place is scenery only. It can't run code, so travel, Settings, Pockets and the dock work there as they do on the island.
 
 ### File viewers
 
@@ -211,6 +226,8 @@ Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a con
 A code-free ZIP can style shared Paint controls across Puffin Bay. Give `plugin.json` the `host_theme` permission and a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins after reviewing the permission. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
 
 Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use the separate `theme_overrides` permission. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
+
+A theme restyles controls but can't hide them, so travel, Settings, Pockets and the dock stay reachable. Puffin refuses a theme whose menu text would be hard to read: text must be opaque and at least 3:1 against its background.
 
 Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
 

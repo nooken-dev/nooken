@@ -14,6 +14,7 @@ const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
+const Contract := preload("res://plugins/host/contract.gd")
 const KEEPER := ID + ":keeper"
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
@@ -389,6 +390,7 @@ func _reject_host_themes(folder: String, sample: String) -> void:
     archive.close()
     var rejected := {
         "the legacy plugin-only permission": {"permissions": ["theme_overrides"]},
+        "unreadable menu text": {"host_theme": {"colors": {"shared": {"ink": "#fafafa", "paper": "#ffffff"}}}},
         "arbitrary settings": {"host_theme": {"metrics": {"font_scale": 1}}},
         "out-of-bounds insets": {"host_theme": {"metrics": {"space_gap": 15}}},
         "fractional type sizes": {"host_theme": {"metrics": {"font_caption": 15.5}}},
@@ -838,6 +840,25 @@ func _playable_character() -> void:
     _check(Assets._check_glb(_rig_glb([], shins), Assets.RIG).is_empty(), "A playable character may bring longer legs")
     var uneven := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.25, .006]}), Assets.RIG)
     _check(uneven.contains("Calf"), "A playable character keeps both legs the same length")
+    _default_features()
+
+
+## Every playable character must support the game's default features. A broken
+## one is refused at install with the full list of what it lacks.
+func _default_features() -> void:
+    var entry := {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "scale": 1.25}
+    _check(Assets.conformance(_rig_glb(), entry).is_empty(), "The test keeper supports every default feature")
+    var tiny := Assets.conformance(_rig_glb(), {"id": "mite", "name": "Mite", "asset": "mite.glb", "scale": .4})
+    for feature: String in ["VR headset", "Camera framing", "Sitting at desks"]:
+        _check(tiny.contains(feature), "A broken character is refused for: " + feature)
+    _check(tiny.begins_with("Mite can’t be played"), "The refusal names the character in plain English")
+    var manifest := Package._manifest({"id": "example.mite", "api": 1, "name": "Mite", "version": "1.0.0",
+        "characters": [{"id": "mite", "name": "Mite", "asset": "mite.glb", "playable": true, "scale": .4}]}, {}, false)
+    _check(not manifest.has("error") and Assets.validate(manifest, {"mite.glb": _rig_glb()}).contains("VR headset"),
+        "Installing a broken character package is refused")
+    _check(Contract.skin({"shared": {"ink": "#17293b", "paper": "#ffffff"}}).is_empty(), "A readable skin is allowed")
+    _check(Contract.skin({"light": {"ink": "#9a9a9a", "paper": "#a0a0a0"}}).contains("too faint"),
+        "A skin with faint menu text is refused")
     var sunk := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.3, .006], "CalfR": [0., -.3, .006]}), Assets.RIG)
     _check(sunk.contains("above the ground"), "A playable character keeps its feet above the ground")
     var hips := Assets._check_glb(_rig_glb([], {"ThighL": [-.098, .5, 0.]}), Assets.RIG)
@@ -933,6 +954,12 @@ func _rig_glb(omit: Array = [], moved: Dictionary = {}) -> PackedByteArray:
         if part == "Root": node.erase("mesh")
         if children: node.children = children
         nodes.append(node)
+    # Soles that reach the ground, so the keeper's feet land when it walks.
+    for side in ["L", "R"]:
+        var foot := names.find("Foot" + side)
+        if foot < 0: continue
+        nodes[foot].children = nodes[foot].get("children", []) + [nodes.size()]
+        nodes.append({"name": "Sole" + side, "translation": [0., -.104, 0.], "mesh": 0})
     return _glb(.05, nodes, [names.find("Root")])
 
 
