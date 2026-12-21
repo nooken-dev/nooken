@@ -457,18 +457,24 @@ func _process(dt:float):
     var owner=get_viewport().gui_get_focus_owner()
     if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
         var bindings = monitors.workspace.keys.bindings if feeds.nested else null
+        var turn := 0.
         if bindings:
             move = Vector2(float(bindings.walking("right")) - float(bindings.walking("left")),
                 float(bindings.walking("backward")) - float(bindings.walking("forward")))
-            if not stage.editing:
-                stage.orbit += dt * _keyboard_orbit_rate * (float(bindings.held("orbit_left")) - float(bindings.held("orbit_right")))
+            turn = float(bindings.held("orbit_left")) - float(bindings.held("orbit_right"))
         else:
             move=Vector2(
                 float(_held_stock_key("walk_right",KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(_held_stock_key("walk_left",KEY_A) or Input.is_key_pressed(KEY_LEFT)),
                 float(_held_stock_key("walk_backward",KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(_held_stock_key("walk_forward",KEY_W) or Input.is_key_pressed(KEY_UP))
             )
-            if not stage.editing:
-                stage.orbit+=dt*_keyboard_orbit_rate*(float(_held_stock_key("orbit_left",KEY_Q))-float(_held_stock_key("orbit_right",KEY_R)))
+            turn = float(_held_stock_key("orbit_left",KEY_Q))-float(_held_stock_key("orbit_right",KEY_R))
+        if ui.teaching():
+            if not ui.tutorial.practicing(ui.Tutorial.Step.WALK): move = Vector2.ZERO
+            if not ui.tutorial.practicing(ui.Tutorial.Step.KEYS): turn = 0.
+        if not stage.editing:
+            var angle: float = dt * _keyboard_orbit_rate * turn
+            stage.orbit += angle
+            if ui.teaching() and not mode: ui.tutorial.keyboard_turn(angle)
     modules.crew.advance(dt)
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
     stage.footpath.perform()
@@ -627,7 +633,9 @@ func _input(event:InputEvent):
         builder.drag(event.position)
     elif event is InputEventMouseMotion and moving_view:
         drag_total+=event.relative.length()
+        var before: float = stage.orbit
         stage.manipulate_view(event.relative)
+        if ui.teaching(): ui.tutorial.mouse_turn(stage.orbit - before)
         consume()
     if event is InputEventKey and event.pressed:
         var key=event.keycode
@@ -863,8 +871,9 @@ func _unhandled_input(event:InputEvent):
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
     if ui.teaching() and not mode:
-        if page=="build" and ui.tutorial.step==ui.Tutorial.Step.BUILD:
-            params={"tutorial_piece":true,"kind":"flowers" if db.outdoors(db.area) else "floor_plant"}
+        if page=="build" and ui.tutorial.step in [ui.Tutorial.Step.BUILD,ui.Tutorial.Step.PARCEL]:
+            var practice: bool = ui.tutorial.step==ui.Tutorial.Step.PARCEL
+            params={"tutorial_piece":true,"practice_chair":practice,"kind":"chair" if practice else ("flowers" if db.outdoors(db.area) else "floor_plant")}
         elif page=="settings" and ui.tutorial.step==ui.Tutorial.Step.SETTINGS:
             params={"category":"controls"}
     if page=="launcher":page="quick_find"

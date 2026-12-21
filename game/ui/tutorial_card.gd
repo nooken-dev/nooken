@@ -11,6 +11,16 @@ var _key: PanelContainer
 var _skip: Button
 var skip_windows: Button
 var _action: Button
+var skip_step: Button
+var sample: Button
+var _sample_icon: TextureRect
+var _sample_name: Label
+var _turn_labels := ["",""]
+var _active_key := -1
+var _held_key := -1
+var _meter: ProgressBar
+var _reading: Label
+var _status: HBoxContainer
 var _picture: TextureRect
 var _puffin: TextureRect
 var artwork := preload("res://ui/tutorial_art.gd").new()
@@ -25,7 +35,7 @@ var _words := ""
 var _age := 0.
 
 
-func setup(skip: Callable, action: Callable, windows: Callable) -> void:
+func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Callable) -> void:
     name = "TourCard"
     mouse_filter = MOUSE_FILTER_STOP
     var sheet := U.sheet(self,U.PAPER,U.R_DIALOG,U.XL,U.LG)
@@ -48,14 +58,30 @@ func setup(skip: Callable, action: Callable, windows: Callable) -> void:
     _gesture.size_flags_vertical = U.MID
     _gesture.draw.connect(_draw_gesture)
     U.watch_draw(_gesture)
+    sample = U.button(demonstration,"",Callable(),U.FACE,U.INK,"",U.TILE_SM)
+    sample.name = "PracticeItem"
+    U.min_width(sample,U.PICKER)
+    sample.mouse_default_cursor_shape = Control.CURSOR_DRAG
+    var contents := U.row(sample,U.SM)
+    contents.alignment = BoxContainer.ALIGNMENT_CENTER
+    U.fill(contents,U.SNUG)
+    _sample_icon = U.texture(contents,null,U.EMBLEM)
+    _sample_name = U.txt(contents,"",U.BODY,U.INK,U.HEAVY)
     _cue = U.wrap(U.txt(demonstration,"",U.LEAD,&"tutorial.key_hint",U.HEAVY))
     _lesson = U.row(body,U.LG)
     _picture = U.texture(_lesson,null,U.BADGE)
     _instruction = U.wrap(U.txt(_lesson,"",U.BODY,U.INK,U.STRONG))
     _instruction.name = "LessonInstruction"
+    _status = U.row(body,U.MD)
+    _meter = U.progress_bar(_status,U.SM,1.,.001,&"tutorial.pending_dot",&"tutorial.complete_dot")
+    U.stretch(_meter)
+    _meter.size_flags_vertical = U.MID
+    _reading = U.txt(_status,"",U.SMALL,U.HEADING_INK,U.HEAVY)
     var actions := U.row(body,U.SM)
     _skip = U.button(actions,"Skip tutorial",skip,U.FACE,U.INK,"",U.TOOL)
     _skip.name = "SkipTutorial"
+    skip_step = U.button(actions,"Skip step",pass_lesson,U.FACE,U.INK,"",U.TOOL)
+    skip_step.name = "SkipStep"
     skip_windows = U.button(actions,"Skip windows",windows,U.FACE,U.INK,"",U.TOOL)
     skip_windows.name = "SkipWindows"
     U.gap(actions)
@@ -79,12 +105,19 @@ func present(index: int, count: int, title: String, words: String, button: Strin
     _cue.text = words
     _drag = INF
     _count.text = "%d of %d" % [index,count]
-    _action.text = button
-    _action.accessibility_name = button
+    action_label(button)
     _action.accessibility_description = words
     _key.visible = not key.is_empty() and not side
     _key.get_child(0).text = key
-    _strip.visible = art in ["walk","orbit","zoom"]
+    _status.hide()
+    _gesture.visible = art in artwork.mouse or art == "keys"
+    U.min_height(_gesture,U.TILE_LG if art == "keys" else U.TILE_SM)
+    sample.visible = art in ["paper","chair"]
+    if sample.visible:
+        _sample_icon.texture = U.Art.icon(art)
+        _sample_name.text = "Pip.txt" if art == "paper" else "Chair"
+        sample.accessibility_name = "Drag " + _sample_name.text + " onto open ground"
+    _strip.visible = _gesture.visible or sample.visible
     _lesson.visible = not _strip.visible
     _picture.texture = picture
     _picture.visible = picture != null and not side
@@ -99,7 +132,7 @@ func present(index: int, count: int, title: String, words: String, button: Strin
         U.min_height(segment,U.SNUG)
     _age = 0.
     _gesture.queue_redraw()
-    set_process(_strip.visible)
+    set_process(_gesture.visible)
     _layout()
     U.motion(self,func(value: float): modulate.a = value,.55,1.,.18)
 
@@ -115,16 +148,45 @@ func _layout() -> void:
     Book.perch_puffin(_puffin,U.px(U.SECTION),U.px(U.TILE_SM))
 
 
-func walk_hint(marked: bool) -> void:
-    _cue.text = _words if marked else "Left-click open ground to walk, or use the movement keys."
+func action_label(words: String) -> void:
+    _action.visible = not words.is_empty()
+    _action.text = words
+    _action.accessibility_name = words
 
 
-func drag_hint(held: bool, ready: bool, delta: float) -> void:
-    _drag = clampf(delta/94.,-1.,1.) if held else INF
-    if not held: _cue.text = _words
-    elif ready: _cue.text = "That’s it! Release the right mouse button to continue."
-    else: _cue.text = "Keep holding the right mouse button and drag sideways."
-    if held: _gesture.queue_redraw()
+func progress(amount: float, label: String, words: String) -> void:
+    _status.show()
+    _meter.value = amount
+    _meter.accessibility_name = label
+    _reading.text = label
+    if _strip.visible: _cue.text = words
+    else: _instruction.text = words
+
+
+func turn_keys(left: String, right: String, second: bool) -> void:
+    _turn_labels = [left,right]
+    _active_key = 1 if second else 0
+    _held_key = -1
+    _age = 0.
+    _gesture.queue_redraw()
+
+
+func press_key(index: int) -> void:
+    if _held_key == index: return
+    _held_key = index
+    _age = 0.
+    _gesture.queue_redraw()
+
+
+func finish_keys() -> void:
+    _active_key = -1
+    press_key(-1)
+    _gesture.queue_redraw()
+
+
+func drag_hint(fraction: float) -> void:
+    _drag = fraction
+    _gesture.queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -134,4 +196,5 @@ func _process(delta: float) -> void:
 
 
 func _draw_gesture() -> void:
-    if _art in artwork.mouse: artwork.gesture(_gesture,_art,_age,_drag)
+    if _art == "keys": artwork.keyboard(_gesture,_turn_labels,_active_key,_held_key,_age)
+    elif _art in artwork.mouse: artwork.gesture(_gesture,_art,_age,_drag)

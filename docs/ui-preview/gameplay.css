@@ -368,6 +368,34 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 .tour-card kbd{background:var(--rim);color:var(--key);padding:var(--device-small-gap) var(--icon-gap);border-radius:var(--small-corner);font:bold var(--library-name)/1.2 var(--body);white-space:nowrap}
 .tour-lesson.inset{background:var(--tutorial-hint-background);color:var(--tutorial-key-hint);padding:var(--menu-gap) var(--dialog-gap);border-radius:var(--control-corner);gap:var(--launcher-inset);font-size:var(--settings-lead);font-weight:900}
 .tour-gesture{width:var(--settings-lane-height);height:var(--book-bird);position:relative;flex:none;display:grid;place-items:center}
+.tour-meter,.tour-keys,.tour-sample{display:flex;align-items:center;gap:var(--icon-gap)}
+.tour-meter{color:var(--sea);font-size:var(--library-name)}
+.tour-meter i{flex:1;height:var(--icon-gap);border-radius:var(--meter-corner);background:linear-gradient(to right,var(--tutorial-complete-dot) var(--done),var(--tutorial-pending-dot) var(--done))}
+.tour-keys{width:var(--settings-lane-height);height:calc(1.5 * var(--book-bird));justify-content:center;flex:none;align-items:end;gap:var(--dialog-gap)}
+.tour-card .tour-cap{display:grid;place-items:center;position:relative;isolation:isolate;background:none;width:var(--book-bird);height:var(--book-bird);padding:0;line-height:1;font-family:var(--title);font-size:var(--book-badge-type);flex:none}
+.tour-cap>svg:first-child{position:absolute;bottom:3%;width:104%;height:40%}
+.tour-cap>span{display:grid;place-items:center;width:100%;height:88%;position:absolute;inset:0 0 auto;transform-origin:center 160%}
+.tour-cap>span svg{position:absolute;inset:0;width:100%;height:100%}
+.tour-cap b{z-index:1;translate:0 -28%}
+.tour-cap img{position:absolute;width:58%;height:58%;top:-45%;left:19%;rotate:192deg}
+.tour-cap [data-direction]{position:absolute;width:44%;height:40%;left:112%;top:19%;animation:tour-key-point 2.2s ease-in-out infinite}
+.tour-cap [data-direction=left]{left:auto;right:112%;--tour-move:-12%}
+.tour-cap.demo>span{animation:tour-press 2.2s ease-in-out infinite}
+.tour-cap.demo img{animation:tour-tap 2.2s ease-in-out infinite}
+.tour-keys .tour-cap.held>span{animation:none;transform:scaleY(.91)}
+.tour-keys .tour-cap.held img{animation:none;translate:0 30%}
+.tour-keys .tour-cap.held [data-direction]{animation:none;translate:var(--tour-move,12%) 0}
+@keyframes tour-key-point{0%,16%,72%,100%{translate:0 0}26%,60%{translate:var(--tour-move,12%) 0}}
+@keyframes tour-press{0%,16%,72%,100%{transform:scaleY(1)}26%,60%{transform:scaleY(.91)}}
+@keyframes tour-tap{0%,16%,72%,100%{translate:0 0}26%,60%{translate:0 30%}}
+.tour-sample{flex:none;cursor:grab;touch-action:none;min-height:var(--book-bird);padding-inline:var(--dialog-gap);--art:var(--action)}
+.tour-sample:active{cursor:grabbing}
+.tour-cargo{position:absolute;inset:0;pointer-events:none}
+.tour-drop{position:absolute;translate:-50% -80%;display:grid;place-items:center;--art:var(--book-bird);border-radius:var(--control-corner);padding:var(--icon-gap);background:var(--paper);outline:var(--selected-outline) solid var(--tutorial-complete-dot);box-shadow:0 var(--book-lift) var(--shade)}
+.tour-drop.blocked{outline-color:var(--red)}
+.tour-drop svg{width:var(--action);height:var(--action);color:var(--sea)}
+.tour-drop [data-direction]{position:absolute;bottom:calc(100% + var(--icon-gap));width:40px;height:44px;animation:tour-bob .7s ease-in-out infinite alternate}
+.tour-drop b{position:absolute;top:calc(100% + var(--icon-gap));background:var(--rim);color:var(--key);white-space:nowrap;padding:var(--icon-gap);border-radius:var(--small-corner)}
 .tour-mouse,.tour-directions,.tour-mini-trail{display:flex;align-items:center;position:absolute;pointer-events:none}
 .tour-mouse svg{width:68px;height:85px;filter:drop-shadow(0 4px 0 var(--shade))}
 .tour-mouse:after{content:"";position:absolute;left:12px;top:14px;border:2px solid currentColor;width:13px;height:13px;border-radius:50%;animation:tour-ripple 1.6s ease-in-out infinite}
@@ -382,10 +410,10 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 .tour-directions{inset:0;justify-content:space-between}
 .orbit .tour-directions:before{content:"";position:absolute;inset:calc(50% - 4px) 18%;height:8px;background:radial-gradient(circle,currentColor 3px,transparent 4px) 0 0/14px 8px}
 .tour-directions svg{width:44px;height:40px}
-.tour-directions svg:first-child{rotate:180deg}
-.zoom .tour-directions{inset:0 20%;animation:tour-scroll 1.1s ease-in-out infinite alternate}
-.zoom .tour-directions svg:first-child{rotate:-90deg}
-.zoom .tour-directions svg:last-child{rotate:90deg}
+.zoom .tour-directions{inset:0 20%}
+.zoom .tour-directions svg{width:36px;height:40px;animation:tour-scroll 1.1s ease-in-out infinite alternate}
+.zoom .tour-directions [data-direction=up]{translate:0 -8px;animation-direction:alternate-reverse}
+.zoom .tour-directions [data-direction=down]{translate:0 8px}
 .tour-destination{position:absolute;left:62.5%;top:57%;translate:-50% -100%;width:120px;height:140px;zoom:var(--tour-scale);align-items:end;transition:scale var(--hover-time);transform-origin:center bottom}
 .tour-destination:hover{scale:1.13}
 .tour-destination span{height:118px;z-index:1;animation:tour-bob .85s ease-in-out infinite alternate}
@@ -398,8 +426,8 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 .tutorial-target{zoom:var(--tour-scale);position:absolute;top:var(--device-pad);right:var(--device-pad);outline:var(--selected-outline) solid var(--tutorial-target-border);outline-offset:var(--icon-gap)}
 .tutorial-target .badge{width:var(--action);height:var(--action)}
 .tutorial-target>svg:last-child{position:absolute;right:calc(100% + var(--dialog-gap));width:44px;height:40px;animation:tour-point .7s ease-in-out infinite alternate}
-:is([data-lesson=phone],[data-lesson=projects],[data-lesson=settings]) .tutorial-target{left:var(--device-pad);right:auto}
-:is([data-lesson=phone],[data-lesson=projects],[data-lesson=settings]) .tutorial-target>svg:last-child{left:calc(100% + var(--dialog-gap));right:auto;rotate:180deg}
+.tutorial-target:has([data-direction=left]){left:var(--device-pad);right:auto}
+.tutorial-target>[data-direction=left]:last-child{left:calc(100% + var(--dialog-gap));right:auto;--tour-move:8px}
 [data-tour-panel] :is(#close,.library-head [data-act=back]){outline:var(--selected-outline) solid var(--active);outline-offset:var(--icon-gap)}
 .tour-desktop{position:absolute;inset:var(--dialog-gap);display:flex;gap:var(--icon-gap);overflow:hidden}
 .tour-window{flex:1;min-width:0;overflow:hidden;border-radius:var(--frame-corner);background:var(--paper);border:var(--outline) solid var(--rim);display:flex;flex-direction:column}
@@ -422,7 +450,7 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 @keyframes tour-sweep{from{transform:translateX(-55px) rotate(-6deg)}to{transform:translateX(55px) rotate(6deg)}}
 @keyframes tour-scroll{to{transform:translateY(6px)}}
 @keyframes tour-click{50%{scale:.93}}
-@keyframes tour-point{to{transform:translateX(-8px)}}
+@keyframes tour-point{to{transform:translateX(var(--tour-move,-8px))}}
 .reduce .tutorial-demo *,.reduce .tutorial-demo :after{animation:none}
 @media(max-width:740px){
   .tutorial-demo{--tour-scale:.8}

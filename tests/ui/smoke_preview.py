@@ -56,18 +56,86 @@ frame.onload = () => {
       const advance = () => get('[data-act=tutorialAction]').click()
       keydown(doc.body,'F1')
       check(step()==='walk','Replay starts on the island with unrelated shortcuts guarded')
+      const field=()=>get('.tutorial-demo')
+      const completed=()=>!!doc.querySelector('.tour-meter')&&get('.tour-meter b').textContent==='Done'
+      const pointer=(el,type,button,x,y)=>el.dispatchEvent(new win.PointerEvent(type,{button,clientX:x,clientY:y,bubbles:true,cancelable:true}))
+      const drag=(target,button,dx,dy)=>{
+        const box=target.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2
+        pointer(target,'pointerdown',button,x,y)
+        pointer(field(),'pointermove',button,x+dx,y+dy)
+        pointer(field(),'pointerup',button,x+dx,y+dy)
+      }
+      const hold=(key,time)=>{
+        const down=new win.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true})
+        const up=new win.KeyboardEvent('keyup',{key,bubbles:true,cancelable:true})
+        Object.defineProperty(up,'timeStamp',{value:down.timeStamp+time})
+        doc.body.dispatchEvent(down)
+        doc.body.dispatchEvent(up)
+      }
+      const wheel=deltaY=>field().dispatchEvent(new win.WheelEvent('wheel',{bubbles:true,deltaY}))
+      const arrows=(selector,...directions)=>{
+        const cues=[...doc.querySelectorAll(selector+' [data-direction]')]
+        check(cues.length===directions.length&&cues.every((cue,i)=>
+          cue.dataset.direction===directions[i]&&win.getComputedStyle(cue).rotate==='none'),
+          'Upright arrow artwork for '+directions.join(' and '))
+      }
+      keydown(doc.body,'w')
+      field().click()
+      check(step()==='walk'&&!completed(),'Walking elsewhere keeps the same pin')
       get('.tour-destination').click()
-      contextmenu(get('.tour-gesture'))
-      check(step()==='orbit' && get('.tour-cue').textContent.includes('right mouse button'),
-            'A right click alone does not complete the drag lesson')
+      check(completed()&&step()==='walk','Arrival waits for Continue')
       advance()
-      get('.tutorial-demo').dispatchEvent(new win.WheelEvent('wheel',{bubbles:true,deltaY:120}))
-      for (const id of ['bag','phone','build','projects','app_library']) {
+      arrows('.tour-directions','left','right')
+      contextmenu(get('.tour-gesture'))
+      drag(get('.tour-gesture'),2,3,60)
+      check(step()==='orbit'&&!completed(),'A right click or pitch alone cannot complete the drag')
+      drag(get('.tour-gesture'),2,155,0)
+      check(completed(),'Enough horizontal travel and release complete the mouse lesson')
+      advance()
+      check(get('.tour-lesson.inset .tour-cap.demo img')&&!doc.querySelector('.tour-card footer .tour-cap'),
+            'The illustrated key press belongs inside the green lesson strip')
+      const keyFace=get('.tour-cap>span svg').getBoundingClientRect(),keySocket=get('.tour-cap').getBoundingClientRect()
+      const glove=get('.tour-cap.demo img').getBoundingClientRect()
+      check(keyFace.width>=keySocket.width*.9&&keyFace.height>=keySocket.height*.72&&
+            glove.top>=get('.tour-lesson.inset').getBoundingClientRect().top-2,
+            'The key face fills its socket and the glove stays inside the lesson strip')
+      arrows('.tour-cap.demo','left')
+      hold('q',40)
+      check(step()==='keys'&&!completed(),'A tap cannot finish keyboard practice')
+      hold('q',420)
+      check(!completed()&&get('.tour-cue').textContent.includes('R'),'Practice both directions')
+      arrows('.tour-cap.demo','right')
+      hold('r',420)
+      check(completed(),'Holding the second key completes keyboard practice')
+      advance()
+      arrows('.tour-directions','up','down')
+      wheel(-120)
+      check(!completed(),'A single wheel event cannot pass')
+      wheel(-120);wheel(120);wheel(120)
+      check(completed(),'Zoom out to the original view')
+      advance()
+      for (const id of ['bag','file','parcel','phone','build','projects','app_library']) {
         if (id==='projects' && step()!==id) continue
         check(step()===id,'Expected lesson '+id)
+        if(id==='file'||id==='parcel'){
+          const sample=get('.tour-sample'),box=sample.getBoundingClientRect(),area=field().getBoundingClientRect()
+          drag(sample,0,area.left+area.width*.58-box.left-box.width/2,area.top+area.height*.4-box.top-box.height/2)
+          if(id==='parcel'){
+            arrows('.tour-drop','down')
+            get('.tour-drop').click()
+            get('.builder-ground').click()
+          }
+          check(completed(),'Practice placement for '+id)
+        }else{
+          advance()
+          if(id==='build'){
+            keydown(doc.body,'Escape')
+            check(step()==='build'&&!completed(),'Cancelling Builder keeps the lesson')
+            advance()
+            get('.builder-ground').click()
+          }
+        }
         advance()
-        if(id==='build') get('.builder-ground').click()
-        else get('[data-act=tutorialAction]').click()
       }
       check(step()==='browser','All apps leads to window practice')
       advance()
@@ -75,6 +143,8 @@ frame.onload = () => {
       check(doc.querySelectorAll('.tour-window').length===2,'The practice desktop has two windows')
       advance()
       check(step()==='niri' && get('.tour-desktop.tiled'),'Tiled leads to Niri')
+      check(get('.tour-card footer kbd')&&!doc.querySelector('.tour-card footer .tour-cap'),
+            'The action row retains a compact shortcut label')
       advance()
       const focus = () => get('.tour-window[data-focused=true] header').textContent
       const before = focus()

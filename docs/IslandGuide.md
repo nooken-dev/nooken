@@ -16,9 +16,13 @@ House windows look out over a miniature of the region. The light, weather and an
 
 ## Replay the tutorial
 
-Press **Esc** on the island and choose **Controls → Replay tutorial**. You keep your island, equipment and files. Click the gold pin to walk. Hold the right mouse button, drag sideways and release to turn the camera. You can try this directly on the illustrated mouse. Choose **Next step** to move past a gesture.
+Press **Esc** on the island and choose **Controls → Replay tutorial**. The pin stays in the same spot if you walk away. Click it or choose **Walk to pin** and reach the ring. Choose **Continue** when you’re ready.
 
-The tour opens Pockets, the phone and Builder. Click an open spot to keep a new plant, or choose **Leave Builder** to continue without planting. While you learn, the game hides unrelated controls and blocks shortcuts that could interrupt the current step.
+Hold the right mouse button and drag sideways until the bar reaches 45°, then release. You can drag directly on the illustrated mouse. Next, follow the gold key in the green panel. Hold **Q** until the bar fills, release it and do the same with **R**. The guide shows your own keys if you changed them. Scroll twice to zoom and scroll back to restore your view.
+
+Open Pockets to find **Import files**. After you close Pockets, drag **Pip.txt** from the guide onto open ground. Release when the preview fits. Drag the chair the same way, click its box and place it in Builder. Both samples disappear when you put them away. Your personal files and furniture stay where they were.
+
+The phone introduces Builder. A plant placed in this lesson stays on your island. **Esc** lets you retry and **Skip step** leaves the island unchanged. The tour hides unrelated controls and blocks shortcuts that could interrupt the current step.
 
 With hosted Linux apps, you can open a real browser and Calculator, arrange them in **Tiled** and **Niri**, then switch windows with **Alt + Tab** or **Ctrl + F8**. Follow the keys on your screen if you use custom shortcuts. Returning to the island leaves both apps open and restores your previous layout. Choose **Skip windows** to go straight to Settings.
 

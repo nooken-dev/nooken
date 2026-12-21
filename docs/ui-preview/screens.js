@@ -1272,12 +1272,22 @@ function selectBuildPiece(i,extend=false){
 commands.builderSelect=i=>selectBuildPiece(i)
 function placeBuildPiece(x,y){
   const {mode,piece,selection,angle,finish,only,plan,planFinish,parcel}=builderState
+  if(view==='tutorial'&&tutorialBuilding){
+    clearBuild()
+    tutorialBuilding=false
+    if(tourId()==='parcel'){
+      tourDrop={x,y}
+      tourDone('The chair fits here. Click Put away to clear the practice chair.')
+    }else{
+      tourDone('You placed a plant. Open Builder any time to add trees, furniture and more.')
+    }
+    return
+  }
   rememberBuild()
   if(mode==='move'&&selection)builderState.paint.splice(builderState.paint.indexOf(selection),1)
   if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
   else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish,fromParcel:!!parcel||selection?.fromParcel})
   if(parcel)groundItems.delete(parcel)
-  if(view==='tutorial'&&tutorialBuilding){advanceTutorial();return}
   const slot=pockets.indexOf(piece)
   if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
   if(only&&lockerItems.includes(piece))lockerItems.splice(lockerItems.indexOf(piece),1)
