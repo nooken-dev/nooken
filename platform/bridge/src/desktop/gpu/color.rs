@@ -3,6 +3,7 @@
 // typed BGRA SRV already exposes logical RGBA components to this shader.
 use super::{Result, dx};
 use std::sync::OnceLock;
+
 use windows::{
     Win32::Graphics::{Direct3D::Fxc::D3DCompile, Direct3D11::*},
     core::{PCSTR, s},
@@ -28,9 +29,11 @@ pub(super) struct Convert {
 
 fn compile() -> Result<Vec<u8>> {
     let mut blob = None;
+
     // SAFETY: only this static shader is compiled. The byte-code is
     // copied while its ID3DBlob is still alive.
     unsafe {
+
         D3DCompile(
             SHADER.as_ptr().cast(),
             SHADER.len(),
@@ -45,25 +48,27 @@ fn compile() -> Result<Vec<u8>> {
             None,
         )
         .map_err(dx)?;
+
         let blob = blob.ok_or("Missing desktop shader bytecode")?;
-        Ok(
-            std::slice::from_raw_parts(blob.GetBufferPointer().cast(), blob.GetBufferSize())
-                .to_vec(),
-        )
+
+        Ok(std::slice::from_raw_parts(blob.GetBufferPointer().cast(), blob.GetBufferSize()).to_vec())
+
     }
 }
 
 impl Convert {
     pub(super) fn new(device: &ID3D11Device) -> Result<Self> {
         static CODE: OnceLock<Result<Vec<u8>>> = OnceLock::new();
+
         let bytes = CODE.get_or_init(compile).as_ref().map_err(Clone::clone)?;
         let (mut shader, mut region) = (None, None);
+
         // SAFETY: compiled bytecode and a constant buffer holding four
         // u32s, matching the HLSL declarations above.
         unsafe {
-            device
-                .CreateComputeShader(bytes, None, Some(&mut shader))
-                .map_err(dx)?;
+
+            device.CreateComputeShader(bytes, None, Some(&mut shader)).map_err(dx)?;
+
             device
                 .CreateBuffer(
                     &D3D11_BUFFER_DESC {
@@ -75,7 +80,9 @@ impl Convert {
                     Some(&mut region),
                 )
                 .map_err(dx)?;
+
         }
+
         Ok(Self {
             shader: shader.ok_or("Missing desktop conversion shader")?,
             region: region.ok_or("Missing desktop crop buffer")?,
@@ -87,27 +94,25 @@ impl Convert {
     // image of the crop for that case. This stays on the same graphics card.
     fn intermediate(&mut self, device: &ID3D11Device, w: u32, h: u32) -> Result<&ID3D11Texture2D> {
         if self.intermediate.is_none() {
+
             let desc = D3D11_TEXTURE2D_DESC {
                 Width: w,
                 Height: h,
                 MipLevels: 1,
                 ArraySize: 1,
                 Format: super::DXGI_FORMAT_B8G8R8A8_UNORM,
-                SampleDesc: super::DXGI_SAMPLE_DESC {
-                    Count: 1,
-                    Quality: 0,
-                },
+                SampleDesc: super::DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
                 BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
                 ..Default::default()
             };
+
             // SAFETY: size is the validated crop. Convert belongs to one
             // allocation and is replaced on every size change.
-            unsafe { device.CreateTexture2D(&desc, None, Some(&mut self.intermediate)) }
-                .map_err(dx)?;
+            unsafe { device.CreateTexture2D(&desc, None, Some(&mut self.intermediate)) }.map_err(dx)?;
+
         }
-        self.intermediate
-            .as_ref()
-            .ok_or_else(|| "Missing desktop crop texture".to_string())
+
+        self.intermediate.as_ref().ok_or_else(|| "Missing desktop crop texture".to_string())
     }
 
     pub(super) fn run(
@@ -121,22 +126,28 @@ impl Convert {
     ) -> Result<()> {
         let (w, h) = (region.right - region.left, region.bottom - region.top);
         let mut args = [region.left, region.top, w, h];
+
         // SAFETY: the dedicated WGC context is idle. Bind exactly one
         // view and buffer per slot and release the frame view directly
         // after dispatch so WGC can recycle the capture pool.
         unsafe {
+
             let input_tex = if can_sample {
                 src
             } else {
+
                 args = [0, 0, w, h];
+
                 let cropped = self.intermediate(device, w, h)?;
+
                 ctx.CopySubresourceRegion(cropped, 0, 0, 0, 0, src, 0, Some(&region));
                 cropped
+
             };
+
             let mut input = None;
-            device
-                .CreateShaderResourceView(input_tex, None, Some(&mut input))
-                .map_err(dx)?;
+
+            device.CreateShaderResourceView(input_tex, None, Some(&mut input)).map_err(dx)?;
             ctx.UpdateSubresource(&self.region, 0, None, args.as_ptr().cast(), 0, 0);
             ctx.CSSetShader(&self.shader, None);
             ctx.CSSetShaderResources(0, Some(&[input]));
@@ -147,7 +158,9 @@ impl Convert {
             ctx.CSSetConstantBuffers(0, Some(&[None]));
             ctx.CSSetUnorderedAccessViews(0, 1, Some(&None), None);
             ctx.CSSetShader(None, None);
+
         }
+
         Ok(())
     }
 }

@@ -29,6 +29,7 @@ fn local() -> Result<(), String> {
     {
         return Ok(());
     }
+
     Err("Open these controls on your local Linux desktop.".into())
 }
 
@@ -56,6 +57,7 @@ impl Job {
             Self::Clock => clock::run,
             Self::Tray => status_tray::run,
         };
+
         local()?;
         execute(arguments)
     }
@@ -67,6 +69,7 @@ impl Job {
 /// Returns an error if the session is nonlocal, the section is unknown, or its request is invalid.
 pub(crate) fn authorize(request: &Value) -> Result<Vec<String>, String> {
     local()?;
+
     match request["section"].as_str() {
         Some("clock") => clock::privileged(&request["args"]),
         Some("accounts") => accounts::privileged(&request["args"]),

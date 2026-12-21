@@ -2,6 +2,7 @@
 
 use super::mpv::Decoder;
 use serde::{Deserialize, Deserializer, Serialize};
+
 use std::{
     ffi::{CStr, CString},
     num::NonZeroU32,
@@ -98,6 +99,7 @@ impl Track {
         let property = |field| CString::new(format!("track-list/{index}/{field}")).ok();
         let kind = TrackKind::from_decoder(&decoder.text(&property("type")?))?;
         let identifier = decoder.integer(&property("id")?)?;
+
         Some(Self {
             kind,
             identifier,
@@ -125,6 +127,7 @@ impl Chapter {
     fn read(decoder: &Decoder, index: i64) -> Option<Self> {
         let time = CString::new(format!("chapter-list/{index}/time")).ok()?;
         let title = CString::new(format!("chapter-list/{index}/title")).ok()?;
+
         Some(Self {
             time: decoder.number(&time),
             title: decoder.text(&title),
@@ -152,6 +155,7 @@ impl RecordingMetadata {
     pub(super) fn read(decoder: &Decoder) -> Self {
         let track_count = decoder.integer(c"track-list/count").unwrap_or_default().clamp(0, 128);
         let chapter_count = decoder.integer(c"chapter-list/count").unwrap_or_default().clamp(0, 256);
+
         Self {
             tracks: (0..track_count).filter_map(|index| Track::read(decoder, index)).collect(),
             chapters: (0..chapter_count).filter_map(|index| Chapter::read(decoder, index)).collect(),

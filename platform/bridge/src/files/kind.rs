@@ -62,6 +62,7 @@ pub(crate) fn classify(name: &str) -> FileKind {
 /// Identifies filenames whose contents can be checked for use in the built-in text editor.
 pub fn text_file(name: &str) -> bool {
     let suffix = normalized_suffix(name);
+
     FileKind::from_suffix(&suffix) == FileKind::Code
         || matches!(
             suffix.as_str(),

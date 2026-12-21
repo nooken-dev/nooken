@@ -1,6 +1,7 @@
 //! Calculator's XAML buttons do not respond to ordinary client messages.
 //! Use their native Invoke pattern, scoped to the chosen app's own subtree.
 use super::Session;
+
 use windows::{
     Win32::{
         Foundation::{POINT, RECT},
@@ -66,15 +67,15 @@ impl Keypad {
         // SAFETY: the capture device has initialized this apartment. All COM
         // references stay on its game thread and drop before the capture.
         unsafe {
-            let automation: IUIAutomation2 =
-                CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER)?;
+
+            let automation: IUIAutomation2 = CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER)?;
+
             automation.SetConnectionTimeout(250)?;
             automation.SetTransactionTimeout(250)?;
-            let buttons = automation.CreatePropertyCondition(
-                UIA_ControlTypePropertyId,
-                &VARIANT::from(UIA_ButtonControlTypeId.0),
-            )?;
+
+            let buttons = automation.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(UIA_ButtonControlTypeId.0))?;
             let cache = automation.CreateCacheRequest()?;
+
             for property in [
                 UIA_BoundingRectanglePropertyId,
                 UIA_IsEnabledPropertyId,
@@ -84,11 +85,13 @@ impl Keypad {
             ] {
                 cache.AddProperty(property)?;
             }
+
             Ok(Self {
                 automation,
                 buttons,
                 cache,
             })
+
         }
     }
 
@@ -96,25 +99,28 @@ impl Keypad {
         // SAFETY: the Calculator executable was verified before creating this
         // object. Never hit-test the desktop or read unrelated labels/text.
         unsafe {
+
             let root = self.automation.ElementFromHandle(session.window.hwnd)?;
-            let items =
-                root.FindAllBuildCache(TreeScope_Descendants, &self.buttons, &self.cache)?;
+            let items = root.FindAllBuildCache(TreeScope_Descendants, &self.buttons, &self.cache)?;
+
             for i in 0..items.Length()? {
+
                 let item = items.GetElement(i)?;
+
                 let Ok(bounds) = item.CachedBoundingRectangle() else {
                     continue;
                 };
-                if !inside(bounds, point)
-                    || !item.CachedIsEnabled()?.as_bool()
-                    || item.CachedIsOffscreen()?.as_bool()
-                {
+
+                if !inside(bounds, point) || !item.CachedIsEnabled()?.as_bool() || item.CachedIsOffscreen()?.as_bool() {
                     continue;
                 }
+
                 let pid = item.CachedProcessId()? as u32;
-                if pid != session.client.pid || !keypad_id(&item.CachedAutomationId()?.to_string())
-                {
+
+                if pid != session.client.pid || !keypad_id(&item.CachedAutomationId()?.to_string()) {
                     continue;
                 }
+
                 if let Ok(pattern) = item.GetCurrentPatternAs(UIA_InvokePatternId) {
                     return Ok(Some(Button {
                         element: item,
@@ -122,8 +128,11 @@ impl Keypad {
                         bounds,
                     }));
                 }
+
             }
+
         }
+
         Ok(None)
     }
 }
@@ -133,12 +142,11 @@ impl Button {
         if !inside(self.bounds, point) {
             return true; // Released outside the pressed button.
         }
+
         // SAFETY: hold the original element through the gesture. Recheck
         // position and window identities immediately before the single Invoke.
         unsafe {
-            self.element
-                .CurrentBoundingRectangle()
-                .is_ok_and(|b| b == self.bounds)
+            self.element.CurrentBoundingRectangle().is_ok_and(|b| b == self.bounds)
                 && self.element.CurrentIsEnabled().is_ok_and(|b| b.as_bool())
                 && session.ready()
                 && self.pattern.Invoke().is_ok()
@@ -155,6 +163,7 @@ mod tests {
         for id in ["num0Button", "num9Button", "clearButton", "equalButton"] {
             assert!(keypad_id(id));
         }
+
         for id in [
             "",
             "numButton",
@@ -178,12 +187,15 @@ mod tests {
             right: -40,
             bottom: 60,
         };
+
         let right = RECT {
             left: -40,
             right: 0,
             ..left
         };
+
         let p = POINT { x: -40, y: 24 };
+
         assert!(!inside(left, p));
         assert!(inside(right, p));
     }

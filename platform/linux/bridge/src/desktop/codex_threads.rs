@@ -4,6 +4,7 @@
 use super::super::agent::{agent_identifier, chat_title};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
+
 use std::{
     collections::BTreeSet,
     ffi::OsStr,
@@ -23,6 +24,7 @@ pub(super) fn prefix(id: &str) -> Option<&[u8]> {
         None if id.len() == 36 => id.as_bytes(),
         _ => return None,
     };
+
     bytes
         .iter()
         .enumerate()
@@ -62,11 +64,15 @@ pub(super) struct Roster {
 impl Roster {
     pub(super) fn update(&mut self, rows: Option<Vec<Row>>, prefix: &[u8], title: &'static str) {
         if let Some(rows) = rows {
+
             // Remember opaque slots but no longer publish a closed worker.
             for slot in &mut self.slots {
+
                 slot.row.loaded = false;
                 slot.row.activity = "idle";
+
             }
+
             for row in rows {
                 if let Some(slot) = self.slots.iter_mut().find(|s| s.row.thread == row.thread) {
                     slot.row = row;
@@ -78,28 +84,37 @@ impl Roster {
                     });
                 }
             }
+
         } else if self.prefix == prefix && self.title == title {
             return;
         }
+
         self.prefix.clear();
         self.prefix.extend_from_slice(prefix);
         self.title = title;
-        let mut matching = self.slots.iter().enumerate().filter(|(_, s)| {
-            s.row.loaded && !prefix.is_empty() && s.row.thread.as_bytes().starts_with(prefix)
-        });
-        self.selected = matching
-            .next()
-            .map(|(i, _)| i)
-            .filter(|_| matching.next().is_none());
+
+        let mut matching = self
+            .slots
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| s.row.loaded && !prefix.is_empty() && s.row.thread.as_bytes().starts_with(prefix));
+
+        self.selected = matching.next().map(|(i, _)| i).filter(|_| matching.next().is_none());
+
         for (i, slot) in self.slots.iter_mut().enumerate() {
+
             let next = match title {
                 "think" | "command" if self.selected == Some(i) => title,
                 _ => slot.row.activity,
             };
+
             if slot.activity != next {
+
                 slot.activity = next;
                 slot.serial += 1;
+
             }
+
         }
     }
 
@@ -112,11 +127,15 @@ impl Roster {
         if self.slots.is_empty() {
             return None;
         }
+
         let mut workers = Vec::new();
+
         for (i, slot) in self.slots.iter().enumerate() {
+
             if !slot.row.loaded && slot.activity == "idle" {
                 continue;
             }
+
             let parent = slot
                 .row
                 .parent
@@ -124,20 +143,29 @@ impl Roster {
                 .and_then(|id| self.slots.iter().position(|s| &s.row.thread == id))
                 .map(|p| (p + 1).to_string())
                 .unwrap_or_default();
+
             let mut info = json!({"id":(i+1).to_string(),"parent":parent,"activity":slot.activity,
                 "serial":slot.serial,"selected":self.selected == Some(i)});
+
             if slot.row.parent.is_some() && parent.is_empty() {
                 info["subagent"] = json!(true);
             }
+
             if !slot.row.title.is_empty() {
                 info["title"] = json!(slot.row.title);
             }
+
             if let Some(model) = &slot.row.model {
+
                 info["model"] = json!(model);
                 info["harness"] = json!("codex");
+
             }
+
             workers.push(info);
+
         }
+
         (!workers.is_empty()).then_some(Value::Array(workers))
     }
 }
@@ -145,26 +173,30 @@ impl Roster {
 // Hold the actual proc directory, so PID reuse cannot retarget the observer.
 fn cli(children: &File, binary: &Path) -> Option<File> {
     use std::os::unix::fs::FileExt;
+
     let mut ids = [0; 1024];
     let count = children.read_at(&mut ids, 0).ok()?;
+
     if count == ids.len() {
         return None;
     }
+
     for pid in std::str::from_utf8(&ids[..count]).ok()?.split_whitespace() {
+
         let Some(pid) = pid.parse::<u32>().ok() else {
             continue;
         };
+
         let Ok(process) = File::open(format!("/proc/{pid}")) else {
             continue;
         };
-        if proc_path(&process)
-            .join("exe")
-            .read_link()
-            .is_ok_and(|exe| exe == binary)
-        {
+
+        if proc_path(&process).join("exe").read_link().is_ok_and(|exe| exe == binary) {
             return Some(process);
         }
+
     }
+
     None
 }
 
@@ -174,6 +206,7 @@ fn proc_path(process: &File) -> PathBuf {
 
 fn owned(process: &File, locks: &Path) -> Option<BTreeSet<String>> {
     let mut ids = BTreeSet::new();
+
     for entry in fs::read_dir(proc_path(process).join("fd")).ok()?.flatten() {
         // Inspect link names only. Never open or read any of the CLI's files.
         if let Ok(path) = entry.path().read_link()
@@ -186,6 +219,7 @@ fn owned(process: &File, locks: &Path) -> Option<BTreeSet<String>> {
             ids.insert(id.to_owned());
         }
     }
+
     Some(ids)
 }
 
@@ -193,16 +227,15 @@ fn database(path: &Path) -> Option<Connection> {
     if !path.symlink_metadata().ok()?.is_file() {
         return None;
     }
+
     let db = Connection::open_with_flags(
         path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY
-            | OpenFlags::SQLITE_OPEN_NO_MUTEX
-            | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW,
     )
     .ok()?;
+
     db.busy_timeout(Duration::ZERO).ok()?;
-    db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;")
-        .ok()?;
+    db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;").ok()?;
     Some(db)
 }
 
@@ -220,28 +253,26 @@ impl Watch {
         if owned.is_empty() && self.previous.is_empty() {
             return Some(false);
         }
+
         if self.state.is_none() {
             self.state = database(&path.join("state_5.sqlite"));
         }
+
         if self.history.is_none() {
             // Created lazily on the first turn in an empty profile.
             self.history = database(&path.join("thread_history_1.sqlite"));
         }
+
         let version = |db: &Connection| db.query_row("PRAGMA data_version", [], |r| r.get(0));
         let versions = (
             version(self.state.as_ref()?).ok()?,
             self.history.as_ref().map(version).transpose().ok()?,
         );
-        if self.versions == Some(versions)
-            && self
-                .previous
-                .iter()
-                .filter(|r| r.loaded)
-                .map(|r| &r.thread)
-                .eq(owned.iter())
-        {
+
+        if self.versions == Some(versions) && self.previous.iter().filter(|r| r.loaded).map(|r| &r.thread).eq(owned.iter()) {
             return Some(false);
         }
+
         let mut status = self
             .state
             .as_ref()?
@@ -251,11 +282,8 @@ impl Watch {
              FROM threads WHERE id=?1",
             )
             .ok()?;
-        let mut models = self
-            .state
-            .as_ref()?
-            .prepare("SELECT model FROM threads WHERE id=?1")
-            .ok();
+        let mut models = self.state.as_ref()?.prepare("SELECT model FROM threads WHERE id=?1").ok();
+
         let mut latest = self
             .history
             .as_ref()
@@ -267,6 +295,7 @@ impl Watch {
             })
             .transpose()
             .ok()?;
+
         let mut rows = Vec::new();
         // Keep recent replies reviewable across /new. Once the writer lock
         // is gone, never follow another turn started in a different terminal.
@@ -276,66 +305,74 @@ impl Watch {
             .filter(|r| !owned.contains(&r.thread) && r.turn.is_some() && r.activity != "idle")
             .take(32)
             .map(|r| (&r.thread, r.turn.as_deref()));
+
         for (thread, prior) in owned.iter().map(|id| (id, None)).chain(retained) {
+
             let (parent, title) = match status
                 .query_row([thread], |r| {
+
                     let title: Option<String> = r.get(2)?;
+
                     Ok((r.get::<_, bool>(0)?, r.get(1)?, title))
+
                 })
                 .optional()
                 .ok()?
             {
-                Some((false, parent, title)) => {
-                    (parent, chat_title(title.as_deref().unwrap_or_default()))
-                }
+                Some((false, parent, title)) => (parent, chat_title(title.as_deref().unwrap_or_default())),
                 None if prior.is_none() => (None, String::new()),
                 _ => continue,
             };
+
             let turn = if let Some(query) = &mut latest {
                 query
                     .query_row(rusqlite::params![thread, prior], |r| {
-                        Ok((
-                            r.get::<_, String>(0)?,
-                            r.get::<_, String>(1)?,
-                            r.get::<_, Option<i64>>(2)?,
-                        ))
+                        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<i64>>(2)?))
                     })
                     .optional()
                     .ok()?
             } else {
                 None
             };
+
             // /resume can load a completed conversation from any window.
             // Only finish a turn we observed running under this writer lock.
             let seen = turn.as_ref().is_some_and(|(id, _, _)| {
-                self.previous.iter().any(|r| {
-                    &r.thread == thread && r.turn.as_ref() == Some(id) && r.activity != "idle"
-                })
+                self.previous
+                    .iter()
+                    .any(|r| &r.thread == thread && r.turn.as_ref() == Some(id) && r.activity != "idle")
             });
+
             let activity = match turn.as_ref().map(|(_, s, time)| (s.as_str(), *time)) {
-                Some(("inProgress", Some(time))) if prior.is_none() && time >= self.since => {
-                    "think"
-                }
+                Some(("inProgress", Some(time))) if prior.is_none() && time >= self.since => "think",
                 Some(("completed", _)) if seen => "done",
                 Some(("failed", _)) if seen => "failed",
                 _ if prior.is_some() => continue,
                 _ => "idle",
             };
+
             rows.push(Row {
                 thread: thread.clone(),
                 parent,
                 title,
                 model: models.as_mut().and_then(|query| {
+
                     let model: String = query.query_row([thread], |r| r.get(0)).ok()?;
+
                     agent_identifier(&model).map(str::to_owned)
+
                 }),
                 loaded: prior.is_none(),
                 turn: turn.map(|(id, _, _)| id),
                 activity,
             });
+
         }
+
         self.versions = Some(versions);
+
         let changed = rows != self.previous;
+
         self.previous = rows;
         Some(changed)
     }
@@ -356,49 +393,61 @@ impl Monitor {
         let db = std::env::var_os("CODEX_SQLITE_HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| profile.clone());
+
         if !profile.is_absolute() || !db.is_absolute() {
             return None;
         }
+
         let children = File::open(format!("/proc/{terminal}/task/{terminal}/children")).ok()?;
         let (stop, quit) = mpsc::channel();
         let output = Arc::new(Mutex::new(None));
         let shared = output.clone();
         let since = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as i64;
+
         let worker = thread::Builder::new()
             .name("codex-activity".into())
             .spawn(move || {
-                let mut watch = Watch {
-                    since,
-                    ..Watch::default()
-                };
+
+                let mut watch = Watch { since, ..Watch::default() };
                 let mut process = None;
                 let mut last_read = Instant::now();
                 let locks = profile.join("thread-writer-locks");
+
                 loop {
+
                     if process.is_none() {
                         process = cli(&children, &binary);
                     }
+
                     let rows = process
                         .as_ref()
                         .and_then(|p| owned(p, &locks))
                         .and_then(|ids| watch.read(&db, &ids));
+
                     if let Some(changed) = rows {
+
                         last_read = Instant::now();
+
                         if changed {
                             *shared.lock().unwrap() = Some(watch.previous.clone());
                         }
+
                     } else if last_read.elapsed() >= Duration::from_secs(4) {
+
                         *shared.lock().unwrap() = Some(Vec::new());
                         break;
+
                     }
-                    if quit.recv_timeout(Duration::from_millis(200))
-                        != Err(mpsc::RecvTimeoutError::Timeout)
-                    {
+
+                    if quit.recv_timeout(Duration::from_millis(200)) != Err(mpsc::RecvTimeoutError::Timeout) {
                         break;
                     }
+
                 }
+
             })
             .ok()?;
+
         Some(Self {
             output,
             stop,
@@ -414,6 +463,7 @@ impl Monitor {
 impl Drop for Monitor {
     fn drop(&mut self) {
         let _ = self.stop.send(());
+
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
@@ -434,8 +484,11 @@ mod tests {
     fn only_this_process_and_profile_can_supply_thread_ids() {
         let tmp = tempfile::tempdir().unwrap();
         let fd = tmp.path().join("fd");
+
         fs::create_dir(&fd).unwrap();
+
         let locks = tmp.path().join("thread-writer-locks");
+
         // Dangling links suffice. Neither a lock nor a rollout is read.
         for (n, target) in [
             locks.join(format!("{ROOT}.lock")),
@@ -450,16 +503,16 @@ mod tests {
         {
             symlink(target, fd.join(n.to_string())).unwrap();
         }
+
         let process = File::open(tmp.path()).unwrap();
-        assert_eq!(
-            owned(&process, &locks),
-            Some(BTreeSet::from([ROOT.to_owned()]))
-        );
+
+        assert_eq!(owned(&process, &locks), Some(BTreeSet::from([ROOT.to_owned()])));
     }
 
     #[test]
     fn selection_needs_a_unique_live_match_and_only_opaque_slots_leave_the_bridge() {
         let mut events = Events::default();
+
         let row = |id: &str| Row {
             thread: id.into(),
             parent: (id == CHILD).then(|| ROOT.to_owned()),
@@ -469,13 +522,16 @@ mod tests {
             turn: Some("private".into()),
             activity: "think",
         };
+
         let feed = |events: &Events| events.summary().unwrap()["workers"].clone();
-        events
-            .roster
-            .update(Some(vec![row(ROOT), row(CHILD), row(OTHER)]), &[], "idle");
+
+        events.roster.update(Some(vec![row(ROOT), row(CHILD), row(OTHER)]), &[], "idle");
         events.observe(b"codex | Working | 01a2884f-927f-7ea3-a078-86243...");
+
         assert!(!events.select_worker("1") && !events.select_worker("2"));
+
         events.observe(b"codex | Waiting | 01a2884f-927f-7ea3-a078-90000...");
+
         assert_eq!(
             feed(&events),
             json!([
@@ -485,29 +541,45 @@ mod tests {
                 {"id":"3","parent":"","activity":"command","serial":2,"selected":true},
             ])
         );
+
         assert!(events.select_worker("3"));
+
         let mut child_only = Roster::default();
+
         child_only.update(Some(vec![row(CHILD)]), &[], "idle");
+
         let child_summary = child_only.summary().unwrap();
+
         assert_eq!(child_summary[0]["parent"], "");
         assert_eq!(child_summary[0]["subagent"], true);
+
         for invalid in ["", "0", "03", "3 ", OTHER] {
             assert!(!events.select_worker(invalid));
         }
+
         events.observe(format!("codex | Working | {CHILD}").as_bytes());
+
         assert!(events.select_worker("2") && !events.select_worker("3"));
+
         for invalid in [
             "codex | Working | 01a2884f-927f-7ea3-a078-9000...",
             "codex | Ready | 01a2884f-927f-7ea3-a078-90000...extra",
             "anything | Ready | 01a2884f-927f-7ea3-a078-90000...",
         ] {
+
             events.observe(invalid.as_bytes());
+
             assert!(!events.select_worker("3"));
+
         }
+
         events.roster.update(Some(vec![row(OTHER)]), &[], "idle");
+
         assert_eq!(feed(&events)[0]["id"], "3");
+
         events.roster.update(Some(vec![row(ROOT)]), &[], "idle");
         events.observe(b"codex | Working | 01a2884f-927f-7ea3-a078-86243...");
+
         assert!(events.select_worker("1"));
     }
 
@@ -515,15 +587,21 @@ mod tests {
     fn only_observed_turns_finish_and_another_writer_cannot_extend_a_visit() {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path();
+
         let mut watch = Watch {
             since: 10,
             ..Watch::default()
         };
+
         let ids = BTreeSet::from(["a".into(), "b".into(), "c".into()]);
+
         assert_eq!(watch.read(path, &ids), None);
+
         assert!(!path.join("state_5.sqlite").exists());
+
         // The fixture contains only thread metadata and turn states.
         let state = Connection::open(path.join("state_5.sqlite")).unwrap();
+
         state
             .execute_batch(
                 "
@@ -535,7 +613,9 @@ mod tests {
             INSERT INTO thread_spawn_edges VALUES ('a','b'),('a','foreign');",
             )
             .unwrap();
+
         let history = Connection::open(path.join("thread_history_1.sqlite")).unwrap();
+
         history
             .execute_batch(
                 "
@@ -545,47 +625,60 @@ mod tests {
                 ('foreign','other','inProgress',12,1);",
             )
             .unwrap();
+
         assert_eq!(watch.read(path, &ids), Some(true));
+
         assert!(watch.state.as_ref().unwrap().is_readonly("main").unwrap());
         assert!(watch.history.as_ref().unwrap().is_readonly("main").unwrap());
+
         assert_eq!(watch.previous.len(), 3);
         assert_eq!(watch.previous[0].title, "Ferry map");
         assert_eq!(watch.previous[1].title, "Lantern supplies");
         assert_eq!(watch.previous[0].model.as_deref(), Some("gpt-6.3-astra"));
         assert_eq!(watch.previous[1].model.as_deref(), Some("gpt-6.2-sol"));
+
         assert!(watch.previous[2].model.is_none());
         assert!(watch.previous[2].title.is_empty());
+
         assert_eq!(watch.previous[1].parent.as_deref(), Some("a"));
         assert_eq!(watch.previous[2].activity, "idle");
         assert_eq!(watch.read(path, &ids), Some(false));
+
         history
             .execute_batch(
                 "UPDATE thread_turns SET status='completed' WHERE thread_id='a';
             UPDATE thread_turns SET status='failed' WHERE thread_id='b';",
             )
             .unwrap();
+
         let owned = BTreeSet::from(["b".into()]);
+
         assert_eq!(watch.read(path, &owned), Some(true));
         assert_eq!(watch.previous[0].activity, "failed");
         assert_eq!(watch.previous[1].activity, "done");
+
         assert!(!watch.previous[1].loaded);
+
         history
             .execute_batch("INSERT INTO thread_turns VALUES ('a','another','inProgress',14,2);")
             .unwrap();
+
         assert_eq!(watch.read(path, &owned), Some(false));
         assert_eq!(watch.previous[1].turn.as_deref(), Some("one"));
-        state
-            .execute_batch("UPDATE threads SET archived=1 WHERE id='a';")
-            .unwrap();
+
+        state.execute_batch("UPDATE threads SET archived=1 WHERE id='a';").unwrap();
         history
             .execute_batch("INSERT INTO thread_turns VALUES ('b','again','inProgress',15,2);")
             .unwrap();
+
         assert_eq!(watch.read(path, &owned), Some(true));
         assert_eq!(watch.previous.len(), 1);
         assert_eq!(watch.previous[0].activity, "think");
+
         history
             .execute_batch("UPDATE thread_turns SET status='interrupted' WHERE turn_id='again';")
             .unwrap();
+
         assert_eq!(watch.read(path, &owned), Some(true));
         assert_eq!(watch.previous[0].activity, "idle");
     }

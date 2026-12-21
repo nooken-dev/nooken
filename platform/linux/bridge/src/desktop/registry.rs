@@ -3,6 +3,7 @@
 use super::catalog::{self, Catalog, Entry};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde_json::{Value, json};
+
 use std::{
     path::Path,
     process::Command,
@@ -10,12 +11,8 @@ use std::{
 };
 
 pub(super) fn installed_id(kind: &str) -> bool {
-    kind.strip_prefix("xdg-").is_some_and(|id| {
-        id.len() == 32
-            && id
-                .bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-    })
+    kind.strip_prefix("xdg-")
+        .is_some_and(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
 }
 
 type Scan = Result<Catalog, String>;
@@ -44,44 +41,68 @@ impl Registry {
         if let Some(scan) = self.scanning.take_if(|scan| scan.is_finished()) {
             match scan.join() {
                 Ok(Ok(catalog)) => {
+
                     if self.catalog != catalog {
+
                         self.revision += 1;
                         self.catalog = catalog;
+
                     }
+
                     self.error = None;
+
                 }
+
                 Ok(Err(error)) => self.error = Some(error),
                 Err(_) => self.error = Some("Could not read installed apps.".into()),
             }
         }
+
         if refresh && self.scanning.is_none() {
+
             self.error = None;
-            match thread::Builder::new()
-                .name("Installed apps".into())
-                .spawn(catalog::scan)
-            {
+
+            match thread::Builder::new().name("Installed apps".into()).spawn(catalog::scan) {
                 Ok(scan) => self.scanning = Some(scan),
                 Err(_) => self.error = Some("Could not start the installed apps scan.".into()),
             }
+
         }
+
         let pending = self.scanning.is_some();
         let mut response = json!({"pending": pending, "revision": self.revision});
+
         // The UI already has this revision, including its decoded icon cache.
         if (refresh || !pending) && known.parse::<u64>().ok() != Some(self.revision) {
-            response["apps"] = Value::Array(self.catalog.apps.iter().map(|entry| {
-                let mut row = json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon});
-                if entry.file_manager {
-                    row["file_manager"] = Value::Bool(true);
-                }
-                row
-            }).collect());
+
+            response["apps"] = Value::Array(
+                self.catalog
+                    .apps
+                    .iter()
+                    .map(|entry| {
+
+                        let mut row = json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon});
+
+                        if entry.file_manager {
+                            row["file_manager"] = Value::Bool(true);
+                        }
+
+                        row
+
+                    })
+                    .collect(),
+            );
+
             if !self.catalog.icons.is_empty() {
                 response["icons"] = json!(self.catalog.icons);
             }
+
         }
+
         if let Some(error) = &self.error {
             response["error"] = json!(error);
         }
+
         response
     }
 
@@ -97,29 +118,32 @@ impl Registry {
                     && e.binary.is_absolute()
                     && e.binary.is_file()
                     && accessat(CWD, &e.binary, Access::EXEC_OK, AtFlags::EACCESS).is_ok()
-                    && e.cwd
-                        .as_deref()
-                        .is_none_or(|dir| dir.is_absolute() && dir.is_dir())
+                    && e.cwd.as_deref().is_none_or(|dir| dir.is_absolute() && dir.is_dir())
             })
-            .ok_or_else(|| {
-                "This app is unavailable. Reopen the app picker to refresh installed apps.".into()
-            })
+            .ok_or_else(|| "This app is unavailable. Reopen the app picker to refresh installed apps.".into())
     }
 }
 
 pub(super) fn command(entry: &Entry, portal: bool) -> Result<Command, String> {
     if portal {
+
         let mut cmd = super::files::app_command(&entry.binary)?;
+
         cmd.env("PUFFIN_APP_INSTALLED", "1").args(&entry.args);
         return Ok(cmd);
+
     }
+
     // GApplication and other single-instance clients must register against a
     // private bus. Executable and argv come only from local desktop metadata.
     let dbus = Path::new("/usr/bin/dbus-run-session");
+
     if !dbus.is_file() {
         return Err("Install dbus-run-session to open installed apps.".into());
     }
+
     let mut command = Command::new(dbus);
+
     command
         .arg("--")
         .arg(&entry.binary)
@@ -133,6 +157,7 @@ pub(super) fn command(entry: &Entry, portal: bool) -> Result<Command, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     use std::{
         fs,
         os::unix::fs::PermissionsExt,
@@ -159,6 +184,7 @@ mod tests {
     fn pending_polls_skip_icons_and_refresh_replaces_the_registry() {
         let root = tempfile::tempdir().unwrap();
         let (tx, rx) = mpsc::channel();
+
         let mut registry = Registry {
             catalog: Catalog {
                 apps: vec![fixture(root.path())],
@@ -168,11 +194,14 @@ mod tests {
             scanning: Some(thread::spawn(move || rx.recv().unwrap())),
             error: None,
         };
+
         // Release the worker before asserting so a failure cannot block Drop.
         let cached = registry.query(true, "");
         let known = registry.query(true, "2");
         let polling = registry.query(false, "2");
+
         tx.send(Ok(Catalog::default())).unwrap();
+
         assert_eq!(
             cached,
             json!({"pending":true, "revision":2, "apps":[{
@@ -180,25 +209,22 @@ mod tests {
                 "name":"Notebook", "terms":"open notes", "icon":"icon"
             }]})
         );
+
         assert_eq!(known, json!({"pending":true, "revision":2}));
         assert_eq!(polling, known);
+
         let deadline = Instant::now() + Duration::from_secs(2);
-        while registry
-            .scanning
-            .as_ref()
-            .is_some_and(|scan| !scan.is_finished())
-        {
+
+        while registry.scanning.as_ref().is_some_and(|scan| !scan.is_finished()) {
+
             assert!(Instant::now() < deadline);
+
             thread::yield_now();
+
         }
-        assert_eq!(
-            registry.query(false, "2"),
-            json!({"pending":false, "revision":3, "apps":[]})
-        );
-        assert_eq!(
-            registry.query(false, "3"),
-            json!({"pending":false, "revision":3})
-        );
+
+        assert_eq!(registry.query(false, "2"), json!({"pending":false, "revision":3, "apps":[]}));
+        assert_eq!(registry.query(false, "3"), json!({"pending":false, "revision":3}));
     }
 
     #[test]
@@ -206,17 +232,25 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let entry = fixture(root.path());
         let mut registry = Registry::default();
+
         registry.catalog.apps.push(entry.clone());
         std::os::unix::fs::symlink(&entry.binary, &entry.source).unwrap();
         fs::write(&entry.binary, "test").unwrap();
         fs::set_permissions(&entry.binary, fs::Permissions::from_mode(0o700)).unwrap();
+
         assert!(registry.lookup(&entry.kind).is_ok());
+
         fs::remove_file(&entry.source).unwrap();
+
         assert!(registry.lookup(&entry.kind).is_err());
+
         std::os::unix::fs::symlink(&entry.binary, &entry.source).unwrap();
         fs::set_permissions(&entry.binary, fs::Permissions::from_mode(0o600)).unwrap();
+
         assert!(registry.lookup(&entry.kind).is_err());
+
         fs::remove_file(&entry.binary).unwrap();
+
         assert!(registry.lookup(&entry.kind).is_err());
     }
 }

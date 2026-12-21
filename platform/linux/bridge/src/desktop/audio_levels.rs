@@ -1,6 +1,7 @@
 //! Sample server-side peaks from specific playback streams on the audio worker.
 use super::{Input, pulse_rows};
 use libloading::Library;
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::{CStr, CString, c_char, c_int, c_void},
@@ -8,6 +9,7 @@ use std::{
     slice,
     time::{Duration, Instant},
 };
+
 use uuid::Uuid;
 
 const PEAKS_PER_SECOND: u32 = 25;
@@ -31,14 +33,20 @@ impl Activity {
 
     fn push(&mut self, peak: f32) {
         if peak.is_finite() && peak.abs() > SILENCE_FLOOR {
+
             self.audible = (self.audible + 1).min(START_PEAKS);
             self.quiet = 0;
+
         } else {
+
             self.quiet += 1;
+
             let gap = if self.playing() { STOP_GAP } else { START_GAP };
+
             if self.quiet >= gap {
                 *self = Self::default();
             }
+
         }
     }
 }
@@ -99,12 +107,15 @@ impl Api {
         // SAFETY: These are the public libpulse.so.0 signatures. All handles
         // are closed before the worker releases this library.
         unsafe {
+
             let lib = Library::new("libpulse.so.0").ok()?;
+
             macro_rules! load {
                 ($symbol:literal) => {
                     *lib.get(concat!($symbol, "\0").as_bytes()).ok()?
                 };
             }
+
             Some(Self {
                 mainloop_new: load!("pa_mainloop_new"),
                 mainloop_free: load!("pa_mainloop_free"),
@@ -125,6 +136,7 @@ impl Api {
                 stream_unref: load!("pa_stream_unref"),
                 _lib: lib,
             })
+
         }
     }
 }
@@ -140,29 +152,35 @@ impl<'a> Levels<'a> {
     pub(super) fn connect(api: &'a Api) -> Option<Self> {
         // SAFETY: Each handle is confined to the monitoring worker.
         unsafe {
+
             let mainloop = NonNull::new((api.mainloop_new)())?;
+
             let Some(context) = NonNull::new((api.context_new)(
                 (api.mainloop_get_api)(mainloop.as_ptr()),
                 c"Puffin Bay sound sources".as_ptr(),
             )) else {
+
                 (api.mainloop_free)(mainloop.as_ptr());
                 return None;
+
             };
+
             let levels = Self {
                 api,
                 mainloop,
                 context,
                 meters: BTreeMap::new(),
             };
-            ((api.context_connect)(context.as_ptr(), ptr::null(), NO_AUTOSPAWN, ptr::null_mut())
-                == 0)
-                .then_some(levels)
+
+            ((api.context_connect)(context.as_ptr(), ptr::null(), NO_AUTOSPAWN, ptr::null_mut()) == 0).then_some(levels)
+
         }
     }
 
     pub(super) fn poll(&mut self, inputs: &BTreeMap<Input, bool>) -> Option<BTreeSet<Uuid>> {
         // SAFETY: The worker owns both handles and dispatches them without blocking.
         let state = unsafe {
+
             for _ in 0..128 {
                 match (self.api.mainloop_iterate)(self.mainloop.as_ptr(), 0, ptr::null_mut()) {
                     i if i < 0 => return None,
@@ -170,39 +188,47 @@ impl<'a> Levels<'a> {
                     _ => (),
                 }
             }
+
             (self.api.context_state)(self.context.as_ptr())
+
         };
+
         if state >= CONTEXT_FAILED {
             return None;
         }
+
         if state != CONTEXT_READY {
             return Some(BTreeSet::new());
         }
 
         self.meters
             .retain(|input, meter| inputs.contains_key(input) && meter.state() < STREAM_FAILED);
+
         if inputs.keys().any(|input| !self.meters.contains_key(input)) {
+
             let sources: BTreeMap<u32, CString> = pulse_rows("sinks")
                 .iter()
                 .filter_map(|sink| {
+
                     let index = sink["index"].as_u64()?.try_into().ok()?;
+
                     Some((index, CString::new(sink["monitor_source"].as_str()?).ok()?))
+
                 })
                 .collect();
-            for input in inputs
-                .keys()
-                .filter(|input| sources.contains_key(&input.sink))
-            {
+
+            for input in inputs.keys().filter(|input| sources.contains_key(&input.sink)) {
                 if let std::collections::btree_map::Entry::Vacant(entry) = self.meters.entry(*input)
-                    && let Some(meter) =
-                        Meter::new(self.api, self.context, &sources[&input.sink], input.index)
+                    && let Some(meter) = Meter::new(self.api, self.context, &sources[&input.sink], input.index)
                 {
                     entry.insert(meter);
                 }
             }
+
         }
 
         let now = Instant::now();
+
         Some(
             self.meters
                 .iter_mut()
@@ -215,11 +241,14 @@ impl<'a> Levels<'a> {
 impl Drop for Levels<'_> {
     fn drop(&mut self) {
         self.meters.clear();
+
         // SAFETY: Release the context before the mainloop that drives it.
         unsafe {
+
             (self.api.context_disconnect)(self.context.as_ptr());
             (self.api.context_unref)(self.context.as_ptr());
             (self.api.mainloop_free)(self.mainloop.as_ptr());
+
         }
     }
 }
@@ -238,6 +267,7 @@ impl<'a> Meter<'a> {
             rate: PEAKS_PER_SECOND,
             channels: 1,
         };
+
         let attr = BufferAttr {
             maxlength: 2 * PEAKS_PER_SECOND * size_of::<f32>() as u32,
             fragsize: 5 * size_of::<f32>() as u32,
@@ -245,21 +275,25 @@ impl<'a> Meter<'a> {
             prebuf: u32::MAX,
             minreq: u32::MAX,
         };
+
         // SAFETY: The exact tagged sink input and its sink's monitor source
         // restrict this to the application's playback. The server sends peaks.
         unsafe {
+
             let stream = NonNull::new((api.stream_new)(
                 context.as_ptr(),
                 c"Playback level".as_ptr(),
                 &spec,
                 ptr::null_mut(),
             ))?;
+
             let meter = Self {
                 api,
                 stream,
                 activity: Activity::default(),
                 last_data: None,
             };
+
             ((api.stream_monitor)(stream.as_ptr(), index) == 0
                 && (api.stream_connect)(
                     stream.as_ptr(),
@@ -268,6 +302,7 @@ impl<'a> Meter<'a> {
                     DONT_MOVE | PEAK_DETECT | DONT_INHIBIT_AUTO_SUSPEND,
                 ) == 0)
                 .then_some(meter)
+
         }
     }
 
@@ -280,27 +315,27 @@ impl<'a> Meter<'a> {
         if self.state() != STREAM_READY {
             return false;
         }
+
         // Muted streams can report zero peaks. Keep an already detected
         // stream available for unmute until it corks or closes.
         if (muted && !self.activity.playing())
-            || (!muted
-                && self
-                    .last_data
-                    .is_some_and(|last| now.duration_since(last) > Duration::from_secs(2)))
+            || (!muted && self.last_data.is_some_and(|last| now.duration_since(last) > Duration::from_secs(2)))
         {
             self.activity = Activity::default();
         }
+
         // SAFETY: Pulse lends the peek buffer until stream_drop. Use byte
         // chunks so samples don't depend on the buffer's alignment.
         unsafe {
             for _ in 0..(2 * PEAKS_PER_SECOND) {
+
                 let mut data = ptr::null();
                 let mut size = 0;
-                if (self.api.stream_peek)(self.stream.as_ptr(), &mut data, &mut size) < 0
-                    || size == 0
-                {
+
+                if (self.api.stream_peek)(self.stream.as_ptr(), &mut data, &mut size) < 0 || size == 0 {
                     break;
                 }
+
                 if !muted {
                     if data.is_null() {
                         for _ in 0..size / size_of::<f32>() {
@@ -312,10 +347,13 @@ impl<'a> Meter<'a> {
                         }
                     }
                 }
+
                 (self.api.stream_drop)(self.stream.as_ptr());
                 self.last_data = Some(now);
+
             }
         }
+
         self.activity.playing()
     }
 }
@@ -324,8 +362,10 @@ impl Drop for Meter<'_> {
     fn drop(&mut self) {
         // SAFETY: This meter owns its stream. The context remains live.
         unsafe {
+
             (self.api.stream_disconnect)(self.stream.as_ptr());
             (self.api.stream_unref)(self.stream.as_ptr());
+
         }
     }
 }
@@ -337,26 +377,44 @@ mod tests {
     #[test]
     fn an_open_stream_needs_sustained_signal_and_clears_when_silent() {
         let mut activity = Activity::default();
+
         for _ in 0..5 {
+
             // Repeated short notifications with quiet between them.
             for _ in 0..15 {
+
                 activity.push(0.2);
+
                 assert!(!activity.playing());
+
             }
+
             for _ in 0..25 {
+
                 activity.push(0.0);
+
                 assert!(!activity.playing());
+
             }
+
         }
+
         for _ in 0..START_PEAKS {
             activity.push(0.01);
         }
+
         assert!(activity.playing());
+
         for _ in 0..STOP_GAP - 1 {
+
             activity.push(0.0);
+
             assert!(activity.playing());
+
         }
+
         activity.push(0.0);
+
         assert!(!activity.playing());
     }
 }

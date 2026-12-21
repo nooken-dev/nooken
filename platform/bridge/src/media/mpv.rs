@@ -3,6 +3,7 @@
 
 use super::{asset::clean_label, command::Quality};
 use libloading::Library;
+
 use std::{
     ffi::{CStr, CString, c_char, c_void},
     ptr::{self, NonNull},
@@ -199,25 +200,31 @@ impl Api {
         let path = dirs::data_local_dir()
             .ok_or("Missing local app directory.")?
             .join("GameOSTools/mpv-20261210/libmpv-2.dll");
+
         #[cfg(windows)]
         if !path.is_file() {
             return Err("Install the GameOS media runtime with Setup before playing tapes.".into());
         }
+
         #[cfg(target_os = "linux")]
         let path = "libmpv.so.2";
         #[cfg(target_os = "macos")]
         let path = "/opt/homebrew/lib/libmpv.2.dylib";
+
         // SAFETY: use the verified bootstrap on Windows or the system's
         // libmpv v2 SONAME on Linux. Verify the ABI before using the symbols.
         // Keep the library alive for at least as long as every function pointer.
         unsafe {
+
             let library = Library::new(path).map_err(|error| error.to_string())?;
             let version = *library
                 .get::<unsafe extern "C" fn() -> u32>(b"mpv_client_api_version")
                 .map_err(|error| error.to_string())?;
+
             if version() >> 16 != 2 {
                 return Err("The media runtime is incompatible.".into());
             }
+
             Ok(Self {
                 create: *library.get(b"mpv_create").map_err(|error| error.to_string())?,
                 init: *library.get(b"mpv_initialize").map_err(|error| error.to_string())?,
@@ -235,6 +242,7 @@ impl Api {
                 render_free: *library.get(b"mpv_render_context_free").map_err(|error| error.to_string())?,
                 _library: library,
             })
+
         }
     }
 }
@@ -255,9 +263,11 @@ impl Client {
     fn option(&self, option: &CStr, value: &CStr) -> Result<(), String> {
         // SAFETY: the handle and both NUL-terminated strings live through the call.
         let result = unsafe { (self.api.set_option)(self.handle.as_ptr(), option.as_ptr(), value.as_ptr()) };
+
         if result < 0 {
             return Err(format!("Unsupported media option {} ({result}).", option.to_string_lossy()));
         }
+
         Ok(())
     }
 }
@@ -296,6 +306,7 @@ impl Decoder {
         // SAFETY: create returns an owned handle or null. Client owns a successful handle.
         let handle = NonNull::new(unsafe { (api.create)() }).ok_or("The tape deck couldn't start.")?;
         let client = Client { api, handle };
+
         for (option, value) in [
             (c"config", c"no"),
             (c"load-scripts", c"no"),
@@ -319,26 +330,38 @@ impl Decoder {
         ] {
             client.option(option, value)?;
         }
+
         // Older runtimes lack this option. The required access-references setting still applies.
         let _ = client.option(c"load-unsafe-playlists", c"no");
+
         if silent {
             client.option(c"ao", c"null").map_err(|_| "Cannot initialize silent playback.")?;
         }
+
         let mut parameters = [Parameter::text(ParameterKind::ApiType, c"sw"), Parameter::end()];
         let mut render_context = ptr::null_mut();
+
         // SAFETY: initialization uses the live client and stack-owned parameters synchronously.
         unsafe {
+
             if (client.api.init)(client.handle.as_ptr()) < 0 {
                 return Err("Could not initialize playback.".into());
             }
+
             if (client.api.render_create)(&raw mut render_context, client.handle.as_ptr(), parameters.as_mut_ptr()) < 0 {
+
                 if let Some(context) = NonNull::new(render_context) {
                     (client.api.render_free)(context.as_ptr());
                 }
+
                 return Err("Could not initialize the TV screen.".into());
+
             }
+
         }
+
         let render_context = NonNull::new(render_context).ok_or("Could not initialize the TV screen.")?;
+
         Ok(Self { client, render_context })
     }
 
@@ -358,9 +381,11 @@ impl Decoder {
             .collect();
         // SAFETY: the null-terminated list and the C strings live for this call.
         let result = unsafe { (self.client.api.command)(self.client.handle.as_ptr(), pointers.as_ptr()) };
+
         if result < 0 {
             return Err(format!("Could not {} ({result}).", command.to_string_lossy()));
         }
+
         Ok(())
     }
 
@@ -403,16 +428,19 @@ impl Decoder {
     /// Returns an error for an embedded NUL or when the decoder rejects the property or value.
     pub(super) fn property(&self, key: &CStr, value: &str) -> Result<(), String> {
         let encoded = CString::new(value).map_err(|error| error.to_string())?;
+
         // SAFETY: synchronous property conversion from a live C string.
         if unsafe { (self.client.api.set_property)(self.client.handle.as_ptr(), key.as_ptr(), encoded.as_ptr()) } < 0 {
             return Err(format!("Unable to change {}.", key.to_string_lossy()));
         }
+
         Ok(())
     }
 
     /// Read a finite numeric property, reporting zero for unavailable or nonfinite values.
     pub(super) fn number(&self, key: &CStr) -> f64 {
         let mut value = 0f64;
+
         // SAFETY: MPV_FORMAT_DOUBLE writes a double to the correctly typed output.
         unsafe {
             (self.client.api.get_property)(
@@ -422,12 +450,14 @@ impl Decoder {
                 ptr::from_mut(&mut value).cast(),
             );
         }
+
         if value.is_finite() { value } else { 0. }
     }
 
     /// Read a boolean property, reporting false when the property is unavailable.
     pub(super) fn flag(&self, key: &CStr) -> bool {
         let mut flag = 0i32;
+
         // SAFETY: MPV_FORMAT_FLAG writes a C int to the correctly typed output.
         unsafe {
             (self.client.api.get_property)(
@@ -437,12 +467,14 @@ impl Decoder {
                 ptr::from_mut(&mut flag).cast(),
             );
         }
+
         flag != 0
     }
 
     /// Read an integer property when the decoder makes it available.
     pub(super) fn integer(&self, key: &CStr) -> Option<i64> {
         let mut number = 0i64;
+
         // SAFETY: MPV_FORMAT_INT64 writes an int64_t to the correctly typed output.
         let result = unsafe {
             (self.client.api.get_property)(
@@ -452,6 +484,7 @@ impl Decoder {
                 ptr::from_mut(&mut number).cast(),
             )
         };
+
         (result >= 0).then_some(number)
     }
 
@@ -460,14 +493,19 @@ impl Decoder {
         // SAFETY: a successful call gives us a NUL-terminated mpv allocation.
         // Bound retained metadata before copying and free every returned string.
         unsafe {
+
             let text = (self.client.api.get_string)(self.client.handle.as_ptr(), key.as_ptr());
+
             if text.is_null() {
                 return String::new();
             }
+
             let bytes = CStr::from_ptr(text).to_bytes();
             let label = clean_label(&String::from_utf8_lossy(&bytes[..bytes.len().min(640)]));
+
             (self.client.api.free)(text.cast());
             label
+
         }
     }
 
@@ -476,9 +514,11 @@ impl Decoder {
         // SAFETY: the mpv v2 event and its data last until the next wait.
         // START_FILE and END_FILE payloads share these documented C prefixes.
         unsafe {
+
             let Some(event) = (self.client.api.wait)(self.client.handle.as_ptr(), timeout).as_ref() else {
                 return Notice::Other;
             };
+
             match event.identifier {
                 1 => Notice::Shutdown,
                 6 => event
@@ -486,14 +526,17 @@ impl Decoder {
                     .cast::<i64>()
                     .as_ref()
                     .map_or(Notice::Other, |entry| Notice::Start(PlaylistEntry(*entry))),
+
                 7 => event.data.cast::<EndFile>().as_ref().map_or(Notice::Other, |end| Notice::End {
                     entry: PlaylistEntry(end.playlist_entry),
                     reason: EndReason::from_native(end.reason),
                 }),
+
                 8 => Notice::Loaded,
                 21 => Notice::Restart,
                 _ => Notice::Other,
             }
+
         }
     }
 
@@ -510,10 +553,13 @@ impl Decoder {
     pub(super) fn frame(&self, buffer: &mut Vec<u32>, quality: Quality) -> Result<(), String> {
         let width = quality.width();
         let height = width * 9 / 16;
+
         buffer.resize(usize::from(width) * usize::from(height), 0);
+
         let mut size = [i32::from(width), i32::from(height)];
         let mut stride = usize::from(width) * size_of::<u32>();
         let mut block = 0i32;
+
         let mut parameters = [
             Parameter::data(ParameterKind::SoftwareSize, &mut size),
             Parameter::text(ParameterKind::SoftwareFormat, c"rgb0"),
@@ -525,14 +571,17 @@ impl Decoder {
             Parameter::data(ParameterKind::BlockForTargetTime, &mut block),
             Parameter::end(),
         ];
+
         // SAFETY: the u32 storage is aligned and contains width × height pixels.
         // The size, format, stride and pixel storage all outlive the render call.
         if unsafe { (self.client.api.render)(self.render_context.as_ptr(), parameters.as_mut_ptr()) } < 0 {
             return Err("Video frame unavailable.".into());
         }
+
         for pixel in buffer {
             *pixel |= 0xff00_0000;
         }
+
         Ok(())
     }
 }

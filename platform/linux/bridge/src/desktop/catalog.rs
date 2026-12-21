@@ -1,6 +1,7 @@
 //! Resolve installed applications locally. Only the opaque kind, name, search
 //! terms and scaled icon belong in a picker response. Keep argv in the bridge.
 use serde::Deserialize;
+
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -32,15 +33,14 @@ pub(super) struct Entry {
 impl Entry {
     pub(super) fn current(&self) -> bool {
         use std::os::unix::fs::MetadataExt;
+
         match self.source_stamp {
-            Some(stamp) => self.source.metadata().is_ok_and(|meta| {
-                meta.is_file() && stamp == (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec())
-            }),
-            // A private shortcut is a direct link to the selected executable.
-            None => self
+            Some(stamp) => self
                 .source
-                .read_link()
-                .is_ok_and(|path| path == self.binary),
+                .metadata()
+                .is_ok_and(|meta| meta.is_file() && stamp == (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec())),
+            // A private shortcut is a direct link to the selected executable.
+            None => self.source.read_link().is_ok_and(|path| path == self.binary),
         }
     }
 
@@ -59,6 +59,7 @@ impl Entry {
             "com.t3tools.T3Code.desktop" => "t3",
             _ => "",
         };
+
         if !alias.is_empty()
             && self.args.is_empty()
             && self.cwd.is_none()
@@ -66,8 +67,10 @@ impl Entry {
         {
             return alias.to_owned();
         }
+
         // The desktop ID survives an override, translation or binary upgrade.
         let digest = blake3::hash(self.kind.as_bytes()).to_hex();
+
         format!("xdg-{}", &digest[..32])
     }
 }
@@ -75,6 +78,7 @@ impl Entry {
 fn scanner() -> Command {
     // Isolate GTK from Godot, the host display and Python user startup files.
     let mut command = Command::new("/usr/bin/python3");
+
     command
         .args(["-I", "-B", "-c", include_str!("../../scripts/desktop/catalog.py")])
         .env_remove("DISPLAY")
@@ -93,29 +97,35 @@ fn read_catalog(command: &mut Command) -> Result<Catalog, String> {
     let output = command
         .output()
         .map_err(|_| "Install /usr/bin/python3 to find Linux applications.")?;
+
     if !output.status.success() {
         return Err("Could not list Linux apps. Check python3-gi and gir1.2-gtk-3.0.".into());
     }
-    let mut catalog: Catalog =
-        serde_json::from_slice(&output.stdout).map_err(|_| "Invalid Linux app list.")?;
+
+    let mut catalog: Catalog = serde_json::from_slice(&output.stdout).map_err(|_| "Invalid Linux app list.")?;
     let home = dirs::home_dir().unwrap_or_default();
+
     for entry in &mut catalog.apps {
         entry.kind = entry.identifier(&home);
     }
+
     Ok(catalog)
 }
 
 pub(super) fn scan() -> Result<Catalog, String> {
     let mut command = scanner();
+
     if let Some(home) = dirs::home_dir()
         && super::files::available(&home)
         && let Some(binary) = super::files::executable(&home)
     {
         command.arg("--files").arg(binary);
     }
+
     if let Ok(viewer) = super::pdf::viewer() {
         command.args(["--pdf", viewer]);
     }
+
     read_catalog(&mut command)
 }
 
@@ -129,34 +139,41 @@ mod tests {
     fn personal_shortcuts_only_resolve_executable_file_links() {
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("user/puffin-bay/shortcuts");
+
         fs::create_dir_all(&dir).unwrap();
         symlink("/usr/bin/true", dir.join("Open Example.app")).unwrap();
         symlink("/tmp", dir.join("Not a program.app")).unwrap();
         symlink("/missing/no-app", dir.join("Removed.app")).unwrap();
         symlink("/usr/bin/false", dir.join("Ignored")).unwrap();
         fs::write(dir.join("Text.app"), "/usr/bin/true").unwrap();
+
         let mut apps = fixture(root.path());
+
         assert_eq!(apps.len(), 1);
+
         let item = apps.pop().unwrap();
+
         assert_eq!(item.name, "Open Example");
         assert_eq!(item.binary, Path::new("/usr/bin/true"));
+
         assert!(item.args.is_empty());
         assert!(super::super::registry::installed_id(&item.kind));
+
         assert_eq!(item.source, dir.join("Open Example.app"));
+
         assert!(item.current());
+
         fs::remove_file(&item.source).unwrap();
         symlink("/usr/bin/false", &item.source).unwrap();
+
         assert!(!item.current());
     }
 
     fn desktop(root: &Path, id: &str, keys: &str) -> PathBuf {
         let file = root.join(format!("applications/{id}.desktop"));
+
         fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(
-            &file,
-            format!("[Desktop Entry]\nType=Application\nName={id}\n{keys}\n"),
-        )
-        .unwrap();
+        fs::write(&file, format!("[Desktop Entry]\nType=Application\nName={id}\n{keys}\n")).unwrap();
         file
     }
 
@@ -170,9 +187,11 @@ mod tests {
 
     fn fixture_catalog(dir: &Path, files: Option<&Path>) -> Catalog {
         let mut command = scanner();
+
         if let Some(path) = files {
             command.arg("--files").arg(path);
         }
+
         read_catalog(
             command
                 .env("HOME", dir)
@@ -194,8 +213,11 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("user");
         let icons = root.join("icons");
+
         fs::create_dir_all(&icons).unwrap();
+
         let image = icons.join("packaged.png");
+
         image::RgbaImage::from_pixel(96, 96, image::Rgba([49, 167, 85, 255]))
             .save(&image)
             .unwrap();
@@ -203,19 +225,15 @@ mod tests {
         desktop(
             &root,
             "com.t3tools.T3Code",
-            &format!(
-                "Exec=/usr/bin/true --alternate-profile\nIcon={}",
-                image.display()
-            ),
+            &format!("Exec=/usr/bin/true --alternate-profile\nIcon={}", image.display()),
         );
+
         let catalog = fixture_catalog(temp.path(), None);
-        let entry = catalog
-            .apps
-            .iter()
-            .find(|entry| entry.name == "com.t3tools.T3Code")
-            .unwrap();
+        let entry = catalog.apps.iter().find(|entry| entry.name == "com.t3tools.T3Code").unwrap();
+
         assert!(entry.kind.starts_with("xdg-"));
         assert!(!entry.icon.is_empty());
+
         assert_eq!(catalog.icons.get("t3"), Some(&entry.icon));
     }
 
@@ -224,27 +242,27 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let windows = root.join("native.EXE");
+
         symlink("/usr/bin/true", &windows).unwrap();
+
         let program = windows.display();
+
         desktop(&root.join("user"), "direct", &format!("Exec={program}"));
-        desktop(
-            &root.join("user"),
-            "wrapped",
-            &format!("Exec=env NAME=yes {program}"),
-        );
-        desktop(
-            &root.join("user"),
-            "linux",
-            "Exec=env LANG=C true --file=example.exe",
-        );
+        desktop(&root.join("user"), "wrapped", &format!("Exec=env NAME=yes {program}"));
+        desktop(&root.join("user"), "linux", "Exec=env LANG=C true --file=example.exe");
+
         let apps = fixture(root);
+
         assert_eq!(apps.len(), 1);
         assert_eq!(apps[0].name, "linux");
         assert_eq!(apps[0].args[0], "LANG=C");
         assert_eq!(apps[0].args[2], "--file=example.exe");
+
         assert!(apps[0].current());
+
         fs::rename(&apps[0].source, root.join("previous.desktop")).unwrap();
         desktop(&root.join("user"), "linux", "Exec=false");
+
         assert!(!apps[0].current());
     }
 
@@ -254,10 +272,12 @@ mod tests {
         let dir = temp.path();
         let system = dir.join("system");
         let user = dir.join("user");
+
         desktop(&system, "masked", "Exec=false");
         desktop(&user, "masked", "Hidden=true");
         desktop(&system, "example", "Exec=false");
         desktop(&user, "example", "Exec=true\nOnlyShowIn=Test;");
+
         for (i, keys) in [
             "Exec=true\nNoDisplay=true",
             "Exec=true\nOnlyShowIn=Other;",
@@ -278,14 +298,19 @@ mod tests {
         {
             desktop(&system, &format!("unavailable-{i}"), keys);
         }
+
         let apps = fixture(dir);
+
         assert_eq!(apps.len(), 1, "{apps:?}");
         assert_eq!(apps[0].binary, Path::new("/usr/bin/true"));
         assert_eq!(apps[0].name, "example");
+
         assert!(super::super::registry::installed_id(&apps[0].kind));
 
         fs::remove_dir_all(user.join("applications")).unwrap();
+
         let fallback = fixture(dir);
+
         assert_eq!(fallback.len(), 2);
         assert_eq!(fallback[0].kind, apps[0].kind);
         assert_eq!(fallback[0].binary, Path::new("/usr/bin/false"));
@@ -296,17 +321,11 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
         let root = dir.join("user");
+
         desktop(&root, "Files", "Exec=true\nCategories=Office;");
-        desktop(
-            &root,
-            "alpha",
-            "Exec=true\nName[fr]=Dossiers\nCategories=Utility;FileManager;",
-        );
-        desktop(
-            &root,
-            "zulu",
-            "Exec=true\nMimeType=inode/directory;\nCategories=FileManager;",
-        );
+        desktop(&root, "alpha", "Exec=true\nName[fr]=Dossiers\nCategories=Utility;FileManager;");
+        desktop(&root, "zulu", "Exec=true\nMimeType=inode/directory;\nCategories=FileManager;");
+
         let managers = || {
             fixture(dir)
                 .into_iter()
@@ -314,13 +333,16 @@ mod tests {
                 .map(|entry| entry.name)
                 .collect::<Vec<_>>()
         };
+
         assert_eq!(managers(), ["Dossiers"]);
+
         fs::create_dir_all(dir.join("config")).unwrap();
         fs::write(
             dir.join("config/mimeapps.list"),
             "[Default Applications]\ninode/directory=zulu.desktop;\n",
         )
         .unwrap();
+
         assert_eq!(managers(), ["zulu"]);
     }
 
@@ -329,35 +351,41 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
         let binary = dir.join("puffin-nautilus");
+
         symlink("/usr/bin/true", &binary).unwrap();
+
         let files = || fixture_with_files(dir, Some(&binary));
         let row = files().pop().unwrap();
+
         assert_eq!(row.kind, "nautilus");
         assert_eq!(row.name, "Files");
         assert_eq!(row.binary, binary);
+
         assert!(row.file_manager && row.current());
 
         let root = dir.join("user");
-        desktop(
-            &root,
-            "org.gnome.Nautilus",
-            "Exec=true\nCategories=FileManager;",
-        );
+
+        desktop(&root, "org.gnome.Nautilus", "Exec=true\nCategories=FileManager;");
         desktop(&root, "another", "Exec=true\nCategories=FileManager;");
+
         let installed = files();
+
         assert_eq!(installed.len(), 2);
+
         assert!(installed.contains(&row));
-        assert!(
-            installed
-                .iter()
-                .any(|e| e.name == "another" && !e.file_manager)
-        );
+        assert!(installed.iter().any(|e| e.name == "another" && !e.file_manager));
+
         let ordinary = fixture(dir);
+
         assert_eq!(ordinary.len(), 2);
+
         assert!(ordinary.iter().any(|e| e.name == "org.gnome.Nautilus"));
         assert!(ordinary.iter().all(|e| e.kind.starts_with("xdg-")));
+
         fs::remove_file(&binary).unwrap();
+
         assert!(!row.current());
+
         assert_eq!(files(), ordinary);
     }
 
@@ -366,11 +394,15 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
         let exe = dir.join("app with spaces");
+
         symlink("/usr/bin/true", &exe).unwrap();
+
         let icon = dir.join("app icon.png");
+
         image::RgbaImage::from_pixel(128, 128, image::Rgba([10, 20, 30, 255]))
             .save(&icon)
             .unwrap();
+
         let file = desktop(
             &dir.join("user"),
             "tools/example",
@@ -383,16 +415,23 @@ mod tests {
                 icon.display()
             ),
         );
+
         // GdkPixbuf uses the shared MIME database to identify PNGs. Expose
         // only this data, keeping all system launchers out of the fixture.
         symlink("/usr/share/mime", dir.join("user/mime")).unwrap();
+
         let apps = fixture(dir);
+
         assert_eq!(apps.len(), 1);
+
         let app = &apps[0];
+
         assert_eq!(app.name, "Éditeur %u");
+
         assert!(app.terms.contains("Texte"));
         assert!(app.terms.contains("papier"));
         assert!(!app.terms.contains(dir.to_str().unwrap()));
+
         assert_eq!(app.source, file);
         assert_eq!(app.binary, exe);
         assert_eq!(app.cwd.as_deref(), Some(dir));
@@ -410,8 +449,10 @@ mod tests {
                 ""
             ]
         );
+
         let png = STANDARD.decode(&app.icon).unwrap();
         let image = image::load_from_memory_with_format(&png, image::ImageFormat::Png).unwrap();
+
         assert_eq!((image.width(), image.height()), (48, 48));
     }
 
@@ -423,12 +464,18 @@ mod tests {
             "binary":"/usr/bin/google-chrome-stable", "args":[], "cwd":null
         }))
         .unwrap();
+
         let home = Path::new("/home/example");
+
         assert_eq!(app.identifier(home), "chrome");
+
         app.args.push("--custom".into());
+
         assert!(app.identifier(home).starts_with("xdg-"));
+
         app.args.clear();
         app.binary = "/opt/other-app".into();
+
         assert!(app.identifier(home).starts_with("xdg-"));
     }
 }

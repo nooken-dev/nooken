@@ -3,12 +3,15 @@
 use serde_json::{Value, json};
 #[cfg(windows)]
 use std::os::windows::{ffi::OsStrExt, fs::OpenOptionsExt};
+
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::Path,
 };
+
 use uuid::Uuid;
+
 #[cfg(windows)]
 use windows::{
     Win32::Storage::FileSystem::{MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW},
@@ -24,6 +27,7 @@ pub fn replace(src: &Path, dst: &Path) -> Result<(), String> {
 pub fn replace(src: &Path, dst: &Path) -> Result<(), String> {
     let from: Vec<u16> = src.as_os_str().encode_wide().chain([0]).collect();
     let to: Vec<u16> = dst.as_os_str().encode_wide().chain([0]).collect();
+
     // SAFETY: both strings are nul terminated, and valid until the call returns.
     unsafe {
         MoveFileExW(
@@ -48,68 +52,79 @@ pub const CHANGED: &str = "This file changed on disk. Compare the latest version
 pub fn document(path: &Path, data: &[u8], reviewed: Option<&[u8]>) -> Result<(), String> {
     #[cfg(windows)]
     use windows::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ};
+
     staged(path, data, |tmp| {
+
         let Some(expected) = reviewed else {
             return publish_new(tmp, path);
         };
+
         let mut options = OpenOptions::new();
+
         #[cfg(windows)]
         options.share_mode((FILE_SHARE_READ | FILE_SHARE_DELETE).0);
+
         let file = options.read(true).open(path).map_err(|e| e.to_string())?;
+
         // Unix renames replace the old inode. Retain executable bits on a
         // project script and do not publish a private document as 0644.
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = file
-                .metadata()
-                .map_err(|e| e.to_string())?
-                .permissions()
-                .mode();
-            fs::set_permissions(tmp, fs::Permissions::from_mode(mode & 0o777))
-                .map_err(|e| e.to_string())?;
+
+            let mode = file.metadata().map_err(|e| e.to_string())?.permissions().mode();
+
+            fs::set_permissions(tmp, fs::Permissions::from_mode(mode & 0o777)).map_err(|e| e.to_string())?;
         }
+
         let mut current = Vec::with_capacity(expected.len());
+
         (&file)
             .take(expected.len() as u64 + 1)
             .read_to_end(&mut current)
             .map_err(|e| e.to_string())?;
+
         if current != expected {
             return Err(CHANGED.into());
         }
+
         drop(file);
         replace(tmp, path)
+
     })
 }
 
-fn staged(
-    path: &Path,
-    data: &[u8],
-    publish: impl FnOnce(&Path) -> Result<(), String>,
-) -> Result<(), String> {
+fn staged(path: &Path, data: &[u8], publish: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
     let tmp = path.with_extension(format!("{}.temp", Uuid::new_v4()));
     #[cfg(windows)]
     let mut file = File::create_new(&tmp).map_err(|e| e.to_string())?;
+
     #[cfg(unix)]
     let mut file = {
+
         use std::os::unix::fs::OpenOptionsExt;
+
         OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
             .open(&tmp)
             .map_err(|e| e.to_string())?
+
     };
+
     let write = (|| {
-        file.write_all(data)
-            .and_then(|_| file.sync_all())
-            .map_err(|e| e.to_string())?;
+
+        file.write_all(data).and_then(|_| file.sync_all()).map_err(|e| e.to_string())?;
         drop(file);
         publish(&tmp)
+
     })();
+
     if write.is_err() {
         let _ = fs::remove_file(tmp);
     }
+
     write
 }
 
@@ -117,6 +132,7 @@ pub fn lock(root: &Path) -> Result<File, String> {
     if !root.is_absolute() {
         return Err("Use an absolute data directory.".into());
     }
+
     // The transfer utility swaps whole directories during a restore. Hold
     // its sibling lock until the in-profile lock has been acquired. A reader
     // must never start building a fresh world in the middle of that swap.
@@ -124,8 +140,11 @@ pub fn lock(root: &Path) -> Result<File, String> {
         .file_name()
         .is_some_and(|name| name.eq_ignore_ascii_case(std::ffi::OsStr::new("Puffin Bay")))
     {
+
         let parent = root.parent().ok_or("No island data folder.")?;
+
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+
         let transfer = OpenOptions::new()
             .read(true)
             .write(true)
@@ -133,12 +152,18 @@ pub fn lock(root: &Path) -> Result<File, String> {
             .truncate(false)
             .open(parent.join(".puffinbay-transfer.lock"))
             .map_err(|e| e.to_string())?;
-        transfer.try_lock().map_err(|_|"An island backup or restore is in progress. Open the island again when it finishes.")?;
+
+        transfer
+            .try_lock()
+            .map_err(|_| "An island backup or restore is in progress. Open the island again when it finishes.")?;
         Some(transfer)
+
     } else {
         None
     };
+
     fs::create_dir_all(root).map_err(|e| e.to_string())?;
+
     let file = OpenOptions::new()
         .read(true)
         .write(true)
@@ -146,6 +171,7 @@ pub fn lock(root: &Path) -> Result<File, String> {
         .truncate(false)
         .open(root.join(".gameos.lock"))
         .map_err(|e| e.to_string())?;
+
     file.try_lock()
         .map_err(|_| "This island is already open. Please use the other window.".to_string())?;
     fs::create_dir_all(root.join("Studio")).map_err(|e| e.to_string())?;
@@ -160,18 +186,25 @@ pub fn prefs(root: &Path, key: &str, body: &str) -> Result<Value, String> {
     ) {
         return Err("Unknown preference group.".into());
     }
+
     let path = root.join(format!("{key}.json"));
+
     if body.is_empty() {
+
         if !path.exists() {
             return Ok(json!({}));
         }
-        return serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?)
-            .map_err(|e| e.to_string());
+
+        return serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string());
+
     }
+
     let data: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+
     if !data.is_object() {
         return Err("Settings must be an object.".into());
     }
+
     atomic(&path, body.as_bytes())?;
     Ok(json!({"ok":true}))
 }
@@ -186,34 +219,29 @@ pub(crate) struct PreferenceWriter {
 
 #[cfg(feature = "godot")]
 impl PreferenceWriter {
-    pub(crate) fn start(
-        &mut self,
-        root: std::path::PathBuf,
-        group: &'static str,
-        body: String,
-    ) -> Result<(), String> {
+    pub(crate) fn start(&mut self, root: std::path::PathBuf, group: &'static str, body: String) -> Result<(), String> {
         if self.worker.is_some() {
             return Err("A preference write is still pending.".into());
         }
+
         if body.is_empty() {
             return Err("Settings must be an object.".into());
         }
+
         let worker = std::thread::Builder::new()
             .name("puffin-preferences".into())
             .spawn(move || prefs(&root, group, &body).map(|_| ()))
             .map_err(|error| error.to_string())?;
+
         self.worker = Some(worker);
         Ok(())
     }
 
     pub(crate) fn poll(&mut self) -> Option<Result<(), String>> {
-        if self
-            .worker
-            .as_ref()
-            .is_some_and(|worker| !worker.is_finished())
-        {
+        if self.worker.as_ref().is_some_and(|worker| !worker.is_finished()) {
             return None;
         }
+
         Some(self.finish())
     }
 
@@ -221,9 +249,8 @@ impl PreferenceWriter {
         let Some(worker) = self.worker.take() else {
             return Ok(());
         };
-        worker
-            .join()
-            .unwrap_or_else(|_| Err("The preference writer stopped.".into()))
+
+        worker.join().unwrap_or_else(|_| Err("The preference writer stopped.".into()))
     }
 }
 
@@ -237,14 +264,17 @@ impl Drop for PreferenceWriter {
 #[cfg(unix)]
 pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
     use rustix::fs::{CWD, RenameFlags, renameat_with};
+
     renameat_with(CWD, src, CWD, dst, RenameFlags::NOREPLACE).map_err(|e| e.to_string())
 }
 
 #[cfg(windows)]
 pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
     use windows::Win32::Storage::FileSystem::MoveFileW;
+
     let from: Vec<u16> = src.as_os_str().encode_wide().chain([0]).collect();
     let to: Vec<u16> = dst.as_os_str().encode_wide().chain([0]).collect();
+
     // SAFETY: both strings are nul terminated and valid for the call.
     unsafe { MoveFileW(PCWSTR(from.as_ptr()), PCWSTR(to.as_ptr())) }.map_err(|e| e.to_string())
 }
@@ -259,30 +289,33 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let mut autosave = PreferenceWriter::default();
+
         prefs(root, "projects", r#"{"draft":true}"#).unwrap();
         autosave
             .start(root.into(), "settings", r#"{"where":["bay",1,2,3]}"#.into())
             .unwrap();
-        assert!(
-            autosave
-                .start(root.into(), "settings", "{}".into())
-                .is_err()
-        );
+
+        assert!(autosave.start(root.into(), "settings", "{}".into()).is_err());
+
         autosave.finish().unwrap();
+
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 1);
 
         prefs(root, "settings", r#"{"where":["bay",4,5,6]}"#).unwrap();
+
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 4);
-        autosave
-            .start(root.into(), "settings", "[]".into())
-            .unwrap();
+
+        autosave.start(root.into(), "settings", "[]".into()).unwrap();
+
         assert!(autosave.finish().is_err());
+
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 4);
 
         autosave
             .start(root.into(), "settings", r#"{"where":["bay",7,8,9]}"#.into())
             .unwrap();
         drop(autosave);
+
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 7);
         assert_eq!(prefs(root, "projects", "").unwrap(), json!({"draft":true}));
     }
@@ -294,15 +327,13 @@ mod tests {
         let root = dir.path();
         let mut projects = PreferenceWriter::default();
         let mut settings = PreferenceWriter::default();
-        projects
-            .start(root.into(), "projects", r#"{"tab":2}"#.into())
-            .unwrap();
-        settings
-            .start(root.into(), "settings", r#"{"focus":true}"#.into())
-            .unwrap();
+
+        projects.start(root.into(), "projects", r#"{"tab":2}"#.into()).unwrap();
+        settings.start(root.into(), "settings", r#"{"focus":true}"#.into()).unwrap();
         projects.finish().unwrap();
         prefs(root, "projects", r#"{"tab":3}"#).unwrap();
         settings.finish().unwrap();
+
         assert_eq!(prefs(root, "projects", "").unwrap(), json!({"tab":3}));
         assert_eq!(prefs(root, "settings", "").unwrap(), json!({"focus":true}));
     }
@@ -311,15 +342,19 @@ mod tests {
     #[test]
     fn polling_returns_while_a_write_is_pending() {
         let (ready, wait) = std::sync::mpsc::channel();
+
         let mut autosave = PreferenceWriter {
             worker: Some(std::thread::spawn(move || {
                 wait.recv_timeout(std::time::Duration::from_secs(3))
                     .map_err(|error| error.to_string())
             })),
         };
+
         assert!(autosave.poll().is_none());
+
         ready.send(()).unwrap();
         autosave.finish().unwrap();
+
         assert!(matches!(autosave.poll(), Some(Ok(()))));
     }
 
@@ -327,22 +362,29 @@ mod tests {
     fn checked_documents_reject_later_writers_and_create_without_clobber() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("notes.md");
+
         document(&file, b"first", None).unwrap();
+
         assert!(document(&file, b"duplicate", None).is_err());
+
         for changed in [b"second".as_slice(), b"FIRST", b"first!", b""] {
+
             fs::write(&file, changed).unwrap();
-            assert_eq!(
-                document(&file, b"merged", Some(b"first")).unwrap_err(),
-                CHANGED
-            );
+
+            assert_eq!(document(&file, b"merged", Some(b"first")).unwrap_err(), CHANGED);
             assert_eq!(fs::read(&file).unwrap(), changed);
+
         }
+
         #[cfg(windows)]
         {
             let _editor = OpenOptions::new().write(true).open(&file).unwrap();
+
             assert!(document(&file, b"pending", Some(b"")).is_err());
         }
+
         document(&file, b"saved", Some(b"")).unwrap();
+
         assert_eq!(fs::read(&file).unwrap(), b"saved");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
     }
@@ -351,15 +393,15 @@ mod tests {
     #[test]
     fn checked_save_preserves_owner_only_script_mode() {
         use std::os::unix::fs::PermissionsExt;
+
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("launch.sh");
+
         document(&script, b"original", None).unwrap();
         fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
         document(&script, b"edited", Some(b"original")).unwrap();
-        assert_eq!(
-            fs::metadata(&script).unwrap().permissions().mode() & 0o777,
-            0o700
-        );
+
+        assert_eq!(fs::metadata(&script).unwrap().permissions().mode() & 0o777, 0o700);
     }
 
     #[test]
@@ -367,30 +409,37 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().join("Puffin Bay");
         let guard = File::create_new(tmp.path().join(".puffinbay-transfer.lock")).unwrap();
+
         guard.try_lock().unwrap();
+
         assert!(lock(&root).unwrap_err().contains("backup"));
         assert!(!root.exists());
+
         drop(guard);
+
         let _main = lock(&root).unwrap();
         let other = File::open(tmp.path().join(".puffinbay-transfer.lock")).unwrap();
+
         assert!(other.try_lock().is_ok());
-        assert!(
-            File::open(root.join(".gameos.lock"))
-                .unwrap()
-                .try_lock()
-                .is_err()
-        );
+        assert!(File::open(root.join(".gameos.lock")).unwrap().try_lock().is_err());
     }
+
     #[test]
     fn reading_writing_and_locking() {
         let dir = tempfile::tempdir().unwrap();
         let first = lock(dir.path()).unwrap();
+
         assert!(lock(dir.path()).is_err());
+
         prefs(dir.path(), "settings", r#"{"value":1}"#).unwrap();
+
         assert!(prefs(dir.path(), "../settings", "{}").is_err());
         assert!(prefs(dir.path(), "settings", "broken").is_err());
+
         assert_eq!(prefs(dir.path(), "settings", "").unwrap()["value"], 1);
+
         drop(first);
+
         assert!(lock(dir.path()).is_ok());
     }
 }

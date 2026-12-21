@@ -75,9 +75,11 @@ impl Captions {
         let metadata = files::info(root, asset)?;
         let title = metadata["filename"].as_str().ok_or("Choose a caption file.")?;
         let extension = title.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
+
         if !matches!(extension.as_str(), "srt" | "vtt") || metadata["bytes"].as_u64().unwrap_or_default() > CAPTION_LIMIT {
             return Err("Choose a UTF-8 SRT or WebVTT file up to 4 MB.".into());
         }
+
         Ok(Self {
             asset: asset.into(),
             title: clean_label(title),
@@ -91,10 +93,13 @@ impl Captions {
     /// Returns an error if the file cannot be read as bounded UTF-8 text, contains a NUL or lacks a timed cue.
     pub(super) fn validate(&self) -> Result<(), String> {
         let mut text = String::new();
+
         File::open(&self.path)
             .and_then(|file| file.take(CAPTION_LIMIT + 1).read_to_string(&mut text))
             .map_err(|_| "Could not read captions. Use UTF-8 SRT or WebVTT.")?;
+
         let first_cue = text.trim_start_matches('\u{feff}').trim_start();
+
         if u64::try_from(text.len()).map_or(true, |length| length > CAPTION_LIMIT)
             || text.contains('\0')
             || !(first_cue.starts_with("WEBVTT") || first_cue.starts_with(|character: char| character.is_ascii_digit()))
@@ -102,6 +107,7 @@ impl Captions {
         {
             return Err("No timed captions found. Choose SRT or WebVTT.".into());
         }
+
         Ok(())
     }
 }
@@ -153,11 +159,13 @@ impl Recording {
         let metadata = files::info(root, &options.asset)?;
         let kind = RecordingKind::from_asset_kind(metadata["kind"].as_str()).ok_or("Use a record or tape.")?;
         let path = metadata["path"].as_str().ok_or("Missing recording.")?.to_owned();
+
         let captions = if kind.allows_video() && !options.sidecar.is_empty() {
             Captions::open(root, &options.sidecar).ok()
         } else {
             None
         };
+
         Ok(Self {
             path,
             kind,

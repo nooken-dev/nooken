@@ -4,6 +4,7 @@ use super::{file_path, leaf, msg, project_path, text_file};
 use crate::save;
 use serde::Serialize;
 use serde_json::{Value, json};
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -59,6 +60,7 @@ impl Document {
         } else {
             project_path(root, arguments, create_parent_dirs)?
         };
+
         Self::from_path(path)
     }
 
@@ -68,10 +70,13 @@ impl Document {
     /// Returns an error for an invalid filename or an extension unsupported by the text editor.
     fn from_path(path: PathBuf) -> Result<Self, String> {
         let name = leaf(&path)?;
+
         if !text_file(name) {
             return Err("Choose a text or source file.".into());
         }
+
         let name = name.to_owned();
+
         Ok(Self { path, name })
     }
 
@@ -83,6 +88,7 @@ impl Document {
         if fs::metadata(&self.path).map_err(msg)?.len() > TEXT_LIMIT {
             return Err("Use your desktop editor for documents larger than 8 MiB.".into());
         }
+
         fs::read(&self.path).map_err(msg)
     }
 
@@ -95,10 +101,13 @@ impl Document {
         let previous = self.read_bytes()?;
         let hash = blake3::hash(&previous).to_hex().to_string();
         let text = String::from_utf8(previous).map_err(|_| "This editor opens UTF-8 text.")?;
+
         if text.contains('\0') {
             return Err("This file appears to contain binary data.".into());
         }
+
         let bytes = text.len();
+
         Ok(Snapshot {
             name: self.name,
             text,
@@ -113,26 +122,37 @@ impl Document {
     /// Returns validation, editing conflict, access, or publication errors. A failed write leaves the existing file in place.
     fn write(&self, mode: WriteMode<'_>, text: Option<&str>) -> Result<Value, String> {
         let _guard = WRITE.lock().map_err(msg)?;
+
         let data = match mode {
             WriteMode::Create => {
+
                 let data = document_bytes(text)?;
+
                 save::document(&self.path, data, None)?;
                 data
+
             }
+
             WriteMode::Replace { expected_hash } => {
+
                 let previous = self.read_bytes()?;
                 let data = document_bytes(text)?;
                 let current_hash = blake3::hash(&previous).to_hex().to_string();
+
                 if expected_hash != Some(current_hash.as_str()) {
                     return Err(save::CHANGED.into());
                 }
+
                 if fs::metadata(&self.path).map_err(msg)?.permissions().readonly() {
                     return Err("This file is read only.".into());
                 }
+
                 save::document(&self.path, data, Some(&previous))?;
                 data
+
             }
         };
+
         Ok(json!({"hash":blake3::hash(data).to_hex().to_string(),"bytes":data.len(),"name":self.name}))
     }
 }
@@ -143,9 +163,11 @@ impl Document {
 /// Returns an error for missing content or content larger than the editor's limit.
 fn document_bytes(text: Option<&str>) -> Result<&[u8], String> {
     let data = text.ok_or("Empty document request.")?.as_bytes();
+
     if data.len() as u64 > TEXT_LIMIT {
         return Err("Use your desktop editor for documents larger than 8 MiB.".into());
     }
+
     Ok(data)
 }
 
@@ -163,6 +185,7 @@ pub(super) fn read_from_wire(root: &Path, arguments: &Value) -> Result<Value, St
 /// Propagates invalid targets, unreviewed changes, invalid contents, and write failures.
 pub(super) fn write_from_wire(root: &Path, arguments: &Value) -> Result<Value, String> {
     let create = arguments["create"] == true;
+
     let mode = if create {
         WriteMode::Create
     } else {
@@ -170,6 +193,7 @@ pub(super) fn write_from_wire(root: &Path, arguments: &Value) -> Result<Value, S
             expected_hash: arguments["hash"].as_str(),
         }
     };
+
     Document::from_wire(root, arguments, create)?.write(mode, arguments["text"].as_str())
 }
 

@@ -7,10 +7,12 @@ use crate::window_capture::{Captured, Device, Surface};
 #[cfg(feature = "godot")]
 use godot::prelude::{PackedByteArray, ToGodot, Vector2i, varray};
 use serde_json::{Value, json};
+
 use std::{
     rc::Rc,
     time::{Duration, Instant},
 };
+
 use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
 
 /// The state of a monitor's capture and its last frame.
@@ -41,11 +43,15 @@ impl FeedState {
             Self::Paused => "paused",
             Self::Minimized => "minimized",
             Self::Finished(FinishReason::Closed) => "closed",
+
             Self::Finished(FinishReason::Error(error)) => {
+
                 description["error"] = json!(error);
                 "error"
+
             }
         };
+
         description["state"] = json!(state);
     }
 }
@@ -114,6 +120,7 @@ impl Feed {
         let now = Instant::now();
         let window = Rc::clone(&placement.window);
         let (width, height) = window.client_size();
+
         let mut feed = Self {
             chrome: windows_app::class_name(window.hwnd).starts_with("Chrome_WidgetWin_"),
             window,
@@ -136,6 +143,7 @@ impl Feed {
             recovered: false,
             last_frame: None,
         };
+
         feed.check(now)?;
         Ok(feed)
     }
@@ -161,7 +169,9 @@ impl Feed {
         if self.is_terminal() {
             return Err(Self::UNBOUND.into());
         }
+
         let response = self.placement.resize(geometry)?;
+
         self.pending = None;
         self.next_check = Instant::now();
         Ok(response)
@@ -170,13 +180,16 @@ impl Feed {
     /// Collects current source metadata and capture counters for the host.
     pub(super) fn describe(&self, index: i64) -> Value {
         let mut description = self.window.info();
+
         if description.is_null() {
             description = json!({"title": "Closed window", "exe": self.window.exe});
         }
+
         #[cfg(feature = "godot")]
         let backpressure = self.gpu.as_ref().map_or(0, gpu::Surface::dropped);
         #[cfg(not(feature = "godot"))]
         let backpressure = 0;
+
         description["id"] = json!(index);
         description["width"] = json!(self.width);
         description["height"] = json!(self.height);
@@ -190,9 +203,11 @@ impl Feed {
         description["bytes"] = json!(self.bytes);
         description["offscreen"] = json!(isolation::offscreen(&self.window));
         description["path"] = json!(if self.compatible.is_none() { "GPU" } else { "CPU" });
+
         if let Some(reason) = &self.compatible {
             description["fallback"] = json!(reason);
         }
+
         description
     }
 
@@ -201,12 +216,17 @@ impl Feed {
         if self.is_terminal() {
             return Output::default();
         }
+
         self.placement.tick();
+
         match self.advance() {
             Ok(frame) => frame,
+
             Err(reason) => {
+
                 self.finish(FinishReason::Error(reason));
                 Output::default()
+
             }
         }
     }
@@ -216,10 +236,12 @@ impl Feed {
         self.placement.restore();
         self.state = FeedState::Finished(reason);
         self.pending = None;
+
         #[cfg(feature = "godot")]
         {
             self.gpu = None;
         }
+
         self.surface = None;
     }
 
@@ -230,43 +252,66 @@ impl Feed {
     /// Returns an error if Windows cannot create or refresh the capture surface or a frame fails to arrive before the timeout.
     fn check(&mut self, now: Instant) -> Result<(), String> {
         self.next_check = now + Duration::from_millis(155);
+
         if !self.window.live() {
+
             self.finish(FinishReason::Closed);
             return Ok(());
+
         }
+
         let window_handle = self.window.hwnd;
         // SAFETY: These are only state queries on the selected window.
         let (minimized, visible) = unsafe { (IsIconic(window_handle).as_bool(), IsWindowVisible(window_handle).as_bool()) };
+
         if minimized || !visible || windows_app::cloaked(window_handle) {
+
             self.state = if minimized { FeedState::Minimized } else { FeedState::Paused };
             self.pending = None;
             self.waiting_since = None;
             return Ok(());
+
         }
+
         let (width, height) = self.window.client_size();
+
         if width <= 0 || height <= 0 {
+
             self.state = FeedState::Paused;
             return Ok(());
+
         }
+
         let resuming = self.state.is_suspended();
+
         if self.surface.is_none() {
             self.surface = Some(Surface::with_device(window_handle, Rc::clone(&self.device))?);
         } else if resuming && let Some(surface) = &mut self.surface {
             surface.refresh()?;
         }
+
         if self.frames == 0 || resuming || (width, height) != (self.width, self.height) {
+
             self.state = FeedState::Starting;
+
             let started_waiting = *self.waiting_since.get_or_insert(now);
+
             if now.duration_since(started_waiting) > Duration::from_secs(2) && !self.recovered {
+
                 self.recovered = true;
+
                 if let Some(surface) = &mut self.surface {
                     surface.refresh()?;
                 }
+
             }
+
             if now.duration_since(started_waiting) > Duration::from_secs(9) {
                 return Err("No live picture from this window. Restore it in Windows or choose a different one.".into());
             }
+
         }
+
         Ok(())
     }
 
@@ -277,42 +322,62 @@ impl Feed {
     /// Returns an error if native capture or the compatibility readback fails.
     fn advance(&mut self) -> Result<Output, String> {
         let started = Instant::now();
+
         if started >= self.next_check {
             self.check(started)?;
         }
+
         let Some(source) = &mut self.surface else {
             return Ok(Output::default());
         };
+
         if self.state.is_suspended() {
+
             // Observe actual capture delivery while suspended. Restoration requests a fresh surface.
             if started + Duration::from_millis(150) >= self.next_check {
+
                 let received = source.received;
                 let _ = source.receive();
+
                 self.paused_frames += source.received - received;
+
             }
+
             return Ok(Output::default());
+
         }
+
         #[cfg(not(feature = "godot"))]
         let (width, height, frame) = {
+
             let Some(frame) = source.poll()? else {
                 return Ok(Output::default());
             };
+
             (frame.width, frame.height, frame)
+
         };
+
         #[cfg(feature = "godot")]
         let (width, height, stamp, payload) = if let Some(native_texture) = &mut self.gpu {
+
             if let Some(frame) = source.receive()?
                 && self.pending.replace(frame).is_some()
             {
                 self.missed += 1;
             }
+
             let Some(frame) = self.pending.as_ref() else {
                 return Ok(Output::default());
             };
+
             let region = frame.region;
+
             match native_texture.present(&self.device.gpu, &self.device.context, &frame.texture, region) {
                 Ok(true) => {
+
                     let stamp = frame.qpc;
+
                     self.pending = None;
                     (
                         (region.right - region.left).cast_signed(),
@@ -320,25 +385,36 @@ impl Feed {
                         stamp,
                         native_texture.texture(),
                     )
+
                 }
+
                 Ok(false) => return Ok(Output::default()),
+
                 Err(reason) => {
+
                     // Keep the authorized frame if importing its native texture fails.
                     self.compatible = Some(reason);
                     source.stage(frame)?;
                     self.gpu = None;
                     self.pending = None;
                     return Ok(Output::default());
+
                 }
             }
+
         } else {
+
             let Some(frame) = source.poll()? else {
                 return Ok(Output::default());
             };
+
             let mut pixels = PackedByteArray::from(frame.bgra.as_slice());
+
             rgba(pixels.as_mut_slice());
             (frame.width, frame.height, frame.qpc, pixels.to_variant())
+
         };
+
         self.frames += 1;
         self.width = width;
         self.height = height;
@@ -349,6 +425,7 @@ impl Feed {
         self.recovered = false;
         #[cfg(not(feature = "godot"))]
         return Ok(Some(frame));
+
         #[cfg(feature = "godot")]
         let age = telemetry::age_us(stamp);
         #[cfg(feature = "godot")]
@@ -357,6 +434,7 @@ impl Feed {
             reason = "The duration of a single capture poll fits in signed microseconds."
         )]
         let capture_time = started.elapsed().as_micros() as i64;
+
         #[cfg(feature = "godot")]
         Ok(varray![
             Vector2i::new(width, height),
@@ -372,8 +450,10 @@ impl Feed {
 #[cfg(any(feature = "godot", test))]
 fn rgba(pixels: &mut [u8]) {
     for pixel in pixels.as_chunks_mut::<4>().0 {
+
         pixel.swap(0, 2);
         pixel[3] = 255;
+
     }
 }
 
@@ -384,7 +464,9 @@ mod tests {
     #[test]
     fn color_order_is_consistent_with_spatial_material() {
         let mut values = [0, 20, 240, 0, 99, 100, 101, 255];
+
         rgba(&mut values);
+
         assert_eq!(values, [240, 20, 0, 255, 101, 100, 99, 255]);
     }
 
@@ -401,9 +483,13 @@ mod tests {
                 json!({"state": "error", "error": "Capture failed."}),
             ),
         ] {
+
             let mut description = json!({});
+
             state.write_status(&mut description);
+
             assert_eq!(description, expected);
+
         }
     }
 }

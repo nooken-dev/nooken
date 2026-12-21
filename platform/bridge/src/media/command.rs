@@ -4,6 +4,7 @@ use super::{
     asset::{Captions, PlaybackOptions},
     metadata::{TrackKind, TrackSelection},
 };
+
 use serde::{Deserialize, Deserializer};
 
 /// Render presets accepted by the playback settings and the quality command.
@@ -104,12 +105,14 @@ impl<'parameter> Request<'parameter> {
     pub(super) fn parse(command: &str, parameter: &'parameter str) -> Result<Self, String> {
         // Only the exact legacy affirmative value enables a switch.
         let enabled = parameter == "yes";
+
         let adjustment = match command {
             "open" => {
                 return serde_json::from_str(parameter)
                     .map(Self::Open)
                     .map_err(|_| "Check the playback settings.".into());
             }
+
             "play" => return Ok(Self::Open(PlaybackOptions::for_asset(parameter))),
             "check" => return Ok(Self::Check(parameter)),
             "status" => return Ok(Self::Status),
@@ -124,18 +127,22 @@ impl<'parameter> Request<'parameter> {
             "speed" => Adjustment::Speed(parse_number(parameter)?.clamp(0.25, 3.)),
             "volume" => Adjustment::Volume(parse_number(parameter)?.clamp(0., 100.)),
             "delay" => Adjustment::Delay(parse_number(parameter)?.clamp(-10., 10.)),
+
             "audio" => Adjustment::SelectTrack {
                 kind: TrackKind::Audio,
                 selection: parse_track(parameter)?,
             },
+
             "subtitle" => Adjustment::SelectTrack {
                 kind: TrackKind::Subtitle,
                 selection: parse_track(parameter)?,
             },
+
             "large" => Adjustment::LargeCaptions(enabled),
             "raise" => Adjustment::RaiseCaptions(enabled),
             _ => return Err("Unknown playback command.".into()),
         };
+
         Ok(Self::Adjust(adjustment))
     }
 }

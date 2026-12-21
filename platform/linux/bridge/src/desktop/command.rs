@@ -4,11 +4,13 @@
 use super::audio;
 #[cfg(any(feature = "opencode-qa", feature = "typing-qa"))]
 use super::draft_probe;
+
 use super::{
     Api, Client, Desktop, GONE, LEGACY_COVERAGE_BITS, Launch,
     files::{self, PickerCommand},
     telemetry,
 };
+
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, rc::Rc};
 
@@ -26,6 +28,7 @@ impl ScreenSlot {
         if slot < 0 {
             return Err("Choose a screen.");
         }
+
         Ok(Self(slot))
     }
 }
@@ -50,19 +53,27 @@ impl<'argument> DesktopCommand<'argument> {
         let command = match action {
             #[cfg(feature = "godot")]
             "agent_select" if slot == -1 => {
+
                 let (token, worker) = serde_json::from_str(argument).map_err(|_| GONE)?;
+
                 SessionCommand::SelectWorker { token, worker }
+
             }
+
             #[cfg(feature = "godot")]
             "agent_permission" if slot == -1 => {
+
                 let (token, worker, request, approve) = serde_json::from_str(argument).map_err(|_| GONE)?;
+
                 SessionCommand::AnswerPermission {
                     token,
                     worker,
                     request,
                     approve,
                 }
+
             }
+
             #[cfg(feature = "godot")]
             "audio" if slot == -1 && argument.is_empty() => SessionCommand::AudioSources,
             #[cfg(feature = "godot")]
@@ -80,20 +91,24 @@ impl<'argument> DesktopCommand<'argument> {
             "resize" if slot == files::PICKER_SLOT => return Ok(Self::Picker(PickerCommand::Resize(argument))),
             "shutdown" => SessionCommand::Shutdown,
             "blur" => SessionCommand::Blur,
+
             "catalog" => SessionCommand::Catalog {
                 refresh: true,
                 known_revision: argument,
             },
+
             "catalog_poll" => SessionCommand::Catalog {
                 refresh: false,
                 known_revision: argument,
             },
+
             "launch" => SessionCommand::Launch(argument),
             "pump" => SessionCommand::Pump(PumpRequest::from_wire(slot, argument)),
             "list" => SessionCommand::List,
             "info" => SessionCommand::Info,
             "metrics" => SessionCommand::Metrics(argument),
             "end_metrics" => SessionCommand::EndMetrics,
+
             _ => {
                 return Ok(Self::Screen(
                     ScreenSlot::from_wire(slot)?,
@@ -101,6 +116,7 @@ impl<'argument> DesktopCommand<'argument> {
                 ));
             }
         };
+
         Ok(Self::Session(command))
     }
 }
@@ -231,6 +247,7 @@ impl PumpRequest {
     /// Decodes legacy masks and modern screen lists, treating malformed coverage as empty.
     fn from_wire(slot: i64, argument: &str) -> Self {
         let (hidden, coverage_reply) = if argument.is_empty() {
+
             let hidden = if (0..1 << LEGACY_COVERAGE_BITS).contains(&slot) {
                 (0..i64::BITS)
                     .take(LEGACY_COVERAGE_BITS)
@@ -240,10 +257,13 @@ impl PumpRequest {
             } else {
                 BTreeSet::new()
             };
+
             (hidden, CoverageReply::Mask)
+
         } else {
             (serde_json::from_str(argument).unwrap_or_default(), CoverageReply::ScreenIds)
         };
+
         Self {
             hidden,
             coverage_reply,
@@ -270,6 +290,7 @@ impl Api {
         if let Some(api) = current {
             return Ok(Rc::clone(api));
         }
+
         Ok(Rc::clone(current.insert(Rc::new(Self::load()?))))
     }
 }
@@ -296,6 +317,7 @@ impl Desktop {
     fn run_session_command(&mut self, command: SessionCommand<'_>) -> Result<Value, String> {
         match command {
             SessionCommand::Shutdown => {
+
                 self.picker = None;
                 self.prompt = None;
                 self.share = None;
@@ -304,30 +326,41 @@ impl Desktop {
                 self.telemetry = None;
                 self.slots.clear();
                 self.clients.clear();
+
                 #[cfg(feature = "godot")]
                 {
                     self.audio = audio::Monitor::default();
                     self.upload = None;
                 }
+
             }
+
             SessionCommand::Blur => self.blur(),
             SessionCommand::Catalog { refresh, known_revision } => return Ok(self.registry.query(refresh, known_revision)),
             SessionCommand::Launch(argument) => return self.launch_client(argument),
             SessionCommand::Pump(request) => return Ok(self.pump_desktop(&request)),
+
             SessionCommand::List => {
+
                 self.pump_hidden(None);
+
                 let windows: Vec<_> = self
                     .clients
                     .iter()
                     .filter(|(_, client)| !client.closed)
                     .map(|(token, client)| client.info(token))
                     .collect();
+
                 return Ok(json!({"windows":windows}));
+
             }
+
             SessionCommand::Info => return Ok(self.desktop_info()),
+
             SessionCommand::Metrics(argument) => {
                 return Ok(self.telemetry.get_or_insert_with(|| telemetry::Counters::start(argument)).read());
             }
+
             SessionCommand::EndMetrics => self.telemetry = None,
             #[cfg(feature = "godot")]
             SessionCommand::AudioSources => return Ok(self.audio_sources()),
@@ -335,6 +368,7 @@ impl Desktop {
             SessionCommand::AudioAction(argument) => return self.audio_action(argument),
             #[cfg(feature = "godot")]
             SessionCommand::SelectWorker { token, worker } => return self.select_agent_worker(&token, &worker),
+
             #[cfg(feature = "godot")]
             SessionCommand::AnswerPermission {
                 token,
@@ -342,24 +376,39 @@ impl Desktop {
                 request,
                 approve,
             } => {
+
                 let client = self.clients.get_mut(&token).filter(|client| !client.closed).ok_or(GONE)?;
+
                 let sent = client.observer.as_mut().is_some_and(|observer| {
+
                     observer.poll();
                     observer.answer_permission(&worker, &request, approve)
+
                 });
+
                 return Ok(json!({"requested": sent}));
+
             }
+
             #[cfg(feature = "typing-qa")]
             SessionCommand::ProbeLetters(slot) => {
+
                 let client = self.input(slot).ok_or(GONE)?;
+
                 return Ok(json!({"letters":draft_probe::letters(client).ok_or(GONE)?}));
+
             }
+
             #[cfg(feature = "opencode-qa")]
             SessionCommand::ProbeDraft(slot) => {
+
                 let client = self.input(slot).ok_or(GONE)?;
+
                 return Ok(json!({"cells":draft_probe::count(client).ok_or(GONE)?, "terminal":client.exe}));
+
             }
         }
+
         Ok(json!({"active":self.active.unwrap_or(-1)}))
     }
 
@@ -370,44 +419,67 @@ impl Desktop {
     /// A client can close, move, or lose its request before the operation is handled. Argument parsing and native calls can also fail.
     fn run_screen_command(&mut self, screen: ScreenSlot, command: ScreenCommand<'_>) -> Result<Value, String> {
         let ScreenSlot(slot) = screen;
+
         match command {
             ScreenCommand::ReplyToPortal(argument) => return self.portal_reply(slot, argument),
             ScreenCommand::StopSharing(argument) => return self.share_stop(slot, argument),
             ScreenCommand::Bind(token) => return self.bind_screen(screen, token),
+
             ScreenCommand::Suspend => {
+
                 self.revoke_portal(slot);
+
                 if self.active == Some(slot) {
                     self.blur();
                 }
+
                 self.client(slot).filter(|client| !client.closed).ok_or(GONE)?.suspended = true;
+
             }
+
             ScreenCommand::Resume => self.client(slot).filter(|client| !client.closed).ok_or(GONE)?.resume(),
+
             ScreenCommand::Focus => {
+
                 if self.picker.is_some() {
                     return Err("Finish choosing a file first.".into());
                 }
+
                 self.blur();
+
                 let client = self
                     .client(slot)
                     .filter(|client| client.mapped && !client.closed && !client.suspended)
                     .ok_or(GONE)?;
+
                 client.focus(true);
                 self.active = Some(slot);
+
             }
+
             ScreenCommand::Resize(argument) => return self.client(slot).ok_or(GONE)?.resize(argument),
+
             ScreenCommand::Close => {
+
                 self.revoke_portal(slot);
                 self.client(slot).filter(|client| !client.closed).ok_or(GONE)?.request_close();
+
             }
+
             ScreenCommand::Release => {
+
                 self.revoke_portal(slot);
+
                 if self.active == Some(slot) {
                     self.blur();
                 }
+
                 self.slots.remove(&slot);
                 self.pump_hidden(None);
+
             }
         }
+
         Ok(json!({"active":self.active.unwrap_or(-1)}))
     }
 
@@ -419,6 +491,7 @@ impl Desktop {
     #[cfg(feature = "godot")]
     fn select_agent_worker(&self, token: &str, worker: &str) -> Result<Value, String> {
         let client = self.clients.get(token).filter(|client| !client.closed).ok_or(GONE)?;
+
         let selected = if let Some(observer) = &client.observer {
             observer.select_worker(worker)
         } else if let Some(codex) = &client.codex {
@@ -428,6 +501,7 @@ impl Desktop {
         } else {
             false
         };
+
         Ok(json!({"requested": selected}))
     }
 
@@ -438,6 +512,7 @@ impl Desktop {
     /// The launch payload, installed app, link recipient, or local Wayland compositor may be unavailable.
     fn launch_client(&mut self, argument: &str) -> Result<Value, String> {
         self.pump_hidden(None);
+
         let mut launch = Launch::parse(argument)?;
         let entry = launch.installed().then(|| self.registry.lookup(&launch.kind)).transpose()?;
         let live = self
@@ -445,22 +520,33 @@ impl Desktop {
             .iter()
             .filter(|(_, client)| !client.closed)
             .map(|(token, client)| (token.as_str(), &client.launch));
+
         if let Some(token) = launch.select(live) {
+
             if let Some(request) = launch.browser_request() {
+
                 let app = self.clients.get(token).ok_or(GONE)?.app();
+
                 if app.portal.borrow().is_none() {
                     return Err("The running browser cannot accept links.".into());
                 }
+
                 app.browser_requests.borrow_mut().push_back(request);
+
             }
+
             return Ok(json!({"token":token, "started":false,
                 "computer":launch.computer, "instance":launch.instance}));
+
         }
+
         let api = Api::load_shared(&mut self.api)?;
         let token = uuid::Uuid::new_v4().simple().to_string();
         let client = Client::launch(api, launch, entry, &self.root, &token, self.app_theme)?;
+
         let reply = json!({"started":true, "token":token,
             "computer":client.launch.computer, "instance":client.launch.instance});
+
         self.clients.insert(token, client);
         Ok(reply)
     }
@@ -469,30 +555,39 @@ impl Desktop {
     fn pump_desktop(&mut self, request: &PumpRequest) -> Value {
         let covered = self.pump_hidden(Some(&request.hidden));
         let coverage = request.covered(covered);
+
         #[cfg(feature = "godot")]
         if self.windows_clipboard_enabled {
             self.pump_host_clipboard();
         }
+
         let opened = if request.take_events { self.take_windows() } else { Vec::new() };
+
         let mut reply = json!({"count":self.clients.values().filter(|client| !client.closed).count(),
             "covered":coverage});
 
         // Legacy pump(-1) checks liveness without consuming frontend events.
         if request.take_events {
+
             if self.clients.values_mut().any(|client| std::mem::take(&mut client.report_close)) {
                 reply["refresh"] = json!(true);
             }
+
             if !opened.is_empty() {
                 reply["opened"] = Value::Array(opened);
             }
+
             if let Some(event) = self.portal_event() {
                 reply["portal"] = event;
             }
+
             #[cfg(feature = "godot")]
             if let Some(link) = self.web_link_event() {
                 reply["web_link"] = link;
             }
+
         }
+
         reply
     }
 
@@ -503,15 +598,20 @@ impl Desktop {
         {
             self.active = None;
         }
+
         let monitors: Vec<_> = self
             .slots
             .iter()
             .filter_map(|(slot, token)| {
+
                 let mut info = self.clients.get(token)?.info(token);
+
                 info["id"] = json!(slot);
                 Some(info)
+
             })
             .collect();
+
         // The HUD already collects this snapshot at a low rate. Include
         // detached workers so it need not ask for every window again.
         let detached: Vec<_> = self
@@ -523,6 +623,7 @@ impl Desktop {
             })
             .map(|(token, client)| client.info(token))
             .collect();
+
         json!({"monitors":monitors, "detached_agents":detached,
             "active":self.active.unwrap_or(-1)})
     }
@@ -536,6 +637,7 @@ impl Desktop {
         if self.clients.get(token).is_none_or(|client| client.closed) {
             return Err(GONE.into());
         }
+
         if self
             .slots
             .iter()
@@ -543,14 +645,20 @@ impl Desktop {
         {
             return Err("That app is already on another screen.".into());
         }
+
         if self.active == Some(slot) {
             self.blur();
         }
+
         self.revoke_portal(slot);
+
         let client = self.clients.get_mut(token).ok_or(GONE)?;
+
         client.resume();
         self.slots.insert(slot, token.to_owned());
+
         let mut info = client.info(token);
+
         info["id"] = json!(slot);
         Ok(info)
     }
@@ -563,6 +671,7 @@ mod tests {
     #[test]
     fn invalid_screen_takes_precedence_over_unrecognized_action() {
         let mut desktop = Desktop::default();
+
         assert_eq!(desktop.command(0, "unknown", -1, ""), Err("Choose a screen.".into()));
         assert_eq!(
             desktop.command(0, "unknown", 0, ""),
@@ -573,6 +682,7 @@ mod tests {
     #[test]
     fn picker_commands_use_the_reserved_control_slot() {
         let mut desktop = Desktop::default();
+
         assert_eq!(desktop.command(0, "picker_focus", -1, ""), Ok(json!({"status":"cancelled"})));
         assert_eq!(
             desktop.command(0, "picker_focus", 0, ""),
@@ -587,18 +697,21 @@ mod tests {
     #[test]
     fn picker_resize_uses_the_picker_client() {
         let mut desktop = Desktop::default();
+
         assert_eq!(desktop.command(0, "resize", files::PICKER_SLOT, ""), Err(GONE.into()));
     }
 
     #[test]
     fn screen_releases_allow_any_nonnegative_number() {
         let mut desktop = Desktop::default();
+
         assert_eq!(desktop.command(0, "release", 73, ""), Ok(json!({"active":-1})));
     }
 
     #[test]
     fn pump_replies_in_the_callers_coverage_format() {
         let mut desktop = Desktop::default();
+
         assert_eq!(desktop.command(0, "pump", 5, ""), Ok(json!({"count":0,"covered":0})));
         assert_eq!(desktop.command(0, "pump", 0, "[73]"), Ok(json!({"count":0,"covered":[]})));
         assert_eq!(desktop.command(0, "pump", 0, "not JSON"), Ok(json!({"count":0,"covered":[]})));
@@ -607,6 +720,7 @@ mod tests {
     #[test]
     fn legacy_pump_maps_mask_bits_to_hidden_screens() {
         let request = PumpRequest::from_wire(5, "");
+
         assert_eq!(request.hidden, BTreeSet::from([0, 2]));
         assert_eq!(request.covered(vec![0, 2]), json!(5));
     }
@@ -614,6 +728,7 @@ mod tests {
     #[test]
     fn negative_pump_only_checks_liveness() {
         let request = PumpRequest::from_wire(-1, "");
+
         assert!(!request.take_events);
         assert!(request.hidden.is_empty());
     }
@@ -622,13 +737,16 @@ mod tests {
     #[test]
     fn worker_commands_only_decode_payloads_in_the_reserved_control_slot() {
         let mut desktop = Desktop::default();
+
         for action in ["agent_select", "agent_permission"] {
+
             assert_eq!(desktop.command(0, action, -1, "malformed"), Err(GONE.into()));
             assert_eq!(desktop.command(0, action, -2, "malformed"), Err("Choose a screen.".into()));
             assert_eq!(
                 desktop.command(0, action, 0, "malformed"),
                 Err("This action isn't available on Wayland.".into())
             );
+
         }
     }
 }

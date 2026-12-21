@@ -1,5 +1,6 @@
 //! `BlueZ` on the default controller. All commands run in a background job.
 use serde_json::{Value, json};
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     time::Duration,
@@ -52,16 +53,21 @@ impl Request {
     /// Returns the existing wire error for an unknown action, invalid address or missing power state.
     fn parse(arguments: &Value) -> Result<Self, String> {
         let device = |action| {
+
             let address = arguments["id"].as_str().and_then(DeviceAddress::parse).ok_or(REFRESH)?;
+
             Ok(Self::Device { action, address })
+
         };
 
         match arguments["action"].as_str() {
             Some("status") => Ok(Self::Status),
             Some("scan") => Ok(Self::Scan),
+
             Some("power") => Ok(Self::Power {
                 enabled: arguments["enabled"].as_bool().ok_or("Choose a Bluetooth power state.")?,
             }),
+
             Some("pair") => device(DeviceAction::Pair),
             Some("connect") => device(DeviceAction::Connect),
             Some("disconnect") => device(DeviceAction::Disconnect),
@@ -134,6 +140,7 @@ impl DeviceAction {
     fn apply(self, address: &DeviceAddress, before: &Devices, command: Command<'_>) -> Result<Devices, String> {
         let paired = before.paired.contains_key(address);
         let connected = before.connected.contains_key(address);
+
         let allowed = match self {
             // Keep authentication with the desktop's BlueZ agent. An existing bond is never paired again.
             Self::Pair => !paired && listed_devices(command, &["devices"])?.contains_key(address),
@@ -149,6 +156,7 @@ impl DeviceAction {
         let details = self.command();
         let output = command(CTL, &[details.verb, &address.0], None, details.timeout).map_err(|_| details.failure)?;
         let after = Devices::read(command)?;
+
         let confirmed = match self {
             // A private LE address can resolve to a different identity when
             // pairing. Require both BlueZ success and a new bond in that case.
@@ -157,6 +165,7 @@ impl DeviceAction {
                     || (output.lines().any(|line| line.trim() == "Pairing successful")
                         && after.paired.keys().any(|address| !before.paired.contains_key(address)))
             }
+
             Self::Connect => after.connected.contains_key(address),
             Self::Disconnect => !after.connected.contains_key(address),
             Self::Forget => !after.paired.contains_key(address) && !after.connected.contains_key(address),
@@ -196,6 +205,7 @@ impl Devices {
     /// Propagates a failure to request names for nearby devices.
     fn rows(&self, nearby: &BTreeSet<DeviceAddress>, command: Command<'_>) -> Result<Vec<Value>, String> {
         let mut names = self.paired.clone();
+
         names.extend(self.connected.clone());
 
         if !nearby.is_empty() {
@@ -209,11 +219,13 @@ impl Devices {
         Ok(names
             .into_iter()
             .map(|(address, name)| {
+
                 let paired = self.paired.contains_key(&address);
                 let connected = self.connected.contains_key(&address);
                 let nearby = nearby.contains(&address);
 
                 json!({"id":address.0, "name":name, "paired":paired, "connected":connected, "nearby":nearby})
+
             })
             .collect())
     }
@@ -230,6 +242,7 @@ pub(crate) fn run(arguments: &Value) -> Result<Value, String> {
 /// Reads power from the default controller, or returns `None` when `BlueZ` reports no usable controller.
 fn power(command: Command<'_>) -> Option<bool> {
     let output = command(CTL, &["show"], None, SHORT).ok()?;
+
     output.lines().find_map(|line| match line.trim() {
         "Powered: yes" => Some(true),
         "Powered: no" => Some(false),
@@ -248,15 +261,21 @@ fn unblock(command: Command<'_>) -> Result<(), String> {
         None,
         SHORT,
     )?;
+
     let mut controllers = switches.lines().filter_map(|line| {
+
         let mut fields = line.split_whitespace();
         let identifier = fields.next()?.parse::<u32>().ok()?;
+
         fields.next()?.strip_prefix("hci")?.parse::<u32>().ok()?;
         Some((identifier, fields.next()?, fields.next()?))
+
     });
+
     let (Some((identifier, "blocked", "unblocked")), None) = (controllers.next(), controllers.next()) else {
         return Err(POWER_FAILED.into());
     };
+
     command(RFKILL, &["unblock", &identifier.to_string()], None, SHORT)?;
     Ok(())
 }
@@ -268,20 +287,28 @@ fn unblock(command: Command<'_>) -> Result<(), String> {
 fn set_power(command: Command<'_>, enabled: bool) -> Result<(), String> {
     let state = if enabled { "on" } else { "off" };
     let change = || command(CTL, &["power", state], None, Duration::from_secs(5));
+
     if change().is_err() {
+
         if !enabled {
             return Err(POWER_FAILED.into());
         }
+
         unblock(command).map_err(|_| POWER_FAILED)?;
+
         // BlueZ AutoEnable may power up the adapter on unblock.
         if power(command) == Some(true) {
             return Ok(());
         }
+
         change().map_err(|_| POWER_FAILED)?;
+
     }
+
     if power(command) != Some(enabled) {
         return Err(POWER_FAILED.into());
     }
+
     Ok(())
 }
 
@@ -292,6 +319,7 @@ fn set_power(command: Command<'_>, enabled: bool) -> Result<(), String> {
 fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
     let request = Request::parse(arguments)?;
     let unavailable = || json!({"available":false, "powered":false, "devices":[], "message":UNAVAILABLE});
+
     let Some(mut powered) = power(command) else {
         return Ok(unavailable());
     };
@@ -299,8 +327,10 @@ fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
     if let Request::Power { enabled } = request
         && enabled != powered
     {
+
         set_power(command, enabled)?;
         powered = enabled;
+
     }
 
     if !powered {
@@ -308,14 +338,19 @@ fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
     }
 
     let nearby = if matches!(request, Request::Scan) {
+
         // Keep the client alive for discovery. Its exit releases only its
         // own BlueZ session, leaving other clients' scans alone.
         let output = command(CTL, &["--timeout", "6", "scan", "on"], None, Duration::from_secs(9)).map_err(|_| SCAN_FAILED)?;
+
         sightings(&output)?
+
     } else {
         BTreeSet::new()
     };
+
     let initial = Devices::read(command)?;
+
     let devices = if let Request::Device { action, ref address } = request {
         action.apply(address, &initial, command)?
     } else {
@@ -331,6 +366,7 @@ fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
     }
 
     let rows = devices.rows(&nearby, command)?;
+
     Ok(json!({"available":true,"powered":true,"devices":rows}))
 }
 
@@ -347,14 +383,18 @@ fn listed(output: &str) -> BTreeMap<DeviceAddress, String> {
     output
         .lines()
         .filter_map(|line| {
+
             let device = line.strip_prefix("Device ")?;
             let (address, alias) = device.split_once(' ').unwrap_or((device, ""));
             let address = DeviceAddress::parse(address)?;
             let mut name: String = alias.trim().chars().filter(|character| !character.is_control()).take(128).collect();
+
             if name.is_empty() {
                 name.clone_from(&address.0);
             }
+
             Some((address, name))
+
         })
         .collect()
 }
@@ -365,24 +405,32 @@ fn listed(output: &str) -> BTreeMap<DeviceAddress, String> {
 /// Returns a discovery error if `BlueZ` never acknowledged the request, even when the process exited successfully.
 fn sightings(output: &str) -> Result<BTreeSet<DeviceAddress>, String> {
     let mut lines = output.lines();
+
     if !lines.any(|line| line.trim() == "Discovery started") {
         // With --timeout even a failed StartDiscovery may exit successfully.
         return Err(SCAN_FAILED.into());
     }
+
     let mut seen = BTreeSet::new();
+
     for line in lines {
+
         // Only the event tag contains BlueZ's optional ANSI colour sequences.
         let Some((tag, device)) = line.trim().strip_prefix('[').and_then(|line| line.split_once("] Device ")) else {
             continue;
         };
+
         let (address, detail) = device.split_once(' ').unwrap_or((device, ""));
         let Some(address) = DeviceAddress::parse(address) else { continue };
+
         if tag.contains("DEL") {
             seen.remove(&address);
         } else if tag.contains("NEW") || (tag.contains("CHG") && detail.starts_with("RSSI: ") && !detail.ends_with("nil")) {
             seen.insert(address);
         }
+
     }
+
     Ok(seen)
 }
 
@@ -413,28 +461,38 @@ mod tests {
     #[test]
     fn distinguishes_missing_service_or_controller_from_power_off() {
         for output in [Err("missing".into()), Ok("No default controller available".into()), Ok(OFF.into())] {
+
             let result = execute(&json!({"action":"status"}), &|_, args, _, _| {
+
                 assert_eq!(args, ["show"]);
+
                 output.clone()
+
             })
             .unwrap();
+
             assert_eq!(result["available"], output.as_deref() == Ok(OFF));
             assert_eq!(result["powered"], false);
             assert_eq!(result["devices"], json!([]));
+
             assert!(result["message"].is_string());
+
         }
     }
 
     #[test]
     fn paired_device_cannot_be_paired_again() {
         let result = execute(&json!({"action":"pair", "id":ID}), &|program, arguments, _, _| {
+
             assert_eq!(program, CTL);
+
             match arguments {
                 ["show"] => Ok(ON.into()),
                 ["devices", "Paired"] => Ok(DEVICE.into()),
                 ["devices", "Connected"] => Ok(String::new()),
                 _ => panic!("already paired device must neither be searched for nor paired again"),
             }
+
         });
 
         assert_eq!(result.unwrap_err(), REFRESH);
@@ -443,19 +501,26 @@ mod tests {
     #[test]
     fn explicit_power_on_can_lift_an_unambiguous_software_block() {
         let enabled = Cell::new(false);
+
         let reply = execute(&json!({"action":"power","enabled":true}), &|tool, args, _, _| match (tool, args) {
             (CTL, ["show"]) => Ok(if enabled.get() { ON } else { OFF }.into()),
             (CTL, ["power", "on"]) => Err("blocked".into()),
             (RFKILL, [.., "list", "bluetooth"]) => Ok("2 platform_bt unblocked unblocked\n17 hci0 blocked unblocked\n".into()),
+
             (RFKILL, ["unblock", "17"]) => {
+
                 enabled.set(true);
                 Ok(String::new())
+
             }
+
             (CTL, ["devices", _]) => Ok(String::new()),
             _ => panic!("unexpected command {tool} {args:?}"),
         })
         .unwrap();
+
         assert_eq!(reply["powered"], true);
+
         for switches in [
             "17 hci0 blocked blocked",
             "17 hci0 unblocked unblocked",
@@ -480,11 +545,16 @@ mod tests {
             [CHG] Device 11:22:33:44:55:66 RSSI: 0xffffffce (-50)\n\
             [NEW] Device 21:22:33:44:55:66 Removed\n\
             [DEL] Device 21:22:33:44:55:66 Removed\n";
+
         assert!(sightings("Failed to start discovery: org.bluez.Error.Failed").is_err());
+
         let result = execute(&json!({"action":"scan"}), &|program, args, stdin, limit| {
+
             assert_eq!(program, CTL);
             assert_eq!(stdin, None);
+
             assert!(limit <= Duration::from_secs(9));
+
             Ok(match args {
                 ["show"] => ON.into(),
                 ["--timeout", "6", "scan", "on"] => output.into(),
@@ -493,8 +563,10 @@ mod tests {
                 ["devices"] => format!("{DEVICE}Device 01:02:03:04:05:06 Cached\nDevice 21:22:33:44:55:66 Removed\n"),
                 _ => panic!("unexpected command {args:?}"),
             })
+
         })
         .unwrap();
+
         assert_eq!(
             result["devices"],
             json!([
@@ -509,34 +581,44 @@ mod tests {
     fn device_actions_report_fresh_state_without_automatic_trust_or_pin() {
         let paired = Cell::new(false);
         let connected = Cell::new(false);
+
         let request = |action| {
             execute(
                 &json!({"action":action, "id":ID.to_ascii_lowercase()}),
                 &|program, args, stdin, limit| {
+
                     assert_eq!(program, CTL);
                     assert_eq!(stdin, None);
+
                     assert!(limit <= Duration::from_secs(20));
+
                     match args {
                         ["show"] => return Ok(ON.into()),
                         ["devices"] => return Ok(DEVICE.into()),
+
                         ["devices", "Paired"] => {
                             return Ok(if paired.get() { DEVICE } else { "" }.into());
                         }
+
                         ["devices", "Connected"] => {
                             return Ok(if connected.get() { DEVICE } else { "" }.into());
                         }
+
                         ["pair", ID] => paired.set(true),
                         ["connect", ID] => connected.set(true),
                         ["disconnect", ID] => connected.set(false),
                         ["remove", ID] => paired.set(false),
                         _ => panic!("unexpected command {args:?}"),
                     }
+
                     Ok(String::new())
+
                 },
             )
             .unwrap()["devices"]
                 .take()
         };
+
         assert_eq!(request("pair")[0]["paired"], true);
         assert_eq!(request("connect")[0]["connected"], true);
         assert_eq!(request("disconnect")[0]["connected"], false);
@@ -546,8 +628,11 @@ mod tests {
     #[test]
     fn pairing_errors_and_unchanged_state_give_pin_guidance() {
         for result in [Err("rejected".into()), Ok(String::new())] {
+
             let error = execute(&json!({"action":"pair", "id":ID}), &|_, args, stdin, _| {
+
                 assert_eq!(stdin, None);
+
                 match args {
                     ["show"] => Ok(ON.into()),
                     ["devices"] => Ok(DEVICE.into()),
@@ -555,9 +640,12 @@ mod tests {
                     ["pair", ID] => result.clone(),
                     _ => panic!("unexpected command {args:?}"),
                 }
+
             })
             .unwrap_err();
+
             assert!(error.contains("PIN"));
+
         }
     }
 }

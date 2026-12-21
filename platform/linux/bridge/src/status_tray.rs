@@ -2,6 +2,7 @@
 //! closed. Like the desktop catalog, keep GLib and GTK out of Godot.
 use serde::Deserialize;
 use serde_json::Value;
+
 use std::{
     env,
     io::{self, BufRead, BufReader, Read, Write},
@@ -24,25 +25,10 @@ static APPS: Mutex<Option<(UnixDatagram, UnixDatagram)>> = Mutex::new(None);
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Request<'a> {
     Status {},
-    Activate {
-        id: &'a str,
-        x: Option<i32>,
-        y: Option<i32>,
-    },
-    Secondary {
-        id: &'a str,
-        x: Option<i32>,
-        y: Option<i32>,
-    },
-    Context {
-        id: &'a str,
-        x: Option<i32>,
-        y: Option<i32>,
-    },
-    Menu {
-        id: &'a str,
-        entry: &'a str,
-    },
+    Activate { id: &'a str, x: Option<i32>, y: Option<i32> },
+    Secondary { id: &'a str, x: Option<i32>, y: Option<i32> },
+    Context { id: &'a str, x: Option<i32>, y: Option<i32> },
+    Menu { id: &'a str, entry: &'a str },
 }
 
 fn valid_id(id: &str) -> bool {
@@ -51,23 +37,26 @@ fn valid_id(id: &str) -> bool {
 
 fn enabled() -> bool {
     env::var("PUFFIN_SYSTEM_TRAY").as_deref() == Ok("1")
-        || (env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBay")
-            && env::var_os("PUFFIN_WSLG").is_none())
+        || (env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBay") && env::var_os("PUFFIN_WSLG").is_none())
 }
 
-fn app_channel<T>(
-    use_pair: impl FnOnce(&UnixDatagram, &UnixDatagram) -> io::Result<T>,
-) -> io::Result<T> {
+fn app_channel<T>(use_pair: impl FnOnce(&UnixDatagram, &UnixDatagram) -> io::Result<T>) -> io::Result<T> {
     let mut sockets = APPS.lock().map_err(|_| io::ErrorKind::NotConnected)?;
+
     let (sender, receiver) = match sockets.as_ref() {
         Some(pair) => pair,
+
         None => {
+
             let pair = UnixDatagram::pair()?;
+
             pair.0.set_nonblocking(true)?;
             pair.1.set_nonblocking(true)?;
             sockets.insert(pair)
+
         }
     };
+
     use_pair(sender, receiver)
 }
 
@@ -75,12 +64,7 @@ fn app_channel<T>(
 /// app the host's bus, expose an address to Godot or block a compositor tick
 /// on the watcher. The socket can queue registrations before the first status.
 pub(crate) fn app_bus(token: &str, address: &str) {
-    if enabled()
-        && valid_id(token)
-        && address.len() <= 1024
-        && address.starts_with("unix:")
-        && !address.contains([';', '\0', '\n'])
-    {
+    if enabled() && valid_id(token) && address.len() <= 1024 && address.starts_with("unix:") && !address.contains([';', '\0', '\n']) {
         let _ = app_channel(|sender, _| sender.send(format!("{token}\n{address}").as_bytes()));
     }
 }
@@ -89,37 +73,46 @@ pub(crate) fn app_bus(token: &str, address: &str) {
 // a watcher, address an arbitrary D-Bus destination or retry a click.
 fn request(args: &Value) -> Result<bool, String> {
     use Request::*;
+
     let valid = match Request::deserialize(args).map_err(|_| INVALID)? {
         Status {} => return Ok(true),
-        Activate { id, x, y } | Secondary { id, x, y } | Context { id, x, y } => {
-            valid_id(id) && x.is_some() == y.is_some()
-        }
+        Activate { id, x, y } | Secondary { id, x, y } | Context { id, x, y } => valid_id(id) && x.is_some() == y.is_some(),
         Menu { id, entry } => valid_id(id) && valid_id(entry),
     };
+
     valid.then_some(false).ok_or_else(|| INVALID.into())
 }
 
 pub(crate) fn run(args: &Value) -> Result<Value, String> {
     let status = request(args)?;
+
     if !enabled() {
         return Err("Open the tray in a Puffin Bay desktop session.".into());
     }
+
     if !env::var("DBUS_SESSION_BUS_ADDRESS").is_ok_and(|s| s.starts_with("unix:")) {
         return Err("The desktop session bus is unavailable.".into());
     }
+
     let mut tray = TRAY.lock().map_err(|_| OFFLINE)?;
+
     if tray.is_none() && status {
         *tray = Some(Tray::start().map_err(|_| OFFLINE)?);
     }
+
     let result = tray.as_mut().ok_or(GONE)?.exchange(args);
+
     match result {
         Ok(reply) => match reply["error"].as_str() {
             Some(error) => Err(error.into()),
             None => Ok(reply),
         },
+
         Err(_) => {
+
             *tray = None;
             Err(OFFLINE.into())
+
         }
     }
 }
@@ -128,6 +121,7 @@ pub(crate) fn shutdown() {
     if let Ok(mut tray) = TRAY.lock() {
         *tray = None;
     }
+
     if let Ok(mut apps) = APPS.lock() {
         *apps = None;
     }
@@ -142,17 +136,13 @@ impl Tray {
     fn start() -> io::Result<Self> {
         let (socket, peer) = UnixStream::pair()?;
         let timeout = Some(Duration::from_secs(3));
+
         socket.set_read_timeout(timeout)?;
         socket.set_write_timeout(timeout)?;
+
         let receiver = app_channel(|_, receiver| receiver.try_clone())?;
         let child = Command::new("/usr/bin/python3")
-            .args([
-                "-I",
-                "-B",
-                "-c",
-                include_str!("../scripts/desktop/status_tray.py"),
-                "--apps",
-            ])
+            .args(["-I", "-B", "-c", include_str!("../scripts/desktop/status_tray.py"), "--apps"])
             .env_remove("DISPLAY")
             .env_remove("WAYLAND_DISPLAY")
             .env_remove("WAYLAND_SOCKET")
@@ -166,20 +156,22 @@ impl Tray {
             .stdout(OwnedFd::from(receiver))
             .stderr(Stdio::null())
             .spawn()?;
+
         Ok(Self { child, socket })
     }
 
     fn exchange(&mut self, args: &Value) -> io::Result<Value> {
         let mut line = serde_json::to_vec(args)?;
+
         line.push(b'\n');
         self.socket.write_all(&line)?;
         line.clear();
-        BufReader::new(&self.socket)
-            .take(1024 * 1024)
-            .read_until(b'\n', &mut line)?;
+        BufReader::new(&self.socket).take(1024 * 1024).read_until(b'\n', &mut line)?;
+
         if !line.ends_with(b"\n") {
             return Err(io::ErrorKind::InvalidData.into());
         }
+
         Ok(serde_json::from_slice(&line)?)
     }
 }
@@ -199,15 +191,19 @@ mod tests {
     #[test]
     fn only_status_starts_the_tray_and_only_opaque_actions_cross_the_socket() {
         let id = "1234567890abcdef1234567890abcdef";
+
         assert_eq!(request(&json!({"action":"status"})), Ok(true));
+
         for action in ["activate", "secondary", "context"] {
+
             let args = json!({"action":action, "id":id, "x":-32, "y":1024});
+
             assert_eq!(request(&args), Ok(false));
+
         }
-        assert_eq!(
-            request(&json!({"action":"menu","id":id,"entry":id})),
-            Ok(false)
-        );
+
+        assert_eq!(request(&json!({"action":"menu","id":id,"entry":id})), Ok(false));
+
         for invalid in [
             json!({"action":"status","bus":"other"}),
             json!({"action":"activate","id":":1.2/StatusNotifierItem"}),
@@ -274,6 +270,7 @@ with start() as tray:
     assert 'error' in ask(tray, action='activate', id=item['id'])
     tray.stdin.close()
 "#;
+
         let result = Command::new("/usr/bin/dbus-run-session")
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
@@ -287,6 +284,7 @@ with start() as tray:
             ])
             .status()
             .unwrap();
+
         assert!(result.success());
     }
 }

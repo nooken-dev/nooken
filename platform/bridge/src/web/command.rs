@@ -14,6 +14,7 @@ use super::{
     presentation::PictureInPictureCommand,
     rect,
 };
+
 use crate::downloads::DownloadAction;
 
 #[cfg(debug_assertions)]
@@ -227,6 +228,7 @@ impl Direction {
     /// Computes the wrapped neighbor of the current tab in a nonempty deck.
     fn neighbor(&self, current: usize, count: NonZeroUsize) -> usize {
         let count = count.get();
+
         let displacement = match self {
             Self::Forward => 1,
             Self::Backward => count - 1,
@@ -243,6 +245,7 @@ impl Direction {
 /// Both indices must be provided as unsigned integers separated by a comma.
 fn parse_tab_move(argument: &str) -> Result<(usize, usize), String> {
     let (source, destination) = argument.split_once(',').ok_or("Select two tabs.")?;
+
     Ok((source.parse().map_err(errmsg)?, destination.parse().map_err(errmsg)?))
 }
 
@@ -254,13 +257,18 @@ impl Browser {
     /// The command can fail because its argument or page is unavailable, or because a native browser operation fails.
     pub fn command(&mut self, root: &Path, window_handle: i64, operation: &str, argument: &str, bounds: [i32; 4]) -> Result<Value, String> {
         let command = Command::parse(operation, argument);
+
         if self.host == 0 && window_handle != 0 && command.may_bind_main_window() {
+
             self.host = window_handle;
             root.clone_into(&mut self.root);
+
         }
+
         if command.uses_main_bounds() {
             self.update_main_bounds(bounds)?;
         }
+
         let report_other_tabs = command.reports_other_tabs();
 
         match command {
@@ -273,14 +281,17 @@ impl Browser {
                 #[cfg(debug_assertions)]
                 WindowCommand::Probe(target) => self.probe_video(target)?,
             },
+
             Command::Browser(command) => self.browser_command(command, root, window_handle)?,
             Command::Page { pane, action } => self.page_command(pane, action, root)?,
         }
 
         let mut status = self.poll();
+
         if report_other_tabs {
             status["others"] = self.sleeping_decks();
         }
+
         Ok(status)
     }
 
@@ -291,11 +302,15 @@ impl Browser {
     /// Returns the native error if the active `WebView` cannot move to the new bounds.
     fn update_main_bounds(&mut self, bounds: [i32; 4]) -> Result<(), String> {
         if bounds[2] > 0 && bounds[3] > 0 && bounds != self.bounds {
+
             self.bounds = bounds;
+
             if let Some(view) = self.tabs.get(self.current).and_then(|tab| tab.view.as_ref()) {
                 view.set_bounds(rect(bounds)).map_err(errmsg)?;
             }
+
         }
+
         Ok(())
     }
 
@@ -312,11 +327,16 @@ impl Browser {
             BrowserCommand::Restore(session) => self.restore(session)?,
             BrowserCommand::Hide => self.hide(),
             BrowserCommand::Status => {}
+
             BrowserCommand::Zooms(preferences) => {
+
                 let mut preferences: SiteZoom = serde_json::from_str(preferences).map_err(errmsg)?;
+
                 preferences.retain(|key, factor| origin(key) == *key && (0.5..=2.5).contains(factor));
                 self.profiles.entry(self.scope.clone()).or_default().zooms = preferences;
+
             }
+
             BrowserCommand::Provider(provider) => self.provider = provider,
             BrowserCommand::Download(action, transfer_id) => self.downloads.act(action, transfer_id)?,
             BrowserCommand::Shutdown => self.shutdown(),
@@ -324,16 +344,26 @@ impl Browser {
             BrowserCommand::Forget => self.forget_profile(root, window_handle)?,
             BrowserCommand::SelectTab(index) => self.select(index.map_err(errmsg)?)?,
             BrowserCommand::TogglePin(index) => self.move_tab(index.map_err(errmsg)?, None)?,
+
             BrowserCommand::MoveTab(indices) => {
+
                 let (source, destination) = indices?;
+
                 self.move_tab(source, Some(destination))?;
+
             }
+
             BrowserCommand::CloseTab(index) => self.close_tab(index.unwrap_or(self.current))?,
+
             BrowserCommand::CycleTab(direction) => {
+
                 let count = NonZeroUsize::new(self.tabs.len()).ok_or("Open a tab first.")?;
+
                 self.select(direction.neighbor(self.current, count))?;
+
             }
         }
+
         Ok(())
     }
 
@@ -364,6 +394,7 @@ impl Browser {
         } else {
             self.dormant.get(workspace).and_then(|deck| deck.tabs.first())
         };
+
         if target.is_some_and(|tab| tab.profile != scope)
             || self
                 .floating
@@ -372,10 +403,14 @@ impl Browser {
         {
             return Err("Close this corner's browser tabs and picture-in-picture before switching sign-ins.".into());
         }
+
         scope.clone_into(&mut self.scope);
+
         if self.workspace != workspace {
+
             self.detach_reference();
             self.hide();
+
             // A deck whose only page is floating still owns a session.
             if !self.tabs.is_empty() || self.floating.as_ref().is_some_and(|floating| floating.origin == self.workspace) {
                 self.dormant.insert(
@@ -386,11 +421,15 @@ impl Browser {
                     },
                 );
             }
+
             let incoming = self.dormant.remove(workspace).unwrap_or_default();
+
             self.tabs = incoming.tabs;
             self.current = incoming.current;
             workspace.clone_into(&mut self.workspace);
+
         }
+
         Ok(())
     }
 
@@ -403,6 +442,7 @@ impl Browser {
         if self.clearing.is_some() {
             return Err("Already clearing site data.".into());
         }
+
         let controller = self
             .tabs
             .iter()
@@ -410,9 +450,11 @@ impl Browser {
             .chain(self.floating.iter().map(|floating| &floating.tab))
             .filter(|tab| tab.profile == self.scope)
             .find_map(|tab| tab.view.as_ref());
+
         if let Some(view) = controller {
             native::clear(view, self.tx.clone()).map_err(errmsg)?;
         } else {
+
             // A fresh session can have persistent cookies without an open tab.
             let parent = game_window(window_handle)?;
             let profile = self.profiles.entry(self.scope.clone()).or_default().context(root, &self.scope);
@@ -422,9 +464,12 @@ impl Browser {
                 .with_url("about:blank")
                 .build_as_child(&parent)
                 .map_err(errmsg)?;
+
             native::clear(&blank, self.tx.clone()).map_err(errmsg)?;
             self.cleaner = Some(blank);
+
         }
+
         self.clearing = Some(self.scope.clone());
         Ok(())
     }
@@ -438,26 +483,37 @@ impl Browser {
         if self.tabs.is_empty() {
             return Ok(());
         }
+
         if index >= self.tabs.len() {
             return Err("That tab has closed.".into());
         }
+
         if self.reference == Some(self.tabs[index].id) {
             self.detach_reference();
         }
+
         let closed = self.tabs.remove(index);
+
         self.downloads.retire(closed.id, closed.view);
+
         if self.tabs.is_empty() {
+
             self.current = 0;
             self.visible = false;
+
         } else if self.current == index {
+
             self.current = index.min(self.tabs.len() - 1);
+
             if self.visible {
                 self.select(self.current)?;
             }
+
         } else if self.current > index {
             // The active view is still visible. Re-selecting would hide the view at its old index.
             self.current -= 1;
         }
+
         Ok(())
     }
 }

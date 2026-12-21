@@ -93,16 +93,21 @@ impl Shared {
     pub(super) fn lock(&self) -> MutexGuard<'_, Published> {
         match self.0.lock() {
             Ok(publication) => publication,
+
             Err(poisoned) => {
+
                 let mut publication = poisoned.into_inner();
+
                 publication.status = PlaybackStatus::Error {
                     error: "Playback was interrupted. Try opening the recording again.".into(),
                 };
+
                 publication.metadata = Value::Null;
                 publication.pixels = None;
                 publication.warning = None;
                 self.0.clear_poison();
                 publication
+
             }
         }
     }
@@ -110,13 +115,16 @@ impl Shared {
     /// Begin an open or stop request, invalidating results from the previous generation.
     pub(super) fn begin(&self, status: PlaybackStatus) -> Generation {
         let mut publication = self.lock();
+
         publication.generation.0 = publication.generation.0.wrapping_add(1);
         publication.status = status;
         publication.metadata = Value::Null;
         publication.warning = None;
+
         if let Some(frame) = publication.pixels.take() {
             publication.spare = frame;
         }
+
         publication.generation
     }
 
@@ -128,6 +136,7 @@ impl Shared {
     /// Publish a decoder result only if the originating request remains active.
     pub(super) fn update(&self, generation: Generation, publish: impl FnOnce(&mut Published)) {
         let mut publication = self.lock();
+
         if publication.generation == generation {
             publish(&mut publication);
         }
@@ -137,18 +146,23 @@ impl Shared {
     pub(super) fn snapshot(&self, consume_warning: bool) -> Value {
         let mut publication = self.lock();
         let mut reply = json!(publication.status);
+
         if consume_warning && let Some(warning) = publication.warning.take() {
             reply["warning"] = json!(warning);
         }
+
         reply
     }
 
     /// Report that the decoder thread failed, leaving an already-stopped player idle.
     pub(super) fn fail_worker(&self, error: String) {
         let mut publication = self.lock();
+
         if matches!(publication.status, PlaybackStatus::Loading | PlaybackStatus::Ready(_)) {
+
             publication.status = PlaybackStatus::Error { error };
             publication.pixels = None;
+
         }
     }
 }
