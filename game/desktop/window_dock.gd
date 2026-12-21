@@ -202,6 +202,8 @@ func _pose_shelf(phase: float) -> void:
 
 func _set_present(present: bool) -> void:
     bar.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if present and not _previewing else Control.FOCUS_BEHAVIOR_DISABLED
+    # The editor preview sits over a dismissible backdrop and consumes its own clicks.
+    bar.mouse_filter = MOUSE_FILTER_STOP if _previewing else MOUSE_FILTER_IGNORE
     if _shown == present: return
     _shown = present
     bar.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if present else Control.MOUSE_BEHAVIOR_DISABLED
