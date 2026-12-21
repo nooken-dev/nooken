@@ -344,14 +344,13 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .shutter .sym{width:34px;height:34px}
 .desk-world{position:absolute;inset:0;background:#16323464;backdrop-filter:blur(13px)}
 .install-choice{
-  position:fixed;inset:0;display:flex;overflow:auto;padding:var(--book-edge);background:var(--launch-background)
+  position:fixed;inset:0;display:flex;overflow:auto;padding:var(--book-edge);
+  padding-top:calc(var(--book-edge) + var(--hero-icon));background:var(--launch-background)
 }
 .install-choice .install-panel{
   margin:auto;width:min(var(--book-width),100%);height:auto;min-width:0;
   display:grid;gap:var(--dialog-gap);padding:var(--book-inset-y);color:var(--ink)
 }
-.install-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--dialog-gap)}
-.install-puffin{width:var(--hero-icon);height:var(--hero-icon)}
 .install-panel h1{margin:0 0 var(--picker-gap);font:var(--title-size)/1.15 var(--title);color:var(--sea)}
 .install-panel p{margin:0;font-size:var(--device-body);font-weight:var(--picker-weight);color:var(--soft)}
 .install-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--agent-menu-width)),1fr));gap:var(--picker-inset)}

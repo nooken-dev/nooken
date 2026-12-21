@@ -656,6 +656,9 @@ frame.onload = () => {
         bay.go('install_choice', true)
         const install = get('.install-panel')
         const bootBounds=install.getBoundingClientRect()
+        const perch=get('.setup-puffin').getBoundingClientRect()
+        check(perch.top >= 0 && Math.abs(perch.bottom-bootBounds.top)<4 && perch.left>bootBounds.left,
+              'The puffin perches on the top rim of the setup frame')
         check(doc.activeElement === get('[data-install-mode=alongside]') && bootBounds.left >= 0 &&
               bootBounds.right <= width && bootBounds.bottom <= height, 'Linux setup fits and focuses Alongside at '+width)
         const firstMode=get('[data-install-mode=alongside]').getBoundingClientRect()

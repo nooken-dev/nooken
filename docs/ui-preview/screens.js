@@ -441,8 +441,7 @@ function focusInstall(){
   world.querySelector('[data-install-focus]')?.focus({preventScroll:true})
 }
 function installHeader(title, subtitle){
-  return `<header class="install-header"><div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>
-    <svg class="install-puffin" viewBox="-4 0 118 90" aria-hidden="true">${$('#puff').innerHTML}</svg></header>`
+  return `<header><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></header>`
 }
 function installOption(mode,label,summary,symbol){
   const selected=mode===installMode
@@ -476,7 +475,8 @@ function installPreview(){
     (installMessage===installCopyMessage?`<input type="text" class="sink-text" aria-label="Setup command" value="${esc(installCommand)}" readonly>`:'')+
     (installStep==='terminal'?installFooter(act('Finish sample setup','installReady','check')):'')
   return `<section class="install-choice" aria-label="Puffin Bay Linux setup">
-    <div class="install-panel sheet paint-dialog" style="zoom:${nativeCanvasScale()||1}">${form}
+    <div class="install-panel sheet paint-dialog" style="zoom:${nativeCanvasScale()||1}">
+    <svg class="setup-puffin" viewBox="-4 0 118 66" aria-hidden="true">${$('#puff').innerHTML}</svg>${form}
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
 }
 commands.installMode=mode=>{installMode=mode;showInstallStep('choose')}
