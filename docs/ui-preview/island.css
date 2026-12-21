@@ -93,7 +93,7 @@ body[data-view=projects] #book{width:min(calc(var(--book-width) + 330px),100%)}
 .work-corners .actions{gap:var(--icon-gap)}
 @media(max-width:720px){.work-corners{grid-template-columns:minmax(0,1fr)}}
 
-.bay-page .entry>span:not(.mark){flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+.bay-page .entry>span:not(.mark,.plugin-badge){flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
 .bay-page .entry b{font-weight:1000}
 .bay-page .entry small{display:block;font-size:15px;font-weight:750;line-height:1.35;margin-top:4px;color:var(--soft)}
 #content .bay-page .entry+.entry{margin-top:0}
@@ -114,6 +114,12 @@ body[data-view=projects] #book{width:min(calc(var(--book-width) + 330px),100%)}
 .plugin-title>.row h3{color:var(--ink);font-size:var(--settings-lead)}
 .plugin-title>.sym{width:var(--art);height:var(--art);flex:none}
 .plugin-title>.sym,.plugin-row>.sym:first-child{color:var(--sea)}
+.plugin-badge{
+  background-image:url("@@PLUGIN_BADGES@@");
+  background-repeat:no-repeat;
+  background-size:var(--plugin-badge-grid) var(--plugin-badge-grid);
+}
+.plugin-row .plugin-badge{--art:var(--library-badge)}
 .plugin-row .sink-tag{flex:none}
 @media(max-width:540px){
   #content .bay-page .plugin-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;padding:12px}
@@ -391,13 +397,13 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
   --plugin-icon:var(--badge-size);
   display:grid;grid-template-columns:var(--plugin-icon) minmax(0,1fr) auto;align-items:center;gap:var(--picker-inset)
 }
-.install-plugin-row>:is(.badge,.sym){width:var(--plugin-icon);height:var(--plugin-icon);max-width:none}
+.install-plugin-row>:is(.badge,.sym){--art:var(--plugin-icon);width:var(--plugin-icon);height:var(--plugin-icon);max-width:none}
 .install-plugin-row>.sym{color:var(--pine-ink)}
 .install-plugin-row strong{font-size:var(--device-body);font-weight:var(--button-weight)}
 .install-panel .install-plugin-description{font-size:var(--device-small);font-weight:var(--reading-weight)}
 .install-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--picker-inset)}
 @media(max-width:500px){
-  .install-plugin-row{--plugin-icon:var(--device-icon-small);gap:var(--icon-gap)}
+  .install-plugin-row{--plugin-icon:var(--library-badge);gap:var(--icon-gap)}
 }
 body[data-view=install_choice] :is(#brand,#resume,#dock){display:none}
 .launch-sample{

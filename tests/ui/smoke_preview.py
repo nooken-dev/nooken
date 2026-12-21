@@ -676,6 +676,13 @@ frame.onload = () => {
         const setupList=get('.install-plugin-list')
         check(get('.install-panel h1').textContent==='Choose plugins' &&
               setupList.scrollHeight>setupList.clientHeight, 'Setup lists the available plugins in a scrollable panel')
+        const setupBadges=[...setupList.querySelectorAll('[data-plugin-badge]')]
+        const badgePositions=setupBadges.map(badge=>badge.style.backgroundPosition)
+        check(setupBadges.length===setupList.querySelectorAll('.install-plugin-row').length &&
+              new Set(badgePositions).size===setupBadges.length, 'Each setup plugin has a distinct illustrated badge')
+        const artColumn=parseFloat(doc.defaultView.getComputedStyle(setupBadges[0].parentElement).gridTemplateColumns)
+        check(Math.abs(setupBadges[0].offsetWidth-artColumn)<1, 'The badge fills its art column at '+width)
+        const watchBadge=setupBadges.find(badge=>badge.dataset.pluginBadge==='watch').style.backgroundPosition
         check(get(switchSelector).getAttribute('aria-checked')==='true', 'The plugin starts with its stock default')
         get(switchSelector).focus()
         get(switchSelector).click()
@@ -700,6 +707,8 @@ frame.onload = () => {
         get('[data-act=finishInstall]').click()
         check(doc.body.dataset.view === 'loading', 'Dedicated setup continues to the normal loading screen')
         bay.go('watch_settings', true)
+        check(get('.plugin-title [data-plugin-badge=watch]').style.backgroundPosition===watchBadge,
+              'Plugin details use the same badge as setup')
         check(get('[data-key=watchPlugin]').getAttribute('aria-checked')==='false', 'The island uses the confirmed plugin choice')
         bay.go('install_choice', true)
         get('[data-install-mode=alongside]').click()
