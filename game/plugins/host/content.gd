@@ -38,7 +38,7 @@ func setup(controller, manager) -> void:
 func register_characters(plugin_id: String, manifest: Dictionary) -> void:
     for item: Dictionary in manifest.characters:
         if item.get("playable", false):
-            Actor.register_kind(_key(plugin_id, item.id), _build_character.bind(plugin_id, item.asset))
+            Actor.register_kind(_key(plugin_id, item.id), _build_character.bind(plugin_id, item.asset), item.get("scale", 1.))
     _apply_character.call_deferred()
 
 

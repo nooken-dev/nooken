@@ -87,7 +87,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | --- | --- | --- |
 | `commands` | A `wasm` module on the package | Choose **Run** to send the command ID to the module. |
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
-| `characters` | `asset` pointing to a GLB, optional `playable` | Choose **Place nearby** to display a static character. With `"playable": true`, choose **Play as** to walk the island as the character. |
+| `characters` | `asset` pointing to a GLB, optional `playable` and `scale` | Choose **Place nearby** to display a static character. With `"playable": true`, choose **Play as** to walk the island as the character. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
@@ -103,7 +103,7 @@ Set `"playable": true` on a `characters` entry to offer **Play as** in Add-ons. 
 
 ```json
 "characters": [
-  {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "icon": "keeper.png", "playable": true}
+  {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "icon": "keeper.png", "playable": true, "scale": 1.1}
 ]
 ```
 
@@ -119,12 +119,13 @@ A playable character uses the same rig as the island crew: separate rigid mesh p
 | `EyeL`, `EyeR`, `LashL`, `LashR`, `BrowL`, `BrowR` | `Head` | | |
 
 - `Body`, `Head`, `FootL` and `FootR` need meshes. The game reads each foot's outline for heel and toe roll.
-- Place each part's origin at its joint. Model at the otter's size: hips about 0.44 m above the ground, shoulders 0.27 m above the body origin and a head about 0.9 m across. The game scales the character like the crew.
+- Place each part's origin at its joint. The leg and arm solvers use the crew's segment lengths, so these joints are fixed: `Body` at (0, 0.437, 0), `ThighL`/`ThighR` at (∓0.098, 0.437, 0), `CalfL`/`CalfR` at (0, −0.177, 0.006), `FootL`/`FootR` at (0, −0.156, −0.006), `ForearmL`/`ForearmR` at (0, −0.163, 0.005) and `HandL`/`HandR` at (0, −0.117, −0.005). Place `Head`, the arms and the face parts where your design needs them.
+- Model at the crew's size and use `"scale"` (0.4 to 2, default 1) for taller or smaller characters. The game multiplies it with the crew's own scale and adjusts the stride.
 - The game shows `Lash` in place of `Eye` while blinking. `Phone` appears in the hand during phone gestures.
 - Optional crew parts work too: `Smile` with `Joy`, `Tail`, `EarL` with `EarR`, and `Notebook` with `Pencil`.
 - The character keeps the materials and textures in its GLB. Kitt's outfits, hair and the VR headset stay with Kitt. The Watch and Tailscale pendant move to the new body. Add-on wearables come off when you switch, so wear them again from Add-ons.
 - Gust travel animates Kitt only. Other characters arrive at the destination directly.
-- A playable GLB may have up to 64 nodes, 48 meshes, 64 surfaces, 60,000 triangles and 120,000 vertices. The other model limits above still apply.
+- A playable GLB may have up to 64 nodes, 48 meshes, 64 surfaces, 80,000 triangles and 120,000 vertices. The other model limits above still apply.
 
 ### File viewers
 

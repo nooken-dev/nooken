@@ -17,13 +17,18 @@ const TABLE_LIMITS := {"nodes": 48, "meshes": 24, "accessors": 128, "bufferViews
 # A playable character keeps each moving body part as its own mesh, so it gets a larger budget.
 const RIG_TABLE_LIMITS := {"nodes": 64, "meshes": 48, "accessors": 256, "bufferViews": 256,
     "materials": 16, "textures": 8, "images": 8, "samplers": 8}
-const RIG_BUDGET := Vector3i(64, 60_000, 120_000)
+const RIG_BUDGET := Vector3i(64, 80_000, 120_000)
 # Each required part and the part it must hang from. The game poses these joints every frame.
 const RIG_PARTS := {"Root": "", "Body": "Root", "Head": "Body", "Phone": "Root",
     "ArmL": "Body", "ForearmL": "ArmL", "HandL": "ForearmL", "ArmR": "Body", "ForearmR": "ArmR", "HandR": "ForearmR",
     "ThighL": "Root", "CalfL": "ThighL", "FootL": "CalfL", "ThighR": "Root", "CalfR": "ThighR", "FootR": "CalfR",
     "EyeL": "Head", "LashL": "Head", "BrowL": "Head", "EyeR": "Head", "LashR": "Head", "BrowR": "Head"}
 const RIG_MESHES := ["Body", "Head", "FootL", "FootR"]
+# The game's leg and arm solvers use the crew's segment lengths, so these joints are fixed.
+const RIG_JOINTS := {"Body": Vector3(.0, .437, .0), "ForearmL": Vector3(.0, -.163, .005), "ForearmR": Vector3(.0, -.163, .005),
+    "HandL": Vector3(.0, -.117, -.005), "HandR": Vector3(.0, -.117, -.005), "CalfL": Vector3(.0, -.177, .006),
+    "CalfR": Vector3(.0, -.177, .006), "FootL": Vector3(.0, -.156, -.006), "FootR": Vector3(.0, -.156, -.006),
+    "ThighL": Vector3(-.098, .437, .0), "ThighR": Vector3(.098, .437, .0)}
 static var _tables := TABLE_LIMITS
 static var _budget := Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES)
 const COMPONENT_BYTES := {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
@@ -174,6 +179,11 @@ static func _rig_problem(data: Dictionary) -> String:
             return "Attach %s directly to %s in a playable character." % [part, holder]
     for part: String in RIG_MESHES:
         if not nodes[named[part]].has("mesh"): return "Give the %s part of a playable character a mesh." % part
+    for part: String in RIG_JOINTS:
+        var node: Dictionary = nodes[named[part]]
+        var at: Variant = node.get("translation", [0, 0, 0])
+        if node.has("matrix") or at.size() != 3 or Vector3(at[0], at[1], at[2]).distance_to(RIG_JOINTS[part]) > .003:
+            return "Put %s at the crew joint position %s. Use the character scale to change its size." % [part, RIG_JOINTS[part]]
     return ""
 
 

@@ -50,6 +50,7 @@ const _MODELS := {
 # Plugin characters registered at runtime. Each kind is "plugin.id:character" and maps to
 # a Callable that builds a fresh Node3D whose "Root" child follows the crew's part names.
 static var _plugin_models: Dictionary[String, Callable] = {}
+static var _plugin_scales: Dictionary[String, float] = {}
 const _SIDES := ["L", "R"]
 const _GAIT := preload("res://world/people/gait.gd")
 const _DAILY := preload("res://world/people/gestures.gd")
@@ -229,7 +230,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	add_child(_model)
 	_rig = _model.get_node("Root")
 	if kind != "player":
-		_model.scale = Vector3.ONE * .841
+		_model.scale = Vector3.ONE * .841 * _plugin_scales.get(kind, 1.)
 	_upright_model = _model.transform
 	_knockout = .0
 	for node: Node3D in _rig.find_children("*", "Node3D", true, false):
@@ -308,12 +309,16 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 
 
 ## Make a plugin character available to setup(). Replaces an earlier builder for the same kind.
-static func register_kind(id: String, build: Callable) -> void:
-	if not _MODELS.has(id): _plugin_models[id] = build
+## scale sizes the character relative to the crew without changing its rig proportions.
+static func register_kind(id: String, build: Callable, scale := 1.) -> void:
+	if _MODELS.has(id): return
+	_plugin_models[id] = build
+	_plugin_scales[id] = scale
 
 
 static func unregister_kind(id: String) -> void:
 	_plugin_models.erase(id)
+	_plugin_scales.erase(id)
 
 
 static func has_kind(id: String) -> bool:

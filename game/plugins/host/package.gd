@@ -111,6 +111,10 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
                 if not playable is bool:
                     return {"error": "Set playable to true or false for a character."}
                 item.playable = playable
+                var scale: Variant = entry.get("scale", 1.)
+                if not (scale is float or scale is int) or scale < .4 or scale > 2.:
+                    return {"error": "Set a character scale from 0.4 to 2."}
+                item.scale = float(scale)
             if group == "wearables":
                 var socket: Variant = entry.get("socket")
                 if not socket is String or not SOCKETS.has(socket):

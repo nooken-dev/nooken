@@ -833,11 +833,14 @@ func _playable_character() -> void:
     var missing := Assets._check_glb(_rig_glb(["HandL"]), true)
     _check(missing.contains("HandL"), "A playable character without a hand part is rejected")
     _check(not Assets._check_glb(_glb(.3), true).is_empty(), "A single static mesh is not playable")
+    var long_shin := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.25, .006]}), true)
+    _check(long_shin.contains("CalfL"), "A playable character keeps the crew's leg lengths")
     var label := _app.ui.find_child(_action("keeper"), true, false) as Button
     _check(label and label.text == "Play as", "A playable character offers Play as")
     _press(_app.ui, _action("keeper"))
     var player = _app.stage.player
     _check(player.kind == KEEPER and player.from_plugin() and not player.has_courier(), "Play as swaps the walking body")
+    _check(is_equal_approx(player._model.scale.y, .841 * 1.25), "The manifest scale sizes the character")
     _check(_app.db.settings.get("character") == KEEPER, "The chosen character is saved")
     _check(player.get_accessory(&"example.qa:wrist") == null, "Add-on wearables come off with Kitt’s body")
     player.pose(.1, "", .5)
@@ -871,7 +874,7 @@ func _package(path: String, version: String, api := 1) -> bool:
             "pine_pressed_text": "#203d3e", "pine_hover_pressed_text": "#192745"}, "dark": {"paper": "#31492c"}},
         "models": [{"id": "triangle", "name": "Triangle", "asset": "model.glb"}],
         "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"},
-            {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true}],
+            {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true, "scale": 1.25}],
         "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "icon.png": icon.save_png_to_buffer(),
         "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09), "keeper.glb": _rig_glb()}
@@ -883,7 +886,7 @@ func _package(path: String, version: String, api := 1) -> bool:
 
 
 ## The crew's part tree with one small triangle on every part, in the otter's rest positions.
-func _rig_glb(omit: Array = []) -> PackedByteArray:
+func _rig_glb(omit: Array = [], moved: Dictionary = {}) -> PackedByteArray:
     var rest := {"Root": [0., 0., 0.], "Body": [0., .437, 0.], "Head": [0., .422, .01], "Phone": [0., 0., 0.],
         "ArmL": [-.215, .273, 0.], "ForearmL": [0., -.163, .005], "HandL": [0., -.117, -.005],
         "ArmR": [.215, .273, 0.], "ForearmR": [0., -.163, .005], "HandR": [0., -.117, -.005],
@@ -891,6 +894,7 @@ func _rig_glb(omit: Array = []) -> PackedByteArray:
         "ThighR": [.098, .437, 0.], "CalfR": [0., -.177, .006], "FootR": [0., -.156, -.006],
         "EyeL": [-.166, .363, .327], "LashL": [-.166, .363, .327], "BrowL": [-.166, .464, .305],
         "EyeR": [.166, .363, .327], "LashR": [.166, .363, .327], "BrowR": [.166, .464, .305]}
+    rest.merge(moved, true)
     var names: Array = rest.keys().filter(func(part: String): return part not in omit)
     var nodes := []
     for part: String in names:
