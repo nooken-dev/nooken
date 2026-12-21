@@ -15,7 +15,7 @@ const ARCHIVES := {
     PAINT: {"path": "res://art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
         "digest": "5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15"},
     BREAKWATER: {"path": "res://art/samples/addons/breakwater.zip", "title": "Breakwater", "button": "InstallBreakwaterZip",
-        "digest": "8a8642211158d6d19c5475943eeade78fdea9d5293b2f4425a095b1d8ef571ac"},
+        "digest": "ed3f3ce3747d782380f0ddcbeaf9767c72b5806e993c31f66e46d3e66e2ff9a6"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"

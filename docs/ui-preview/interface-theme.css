@@ -32,6 +32,39 @@ body[data-interface-theme]{
 [data-control-shadows="false"]{--button-shadow:none;--active-shadow:none;--hud-shadow:none;--shortcut-depth:0px}
 [data-control-shadows="false"] :is(.floating,#hints,.hud-key,.hud-pill,.flyout){box-shadow:none}
 
+/* The component values come from the same interface manifest as Paint. */
+[data-interface-theme] :is(.chunk,.round):hover:enabled{
+  border-color:var(--part-button-hover-border,var(--control-outline));
+  border-width:var(--part-button-hover-border-width,var(--button-outline));
+}
+[data-interface-theme] .choice{
+  border-radius:var(--part-choice-radius,var(--control-corner));
+}
+[data-interface-theme] .choice:hover:enabled{
+  border-color:var(--part-choice-hover-border,var(--control-outline));
+}
+[data-interface-theme] .field{
+  border-radius:var(--part-dropdown-radius,var(--control-corner));
+}
+[data-interface-theme] .field:hover:enabled{
+  border-color:var(--part-dropdown-hover-border,var(--control-outline));
+}
+[data-interface-theme] :is(input:not([type]),input[type=search],input[type=text],textarea,.sink-text){
+  border-width:var(--part-field-border-width,var(--button-outline));
+  padding-block:var(--part-field-padding-y,var(--library-tight));
+}
+[data-interface-theme] :is(input:not([type]),input[type=search],input[type=text],textarea,.sink-text):focus-visible{
+  outline-color:var(--part-field-focus-border,var(--ring));
+}
+[data-interface-theme] #option-list{
+  border-width:var(--part-popup-border-width,var(--button-outline));
+  border-radius:var(--part-popup-radius,var(--card-corner));
+}
+[data-interface-theme] [role=tooltip]{
+  border:var(--part-tooltip-border-width,var(--button-outline)) solid var(--part-tooltip-normal-border,var(--control-outline));
+  border-radius:var(--part-tooltip-radius,var(--tooltip-corner));
+}
+
 body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-device-window],[data-home-connection]) main{
   align-items:center;
   justify-content:center;
@@ -80,19 +113,25 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   padding:var(--picker-gap) var(--icon-gap);
   gap:var(--icon-gap);
   color:var(--ink);
-  background:var(--button-face);
-  border:var(--button-outline) solid var(--control-outline);
-  border-radius:var(--small-corner);
+  background:var(--part-navigation-normal-fill,var(--button-face));
+  border:var(--part-navigation-border-width,var(--button-outline)) solid var(--part-navigation-normal-border,var(--control-outline));
+  border-radius:var(--part-navigation-radius,var(--small-corner));
   box-shadow:none;
   transform:none;
   text-align:start;
   font-size:var(--library-name);
 }
-[data-menu-navigation="leading"] #book[data-leading-rail] .rail button:hover{background:var(--hover-fill)}
+[data-menu-navigation="leading"] #book[data-leading-rail] .rail button:hover{
+  background:var(--hover-fill);
+  border-color:var(--part-navigation-hover-border,var(--control-outline));
+}
 [data-menu-navigation="leading"] #book[data-leading-rail] .rail button[aria-current]{
-  color:var(--active-ink);
-  border-color:var(--active-outline);
-  background:var(--active);
+  color:var(--part-navigation-selected-normal-ink,var(--active-ink));
+  border-color:var(--part-navigation-selected-normal-border,var(--active-outline));
+  background:var(--part-navigation-selected-normal-fill,var(--active));
+}
+[data-menu-navigation="leading"] #book[data-leading-rail] .rail button[aria-current]:hover{
+  border-color:var(--part-navigation-hover-border,var(--active-outline));
 }
 [data-menu-navigation="leading"] #book[data-leading-rail] .rail button:focus-visible{outline-offset:calc(-1 * var(--outline))}
 [data-menu-navigation="leading"] #book[data-leading-rail] .rail .sym{width:var(--tool-icon);height:var(--tool-icon)}

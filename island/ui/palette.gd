@@ -42,12 +42,32 @@ static func variable_tables() -> PackedStringArray:
 static func resolve(paint: Variant, usage := "surface") -> Color:
     if paint is Color: return paint
     if paint is Callable: return paint.call(usage)
-    if not (paint is String or paint is StringName): return Color.TRANSPARENT
+    var value: Variant = named_color(paint, usage)
+    return value if value is Color else Color.TRANSPARENT
+
+
+static func named_color(paint: Variant, usage: String) -> Variant:
+    if not (paint is String or paint is StringName): return null
     var name := String(paint)
     var split := name.rfind(".")
     var group := name.left(split) if split >= 0 else ""
-    var value: Variant = color_value(group, name.substr(split + 1), usage)
-    return value if value is Color else Color.TRANSPARENT
+    return color_value(group, name.substr(split + 1), usage)
+
+
+static func local_paint(paint: Variant, usage: String) -> Variant:
+    if not (paint is String or paint is StringName): return null
+    var name := String(paint)
+    var split := name.rfind(".")
+    var suffix := "." + name.left(split) if split >= 0 else ""
+    var key := name.substr(split + 1)
+    var tables := [section() + suffix, "ui.palette.shared" + suffix]
+    if suffix.is_empty(): tables.push_front("ui.palette")
+    var variables := variable_tables()
+    for role: String in [key + "_" + usage, key]:
+        for table: String in tables:
+            var configured: Variant = Config.local_color_value(table, role, variables)
+            if configured is Color: return configured
+    return null
 
 
 static func is_host_theme_role(role: String, allow_future := false) -> bool:

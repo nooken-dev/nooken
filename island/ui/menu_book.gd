@@ -430,7 +430,7 @@ func _set_chrome(plain: bool) -> void:
     if plain == _plain: return
     _plain = plain
     if plain and not _plain_plate:
-        _plain_plate = U.plate(U.PAPER,U.R_GROUP,0,0,0,U.CARD_OUTLINE,U.RULE)
+        _plain_plate = U.plate(U.PAPER,U.R_GROUP,0,0,0,U.CARD_OUTLINE,U.RULE,true,"dialog")
     sheet.add_theme_stylebox_override("panel",_plain_plate if plain else _stock_plate)
     _ribbon.visible = not plain
     _puffin.visible = not plain

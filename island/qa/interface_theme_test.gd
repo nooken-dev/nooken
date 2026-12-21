@@ -235,6 +235,7 @@ func _shared_controls(folder: String) -> void:
         check(false, "Show the guest command and native Done action together")
         return
     command.grab_focus()
+    var guest_hover := command.get_theme_stylebox("hover") as StyleBoxFlat
     for appearance: String in ["light", "dark"]:
         U.apply_theme(appearance)
         await _settle()
@@ -244,6 +245,12 @@ func _shared_controls(folder: String) -> void:
         check(not expected.is_empty() and face and face.bg_color == Color(expected) and guest_face
             and guest_face.bg_color == U.background("plugins." + GUEST + ".mint"),
             "The native and guest buttons use Breakwater paint roles in " + appearance)
+        var native_hover := done_button.get_theme_stylebox("hover") as StyleBoxFlat
+        var accent := U.Palette.resolve("button_focus","border")
+        check(guest_hover and command.get_theme_stylebox("hover") == guest_hover
+            and guest_hover.border_width_top == U.px(U.RULE) and guest_hover.border_color == accent
+            and native_hover and native_hover.border_color == accent,
+            "The same hover recipe outlines existing native and third-party commands in " + appearance)
         check(command.has_focus() and _find(command_id) == command and
             command.get_theme_font("font").get_font_name() != _stock_body and
             command.get_theme_font("font").get_font_name() == U.font().get_font_name() and
@@ -266,6 +273,10 @@ func _shared_controls(folder: String) -> void:
         "The real native and guest focus rings use the supplied Paint metric")
     var patch := "\n[ui.metrics]\nline_focus = %d\n\n[ui.palette.shared]\nactive = \"#%s\"\n" % [_stock_focus, LOCAL_PAINT.to_html(false)] + \
         "\n[desktop.windows]\ntitle_height_px = 30.0\n"
+    patch += """
+[ui.interface.components.button.states.hover]
+border = "soft"
+"""
     if _write_config(patch):
         await _wait_for_paint(done_button, _stock_focus, LOCAL_PAINT)
         check(_focus_width(command) == _stock_focus and _focus_width(done_button) == _stock_focus and
@@ -273,6 +284,9 @@ func _shared_controls(folder: String) -> void:
             "Live local TOML takes priority over the installed metric and color")
         check(WindowAppearance.settings().get("title_height_px") == 30.0,
             "An explicit local title-bar dimension takes priority over the package's physical pixels")
+        check(command.get_theme_stylebox("hover") == guest_hover and
+            guest_hover.border_color == U.Palette.resolve(U.SOFT,"border") and command.has_focus(),
+            "A local component override updates the existing focused command without dispatching it")
     else:
         check(false, "Write the live local override")
     if _write_config():
@@ -280,6 +294,8 @@ func _shared_controls(folder: String) -> void:
         check(_focus_width(command) == themed_focus and _focus_width(done_button) == themed_focus and
             _button_fill(done_button) == themed_fill,
             "Removing local overrides restores the approved theme on the existing controls")
+        check(guest_hover.border_color == U.Palette.resolve("button_focus","border"),
+            "Removing the local component override restores the packaged hover color")
     else:
         check(false, "Clear the live local override")
     await _suspend_theme(command, done_button)
@@ -314,12 +330,12 @@ func _suspend_theme(command: Button, done_button: Button) -> void:
 func _reject_replacements(folder: String) -> void:
     var digest: String = game.plugins.installed_package_digest(THEME)
     var cases := ["schema version", "font path", "missing font", "invalid font contents", "icon markup", "layout mode",
-        "unbounded window size", "guest code", "unsupported archive file"]
+        "unbounded window size", "untyped component metric", "component command", "guest code", "unsupported archive file"]
     var path := folder.path_join("rejected.zip")
     for reason: String in cases:
         var manifest := _manifest.duplicate(true)
         var assets := _archive.duplicate()
-        manifest.version = "1.0.1"
+        manifest.version = "1.1.1"
         var interface: Dictionary = manifest.host_theme.interface
         match reason:
             "schema version": interface.version = 2
@@ -329,6 +345,8 @@ func _reject_replacements(folder: String) -> void:
             "icon markup": interface.icons.close = "<path d='M0 0'/>"
             "layout mode": interface.layout.menu.anchor = "floating"
             "unbounded window size": interface.layout.window = {"title_height_px": 400.0}
+            "untyped component metric": interface.components.button.padding_x = "line_focus"
+            "component command": interface.components.button.states.hover.action = "quit"
             "guest code":
                 manifest.wasm = "guest.wasm"
                 assets["guest.wasm"] = GUEST_WASM.hex_decode()
@@ -386,8 +404,9 @@ func _choice_art(name: String) -> Texture2D:
 func _optional_ids(folder: String) -> void:
     var manifest := {"api": 1, "id": FORWARD, "name": "Optional interface IDs", "version": "1.0.0",
         "permissions": ["host_theme"], "host_theme": {"metrics": {"future_tab_inset": 28},
-            "interface": {"version": 1, "layout": {"menus": {"settings": ["future_tools", "system"],
-                "hud_top": ["future_pin", "devices"]}}}}}
+            "interface": {"version": 1, "components": {"future_tool": {"radius": "radius_future"}},
+                "layout": {"menus": {"settings": ["future_tools", "system"],
+                    "hud_top": ["future_pin", "devices"]}}}}}
     var path := folder.path_join("optional-interface.zip")
     if not _write_zip(path, manifest, {}):
         check(false, "Create an interface ZIP with optional IDs and a future metric")
