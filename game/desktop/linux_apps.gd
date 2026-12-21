@@ -78,6 +78,7 @@ static func entries() -> Array:
 
 static func choice(kind: String) -> Array:
     if kind == "pdf": return ["pdf","Document Viewer","app_pdf"]
+    if kind == "default_app": return [kind,"Default app","app_default_app"]
     for item in SHORTCUTS:
         if item[0] == kind: return [kind,item[1],"app_"+kind]
     if desktop_id(kind): return [kind,_labels.get(kind,"Linux app"),"app_"+kind]
@@ -124,7 +125,7 @@ static func native_icon(key: String) -> Texture2D:
 static func icon_fallback(key: String) -> String:
     key = key.trim_prefix("app_")
     if key == "nautilus": return "folder"
-    if key == "pdf": return "file"
+    if key in ["pdf","default_app"]: return "file"
     if key in ["terminal","codex","opencode","claude","claude_chat"]: return "terminal"
     return "grid"
 

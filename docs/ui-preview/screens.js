@@ -460,7 +460,7 @@ const object=(id,caption)=>`<div class="bay-object">${pocketArt(id)}<div><h2>${e
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
 commands.openDefaultFile=id=>{
   if(view==='item')back()
-  toast(`The default app would open ${pocketTitle(id)}.`,'launch')
+  openSampleWindow('editor',pocketTitle(id))
 }
 commands.pinIslandFile=id=>{
   if(!boardCards.some(card=>card.islandFile===id))pushBoardCard({kind:'item',title:pocketTitle(id),islandFile:id})

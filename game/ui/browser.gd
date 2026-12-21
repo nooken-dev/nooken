@@ -877,7 +877,8 @@ func panel(view:String,force:=false):
         _menu_item(stack,"Unmute tab" if active_tab().get("muted",false) else "Mute tab","volume",perform.bind("mute"),"Ctrl M").disabled=empty
         _menu_item(stack,"Developer tools","terminal",perform.bind("devtools"),"F12").disabled=empty
         _menu_item(stack,"Copy URL","copy",perform.bind("copy")).disabled=empty
-        _menu_item(stack,"Open in default browser","launch",perform.bind("external")).disabled=empty
+        var browser_label := "Open in desktop browser" if app.feeds.nested else "Open in default browser"
+        _menu_item(stack,browser_label,"launch",perform.bind("external")).disabled=empty
         _menu_item(stack,"Record history" if not activity.history_on else "Pause history","history",_history_toggle)
         _menu_item(stack,"Preferences","settings",panel.bind("prefs"))
         _menu_item(stack,"Clear site data…","trash",panel.bind("clear"))
@@ -1039,7 +1040,11 @@ func perform(action:String):
         "copy":
             if not empty:DisplayServer.clipboard_set(active_tab().url);app.toast("Copied web address","copy")
         "external":
-            if not empty and _http(active_tab().url):OS.shell_open(active_tab().url)
+            if not empty and _http(active_tab().url):
+                if app.feeds.nested:
+                    var workspace = app.monitors.workspace
+                    workspace.open_web(workspace.launch_owner(),PackedStringArray([active_tab().url]),false)
+                else: OS.shell_open(active_tab().url)
         "pip":popout()
         "reopen":
             if activity.closed:

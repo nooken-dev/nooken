@@ -96,8 +96,9 @@ func _render() -> void:
     var card := U.col(panel, U.MD)
     if _windows:
         _empty(card, "Managed by Windows", "This session uses your Windows connections.")
-        U.button(card, "Open Windows %s settings" % TITLES[_radio], _host_settings,
-            U.MINT, U.PINE, "launch").name = "HostSettings"
+        if OS.get_name() == "Windows" and not app.feeds.nested:
+            U.button(card, "Open Windows %s settings" % TITLES[_radio], _host_settings,
+                U.MINT, U.PINE, "launch").name = "HostSettings"
     elif not request.is_valid():
         _empty(card, "Wireless controls unavailable", "Use the network settings on your computer.")
     elif _prompt:
@@ -115,10 +116,7 @@ func _render() -> void:
 
 func _host_settings() -> void:
     var uri := "ms-settings:network-wifi" if _radio == "wifi" else "ms-settings:bluetooth"
-    if OS.get_name()=="Windows":
-        if OS.shell_open(uri) == OK: return
-    elif FileAccess.file_exists("/mnt/c/Windows/explorer.exe") and OS.create_process("/mnt/c/Windows/explorer.exe", [uri]) > 0:
-        return
+    if OS.shell_open(uri) == OK: return
     _problem = "Open %s in Windows Settings." % TITLES[_radio]
     _render()
 

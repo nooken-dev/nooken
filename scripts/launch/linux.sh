@@ -166,6 +166,18 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
+if [[ ${1:-} == --test-file-interactions ]]; then
+  (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+  shift
+  umask 077
+  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/file-actions.XXXXXXXX")
+  export PUFFIN_WORKSPACE_QA PUFFIN_QA_PROFILES="$PUFFIN_WORKSPACE_QA/profiles"
+  export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+  export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
+  echo "Test directory $PUFFIN_WORKSPACE_QA"
+  "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy --script res://qa/file_interactions_test.gd -- "$@" 9>&-
+  exit $?
+fi
 if [[ ${1:-} == --test-wechat ]]; then
   (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
   shift

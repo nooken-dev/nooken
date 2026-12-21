@@ -36,6 +36,12 @@ XML = f"""<node>
     <method name="OpenURI">
       <arg type="s"/><arg type="s"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
     </method>
+    <method name="OpenFile">
+      <arg type="s"/><arg type="h"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
+    </method>
+    <method name="OpenDirectory">
+      <arg type="s"/><arg type="h"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
+    </method>
   </interface>
   <interface name="{REQUEST}">
     <method name="Close"/>
@@ -299,7 +305,7 @@ class Browser:
 
 
 class Portal:
-    def __init__(self, address, loop, enabled, browser):
+    def __init__(self, address, loop, enabled, browser, terminal):
         self.loop = loop
         self.request = None
         self.sequence = 0
@@ -308,6 +314,7 @@ class Portal:
         self.outgoing = bytearray()
         self.writer = None
         self.browser = browser
+        self.terminal = terminal
         self.appearance = self.playback = self.cast = None
         flags = Gio.DBusConnectionFlags
         self.bus = Gio.DBusConnection.new_for_address_sync(
@@ -340,10 +347,21 @@ class Portal:
         return GLib.Variant("u", 4)
 
     def owns(self, sender):
-        # Helpers can use their own process groups, but must still belong
-        # to this particular application launch.
+        # The shell in a hosted terminal can have its own process session.
+        # Check its ancestry as well as the original application's session.
         pid = self.dbus("GetConnectionUnixProcessID", "(s)", (sender,))
-        return os.getsid(pid) == self.app_pid
+        if os.getsid(pid) == self.app_pid:
+            return True
+        if not self.terminal:
+            return False
+        for _ in range(64):
+            if pid <= 1:
+                return False
+            with open(f"/proc/{pid}/stat", "rb") as status:
+                pid = int(status.read().rsplit(b") ", 1)[1].split()[1])
+            if pid == self.app_pid:
+                return True
+        return False
 
     @staticmethod
     def object_path(sender, opts, session=False):
@@ -384,21 +402,40 @@ class Portal:
         invocation.return_value(GLib.Variant("(o)", (path,)))
         self.send(line)
 
-    def open_uri(self, _bus, sender, _path, _interface, _method, parameters, invocation):
+    def open_uri(self, _bus, sender, _path, _interface, method, parameters, invocation):
         try:
             if not self.owns(sender) or parameters.get_size() > 2 * OUT_LIMIT:
                 raise ValueError
-            _, uri, opts = parameters.unpack()
+            _, target, opts = parameters.unpack()
             path = self.object_path(sender, opts)
-            data = uri.encode("utf-8")
-            if len(data) > 8192 or not uri.lower().startswith(("http://", "https://")):
+            if method != "OpenURI":
+                descriptors = invocation.get_message().get_unix_fd_list()
+                if descriptors is None or not 0 <= target < descriptors.get_length():
+                    raise ValueError
+                fd = descriptors.get(target)
+                try:
+                    target = os.readlink(f"/proc/self/fd/{fd}")
+                    if not target.startswith("/") or not os.path.samestat(os.fstat(fd), os.stat(target)):
+                        raise ValueError
+                    if method == "OpenDirectory" and not os.path.isdir(target):
+                        target = os.path.dirname(target)
+                finally:
+                    os.close(fd)
+            elif target.lower().startswith("file:"):
+                target = Gio.File.new_for_uri(target).get_path()
+                if target is None:
+                    raise ValueError
+            elif not target.lower().startswith(("http://", "https://")):
+                raise ValueError
+            data = target.encode("utf-8")
+            if len(data) > 8192:
                 raise ValueError
             with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
                 channel.setblocking(False)
                 channel.sendto(data, os.environ["PUFFIN_WEB_LINK_SOCKET"])
         except (GLib.Error, OSError, UnicodeError, TypeError, ValueError):
             invocation.return_dbus_error("org.freedesktop.portal.Error.InvalidArgument",
-                                         "Cannot open this web link")
+                                         "Cannot open this item in Puffin Bay")
             return
         invocation.return_value(GLib.Variant("(o)", (path,)))
         self.respond(sender, path, 0)
@@ -543,10 +580,10 @@ def launch(argv):
     metadata = os.lstat(display)
     if not stat.S_ISSOCK(metadata.st_mode) or metadata.st_uid != os.getuid():
         return 1
-    # Only the installed-app launcher supplies a private Xwayland pair.
-    # Browser and built-in commands remain Wayland-only.
     installed = os.environ.pop("PUFFIN_APP_INSTALLED", "") == "1"
-    if not installed:
+    terminal = os.environ.pop("PUFFIN_APP_TERMINAL", "") == "1"
+    document = os.environ.pop("PUFFIN_APP_DOCUMENT", "") == "1"
+    if os.environ.pop("PUFFIN_APP_XWAYLAND", "") != "1":
         os.environ.pop("DISPLAY", None)
         os.environ.pop("XAUTHORITY", None)
         os.environ["GDK_BACKEND"] = "wayland"
@@ -565,7 +602,7 @@ def launch(argv):
         from gi.repository import Gio, GLib
         loop = GLib.MainLoop()
         if address.startswith("unix:"):
-            portal = Portal(address, loop, enabled, browser)
+            portal = Portal(address, loop, enabled, browser, terminal)
     except Exception:
         pass  # An unavailable portal must not prevent the app opening.
     if portal is None:
@@ -574,6 +611,7 @@ def launch(argv):
     theme = os.environ.pop("PUFFIN_APP_THEME", "system")
     use_portal = bool(portal and enabled)
     os.environ["GTK_USE_PORTAL"] = "1" if use_portal else "0"
+    os.environ["GIO_USE_PORTALS"] = "1" if use_portal and os.environ.get("PUFFIN_WEB_LINK_SOCKET") else "0"
     if use_portal:
         os.environ.pop("NO_CHROME_XDG_PORTAL_FILE_DIALOG", None)
     else:
@@ -602,10 +640,10 @@ def launch(argv):
                              stderr=subprocess.DEVNULL, start_new_session=True)
 
     def running():
-        # A .desktop launcher can exit immediately after spawning the window.
-        # In that case the compositor closes stdin when its last window exits.
+        # Even a normal Terminal can exit before a child window. The game
+        # closes the supervisor's pipe when the last window releases this display.
         status = child.poll()
-        return status is None or (installed and status == 0)
+        return status is None or (status == 0 and (installed or terminal or document))
 
     try:
         if portal:

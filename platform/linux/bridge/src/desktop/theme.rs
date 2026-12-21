@@ -11,16 +11,9 @@ pub(super) enum Theme {
     Light,
 }
 
-// Keep terminal, Codex and OpenCode shells on their existing session bus.
-// They receive launch hints and retain their own terminal palettes.
-pub(super) fn use_portal(kind: &str, installed: bool) -> bool {
-    (installed
-        || matches!(
-            kind,
-            "chrome" | "firefox" | "t3" | "nautilus" | "editor" | "calculator" | "demo" | "animation"
-        ))
-        && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1")
-        && files::app_portal_available()
+pub(super) fn use_portal(kind: &str) -> bool {
+    // The PDF viewer uses stdin for the document rather than portal IPC.
+    kind != "pdf" && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1") && files::app_portal_available()
 }
 
 impl Theme {

@@ -1,4 +1,4 @@
-"""Read Linux desktop metadata without launching apps or opening a display."""
+"""Resolve Linux desktop entries for discovery and managed document opens."""
 
 import base64
 import functools
@@ -15,6 +15,17 @@ import gi
 # A broken filesystem or icon loader must not leave a refresh pending forever.
 signal.alarm(8)
 
+opening = len(sys.argv) == 3 and sys.argv[1] == "--open"
+if opening:
+    # Resolve choices from the user's regular desktop configuration even
+    # when the requesting application has a separate profile.
+    for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+        original = os.environ.get(f"PUFFIN_ASSOCIATIONS_{key}")
+        if original:
+            os.environ[key] = original
+        else:
+            os.environ.pop(key, None)
+
 # Login sessions usually provide the export paths. WSLg may have no session
 # setup at all. Respect an explicitly configured XDG search path.
 if not os.environ.get("XDG_DATA_DIRS"):
@@ -25,16 +36,20 @@ if not os.environ.get("XDG_DATA_DIRS"):
         "/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop",
     ])
 
-gi.require_version("Gtk", "3.0")
-gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import GdkPixbuf, Gio, GLib, Gtk
+from gi.repository import Gio, GLib
 
-theme = Gtk.IconTheme.new()
-theme.set_custom_theme("Adwaita")  # Includes hicolor and pixmaps fallback.
+if not opening:
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf, Gtk
+
+    theme = Gtk.IconTheme.new()
+    theme.set_custom_theme("Adwaita")  # Includes hicolor and pixmaps fallback.
 size = 48
 field = re.compile(r"%.|%$", re.DOTALL)
 display_keys = {"DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET",
-                "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"}
+                "XAUTHORITY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
+                "DBUS_STARTER_ADDRESS", "DBUS_STARTER_BUS_TYPE", "SESSION_MANAGER"}
 search_path = os.pathsep.join(p for p in os.get_exec_path() if os.path.isabs(p))
 
 
@@ -157,7 +172,7 @@ def resolve_env(args):
     return True
 
 
-def command(app):
+def command(app, target=None):
     # GIO handles key-file escaping. Tokenize before inserting metadata so
     # spaces, shell punctuation and percent signs in a name stay literal.
     _, argv = GLib.shell_parse_argv(app.get_commandline())
@@ -165,19 +180,26 @@ def command(app):
     if not binary:
         return None
     replacements = {"%c": app.get_name(), "%k": app.get_filename(), "%%": "%"}
-    # The launcher opens an app without files or URLs. Discard deprecated
-    # field codes as well. Unknown codes invalidate an Exec line.
+    # Unknown fields invalidate the entry. Expand file fields after parsing
+    # so a document name cannot become additional arguments.
     replacements.update(("%" + code, "") for code in "fFuUdDnNvm")
+    if target:
+        path, uri = target
+        replacements.update({"%f": path or "", "%F": path or "", "%u": uri, "%U": uri})
     args = []
+    uses_target = False
     for word in argv[1:]:
         if word == "%i":
             icon = app.get_string("Icon")
             if icon:
                 args.extend(["--icon", icon])
         else:
+            uses_target |= any(code in ("%f", "%F", "%u", "%U") for code in field.findall(word))
             expanded = field.sub(lambda m: replacements[m[0]], word)
             if expanded or not word:
                 args.append(expanded)
+    if target and not uses_target:
+        args.append(path or uri)
     if os.path.basename(binary) == "env" and not resolve_env(args):
         return None
     return binary, args
@@ -225,6 +247,61 @@ def files_entry(binary):
     return dict(id="nautilus", name="Files", icon=icon,
                 terms="GNOME Nautilus files folders directories file manager",
                 binary=binary, args=[], cwd=None, source=binary, source_stamp=source_stamp)
+
+
+def open_default(value):
+    runtime = os.environ.get("PUFFIN_APP_LAUNCH_DIR")
+    if not runtime:
+        raise ValueError
+
+    target = Gio.File.new_for_commandline_arg(value)
+    path = target.get_path()
+    uri = target.get_uri()
+    if path:
+        if not (os.path.isfile(path) or os.path.isdir(path)):
+            raise ValueError
+        app = target.query_default_handler(None)
+    else:
+        scheme = target.get_uri_scheme()
+        if not scheme or scheme == "file":
+            raise ValueError
+        app = Gio.AppInfo.get_default_for_uri_scheme(scheme)
+
+    if not isinstance(app, Gio.DesktopAppInfo) or app.get_boolean("Terminal") or not app.get_commandline():
+        raise ValueError
+    invocation = command(app, (path, uri))
+    if not invocation:
+        raise ValueError
+    binary, args = invocation
+    folder = app.get_string("Path")
+    if folder:
+        if not os.path.isabs(folder):
+            raise ValueError
+        os.chdir(folder)
+
+    # Execute the handler directly. D-Bus activation and shared browser or
+    # Electron profiles can forward a document to an existing host window.
+    profile = os.path.join(runtime, "default-apps")
+    os.makedirs(profile, mode=0o700, exist_ok=True)
+    env = os.environ.copy()
+    env.setdefault("FLATPAK_USER_DIR", os.path.join(GLib.get_user_data_dir(), "flatpak"))
+    for key in ("CONFIG", "DATA", "CACHE", "STATE"):
+        env[f"XDG_{key}_HOME"] = os.path.join(profile, key.lower())
+    env["GSETTINGS_BACKEND"] = "keyfile"
+    env["CHROME_USER_DATA_DIR"] = os.path.join(profile, "chrome")
+    if os.path.basename(os.path.realpath(binary)) in ("firefox", "firefox-esr"):
+        firefox = os.path.join(profile, "firefox")
+        os.makedirs(firefox, mode=0o700, exist_ok=True)
+        args = ["--no-remote", "--profile", firefox, *args]
+    signal.alarm(0)
+    os.execve(binary, [binary, *args], env)
+
+
+if opening:
+    try:
+        open_default(sys.argv[2])
+    except (OSError, GLib.Error, ValueError, KeyError):
+        sys.exit("No compatible Linux default app could open this item inside Puffin Bay.")
 
 
 entries = []

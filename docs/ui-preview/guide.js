@@ -102,10 +102,10 @@ function navigation(){
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
     text('Scrolling surfaces','Use U.scroll for lists and pages. Put content padding inside the scroll area so the thin thumb sits at the outer edge with space beside the controls.',
       actions(find('Scrollbar thickness','Metrics','scroll_thumb')))+
-    text('File actions','Click a file on the island or press E to open it in its default app. Right-click or press F to see file actions in a centered popup.',
+    text('File actions','On the Linux desktop, click a file or press E to open its default app inside Puffin Bay. Right-click or press F to see file actions in a centered popup.',
       actions(act('Try file details','item:floor_notes','file')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
-    text('Native Linux desktop','The examples use sample devices and files. The installed apps and desktop services supply the live content on Linux.',
+    text('Native Linux desktop','The examples use sample devices and files. In WSL, Windows manages host devices and its settings are available on the host computer.',
       actions(to('connections','Wi-Fi','wifi'),act('No Bluetooth devices','nativeExample:bluetooth:empty','bluetooth'),
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),

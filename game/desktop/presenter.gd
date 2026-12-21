@@ -76,11 +76,12 @@ func start(job: String, body: String) -> String:
 func desktop_command(_game,action,slot,argument):
     if action == "launch":
         var launch = JSON.parse_string(argument)
-        if launch is Dictionary and launch.has("folder"):
+        if launch is Dictionary and (launch.has("folder") or launch.has("target")):
             # Godot JSON parses all numbers as floats. Rust expects an integer slot.
             if launch.has("instance"): launch.instance = int(launch.instance)
-            launch.folder = _linux(launch.folder)
-            if not launch.folder: return INVALID_PATH
+            var key := "target" if launch.has("target") else "folder"
+            launch[key] = _linux(launch[key])
+            if not launch[key]: return INVALID_PATH
             argument = JSON.stringify(launch)
     var result := _text("desktop_command",[0,action,slot,argument])
     if action in ["bind","release","suspend","resume"]: link.reset_slot(slot)

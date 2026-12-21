@@ -5,6 +5,7 @@ const U = preload("res://ui/paint.gd")
 const View = preload("res://desktop/flat_window.gd")
 const Layout = preload("res://desktop/window_layout.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
+const Platform = preload("res://desktop/platform.gd")
 const Sessions = preload("res://desktop/app_sessions.gd")
 const Dock = preload("res://desktop/window_dock.gd")
 const Config = preload("res://config/game_config.gd")
@@ -352,11 +353,27 @@ func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
         if not launch("editor",owner,false,-1,{"together":true}):return false
     return launch(kind,owner,false,-1,target)
 
-func open_link(link: Dictionary) -> void:
-    var owner: String = link.computer
+func open_request(request: Dictionary) -> void:
+    var owner: String = request.computer
     if not sessions.available(owner): return
     if not sessions.scoped(owner): owner = sessions.portable(desk.app.db.active)
-    launch(browser(owner),owner,false,-1,{"url":link.url})
+    var background: bool = request.background
+    if request.has("path"): open_path(request.path,owner,background)
+    else: launch(browser(owner),owner,false,-1,{"url":request.url,"background":background})
+
+func open_path(path: String, owner = null, background := false) -> bool:
+    var computer: String = launch_owner() if owner == null else owner
+    var folder := Apps.available("nautilus") and DirAccess.dir_exists_absolute(Platform.host_path(path))
+    var kind := "nautilus" if folder else "default_app"
+    var args := {"shared":not sessions.scoped(computer)}
+    args["folder" if folder else "target"] = path
+    var reply: Dictionary = feeds.launch(kind,sessions.app_owner(kind,computer),0,args)
+    if reply.has("error"):
+        _warn(reply.error)
+        return false
+    var slot := _free()
+    if background: return not desk.bind_window(slot,reply.token,false).has("error")
+    return select_computer(computer) and attach(reply.token,slot)
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
     if not sessions.has_corners(): owner = ""

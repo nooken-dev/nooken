@@ -1,6 +1,6 @@
 # Puffin Bay on Wayland
 
-The experiment turns the island into a spatial Linux workspace. The game owns the display surfaces for the apps it launches. Apps keep running as you walk away. Their 3D screens appear only when the character wears the headset. This is a nested compositor running inside a Wayland session. It does not change the login session, replace your desktop shell or capture other windows.
+Puffin Bay runs as a nested compositor inside a Wayland or WSLg login session. It manages its own app windows, including programs started in its terminals. Apps keep running as you walk away. Their 3D screens appear only when the character wears the headset. The host desktop manages windows launched from the host session.
 
 ![The Linux island with three live applications on movable screens](evidence/desktop/wayland.png)
 
@@ -331,6 +331,7 @@ bash scripts/launch/linux.sh --test-focus
 bash scripts/launch/linux.sh --test-apps
 bash scripts/launch/linux.sh --test-controls
 bash scripts/launch/linux.sh --test-files
+bash scripts/launch/linux.sh --test-file-interactions
 bash scripts/launch/linux.sh --test-app-drop
 bash scripts/launch/linux.sh --test-t3-crew
 bash scripts/launch/linux.sh --test-agent-visits
@@ -346,6 +347,8 @@ The **launch** test opens a disposable island in the graphical player, checks th
 The **agent-visits** test opens two offline OpenCode terminals, replays their activities and clicks each worker in the game. It checks the temporary single-window view, reply acknowledgement, follow-ups, arrival and departure effects, and right-click actions.
 
 The **app-drop** test launches a disposable GTK drag source through the T3 slot. It checks cancellation, placement of a real MP4, file hashes, multiple selections and Undo. It requires GTK 3 and PyGObject.
+
+The **file-interactions** test opens an island document with a disposable GTK default app and checks the resulting window. It also launches Wayland and X11 apps from Terminal, opens files through both shell commands and the portal, and checks that a host-only association fails inside the game. It uses GTK 3, PyGObject, D-Bus, Xwayland and a supported terminal.
 
 The **focus** test checks radio, rain, the record player, TV picture-in-picture, agent notices, pause and resume, and shutdown while the island is frozen.
 
@@ -371,7 +374,7 @@ The optional live check `bash scripts/launch/linux.sh --test-workspace --agents`
 
 Each hosted app connects to its own [wlroots display](../platform/linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window gets a screen as it opens, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
-A discovered app gets its own XDG data, configuration, cache and state directories. It also gets a private session bus. Apps can still share files or settings in the real home directory, rely on a global process or redirect an activation elsewhere. Display and profile separation do not sandbox files. Save work before closing the game.
+Puffin Bay gives each app session its own Wayland display and D-Bus session. Programs started from Terminal, Codex, Claude Code or OpenCode inherit that session. Their Wayland and X11 windows appear in the window list. In-game file opens and the hosted `xdg-open` and `gio open` commands follow the user's Linux file associations. Puffin Bay reports an error if the association requires a Windows app or cannot open a managed window. Hosted apps still have access to files in the real home directory. Save work before closing the game.
 
 Native Wayland clients are preferred. On compatible builds a private, on-demand [Xwayland server](../platform/linux/compositor/README.md#optional-x11-applications) also handles legacy X11 clients. Some apps need accelerated GLX, desktop portals, a system tray, a specific bus or a different sandbox setup. Single-instance programs may decline a new window. A client that unmaps its only surface has two seconds to remap before the game releases its display. Use the game’s minimize control to keep a window on the dock.
 

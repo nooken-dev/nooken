@@ -582,8 +582,8 @@ impl Desktop {
             }
 
             #[cfg(feature = "godot")]
-            if let Some(link) = self.web_link_event() {
-                reply["web_link"] = link;
+            if let Some(event) = self.app_open_event() {
+                reply["app_open"] = event;
             }
 
         }

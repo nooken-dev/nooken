@@ -173,7 +173,7 @@ Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the
 ## If something moved or changed
 
 - Use **Ctrl + Z** in Builder to undo a move and **Ctrl + Y** to redo it.
-- Click a file on the island or press **E** to open it in the desktop app assigned to its file type. Right-click it or press **F** to open File details for actions such as Pocket, Rename and Archive.
+- Click a file on the island or press **E** to open the app assigned to its file type. On Linux and in WSL, the default Linux app opens in a Puffin Bay window. Right-click or press **F** for File details and actions such as Pocket, Rename and Archive.
 - Use **Export ZIP** on a drive or container for a backup outside the game. **Open ZIP** brings copies back.
 - Your island saves automatically. Save unfinished documents, patterns and layouts before quitting.
 - **Settings → System → Island backups** shows where to find the [backup and restore tools](Backups.md). Close the game before using them.

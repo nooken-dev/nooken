@@ -3,21 +3,41 @@ extends "res://qa/ui_test.gd"
 const U := preload("res://ui/paint.gd")
 const FILENAME := "Island notes.md"
 var _opened := ""
+var _association := ""
 
 
 func _install_handler(directory: String) -> void:
+    _association = directory
     var data := directory.path_join("applications")
     DirAccess.make_dir_recursive_absolute(data)
     OS.set_environment("XDG_DATA_HOME",directory)
     OS.set_environment("XDG_CONFIG_HOME",directory)
     OS.set_environment("XDG_DATA_DIRS",directory + ":/usr/share")
     _opened = directory.path_join("opened.txt")
-    var record := directory.path_join("record.sh")
-    _write(record,"printf '%s\\n' \"$2\" >> \"$1\"\n")
+    var record := directory.path_join("reader.py")
+    _write(record,"""import os, sys, gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk
+title = 'Portal Markdown reader' if sys.argv[2].endswith('/Portal notes.md') else 'Island Markdown reader'
+window = Gtk.Window(title=sys.argv[3] if len(sys.argv) > 3 else title)
+window.set_default_size(360, 240)
+window.connect('destroy', Gtk.main_quit)
+with open(sys.argv[1], 'a') as log:
+    print(sys.argv[2], file=log)
+    print(os.environ.get('WAYLAND_DISPLAY', ''), file=log)
+window.show_all()
+Gtk.main()
+""")
     _write(data.path_join("puffin-test-markdown.desktop"),
         "[Desktop Entry]\nType=Application\nName=QA Markdown reader\nMimeType=text/markdown;\n" +
-        "Exec=/bin/sh \"%s\" \"%s\" %%f\n" % [record,_opened])
-    _write(directory.path_join("mimeapps.list"),"[Default Applications]\ntext/markdown=puffin-test-markdown.desktop;\n")
+        "DBusActivatable=true\nExec=/usr/bin/python3 \"%s\" \"%s\" %%f\n" % [record,_opened])
+    _write(directory.path_join("mimeapps.list"),
+        "[Default Applications]\ntext/markdown=puffin-test-markdown.desktop;\ntext/csv=puffin-test-host.desktop;\n")
+    var host_opener := directory.path_join("wslview")
+    _write(host_opener,"#!/bin/sh\ntouch '%s'\n" % directory.path_join("host-launched"))
+    OS.execute("/bin/chmod",["700",host_opener])
+    _write(data.path_join("puffin-test-host.desktop"),
+        "[Desktop Entry]\nType=Application\nName=QA host opener\nMimeType=text/csv;\nExec=\"%s\" %%f\n" % host_opener)
 
 
 func _write(path: String, content: String) -> void:
@@ -41,6 +61,90 @@ func _opened_files(count: int) -> PackedStringArray:
         if FileAccess.file_exists(_opened):paths = FileAccess.get_file_as_string(_opened).split("\n",false)
         if paths.size() < count:await process_frame
     return paths
+
+
+func _reader_ready() -> int:
+    var until := Time.get_ticks_msec() + 4500
+    while Time.get_ticks_msec() < until:
+        for slot: int in game.feeds.clients:
+            var window: Dictionary = game.feeds.info(slot)
+            if window.get("state") == "live" and window.get("title") == "Island Markdown reader": return slot
+        await process_frame
+    return -1
+
+
+func _reject_host_opener() -> void:
+    var document := _association.path_join("Host only.csv")
+    _write(document,"A,B\n1,2\n")
+    check(game.monitors.workspace.open_path(document),"Check the registered CSV handler")
+    var slot: int = game.monitors.selected
+    var until := Time.get_ticks_msec()+5000
+    while game.feeds.info(slot).get("state") == "starting" and Time.get_ticks_msec() < until:
+        await process_frame
+    check(game.feeds.info(slot).get("state") == "error" and not FileAccess.file_exists(_association.path_join("host-launched")),
+        "A host-only association reports an error without invoking the host opener")
+
+
+func _terminal_launches(document: String) -> void:
+    var script := _association.path_join("openprobe")
+    var session := _association.path_join("terminal.env")
+    var record := _association.path_join("terminal-opened.txt")
+    var reader := _association.path_join("reader.py")
+    var portal_file := _association.path_join("Portal notes.md")
+    _write(portal_file,"# Portal sample\n")
+    _write(script,"""#!/bin/sh
+printf '%%s\\n' "$WAYLAND_DISPLAY" "$DISPLAY" "$XAUTHORITY" "$DBUS_SESSION_BUS_ADDRESS" > '%s'
+gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \\
+    --method org.freedesktop.DBus.GetId >> '%s'
+/usr/bin/python3 '%s' '%s' '%s' 'Wayland from Terminal' &
+GDK_BACKEND=x11 /usr/bin/python3 '%s' '%s' '%s' 'X11 from Terminal' &
+xdg-open '%s' &
+gio open '%s' &
+/usr/bin/python3 -c 'import sys; from gi.repository import Gio; Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(sys.argv[1]).get_uri(), None)' '%s' &
+wait
+""" % [session,session,reader,record,document,reader,record,document,document,document,portal_file])
+    OS.execute("/bin/chmod",["700",script])
+    OS.set_environment("PATH",_association+":"+OS.get_environment("PATH"))
+    var workspace = game.monitors.workspace
+    check(workspace.launch("terminal",workspace.launch_owner(),true),"Open the game’s Terminal")
+    var terminal := -1
+    var until := Time.get_ticks_msec()+6000
+    while terminal < 0 and Time.get_ticks_msec() < until:
+        for slot: int in game.feeds.clients:
+            var info: Dictionary = game.feeds.info(slot)
+            if info.get("kind") == "terminal" and info.get("state") == "live": terminal = slot
+        await process_frame
+    check(terminal >= 0,"Terminal maps its own managed window")
+    if terminal < 0: return
+    check(game.feeds.focus(terminal),"Focus the terminal’s private input seat")
+    var keys := "OPENPROBE".to_ascii_buffer()
+    keys.append(13)
+    for key in keys:
+        for down in [true,false]:
+            db.native.desktop_key(terminal,key,0,down,0,false)
+            await process_frame
+
+    var counts := {}
+    until = Time.get_ticks_msec()+6000
+    while Time.get_ticks_msec() < until:
+        counts.clear()
+        for slot: int in game.feeds.clients:
+            var info: Dictionary = game.feeds.info(slot)
+            var title: String = info.get("title","")
+            if info.get("state") == "live" and (info.get("opener") or title == "Portal Markdown reader"):
+                counts[title] = int(counts.get(title,0))+1
+        if counts.get("Island Markdown reader",0) == 2 and counts.has("Wayland from Terminal") \
+            and counts.has("X11 from Terminal") and counts.has("Portal Markdown reader"): break
+        await process_frame
+    check(counts.has("Wayland from Terminal"),"A direct Wayland command creates a managed window")
+    check(counts.has("X11 from Terminal"),"An X11 command creates a managed window through private Xwayland")
+    check(counts.get("Island Markdown reader",0) == 2,"xdg-open and gio open create managed document windows")
+    check(counts.has("Portal Markdown reader"),"A GIO file-open request through the private portal creates a managed window")
+    var environment := FileAccess.get_file_as_string(session).split("\n",false)
+    check(environment.size() == 5 and environment[0].ends_with("/wayland") and environment[1] != OS.get_environment("DISPLAY")
+        and environment[2] != OS.get_environment("XAUTHORITY") and environment[3].begins_with("unix:")
+        and environment[3] != OS.get_environment("DBUS_SESSION_BUS_ADDRESS") and environment[4].begins_with("('"),
+        "Terminal inherits a private display, Xwayland cookie and working D-Bus session")
 
 
 func _point(id: String) -> Vector2:
@@ -79,10 +183,15 @@ func exercise() -> void:
 
     if native_open:
         await hit(_point(id))
-        var opened := await _opened_files(1)
-        check(opened.size() == 1 and opened[0].get_file() == FILENAME and opened[0].begins_with(db.root),
-            "Left-click opens the managed file in its registered Markdown app")
-        check(not game.mode and not game.stage.footpath.active,"Left-click leaves the island view open")
+        var slot := await _reader_ready()
+        check(slot >= 0,"Left-click opens a rendered Markdown app window inside Puffin Bay")
+        var opened := await _opened_files(2)
+        check(opened.size() == 2 and opened[0].get_file() == FILENAME and opened[0].begins_with(db.root)
+            and opened[1] != OS.get_environment("WAYLAND_DISPLAY") and opened[1].ends_with("/wayland"),
+            "The default app receives the island copy on a private display")
+        if slot >= 0:
+            game.feeds.close_app(slot)
+            game.monitors.leave()
 
     for size in [Vector2i(1920,1080),Vector2i(1000,654)]:
         root.size = size
@@ -109,20 +218,25 @@ func exercise() -> void:
             await keyboard(KEY_ESCAPE)
             check(not game.mode,"Escape closes file details")
     if native_open:
-        check(FileAccess.get_file_as_string(_opened).split("\n",false).size() == 1,"Inspecting a file does not launch it")
+        check(FileAccess.get_file_as_string(_opened).split("\n",false).size() == 2,"Inspecting a file does not launch it")
         # The display server owns the real mouse position, even during viewport input replay.
         game.mouse_id = id
         await keyboard(KEY_E)
-        check((await _opened_files(2)).size() == 2 and not game.mode,"E opens the file without a popup")
+        check((await _opened_files(4)).size() == 4 and not game.mode,"E opens the file without a popup")
+        game.monitors.leave()
     game.mouse_id = id
     await keyboard(KEY_F)
     check(game.mode == "item" and game.args.id == id,"F opens file details from the keyboard")
     var open := game.ui.overlay.find_child("OpenFile",true,false) as Button
     if open and native_open:
         await click(open)
-        check((await _opened_files(3)).size() == 3 and not game.mode,"Open in default app launches the same handler")
+        check((await _opened_files(6)).size() == 6 and not game.mode,"Open in default app launches the same handler")
     var original := await _job("read",{"asset":item.asset})
     var changed := await _job("write",{"asset":item.asset,"text":"# New notes\n","hash":original.get("hash","")})
     check(not changed.has("error") and not DirAccess.dir_exists_absolute(db.root.path_join("Objects").path_join(item.asset).path_join("Versions")),
         "Saving the file does not create version history")
+    if native_open:
+        var document: String = db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(FILENAME)
+        await _terminal_launches(document)
+        await _reject_host_opener()
     await done()
