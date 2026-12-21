@@ -1,6 +1,7 @@
 extends RefCounted
 ## Vector symbols on a 24 px grid. Draw them at 3x so small controls scale cleanly.
 const Palette := preload("res://ui/palette.gd")
+const Interface := preload("res://ui/interface_theme.gd")
 const STROKES := {
     # Navigation and actions
     "close": "M6.5 6.2Q11.9 11.2 17.8 17.7M17.8 6.4Q12.3 11.4 6.4 17.9",
@@ -164,10 +165,15 @@ static func line(key: String, paint: Variant = Palette.WHITE, solid := false, ce
 
 
 static func svg(key: String, color: Color, solid := false) -> String:
-    var stroke_width: float = STROKE_WIDTHS.get(key, DEFAULT_STROKE)
+    var stock_width: float = STROKE_WIDTHS.get(key, DEFAULT_STROKE)
+    var stroke_width: float = Interface.control("icon_stroke", stock_width)
+    var square: bool = Interface.control("icon_corners", "round") == "square"
+    var path := Interface.icon(key)
+    if path.is_empty(): path = STROKES.get(key, STROKES.help)
     var hex := "#" + color.to_html(false)
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24">' +
         '<path fill="%s" stroke="%s" fill-opacity="%f" stroke-opacity="%f" stroke-width="%s"' +
-        ' stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>') % [
-            hex if solid else "none", hex, color.a, color.a, stroke_width, STROKES.get(key, STROKES.help),
+        ' stroke-linecap="%s" stroke-linejoin="%s" d="%s"/></svg>') % [
+            hex if solid else "none", hex, color.a, color.a, stroke_width,
+            "butt" if square else "round", "miter" if square else "round", path,
         ]

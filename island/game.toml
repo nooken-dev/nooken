@@ -240,6 +240,14 @@ spacing_scale = 1.0
 # Panel and button corner radius multiplier (0–1.5). Updates open bound surfaces and new drawings.
 corner_scale = 1.0
 
+[ui.interface]
+# Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false
+# in game.local.toml to restore stock Paint immediately while keeping plugin approvals.
+allow_theme_packages = true
+# With an active interface recipe, local [ui.interface.menu], [ui.interface.hud],
+# [ui.interface.menus], [ui.interface.controls], and [ui.interface.window] values override its layout on save.
+# See docs/Plugins.md for the choices and units. Omitted keys use the active recipe.
+
 [ui.motion]
 # Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
 # Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.

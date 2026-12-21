@@ -55,6 +55,7 @@ var settings_btn: Button
 var _settings_label: Label
 var _held: Button
 var _held_title: Label
+var _control_pockets := false
 var _layout_queued := false
 var stamp:Label
 var date:Label
@@ -145,6 +146,8 @@ func setup(controller):
     app.service.notice.connect(toast)
     app.service.agent_changed.connect(agent_status)
     Config.watch(self,["ui.hud","ui.sizing",U.METRICS],_refresh_hud_layout)
+    U.watch_palette(self,_restyle_pocket_shapes)
+    _restyle_pocket_shapes()
     play.resized.connect(_queue_hud_layout)
     agent_status(db.active)
     refresh_bar()
@@ -167,7 +170,11 @@ func badge(id:String,center_glyph:=false)->Texture2D:
     return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
 
 func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &"hud.shortcut_hover") -> void:
-    U.style_shortcut(c, false, radius, U.FACE if bg == U.PAPER else bg)
+    var face: Variant = U.FACE if bg == U.PAPER else bg
+    if c.text.is_empty():
+        U.style_shortcut(c,false,radius,face)
+    else:
+        U.style_button(c,face,U.INK,U.R_SMALL,U.MD,U.CONTROL_OUTLINE,true,U.RULE)
     var hovered: StyleBoxFlat = c.get_theme_stylebox("hover")
     U.bind_color(hovered,^"bg_color",hover)
     U.bind_color(hovered,^"border_color",&"hud.shortcut_hover_border","border")
@@ -332,6 +339,33 @@ func shortcut_space(top: bool, above_pockets := false) -> Rect2:
     var y := edge if top else play.size.y - edge - extent.y
     return Rect2(Vector2(left,y),extent)
 
+
+func composed_shortcut_space(top: bool) -> Rect2:
+    var margin := shortcut_margin(top)
+    var gap := U.px(U.MD)
+    var left := margin.x
+    var right := play.size.x - margin.x
+    var half := play.size.y * .5
+    var first: float
+    var last: float
+    if top:
+        first = margin.y
+        for control: Control in [_left,task_bar,settings_btn]:
+            if control.visible: first = maxf(first,control.get_rect().end.y + gap)
+        last = half - U.px(U.DENSE) - (dock_clearance() if _dock_top else 0.)
+        # A crowded top band can still use the space between the phone and Settings.
+        if last - first < U.px(U.ROW_SM): return shortcut_space(true)
+    else:
+        first = half + (0. if _dock_top else dock_clearance())
+        last = play.size.y - margin.y
+        for control: Control in [quickbar,_held]:
+            if control.visible: last = minf(last,control.get_rect().position.y - gap)
+        if widgets.visible: left = maxf(left,widgets.get_rect().end.x + gap)
+        # Leave one row reachable with a large dock and pocket selection.
+        first = minf(first,last - U.px(U.ROW_SM))
+    return Rect2(Vector2(left,first),Vector2(maxf(1.,right-left),maxf(1.,last-first)))
+
+
 func arrange_hud() -> void:
     var top := 0.
     var bottom := 0.
@@ -371,6 +405,20 @@ func pocket_rect(margin:=6.) -> Rect2:
 
 func quick_slot(index: int) -> Button:
     return quickbar.get_child(index).get_child(0)
+
+
+func _restyle_pocket_shapes() -> void:
+    var control: bool = U.Interface.layout("hud").get("pocket_shape", "round") == "control"
+    if _control_pockets == control: return
+    _control_pockets = control
+    for index in quick.size():
+        var button := quick_slot(index)
+        _style_pocket(button,_pocket_radius(int(button.custom_minimum_size.x)),quick[index] != "" and quick[index] == db.hand)
+
+
+func _pocket_radius(side: int) -> Variant:
+    return U.R_SMALL if _control_pockets else side / 2
+
 
 func _hud():
     _left=U.row(play_top,hud_gap("phone_gap_px",U.LG))
@@ -586,20 +634,21 @@ func refresh_bar():
     var side := mini(max_side,maxi(U.px(U.HERO),roundi(play.size.x * .0415)))
     var dim := mini(side,floori(float(budget+gap)/slots)-gap)
     var extent := slots * dim + (slots - 1) * gap
+    var radius: Variant = _pocket_radius(dim)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim))
     for i in quick.size():
         var id:String=quick[i]
         var picked:bool=id!="" and id==db.hand
         var slot := play_motion.slot(quickbar)
         slot.lift = U.px(U.MD) if picked else 0
-        var dot=U.button(slot,"",app.hotkey.bind(i),U.FACE,U.INK,"",0,0,dim/2)
+        var dot=U.button(slot,"",app.hotkey.bind(i),U.FACE,U.INK,"",0,0,radius)
         dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size = Vector2.ONE * dim
         if id:dot.set_meta("carry_id",id)
         var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
         dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
         dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
-        _style_pocket(dot,dim / 2,picked)
+        _style_pocket(dot,radius,picked)
         var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else null,0)
         if not id: U.glyph_icon(drawing,"plus",&"hud.quickbar_icon")
         var inset := minf(dim * .2,Config.number("ui.hud","quickbar_icon_padding_px",9.,0.,18.)) if id else dim*.33
@@ -624,7 +673,7 @@ func refresh_bar():
     _bar_moved.call_deferred()
     U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 
-func _style_pocket(button: Button, radius: int, selected: bool) -> void:
+func _style_pocket(button: Button, radius: Variant, selected: bool) -> void:
     var fill := &"hud.quickbar_selected_background" if selected else &"hud.quickbar_empty_background"
     var edge := &"hud.quickbar_selected_border" if selected else &"hud.quickbar_empty_border"
     U.style_shortcut(button,selected,radius)
@@ -652,7 +701,9 @@ func agent_status(_project:String):
     var key:String=jobs.primary_task()
     var was_visible := task_bar.visible
     task_bar.visible=active+unread>0 and not teaching()
-    if task_bar.visible != was_visible: widgets.reflow()
+    if task_bar.visible != was_visible:
+        widgets.reflow()
+        shortcuts.relayout.call_deferred()
     var line:=""
     var questions:int=jobs.question_count()
     if questions:

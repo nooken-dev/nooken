@@ -14,7 +14,7 @@
 .dock-rule{height:var(--icon-size);width:var(--selected-outline);margin-inline:var(--library-tight);flex:none;background:var(--desktop-dock-divider)}
 .app-dock .dock-control{
   flex:none;gap:var(--icon-gap);min-width:var(--cell);height:var(--cell);min-height:0;
-  border-radius:var(--small-corner);font:var(--weight-heavy,900) var(--library-name)/1.25 Bay;white-space:nowrap;
+  border-radius:var(--small-corner);font:var(--weight-heavy,900) var(--library-name)/1.25 var(--body);white-space:nowrap;
 }
 .app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true]){
   transform:none;background:var(--hover-fill)

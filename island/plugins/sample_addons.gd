@@ -6,6 +6,7 @@ const Package := preload("res://plugins/package.gd")
 const NOTES := "example.harbor-notes"
 const COLORS := "example.harbor-colors"
 const PAINT := "example.harbor-paint"
+const BREAKWATER := "example.breakwater"
 const ARCHIVES := {
     NOTES: {"path": "res://art/samples/addons/harbor-notes.zip", "title": "Harbor Notes", "button": "InstallHarborNotesZip",
         "digest": "7fa42625ccbae84b82ca6a5cf6600ad12df999b92326d67c104f24d68b900177"},
@@ -13,6 +14,8 @@ const ARCHIVES := {
         "digest": "eeebf6d7b35f9872697d6ba7be8541a861b8cbb6878f7dccf8ba9d24ddadd22a"},
     PAINT: {"path": "res://art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
         "digest": "5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15"},
+    BREAKWATER: {"path": "res://art/samples/addons/breakwater.zip", "title": "Breakwater", "button": "InstallBreakwaterZip",
+        "digest": "8a8642211158d6d19c5475943eeade78fdea9d5293b2f4425a095b1d8ef571ac"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"
@@ -65,7 +68,7 @@ func detach() -> void:
 
 func reset() -> String:
     _pick = Callable()
-    for id: String in [PAINT, COLORS, NOTES]:
+    for id: String in [BREAKWATER, PAINT, COLORS, NOTES]:
         if _manager.installed_package_digest(id) != ARCHIVES[id].digest: continue
         var issue: String = _manager.remove_plugin(id)
         if issue: return issue

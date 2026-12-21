@@ -12,7 +12,7 @@ const terms={
   agents:'agent model character assignment rules runtime',
   system:'shutdown restart resources power backup update git build version',
 }
-cats.forEach((id,i)=>register(id,categories[i],symbols[i],null,terms[id]))
+cats.forEach(id=>register(id,...nativeTabs[id],null,terms[id]))
 const settingsRule='<hr class="settings-rule">'
 const settingsResources=()=>`<section class="bay-card settings-resources" aria-label="Resources">
   ${title('Resources')}${sub('Island save drive','218 GB free of 512 GB')}
@@ -359,7 +359,9 @@ content.addEventListener('dragleave',event=>{
   if(dockDrag&&lane&&!lane.contains(event.relatedTarget))clearDockDrop()
 })
 content.addEventListener('dragend',()=>{dockDrag=undefined;clearDockDrop()})
-const hudCorners=['top','bottom','widgets'],hudCornerTitles=['Top right','Bottom right','Widgets']
+const hudCorners=['top','bottom','widgets']
+const hudCornerTitles=()=>[body.dataset.hudTop==='top_left'?'Top left':'Top right',
+  body.dataset.hudBottom==='bottom_center'?'Bottom center':'Bottom right','Widgets']
 const hudCapacity={top:16,bottom:24},hudCatalogSize=9
 const hudDeviceIds=['devices','connections','tailscale','home_assistant','watch','printer_camera','visor']
 const hudManaged='Managed in the game configuration.'
@@ -377,7 +379,7 @@ function hudCatalog(corner){
     editorAction('turnHud:1','Next page','right',hudPage+1===pages):''
   const tiles=options.slice(hudPage*hudCatalogSize,(hudPage+1)*hudCatalogSize).map(id=>{
     const label=shortcutName(id),moving=other.includes(id),disabled=pins.length>=hudCapacity[corner]
-    const action=`${moving?'Move':'Add'} ${label} to ${hudCornerTitles[values.corner].toLowerCase()}`
+    const action=`${moving?'Move':'Add'} ${label} to ${hudCornerTitles()[values.corner].toLowerCase()}`
     const tip=disabled?'Remove a shortcut to make room.':action
     return `<button class="choice" data-act="addHud:${corner}:${id}" ${tooltipAttr(tip)} aria-label="${esc(action)}" ${disabled?'disabled':''}>${badge(shortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
   }).join('')
@@ -414,7 +416,7 @@ function hudWidgets(){
 register('hud_shortcuts','Edit HUD','grid',()=>{
   const corner=hudCorners[values.corner]
   const controls=corner==='widgets'?`<div class="hud-widget-options">${hudWidgets()}</div>`:hudCornerEditor(corner)
-  return `<div class="hud-edit-page">${miniChoices('corner',hudCornerTitles)}${controls}</div>
+  return `<div class="hud-edit-page">${miniChoices('corner',hudCornerTitles())}${controls}</div>
     <div class="settings-footer hud-editor-footer">${to('hud_animation','HUD animation','play')}${to('hud','Done','check','primary')}</div>`
 },'widgets shortcuts corner')
 
@@ -739,8 +741,12 @@ commands.applyConnection=(kind,mode,index)=>{
 const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',ico:'group',
   summary:'Say hello from the phone and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
-  options:()=>actions(to('plugin_content','Plugin content','folder'))}
-let samplePluginInstalled=true, removingSamplePlugin=false
+  version:'1.0.0',archive:'island-addon.zip',options:()=>actions(to('plugin_content','Plugin content','folder'))}
+const breakwaterPlugin={id:'breakwater_settings',key:'breakwaterPlugin',label:interfaceTheme.name,ico:'paint',
+  summary:interfaceTheme.description,access:'Change shared colors and metrics, Replace the game interface layout, fonts, and icons',
+  version:interfaceTheme.version,archive:'breakwater.zip'}
+const installedSamples=new Set([samplePlugin.id])
+let removingSamplePlugin=''
 values.helloPlugin=true
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',ico:'watch',device:'watch',
@@ -773,7 +779,7 @@ const plugins=[
   {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',ico:'spark',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
-  samplePlugin
+  samplePlugin,breakwaterPlugin
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
 const pluginForDevice=id=>plugins.find(p=>p.device===id)
@@ -781,42 +787,54 @@ const pluginForRoute=id=>plugins.find(p=>p.pages?.includes(id))
 const routeAvailable=id=>{const plugin=pluginForRoute(id);return !plugin||values[plugin.key]}
 const available=id=>{const plugin=pluginForDevice(id);return routeAvailable(id)&&(!plugin||values[plugin.key])}
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
-const installed=()=>plugins.filter(p=>p!==samplePlugin||samplePluginInstalled).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
+const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
     ${badge(p.ico)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
 register('plugins','Plugins','group',()=>`<div class="bay-sticky">${search('Find an installed plugin')}</div>`+
   rows(installed())+empty+actions(act('Install from ZIP','chooseSampleZip','plus','primary'),to('plugin_content','Plugin content','folder')),'plugin configuration preferences')
 group('Plugin settings','group')
 for(const p of plugins){
-  register(p.id,p.label+' settings',p.ico,()=>p===samplePlugin&&!samplePluginInstalled?hint('This plugin is no longer installed.'):
-    card('',`<div class="plugin-title">${badge(p.ico)}${set(p.key,'Enable plugin',p.summary)}</div>`,
-      hint((p===samplePlugin?'Installed':'Built in')+' · 1.0.0')+hint(p.access?'Access · '+p.access:''))+
-    (values[p.key]?p.options():hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
-    (p===samplePlugin?(removingSamplePlugin?card('Remove Island add-on?',actions(act('Cancel','cancelSamplePluginRemoval','','cancel'),act('Remove plugin','removeSamplePlugin','trash','danger'))):
+  register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
+    hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
+    card('',`<div class="plugin-title">${badge(p.ico)}${set(p.key,p===breakwaterPlugin?'Enable Breakwater':'Enable plugin',p.summary)}</div>`,
+      hint((p.archive?'Installed':'Built in')+' · '+(p.version||'1.0.0'))+hint(p.access?'Access · '+p.access:''))+
+    (p===breakwaterPlugin?hint(values[p.key]?'This interface is in use.':'Enable this plugin to use its interface.'):
+      values[p.key]?p.options():hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
+    (p.archive?(removingSamplePlugin===p.id?card('Remove '+p.label+'?',actions(act('Cancel','cancelSamplePluginRemoval','','cancel'),act('Remove plugin','removeSamplePlugin','trash','danger'))):
       actions(act('Remove plugin','askSamplePluginRemoval','trash','danger'))):''),
     'plugin configuration '+p.summary)
 }
 commands.chooseSampleZip=()=>openDialog('Choose a Puffin Bay plugin package',
-  card('',sub('island-addon.zip','Sample package',act('Install','installSamplePlugin','plus','primary'))),'.actions button')
-commands.installSamplePlugin=()=>{
+  card('',sub(samplePlugin.archive,'Sample package',act('Install','installSamplePlugin','plus','primary')),
+    sub(breakwaterPlugin.archive,'Interface theme',button('Install',`data-act="installSamplePlugin:${breakwaterPlugin.id}" aria-label="Install Breakwater"`,'plus','primary'))),
+  '[data-act=installSamplePlugin]')
+commands.installSamplePlugin=(id=samplePlugin.id)=>{
+  const plugin=pluginForPage(id)
   modal.close()
-  samplePluginInstalled=true
-  values.helloPlugin=false
+  installedSamples.add(id)
+  values[plugin.key]=false
   redraw()
   toast('Plugin package installed.')
 }
 commands.askSamplePluginRemoval=()=>{
-  removingSamplePlugin=true
+  removingSamplePlugin=view
   render(false,'[data-act=cancelSamplePluginRemoval]')
 }
 commands.cancelSamplePluginRemoval=()=>{
-  removingSamplePlugin=false
+  removingSamplePlugin=''
   render(false,'[data-act=askSamplePluginRemoval]')
 }
 commands.removeSamplePlugin=()=>{
-  removingSamplePlugin=samplePluginInstalled=values.helloPlugin=false
+  installedSamples.delete(view)
+  values[pluginForPage(view).key]=false
+  removingSamplePlugin=''
   back()
   toast('Plugin removed.')
+}
+commands.toggleBreakwater=()=>{
+  installedSamples.add(breakwaterPlugin.id)
+  values.breakwaterPlugin=!values.breakwaterPlugin
+  render(false,'[data-act=toggleBreakwater]')
 }
 commands.seasonal=()=>{values.buildSection=sections.indexOf('Christmas');go('build')}
 group('Connections','wifi')

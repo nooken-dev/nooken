@@ -27,6 +27,8 @@ var _bottom: ScrollContainer
 var _revision := -1
 var _buttons: Dictionary[String, Button] = {}
 var _space: Array[Rect2] = []
+var _layout := {}
+var _ordered_pins := {}
 
 
 func setup(controller) -> void:
@@ -35,6 +37,7 @@ func setup(controller) -> void:
     _top = _frame(ui.play_top,"HudTop")
     _bottom = _frame(ui.play_bottom,"HudBottom")
     ui.play.resized.connect(func(): relayout.call_deferred())
+    U.watch_palette(ui,_theme_changed)
 
 
 func _frame(parent: Control, id: String) -> ScrollContainer:
@@ -88,10 +91,7 @@ func read_pins(saved: Variant) -> Dictionary:
     var fallback := _default_pins()
     var result := {"top":[], "bottom":[]}
     for corner: String in result:
-        var key := corner
-        if corner == "bottom":
-            if app.feeds.nested: key = "bottom_wayland"
-            elif OS.get_name() == "macOS": key = "bottom_macos"
+        var key := _pin_key(corner)
         var saved_ids: Variant = saved.get(corner) if saved is Dictionary else null
         var prior := {key:saved_ids} if saved_ids is Array else {}
         var ids: Array = Config.preferred(prior,PREFERENCES,key,fallback[corner])
@@ -101,6 +101,12 @@ func read_pins(saved: Variant) -> Dictionary:
             if id is String and actions.has(id) and id not in result.top and id not in result.bottom:
                 result[corner].append(id)
     return result
+
+
+func _pin_key(corner: String) -> String:
+    if corner != "bottom": return corner
+    if app.feeds.nested: return "bottom_wayland"
+    return "bottom_macos" if OS.get_name() == "macOS" else "bottom"
 
 
 func capacity(corner: String) -> int:
@@ -159,7 +165,50 @@ func top_gap() -> int:
     return U.scaled(ui.hud_gap("top_shortcut_gap_px",U.MD),"spacing")
 
 
+func _theme_changed() -> void:
+    if pins.is_empty() or ui.teaching(): return
+    if not _layout.is_empty() or not _shortcut_layout().is_empty() or _ordered_pins != _theme_order():
+        ui._queue_hud_layout()
+
+
+func _shortcut_layout() -> Dictionary:
+    var layout := U.Interface.layout("hud")
+    layout.erase("pocket_shape")
+    return layout
+
+
+func _theme_order() -> Dictionary:
+    var saved: Variant = app.db.settings.get("hud_shortcuts")
+    var result := pins.duplicate()
+    for corner: String in pins:
+        var key := _pin_key(corner)
+        if (saved is Dictionary and saved.get(corner) is Array) or Config.prefers_file(PREFERENCES,key) \
+                or Config.local_value(PREFERENCES,key) is Array:
+            continue
+        result[corner] = U.Interface.ordered("hud_" + corner,pins[corner])
+    return result
+
+
+func displayed_pins(corner: String) -> Array:
+    return _ordered_pins.get(corner,pins[corner])
+
+
+func begin_pin_edit() -> void:
+    pins = _ordered_pins.duplicate(true)
+
+
+func _alignment(corner: String) -> String:
+    return String(_layout.get(corner + "_anchor",corner + "_right")).get_slice("_",1)
+
+
+func placement_label(corner: String) -> String:
+    return corner.capitalize() + " " + _alignment(corner)
+
+
 func rebuild() -> void:
+    _layout = {} if ui.teaching() else _shortcut_layout()
+    _ordered_pins = pins if ui.teaching() else _theme_order()
+    var focused: Variant = _buttons.find_key(ui.get_viewport().gui_get_focus_owner())
     _buttons.clear()
     ui.pocket_btn = null
     ui.place_settings("settings" in pins.top or "settings" in pins.bottom)
@@ -167,10 +216,17 @@ func rebuild() -> void:
     _group(_bottom,"bottom")
     _group(_top,"top")
     var margin: Vector2 = ui.shortcut_margin(true)
-    var y: float = _top.get_rect().end.y + U.px(U.MD) if _top.visible else margin.y
+    var y: float = _top.get_rect().end.y + U.px(U.MD) if _top.visible and _alignment("top") == "right" else margin.y
     if ui.settings_btn.visible: y = maxf(y,ui.settings_btn.get_rect().end.y + U.px(U.MD))
     U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(66,25),Vector2(-margin.x,y))
     ui.arrange_hud()
+    if focused != null: _restore_focus.call_deferred(focused)
+
+
+func _restore_focus(id: String) -> void:
+    var button := button_for(id)
+    if is_instance_valid(button) and button.is_visible_in_tree() and not ui.get_viewport().gui_get_focus_owner():
+        button.grab_focus()
 
 
 func button_for(id: String) -> Button:
@@ -178,7 +234,10 @@ func button_for(id: String) -> Button:
 
 
 func _available_space() -> Array[Rect2]:
-    return [ui.shortcut_space(true),ui.shortcut_space(false),ui.shortcut_space(false,true)]
+    var space: Array[Rect2] = [ui.shortcut_space(true),ui.shortcut_space(false),ui.shortcut_space(false,true)]
+    for corner: String in ["top","bottom"]:
+        if _alignment(corner) != "right": space.append(ui.composed_shortcut_space(corner == "top"))
+    return space
 
 
 func relayout() -> void:
@@ -188,12 +247,20 @@ func relayout() -> void:
 
 
 func _group(frame: ScrollContainer, corner: String) -> void:
-    var ids: Array = ui.tutorial.shortcuts(corner) if ui.teaching() else pins[corner]
+    var ids: Array = ui.tutorial.shortcuts(corner) if ui.teaching() else _ordered_pins[corner]
     var top := corner == "top"
+    var alignment := _alignment(corner)
+    var labeled: bool = _layout.get("labels",false)
     # Preserve the distance from the anchored edge when resized or rebuilt.
-    var offset := Vector2(_scroll_end(frame.get_h_scroll_bar()) - frame.scroll_horizontal,
+    var from_right: bool = frame.get_meta(&"right_aligned",true)
+    var offset := Vector2(_scroll_end(frame.get_h_scroll_bar()) - frame.scroll_horizontal if from_right else frame.scroll_horizontal,
         frame.scroll_vertical if top else _scroll_end(frame.get_v_scroll_bar()) - frame.scroll_vertical)
+    frame.set_meta(&"right_aligned",alignment == "right")
     U.clear(frame)
+    if labeled and not frame.has_theme_stylebox_override("panel"):
+        frame.add_theme_stylebox_override("panel",U.plate(U.PAPER,U.R_CONTROL,U.SM,U.XS,0,U.CONTROL_OUTLINE,U.RULE))
+    elif not labeled and frame.has_theme_stylebox_override("panel"):
+        frame.remove_theme_stylebox_override("panel")
     ui._reveal(frame,not ids.is_empty())
     if ids.is_empty(): return
 
@@ -202,16 +269,18 @@ func _group(frame: ScrollContainer, corner: String) -> void:
     var separation := body.get_theme_constant("separation")
     var side: float = U.control_size(ui.shortcut_side(top))
     var direction: String = appearance[corner + "_direction"]
-    var bounds: Rect2 = ui.shortcut_space(top)
+    var bounds: Rect2 = ui.shortcut_space(top) if alignment == "right" else ui.composed_shortcut_space(top)
     # Long horizontal strips sit above the inventory so they can use the full width.
-    if not top and (bounds.size.x < side or (direction == "horizontal" and
+    if not top and not labeled and alignment == "right" and (bounds.size.x < side or (direction == "horizontal" and
         ids.size() * (side + separation) - separation > bounds.size.x)):
         bounds = ui.shortcut_space(false,true)
-    _place_buttons(body,corner,ids,direction,gap,separation,side,bounds.size)
 
-    var natural := body.get_combined_minimum_size()
     var v_thickness := frame.get_v_scroll_bar().get_combined_minimum_size().x
     var h_thickness := frame.get_h_scroll_bar().get_combined_minimum_size().y
+    var padding := frame.get_theme_stylebox("panel").get_minimum_size() if labeled else Vector2.ZERO
+    var label_width := clampf(bounds.size.x - padding.x - v_thickness,1.,U.px(U.PICKER)) if labeled else 0.
+    _place_buttons(body,corner,ids,direction,gap,separation,side,bounds.size,label_width)
+    var natural := body.get_combined_minimum_size() + padding
     var vertical := natural.y > bounds.size.y
     var horizontal := natural.x + (v_thickness if vertical else 0.) > bounds.size.x
     vertical = natural.y + (h_thickness if horizontal else 0.) > bounds.size.y
@@ -219,30 +288,39 @@ func _group(frame: ScrollContainer, corner: String) -> void:
     frame.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if vertical else ScrollContainer.SCROLL_MODE_DISABLED
     frame.clip_contents = horizontal or vertical
     var size := (natural + Vector2(v_thickness if vertical else 0.,h_thickness if horizontal else 0.)).min(bounds.size)
-    U.anchor(frame,Control.PRESET_TOP_RIGHT if top else Control.PRESET_BOTTOM_RIGHT,size,
-        Vector2(bounds.end.x - ui.play.size.x,bounds.position.y if top else bounds.end.y - ui.play.size.y))
-    if frame.clip_contents: _restore_scroll.call_deferred(frame,body,offset,top)
+    if alignment == "right":
+        U.anchor(frame,Control.PRESET_TOP_RIGHT if top else Control.PRESET_BOTTOM_RIGHT,size,
+            Vector2(bounds.end.x - ui.play.size.x,bounds.position.y if top else bounds.end.y - ui.play.size.y))
+    else:
+        var x := bounds.position.x
+        if alignment == "center":
+            x = clampf((ui.play.size.x - size.x) * .5,x,bounds.end.x - size.x)
+        U.anchor(frame,Control.PRESET_TOP_LEFT if top else Control.PRESET_BOTTOM_LEFT,size,
+            Vector2(x,bounds.position.y if top else bounds.end.y - ui.play.size.y))
+    if frame.clip_contents: _restore_scroll.call_deferred(frame,body,offset,top,alignment == "right")
 
 
 func _place_buttons(body: VBoxContainer, corner: String, ids: Array, direction: String,
-        gap: Variant, separation: int, side: float, available: Vector2) -> void:
+        gap: Variant, separation: int, side: float, available: Vector2, label_width: float) -> void:
     var top := corner == "top"
+    var right := _alignment(corner) == "right"
+    var align := BoxContainer.ALIGNMENT_END if right else BoxContainer.ALIGNMENT_BEGIN
     var step := side + separation
     var row_length := ids.size()
-    if direction == "both":
+    if direction == "both" and label_width == 0.:
         row_length = clampi(floori((available.x + separation) / step),1,COLUMNS[corner])
     var column_length := maxi(1,floori((available.y - side) / step))
-    var group: BoxContainer = body if direction == "vertical" else U.row(body,gap,BoxContainer.ALIGNMENT_END)
+    var group: BoxContainer = body if direction == "vertical" else U.row(body,gap,align)
     var overflow: HBoxContainer
     for index in ids.size():
-        if direction == "both" and index >= row_length:
+        if index >= row_length:
             if not overflow:
-                overflow = U.row(body,gap,BoxContainer.ALIGNMENT_END)
+                overflow = U.row(body,gap,align)
                 if not top: body.move_child(overflow,0)
             if (index - row_length) % column_length == 0:
                 group = U.col(overflow,gap,BoxContainer.ALIGNMENT_BEGIN if top else BoxContainer.ALIGNMENT_END)
-                overflow.move_child(group,0)
-        _build_button(group,corner,ids[index],top)
+                if right: overflow.move_child(group,0)
+        _build_button(group,corner,ids[index],top,label_width)
         if not top and group is VBoxContainer: group.move_child(group.get_child(-1),0)
 
 
@@ -250,9 +328,9 @@ static func _scroll_end(bar: ScrollBar) -> float:
     return maxf(0.,bar.max_value - bar.page)
 
 
-func _restore_scroll(frame: ScrollContainer, body: Control, offset: Vector2, top: bool) -> void:
+func _restore_scroll(frame: ScrollContainer, body: Control, offset: Vector2, top: bool, right: bool) -> void:
     if not is_instance_valid(body) or body.get_parent() != frame: return
-    frame.scroll_horizontal = roundi(_scroll_end(frame.get_h_scroll_bar()) - offset.x)
+    frame.scroll_horizontal = roundi(_scroll_end(frame.get_h_scroll_bar()) - offset.x if right else offset.x)
     frame.scroll_vertical = roundi(offset.y if top else _scroll_end(frame.get_v_scroll_bar()) - offset.y)
 
 
@@ -265,15 +343,23 @@ func _horizontal_wheel(event: InputEvent, frame: ScrollContainer) -> void:
         frame.accept_event()
 
 
-func _build_button(group: BoxContainer, corner: String, id: String, top: bool) -> void:
+func _build_button(group: BoxContainer, corner: String, id: String, top: bool, label_width := 0.) -> void:
     var title: String = actions[id][0]
     var icon: String = actions[id][1]
     var action := _activate.bind(id)
     var slot: Control = ui.play_motion.slot(group)
-    if group is VBoxContainer: slot.size_flags_horizontal = Control.SIZE_SHRINK_END
+    if group is VBoxContainer:
+        var alignment := _alignment(corner)
+        if alignment == "right": slot.size_flags_horizontal = Control.SIZE_SHRINK_END
+        elif alignment == "center": slot.size_flags_horizontal = U.MID
+        else: slot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     var compact := top and id in ["launcher","help","system_panel"]
     var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
-    var button: Button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title,top,compact)
+    var button: Button
+    if label_width > 0.:
+        button = _label_button(slot,icon,title,action,label_width)
+    else:
+        button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title,top,compact)
     button.name = NAMES.get(id,"Hud_" + id)
     button.accessibility_name = TIPS.get(id,title)
     if app.monitors.workspace and app.monitors.workspace.keys.bindings:
@@ -284,6 +370,19 @@ func _build_button(group: BoxContainer, corner: String, id: String, top: bool) -
     _buttons[id] = button
     if id == "bag": ui.pocket_btn = button
     app.plugins.call_hook(&"hud_shortcut_built", [id, button])
+
+
+func _label_button(slot: Control, icon: String, title: String, action: Callable, width: float) -> Button:
+    var bare: bool = Apps.uses_native_icon(icon) and Apps.custom_icon(icon) != null and not appearance.custom_icon_circles
+    var button := U.button(slot,title,action,U.CLEAR if bare else U.FACE,U.INK,"",U.TOOL)
+    button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    U.bind_appearance(button,^"icon",ui.badge.bind(icon,true))
+    U.bind_appearance(button,^"theme_override_constants/icon_max_width",func(): return roundi(U.px(U.ICON_MD) * icon_scale()))
+    U.bind_appearance(button,^"custom_minimum_size:y",func(): return maxf(U.px(U.DENSE),U.px(U.TOOL) * icon_scale()))
+    if button.get_combined_minimum_size().x > width:
+        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        button.custom_minimum_size.x = width
+    return button
 
 
 func _edit(event: InputEvent, corner: String, id: String) -> void:

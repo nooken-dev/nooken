@@ -211,3 +211,6 @@ book_height = 748
 # Updates open sheets on save.
 # Expanded width for editors such as Edit HUD (720 to 1280).
 book_wide_width = 990
+# Updates visible menus on save when an interface ZIP selects integrated navigation.
+# Integrated leading or trailing menu navigation width (128 to 256).
+menu_navigation_width = 176

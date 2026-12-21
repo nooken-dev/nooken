@@ -279,7 +279,10 @@ function previewChange(key){
   }
   else if(['dockposition','dockvisibility'].includes(key))runExample(demoMode)
 }
-const windowValue=key=>currentValue(stockByPath.get('desktop.windows.'+key)||stockByPath.get('desktop.layout.'+key))
+const windowValue=key=>{
+  const row=stockByPath.get('desktop.windows.'+key)||stockByPath.get('desktop.layout.'+key)
+  return stockDraft.get(row.i)??activeInterface()?.layout.window?.[key]??row.initial
+}
 function previewField(r){
   const mode=['margin_px','tile_gap_px'].includes(r.key)?'spacing':['snap_windows','snap_distance_px'].includes(r.key)?'snap':'frame'
   runExample(mode,r.key)
@@ -349,10 +352,8 @@ function runExample(mode,field=''){
   if(sampleNotes[field])example.querySelector('p').textContent=sampleNotes[field]
   if(live){
     if(!panes.size)sampleDesk.replaceChildren()
-    const dark=body.classList.contains('dark')
     for(const [property,role] of [['--frame-fill','window_active_frame'],['--frame-ink','window_title_text']]){
-      const row=stockByPath.get('ui.palette.'+(dark?'dark':'light')+'.desktop.'+role)||stockByPath.get('ui.palette.shared.desktop.'+role)
-      if(row)css.setProperty(property,resolveStockColor(row))
+      css.setProperty(property,gameplayColor('desktop.'+role))
     }
     updateWindows()
     return

@@ -128,7 +128,10 @@ func _draw_details(entry: Dictionary) -> void:
     if not entry.permissions.is_empty():
         U.wrap(U.txt(intro, "Access · " + ", ".join(entry.permissions), U.SMALL, U.SOFT))
     if not entry.error.is_empty(): U.wrap(U.txt(intro, entry.error, U.SMALL, WARNING))
-    if not entry.active:
+    if entry.has_interface:
+        var status := U.wrap(U.txt(_list, "", U.SMALL, U.SOFT))
+        U.bind_appearance(status, ^"text", _interface_status.bind(entry.id, entry.active))
+    elif not entry.active:
         U.wrap(U.txt(_list, "Enable this plugin to use its controls. Your preferences will be kept.", U.SMALL, U.SOFT))
     elif entry.bundled:
         # ZIP plugins remain data-only. Only bundled game code can draw controls.
@@ -142,6 +145,13 @@ func _draw_details(entry: Dictionary) -> void:
             _remove_prompt(entry.name)
         else:
             U.button(_list, "Remove plugin", _ask_remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "RemovePlugin"
+
+
+static func _interface_status(id: String, enabled: bool) -> String:
+    if not enabled: return "Enable this plugin to use its interface."
+    if not U.Interface.packages_allowed(): return "Theme packages are turned off in the game configuration."
+    if U.Interface.active_id() == id: return "This interface is in use."
+    return "Another enabled interface is in use."
 
 
 func section(parent: Control, title := "") -> VBoxContainer:

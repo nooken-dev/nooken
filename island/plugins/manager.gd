@@ -105,15 +105,18 @@ func list_plugins() -> Array[Dictionary]:
     for id: String in _records:
         var record := _records[id]
         var manifest: Dictionary = record.manifest
+        var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
         var permissions: Array[String] = []
         if id == TAILSCALE: permissions.append("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")
         if id == HomeAssistant.ID: permissions.append("Read and control lights and fans on your paired Home Assistant server")
         for permission: String in manifest.permissions:
             permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
                 else Package.PERMISSIONS[permission])
+        if has_interface: permissions.append("Replace the game interface layout, fonts, and icons")
         entries.append({"id": id, "name": manifest.name, "version": manifest.version, "badge": record.get("badge", "group"),
             "description": manifest.description, "bundled": record.bundled, "enabled": _enabled(id),
-            "active": _active.has(id), "error": record.error, "permissions": permissions})
+            "active": _active.has(id), "error": record.error, "permissions": permissions,
+            "has_interface": has_interface})
     return entries
 
 
@@ -420,7 +423,7 @@ func _activate(id: String) -> String:
             icon if icon else "eye")
     var manifest: Dictionary = data.manifest
     if manifest.colors or manifest.color_overrides or manifest.host_theme:
-        U.set_plugin_appearance(id, manifest.colors, manifest.color_overrides, manifest.host_theme)
+        U.set_plugin_appearance(id, manifest.colors, manifest.color_overrides, manifest.host_theme, data.interface_fonts)
     if _running: _start_external(id)
     return ""
 

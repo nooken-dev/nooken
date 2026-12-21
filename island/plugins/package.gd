@@ -2,6 +2,7 @@ extends RefCounted
 ## A plugin ZIP is read as data. Its paths are never mounted into res://.
 const Metrics := preload("res://ui/metrics.gd")
 const Palette := preload("res://ui/palette.gd")
+const InterfaceSpec := preload("res://ui/interface_spec.gd")
 
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
@@ -40,7 +41,10 @@ static func read(data: PackedByteArray, reader: RefCounted, full: bool) -> Dicti
     var manifest := _manifest(raw, files, full)
     if manifest.has("error"):
         return manifest
-    return {"manifest": manifest, "files": files} if full else {"manifest": manifest}
+    if not full: return {"manifest": manifest}
+    var fonts := InterfaceSpec.open_fonts(manifest.host_theme.get("interface", {}), files)
+    if fonts.has("error"): return fonts
+    return {"manifest": manifest, "files": files, "interface_fonts": fonts.faces}
 
 
 static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictionary:
@@ -128,15 +132,23 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
             return {"error": "Changing shared game controls requires the host_theme permission."}
         if wasm or not seen.is_empty() or not events.is_empty() or permissions != ["host_theme"] or colors or overrides:
             return {"error": "A host theme package may only supply shared Paint colors and metrics."}
-        var theme := _host_theme(data.get("host_theme"))
+        var theme := _host_theme(data.get("host_theme"), files, full, icon)
         if theme.has("error"): return theme
         manifest.host_theme = theme
     return manifest
 
 
-static func _host_theme(value: Variant) -> Dictionary:
-    if not value is Dictionary or value.keys().any(func(key: String): return key not in ["colors", "metrics"]):
-        return {"error": "List a host theme’s colors and metrics in host_theme."}
+static func _host_theme(value: Variant, files: Dictionary, full: bool, icon: String) -> Dictionary:
+    if not value is Dictionary or value.keys().any(func(key: String): return key not in ["colors", "metrics", "interface"]):
+        return {"error": "List a host theme’s colors, metrics, and interface in host_theme."}
+    var interface := {}
+    if value.has("interface"):
+        interface = InterfaceSpec.read(value.interface, files, full)
+        if interface.has("error"): return interface
+        var allowed := ["plugin.json", "LICENSE", "LICENSE.txt", "README.txt", icon]
+        allowed.append_array(interface.fonts.values())
+        if full and files.keys().any(func(path: String): return path not in allowed):
+            return {"error": "An interface ZIP may only contain its declared UI assets and documentation."}
     var colors: Variant = value.get("colors", {})
     if not colors is Dictionary:
         return {"error": "Use shared, light, or dark tables for host colors."}
@@ -147,26 +159,31 @@ static func _host_theme(value: Variant) -> Dictionary:
             return {"error": "Use shared, light, or dark tables for host colors."}
         for role: String in entries:
             var hex: Variant = entries[role]
-            if not Palette.is_host_theme_role(role) or not hex is String or hex.length() != 7 \
+            if not Palette.is_host_theme_role(role, not interface.is_empty()) or not hex is String \
+                    or (hex.length() != 7 and (interface.is_empty() or hex.length() != 9)) \
                     or not hex.begins_with("#") or not Color.html_is_valid(hex):
-                return {"error": "Use a supported host color role with a #RRGGBB value."}
+                return {"error": "Use a host Paint role with a hex color value."}
             color_count += 1
     var entries: Variant = value.get("metrics", {})
     if not entries is Dictionary: return {"error": "List host metrics as named whole numbers."}
     var metrics := {}
     for key: String in entries:
         var token := StringName(key)
-        if not Metrics.RULES.has(token):
-            return {"error": "Unsupported host theme metric: %s." % key}
         var number: Variant = entries[key]
+        if not Metrics.RULES.has(token):
+            # A newer recipe may name an optional metric that this host does
+            # not use yet. Apply the rest of the recipe on this version.
+            if interface and _matches(key, "^[a-z][a-z0-9_]{0,63}$") and InterfaceSpec.valid_future_metric(number):
+                continue
+            return {"error": "Unsupported host theme metric: %s." % key}
         var bounds: Array = Metrics.RULES[token]
         if not (number is int or number is float) or not is_finite(float(number)) \
                 or number != floorf(number) or number < bounds[1] or number > bounds[2]:
             return {"error": "Use a whole number from %d to %d for %s." % [bounds[1], bounds[2], key]}
         metrics[token] = int(number)
-    if color_count == 0 and metrics.is_empty():
+    if color_count == 0 and metrics.is_empty() and interface.is_empty():
         return {"error": "The host theme needs a shared color or metric."}
-    return {"colors": colors, "metrics": metrics}
+    return {"colors": colors, "metrics": metrics, "interface": interface}
 
 
 static func _palette(value: Variant) -> bool:

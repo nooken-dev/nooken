@@ -4,7 +4,7 @@ const U := preload("res://ui/paint.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Shortcuts := preload("res://ui/hud_shortcuts.gd")
 const Catalog := preload("res://ui/hud_shortcut_catalog.gd")
-const LABELS := {"top":"Top right", "bottom":"Bottom right", "widgets":"Widgets"}
+const SECTIONS := ["top","bottom","widgets"]
 const DIRECTION_BANK := "HudDirection"
 const PAGE := 9
 const RED := &"settings.destructive_text"
@@ -45,15 +45,15 @@ func setup(owner) -> void:
 
 
 func draw(args: Dictionary) -> void:
-    _corner = args.corner if args.get("corner") in LABELS else "top"
+    _corner = args.corner if args.get("corner") in SECTIONS else "top"
     _page = 0
     var book = options._book("Edit HUD","","grid")
     book.expand_width(U.BOOK_WIDE_WIDTH)
     var box: VBoxContainer = book.body
     var tabs := U.row(box,U.SM)
     _tabs.clear()
-    for corner: String in LABELS:
-        var tab := U.button(tabs,LABELS[corner],_select.bind(corner),U.FACE,U.INK)
+    for corner: String in SECTIONS:
+        var tab := U.button(tabs,_section_label(corner),_select.bind(corner),U.FACE,U.INK)
         U.stretch(tab)
         tab.name = "HudTab_" + corner
         _tabs[corner] = tab
@@ -88,6 +88,10 @@ func draw(args: Dictionary) -> void:
 
 func focus_corner() -> void:
     _tabs[_corner].grab_focus.call_deferred()
+
+
+func _section_label(corner: String) -> String:
+    return "Widgets" if corner == "widgets" else hud.placement_label(corner)
 
 
 func _draw_pins(parent: Control) -> void:
@@ -138,7 +142,8 @@ func _fit_catalog() -> void:
 
 
 func refresh(focus := "") -> void:
-    for corner: String in LABELS:
+    for corner: String in SECTIONS:
+        _tabs[corner].text = _section_label(corner)
         U.set_choice(_tabs[corner],corner == _corner,false)
     _widgets.visible = _corner == "widgets"
     _shortcuts.visible = not _widgets.visible
@@ -146,7 +151,7 @@ func refresh(focus := "") -> void:
         _refresh_widget_rows()
         return
     _refresh_appearance()
-    var ids: Array = hud.pins[_corner]
+    var ids: Array = hud.displayed_pins(_corner)
     update_clear_button()
     _count.text = "%d of %d shortcuts" % [ids.size(),hud.capacity(_corner)]
     var scroll := _scroll.scroll_vertical
@@ -356,7 +361,7 @@ func _catalog() -> void:
         var card := U.button(_grid,"",_add.bind(id),U.FOG if move else U.PAPER,U.PINE,"",U.ROW_LG,0,U.R_CARD)
         U.stretch(card)
         card.name = "HudAdd_" + id
-        card.tooltip_text = ("Move " if move else "Add ") + entry[0] + " to " + LABELS[_corner].to_lower()
+        card.tooltip_text = ("Move " if move else "Add ") + entry[0] + " to " + _section_label(_corner).to_lower()
         card.accessibility_name = card.tooltip_text
         card.disabled = ids.size() >= hud.capacity(_corner)
         if card.disabled: card.tooltip_text = "Remove a shortcut to make room."
@@ -401,6 +406,7 @@ func _add(id: String) -> void:
     if hud.pins[_corner].size() >= hud.capacity(_corner): return
     var focused := _grid.get_viewport().gui_get_focus_owner()
     var had_focus := focused != null and _grid.is_ancestor_of(focused)
+    hud.begin_pin_edit()
     hud.pins.top.erase(id)
     hud.pins.bottom.erase(id)
     hud.pins[_corner].append(id)
@@ -411,6 +417,7 @@ func _add(id: String) -> void:
 
 
 func _remove(id: String) -> void:
+    hud.begin_pin_edit()
     var ids: Array = hud.pins[_corner]
     var index := ids.find(id)
     var button := _pins.find_child("HudRemove_" + id,true,false) as Button
@@ -424,12 +431,14 @@ func _remove(id: String) -> void:
 
 
 func _shift(id: String, delta: int) -> void:
-    var ids: Array = hud.pins[_corner]
-    var target := ids.find(id) + delta
-    if target < 0 or target >= ids.size(): return
+    var shown: Array = hud.displayed_pins(_corner)
+    var target := shown.find(id) + delta
+    if target < 0 or target >= shown.size(): return
     var action := ("HudEarlier_" if delta < 0 else "HudLater_") + id
     var button := _pins.find_child(action,true,false) as Button
     var had_focus := button != null and button.has_focus()
+    hud.begin_pin_edit()
+    var ids: Array = hud.pins[_corner]
     ids.erase(id)
     ids.insert(target,id)
     hud.save()
@@ -450,6 +459,7 @@ func update_clear_button() -> void:
 
 func _clear_corner() -> void:
     var had_focus := _clear.has_focus()
+    hud.begin_pin_edit()
     hud.pins[_corner].clear()
     if _corner == "top": options.set_frame_rate_visible(false)
     hud.save()

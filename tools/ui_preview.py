@@ -12,7 +12,8 @@ ISLAND = ROOT / "island"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
 SCRIPTS = ("island", "settings", "screens", "gameplay-collections", "work-apps", "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "keyboard-shortcuts", "native-desktop", "guide", "hud")
-STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window-preview", "launcher", "guide", "gameplay", "integrations", "work-apps", "native-desktop")
+STYLES = ("island", "menu-book", "settings", "widgets", "stock", "dock", "window-preview", "launcher", "guide", "gameplay", "integrations", "work-apps", "native-desktop", "interface-theme")
+BREAKWATER = ROOT / "tools/plugins/breakwater"
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
@@ -114,6 +115,8 @@ ROLES = {
 METRICS = {
     "work-table-row": "TABLE_ROW",
     "book-width": "BOOK_WIDTH", "book-height": "BOOK_HEIGHT", "book-wide-width": "BOOK_WIDE_WIDTH",
+    "menu-nav-width": "BOOK_NAV_WIDTH", "menu-corner": "R_GROUP",
+    "tool-height": "TOOL", "tool-icon": "ICON_MD",
     "dialog-gap": "LG",
     "book-margin": "GUTTER", "book-edge": "LG", "book-inset-y": "XXL", "book-inset-x": "SECTION",
     "book-bevel": "SNUG", "book-row-gap": "SM", "book-lift": "GAP", "book-tab": "ROW_MD",
@@ -121,6 +124,7 @@ METRICS = {
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
     "scroll-thumb-size": "SCROLL_THUMB", "scroll-start-inset": "XS", "scroll-end-inset": "XXS",
     "settings-lead": "LEAD", "settings-choice-height": "HERO", "settings-key-width": "TILE_SM",
+    "environment-icon": "ICON_HERO",
     "native-clock-type": "CLOCK",
     "settings-lane-height": "LIMIT", "settings-lane-width": "PICKER",
     "hud-catalog-tile": "ROW_LG", "hud-catalog-compact": "EDIT_TALL",
@@ -281,11 +285,13 @@ def stock_entries():
             comments = []
 
 
-def theme_variables(stock, mode):
+def theme_variables(stock, mode, host_colors=None):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
+    overrides = {**host_colors.get("shared", {}), **host_colors.get(mode, {})} if host_colors else {}
 
-    def color(role):
-        value = palette[role]
+    def color(role, usage=""):
+        key = role + "_" + usage if usage else role
+        value = overrides.get(key, overrides.get(role, palette.get(key, palette.get(role))))
         if value.startswith("$"):
             value = stock["colors"][value[1:]]
         if not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
@@ -294,14 +300,15 @@ def theme_variables(stock, mode):
 
     properties = []
     for name, role in ROLES.items():
+        usage = ""
         if name in ("ink", "soft", "red", "carry-ink", "carry-hint", "toast-ink", "toast-icon-color",
-                    "disabled-ink", "tooltip-ink", "agent-action-ink", "pine-ink") and role + "_text" in palette:
-            role += "_text"
-        if name in ("launcher-selection", "launcher-focus") and role + "_border" in palette:
-            role += "_border"
-        if name in ("hover-fill", "hover-tint", "pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action") and role + "_surface" in palette:
-            role += "_surface"
-        properties.append(f"--{name}:{color(role)};")
+                    "disabled-ink", "tooltip-ink", "agent-action-ink", "pine-ink"):
+            usage = "text"
+        if name in ("launcher-selection", "launcher-focus"):
+            usage = "border"
+        if name in ("hover-fill", "hover-tint", "pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action"):
+            usage = "surface"
+        properties.append(f"--{name}:{color(role, usage)};")
     down_modulate = color("button_down_modulate")[1:].ljust(8, "f")
     for channel, value in zip("rgba", bytes.fromhex(down_modulate), strict=True):
         properties.append(f"--button-down-{channel}:{value / 255:.9g};")
@@ -312,9 +319,9 @@ def theme_variables(stock, mode):
     return "\n  ".join(properties)
 
 
-def font_metrics(filename, face):
+def font_metrics(path, face):
     """Read the line box from the bundled font used by Paint and Chromium."""
-    data = (ISLAND / "art/fonts" / filename).read_bytes()
+    data = path.read_bytes()
     count, = struct.unpack_from(">H", data, 4)
     tables = dict((name, offset) for name, _, offset, _ in struct.iter_unpack(">4sIII", data[12:12 + count * 16]))
     units, = struct.unpack_from(">H", data, tables[b"head"] + 18)
@@ -322,21 +329,28 @@ def font_metrics(filename, face):
     return {f"{face}-font-ascent": ascent / units, f"{face}-font-descent": -descent / units}
 
 
-def sizes_and_motion(stock):
+def metric_variables(stock, overrides=None):
+    overrides = overrides or {}
     inset, radius, size, icon = stock["buttons"]["ACTION"]
     compact_inset, compact_radius, compact_size, _ = stock["buttons"]["COMPACT"]
     tokens = {**METRICS, "button-inset": inset, "button-corner": radius, "button-size": size, "icon-size": icon,
               "compact-button-inset": compact_inset, "compact-button-corner": compact_radius, "compact-button-size": compact_size}
-    entries = [f"--{name}:{stock['metrics'][token][1]}px;" for name, token in tokens.items()]
+    weights = {"reading-weight": "REGULAR", "button-weight": "HEAVY", "tooltip-weight": "HEAVY",
+               "picker-weight": "STRONG", "toast-weight": "STRONG", "watch-reading-weight": "STRONG",
+               "watch-detail-weight": "TEXT"}
+
+    def value(token):
+        key, default, *_ = stock["metrics"][token]
+        return overrides.get(key, default)
+
+    return {name: f"{value(token)}px" for name, token in tokens.items()} | {
+        name: value(token) for name, token in weights.items()}
+
+
+def sizes_and_motion(stock):
+    entries = [f"--{name}:{value};" for name, value in metric_variables(stock).items()]
     for filename, face in (("Nunito.ttf", "body"), ("LilitaOne-Regular.ttf", "title")):
-        entries.extend(f"--{name}:{value:g};" for name, value in font_metrics(filename, face).items())
-    entries.append(f"--reading-weight:{stock['metrics']['REGULAR'][1]};")
-    entries.append(f"--button-weight:{stock['metrics']['HEAVY'][1]};")
-    entries.append(f"--tooltip-weight:{stock['metrics']['HEAVY'][1]};")
-    entries.append(f"--picker-weight:{stock['metrics']['STRONG'][1]};")
-    entries.append(f"--toast-weight:{stock['metrics']['STRONG'][1]};")
-    entries.append(f"--watch-reading-weight:{stock['metrics']['STRONG'][1]};")
-    entries.append(f"--watch-detail-weight:{stock['metrics']['TEXT'][1]};")
+        entries.extend(f"--{name}:{value:g};" for name, value in font_metrics(ISLAND / "art/fonts" / filename, face).items())
     entries.append(f"--toast-hold:{round(stock['motion']['toast_seconds'] * 1000)}ms;")
     paint = source(ISLAND / "ui/paint.gd")
     for name in ("QUINT", "EXPO", "QUART"):
@@ -346,6 +360,42 @@ def sizes_and_motion(stock):
         points = ", ".join(f"{float(n):g}" for n in curve[1].split(","))
         entries.append(f"--{name.lower()}:cubic-bezier({points});")
     return "\n  ".join(entries)
+
+
+def interface_sample(stock):
+    manifest = json.loads(source(BREAKWATER / "plugin.json"))
+    theme = manifest["host_theme"]
+    interface = theme["interface"]
+    sample = {key: manifest[key] for key in ("name", "version", "description")}
+    layout = interface["layout"]
+    menus = {kind: [CATEGORIES.get(id, id) if kind == "settings" else ROUTES.get(id, id) for id in ids]
+             for kind, ids in layout.get("menus", {}).items()}
+    pages = {ROUTES.get(id, id): fields for id, fields in layout.get("pages", {}).items()}
+    icons = interface["icons"]
+    for key, path in icons.items():
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", key) or not re.fullmatch(r"[MmLlHhVvCcSsQqTtAaZz0-9 ,.+-]{1,1024}", path):
+            raise ValueError(f"Invalid Ink symbol {key} in Breakwater")
+    sample.update(layout={**layout, "menus": menus, "pages": pages}, metrics=theme["metrics"], colors=theme["colors"], icons=icons)
+    selector = "body[data-interface-theme]"
+    stock_metrics = metric_variables(stock)
+    styles = []
+    properties = {name: value for name, value in metric_variables(stock, theme["metrics"]).items()
+                  if stock_metrics[name] != value}
+    fonts = {}
+    for role, path in interface["fonts"].items():
+        if path not in fonts:
+            family = f"Breakwater{role.title()}"
+            fonts[path] = family
+            styles.append(f'@font-face{{font-family:{family};src:url("{asset(BREAKWATER / path)}") '
+                          "format('truetype');font-weight:200 800}")
+        face = "title" if role == "heading" else "body"
+        fallback = "Letter,Bay,sans-serif" if face == "title" else "Bay"
+        properties[face] = f"{fonts[path]},{fallback}"
+        properties.update({name: f"{value:g}" for name, value in font_metrics(BREAKWATER / path, face).items()})
+    declarations = "\n  ".join(f"--{key}:{value};" for key, value in properties.items())
+    styles.append(f"{selector}{{\n  {declarations}\n  {theme_variables(stock, 'light', theme['colors'])}\n}}")
+    styles.append(f"{selector}.dark{{\n  {theme_variables(stock, 'dark', theme['colors'])}\n}}")
+    return sample, "\n".join(styles), source(BREAKWATER / "LICENSE.txt").strip()
 
 
 def page_ids(text):
@@ -594,6 +644,7 @@ def game_data(stock):
 def render(stock):
     """Generate one self-contained file with hash entry points for every screen."""
     data, tabs = game_data(stock)
+    sample, interface_styles, interface_license = interface_sample(stock)
     scripts = "\n".join(source(SOURCE / (name + ".js")) for name in SCRIPTS)
     styles = "\n".join(source(SOURCE / (name + ".css")) for name in STYLES)
     screens, revision = game_screens()
@@ -602,11 +653,13 @@ def render(stock):
     fonts = ISLAND / "art/fonts"
     licenses = "\n\n".join(source(fonts / (key + "-OFL.txt")).strip()
                            for key in ("Nunito", "LilitaOne", "PuffinArrows", "PuffinReturn"))
+    licenses += "\n\n" + interface_license
     # Separate lines keep stock, artwork and hand-written changes reviewable in diffs.
     payload = json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False).replace("<", r"\u003c")
     template = source(SOURCE / "menu-preview.source.html")
     replacements = {
         "/* BAY_STYLES */": styles, "/* BAY_RUNTIME */": scripts,
+        "/* BAY_INTERFACE_THEME */": script_json(sample), "/* BAY_INTERFACE_STYLES */": interface_styles,
         "/* BAY_DATA */": payload, "/* BAY_INK */": script_json(stock["icons"]),
         "/* BAY_STROKES */": script_json(stock["widths"]), "/* BAY_STROKE */": str(stock["stroke"]),
         "/* BAY_TABS */": script_json(tabs), "/* BAY_ALIASES */": script_json(ROUTES),

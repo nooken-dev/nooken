@@ -2,8 +2,11 @@ Object.assign(values,{phoneTab:0,buildSection:0,dayPhoto:0,appFilter:0,albumFilt
 const gameplayStock=path=>stockByPath.get(path).initial
 const gameplayColor=role=>{
   const mode=body.classList.contains('dark')?'dark':'light'
-  const row=stockByPath.get(`ui.palette.${mode}.${role}`)||stockByPath.get('ui.palette.shared.'+role)
-  return row?resolveStockColor(row,appliedStock(row.path)):''
+  const rows=[stockByPath.get(`ui.palette.${mode}.${role}`),stockByPath.get('ui.palette.shared.'+role)].filter(Boolean)
+  const local=rows.find(row=>stockApplied.has(row.i))
+  if(local)return resolveStockColor(local,stockApplied.get(local.i))
+  const colors=activeInterface()?.colors
+  return colors?.[mode]?.[role]??colors?.shared?.[role]??(rows.length?resolveStockColor(rows[0],rows[0].initial):'')
 }
 const gameAction=(label,command,symbol='',preset='',tip='',extra='')=>button(label,`data-act="${command}" ${tip?tooltipAttr(tip):''} ${extra}`,symbol,preset)
 const gameIcon=(label,command,symbol,extra='')=>round(`data-act="${command}" ${tooltipAttr(label)} ${extra}`,label,symbol)
