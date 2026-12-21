@@ -491,6 +491,9 @@ frame.onload = () => {
             !get('dialog[open] .native-lock-preview').textContent.trim() &&
             !doc.querySelector('dialog[open] input'), 'The offline lock preview shows only the illustration and blank password field')
       get('[data-act=closePuffinLockPreview]').click()
+      bay.go('guide-hud',true)
+      get('#content [data-do="trial_apps"]').click()
+      check(get('#notice').textContent.includes('For the full version, run on Linux.'), 'Trial app action shows the Linux notice')
       bay.go('guide-navigation',true)
       get('[data-act=previewUpdateError]').click()
       check(get('.game-update [role=status]').textContent.includes('failed its SHA-256'), 'A checksum failure is visible in System')

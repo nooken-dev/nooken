@@ -26,26 +26,46 @@ def verify(site, executable, screenshot):
                 with urlopen(Request(f"{base}/trial/{asset}", method="HEAD"), timeout=10) as reply:
                     if int(reply.headers["Content-Length"]) < 1_000_000:
                         raise RuntimeError(f"The packaged trial file is incomplete: {asset}")
-            with chromium(executable, viewport, response_timeout=150,
-                          browser_args=("--no-proxy-server", "--enable-unsafe-swiftshader")) as (cdp, _):
+            with chromium(executable, viewport, response_timeout=150, loopback_http=True,
+                          browser_args=("--enable-unsafe-swiftshader",)) as (cdp, _):
                 target = cdp.call("Target.createTarget", url="about:blank")["targetId"]
                 session = cdp.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
                 page = Page(cdp, session)
                 page.call("Page.enable")
                 page.call("Emulation.setDeviceMetricsOverride", width=viewport[0], height=viewport[1],
                           deviceScaleFactor=1, mobile=False)
-                page.call("Page.navigate", url=f"{base}/trial/web/island.html")
-                page.evaluate("""new Promise((resolve, reject) => {
+                page.call("Page.addScriptToEvaluateOnNewDocument", source="""{
+                  const log = window.trialConsole = [];
+                  const record = message => {
+                    log.push(String(message));
+                    if (log.length > 60) log.shift();
+                  };
+                  for (const type of ['log', 'warn', 'error']) {
+                    const print = console[type].bind(console);
+                    console[type] = (...args) => { record(args.join(' ')); print(...args); };
+                  }
+                  addEventListener('error', event => record(event.message));
+                  addEventListener('unhandledrejection', event => record(event.reason));
+                }""")
+                navigation = page.call("Page.navigate", url=f"{base}/trial/web/island.html")
+                if error := navigation.get("errorText"):
+                    raise RuntimeError(f"Could not load the Web trial: {error}")
+                startup = page.evaluate("""new Promise(resolve => {
                   const deadline = performance.now() + 135000;
                   function check() {
-                    if (window.puffinGameState?.ready) return resolve();
+                    if (window.puffinGameState?.ready) return resolve({ready:true});
                     const status = document.querySelector('#status-notice');
-                    if (status?.checkVisibility() && status.innerText.trim()) return reject(Error(status.innerText));
-                    if (performance.now() > deadline) return reject(Error('The Godot island did not start'));
+                    if ((status?.checkVisibility() && status.innerText.trim()) || performance.now() > deadline) {
+                      return resolve({ready:false, status:status?.innerText, url:location.href,
+                        console:window.trialConsole, resources:performance.getEntriesByType('resource').map(
+                          entry => ({file:entry.name, bytes:entry.decodedBodySize}))});
+                    }
                     setTimeout(check, 125);
                   }
                   check();
                 })""")
+                if not startup["ready"]:
+                    raise RuntimeError(f"The Godot island did not start: {startup}")
                 state = page.evaluate("window.puffinGameState")
                 if state["scene"] != "res://world.tscn" or state["renderer"] != "gl_compatibility":
                     raise RuntimeError(f"Unexpected scene or renderer: {state}")

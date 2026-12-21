@@ -536,7 +536,7 @@ func open_desktop():
 
 func allow_host_apps() -> bool:
     if not Platform.trial(): return true
-    toast(Platform.TRIAL_LINUX_NOTICE,"computer")
+    toast(Platform.TRIAL_LINUX_NOTICE,"desktop")
     return false
 
 func _input(event:InputEvent):

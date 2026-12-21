@@ -130,7 +130,9 @@ class DevTools:
 
 
 @contextlib.contextmanager
-def chromium(executable, viewport, response_timeout=30, env=None, browser_args=()):
+def chromium(executable, viewport, response_timeout=30, env=None, browser_args=(), loopback_http=False):
+    resolver = "MAP * ~NOTFOUND, EXCLUDE 127.0.0.1" if loopback_http else "MAP * ~NOTFOUND"
+    bypass = "127.0.0.1" if loopback_http else "<-loopback>"
     with tempfile.TemporaryDirectory(prefix="puffin-ui-pixels-") as directory:
         profile = Path(directory) / "profile"
         port_file = profile / "DevToolsActivePort"
@@ -138,8 +140,8 @@ def chromium(executable, viewport, response_timeout=30, env=None, browser_args=(
             process = subprocess.Popen([
                 executable, "--headless=new", "--no-first-run", "--no-default-browser-check",
                 "--disable-background-networking", "--disable-component-update", "--disable-extensions",
-                "--disable-sync", "--host-resolver-rules=MAP * ~NOTFOUND", "--force-color-profile=srgb",
-                "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
+                "--disable-sync", f"--host-resolver-rules={resolver}", "--force-color-profile=srgb",
+                "--proxy-server=http://127.0.0.1:9", f"--proxy-bypass-list={bypass}",
                 "--mute-audio", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", *browser_args,
                 f"--user-data-dir={profile}", f"--window-size={viewport[0]},{viewport[1]}", "about:blank",
             ], stdout=log, stderr=log, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
