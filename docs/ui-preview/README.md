@@ -22,6 +22,8 @@ In **Plugins → Phone**, try the phone, album and radio links or open the scope
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
+Try [Linux setup](../ui-preview.html#install_choice) to preview the first launch. Choose **Boot into Puffin Bay**, then **Open setup terminal** and **Finish sample setup**. Use **Back** or Esc before finishing to return to the choices. **Use alongside my desktop** opens the loading screen.
+
 In the [tutorial](../ui-preview.html#tutorial), finish Settings to pick an agent by its app icon. Choose a missing agent to see the offline installation sample. Try **Finish sample sign-in**, copy the example prompt and use **Run sample build** to see how the live tutorial waits for a saved cottage.
 
 Right-click an island object or point at it and press F to open its actions in a centered window. Try the chest or **Island notes.md**. Use Tab to move between actions and Esc to close. Click the file or press E to open the sample in a managed app window. **Open in default app** in File details opens the same app window.

@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# Run as the account that will play Puffin Bay. Only OS setup uses sudo.
+set -euo pipefail
+
+help() {
+  cat <<'HELP'
+Usage: bash platform/linux/install.sh [--mode alongside|dedicated] [--allow-unsupported-gpu]
+       bash platform/linux/install.sh --restore-desktop
+
+With no mode, prepare and open the game for its first-run choice.
+Alongside adds the Puffin Bay launcher to the existing desktop.
+Dedicated sets the next boot to start a locked Puffin Bay session.
+Explicit modes prepare the installation and return to the terminal.
+Restore selects the previous boot target for the next boot.
+HELP
+}
+
+fail() { printf 'Puffin Bay setup: %s\n' "$*" >&2; exit 1; }
+mode=prompt
+gpu=()
+while (($#)); do
+  case "$1" in
+    --mode)
+      [[ ${2:-} == alongside || ${2:-} == dedicated ]] || fail "Choose alongside or dedicated."
+      mode=$2
+      shift
+      ;;
+    --restore-desktop) mode=restore ;;
+    --allow-unsupported-gpu) gpu=(--allow-unsupported-gpu) ;;
+    -h|--help) help; exit ;;
+    *) fail "Unknown argument $1. See --help." ;;
+  esac
+  shift
+done
+[[ $mode == dedicated || ${#gpu[@]} == 0 ]] || fail "The GPU option requires dedicated mode."
+[[ $EUID != 0 ]] || fail "Run this as the Linux account that will play."
+[[ $(uname -m) == x86_64 && -r /etc/os-release ]] || fail "Use an x86-64 Linux installation."
+if [[ $mode == dedicated || $mode == restore ]]; then
+  [[ ! -d /mnt/wslg && -z ${WSL_DISTRO_NAME:-} && -z ${WSL_INTEROP:-} ]] ||
+    fail "Dedicated boot needs a native Linux installation. Choose alongside in WSL."
+  [[ -d /run/systemd/system ]] || fail "Dedicated boot needs systemd."
+fi
+
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source_tree=$(cd -- "$here/../.." && pwd)
+root="$HOME/.local/opt/puffin-bay/player"
+bindir="$HOME/.local/bin"
+mode_file="$HOME/.config/puffin-bay/install-mode"
+apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+export PATH="$HOME/.cargo/bin:$bindir:$PATH"
+umask 077
+
+record_mode() {
+  mkdir -p -- "$(dirname -- "$mode_file")"
+  local marker
+  marker=$(mktemp -- "$mode_file.XXXXXX")
+  printf '%s\n' "$1" > "$marker"
+  mv -fT -- "$marker" "$mode_file"
+}
+
+if [[ $mode == restore ]]; then
+  sudo /usr/bin/python3 -I "$here/desktop/configure.py" restore
+  record_mode alongside
+  printf 'The previous boot target is selected. Reboot when ready.\n'
+  exit
+fi
+
+. /etc/os-release
+case "${ID:-}" in
+  omarchy|arch|ubuntu) distro=$ID ;;
+  *) fail "This installer supports Omarchy, Arch Linux and Ubuntu." ;;
+esac
+
+install_packages() {
+  if [[ $distro == ubuntu ]]; then
+    sudo apt-get update
+    sudo apt-get install --no-install-recommends -- "$@"
+  else
+    # Use the existing package databases. An Arch system upgrade is separate.
+    sudo pacman -S --needed -- "$@"
+  fi
+}
+
+build_packages() {
+  if [[ $distro == ubuntu ]]; then
+    install_packages build-essential pkg-config git meson ninja-build bison curl ca-certificates unzip \
+      libffi-dev libexpat1-dev libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev \
+      libxkbcommon-dev libpam0g-dev xkb-data libxau-dev xwayland libxcb-composite0-dev libxcb-ewmh-dev \
+      libxcb-icccm4-dev libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev libpipewire-0.3-dev \
+      libvulkan1 mesa-vulkan-drivers libegl1 libgl1 libgl1-mesa-dri libpulse0 libasound2t64 libmpv2 \
+      libdecor-0-plugin-1-cairo fonts-dejavu-core dbus-daemon xdg-utils python3 python3-gi \
+      gir1.2-gtk-3.0 rsync foot
+  else
+    install_packages base-devel git meson ninja bison curl ca-certificates unzip libffi expat wayland \
+      wayland-protocols libdrm pixman libxkbcommon pam xkeyboard-config libxau xorg-xwayland libxcb \
+      xcb-util-wm libpipewire vulkan-icd-loader mesa libpulse alsa-lib mpv libdecor ttf-dejavu dbus \
+      xdg-utils python python-gobject gtk3 rsync foot
+  fi
+}
+
+prepare_rust() {
+  local version=
+  if command -v rustc >/dev/null; then
+    read -r _ version _ < <(rustc --version 2>/dev/null) || true
+  fi
+  if [[ -n $version ]] && printf '1.94.0\n%s\n' "$version" | sort -V -C; then return; fi
+  if command -v rustup >/dev/null; then
+    rustup toolchain install 1.94.0 --profile minimal
+  else
+    local url=https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init
+    curl --fail --silent --show-error --location --retry 3 "$url" -o "$scratch/rustup-init"
+    curl --fail --silent --show-error --location --retry 3 "$url.sha256" -o "$scratch/rust-sha"
+    read -r version _ < "$scratch/rust-sha"
+    printf '%s  %s\n' "$version" "$scratch/rustup-init" | sha256sum -c -
+    chmod u+x "$scratch/rustup-init"
+    "$scratch/rustup-init" -y --profile minimal --default-toolchain 1.94.0 --no-modify-path
+  fi
+  export RUSTUP_TOOLCHAIN=1.94.0
+  printf '%s\n' "$RUSTUP_TOOLCHAIN" > "$root/rust-toolchain"
+}
+
+prepare_godot() {
+  local engine="${GODOT:-godot}"
+  if [[ -x "$root/engine/godot" && -z ${GODOT:-} ]]; then engine="$root/engine/godot"; fi
+  if command -v "$engine" >/dev/null && [[ $("$engine" --version) == 4.8.* ]]; then
+    engine=$(realpath -- "$(command -v "$engine")")
+    install -d -- "$root/engine"
+    if [[ $engine != "$root/engine/godot" ]]; then ln -sfnT -- "$engine" "$root/engine/godot"; fi
+  else
+    # Match the checked Godot build used in dev-player.yml.
+    local asset=Godot_v4.8-stable_linux.x86_64
+    curl --fail --silent --show-error --location --retry 3 \
+      "https://github.com/godotengine/godot/releases/download/4.8-stable/$asset.zip" -o "$scratch/godot.zip"
+    printf '%s  %s\n' df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893 "$scratch/godot.zip" |
+      sha256sum -c -
+    unzip -q "$scratch/godot.zip" -d "$scratch"
+    if [[ -L "$root/engine/godot" ]]; then unlink "$root/engine/godot"; fi
+    install -Dm755 -- "$scratch/$asset" "$root/engine/godot"
+  fi
+  export GODOT="$root/engine/godot"
+}
+
+install -d -- "$root"
+root=$(realpath -- "$root")
+export PUFFIN_PLAYER_HOME="$root"
+if [[ ! -x "$root/current/build/island/bin/puffin-lock" ]]; then
+  [[ -f "$source_tree/game/project.godot" && -e "$source_tree/.git" ]] ||
+    fail "Start setup from a committed Puffin Bay checkout."
+  build_packages
+  scratch=$(mktemp -d)
+  trap 'rm -rf -- "$scratch"' EXIT
+  prepare_rust
+  prepare_godot
+  bash "$source_tree/scripts/launch/play.sh" --prepare
+fi
+
+install -d -- "$bindir" "$apps"
+install -m 755 -- "$here/desktop/start-player" "$bindir/puffin-bay"
+bash "$here/lock/install-command.sh" "$root/current/build/island/bin/puffin-lock"
+python3 -I - "$bindir/puffin-bay" "$apps/puffin-bay.desktop" <<'PY'
+from pathlib import Path
+import sys
+
+program = sys.argv[1]
+quoted = ''.join('\\' + char if char in '\\"$`' else char for char in program)
+command = '"' + quoted.replace('\\', '\\\\').replace('%', '%%') + '"'
+Path(sys.argv[2]).write_text(
+    f"[Desktop Entry]\nType=Application\nName=Puffin Bay\nExec={command}\n"
+    "Icon=applications-games\nTerminal=false\nCategories=Game;\n", encoding="utf-8")
+PY
+
+case "$mode" in
+  dedicated)
+    # The compositor starts the branded locker before it displays the game.
+    if ! "$bindir/puffin-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
+      fail "Update the installed Puffin Bay player, then retry boot setup."
+    fi
+    desktop_packages=(sway swayidle swaylock brightnessctl pipewire-pulse wireplumber)
+    # On Ubuntu the root helper preserves the display-manager alias when apt enables greetd.
+    if [[ $distro != ubuntu ]]; then desktop_packages+=(greetd); fi
+    install_packages "${desktop_packages[@]}"
+    if [[ -d /sys/module/nvidia ]]; then gpu=(--allow-unsupported-gpu); fi
+    sudo /usr/bin/python3 -I "$here/desktop/configure.py" install "$(id -un)" "$distro" "${gpu[@]}"
+    record_mode dedicated
+    printf 'Puffin Bay will open at the next boot. Use your Linux account password to unlock.\n'
+    ;;
+  alongside)
+    if [[ $(/usr/bin/systemctl get-default 2>/dev/null || true) == puffin-bay-desktop.target ]]; then
+      sudo /usr/bin/python3 -I "$here/desktop/configure.py" restore
+    fi
+    record_mode alongside
+    printf 'Open Puffin Bay from your apps menu or run %s/puffin-bay.\n' "$bindir"
+    ;;
+  prompt)
+    if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
+      printf 'Open Puffin Bay from your apps menu once signed in to a Wayland desktop.\n'
+    else
+      "$bindir/puffin-bay"
+    fi
+    ;;
+esac

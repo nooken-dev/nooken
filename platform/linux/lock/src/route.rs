@@ -63,10 +63,18 @@ fn custom_command() -> Option<PathBuf> {
         .map(|_| path)
 }
 
+fn default_provider() -> Provider {
+    if env::var("PUFFIN_DEDICATED_DESKTOP").as_deref() == Ok("1") {
+        Provider::PuffinBay
+    } else {
+        Provider::System
+    }
+}
+
 fn configured() -> Result<Provider, Box<dyn Error>> {
     match fs::read(config_path()?) {
         Ok(contents) => Ok(serde_json::from_slice(&contents)?),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Provider::System),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(default_provider()),
         Err(error) => Err(error.into()),
     }
 }
@@ -168,11 +176,11 @@ pub fn session_file(kind: &str) -> Result<File, Box<dyn Error>> {
         .open(file)?)
 }
 
-pub fn lock(from_game: bool) -> Result<(), Box<dyn Error>> {
+pub fn lock(from_game: bool, boot: bool) -> Result<(), Box<dyn Error>> {
     if auth::user().is_none() {
         return Err("The lock screen requires an unprivileged desktop account.".into());
     }
-    let chosen = configured()?;
+    let chosen = if boot { Provider::PuffinBay } else { configured()? };
     let provider = if chosen == Provider::System {
         stock_provider()
     } else {

@@ -647,6 +647,28 @@ frame.onload = () => {
         check(get('[data-act="builderGroup:'+sharedGroup+'"]').getAttribute('aria-pressed')==='true' &&
               !doc.querySelector('.placement-panel .finish-swatches'),
               'Place the shared asset under its collection with its authored finish at '+width)
+        bay.go('install_choice', true)
+        const install = get('.install-panel')
+        const bootBounds=install.getBoundingClientRect()
+        check(doc.activeElement === get('[data-act=finishInstall]') && bootBounds.left >= 0 &&
+              bootBounds.right <= width && bootBounds.bottom <= height, 'Linux setup fits and focuses Alongside at '+width)
+        get('[data-act=installDedicated]').click()
+        check(doc.activeElement === get('[data-act=installBack]'), 'Dedicated setup focuses Back')
+        keydown(get('[data-act=installBack]'), 'Escape')
+        check(get('[data-act=installDedicated]').textContent === 'Boot into Puffin Bay', 'Escape returns to Linux setup')
+        get('[data-act=installDedicated]').click()
+        get('[data-act=installCopy]').click()
+        check(get('.install-panel [role=status]').textContent.includes('Linux terminal') &&
+              get('.install-panel [aria-label="Setup command"]').value.endsWith(' --mode dedicated'),
+              'Copy setup command shows the command and terminal instructions')
+        get('[data-act=installTerminal]').click()
+        get('[data-act=installReady]').click()
+        check(get('.install-panel h1').textContent === 'Puffin Bay is ready to boot', 'Dedicated setup shows next-boot confirmation')
+        get('[data-act=finishInstall]').click()
+        check(doc.body.dataset.view === 'loading', 'Dedicated setup continues to the normal loading screen')
+        bay.go('install_choice', true)
+        get('[data-act=finishInstall]').click()
+        check(doc.body.dataset.view === 'loading', 'Alongside continues to the normal loading screen')
         bay.go('hud', true)
         contextmenu(get('.bay-hit[data-go=storage]'))
         const storage=get('[data-inventory-window] .sheet')
