@@ -130,7 +130,7 @@ class DevTools:
 
 
 @contextlib.contextmanager
-def chromium(executable, viewport, response_timeout=30, env=None):
+def chromium(executable, viewport, response_timeout=30, env=None, browser_args=()):
     with tempfile.TemporaryDirectory(prefix="puffin-ui-pixels-") as directory:
         profile = Path(directory) / "profile"
         port_file = profile / "DevToolsActivePort"
@@ -140,7 +140,7 @@ def chromium(executable, viewport, response_timeout=30, env=None):
                 "--disable-background-networking", "--disable-component-update", "--disable-extensions",
                 "--disable-sync", "--host-resolver-rules=MAP * ~NOTFOUND", "--force-color-profile=srgb",
                 "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
-                "--mute-audio", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
+                "--mute-audio", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", *browser_args,
                 f"--user-data-dir={profile}", f"--window-size={viewport[0]},{viewport[1]}", "about:blank",
             ], stdout=log, stderr=log, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             try:

@@ -505,7 +505,15 @@ func media(action: String, _value: String) -> String:
 
 
 func web(_slot: int, action: String, _value: String, _size: Rect2i) -> String:
-    return JSON.stringify({}) if action in ["shutdown", "provider", "zooms"] else _unavailable("host browser " + action)
+    if action in ["shutdown","provider","zooms"]: return JSON.stringify({"events":[]})
+    if Platform.trial(): return JSON.stringify({"error":Platform.TRIAL_LINUX_NOTICE})
+    return _unavailable("host browser " + action)
+
+
+func reader(_host: int, action: String, _value: String, _size: Rect2i) -> String:
+    if action == "shutdown": return JSON.stringify({"events":[]})
+    if Platform.trial(): return JSON.stringify({"error":Platform.TRIAL_LINUX_NOTICE})
+    return _unavailable("host reader " + action)
 
 
 func print_photo(_name: String, _size: Vector2i, _pixels: PackedByteArray) -> String:

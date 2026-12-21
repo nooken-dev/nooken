@@ -1,0 +1,157 @@
+name: Puffin Bay website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
+      - "scripts/ui-runtime-export/**"
+      - "scripts/ui_runtime_export.py"
+      - "game/world/trial_navigation.gd"
+      - "tests/website/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/puffin-bridge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Check the website
+        working-directory: website
+        run: |
+          npm ci
+          npm run check
+          npm test
+      - name: Provision Godot and its release templates
+        run: |
+          release=https://github.com/godotengine/godot/releases/download/4.8-stable
+          engine=Godot_v4.8-stable_linux.x86_64
+          curl -fsSL --retry 3 "$release/$engine.zip" -o "$RUNNER_TEMP/godot.zip"
+          curl -fsSL --retry 3 "$release/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          sha256sum --check <<EOF
+          df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $RUNNER_TEMP/godot.zip
+          b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $RUNNER_TEMP/templates.tpz
+          EOF
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          install -m 755 "$RUNNER_TEMP/$engine" "$RUNNER_TEMP/puffin-godot"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ${{ runner.temp }}/puffin-bridge
+          key: website-bridge-1.94-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/bridge/**', 'plugins/*/catalog.json') }}
+          restore-keys: website-bridge-1.94-
+      - name: Build the disposable seed bridge
+        run: |
+          rustup toolchain install 1.94.0 --profile minimal
+          cargo +1.94.0 build --locked --release --manifest-path platform/linux/bridge/Cargo.toml
+      - name: Build and check the Mac, Windows and Web trials
+        run: |
+          python3 scripts/ui_runtime_export.py \
+            --godot "$RUNNER_TEMP/puffin-godot" --templates "$RUNNER_TEMP/templates.tpz" \
+            --native-bridge "$CARGO_TARGET_DIR/release/libgameos_bridge.so" \
+            --out "$RUNNER_TEMP/puffin-trials" --trial-site website/public/trial
+          notices=website/public/trial/notices
+          mkdir "$notices"
+          for file in LICENSE COPYRIGHT; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/4.8-stable/$file.txt" \
+              -o "$notices/Godot-$file.txt"
+          done
+          cp game/assets/art/fonts/*-OFL.txt "$notices/"
+      - name: Assemble the static site
+        working-directory: website
+        env:
+          PUBLIC_PUFFIN_TRIALS: "1"
+          PUBLIC_DISCORD_URL: ${{ vars.PUBLIC_DISCORD_URL }}
+          PUBLIC_X_URL: ${{ vars.PUBLIC_X_URL }}
+        run: npm run build
+      - name: Play the Web trial in Chromium
+        run: python3 -m tests.website.trial_browser website/dist --screenshot "$RUNNER_TEMP/trial.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-verification
+          if-no-files-found: ignore
+          retention-days: 5
+          path: |
+            ${{ runner.temp }}/puffin-trials/*.log
+            ${{ runner.temp }}/puffin-trials/provenance.json
+            ${{ runner.temp }}/trial.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: puffin-bay-site
+          path: website/dist
+          retention-days: 5
+
+  windows:
+    needs: site
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: puffin-bay-site
+          path: site
+      - name: Boot the self-contained Windows download
+        shell: pwsh
+        run: |
+          $trialLog = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.log'
+          $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/PuffinBay-Trial.exe' `
+            -ArgumentList "--headless --audio-driver Dummy --log-file `"$trialLog`""
+          try {
+            for ($check = 0; $check -lt 60; $check++) {
+              if ((Test-Path -LiteralPath $trialLog) -and
+                  (Select-String -Quiet -LiteralPath $trialLog -Pattern 'Puffin Bay island ready')) { break }
+              if ($process.HasExited) { break }
+              Start-Sleep -Seconds 1
+            }
+            $log = Get-Content -LiteralPath $trialLog -Raw
+            Write-Output $log
+            if ($log -notmatch 'Puffin Bay island ready' -or $log -match 'SCRIPT ERROR') {
+              throw 'The standalone trial did not boot cleanly.'
+            }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+
+  mac:
+    needs: site
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: puffin-bay-site
+          path: site
+      - name: Verify and boot the Mac download
+        run: |
+          ditto -x -k site/trial/mac/PuffinBay-Trial.zip "$RUNNER_TEMP/puffin-app"
+          app="$RUNNER_TEMP/puffin-app/PuffinBay-Trial.app"
+          executable="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          codesign --verify --deep --strict "$app"
+          lipo -verify_arch arm64 x86_64 "$executable"
+          log="$RUNNER_TEMP/puffin-mac-trial.log"
+          "$executable" --headless --audio-driver Dummy >"$log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for check in {1..60}; do
+            if grep -q 'Puffin Bay island ready' "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          cat "$log"
+          grep -q 'Puffin Bay island ready' "$log"
+          ! grep -q 'SCRIPT ERROR' "$log"

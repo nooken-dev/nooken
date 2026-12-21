@@ -15,8 +15,11 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 | [platform/](platform/) | Native bridge and Linux, Windows, and macOS integrations |
 | [scripts/](scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](tests/) | Game and platform suites, UI checks, and plugin fixtures |
+| [website/](website/) | Localized Astro site, documentation, marketplace preview, and trial links |
 | [experiments/](experiments/) | Meridian, Unreal, the earlier web and Bevy builds, and the Workbench experiment |
 | [docs/](docs/) and [assets/](assets/) | Guides, offline preview, reference captures, and editable source artwork |
+
+Build the site and its Mac, Windows and Web trials with the [website guide](docs/Website.md).
 
 ## Play on Linux
 

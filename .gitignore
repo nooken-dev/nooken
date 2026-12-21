@@ -16,6 +16,7 @@
 /game/config.d/*.local.toml
 /build/
 /dist/
+/website/public/trial/
 /.ruff_cache/
 
 # The former checkout paths can still hold local settings and build outputs.
