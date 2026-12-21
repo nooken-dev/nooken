@@ -351,6 +351,25 @@ frame.onload = () => {
       for (const dark of appearances) {
         visitRoutes(width, height, dark)
         settingsNavigation(width)
+        bay.go('hud', true)
+        const floorFile='[data-floor-file="floor_notes"]'
+        get(floorFile).click()
+        check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('Island notes.md'),
+              'Left-click requests the default app without opening details')
+        contextmenu(get(floorFile))
+        const fileDetails=get('[data-file-details] .sheet')
+        const bounds=fileDetails.getBoundingClientRect()
+        check(doc.body.dataset.view==='item' && get('.rail').hidden && get('#heading').textContent==='File details' &&
+              bounds.x>=0 && bounds.y>=0 && bounds.right<=width && bounds.bottom<=height,
+              'File details stay in an independent popup at '+width)
+        check(fileDetails.textContent.includes('Document · 6 B') && !/(Read text|Version history)/.test(fileDetails.textContent),
+              'File details show the type and size with the current file actions')
+        for(const label of ['Attach to Codex','Hold','Pocket']){
+          const button=[...fileDetails.querySelectorAll('.chunk')].find(item=>item.textContent.trim()===label)
+          check(button && parseFloat(win.getComputedStyle(button).borderTopWidth)>0,'Outlined file action '+label)
+        }
+        keydown(doc.activeElement,'Escape')
+        check(doc.body.dataset.view==='hud','Escape closes the file popup')
       }
       for (const id of ['launcher','watch','window_settings','window_style','dock_settings','hud','desktop']) {
         bay.go(id, true)

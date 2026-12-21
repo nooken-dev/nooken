@@ -50,7 +50,7 @@ func review(params:Dictionary):
     if n>4:U.txt(shelf,"+%d"%(n-4),U.BODY,U.PINE)
     var label:String=db.title(items.keys()[0]) if n==1 else "Everything you selected"
     U.trim(U.txt(body,label,U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text=label
-    U.wrap(U.txt(body,"Keep the files and their versions on disk. You can restore them to their original places or to your pockets from any archive cabinet or Pockets → Archive.",U.BODY,U.INK,U.REGULAR))
+    U.wrap(U.txt(body,"Keep these files on disk. Restore them from any archive cabinet or Pockets → Archive.",U.BODY,U.INK,U.REGULAR))
     U.wrap(U.txt(body,"Open editors can still save changes to these files.",U.SMALL,U.SOFT,U.REGULAR))
     U.gap(body)
     var bar=U.row(body,U.SM)

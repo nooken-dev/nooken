@@ -144,6 +144,17 @@ commands.pickWorkAttachment=i=>{
   chatFilePreview=Number(i);appRefresh(`[data-act="pickWorkAttachment:${i}"]`)
   filterWorkAttachments(values.workAttach||'')
 }
+commands.attachIslandFile=id=>{
+  const name=pocketTitle(id),kind=inventoryKind(id)
+  let index=workFiles.findIndex(file=>file.name===name)
+  if(index<0){
+    index=workFiles.length
+    workFiles.push({name,art:['sheet','code','photo'].includes(kind)?kind:'paper',path:pocketLocation(id)})
+  }
+  chatFilePreview=index
+  delete values.workAttach
+  go('codex_files')
+}
 commands.acceptWorkAttachment=()=>{
   const excerpt=content.querySelector('[data-attachment-excerpt]')
   chatFileSelection=chatFilePreview<0?0:chatFilePreview;chatFilePreview=-1
@@ -346,6 +357,7 @@ commands.boardOpen=i=>{
   if(!card)return
   if(card.kind==='note')commands.editResearchCard('note',i)
   else if(card.kind==='web')openWorkAddress(card.url)
+  else if(card.islandFile)commands.item(card.islandFile)
   else go(card.file.route)
 }
 commands.editResearchCard=(kind,i)=>{
@@ -411,6 +423,8 @@ commands.exportWorkNotes=()=>{if(values.reportNotes?.trim())downloadWorkText('Ti
 const browserTabs=[{address:'',history:[''],index:0}]
 const browserClosed=[],browserHistory=[],browserFavorites=[]
 let browserTab=0,browserPanel='',browserZoom=100,browserRecording=true,browserCodex=false,browserCompare=false,browserIsland=false
+let browserTrayItem=''
+commands.islandFileTray=id=>{browserTrayItem=id;browserPanel='tray';go('browser')}
 const browserShortcuts=gameData.workBrowserShortcuts.map(item=>({...item}))
 const webTab=()=>browserTabs[browserTab]
 const webTitle=tab=>tab.address?tab.address.replace(/^https?:\/\//,'').replace(/\/$/,''):'New tab'
@@ -478,7 +492,8 @@ function workBrowserPanel(){
     tabs:appSearch('Find a tab','webFilter')+browserTabs.map((tab,i)=>`<button class="entry" data-act="workBrowserTab:${i}" data-web-result="${esc(webTitle(tab).toLowerCase())}">${icon('browser')}${esc(webTitle(tab))}</button>`).join(''),
     favorites:appSearch('Filter favorites','webFilter')+(entries(browserFavorites)||hint('No favorites yet.')),
     history:(entries(browserHistory)||hint(browserRecording?'Nothing here yet.':'History is paused, including recently closed pages.')),
-    downloads:hint('No downloads yet.'),tray:hint('Choose an island file to use on a page.')+to('drawer','Project files','folder'),site:hint(page),
+    downloads:hint('No downloads yet.'),tray:(browserTrayItem?sub(pocketTitle(browserTrayItem),pocketLocation(browserTrayItem)):
+      hint('Choose an island file to use on a page.'))+to('drawer','Project files','folder'),site:hint(page),
     prefs:hint('Website sign-ins')+to('corner_settings','Edit work corner','work')+pick('workBrowserEngine','Search engine',['DuckDuckGo','Google','Bing','Brave'])+
       set('workBrowserSuggestions','Address suggestions')+appAction('Back to menu','workBrowser:menu'),
     clear:hint('This clears this sample profile’s history and zoom. Favorites and open tabs stay.')+appAction('Clear browser data','workBrowser:confirmClear','trash','danger'),

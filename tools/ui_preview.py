@@ -528,6 +528,8 @@ def game_data(stock):
     examples = source(ISLAND / "options/window_preview.gd")
     launcher = source(ISLAND / "ui/quick_find.gd")
     window_name_size = [int(value) for value in re.search(r'ui\.window\("Name this window",\s*(\d+),\s*(\d+),', launcher).groups()]
+    hud = source(ISLAND / "ui/hud.gd")
+    window_size = [int(value) for value in re.search(r'func window\(title:String,w:=(\d+),h:=(\d+)', hud).groups()]
     library = source(ISLAND / "desktop/app_library.gd")
     desktop_keys = source(ISLAND / "desktop/keybindings.gd")
     desktop_dock = source(ISLAND / "desktop/window_dock.gd")
@@ -574,11 +576,12 @@ def game_data(stock):
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},
             "dialogOpacity": dialog_opacity,
-            "books": sorted(set(gd_literal(source(ISLAND / "ui/hud.gd"), "MENU_PAGES")) | {
+            "books": sorted(set(gd_literal(hud, "MENU_PAGES")) | {
                 "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
                 "plugin_content", "rename", "search", "send_to", "storage", "style",
             }),
             "canvas": canvas,
+            "windowSize": window_size,
             "minimumWindow": [window["minimum_width"], window["minimum_height"]],
         },
         "assistantSample": {"models": gd_literal(pip_sample, "MODELS"),

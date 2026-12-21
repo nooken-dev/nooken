@@ -4,7 +4,7 @@ const Config=preload("res://config/game_config.gd")
 const Deck=preload("res://audio/deck.gd")
 const Sleeve=preload("res://audio/sleeve.gd")
 const DESKS=["t3","browser","web_photo","codex","chats","chat_preview","models","message_content","codex_tasks","codex_files","review_patch","board","reader","table","drawer","document_link","rename_chat"]
-const SHEETS=["quick_find","projects","corner_form","corner_sites","confirm_quit","help","item","send_to","versions","rename","search","organize","shelve","archive"]
+const SHEETS=["quick_find","projects","corner_form","corner_sites","confirm_quit","help","item","send_to","rename","search","organize","shelve","archive"]
 var app
 var db
 var ui

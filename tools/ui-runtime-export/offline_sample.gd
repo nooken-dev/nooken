@@ -139,11 +139,7 @@ func start(job: String, arguments: String) -> String:
             reply = _file_job(job, params)
         "table": reply = _table_job(params)
         "model", "print_toolpath": reply = _viewer_job(job, params)
-        "versions":
-            var source := _file_job("read", params)
-            if source.has("error"): reply = source
-            elif params.get("action") == "list": reply = {"versions":[]}
-            else: reply = {"error":"This sample has no earlier versions."}
+        "open_file": reply = {"error":"The offline guide uses sample files. Open a file on your island to use its default app."}
         "controls", "clock", "accounts", "tray":
             if not omarchy_enabled(): return _unavailable(job)
             reply = _system.respond(job, params)

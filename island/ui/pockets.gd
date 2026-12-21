@@ -561,15 +561,29 @@ func item(params:Dictionary):
     if not db.objects.has(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
     var spec:Dictionary=db.spec(id)
-    var shell=_menu("Item details",db.location(id))
+    var file:bool=spec.get("file",false)
+    var shell: VBoxContainer = ui.window("File details") if file else _menu("Item details",db.location(id))
+    if file:shell.get_parent().name="FileDetails"
     var header=U.sheet(shell,U.WHITE,U.R_GROUP,U.LG,U.GAP)
     var body=U.row(header,U.LG)
     U.texture(body,U.Art.item(db,o),U.TILE_SM)
     var details=U.col(body,U.HAIR)
     U.stretch(details)
-    U.trim(U.txt(details,db.title(id),U.HEADING,U.PINE,U.HEAVY)).tooltip_text=db.title(id)
-    U.trim(U.txt(details,spec.name,U.SMALL,U.SOFT))
-    if o.get("bytes",0)>0:U.txt(details,String.humanize_size(int(o.bytes)),U.SMALL,U.SOFT,U.REGULAR)
+    var title := U.trim(U.txt(details,db.title(id),U.HEADING,U.PINE,U.HEAVY))
+    title.mouse_filter=Control.MOUSE_FILTER_PASS
+    title.tooltip_text=db.title(id)
+    if file:
+        var filename: String = o.get("filename","")
+        if filename and filename!=db.title(id):
+            var name := U.trim(U.txt(details,filename,U.SMALL,U.SOFT,U.REGULAR))
+            name.mouse_filter=Control.MOUSE_FILTER_PASS
+            name.tooltip_text=filename
+        var metadata: String = spec.name
+        if o.has("bytes"):metadata += " · " + String.humanize_size(int(o.bytes))
+        U.trim(U.txt(details,metadata,U.SMALL,U.SOFT,U.REGULAR))
+        U.trim(U.txt(details,db.location(id),U.SMALL,U.SOFT,U.REGULAR))
+    else:U.trim(U.txt(details,spec.name,U.SMALL,U.SOFT))
+    if not file and o.get("bytes",0)>0:U.txt(details,String.humanize_size(int(o.bytes)),U.SMALL,U.SOFT,U.REGULAR)
     elif spec.get("capacity",0):U.txt(details,"%d of %d slots"%[db.inside(id).size(),spec.capacity],U.SMALL,U.SOFT,U.REGULAR)
     if o.kind=="link":U.trim(U.txt(details,o.get("url",""),U.SMALL,U.PINE,U.REGULAR))
     elif o.kind=="code_pin":
@@ -581,38 +595,34 @@ func item(params:Dictionary):
     elif o.kind=="computer" and db.projects.has(o.get("project","")):U.trim(U.txt(details,db.projects[o.project].name,U.SMALL,U.PINE))
     if o.holder=="bag" and db.hand==id:U.txt(details,"In hand",U.SMALL,U.PINE,U.HEAVY)
     var options=U.scroll(shell)
-    U.min_height(options,U.TILE_LG)
+    U.min_height(options,U.ROW_SM if file else U.TILE_LG)
     var inset=U.pad(options,U.XS,U.XS)
     U.stretch(inset)
     var buttons=U.col(inset,U.GAP)
     var in_bag:bool=o.holder=="bag"
     var on_island:bool=not db.stored(id)
     var travel_label:String=app.modules.travel.label(id)
-    var file:bool=spec.get("file",false)
+    if file and o.get("asset",""):
+        U.button(buttons,"Open in default app",app.open_file.bind(id),U.ACTIVE,U.ACTIVE_INK,"launch",U.LARGE).name="OpenFile"
     var viewer: Dictionary = app.plugins.file_viewers.match_file(o) if file else {}
     if viewer:
-        var palette: String = "plugins." + viewer.plugin + "."
         U.button(buttons,viewer.label,app.plugins.file_viewers.open_file.bind(id),
-            palette + "pine",palette + "white",viewer.icon,U.LARGE)
+            U.FOG,U.INK,viewer.icon)
     elif o.kind in ["tape","disc"]:
         var device:String="tv" if o.kind=="tape" else "radio"
         var label:String="Play on a TV" if o.kind=="tape" else "Play on a stereo"
-        _item_action(id,buttons,label,app.open.bind("send_to",{"id":id,"device":device}),U.PINE,U.WHITE,"play",U.LARGE)
+        _item_action(id,buttons,label,app.open.bind("send_to",{"id":id,"device":device}),U.FOG,U.INK,"play")
     elif o.kind=="photo":
-        U.button(buttons,"View photo",app.open.bind("photo",{"id":id}),U.PINE,U.WHITE,"eye",U.LARGE)
+        U.button(buttons,"View photo",app.open.bind("photo",{"id":id}),U.FOG,U.INK,"eye")
     elif o.kind=="code_pin":
         U.button(buttons,"Open live file",app.open_source.bind(o),U.PINE,U.WHITE,"terminal",U.LARGE).name="OpenSource"
         U.wrap(U.txt(buttons,"Saves go to the project file. Moving or removing this pin leaves that file in place.",U.SMALL,U.SOFT,U.REGULAR))
     elif file and o.get("filename","").get_extension().to_lower()=="pdf":
-        U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",U.LARGE).name="ReadReport"
+        U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.FOG,U.INK,"file").name="ReadReport"
         if app.feeds.nested:
-            U.button(buttons,"Reading notes",app.open.bind("report_notes",{"id":id}),U.MINT,U.PINE,"edit").name="ReportNotes"
-        if OS.get_name()=="Windows":
-            U.button(buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
+            U.button(buttons,"Reading notes",app.open.bind("report_notes",{"id":id}),U.FOG,U.INK,"edit").name="ReportNotes"
     elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:
-        U.button(buttons,"Edit table",app.open.bind("table",{"id":id}),U.PINE,U.WHITE,"edit",U.LARGE)
-    elif file and OS.get_name()=="Windows" and o.get("filename","").get_extension().to_lower() in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:
-        U.button(buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",U.LARGE)
+        U.button(buttons,"Edit table",app.open.bind("table",{"id":id}),U.FOG,U.INK,"edit")
     elif spec.get("room",false):
         var here:bool=id==db.area
         if here:
@@ -638,10 +648,6 @@ func item(params:Dictionary):
         _item_action(id,buttons,"Manage contents" if o.kind!="usb" else "Open drive",app.open.bind("storage",{"id":id}),U.PINE,U.WHITE,"folder",U.LARGE)
     elif (app.modules.devices.handles(id) or o.kind in ["link","fan","lamp_desk","wall_light","door","gate"]) and not o.holder:
         U.button(buttons,app.label_for(id),_use.bind(id),U.PINE,U.WHITE,"right",U.LARGE)
-    if file and o.get("text",false):
-        U.button(buttons,"Read text",_read_text.bind(o.asset,buttons),U.FOG,U.INK,"file").name="ReadText"
-    if file and o.get("text",false) and app.pages.has("versions"):
-        U.button(buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
     var item_view: Dictionary = app.plugins.item_view(o.kind)
     if item_view:
         U.button(buttons,item_view.label,app.open.bind(item_view.page,{"id":id}),U.PINE,U.WHITE,item_view.icon,U.LARGE)
@@ -653,7 +659,7 @@ func item(params:Dictionary):
     if file and o.has("asset") and app.pages.has("browser"):
         _item_action(id,buttons,"Use on a website",app.open.bind("browser",{"panel":"tray","tray_file":id}),U.FOG,U.INK,"upload")
     if file and (o.kind=="photo" or o.get("text",false)):
-        _item_action(id,buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.MINT,U.PINE,"agent")
+        _item_action(id,buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.FOG,U.INK,"agent")
     if o.kind=="link" and o.holder:U.button(buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",U.LARGE)
     var action: Dictionary = app.plugins.object_action(id)
     if action:
@@ -662,10 +668,10 @@ func item(params:Dictionary):
     var can_carry=not spec.get("segment",false) and not spec.get("room",false) and not spec.get("roof",false) and not spec.get("wall",false)
     if can_carry and not o.group:
         var pair=Layout.flow(buttons)
-        U.stretch(U.button(pair,"Hold" if db.hand!=id else "Free hands",_hold.bind(id) if db.hand!=id else app.equip.bind(""),U.MINT,U.PINE,"bag"))
-        if not in_bag:U.stretch(U.button(pair,"Pocket",_take.bind(id,true),U.MINT,U.PINE,"download"))
+        U.stretch(U.button(pair,"Hold" if db.hand!=id else "Free hands",_hold.bind(id) if db.hand!=id else app.equip.bind(""),U.FOG,U.INK,"bag"))
+        if not in_bag:U.stretch(U.button(pair,"Pocket",_take.bind(id,true),U.FOG,U.INK,"download"))
         else:
-            U.stretch(U.button(pair,"Move to slot",app.open.bind("pocket_slots",{"id":id}),U.MINT,U.PINE,"move",U.TOOL)).name="MovePocket"
+            U.stretch(U.button(pair,"Move to slot",app.open.bind("pocket_slots",{"id":id}),U.FOG,U.INK,"move",U.TOOL)).name="MovePocket"
             U.stretch(U.button(pair,"Store in Locker",_stash.bind(id,db.LOCKER),U.FOG,U.INK,"folder",U.TOOL)).name="StoreInLocker"
     elif o.group and o.holder in ["bag",db.LOCKER]:
         U.button(buttons,"Store group in Locker" if in_bag else "Take group to Pockets",_stash.bind(id,db.LOCKER if in_bag else "bag"),U.MINT,U.PINE,"bag")
@@ -689,36 +695,13 @@ func item(params:Dictionary):
             despawn.tooltip_text="Remove from the world. Ctrl + Z to undo."
     if not spec.get("yard",false) or db.outdoors(db.area):
         U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.ACTIVE,U.ACTIVE_INK,"move",U.LARGE))
-
-func _read_text(asset: String, parent: Control) -> void:
-    var button := parent.get_node("ReadText") as Button
-    button.disabled = true
-    app.service.request("read",{"asset":asset},func(data: Dictionary):
-        if not is_instance_valid(button) or not button.is_inside_tree():return
-        if data.has("error"):
-            button.disabled = false
-            app.toast(data.error,"help")
-            return
-        var text := U.text_box(parent,"",U.EDIT_PAGE)
-        text.accessibility_name = data.name
-        text.text = data.text
-        text.editable = false
-        parent.move_child(text,button.get_index())
-        button.queue_free()
-    )
-
-func _open_document(id:String):
-    if OS.get_name()!="Windows":return
-    var entry:Dictionary=db.objects[id]
-    var name:String=entry.filename
-    if name.get_extension().to_lower() not in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:return
-    app.service.request("info",{"asset":entry.asset},func(meta):
-        if meta.has("error"):app.toast(meta.error,"help")
-        elif meta.filename==name:
-            var path: String = db.native.host_path(meta.path) if preload("res://desktop/platform.gd").hosted() else meta.path
-            var err=OS.shell_open(path)
-            if err!=OK:app.toast("Choose a corresponding default app in Windows.","help")
-    )
+    if file:
+        var controls := shell.find_children("*","Button",true,false)
+        var first: Button = controls.front()
+        var last: Button = controls.back()
+        first.focus_previous = first.get_path_to(last)
+        last.focus_next = last.get_path_to(first)
+        shell.find_child("WindowClose",true,false).grab_focus.call_deferred(true)
 
 func rename_item(params:Dictionary):
     var id:String=params.id

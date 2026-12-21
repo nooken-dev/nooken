@@ -20,6 +20,8 @@ In **Game UI**, open **Settings → Integrations → Plugins → Install from ZI
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
+Click **Island notes.md** on the island or press E while pointing at it to try the default-app action. Right-click it or press F to open the standalone file details. The offline sample shows what would open on your desktop.
+
 Open [System](../ui-preview.html#system) to see the running development version and try **Check for updates**. Both install choices use sample commits. Cancel the restart to return to System or choose **Save and restart** to see the newer version.
 
 The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and scroll the dock to reach additional controls. Right-click a running window for actions such as Maximize and Close. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.

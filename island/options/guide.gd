@@ -108,9 +108,8 @@ const CHAPTERS := [
         "also": ["Open pockets", "bag"],
         "keys": [
             ["Ctrl + Z / Y", "Undo or redo a move in Builder."],
-            ["F", "Inspect an island text, code or CSV file."],
-            ["Version history", "Select an earlier save to preview its contents."],
-            ["Copy to pockets", "Recover a separate copy. Keep the current file."],
+            ["Click or E", "Open a file with the default app for its type."],
+            ["Right-click or F", "Open file details and actions."],
             ["Export a copy", "Save an island file to your computer."],
             ["Export ZIP", "Back up a drive or container as an archive."],
             ["Open ZIP", "Bring copies back into a container or Pockets."]
@@ -150,13 +149,13 @@ const CHAPTERS := [
     },
     {
         "name": "Project files", "badge": "editor", "icon": "keyboard", "title": "Work in the linked folder",
-        "tip": "Project files open in your desktop editor. Copy a file to Pockets to keep a separate island version.",
+        "tip": "Project files open in your desktop editor. Copy a file to Pockets to keep a separate island copy.",
         "action": ["Project files", "drawer"],
         "keys": [
             ["Ctrl + K", "Open your desktop editor in this corner."],
             ["Launcher", "Search files remembered by this corner."],
             ["Source pin", "Open the linked project file."],
-            ["Read text", "Read an island copy from its item details."]
+            ["Open in default app", "Open an island copy in the app assigned to its file type."]
         ]
     },
     {

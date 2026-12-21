@@ -7,7 +7,11 @@ const points=[
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'bag','Woven basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser']
 ]
-const hitTargets=()=>`<div class="hit-map">${points.filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)).map(([x,y,w,h,id,label])=>`<button class="bay-hit" data-go="${id}" ${id==='codex'?'data-world-worker':''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}</div>`
+const floorFile=()=>storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
+  `<button class="bay-hit bay-floor-file" data-act="openDefaultFile:floor_notes" data-floor-file="floor_notes"
+    aria-label="${esc('Open '+pocketTitle('floor_notes'))}" style="left:68%;top:70%">
+    ${pocketArt('floor_notes')}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc('Open '+pocketTitle('floor_notes'))}</span></button>`
+const hitTargets=()=>`<div class="hit-map">${points.filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)).map(([x,y,w,h,id,label])=>`<button class="bay-hit" data-go="${id}" ${id==='codex'?'data-world-worker':''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')
   if(!target)return
@@ -21,6 +25,12 @@ function placeWorldHint(event){
 document.addEventListener('pointerover',placeWorldHint)
 document.addEventListener('focusin',placeWorldHint)
 document.addEventListener('contextmenu',event=>{
+  const file=event.target.closest('[data-floor-file]')
+  if(view==='hud'&&file){
+    event.preventDefault()
+    commands.item(file.dataset.floorFile)
+    return
+  }
   if(view!=='hud'||!event.target.closest('[data-world-worker]'))return
   event.preventDefault()
   workerPointer=[event.clientX,event.clientY]

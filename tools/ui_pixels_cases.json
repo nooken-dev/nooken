@@ -1327,16 +1327,20 @@
       "web": {"route": "dock_settings_stock"}
     },
     {
-      "id": "version-history",
+      "id": "file-details",
       "category": "Inventory",
       "native": {
-        "page": "versions", "args": {"id": "gift_code"}, "settle_ms": 700,
+        "page": "item", "args": {"id": "gift_letter"},
         "assertions": [
-          {"target": "text:Earlier contents", "expect": {"visible": true, "editable": false}},
-          {"target": "text:Current file contents", "expect": {"visible": true, "editable": false}}
+          {"target": "text:Open in default app", "expect": {"visible": true}},
+          {"target": "text:Archive", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "versions", "entry_args": ["id"]}
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "right_click", "target": "[data-floor-file]"}],
+        "measure": [".file-summary", ".file-details .detail-actions", ".file-details > .actions"]
+      }
     },
     {
       "id": "file-sorter",

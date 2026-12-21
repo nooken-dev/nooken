@@ -1,5 +1,6 @@
 // The offline inventory shares the same numbered slots, locker and album as the island sample.
 const inventoryRecords=new Map([
+  ['floor_notes',{kind:'paper',name:'Island notes.md',location:'Puffin Bay  (16.1, -5.6)',size:'6 B'}],
   ['trunk',{kind:'case',name:'Travel chest',location:'Puffin Bay  (-2.2, 5.2)'}],
   ['daylight',{kind:'frame',name:'The first day',location:'Seaside Studio'}],
   ['wall-print',{kind:'wall_frame',name:'Gallery frame',location:'Seaside Studio'}],
