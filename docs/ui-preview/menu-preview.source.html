@@ -1311,6 +1311,7 @@ if(task==='island'){modal.close();island()}
 if(task==='kitchen')navigate(kitchenChapter)
 if(task==='prev'||task==='next')turn(task==='next'?1:-1)
 if(task==='try')toast('Preview updated')
+if(task==='trial_apps')bay.toast('For the full version, run on Linux.','desktop')
 if(task==='reset'){Object.assign(values,{volume:100,effects:73,ambience:57,radio:42,footsteps:100,typing:66});bay.unmute();render(false,'[data-do="reset"]');toast('Volume levels reset')}
 }
 })

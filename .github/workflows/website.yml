@@ -19,15 +19,13 @@ jobs:
   site:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      CARGO_TARGET_DIR: ${{ runner.temp }}/puffin-bridge
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: website/package-lock.json
       - name: Check the website
@@ -48,6 +46,7 @@ jobs:
           EOF
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
           install -m 755 "$RUNNER_TEMP/$engine" "$RUNNER_TEMP/puffin-godot"
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/puffin-bridge" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
           path: |
@@ -76,6 +75,7 @@ jobs:
         working-directory: website
         env:
           PUBLIC_PUFFIN_TRIALS: "1"
+          PUBLIC_GITHUB_URL: ${{ vars.PUBLIC_GITHUB_URL }}
           PUBLIC_DISCORD_URL: ${{ vars.PUBLIC_DISCORD_URL }}
           PUBLIC_X_URL: ${{ vars.PUBLIC_X_URL }}
         run: npm run build
@@ -110,8 +110,11 @@ jobs:
         shell: pwsh
         run: |
           $trialLog = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.log'
+          $stdout = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stderr'
           $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/PuffinBay-Trial.exe' `
-            -ArgumentList "--headless --audio-driver Dummy --log-file `"$trialLog`""
+            -ArgumentList @('--headless','--audio-driver','Dummy','--log-file',('"' + $trialLog + '"')) `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
             for ($check = 0; $check -lt 60; $check++) {
               if ((Test-Path -LiteralPath $trialLog) -and
@@ -119,9 +122,9 @@ jobs:
               if ($process.HasExited) { break }
               Start-Sleep -Seconds 1
             }
-            $log = Get-Content -LiteralPath $trialLog -Raw
+            $log = Get-Content -LiteralPath $trialLog,$stdout,$stderr -Raw
             Write-Output $log
-            if ($log -notmatch 'Puffin Bay island ready' -or $log -match 'SCRIPT ERROR') {
+            if (($log -join "`n") -notmatch 'Puffin Bay island ready' -or $log -match 'SCRIPT ERROR') {
               throw 'The standalone trial did not boot cleanly.'
             }
           } finally {
@@ -140,10 +143,10 @@ jobs:
       - name: Verify and boot the Mac download
         run: |
           ditto -x -k site/trial/mac/PuffinBay-Trial.zip "$RUNNER_TEMP/puffin-app"
-          app="$RUNNER_TEMP/puffin-app/PuffinBay-Trial.app"
+          app="$RUNNER_TEMP/puffin-app/Puffin Bay Trial.app"
           executable="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
           codesign --verify --deep --strict "$app"
-          lipo -verify_arch arm64 x86_64 "$executable"
+          lipo "$executable" -verify_arch arm64 x86_64
           log="$RUNNER_TEMP/puffin-mac-trial.log"
           "$executable" --headless --audio-driver Dummy >"$log" 2>&1 &
           pid=$!
