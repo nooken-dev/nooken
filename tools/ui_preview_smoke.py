@@ -939,20 +939,28 @@ frame.onload = () => {
       bay.go('guide-buttons',true)
       const recipes = [...doc.querySelectorAll('.guide-recipes button')]
       check(recipes.length===7,'Show each Paint preset')
-      const edge = win.getComputedStyle(doc.body).getPropertyValue('--button-outline').trim()
+      const paint = win.getComputedStyle(doc.body)
+      const edge = paint.getPropertyValue('--button-outline').trim()
+      const tileEdge = paint.getPropertyValue('--button-tile-outline').trim()
       const outlined = button => win.getComputedStyle(button).borderTopWidth === edge
-      check(edge==='1px' && recipes.every(outlined) &&
+      const tileOutlined = button => win.getComputedStyle(button).borderTopWidth === tileEdge
+      check(edge==='2px' && recipes.every(outlined) &&
             [...doc.querySelectorAll('.guide-page .chunk:disabled,.guide-page .round')].every(outlined),
             'Label, round and disabled buttons use the same outline')
+      const close = win.getComputedStyle(get('#close'))
+      check(close.borderRadius==='50%' && close.boxShadow.includes('inset') && close.boxShadow.includes(', rgba'),
+            'The stock close button is round and has a bottom bevel and shadow')
       press('guideJump:sink-motion')
       check(get('#sink-motion')===doc.activeElement, 'Guide opens the kitchen sink example')
       const focused = win.getComputedStyle(get('.state-grid .show-focus'))
-      check(focused.outlineStyle==='solid' && parseFloat(focused.outlineWidth)>parseFloat(edge),
+      check(focused.outlineStyle==='solid' && parseFloat(focused.outlineOffset)>0 &&
+            focused.outlineColor!==focused.borderTopColor,
             'Keyboard focus remains visible outside the button edge')
       bay.go('guide-fields',true)
-      check([...doc.querySelectorAll('.guide-page :is(.choice,.field,.switch)')].every(outlined) &&
+      check(tileEdge==='3px' && [...doc.querySelectorAll('.guide-page .choice')].every(tileOutlined) &&
+            [...doc.querySelectorAll('.guide-page :is(.field,.switch)')].every(outlined) &&
             get('.guide-page .choice[aria-pressed=true] .mark').getClientRects().length,
-            'Choices, pickers and switches share their outline and the selection keeps its mark')
+            'Choices have a stronger outline and the selection keeps its mark')
       bay.go('devices',true)
       if(get('.device-panel').hidden)get('[data-act="selectDevice:printer_camera"]').click()
       check(get('.device-panel .device-tools').outerHTML===tiles,'Guide and printer share the same tiles')

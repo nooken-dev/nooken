@@ -26,6 +26,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').repl
 const lineIcons={travel:'location',game:'island',style:'shirt',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',keypad:'keyboard',editor:'file',codex:'agent',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const badge=(k,alt='')=>badges[k]?`<img class="badge" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
+const hudShortcutArt=key=>gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
 function artTile(id){
     if(id==='printer')return `<img class="miniature" src="${gameData.printerPortrait}" alt="">`
@@ -43,7 +44,7 @@ const to=(id,label=name(id),ico='',type='')=>routeAvailable(id)?button(label,`da
 const act=(label,key,ico='',type='')=>button(label,`data-act="${key}"`,ico,type)
 const demo=(label,ico='',type='')=>button(label,`data-demo="${esc(label)}"`,ico,type)
 const actions=(...items)=>`<div class="actions">${items.join('')}</div>`
-const round=(attrs,label,ico)=>`<button class="round" ${attrs} aria-label="${esc(label)}">${glyph(ico)}</button>`
+const round=(attrs,label,ico)=>`<button class="round${ico==='close'?' round-close':''}" ${attrs} aria-label="${esc(label)}">${glyph(ico)}</button>`
 const hint=s=>s?`<p>${esc(s)}</p>`:''
 const card=(label,...items)=>`<section class="bay-card">${label?'<h3>'+esc(label)+'</h3>':''}${items.join('')}</section>`
 const sub=(label,info,tail='')=>`<div class="row bay-row"><div><strong>${esc(label)}</strong>${hint(info)}</div>${tail}</div>`

@@ -168,6 +168,10 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     var danger := U.button(row, "Discard", Callable(), U.DANGER_FILL, U.ACTIVE_INK)
     var large := U.button(row, "Long label ".repeat(12))
     var icon := U.round_btn(row, "close", "Close")
+    var choice := U.button(row, "Rain")
+    U.set_choice(choice, false)
+    var shortcut := U.round_btn(row, "camera", "Camera")
+    U.style_shortcut(shortcut, false)
     var badge := U.badge_button(row, "all_apps", "All apps", Callable(), U.COMPACT)
     var toggle := U.toggle(row, "Sound", false, Callable())
     var dropdown := U.dropdown(row, "Island")
@@ -175,7 +179,15 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     dropdown.add_item("Cove")
     dropdown.select(1)
     var face: StyleBoxFlat = action.get_theme_stylebox("normal")
-    _check(face.border_width_top == metrics.line_rule, "Use the stock button outline on an action")
+    _check(face.border_width_top == metrics.line_button, "Use the stock button outline on an action")
+    var close_face := icon.get_theme_stylebox("normal") as U.Surface
+    _check(close_face.corner_radius_top_left >= U.px(U.ACTION) / 2.
+        and close_face.shadow_offset.y == U.px(U.XXS) and U.px(close_face.bevel) == metrics.line_button_bevel
+        and icon.get_theme_stylebox("pressed").shadow_size == 0,
+        "Raise the round Close button at rest and flatten its shadow when pressed")
+    _check(choice.get_theme_stylebox("normal").border_width_top == metrics.line_button_tile
+        and shortcut.get_theme_stylebox("normal").border_width_top == metrics.line_button_tile,
+        "Use the same stronger outline for choices and HUD shortcuts")
     _check(action.custom_minimum_size == Vector2.ONE * U.px(U.ACTION) and
         large.custom_maximum_size.x == U.px(U.LIMIT) and large.tooltip_text == large.text,
         "Bound standalone button extents and preserve the full label")
@@ -190,7 +202,9 @@ space_lg = 18
 radius_control = 10
 icon_default = 28
 width_picker = 190
-line_rule = 2
+line_button = 3
+line_button_tile = 4
+line_button_bevel = 4
 line_focus = 3
 font_small = 16.5
 scroll_thumb = 8
@@ -222,10 +236,14 @@ action_bevel_blend = 0.6
         face.corner_radius_top_left == 5, "Update open row, padding and corners")
     for state in ["normal","hover","pressed","hover_pressed","disabled"]:
         _check(action.get_theme_stylebox(state).corner_radius_top_left == 5, "Keep the same shape in " + state)
-        _check(action.get_theme_stylebox(state).border_width_top == 2 and
-            toggle.get_theme_stylebox(state).border_width_top == 2 and
-            dropdown.get_theme_stylebox(state).border_width_top == 2,
+        _check(action.get_theme_stylebox(state).border_width_top == 3 and
+            toggle.get_theme_stylebox(state).border_width_top == 3 and
+            dropdown.get_theme_stylebox(state).border_width_top == 3,
             "Update action, switch and picker together in " + state)
+    _check(icon.get_theme_stylebox("hover").border_width_top == 3 and U.px(close_face.bevel) == 4
+        and choice.get_theme_stylebox("normal").border_width_top == 4
+        and shortcut.get_theme_stylebox("normal").border_width_top == 4,
+        "Update open Close, choice and shortcut styles when the shared metrics reload")
     var ring := action.get_theme_stylebox("focus") as StyleBoxFlat
     _check(ring.border_width_top == 3 and ring.expand_margin_top == 6, "Keep one stroke clear around focus")
     _check(ring.corner_radius_top_left - ring.expand_margin_left == face.corner_radius_top_left,
@@ -240,16 +258,20 @@ action_bevel_blend = 0.6
     while action.custom_minimum_size.y != metrics.button_action and Time.get_ticks_msec() < deadline:
         await create_timer(.05,true,false,true).timeout
     _check(face.corner_radius_top_left == metrics.radius_control, "Removing the patch restores live defaults")
-    _check(_save_patch(patch, """[ui.sizing]
+    _check(_save_patch(patch, """[ui.metrics]
+line_rule = 1
+[ui.sizing]
 icon_scale = 1.3
 control_scale = 0.8
-"""), "Save large artwork and small controls")
+"""), "Save large artwork, small controls and the legacy outline")
     deadline = Time.get_ticks_msec() + 6000
     while badge.custom_minimum_size.x == metrics.button_compact and Time.get_ticks_msec() < deadline:
         await create_timer(.05,true,false,true).timeout
     var art := badge.get_theme_constant("icon_max_width")
     _check(art > 0 and art * sqrt(2.) <= badge.custom_minimum_size.x,
         "Keep all four artwork corners inside a compact circular button when icon scale grows")
+    _check(close_face.border_width_top == 1 and shortcut.get_theme_stylebox("normal").border_width_top == 1,
+        "A legacy line rule still styles actions and shortcut tiles")
     DirAccess.remove_absolute(patch)
     deadline = Time.get_ticks_msec() + 6000
     while badge.custom_minimum_size.x != metrics.button_compact and Time.get_ticks_msec() < deadline:

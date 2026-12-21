@@ -130,7 +130,8 @@ METRICS = {
     "hud-catalog-tile": "ROW_LG", "hud-catalog-compact": "EDIT_TALL",
     "icon-gap": "SM", "card-corner": "R_CARD", "meter-corner": "R_TRACK",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
-    "button-outline": "RULE", "button-depth": "XXS", "shortcut-depth": "XS",
+    "rule": "RULE", "button-outline": "BUTTON_OUTLINE", "button-tile-outline": "BUTTON_TILE_OUTLINE",
+    "button-bevel-height": "BUTTON_BEVEL", "button-depth": "XXS", "shortcut-depth": "XS",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
     "control-corner": "R_CONTROL", "chip-corner": "R_CHIP", "launcher-inset": "XL", "launcher-header-gap": "GAP",
     "tooltip-corner": "R_SMALL", "tooltip-inset": "MD", "tooltip-pad": "SM", "tooltip-type": "SMALL",
@@ -374,6 +375,8 @@ def metric_variables(stock, overrides=None):
 
     def value(token):
         key, default, *_ = stock["metrics"][token]
+        if token in {"BUTTON_OUTLINE", "BUTTON_TILE_OUTLINE", "BUTTON_BEVEL"}:
+            default = overrides.get("line_rule", default)
         return overrides.get(key, default)
 
     return {name: f"{value(token)}px" for name, token in tokens.items()} | {
@@ -671,6 +674,7 @@ def game_data(stock):
         "watchMetrics": gd_literal(source(ISLAND / "plugins/watch/watch_readings.gd"), "HUD_METRICS"),
         "watchDefaultMetrics": preferences["watch"]["hud_metrics"],
         "shortcuts": preferences["hud_shortcuts"], "animation": preferences["hud_animation"],
+        "hudControlSymbols": gd_literal(source(ISLAND / "ui/hud_shortcut_catalog.gd"), "CONTROL_SYMBOLS"),
         "workCornersEnabled": game_settings["plugins"]["work_corners_enabled"],
         "presets": gd_literal(source(ISLAND / "plugins/work_corners/workspaces.gd"), "PRESETS"),
     }

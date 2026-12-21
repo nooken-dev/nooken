@@ -151,8 +151,15 @@ icon_badge = 56
 icon_emblem = 64
 
 # Line
-# Button outlines and bevels, thin borders, and dividers (1 to 2).
+# An explicit local or theme value also styles buttons where it omits a newer button metric.
+# Thin borders and dividers (1 to 2).
 line_rule = 1
+# Outlines for raised actions, round buttons and switches (1 to 4).
+line_button = 2
+# Outlines for choice tiles, icon tabs, HUD shortcuts and pocket slots (1 to 5).
+line_button_tile = 3
+# Height of the bottom bevel inside a raised button, in pixels (0 to 5).
+line_button_bevel = 3
 # Focus and hover outlines (1 to 4).
 line_focus = 2
 # Selected outlines (2 to 5).

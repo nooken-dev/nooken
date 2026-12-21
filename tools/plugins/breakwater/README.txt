@@ -1,4 +1,4 @@
-Breakwater 1.1.0
+Breakwater 1.1.1
 
 Breakwater gives Puffin Bay the look of a coastal chart station. It uses
 oyster and slate surfaces, marine action and focus colors, amber and clay

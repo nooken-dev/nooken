@@ -1017,11 +1017,13 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
     var action: bool = bg in ACTION_FILLS
     var raised: bool = action or bg in [PAPER,FOG] or _card_fill(bg)
     var book_tab := c.has_meta(&"tab_title")
+    var shadowed: bool = not book_tab and (depth or action or (raised and component == "button.close"))
     if line == null:
-        if _border(edge).a > 0.: line = RULE
-        elif raised:
+        if raised:
+            line = BUTTON_OUTLINE
+            if _border(edge).a == 0.: edge = ACTIVE_OUTLINE if action else CONTROL_OUTLINE
+        elif _border(edge).a > 0.:
             line = RULE
-            edge = ACTIVE_OUTLINE if action else CONTROL_OUTLINE
     var lip: Variant = BUTTON_LIP
     if bg in [ACTIVE]:
         lip = ACTIVE_LIP
@@ -1037,8 +1039,8 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
         var border: Variant = &"quiet_outline" if action and state == "disabled" else edge
         var style := _component_face(fill,radius,padding,0,border,line,themed,part,state,bg)
         if raised:
-            _bevel(style,BUTTON_LIP if state == "disabled" else lip,SELECT if book_tab else RULE,themed)
-        if state in ["normal","hover"] and (depth or action) and not book_tab:
+            _bevel(style,BUTTON_LIP if state == "disabled" else lip,BUTTON_BEVEL,themed)
+        if shadowed and state in ["normal","hover"]:
             _shadow(style,depth if depth else XXS,FRAME_SHADOW,themed)
         c.add_theme_stylebox_override(state,style)
     for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
@@ -1103,12 +1105,13 @@ static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
 
 static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE) -> void:
     style_button(c,ACTIVE if selected else bg,ACTIVE_INK if selected else INK,
-        radius,0,ACTIVE_OUTLINE if selected else CONTROL_OUTLINE,true,RULE,XS)
+        radius,0,ACTIVE_OUTLINE if selected else CONTROL_OUTLINE,true,BUTTON_TILE_OUTLINE,XS)
 
 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
         size: Variant = ACTION, bg: Variant = FOG, fg: Variant = INK, themed := true) -> Button:
-    var c := button(p,"",action,bg,fg,key,size,0,R_FRAME,BODY,themed)
+    var part := "button.close" if key == "close" else ""
+    var c := button(p,"",action,bg,fg,key,size,0,R_FRAME,BODY,themed,part)
     # Ink and badges already carry mipmaps. Sample them like U.texture does,
     # including when an illustrated icon is assigned after construction.
     c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -1159,7 +1162,7 @@ static func set_category(c: Button, active: bool) -> void:
         c.set_meta(&"tab_active",active)
         var ink := ACTIVE_INK if active else INK
         style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,0,ACTIVE_OUTLINE if active else FRAME_RIM,
-            true,SELECT,0,"navigation.selected" if active else "navigation")
+            true,BUTTON_TILE_OUTLINE,0,"navigation.selected" if active else "navigation")
         # A strip the width of LG tucks behind the sheet. Center the symbol
         # on the visible tab and leave the sheet in front of the focus ring.
         for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
@@ -1182,7 +1185,7 @@ static func set_category(c: Button, active: bool) -> void:
 static func set_choice(c: Button, active: bool, show_check := true) -> void:
     var ink := ACTIVE_INK if active else INK
     style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,SM,ACTIVE_OUTLINE if active else CONTROL_OUTLINE,
-        true,RULE,XXS,"choice.selected" if active else "choice")
+        true,BUTTON_TILE_OUTLINE,XXS,"choice.selected" if active else "choice")
     c.accessibility_name = c.text + (", selected" if active else "")
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),ink)
     var mark := c.get_node_or_null("ChoiceMark") as Panel
@@ -1239,12 +1242,12 @@ static func set_toggle(c: Button, on: bool) -> void:
     c.accessibility_name = str(c.get_meta(&"setting_title")) + " · " + words
     var ink: Variant = background.bind(PAPER).unbind(1) if on else INK
     var part := "toggle.on" if on else "toggle"
-    style_button(c,HEADING_INK if on else &"settings.switch_idle",ink,R_FRAME,GAP,CONTROL_OUTLINE,true,RULE,0,part)
+    style_button(c,HEADING_INK if on else &"settings.switch_idle",ink,R_FRAME,GAP,CONTROL_OUTLINE,true,BUTTON_OUTLINE,0,part)
     var hover := &"settings.switch_on_hover" if on else &"settings.switch_off_hover"
-    c.add_theme_stylebox_override("hover",plate(hover,R_FRAME,GAP,0,0,CONTROL_OUTLINE,RULE,true,part,"hover"))
+    c.add_theme_stylebox_override("hover",plate(hover,R_FRAME,GAP,0,0,CONTROL_OUTLINE,BUTTON_OUTLINE,true,part,"hover"))
     var face := plate(PAPER if on else foreground.bind(SOFT).unbind(1),R_FRAME,0,0,0,&"quiet_outline",0,true,
         "toggle_thumb.on" if on else "toggle_thumb") as Surface
-    _bevel(face,FRAME_SHADOW,RULE)
+    _bevel(face,FRAME_SHADOW,BUTTON_BEVEL)
     thumb.add_theme_stylebox_override("panel",face)
     if thumb.has_meta(&"slide"):
         var previous: Tween = thumb.get_meta(&"slide")

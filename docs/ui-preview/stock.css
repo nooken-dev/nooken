@@ -46,7 +46,7 @@ body[data-view=config] #stock-results{padding-inline:var(--library-tight)}
 .bay-page .stock-section[data-cluster] h3{font-size:var(--settings-lead);font-weight:var(--button-weight);line-height:1.45}
 .stock-section header p{margin:0;font-size:var(--library-caption);font-weight:var(--picker-weight);overflow-wrap:anywhere}
 .bay-page .stock-item{gap:var(--library-pad);overflow-clip-margin:var(--icon-gap);contain-intrinsic-size:auto 99px;container-type:inline-size}
-.bay-page .stock-item+.stock-item{padding-top:var(--library-gap);border-top:var(--button-outline) solid var(--divider)}
+.bay-page .stock-item+.stock-item{padding-top:var(--library-gap);border-top:var(--rule) solid var(--divider)}
 .bay-page .stock-item .stock-line{gap:var(--icon-gap);align-items:center}
 .stock-key,.stock-value{display:flex;align-items:center;min-width:0;gap:var(--icon-gap);max-width:100%}
 .stock-key b{font-size:var(--library-body);font-weight:var(--button-weight);min-width:0;line-height:1.45}

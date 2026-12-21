@@ -13,7 +13,7 @@
   /* BAY_LIGHT */
   /* BAY_METRICS */
   --deep:#18453f; --mark-outline:var(--paper);
-  --button-bevel:calc(-1 * var(--button-outline));
+  --button-bevel:calc(-1 * var(--button-bevel-height));
   --fold-press:#e3d2b4;
   --press-time:70ms; --hover-time:120ms; --change-time:160ms; --progress-time:180ms;
   --enter-time:170ms; --exit-time:110ms; --page-time:180ms; --scene-time:240ms;
@@ -73,12 +73,13 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 .rail{position:absolute;right:100%;width:53px;top:14px;bottom:14px;display:flex;flex-direction:column;gap:3px}
 /* Keep the tab under the spine. Only its sibling label sits above the page. */
 .rail-slot{position:relative;flex:1;min-height:0}
-.rail button{position:absolute;top:0;left:0;height:100%;width:73px;min-height:0;border:3px solid var(--rim);border-radius:17px 0 0 18px;background:var(--button-face);box-shadow:inset 0 -4px var(--button-lip);padding-right:17px;transition-property:transform,background-color}
+.rail button{position:absolute;top:0;left:0;height:100%;width:73px;min-height:0;border:var(--button-tile-outline) solid var(--rim);border-radius:17px 0 0 18px;background:var(--button-face);box-shadow:inset 0 var(--button-bevel) var(--button-lip);padding-right:17px;transition-property:transform,background-color}
 .rail .sym{width:26px;height:26px}
 .rail button:is([aria-current],:focus-visible,:hover,.padfocus){transform:translateX(-8px)}
-.rail button[aria-current]{background:var(--active);color:var(--active-ink);border-color:var(--active-outline);box-shadow:inset 0 -4px var(--active-lip)}
+.rail button[aria-current]{background:var(--active);color:var(--active-ink);border-color:var(--active-outline);box-shadow:inset 0 var(--button-bevel) var(--active-lip)}
 /* Only the tabs sit directly over the sky and need an outer keyline. */
-.dark .rail button[aria-current]{box-shadow:inset 0 -4px var(--active-lip),0 0 0 2px var(--deep)}
+.dark .rail button[aria-current]{box-shadow:inset 0 var(--button-bevel) var(--active-lip),0 0 0 var(--outline) var(--deep)}
+.rail button:active,.dark .rail button[aria-current]:active{box-shadow:none}
 .rail button:not([aria-current]):is(:hover,:focus-visible,.padfocus){background:var(--hover-fill)}
 .rail-label{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(0,-50%);opacity:0;visibility:hidden;pointer-events:none;z-index:3;background:var(--rim);color:var(--key);border-radius:12px;white-space:nowrap;padding:10px 14px;font:900 16px var(--body);transition:transform var(--hover-time) var(--quint),opacity var(--exit-time) var(--quart),visibility var(--exit-time)}
 .rail button:is(:hover,:focus-visible,.padfocus)+.rail-label{visibility:visible;opacity:1;transform:translate(0,-50%)}
@@ -97,6 +98,7 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 }
 .chunk,.round,.field{border:var(--button-outline) solid var(--control-outline);background:var(--paint-fill);box-shadow:inset 0 var(--button-bevel) var(--button-lip);padding:0 calc(var(--button-inset) - var(--button-outline)) var(--outline);font-size:var(--button-size)}
 .round{padding:0 0 2px}
+:is(#close,.round-close):where(:enabled:not([aria-disabled=true],:active)){box-shadow:inset 0 var(--button-bevel) var(--button-lip),var(--button-shadow)}
 .field[data-pick]{min-width:min(var(--picker-width),100%);min-height:var(--picker-height);padding-inline:var(--picker-inset);border-radius:var(--small-corner);font-size:var(--tooltip-type);font-weight:var(--picker-weight)}
 .entry:where(:enabled:not([aria-disabled=true],.picked)):hover{background:var(--hover-fill)}
 :is(.chunk,.round,.field,.choice,.switch):is(:disabled,[aria-disabled=true]){background:color-mix(in srgb,var(--disabled-face) var(--disabled-opacity),transparent);box-shadow:none;color:var(--disabled-ink)}
@@ -112,6 +114,7 @@ h3+p,.row p{margin-top:4px}
 .block+.block{margin-top:22px}
 .block+.ruled{border-top:2px dashed var(--seam);padding-top:19px}
 .choice,.sink-jumps .chunk{min-width:0;min-height:52px;display:flex;background:var(--paint-fill);border:var(--button-outline) solid var(--control-outline);border-radius:17px;box-shadow:inset 0 var(--button-bevel) var(--button-lip),var(--button-shadow);padding:6px 4px 8px}
+.choice{border-width:var(--button-tile-outline)}
 .chunk.cancel{--action-fill:var(--cancel-fill)}
 .chunk.danger{--action-fill:var(--danger-fill)}
 .chunk:is(.cancel,.danger){--action-lip:color-mix(in srgb,var(--action-fill),var(--active-ink) var(--action-bevel-blend))}

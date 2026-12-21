@@ -319,7 +319,7 @@ func _appearance() -> void:
             panel != null and panel.bg_color == U.background(U.PAPER) and panel.border_color == U.background(U.FRAME_RIM),
             "Switching to " + mode + " repaints the open sheet and its outline")
         check(selected != null and selected.bg_color == U.background(U.ACTIVE) and
-            selected.border_width_top == U.px(U.RULE) and selected.border_color == U.color(U.ACTIVE_OUTLINE) and
+            selected.border_width_top == U.px(U.BUTTON_TILE_OUTLINE) and selected.border_color == U.color(U.ACTIVE_OUTLINE) and
             mark != null and mark.is_visible_in_tree(),
             "The chosen appearance has the accent face, accent outline and checkmark in " + mode)
         await _snap("appearance-" + mode)
