@@ -2,6 +2,8 @@ extends RefCounted
 
 const WINDOWS := "windows"
 const DIVIDER := "divider"
+const SPLITTER := "splitter"
+const SEPARATORS := [DIVIDER, SPLITTER]
 const APP := "app:"
 const HIDDEN_APP := "hide:"
 const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "audio", "system", "pip", "watch", "focus", DIVIDER, "layout", "island"]
@@ -17,6 +19,7 @@ const CONTROLS := {
     "layout": ["Layout", "dwindle"],
     "island": ["Return to island", "island"],
     DIVIDER: ["Divider", "divider"],
+    SPLITTER: ["Splitter", "split"],
 }
 
 static func clean(entries: Array) -> Array[String]:
@@ -24,7 +27,7 @@ static func clean(entries: Array) -> Array[String]:
     var seen := {}
     for entry: Variant in entries:
         if not entry is String: continue
-        if entry == DIVIDER:
+        if entry in SEPARATORS:
             result.append(entry)
             continue
         var key: String = "new" if entry=="find" else entry

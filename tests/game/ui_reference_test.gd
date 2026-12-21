@@ -441,20 +441,40 @@ func _workspaces() -> void:
         if not strip:
             check(false,"The workspace strip is visible on the dock")
             return
-        check(strip.get_child_count()==2 and strip.has_node("Workspace1") and not dock.menu and
+        check(strip.get_child_count()==1 and strip.has_node("Workspace1") and not dock.menu and
             root.get_visible_rect().encloses(strip.get_global_rect()),
-            "An empty desktop shows one workspace and a menu chevron at %s in %s" % [root.size,appearance])
+            "An empty desktop shows only one workspace at %s in %s" % [root.size,appearance])
         var current := strip.get_node_or_null("Workspace1") as Button
         var surface := current.get_theme_stylebox("normal") as StyleBoxFlat if current else null
-        check(surface and surface.bg_color.a==0. and current.size.x<=U.px(U.MINI) and
-            current.accessibility_name.ends_with(", active"), "The active workspace is a compact, unfilled control")
+        check(surface and surface.bg_color.a==0. and surface.border_color==U.color(&"desktop.dock_workspace_outline") and
+            current.accessibility_name.contains(", active"), "The active workspace has a gold outline and transparent fill")
+        check(dock.bar.find_child("NewWindow",true,false)!=null,"An empty computer offers the Launcher button")
+        var hud_y: float = game.ui.shortcut_margin(true).y + U.control_size(game.ui.shortcut_side())*.5
+        check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1.,"The top dock shares the HUD shortcut centerline")
         await _snap("workspace-strip-"+appearance)
+        space.set_dock_position("bottom")
+        await create_timer(.3).timeout
+        hud_y = dock.size.y-game.ui.shortcut_margin(false).y-U.control_size(game.ui.shortcut_side(false))*.5
+        check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1. and
+            game.ui.quickbar.get_rect().end.y<=dock.bar.position.y,"The bottom dock aligns with shortcuts and fits below the pockets")
+        await _snap("workspace-bottom-"+appearance)
+        space.set_dock_items(["splitter","workspace","splitter","windows","splitter","new","splitter","island","splitter"])
+        await process_frame
+        var first := dock.bar.find_child("DockGroup2",true,false) as Control
+        var next := dock.bar.find_child("DockGroup5",true,false) as Control
+        check(first and next and first.get_global_rect().end.x<next.get_global_rect().position.x and
+            not dock.bar.find_child("DockGroup3",true,false),"Splitters make separate contours and skip empty groups")
+        space.set_dock_items(null)
         await keyboard(KEY_5,false,false,true)
         await create_timer(.3).timeout
+        check(absf(dock.size.y-dock.bar.get_rect().end.y-dock._app_margin)<=1.,"App views move the bottom dock to its configured inset")
+        space.set_dock_position("top")
+        await create_timer(.3).timeout
+        check(absf(dock.bar.position.y-dock._app_margin)<=1.,"App views move the top dock to its configured inset")
         strip = dock.bar.find_child("WorkspaceStrip",true,false)
-        check(space.pages.current()==5 and space.showing and not game.mode and strip.has_node("Workspace5") and strip.get_child_count()==2,
+        check(space.pages.current()==5 and space.showing and not game.mode and strip.has_node("Workspace5") and strip.get_child_count()==1,
             "Opening an empty workspace shows only its number without opening a panel")
-        if not await _dock_press(dock,"SwitchComputer") or not await _dock_press(dock,"NameWorkspace"): return
+        if not await _dock_press(dock,"Workspace5") or not await _dock_press(dock,"NameWorkspace"): return
         var field := dock.menu.find_child("WorkspaceName",true,false) as LineEdit
         check(field.has_focus() and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
             "The workspace name editor fits and focuses its field")

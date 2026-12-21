@@ -318,7 +318,8 @@ func run_desks():
     await keyboard(KEY_L,true)
     await pause(.3)
     check(feeds.active==chrome and feeds.info(chrome).token==token and space.all_windows().size()==1,"Ctrl + L on the island reuses this desk's chosen browser")
-    if not await tap_named(space,"NewWindow"):return
+    game.open("launcher")
+    await process_frame
     await type_query("firefox")
     await keyboard(KEY_ENTER,false,true)
     var firefox := await ready_slot("firefox","shore")
@@ -334,7 +335,8 @@ func run_desks():
     await pause(.5)
     check(space.views[firefox].visible and space.views[chrome].visible,"The two browsers tile together")
     await shot("browsers")
-    if not await tap_named(space,"NewWindow"):return
+    game.open("launcher")
+    await process_frame
     # A background worker can finish while the launcher is open. That
     # refreshes the shelf, and should leave the current choice untouched.
     var finder = game.modules.quick_find

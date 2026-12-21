@@ -103,7 +103,7 @@ func run_desks():
     await chord(KEY_L,prefix)
     await pause(.3)
     check(space.layout_name == "niri","Super+L cycles from Tiled to Niri")
-    if not await tap_named(space,"SwitchComputer") or not await tap_named(space,"WindowSettings"): return
+    if not await tap_named(space,"Workspace%d" % space.pages.current()) or not await tap_named(space,"WindowSettings"): return
     if not await tap_named(game.ui,"DefaultNiri") or not await tap_named(game.ui,"UseDefaultLayout"): return
     check(space.default_layout() == "niri" and space.follows_default,
         "Settings supports Niri as the inherited desktop default")
@@ -217,7 +217,7 @@ func check_dock_visibility(id: int) -> void:
         "Auto-hide reveals at the selected bottom edge too")
 
 func check_dock_customization(id: int) -> void:
-    if not await tap_named(space, "SwitchComputer") or not await tap_named(space, "CustomizeDock"): return
+    if not await tap_named(space, "Workspace%d" % space.pages.current()) or not await tap_named(space, "CustomizeDock"): return
     var bar: Control = space.dock.bar
     await pause(.6)
     check(bar.is_visible_in_tree() and space.dock.visibility_mode == "auto_hide",
@@ -228,7 +228,7 @@ func check_dock_customization(id: int) -> void:
         "The live preview moves to the top before closing the editor")
     if not await tap_named(game.ui, "dock_position1"): return
     check(db.prefs("settings").get("dock_position") == "bottom", "The dock editor saves the selected edge")
-    var find_preview: Control = bar.find_child("NewWindow", true, false)
+    var find_preview: Control = space.dock.active_workspace_button()
     if find_preview:
         await click(find_preview)
         check(game.mode == "dock_settings", "Clicking the dock preview leaves the editor open")
@@ -250,14 +250,14 @@ func check_dock_customization(id: int) -> void:
         "A running app can move ahead of other dock controls and saves its position")
     var find_button: Control = bar.find_child("NewWindow", true, false)
     var task: Control = bar.find_child("Window%d" % id, true, false)
-    check(bar.is_visible_in_tree() and task and find_button and task.global_position.x < find_button.global_position.x
+    check(bar.is_visible_in_tree() and task and not find_button
         and bar.global_position.y > root.get_visible_rect().get_center().y
         and not bar.find_child("DockSystemTray", true, false),
         "The live preview applies order, hidden controls, and bottom placement")
     await check_dock_dividers(shown, hidden, bar)
 
     if not await tap_named(game.ui, "DoneDockSettings"): return
-    if not await tap_named(space, "SwitchComputer") or not await tap_named(space, "CustomizeDock"): return
+    if not await tap_named(space, "Workspace%d" % space.pages.current()) or not await tap_named(space, "CustomizeDock"): return
     shown = game.ui.find_child("ShownDockItems", true, false)
     hidden = game.ui.find_child("HiddenDockItems", true, false)
     editor = shown.find_child("DockItem_app_editor", true, false)
@@ -300,7 +300,7 @@ func check_dock_dividers(shown: ScrollContainer, hidden: ScrollContainer, bar: C
     var first := app_item.get_global_rect().position + Vector2(50, 6)
     await drag_dock(add, first)
     var entries: Array = db.prefs("settings").get("dock_items", [])
-    var preview_row := bar.get_child(0)
+    var preview_row := bar.find_child("DockGroup1",true,false).get_child(0)
     check(entries.slice(0, 3) == ["divider", "app:editor", "new"] and entries.count("divider") == 4
         and str(preview_row.get_child(0).name).begins_with("Divider"),
         "Drag in another divider at the start and see it on the dock immediately")

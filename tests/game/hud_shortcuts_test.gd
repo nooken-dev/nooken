@@ -463,7 +463,7 @@ func check_dock(slot: int) -> void:
     check(dock.menu and dock.menu.find_children("*","Button",true,false).size()==4
         and dock.menu.find_child("NiriWindows",true,false)!=null,"Layout only shows the four layouts")
     await keyboard(KEY_ESCAPE)
-    await click(dock.bar.find_child("SwitchComputer",true,false))
+    await click(dock.active_workspace_button())
     var settings: Control = dock.menu.find_child("WindowSettings", true, false) if dock.menu else null
     if not settings:
         check(false, "Window defaults opens from the computer switcher")

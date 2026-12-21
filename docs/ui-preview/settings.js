@@ -244,7 +244,7 @@ register('dock_settings_stock','Customize dock defaults','sliders',()=>stockPage
 screens.get('window_settings_stock').title='Window layout'
 screens.get('dock_settings_stock').title='Customize dock'
 const dockRoutes={workspace:'projects',windows:'windows',new:'launcher',audio:'sound_sources',system:'system_panel',
-  pip:'pip_activity',watch:'stats',focus:'focus_mode',layout:'window_settings',island:'hud',divider:'divider'}
+  pip:'pip_activity',watch:'stats',focus:'focus_mode',layout:'window_settings',island:'hud',divider:'divider',splitter:'splitter'}
 const dockIds=gameData.dock.items.flatMap(id=>dockRoutes[id]||id.startsWith('app:')&&id.slice(4)||[])
 // This sample desktop has a printer and a watch paired. The network pendant can be added in Edit HUD.
 const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}
@@ -253,8 +253,8 @@ const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
 const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','board','style','media','desktop']
-const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island',divider:'Divider'}
-const dockItemTips={windows:'Open windows from apps without their own dock position.',sound_sources:'Appears when an app has a sound source.',pip_activity:'Appears during Pip activity or when replies are waiting.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.'}
+const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island',divider:'Divider',splitter:'Splitter'}
+const dockItemTips={windows:'Open windows from apps without their own dock position.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',pip_activity:'Appears during Pip activity or when replies are waiting.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
 const shortcutName=id=>widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',projects:'Work corners',media:'Now playing'})[id]||name(id)
 const dockName=id=>id==='projects'&&!routeAvailable(id)?'Workspaces':dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
@@ -269,7 +269,7 @@ const originalHiddenDockApps=gameData.dock.items.filter(id=>id.startsWith('hide:
 let dockDrag,hiddenDockApps=new Set(originalHiddenDockApps),dockItemsEdited=false
 const runningDockApp=()=>deskWindow().state==='closed'?'':deskTask()
 const dockApp=id=>id&&!Object.hasOwn(dockNames,id)
-const dockItemSymbols={projects:'laptop',windows:'grid',window_settings:'dwindle',hud:'island'}
+const dockItemSymbols={projects:'laptop',windows:'grid',window_settings:'dwindle',hud:'island',splitter:'split'}
 function shownDockItems(){
   const shown=[...lists.dock],app=runningDockApp(),fallback=shown.indexOf('windows')
   if(app&&fallback>=0&&!shown.includes(app)&&!hiddenDockApps.has(app))shown.splice(fallback,0,app)
@@ -284,14 +284,15 @@ function dockItem(id,index,shown,count){
       editorAction(`showDock:${id}`,'Show '+label,'plus')}</div>`
 }
 register('dock_settings','Customize dock','sliders',()=>{
-  const shown=shownDockItems(),hidden=[...new Set([...Object.keys(dockNames).filter(id=>id!=='divider'),...hiddenDockApps,runningDockApp()])]
+  const separators=['divider','splitter']
+  const shown=shownDockItems(),hidden=[...new Set([...Object.keys(dockNames).filter(id=>!separators.includes(id)),...hiddenDockApps,runningDockApp()])]
     .filter(id=>id&&!shown.includes(id))
-  const divider=button('Divider','data-act="showDock:divider" draggable="true" data-dock-hidden="divider" aria-label="Add divider" data-tooltip="Drag to place a divider, or click to add one at the end."','plus')
+  const separatorButtons=separators.map(id=>button(dockName(id),`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
   const lane=(key,label,header,items)=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
     <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div></section>`
   return `<div class="desktop-settings-page dock-editor-page">${dockPosition()}<div class="editor-lanes">
     ${lane('shown','On the dock','<small>Left to right</small>',shown.map((id,i)=>dockItem(id,i,true,shown.length)).join(''))}
-    ${lane('hidden','Hidden',divider,hidden.map(id=>dockItem(id,0,false)).join(''))}</div>
+    ${lane('hidden','Hidden',separatorButtons,hidden.map(id=>dockItem(id,0,false)).join(''))}</div>
     <footer class="settings-footer">${button('Reset items',`data-act="restoreDock" ${dockItemsEdited?'':'disabled'}`,'undo')}${hint('Drag to show, hide or reorder.')}${act('Done','back','check','primary')}</footer></div>`
 })
 function redrawDockEditor(focus=''){

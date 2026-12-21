@@ -1280,7 +1280,9 @@ position = "top"
 # Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
 # "windows" shows open windows for unlisted apps. Use "app:<kind>" to place an app's open windows (for example "app:chrome"),
 # or "hide:<kind>" to hide that app's windows from the dock. Use "divider" as often as needed, including at either end.
-# "new" opens the Launcher. Older lists can still use "find" for the same control.
+# "splitter" starts another outlined dock group. Repeat it to create more groups.
+# "new" opens the Launcher and appears only when the current computer has no open apps.
+# Older lists can still use "find" for the same control.
 # The first entry for each other control or app wins. Unknown controls are ignored.
 # The dock switches to icons and then allows horizontal scrolling as it fills.
 # Sound, Pip, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
@@ -1289,8 +1291,11 @@ items = ["workspace", "divider", "windows", "new", "divider", "audio", "system",
 # and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
 # The dimensions below use canvas pixels and update the dock on save.
-# HUD spacing · Padding between the dock and its screen edge in canvas pixels, from 0 to 48 (default 18). Updates on save.
-edge_margin_px = 18.0
+# HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. Negative values align with the HUD shortcut row (default -1). Updates on save.
+edge_margin_px = -1.0
+# HUD spacing · App-view distance from the selected edge in canvas pixels, from 0 to 96 (default 6). Updates on save.
+# The dock moves between these two positions using the HUD exit and return durations.
+app_edge_margin_px = 6.0
 # Height of dock cells, from 28 to 64 (default 42).
 item_size_px = 42
 # Vertical space around dock cells, from 0 to 18 (default 7).

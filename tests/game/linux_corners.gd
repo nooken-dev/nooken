@@ -204,7 +204,7 @@ func seek(terms: String, section := "All") -> Dictionary:
     return finder.results[0] if finder.results else {}
 
 func from_dock(owner: String):
-    if not await tap_named(space,"SwitchComputer"): return
+    if not await tap_named(space,"Workspace%d" % space.pages.current()): return
     for btn in space.dock.menu.find_children("*","Button",true,false):
         if btn.get_meta("computer","?") == owner:
             await click(btn)
@@ -740,7 +740,8 @@ func prepare_restore():
         return
     space.attach(existing[0].token)
     await pause(.4)
-    if not await tap_named(space,"NewWindow"):return
+    game.open("launcher")
+    await process_frame
     await type_query("firefox")
     await keyboard(KEY_ENTER,false,true)
     var second:=await ready_slot("firefox","shore")

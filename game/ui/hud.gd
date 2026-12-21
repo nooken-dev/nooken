@@ -283,17 +283,18 @@ func dock_clearance() -> float:
     if not _dock_bounds.has_area(): return 0.
     return _dock_bounds.end.y if _dock_top else play.size.y - _dock_bounds.position.y
 
+func bottom_dock_visible() -> bool:
+    return not _dock_top and _dock_bounds.has_area()
+
 
 func hud_gap(key: String, automatic: StringName) -> Variant:
     var value := Config.integer("ui.hud",key,-1,-1,32)
     return automatic if value < 0 else value
 
 
-func hud_margin(key: String, bottom := false) -> float:
+func hud_margin(key: String, _bottom := false) -> float:
     var value := Config.integer("ui.hud",key,-1,-1,128)
     if value >= 0: return U.scaled(value,"spacing")
-    # Keep the original, tighter spacing above a bottom dock for automatic margins.
-    if bottom and not _dock_top and _dock_bounds.has_area(): return maxf(0.,EDGE_MARGIN - 11.)
     return EDGE_MARGIN
 
 
@@ -345,12 +346,16 @@ func shortcut_space(top: bool, second_band := false) -> Rect2:
         safe_height -= U.px(U.DENSE)
     else:
         if quickbar.visible:
-            if second_band or _stack_above_pockets(margin.x):
+            if second_band or (_stack_above_pockets(margin.x) and not bottom_dock_visible()):
                 edge = maxf(edge,play.size.y - quickbar.position.y + gap)
                 if _held.visible: left = maxf(left,_held.get_rect().end.x + gap)
-            else: left = maxf(left,quickbar.get_rect().end.x + gap)
+            elif not bottom_dock_visible(): left = maxf(left,quickbar.get_rect().end.x + gap)
         if widgets.visible: left = maxf(left,widgets.get_rect().end.x + gap)
-        if not _dock_top: safe_height -= dock_clearance()
+        if bottom_dock_visible():
+            if second_band:
+                edge = maxf(edge,dock_clearance()+gap)
+            else:
+                left = maxf(left,_dock_bounds.end.x+gap)
     var extent := Vector2(maxf(1.,right - left),maxf(1.,safe_height - edge))
     var y := edge if top else play.size.y - edge - extent.y
     return Rect2(Vector2(left,y),extent)
@@ -384,17 +389,14 @@ func composed_shortcut_space(top: bool) -> Rect2:
 
 func arrange_hud() -> void:
     var top := 0.
-    var bottom := 0.
     if _dock_bounds.has_area():
         if _dock_top:
             var gap := U.px(U.SNUG)
             for child: Control in play_top.get_children():
                 if not child.visible or not child.get_rect().grow(gap).intersects(_dock_bounds): continue
                 top = maxf(top, _dock_bounds.end.y + gap - child.position.y)
-        else:
-            bottom = dock_clearance()
     # A centred dock can share the edge with corner controls when their bounds allow it.
-    play_motion.reserve_edges(Vector2(top,bottom))
+    play_motion.reserve_edges(Vector2(top,0.))
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
@@ -531,6 +533,8 @@ func place_settings(pinned: bool) -> void:
 
 func _position_quickbar() -> void:
     quickbar.position.y = play.size.y - hud_margin("quickbar_margin_bottom_px",true) - quickbar.size.y
+    if bottom_dock_visible() and quickbar.get_rect().grow(U.px(U.SNUG)).intersects(_dock_bounds):
+        quickbar.position.y = minf(quickbar.position.y,_dock_bounds.position.y-U.px(U.SNUG)-quickbar.size.y)
     if _held.visible: _held.position.y = quickbar.position.y - U.px(U.XXL) - _held.size.y
 
 

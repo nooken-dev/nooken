@@ -2,14 +2,16 @@
   --cell:var(--action);--art:var(--library-art);--edge-space:var(--launcher-inset);
   --dock-pad:var(--icon-gap);--dock-gap:var(--library-tight);--tool-size:var(--icon-size);
   position:absolute;z-index:6;left:50%;transform:translateX(-50%);width:max-content;
-  padding:var(--dock-pad) var(--icon-gap);
+}
+.dock-group{
+  display:flex;align-items:center;flex:none;gap:var(--dock-gap);padding:var(--dock-pad) var(--icon-gap);
   background:var(--desktop-dock-surface);color:var(--ink);border:var(--selected-outline) solid var(--control-outline);
   border-radius:var(--card-corner);box-shadow:inset 0 calc(-1 * var(--selected-outline)) var(--button-lip);
 }
 .app-dock.above{top:var(--edge-space);--dock-entry:calc(-1 * var(--edge-space))}
 .app-dock.below{bottom:var(--edge-space);--dock-entry:var(--edge-space)}
 .app-dock.editor-preview{zoom:var(--dock-preview-scale);pointer-events:none}
-.dock-strip{display:flex;align-items:center;gap:var(--dock-gap);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+.dock-strip{display:flex;align-items:stretch;gap:var(--dock-group-gap);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 .app-dock.overflow .dock-strip{overflow-x:auto;overscroll-behavior-inline:contain}
 .dock-rule{height:var(--icon-size);width:var(--selected-outline);margin-inline:var(--library-tight);flex:none;background:var(--desktop-dock-divider)}
 .app-dock .dock-control{
@@ -28,17 +30,11 @@
 .dock-island .dock-label{font-size:var(--library-body)}
 .dock-workspaces{display:flex;align-items:center;gap:var(--workspace-inset)}
 .app-dock .workspace-chip{
-  position:relative;display:block;min-width:var(--workspace-options-size);height:var(--workspace-options-size);
+  display:block;min-width:var(--workspace-label-size);height:var(--workspace-label-size);
   max-width:var(--workspace-label-width);padding-inline:var(--library-tight);border-radius:var(--workspace-corner);
   overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;color:var(--soft);font-size:var(--library-caption)
 }
-.app-dock .workspace-chip[aria-current=true]{color:var(--ink)}
-.app-dock .workspace-chip[aria-current=true]::after{
-  content:'';position:absolute;inset:auto 0 var(--workspace-inset);margin-inline:auto;
-  width:var(--workspace-mark);height:var(--button-outline);background:currentColor
-}
-.app-dock .dock-desktop-options{min-width:var(--workspace-options-size);height:var(--workspace-options-size);padding:0;border-radius:50%}
-.dock-desktop-options .sym{color:var(--soft);width:var(--library-small-icon);height:var(--library-small-icon)}
+.app-dock .workspace-chip[aria-current=true]{color:var(--ink);box-shadow:inset 0 0 0 var(--button-outline) var(--desktop-dock-workspace-outline)}
 .app-dock .dock-new{
   border-radius:50%;border:var(--button-outline) solid var(--active-outline);
   height:min(var(--cell),var(--compact));min-width:min(var(--cell),var(--compact));
@@ -83,7 +79,7 @@
 .short :is(.dock-task,.dock-shortcut) .dock-label,.compact .dock-label{display:none}
 .app-dock.short :is(.dock-task,.dock-shortcut),.app-dock.compact .dock-island{min-width:var(--cell);padding:0}
 body:has(.app-dock.own-row) :is(.hud-home,.reference-row,#resume){margin-top:max(0px,var(--dock-clearance) + var(--library-tight) - min(var(--phone-top),var(--top-shortcut-top)))}
-body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left){margin-bottom:var(--dock-clearance)}
+body:has(.app-dock.below.island) :is(.inventory-row,.held-slot){margin-bottom:var(--dock-pocket-shift,0px)}
 .app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) var(--dock-hide-delay)}
 .app-dock.auto-hide::before{content:"";position:absolute;inset:calc(-1 * var(--outline));pointer-events:auto;z-index:-1}
 .app-dock.auto-hide.above::before{top:calc(-1 * (var(--outline) + var(--edge-space)))}
@@ -92,7 +88,9 @@ body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left){margin-bottom
 .app-dock.auto-hide.above:not(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true])){translate:0 calc(-100% - var(--edge-space) + var(--dock-reveal))}
 .app-dock.auto-hide.below:not(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true])){translate:0 calc(100% + var(--edge-space) - var(--dock-reveal))}
 body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--return-time,220ms) var(--expo) both}
+body:not(.reduce) .app-dock[data-edge-motion]:not(.auto-hide){animation:dock-shift var(--dock-shift-time) var(--quint) both}
 @keyframes dock-enter{from{opacity:0;translate:0 var(--dock-entry)}}
+@keyframes dock-shift{from{translate:0 var(--dock-shift)}}
 .desk-world.work-focus{background:linear-gradient(to bottom right,var(--work-focus-start),var(--work-focus-end));backdrop-filter:none}
 .desktop-sample-window{
   --desktop-margin:var(--menu-gap);
@@ -105,6 +103,10 @@ body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--return-ti
 .desktop-sample-window.niri{right:50%}
 .app-dock.above.reserved ~ .desktop-sample-window{top:calc(var(--desktop-margin) + var(--dock-clearance))}
 .app-dock.below.reserved ~ .desktop-sample-window{bottom:calc(var(--desktop-margin) + var(--dock-clearance))}
+body:not(.reduce) .app-dock.above.reserved[data-edge-motion] ~ .desktop-sample-window{animation:dock-room-top var(--dock-shift-time) var(--quint) both}
+body:not(.reduce) .app-dock.below.reserved[data-edge-motion] ~ .desktop-sample-window{animation:dock-room-bottom var(--dock-shift-time) var(--quint) both}
+@keyframes dock-room-top{from{top:calc(var(--desktop-margin) + var(--dock-clearance) + max(0px,var(--dock-shift)))}}
+@keyframes dock-room-bottom{from{bottom:calc(var(--desktop-margin) + var(--dock-clearance) + max(0px,0px - var(--dock-shift)))}}
 .desktop-sample-window header{display:flex;align-items:center;gap:var(--library-tight);padding-inline:var(--library-tight);background:var(--desktop-title-surface);color:var(--desktop-title-text);font-size:var(--library-caption)}
 .desktop-sample-window header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .desktop-sample-window header .badge{width:var(--library-small-icon);height:var(--library-small-icon)}
