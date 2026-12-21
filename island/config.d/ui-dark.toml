@@ -827,10 +827,6 @@ skin_warm = "$wardrobe_skin_shadow"
 # Fill of the Caramel skin swatch.
 skin_caramel = "$wardrobe_skin_shadow"
 
-[ui.palette.dark.versions]
-# Surface behind the Earlier version badge.
-open_page_paint = "$raised_surface_dark"
-
 [ui.palette.dark.watch]
 # Surface and outline of the island system monitor.
 widget_surface = "$watch_monitor_surface_dark"

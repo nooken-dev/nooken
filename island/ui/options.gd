@@ -888,8 +888,6 @@ func _warnings() -> Array:
         warnings.append(["folder", "Project files are still being copied."])
     if app.modules.has("keypad") and app.modules.keypad.dirty():
         warnings.append(["terminal", "Your desk keys have unsaved edits."])
-    if app.modules.has("versions") and app.modules.versions.copying:
-        warnings.append(["history", "A previous version is still being recovered."])
     if app.modules.has("board") and app.modules.board.dirty():
         warnings.append(["pin", "A board edit or export is unfinished."])
     if app.modules.has("browser") and app.modules.browser.state.get("downloads",[]):

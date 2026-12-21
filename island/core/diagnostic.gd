@@ -415,7 +415,7 @@ func run(game):
     verify(db.devices.printers.is_empty() and db.devices.hubs.is_empty(),"New profile waits for explicit device pairing")
     verify(app.modules.has("studio") and app.modules.has("browser"),"Work apps")
     verify(app.modules.has("media") and app.modules.has("workshop"),"Media and tools")
-    verify(app.modules.has("versions") and app.modules.has("keypad") and app.modules.has("board"),"History, desk keys and research boards")
+    verify(app.modules.has("keypad") and app.modules.has("board"),"Desk keys and research boards")
     verify(app.stage.nodes.has("shore_pad") and app.db.objects.shore_pad.computer=="shore","Desk keys on a project workstation")
     var art=preload("res://ui/art.gd")
     var pieces=true

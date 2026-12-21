@@ -454,10 +454,18 @@ function pocketLocation(id){
 }
 const allPocketItems=()=>pockets.filter(Boolean)
 let lockerOpen=false,pocketCount=null,slotItem=''
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',paper:'note',model:'model',photo:'photo',mail:'message_content',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tuner:'tuner',tv:'cinema',book_divider:'storage',whiteboard:'board',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'message_content',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tuner:'tuner',tv:'cinema',book_divider:'storage',whiteboard:'board',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 const object=(id,caption)=>`<div class="bay-object">${pocketArt(id)}<div><h2>${esc(pocketTitle(id))}</h2>${hint(caption)}</div></div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
+commands.openDefaultFile=id=>{
+  if(view==='item')back()
+  toast(`The default app would open ${pocketTitle(id)}.`,'launch')
+}
+commands.pinIslandFile=id=>{
+  if(!boardCards.some(card=>card.islandFile===id))pushBoardCard({kind:'item',title:pocketTitle(id),islandFile:id})
+  toast('Pinned to research board','pin')
+}
 commands.hold=id=>{
   if(held>=0&&pockets[held]===id){held=-1;go('hud');return}
   if(!pockets.includes(id)&&!takeToPockets(id))return
@@ -541,16 +549,28 @@ register('item','Item details','cube',()=>{
     ['gcode','gco'].includes(extension)?['Preview toolpath','toolpath','eye']:
     kind==='display_rack'?['Arrange display','display','eye']:opens[id]
   const open=material&&routeAvailable('meeting')?act(material[0],'openMeetingMaterial:'+material[1],'board','primary'):
-    picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye','primary'):
-    id==='tape'||id==='disc'?act(id==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${id==='tape'?'tv':'radio'}`,'play','primary'):
-    use?to(use[1],use[0],use[2],'primary'):
+    picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
+    kind==='tape'||kind==='disc'?act(kind==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${kind==='tape'?'tv':'radio'}`,'play'):
+    use?to(use[1],use[0],use[2],file?'':'primary'):
     kind==='cabinet'?act('Island archive','openIslandArchive','folder','primary'):
     inventoryBoxes.has(id)?act(kind==='usb'?'Open drive':'Manage contents','openStorage:'+id,'folder','primary'):''
-  return `<div class="gameplay-panel">${hint(pocketLocation(id))}${object(id,catalog.find(i=>i[0]===id)?.[1]||'File')}
-    <div class="gameplay-scroll detail-actions">${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inBag?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'),inBag?act('Store in Locker','pocketStore:'+id,'folder'):'')}
+  const record=inventoryRecords.get(id),filename=importedFiles.get(id)||record?.name||pocketTitle(id)
+  const size=record?.size||''
+  const summary=file?`<div class="file-summary">${pocketArt(id)}<div>
+    <h2 title="${esc(pocketTitle(id))}">${esc(pocketTitle(id))}</h2>
+    ${filename!==pocketTitle(id)?`<small title="${esc(filename)}">${esc(filename)}</small>`:''}
+    <small>${esc(itemTitle(kind)+(size?' · '+size:''))}</small><small>${esc(pocketLocation(id))}</small>
+    ${held>=0&&pockets[held]===id?'<small>In hand</small>':''}</div></div>`:
+    hint(pocketLocation(id))+object(id,itemTitle(kind))
+  const integrations=file?act('Pin to research board',`pinIslandFile:${id}`,'pin')+
+    act('Use on a website',`islandFileTray:${id}`,'upload')+
+    (['paper','code','photo','sheet','mail'].includes(kind)?act('Attach to Codex',`attachIslandFile:${id}`,'agent'):''):''
+  return `<div class="gameplay-panel${file?' file-details':''}">${summary}
+    <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inBag?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'),inBag?act('Store in Locker','pocketStore:'+id,'folder'):'')}
     ${kind==='computer'&&inventoryBoxes.has(id)?act('USB port','openStorage:'+id,'folder'):''}${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}${available('home_assistant')&&['lamp','lamp_desk','wall_light','fan'].includes(id)?act('Home Assistant','homeProp:'+id,'wifi'):''}</div>
     ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inBag||inLocker?'Place':'Move','place:'+id,'move','primary'))}</div>`
 })
+screens.get('item').title=()=>inventorySpec(selectedItem).file?'File details':'Item details'
 register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(o=>values.christmas||o[2]!=='Christmas').map(o=>o[0]))+empty)
 commands.editItemName=()=>{
   values.itemNameDraft=pocketTitle(selectedItem)
@@ -642,7 +662,7 @@ register('pocket_slots','Pocket slots','grid',()=>{
     `<div class="actions gameplay-commit">${act('Cancel','back','','cancel')}${slotItem?'':button(moved?'Move to Locker & apply':'Apply',`data-act="applyPockets" ${amount===values.pocket_slots?'disabled':''}`,'check','primary')}</div>`
 })
 screens.get('pocket_slots').title=()=>slotItem?'Move to slot':'Pocket slots'
-register('note','Note','file',()=>input('Title','noteName','Before the boat leaves')+input('Note','noteBody','Pick up the prints from the studio.\nTake a photo of the cherry trees.\nMeet Milo by the mailbox.','',true)+actions(demo('Save note','check','primary'),to('send_to','Share','send'),to('versions','History','history')))
+register('note','Note','file',()=>input('Title','noteName','Before the boat leaves')+input('Note','noteBody','Pick up the prints from the studio.\nTake a photo of the cherry trees.\nMeet Milo by the mailbox.','',true)+actions(demo('Save note','check','primary'),to('send_to','Share','send')))
 register('frame_display','Photo frame','eye',()=>preview(photo,'Gallery frame')+actions(to('album','Choose photo','photos'),demo('Clear frame','trash','danger'))+groupRow('previewMode','Fit',['Contain','Cover','Original'])+set('slideshow','Slideshow'))
 const rackShelves=['Bottom shelf','Middle shelf','Top shelf']
 const rackItems=new Map([['rack-drive',{shelf:0,slot:0}],['rack-radio',{shelf:1,slot:2}],['rack-frame',{shelf:2,slot:0}]])
@@ -816,7 +836,6 @@ document.addEventListener('keydown',event=>{
     event.preventDefault();event.stopPropagation();action?.()
   }
 },true)
-register('versions','Version history','history',()=>object(selectedItem,'Three saved versions')+rows(...['Today · 10:12','Yesterday · 17:35','Monday · 09:02'].map((s,i)=>sub(s,['Current version','Before edits','Original'][i],i?demo('Restore','history'):status('Current')))))
 register('organize','Organize files','folder',workOrganize)
 const archiveEntries=new Map([
   ['archive-log','Harbor maintenance log.txt','paper','trunk','Travel chest · Puffin Bay','2026-12-18',3298],
@@ -1026,7 +1045,7 @@ register('shelve','Put files away','folder',()=>{
       ${gameIcon('Close    Esc','closeArchiveReview','close')}</header>
     <div class="bay-card archive-confirm-art">${files.slice(0,4).map(record=>artTile(record.art)).join('')}${files.length>4?`<span>+${files.length-4}</span>`:''}</div>
     <strong>${esc(files.length>1?'Everything you selected':files[0]?.title||'Choose files to archive.')}</strong>
-    <p>Keep the files and their versions on disk. You can restore them to their original places or to your pockets from any archive cabinet or Pockets → Archive.</p>
+    <p>Keep these files on disk. Restore them from any archive cabinet or Pockets → Archive.</p>
     <p>Open editors can still save changes to these files.</p>
     <footer>${act('Cancel','cancelArchiveReview','back')}${gameAction('Archive','confirmArchive','folder','primary','',files.length?'':'disabled')}</footer></section>`
 },'archive reviewed files')

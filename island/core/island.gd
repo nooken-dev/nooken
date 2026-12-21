@@ -149,7 +149,6 @@ func _boot():
     install("pockets","res://ui/pockets.gd")
     install("debug_console","res://debug_console/panel.gd")
     install("display","res://ui/display.gd")
-    install("versions","res://ui/versions.gd")
     install("organize","res://ui/organize.gd")
     install("archive","res://ui/archive.gd")
     install("workshop","res://ui/workshop.gd")
@@ -739,6 +738,7 @@ func _input(event:InputEvent):
         if key==KEY_TAB:
             # Let Godot traverse preference controls, including Shift+Tab.
             if mode in ["settings","confirm_quit"] or MenuBook.OWNERS.has(mode): return
+            if mode=="item" and db.spec(args.get("id","")).get("file",false): return
             if mode=="phone":close_all()
             else:open("phone",{},false)
             consume()
@@ -1048,6 +1048,7 @@ func label_for(id:String) -> String:
     if db.hand and db.accepts(id,db.objects[db.hand]):
         return "Insert "+db.title(db.hand) if db.spec(id).capacity==1 else "Store in "+db.title(id)
     if stage.sit==id:return "Stand up"
+    if db.spec(id).get("file",false) and o.get("asset",""):return "Open "+db.title(id)
     var action := plugins.object_action(id)
     if action.get("world_label",""):return action.world_label
     if db.spec(id).get("room",false):return "Enter "+db.title(id)
@@ -1087,6 +1088,21 @@ func open_source(o:Dictionary):
         toast("This source pin’s project is unavailable.","help")
         return
     open_project(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
+
+func open_file(id: String) -> void:
+    var item: Dictionary = db.objects.get(id,{})
+    if not db.spec(id).get("file",false) or not item.get("asset",""):
+        toast("The island copy is unavailable.","help")
+        return
+    if mode=="item" and args.get("id")==id:back()
+    service.request("open_file",{"asset":item.asset},func(reply: Dictionary):
+        if reply.has("error"):
+            toast(reply.error,"help")
+        elif OS.get_name()=="Windows":
+            var path: String = db.native.host_path(reply.path) if preload("res://desktop/platform.gd").hosted() else reply.path
+            if OS.shell_open(path)!=OK:
+                toast("Couldn’t open %s. Check the default app for this file type." % item.filename,"help")
+    )
 
 func interaction_target()->String:
     # A stationary mouse may point at a distant prop after the camera moves.
@@ -1179,7 +1195,7 @@ func _world_action(id:String)->WorldAction:
     if db.spec(id).get("room",false) or db.spec(id).get("seat",false):return WorldAction.APPROACH
     if plugins.item_view(kind):return WorldAction.VIEW
     if db.spec(id).has("storage_fixture"):return WorldAction.APPROACH
-    if db.spec(id).get("file",false) and plugins.file_viewers.match_file(db.objects[id]):return WorldAction.VIEW
+    if db.spec(id).get("file",false) and db.objects[id].get("asset",""):return WorldAction.VIEW
     if modules.has("devices") and modules.devices.handles(id):return WorldAction.APPROACH
     if plugins.object_action(id).get("world_label",""):return WorldAction.APPROACH
     match kind:
@@ -1205,7 +1221,6 @@ func _document_view(o:Dictionary)->String:
     var ext:String=o.get("filename","").get_extension().to_lower()
     if o.kind=="pdf":return "reader" if ext=="pdf" else ""
     if pages.has("table") and ext in ["csv","tsv"]:return "table"
-    if o.get("text",false):return "item"
     return ""
 
 func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
@@ -1214,7 +1229,13 @@ func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
 func use_world(id:String,allow_details:=true,preferred_seat:=0):
     if busy:return
     match _world_action(id):
-        WorldAction.VIEW:use(id)
+        WorldAction.VIEW:
+            var item: Dictionary = db.objects.get(id,{})
+            if db.spec(id).get("file",false) and item.get("asset",""):
+                stage.footpath.cancel()
+                item_used.emit(item.kind)
+                open_file(id)
+            else:use(id)
         WorldAction.APPROACH:
             if db.spec(id).get("seat",false) and stage.nodes.has(id) and stage.sit!=id:
                 approach(id,func(slot:int):use(id,slot),Vector2.INF,preferred_seat)

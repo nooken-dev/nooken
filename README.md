@@ -101,7 +101,7 @@ Press **Tab** and tap the music strip for [Cove Radio](docs/Playback.md#cove-rad
 
 An island file has a stable identity. A loose file stores its position and orientation in an island or room. On a table or [display rack](docs/IslandGuide.md#make-an-open-display) it keeps a local position, including shelf height and depth. Inside a case, frame, drive or device it follows the owner’s slot. The Rust extension validates the whole move, checks collisions and saves the revision before the scene updates. A USB prop is portable island storage. To transfer files to or from a real removable drive, use an import, export or linked project folder.
 
-The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files and versions, local projects, browser data, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. Use [Backup.cmd](Backup.cmd) with the game closed for a checked copy. [Restore.cmd](Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
+The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, browser data, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. Use [Backup.cmd](Backup.cmd) with the game closed for a checked copy. [Restore.cmd](Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
 
 ## Guides
 

@@ -5,7 +5,6 @@ use crate::{
     jobs::{self, Context},
     save,
 };
-mod versions;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
@@ -105,6 +104,113 @@ pub(crate) fn safe_leaf(name: &str) -> bool {
         && !(base.chars().count() == 4
             && (base.starts_with("COM") || base.starts_with("LPT"))
             && base.ends_with(|c: char| c.is_numeric()))
+}
+
+fn open_file(root: &Path, args: &Value) -> Result<Value, String> {
+    let asset = args["asset"].as_str().ok_or("Choose a file.")?;
+    let path = file_path(root, asset)?;
+    let vault = root.join("Objects").canonicalize().map_err(msg)?;
+    let expected = vault.join(asset).join("content").join(leaf(&path)?);
+    if path.canonicalize().map_err(msg)? != expected
+        || !fs::symlink_metadata(&path).map_err(msg)?.is_file()
+    {
+        return Err("The island copy is unavailable.".into());
+    }
+
+    // Some desktop associations run the file itself. Launch document handlers
+    // only for data files, including when the object was imported before this action existed.
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if matches!(
+        extension.as_str(),
+        "appimage"
+            | "application"
+            | "appref-ms"
+            | "com"
+            | "command"
+            | "cpl"
+            | "desktop"
+            | "dmg"
+            | "exe"
+            | "hta"
+            | "jar"
+            | "jnlp"
+            | "lnk"
+            | "msc"
+            | "msi"
+            | "msix"
+            | "pif"
+            | "pkg"
+            | "rdp"
+            | "reg"
+            | "scf"
+            | "scr"
+            | "url"
+            | "website"
+            | "webloc"
+            | "workflow"
+    ) || (cfg!(windows)
+        && matches!(
+            extension.as_str(),
+            "bat"
+                | "cmd"
+                | "inf"
+                | "ins"
+                | "isp"
+                | "js"
+                | "jse"
+                | "pl"
+                | "ps1"
+                | "psm1"
+                | "py"
+                | "pyw"
+                | "rb"
+                | "vb"
+                | "vbe"
+                | "vbs"
+                | "ws"
+                | "wsc"
+                | "wsf"
+                | "wsh"
+        ))
+    {
+        return Err(
+            "Use Export a copy to open scripts, installers or shortcuts from your desktop.".into(),
+        );
+    }
+
+    #[cfg(windows)]
+    return Ok(json!({"path": path}));
+
+    #[cfg(not(windows))]
+    {
+        use std::process::{Command, Stdio};
+        #[cfg(target_os = "linux")]
+        let mut handler = {
+            let mut gio = Command::new("/usr/bin/gio");
+            gio.arg("open");
+            gio
+        };
+        #[cfg(target_os = "macos")]
+        let mut handler = Command::new("/usr/bin/open");
+        let opened = handler
+            .arg(&path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success());
+        if !opened {
+            return Err(format!(
+                "Couldn’t open {}. Check the default app for this file type.",
+                leaf(&path)?
+            ));
+        }
+        Ok(json!({}))
+    }
 }
 fn leaf(path: &Path) -> Result<&str, String> {
     path.file_name()
@@ -559,12 +665,6 @@ fn document(root: &Path, args: &Value, write: bool) -> Result<Value, String> {
         if fs::metadata(&file).map_err(msg)?.permissions().readonly() {
             return Err("This file is read only.".into());
         }
-        if let Some(id) = managed
-            && old != data
-        {
-            versions::remember(root, id, &old, &previous)
-                .map_err(|s| format!("Could not save a recovery copy. {s}"))?;
-        }
         save::document(&file, data, Some(&old))?;
     }
     Ok(
@@ -723,7 +823,7 @@ pub fn execute(ctx: &Context, root: &Path, name: &str, args: &Value) -> Result<V
         "unpack" => unpack(ctx, root, args),
         "recover" => recover(root, args),
         "index" => index(ctx, root, args),
-        "versions" => versions::run(ctx, root, args),
+        "open_file" => open_file(root, args),
         "read" => document(root, args, false),
         "write" => document(root, args, true),
         "info" => info(root, args["asset"].as_str().ok_or("Choose an item.")?),

@@ -756,12 +756,6 @@ ink_body = "#525569"
 # Paint on the upper face of the Ink keycap.
 ink_top = "#767989"
 
-[ui.palette.shared.versions]
-# Overlay color for versions open page.
-open_page_paint = "#ffe9cc"
-# Overlay color for versions show.
-show_paint = "#ffe8ba"
-
 [ui.palette.shared.wardrobe]
 # Ambient light on the model in the wardrobe portrait.
 ambient_light = "#d4eaff"

@@ -632,7 +632,7 @@ body:is([data-view=region_form],[data-view=help]) .bay-page>.actions{position:st
 
 body.cinematic[data-device-window] main{--device-edge:var(--device-pad);align-items:center;justify-content:center;padding:var(--device-edge)}
 body:is([data-device-window],[data-view=home_assistant],[data-view=home_link],[data-view=home_reconnect],
-  [data-view=home_disconnect],[data-view=review_patch],[data-view=versions]) main::before{
+  [data-view=home_disconnect],[data-view=review_patch]) main::before{
   content:"";position:absolute;inset:0;background:var(--scene-shade);pointer-events:none
 }
 body:is([data-view=machine],[data-view=route]) main::before{display:none}

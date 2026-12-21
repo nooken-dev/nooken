@@ -160,7 +160,7 @@ Press **I → Organize**, choose a location or **All locations**, and select fil
 
 Every cabinet and **Pockets → Archive** opens the same collection. Search by filename, location or filing date. Choose **Restore original place** to return a print to a frame or a file to its exact slot on a USB drive, even after moving the drive. An occupied or missing location blocks the whole move. Choose **Restore to pockets** for free slots instead.
 
-Archived files keep their bytes, versions and existing links. Editors can still save to them. Putting a file away does not free disk space. Put away completed projects separately in [Work corners](Corners.md).
+Archived files keep their contents and existing links. Editors can still save to them. Putting a file away does not free disk space. Put away completed projects separately in [Work corners](Corners.md).
 
 ## Make room
 
@@ -173,7 +173,7 @@ Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the
 ## If something moved or changed
 
 - Use **Ctrl + Z** in Builder to undo a move and **Ctrl + Y** to redo it.
-- Inspect an island text, code or CSV file with **F**. Open **Version history**, choose an earlier save and use **Copy to pockets** to recover it separately.
+- Click a file on the island or press **E** to open it in the desktop app assigned to its file type. Right-click it or press **F** to open File details for actions such as Pocket, Rename and Archive.
 - Use **Export ZIP** on a drive or container for a backup outside the game. **Open ZIP** brings copies back.
 - Your island saves automatically. Save unfinished documents, patterns and layouts before quitting.
 - **Settings → System → Island backups** shows where to find the [backup and restore tools](Backups.md). Close the game before using them.
