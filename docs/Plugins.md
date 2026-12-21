@@ -194,6 +194,7 @@ Put the path to a core WebAssembly module in `wasm`. List the events you subscri
 | `area_entered` | Subscribe to receive changes of area. | `indoors` is a boolean. |
 | `item_used` | Subscribe to receive supported island item interactions. | `kind` is the item kind. |
 | `interval` | Subscribe to receive a tick about every two seconds. | Empty object |
+| `walking_path_drawn` | Subscribe to completed walking drags with the `walking_path` permission. | `points` is an ordered list of up to 256 pixel pairs `[x, y]` relative to the initial press, with positive x to the right and positive y down. |
 
 An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data":{"command":"hello"}}`. When `system_metrics` is allowed, the top-level `metrics` object carries `cpu_percent`, `memory_total_bytes`, `memory_available_bytes`, `disk_total_bytes`, and `disk_available_bytes`. Unavailable readings are `null`.
 
@@ -203,9 +204,27 @@ An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data"
 | `hud` | Return a `status` string of up to 80 characters for a line on the island HUD. Return an empty `status` to clear it. |
 | `system_metrics` | Include aggregate CPU, memory, and disk measurements in the event sent to the module. |
 | `file_preview` | Receive a bounded sample of a matching file during an explicit open. |
+| `walking_path` | Receive pointer samples at the end of a walking drag. |
+| `sound_effects` | Return `{"sound":"star_chime"}` to play the host’s twinkling chime through the game’s effects mixer. |
 | `theme_overrides` | Apply a theme to other plugins while this package is enabled. |
 
 For each invocation, the host calls `puffin_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `puffin_event(ptr: i32, len: i32) -> i64`. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
+
+### Recognize a walking gesture
+
+Include these fields in your package manifest.
+
+```json
+{
+  "wasm": "shapes.wasm",
+  "events": ["walking_path_drawn"],
+  "permissions": ["walking_path", "sound_effects"]
+}
+```
+
+A walking drag starts with a press on open ground. The host sends the samples once on release or when the drag reaches its length limit. The list starts at `[0, 0]` and follows the pointer, including over blocked ground. Use the order and geometry of the samples for recognition. Long strokes are thinned to fit the API. Clicks, keyboard movement, and drags canceled by menus or orbiting produce no event.
+
+Return `0` for an unrecognized shape or `{"sound":"star_chime"}` for a match. The built-in [Star Chime](../island/plugins/star_chime.gd) uses the same completed stroke through the native plugin hook. It recognizes a five-point pentagram or a five-point outline drawn in one continuous stroke, and can be enabled or disabled in Plugins.
 
 ## Build the Hello Island sample
 

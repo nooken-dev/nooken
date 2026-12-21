@@ -12,8 +12,9 @@ const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://plugins/sample_addons.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
+const Package := preload("res://plugins/package.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
-const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042e7000b0b6d010041000b677b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d7d"
+const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042fc000b0b8201010041000b7c7b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d2c22736f756e64223a22737461725f6368696d65227d"
 
 var _app: Node
 var _checks := 0
@@ -81,6 +82,7 @@ func _run() -> void:
     _check(_entry(ID).active, "The installed plugin enables from Settings")
     await _status()
     _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a permitted HUD status")
+    await _walking_events()
 
     _app.open("phone", {"phone_tab": "island"})
     _press(_app.ui, "PhoneAddons")
@@ -142,6 +144,27 @@ func _run() -> void:
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
     await _finish()
+
+
+func _walking_events() -> void:
+    var denied := Package._manifest({"id": "example.denied", "api": 1, "name": "Denied",
+        "version": "1.0.0", "wasm": "plugin.wasm", "events": ["walking_path_drawn"]}, {}, false)
+    _check("walking_path permission" in denied.get("error", ""), "Subscriptions require walking path permission")
+
+    var plugins = _app.plugins
+    var chime: AudioStream = _app.sound._FX.star_chime
+    for voice in _app.sound._voices:
+        if voice.stream == chime: voice.stop()
+    plugins._clear_status(ID)
+    var points := PackedVector2Array([Vector2.ZERO, Vector2(-21, 40), Vector2(33, 51)])
+    for i in 2:
+        _app.stage.footpath.walking_path_drawn.emit(points)
+    var jobs: Array = plugins._jobs.filter(func(job): return job.plugin == ID and job.event == "walking_path_drawn")
+    _check(jobs.size() == 2 and jobs[0].data.points == [[0, 0], [-21, 40], [33, 51]],
+        "Identical completed strokes enqueue separate events with ordered pixel pairs")
+    await _status()
+    _check(plugins._status_labels.has(ID) and _app.sound._voices.any(func(voice): return voice.stream == chime and voice.playing),
+        "The installed guest handles the drawing event and plays a permitted chime")
 
 
 func _check_device_shortcuts() -> void:
@@ -728,7 +751,9 @@ func _package(path: String, version: String, api := 1) -> bool:
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
     var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api,
-        "icon": "icon.png", "wasm": "plugin.wasm", "permissions": ["hud", "file_preview"], "events": ["area_entered"],
+        "icon": "icon.png", "wasm": "plugin.wasm",
+        "permissions": ["hud", "file_preview", "walking_path", "sound_effects"],
+        "events": ["area_entered", "walking_path_drawn"],
         "commands": [{"id": "hello", "name": "Say hello", "icon": "icon.png"}],
         "viewers": [{"id": "packet", "name": "Open packet", "extensions": ["qaformat", "gcode"]}],
         "colors": {"shared": {"paper": "#daedd6", "mint_pressed": "#62a7a9",

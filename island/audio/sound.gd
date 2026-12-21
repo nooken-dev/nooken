@@ -22,6 +22,7 @@ const _FX := {
 	"success": preload("res://audio/fx/success.ogg"),
 	"error": preload("res://audio/fx/error.ogg"),
 	"notification": preload("res://audio/fx/notification.ogg"),
+	"star_chime": preload("res://audio/fx/star_chime.ogg"),
 	"attention_thunder": preload("res://audio/fx/lantern_thunder.ogg"),
 	"attention_lantern": preload("res://audio/fx/click.ogg"),
 	"attention_fairy": preload("res://audio/fx/hey_listen.mp3"),
@@ -347,10 +348,10 @@ func cue(kind: String) -> void:
 	# Frequent actions should leave space for music and speech.
 	var gain:=_common_cue_gain if key in ["door","pickup","satchel","drop","print","dial","page","attention_thunder"] else _cue_gain
 	if key == "attention_lantern": gain = _common_cue_gain * .55
-	if key == "attention_fairy":
-		# Two workers can open their bottles together. Keep the call intelligible.
+	if key in ["attention_fairy", "star_chime"]:
+		# Keep overlapping calls and chimes intelligible.
 		for voice in _voices:
-			if voice.playing and voice.stream == _FX.attention_fairy: return
+			if voice.playing and voice.stream == _FX[key]: return
 	_play(_FX[key], pitch, gain)
 
 

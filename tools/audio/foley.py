@@ -207,6 +207,11 @@ def events():
         play(mix, wood(rng, 313, 0.171, 0.035), 0.0, 0.19)
         finish(name, mix, target, 0.185, 7000)
 
+    chime = stereo(0.82)
+    for at, note, gain, pan in ((0.0, 79, 0.54, -0.16), (0.092, 86, 0.48, 0.14), (0.19, 91, 0.35, 0.0)):
+        play(chime, mallet(rng, hz(note), 0.54, 0.15, 0.76), at, gain, pan)
+    finish("star_chime", chime, -27.5, 0.135, 8100)
+
 
 if __name__ == "__main__":
     events()

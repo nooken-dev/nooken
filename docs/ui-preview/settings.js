@@ -748,6 +748,7 @@ const breakwaterPlugin={id:'breakwater_settings',key:'breakwaterPlugin',label:in
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
 values.helloPlugin=true
+values.starChimePlugin=gameData.starChime.enabled
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',ico:'watch',device:'watch',
     summary:'Wear a watch that shows your CPU, memory, and free disk space.',reading:'CPU, memory and free space',
@@ -779,6 +780,8 @@ const plugins=[
   {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',ico:'spark',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
+  {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,ico:'spark',
+    summary:gameData.starChime.description,version:gameData.starChime.version},
   samplePlugin,breakwaterPlugin
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
@@ -799,7 +802,7 @@ for(const p of plugins){
     card('',`<div class="plugin-title">${badge(p.ico)}${set(p.key,p===breakwaterPlugin?'Enable Breakwater':'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+(p.version||'1.0.0'))+hint(p.access?'Access · '+p.access:''))+
     (p===breakwaterPlugin?hint(values[p.key]?'This interface is in use.':'Enable this plugin to use its interface.'):
-      values[p.key]?p.options():hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
+      values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
     (p.archive?(removingSamplePlugin===p.id?card('Remove '+p.label+'?',actions(act('Cancel','cancelSamplePluginRemoval','','cancel'),act('Remove plugin','removeSamplePlugin','trash','danger'))):
       actions(act('Remove plugin','askSamplePluginRemoval','trash','danger'))):''),
     'plugin configuration '+p.summary)

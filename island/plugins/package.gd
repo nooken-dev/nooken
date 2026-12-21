@@ -7,13 +7,15 @@ const InterfaceSpec := preload("res://ui/interface_spec.gd")
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
 const GROUPS := ["commands", "models", "characters", "wearables", "viewers"]
-const EVENTS := ["area_entered", "item_used", "interval"]
+const EVENTS := ["area_entered", "item_used", "interval", "walking_path_drawn"]
 const SOCKETS := {"left_wrist": &"ForearmL", "right_wrist": &"ForearmR", "head": &"Head"}
 const PERMISSIONS := {
     "notifications": "Show game notifications",
     "hud": "Show a status line on the island HUD",
     "system_metrics": "Read aggregate CPU, memory, and free disk space",
     "file_preview": "Read the first 8 KiB of an island file when you open its preview",
+    "walking_path": "Read the pointer path when you finish drawing a walking line",
+    "sound_effects": "Play game sound effects",
     "theme_overrides": "Change colors used by other plugins",
     "host_theme": "Change game and add-on colors, typography, and layout",
 }
@@ -68,6 +70,8 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     var permissions: Variant = data.get("permissions", [])
     if not _choices(events, EVENTS) or not _choices(permissions, PERMISSIONS.keys()):
         return {"error": "The manifest lists an unsupported event or permission."}
+    if "walking_path_drawn" in events and "walking_path" not in permissions:
+        return {"error": "Walking path events require the walking_path permission."}
     var manifest := {"id": id, "name": display_name, "version": version, "description": description,
         "icon": icon, "wasm": wasm, "events": events, "permissions": permissions}
     var seen := {}

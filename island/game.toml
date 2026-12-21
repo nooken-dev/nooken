@@ -49,6 +49,9 @@ home_assistant_enabled = true
 # Disabling it uses one shared desktop profile on every island and computer. Saved desk profiles return when enabled.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 work_corners_enabled = true
+# Play a twinkling chime for a star drawn in one walking drag (true or false).
+# Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
+star_chime_enabled = true
 
 [plugins.file_viewers]
 # Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".
@@ -426,6 +429,9 @@ builder_fast_pan_rate = 1.27
 orbit_drag_threshold = 5.0
 
 [world.walking_guide]
+# Maximum distance in metres for one walking drag, including detours, from 1 to 160.
+# A saved change applies when the next drag starts.
+max_trail_metres = 160.0
 # Diameter in metres of the drawn compass surface, 0.2–3.
 marker_diameter = 1.02
 # Linear RGB, with components 0–1, for the normal compass outline.

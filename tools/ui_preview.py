@@ -676,6 +676,10 @@ def game_data(stock):
         "shortcuts": preferences["hud_shortcuts"], "animation": preferences["hud_animation"],
         "hudControlSymbols": gd_literal(source(ISLAND / "ui/hud_shortcut_catalog.gd"), "CONTROL_SYMBOLS"),
         "workCornersEnabled": game_settings["plugins"]["work_corners_enabled"],
+        "starChime": {
+            **gd_literal(source(ISLAND / "plugins/star_chime.gd"), "MANIFEST", ("ID",)),
+            "enabled": game_settings["plugins"]["star_chime_enabled"],
+        },
         "presets": gd_literal(source(ISLAND / "plugins/work_corners/workspaces.gd"), "PRESETS"),
     }
     return data, tabs
