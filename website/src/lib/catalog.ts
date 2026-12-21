@@ -113,7 +113,7 @@ export function plugin(id: PluginId, locale: Locale) {
       t('Choose Office in Travel. Take the elevator to the studio and open Builder for office furniture. Disabling Office returns you to the island and keeps the saved floors.',
         '在旅行中选择办公室。坐电梯前往工作室，打开建造菜单挑选办公家具。禁用后会返回小岛，已保存的楼层仍保留。',
         'Escolha Escritório em Viagens. Pegue o elevador até o estúdio e abra o construtor para ver os móveis. Desativar a extensão leva você à ilha e preserva os andares salvos.'),
-      [photo('office-reception', t('Reception and elevators on the first floor.', '一楼的接待台与电梯。', 'Recepção e elevadores no primeiro andar.')), photo('office-studio', t('The studio floor with desks and whiteboards.', '工作室楼层的书桌和白板。', 'Andar do estúdio com mesas e quadros.'))],
+      [photo('office-reception', t('Reception and open workstations looking out on the waterfront.', '面向滨水区的接待台和开放办公区。', 'Recepção e estações de trabalho abertas com vista para a orla.')), photo('office-studio', t('The studio floor with its screening room and project tables.', '工作室楼层的放映室和项目桌。', 'O andar do estúdio com sala de projeção e mesas de projeto.'))],
     ],
     phone: [
       t('Take photos, read updates and tune in to Cove Radio.', '拍照、阅读动态，收听海湾电台。', 'Tire fotos, veja novidades e sintonize a Cove Radio.'),

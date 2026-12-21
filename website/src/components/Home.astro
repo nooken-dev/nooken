@@ -35,7 +35,7 @@ const platforms = ['mac', 'windows', 'web'] as const
     <div class="postcard">
       <div class="portal">
         {light.map(({key, name}, i) => (
-          <img data-scene={key} hidden={i !== 0} src={url('media/' + key + '.webp')} width="2048" height="1152"
+          <img data-scene={key} hidden={i !== 0} src={url('media/' + key + '.webp')} width="2560" height="1440"
             fetchpriority={i === 0 ? 'high' : 'low'} alt={name + ' · ' + t('A desk beside the turquoise cottage on Puffin Bay.', 'Puffin Bay 蓝绿色小屋旁的书桌。', 'Uma mesa ao lado da casa turquesa em Puffin Bay.')} />
         ))}
       </div>
