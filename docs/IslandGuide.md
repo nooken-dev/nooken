@@ -36,7 +36,7 @@ With hosted Linux apps, you can open a real browser and Calculator, arrange them
 
 ### Build with an agent
 
-After Settings, choose the icon for **Codex**, **Claude Code**, **OpenCode**, **Gemini CLI**, **GitHub Copilot**, or **Cursor Agent**. If the app is missing, choose **Install** to add it to your Linux account. Sign in through the provider’s terminal or browser, then return to the island. Puffin Bay checks the provider’s sign-in status. With OpenCode, connect a provider and choose a model. Gemini CLI accepts a supported Google account or Gemini API key.
+After Settings, choose the icon for **Codex**, **Claude Code**, **OpenCode**, **Gemini CLI**, **GitHub Copilot**, **Cursor Agent**, or **T3 Code**. If the app is missing, choose **Install** to add it to your Linux account. Sign in through the provider’s terminal or browser, then return to the island. With T3 Code, sign in to a provider inside the app and send the copied connection message in a chat. Return to the island once the agent connects. With OpenCode, connect a provider and choose a model. Gemini CLI accepts a supported Google account or Gemini API key.
 
 Choose **Open** followed by your agent’s name, paste the copied starter village prompt and send it. The agent can preview and place a furnished cottage with an entrance path using the game’s tools. Approve the build if your agent asks. The game advances after the cottage is saved. Existing objects stay in place, and **Ctrl + Z** can undo the build.
 

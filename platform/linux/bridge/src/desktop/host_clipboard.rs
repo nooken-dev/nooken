@@ -405,7 +405,7 @@ impl Desktop {
                 Some(Payload::Png(bytes)) => clipboard.offer(client.server, true, &bytes),
                 Some(Payload::Text(text)) => clipboard.offer(client.server, false, text.as_bytes()),
                 None => clipboard.offer(client.server, false, &[]),
-            }
+            };
 
             client.paste_key(&paste);
 

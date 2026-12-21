@@ -1,5 +1,5 @@
 //! One selection per running game, shared only by its private displays.
-//! Payloads go directly between clients via Wayland, never through Godot.
+//! Selections copied between apps travel directly over Wayland.
 use super::{Action, Server};
 use libloading::Library;
 use std::ffi::c_void;
@@ -85,11 +85,11 @@ impl Clipboard {
     }
 
     #[cfg(feature = "godot")]
-    pub(super) fn offer(&self, server: Server, png: bool, data: &[u8]) {
-        if let Some(offer) = self.offer {
+    pub(super) fn offer(&self, server: Server, png: bool, data: &[u8]) -> bool {
+        self.offer.is_some_and(|offer| {
             // SAFETY: the client owns server, and the compositor copies data.
-            unsafe { offer(server, i32::from(png), data.as_ptr(), data.len()) };
-        }
+            unsafe { offer(server, i32::from(png), data.as_ptr(), data.len()) != 0 }
+        })
     }
 
     #[cfg(feature = "godot")]

@@ -79,6 +79,24 @@ for method, response in [
                 settings = json.loads((work / path).read_text())
                 self.assertEqual(settings["mcpServers"]["puffin_lesson"]["args"], [launcher])
 
+    def test_t3_uses_the_desktop_installer_and_waits_for_a_chat_connection(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(setup, "report") as report:
+            home = Path(directory)
+            setup.t3_setup("status", home)
+            report.assert_called_once_with("missing")
+            launcher = home / ".local/bin/puffin-t3"
+
+            def install(command, **kwargs):
+                self.assertEqual(command, ["/bin/bash", SOURCE.parents[1] / "install-t3.sh"])
+                launcher.parent.mkdir(parents=True)
+                launcher.touch(mode=0o700)
+
+            report.reset_mock()
+            with patch.object(setup.subprocess, "run", side_effect=install) as run:
+                setup.t3_setup("install", home)
+                setup.t3_setup("install", home)
+                run.assert_called_once()
+            self.assertEqual([event.args[0] for event in report.call_args_list], ["installing", "signin", "signin"])
 
 if __name__ == "__main__":
     unittest.main()

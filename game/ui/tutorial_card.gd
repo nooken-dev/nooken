@@ -191,7 +191,7 @@ func agent_controls(providers: Dictionary, select: Callable, check: Callable, co
         U.min_height(button,U.TILE_SM)
         var content := U.col(button,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
         U.fill(content,U.XS)
-        var icon := U.texture(content,U.badge_texture("res://assets/badges/%s.svg" % id),U.ICON_FEATURE)
+        var icon := U.texture(content,load("res://assets/badges/agent_apps/" + providers[id][2]),U.BADGE)
         icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         var caption := U.txt(content,providers[id][1],U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
         caption.name = "AgentCaption"
@@ -218,7 +218,7 @@ func show_agent(setup_page: bool, provider: String, status: String, words: Strin
     _agent_status.text = words
     _agent_status.visible = not words.is_empty()
     _install_progress.visible = setup_page and working and not U.reduced_motion
-    _check_agent.visible = setup_page and provider != "" and status in ["signin","unavailable"]
+    _check_agent.visible = setup_page and provider != "" and provider != "t3" and status in ["signin","unavailable"]
     _copy_request.visible = not request.is_empty()
     _agent_tools.visible = _check_agent.visible or _copy_request.visible
     skip_step.text = "Set up later" if setup_page else "Skip build"

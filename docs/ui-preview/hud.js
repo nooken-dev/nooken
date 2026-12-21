@@ -781,6 +781,7 @@ const signedTourAgents=new Set()
 const installedTourAgents=new Set(['codex','opencode'])
 let installingTourAgent=''
 const tourAgentName=()=>gameData.tourProviders[tourAgent]?.[0]||''
+const tourAgentRequest=()=>tourAgent==='t3'?gameData.tourT3Request:gameData.tourRequest
 function resetPractice(){
   if(tutorialBuilding)clearBuild()
   tutorialBuilding=false;tourDrag=null;tourSuccess='';tourTurn=0;tourKey=0;tourHold=null;tourZoom=0;tourDrop=null
@@ -964,16 +965,17 @@ function tourAgentPanel(id){
     const choices=Object.entries(gameData.tourProviders).map(([key,[provider,caption]])=>
       `<button type="button" class="chunk tour-provider-icon" title="${esc(provider)}" aria-label="${esc(provider)}"
         aria-pressed="${key===tourAgent}" data-act="chooseTourAgent:${key}" ${installingTourAgent?'disabled':''}>
-        ${badge(key)}<span>${esc(caption)}</span></button>`).join('')
+        <img src="${gameData.tourProviderIcons[key]}" alt=""><span>${esc(caption)}</span></button>`).join('')
     const status=!name?'':installingTourAgent?`Installing ${name}…`:
-      signedTourAgents.has(tourAgent)?`${name} is signed in on this computer.`:
+      signedTourAgents.has(tourAgent)?(tourAgent==='t3'?'Your T3 Code agent is connected to Puffin Bay.':`${name} is signed in on this computer.`):
       !installedTourAgents.has(tourAgent)?`Install ${name} for your Linux account to continue.`:
+      tourAgent==='t3'?gameData.tourT3Signin:
       'Finish sign-in in the provider’s terminal or browser, then return here.'
     return `<div class="tour-agent-extra"><div class="tour-provider-picks">${choices}</div>${status?`<p role="status">${esc(status)}</p>`:''}
       ${installingTourAgent?'<div class="tour-install-progress" role="progressbar" aria-label="Agent installation progress"></div>':''}</div>`
   }
   if(id==='agent_build'&&!tourSuccess){
-    return `<div class="tour-agent-extra"><blockquote>${esc(gameData.tourRequest)}</blockquote>
+    return `<div class="tour-agent-extra"><blockquote>${esc(tourAgentRequest())}</blockquote>
       <p role="status">${esc(tourAgentMessage||'Waiting for your agent to place the cottage.')}</p>
       ${act('Copy prompt','copyTourRequest','copy')}</div>`
   }
@@ -981,11 +983,12 @@ function tourAgentPanel(id){
 }
 function tourAgentWindow(){
   const signin=tourAgentSession==='signin'
+  const t3=tourAgent==='t3'
   return `<section class="tour-agent-window chunk" role="dialog" aria-label="${esc(tourAgentName())}">
     <h2>${esc(tourAgentName())}</h2>
-    <p>${signin?'Your provider displays its own sign-in prompt here. This offline preview uses a sample account.':esc(gameData.tourRequest)}</p>
+    <p>${signin?(t3?'Choose a provider in T3 Code, sign in, and send the copied connection message. This offline preview uses a sample account.':'Your provider displays its own sign-in prompt here. This offline preview uses a sample account.'):esc(tourAgentRequest())}</p>
     ${act('Return to island','returnFromTourAgent')}
-    ${signin?act('Finish sample sign-in','confirmSampleAgent','','primary'):act('Run sample build','buildSampleVillage','','primary')}
+    ${signin?act(t3?'Send sample connection message':'Finish sample sign-in','confirmSampleAgent','','primary'):act('Run sample build','buildSampleVillage','','primary')}
     </section>`
 }
 function tutorialHUD(panel=false){
@@ -1003,7 +1006,8 @@ function tutorialHUD(panel=false){
   }
   if(id==='zoom')words=tourZoom<2?'Scroll up twice over the island. Then you’ll scroll back.':'Now scroll down to return to your starting view.'
   if(id==='agent_setup'&&tourAgent&&!installingTourAgent){
-    action=signedTourAgents.has(tourAgent)?'Continue':(installedTourAgents.has(tourAgent)?'Sign in to ':'Install ')+tourAgentName()
+    action=signedTourAgents.has(tourAgent)?'Continue':
+      (installedTourAgents.has(tourAgent)?(tourAgent==='t3'?'Open ':'Sign in to '):'Install ')+tourAgentName()
   }
   if(id==='agent_build')action='Open '+tourAgentName()
   if(id==='parcel'&&tourDrop){

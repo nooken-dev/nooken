@@ -62,7 +62,7 @@ func _open_agent(launcher: TutorialAgents, provider: String) -> void:
     if not launcher.available(): return
     launcher.provider = provider
     app.close_all()
-    if not launcher.open_terminal(false,false):
+    if not launcher.open_agent(false,false):
         app.toast(launcher.message,"help")
 
 func _toggle() -> void:

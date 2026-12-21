@@ -19,7 +19,7 @@ if [[ $(uname -sm) != 'Linux x86_64' || $EUID == 0 ]]; then
     echo 'Run as your regular user on x86-64 Linux.' >&2
     exit 1
 fi
-tools=(curl sha256sum tar xdg-open)
+tools=(curl sha256sum tar xdg-open flock)
 if ! command -v dpkg-deb >/dev/null; then
     tools+=(bsdtar xz)
 fi
@@ -37,6 +37,8 @@ if [[ -e $launcher || -L $launcher ]]; then
 fi
 
 mkdir -p "$root" "$bin" "$cache"
+exec 9>"$root/.t3-install.lock"
+flock -n 9 || { echo 'T3 Code is already installing.' >&2; exit 1; }
 stage=$(mktemp -d "$root/.t3-stage.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 verify() {
@@ -45,7 +47,7 @@ verify() {
 if [[ ! -e $app ]]; then
     if [[ ! -f $cache/$name ]] || ! verify "$cache/$name"; then
         echo "Fetching T3 Code $version for Linux…"
-        curl -q --fail --show-error --location --retry 3 --connect-timeout 20 \
+        curl -q --fail --show-error --location --retry 3 --connect-timeout 20 --max-time 250 --retry-max-time 35 \
             --proto '=https' --proto-redir '=https' -o "$stage/$name" "$url"
         if ! verify "$stage/$name"; then
             echo 'The T3 Code release checksum did not match.' >&2

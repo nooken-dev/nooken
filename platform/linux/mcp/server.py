@@ -324,8 +324,26 @@ def reject_constant(value):
     raise ValueError("Non-finite number in JSON")
 
 
+def tutorial_command(argv):
+    if len(argv) == 2 and argv[0] == "--tutorial-connect":
+        tool, args = "puffin_confirm_tutorial_agent", {"code": argv[1]}
+    elif len(argv) == 2 and argv[0] == "--tutorial-build" and argv[1] in ("preview", "place"):
+        tool, args = "puffin_build_starter_village", {"preview": argv[1] == "preview"}
+    else:
+        print("Use --tutorial-connect CODE or --tutorial-build preview|place.", file=sys.stderr)
+        return 2
+    try:
+        result = submit(tool, args)
+    except (ValueError, OSError):
+        result = {"error": "Couldn’t reach the island. Return to the lesson and try again."}
+    print(json.dumps(result), flush=True)
+    return int("error" in result)
+
+
 if __name__ == "__main__":
     os.umask(0o077)
+    if len(sys.argv) > 1:
+        sys.exit(tutorial_command(sys.argv[1:]))
     for raw in sys.stdin.buffer:
         token = None
         try:

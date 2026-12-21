@@ -99,7 +99,7 @@ func _agent_lessons() -> void:
 
 func _agent_picker_layouts() -> void:
     var card = tour._card
-    check(card._providers.size()==6,"The tutorial offers six coding agents")
+    check(card._providers.size()==7 and card._providers.has("t3"),"The tutorial offers seven apps including T3 Code")
     var start_size := root.size
     for size in [Vector2i(1920,1080),Vector2i(1000,654)]:
         root.size = size
@@ -121,17 +121,22 @@ func _agent_picker_layouts() -> void:
 
 
 func _has_badge_art(texture: Texture2D) -> bool:
-    if not texture: return false
+    if not texture or texture.get_width() < 192 or texture.get_height() < 192: return false
     var image := texture.get_image()
     if not image: return false
     var colors := {}
+    var transparent := false
+    var colored := false
     for y in range(0,image.get_height(),4):
         for x in range(0,image.get_width(),4):
             var pixel := image.get_pixel(x,y)
             if pixel.a > .99:
+                colored = colored or pixel.s > .1
                 colors[pixel.to_html(false)] = true
                 if colors.size() > 1: return true
-    return false
+            elif pixel.a < .01:
+                transparent = true
+    return transparent and colored
 
 
 func _agent_check(condition: Callable, description: String) -> void:

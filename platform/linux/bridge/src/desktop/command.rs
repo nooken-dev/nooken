@@ -195,6 +195,9 @@ enum ScreenCommand<'argument> {
     Resume,
     /// Direct input to the attached app.
     Focus,
+    /// Copy text to the desktop clipboard through the focused app's seat.
+    #[cfg(feature = "godot")]
+    ClipboardText(&'argument str),
     /// Ask the attached app to resize with the supplied dimensions.
     Resize(&'argument str),
     /// Ask the attached app to close.
@@ -217,6 +220,8 @@ impl<'argument> ScreenCommand<'argument> {
             "suspend" => Self::Suspend,
             "resume" => Self::Resume,
             "focus" => Self::Focus,
+            #[cfg(feature = "godot")]
+            "clipboard_text" => Self::ClipboardText(argument),
             "resize" => Self::Resize(argument),
             "close" => Self::Close,
             "release" => Self::Release,
@@ -457,6 +462,13 @@ impl Desktop {
 
             }
 
+            #[cfg(feature = "godot")]
+            ScreenCommand::ClipboardText(text) => {
+                let client = self.input(slot).ok_or(GONE)?;
+                let copied = !text.is_empty() && client.api.clipboard.as_ref()
+                    .is_some_and(|clipboard| clipboard.offer(client.server, false, text.as_bytes()));
+                return Ok(json!({"copied": copied}));
+            }
             ScreenCommand::Resize(argument) => return self.client(slot).ok_or(GONE)?.resize(argument),
 
             ScreenCommand::Close => {

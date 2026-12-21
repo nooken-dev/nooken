@@ -380,7 +380,7 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 .tour-agent-extra{display:grid;justify-items:start;gap:var(--dialog-gap)}
 .tour-provider-picks{display:flex;flex-wrap:wrap;gap:var(--icon-gap)}
 .tour-provider-icon.chunk{display:grid;place-items:center;align-content:center;gap:var(--watch-compact-gap);min-width:var(--device-thumbnail-size);min-height:var(--device-thumbnail-size);padding:var(--icon-gap);border-radius:var(--control-corner);font-size:var(--library-caption);line-height:1.15}
-.tour-provider-icon .badge{width:var(--library-badge);height:var(--library-badge)}
+.tour-provider-icon img{width:var(--badge-size);height:var(--badge-size);object-fit:contain}
 .tour-provider-icon[aria-pressed=true]{background:var(--active);border-color:var(--active-outline);color:var(--active-ink)}
 .tour-install-progress{width:100%;height:var(--icon-gap);border-radius:var(--meter-corner);background:linear-gradient(to right,var(--tutorial-pending-dot) 33%,var(--tutorial-complete-dot) 33% 66%,var(--tutorial-pending-dot) 66%)}
 .tour-agent-extra p{margin:0;color:var(--sea);font-size:var(--library-name)}

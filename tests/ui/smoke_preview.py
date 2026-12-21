@@ -191,8 +191,8 @@ frame.onload = () => {
       check(step()==='agent_setup'&&!doc.querySelector('[data-act=tutorialAction]'),
             'The agent lesson waits for a provider')
       const providers = [...doc.querySelectorAll('.tour-provider-picks button')]
-      check(providers.length===6 && providers.every(p=>p.querySelector('.badge')&&p.getAttribute('aria-label')),
-            'Six named application icons are offered')
+      check(providers.length===7 && providers.every(p=>p.querySelector('img[src^="data:"]')&&p.getAttribute('aria-label')),
+            'Seven named application icons are available offline')
       get('[data-act="chooseTourAgent:copilot"]').click()
       check(get('[data-act=tutorialAction]').textContent.includes('Install GitHub Copilot'),
             'Selecting a missing app offers the in-game installer')
@@ -207,11 +207,17 @@ frame.onload = () => {
       keydown(doc.body,'Escape')
       check(step()==='agent_setup'&&get('[data-act=tutorialAction]').textContent.includes('Sign in'),
             'Leaving the sign-in window keeps the step locked')
+      get('[data-act="chooseTourAgent:t3"]').click()
+      check(get('[data-act=tutorialAction]').textContent.includes('Install T3 Code'),'T3 Code offers in-game installation')
       advance()
+      win.finishTourAgentInstallSample()
+      check(get('[data-act=tutorialAction]').textContent.includes('Open T3 Code'),'T3 Code opens its own app')
+      advance()
+      check(get('.tour-agent-window').textContent.includes('connection message'),'T3 Code waits for the agent’s connection')
       get('[data-act=confirmSampleAgent]').click()
       advance()
-      check(step()==='agent_build'&&get('.tour-agent-extra blockquote').textContent.includes('starter village'),
-            'The signed-in provider receives a copyable build prompt')
+      check(step()==='agent_build'&&get('.tour-agent-extra blockquote').textContent.includes('--tutorial-build preview'),
+            'The connected T3 Code agent receives a copyable build prompt')
       get('[data-act=copyTourRequest]').click()
       check(!completed(),'Copying the prompt does not complete the lesson')
       advance()

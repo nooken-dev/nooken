@@ -143,6 +143,12 @@ func _call_tool(tool, args) -> Dictionary:
     if tool in Diagnostics.TOOLS: return Diagnostics.call_tool(game, tool, args)
     if game.busy:
         return {"error":"Island unavailable."}
+    if tool == "puffin_confirm_tutorial_agent":
+        var code: Variant = args.get("code")
+        if args.size() == 1 and code is String and code.length() == 24 and game.ui.tutorial \
+                and game.ui.tutorial.confirm_t3_agent(code):
+            return {"connected":true}
+        return {"error":"Open T3 Code from the agent lesson and send the current connection message."}
     if tool == "puffin_scene" and args.is_empty(): return _scene()
     if tool == "puffin_confirm": return _confirm(args)
     var desk = game.monitors

@@ -195,6 +195,9 @@ func texture(id:int)->Texture2D:
 func info(id:int)->Dictionary:
     return clients.get(id,{})
 
+func copy_text(id: int, text: String) -> bool:
+    return active == id and _call("clipboard_text",id,text).get("copied",false)
+
 func pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
     if active!=id:return false
     if nested and event is InputEventMouseButton and event.pressed: app.work_focus.input_burst()
