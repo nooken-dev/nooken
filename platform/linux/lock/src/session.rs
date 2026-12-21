@@ -278,7 +278,7 @@ impl SessionLockHandler for App {
         self.secured = true;
         // The protocol confirms every output is covered before notifying us.
         // Keep the readiness lock held until the process finishes unlocking.
-        let _ = self.ready_file.try_lock();
+        let _ = self.ready_file.lock();
     }
 
     fn finished(&mut self, _: &Connection, _: &QueueHandle<Self>, lock: SessionLock) {

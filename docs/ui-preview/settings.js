@@ -932,10 +932,7 @@ commands.previewPuffinLock=()=>openDialog('Puffin Bay lock screen',
   `<div class="native-lock-preview">
     <div class="native-lock-prompt">
       <img src="${gameData.lockIllustration}" alt="">
-      <h2>Puffin Bay</h2>
-      <p>Enter your Linux password</p>
-      <span>Password</span>
-      <p>Enter to unlock</p>
+      <span class="native-lock-field" role="img" aria-label="Password field"></span>
     </div>
   </div>` + actions(act('Back','closePuffinLockPreview')), '[data-act=closePuffinLockPreview]')
 commands.closePuffinLockPreview=()=>modal.close()

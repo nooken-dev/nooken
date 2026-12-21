@@ -28,6 +28,8 @@ struct IslandBridge {
     t3_dock: t3::Dock,
     spatial_desktop: desktop::Desktop,
     watch: system_watch::Watch,
+    #[cfg(target_os = "linux")]
+    lock_watch: system::LockWatch,
     root: PathBuf,
     tasks: jobs::Jobs,
     movie: media::Media,
@@ -84,6 +86,12 @@ impl IslandBridge {
     #[func]
     fn stop_system_vitals(&mut self) {
         self.watch.stop();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn session_locked(&mut self, unfocused: bool) -> bool {
+        self.lock_watch.locked(unfocused)
     }
 
     #[func]

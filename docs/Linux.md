@@ -57,6 +57,8 @@ Open **Settings → System → Computer settings → Power → Lock screen**. Th
 
 Puffin Bay requires a compositor that supports [Wayland session lock](https://wayland.app/protocols/ext-session-lock-v1). Omarchy's installed `omarchy-lock-password` PAM policy works out of the box. On other distributions, install a root-owned `/etc/pam.d/puffin-bay-lock` with a password authentication and account policy. For Arch, use `auth include system-auth` and `account include system-auth`. For Debian or Ubuntu, use `@include common-auth` and `@include common-account`. WSLg uses the Windows session lock.
 
+When the Linux desktop reports a secure lock, Puffin Bay fades its game audio and pauses simulation, media and rendering until you unlock. Apps running in the desktop keep their own sessions.
+
 The Linux desktop remembers this choice in `~/.config/puffin-bay/lock-provider.json`. It takes effect on the next lock and is shared across island profiles. To select another installed locker, put an executable named `lock-command` in that same directory and select **Custom locker**. That executable receives `--ready` and must exit successfully only after the compositor confirms the session is locked. Use the locker’s supported readiness option and launch it independently of the adapter process.
 
 #### Desktop shortcut, idle and lid

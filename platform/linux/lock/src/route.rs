@@ -2,7 +2,6 @@ use std::{
     env,
     error::Error,
     fs::{self, File, OpenOptions},
-    hash::{DefaultHasher, Hash, Hasher},
     io::{Read, Write},
     os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
@@ -13,7 +12,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{auth, session};
+use crate::{auth, marker, session};
 
 const SWAYLOCK: &str = "/usr/bin/swaylock";
 const OMARCHY_LOCK: &str = "/usr/bin/omarchy-system-lock";
@@ -157,9 +156,7 @@ pub fn session_file(kind: &str) -> Result<File, Box<dyn Error>> {
             "The Wayland runtime directory must be owned by the login user and private.".into(),
         );
     }
-    let mut key = DefaultHasher::new();
-    runtime.join(display).hash(&mut key);
-    let file = runtime.join(format!("puffin-lock-{:016x}-{kind}", key.finish()));
+    let file = marker::path(&runtime, &display, kind);
     Ok(OpenOptions::new()
         .read(true)
         .write(true)
@@ -168,17 +165,6 @@ pub fn session_file(kind: &str) -> Result<File, Box<dyn Error>> {
         .mode(0o600)
         .custom_flags(libc::O_NOFOLLOW)
         .open(file)?)
-}
-
-fn secure(file: &File) -> Result<bool, Box<dyn Error>> {
-    match file.try_lock() {
-        Ok(()) => {
-            file.unlock()?;
-            Ok(false)
-        }
-        Err(std::fs::TryLockError::WouldBlock) => Ok(true),
-        Err(error) => Err(error.into()),
-    }
 }
 
 pub fn lock(from_game: bool) -> Result<(), Box<dyn Error>> {
@@ -206,7 +192,7 @@ pub fn lock(from_game: bool) -> Result<(), Box<dyn Error>> {
     let starting = session_file("start")?;
     // Lid, shortcut, idle and PrepareForSleep can all arrive together.
     loop {
-        if secure(&ready)? {
+        if marker::held(&ready)? {
             return Ok(());
         }
         match starting.try_lock() {
@@ -217,7 +203,7 @@ pub fn lock(from_game: bool) -> Result<(), Box<dyn Error>> {
             Err(error) => return Err(error.into()),
         }
     }
-    if secure(&ready)? {
+    if marker::held(&ready)? {
         return Ok(());
     }
     if provider == Provider::Omarchy {
@@ -250,7 +236,7 @@ pub fn lock(from_game: bool) -> Result<(), Box<dyn Error>> {
         .stderr(Stdio::null())
         .spawn()?;
     loop {
-        if secure(&ready)? {
+        if marker::held(&ready)? {
             return Ok(());
         }
         if child.try_wait()?.is_some() || start.elapsed() >= LOCK_TIMEOUT {
@@ -279,7 +265,7 @@ pub fn sway() -> Result<(), Box<dyn Error>> {
     if notification != [b'\n'] {
         return Err("Swaylock did not report a secured session.".into());
     }
-    ready.try_lock()?;
+    ready.lock()?;
     child.wait()?;
     Ok(())
 }

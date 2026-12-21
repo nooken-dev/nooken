@@ -30,6 +30,7 @@ var is_movie := false
 var cinema_focus := true
 var idle_since := 0.
 var gain := 54.
+var _session_gain := 1.
 var last_volume := 54.
 var rate := 1.
 var rates := RATES.duplicate()
@@ -117,10 +118,15 @@ func _apply_preferences() -> void:
     large_text = Config.preferred(db.settings, "media.playback", "media_large_text", false)
     rate = _rate_for_source()
     if not device: return
-    if old_gain != gain: native("volume", str(gain))
+    if old_gain != gain: native("volume", str(gain * _session_gain))
     if old_rate != rate: native("speed", str(rate))
     if old_repeat != repeat: native("loop", "yes" if repeat else "no")
     if old_text != large_text: native("large", "yes" if large_text else "no")
+
+
+func set_session_gain(value: float) -> void:
+    _session_gain = value
+    if device: native("volume", str(gain * _session_gain))
 
 
 func preference_managed(key: String) -> bool:
@@ -225,7 +231,7 @@ func _start(item: Dictionary) -> void:
         stage.set_screen(device, null)
     var request := {
         "asset":item.asset, "silent":not app.qa_path.is_empty(), "quality":_quality,
-        "volume":gain, "speed":rate, "repeat":repeat, "raise_text":_raised,
+        "volume":gain * _session_gain, "speed":rate, "repeat":repeat, "raise_text":_raised,
         "resume":db.journal.positions.get(source, .0) if resume else .0,
         "audio":int(pref.get("audio", 0)), "subtitle":_last_track,
         "sidecar":pref.get("sidecar", ""), "delay":pref.get("delay", .0),

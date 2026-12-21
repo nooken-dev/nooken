@@ -335,7 +335,9 @@ frame.onload = () => {
       check(get('[data-pick=lockProvider]').textContent.trim()==='Puffin Bay', 'Power selects the Puffin Bay locker')
       get('[data-act="previewSession:lock"]').click()
       check(get('dialog[open] .native-lock-preview img').src.startsWith('data:image/png') &&
-            !doc.querySelector('dialog[open] input'), 'The offline lock preview shows embedded art without a password input')
+            get('dialog[open] .native-lock-field').getAttribute('aria-label')==='Password field' &&
+            !get('dialog[open] .native-lock-preview').textContent.trim() &&
+            !doc.querySelector('dialog[open] input'), 'The offline lock preview shows only the illustration and blank password field')
       get('[data-act=closePuffinLockPreview]').click()
       bay.go('guide-navigation',true)
       get('[data-act=previewUpdateError]').click()
