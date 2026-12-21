@@ -83,7 +83,9 @@ Drag a local file from a hosted app like T3 Code onto the island. Use **Floating
 
 The game remembers the drop point and orientation while it copies. Up to 64 files can arrive together, with the first at the pointer and the rest beside it. If the group won’t fit, the surface moves or you leave the area, look in **Pockets**. Press **Esc** to return to the island from the app. **Ctrl + Z** brings a placed group back into Pockets and **Ctrl + Y** restores its placement.
 
-You can also drop a file from Windows onto a surface or press **Ctrl + O** to import straight to Pockets. If you’ve set a [post sorter](Connections.md#put-files-to-work) as the project inbox, it receives loose Windows drops in that corner. A drop from a hosted app follows your pointer even with a sorter. Dropping onto a case, USB or open storage window targets that container. Files that don’t fit go to Pockets. Open **Pockets → Skipped** to see names and reasons if a bulk drop couldn’t copy every input.
+Choose **Import files** in Pockets, Locker, or an open storage window, then select files from your computer. **Ctrl + O** opens the same chooser for the current destination, or for Pockets when you’re on the island. The game copies the files. If they don’t fit, look in Pockets and then Locker. Open **Pockets → Skipped** to see which files couldn’t be copied.
+
+You can also drop files from Windows onto a surface or an open storage window. A [post sorter](Connections.md#put-files-to-work) set as the project inbox receives loose Windows drops in that corner. Drops onto storage and drops from a hosted app follow your pointer.
 
 Open **Project files** on a computer to copy a selection from its linked folder to Pockets or an inserted USB drive. Choose **Island files** to copy in the other direction. Review the destination before exporting.
 
@@ -113,7 +115,7 @@ Press **Ctrl + V** to place a copy on the island or in the open storage panel. T
 
 Each circle holds one item. Use the item in slot 1 and that circle stays empty. Slot 2 keeps its number. Press **1–9** or **0** for the tenth slot. Click an empty circle to import a file into that slot.
 
-Choose **Pockets → Pocket slots** to set the number of slots from 1 to 10. Reducing the count moves items from the removed slots to **I → Locker**. Expanding adds empty slots. You can also choose **Store in Locker** on an item and retrieve it later. The Locker keeps extra items from older saves and any incoming file copies that arrive when pockets are full.
+Choose **Pockets → Pocket slots** to set the number of slots from 1 to 10. Reducing the count moves items from the removed slots to the Locker. Press **I** and choose **Open Locker** to retrieve them. Expanding adds empty slots. You can also choose **Store in Locker** on an item and retrieve it later. The Locker keeps extra items from older saves and file copies that arrive when pockets are full.
 
 Drag an item from Pockets, Locker, an open container or a numbered circle. You can also drag loose items, parcels, travel chests and baskets already on the island. As you start dragging, the island comes into view. Mint corners mark a container or device that can take the item. To place a small prop or file on a table, point at a free part of the tabletop.
 
@@ -135,7 +137,7 @@ Despawn a furnished house from outside to move its room contents to **Pockets �
 
 ## Check a full drive
 
-Open a drive or case. Click to move one file in or out. **Right-click** for File details, then choose **Open in default app** to open it where it is. When a side has more than nine items, its search and page controls appear. Each side remembers its own search when you return from File details. To move several at once, use **Organize**.
+Right-click a chest or drive to open its own storage window. Choose **Store here** beside a compatible item in your pockets or **Move to Pockets** beside a stored item. Click the item name to view its details or open it in its default app. When a side has more than nine items, its search and page controls appear. Each side remembers its search when you return from File details. To move several at once, use **Organize**.
 
 ![Search files inside a full USB drive and Pockets independently](evidence/native/full_drive.png)
 

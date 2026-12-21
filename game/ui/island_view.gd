@@ -291,7 +291,7 @@ func _input_view(event:InputEvent):
                 if drag_at.distance_to(event.position)>app.orbit_drag_threshold:return
                 var id:=_pick(event.position)
                 if event.button_index==MOUSE_BUTTON_RIGHT:
-                    if db.objects.has(id):app.open("item",{"id":id})
+                    if db.objects.has(id):app.open_world_context(id)
                 elif id:app.click_world(id,event.position*Vector2(view.size)/picture.size,camera)
         elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
             profile.distance=clampf(profile.distance*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else .89),3.15,18.)

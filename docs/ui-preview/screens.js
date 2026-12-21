@@ -487,6 +487,7 @@ commands.pocketStore=id=>{
 commands.bagTab=tab=>{lockerOpen=tab==='locker';redraw()}
 commands.freeHands=()=>{held=-1;go('hud')}
 commands.pocketImport=slot=>{
+  const intoLocker=view==='bag'&&lockerOpen
   const field=document.createElement('input')
   field.type='file'
   field.multiple=slot===undefined
@@ -495,7 +496,7 @@ commands.pocketImport=slot=>{
     for(const [index,file] of Array.from(field.files).entries()){
       const id=rememberImportedFile(file)
       if(slot!==undefined)pockets[Number(slot)]=id
-      else if(view==='bag'&&lockerOpen)lockerItems.push(id)
+      else if(intoLocker)lockerItems.push(id)
       else{
         const vacant=pockets.slice(0,values.pocket_slots).indexOf(null)
         if(vacant>=0)pockets[vacant]=id
@@ -513,7 +514,7 @@ const bagTile=(id,i)=>{
   const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag onto the island`:label
   return `<button type="button" class="choice gameplay-tile" data-act="${id?'item:'+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
 }
-const pocketsFooter=()=>`<div class="gameplay-footer">${act('Bring files','pocketImport','download','primary')}${to('note','Write a note','edit')}${gameAction('Paste','previewPaste','copy','','Review a picture, address or text before saving. Ctrl + V pastes directly.')}${act('Archive','openIslandArchive','folder')}${to('search','Locate','find')}${to('build','Build','build')}</div>`
+const pocketsFooter=(showImport=true)=>`<div class="gameplay-footer">${showImport?act('Import files','pocketImport','download','primary'):''}${to('note','Write a note','edit')}${gameAction('Paste','previewPaste','copy','','Review a picture, address or text before saving. Ctrl + V pastes directly.')}${act('Archive','openIslandArchive','folder')}${to('search','Locate','find')}${to('build','Build','build')}</div>`
 commands.previewPaste=async()=>{
   try{
     const text=await navigator.clipboard?.readText()
@@ -527,17 +528,25 @@ commands.previewPaste=async()=>{
   toast('Copy a picture, text or a web address first.')
 }
 document.addEventListener('keydown',e=>{
-  if(!['hud','bag','album'].includes(view)||!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
-  if(e.key.toLowerCase()==='o'){e.preventDefault();commands.pocketImport()}
-  if(e.key.toLowerCase()==='v'){e.preventDefault();commands.previewPaste()}
+  if(!['hud','bag','album','storage'].includes(view)||!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
+  if(e.key.toLowerCase()==='o'){
+    e.preventDefault()
+    if(view==='storage'){
+      const target=storageImportTarget()
+      if(target)commands.storageImport('',target)
+      else toast('Open Pockets to import files.')
+    }else commands.pocketImport()
+  }
+  if(e.key.toLowerCase()==='v'&&view!=='storage'){e.preventDefault();commands.previewPaste()}
 },true)
 register('bag','Pockets','bag',()=>{
-  const bagLabel=`Pockets   ${allPocketItems().length} / ${values.pocket_slots}`
-  const tabs=`<div class="actions pocket-tabs" role="group" aria-label="Storage">${button(bagLabel,`data-act="bagTab:pockets" aria-pressed="${!lockerOpen}"`,'bag',!lockerOpen?'primary':'')}${button(`Locker   ${lockerItems.length}`,`data-act="bagTab:locker" aria-pressed="${lockerOpen}"`,'folder',lockerOpen?'primary':'')}${act('Pocket slots','openPocketPlan','sliders')}</div>`
+  const count=lockerOpen?`${lockerItems.length} items`:`${allPocketItems().length} of ${values.pocket_slots} slots`
+  const actionsBar=`<div class="actions pocket-tools"><span class="sink-tag storage-capacity">${count}</span>${act('Import files','pocketImport','download','primary')}${lockerOpen?act('Open Pockets','bagTab:pockets','bag'):act('Open Locker','bagTab:locker','folder')+act('Pocket slots','openPocketPlan','sliders')}</div>`
   const tools=`<div class="pocket-search">${search(lockerOpen?'Search the locker':'Find something in your pockets','pockets')}${lockerOpen?'':to('organize','Organize','group')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
   const visible=lockerOpen?lockerItems:pockets.slice(0,values.pocket_slots)
-  return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose a stored item or drag it onto the island.':'Drag an item onto the island or choose an empty slot to bring a file.')}${tabs}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter()}</div>`
+  return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose Import files to copy files into the Locker.':'Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details.')}${actionsBar}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter(false)}</div>`
 },'inventory bag locker')
+screens.get('bag').title=()=>lockerOpen?'Locker':'Pockets'
 register('item','Item details','cube',()=>{
   const id=selectedItem,inBag=pockets.includes(id),inLocker=lockerItems.includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
   if(groundItems.get(id)?.packed)return `<div class="gameplay-panel">${object(id,'Packed item')}${actions(act('Build','buildParcel:'+id,'build','primary'),act('Pocket','pocketTake:'+id,'download'))}</div>`

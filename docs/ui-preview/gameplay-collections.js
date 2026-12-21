@@ -14,7 +14,7 @@ const inventoryRecords=new Map([
   ['studio-tape',{kind:'tape',name:'The last ferry.mp4'}]
 ])
 const inventoryBoxes=new Map([
-  ['trunk',['tides']],['usb',[]],['case',[]],['frame',[]],
+  ['trunk',['tides']],['usb',[]],['case',[]],['basket',[]],['frame',[]],
   ['daylight',['album-photo-0']],['wall-print',[]],['rack-frame',[]],['rack-drive',[]],['shore',['shore-stick']],['shore-stick',[]],
   ['tv',['studio-tape']],['radio',['studio-record']],['wall_cinema',[]],['plotter',[]],['sorter',[]],['shelf',[]]
 ])
@@ -143,25 +143,33 @@ function storageResults(side){
   state.page=Math.max(0,Math.min(pages-1,state.page))
   const from=state.page*storagePageSize
   const visible=filtered.slice(from,from+storagePageSize)
-  const empty=tokens.length?'No matches':side==='inside'?'Empty':'Nothing fits yet.'
-  const emptyAction=side==='pockets'&&!items.length&&!tokens.length?(inventoryKind(inventoryBox)==='computer'?
-    act('Build a drive','place:usb','build'):act('Import file','pocketImport','download')):''
+  const inside=side==='inside',capacity=inventorySpec(inventoryBox).capacity
+  const full=inventoryBoxes.get(inventoryBox).length>=capacity
+  const empty=tokens.length?'No matches':inside?'Nothing stored here yet.':'No compatible items in your pockets.'
+  const emptyAction=!inside&&!items.length&&!tokens.length&&inventoryKind(inventoryBox)==='computer'?
+    act('Build a drive','place:usb','build'):''
   const searchTools=items.length>storagePageSize||state.query
   return {searchTools,matches:filtered.length,counter:filtered.length?`${state.page+1} / ${pages}`:'0 / 0',
     previous:state.page>0,next:state.page<pages-1,
     tiles:visible.length?visible.map(id=>{
-      const title=pocketTitle(id),op=side==='inside'?'storageTake':'storageInsert'
-      return `<button class="choice gameplay-tile" data-storage-item="${id}" data-act="${op}:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+'   ·   '+pocketLocation(id)+'\nRight-click for details')}>${pocketArt(id)}<span>${esc(title)}</span></button>`
+      const title=pocketTitle(id),op=inside?'storageTake':'storageInsert',swap=!inside&&full&&capacity===1
+      const label=inside?'Move to Pockets':swap?'Swap':'Store here'
+      const problem=inside?(allPocketItems().length>=values.pocket_slots?'Pockets are full. Free a slot first.':''):
+        full&&!swap?pocketTitle(inventoryBox)+' is full.':''
+      const tip=problem||(swap?'Move this item here and return the current item to Pockets.':label)
+      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="item:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · View details')}>${pocketArt(id)}<span>${esc(title)}</span></button>
+        ${gameAction(label,op+':'+id,'','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
     }).join(''):`<div class="storage-empty">${hint(empty)}${emptyAction}</div>`}
 }
 function storagePane(side){
-  const label=side==='inside'?'Inside':'Pockets',results=storageResults(side),state=sideState(side)
+  const label=side==='inside'?'Stored here':'In your pockets',results=storageResults(side),state=sideState(side)
   return `<section class="storage-pane" data-storage-pane="${side}" aria-label="${label}">
-    <header><h3>${label}</h3><small>${side==='inside'?'Click to take out':'Click to insert'}</small></header>
+    <h3>${label}</h3>
+    ${side==='inside'&&storageItems(side).length&&allPocketItems().length>=values.pocket_slots?hint('Free a pocket slot to take an item out.'):''}
     ${results.searchTools?`<div class="storage-search"><input class="sink-text" type="search" aria-label="Find a file" placeholder="Find a file" data-storage-query="${side}" value="${esc(state.query)}" ${tooltipAttr(results.matches+' matching items')}>
       ${gameIcon('Previous page','storagePage:'+side+':-1','left',results.previous?'':'disabled')}<output>${results.counter}</output>
       ${gameIcon('Next page','storagePage:'+side+':1','right',results.next?'':'disabled')}</div>`:''}
-    <div class="gameplay-scroll"><div class="gameplay-grid" data-storage-grid>${results.tiles}</div></div></section>`
+    <div class="gameplay-scroll"><div class="storage-rows" data-storage-grid>${results.tiles}</div></div></section>`
 }
 function refreshStoragePane(side){
   const pane=content.querySelector(`[data-storage-pane="${side}"]`),results=storageResults(side)
@@ -188,6 +196,11 @@ content.addEventListener('contextmenu',event=>{
 const storageCaption={wall_cinema:'Insert a photo for still art or a videotape for a moving picture.',tv:'Insert a videotape to watch it on this TV.',
   radio:'Place a record in the stereo to listen.',frame:'Choose a photograph to display in this frame.',wall_frame:'Choose a photograph to display in this frame.',
   usb:'Carry files between computers or export them as a ZIP.'}
+function storageImportTarget(box=inventoryBox){
+  const kind=inventoryKind(box)
+  if(kind==='computer')return inventoryBoxes.get(box)[0]||''
+  return ['tv','wall_cinema','radio','frame','wall_frame','plotter'].includes(kind)?'':box
+}
 function storageActions(kind,inside){
   const id=inventoryBox,media=inside[0],direct=storedIn(id)==='bag'
   return actions(act('Options','item:'+id,'more'),kind==='usb'?to('drawer','Project files','folder','mint-action'):'',inventorySpec(id).capacity>1?to('organize','Organize','group','mint-action'):'',
@@ -199,14 +212,15 @@ function storageActions(kind,inside){
 group('Pockets','bag')
 register('storage','Storage','drawer',()=>{
   const kind=inventoryKind(inventoryBox),inside=inventoryBoxes.get(inventoryBox),count=inside.length
-  const caption=kind==='computer'?(count?'Drop Windows files here to copy them to the connected drive.':'Plug in a USB drive. Dropped files go to Pockets until you do.'):
-    storageCaption[kind]||'Items stay here when you move this container.'
+  const target=storageImportTarget()
+  const caption=kind==='computer'?(count?'Import files copies to the connected USB drive.':'Store a USB drive here before importing files.'):
+    storageCaption[kind]||'Use Store here or Move to Pockets to move an item between the two lists.'
   const tools=actions(pocketArt(inventoryBox),`<span class="sink-tag storage-capacity">${count} of ${inventorySpec(inventoryBox).capacity} slots</span>`,
     kind==='usb'&&inventoryKind(storedIn(inventoryBox))==='computer'?act('Eject','storageEject','eject'):'',
     kind==='usb'?act('Open ZIP','storageImport:zip','folder','mint-action'):'',
-    !['computer','tv','wall_cinema','radio','frame','wall_frame','plotter'].includes(kind)?act('Import','storageImport','download','mint-action'):'',
+    target?act('Import files',`storageImport::${target}`,'download','primary'):'',
     kind==='usb'?gameAction('Export ZIP','storageExport','upload','primary','',inside.length?'':'disabled'):'')
-  return `<div class="gameplay-panel storage-screen">${hint(caption)}${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
+  return `<div class="gameplay-panel storage-screen"><div class="storage-intro">${hint(caption)}${target&&kind!=='computer'?hint('Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker.'):''}</div>${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
 },'containers files inside transfer')
 screens.get('storage').title=()=>pocketTitle(inventoryBox)
 
@@ -239,9 +253,9 @@ register('send_to','Send to…','send',()=>{
   const entries=candidates.map(([id,inside])=>{
     const swap=inventorySpec(id).capacity===1&&inside.length>0
     return card('',`<div class="transfer-target">${pocketArt(id)}<div><strong>${esc(pocketTitle(id))}</strong>${hint(pocketLocation(id))}</div>
-      ${act(swap?'Swap':'Insert','storageInsert:'+sendItem+':'+id,'right','primary')}</div>`)
+      ${act(swap?'Swap':'Store here','storageInsert:'+sendItem+':'+id,'right','primary')}</div>`)
   }).join('')
-  return `<div class="gameplay-panel transfer-screen">${hint(pocketTitle(sendItem))}<div class="gameplay-scroll transfer-targets">${entries||hint('Add a compatible object in the builder first.')}</div>${actions(act('Open builder','startBuilder','build'))}</div>`
+  return `<div class="gameplay-panel transfer-screen">${hint('Choose where to move '+pocketTitle(sendItem)+'.')}<div class="gameplay-scroll transfer-targets">${entries||hint('Add a compatible object in the builder first.')}</div>${actions(act('Open builder','startBuilder','build'))}</div>`
 },'compatible destination insert swap')
 
 function rememberImportedFile(file){
@@ -258,10 +272,14 @@ commands.storageImport=(type,box=inventoryBox)=>{
   if(type==='zip')field.accept='.zip,application/zip'
   field.addEventListener('change',async()=>{
     try{
-      const remaining=inventorySpec(box).capacity-inventoryBoxes.get(box).length
-      const files=type==='zip'?await unpackStorageZip(field.files[0],remaining):[...field.files].slice(0,remaining)
-      for(const file of files)if(!moveInventory(rememberImportedFile(file),box))break
-      if(view==='storage'&&inventoryBox===box||view==='machine'&&box==='sorter')redraw()
+      const files=type==='zip'?await unpackStorageZip(field.files[0],inventorySpec(box).capacity):[...field.files]
+      for(const file of files){
+        const id=rememberImportedFile(file)
+        if(inventoryAccepts(box,id)&&inventoryBoxes.get(box).length<inventorySpec(box).capacity)moveInventory(id,box)
+        else if(pockets.slice(0,values.pocket_slots).includes(null))moveInventory(id,'bag')
+        else lockerItems.push(id)
+      }
+      if(view==='storage'||view==='machine'&&box==='sorter')redraw()
     }catch{toast('Couldn’t open this ZIP.')}
   },{once:true})
   field.click()

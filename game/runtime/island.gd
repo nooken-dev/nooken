@@ -612,7 +612,7 @@ func _input(event:InputEvent):
                 if id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
                     consume()
                 elif db.objects.has(id):
-                    open("item",{"id":id})
+                    open_world_context(id)
                     consume()
             elif tapped and mode=="build":
                 if builder.only_place:close_all()
@@ -750,7 +750,7 @@ func _input(event:InputEvent):
                     KEY_L:open("browser",{"address":true})
                     KEY_K:open("editor")
                     KEY_J:open("codex")
-                    KEY_O:import_files()
+                    KEY_O:import_here()
                     KEY_F:open("search")
                     KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
                         if not corners:return
@@ -769,7 +769,7 @@ func _input(event:InputEvent):
             return
         if key==KEY_TAB:
             # Let Godot traverse preference controls and item actions, including Shift+Tab.
-            if mode in ["settings","confirm_quit","item"] or MenuBook.OWNERS.has(mode): return
+            if mode in ["settings","confirm_quit","item"] or mode in modules.pockets.INVENTORY_WINDOWS or MenuBook.OWNERS.has(mode): return
             if mode=="phone":close_all()
             else:open("phone",{},false)
             consume()
@@ -1184,7 +1184,7 @@ func inserted(current:String,id:String,dragged:=false):
 
 # Physical interaction belongs to the island. Desktop commands and files
 # already in Pockets have their own direct entry points.
-func approach(id:String,action:Callable,point:=Vector2.INF,preferred_seat:=-1):
+func approach(id:String,action:Callable,point:=Vector2.INF,preferred_seat:=-1,keep_window:=false):
     if busy:return
     stage.footpath.cancel()
     if not id.begins_with("@"):
@@ -1195,7 +1195,7 @@ func approach(id:String,action:Callable,point:=Vector2.INF,preferred_seat:=-1):
         while db.objects[id].holder:
             action=_while_held.bind(id,db.objects[id].holder,action)
             id=db.objects[id].holder
-    var leave_menu:=close_all if mode and not modules.island_view.showing else Callable()
+    var leave_menu:=close_all if mode and not keep_window and not modules.island_view.showing else Callable()
     stage.footpath.interact(id,action,leave_menu,point,preferred_seat)
 
 func _while_held(id:String,holder:String,action:Callable):
@@ -1204,18 +1204,18 @@ func _while_held(id:String,holder:String,action:Callable):
 
 # Preserve the single atomic move and its undo record. A cancelled trip
 # leaves the source and any items it would have replaced exactly as they were.
-func deliver(id:String,into:String,action:Callable,point:=Vector2.INF):
+func deliver(id:String,into:String,action:Callable,point:=Vector2.INF,keep_window:=false):
     var commit:=_finish_delivery.bind(db.revision,action)
     if into=="bag":
         approach(id,commit)
         return
-    approach(id,_deliver_to.bind(id,into,point,db.revision,commit))
+    approach(id,_deliver_to.bind(id,into,point,db.revision,commit,keep_window),Vector2.INF,-1,keep_window)
 
-func _deliver_to(id:String,into:String,point:Vector2,revision:int,commit:Callable):
+func _deliver_to(id:String,into:String,point:Vector2,revision:int,commit:Callable,keep_window:bool):
     if db.revision!=revision:
         toast("Move cancelled. The island changed.","help")
         return
-    approach(into,commit,point)
+    approach(into,commit,point,-1,keep_window)
     if stage.footpath.approaching():stage.footpath.carry(id)
 
 func _finish_delivery(revision:int,action:Callable):
@@ -1225,6 +1225,9 @@ func _finish_delivery(revision:int,action:Callable):
     action.call()
 
 enum WorldAction { DETAILS, APPROACH, VIEW, BUILD }
+
+func open_world_context(id:String):
+    open("storage" if modules.pockets.opens_storage(id) else "item",{"id":id})
 
 # Resolve the action before pathfinding. Decorations have details but no
 # primary action, so a stray click must not queue a trip to their menu.
@@ -1376,7 +1379,7 @@ func use(id:String,seat_slot:=0):
         "link":open("browser",{"url":o.get("url","https://duckduckgo.com/")})
         "code_pin":open_source(o)
         "mailbox":open("bag",{"deliver":true})
-        "usb","shelf","basket","case","tea_table","workbench","book_divider":open("storage",{"id":id})
+        var storage_kind when storage_kind in modules.pockets.STORAGE_KINDS:open("storage",{"id":id})
         "tv","wall_cinema","radio":
             if db.inside(id):modules.media.play(id,true)
             else:open("storage",{"id":id})
@@ -1534,13 +1537,23 @@ func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:
     add_child(file_picker)
     file_picker.open(self,action,title,callback,filename,filters,folder,portal)
 
+func import_here():
+    var target:="bag"
+    if mode=="bag" and args.get("locker",false):target=db.LOCKER
+    if mode=="storage":
+        target=modules.pockets.storage_import_target(args.get("id",""))
+        if not target:
+            toast("Open Pockets to import files.","help")
+            return
+    import_files(target)
+
 func import_files(holder:="bag",archive:=false,slot:=-1):
     if holder=="bag" and db.next_slot("bag")>=db.pocket_slots:
         toast(db.POCKET_FULL,"help")
         return
     var filters=PackedStringArray(["*.zip ; Portable drive"]) if archive else PackedStringArray()
     var spot:={"pocket":slot} if slot>=0 else {}
-    file_dialog(FileDialog.FILE_MODE_OPEN_FILES,"Bring files into "+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import",spot),"",filters)
+    file_dialog(FileDialog.FILE_MODE_OPEN_FILES,"Import files into "+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import",spot),"",filters)
 
 func save(automatic := false):
     if not initialized:return

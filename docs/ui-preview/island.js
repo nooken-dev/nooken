@@ -110,7 +110,7 @@ function beginMenu(){
   if(assistantSettings.includes(view))root='phone'
   else if(islandTabs.includes(view))root=view
   else if(view==='archive')root=history.findLast(state=>islandTabs.includes(state.view))?.view||'phone'
-  else root=({'Pockets':'bag','Build':'build','Media':'album','Workspace':'projects','Assistants':'projects','Desktop':'projects','Devices':'devices','Connections':'devices'})[selected()?.group]||'phone'
+  else root=({'Build':'build','Media':'album','Workspace':'projects','Assistants':'projects','Desktop':'projects','Devices':'devices','Connections':'devices'})[selected()?.group]||'phone'
   if(!routeAvailable(root))root='phone'
 }
 function snapshot(){
@@ -387,14 +387,16 @@ function layout(){
   const layoutDialog=['name_layout','remove_layout'].includes(id)
   const pairBook=printerPairBook()
   const itemDetails=id==='item'
-  const deviceWindow=itemDetails||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
+  const inventoryWindow=['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
+  const deviceWindow=itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','model','toolpath','meeting','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
-  if(itemDetails){
-    const [width,height]=gameData.menu.windowSize
-    book.style.setProperty('--item-details-width',`${width}px`)
-    book.style.setProperty('--item-details-height',`${height}px`)
+  body.toggleAttribute('data-inventory-window',inventoryWindow)
+  if(itemDetails||inventoryWindow){
+    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(id==='storage'?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),paintMetric('BOOK_HEIGHT')]
+    book.style.setProperty('--panel-width',`${width}px`)
+    book.style.setProperty('--panel-height',`${height}px`)
     if(previous!==id)$('#close').focus({preventScroll:true})
   }
   body.toggleAttribute('data-home-connection',homeConnection)
@@ -422,7 +424,7 @@ function layout(){
     const title=id==='device_detail'?record?.label||'3D printer':id==='device_edit'&&deviceTask==='printer'?'Pair printer':
       id==='route'?deliveryTitle():
       id==='meeting'?(meetingSharing?'Share on the TV':meetingKind==='presentation'?'Island design review':meetingMaterials[meetingKind]):
-      itemDetails?selected().title():selected().name
+      (itemDetails||inventoryWindow)&&typeof selected().title==='function'?selected().title():selected().name
     const subtitle={device_detail:printerSubtitle,device_edit:printerSubtitle,device_link:record?.label,printer_camera:record?.label,
       model:'Seashell.obj',toolpath:'Buoy stand.gcode',meeting:meetingSharing?'This room only · Sharing stops when you leave':'',
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,

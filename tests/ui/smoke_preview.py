@@ -496,20 +496,47 @@ frame.onload = () => {
         settingsNavigation(width)
         bay.go('hud', true)
         contextmenu(get('.bay-hit[data-go=storage]'))
+        const storage=get('[data-inventory-window] .sheet')
+        const storageBounds=storage.getBoundingClientRect()
+        check(doc.body.dataset.view==='storage' && get('.rail').hidden && get('#heading').textContent==='Travel chest' &&
+              storageBounds.x>=0 && storageBounds.y>=0 && storageBounds.right<=width && storageBounds.bottom<=height,
+              'Right-click opens standalone storage at '+width)
+        check(get('[data-act="storageImport::trunk"]').textContent.includes('Import files'), 'Storage imports directly into the chest')
+        const initialStore=get('[data-storage-pane=pockets] [data-act^="storageInsert:"]')
+        const movedItem=initialStore.dataset.act.split(':')[1]
+        initialStore.click()
+        get('[data-act="storageTake:tides"]').click()
+        check(!doc.querySelector('[data-act="storageTake:tides"]'), 'Move to Pockets removes the file from storage')
+        get('[data-act="storageInsert:tides"]').click()
+        check(get('[data-act="storageTake:tides"]'), 'Store here returns the file to storage')
+        get('[data-act="storageTake:'+movedItem+'"]').click()
+        get('[data-act="item:trunk"]').click()
         const itemDetails=get('[data-item-details] .sheet')
         const itemBounds=itemDetails.getBoundingClientRect()
         check(doc.body.dataset.view==='item' && get('.rail').hidden && get('#heading').textContent==='Item details' &&
               itemDetails.textContent.includes('Travel chest') && itemBounds.x>=0 && itemBounds.y>=0 &&
               itemBounds.right<=width && itemBounds.bottom<=height,
-              'Right-click opens the chest in a standalone window at '+width)
+              'Options opens chest details in a standalone window at '+width)
         const close=get('#close')
         check(doc.activeElement===close, 'The item window opens with Close focused')
         keydown(close,'Tab',true)
+        check(doc.activeElement===get('#device-back'), 'Shift + Tab from Close reaches Back')
+        keydown(doc.activeElement,'Tab',true)
         check(doc.activeElement===get('[data-act="place:trunk"]'), 'Shift + Tab wraps to the last item action')
         keydown(doc.activeElement,'Tab')
+        check(doc.activeElement===get('#device-back'), 'Tab wraps to Back in item details')
+        keydown(doc.activeElement,'Tab')
         check(doc.activeElement===close, 'Tab wraps to Close in item details')
+        get('#device-back').click()
+        check(doc.body.dataset.view==='storage','Back returns from Options to the chest')
         keydown(doc.activeElement,'Escape')
         check(doc.body.dataset.view==='hud','Escape closes the item window')
+        bay.go('bag',true)
+        check(get('[data-inventory-window] .sheet') && get('.rail').hidden &&
+              get('[data-act=pocketImport]').textContent.includes('Import files'),'Pockets has its own window and import action')
+        get('[data-act="bagTab:locker"]').click()
+        check(get('#heading').textContent==='Locker','The Open Locker action opens the Locker')
+        bay.go('hud',true)
         const floorFile='[data-inspect-item="floor_notes"]'
         get(floorFile).click()
         check(doc.body.dataset.view==='desktop' && get('#world-hud').textContent.includes('Island notes.md'),

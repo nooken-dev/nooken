@@ -5,6 +5,8 @@ const U=preload("res://ui/paint.gd")
 const Book=preload("res://ui/menu_book.gd")
 const Layout=preload("res://ui/menu_layout.gd")
 const Props=preload("res://world/props.gd")
+const STORAGE_KINDS=["usb","shelf","basket","case","tea_table","workbench","book_divider"]
+const INVENTORY_WINDOWS=["bag","storage","pocket_slots","import_issues","send_to"]
 var app
 var db
 var ui
@@ -47,6 +49,34 @@ func _menu(title:String,subtitle:="",scrollable:=false)->VBoxContainer:
     var body:=book.setup(app,title,subtitle)
     return book.scroll_page() if scrollable else body
 
+func _inventory_window(title:String,node_name:String,wide:=false)->VBoxContainer:
+    var width:=U.BOOK_WIDE_WIDTH if wide else U.BOOK_WIDTH
+    var frame:VBoxContainer=ui.window(title,roundi(U.px(width)),roundi(U.px(U.BOOK_HEIGHT)))
+    frame.get_parent().name=node_name
+    return frame
+
+func _focus_popup(frame:Control):
+    var controls:=frame.find_children("*","Control",true,false).filter(func(control):
+        return control.focus_mode==Control.FOCUS_ALL and (not control is BaseButton or not control.disabled))
+    var first:Control=controls.front()
+    var last:Control=controls.back()
+    first.focus_previous=first.get_path_to(last)
+    last.focus_next=last.get_path_to(first)
+    frame.find_child("WindowClose",true,false).grab_focus.call_deferred(true)
+
+func opens_storage(id:String)->bool:
+    var item:Dictionary=db.objects[id]
+    return not item.get("packed",false) and (item.kind in STORAGE_KINDS or item.kind in ["nas","sorter"] or db.spec(id).has("storage_fixture"))
+
+func storage_import_target(id:String)->String:
+    match db.objects.get(id,{}).get("kind",""):
+        "computer":
+            var drives:Array=db.inside(id)
+            return drives[0].id if drives else ""
+        "","tv","wall_cinema","radio","frame","wall_frame","plotter":
+            return ""
+    return id
+
 func _new_list(parent:Control,cols:int):
     var scroll=U.scroll(parent)
     U.min_height(scroll,U.TILE_LG)
@@ -74,11 +104,11 @@ func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.N
     U.fill(contents,U.SNUG)
     var filename:String=db.title(o.id)
     tile.accessibility_name=filename
-    var art_size:=U.BADGE if app.mode=="storage" else (U.ROW_LG if app.mode=="album" else U.EMBLEM)
+    var art_size:=U.ROW_LG if app.mode=="album" else U.EMBLEM
     U.texture(contents,U.Art.item(db,o),art_size)
     Layout.caption(tile,contents,filename,belongs).name="FileTitle"
     if special:_slot_badge(tile,special)
-    if app.mode in ["storage","album"]:
+    if app.mode=="album":
         tile.gui_input.connect(_inspect_button.bind(tile,o.id))
         tile.tooltip_text+="\nRight-click for details"
     item_buttons[o.id]=tile
@@ -89,9 +119,9 @@ func _inspect_button(event:InputEvent,tile:Button,id:String):
         tile.accept_event()
         app.open("item",{"id":id})
 
-func _footer(frame:Control):
+func _footer(frame:Control,show_import:=true):
     var row=Layout.tiles(frame,3,U.WIDE,U.SM)
-    U.button(row,"Bring files",app.import_files.bind(db.LOCKER if app.args.get("locker",false) else "bag"),U.ACTIVE,U.ACTIVE_INK,"download")
+    if show_import:U.button(row,"Import files",app.import_files,U.ACTIVE,U.ACTIVE_INK,"download")
     U.button(row,"Resume note" if paper.drafts.has(db.active) else "Write a note",app.open.bind("note"),U.FACE,U.INK,"edit").name="NewPaper"
     var paste=U.button(row,"Paste",paper.paste,U.FACE,U.INK,"copy")
     paste.name="PasteClipping"
@@ -104,19 +134,17 @@ func _footer(frame:Control):
 func bag(params:Dictionary):
     var here:bool=params.get("deliver",false)
     var locker:bool=params.get("locker",false)
-    var caption:="Choose a stored item or drag it onto the island." if locker else "Drag an item onto the island or choose an empty slot to bring a file."
-    var stored:int=db.inside(db.LOCKER).size()
-    var frame=_menu("Deliveries" if here else "Pockets",caption)
-    var tabs=Layout.flow(frame)
-    for section in [false,true]:
-        var active:bool=locker==section
-        var label:String="Locker   %d"%stored if section else "Pockets   %d / %d"%[db.inside("bag").size(),db.pocket_slots]
-        var tab=U.button(tabs,label,app.open.bind("bag",{"locker":section}),U.FACE,U.INK,"folder" if section else "bag",U.TOOL)
-        tab.name="LockerTab" if section else "PocketsTab"
-        U.set_choice(tab,active,false)
+    var frame=_inventory_window("Locker" if locker else ("Deliveries" if here else "Pockets"),"PocketsWindow")
+    var caption:="Choose Import files to copy files into the Locker." if locker else "Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details."
+    U.wrap(U.txt(frame,caption,U.SMALL,U.SOFT,U.REGULAR))
+    var tools=Layout.flow(frame)
+    var used:int=db.inside(db.LOCKER if locker else "bag").size()
+    U.badge(tools,"%d items"%used if locker else "%d of %d slots"%[used,db.pocket_slots])
+    U.button(tools,"Import files",app.import_files.bind(db.LOCKER if locker else "bag"),U.ACTIVE,U.ACTIVE_INK,"download",U.TOOL).name="ImportFiles"
+    U.button(tools,"Open Pockets" if locker else "Open Locker",app.open.bind("bag",{"locker":not locker}),U.FACE,U.INK,"bag" if locker else "folder",U.TOOL).name="PocketsTab" if locker else "LockerTab"
     if not db.has_debug_console():
-        U.button(tabs,"Replace Debug Console",_replace_console,U.ACTIVE,U.ACTIVE_INK,"terminal",U.TOOL).name="ReplaceDebugConsole"
-    U.button(tabs,"Pocket slots",app.open.bind("pocket_slots"),U.FACE,U.INK,"sliders",U.TOOL).name="PocketSettings"
+        U.button(tools,"Replace Debug Console",_replace_console,U.ACTIVE,U.ACTIVE_INK,"terminal",U.TOOL).name="ReplaceDebugConsole"
+    if not locker:U.button(tools,"Pocket slots",app.open.bind("pocket_slots"),U.FACE,U.INK,"sliders",U.TOOL).name="PocketSettings"
     var toolbar=U.row(frame,U.GAP)
     search_bar=U.input(toolbar,"Search the locker" if locker else "Find something in your pockets",params.get("query",""))
     var skipped:int=app.service.skipped_files.size()
@@ -125,10 +153,11 @@ func bag(params:Dictionary):
     if not locker:U.button(toolbar,"Organize",app.open.bind("organize",{"from":"bag"}),U.FACE,U.INK,"group")
     if db.hand:U.button(toolbar,"Free hands",app.equip.bind(""),U.FACE,U.INK,"bag")
     _new_list(frame,5)
-    _footer(frame)
+    _footer(frame,false)
     search_bar.text_changed.connect(_filter)
     search_bar.text_submitted.connect(_first.bind(false))
     _filter(search_bar.text)
+    _focus_popup(frame)
 
 func _replace_console():
     var issue:String=db.replace_debug_console()
@@ -145,10 +174,12 @@ func pocket_slots(params:Dictionary):
         app.back.call_deferred()
         return
     var help:String="Choose where to put "+db.title(id)+". Occupied slots swap places." if choosing else "Choose how many slots to show. Using an item leaves its slot empty."
-    var frame=_menu("Move to slot" if choosing else "Pocket slots",help,true)
-    var panel=U.col(frame,U.MD)
+    var frame=_inventory_window("Move to slot" if choosing else "Pocket slots","PocketSlotsWindow")
+    U.wrap(U.txt(frame,help,U.SMALL,U.SOFT,U.REGULAR))
+    var panel=U.col(U.scroll(frame),U.MD)
     U.stretch(panel,true)
     _slot_controls(panel,params.get("count",db.pocket_slots),id)
+    _focus_popup(frame)
 
 func _slot_controls(panel:Control,count:int,id:String):
     var choosing:=not id.is_empty()
@@ -229,7 +260,8 @@ func _move_slot(id:String,index:int):
 func import_issues(params:Dictionary):
     var items:Array=app.service.skipped_files
     if not items:app.back.call_deferred();return
-    var frame=_menu("Skipped files","These items couldn’t be copied. Your original files are unchanged.")
+    var frame=_inventory_window("Skipped files","SkippedFilesWindow")
+    U.wrap(U.txt(frame,"These items couldn’t be copied. Your original files are unchanged.",U.SMALL,U.SOFT,U.REGULAR))
     var listbox=U.col(U.scroll(frame),U.SM)
     U.stretch(listbox)
     var page:=clampi(int(params.get("page",0)),0,ceili(items.size()/48.)-1)
@@ -250,6 +282,7 @@ func import_issues(params:Dictionary):
         app.back()
     ,U.FOG,U.INK).name="ClearSkipped"
     U.button(line,"Done",app.back,U.PINE,U.WHITE,"check")
+    _focus_popup(frame)
 
 func album(params:Dictionary):
     var frame=_menu("Photo album","Select a print to view it or put it into a frame.")
@@ -397,7 +430,8 @@ func storage(params:Dictionary):
     var contents:Array=db.inside(holder)
     var storage_spec:Dictionary=db.spec(holder)
     var cap:int=storage_spec.capacity
-    var sub:="Items stay here when you move this container."
+    var import_target:=storage_import_target(holder)
+    var sub:="Use Store here or Move to Pockets to move an item between the two lists."
     match o.kind:
         "wall_cinema":sub="Insert a photo for still art or a videotape for a moving picture."
         "tv":sub="Insert a videotape to watch it on this TV."
@@ -406,8 +440,11 @@ func storage(params:Dictionary):
         "usb":
             sub="Carry files between computers or export them as a ZIP."
             if contents.any(func(item):return item.kind=="code_pin"):sub="Source pins stay here. ZIP export includes only files and bookmarks."
-        "computer":sub="Drop Windows files here to copy them to the connected drive." if contents else "Plug in a USB drive. Dropped files go to Pockets until you do."
-    var shell=_menu(db.title(holder),sub)
+        "computer":sub="Import files copies to the connected USB drive." if contents else "Store a USB drive here before importing files."
+    var shell=_inventory_window(db.title(holder),"StorageWindow",true)
+    U.wrap(U.txt(shell,sub,U.SMALL,U.SOFT,U.REGULAR))
+    if import_target and o.kind!="computer":
+        U.wrap(U.txt(shell,"Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker.",U.SMALL,U.SOFT,U.REGULAR))
     var line=Layout.flow(shell)
     U.texture(line,U.Art.icon(o.kind,int(o.style)),U.BADGE)
     U.badge(line,"%d of %d slots"%[contents.size(),cap])
@@ -415,8 +452,8 @@ func storage(params:Dictionary):
         if db.objects.has(o.holder) and db.objects[o.holder].kind=="computer":
             U.button(line,"Eject",_take.bind(holder,true),U.FOG,U.INK,"eject")
         U.button(line,"Open ZIP",app.import_files.bind(holder,true),U.MINT,U.PINE,"folder")
-    if o.kind not in ["computer","tv","wall_cinema","radio","frame","wall_frame","plotter"]:
-        U.button(line,"Import",app.import_files.bind(holder),U.MINT,U.PINE,"download")
+    if import_target:
+        U.button(line,"Import files",app.import_files.bind(import_target),U.ACTIVE,U.ACTIVE_INK,"download").name="ImportFiles"
     if o.kind=="usb":
         var btn=U.button(line,"Export ZIP",_export.bind(holder),U.PINE,U.WHITE,"upload")
         btn.disabled=contents.all(func(item):return item.kind=="code_pin")
@@ -447,13 +484,14 @@ func storage(params:Dictionary):
         if o.kind=="computer":U.button(nav,"Open drive",app.open.bind("storage",{"id":contents[0].id}),U.PINE,U.WHITE,"folder")
     if o.holder=="bag":U.button(nav,"Hold",app.equip.bind(holder),U.MINT,U.PINE,"bag")
     U.button(nav,"Done",app.close_all,U.ACTIVE,U.ACTIVE_INK,"check")
+    _focus_popup(shell)
 
 func _play(target:String):
     app.modules.media.play(target,true)
 
 func _insert(id:String,into:String):
     if not db.objects.has(into):return
-    app.deliver(id,into,_store.bind(id,into))
+    app.deliver(id,into,_store.bind(id,into),Vector2.INF,app.mode=="storage")
 
 func _store(id:String,into:String):
     var kind:String=db.objects[into].kind
@@ -470,13 +508,12 @@ func _store(id:String,into:String):
         app.toast("Framed "+db.title(id),"check")
         return
     if app.mode=="storage":app.redraw()
-    else:
-        app.close_all()
-        app.toast("Stored in "+db.title(into),"check")
+    else:app.close_all()
+    app.toast("Stored in "+db.title(into),"check")
 
 func _take(id:String,leave:bool):
     if not db.objects.has(id):return
-    app.approach(id,_pocket.bind(id,leave))
+    app.approach(id,_pocket.bind(id,leave),Vector2.INF,-1,not leave and app.mode=="storage")
 
 func _pocket(id:String,leave:bool):
     var msg:String=db.transfer(id,"bag")
@@ -510,7 +547,8 @@ func send_to(params:Dictionary):
     var id:String=params.id
     if not db.objects.has(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
-    var frame=_menu("Send to…",db.title(id))
+    var frame=_inventory_window("Send to…","SendToWindow")
+    U.wrap(U.txt(frame,"Choose where to move "+db.title(id)+".",U.SMALL,U.SOFT,U.REGULAR))
     var scroll=U.scroll(frame)
     var stack=U.col(scroll,U.SM)
     U.stretch(stack)
@@ -533,9 +571,10 @@ func send_to(params:Dictionary):
         U.trim(U.txt(labels,db.location(target.id),U.SMALL,U.SOFT,U.REGULAR))
         var cap:int=db.spec(target.id).capacity
         var swap:bool=cap==1 and db.inside(target.id).size()>0
-        U.button(line,"Swap" if swap else "Insert",_insert.bind(id,target.id),U.PINE,U.WHITE,"right")
+        U.button(line,"Swap" if swap else "Store here",_insert.bind(id,target.id),U.PINE,U.WHITE,"right")
     if not destinations:U.wrap(U.txt(stack,"Add a compatible object in the builder first."))
     U.button(frame,"Open builder",app.open.bind("build"),U.FOG,U.INK,"build")
+    _focus_popup(frame)
 
 func _hold(id:String):
     app.approach(id,_equip.bind(id))
@@ -701,12 +740,7 @@ func item(params:Dictionary):
             despawn.tooltip_text="Remove from the world. Ctrl + Z to undo."
     if not spec.get("yard",false) or db.outdoors(db.area):
         U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.ACTIVE,U.ACTIVE_INK,"move",U.LARGE))
-    var controls := shell.find_children("*","Button",true,false)
-    var first: Button = controls.front()
-    var last: Button = controls.back()
-    first.focus_previous = first.get_path_to(last)
-    last.focus_next = last.get_path_to(first)
-    shell.find_child("WindowClose",true,false).grab_focus.call_deferred(true)
+    _focus_popup(shell)
 
 func rename_item(params:Dictionary):
     var id:String=params.id

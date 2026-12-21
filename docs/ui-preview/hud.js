@@ -4,14 +4,14 @@ const points=[
   [34,64,8,11,'storage','Open chest','trunk'],[39,53,6,15,'codex','Open conversation'],
   [50,57,7,20,'style','Change outfit'],[59,69,6,8,'tuner','Tune Cove Radio','tuner'],
   [62,49,15,18,'computer','Use desk','shore'],[77,51,7,14,'device_detail','Snapmaker U1','printer'],
-  [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'bag','Woven basket','basket'],
+  [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
 ]
 const floorFile=()=>storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
   `<button class="bay-hit bay-floor-file" data-act="openDefaultFile:floor_notes" data-inspect-item="floor_notes"
     aria-label="${esc('Open '+pocketTitle('floor_notes'))}" style="left:68%;top:70%">
     ${pocketArt('floor_notes')}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc('Open '+pocketTitle('floor_notes'))}</span></button>`
-const hitTargets=()=>`<div class="hit-map">${points.filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)).map(([x,y,w,h,id,label,item])=>`<button class="bay-hit" data-go="${id}" ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
+const hitTargets=()=>`<div class="hit-map">${points.filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)).map(([x,y,w,h,id,label,item])=>`<button class="bay-hit" ${item==='basket'?'data-act="openStorage:basket"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')
   if(!target)return
@@ -29,7 +29,11 @@ document.addEventListener('contextmenu',event=>{
   const item=event.target.closest('[data-inspect-item]')
   if(item){
     event.preventDefault()
-    commands.item(item.dataset.inspectItem)
+    const id=item.dataset.inspectItem
+    if(inventoryBoxes.has(id)&&!groundItems.get(id)?.packed&&
+      (['usb','shelf','basket','case','tea_table','workbench','book_divider','nas','sorter'].includes(inventoryKind(id))||inventorySpec(id).storage_fixture))
+      commands.openStorage(id)
+    else commands.item(id)
     return
   }
   if(!event.target.closest('[data-world-worker]'))return
