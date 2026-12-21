@@ -13,6 +13,10 @@ const SESSION := {
     "lock": ["Lock", "lock", "can_lock"], "sleep": ["Sleep", "moon", "can_suspend"],
     "restart": ["Restart", "reload", "can_restart"], "shutdown": ["Shut down", "power", "can_shutdown"]
 }
+const LOCKERS := {
+    "system": "System default", "puffin-bay": "Puffin Bay", "omarchy": "Omarchy",
+    "swaylock": "Swaylock", "custom": "Custom locker"
+}
 
 var _request: Callable
 var _session: Callable
@@ -36,6 +40,8 @@ var _charge: ProgressBar
 var _supply: Label
 var _profile: Label
 var _choices: HBoxContainer
+var _lock_provider: OptionButton
+var _lock_hint: Label
 var _actions := {}
 var _status: Label
 var _refresh: Button
@@ -389,6 +395,16 @@ func _power() -> void:
     _profile = U.trim(U.txt(line, "", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_RIGHT))
     _profile.name = "SystemPowerProfile"
     _choices = U.row(profiles, U.SM)
+    var lock_panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.GAP)
+    var lock_row := U.col(lock_panel, U.XS)
+    var lock_line := U.row(lock_row, U.SM)
+    U.glyph(lock_line, "lock", U.ICON_LG, U.PINE)
+    var lock_title := U.txt(lock_line, "Lock screen", U.LEAD, U.DARK, U.HEAVY)
+    U.stretch(lock_title)
+    _lock_provider = U.dropdown(lock_line, "Lock screen")
+    _lock_provider.name = "LockScreenProvider"
+    _lock_provider.item_selected.connect(_choose_locker)
+    _lock_hint = U.wrap(U.txt(lock_row, "", U.SMALL, U.SOFT))
     var buttons := U.row(_body, U.GAP)
     for action: String in SESSION:
         var info: Array = SESSION[action]
@@ -421,6 +437,7 @@ func _sync_power() -> void:
         var button: Button = _actions[action]
         button.disabled = not _state.get(SESSION[action][2], false)
         button.tooltip_text = "Unavailable in this session" if button.disabled else ""
+    _sync_locker()
     var profiles: Array = _state.get("profiles", [])
     var current: String = _state.get("profile", "")
     # Keep profile buttons under the pointer during brightness updates.
@@ -439,3 +456,36 @@ func _sync_power() -> void:
         button.name = info[1]
         button.tooltip_text = info[2]
         if selected: _profile.text = info[2]
+
+
+func _choose_locker(index: int) -> void:
+    var provider: String = _lock_provider.get_item_metadata(index)
+    _change("lock_provider", provider)
+
+
+func _sync_locker() -> void:
+    var state: Variant = _state.get("lock_screen")
+    var providers: Array = state.get("providers", []) if state is Dictionary else []
+    var current: String = state.get("provider", "system") if state is Dictionary else "system"
+    var options := [providers, "" if current in providers else current]
+    if _lock_provider.get_meta("options", []) != options:
+        _lock_provider.set_meta("options", options)
+        _lock_provider.clear()
+        for provider: String in LOCKERS:
+            if provider != current and provider not in providers: continue
+            _lock_provider.add_item(LOCKERS[provider])
+            _lock_provider.set_item_metadata(_lock_provider.item_count - 1, provider)
+            _lock_provider.set_item_disabled(_lock_provider.item_count - 1, provider not in providers)
+    for index in _lock_provider.item_count:
+        if _lock_provider.get_item_metadata(index) == current:
+            _lock_provider.select(index)
+            break
+    _lock_provider.disabled = providers.size() < 2 or _busy("lock_provider")
+    if _busy("lock_provider"):
+        _lock_hint.text = "Changing the lock screen…"
+    elif providers.is_empty():
+        _lock_hint.text = "Lock screen choices require a local Linux Wayland session."
+    elif "puffin-bay" not in providers:
+        _lock_hint.text = "Puffin Bay requires Wayland session locking and a Linux password policy."
+    else:
+        _lock_hint.text = "Used by the game and by Linux shortcuts and lid actions connected to Puffin Bay."

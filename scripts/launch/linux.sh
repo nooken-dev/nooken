@@ -90,6 +90,8 @@ if [[ $prepared != 1 ]]; then
   if [[ ${1:-} == --test-* || ${1:-} == --walk ]]; then stage_qa=1; fi
   bash scripts/stage-extras.sh "$game" "${PUFFIN_EXTERNAL_PLUGINS:-all}" "$stage_qa"
   mkdir -p "$game/bin"
+  cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-lock" "$game/bin/puffin-lock"
   if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
   if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
   cargo build --locked --manifest-path platform/linux/bridge/Cargo.toml "${build_flags[@]}"
@@ -100,6 +102,11 @@ export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
 [[ -s $PUFFIN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
   echo "Puffin Bay's Linux libraries are missing." >&2; exit 1;
 }
+export PUFFIN_LOCK_PROGRAM="$game/bin/puffin-lock"
+if (( !private_build )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $PUFFIN_LOCK_PROGRAM && ${1:-} != --prepare &&
+  ${1:-} != --test-* && ${1:-} != --walk ]]; then
+  bash platform/linux/lock/install-command.sh "$PUFFIN_LOCK_PROGRAM"
+fi
 
 # WSLg already supplies Windows audio. Some launches through a shortcut
 # miss the Pulse socket environment, leaving Chrome with no microphone.

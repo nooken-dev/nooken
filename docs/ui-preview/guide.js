@@ -110,6 +110,8 @@ function navigation(){
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
         to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
+    text('Linux lock screen','Choose a locker in Computer settings → Power. The native Puffin Bay lock screen uses your Linux account password.',
+      actions(act('Preview Puffin Bay lock screen','previewPuffinLock','lock')))+
     text('Settings backups','Create a sample backup while the island is open, or try the import and restore confirmation.',
       actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:empty','folder')))+
     text('Game updates','System shows the running version and keeps the restart behind a confirmation.',

@@ -920,6 +920,32 @@ const sampleAccounts=[{login:'kitt',name:'Kitt',current:true},{login:'puffin',na
 const accountInputs=(name,login='')=>`<label class="sink-field"><span>Full name</span><input class="sink-text" id="preview-account-name" value="${esc(name)}"></label>`+
   (login?`<label class="sink-field"><span>User name</span><input class="sink-text" id="preview-account-login" value="${esc(login)}"></label>`:'')
 const profileNotes=['Reduce energy use to extend battery life.','Balance performance and energy use.','Prioritise speed and use more power.']
+const lockProviders=['System default','Puffin Bay','Omarchy','Swaylock','Custom locker']
+values.lockProvider=0
+function lockScreenChoice(){
+  return nativeCard('native-lock-choice',
+    nativeLabel('Lock screen','',glyph('lock'),button(lockProviders[values.lockProvider],
+      'data-act="chooseLockScreen" aria-haspopup="listbox" aria-label="Lock screen"','down','tint')),
+    hint('Used by the game and by Linux shortcuts and lid actions connected to Puffin Bay.'))
+}
+commands.chooseLockScreen=()=>{
+  const field=content.querySelector('[data-act=chooseLockScreen]')
+  openOptions(field,'Lock screen',lockProviders,values.lockProvider,index=>{
+    values.lockProvider=index
+    render(false,'[data-act=chooseLockScreen]')
+  })
+}
+commands.previewPuffinLock=()=>openDialog('Puffin Bay lock screen',
+  `<div class="native-lock-preview">
+    <div class="native-lock-prompt">
+      <img src="${gameData.lockIllustration}" alt="">
+      <h2>Puffin Bay</h2>
+      <p>Enter your Linux password</p>
+      <span>Password</span>
+      <p>Enter to unlock</p>
+    </div>
+  </div>` + actions(act('Back','closePuffinLockPreview')), '[data-act=closePuffinLockPreview]')
+commands.closePuffinLockPreview=()=>modal.close()
 const systemDevices=key=>nativeExamples.sound==='single'?['Built-in Audio Analog Stereo']:systemOutput[key][4]
 const systemUsers=()=>nativeExamples.accounts==='local'?[{login:'local-user',name:'Local account',current:true}]:sampleAccounts
 function systemSession(){
@@ -951,7 +977,7 @@ const systemPages=[
     nativeExamples.power==='ac'?'':progress(82))}${nativeCard('native-centered',nativeLabel('Screen brightness','',glyph('sun')),range('brightness','Screen brightness'))}</div>`+
     nativeCard('native-centered',nativeLabel('Power profile','',glyph('settings'),hint(profileNotes[values.power])),
       nativeTabsMarkup('Power profile',...['Power saver','Balanced','Performance'].map((label,index)=>button(label,
-        `data-set="power:${index}" aria-pressed="${values.power===index}"`,values.power===index?'check':'',values.power===index?'primary':''))))+systemSession()+
+        `data-set="power:${index}" aria-pressed="${values.power===index}"`,values.power===index?'check':'',values.power===index?'primary':''))))+lockScreenChoice()+systemSession()+
     systemRefresh('You’ll confirm before this computer sleeps, restarts or shuts down.'),
   ()=>nativeCard('native-centered',nativeLabel(sampleClock,new Date(sampleDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),
       nativeSymbol('history','feature'),button('Set manually',`data-act="setComputerClock" ${values.autoTime?'disabled data-tooltip="Turn off automatic time to set the clock manually."':''}`,'edit','tint'),'native-clock'))+
@@ -1018,7 +1044,12 @@ commands.previewSession=key=>{
   if(key==='lock'){commands.finishComputerSession(key);return}
   openSystemPrompt('session',key,'previewSession:'+key,'[data-act=cancelNativeSettings]')
 }
-commands.finishComputerSession=key=>{computerPrompt=null;go('hud');toast(sessionActions[key][0]+' · Preview only')}
+commands.finishComputerSession=key=>{
+  computerPrompt=null
+  if(key==='lock'&&values.lockProvider===1){commands.previewPuffinLock();return}
+  go('hud')
+  toast(sessionActions[key][0]+' · Preview only')
+}
 commands.chooseComputerZone=()=>openSystemPrompt('zone','','chooseComputerZone','#preview-zone-query')
 content.addEventListener('input',event=>{
   if(event.target.id!=='preview-zone-query')return

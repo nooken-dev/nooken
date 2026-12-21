@@ -61,7 +61,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config meson ninja-build bison \
             libffi-dev libexpat1-dev libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev \
             libxkbcommon-dev xkb-data libxau-dev xwayland libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev \
-            libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev libpipewire-0.3-dev libvulkan1 libpulse0 rsync
+            libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev libpipewire-0.3-dev libpam0g-dev libvulkan1 libpulse0 rsync
           rustup toolchain install 1.94.0 --profile minimal
           echo 'RUSTUP_TOOLCHAIN=1.94.0' >> "$GITHUB_ENV"
       - uses: actions/cache@v4
@@ -69,7 +69,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cache/puffin/wlroots-0.20.3-*
-          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/compositor/with-wlroots.sh') }}
+          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/compositor/with-wlroots.sh') }}
       - name: Provision the packaged Godot runtime
         run: |
           asset=Godot_v4.8-stable_linux.x86_64

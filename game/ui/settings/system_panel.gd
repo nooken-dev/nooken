@@ -182,7 +182,7 @@ func _session_result(result: Dictionary) -> void:
         if is_instance_valid(_body): _select(_tab)
         app.toast(result.get("error", "The system could not complete that action."), "help")
     elif app.mode == "system_panel":
-        app.back()
+        app.close_all()
 
 
 func authorize(section: String, args: Dictionary) -> void:

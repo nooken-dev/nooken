@@ -37,6 +37,7 @@ enum Request<'a> {
     Input { value: &'a str },
     Brightness { value: u8 },
     Profile { value: &'a str },
+    LockProvider { value: &'a str },
     Lock {},
     Suspend { confirmed: bool },
     Restart { confirmed: bool },
@@ -109,12 +110,26 @@ impl Controls<'_> {
                 return Err("Confirm this action first.".into());
             }
 
+            LockProvider { value } => {
+                if !matches!(value, "system" | "puffin-bay" | "omarchy" | "swaylock" | "custom") {
+                    return Err(INVALID.into());
+                }
+                let program = self.lock_program().filter(|_| self.session().is_some()).ok_or(UNAVAILABLE)?;
+                self.call(&program, &["--set-provider", value])
+                    .map_err(|_| "This lock screen is unavailable. Check the desktop locker and PAM setup.")?;
+                return Ok(json!({"lock_screen":self.lock_status(&program)?, "can_suspend":self.allowed("CanSuspend")}));
+            }
+
             Lock {} => {
 
                 let id = self.session().ok_or(UNAVAILABLE)?;
 
-                self.call(LOGIN, &["lock-session", &id])
-                    .map_err(|_| "Could not lock this session.")?;
+                if let Some(program) = self.lock_program() {
+                    (self.command)(&program, &["--game-lock"], Some(b""), Duration::from_secs(5))
+                        .map_err(|_| "The selected locker could not lock this session.")?;
+                } else {
+                    self.call(LOGIN, &["lock-session", &id]).map_err(|_| "Could not lock this session.")?;
+                }
                 return Ok(json!({"action":"lock", "success":true}));
 
             }
@@ -133,6 +148,18 @@ impl Controls<'_> {
 
     fn installed(&self, program: &str) -> bool {
         self.root.join(program.trim_start_matches('/')).is_file()
+    }
+
+    fn lock_program(&self) -> Option<String> {
+        (self.root == Path::new("/"))
+            .then(|| std::env::var("PUFFIN_LOCK_PROGRAM").ok())
+            .flatten()
+            .filter(|path| Path::new(path).is_absolute() && Path::new(path).is_file())
+    }
+
+    fn lock_status(&self, program: &str) -> Result<Value, String> {
+        let data = self.call(program, &["--status"]).map_err(|_| "Could not read the desktop lock screen setting.")?;
+        serde_json::from_str(&data).map_err(|_| "Could not read the desktop lock screen setting.".into())
     }
 
     fn status(&self, full: bool) -> Value {
@@ -194,6 +221,9 @@ impl Controls<'_> {
             status["can_suspend"] = json!(local && self.allowed("CanSuspend"));
             status["can_restart"] = json!(local && self.allowed("CanReboot"));
             status["can_shutdown"] = json!(local && self.allowed("CanPowerOff"));
+            if local && let Some(program) = self.lock_program() {
+                status["lock_screen"] = self.lock_status(&program).unwrap_or(Value::Null);
+            }
 
         }
 
@@ -381,7 +411,11 @@ impl Controls<'_> {
 
     fn allowed(&self, method: &str) -> bool {
         self.installed(SYSTEMCTL)
-            && (method != "CanSuspend" || self.installed(LOCKER))
+            && (method != "CanSuspend"
+                || self.lock_program().map_or_else(
+                    || self.installed(LOCKER),
+                    |program| self.lock_status(&program).is_ok_and(|state| state["can_prepare_sleep"] == true),
+                ))
             && self
                 .call(
                     "/usr/bin/busctl",
@@ -402,11 +436,14 @@ impl Controls<'_> {
         }
 
         if verb == "suspend" {
-            // loginctl only signals the locker. swaylock -f returns success
-            // after the Wayland compositor has acknowledged the session lock.
-            // Disable stdout capture so no daemon can hold the job pipe open.
-            (self.command)(LOCKER, &["-f", "-c", "153f40"], Some(b""), Duration::from_secs(5))
-                .map_err(|_| "Could not lock the screen. Sleep was cancelled.")?;
+            // The selected locker must acknowledge the compositor lock before
+            // we ask logind to suspend. Older players still ship with swaylock.
+            let program = self.lock_program();
+            let (program, args): (&str, &[&str]) = match &program {
+                Some(path) => (path, &["--ready"]),
+                None => (LOCKER, &["-f", "-c", "153f40"]),
+            };
+            (self.command)(program, args, Some(b""), Duration::from_secs(5)).map_err(|_| "Could not lock the screen. Sleep was cancelled.")?;
         }
 
         self.call(SYSTEMCTL, &["--no-ask-password", "--check-inhibitors=yes", verb])

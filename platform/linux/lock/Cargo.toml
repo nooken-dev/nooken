@@ -1,0 +1,21 @@
+[package]
+name = "puffin-lock"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[dependencies]
+fontdue = "0.9"
+libc = "0.2"
+pam-client2 = "0.5.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smithay-client-toolkit = "0.20"
+tiny-skia = "0.11"
+uzers = "0.12"
+wayland-client = "0.31"
+zeroize = "1"
+
+[profile.release]
+strip = "debuginfo"
