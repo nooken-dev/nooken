@@ -359,7 +359,7 @@ func _system() -> void:
     var tools := U.col(_body,U.SM)
     if options.system.supported():
         _link(tools,"OpenSystem","Computer settings","System sound, power, date and accounts.","sliders",app.open.bind("system_panel"))
-    _link(tools,"Backups","Island backups","Find tools for backup and recovery.","history",app.open.bind("backup"))
+    _link(tools,"Backups","Settings backups","Back up or restore preferences and Stock settings.","history",app.open.bind("backup"))
     _link(tools,"OpenStockSettings","Stock settings","Edit configuration values, colors and shortcuts.","sliders",app.open.bind("stock_settings"))
     _game_updates()
     _resources()

@@ -110,9 +110,8 @@ function navigation(){
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
         to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
-    text('Island backups','Try the backup and restore confirmations or see what is available without the Windows backup tool.',
-      actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:manual','folder'),
-        act('Read-only history','backupExample:readonly','lock'),act('Unavailable tools','backupExample:unavailable','help')))+
+    text('Settings backups','Create a sample backup while the island is open, or try the import and restore confirmation.',
+      actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:empty','folder')))+
     text('Game updates','System shows the running version and keeps the restart behind a confirmation.',
       actions(to('system','Game updates','reload'),act('Checksum error','previewUpdateError','download')))+
     text('Hosted desktop defaults','In a session without a live workspace, Desktop & HUD opens these scoped Stock settings editors.',

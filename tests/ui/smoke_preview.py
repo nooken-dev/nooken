@@ -271,6 +271,21 @@ frame.onload = () => {
       stay.click()
       check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0] &&
             doc.activeElement === quit, 'Cancelling quit restores the System button')
+      get('#content [data-go=backup]').click()
+      check(heading.textContent.trim() === 'Settings backups', 'System opens the settings backup screen')
+      get('[data-act=createBackup]').click()
+      get('[data-act="restoreBackup:0"]').click()
+      check(get('#modalTitle').textContent === 'Restore settings?' &&
+            doc.activeElement === get('dialog[open] .actions .cancel'), 'Restore asks for confirmation and focuses Stay here')
+      get('dialog[open] .actions .cancel').click()
+      get('[data-act=importBackup]').click()
+      check(get('#modalTitle').textContent === 'Import settings backup', 'Import opens the sample file picker')
+      get('[data-act=chooseSettingsBackup]').click()
+      check(get('#modalTitle').textContent === 'Restore settings?' &&
+            get('dialog[open]').textContent.includes('Island settings.baysettings'), 'Import confirms the chosen settings copy')
+      get('dialog[open] .actions .cancel').click()
+      get('#trail [data-act=back]').click()
+      check(heading.textContent.trim() === tabs.get('system')[0], 'Backing out of settings backups returns to System')
       bay.go('guide-navigation',true)
       get('[data-act=previewUpdateError]').click()
       check(get('.game-update [role=status]').textContent.includes('failed its SHA-256'), 'A checksum failure is visible in System')
