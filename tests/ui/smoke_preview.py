@@ -708,8 +708,13 @@ frame.onload = () => {
         appearance(dark)
         const bar=get('.app-dock').getBoundingClientRect()
         const strip=get('.dock-workspaces').getBoundingClientRect()
+        const active=get('.dock-workspaces [aria-current=true]')
+        const appearanceStyle=win.getComputedStyle(active), marker=win.getComputedStyle(active,'::after')
         check(chips().join()==='1' && strip.height<=bar.height && strip.left>=bar.left && strip.right<=bar.right,
               'The workspace strip fits inline at '+width+' in '+(dark?'dark':'light')+' appearance')
+        check(appearanceStyle.backgroundColor==='rgba(0, 0, 0, 0)' && marker.content==='""' &&
+              parseFloat(marker.width)<active.getBoundingClientRect().width,
+              'The active workspace uses a short underline and a transparent button')
       }
     }
     bay.go('hud',true)

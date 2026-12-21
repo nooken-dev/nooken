@@ -414,25 +414,33 @@ func _highlight(button: Button, active: bool) -> void:
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
 func _workspace_strip(row: Control, numbers: Array[int]) -> void:
-    var group := U.row(row,U.XS)
+    var group := U.row(row,U.XXS)
     group.name = "WorkspaceStrip"
     group.accessibility_name = "Workspaces"
     var pages = space.pages
     var current: int = pages.current()
     for number in numbers:
         var active := number == current
-        var button := U.button(group,pages.display_name(number),_jump.bind(number),U.FACE,U.INK,"",U.DENSE)
-        U.set_choice(button,active,false)
-        var width := minf(button.get_combined_minimum_size().x,U.px(U.TILE_SM))
-        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-        button.custom_minimum_size.x = maxf(width,U.px(U.DENSE))
+        var button := U.button(group,pages.display_name(number),_jump.bind(number),U.CLEAR,
+            U.INK if active else U.SOFT,"",U.MINI,U.XS)
+        if button.get_minimum_size().x > U.px(U.SHORT):
+            button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+            U.min_width(button,U.SHORT)
         button.name = "Workspace%d" % number
         var title: String = pages.title(number)
         button.accessibility_name = title + (", active" if active else "")
         var key: String = space.keys.prefix_hint("page%d"%number,str(number%10))
         button.tooltip_text = title + ("    ·    " + key if key else "")
+        if active:
+            U.watch_draw(button)
+            button.draw.connect(_draw_active_workspace.bind(button))
     var hint: String = "Desktop options    ·    " + space.title(space.computer)
-    U.round_btn(group,"down" if edge == "top" else "up",hint,_computers,U.MINI,U.CLEAR,U.INK).name = "SwitchComputer"
+    U.round_btn(group,"down" if edge == "top" else "up",hint,_computers,U.MINI,U.CLEAR,U.SOFT).name = "SwitchComputer"
+
+func _draw_active_workspace(button: Button) -> void:
+    var mark := Vector2(U.px(U.ICON_XS),U.px(U.BUTTON_OUTLINE))
+    var offset := Vector2((button.size.x-mark.x)*.5,button.size.y-mark.y-U.px(U.XXS))
+    button.draw_rect(Rect2(offset.round(),mark),U.foreground(U.INK))
 
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
