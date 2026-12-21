@@ -19,6 +19,7 @@ const inventoryBoxes=new Map([
   ['tv',['studio-tape']],['radio',['studio-record']],['wall_cinema',[]],['plotter',[]],['sorter',[]],['shelf',[]]
 ])
 const boxState=new Map()
+const groundItems=new Map()
 const televisions=['tv','wall_cinema']
 const players=[...televisions,'radio']
 const photoFrames=['frame','wall_frame','wall_cinema']
@@ -59,6 +60,7 @@ function inventoryAccepts(box,id){
   return accept.includes(inventoryKind(id))||(spec.file&&accept.includes('file'))||(spec.small&&accept.includes('small'))
 }
 function detachInventory(id){
+  groundItems.delete(id)
   const holder=storedIn(id)
   if(holder==='bag'){
     const slot=pockets.indexOf(id)

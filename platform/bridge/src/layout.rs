@@ -76,6 +76,11 @@ pub static CATALOG: LazyLock<String> = LazyLock::new(|| {
 });
 
 static ITEMS: LazyLock<BTreeMap<String, Spec>> = LazyLock::new(|| serde_json::from_str(&CATALOG).expect("island catalog"));
+// Parcel artwork dimensions in metres, shared with the game's PACKED_PROP bounds.
+static PARCEL: LazyLock<Spec> = LazyLock::new(|| Spec {
+    size: [0.48, 0.38, 0.26],
+    ..Spec::default()
+});
 
 fn bay() -> String {
     "bay".to_owned()
@@ -115,6 +120,8 @@ struct Item {
     on: String,
     group: String,
     open: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    packed: bool,
     #[serde(flatten)]
     extra: BTreeMap<String, Value>,
 }
@@ -148,8 +155,12 @@ impl Item {
         &ITEMS[&self.kind]
     }
 
+    fn spatial_spec(&self) -> &'static Spec {
+        if self.packed { &PARCEL } else { self.spec() }
+    }
+
     fn dimensions(&self) -> [f32; 3] {
-        plugins::dimensions(&self.kind, &self.extra, self.spec().size)
+        if self.packed { PARCEL.size } else { plugins::dimensions(&self.kind, &self.extra, self.spec().size) }
     }
 
     fn valid_source_pin(&self) -> bool {
@@ -170,7 +181,7 @@ impl Item {
     }
 
     fn stand(&self) -> bool {
-        self.holder.is_empty() && self.on.is_empty() && !self.spec().roof
+        self.holder.is_empty() && self.on.is_empty() && !self.spatial_spec().roof
     }
 
     fn limits(&self) -> (f32, f32) {
@@ -182,7 +193,7 @@ impl Item {
     }
 
     fn bounds(&self, placement: bool) -> Obb {
-        let spec = self.spec();
+        let spec = self.spatial_spec();
         let [w, d, _] = self.dimensions();
         let [width, depth] = if placement { [w, d] } else { spec.collision.unwrap_or([w, d]) };
         let axes = Mat2::from_angle(-self.yaw);
@@ -549,6 +560,10 @@ impl Land {
                 return Err("A source pin needs a file and position inside its work corner.".into());
             }
 
+            if o.packed && (spec.file || spec.room || spec.roof || !o.on.is_empty() || o.holder.is_empty() && o.y.abs() > 0.001) {
+                return Err("Set the packed item on the ground or floor.".into());
+            }
+
             if let Some(pattern) = o.extra.get("pattern")
                 && (!matches!(o.kind.as_str(), "crest_rug" | "garden_flag" | "studio_sign") || !valid_pattern(pattern))
             {
@@ -632,7 +647,7 @@ impl Land {
                 let parent = self.objects.get(&o.on).ok_or("Move the items resting on it first.")?;
                 let ps = ITEMS.get(&parent.kind).ok_or("Unknown mounting surface.")?;
 
-                if !parent.holder.is_empty() || !parent.on.is_empty() || parent.id == o.id {
+                if parent.packed || !parent.holder.is_empty() || !parent.on.is_empty() || parent.id == o.id {
                     return Err("Clear the surface before putting it away.".into());
                 }
 
@@ -689,6 +704,7 @@ impl Land {
 
             }
 
+            let spec = o.spatial_spec();
             let limits = self.dimensions(&o.area).ok_or("This room is not available.")?;
 
             if spec.yard && !outdoors(&o.area) {
@@ -751,7 +767,7 @@ impl Land {
                     continue;
                 }
 
-                let spec = o.spec();
+                let spec = o.spatial_spec();
 
                 for (j, &(p, a, also_moved)) in space.ground.iter().enumerate() {
 
@@ -759,7 +775,7 @@ impl Land {
                         continue;
                     }
 
-                    let ps = p.spec();
+                    let ps = p.spatial_spec();
 
                     if spec.under != ps.under || (spec.roof != ps.roof && !spec.room && !ps.room && !spec.yard && !ps.yard) {
                         continue;
@@ -803,7 +819,7 @@ impl Land {
 
             for entry in &space.doorways {
                 for &(o, a, _) in &space.ground {
-                    if !o.spec().walk && !o.spec().roof && entry.touches(a, -0.025) {
+                    if !o.spatial_spec().walk && !o.spatial_spec().roof && entry.touches(a, -0.025) {
                         return Err("Keep a clear landing outside each front door.".into());
                     }
                 }
@@ -825,7 +841,7 @@ impl Land {
 
         for o in self.objects.values() {
 
-            let s = o.spec();
+            let s = o.spatial_spec();
 
             if s.walk || o.y >= 1.68 || o.dimensions()[2] + o.y <= 0.13 {
                 continue;
@@ -855,7 +871,7 @@ impl Land {
             let b = o.bounds(false);
             let blocks = map.entry(o.area.clone()).or_default();
 
-            if matches!(o.kind.as_str(), "arch" | "rose_arch") || o.open && matches!(o.kind.as_str(), "door" | "gate") {
+            if !o.packed && (matches!(o.kind.as_str(), "arch" | "rose_arch") || o.open && matches!(o.kind.as_str(), "door" | "gate")) {
                 for sign in [-1., 1.] {
                     blocks.push(Obb {
                         center: b.center + b.axes.x_axis * sign * 0.849,

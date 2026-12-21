@@ -100,8 +100,37 @@ func pocket_grid():
     check(not grid.visible and db.objects.gift_tape.holder=="bag","Escape hides the grid and keeps the file in its pocket")
     await drag(slot,inside)
     await finish()
-    check(not grid.visible and not db.objects.gift_tape.holder,"Dropping on open ground hides the grid")
+    check(not grid.visible and not db.objects.gift_tape.holder and not db.objects.gift_tape.get("packed",false),"Dropping a file leaves it on open ground and hides the grid")
     await keyboard(KEY_Z,true)
+
+func pocket_furniture():
+    var id:="pocket_chair"
+    var chair:Dictionary=db.at_slot(db.create("chair",id),"bag")
+    check(not db.change({"put":[chair]}),"Put a full-size chair in Pockets")
+    game.open("bag")
+    await create_timer(.38).timeout
+    await drag(tile(id),plane(Vector3(1.2,0.,13.5)))
+    title("place")
+    var previewed:Dictionary=c.preview.get("patch",{}).get("put",[{}])[0]
+    await button(tip,false)
+    var parcel:Dictionary=db.objects[id].duplicate(true)
+    check(parcel==previewed and parcel.get("packed",false) and stage.nodes.has(id),"Release drops a furniture parcel at the previewed position")
+    if failures:return
+    check(stage.boxes[id].box.size.x<db.catalog.chair.size[0],"A parcel has a smaller footprint than its furniture")
+    var saved:Dictionary=JSON.parse_string(db.native.load_island())
+    check(saved.objects[id].get("packed",false),"Reloading the island preserves the packed state")
+    await capture("pocket_parcel"+suffix)
+    await hit(pixel(id))
+    check(game.mode=="build" and game.builder.only_place and game.builder.kind=="chair","Click a parcel to open Builder with its chair")
+    await keyboard(KEY_ESCAPE)
+    check(not game.mode and db.objects[id]==parcel and stage.nodes[id].visible,"Cancel returns the parcel to the same spot")
+    await hit(pixel(id))
+    await create_timer(.4).timeout
+    await capture("pocket_parcel_builder"+suffix)
+    await hit(plane(Vector3(1.5,0.,13.5)))
+    check(not game.mode and not db.objects[id].get("packed",false) and db.objects[id].kind=="chair","Place the full-size chair using the parcel's original identity")
+    game.close_all()
+    check(not db.change({"remove":[id]}),"Clear the chair from the test plot")
 
 func exercise():
     await boot()
@@ -132,6 +161,8 @@ func exercise():
     await keyboard(KEY_Z,true)
     if failures:await done();return
     await pocket_grid()
+    await pocket_furniture()
+    if failures:await done();return
     stage.arrive("bay",Vector2(-3.06,5.96),PI)
     stage.snap_view()
     await create_timer(.26).timeout

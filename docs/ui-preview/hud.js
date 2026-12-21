@@ -322,6 +322,20 @@ function equip(i){
 }
 commands.equip=i=>equip(+i)
 const inHand=()=>held<0||!pockets[held]?'':`<button class="hud-pill" data-go="item" ${tooltipAttr(`Open ${pocketTitle(pockets[held])}    ${(held+1)%10}\nPlace item    X`)}>${icon('pointer')}${esc(pocketTitle(pockets[held]))}<kbd>${(held+1)%10}</kbd></button>`
+const packsOnGround=id=>!inventorySpec(id).file&&!['case','basket','usb','link','code_pin'].includes(inventoryKind(id))
+const parcelArt='<span class="pocket-parcel" aria-hidden="true"></span>'
+function groundButtons(){
+  const dropped=[...groundItems].map(([id,position])=>({id,...position}))
+  const built=builderState.paint.filter(item=>item.fromParcel)
+  return [...dropped,...built].map(({id,x,y,angle,packed,fromParcel})=>{
+    const file=inventorySpec(id).file
+    const action=packed?'buildParcel':file?'openDefaultFile':'item'
+    const label=(packed?'Build ':file?'Open ':'')+pocketTitle(id)
+    return `<button class="bay-hit ground-item" data-act="${action}:${esc(id)}" data-inspect-item="${esc(id)}" ${fromParcel?'data-built':''}
+      aria-label="${esc(label)}" style="left:${x}%;top:${y}%;--drop-turn:${angle}deg">
+      ${packed?parcelArt:pocketArt(id)}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc(label)}</span></button>`
+  }).join('')
+}
 let pocketDrag=null
 function beginPocketDrop(){
   body.setPointerCapture(pocketDrag.pointer)
@@ -337,8 +351,8 @@ function beginPocketDrop(){
   }
   world.querySelector('.pocket-grid').hidden=false
   world.insertAdjacentHTML('beforeend',`<div class="pocket-drop" data-blocked>
-    <div class="pocket-ghost" aria-hidden="true">${artTile(pocketDrag.item)}</div>
-    <div class="pocket-drop-card"><b>${esc(itemTitle(pocketDrag.item))}</b><strong role="status"></strong><small>R rotates · Esc cancels</small></div>
+    <div class="pocket-ghost" aria-hidden="true">${pocketDrag.packed?parcelArt:pocketArt(pocketDrag.item)}</div>
+    <div class="pocket-drop-card"><b>${esc(pocketTitle(pocketDrag.item))}</b><strong role="status"></strong><small>R rotates · Esc cancels</small></div>
   </div>`)
   pocketDrag.preview=world.lastElementChild
 }
@@ -349,7 +363,7 @@ function aimPocketDrop(x,y){
   preview.style.setProperty('--drop-x',x+'px')
   preview.style.setProperty('--drop-y',y+'px')
   const status=preview.querySelector('[role=status]')
-  const message=valid?'Place on ground':'Keep the full footprint inside the build area.'
+  const message=valid?(pocketDrag.packed?'Drop packed item':'Place on ground'):'Keep the full footprint inside the build area.'
   if(status.textContent!==message)status.textContent=message
   return valid
 }
@@ -371,7 +385,7 @@ document.addEventListener('pointerdown',e=>{
   const slot=e.target.closest('.inventory-row [data-act^="equip:"]')
   const tile=view==='bag'?e.target.closest('.gameplay-grid [data-act^="item:"]'):null
   const item=slot?pockets[+slot.dataset.act.split(':')[1]]:tile?.dataset.act.slice(5)
-  if(item)pocketDrag={pointer:e.pointerId,x:e.clientX,y:e.clientY,item,turn:0}
+  if(item)pocketDrag={pointer:e.pointerId,x:e.clientX,y:e.clientY,item,turn:0,packed:packsOnGround(item)}
 })
 document.addEventListener('pointermove',e=>{
   if(pocketDrag?.pointer!==e.pointerId)return
@@ -384,16 +398,14 @@ document.addEventListener('pointermove',e=>{
 document.addEventListener('pointerup',e=>{
   if(pocketDrag?.pointer!==e.pointerId||e.button!==0)return
   const valid=pocketDrag.preview&&aimPocketDrop(e.clientX,e.clientY)
-  const item=pocketDrag.item
+  const {item,turn,packed}=pocketDrag
   cancelPocketDrop()
   if(valid){
-    const slot=pockets.indexOf(item)
-    if(slot>=0){pockets[slot]=null;if(held===slot)held=-1}
-    const stored=lockerItems.indexOf(item)
-    if(stored>=0)lockerItems.splice(stored,1)
+    detachInventory(item)
+    groundItems.set(item,{x:e.clientX/innerWidth*100,y:e.clientY/innerHeight*100,angle:turn,packed})
     if(view==='bag')go('hud')
     else redraw()
-    toast(pocketTitle(item)+' placed on the ground')
+    toast(pocketTitle(item)+(packed?' · Click to build':' placed on the ground'))
   }
 })
 document.addEventListener('dragstart',e=>{if(pocketDrag)e.preventDefault()})
@@ -517,7 +529,7 @@ function hudOverflowKey(key,pad){
 
 function islandHUD(showReference=true){
   const label=desks[values.selectedDesk]
-  return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+appDock(false,view==='hud'||!showReference)+hitTargets()+
+  return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+appDock(false,view==='hud'||!showReference)+hitTargets()+groundButtons()+
     `<div class="hud-home">${tileButton('phone','Tab','home-phone')}${routeAvailable('projects')?
       `<button class="hud-pill location" data-go="projects" ${tooltipAttr('Switch work corners · '+label+'   M\nResume this corner   Ctrl + Space')}>${icon('work')}<span>${esc(label)}</span>${icon('down')}</button>`:''}</div>
     ${showReference?`<div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>`:''}
@@ -632,12 +644,12 @@ function buildTray(){
     ${open?`<div class="builder-pieces">${buildEntries(group).map(buildTile).join('')}<p class="bay-empty" ${buildEntries(group).length?'hidden':''}>${group==='Pins'?'Right-click a piece in the catalog to keep it here.':'No matches here. Try a shorter name.'}</p></div>`:''}</div>`
 }
 function buildSample(){
-  const {mode,only,piece,angle,hideRoofs,paint,open,target,groupSelection,undo,redo}=builderState
+  const {mode,only,piece,angle,hideRoofs,paint,open,target,groupSelection,undo,redo,parcel}=builderState
   const step=['coarse_spacing','normal_spacing','fine_spacing'][values.snap]
   const spacing=gameplayStock('builder.grid.'+step)
   const fine=values.snap===2,base=gameplayStock('builder.grid.minimum_guide_spacing')
   const tip=(fine?`Furniture snaps to ${spacing*100} cm. Grid lines stay ${base*100} cm apart.\n`:'')+`Change snap size   G\nHold Shift for ${gameplayStock('builder.grid.shift_spacing')*100} cm furniture placement.`
-  const instruction=buildInstructions[mode]
+  const instruction=parcel?'Click to place   ·   R to rotate   ·   Esc to cancel':buildInstructions[mode]
   return `<div class="build-stage with-grid" ${open&&!only?'':'data-collapsed'}>
     <button class="builder-ground" aria-label="${piece?'Place '+esc(buildTitle(piece)):'Island building area'}"></button>
     ${paint.map(({id,x,y,angle,finish,backdrop},i)=>`<button class="builder-object" data-act="builderSelect:${i}" aria-label="${esc(buildTitle(id))}" aria-pressed="${groupSelection.includes(paint[i])}" style="--object-x:${x}%;--object-y:${y}%;--turn:${angle}deg;--object-tone:${finish*25}deg" ${backdrop?'data-backdrop':''}>${backdrop?'':buildArt(id)}</button>`).join('')}

@@ -42,6 +42,31 @@ static func make(kind:String,style:int=0) -> Node3D:
     if kind in OUTDOOR:return Pieces.make(kind,style)
     return Kit.make(kind,style)
 
+static func parcel(dimensions:Array) -> Node3D:
+    var size:=Vector3(dimensions[0],dimensions[2],dimensions[1])
+    var root:=Node3D.new()
+    var parcel_mesh:=MeshInstance3D.new()
+    var box:=BoxMesh.new()
+    box.size=size
+    parcel_mesh.mesh=box
+    parcel_mesh.position.y=size.y*.5
+    var cardboard:=StandardMaterial3D.new()
+    cardboard.albedo_color=Color("b88b59")
+    parcel_mesh.material_override=cardboard
+    root.add_child(parcel_mesh)
+
+    var strip:=MeshInstance3D.new()
+    var wrap:=BoxMesh.new()
+    wrap.size=Vector3(size.x*.24,size.y+.004,size.z+.004)
+    strip.mesh=wrap
+    strip.position.y=size.y*.5
+    var tape:=StandardMaterial3D.new()
+    tape.albedo_color=Color("ead3a1")
+    strip.material_override=tape
+    strip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    root.add_child(strip)
+    return root
+
 static func shade(root:Node3D,width:float,depth:float,height:=.013):
     if not _shadow:
         _shadow=PlaneMesh.new()

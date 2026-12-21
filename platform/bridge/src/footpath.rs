@@ -124,7 +124,7 @@ impl Layout {
 
                 let base = self.data.objects.get(key)?;
 
-                if base.area != area || !base.stand() || !base.spec().surface {
+                if base.area != area || !base.stand() || !base.spatial_spec().surface {
                     return None;
                 }
 

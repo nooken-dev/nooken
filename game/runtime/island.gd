@@ -1054,6 +1054,7 @@ func label_for(id:String) -> String:
     if id=="@puffin":return "Skipper · Island guide"
     if not db.objects.has(id):return ""
     var o:Dictionary=db.objects[id]
+    if o.get("packed",false) and not o.holder:return "Build "+db.title(id)
     if db.hand and db.accepts(id,db.objects[db.hand]):
         return "Insert "+db.title(db.hand) if db.spec(id).capacity==1 else "Store in "+db.title(id)
     if stage.sit==id:return "Stand up"
@@ -1189,7 +1190,7 @@ func _finish_delivery(revision:int,action:Callable):
         return
     action.call()
 
-enum WorldAction { DETAILS, APPROACH, VIEW }
+enum WorldAction { DETAILS, APPROACH, VIEW, BUILD }
 
 # Resolve the action before pathfinding. Decorations have details but no
 # primary action, so a stray click must not queue a trip to their menu.
@@ -1199,6 +1200,7 @@ func _world_action(id:String)->WorldAction:
     if id.begins_with("@"):
         return WorldAction.VIEW if modules.crew.by_visitor.has(id.substr(1)) else WorldAction.APPROACH
     if not db.objects.has(id):return WorldAction.DETAILS
+    if db.objects[id].get("packed",false) and not db.objects[id].holder:return WorldAction.BUILD
     # Inserting a drive, framing a photo and pinning a document require hands.
     if db.hand and db.accepts(id,db.objects[db.hand]):return WorldAction.APPROACH
     var kind:String=db.objects[id].kind
@@ -1239,6 +1241,8 @@ func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
 func use_world(id:String,allow_details:=true,preferred_seat:=0):
     if busy:return
     match _world_action(id):
+        WorldAction.BUILD:
+            use(id)
         WorldAction.VIEW:
             var item: Dictionary = db.objects.get(id,{})
             if db.spec(id).get("file",false) and item.get("asset",""):
@@ -1266,6 +1270,9 @@ func use(id:String,seat_slot:=0):
         open("codex" if id=="@otter" else "help")
         return
     if not db.objects.has(id):return
+    if db.objects[id].get("packed",false) and not db.objects[id].holder:
+        open("build",{"id":id,"only":true})
+        return
     item_used.emit(db.objects[id].kind)
     if db.hand and db.accepts(id,db.objects[db.hand]):
         var current:String=db.hand

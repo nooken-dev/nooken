@@ -121,6 +121,8 @@ func enter(id:="",pick_kind:="",place_only:=false,options:Dictionary={}):
     set_grid(false)
     reset(false)
     if id and db.objects.has(id):
+        var item:Dictionary=db.objects[id]
+        if item.get("packed",false) and not item.holder:stage.plan_center=Vector2(item.x,item.z)
         selected=db.group_ids(id)
         moving()
     elif pick_kind:
@@ -519,6 +521,7 @@ func placement(p:Vector2,mouse:Variant=null,fine:=false) -> Dictionary:
     var turn:float=angle-base[0].yaw
     for initial:Dictionary in base:
         var o:=initial.duplicate(true)
+        o.erase("packed")
         var desc:Dictionary=db.catalog[o.kind]
         var world=primary+(Vector2(o.x,o.z)-original).rotated(-turn)
         o.merge({"area":db.area,"on":"","holder":"","slot":0,"yaw":o.yaw+turn,"x":world.x,"z":world.y},true)
@@ -595,16 +598,17 @@ func _ghost_meshes(objects:Array,opaque:bool):
     for o:Dictionary in objects:
         var holder=Node3D.new()
         ghosts.add_child(holder)
-        var node=Props.make(o.kind,int(o.style))
+        var packed:bool=o.get("packed",false)
+        var dims:Array=db.PACKED_PROP.size if packed else db.item_spec(o).size
+        var node:=Props.parcel(dims) if packed else Props.make(o.kind,int(o.style))
         holder.add_child(node)
-        if o.kind!="roof":Props.update_model(db,node,o)
-        if db.catalog[o.kind].get("surface",false) or o.kind=="wall":
+        if not packed and o.kind!="roof":Props.update_model(db,node,o)
+        if not packed and (db.catalog[o.kind].get("surface",false) or o.kind=="wall"):
             for child:Dictionary in db.mounted(o.id):
                 var sub=Props.make(child.kind,int(child.style))
                 sub.transform=Transform3D(Basis(Vector3.UP,child.yaw),Vector3(child.x,child.y,child.z))
                 Props.update_model(db,sub,child)
                 holder.add_child(sub)
-        var dims:Array=db.item_spec(o).size
         var footprint:=MeshInstance3D.new()
         footprint.mesh=PlaneMesh.new()
         footprint.mesh.size=Vector2(dims[0],dims[1])+Vector2.ONE*.091
@@ -621,7 +625,7 @@ func _ghost_meshes(objects:Array,opaque:bool):
 
 func _set_ghost(items:Array,valid:bool,opaque:=false):
     var signature:=str(opaque)
-    for o in items:signature+=o.id+"-"+o.kind+"-"+str(o.style)+";"
+    for o in items:signature+=o.id+"-"+o.kind+"-"+str(o.style)+"-"+str(o.get("packed",false))+";"
     if supports.size()!=items.size() or signature!=ghosts.get_meta("signature",""):
         _ghost_meshes(items,opaque)
         ghosts.set_meta("signature",signature)

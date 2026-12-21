@@ -303,6 +303,15 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
   background:color-mix(in srgb,var(--tint) 45%,transparent);transform:skewX(-12deg) rotate(var(--drop-turn,0deg));
 }
 .pocket-ghost>*{position:relative;rotate:var(--drop-turn,0deg)}
+.pocket-parcel{
+  width:calc(var(--key-size) * .60);height:calc(var(--key-size) * .39);display:block;
+  background:linear-gradient(90deg,#b88b59 38%,#ead3a1 38% 62%,#b88b59 62%);
+  box-shadow:inset 0 calc(-1 * var(--outline)) #725134;
+}
+#world-hud button.ground-item{--art:var(--settings-choice-height);z-index:0;padding:0;width:var(--art);height:var(--art);display:grid;place-items:center}
+#world-hud button.ground-item[data-built]{--art:var(--key-size)}
+.ground-item>:is(.miniature,.pocket-parcel){rotate:var(--drop-turn,0deg)}
+.pocket-dragging .ground-item{pointer-events:none}
 .pocket-drop[data-blocked] .pocket-ghost:before{border-color:var(--red);background:color-mix(in srgb,var(--red) 45%,transparent)}
 .pocket-drop-card{
   --width:min(258px,calc(100% - 2 * var(--gutter)));
