@@ -310,39 +310,34 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await chord(KEY_2,SUPER|SHIFT)
     check(space.pages.current()==2 and space.pages.number(web)==2 and a.visible and not b.visible and not c.visible,"Move and follow changes only one window’s workspace")
     check(space.pages.members()==[web] and feeds.active==web and feeds.info(web).token==token,"The live session survives a workspace move")
-    var browser_layout = space.tiles.tree
-    if not await tap_named(space,"SwitchComputer") or not await tap_named(space.dock.menu,"MoveWorkspaceUp2"): return
-    check(space.pages.current()==1 and space.pages.number(web)==1 and space.tiles.tree==browser_layout and feeds.active==web,
-        "Reordering preserves the active browser and its layout in the new shortcut position")
-    await keyboard(KEY_ESCAPE)
-    await chord(KEY_2)
-    check(space.pages.current()==2 and b.visible and c.visible and not a.visible,"The number shortcut follows the reordered workspace")
-    await chord(KEY_1)
-    check(space.pages.current()==1 and feeds.active==web and space.tiles.tree==browser_layout,"Workspace 1 raises the original browser session")
-    if not await tap_named(space,"SwitchComputer") or not await tap_named(space.dock.menu,"MoveWorkspaceDown1"): return
-    await keyboard(KEY_ESCAPE)
-    await chord(KEY_3,SUPER|SHIFT)
-    if not await tap_named(space,"SwitchComputer") or not await tap_named(space.dock.menu,"RemoveWorkspace3"): return
-    if not await tap_named(space.dock.menu,"ConfirmRemoveWorkspace"): return
-    check(space.pages.count()==2 and space.pages.current()==2 and space.pages.number(web)==2 and feeds.active==web and feeds.info(web).token==token,
-        "Removing the last workspace moves its live browser to the previous workspace")
-    await keyboard(KEY_ESCAPE)
+    await chord(KEY_5,SUPER|SHIFT)
+    check(space.pages.current()==5 and space.pages.number(web)==5 and feeds.active==web and feeds.info(web).token==token and
+        space.pages.visible(space.ids(space.computer))==[1,5] and space.dock.bar.find_child("Workspace5",true,false) and
+        not space.dock.bar.find_child("Workspace2",true,false),
+        "Moving the live browser creates only workspace 5 and removes the empty source from the dock")
+    await chord(KEY_2,SUPER|SHIFT)
     await chord(KEY_1)
     check(b.visible and c.visible and not a.visible,"Workspace 1 retains both remaining windows")
     await chord(KEY_TAB,SUPER|CTRL)
     check(space.pages.current()==2 and feeds.active==web,"Super+Ctrl+Tab returns to the former workspace")
     await chord(KEY_1,SUPER|ALT|SHIFT)
-    check(space.pages.current()==2 and space.pages.number(web)==1 and game.mode=="quick_find","Moving the last window silently opens the launcher on the empty workspace")
+    check(space.pages.current()==2 and space.pages.number(web)==1 and space.showing and not game.mode,
+        "Sending the last window keeps the active workspace empty and leaves the Launcher closed")
     await chord(KEY_1,prefix)
-    check(a.visible and b.visible and c.visible and game.mode!="quick_find","Workspace 1 restores all three live windows")
+    check(a.visible and b.visible and c.visible and not game.mode and not space.dock.bar.find_child("Workspace2",true,false),
+        "Workspace 1 restores the live windows and the vacated workspace disappears")
     await chord(KEY_0)
-    check(space.pages.current()==10 and game.mode=="quick_find","Zero opens workspace ten")
+    check(space.pages.current()==10 and space.showing and not game.mode and space.pages.visible(space.ids(space.computer))==[1,10],
+        "Zero opens an empty workspace ten without creating the intervening workspaces")
     await chord(KEY_ENTER)
     var term := await ready_slot("terminal",space.computer)
     check(term>=0 and space.pages.current()==10 and game.mode!="quick_find" and not a.visible,"Direct launch shortcuts also work on a new workspace")
     if term>=0:
         await chord(KEY_W)
-        await pause(.7)
+        var closed_by := Time.get_ticks_msec()+5000
+        while space.pages.members() and Time.get_ticks_msec()<closed_by: await pause(.1)
+        check(space.pages.current()==10 and space.pages.members().is_empty() and space.showing and not game.mode,
+            "Closing the last app keeps the current workspace empty")
     await chord(KEY_1)
     desk.focus_screen(web)
     await chord(KEY_L)
@@ -350,9 +345,12 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await chord(KEY_L,SUPER|ALT)
     check(space.layout_name=="dwindle","Reverse cycle to Dwindle")
     await _cycle_wheel(MOUSE_BUTTON_WHEEL_DOWN)
-    check(space.pages.current()==2 and game.mode=="quick_find","Super+wheel enters an empty workspace")
+    var visible_pages: Array[int] = space.pages.visible(space.ids(space.computer))
+    check(space.pages.current()==1 and not game.mode and visible_pages==[1] and not space.dock.bar.find_child("Workspace10",true,false),
+        "Super+wheel skips inactive empty workspaces (%s)" % [visible_pages])
+    await chord(KEY_7)
     await _cycle_wheel(MOUSE_BUTTON_WHEEL_UP)
-    check(space.pages.current()==1 and game.mode!="quick_find" and feeds.active==web,"Super+wheel works in the empty launcher too")
+    check(space.pages.current()==1 and not game.mode and feeds.active==web,"Super+wheel returns from an empty active workspace")
     await chord(KEY_L)
     await chord(KEY_T)
     check(space.tiles.is_tile(web) and not space.tiles.is_tile(edit) and not space.tiles.is_tile(calc),"Super+T tiles only the selected window on a floating desk")

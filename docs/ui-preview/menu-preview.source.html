@@ -672,14 +672,6 @@ dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:non
     </div>
   </form>
 </div>
-<div data-ui class="flyout workspace-editor" id="workspace-remove" popover="manual" role="dialog" aria-labelledby="workspace-remove-title">
-  <strong id="workspace-remove-title">Remove workspace?</strong>
-  <p></p>
-  <div class="actions">
-    <button type="button" class="chunk cancel" data-workspace-cancel>Cancel</button>
-    <button type="button" class="chunk danger" data-workspace-confirm><span data-i="trash"></span>Remove</button>
-  </div>
-</div>
 <div id="control-tooltip" role="tooltip" popover="manual"></div>
 <template id="sink-template">
   <div class="sink">
@@ -1339,13 +1331,10 @@ if (!pad && k !== 'Escape' && a.matches('textarea,input:not([type=range])')) ret
 if(!modal.open&&!flyout&&!guide&&bay.key(k))return true
 if(guide && page===kitchenChapter && !modal.open && k==='/'){findComponent();return true}
 if(flyout){
-  if(a.closest('.dock-page-row') && ['ArrowLeft','ArrowRight'].includes(k)){
-    cycleFocus(a.parentNode.querySelectorAll('button:enabled'),k);return true
-  }
   if((flyout===optionList||flyout.id==='mail-menu') && ['ArrowUp','ArrowDown','Home','End'].includes(k)){
     cycleFocus(flyout.querySelectorAll('button:enabled'),k);return true
   }
-  if(k==='Tab' && flyout.classList.contains('dock-workspace-menu'))return false
+  if(k==='Tab' && flyout.classList.contains('dock-desktop-menu'))return false
   if(k==='Tab' && (flyout===optionList||flyout.id==='mail-menu')){closeFlyout();return false}
   if(flyout===optionList && (k==='Enter'||k===' ')){a.click();return true}
   if(flyout===optionList && k.length===1 && /[a-z0-9]/i.test(k)){focusOption(k);return true}
@@ -1663,7 +1652,7 @@ function placeNear(panel, button) {
   const top = downward ? edge.bottom + gap : edge.top - height - gap
   const row=button.closest('.row')?.getBoundingClientRect()
   const alignEnd=row&&box.right>=row.right-2
-  const ideal = panel===optionList&&!panel.classList.contains('dock-workspace-menu') ? (alignEnd?box.right-width:box.left) : box.left+(box.width-width)/2
+  const ideal = panel===optionList&&!panel.classList.contains('dock-desktop-menu') ? (alignEnd?box.right-width:box.left) : box.left+(box.width-width)/2
   const left = Math.max(12,Math.min(innerWidth-width-12,ideal))
   panel.style.setProperty('--from-edge', downward ? '-6px' : '6px')
   panel.style.setProperty('--anchor-y', downward ? 'top' : 'bottom')
@@ -1764,7 +1753,7 @@ function openOptions(button,label,items,selected,choose,art=[],decorate=null){
   optionList.setAttribute('role',decorate?'dialog':'listbox')
   optionList.style.minWidth=Math.min((innerWidth-24)/scale,Math.max(box.width/scale,184))+'px'
   optionList.style.maxHeight=((Math.max(edge.top,innerHeight-edge.bottom)-24)/scale)+'px'
-  optionList.classList.toggle('dock-workspace-menu',!!decorate)
+  optionList.classList.toggle('dock-desktop-menu',!!decorate)
   optionList.toggleAttribute('data-hide-scrollbar',button.hasAttribute('data-hide-scrollbar'))
   optionList.replaceChildren(...items.map((item,i)=>{
     const el=document.createElement('button')

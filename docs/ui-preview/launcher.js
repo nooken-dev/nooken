@@ -219,6 +219,25 @@ function launcherShortcut(event){
   if(assigned('focus')||alias&&desktopBinding('focus')!=='off'&&chord==='Ctrl+Alt+P')return run(toggleWorkFocus)
   if(view==='hud'&&assigned('screens'))return run(()=>go('screens'))
   if(view==='hud'&&assigned('stats'))return run(()=>go('stats'))
+  if(view==='hud'||view==='desktop'||view==='launcher'&&!$('#launcher-query')?.value){
+    const target=Array.from({length:maxWorkspaces},(_,i)=>i+1).find(number=>['page','move','send'].some(action=>assigned(action+number)))
+    if(target)return run(()=>{
+      const send=assigned('send'+target),move=send||assigned('move'+target)
+      if(move){
+        if(view!=='desktop'||!visibleDeskWindow()||workspaceNumber()===target)return
+        deskWindow().workspace=target
+      }
+      showWorkspace(send?workspaceNumber():target)
+    })
+    if(assigned('page_last'))return run(()=>{
+      const previous=lastWorkspace[desktopIndex()]
+      if(previous)showWorkspace(previous)
+    })
+    if(assigned('page_next')||assigned('page_prev'))return run(()=>{
+      const pages=visibleWorkspaces(),step=assigned('page_prev')?-1:1
+      if(pages.length>1)showWorkspace(pages[(pages.indexOf(workspaceNumber())+pages.length+step)%pages.length])
+    })
+  }
   if(view!=='desktop')return false
   if(assigned('back'))return run(()=>go('hud'))
   if(assigned('desktop_screens'))return run(()=>go('screens'))
@@ -226,24 +245,6 @@ function launcherShortcut(event){
   if(assigned('layout')||assigned('layout_prev'))return run(()=>{
     const step=assigned('layout_prev')?-1:1
     values[deskLayoutKey()]=(deskLayout()+step+layouts.length)%layouts.length+1
-    redraw()
-  })
-  const target=Array.from({length:maxWorkspaces},(_,i)=>i+1).find(number=>['page','move','send'].some(action=>assigned(action+number)))
-  if(target)return run(()=>{
-    if(assigned('move'+target)||assigned('send'+target)){
-      if(!visibleDeskWindow()||workspaceNumber()===target)return
-      ensureWorkspaces(target)
-      deskWindow().workspace=target
-    }
-    if(!assigned('send'+target))switchWorkspace(target)
-    redraw()
-  })
-  if(assigned('page_next')||assigned('page_prev')||assigned('page_last'))return run(()=>{
-    const count=workspaceNames[desktopIndex()].length
-    if(count===1)return
-    const step=assigned('page_prev')?-1:1
-    const number=assigned('page_last')?lastWorkspace[desktopIndex()]:(workspaceNumber()-1+count+step)%count+1
-    switchWorkspace(number)
     redraw()
   })
   if(!visibleDeskWindow())return false

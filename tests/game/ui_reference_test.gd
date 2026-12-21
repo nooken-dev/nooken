@@ -413,64 +413,41 @@ func _workspaces() -> void:
     for appearance in ["light","dark"]:
         U.apply_theme(appearance)
         await process_frame
-        var switcher := dock.bar.find_child("SwitchComputer",true,false) as Button
-        if not switcher:
-            check(false,"Workspace switcher is visible on the dock")
+        var strip := dock.bar.find_child("WorkspaceStrip",true,false) as Control
+        if not strip:
+            check(false,"The workspace strip is visible on the dock")
             return
-        await click(switcher)
+        check(strip.get_child_count()==2 and strip.has_node("Workspace1") and not dock.menu and
+            root.get_visible_rect().encloses(strip.get_global_rect()),
+            "An empty desktop shows one workspace and a menu chevron at %s in %s" % [root.size,appearance])
+        await _snap("workspace-strip-"+appearance)
+        await keyboard(KEY_5,false,false,true)
         await create_timer(.3).timeout
-        if not dock.menu:
-            check(false,"The workspace picker opens from the dock")
-            return
-        if space.pages.count() == 1:
-            check(dock.menu.find_child("Workspace1",true,false).has_focus() and
-                not dock.menu.find_child("Workspace2",true,false),"A fresh picker starts on Workspace 1")
-            check(dock.menu.size.x >= U.px(U.LIMIT) and dock.menu.find_child("RemoveWorkspace1",true,false).disabled,
-                "The single-workspace picker keeps its minimum width and preserves the last workspace")
-            await _snap("workspace-single-"+appearance)
-            for index in range(2,11):
-                if not await _dock_press(dock,"AddWorkspace"): return
-                check(dock.menu and dock.menu.find_child("Workspace%d" % index,true,false) and space.pages.current()==1,
-                    "Add workspace %d and keep the picker and active workspace" % index)
-                if not dock.menu: return
-            if not await _dock_press(dock,"Workspace2"): return
-            check(space.pages.current() == 2 and game.mode == "quick_find","Selecting an empty workspace opens the Launcher")
-            await keyboard(KEY_ESCAPE)
-            await create_timer(.3).timeout
-            await click(dock.bar.find_child("SwitchComputer",true,false))
-            await create_timer(.3).timeout
-        check(not dock.menu.find_child("AddWorkspace",true,false) and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
-            "The full picker fits at %s in %s appearance" % [root.size,appearance])
-        await _snap("workspaces-"+appearance)
-        if not await _dock_press(dock,"NameWorkspace2"): return
+        strip = dock.bar.find_child("WorkspaceStrip",true,false)
+        check(space.pages.current()==5 and space.showing and not game.mode and strip.has_node("Workspace5") and strip.get_child_count()==2,
+            "Opening an empty workspace shows only its number without opening a panel")
+        if not await _dock_press(dock,"SwitchComputer") or not await _dock_press(dock,"NameWorkspace"): return
         var field := dock.menu.find_child("WorkspaceName",true,false) as LineEdit
         check(field.has_focus() and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
             "The workspace name editor fits and focuses its field")
-        await _snap("workspace-name-"+appearance)
         field.text = "  Island Notes  "
         await keyboard(KEY_ENTER)
         await process_frame
-        var active := dock.bar.find_child("ActiveWorkspace",true,false) as Label
+        var active := dock.bar.find_child("Workspace5",true,false) as Button
         check(not dock.menu and active.text == "Island Notes" and
-            db.prefs("settings").desktop_workspaces[space.computer][1] == "Island Notes",
-            "Enter saves the active name and updates the dock")
-    if root.size == SMALL:
-        if not await _dock_press(dock,"SwitchComputer"): return
-        if not await _dock_press(dock,"MoveWorkspaceDown2"): return
-        var moved: Button = dock.menu.find_child("Workspace3",true,false)
-        var title: Label = moved.find_child("WorkspaceTitle",true,false)
-        var shortcut: Label = moved.find_child("WorkspaceShortcut",true,false)
-        check(title.text == "Island Notes" and
-            "3" in shortcut.text and space.pages.current()==3 and
-            db.prefs("settings").desktop_workspaces[space.computer][2]=="Island Notes",
-            "Reordering keeps the active name and saves it in its new shortcut position")
-        if not await _dock_press(dock,"RemoveWorkspace3"): return
-        check(root.gui_get_focus_owner().text=="Cancel","Removal opens a confirmation with Cancel focused")
-        await _snap("workspace-remove")
-        if not await _dock_press(dock,"ConfirmRemoveWorkspace"): return
-        check(space.pages.count()==9 and space.pages.title(3)=="Workspace 3" and
-            dock.menu.find_child("AddWorkspace",true,false),"Removing the active workspace renumbers the list and brings back Add")
-        await keyboard(KEY_ESCAPE)
+            db.prefs("settings").desktop_workspaces[space.computer][4] == "Island Notes",
+            "Renaming saves the name separately from the workspace lifetime")
+        await keyboard(KEY_1,false,false,true)
+        await create_timer(.3).timeout
+        check(not dock.bar.find_child("Workspace5",true,false),"The named empty workspace disappears when it loses focus")
+        await keyboard(KEY_5,false,false,true)
+        await create_timer(.3).timeout
+        active = dock.bar.find_child("Workspace5",true,false) as Button
+        check(active and active.text=="Island Notes","The saved name returns when its number is used again")
+        await keyboard(KEY_1,false,false,true)
+        await create_timer(.3).timeout
+        if not await _dock_press(dock,"ReturnIsland"): return
+        check(not space.showing and game.ui.play.visible,"The island button leaves an empty desktop")
     U.apply_theme(original)
 
 

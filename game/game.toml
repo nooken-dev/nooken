@@ -937,16 +937,16 @@ grow_height300 = "Super+Ctrl+Shift+Equal"
 # Decrease height · 300 px.
 shrink_height300 = "Super+Ctrl+Shift+Minus"
 
-# Number shortcuts follow the workspace order and create missing workspaces up to the selected number.
-# Next created workspace.
+# Number shortcuts activate or move to the addressed workspace. Empty inactive workspaces disappear.
+# Next visible workspace.
 page_next = "Super+Tab"
-# Previous created workspace.
+# Previous visible workspace.
 page_prev = "Super+Shift+Tab"
 # Last used workspace.
 page_last = "Super+Ctrl+Tab"
-# Scroll to the next created workspace.
+# Scroll to the next visible workspace.
 wheel_next = "Super+Wheel down"
-# Scroll to the previous created workspace.
+# Scroll to the previous visible workspace.
 wheel_prev = "Super+Wheel up"
 # Go to workspace 1.
 page1 = "Super+1"
