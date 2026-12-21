@@ -505,12 +505,11 @@ corner_mark = "#68a894"
 row_button = "$task_action_surface"
 
 [ui.palette.light.tutorial]
+# Completed and remaining segments in the tutorial progress bar.
+complete_dot = "$heading"
+pending_dot = "$selected_surface"
 # Border that calls attention to the highlighted control.
 target_border = "$selection_accent"
-# Background of the tutorial's hints and key labels.
-hint_background = "$heading"
-# Fill of the mouse illustration in the tutorial.
-mouse_background = "$dialog_surface"
 
 [ui.palette.light.travel]
 # Hover fill for an unselected island landscape or starter.

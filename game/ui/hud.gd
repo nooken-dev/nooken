@@ -513,7 +513,7 @@ func _place_left() -> void:
 
 
 func place_settings(pinned: bool) -> void:
-    settings_btn.visible = not teaching() and not pinned
+    settings_btn.visible = tutorial.step == Tutorial.Step.SETTINGS if teaching() else not pinned
     if not settings_btn.visible: return
     var line: HBoxContainer = _settings_label.get_parent()
     var side := roundi(U.control_size(shortcut_side()))
@@ -577,17 +577,30 @@ func teaching() -> bool:
 
 func start_tutorial() -> void:
     var step := int(db.settings.get("tutorial_step", Tutorial.Step.DONE))
-    if step < 0 or step >= Tutorial.Step.DONE: return
+    if step not in Tutorial.LESSONS: return
+    if is_instance_valid(tutorial):
+        tutorial.get_parent().remove_child(tutorial)
+        tutorial.queue_free()
     tutorial = Tutorial.new()
-    screen.add_child(tutorial)
+    # Stay above the launcher when the tour opens it on a portable desktop.
+    _launcher_overlay.get_parent().add_child(tutorial)
+    tutorial.theme = screen.theme
     tutorial.setup(app, step)
     reveal_hud()
 
+func replay_tutorial() -> void:
+    app.close_all()
+    db.settings.tutorial_step = Tutorial.Step.WALK
+    db.remember()
+    start_tutorial()
+    shortcuts.rebuild()
+    if app.feeds.nested: app.monitors.workspace.refresh_dock()
+
 func reveal_hud() -> void:
     var step: int = tutorial.step if teaching() else Tutorial.Step.DONE
-    _reveal(quickbar, step >= Tutorial.Step.POCKETS)
-    _reveal(phone_btn, step >= Tutorial.Step.PHONE)
-    _reveal(corner_btn, app.work_corners() != null and step >= Tutorial.Step.CORNERS)
+    _reveal(quickbar, step == Tutorial.Step.DONE)
+    _reveal(phone_btn, step in [Tutorial.Step.PHONE, Tutorial.Step.DONE])
+    _reveal(corner_btn, app.work_corners() != null and step in [Tutorial.Step.CORNERS, Tutorial.Step.DONE])
     var show_widgets := widgets_unlocked()
     widgets.show_card("clock", show_widgets)
     app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])
@@ -596,7 +609,7 @@ func reveal_hud() -> void:
     arrange_hud()
 
 func widgets_unlocked() -> bool:
-    return not teaching() or tutorial.step >= Tutorial.Step.PHONE
+    return not teaching()
 
 func _reveal(control: Control, on: bool) -> void:
     if control.get_parent() is Motion.Slot: control.get_parent().visible = on

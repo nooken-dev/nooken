@@ -49,6 +49,44 @@ frame.onload = () => {
       if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
       check(doc.body.classList.contains('dark') === dark, 'Appearance did not switch')
     }
+    function tutorial() {
+      bay.go('controls',true)
+      get('#content [data-go=tutorial]').click()
+      const step = () => get('.tutorial-demo').dataset.lesson
+      const advance = () => get('[data-act=tutorialAction]').click()
+      keydown(doc.body,'F1')
+      check(step()==='walk','Replay starts on the island with unrelated shortcuts guarded')
+      get('.tour-destination').click()
+      contextmenu(get('.tour-gesture'))
+      check(step()==='orbit' && get('.tour-cue').textContent.includes('right mouse button'),
+            'A right click alone does not complete the drag lesson')
+      advance()
+      get('.tutorial-demo').dispatchEvent(new win.WheelEvent('wheel',{bubbles:true,deltaY:120}))
+      for (const id of ['bag','phone','build','projects','app_library']) {
+        if (id==='projects' && step()!==id) continue
+        check(step()===id,'Expected lesson '+id)
+        advance()
+        if(id==='build') get('.builder-ground').click()
+        else get('[data-act=tutorialAction]').click()
+      }
+      check(step()==='browser','All apps leads to window practice')
+      advance()
+      advance()
+      check(doc.querySelectorAll('.tour-window').length===2,'The practice desktop has two windows')
+      advance()
+      check(step()==='niri' && get('.tour-desktop.tiled'),'Tiled leads to Niri')
+      advance()
+      const focus = () => get('.tour-window[data-focused=true] header').textContent
+      const before = focus()
+      doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:'F8',ctrlKey:true,bubbles:true,cancelable:true}))
+      check(step()==='return' && focus()!==before,'The alternate shortcut switches focus in Niri')
+      advance()
+      keydown(doc.body,'Escape')
+      check(doc.body.dataset.view==='settings' && get('#content [data-go=tutorial]'),'Esc opens Controls with a replay action')
+      get('#content [data-go=tutorial]').click()
+      get('[data-act=skipTutorial]').click()
+      check(doc.body.dataset.view==='hud' && !doc.body.hasAttribute('data-touring'),'Skip returns to the whole island')
+    }
     function hudOverflow() {
       const values = win.eval('values')
       const motion = {motion:values.motion,hudStyle:values.hudStyle}
@@ -1297,6 +1335,7 @@ frame.onload = () => {
           'Choosing a place on the island connects the photograph route and returns to the sorter')
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
+    tutorial()
     hudOverflow()
     breakwaterPackage()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})

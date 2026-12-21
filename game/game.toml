@@ -17,7 +17,8 @@ override_saved_preferences = false
 [game.session]
 # Seconds between automatic island saves, from 1 to 600. Saves that come due on a flight wait for landing.
 autosave_seconds = 18.0
-# Offer the guided introduction at launch when the island has an unfinished tutorial.
+# Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser.
+# Replay tutorial in Settings → Controls is always available on the current island.
 tutorial_enabled = true
 # Let connected local agents use the game tools over the private local MCP inbox.
 # Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.

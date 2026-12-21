@@ -832,7 +832,9 @@ func down(mouse:Vector2,centered:=false,modifiers:=0):
                 return
             var transaction=Homes.new().furnish(db,patch.put[0],home_plan) if kind=="project_home" else patch
             if not commit(transaction):return
-            if kind in SETS or kind=="layout":
+            if app.args.get("tutorial_piece",false):
+                app.close_all()
+            elif kind in SETS or kind=="layout":
                 app.toast((plan.name if plan else SETS[kind])+" built for "+db.project().name,"work")
                 reset()
             elif mode=="move":

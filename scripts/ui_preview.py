@@ -608,6 +608,8 @@ def game_data(stock):
         },
         "badges": {p.stem: asset(p) for p in sorted((ISLAND / "assets/badges").glob("*.svg"), key=lambda p: p.name)},
         "windowScenes": gd_literal(examples, "SCENES"),
+        "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
+        "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),
         "windowNotes": gd_literal(examples, "NOTES"),
         "windowGroups": gd_literal(stock_page, "WINDOW_GROUPS"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
@@ -734,7 +736,7 @@ def render(stock):
         "@@MINIS@@": asset(SOURCE / "assets/items.webp"), "@@UI_REVISION@@": revision,
         "@@FONT_LICENSES@@": "\n".join(line.rstrip() for line in licenses.splitlines()),
         **{f"@@ISLAND_{tag}@@": asset(SOURCE / f"assets/bay-{file}.webp")
-           for tag, file in (("SCENE", "day"), ("SUNSET", "sunset"), ("NIGHT", "night"))},
+           for tag, file in (("SCENE", "day"), ("SUNSET", "sunset"), ("NIGHT", "night"), ("TUTORIAL", "tutorial"))},
     }
     for slot, value in replacements.items():
         if template.count(slot) != 1:

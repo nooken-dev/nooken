@@ -18,6 +18,7 @@
   --press-time:70ms; --hover-time:120ms; --change-time:160ms; --progress-time:180ms;
   --enter-time:170ms; --exit-time:110ms; --page-time:180ms; --scene-time:240ms;
   --bay-day:url("@@ISLAND_SCENE@@"); --bay-dusk:url("@@ISLAND_SUNSET@@"); --bay-night:url("@@ISLAND_NIGHT@@");
+  --bay-tutorial:url("@@ISLAND_TUTORIAL@@");
   --table-header:#e6ede3; --table-stripe:#f5f3e9; --table-selected:#dcebdd;
   --tag-neutral:#eee9db; --tag-ready:#deefe0; --tag-ready-ink:#245d47; --tag-alert:#f7e1d9;
   --body:Bay; --title:Letter,Bay,sans-serif;
@@ -1379,6 +1380,7 @@ const next=items[(i+dir+items.length)%items.length];next.click();if(next.isConne
 return true
 }
 document.addEventListener('keydown',e=>{
+  if(bay.tutorialKey(e))return
   if(bay.hudOverflowOpen()){
     if(handle(e.key))e.preventDefault()
     return

@@ -137,7 +137,7 @@ func setup(database) -> void:
     features()
     Props.shade(player,1.04,.85,.025)
     for name:String in ["otter","puffin"]:
-        var start:=Vector2(-1.61,3.89) if name=="otter" else Vector2(3.74,4.67)
+        var start:=Vector2(-9.7,3.89) if name=="otter" else Vector2(8.32,-1.47)
         add_visitor(name,name,start)
     db.changed.connect(_update)
     db.contents_dropped.connect(vanish.release_items.bind(nodes))

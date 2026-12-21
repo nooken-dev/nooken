@@ -678,54 +678,176 @@ commands.placeHeld=()=>{
   history.length=0
   go('builder',true)
 }
-const tutorialLessons=[['walk','Click the marked ground to walk.','pointer',''],['orbit','Drag with the right mouse button to turn the camera.','rotate',''],
-  ['zoom','Scroll to zoom.','find',''],['bag','Open Pockets, then return to the island.','bag','I'],
-  ['phone','Open the phone, then return to the island.','phone','Tab'],['projects','Open Work corners, then return to the island.','work','M'],
-  ['visor','Put on the VR headset.','eye','V']]
-let tutorialStep=0
-function advanceTutorial(){
-  tutorialStep++
-  if(tutorialStep===5&&!routeAvailable('projects'))tutorialStep++
-  if(tutorialStep===6&&!values.visorPlugin)tutorialStep++
-  if(tutorialStep>=tutorialLessons.length){commands.skipTutorial();return}
-  redraw()
+const tourWindowKeys={browser:'browser',calculator:'calculator',tiled:'layout',niri:'layout',switch:'next',return:'back'}
+const tutorialLessons=[
+  ['walk','Welcome to Puffin Bay','Left-click the golden pin to walk there. You can walk on any open ground.'],
+  ['orbit','Turn the camera','Hold the right mouse button, drag sideways, then release. Or hold Q or R.'],
+  ['zoom','Take a closer look','Scroll the mouse wheel up or down over the island to zoom.'],
+  ['bag','Look in your pockets','Open the highlighted bag to see what you brought to the island.','Open Pockets','bag'],
+  ['phone','Take out your phone','Open the phone at the top left to find your island tools.','Open phone','phone'],
+  ['build','Build on your island','Open Builder to try placing a plant. You can also build homes and furnish them.','Open Builder','build'],
+  ['projects','Meet your work corners','Open the project at the top left to see how you can switch between workspaces.','Work corners','work'],
+  ['app_library','Use your computer here','Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too.','All apps','all_apps'],
+  ...Object.entries(gameData.tourWindows).map(([id,item])=>[id,...item]),
+  ['settings','Open Settings','Press Esc on the island or click the gear to find your controls and preferences.','Open Settings','settings'],
+  ['visor','Try virtual screens','Click the headset to see app windows around you, or finish the tour without wearing it.','Finish','visor']
+]
+const tutorialPanels={
+  bag:['Carry items and files','Your pockets hold furniture, photos and real files. Close Pockets to keep exploring.'],
+  phone:['Your island tools','The Island tab holds Build, Camera and Travel. Close the phone to try building.'],
+  projects:['A desk for each project','Each corner keeps its files and apps together. Close this window to find your apps.'],
+  app_library:['Your real apps','Search here to open an app inside the game. Close All apps to try working in two windows.'],
+  settings:['Make it yours','Change the look, sound and controls here. Find Replay tutorial under Controls. Close Settings to continue.']
 }
-commands.skipTutorial=()=>{tutorialStep=0;go('hud')}
+const tourSequence=()=>tutorialLessons.filter(([id])=>id==='projects'?routeAvailable('projects'):id!=='visor'||values.visorPlugin)
+let tutorialStep=0,tutorialBuilding=false,tourDrag=null,tourLayout='dwindle',tourFocus=1
+const tourId=()=>tourSequence()[tutorialStep]?.[0]
+const tourPanel=()=>history.at(-1)?.view==='tutorial'
+function resetTutorial(){
+  if(tutorialBuilding)clearBuild()
+  tutorialBuilding=false;tourDrag=null;tutorialStep=0;tourLayout='dwindle';tourFocus=1
+}
+function advanceTutorial(){
+  if(tutorialBuilding)clearBuild()
+  tutorialBuilding=false;tourDrag=null
+  tutorialStep++
+  if(!tourId()){commands.skipTutorial();toast('The island is yours. Replay the tour in Settings → Controls.');return}
+  if(view==='tutorial')redraw()
+  else go('tutorial',true)
+}
+commands.skipTutorial=()=>{resetTutorial();history.length=0;go('hud')}
+commands.skipWindows=()=>{tutorialStep=tourSequence().findIndex(([id])=>id==='settings');redraw()}
+commands.tutorialTarget=()=>{
+  if(tourId()==='visor')values.visor=!values.visor
+  commands.tutorialAction()
+}
 commands.tutorialAction=()=>{
-  const [id]=tutorialLessons[tutorialStep]
-  if(tutorialStep<3){advanceTutorial();return}
-  if(id==='visor'){values.visor=true;advanceTutorial();return}
-  go(id)
+  if(returnToTutorial())return
+  const id=tourId()
+  if(id==='build'&&!tutorialBuilding){
+    clearBuild();Object.assign(builderState,{piece:'flowers',mode:'place'})
+    tutorialBuilding=true;redraw();return
+  }
+  if(id==='tiled'||id==='niri')tourLayout=id
+  if(id==='switch')tourFocus=1-tourFocus
+  if(id in tutorialPanels)go(id==='settings'?'controls':id)
+  else advanceTutorial()
 }
 function returnToTutorial(){
-  if(history.at(-1)?.view!=='tutorial'||view!==tutorialLessons[tutorialStep][0])return false
+  if(!tourPanel())return false
   history.pop()
-  go('tutorial',true)
   advanceTutorial()
   return true
 }
-function tutorialKey(key){
-  const [id,, ,shortcut]=tutorialLessons[tutorialStep]
-  if(key.toLowerCase()===shortcut.toLowerCase()&&shortcut||id==='walk'&&['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){
-    commands.tutorialAction();return true
+function layoutTutorial(){
+  body.querySelector(':scope > .tutorial-demo')?.remove()
+  body.toggleAttribute('data-touring',view==='tutorial'||tourPanel())
+  body.toggleAttribute('data-tour-panel',tourPanel())
+  if(tourPanel())body.insertAdjacentHTML('beforeend',tutorialHUD(true))
+}
+function tutorialKey(e){
+  if(!(view==='tutorial'||tourPanel())||modal.open||flyout)return false
+  const id=tourId(),key=e.key,chord=eventDesktopChord(e,eventShortcutKey(e))
+  const matches=k=>translateDesktopChord(desktopBinding(k))===chord
+  if(tourPanel()){
+    if(key==='Escape'||e.target.matches('input,textarea,select')||key==='Tab'||key==='Enter'||key.startsWith('Arrow'))return false
+    if(view==='bag'&&matches('bag')){e.preventDefault();returnToTutorial();return true}
+  }else if(!e.repeat){
+    if(id==='phone'&&matches(id)||id==='settings'&&key==='Escape')commands.tutorialAction()
+    else if(key==='Escape'&&tutorialBuilding)advanceTutorial()
+    else if(key==='Escape'&&id in tourWindowKeys)commands.skipWindows()
+    else if(key==='Tab'&&!e.altKey&&!e.ctrlKey&&!e.metaKey||key==='Enter'&&e.target.matches('button'))return true
+    else if(id==='walk'&&/^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/i.test(key)||id==='orbit'&&(matches('orbit_left')||matches('orbit_right')))advanceTutorial()
+    else if(id==='tiled'||id==='niri'){
+      if(matches('layout')||matches('layout_prev')){
+        const modes=['dwindle','floating','tiled','niri']
+        tourLayout=modes[(modes.indexOf(tourLayout)+(matches('layout')?1:3))%4]
+        if(tourLayout===id)advanceTutorial()
+        else redraw()
+      }
+    }else if(id==='switch'&&['next','prev','cycle','reverse','focus_left','focus_right'].some(matches)||
+        id==='browser'&&matches('browser_enter')||id==='app_library'&&matches('all_apps')||
+        id!=='build'&&!['walk','orbit','zoom'].includes(id)&&matches(tourWindowKeys[id]||id)||id==='build'&&!tutorialBuilding&&matches('build'))commands.tutorialTarget()
   }
-  return false
+  e.preventDefault();return true
 }
-function tutorialHUD(){
-  const [id,label,symbol,shortcut]=tutorialLessons[tutorialStep]
-  const modes=['current_dot','complete_dot','pending_dot','pointer','hint_background','mouse_background','key_hint']
-  const paints=modes.map(role=>`--tutorial-${role.replaceAll('_','-')}:${gameplayColor('tutorial.'+role)}`).join(';')
-  return `<div class="tutorial-demo" data-lesson="${id}" style="${paints}"><div class="tutorial-progress">${act('Skip tutorial','skipTutorial','next')}
-    <span class="tutorial-dots" role="status" aria-label="Step ${tutorialStep+1} of ${tutorialLessons.length}">${tutorialLessons.map((_,i)=>`<i data-dot="${i===tutorialStep?'current':i<tutorialStep?'complete':'pending'}"></i>`).join('')}</span></div>
-    <button class="tutorial-target" data-act="tutorialAction" aria-label="${esc(label)}" ${tooltipAttr(label)}>${tutorialStep<3?'<span class="tutorial-mouse"><i></i></span>':badge(symbol)}${id==='walk'?'<span class="tutorial-ground-marker"></span>':''}${shortcut?`<kbd>${shortcut}</kbd>`:''}</button></div>`
+function tourArt(name,id){
+  const paint={left:id==='walk'?'lit':'porcelain',right:id==='orbit'?'lit':'porcelain',wheel:gameplayColor(id==='zoom'?'tutorial.enamel':'tutorial.inlay')}
+  return gameData.tourArt[name].replace(/\{(\w+)\}/g,(_,role)=>paint[role]||gameplayColor('tutorial.'+role))
 }
-commands.replayTutorial=()=>{tutorialStep=0;go('tutorial')}
-register('tutorial','Island tutorial','help',null,'first launch onboarding walking orbit zoom')
-world.addEventListener('contextmenu',e=>{
-  if(view==='tutorial'&&tutorialStep===1){e.preventDefault();advanceTutorial()}
+function tourGesture(id){
+  const arrow=tourArt('ARROW'),mouse=tourArt('MOUSE',id)
+  return `<div class="tour-gesture ${id}" aria-hidden="true">
+    ${id==='walk'?`<span class="tour-mini-trail">${tourArt('PRINT').repeat(4)}${tourArt('PIN')}</span>`:`<span class="tour-directions">${arrow}${arrow}</span>`}
+    <span class="tour-mouse">${mouse}</span></div>`
+}
+function tourDesktop(id){
+  if(!(id in tourWindowKeys)||id==='browser')return ''
+  const pair=id!=='calculator'
+  const sample=(i,title,art,draw)=>`<section class="tour-window" data-focused="${i===(pair?tourFocus:0)}"><header>${badge(art)}<b>${title}</b>${glyph('minus')}${glyph('window_maximize')}${glyph('close')}</header><section inert>${draw}</section></section>`
+  return `<div class="tour-desktop ${tourLayout}">${sample(0,'Web browser','browser',screens.get('browser')?.draw?.()||'')}
+    ${pair?sample(1,'Calculator','calculator',`<div class="tour-calculator"><output>0</output>${'789÷456×123−0.=+'.split('').map(k=>`<b>${k}</b>`).join('')}</div>`):''}</div>`
+}
+function tutorialHUD(panel=false){
+  const lessons=tourSequence()
+  let [id,title,words,action='Next step',art]=lessons[tutorialStep]
+  const gesture=['walk','orbit','zoom'].includes(id)
+  let key=gesture?'':id==='settings'?'Esc':desktopKeyLabel(tourWindowKeys[id]||id)
+  if(panel){[title,words]=tutorialPanels[id]||['Back to the tour','Return to the island to pick up where you left off.'];action='Continue';key=''}
+  if(tutorialBuilding){
+    title='Plant some flowers';words='Move the preview to an open spot and left-click once to place it. It stays on your island.'
+    action='Leave Builder';key='Esc';art='flowers'
+  }
+  if(id==='switch'&&desktopBinding('cycle')!=='off')words+=` You can also use ${desktopKeyLabel('cycle')}.`
+  if(id==='tiled'&&tourLayout!=='dwindle'||id==='niri'&&tourLayout!=='tiled')title+=' · '+tourLayout[0].toUpperCase()+tourLayout.slice(1)
+  if(id==='visor'&&values.visor)words='Click the headset to take it off, or finish the tour to keep wearing it.'
+  const desktop=id in tourWindowKeys&&id!=='return'
+  const picture=art==='flowers'?artTile(art):art?badge(art.replace(/^app_/,'')):''
+  const roles=['current_dot','complete_dot','pending_dot','pointer','hint_background','key_hint','ground_outline','ground_fill','target_border']
+  const paints=roles.map(role=>`--tutorial-${role.replaceAll('_','-')}:${gameplayColor('tutorial.'+role)}`).join(';')
+  let target=''
+  if(id==='walk')target=`<button class="tour-destination" data-act="tutorialTarget" aria-label="Walk to the golden pin"><span>${tourArt('PIN')}</span><i>${tourArt('PRINT').repeat(6)}</i></button>`
+  if(tutorialBuilding)target=`<div class="build-stage with-grid"><button class="builder-ground" aria-label="Place flowers"></button><div class="build-preview" style="--turn:0deg;--target-x:59%;--target-y:59%">${buildArt('flowers')}</div></div>`
+  else if(!panel&&!gesture&&!tourWindowKeys[id])target=`<button class="tutorial-target chunk" data-act="tutorialTarget" aria-label="${esc(action)}">${picture}<span>${esc(id==='settings'?'Settings':action)}</span>${tourArt('ARROW')}</button>`
+  return `<div class="tutorial-demo" data-lesson="${id}" style="${paints}">
+    ${tourDesktop(id)}${target}
+    <section class="tour-card ${panel?'side':gesture||desktop?'wide':''}" aria-live="polite">
+      <svg class="tour-puffin" viewBox="-4 0 118 66" aria-hidden="true">${$('#puff').innerHTML}</svg>
+      <header><strong>${esc(title)}</strong><span>${tutorialStep+1} of ${lessons.length}</span></header>
+      <div class="tutorial-dots">${lessons.map((_,i)=>`<i data-dot="${i===tutorialStep?'current':i<tutorialStep?'complete':'pending'}"></i>`).join('')}</div>
+      <div class="tour-lesson ${gesture?'inset':''}">${gesture?tourGesture(id):panel?'':picture}<span class="tour-cue">${esc(words)}</span></div>
+      <footer>${act('Skip tutorial','skipTutorial')}${desktop?act('Skip windows','skipWindows'):''}<i></i>${key&&key!=='Unassigned'?`<kbd>${esc(key)}</kbd>`:''}${act(action,'tutorialAction','','primary')}</footer>
+    </section></div>`
+}
+register('tutorial','Island tutorial','help',null,'first launch onboarding walking orbit zoom build apps browser windows niri tiled')
+world.addEventListener('contextmenu',e=>{if(view==='tutorial')e.preventDefault()})
+world.addEventListener('click',e=>{
+  if(view==='tutorial'&&tourId()==='walk'&&(e.target.matches('.tutorial-demo')||e.target.closest('.tour-lesson.inset')))advanceTutorial()
+})
+world.addEventListener('pointerdown',e=>{
+  if(view!=='tutorial'||tourId()!=='orbit'||e.button!==2)return
+  tourDrag={x:e.clientX,y:e.clientY,ready:false}
+  world.setPointerCapture(e.pointerId)
+  world.querySelector('.tour-cue').textContent='Keep holding the right mouse button and drag sideways.'
+})
+world.addEventListener('pointermove',e=>{
+  if(!tourDrag)return
+  const delta=e.clientX-tourDrag.x
+  tourDrag.ready=Math.hypot(delta,e.clientY-tourDrag.y)>15
+  const mouse=world.querySelector('.tour-mouse')
+  mouse.style.animation='none';mouse.style.transform=`translateX(${Math.max(-55,Math.min(55,delta))}px)`
+  world.querySelector('.tour-cue').textContent=tourDrag.ready?'That’s it! Release the right mouse button to continue.':'Keep holding the right mouse button and drag sideways.'
+})
+world.addEventListener('lostpointercapture',()=>{
+  if(!tourDrag)return
+  const ready=tourDrag.ready;tourDrag=null
+  if(ready)advanceTutorial()
+  else redraw()
 })
 world.addEventListener('wheel',e=>{
-  if(view==='tutorial'&&tutorialStep===2){e.preventDefault();advanceTutorial()}
+  if(view!=='tutorial')return
+  if(tourId()==='zoom'){e.preventDefault();advanceTutorial()}
+  if(tourLayout==='niri'&&e.shiftKey)world.querySelector('.tour-desktop')?.scrollBy(e.deltaY,0)
 },{passive:false})
 function refreshGameplay(){
   const [width,height]=gameData.menu.canvas
@@ -753,5 +875,5 @@ if(!guide&&startAt){
   closed=fieldModes.includes(view)
 }
 beginMenu()
-return {go,manual,category,back,layout,changed,turn,stepCategory,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,hudOverflowOpen:()=>!!hudOverflow,hudOverflowKey,currentView:()=>guide?'guide':view,puffinArt:()=>artTile('puffin'),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
+return {go,manual,category,back,layout,changed,turn,stepCategory,key,tutorialKey,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,hudOverflowOpen:()=>!!hudOverflow,hudOverflowKey,currentView:()=>guide?'guide':view,puffinArt:()=>artTile('puffin'),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
 })()

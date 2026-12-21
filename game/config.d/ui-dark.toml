@@ -768,12 +768,11 @@ row_button_2_text = "$task_action_outline"
 row_button_2_border = "$task_action_outline"
 
 [ui.palette.dark.tutorial]
+# Completed and remaining segments in the tutorial progress bar.
+complete_dot = "$heading_on_dark"
+pending_dot = "$selected_surface_dark"
 # Border that calls attention to the highlighted control.
-target_border = "$outline_dark"
-# Background of the tutorial's hints and key labels.
-hint_background = "$heading_dark"
-# Fill of the mouse illustration in the tutorial.
-mouse_background = "$dialog_surface_dark"
+target_border = "$selection_accent_dark"
 
 [ui.palette.dark.travel]
 # Hover fill for an unselected island landscape or starter.

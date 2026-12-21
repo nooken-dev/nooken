@@ -445,8 +445,10 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
     if app.monitors.workspace and app.monitors.workspace.keys.bindings:
         var binding: String = ui.key_hint(id,"")
         button.accessibility_name = title + ("    " + binding if binding else "")
-    button.tooltip_text = button.accessibility_name + EDIT_HINT
-    button.gui_input.connect(_edit.bind(corner,id))
+    button.tooltip_text = button.accessibility_name
+    if not ui.teaching():
+        button.tooltip_text += EDIT_HINT
+        button.gui_input.connect(_edit.bind(corner,id))
     app.plugins.call_hook(&"hud_shortcut_built", [id, button])
     return button
 

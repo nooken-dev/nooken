@@ -281,7 +281,10 @@ func exercise():
     await finish()
     var panel:Dictionary=preload("res://features/board/cards.gd").read(db,"studio")
     check(panel.cards.any(func(card):return card.get("item","")=="gift_tape") and db.objects.gift_tape==root_item,"Pin a video reference without moving the original")
-    stage.arrive("bay",Vector2(-3.06,5.96),PI)
+    stage.arrive("bay",Vector2(-8.89,7.3),0.)
+    stage.pitch=49.
+    stage.orbit=0.
+    stage.snap_view()
     await create_timer(.27).timeout
     await drag(quick("gift_tape"),pixel("telly"))
     title("store")

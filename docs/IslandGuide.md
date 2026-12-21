@@ -14,6 +14,14 @@ Press **F1** while exploring, talk to Skipper or choose **Guide** on your phone.
 
 House windows look out over a miniature of the region. The light, weather and angle of view change as you play. These views use local illustrations rendered from the island models. Moving individual outdoor props leaves the backdrops unchanged.
 
+## Replay the tutorial
+
+Press **Esc** on the island and choose **Controls → Replay tutorial**. You keep your island, equipment and files. Click the gold pin to walk. Hold the right mouse button, drag sideways and release to turn the camera. You can try this directly on the illustrated mouse. Choose **Next step** to move past a gesture.
+
+The tour opens Pockets, the phone and Builder. Click an open spot to keep a new plant, or choose **Leave Builder** to continue without planting. While you learn, the game hides unrelated controls and blocks shortcuts that could interrupt the current step.
+
+With hosted Linux apps, you can open a real browser and Calculator, arrange them in **Tiled** and **Niri**, then switch windows with **Alt + Tab** or **Ctrl + F8**. Follow the keys on your screen if you use custom shortcuts. Returning to the island leaves both apps open and restores your previous layout. Choose **Skip windows** to go straight to Settings.
+
 ## Your first desk
 
 - **M** opens [Work corners](Corners.md). Choose **New corner** to link a project folder. Files saved directly in that folder change on your computer.

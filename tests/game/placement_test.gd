@@ -12,7 +12,11 @@ func clear_move()->bool:
 func erase_while_moving():
     var b=game.builder
     var s=game.stage
+    # The stereo normally sits beside the table. Give the drag an unobstructed start.
     var original=db.objects.wireless.duplicate(true)
+    original.x=1.42
+    original.z=5.93
+    check(not db.change({"put":[original]}),"Set up the stereo drag on open ground")
     game.open("build",{"id":"wireless"})
     s.snap_view()
     var dest=s.camera.unproject_position(Vector3(-1.,0.,5.2))

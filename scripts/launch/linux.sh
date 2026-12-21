@@ -227,6 +227,8 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
       --script res://qa/launch_test.gd -- --desktop-lab --capture-launch 9>&-
     exit $?
   fi
+  export PUFFIN_FIREFOX_PROFILE="$PUFFIN_QA_PROFILES/firefox"
+  mkdir -p "$PUFFIN_FIREFOX_PROFILE"
   for pass in first resume completed legacy skip skipped; do
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial "$pass" 9>&-
