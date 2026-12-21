@@ -128,6 +128,13 @@ func set_dock_visibility(value: String) -> void:
     reflow()
     desk.app.db.remember()
 
+func set_dock_app_titles(value: String) -> void:
+    if value not in Dock.APP_TITLE_MODES or dock.app_titles == value or Config.prefers_file(Dock.SECTION,"app_titles"): return
+    desk.app.db.settings.dock_app_titles = value
+    dock.apply_config()
+    refresh_dock()
+    desk.app.db.remember()
+
 func set_dock_items(entries: Variant) -> void:
     if Config.prefers_file(Dock.SECTION, "items"): return
     var settings: Dictionary = desk.app.db.settings
@@ -230,6 +237,7 @@ func _on_corner(_previous: String, key: String) -> void:
 
 func _set_owner(owner: String) -> void:
     if owner != computer:
+        pages.remember_maximized_window()
         computer = owner
         _read_layout()
         zoomed = -1
@@ -562,13 +570,14 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     # Temporary single-window views leave the other clients and their desk
     # layout intact. An agent conversation gets its own centered frame.
     _panel_view = id if mode == OpenMode.PANEL else -1
+    var restore_maximized := mode == OpenMode.DESK and pages.restore_maximized_window(id)
     if mode == OpenMode.AGENT:
         _agent_view = id
         zoomed = id
         fullscreen_id = -1
     elif zoomed != id or mode == OpenMode.PANEL:
         _agent_view = -1
-        zoomed = -1
+        zoomed = id if restore_maximized else -1
     _front[computer] = id
     remember_focus(id)
     desk.flat = _view(id)
@@ -600,6 +609,7 @@ func hide_views() -> void:
     cancel_preview()
     dock.dismiss()
     if not showing: return
+    pages.remember_maximized_window()
     showing = false
     _agent_view = -1
     _panel_view = -1

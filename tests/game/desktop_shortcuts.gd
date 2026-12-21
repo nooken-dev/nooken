@@ -301,6 +301,12 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(space.fullscreen_id<0 and b.visible and space.dock.visible and feeds.active==web,"The desktop return chord leaves fullscreen before leaving the workspace")
     await chord(KEY_F,SUPER|ALT)
     check(a.bounds==space.room() and not b.visible and space.dock.visible,"Super+Alt+F maximizes with the dock")
+    if not await tap_named(space.dock,"ReturnIsland"): return
+    check(not space.showing and not space.dock.active_workspace_button().accessibility_name.contains(", active"),
+        "Returning to the island clears the workspace highlight")
+    if not await tap_named(space.dock,"Workspace1"): return
+    check(space.showing and not space.dock.menu and space.zoomed==web and a.bounds==space.room() and not b.visible,
+        "Clicking the last workspace reopens its maximized window")
     await chord(KEY_F,SUPER|ALT)
     await chord(KEY_M)
     check(space.hidden(web) and not a.visible and space.dock._tasks[web].is_visible_in_tree(),"Super+M leaves a visible restore target")
@@ -308,9 +314,19 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await pause(.4)
     check(feeds.active==web and a.visible and not space.hidden(web),"A single dock click restores the minimized application")
     var token: String = feeds.info(web).token
+    space.pages.rename(1,"Main desk")
+    space.pages.rename(2,"Browser desk")
     await chord(KEY_2,SUPER|SHIFT)
     check(space.pages.current()==2 and space.pages.number(web)==2 and a.visible and not b.visible and not c.visible,"Move and follow changes only one window’s workspace")
     check(space.pages.members()==[web] and feeds.active==web and feeds.info(web).token==token,"The live session survives a workspace move")
+    var dock = space.dock
+    check(dock._tasks.keys()==[web] and dock.active_workspace_button().text=="Browser desk" and
+        dock.bar.find_child("Workspace1",true,false).text=="1",
+        "The dock shows only this workspace's app and displays its name on the active button")
+    space.set_dock_app_titles("hide")
+    check(not dock._tasks[web].has_meta("window_label"),"Always hide keeps the app icon without a title")
+    space.set_dock_app_titles("show")
+    check(dock._tasks[web].has_meta("window_label"),"Always show restores the app title")
     await chord(KEY_5,SUPER|SHIFT)
     check(space.pages.current()==5 and space.pages.number(web)==5 and feeds.active==web and feeds.info(web).token==token and
         space.pages.visible(space.ids(space.computer))==[1,5] and space.dock.bar.find_child("Workspace5",true,false) and
@@ -319,6 +335,8 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await chord(KEY_2,SUPER|SHIFT)
     await chord(KEY_1)
     check(b.visible and c.visible and not a.visible,"Workspace 1 retains both remaining windows")
+    check(dock.active_workspace_button().text=="Main desk" and not dock._tasks.has(web) and dock._tasks.size()==2,
+        "Switching back updates the name and replaces the dock apps")
     await chord(KEY_TAB,SUPER|CTRL)
     check(space.pages.current()==2 and feeds.active==web,"Super+Ctrl+Tab returns to the former workspace")
     await chord(KEY_1,SUPER|ALT|SHIFT)

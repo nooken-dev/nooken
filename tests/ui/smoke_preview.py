@@ -744,6 +744,10 @@ frame.onload = () => {
         }
         if (id === 'dock_settings') {
           const lane=get('[data-dock-lane=shown]')
+          get('[data-key=dockapptitles][data-val="1"]').click()
+          check(!doc.querySelector('.dock-task .dock-label'),'Always hide removes app titles from the live dock preview')
+          get('[data-key=dockapptitles][data-val="0"]').click()
+          check(get('.dock-task .dock-label').textContent.trim(),'Always show restores app titles to the live dock preview')
           const hide=get('[data-act="hideDock:0"]')
           check(hud.inert && hud.querySelector('.app-dock.editor-preview') && !doc.querySelector('#content .app-dock'),
                 'The dock preview stays at the screen edge '+note)
@@ -799,8 +803,11 @@ frame.onload = () => {
     keydown(doc.body,'F9')
     check(performancePanel.hidden,'F9 hides Performance')
     function selectComputer(name) {
+      const island=doc.body.dataset.view==='hud'
+      if(island)get('.workspace-chip').click()
       get('[data-dock=projects]').click()
       get('#option-list [aria-label="Switch to '+name+'"]').click()
+      if(island)bay.go('hud',true)
     }
     selectComputer('Home')
     check(get('.dock-task').dataset.dock === 'browser', 'Home computer tasks')
@@ -814,6 +821,7 @@ frame.onload = () => {
     check(chips().join()==='1'&&!doc.querySelector('#option-list:popover-open'),'The dock starts with a single inline workspace')
     check(workspaceChord(2) && chips().join()==='1,2' && doc.body.dataset.view==='desktop' &&
           get('[data-workspace="2"]').matches('[aria-current=true]'),'A number shortcut selects an empty workspace without a popup')
+    check(!doc.querySelector('[data-window-task]'),'Apps from workspace 1 are absent on an empty workspace')
     const desktopPerformance=()=>doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{
       key:'F9',metaKey:true,bubbles:true,cancelable:true
     }))
@@ -837,7 +845,16 @@ frame.onload = () => {
     check(chips().join()==='2,5' && get('[data-workspace="2"]').textContent==='Island Notes',
           'The saved name returns and occupied workspace numbers stay fixed')
     get('[data-workspace="5"]').click()
+    check(get('[data-window-task]').dataset.dock==='t3'&&!doc.querySelector('.dock-window-workspace'),
+          'Switching to an occupied workspace restores its dock apps without a workspace badge')
     workspaceChord(1,true)
+    get('[data-desktop-window=maximized]').click()
+    get('[data-dock=hud]').click()
+    check(!doc.querySelector('.workspace-chip[aria-current]'),'Returning to the island clears the active workspace')
+    get('[data-workspace="1"]').click()
+    check(doc.body.dataset.view==='desktop' && get('.desktop-sample-window').matches('.maximized'),
+          'Clicking the last workspace reopens the maximized app')
+    get('[data-desktop-window=open]').click()
     for(const [width,height] of [[1920,1080],[1000,654]]){
       frame.width=width
       frame.height=height
@@ -850,9 +867,10 @@ frame.onload = () => {
         const appearanceStyle=win.getComputedStyle(active)
         check(chips().join()==='1' && strip.height<=bar.height && strip.left>=bar.left && strip.right<=bar.right,
               'The workspace strip fits inline at '+width+' in '+(dark?'dark':'light')+' appearance')
-        check(appearanceStyle.backgroundColor==='rgba(0, 0, 0, 0)' && appearanceStyle.boxShadow.includes('inset') &&
+        check(appearanceStyle.backgroundColor==='rgba(0, 0, 0, 0)' && appearanceStyle.boxShadow==='none' &&
+              Number(appearanceStyle.fontWeight)>=800 &&
               strip.width===active.getBoundingClientRect().width,
-              'Only the active workspace has a contour and there is no separate options button')
+              'Bold text marks the active workspace without a contour')
       }
     }
     bay.go('hud',true)
@@ -1058,6 +1076,7 @@ frame.onload = () => {
     const strip = get('.app-dock.overflow .dock-strip')
     check(strip.scrollWidth > strip.clientWidth, 'The compact dock scrolls to keep its window actions')
     const task = '[data-window-task]'
+    check(get(task+' .dock-label').getBoundingClientRect().width>0,'Always show keeps app titles visible in an overflowing dock')
     const windowActions = () => [...get('#option-list:popover-open[aria-label="Window actions"]').querySelectorAll('[role=option]')]
     contextmenu(get(task))
     const actions = windowActions()

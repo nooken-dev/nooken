@@ -218,6 +218,7 @@ function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
 }
 const dockPosition=()=>[
   ['dockposition','Dock position',['Top','Bottom'],[]],['dockvisibility','Visibility',dockVisibility,dockTips],
+  ['dockapptitles','App titles',['Always show','Always hide'],[]],
 ].map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
 register('window_settings','Window layout','tiled',()=>{
   const key=deskLayoutKey(),target=values[key]||0,options=['Use default',...layouts]
@@ -262,17 +263,19 @@ const hudShortcutIcon=id=>({islands:'location',media:'note'})[id]||shortcutIcon(
 const directions=['Horizontal','Vertical','Both']
 const storedDirection=key=>directions.findIndex(value=>value.toLowerCase()===gameData.shortcuts[key+'_direction'])
 Object.assign(values,{dockposition:Number(gameData.dock.position==='bottom'),dockvisibility:['reserved','overlay','auto_hide'].indexOf(gameData.dock.visibility),corner:0,
+  dockapptitles:Number(gameData.dock.app_titles==='hide'),
   iconSize:gameData.shortcuts.icon_size_percent,customCircles:gameData.shortcuts.custom_icon_circles,topDirection:storedDirection('top'),bottomDirection:storedDirection('bottom')})
 const editorAction=(action,label,symbol,disabled=false)=>round(`data-act="${action}" data-tooltip="${esc(label)}" ${disabled?'disabled':''}`,label,symbol)
 const moveListItem=(list,from,to)=>list.splice(to,0,...list.splice(from,1))
 const originalHiddenDockApps=gameData.dock.items.filter(id=>id.startsWith('hide:')).map(id=>id.slice(5))
 let dockDrag,hiddenDockApps=new Set(originalHiddenDockApps),dockItemsEdited=false
-const runningDockApp=()=>deskWindow().state==='closed'?'':deskTask()
+const runningDockApps=()=>[...new Set(deskOpenWindows().filter(window=>window.workspace===workspaceNumber()).map(window=>window.app))]
 const dockApp=id=>id&&!Object.hasOwn(dockNames,id)
 const dockItemSymbols={projects:'laptop',windows:'grid',window_settings:'dwindle',hud:'island',splitter:'split'}
 function shownDockItems(){
-  const shown=[...lists.dock],app=runningDockApp(),fallback=shown.indexOf('windows')
-  if(app&&fallback>=0&&!shown.includes(app)&&!hiddenDockApps.has(app))shown.splice(fallback,0,app)
+  const shown=[...lists.dock],fallback=shown.indexOf('windows')
+  const apps=runningDockApps().filter(app=>!shown.includes(app)&&!hiddenDockApps.has(app))
+  if(fallback>=0)shown.splice(fallback,0,...apps)
   return shown
 }
 function dockItem(id,index,shown,count){
@@ -285,7 +288,7 @@ function dockItem(id,index,shown,count){
 }
 register('dock_settings','Customize dock','sliders',()=>{
   const separators=['divider','splitter']
-  const shown=shownDockItems(),hidden=[...new Set([...Object.keys(dockNames).filter(id=>!separators.includes(id)),...hiddenDockApps,runningDockApp()])]
+  const shown=shownDockItems(),hidden=[...new Set([...Object.keys(dockNames).filter(id=>!separators.includes(id)),...hiddenDockApps,...runningDockApps()])]
     .filter(id=>id&&!shown.includes(id))
   const separatorButtons=separators.map(id=>button(dockName(id),`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
   const lane=(key,label,header,items)=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
@@ -306,12 +309,13 @@ function moveDockItem(index,id,at,shown,focus=''){
   if(index!==undefined){[id]=items.splice(index,1);if(index<at)at--}
   if(shown)items.splice(at,0,id)
   if(JSON.stringify(items)===JSON.stringify(before))return
-  const app=runningDockApp(),fallback=items.indexOf('windows')
+  const implicit=runningDockApps().filter(app=>!lists.dock.includes(app)&&items.includes(app)),fallback=items.indexOf('windows')
   if(dockApp(id)){
     if(shown)hiddenDockApps.delete(id)
     else hiddenDockApps.add(id)
   }
-  if(app&&!lists.dock.includes(app)&&fallback>0&&items[fallback-1]===app)items.splice(fallback-1,1)
+  if(implicit.length&&fallback>=implicit.length&&implicit.every((app,i)=>items[fallback-implicit.length+i]===app))
+    items.splice(fallback-implicit.length,implicit.length)
   lists.dock=items
   dockItemsEdited=true
   if(focus==='move')redrawDockEditor(`[data-act="moveDock:${at}:${at<index?-1:1}"]:enabled,[data-act="hideDock:${at}"]`)

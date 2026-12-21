@@ -93,7 +93,7 @@ func refresh(focus_item := "", focus_action := "") -> void:
         else:
             _shown.append(key)
             _hidden.erase(key)
-    for id: int in _space.ids(_space.computer):
+    for id: int in _space.pages.members():
         var key: String = Items.APP + _space.feeds.info(id).kind
         if key not in _shown and key not in _hidden and key not in _implicit: _implicit.append(key)
     var fallback := _shown.find(Items.WINDOWS)

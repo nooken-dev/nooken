@@ -204,6 +204,7 @@ func seek(terms: String, section := "All") -> Dictionary:
     return finder.results[0] if finder.results else {}
 
 func from_dock(owner: String):
+    if not space.showing and not await tap_named(space,"Workspace%d" % space.pages.current()): return
     if not await tap_named(space,"Workspace%d" % space.pages.current()): return
     for btn in space.dock.menu.find_children("*","Button",true,false):
         if btn.get_meta("computer","?") == owner:

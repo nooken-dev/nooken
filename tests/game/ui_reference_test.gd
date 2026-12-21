@@ -497,8 +497,9 @@ func _workspaces() -> void:
             "An empty desktop shows only one workspace at %s in %s" % [root.size,appearance])
         var current := strip.get_node_or_null("Workspace1") as Button
         var surface := current.get_theme_stylebox("normal") as StyleBoxFlat if current else null
-        check(surface and surface.bg_color.a==0. and surface.border_color==U.color(&"desktop.dock_workspace_outline") and
-            current.accessibility_name.contains(", active"), "The active workspace has a gold outline and transparent fill")
+        check(surface and surface.bg_color.a==0. and surface.border_color.a==0. and
+            current.get_theme_font("font")==U.font(U.REGULAR) and not current.accessibility_name.contains(", active"),
+            "The island has no active workspace highlight")
         check(dock.bar.find_child("NewWindow",true,false)!=null,"An empty computer offers the Launcher button")
         var hud_y: float = game.ui.shortcut_margin(true).y + U.control_size(game.ui.shortcut_side())*.5
         check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1.,"The top dock shares the HUD shortcut centerline")
@@ -525,6 +526,7 @@ func _workspaces() -> void:
         strip = dock.bar.find_child("WorkspaceStrip",true,false)
         check(space.pages.current()==5 and space.showing and not game.mode and strip.has_node("Workspace5") and strip.get_child_count()==1,
             "Opening an empty workspace shows only its number without opening a panel")
+        check(dock.active_workspace_button().get_theme_font("font")==U.font(U.HEAVY),"Bold text marks the active workspace")
         if not await _dock_press(dock,"Workspace5") or not await _dock_press(dock,"NameWorkspace"): return
         var field := dock.menu.find_child("WorkspaceName",true,false) as LineEdit
         check(field.has_focus() and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
@@ -547,6 +549,9 @@ func _workspaces() -> void:
         await create_timer(.3).timeout
         if not await _dock_press(dock,"ReturnIsland"): return
         check(not space.showing and game.ui.play.visible,"The island button leaves an empty desktop")
+        if not await _dock_press(dock,"Workspace1"): return
+        check(space.showing and not dock.menu,"Clicking the last workspace from the island reopens it")
+        if not await _dock_press(dock,"ReturnIsland"): return
     U.apply_theme(original)
 
 

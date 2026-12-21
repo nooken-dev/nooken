@@ -201,7 +201,6 @@ clear_confirm = "$danger_text"
 dock_background = "$raised_surface"
 # Line separating groups of dock controls.
 dock_divider = "$section_rule"
-dock_workspace_outline = "$dock_workspace_ochre"
 # Text on the selected Island tab while walking.
 dock_disabled_text = "$keycap_legend"
 # Glyph tint of the unavailable Return to island button.

@@ -41,7 +41,8 @@ const DETAIL := [
 const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
-    "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"]}
+    "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"],
+    "dock_app_titles":["desktop.dock","app_titles"]}
 var switch_set = preload("res://ui/settings/switches.gd").new()
 const DANGER := &"settings.destructive_text"
 
@@ -288,6 +289,9 @@ func _dock_choices(box: Control) -> void:
     _banks.dock_visibility[0].tooltip_text = "Keep the dock visible and make room for it."
     _banks.dock_visibility[1].tooltip_text = "Keep the dock visible above app windows."
     _banks.dock_visibility[2].tooltip_text = "Move to the dock’s screen edge to show it over your windows."
+    var titles := _dock_group(box,"App titles")
+    _choices(titles,"dock_app_titles",["Always show","Always hide"],
+        shelf.APP_TITLE_MODES.find(shelf.app_titles),_pick_dock_app_titles)
 
 
 func _pick_dock_position(index: int) -> void:
@@ -301,6 +305,11 @@ func _pick_dock_visibility(index: int) -> void:
     space.set_dock_visibility(space.dock.VISIBILITY_MODES[index])
     _refresh_dock_choices()
 
+func _pick_dock_app_titles(index: int) -> void:
+    var space = app.monitors.workspace
+    space.set_dock_app_titles(space.dock.APP_TITLE_MODES[index])
+    _refresh_dock_choices()
+
 
 func _refresh_dock_choices() -> void:
     if app.mode not in ["window_settings","dock_settings"] or not _banks.has("dock_position"): return
@@ -308,6 +317,8 @@ func _refresh_dock_choices() -> void:
     _paint_choices("dock_position",shelf.EDGES.find(shelf.edge))
     if _banks.has("dock_visibility"):
         _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
+    if _banks.has("dock_app_titles"):
+        _paint_choices("dock_app_titles",shelf.APP_TITLE_MODES.find(shelf.app_titles))
     if app.mode == "dock_settings": dock_editor.refresh()
     elif is_instance_valid(_preview): _preview.layout(_preview.mode,shelf.edge,shelf.visibility_mode)
 
@@ -385,7 +396,7 @@ func _heading(target: Control, icon: String, words: String) -> void:
 
 
 func _choices(target: Control, key: String, names: Array, selected: int, select := Callable()) -> void:
-    var in_settings: bool = app.mode == "settings" or key in ["dock_visibility","dock_position"]
+    var in_settings: bool = app.mode == "settings" or key in ["dock_visibility","dock_position","dock_app_titles"]
     var strip: Control = U.grid(target,names.size(),U.GAP) if in_settings else U.row(target,U.SM)
     if app.mode=="dock_settings":U.stretch(strip)
     if in_settings:
@@ -450,6 +461,8 @@ func _paint_choices(key: String, selected: int) -> void:
         if key == "app_theme":
             c.tooltip_text = "Appearance is managed by the game configuration." if c.disabled else \
                 "Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance."
+        if key == "dock_app_titles":
+            c.tooltip_text = "App titles are managed by the game configuration." if c.disabled else ""
         U.set_choice(c,i == selected)
         var label := c.find_child("ChoiceLabel",true,false) as Label
         if not label: continue

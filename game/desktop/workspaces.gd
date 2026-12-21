@@ -9,6 +9,7 @@ var _by_slot := {}
 var _current := {}
 var _previous := {}
 var _last_focus := {}
+var _maximized_windows := {}
 
 
 func at_desk(owner: String) -> int:
@@ -40,6 +41,7 @@ func prune(used: Array[int]) -> void:
         var key := _page_key(space.computer,index)
         space.tiles.discard_workspace(key)
         _last_focus.erase(key)
+        _maximized_windows.erase(key)
 
 
 func custom_name(index: int) -> String:
@@ -114,6 +116,8 @@ func forget(id: int) -> void:
     _by_slot.erase(id)
     for key in _last_focus.keys():
         if _last_focus[key] == id: _last_focus.erase(key)
+    for key in _maximized_windows.keys():
+        if _maximized_windows[key] == id: _maximized_windows.erase(key)
 
 
 func members(include_minimized := true) -> Array[int]:
@@ -129,12 +133,24 @@ func reveal(id: int) -> void:
 
 func _select(index: int) -> void:
     if current() == index: return
+    remember_maximized_window()
     _previous[space.computer] = current()
     _current[space.computer] = index
     space.fullscreen_id = -1
     space.zoomed = -1
     select()
     space.desk.refresh_surfaces()
+
+func remember_maximized_window() -> void:
+    var id: int = space.zoomed
+    if id>=0 and space.fullscreen_id<0 and not space.compact_agent(id) and number(id)==current() and not space.hidden(id):
+        _maximized_windows[_key()] = id
+
+func restore_maximized_window(id: int) -> bool:
+    var key := _key()
+    var matches: bool = _maximized_windows.get(key,-1)==id
+    _maximized_windows.erase(key)
+    return matches
 
 
 func place(id: int, index: int, target_owner: Variant = null) -> void:

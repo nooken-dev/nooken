@@ -328,7 +328,6 @@ performance_panel = "$dialog_surface_dark"
 dock_background = "$action_surface_dark"
 # Line separating groups of dock controls.
 dock_divider = "$section_rule_dark"
-dock_workspace_outline = "$badge_accent"
 # Text on the selected Island tab while walking.
 dock_disabled_text = "$keycap_legend_dark"
 # Glyph tint of the unavailable Return to island button.
