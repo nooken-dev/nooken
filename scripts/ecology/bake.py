@@ -1,4 +1,4 @@
-"""Hand-shaped shorebirds and nectar butterflies for Puffin Bay.
+"""Hand-shaped shorebirds and meadow insects for Puffin Bay.
 
 Run under Blender --background --factory-startup --disable-autoexec. Motion
 groups in TEXCOORD_0.y let one indexed surface hold every moving part.
@@ -9,9 +9,10 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-sys.path[:0] = [str(here.parent / "scenery")]
+sys.path[:0] = [str(here), str(here.parent / "scenery")]
 
 import craft
+import insects
 from craft import V, lathe, motion_group, orb, path, rod, rot, solid, tint, yf
 
 craft.out = here.parents[1] / "game/world/ecology"
@@ -264,9 +265,14 @@ def fritillary():
 
 
 if __name__ == "__main__":
-    builders = {"sanderling": sanderling, "fritillary": fritillary}
+    builders = {"sanderling": sanderling, "fritillary": fritillary, **insects.BUILDERS}
     selected = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     for name in selected or builders:
         craft.reset(name)
-        builders[name]()
-        craft.bake(name, 10, 0.047, 0.317)
+        if name in insects.BUILDERS:
+            with craft.place((0, 0, 0), scale=0.001):
+                builders[name]()
+            craft.bake(name, 12, 0.019, 0.42)
+        else:
+            builders[name]()
+            craft.bake(name, 10, 0.047, 0.317)
