@@ -17,6 +17,7 @@ var _skybox := Sky.new()
 var _tone := GradientTexture1D.new()
 var _cloth := ShaderMaterial.new()
 var _shafts := ShaderMaterial.new()
+var _panes: Array[MeshInstance3D] = []
 var _windows: Array[Dictionary] = []
 var _draw: Tween
 var _opened := 1.
@@ -48,6 +49,7 @@ func setup(stage, app, upstairs: bool) -> void:
     if stage.light.cinematic_supported:
         _shafts.shader = preload("res://plugins/external/office/sunshafts.gdshader")
     _city.shader = preload("res://plugins/external/office/skyline.gdshader")
+    _fall.shader = preload("res://plugins/external/office/precipitation.gdshader")
     _sky.shader = preload("res://plugins/external/office/sky.gdshader")
     _skybox.sky_material = _sky
     _skybox.radiance_size = Sky.RADIANCE_SIZE_128
@@ -109,7 +111,9 @@ func _exit_tree() -> void:
         _stage.light.exterior_depth = Callable()
 
 
-func dress_window(frame: Node3D, width: float, pose: Transform3D) -> void:
+func dress_window(pane: MeshInstance3D, width: float, pose: Transform3D) -> void:
+    _panes.append(pane)
+    var frame := pane.get_parent()
     var panel := QuadMesh.new()
     panel.size = Vector2(1.,2.26)
     panel.subdivide_width = int(width*11.)
@@ -133,6 +137,34 @@ func dress_window(frame: Node3D, width: float, pose: Transform3D) -> void:
     shaft.hide()
     add_child(shaft)
     _windows.append({"pose":pose,"width":width,"beam":shaft,"sunlit":false})
+
+
+func fit_glazing() -> void:
+    for pane in _panes:
+        pane.visibility_changed.connect(_update_openings)
+    _update_openings()
+
+
+func _update_openings() -> void:
+    # Use the same glass as the cutaway. Hidden near walls must never leave
+    # a floating view of the street when the camera moves outside the room.
+    var runs := PackedVector4Array()
+    for pane in _panes:
+        if not pane.is_visible_in_tree(): continue
+        var center := pane.global_position
+        var side := absf(pane.global_basis.z.x) > .5
+        var mid := center.z if side else center.x
+        var half_width := (pane.mesh as QuadMesh).size.x * .5
+        runs.append(Vector4(center.x if side else 0., 0. if side else center.z,
+            mid-half_width, mid+half_width))
+    var count := runs.size()
+    runs.resize(_panes.size())
+    var glass_center := _panes[0].global_position.y
+    var half_height := (_panes[0].mesh as QuadMesh).size.y * .5
+    for paint in [_city, _sky, _fall]:
+        paint.set_shader_parameter("pane_count",count)
+        paint.set_shader_parameter("panes",runs)
+        paint.set_shader_parameter("glass_height",Vector2(glass_center-half_height,glass_center+half_height))
 
 
 func set_curtains(opened: bool, animate: bool) -> void:
@@ -296,7 +328,6 @@ func _precipitation(night: float) -> void:
     _field.visible = _district.visible and _weather in ["Snow","Rain"]
     if not _field.visible: return
     if not _field.multimesh:
-        _fall.shader = preload("res://plugins/external/office/precipitation.gdshader")
         var mesh := MultiMesh.new()
         mesh.transform_format = MultiMesh.TRANSFORM_3D
         mesh.use_custom_data = true
