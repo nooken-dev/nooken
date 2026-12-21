@@ -198,9 +198,9 @@ func _boot():
     Config.watch(self,["display.window"],_reload_window_settings)
     windows.apply_minimum()
     _reload_preferences()
-    if native_wayland and db.native.has_method("session_locked"):
+    if native_wayland and db.native.has_method("session_lock_state"):
         var session_pause := preload("res://desktop/session_pause.gd").new()
-        session_pause.setup(self, db.native.session_locked)
+        session_pause.setup(self, db.native.session_lock_state, db.native.session_lock_render_idle)
         add_child(session_pause)
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()

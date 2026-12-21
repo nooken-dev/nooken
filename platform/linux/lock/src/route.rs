@@ -18,6 +18,7 @@ const SWAYLOCK: &str = "/usr/bin/swaylock";
 const OMARCHY_LOCK: &str = "/usr/bin/omarchy-system-lock";
 const OMARCHY_SHELL: &str = "/usr/bin/omarchy-shell";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(4);
+const RENDER_PREPARE_LIMIT: Duration = Duration::from_millis(350);
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -206,6 +207,10 @@ pub fn lock(from_game: bool) -> Result<(), Box<dyn Error>> {
     if marker::held(&ready)? {
         return Ok(());
     }
+    // Native FIFO presentation can stall the game's main loop once its
+    // surface is covered. Give running players a bounded chance to stop
+    // rendering before the compositor redirects input and hides the game.
+    let _rendering = rendering_barrier();
     if provider == Provider::Omarchy {
         return omarchy(start);
     }
@@ -246,6 +251,20 @@ pub fn lock(from_game: bool) -> Result<(), Box<dyn Error>> {
             );
         }
         thread::sleep(Duration::from_millis(25));
+    }
+}
+
+fn rendering_barrier() -> Option<File> {
+    let rendering = session_file("rendering").ok()?;
+    let start = Instant::now();
+    loop {
+        match rendering.try_lock() {
+            Ok(()) => return Some(rendering),
+            Err(std::fs::TryLockError::WouldBlock) if start.elapsed() < RENDER_PREPARE_LIMIT => {
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(_) => return None,
+        }
     }
 }
 
