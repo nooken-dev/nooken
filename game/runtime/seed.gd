@@ -61,7 +61,7 @@ func _outdoors() -> void:
     add("red_pear","pear_tree",7.38,2.45,-.32,1)
     add("west_pear","pear_tree",-8.28,3.38,1.42,0)
     add("lower_pear","pear_tree",-6.4,8.12,-.5,1)
-    add("door_tulips","tulips",-2.37,3.01,.01,0)
+    add("door_tulips","tulips",-2.42,5.43,.01,0)
     add("orchard","cherry_tree",2.8,-5.9,.66,3)
     add("reading","garden_bench",.03,-13.51,.0,2)
     for z in range(-12,5):
@@ -160,6 +160,12 @@ func _studio()->void:
     for x in range(-8,0):
         for z in range(-6,2):tile(x,z,2,"floor")
 
+func _over_path(footprint:Rect2)->bool:
+    for x in range(floori(footprint.position.x),ceili(footprint.end.x)):
+        for z in range(floori(footprint.position.y),ceili(footprint.end.y)):
+            if tiles.has("bay:%d:%d"%[x,z]):return true
+    return false
+
 func _plant()->void:
     where="bay"
     var rng=RandomNumberGenerator.new()
@@ -186,6 +192,8 @@ func _plant()->void:
                     break
             if not ok:continue
             add("",kind,point.x,point.y,rng.randf_range(-.31,.31),rng.randi_range(0,4))
+            # Keep the seeded spacing and sequence when a plant reaches over a path.
+            if kind!="rock" and _over_path(footprints.back()):items.pop_back()
             if kind in ["fir","pear_tree"]:footprints.append(rect)
             remaining-=1
             if remaining==0:break

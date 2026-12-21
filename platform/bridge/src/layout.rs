@@ -33,6 +33,7 @@ struct Spec {
     under: bool,
     surface: bool,
     shelves: Option<Shelves>,
+    placement: placement::Rule,
 }
 
 #[derive(Deserialize)]
@@ -76,6 +77,7 @@ pub static CATALOG: LazyLock<String> = LazyLock::new(|| {
 });
 
 static ITEMS: LazyLock<BTreeMap<String, Spec>> = LazyLock::new(|| serde_json::from_str(&CATALOG).expect("island catalog"));
+
 // Parcel artwork dimensions in metres, shared with the game's PACKED_PROP bounds.
 static PARCEL: LazyLock<Spec> = LazyLock::new(|| Spec {
     size: [0.48, 0.38, 0.26],
@@ -160,7 +162,11 @@ impl Item {
     }
 
     fn dimensions(&self) -> [f32; 3] {
-        if self.packed { PARCEL.size } else { plugins::dimensions(&self.kind, &self.extra, self.spec().size) }
+        if self.packed {
+            PARCEL.size
+        } else {
+            plugins::dimensions(&self.kind, &self.extra, self.spec().size)
+        }
     }
 
     fn valid_source_pin(&self) -> bool {
@@ -441,6 +447,8 @@ struct Patch {
 mod archive;
 #[path = "footpath.rs"]
 mod footpath;
+#[path = "placement.rs"]
+mod placement;
 #[path = "plots.rs"]
 mod plots;
 #[path = "spill.rs"]
@@ -466,25 +474,24 @@ fn as_vec((x, z): (f32, f32)) -> Vec2 {
     Vec2::new(x, z)
 }
 
+fn tile_cell(key: &str) -> Option<(&str, IVec2)> {
+    let (area, coords) = key.split_once(':')?;
+    let (x, z) = coords.split_once(':')?;
+
+    Some((area, IVec2::new(x.parse().ok()?, z.parse().ok()?)))
+}
+
 fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
-    let mut k = key.split(':');
-    let area = k.next().unwrap_or("");
+    let Some((area, cell)) = tile_cell(key) else {
+        return false;
+    };
 
     let Some(limits) = data.dimensions(area) else {
         return false;
     };
 
-    let parse = |s: Option<&str>| s.and_then(|c| c.parse::<i32>().ok());
-
-    let (Some(x), Some(z)) = (parse(k.next()), parse(k.next())) else {
-        return false;
-    };
-
-    k.next().is_none()
-        && x >= -limits.x as i32
-        && x < limits.x as i32
-        && z >= -limits.y as i32
-        && z < limits.y as i32
+    cell.cmpge(-limits.as_ivec2()).all()
+        && cell.cmplt(limits.as_ivec2()).all()
         && tile["style"].as_f64().is_some_and(|v| {
             v.fract() == 0.
                 && match tile["kind"].as_str() {
@@ -1011,6 +1018,8 @@ impl Layout {
 
         }
 
+        let ground_edited = !patch.tiles.is_empty();
+
         for (k, v) in patch.tiles {
             if v.is_null() {
                 next.tiles.remove(&k);
@@ -1020,6 +1029,7 @@ impl Layout {
         }
 
         next.validate(Some(&changed))?;
+        placement::validate(&self.data, &next, &changed, ground_edited)?;
 
         let blocks = next.blocks();
 

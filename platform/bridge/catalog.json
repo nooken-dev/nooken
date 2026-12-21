@@ -1,6 +1,7 @@
 {
   "house": {
     "name": "Seashell cottage",
+    "placement": {"allow": ["dry"]},
     "section": "Homes",
     "size": [
       5.8,
@@ -12,6 +13,7 @@
   },
   "shop": {
     "name": "Studio house",
+    "placement": {"allow": ["dry"]},
     "section": "Homes",
     "size": [
       5.8,
@@ -23,6 +25,7 @@
   },
   "wall": {
     "name": "Panel wall",
+    "placement": {"allow": ["dry"]},
     "section": "Homes",
     "size": [
       2,
@@ -33,6 +36,7 @@
   },
   "window": {
     "name": "Bay window",
+    "placement": {"allow": ["dry"]},
     "section": "Homes",
     "size": [
       2,
@@ -43,6 +47,7 @@
   },
   "door": {
     "name": "Dutch door",
+    "placement": {"allow": ["dry"]},
     "section": "Homes",
     "size": [
       2,
@@ -53,6 +58,7 @@
   },
   "arch": {
     "name": "Open arch",
+    "placement": {"allow": ["dry"]},
     "section": "Homes",
     "size": [
       2,
@@ -63,6 +69,7 @@
   },
   "roof": {
     "name": "Tiled roof",
+    "placement": {"allow": ["dry"]},
     "section": "Homes",
     "size": [
       2,
@@ -94,6 +101,7 @@
   },
   "fence": {
     "name": "Picket fence",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       2,
@@ -104,6 +112,7 @@
   },
   "gate": {
     "name": "Garden gate",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       2,
@@ -114,6 +123,7 @@
   },
   "pear_tree": {
     "name": "Pear tree",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       1.12,
@@ -128,6 +138,7 @@
   },
   "fir": {
     "name": "Evergreen",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       1.12,
@@ -142,6 +153,7 @@
   },
   "bush": {
     "name": "Hydrangea",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       1.1,
@@ -155,6 +167,7 @@
   },
   "flowers": {
     "name": "Daisies",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       0.68,
@@ -165,6 +178,7 @@
   },
   "rock": {
     "name": "River stone",
+    "placement": {"allow": ["dry", "water"], "exclude": ["crossing"]},
     "section": "Garden",
     "size": [
       1.26,
@@ -178,6 +192,7 @@
   },
   "lamp": {
     "name": "Harbour light",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       0.5,
@@ -191,6 +206,7 @@
   },
   "mailbox": {
     "name": "Post box",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       0.56,
@@ -200,6 +216,7 @@
   },
   "desk": {
     "name": "Oak workbench",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [
       2.52,
@@ -210,6 +227,7 @@
   },
   "computer": {
     "name": "Computer",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       1.02,
@@ -224,6 +242,7 @@
   },
   "keyboard": {
     "name": "Custom keys",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.84,
@@ -234,6 +253,7 @@
   },
   "printer": {
     "name": "3D printer",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [
       1.17,
@@ -243,6 +263,7 @@
   },
   "usb": {
     "name": "USB drive",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.36,
@@ -259,6 +280,7 @@
   },
   "lamp_desk": {
     "name": "Reading lamp",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.44,
@@ -269,6 +291,7 @@
   },
   "link": {
     "name": "Web compass",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.41,
@@ -279,6 +302,7 @@
   },
   "tv": {
     "name": "Tape deck TV",
+    "placement": {"allow": ["dry"]},
     "section": "Media",
     "size": [
       1.86,
@@ -292,6 +316,7 @@
   },
   "wall_cinema": {
     "name": "Wall cinema",
+    "placement": {"allow": ["wall"]},
     "section": "Media",
     "size": [
       1.74,
@@ -307,6 +332,7 @@
   },
   "frame": {
     "name": "Photo stand",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Media",
     "size": [
       0.9,
@@ -321,6 +347,7 @@
   },
   "wall_frame": {
     "name": "Gallery frame",
+    "placement": {"allow": ["wall"]},
     "section": "Media",
     "size": [
       1.32,
@@ -335,12 +362,14 @@
   },
   "tuner": {
     "name": "Cove Radio",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Media",
     "size": [0.66, 0.32, 0.55],
     "small": true
   },
   "radio": {
     "name": "Stereo",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Media",
     "size": [
       0.71,
@@ -355,6 +384,7 @@
   },
   "case": {
     "name": "Travel chest",
+    "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [
       1.12,
@@ -368,6 +398,7 @@
   },
   "basket": {
     "name": "Woven basket",
+    "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [
       0.88,
@@ -381,6 +412,7 @@
   },
   "display_rack": {
     "name": "Display rack",
+    "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [
       2.24,
@@ -397,6 +429,7 @@
   },
   "shelf": {
     "name": "Oak shelves",
+    "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [
       1.58,
@@ -410,6 +443,7 @@
   },
   "plant": {
     "name": "Potted palm",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Homeware",
     "size": [
       0.62,
@@ -420,6 +454,7 @@
   },
   "sofa": {
     "name": "Cloud sofa",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       2.14,
@@ -430,6 +465,7 @@
   },
   "chair": {
     "name": "Studio chair",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       0.84,
@@ -440,6 +476,7 @@
   },
   "bed": {
     "name": "Quilt bed",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       1.62,
@@ -450,6 +487,7 @@
   },
   "table": {
     "name": "Tea table",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       1.46,
@@ -460,6 +498,7 @@
   },
   "rug": {
     "name": "Woven rug",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       2.8,
@@ -471,12 +510,14 @@
   },
   "code_pin": {
     "name": "Source pin",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [0.48, 0.24, 0.51],
     "small": true
   },
   "photo": {
     "name": "Photograph",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.47,
@@ -488,6 +529,7 @@
   },
   "tape": {
     "name": "Videotape",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.51,
@@ -499,6 +541,7 @@
   },
   "disc": {
     "name": "Record",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.39,
@@ -510,6 +553,7 @@
   },
   "paper": {
     "name": "Document",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.38,
@@ -521,6 +565,7 @@
   },
   "code": {
     "name": "Source cartridge",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.42,
@@ -532,6 +577,7 @@
   },
   "archive": {
     "name": "Parcel",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.4,
@@ -543,6 +589,7 @@
   },
   "fan": {
     "name": "Breeze fan",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.66,
@@ -553,6 +600,7 @@
   },
   "hub": {
     "name": "Smart hub",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.81,
@@ -563,6 +611,7 @@
   },
   "koi_pond": {
     "name": "Koi pond",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       3.6,
@@ -577,6 +626,7 @@
   },
   "cherry_tree": {
     "name": "Cherry tree",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       1.36,
@@ -591,6 +641,7 @@
   },
   "rose_arch": {
     "name": "Rose arch",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       2,
@@ -602,6 +653,7 @@
   },
   "garden_bench": {
     "name": "Garden bench",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       1.96,
@@ -612,6 +664,7 @@
   },
   "parasol": {
     "name": "Parasol",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       0.82,
@@ -626,6 +679,7 @@
   },
   "hedge": {
     "name": "Tea hedge",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       2,
@@ -641,6 +695,7 @@
   },
   "tulips": {
     "name": "Tulips",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       0.76,
@@ -651,6 +706,7 @@
   },
   "sunflowers": {
     "name": "Sunflowers",
+    "placement": {"allow": ["soil"]},
     "section": "Garden",
     "size": [
       0.88,
@@ -661,6 +717,7 @@
   },
   "stepping_stones": {
     "name": "River steps",
+    "placement": {"allow": ["dry", "water"], "exclude": ["crossing"]},
     "section": "Garden",
     "size": [
       1,
@@ -672,6 +729,7 @@
   },
   "picnic": {
     "name": "Picnic",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       2.24,
@@ -685,6 +743,7 @@
   },
   "stone_lantern": {
     "name": "Stone lantern",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       0.81,
@@ -698,6 +757,7 @@
   },
   "windmill": {
     "name": "Windmill",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       2,
@@ -712,6 +772,7 @@
   },
   "pdf": {
     "name": "Bound report",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.42,
@@ -723,6 +784,7 @@
   },
   "sheet": {
     "name": "Ledger",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.47,
@@ -734,6 +796,7 @@
   },
   "model": {
     "name": "Scale model",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.54,
@@ -745,6 +808,7 @@
   },
   "mail": {
     "name": "Sealed letter",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Files",
     "size": [
       0.49,
@@ -756,6 +820,7 @@
   },
   "sorter": {
     "name": "Post sorter",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       1.04,
@@ -771,6 +836,7 @@
   },
   "plotter": {
     "name": "Photo plotter",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       1.08,
@@ -785,6 +851,7 @@
   },
   "nas": {
     "name": "Network storage",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.79,
@@ -800,6 +867,7 @@
   },
   "toolbox": {
     "name": "Craft caddy",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.73,
@@ -810,6 +878,7 @@
   },
   "wall_shelf": {
     "name": "Souvenir shelf",
+    "placement": {"allow": ["wall"]},
     "section": "Homeware",
     "size": [
       1.44,
@@ -820,6 +889,7 @@
   },
   "hanging_vines": {
     "name": "Trailing pothos",
+    "placement": {"allow": ["wall"]},
     "section": "Homeware",
     "size": [
       0.86,
@@ -830,6 +900,7 @@
   },
   "wall_clock": {
     "name": "Harbour clock",
+    "placement": {"allow": ["wall"]},
     "section": "Homeware",
     "size": [
       0.78,
@@ -840,6 +911,7 @@
   },
   "wall_light": {
     "name": "Petal sconce",
+    "placement": {"allow": ["wall"]},
     "section": "Homeware",
     "size": [
       0.39,
@@ -850,6 +922,7 @@
   },
   "calendar": {
     "name": "Island calendar",
+    "placement": {"allow": ["wall"]},
     "section": "Homeware",
     "size": [
       0.84,
@@ -860,6 +933,7 @@
   },
   "book_divider": {
     "name": "Library divider",
+    "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [
       1.94,
@@ -873,6 +947,7 @@
   },
   "desk_chair": {
     "name": "Velvet swivel",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       0.98,
@@ -883,6 +958,7 @@
   },
   "workbench": {
     "name": "Maker desk",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [
       2.7,
@@ -897,6 +973,7 @@
   },
   "floor_plant": {
     "name": "Bird of paradise",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       1.27,
@@ -910,6 +987,7 @@
   },
   "tea_table": {
     "name": "Tatami table",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       1.72,
@@ -924,6 +1002,7 @@
   },
   "board": {
     "name": "Research board",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [
       2.1,
@@ -955,6 +1034,7 @@
   },
   "crest_rug": {
     "name": "Patchwork rug",
+    "placement": {"allow": ["dry"]},
     "section": "Homeware",
     "size": [
       1.92,
@@ -966,6 +1046,7 @@
   },
   "garden_flag": {
     "name": "Garden standard",
+    "placement": {"allow": ["dry"]},
     "section": "Garden",
     "size": [
       1.06,
@@ -975,6 +1056,7 @@
   },
   "studio_sign": {
     "name": "Studio sign",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [
       1.08,
@@ -984,6 +1066,7 @@
   },
   "keypad": {
     "name": "Desk keys",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [
       0.414,
@@ -994,17 +1077,20 @@
   },
   "debug_console": {
     "name": "Debug Console",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [0.56, 0.36, 0.25],
     "small": true
   },
   "cabinet": {
     "name": "Archive cabinet",
+    "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [1.23, 0.76, 1.36]
   },
   "christmas_tree": {
     "name": "Starry spruce",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       1.95,
@@ -1018,6 +1104,7 @@
   },
   "gingerbread_house": {
     "name": "Candy cottage",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       5.8,
@@ -1029,6 +1116,7 @@
   },
   "winter_chalet": {
     "name": "Alpine lodge",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       5.8,
@@ -1040,6 +1128,7 @@
   },
   "reindeer": {
     "name": "Bell reindeer",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       1.04,
@@ -1049,6 +1138,7 @@
   },
   "sleigh_sofa": {
     "name": "Sleigh sofa",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       2.18,
@@ -1059,6 +1149,7 @@
   },
   "holly_chair": {
     "name": "Holly chair",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       0.98,
@@ -1069,6 +1160,7 @@
   },
   "yule_table": {
     "name": "Yule table",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       1.96,
@@ -1079,6 +1171,7 @@
   },
   "snowflake_rug": {
     "name": "Snowflake rug",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       3.24,
@@ -1090,6 +1183,7 @@
   },
   "stocking_hearth": {
     "name": "Yule fireplace",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       2.04,
@@ -1099,6 +1193,7 @@
   },
   "holiday_gifts": {
     "name": "Gift pile",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       1.12,
@@ -1108,6 +1203,7 @@
   },
   "snowman": {
     "name": "Snowman",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       1.39,
@@ -1121,6 +1217,7 @@
   },
   "winter_lantern": {
     "name": "Noel lantern",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       0.62,
@@ -1134,6 +1231,7 @@
   },
   "holly_wreath": {
     "name": "Holly wreath",
+    "placement": {"allow": ["wall"]},
     "section": "Christmas",
     "size": [
       1.08,
@@ -1144,6 +1242,7 @@
   },
   "light_garland": {
     "name": "Fairy lights",
+    "placement": {"allow": ["wall"]},
     "section": "Christmas",
     "size": [
       1.86,
@@ -1154,6 +1253,7 @@
   },
   "tabletop_fir": {
     "name": "Tiny fir",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Christmas",
     "size": [
       0.48,
@@ -1164,6 +1264,7 @@
   },
   "bauble_stand": {
     "name": "Ornaments",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Christmas",
     "size": [
       0.59,
@@ -1174,6 +1275,7 @@
   },
   "gingerbread": {
     "name": "Gingerbread",
+    "placement": {"allow": ["tabletop"]},
     "section": "Christmas",
     "size": [
       0.41,
@@ -1184,6 +1286,7 @@
   },
   "cookie_plate": {
     "name": "Cookie plate",
+    "placement": {"allow": ["tabletop"]},
     "section": "Christmas",
     "size": [
       0.53,
@@ -1194,6 +1297,7 @@
   },
   "holiday_cocoa": {
     "name": "Hot cocoa",
+    "placement": {"allow": ["tabletop"]},
     "section": "Christmas",
     "size": [
       0.32,
@@ -1204,6 +1308,7 @@
   },
   "candy_canes": {
     "name": "Candy canes",
+    "placement": {"allow": ["tabletop"]},
     "section": "Christmas",
     "size": [
       0.39,
@@ -1214,6 +1319,7 @@
   },
   "snow_globe": {
     "name": "Snow globe",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Christmas",
     "size": [
       0.45,
@@ -1224,6 +1330,7 @@
   },
   "toy_train": {
     "name": "North Pole rail",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Christmas",
     "size": [
       0.95,
@@ -1234,6 +1341,7 @@
   },
   "midnight_clock": {
     "name": "Midnight clock",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       0.87,
@@ -1243,6 +1351,7 @@
   },
   "new_year_stars": {
     "name": "New Year stars",
+    "placement": {"allow": ["dry"]},
     "section": "Christmas",
     "size": [
       0.79,

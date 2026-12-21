@@ -251,7 +251,7 @@ func _aim(p:Vector2)->Dictionary:
         if spec.get("surface",false) and not origin.get("packed",false) and db.spec(source).get("small",false):
             table=true
         elif db.accepts(id,origin):return _into(id)
-        elif item.get("packed",false) or item.kind not in ["rug","crest_rug","snowflake_rug","stepping_stones"]:
+        elif not spec.get("under",false):
             return {"error":"Doesn’t fit here","note":db.title(id)}
     return _ground_plan(p,id if table else "")
 

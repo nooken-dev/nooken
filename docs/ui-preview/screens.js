@@ -1157,9 +1157,74 @@ const builderState={mode:'select',group:'Homes',formerGroup:'Homes',piece:'',sel
   open:true,hideRoofs:true,query:'',width:4,depth:4,roof:true,brush:0,paint:[
     {id:'desk',x:69,y:55,angle:0,finish:0,backdrop:true},{id:'tv',x:23,y:64,angle:0,finish:0,backdrop:true},
     {id:'trunk',x:35,y:66,angle:0,finish:0,backdrop:true}
-  ],undo:[],redo:[],target:null,homePlan:0,homePlot:0,plan:null,planFinish:null,parcel:''}
+  ],undo:[],redo:[],target:null,targetSurface:'',homePlan:0,homePlot:0,plan:null,planFinish:null,parcel:''}
 function clearBuild(){
-  Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,plan:null,planFinish:null,parcel:''})
+  Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,targetSurface:'',plan:null,planFinish:null,parcel:''})
+}
+const sampleTerrain=()=>builderState.paint.filter(piece=>piece.terrain)
+function terrainStamp(id,x,y){
+  const size=[1,3,5][builderState.brush]
+  return {id,x,y,finish:builderState.finish,width:4*size,depth:6*size,terrain:true}
+}
+function terrainTags(stamp){
+  if(stamp.id==='water')return stamp.finish>=3?['water','crossing']:['water']
+  return ['dry',stamp.id==='meadow'?'soil':stamp.id]
+}
+function terrainArt(){
+  return sampleTerrain().map(stamp=>{
+    const token={water:stamp.finish>=3?'draw_paint_4':'bay_outer_surf',meadow:'draw_paint_3',path:'draw_paint_2',floor:'draw_paint_4'}[stamp.id]
+    return `<span class="terrain-stamp" aria-hidden="true" style="--terrain-x:${stamp.x}%;--terrain-y:${stamp.y}%;--terrain-width:${stamp.width}%;--terrain-depth:${stamp.depth}%;--terrain-color:${gameplayColor('chart.'+token)}"></span>`
+  }).join('')
+}
+function sampleFootprint(item){
+  const [width,depth]=item.packed?[.48,.38]:inventorySpec(item.id).size||[1,1]
+  const angle=(item.angle||0)*Math.PI/180
+  const sin=Math.abs(Math.sin(angle)),cos=Math.abs(Math.cos(angle))
+  return {x:item.x,y:item.y,width:(width*cos+depth*sin)*4,depth:(width*sin+depth*cos)*6}
+}
+function sampleOverlap(a,b){
+  return Math.abs(a.x-b.x)<(a.width+b.width)/2&&Math.abs(a.y-b.y)<(a.depth+b.depth)/2
+}
+function sampleRejection(item,tags){
+  const rule=inventorySpec(item.id).placement||{allow:['dry','tabletop']}
+  const food=rule.allow.length===1&&rule.allow[0]==='tabletop'
+  const allowed=item.packed&&!food?['dry']:rule.allow
+  if(allowed.some(tag=>tags.includes(tag))&&!rule.exclude?.some(tag=>tags.includes(tag)))return ''
+  const name=buildTitle(item.id)
+  if(food)return 'Set '+name+' on a table or shelf.'
+  if(tags.includes('crossing'))return 'Keep water crossings clear of '+name+'.'
+  if(tags.includes('water'))return name+' cannot be placed in water.'
+  if(allowed.includes('soil'))return name+' needs soil. Choose lawn or meadow.'
+  return name+' cannot be placed on this surface.'
+}
+function samplePlacementIssue(item){
+  if(item.on)return sampleRejection(item,['tabletop'])
+  const footprint=sampleFootprint(item)
+  for(const stamp of sampleTerrain().toReversed()){
+    if(!sampleOverlap(footprint,stamp))continue
+    const issue=sampleRejection(item,terrainTags(stamp))
+    if(issue)return issue
+    if(Math.abs(item.x-stamp.x)+footprint.width/2<=stamp.width/2&&Math.abs(item.y-stamp.y)+footprint.depth/2<=stamp.depth/2)break
+  }
+  if(builderState.paint.some(piece=>inventorySpec(piece.id).under&&piece!==builderState.selection&&sampleOverlap(footprint,sampleFootprint(piece)))){
+    return sampleRejection(item,['dry','cover'])
+  }
+  return sampleRejection(item,['dry','soil'])
+}
+function sampleBrushIssue(stamp){
+  const objects=[...builderState.paint,...[...groundItems].map(([id,pose])=>({id,...pose}))]
+  for(const piece of objects){
+    if(piece.terrain||piece.on||!sampleOverlap(stamp,sampleFootprint(piece)))continue
+    const issue=sampleRejection(piece,terrainTags(stamp))
+    if(issue)return issue
+  }
+  return ''
+}
+function builderIssue(x,y,on=''){
+  const {piece,mode,angle}=builderState
+  if(!piece||inventorySpec(piece).wall&&!on)return ''
+  if(mode==='brush')return sampleBrushIssue(terrainStamp(piece,x,y))
+  return samplePlacementIssue({id:piece,x,y,angle,on})
 }
 commands.buildParcel=id=>{
   const parcel=groundItems.get(id)
@@ -1185,7 +1250,7 @@ commands.place=id=>{
   const only=view==='item'
   const selection=builderState.selection
   clearBuild()
-  Object.assign(builderState,{piece:id,only,selection:only?selection:null,mode:only?'move':id==='room'?'room':['water','meadow'].includes(id)?'brush':'place'})
+  Object.assign(builderState,{piece:id,only,selection:only?selection:null,mode:only?'move':id==='room'?'room':inventorySpec(id).paint?'brush':'place'})
   if(view!=='builder'){
     if(!only)builderState.group=extraPieces[id]?.[2][0]||catalog.find(piece=>piece[0]===id)?.[2]||builderState.group
     history.length=0
@@ -1270,7 +1335,7 @@ function selectBuildPiece(i,extend=false){
   redraw()
 }
 commands.builderSelect=i=>selectBuildPiece(i)
-function placeBuildPiece(x,y){
+function placeBuildPiece(x,y,on=''){
   const {mode,piece,selection,angle,finish,only,plan,planFinish,parcel}=builderState
   if(view==='tutorial'&&tutorialBuilding){
     clearBuild()
@@ -1283,10 +1348,16 @@ function placeBuildPiece(x,y){
     }
     return
   }
+  const issue=builderIssue(x,y,on)
+  if(issue){toast(issue);return}
   rememberBuild()
   if(mode==='move'&&selection)builderState.paint.splice(builderState.paint.indexOf(selection),1)
   if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
-  else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish,fromParcel:!!parcel||selection?.fromParcel})
+  else if(mode==='brush'){
+    const stamp=terrainStamp(piece,x,y)
+    builderState.paint=builderState.paint.filter(old=>!old.terrain||Math.abs(x-old.x)>=stamp.width/2||Math.abs(y-old.y)>=stamp.depth/2)
+    builderState.paint.push(stamp)
+  }else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish,on,fromParcel:!!parcel||selection?.fromParcel})
   if(parcel)groundItems.delete(parcel)
   const slot=pockets.indexOf(piece)
   if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
@@ -1297,6 +1368,10 @@ function placeBuildPiece(x,y){
 function placeOnIsland(event){
   const box=event.currentTarget.getBoundingClientRect(),x=(event.clientX-box.left)/box.width*100,y=(event.clientY-box.top)/box.height*100
   if(builderState.piece&&(!event.detail||x>18&&x<82&&y>20&&y<80))placeBuildPiece(event.detail?x:50,event.detail?y:52)
+  else if(builderState.mode==='scrub'){
+    const stamp=sampleTerrain().findLast(tile=>Math.abs(x-tile.x)<tile.width/2&&Math.abs(y-tile.y)<tile.depth/2)
+    if(stamp){rememberBuild();builderState.paint.splice(builderState.paint.indexOf(stamp),1);redraw()}
+  }
   else if(builderState.mode==='select'&&builderState.selection){builderState.selection=null;redraw()}
 }
 commands.builderRemove=(record=true)=>{
@@ -1309,16 +1384,30 @@ commands.builderRemove=(record=true)=>{
 }
 world.addEventListener('click',e=>{
   const item=e.target.closest('[data-act^="builderSelect:"]')
+  if(item?.dataset.surface==='tabletop'&&builderState.piece&&inventorySpec(builderState.piece).small&&!e.altKey){
+    const target=builderState.paint[+item.dataset.act.split(':')[1]]
+    e.stopPropagation();placeBuildPiece(target.x,target.y,target.id);return
+  }
   if(item&&e.shiftKey&&builderState.mode==='select'){
     e.stopPropagation();selectBuildPiece(item.dataset.act.split(':')[1],true);return
   }
   if(e.target.matches('.builder-ground'))placeOnIsland({currentTarget:e.target,clientX:e.clientX,clientY:e.clientY,detail:e.detail})
 })
 world.addEventListener('pointermove',e=>{
-  if(!e.target.matches('.builder-ground')||!builderState.piece)return
-  const rect=e.target.getBoundingClientRect(),piece=world.querySelector('.build-preview')
-  builderState.target=[(e.clientX-rect.left)/rect.width*100,(e.clientY-rect.top)/rect.height*100]
-  if(piece){piece.style.setProperty('--target-x',builderState.target[0]+'%');piece.style.setProperty('--target-y',builderState.target[1]+'%')}
+  if(view!=='builder'||!builderState.piece)return
+  const table=e.altKey?null:e.target.closest('[data-surface=tabletop]')
+  if(!e.target.matches('.builder-ground')&&!table)return
+  const rect=world.querySelector('.builder-ground').getBoundingClientRect(),piece=world.querySelector('.build-preview')
+  const target=table&&inventorySpec(builderState.piece).small?builderState.paint[+table.dataset.act.split(':')[1]]:null
+  const x=target?.x??(e.clientX-rect.left)/rect.width*100,y=target?.y??(e.clientY-rect.top)/rect.height*100
+  builderState.target=[x,y]
+  builderState.targetSurface=target?.id||''
+  if(piece){piece.style.setProperty('--target-x',x+'%');piece.style.setProperty('--target-y',y+'%')}
+  const issue=builderIssue(x,y,builderState.targetSurface),instruction=world.querySelector('.builder-instruction')
+  piece?.toggleAttribute('data-blocked',!!issue)
+  instruction.toggleAttribute('data-blocked',!!issue)
+  const message=issue||builderInstruction()
+  if(instruction.textContent!==message)instruction.textContent=message
 })
 register('builder','Builder','build',null,'rotate move place snap tools')
 register('build_tools','Build tools','build',()=>actions(act('Builder','startBuilder','build','primary'),to('build','Build catalog','build')))

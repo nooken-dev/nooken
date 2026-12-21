@@ -49,6 +49,40 @@ frame.onload = () => {
       if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
       check(doc.body.classList.contains('dark') === dark, 'Appearance did not switch')
     }
+    function placementTags() {
+      const choose = (group, kind) => {
+        get(`.builder-tabs [data-act="builderGroup:${group}"]`).click()
+        get(`.builder-pieces [data-build-piece="${kind}"]`).click()
+      }
+      const aim = (x,y,click=false) => {
+        const ground = get('.builder-ground'), rect = ground.getBoundingClientRect()
+        const point = {clientX:rect.left+rect.width*x,clientY:rect.top+rect.height*y,bubbles:true}
+        ground.dispatchEvent(new win.PointerEvent('pointermove',point))
+        if (click) ground.dispatchEvent(new win.MouseEvent('click',{...point,detail:1}))
+      }
+      for (const [width,height] of [[1920,1080],[580,654]]) {
+        frame.width=width
+        frame.height=height
+        for (const dark of [false,true]) {
+          appearance(dark)
+          bay.go('builder',true)
+          choose('Garden','water')
+          get('[data-act="buildFinish:0"]').click()
+          aim(.52,.44,true)
+          check(get('.terrain-stamp'),'The Stream brush leaves a visible sample')
+          choose('Homeware','plant')
+          aim(.52,.44,true)
+          check(get('.build-preview[data-blocked]')&&get('.builder-instruction').textContent.includes('in water')&&
+            !doc.querySelector('.builder-object[aria-label="Potted palm"]'),'A palm cannot be placed in a stream')
+          choose('Garden','stepping_stones')
+          aim(.52,.44,true)
+          check(get('.builder-object[aria-label="River steps"]')&&!doc.querySelector('.build-preview[data-blocked]'),
+            'River steps can land at the same spot')
+          get('[data-act="buildHistory:undo"]').click()
+          get('[data-act="buildHistory:undo"]').click()
+        }
+      }
+    }
     function tutorial() {
       bay.go('controls',true)
       get('#content [data-go=tutorial]').click()
@@ -1602,6 +1636,7 @@ frame.onload = () => {
     tutorial()
     hudOverflow()
     breakwaterPackage()
+    placementTags()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {
     finish({errors:[...errors,error.stack || String(error)]})

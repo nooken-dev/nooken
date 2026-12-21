@@ -57,6 +57,7 @@ func exercise():
         check(on_desk.get("on")=="deck" and absf(on_desk.y-db.spec("deck").size[2])<.001,"Desk has its original code file")
         check(print.get("on")==RACK and print.y>.1 and stage.nodes.has(print.id),"Photo is still on a physical shelf after restart")
         check(lookup("Waves.txt").holder=="bag","Changed support fallback persists")
+        check(lookup("Across the stream.txt").get("holder")=="bag","A copy aimed at water stays in Pockets after restart")
         await done()
         return
     FileAccess.open(marker,FileAccess.WRITE).store_string(db.root)
@@ -81,6 +82,7 @@ func exercise():
     await keyboard(KEY_Y,true)
     check(db.objects[ground.id]==ground and stage.nodes.has(ground.id),"Redo restores the exact pose")
     check(original_hash==FileAccess.get_sha256(folder.path_join("Exhibit.md")),"Undo never changes the Windows original")
+    check(not db.transfer("debug_console","bag"),"Clear the desktop drop target")
     var table:Vector3 = db.world_transform(db.objects.deck)*Vector3(-.13,db.spec("deck").size[2],.46)
     var desk := plane(table)
     check(stage.pick(desk,"drop")=="deck","Visible desk under the pointer")
@@ -131,5 +133,9 @@ func exercise():
     await idle()
     check(lookup("Cove.md").get("holder")=="bag","Switching areas never sends a drop to a different room")
     stage.arrive("bay",Vector2(12.88,8.05),PI)
+    check(not db.change({"tiles":{"bay:11:6":{"kind":"water","style":1}}}),"Paint a clear stream tile")
+    var wet:=plane(Vector3(11.45,0.,6.12))
+    var copy: Dictionary=await drop(file("Across the stream.txt"),wet,"import aimed at water")
+    check(copy.get("holder")=="bag" and not stage.nodes.has(copy.id),"A file dropped at water is copied safely to Pockets")
     await done()
 

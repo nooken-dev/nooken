@@ -284,15 +284,24 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let mut world = Layout::default();
-        let mut patch = json!({"put":[{"id":"case","kind":"case"},{"id":"disk","kind":"usb","holder":"case"}]});
+
+        commit(
+            &mut world,
+            root,
+            json!({"put":[{"id":"case","kind":"case"},{"id":"disk","kind":"usb","holder":"case"}]}),
+        )
+        .unwrap();
+
+        let mut legacy = world.state();
 
         for x in -19..19 {
             for z in -15..15 {
-                patch["tiles"][format!("bay:{x}:{z}")] = json!({"kind":"water","style":0});
+                legacy["tiles"][format!("bay:{x}:{z}")] = json!({"kind":"water","style":0});
             }
         }
 
-        commit(&mut world, root, patch).unwrap();
+        std::fs::write(root.join("island.json"), serde_json::to_vec(&legacy).unwrap()).unwrap();
+        world.read(root).unwrap();
 
         let before = world.state();
         let error = commit(&mut world, root, json!({"remove":["case"],"spill":true,"player":["bay",1.,1.]})).unwrap_err();

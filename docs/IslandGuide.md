@@ -184,6 +184,12 @@ When moving several items from the same shelf, point at a new surface to place t
 
 Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the ground. **Shift + drag** paints a rectangle. For a fresh landscape, press **T** and choose **New island**. Your pockets and work corners travel with you.
 
+Builder checks the whole footprint and shows why a spot is blocked. Trees, hedges and rooted flowers need lawn or meadow. Furniture, machines, potted plants and loose files can sit on dry ground, paths or floors. Small pieces and files also fit on suitable tables and display shelves. Set loose food and drinks on a table or shelf. Rugs can lie under furniture, and wall decorations need a wall.
+
+In a stream, place **River steps** or **River stone**. Keep the stream brush’s stepping-stone and timber crossings clear. Move an object first if a brush stroke would leave it on an unsuitable surface. If you aim a file import at water, the game keeps the copy at its usual import destination. Objects already saved on incompatible terrain stay in place and use the new rules when moved.
+
+The [item catalog](../platform/bridge/catalog.json) and [Meetings catalog](../game/plugins/bundled/meetings/catalog.json) define placement through `placement.allow` and optional `placement.exclude` tags. A surface must match an allowed tag. An excluded tag blocks placement even when another tag matches. Lawn and meadow supply `dry` and `soil`, paths supply `dry` and `path`, and floors supply `dry` and `floor`. Open streams supply `water`, and painted crossings add `crossing`. Floor coverings supply `dry` and `cover` without changing the terrain below. Tables and display shelves supply `tabletop`, and eligible wall faces supply `wall`.
+
 ## If something moved or changed
 
 - Use **Ctrl + Z** in Builder to undo a move and **Ctrl + Y** to redo it.

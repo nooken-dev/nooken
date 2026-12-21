@@ -9,6 +9,64 @@ func clear_move()->bool:
     return (b.mode=="select" and not b.selected and not b.has_gesture() and not b.base
         and not b.patch and b.ghosts.get_child_count()==0 and not game.stage.carried_by_builder)
 
+func terrain_rules():
+    var b=game.builder
+    var s=game.stage
+    var land: String="bay_"+db.native.uid()
+    check(not db.change({"islands":{land:{"name":"Builder test","style":"bay"}},"tiles":{
+        land+":-1:-1":{"kind":"water","style":0},
+        land+":2:-1":{"kind":"path","style":0}
+    }}),"Set up a stream and a path on an empty island")
+    s.arrive(land,Vector2(0.,5.),0.)
+    game.open("build")
+    s.plan_center=Vector2.ZERO
+    s.plan_pitch=56.
+    s.snap_view()
+    await settle()
+    var wet: Vector2=s.camera.unproject_position(Vector3(-.5,0.,-.5))
+    var path: Vector2=s.camera.unproject_position(Vector3(2.5,0.,-.5))
+    var lawn: Vector2=s.camera.unproject_position(Vector3(-2.5,0.,.5))
+    b.choose("plant")
+    b.motion(wet)
+    check(b.reason.contains("in water") and game.build_ui.hint.text==b.reason,"Builder previews a potted palm as invalid in water")
+    if "--capture-placement" in OS.get_cmdline_user_args():
+        var U=preload("res://ui/paint.gd")
+        game.set_process(false)
+        for appearance in ["light","dark"]:
+            U.apply_theme(appearance)
+            await settle()
+            b.motion(wet)
+            await capture("placement-%d-%s"%[root.size.x,appearance])
+        game.set_process(true)
+    var revision: int=db.revision
+    b.down(wet)
+    b.release(wet,false)
+    check(db.revision==revision,"Clicking the blocked preview changes nothing")
+    b.choose("tulips")
+    b.motion(path)
+    check(b.reason.contains("needs soil"),"Rooted plants reject a paved path")
+    b.motion(lawn)
+    check(not b.reason,"Rooted plants preview on the lawn")
+    var planted: String=b.patch.put[0].id
+    b.down(lawn)
+    b.release(lawn,false)
+    check(db.objects.has(planted),"Plant tulips on dry soil")
+    b.choose("water")
+    b.motion(lawn)
+    check(b.reason.contains("in water") and game.build_ui.hint.text==b.reason,"The Stream brush explains why it cannot flood the tulips")
+    revision=db.revision
+    b.down(lawn)
+    b.release(lawn,false)
+    check(db.revision==revision and db.objects.has(planted),"A blocked paint stroke keeps the plant and terrain")
+    b.choose("stepping_stones")
+    b.motion(wet)
+    check(not b.reason,"River steps can span the stream and its bank")
+    var steps: String=b.patch.put[0].id
+    b.down(wet)
+    b.release(wet,false)
+    check(db.objects.has(steps),"Commit water-safe River steps through Builder")
+    game.close_all()
+
 func erase_while_moving():
     var b=game.builder
     var s=game.stage
@@ -138,4 +196,5 @@ func exercise():
     b.release(finish,false)
     check(db.revision==revision+1,"The next intentional wall stroke still works")
     game.close_all()
+    await terrain_rules()
     await done()

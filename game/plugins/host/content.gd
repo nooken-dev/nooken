@@ -29,6 +29,7 @@ func setup(controller, manager) -> void:
     _app.stage.add_child(_world)
     _app.pages["plugin_content"] = draw
     _manager.changed.connect(_refresh.bind(false), CONNECT_DEFERRED)
+    _app.db.changed.connect(_ground_changed)
 
 
 func forget(plugin_id: String) -> void:
@@ -44,7 +45,11 @@ func forget(plugin_id: String) -> void:
 
 func area_changed(_previous: String, current: String) -> void:
     for entry: Dictionary in _placed.values():
-        entry.node.visible = entry.area == current
+        entry.node.visible = entry.area == current and not _app.stage.ground.streams.overlaps_water(entry.at, entry.radius)
+
+
+func _ground_changed(_ids: Array, tiles: Array) -> void:
+    if not tiles.is_empty(): area_changed(_app.db.area, _app.db.area)
 
 
 func draw(_args: Dictionary) -> void:
@@ -196,6 +201,7 @@ func _spot_clear(spot: Vector2, radius: float) -> bool:
     var area: String = _app.db.area
     if not _app.db.native.can_stand(area, spot, radius): return false
     if _app.db.outdoors(area):
+        if _app.stage.ground.streams.overlaps_water(spot, radius): return false
         for offset: Vector2 in [Vector2.ZERO, Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
             if not _app.stage.bay.can_walk(spot + offset * radius): return false
     for entry: Dictionary in _placed.values():
