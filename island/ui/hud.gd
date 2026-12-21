@@ -214,7 +214,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     else:
         _style_shortcut(b,U.FACE,radius)
     var pic=U.texture(b,null,0)
-    U.bind_appearance(pic,^"texture",shortcut_texture.bind(app_id))
+    U.bind_icon(pic,shortcut_texture.bind(app_id))
     pic.name="ShortcutIcon"
     _size_shortcut(b,top,compact,bare,ShortcutCatalog.CONTROL_SYMBOLS.has(app_id))
     if key_text and not bare:
@@ -690,8 +690,8 @@ func _style_pocket(button: Button, radius: Variant, selected: bool) -> void:
         var resting: bool = state in ["normal","disabled"]
         var face := fill if resting else (&"hud.quickbar_hover_background" if state=="hover" else &"hud.quickbar_pressed_background")
         U.bind_color(style,^"bg_color",face)
-        U.bind_color(style,^"border_color",edge if resting else &"hud.quickbar_hover_border","border")
-    button.add_theme_stylebox_override("focus",U.focus_ring(radius,&"hud.quickbar_hover_border",U.SELECT))
+        U.bind_color(style,^"border_color",edge if resting or selected else &"hud.quickbar_hover_border","border")
+    button.add_theme_stylebox_override("focus",U.focus_ring(radius,&"button_focus",U.SELECT))
 
 func _follow_tasks():
     var jobs=app.service

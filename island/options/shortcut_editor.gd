@@ -168,7 +168,7 @@ func refresh(focus := "") -> void:
         var tile := U.sheet(_pins,U.MINT if id == focus else U.PAPER,U.R_CONTROL,U.SM,U.XS)
         var row := U.row(tile,U.SM)
         var picture := U.texture(row,null,U.ICON_XL)
-        U.bind_appearance(picture,^"texture",options.ui.shortcut_texture.bind(entry[1]))
+        U.bind_icon(picture,options.ui.shortcut_texture.bind(entry[1]))
         U.trim(U.txt(row,entry[0],U.SMALL,U.INK,U.HEAVY))
         tile.tooltip_text = entry[0]
         var up := U.round_btn(row,"up","Move %s earlier" % entry[0],_shift.bind(id,-1),U.DENSE,U.WHITE,U.PINE)
@@ -370,7 +370,7 @@ func _catalog() -> void:
         U.fill(content,U.XS)
         var picture := U.texture(content,null,U.ICON_XL)
         picture.size_flags_horizontal = U.MID
-        U.bind_appearance(picture,^"texture",options.ui.shortcut_texture.bind(entry[1]))
+        U.bind_icon(picture,options.ui.shortcut_texture.bind(entry[1]))
         var title := U.wrap(U.txt(content,entry[0],U.CAPTION,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
         title.max_lines_visible = 2
         title.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS

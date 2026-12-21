@@ -1,6 +1,7 @@
 extends RefCounted
 ## Keep the texture object shared by existing controls while its SVG paint changes.
 const Palette := preload("res://ui/palette.gd")
+const SVG_BADGE := &"paint_svg_badge"
 
 class Badge extends RefCounted:
     var source: String
@@ -17,7 +18,9 @@ static func texture(path: String) -> Texture2D:
     var source_path := path if FileAccess.file_exists(path) else path+".source"
     if FileAccess.file_exists(source_path):
         var image := from_svg(path,FileAccess.get_file_as_string(source_path))
-        if image: return image
+        if image:
+            image.set_meta(SVG_BADGE,true)
+            return image
     return load(path) if ResourceLoader.exists(path) else null
 
 

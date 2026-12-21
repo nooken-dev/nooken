@@ -54,6 +54,20 @@ func check_hud_faces() -> void:
     check(settings_face.border_color == U.background(&"hud.shortcut_border")
         and (not U.Palette.dark or settings_face.border_color == U.background(U.FRAME_RIM)),
         "The stock dark Settings shortcut takes its rim from the dark frame palette")
+    var gear := game.ui.settings_btn.find_children("*","TextureRect",true,false)[0] as TextureRect
+    check(gear.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR,
+        "Settings samples the original antialiased glyph")
+    var appearance := "dark" if U.Palette.dark else "light"
+    U.apply_theme("dark")
+    for button: Button in [game.ui.settings_btn, control("Hud_devices"), control("HudSystemTray"), game.ui.quick_slot(0)]:
+        if not button: continue
+        var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
+        var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
+        check(hover.bg_color != normal.bg_color and hover.border_color == normal.border_color,
+            "%s tints its dark face and keeps its resting border on hover" % button.name)
+        check(button.get_theme_stylebox("focus").border_color != normal.border_color,
+            "%s has a separate keyboard focus border" % button.name)
+    U.apply_theme(appearance)
 
 func check_centered_icon(button: Control) -> void:
     var picture: TextureRect = button.get_node("ShortcutIcon")
@@ -93,6 +107,8 @@ func check_custom_icon() -> void:
     var artwork := pin.get_node("ShortcutIcon") as TextureRect
     check(pin.get_theme_stylebox("normal").bg_color.a == 0. and artwork.size.is_equal_approx(pin.size),
         "Custom artwork fills its shortcut with a transparent background")
+    check(artwork.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and not artwork.material,
+        "User-supplied app artwork keeps standard image sampling")
     game.open("hud_shortcuts",{"corner":"bottom"})
     await create_timer(.26).timeout
     if not await press("HudCustomIconCircles"): return
@@ -181,17 +197,22 @@ func customize() -> void:
     check_hud_faces()
     check_centered_icon(game.ui.phone_btn)
     check_centered_icon(control("HudT3"))
+    var bag_art := game.ui.pocket_btn.get_node("ShortcutIcon") as TextureRect
+    check(bag_art.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and bag_art.material is ShaderMaterial,
+        "The Pockets badge retains illustrated detail and mipmap smoothing")
     var devices := control("Hud_devices")
     if devices:
         var monitor := devices.get_node("ShortcutIcon") as TextureRect
         check(monitor.texture == U.glyph_texture("desktop",U.INK) and monitor.size.x <= U.px(U.ICON_LG),
             "Devices uses the compact monitor glyph in the HUD")
+        check(monitor.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR, "Devices uses sharp line sampling")
         check_centered_icon(devices)
     var tray := control("HudSystemTray")
     if tray:
         var sliders := tray.get_node("ShortcutIcon") as TextureRect
         check(sliders.texture == U.glyph_texture("sliders",U.INK) and sliders.size.x <= U.px(U.ICON_LG),
             "System tray uses the compact sliders glyph in the HUD")
+        check(sliders.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR, "System tray uses sharp line sampling")
         check_centered_icon(tray)
     var camera := control("Hud_camera")
     game.ui.refresh_bar()
@@ -289,8 +310,8 @@ func check_window_entrance() -> void:
             and grid.get_theme_constant("icon_max_width") <= grid.size.x - 2 * U.px(U.SNUG),
             "All apps keeps the default badge inside the round frame")
         check(grid.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-            and close.texture_filter == grid.texture_filter and grid.get_theme_stylebox("normal").anti_aliasing,
-            "Small Launcher icons sample the scaled artwork smoothly")
+            and close.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR and grid.get_theme_stylebox("normal").anti_aliasing,
+            "Launcher samples illustrated artwork smoothly and draws the Close glyph directly")
         game.back()
     game.open("settings")
     var settings: Tween = ui._window_entry

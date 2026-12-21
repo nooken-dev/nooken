@@ -283,7 +283,7 @@ quickbar_pressed_background = "$pocket_pressed_light"
 quickbar_empty_border = "$pocket_outline_light"
 # Border of the active pocket slot.
 quickbar_selected_border = "$menu_rim"
-# Border of a pocket slot on hover, press and keyboard focus.
+# Border of an unselected pocket slot on hover and press.
 quickbar_hover_border = "$text_primary"
 # Add-file icon on empty pocket slots.
 quickbar_icon = "$primary_ink_on_light"
