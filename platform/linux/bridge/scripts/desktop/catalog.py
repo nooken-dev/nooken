@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import stat
 import sys
 
@@ -16,6 +17,7 @@ import gi
 signal.alarm(8)
 
 opening = len(sys.argv) == 3 and sys.argv[1] == "--open"
+checking = len(sys.argv) == 3 and sys.argv[1] == "--chrome-handler"
 if opening:
     # Resolve choices from the user's regular desktop configuration even
     # when the requesting application has a separate profile.
@@ -38,7 +40,7 @@ if not os.environ.get("XDG_DATA_DIRS"):
 
 from gi.repository import Gio, GLib
 
-if not opening:
+if not (opening or checking):
     gi.require_version("Gtk", "3.0")
     gi.require_version("GdkPixbuf", "2.0")
     from gi.repository import GdkPixbuf, Gtk
@@ -169,7 +171,7 @@ def resolve_env(args):
     if not target or os.path.basename(target) == "env":
         return False
     args[i] = target
-    return True
+    return target
 
 
 def command(app, target=None):
@@ -200,9 +202,10 @@ def command(app, target=None):
                 args.append(expanded)
     if target and not uses_target:
         args.append(path or uri)
-    if os.path.basename(binary) == "env" and not resolve_env(args):
+    program = resolve_env(args) if os.path.basename(binary) == "env" else binary
+    if not program:
         return None
-    return binary, args
+    return binary, args, program
 
 
 def stamp(path):
@@ -216,7 +219,7 @@ def entry(app):
     invocation = command(app)
     if not invocation:
         return None
-    binary, args = invocation
+    binary, args, _ = invocation
     cwd = app.get_string("Path") or None
     if cwd and not (os.path.isabs(cwd) and os.path.isdir(cwd)):
         return None
@@ -250,10 +253,6 @@ def files_entry(binary):
 
 
 def open_default(value):
-    runtime = os.environ.get("PUFFIN_APP_LAUNCH_DIR")
-    if not runtime:
-        raise ValueError
-
     target = Gio.File.new_for_commandline_arg(value)
     path = target.get_path()
     uri = target.get_uri()
@@ -272,7 +271,25 @@ def open_default(value):
     invocation = command(app, (path, uri))
     if not invocation:
         raise ValueError
-    binary, args = invocation
+    binary, args, program = invocation
+    chrome = path and os.path.isfile(path) and (
+        os.path.realpath(program) == os.path.realpath("/usr/bin/google-chrome-stable")
+    )
+    if checking:
+        if chrome:
+            print("chrome")
+        return
+    if chrome and (inbox := os.environ.get("PUFFIN_WEB_LINK_SOCKET")):
+        # Give the game a document request so it can use its managed Chrome
+        # profile and display, including for opens initiated by hosted apps.
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
+            channel.setblocking(False)
+            channel.sendto(b"chrome\0" + path.encode("utf-8"), inbox)
+        return
+
+    runtime = os.environ.get("PUFFIN_APP_LAUNCH_DIR")
+    if not runtime:
+        raise ValueError
     folder = app.get_string("Path")
     if folder:
         if not os.path.isabs(folder):
@@ -297,11 +314,12 @@ def open_default(value):
     os.execve(binary, [binary, *args], env)
 
 
-if opening:
+if opening or checking:
     try:
         open_default(sys.argv[2])
     except (OSError, GLib.Error, ValueError, KeyError):
         sys.exit("No compatible Linux default app could open this item inside Puffin Bay.")
+    sys.exit(0)
 
 
 entries = []

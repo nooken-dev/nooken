@@ -136,6 +136,8 @@ impl Launch {
 
         match (request.kind.as_str(), &request.target) {
             ("default_app", Some(path)) if path.is_absolute() && (path.is_file() || path.is_dir()) => {}
+            ("chrome", Some(path))
+                if cfg!(feature = "godot") && request.url.is_none() && !request.new_window && path.is_absolute() && path.is_file() => {}
             ("default_app", _) | (_, Some(_)) => return Err("Choose an available local file or folder.".into()),
             _ => {}
         }
@@ -228,7 +230,7 @@ impl Launch {
                         .split_once("://")
                         .is_some_and(|(_, bare)| title.contains(bare.trim_end_matches('/')))
             })
-            || (self.folder.is_some() && title.contains('/'))
+            || ((self.folder.is_some() || (self.kind == "chrome" && self.target.is_some())) && title.contains('/'))
         {
             fallback
         } else {
@@ -249,6 +251,12 @@ impl Launch {
     }
 
     pub(super) fn browser_request(&self) -> Option<serde_json::Value> {
+        if self.kind == "chrome"
+            && let Some(path) = &self.target
+        {
+            return Some(serde_json::json!({"chrome_file":path}));
+        }
+
         if !self.browser() || (self.url.is_none() && !self.new_window) {
             return None;
         }
@@ -357,7 +365,7 @@ impl Launch {
         project: Option<&Path>,
         root: &Path,
     ) -> std::io::Result<()> {
-        if self.folder.is_some() || self.url.is_some() {
+        if self.folder.is_some() || self.url.is_some() || (self.kind == "chrome" && self.target.is_some()) {
             // A client may repeat its arguments in startup diagnostics.
             command.stderr(Stdio::null());
         }
@@ -388,7 +396,9 @@ impl Launch {
 
         command.args(args);
 
-        if let Some(target) = &self.target {
+        if self.kind == "default_app"
+            && let Some(target) = &self.target
+        {
             command.arg(target);
         }
 
@@ -403,6 +413,16 @@ impl Launch {
             .ok_or_else(|| std::io::Error::other("No Linux data directory."))?;
 
         self.set_profile(command, &data, qa.as_deref())?;
+
+        if self.kind == "chrome"
+            && let Some(path) = &self.target
+        {
+
+            let url = url::Url::from_file_path(path).map_err(|()| std::io::Error::other("Choose an absolute local document."))?;
+
+            command.arg(url.as_str());
+
+        }
 
         if self.kind == "nautilus"
             && let Some(folder) = &self.folder
@@ -593,6 +613,7 @@ impl Launch {
                         let fixture = base.join("page.html");
 
                         if self.url.is_none()
+                            && self.target.is_none()
                             && fixture.is_file()
                             && let Ok(url) = url::Url::from_file_path(fixture)
                         {
@@ -844,6 +865,29 @@ mod tests {
         ] {
             assert!(Launch::parse(&invalid.to_string()).is_err());
         }
+    }
+
+    #[cfg(feature = "godot")]
+    #[test]
+    fn chrome_document_reuses_the_selected_numbered_profile() {
+        let home = tempfile::tempdir().unwrap();
+        let photo = home.path().join("Island photo #1.png");
+
+        fs::write(&photo, b"test").unwrap();
+
+        let browser = scoped("chrome", "desk", 2);
+        let other = scoped("chrome", "desk", 1);
+        let mut launch = Launch::parse(&json!({"kind":"chrome","computer":"desk","instance":2,"target":photo}).to_string()).unwrap();
+
+        assert_eq!(
+            launch.select([("other", &other), ("current", &browser)].into_iter()),
+            Some("current")
+        );
+        assert_eq!(launch.profile(home.path()), browser.profile(home.path()));
+        assert_eq!(launch.browser_request(), Some(json!({"chrome_file":photo})));
+
+        assert!(Launch::parse(&json!({"kind":"chrome","target":photo,"url":"https://example.org"}).to_string()).is_err());
+        assert!(Launch::parse(&json!({"kind":"chrome","target":home.path()}).to_string()).is_err());
     }
 
     #[cfg(feature = "godot")]

@@ -368,22 +368,43 @@ func open_request(request: Dictionary) -> void:
     if not sessions.available(owner): return
     if not sessions.scoped(owner): owner = sessions.portable(desk.app.db.active)
     var background: bool = request.background
-    if request.has("path"): open_path(request.path,owner,background)
+    if request.has("chrome_file"):
+        launch("chrome",owner,false,-1,{"target":request.chrome_file,"background":background,
+            "instance":int(request.get("chrome_instance",-1))})
+    elif request.has("path"): open_path(request.path,owner,background)
     else: launch(browser(owner),owner,false,-1,{"url":request.url,"background":background})
 
 func open_path(path: String, owner = null, background := false) -> bool:
-    var computer: String = launch_owner() if owner == null else owner
-    var folder := Apps.available("nautilus") and DirAccess.dir_exists_absolute(Platform.host_path(path))
+    var destination: String = launch_owner() if owner == null else owner
+    if DirAccess.dir_exists_absolute(Platform.host_path(path)):
+        return _launch_default_path(path,destination,background,Apps.available("nautilus"))
+    # Clicking the island can hide the desktop before the file opens. Keep
+    # that desk's Chrome profile when returning from it to the same corner.
+    var chrome_owner := destination
+    if owner == null and not sessions.scoped(destination) and sessions.scoped(computer) \
+            and sessions.corner(computer) == sessions.corner(destination) \
+            and sessions.recent(computer).any(func(item): return item.kind == "chrome"):
+        chrome_owner = computer
+    return desk.app.service.request("desktop_file_handler",{"path":path},
+        _open_resolved_path.bind(path,destination,chrome_owner,background)) > 0
+
+func _open_resolved_path(result: Dictionary, path: String, owner: String, chrome_owner: String, background: bool) -> void:
+    if result.has("error"): _warn(result.error)
+    elif result.get("chrome",false):
+        launch("chrome",chrome_owner,false,-1,{"target":path,"background":background})
+    else: _launch_default_path(path,owner,background,false)
+
+func _launch_default_path(path: String, owner: String, background: bool, folder: bool) -> bool:
     var kind := "nautilus" if folder else "default_app"
-    var args := {"shared":not sessions.scoped(computer)}
+    var args := {"shared":not sessions.scoped(owner)}
     args["folder" if folder else "target"] = path
-    var reply: Dictionary = feeds.launch(kind,sessions.app_owner(kind,computer),0,args)
+    var reply: Dictionary = feeds.launch(kind,sessions.app_owner(kind,owner),0,args)
     if reply.has("error"):
         _warn(reply.error)
         return false
     var slot := _free()
     if background: return not desk.bind_window(slot,reply.token,false).has("error")
-    return select_computer(computer) and attach(reply.token,slot)
+    return select_computer(owner) and attach(reply.token,slot)
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
     if not sessions.has_corners(): owner = ""
@@ -421,6 +442,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if kind == "terminal" and target.has("agent_lesson"):
         args.agent_lesson = target.agent_lesson
     if kind == "pdf" and target.has("pdf_asset"): args.pdf_asset = target.pdf_asset
+    if kind == "chrome" and target.has("target"): args.target = target.target
     if target.has("url"): args.url = target.url
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
     if browser_app and (extra or args.has("extra_tabs")): args.new_window = true
@@ -446,7 +468,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
                     if recent.kind == kind and Apps.valid(recent):
                         exact = int(recent.instance)
                         break
-        if used.has(exact) and not (args.has("url") or args.has("new_window")):
+        if used.has(exact) and not (args.has("url") or args.has("target") or args.has("new_window")):
             # Open set and paired desk keys explicitly request a single view
             # of these profiles. A regular launch follows the window instead.
             if target.get("together",false):

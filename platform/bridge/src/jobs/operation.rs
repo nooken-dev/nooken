@@ -33,6 +33,8 @@ impl Request {
             #[cfg(feature = "godot")]
             "clipboard_files" => Operation::ClipboardFiles,
             #[cfg(all(target_os = "linux", feature = "godot"))]
+            "desktop_file_handler" => Operation::DesktopFileHandler,
+            #[cfg(all(target_os = "linux", feature = "godot"))]
             "controls" => Operation::System(crate::system::Job::Controls),
             #[cfg(all(target_os = "linux", feature = "godot"))]
             "accounts" => Operation::System(crate::system::Job::Accounts),
@@ -87,6 +89,9 @@ pub(super) enum Operation {
     /// Import the Windows clipboard's file list.
     #[cfg(feature = "godot")]
     ClipboardFiles,
+    /// Resolve a local file association on a worker without launching the handler.
+    #[cfg(all(target_os = "linux", feature = "godot"))]
+    DesktopFileHandler,
     /// Query or change a native desktop setting.
     #[cfg(all(target_os = "linux", feature = "godot"))]
     System(crate::system::Job),
@@ -151,6 +156,16 @@ impl Operation {
             Self::Models => codex::models(context, &folder(root, arguments)?),
             #[cfg(feature = "godot")]
             Self::ClipboardFiles => crate::clipboard_files::read(),
+
+            #[cfg(all(target_os = "linux", feature = "godot"))]
+            Self::DesktopFileHandler => {
+
+                let path = arguments["path"].as_str().ok_or("Choose a local file.")?;
+
+                Ok(json!({"chrome":crate::desktop::file_uses_chrome(path)}))
+
+            }
+
             #[cfg(all(target_os = "linux", feature = "godot"))]
             Self::System(job) => job.run(arguments),
             #[cfg(all(target_os = "linux", feature = "godot"))]
