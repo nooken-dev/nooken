@@ -1,41 +1,27 @@
 extends Node
 ## The island visitor reflects the selected Hermes profile's events and opens its official dashboard.
 const U := preload("res://ui/paint.gd")
-const Props := preload("res://world/props.gd")
 const Observer := preload("res://plugins/external/hermes/observer.gd")
-const Character := preload("res://plugins/external/hermes/character/hermes.tscn")
+const Character := preload("res://plugins/external/hermes/character/hermes.gd")
 const Service := preload("res://plugins/external/hermes/service.gd")
-const Follow := preload("res://plugins/external/hermes/follow.gd")
-const Helpers := preload("res://plugins/external/hermes/helpers.gd")
-const ID := "puffin.hermes"
-const VISITOR := "@hermes"
+const VISITOR := "hermes"
+const HELPER_PREFIX := "hermes-subagent-"
 const LANDING := Vector2(1.86, 4.2)
+const ACTIONS := {"thinking": "think", "working": "tool", "speaking": "reply"}
+const FINISH_POSE_SECONDS := .65
+const OFFSCREEN_FINISH_MS := 15000
 
 var app
 var observer := Observer.new()
 var service := Service.new()
-var character: Node3D
-var helpers := Helpers.new()
-var _visitors := Node3D.new()
-var _follow := Follow.new()
-var _area := ""
-var _asked := false
-var _motion_reduced := false
+var _crew
+var _hermes
+var _helpers: Dictionary[String, Dictionary] = {}
 var _last_launch := -2000
 
 
-func activate(controller, manager) -> void:
+func activate(controller, _manager) -> void:
     app = controller
-    _visitors.name = "HermesVisitors"
-    app.stage.add_child(_visitors)
-    manager.own(ID, _visitors)
-    character = Character.instantiate()
-    character.name = "HermesVisitor"
-    Props.shade(character, .85, .65)
-    _visitors.add_child(character)
-    app.stage.interactive_characters[VISITOR] = {"actor": character,
-        "bounds": Helpers.BOUNDS,
-        "label": "Open Hermes dashboard", "open": open_dashboard}
     add_child(service)
     service.setup_changed.connect(func(_needed: bool): _activity(observer.activity))
     service.notice.connect(func(message: String): app.toast(message, "agent"))
@@ -44,25 +30,32 @@ func activate(controller, manager) -> void:
     observer.changed.connect(_activity)
     observer.children_changed.connect(_sync_children)
     observer.notice.connect(func(message: String): app.toast(message, "agent"))
-    app.stage.regenerated.connect(_place_character)
-    app.tick.connect(_tick)
-    U.Config.watch(self, ["world.animation", "preferences.display", "profile"], _motion)
+    if app.modules.has("crew"): _join_crew()
+    else: app.started.connect(_join_crew, CONNECT_ONE_SHOT)
     U.Config.watch(self, ["plugins.hermes"], _configure_service)
-    _place_character()
-    _motion()
     observer.start(events_directory())
     _configure_service()
+
+
+func _join_crew() -> void:
+    _crew = app.modules.crew
+    _hermes = _crew.add_guest(VISITOR, Character.new(), "Hermes", "bay", LANDING, open_dashboard)
+    app.tick.connect(_advance_helpers)
+    _activity(observer.activity)
+    _sync_children()
 
 
 func deactivate() -> void:
     observer.stop()
     service.stop()
-    helpers.clear(app)
-    app.modules.crew.cancel_visitor_path(VISITOR)
-    app.stage.interactive_characters.erase(VISITOR)
-    app.stage.regenerated.disconnect(_place_character)
-    app.tick.disconnect(_tick)
-    character.hide()
+    if app.started.is_connected(_join_crew): app.started.disconnect(_join_crew)
+    if app.tick.is_connected(_advance_helpers): app.tick.disconnect(_advance_helpers)
+    if not is_instance_valid(_crew): return
+    for visitor: String in _crew.by_visitor.keys():
+        if visitor == VISITOR or visitor.begins_with(HELPER_PREFIX):
+            _crew.remove_guest(visitor, true)
+    _hermes = null
+    _helpers.clear()
 
 
 func open_dashboard() -> void:
@@ -110,70 +103,53 @@ static func events_directory() -> String:
     return home.path_join("plugin-data/puffin-bay/events") if home.is_absolute_path() else ""
 
 
-func _place_character() -> void:
-    var stage = app.stage
-    var was_visible := character.visible and not _area.is_empty()
-    var arrived: bool = _area != app.db.area
-    _area = app.db.area
-    character.visible = _visible_here()
-    _follow.reset()
-    if character.visible:
-        var at := Vector2(character.position.x, character.position.z)
-        if arrived or not was_visible:
-            at = LANDING if _area == "bay" else app.db.player + Vector2(1.6, .5)
-            character.rotation.y = -.42
-        at = stage.free_spot(_area, at)
-        character.position = Vector3(at.x, stage.altitude(at), at.y)
-    if app.modules.has("crew"):
-        app.modules.crew.cancel_visitor_path(VISITOR)
-        helpers.place(app, character, arrived)
-
-
-func _visible_here() -> bool:
-    return app.db.area == "bay" or service.needs_setup or observer.activity != "idle"
-
-
 func _activity(state: String) -> void:
-    var visitor: Dictionary = app.stage.interactive_characters[VISITOR]
+    if not _hermes: return
     var attention := service.needs_setup or state == "attention"
-    var label := "Open Hermes dashboard"
-    if service.needs_setup: label = "Set up Hermes"
-    elif attention: label = "Respond to Hermes"
-    if visitor.label != label: _asked = false
-    if visitor.get("seeking", false) and not attention:
-        _follow.reset()
-        if app.modules.has("crew"): app.modules.crew.cancel_visitor_path(VISITOR)
-    visitor.label = label
-    visitor.seeking = attention
-    if character.visible != _visible_here(): _place_character()
-    character.set_activity("attention" if attention else state)
+    _hermes.interaction_label = "Open Hermes dashboard"
+    if service.needs_setup: _hermes.interaction_label = "Set up Hermes"
+    elif attention: _hermes.interaction_label = "Respond to Hermes"
+    _hermes.push("question" if attention else ACTIONS.get(state, "ready"))
 
 
 func _sync_children() -> void:
-    helpers.sync(app, _visitors, character, observer.children, open_dashboard)
-    helpers.motion(_motion_reduced, character.gesture_speed)
+    if not _hermes: return
+    for id: String in observer.children:
+        var child: Dictionary = observer.children[id]
+        if not _helpers.has(id):
+            var work = _crew.add_guest(HELPER_PREFIX + id, Character.new(), "Hermes", app.db.area, app.db.player, open_dashboard, true)
+            work.interaction_label = "Open Hermes dashboard"
+            _helpers[id] = {"work": work, "remaining": Observer.CHILD_VISIBLE_SECONDS, "finished": 0}
+        if not child.done and not _helpers[id].finished:
+            _helpers[id].work.push(ACTIONS.get(child.phase, "ready"))
+    for id: String in _helpers:
+        var visit := _helpers[id]
+        if not visit.finished and observer.children.get(id, {"done": true}).done:
+            visit.finished = Time.get_ticks_msec()
+            visit.remaining = maxf(visit.remaining, FINISH_POSE_SECONDS)
+            visit.work.push("ready")
 
 
-func _motion() -> void:
-    _motion_reduced = U.reduced_motion
-    character.set_reduced_motion(_motion_reduced)
-    character.gesture_speed = U.Config.number("world.animation", "character_gesture_speed", 1., .25, 3.)
-    helpers.motion(_motion_reduced, character.gesture_speed)
-
-
-func _tick(delta: float) -> void:
-    if U.reduced_motion != _motion_reduced: _motion()
-    var active: bool = app.mode.is_empty() and not app.busy and not app.stage.flight.active and not app.work_focus.active
-    helpers.advance(app, character, delta, active, _motion_reduced)
-    if not (service.needs_setup or observer.activity == "attention") or not character.visible \
-            or not active or app.monitors.is_focused():
-        character.set_walking(0.)
-        return
-    if _follow.advance(app, VISITOR, character, delta) and not _asked:
-        _asked = true
-        if not service.opening:
-            var prompt := "Hermes needs your help getting set up." if service.needs_setup else "Hermes is waiting for your reply."
-            app.toast(prompt + " Click her or press E.", "agent")
+func _advance_helpers(delta: float) -> void:
+    if _helpers.is_empty(): return
+    var world_visible: bool = not app.mode and not app.busy and not get_viewport().disable_3d \
+        and not app.stage.flight.active and not app.work_focus.active
+    for id: String in _helpers.keys():
+        var visit := _helpers[id]
+        var work = visit.work
+        var guest: Dictionary = app.stage.visitors.get(work.name, {})
+        if guest.is_empty():
+            if not observer.children.has(id): _helpers.erase(id)
+            continue
+        if work.dismissed: continue
+        # Give very fast children time to finish the spell and take a few
+        # idle steps. Count the visible animation rather than gateway time.
+        if world_visible and guest.actor.is_visible_in_tree() and not work.passage and work.area == app.db.area:
+            visit.remaining = maxf(0., visit.remaining - minf(delta, .066))
+        if not visit.finished: continue
+        if visit.remaining <= FINISH_POSE_SECONDS and work.live != "done": work.push("done")
+        if visit.remaining <= 0. or Time.get_ticks_msec() - visit.finished >= OFFSCREEN_FINISH_MS:
+            _crew.remove_guest(work.name)
 
 
 static func _dashboard_address(address: String) -> bool:

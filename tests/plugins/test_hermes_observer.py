@@ -54,6 +54,15 @@ class HermesObserverTest(unittest.TestCase):
         self.assertTrue(events[4]["preview"].startswith("Ferry ready. [redacted]"))
         self.assertEqual(len(events[4]["preview"]), 148)
 
+    def test_model_and_tool_phases_use_the_same_opaque_session(self):
+        fields = {"session_id": "private-session", "tool_name": "private-tool", "args": ["private-argument"]}
+        for hook in ("pre_api_request", "pre_tool_call", "post_tool_call", "pre_api_request"):
+            self.hooks[hook](**fields)
+        events = self._events()
+        self.assertEqual([event["kind"] for event in events], ["thinking", "tool_started", "tool", "thinking"])
+        self.assertEqual(len({event["session"] for event in events}), 1)
+        self.assertNotIn("private", json.dumps(events))
+
     def test_bounds_history_and_leaves_unrelated_files(self):
         self.events.mkdir(parents=True)
         unrelated = self.events / "keep.json"

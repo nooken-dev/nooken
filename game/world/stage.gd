@@ -280,8 +280,8 @@ func prepare_travel() -> Node3D:
         floor_sample.position=Vector3(.27,.16,0.)
     return rack
 
-func add_visitor(id:String,kind:String,start:Vector2,outfit:=0) -> Dictionary:
-    var actor:=Actor.new()
+func add_visitor(id:String,kind:String,start:Vector2,outfit:=0,actor:Actor=null) -> Dictionary:
+    if not actor: actor=Actor.new()
     add_child(actor)
     actor.setup(kind,outfit)
     actor.watch_walls(self)

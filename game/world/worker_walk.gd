@@ -84,6 +84,8 @@ var station := ""
 var filename := ""
 var source_id := ""
 var browser_token := ""
+var open_external: Callable
+var interaction_label := ""
 var confirmation := {}
 var receipt := {}
 var _look := Vector3.INF
@@ -254,14 +256,14 @@ func _safe(world, guest: Dictionary, point: Vector2, gap: float) -> bool:
 
 # Choose a safe entrance when changing rooms, or when a move in builder
 # mode covers a resident. Never teleport a visible runner around a barrier.
-func enter(world, guest: Dictionary, slot: int) -> bool:
+func enter(world, guest: Dictionary, slot: int, space: Attention = null) -> bool:
     var player := Courtesy._position(world.player)
     var start := Courtesy._position(guest.actor)
     var keep: bool = area.is_empty() and guest.actor.visible
-    if keep and _safe(world,guest,start,1.18):
+    if keep and _safe(world,guest,start,1.18) and _entry_visible(world,guest,start,space):
         area = world.db.area
         return true
-    if not follows_player() and work_area==world.db.area and _safe(world,guest,home,1.18):
+    if not follows_player() and work_area==world.db.area and _safe(world,guest,home,1.18) and _entry_visible(world,guest,home,space):
         guest.passing.place(world,guest,home)
         area = work_area
         return true
@@ -269,13 +271,16 @@ func enter(world, guest: Dictionary, slot: int) -> bool:
     for i in range(30):
         var angle := 2.4 * i + (PI if slot%2 else 0.) + .18
         var p := player + camera_left.rotated(angle) * (2.34+.19*float(slot%3)+.48*floorf(i/7.))
-        if not _safe(world,guest,p,1.36): continue
+        if not _safe(world,guest,p,1.36) or not _entry_visible(world,guest,p,space): continue
         if i<16 and world._try_move(player,p-player,.24).distance_to(p)>.07: continue
         guest.passing.place(world,guest,p)
         guest.actor.rotation.y = (player-p).angle_to(Vector2.DOWN)
         area = world.db.area
         return true
     return false
+
+func _entry_visible(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
+    return not space or space.fits(world,guest.actor,at,Attention.Routine.WAVE,0)
 
 # Pick a specific work site, independent of the player's route. A file
 # inside a drive inside a case belongs to the outer piece of furniture.

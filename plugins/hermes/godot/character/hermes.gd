@@ -1,98 +1,175 @@
-extends Node3D
-## Feet stay planted at the origin. The host controls heading (+Z forward).
-var gesture_speed := 1.0
+extends "res://world/people/actor.gd"
+## The original Hermes mesh follows the live crew rig. Its movement, joint
+## poses and held equipment are supplied by Actor, just like the other visitors.
 
-@onready var _body: Node3D = $Messenger/Feet/Torso
-@onready var _head: Node3D = _body.get_node("Head")
-@onready var _right: Node3D = _body.get_node("Right")
-@onready var _left: Node3D = _body.get_node("Left")
-@onready var _slate: Node3D = _body.get_node("Slate")
-@onready var _mouth: Node3D = _head.get_node("Smile")
-@onready var _eye_l: Node3D = _head.get_node("EyeL")
-@onready var _eye_r: Node3D = _head.get_node("EyeR")
+const Messenger := preload("res://plugins/external/hermes/character/messenger.glb")
+const JOINTS := [&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR",
+    &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR"]
 
-# Blend the task, speech and wave weights to return continuously to rest.
-var _target := Vector3.ZERO
-var _pose := Vector3.ZERO
-var _time := 0.0
-var _reduced := false
-var _walking := 0.0
+static var _limbs: Dictionary[StringName, ArrayMesh] = {}
+static var _skin: Skin
+
+var _skeleton: Skeleton3D
+var _bind_inverse: Array[Transform3D] = []
+var _hermes_head: Node3D
+var _hermes_eyes: Array[Node3D] = []
 
 
-func _ready() -> void:
-	_settle()
+func setup(_which := "", outfit := 0) -> void:
+    super.setup("otter", outfit)
 
 
-func set_activity(state: String) -> void:
-	match state:
-		"working": _target = Vector3.RIGHT
-		"speaking": _target = Vector3.UP
-		"attention": _target = Vector3.BACK
-		_: _target = Vector3.ZERO
-	if _reduced and is_node_ready():
-		_settle()
+func _prepare_appearance() -> void:
+    _model.scale = Vector3.ONE
+    _upright_model = _model.transform
+    for part: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+        if part == _part.Notebook or part == _part.Pencil: continue
+        part.layers = 0
+        part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+    var source: Node3D = Messenger.instantiate()
+    _model.add_child(source)
+    var feet := source.get_node("Feet") as MeshInstance3D
+    var body := feet.get_node("Torso") as MeshInstance3D
+    _hermes_head = body.get_node("Head")
+    _hermes_eyes.assign([_hermes_head.get_node("EyeR"), _hermes_head.get_node("EyeL")])
+    _hermes_head.get_node("Smile").scale.y = .18
+    _hermes_head.reparent(_part.Head)
+    _hermes_head.position += Vector3(0., .018, -.060)
+    body.reparent(_part.Body)
+
+    # The bob hangs to her shoulders. Fit the crew rig lower and forward
+    # inside the original sleeves so the shoulder clears the edge of it.
+    for side in _rig_sides:
+        side.arm_rest += Vector3(0., -.108, .093)
+        side.upper.position = side.arm_rest
+
+    _skeleton = Skeleton3D.new()
+    _skeleton.name = "HermesRig"
+    _model.add_child(_skeleton)
+    _bind_inverse.clear()
+    var model_inverse := _model.global_transform.affine_inverse()
+    for joint: StringName in JOINTS:
+        _skeleton.add_bone(joint)
+        var rest := model_inverse * _part[joint].global_transform
+        _bind_inverse.append(rest.affine_inverse())
+    if not _skin:
+        _skin = Skin.new()
+        for joint in JOINTS.size():
+            _skin.add_bind(joint, Transform3D.IDENTITY)
+
+    _mount_limb(feet, model_inverse * feet.global_transform, -1)
+    _mount_arm(body.get_node("Right"), 6, model_inverse)
+    _mount_arm(body.get_node("Left"), 9, model_inverse)
+    body.get_node("Slate").free()
+    source.free()
 
 
-func set_reduced_motion(enabled: bool) -> void:
-	if _reduced == enabled:
-		return
-	_reduced = enabled
-	if is_node_ready():
-		_settle()
+func _mount_arm(mesh: MeshInstance3D, first: int, model_inverse: Transform3D) -> void:
+    var rest := model_inverse * mesh.global_transform
+    # The sleeves start at the crew shoulder and use the crew elbow and
+    # wrist lengths, so the same palm targets line up with held props.
+    rest.origin = (model_inverse * _part[JOINTS[first]].global_transform).origin
+    _mount_limb(mesh, rest, first)
+    mesh.free()
 
 
-func set_walking(amount: float) -> void:
-	_walking = amount
+func _mount_limb(source: MeshInstance3D, rest: Transform3D, first: int) -> void:
+    if not _limbs.has(source.name):
+        var mesh := ArrayMesh.new()
+        for surface in source.mesh.get_surface_count():
+            var arrays: Array = source.mesh.surface_get_arrays(surface)
+            var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+            var bones := PackedInt32Array()
+            var weights := PackedFloat32Array()
+            bones.resize(vertices.size() * 4)
+            weights.resize(vertices.size() * 4)
+            for i in vertices.size():
+                var vertex := vertices[i]
+                vertices[i] = rest * vertex
+                var side := first
+                var elbow := smoothstep(.125, .192, -vertex.y)
+                var wrist := smoothstep(.241, .289, -vertex.y)
+                if first < 0:
+                    side = 0 if vertex.x < 0. else 3
+                    elbow = 1. - smoothstep(.206, .293, vertex.y)
+                    wrist = 1. - smoothstep(.077, .123, vertex.y)
+                var index := i * 4
+                bones[index] = side
+                bones[index + 1] = side + 1
+                bones[index + 2] = side + 2
+                weights[index] = 1. - elbow
+                weights[index + 1] = elbow - wrist
+                weights[index + 2] = wrist
+            arrays[Mesh.ARRAY_VERTEX] = vertices
+            arrays[Mesh.ARRAY_BONES] = bones
+            arrays[Mesh.ARRAY_WEIGHTS] = weights
+            mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+            mesh.surface_set_material(surface, source.mesh.surface_get_material(surface))
+        _limbs[source.name] = mesh
+    var limb := MeshInstance3D.new()
+    limb.name = "Hermes" + source.name
+    limb.mesh = _limbs[source.name]
+    limb.skin = _skin
+    limb.skeleton = NodePath("..")
+    limb.custom_aabb = AABB(Vector3(-.86, -.42, -.65), Vector3(1.72, 2.2, 1.42))
+    _skeleton.add_child(limb)
 
 
-func _settle() -> void:
-	_pose = _target
-	_time = 0.0
-	_apply_pose()
-	set_process(not _reduced)
+func pose(speed: float, action: String, delta: float, seated := false, seat_weight := -1., knocked_out := false) -> void:
+    super.pose(speed, action, delta, seated, seat_weight, knocked_out)
+    if not _skeleton: return
+    var model_inverse := _model.global_transform.affine_inverse()
+    for i in JOINTS.size():
+        var joint := model_inverse * _part[JOINTS[i]].global_transform * _bind_inverse[i]
+        _skeleton.set_bone_pose_position(i, joint.origin)
+        _skeleton.set_bone_pose_rotation(i, joint.basis.get_rotation_quaternion())
+    for i in 2:
+        _hermes_eyes[i].scale.y = _rig_sides[i].eye.scale.y
+    if _remote < .54: _part.Pencil.hide()
+    if _field and _field.gear == "terminal" and hand_socket.scale.x < .78:
+        # Keep the closed case tucked in the supporting hand while unfolding.
+        hand_socket.hide()
 
 
-func _process(delta: float) -> void:
-	var step := delta * gesture_speed
-	_time += step
-	_pose = _pose.move_toward(_target, 5.0 * step)
-	_apply_pose()
+func _arm(i: int, breath: float) -> void:
+    super._arm(i, breath)
+    if i == 1 and _wave > .001 and (not _field or not _field.gear):
+        # Swing the stock wave in front of the bob, around the same shoulder.
+        var arm := _rig_sides[i]
+        arm.upper.basis = Basis(Vector3.UP, -.96 * _wave) * arm.upper.basis
+        _palms[i] = _part.Body.transform * arm.upper.transform * arm.lower.transform * arm.hand.transform * Vector3(.0, -.042, .006)
 
 
-func _apply_pose() -> void:
-	var walk := 0.0 if _reduced else _walking
-	var stationary := 1.0 - walk
-	var work := _pose.x * stationary
-	var talk := _pose.y * stationary
-	var wave := _pose.z * stationary
-	var breath := sin(_time * 2.3)
-	var syllable := sin(_time * 13.0 + sin(_time * 7.0))
-	var tap := sin(_time * 8.0)
-	var step := sin(_time * 11.0)
-	var bob := .009 * breath + .014 * wave * sin(_time * 6.0) + .034 * walk * absf(step)
-	_body.position.y = .39 + bob
-	_body.rotation.z = .055 * walk * step
-	_head.position.y = .664 + .3 * bob
-	_head.rotation = Vector3(
-		-.02 + .37 * work - .025 * wave + .075 * talk * sin(_time * 6.5),
-		.095 * sin(_time * 1.25) + .07 * work * tap,
-		.022 * breath + .045 * wave + .08 * talk * sin(_time * 4.0))
-	var blink := smoothstep(.0, .091, absf(fmod(_time, 3.9) - 3.5))
-	_eye_l.scale.y = (.09 + .91 * blink) * (1.0 - .18 * work)
-	_eye_r.scale.y = _eye_l.scale.y
-	_mouth.scale.y = .18 + talk * (.78 + .54 * syllable)
+func _field_palm(i: int) -> Vector3:
+    var target := super._field_palm(i)
+    if _field.gear == "terminal" and i == 1:
+        # Fit the typing knuckles above the keys while the other hand supports the case.
+        return target + _field._mount.basis * Vector3(0., .054, .053)
+    if not _field.gear:
+        # The attention props still follow the solved palm around the wider hair.
+        target.z += .18 * smoothstep(.27, .53, target.y)
+    return target
 
-	# Swing out from below the bob and let the hand swing forward in the wave.
-	var swing := sin(_time * 7.2)
-	var shoulder_rest := (1.0 - wave) * (1.0 - work)
-	_left.rotation = Vector3(-1.23 * work - .35 * talk + .28 * walk * step, 0, .19 * (1.0 - work) + .04 * breath)
-	_right.position = Vector3(-.169 - .022 * wave,
-		.263 - .083 * wave - .041 * shoulder_rest,
-		.078 * wave + .035 * shoulder_rest)
-	_right.rotation = Vector3(
-		(-1.25 + .14 * tap) * work - (.78 + .24 * sin(_time * 5.0)) * talk - (.55 + .17 * swing) * wave - .28 * walk * step,
-		-.2 * swing * wave, -.19 * (1.0 - work) - .04 * breath - .52 * talk - (.79 + .13 * swing) * wave)
-	_slate.visible = work > .01
-	_slate.scale = Vector3.ONE * maxf(.01, work)
-	_slate.rotation.x = -.47
-	_slate.position = Vector3(0, .16, .15 + .17 * work)
+
+func _arm_spread(upper: Node3D) -> float:
+    if _field and _field.gear == "terminal" and upper == _rig_sides[1].upper:
+        return 1.79
+    return super._arm_spread(upper)
+
+
+func head_center() -> Vector3:
+    return _hermes_head.to_global(Vector3(0., .035, 0.))
+
+
+func head_radius() -> float:
+    return .52
+
+
+func pick_height() -> float:
+    return 1.53
+
+
+func pick_bounds() -> AABB:
+    if _knockout > .0: return super.pick_bounds()
+    return AABB(global_position + attention_offset + Vector3(-.52, 0., -.43), Vector3(1.04, pick_height(), .86))

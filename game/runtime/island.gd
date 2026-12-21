@@ -1117,7 +1117,8 @@ func label_for(id:String) -> String:
     var character: Dictionary = stage.interactive_character(id)
     if character: return character.label
     if id.begins_with("@") and modules.crew.by_visitor.has(id.substr(1)):
-        return "Talk to "+modules.crew.by_visitor[id.substr(1)].source
+        var worker = modules.crew.by_visitor[id.substr(1)]
+        return worker.interaction_label if worker.interaction_label else "Talk to "+worker.source
     if id=="@otter":return "Pip · Codex"
     if id=="@puffin":return "Skipper · Island guide"
     if not db.objects.has(id):return ""

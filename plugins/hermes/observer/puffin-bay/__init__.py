@@ -116,7 +116,9 @@ def _child(kind, fields):
 
 def register(ctx):
     ctx.register_hook("pre_llm_call", lambda **fields: _publish("started", _session(fields)))
+    ctx.register_hook("pre_api_request", lambda **fields: _publish("thinking", _session(fields)))
     ctx.register_hook("post_llm_call", _reply)
+    ctx.register_hook("pre_tool_call", lambda **fields: _publish("tool_started", _session(fields)))
     ctx.register_hook("post_tool_call", lambda **fields: _publish("tool", _session(fields)))
     ctx.register_hook("on_session_end", _ended)
     ctx.register_hook("on_human_input_request", lambda **fields: _prompt("waiting", fields, "request_id"))
