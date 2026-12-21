@@ -416,33 +416,38 @@ func _hold(force:=false):
         hands=null
     if not db.objects.has(held):return
     var item:Dictionary=db.objects[held]
-    hands=Props.make(item.kind,int(item.style))
-    var size:Array=db.item_spec(item).size
+    var packed:bool=item.get("packed",false)
+    var size:Array=db.spec(held).size
+    hands=Props.parcel(size) if packed else Props.make(item.kind,int(item.style))
     var factor:=minf(1.,.49/maxf(size[0],maxf(size[1],size[2])))
     hands.scale=Vector3.ONE*factor
     player.held_size=Vector3(size[0],size[2],size[1])*factor
     hands.position=Vector3(0.,-.5*player.held_size.y,0.)
-    Props.update_model(db,hands,item)
+    if not packed:Props.update_model(db,hands,item)
     player.hand_socket.add_child(hands)
     if _masked_actors.has(player):_masked_actors[player]=-1.
 
 func _add(o:Dictionary) -> void:
     if o.holder or (db.objects[o.on].area if o.on else o.area)!=db.area:return
-    var obj:=Props.make(o.kind,int(o.style))
+    var packed:bool=o.get("packed",false)
+    var spec:Dictionary=db.spec(o.id)
+    var dim:Array=spec.size
+    var obj:=Props.parcel(dim) if packed else Props.make(o.kind,int(o.style))
     nodes[o.id]=obj
     table.add_child(obj)
     obj.name="Prop_"+o.id
     obj.transform=db.world_transform(o)
     obj.position.y+=.011
-    var spec:Dictionary=db.item_spec(o)
-    var dim:Array=spec.size
     var extent=Vector3(dim[0],dim[2],dim[1])
-    if o.kind in ["pear_tree","fir","cherry_tree","parasol"]:extent.x=2.2;extent.z=2.2
-    if o.kind=="lamp":extent.y=2.59
+    if not packed and o.kind in ["pear_tree","fir","cherry_tree","parasol"]:extent.x=2.2;extent.z=2.2
+    if not packed and o.kind=="lamp":extent.y=2.59
     var box:=AABB(Vector3(-extent.x*.5,0.,-extent.z*.5),extent)
-    if o.kind in Props.Interiors.WALL_IDS or o.kind in Props.Holiday.WALL:box.position.z=-.076
-    boxes[o.id]={"inv":obj.transform.affine_inverse(),"box":box,"center":obj.transform*box.get_center(),"kind":o.kind}
+    if not packed and (o.kind in Props.Interiors.WALL_IDS or o.kind in Props.Holiday.WALL):box.position.z=-.076
+    boxes[o.id]={"inv":obj.transform.affine_inverse(),"box":box,"center":obj.transform*box.get_center(),"kind":o.kind,"packed":packed}
     _prop_queries_dirty=true
+    if packed:
+        Props.shade(obj,dim[0]+.11,dim[1]+.1,.006)
+        return
     if spec.has("shelves"):
         boxes[o.id].sections=preload("res://runtime/display_levels.gd").sections(box,spec.shelves)
     if spec.get("wall",false):
@@ -922,7 +927,7 @@ func _refresh_prop_queries() -> void:
         var local: AABB = data.box
         var inverse: Transform3D = data.inv
         var pose := inverse.affine_inverse()
-        data.pick_box = local.grow(.032 if db.catalog[kind].get("small",false) else .004)
+        data.pick_box = local.grow(.032 if data.packed or db.catalog[kind].get("small",false) else .004)
         data.pick_order = order
         order += 1
         var key := Vector2i(floori(center.x / PROP_QUERY_CELL), floori(center.z / PROP_QUERY_CELL))
@@ -938,7 +943,7 @@ func _refresh_prop_queries() -> void:
             cell.pick_bounds = cell.pick_bounds.merge(world_bounds)
         cell.pick_ids.append(id)
 
-        if kind in ["wall","window","fence","arch","roof","rug","snowflake_rug","pear_tree","fir","bush","rock","flowers"]:
+        if not data.packed and kind in ["wall","window","fence","arch","roof","rug","snowflake_rug","pear_tree","fir","bush","rock","flowers"]:
             continue
         var entry: bool = db.catalog[kind].get("room",false)
         var aim := pose * Vector3(0.,0.,2.36) if entry else center
@@ -969,10 +974,10 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             if data.kind=="roof" and hide_roofs:continue
             # Mounting needs the nearest solid, even when it cannot accept
             # the piece. Ignore low ground cover and the entire moving set.
-            if mounting and (carried_by_builder.has(id) or db.catalog[data.kind].get("walk",false)):continue
-            if for_kind=="segment" and not db.catalog[data.kind].get("segment",false):continue
-            if for_kind=="brush" and data.kind in ["rug","snowflake_rug","roof","wall_frame","wall_cinema"]:continue
-            if for_kind=="solid" and data.kind in ["rug","snowflake_rug","roof","flowers"]:continue
+            if mounting and (carried_by_builder.has(id) or (not data.packed and db.catalog[data.kind].get("walk",false))):continue
+            if for_kind=="segment" and (data.packed or not db.catalog[data.kind].get("segment",false)):continue
+            if for_kind=="brush" and not data.packed and data.kind in ["rug","snowflake_rug","roof","wall_frame","wall_cinema"]:continue
+            if for_kind=="solid" and not data.packed and data.kind in ["rug","snowflake_rug","roof","flowers"]:continue
             var inv:Transform3D=data.inv
             var bounds:AABB=data.pick_box
             var start:Vector3=inv*origin
@@ -1099,6 +1104,7 @@ func nearby()->String:
 
 func seat_slot_at(id:String,mouse:Vector2,view:Camera3D=null) -> int:
     var item:Dictionary=boxes.get(id,{})
+    if item.get("packed",false):return 0
     var surfaces:Array=Seating.SURFACES.get(item.get("kind",""),[])
     if surfaces.size()<2 or not mouse.is_finite():return 0
     var lens:=view if view else camera

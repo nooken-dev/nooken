@@ -104,7 +104,7 @@ func _footer(frame:Control):
 func bag(params:Dictionary):
     var here:bool=params.get("deliver",false)
     var locker:bool=params.get("locker",false)
-    var caption:="Choose a stored item to take it out." if locker else "Drag an item to move it or choose an empty slot to bring a file."
+    var caption:="Choose a stored item or drag it onto the island." if locker else "Drag an item onto the island or choose an empty slot to bring a file."
     var stored:int=db.inside(db.LOCKER).size()
     var frame=_menu("Deliveries" if here else "Pockets",caption)
     var tabs=Layout.flow(frame)
@@ -582,6 +582,12 @@ func item(params:Dictionary):
         if o.has("bytes"):metadata += " · " + String.humanize_size(int(o.bytes))
         U.trim(U.txt(details,metadata,U.SMALL,U.SOFT,U.REGULAR))
     else:U.trim(U.txt(details,spec.name,U.SMALL,U.SOFT))
+    if o.get("packed",false) and not o.holder:
+        U.trim(U.txt(details,db.location(id),U.SMALL,U.SOFT,U.REGULAR))
+        var actions:=Layout.flow(shell)
+        U.stretch(U.button(actions,"Build",app.open.bind("build",{"id":id,"only":true}),U.ACTIVE,U.ACTIVE_INK,"build"))
+        U.stretch(U.button(actions,"Pocket",_take.bind(id,true),U.FOG,U.INK,"bag"))
+        return
     if not file and o.get("bytes",0)>0:U.txt(details,String.humanize_size(int(o.bytes)),U.SMALL,U.SOFT,U.REGULAR)
     elif spec.get("capacity",0):U.txt(details,"%d of %d slots"%[db.inside(id).size(),spec.capacity],U.SMALL,U.SOFT,U.REGULAR)
     U.trim(U.txt(details,db.location(id),U.SMALL,U.SOFT,U.REGULAR))

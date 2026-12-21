@@ -536,10 +536,11 @@ register('bag','Pockets','bag',()=>{
   const tabs=`<div class="actions pocket-tabs" role="group" aria-label="Storage">${button(bagLabel,`data-act="bagTab:pockets" aria-pressed="${!lockerOpen}"`,'bag',!lockerOpen?'primary':'')}${button(`Locker   ${lockerItems.length}`,`data-act="bagTab:locker" aria-pressed="${lockerOpen}"`,'folder',lockerOpen?'primary':'')}${act('Pocket slots','openPocketPlan','sliders')}</div>`
   const tools=`<div class="pocket-search">${search(lockerOpen?'Search the locker':'Find something in your pockets','pockets')}${lockerOpen?'':to('organize','Organize','group')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
   const visible=lockerOpen?lockerItems:pockets.slice(0,values.pocket_slots)
-  return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose a stored item to take it out.':'Drag an item to move it or choose an empty slot to bring a file.')}${tabs}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter()}</div>`
+  return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose a stored item or drag it onto the island.':'Drag an item onto the island or choose an empty slot to bring a file.')}${tabs}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter()}</div>`
 },'inventory bag locker')
 register('item','Item details','cube',()=>{
   const id=selectedItem,inBag=pockets.includes(id),inLocker=lockerItems.includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
+  if(groundItems.get(id)?.packed)return `<div class="gameplay-panel">${object(id,'Packed item')}${actions(act('Build','buildParcel:'+id,'build','primary'),act('Pocket','pocketTake:'+id,'download'))}</div>`
   const opens={link:['Open in browser','browser','browser'],pdf:['Read report','reader','file'],computer:['Computer menu','computer','laptop'],tuner:['Tune Cove Radio','tuner','note']}
   const material={meeting_tv:['Present','presentation'],whiteboard:['Draw on whiteboard','whiteboard'],meeting_banner:['View banner','banner'],handout:['Read handout','handout']}[id]
   const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
@@ -1147,9 +1148,17 @@ const builderState={mode:'select',group:'Homes',formerGroup:'Homes',piece:'',sel
   open:true,hideRoofs:true,query:'',width:4,depth:4,roof:true,brush:0,paint:[
     {id:'desk',x:69,y:55,angle:0,finish:0,backdrop:true},{id:'tv',x:23,y:64,angle:0,finish:0,backdrop:true},
     {id:'trunk',x:35,y:66,angle:0,finish:0,backdrop:true}
-  ],undo:[],redo:[],target:null,homePlan:0,homePlot:0,plan:null,planFinish:null}
+  ],undo:[],redo:[],target:null,homePlan:0,homePlot:0,plan:null,planFinish:null,parcel:''}
 function clearBuild(){
-  Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,plan:null,planFinish:null})
+  Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,plan:null,planFinish:null,parcel:''})
+}
+commands.buildParcel=id=>{
+  const parcel=groundItems.get(id)
+  if(!parcel?.packed)return
+  clearBuild()
+  Object.assign(builderState,{parcel:id,piece:id,only:true,mode:'move',angle:parcel.angle,target:[parcel.x,parcel.y]})
+  history.length=0
+  go('builder',true)
 }
 commands.startBuilder=()=>{
   clearBuild()
@@ -1198,10 +1207,12 @@ commands.buildHistory=action=>{
   builderState.paint=state.pieces
   pockets.splice(0,pockets.length,...state.pockets)
   lockerItems.splice(0,lockerItems.length,...state.locker)
+  groundItems.clear()
+  for(const [id,position] of state.ground)groundItems.set(id,position)
   held=state.held
   clearBuild();redraw()
 }
-const builderSnapshot=()=>({pieces:structuredClone(builderState.paint),pockets:[...pockets],locker:[...lockerItems],held})
+const builderSnapshot=()=>({pieces:structuredClone(builderState.paint),pockets:[...pockets],locker:[...lockerItems],ground:[...groundItems],held})
 function rememberBuild(){builderState.undo.push(builderSnapshot());builderState.redo.length=0}
 commands.buildDone=()=>{clearBuild();go('hud')}
 commands.buildCancel=()=>{if(builderState.only)commands.buildDone();else{clearBuild();redraw()}}
@@ -1251,11 +1262,12 @@ function selectBuildPiece(i,extend=false){
 }
 commands.builderSelect=i=>selectBuildPiece(i)
 function placeBuildPiece(x,y){
-  const {mode,piece,selection,angle,finish,only,plan,planFinish}=builderState
+  const {mode,piece,selection,angle,finish,only,plan,planFinish,parcel}=builderState
   rememberBuild()
   if(mode==='move'&&selection)builderState.paint.splice(builderState.paint.indexOf(selection),1)
   if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
-  else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish})
+  else builderState.paint.push({id:mode==='move'?piece:createPlacedContainer(piece),x,y,angle,finish,fromParcel:!!parcel||selection?.fromParcel})
+  if(parcel)groundItems.delete(parcel)
   const slot=pockets.indexOf(piece)
   if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
   if(only&&lockerItems.includes(piece))lockerItems.splice(lockerItems.indexOf(piece),1)

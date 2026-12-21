@@ -38,7 +38,8 @@ func setup(controller):
     ui=app.ui
 
 func portable(id:String)->bool:
-    return db.objects.has(id) and (db.spec(id).get("small",false) or db.objects[id].kind in ["case","basket"]) and not db.objects[id].group
+    var item:Dictionary=db.objects.get(id,{})
+    return not item.is_empty() and not item.group and (item.holder or db.spec(id).get("small",false) or item.kind in ["case","basket"])
 
 func arm_world(id:String,at:Vector2)->bool:
     # Holding a file keeps the familiar one-click insertion action.
@@ -223,10 +224,10 @@ func _aim(p:Vector2)->Dictionary:
         var spec:Dictionary=db.spec(id)
         if item.kind=="board" and (origin.kind=="link" or db.spec(source).get("file",false)):
             return {"kind":"board","target":id,"title":"Pin to research board","note":"The original stays here"}
-        if spec.get("surface",false) and db.spec(source).get("small",false):
+        if spec.get("surface",false) and not origin.get("packed",false) and db.spec(source).get("small",false):
             table=true
         elif db.accepts(id,origin):return _into(id)
-        elif item.kind not in ["rug","crest_rug","snowflake_rug","stepping_stones"]:
+        elif item.get("packed",false) or item.kind not in ["rug","crest_rug","snowflake_rug","stepping_stones"]:
             return {"error":"Doesn’t fit here","note":db.title(id)}
     var next:=origin.duplicate(true)
     next.merge({"on":"","area":area,"x":0.,"y":0.,"z":0.,"yaw":angle,"holder":"","slot":0},true)
@@ -243,6 +244,10 @@ func _aim(p:Vector2)->Dictionary:
         if hit==null:return {"error":"Aim at the ground"}
         next.x=snappedf(hit.x,.05)
         next.z=snappedf(hit.z,.05)
+        if origin.holder and not db.file_or_link(origin) and origin.kind not in ["case","basket","usb"]:
+            next.packed=true
+        if next.get("packed",false):
+            title="Drop packed item"
     return {"kind":"place","target":next.on,"title":title,"note":"R rotates   ·   Esc cancels","patch":{"put":[next]}}
 
 func _validate(plan:Dictionary):
@@ -342,6 +347,11 @@ func _release(at:Vector2):
     var into:String=plan.target
     var point:=Vector2.INF
     if plan.kind=="place":
+        # Items already carried can land on the previewed floor at release.
+        # Walking to the spot could put the player inside a valid footprint.
+        if not into and db.stored(id):
+            _commit(id,plan,had_overlay)
+            return
         var where:Vector3=db.world_transform(plan.patch.put[0]).origin
         into="@drop:"+into if into else "@drop"
         point=Vector2(where.x,where.z)
@@ -370,9 +380,11 @@ func _commit(id:String,plan:Dictionary,had_overlay:bool):
     else:
         app.sound.cue("drop")
         var gesture:="hang" if db.spec(id).get("wall",false) else "move"
-        stage.player.gesture(gesture,stage.boxes.get(id,{}).get("center",Vector3.INF))
+        if db.native.in_reach(db.area,db.player,id,Vector2.ZERO):
+            stage.player.gesture(gesture,stage.boxes.get(id,{}).get("center",Vector3.INF))
     var where:String="Pockets" if target=="bag" else (db.title(target) if target else db.title(db.area))
     if action=="slot":where="Slot "+str(int(plan.index)+1)
+    if action=="place" and db.objects[id].get("packed",false):where="Click to build"
     app.toast(db.title(id)+"   ·   "+where+"   ·   Ctrl + Z","check")
 
 func _history(back:bool)->bool:

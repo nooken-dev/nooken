@@ -12,6 +12,8 @@ const PHOTO_FRAMES=["frame","wall_frame","wall_cinema"]
 const LOCKER := "@locker"
 const MAX_POCKETS := 10
 const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
+# The parcel mesh and native placement use the same physical dimensions in metres.
+const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
 const Config := preload("res://config/game_config.gd")
 var pocket_slots := 6
 
@@ -221,7 +223,9 @@ func remember(background := false) -> void:
 
 func spec(id: String) -> Dictionary:
     if id=="bag":return {"capacity":pocket_slots}
-    return item_spec(objects[id]) if objects.has(id) else {}
+    if not objects.has(id):return {}
+    var item:Dictionary=objects[id]
+    return PACKED_PROP if item.get("packed",false) and not item.holder else item_spec(item)
 
 func item_spec(o:Dictionary) -> Dictionary:
     var desc:Dictionary=catalog[o.kind]
@@ -391,6 +395,7 @@ func accepts(holder: String, item: Dictionary) -> bool:
 
 func at_slot(item: Dictionary, holder: String, slot:=-1) -> Dictionary:
     var copy=item.duplicate(true)
+    copy.erase("packed")
     copy.merge({"holder":holder,"slot":next_slot(holder) if slot<0 else slot,"on":"","group":"","x":0.,"y":0.,"z":0.,"yaw":0.,"area":"bay"},true)
     return copy
 
