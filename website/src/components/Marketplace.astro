@@ -10,7 +10,7 @@ const c = labels(locale)
 const m = marketText(locale)
 const items = pluginIds.map(id => plugin(id, locale))
 ---
-<div class="market">
+<div class="market" data-marketplace>
   <div class="wrap">
     <div class="shop-top">
       <h1>{c.marketplace}</h1>
@@ -32,6 +32,15 @@ const items = pluginIds.map(id => plugin(id, locale))
       </div>
       <div class="sheet">
         <p data-empty hidden role="status">{m.empty}</p>
+        <div data-local-listings></div>
+        <template data-local-listing>
+          <a class="listing [overflow-wrap:anywhere]" data-kind="source">
+            <div class="sample-name" aria-hidden="true">{c.github}</div>
+            <div><strong data-local-name></strong><p data-local-description></p></div>
+            <span>{m.demo}<small>{c.github}</small></span>
+            <Icon name="diagonal" />
+          </a>
+        </template>
         {items.map(item => {
           const first = item.slides[0]
           return (
@@ -52,6 +61,24 @@ const items = pluginIds.map(id => plugin(id, locale))
   </div>
 </div>
 <script>
+  import { setupDrafts } from '../lib/drafts'
   import { setupFilter } from '../lib/filter'
-  document.querySelectorAll<HTMLElement>('.market').forEach(setupFilter)
+
+  for (const market of document.querySelectorAll<HTMLElement>('[data-marketplace]')) {
+    const refresh = setupFilter(market)
+    const form = market.querySelector<HTMLElement>('[data-drafts]')!
+    const listings = market.querySelector<HTMLElement>('[data-local-listings]')!
+    const template = market.querySelector<HTMLTemplateElement>('[data-local-listing]')!
+
+    setupDrafts(form, drafts => {
+      listings.replaceChildren(...drafts.map(draft => {
+        const link = template.content.querySelector('a')!.cloneNode(true) as HTMLAnchorElement
+        link.href = draft.url
+        link.querySelector('[data-local-name]')!.textContent = draft.name
+        link.querySelector('[data-local-description]')!.textContent = draft.description
+        return link
+      }))
+      refresh()
+    })
+  }
 </script>

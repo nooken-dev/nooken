@@ -8,6 +8,7 @@ import { setupFilter } from '../src/lib/filter'
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const enter = (name: string, value: string) => { get<HTMLInputElement>('[name=' + name + ']').value = value }
 const submit = (form: string) => get<HTMLFormElement>(form).requestSubmit()
+const refreshListings = vi.fn()
 
 function mount() {
   document.body.innerHTML = `<section data-drafts data-invalid="invalid" data-saved="saved" data-deleted="deleted" data-storage="storage" data-empty="empty" data-required="required">
@@ -18,7 +19,7 @@ function mount() {
     </div>
     <p role="status"></p>
   </section>`
-  setupDrafts(get('section'))
+  setupDrafts(get('section'), refreshListings)
 }
 function signIn(name = 'Pip') {
   enter('nickname', name)
@@ -26,7 +27,7 @@ function signIn(name = 'Pip') {
 }
 
 describe('demo submissions', () => {
-  beforeEach(() => { localStorage.clear(); mount() })
+  beforeEach(() => { localStorage.clear(); refreshListings.mockClear(); mount() })
   afterEach(() => { vi.restoreAllMocks() })
 
   it.each([
@@ -49,17 +50,22 @@ describe('demo submissions', () => {
     expect(get('[role=status]').textContent).toBe('saved')
     expect(get('[data-list] a').getAttribute('href')).toBe('https://github.com/org/plugin')
     expect(document.querySelector('[data-list] img')).toBeNull()
+    expect(refreshListings).toHaveBeenLastCalledWith([
+      { name: 'Bench', description: '<img src=x>', url: 'https://github.com/org/plugin' },
+    ])
     mount()
     expect(get('[data-account]').textContent).toBe('Pip')
     expect(get('[data-list]').textContent).toContain('Bench')
     get('[data-logout]').click()
     expect(get('[data-panel]').hidden).toBe(true)
+    expect(refreshListings).toHaveBeenLastCalledWith([])
     signIn('Another')
     expect(get('[data-list]').textContent).toBe('empty')
     get('[data-logout]').click()
     signIn()
     get('[data-list] button').click()
     expect(get('[role=status]').textContent).toBe('deleted')
+    expect(refreshListings).toHaveBeenLastCalledWith([])
     mount()
     expect(get('[data-list]').textContent).toBe('empty')
   })
@@ -73,10 +79,10 @@ describe('demo submissions', () => {
 })
 
 it('combines type filters with case-insensitive text search and empty state', () => {
-  document.body.innerHTML = `<div data-filters><input><button data-filter="all"></button><button data-filter="zip"></button></div>
+  document.body.innerHTML = `<div data-filters><input><button data-filter="all"><b></b></button><button data-filter="zip"><b></b></button></div>
     <div data-kind="zip">Harbor Notes</div><div data-kind="source">Office</div>
     <p data-empty></p><a data-submit hidden></a>`
-  setupFilter(document.body)
+  const refresh = setupFilter(document.body)
   get('[data-filter=zip]').click()
   expect(get('[data-kind=source]').hidden).toBe(true)
   const input = get<HTMLInputElement>('input')
@@ -86,6 +92,18 @@ it('combines type filters with case-insensitive text search and empty state', ()
   get('[data-filter=all]').click()
   expect(get('[data-empty]').hidden).toBe(true)
   expect(get('[data-kind=source]').hidden).toBe(false)
+  const draft = document.createElement('div')
+  draft.dataset.kind = 'source'
+  draft.textContent = 'Pip’s Workbench'
+  document.body.append(draft)
+  refresh()
+  expect(draft.hidden).toBe(true)
+  expect(get('[data-filter=all] b').textContent).toBe('3')
+  expect(get('[data-filter=zip] b').textContent).toBe('1')
+  input.value = 'WORKBENCH'
+  input.dispatchEvent(new Event('input'))
+  expect(draft.hidden).toBe(false)
+  expect(get('[data-kind=zip]').hidden).toBe(true)
 })
 
 it('changes slides with buttons and arrows, keeping selection and end states in sync', () => {

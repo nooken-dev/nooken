@@ -16,7 +16,7 @@ function validDraft(value: unknown): value is Draft {
     && typeof url === 'string' && githubUrl(url) === url
 }
 
-export function setupDrafts(root: HTMLElement) {
+export function setupDrafts(root: HTMLElement, refreshListings: (drafts: readonly Draft[]) => void) {
   const messages = root.dataset
   const auth = root.querySelector<HTMLFormElement>('[data-login]')!
   const panel = root.querySelector<HTMLElement>('[data-panel]')!
@@ -35,6 +35,7 @@ export function setupDrafts(root: HTMLElement) {
     auth.hidden = !!user
     panel.hidden = !user
     account.textContent = user
+    refreshListings(drafts)
     list.replaceChildren()
     if (!drafts.length) {
       const empty = document.createElement('li')
