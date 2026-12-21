@@ -672,10 +672,24 @@ frame.onload = () => {
         check(get('[data-install-mode=dedicated]').getAttribute('aria-pressed')==='true' &&
               doc.activeElement===get('[data-install-mode=dedicated]'), 'Arrow keys select a startup mode')
         get('[data-act=installContinue]').click()
-        check(doc.activeElement === get('[data-act=installBack]'), 'Dedicated setup focuses Back')
-        keydown(get('[data-act=installBack]'), 'Escape')
-        check(doc.activeElement===get('[data-install-mode=dedicated]'), 'Escape returns to the selected startup mode')
+        const switchSelector='[data-act="installPluginToggle:watch"]'
+        const setupList=get('.install-plugin-list')
+        check(get('.install-panel h1').textContent==='Choose plugins' &&
+              setupList.scrollHeight>setupList.clientHeight, 'Setup lists the available plugins in a scrollable panel')
+        check(get(switchSelector).getAttribute('aria-checked')==='true', 'The plugin starts with its stock default')
+        get(switchSelector).focus()
+        get(switchSelector).click()
+        check(get(switchSelector).getAttribute('aria-checked')==='false' &&
+              doc.activeElement===get(switchSelector), 'The plugin switch updates without moving focus')
+        keydown(get('[data-act=installBack]'),'Escape')
+        check(doc.activeElement===get('[data-install-mode=dedicated]'), 'Escape returns to the selected startup choice')
         get('[data-act=installContinue]').click()
+        check(get(switchSelector).getAttribute('aria-checked')==='false', 'Returning from the mode screen keeps plugin choices')
+        get('[data-act=installPluginContinue]').click()
+        check(doc.activeElement===get('[data-act=installBack]'), 'Dedicated setup focuses Back')
+        keydown(get('[data-act=installBack]'),'Escape')
+        check(get(switchSelector).getAttribute('aria-checked')==='false', 'Going back from dedicated setup keeps plugin choices')
+        get('[data-act=installPluginContinue]').click()
         get('[data-act=installCopy]').click()
         check(get('.install-panel [role=status]').textContent.includes('Linux terminal') &&
               get('.install-panel [aria-label="Setup command"]').value.endsWith(' --mode dedicated'),
@@ -685,10 +699,13 @@ frame.onload = () => {
         check(get('.install-panel h1').textContent === 'Ready for the next boot', 'Dedicated setup shows next-boot confirmation')
         get('[data-act=finishInstall]').click()
         check(doc.body.dataset.view === 'loading', 'Dedicated setup continues to the normal loading screen')
+        bay.go('watch_settings', true)
+        check(get('[data-key=watchPlugin]').getAttribute('aria-checked')==='false', 'The island uses the confirmed plugin choice')
         bay.go('install_choice', true)
         get('[data-install-mode=alongside]').click()
         get('[data-act=installContinue]').click()
-        check(doc.body.dataset.view === 'loading', 'Alongside continues to the normal loading screen')
+        get('[data-act=installPluginContinue]').click()
+        check(doc.body.dataset.view === 'loading', 'Alongside applies plugin defaults before loading')
         bay.go('hud', true)
         contextmenu(get('.bay-hit[data-go=storage]'))
         const storage=get('[data-inventory-window] .sheet')

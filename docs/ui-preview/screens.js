@@ -442,10 +442,14 @@ register('worker_helper','Helper agent menu','agent',null,'parent conversation')
 register('worker_failed','Failed agent menu','agent',null,'archive failed task')
 group('Startup','power')
 register('install_choice','Linux setup','power',null,'first run dedicated alongside desktop lock boot')
-let installStep='choose', installMode='alongside', installMessage=''
+let installStep='choose', installMode='alongside', installMessage='', installPlugins={}
+const installPluginEntries=()=>plugins.filter(plugin=>plugin.startup).sort((a,b)=>a.label.localeCompare(b.label))
 const installCommand='bash platform/linux/install.sh --mode dedicated'
 const installCopyMessage='Run this command in a Linux terminal.'
 function showInstallStep(step){
+  if(step==='plugins'&&!Object.keys(installPlugins).length){
+    installPlugins=Object.fromEntries(installPluginEntries().map(p=>[p.startup,gameData.setupPluginDefaults[p.startup]??true]))
+  }
   installStep=step
   installMessage=''
   redraw()
@@ -465,6 +469,16 @@ function installOption(mode,label,summary,symbol){
     <span id="install-${mode}-summary" class="install-summary">${esc(summary)}</span>
     ${selected?`<span class="mark" aria-hidden="true">${icon('check')}</span>`:''}</button>`
 }
+function installPluginList(){
+  return `<div class="install-plugin-list" role="group" aria-label="Available plugins">${installPluginEntries().map((p,i)=>{
+    const enabled=installPlugins[p.startup]
+    return `<div class="install-plugin-row">${badge(p.ico)}<div><strong>${esc(p.label)}</strong>
+      <p class="install-plugin-description" id="setup-${p.startup}">${esc(p.summary)}</p></div>
+      <button class="switch" role="switch" type="button" aria-checked="${enabled}" aria-label="Enable ${esc(p.label)}"
+        aria-describedby="setup-${p.startup}" data-act="installPluginToggle:${p.startup}"
+        ${i===0?'data-install-focus':''}>${enabled?'On':'Off'}</button></div>`
+  }).join('')}</div>`
+}
 function installFooter(...buttons){return `<footer class="install-actions">${buttons.join('')}</footer>`}
 function installPreview(){
   const focus='data-install-focus'
@@ -475,6 +489,10 @@ function installPreview(){
     ${installOption('dedicated','Boot into Puffin Bay','Start this PC at the Puffin Bay lock screen.','power')}
     </div>`+
     installFooter(act('Continue','installContinue','right','primary')):
+    installStep==='plugins'?
+      installHeader('Choose plugins','You can change these later in Settings → Integrations → Plugins.')+
+      installPluginList()+
+      installFooter(act('Back','installBack','back'),act('Continue','installPluginContinue','right','primary')):
     installStep==='ready'?
       installHeader('Ready for the next boot','Puffin Bay will open when this PC restarts.')+
       installFooter(button('Continue to the island',`data-act="finishInstall" ${focus}`,'play','primary')):
@@ -494,10 +512,20 @@ function installPreview(){
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
 }
 commands.installMode=mode=>{installMode=mode;showInstallStep('choose')}
-commands.installContinue=()=>installMode==='dedicated'?showInstallStep('dedicated'):commands.finishInstall()
-commands.installBack=()=>showInstallStep('choose')
+commands.installContinue=()=>showInstallStep('plugins')
+commands.installBack=()=>showInstallStep(installStep==='dedicated'?'plugins':'choose')
+commands.installPluginToggle=id=>{
+  installPlugins[id]=!installPlugins[id]
+  const control=world.querySelector('[data-act="installPluginToggle:'+id+'"]')
+  control.setAttribute('aria-checked',installPlugins[id])
+  control.textContent=installPlugins[id]?'On':'Off'
+}
+commands.installPluginContinue=()=>installMode==='dedicated'?showInstallStep('dedicated'):commands.finishInstall()
 commands.installReady=()=>showInstallStep('ready')
-commands.finishInstall=()=>go('loading',true)
+commands.finishInstall=()=>{
+  for(const p of installPluginEntries())values[p.key]=installPlugins[p.startup]
+  go('loading',true)
+}
 commands.installTerminal=()=>{
   installStep='terminal'
   installMessage='Finish setup in the terminal, then return here.'

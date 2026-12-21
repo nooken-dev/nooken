@@ -5,12 +5,18 @@ signal finished
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Book := preload("res://ui/menu_book.gd")
+const StartupChoices := preload("res://plugins/host/startup_choices.gd")
+const PLUGIN_HOST_PATH := "res://plugins/host/manager.gd"
 
-enum Step { CHOOSE, DEDICATED, READY }
+enum Step { CHOOSE, PLUGINS, DEDICATED, READY }
 enum Mode { ALONGSIDE, DEDICATED }
 
+var profile := ""
 var _mode := Mode.ALONGSIDE
 var _options: Array[Dictionary] = []
+var _plugin_records: Dictionary = {}
+var _plugin_choices: Dictionary = {}
+var _has_desktop_choice := false
 
 var _step := Step.CHOOSE
 var _center: CenterContainer
@@ -32,12 +38,15 @@ static func mode_file() -> String:
 static func should_offer(profile: String) -> bool:
     return OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
         and not OS.has_environment("PUFFIN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
-        and not OS.has_environment("WSL_INTEROP") and OS.get_environment("XDG_CURRENT_DESKTOP") != "PuffinBay" \
-        and _supported_distro() and Config.flag("game.session", "install_prompt_enabled", true) \
+        and not OS.has_environment("WSL_INTEROP") and _supported_distro() and Config.flag("game.session", "install_prompt_enabled", true) \
         and FileAccess.file_exists(OS.get_environment("PUFFIN_INSTALLER")) \
-        and not FileAccess.file_exists(mode_file()) \
+        and (not _desktop_configured() or not FileAccess.file_exists(StartupChoices.path(profile))) \
         and not FileAccess.file_exists(profile.path_join("island.json")) \
         and not FileAccess.file_exists(profile.path_join("island.last.json"))
+
+
+static func _desktop_configured() -> bool:
+    return OS.get_environment("XDG_CURRENT_DESKTOP") == "PuffinBay" or FileAccess.file_exists(mode_file())
 
 
 static func _supported_distro() -> bool:
@@ -69,7 +78,8 @@ func _ready() -> void:
     watch.timeout.connect(_check_setup)
     add_child(watch)
     watch.start()
-    _show(Step.CHOOSE)
+    _has_desktop_choice = _desktop_configured()
+    _show(Step.PLUGINS if _has_desktop_choice else Step.CHOOSE)
 
 
 func _show(step: Step) -> void:
@@ -96,8 +106,10 @@ func _show(step: Step) -> void:
                 "Start this PC at the Puffin Bay lock screen.", "power")
             _select_mode(_mode)
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
-            _action(footer, "Continue", _continue, U.ACTIVE, "right")
+            _action(footer, "Continue", _show.bind(Step.PLUGINS), U.ACTIVE, "right")
             focus = _options[_mode].button
+        Step.PLUGINS:
+            focus = _show_plugins(body)
         Step.DEDICATED:
             _header(body, "Boot into Puffin Bay", "Setup opens a Linux terminal for administrator approval.")
             var note := U.row(U.sheet(body, U.WHITE, U.R_CARD, U.MD, U.MD), U.MD)
@@ -108,7 +120,7 @@ func _show(step: Step) -> void:
             _label(copy, "Puffin Bay opens at its lock screen. Unlock with your Linux account password.")
             _label(body, "You can restore your previous desktop from a Linux terminal.")
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
-            _back = _action(footer, "Back", _show.bind(Step.CHOOSE), U.FOG, "back")
+            _back = _action(footer, "Back", _show.bind(Step.PLUGINS), U.FOG, "back")
             _action(footer, "Copy setup command", _copy_command, U.FOG, "copy")
             _open = _action(footer, "Open setup terminal", _open_terminal, U.ACTIVE, "terminal")
             _open.disabled = not FileAccess.file_exists("/usr/bin/foot")
@@ -128,7 +140,12 @@ func _show(step: Step) -> void:
     _status.hide()
     if step == Step.DEDICATED and _open.disabled:
         _message("Copy the setup command and run it in a Linux terminal.")
-    focus.grab_focus.call_deferred()
+    _focus_choice.call_deferred(focus)
+
+
+func _focus_choice(control: Button) -> void:
+    if is_instance_valid(control) and control.is_inside_tree():
+        control.grab_focus()
 
 
 func _resize_panel() -> void:
@@ -195,8 +212,58 @@ func _select_mode(mode: Mode) -> void:
         U.glyph_icon(option.icon, option.symbol, ink)
 
 
-func _continue() -> void:
-    if _mode == Mode.DEDICATED:
+func _show_plugins(parent: Control) -> Button:
+    _header(parent, "Choose plugins", "You can change these later in Settings → Integrations → Plugins.")
+    if _plugin_records.is_empty():
+        var host := load(PLUGIN_HOST_PATH) as GDScript
+        _plugin_records = host.bundled_definitions()
+        var saved := StartupChoices.read(profile)
+        for id: String in _plugin_records:
+            var value: Variant = saved.get(id)
+            _plugin_choices[id] = value if value is bool else _plugin_records[id].default_enabled
+    var surface := U.sheet(parent, U.WHITE, U.R_CARD, 0, 0)
+    var scroll := U.scroll(surface)
+    scroll.accessibility_name = "Available plugins"
+    U.min_height(scroll, U.EDIT_PAGE)
+    var list := U.col(U.stretch(U.pad(scroll, U.MD, U.MD)), U.MD)
+    var ids := _plugin_records.keys()
+    ids.sort_custom(func(a: String, b: String) -> bool:
+        return _plugin_records[a].manifest.name.naturalnocasecmp_to(_plugin_records[b].manifest.name) < 0)
+    var focus: Button
+    for id: String in ids:
+        var record: Dictionary = _plugin_records[id]
+        var manifest: Dictionary = record.manifest
+        var row := U.row(list, U.MD)
+        var badge_path := "res://assets/badges/" + str(record.badge) + ".svg"
+        var art := U.badge_texture(badge_path) if ResourceLoader.exists(badge_path) else U.glyph_texture(record.badge, U.PINE)
+        U.texture(row, art, U.BADGE)
+        var copy := U.stretch(U.col(row, U.XXS))
+        U.wrap(U.txt(copy, manifest.name, U.BODY, U.INK, U.HEAVY))
+        U.wrap(U.txt(copy, manifest.description, U.SMALL, U.SOFT))
+        var toggle := U.toggle(row, "Enable " + str(manifest.name), _plugin_choices[id], Callable())
+        toggle.name = "SetupPlugin_" + id.validate_node_name()
+        toggle.accessibility_description = manifest.description
+        toggle.pressed.connect(_toggle_plugin.bind(id, toggle))
+        if not focus: focus = toggle
+    var footer := _flow(parent, FlowContainer.ALIGNMENT_END)
+    if not _has_desktop_choice:
+        _action(footer, "Back", _show.bind(Step.CHOOSE), U.FOG, "back")
+    var next := _action(footer, "Continue", _confirm_plugins, U.ACTIVE, "right")
+    return focus if focus else next
+
+
+func _toggle_plugin(id: String, toggle: Button) -> void:
+    _plugin_choices[id] = not _plugin_choices[id]
+    U.set_toggle(toggle, _plugin_choices[id])
+
+
+func _confirm_plugins() -> void:
+    if not StartupChoices.save(profile, _plugin_choices):
+        _message("Puffin Bay couldn’t save your plugin choices. Check that your island folder is writable.")
+        return
+    if _has_desktop_choice:
+        finished.emit()
+    elif _mode == Mode.DEDICATED:
         _show(Step.DEDICATED)
     else:
         _alongside()
@@ -269,6 +336,9 @@ func _check_setup() -> void:
 func _input(event: InputEvent) -> void:
     if not event is InputEventKey or not is_instance_valid(_panel): return
     if _step == Step.DEDICATED and not _back.disabled and event.is_action_pressed("ui_cancel"):
+        get_viewport().set_input_as_handled()
+        _show(Step.PLUGINS)
+    elif _step == Step.PLUGINS and not _has_desktop_choice and event.is_action_pressed("ui_cancel"):
         get_viewport().set_input_as_handled()
         _show(Step.CHOOSE)
     elif _step == Step.CHOOSE:

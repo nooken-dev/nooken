@@ -15,8 +15,8 @@
 override_saved_preferences = false
 
 [game.session]
-# Ask how to install on the first native Linux Wayland launch (true or false).
-# Existing island saves and explicit installer choices skip this prompt. Applies at startup.
+# Show desktop and plugin setup on the first native Linux Wayland launch (true or false).
+# An explicit installer mode skips the desktop choice. Existing islands skip setup. Applies at startup.
 install_prompt_enabled = true
 # Seconds between automatic island saves, from 1 to 600. Saves that come due on a flight wait for landing.
 autosave_seconds = 18.0

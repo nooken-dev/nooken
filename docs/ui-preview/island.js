@@ -139,7 +139,7 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='hud'&&returnToTutorial())return
   if(id==='tutorial'&&!replace){resetTutorial();history.length=0;replace=true}
   if(id!==view)connectionPrompt=computerPrompt=null
-  if(id==='install_choice'&&id!==view){installStep='choose';installMode='alongside';installMessage=''}
+  if(id==='install_choice'&&id!==view){installStep='choose';installMode='alongside';installMessage='';installPlugins={}}
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const active=document.activeElement
   const keyboard=active?.matches(':focus-visible')||active===heading
@@ -214,7 +214,7 @@ function back(keyboard=false){
   }
   if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
   if(view==='install_choice'){
-    if(installStep==='dedicated')commands.installBack()
+    if(installStep==='dedicated'||installStep==='plugins')commands.installBack()
     return
   }
   if(view==='builder'&&builderBack())return

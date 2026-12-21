@@ -12,6 +12,7 @@ const HomeAssistant := preload("res://plugins/bundled/home_assistant/home_assist
 const WorkCorners := preload("res://plugins/bundled/work_corners/work_corners.gd")
 const StarChime := preload("res://plugins/bundled/star_chime.gd")
 const Optional := preload("res://plugins/host/optional.gd")
+const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const Platform := preload("res://desktop/platform.gd")
 const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
@@ -45,16 +46,14 @@ var _status_stack: VBoxContainer
 var _status_labels: Dictionary[String, Label] = {}
 
 
-func setup(controller) -> void:
-    _app = controller
-    if ClassDB.class_exists("PuffinPluginArchive"):
-        _archive = ClassDB.instantiate("PuffinPluginArchive")
-    _records[WATCH] = {"manifest": {"id": WATCH, "name": "Puffin Watch", "version": "1.0.0",
+static func bundled_definitions() -> Dictionary[String, Dictionary]:
+    var records: Dictionary[String, Dictionary] = {}
+    records[WATCH] = {"manifest": {"id": WATCH, "name": "Puffin Watch", "version": "1.0.0",
         "description": "Wear a watch that shows your CPU, memory, and free disk space.",
         "permissions": ["system_metrics", "hud"]}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
-    _records[VISOR] = {"manifest": {"id": VISOR, "name": "VR Headset", "version": "1.0.0",
+    records[VISOR] = {"manifest": {"id": VISOR, "name": "VR Headset", "version": "1.0.0",
         "description": "Wear the headset to see, use, and arrange live app screens on the island.",
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
@@ -62,19 +61,28 @@ func setup(controller) -> void:
     for name: String in ["phone"] + Optional.NAMES:
         var record := Optional.definition(name)
         if record.is_empty(): continue
-        var id: String = record.manifest.id
-        _records[id] = record
-        for kind: String in record.manifest.get("build_items", []):
-            if _app.catalog.has(kind): _app.catalog[kind].plugin = id
-    _records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
+        records[record.manifest.id] = record
+    records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
         "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
-    _records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
+    records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
         "script": HomeAssistant, "badge": "home",
         "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", true)}
-    _records[WorkCorners.ID] = {"manifest": WorkCorners.MANIFEST, "bundled": true, "error": "",
+    records[WorkCorners.ID] = {"manifest": WorkCorners.MANIFEST, "bundled": true, "error": "",
         "script": WorkCorners, "badge": "work", "default_enabled": U.Config.flag("plugins", "work_corners_enabled", true)}
-    _records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
+    records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
         "script": StarChime, "badge": "spark", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", true)}
+    return records
+
+
+func setup(controller) -> void:
+    _app = controller
+    if ClassDB.class_exists("PuffinPluginArchive"):
+        _archive = ClassDB.instantiate("PuffinPluginArchive")
+    _records = bundled_definitions()
+    for id: String in _records:
+        for kind: String in _records[id].manifest.get("build_items", []):
+            if _app.catalog.has(kind): _app.catalog[kind].plugin = id
+    _apply_startup_choices()
     _discover()
     if _archive and not OS.has_feature("web"):
         DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
@@ -449,11 +457,27 @@ func _enabled(id: String) -> bool:
     return not digest.is_empty() and choice == digest
 
 
+func _apply_startup_choices() -> void:
+    var file := StartupChoices.path(_app.db.root)
+    if not FileAccess.file_exists(file): return
+    var initial := StartupChoices.read(_app.db.root)
+    var next := _choices().duplicate()
+    for id in initial:
+        if _records.has(id) and initial[id] is bool and not next.has(id):
+            next[id] = initial[id]
+    if next == _choices() or _save_choices(next):
+        DirAccess.remove_absolute(file)
+
+
 func _save_choice(id: String, choice: Variant) -> bool:
-    var before: Variant = _app.db.settings.get("plugins")
     var next := _choices().duplicate()
     if choice == null: next.erase(id)
     else: next[id] = choice
+    return _save_choices(next)
+
+
+func _save_choices(next: Dictionary) -> bool:
+    var before: Variant = _app.db.settings.get("plugins")
     if next == before: return true
     _app.db.settings.plugins = next
     if _app.db.persist("settings", _app.db.settings): return true
