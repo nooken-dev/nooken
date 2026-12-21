@@ -256,6 +256,8 @@ func _append(more:Button=null):
         list.remove_child(more)
         more.queue_free()
     var until:=mini(results.size(),buttons.size()+CHUNK)
+    var space = app.monitors.workspace if app.feeds.nested else null
+    var keys: Dictionary = space.app_keys.assignments() if space else {}
     for n in range(buttons.size(),until):
         var r:Dictionary=results[n]
         var btn:=U.button(list,"",_open.bind(n),U.CLEAR,U.INK,"",U.LARGE,0,U.R_CONTROL)
@@ -267,7 +269,10 @@ func _append(more:Button=null):
         if r.type=="command":
             U.glyph(row,r.symbol,U.ICON_LG,U.PINE).size_flags_vertical=U.MID
         else:
-            U.texture(row,_symbol(r),U.ICON_LG).size_flags_vertical=U.MID
+            var art := U.texture(row,_symbol(r),U.ICON_LG)
+            art.size_flags_vertical=U.MID
+            if _shortcut_app(r):
+                space.app_keys.bind_icon(art,btn,r.kind,keys.get(r.kind,""))
         var labels:=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(labels)
         U.trim(U.txt(labels,r.title,U.SMALL,U.INK,U.HEAVY))
@@ -324,6 +329,9 @@ func _go(n:int):
 
 func shortcut(e:InputEventKey)->bool:
     if e.meta_pressed or e.alt_pressed:return false
+    if query.has_focus() and selected>=0 and _shortcut_app(results[selected]) and app.monitors.workspace.app_keys.context_event(e):
+        app.monitors.workspace.app_keys.edit(results[selected].kind)
+        return true
     match e.keycode:
         KEY_UP,KEY_DOWN,KEY_PAGEDOWN,KEY_PAGEUP:
             var step:=6 if e.keycode in [KEY_PAGEDOWN,KEY_PAGEUP] else 1
@@ -337,6 +345,10 @@ func shortcut(e:InputEventKey)->bool:
         _:
             return false
     return true
+
+
+func _shortcut_app(item: Dictionary) -> bool:
+    return app.feeds.nested and item.type in ["launcher","window"] and Index.Apps.available(item.kind)
 
 
 func _name_result(n:=-1):

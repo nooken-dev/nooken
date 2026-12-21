@@ -777,6 +777,13 @@ super_key = "windows"
 # Ctrl + left Alt alias on the WSLg/Windows launcher path. auto uses the saved choice or the platform default. on and off force it.
 ctrl_alt_alias = "auto"
 
+[input.app_shortcuts]
+# Default launch letters for Linux app registry IDs. Leave empty to assign no letters.
+# Each entry uses an app ID and one letter A–Z. Example: [{ app = "firefox", key = "F" }].
+# Changes apply on save. Profile assignments and removals win over these defaults.
+# Letters work on the desktop or with an app icon focused.
+defaults = []
+
 [input.shortcuts]
 # Native Linux action defaults. Use Key or Modifier+Key, for example "Super+Shift+B".
 # Super is the logical modifier above. Ctrl, Alt and Shift are also supported. Name keys as Godot does, such as Escape, PageUp and Equal.

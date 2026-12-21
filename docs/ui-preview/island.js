@@ -166,7 +166,7 @@ function go(id,replace=false,keyboardActivation=false){
   }
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
-  if(!closed&&keyboard&&!['launcher','app_library','keys','window_name'].includes(id)){
+  if(!closed&&keyboard&&!['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)){
     const initial=editHudFromSettings?content.querySelector('.hud-edit-page [data-set^="corner:"][aria-pressed="true"]'):
       id==='index'?content.querySelector('[data-filter]'):heading
     initial?.focus({preventScroll:true})
@@ -228,7 +228,7 @@ function back(keyboard=false){
   if(settingsParent&&!restoreSettingsFocus)return
   const matches=b=>state.origin&&!b.disabled&&(b.dataset.go===state.origin||b.dataset.act===state.origin)&&b.getClientRects().length
   const source=[...content.querySelectorAll('[data-go],[data-act]')].find(matches)||all('[data-go],[data-act]').find(matches)
-  if(!['launcher','app_library','keys','window_name'].includes(view))
+  if(!['launcher','app_library','app_key_shortcut','keys','window_name'].includes(view))
     (source||(!closed?heading:null))?.focus({preventScroll:true})
   if(settingsParent&&source)source.scrollIntoView({block:'nearest'})
 }
@@ -344,7 +344,7 @@ function layout(){
   body.style.setProperty('--camera-magnification',id==='camera'?cameraScale(values.lens):1)
   applyCameraPan()
   if(closed&&!guide&&id==='hud'&&held>=0&&!pockets[held])held=-1
-  const behind=['launcher','app_library','keys','window_name'].includes(id)?history.at(-1)?.view:''
+  const behind=['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)?history.at(-1)?.view:''
   const desktop=behind==='desktop'||['browser','editor','t3'].includes(behind)
   const shortcutIsland=id==='keys'&&!desktop
   const dockPreview=id==='dock_settings'
@@ -449,6 +449,7 @@ function layout(){
   if(id==='launcher')setupLauncher()
   if(id==='keys')setupKeyboardShortcuts()
   if(id==='window_name')setupWindowName()
+  if(id==='app_key_shortcut')setupAppKeyEditor()
   libraryResize?.disconnect()
   if(id==='app_library')setupAppLibrary()
   if(['hud','hud_shortcuts','phone'].includes(id)||shortcutIsland)refreshClock()

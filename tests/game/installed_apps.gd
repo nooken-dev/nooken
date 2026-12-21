@@ -28,6 +28,41 @@ func type_word(word: String) -> void:
             root.push_input(key,true)
             await process_frame
 
+func launch_letter() -> bool:
+    fixture("letter-calculator","Letter Calculator","/usr/bin/galculator")
+    library.refresh()
+    if not await finished_scan(): return false
+    var entry := Apps.matches("letter calculator")
+    if entry.size() != 1:
+        check(false,"The test calculator is available for a launch letter")
+        return false
+    var kind: String = entry[0][0]
+    await type_word("letter")
+    await keyboard(KEY_F10,false,true)
+    var field: LineEdit = game.ui.overlay.find_child("AppShortcutLetter",true,false)
+    if not field:
+        check(false,"Shift + F10 opens the shortcut editor for an installed app")
+        return false
+    field.text = "P"
+    field.text_changed.emit(field.text)
+    await keyboard(KEY_ENTER)
+    await pause(.3)
+    check(game.mode == "app_library" and library._query.text == "letter","Saving the app letter preserves the search")
+    await type_word("p")
+    check(game.mode == "app_library" and library._query.text == "letterp","Assigned letters still type in search")
+    await keyboard(KEY_BACKSPACE)
+    library._cards.front().grab_focus()
+    await keyboard(KEY_P)
+    var id := await ready_slot(kind,"shore")
+    if id < 0: return false
+    var task: Node = space.dock.find_child("Window"+str(id),true,false)
+    check(task and task.find_child("AppShortcutBadge",true,false),"The same launch letter appears on the running app")
+    feeds.close_app(id)
+    DirAccess.remove_absolute(desktops.path_join("letter-calculator.desktop"))
+    await pause(.45)
+    game.open("app_library",{"owner":"shore"})
+    return await finished_scan()
+
 func manual_shortcut() -> bool:
     # Use the test computer's file picker and a real, already installed
     # program. A shortcut must only ever affect this scratch data home.
@@ -232,6 +267,7 @@ func run_desks():
     if not await finished_scan():return
     check(game.mode == "app_library" and library._owner == "shore","All apps belongs to the selected desk")
     await shot("apps")
+    if not await launch_letter(): return
     if not await manual_shortcut(): return
     space.set_browser("shore","chrome")
     check(space.browser("shore") == "chrome" and space.browser("") == "firefox","Browser preference stays with one desk")

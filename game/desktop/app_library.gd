@@ -153,6 +153,9 @@ func present(params: Dictionary) -> void:
     _columns = _view_columns()
     _scroll.resized.connect(_resize_results)
     _find(_query.text)
+    var previous: String = params.get("selected_app","")
+    if previous:
+        _select(maxi(0,_results.find_custom(func(entry): return entry[0] == previous)))
     _query.grab_focus()
     _query.caret_column = _query.text.length()
     refresh()
@@ -209,6 +212,7 @@ func _status() -> void:
     if is_instance_valid(_empty): _empty.text = "Checking for apps…" if pending else "No matching apps"
 
 func _find(query: String, preserve := false) -> void:
+    app.args.query = query
     var old: String = _results[_selected][0] if preserve and _results else ""
     _results = Apps.matches(query)
     _selected = maxi(0,_results.find_custom(func(entry):return entry[0]==old)) if old else 0
@@ -220,6 +224,7 @@ func _draw_page() -> void:
     _empty = null
     var page := _page_size()
     var first := _selected - _selected % page
+    var keys: Dictionary = space.app_keys.assignments()
     _grid.columns = _columns if _results else 1
     if not _results:
         var empty := U.col(U.sheet(_grid,U.WHITE,U.R_CARD,U.LG,U.XL),U.SM,BoxContainer.ALIGNMENT_CENTER)
@@ -228,7 +233,7 @@ func _draw_page() -> void:
         _empty = U.wrap(U.txt(empty,"",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
         U.wrap(U.txt(empty,"Try a different name or keyword.",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     for i in range(first,mini(first + page,_results.size())):
-        _cards.append(_app_button(_results[i],i))
+        _cards.append(_app_button(_results[i],i,keys.get(_results[i][0],"")))
     if _cards and _cards.size() < _columns:
         for _i in range(_columns - _cards.size()): U.stretch(U.gap(_grid,U.HAIR,U.HAIR))
     _scroll.scroll_vertical = 0
@@ -236,7 +241,7 @@ func _draw_page() -> void:
     _status()
     _reveal()
 
-func _app_button(entry: Array, index: int) -> Button:
+func _app_button(entry: Array, index: int, key: String) -> Button:
     var kind: String = entry[0]
     var title := Apps.display_name(kind)
     var opened := "%d open" % _live[kind] if _live.has(kind) else ""
@@ -251,7 +256,9 @@ func _app_button(entry: Array, index: int) -> Button:
     var content: BoxContainer = U.row(button,U.MD) if list else U.col(button,U.XS,BoxContainer.ALIGNMENT_CENTER)
     content.name = "Content"
     U.fill(content,U.MD if list else U.SNUG)
-    U.texture(content,app.ui.badge(entry[2]),U.ICON_XL).size_flags_horizontal = U.MID
+    var art := U.texture(content,app.ui.badge(entry[2]),U.ICON_XL)
+    art.size_flags_horizontal = U.MID
+    space.app_keys.bind_icon(art,button,kind,key)
     var align := HORIZONTAL_ALIGNMENT_LEFT if list else HORIZONTAL_ALIGNMENT_CENTER
     U.trim(U.txt(content,title,U.SMALL,U.INK,U.HEAVY,align)).name = "Caption"
     U.txt(content,opened,U.MICRO,U.SOFT,U.STRONG,align).name = "Status"
@@ -261,6 +268,7 @@ func _app_button(entry: Array, index: int) -> Button:
     return button
 
 func _highlight() -> void:
+    if _results: app.args.selected_app = _results[_selected][0]
     var choice := _selected % _page_size()
     for i in _cards.size():
         var selected := choice == i
@@ -295,6 +303,9 @@ func _page(by: int) -> void:
     if next >= 0 and next < _results.size(): _select(next)
 
 func shortcut(event: InputEventKey) -> bool:
+    if _query.has_focus() and _results and space.app_keys.context_event(event):
+        space.app_keys.edit(_results[_selected][0])
+        return true
     match event.keycode:
         KEY_UP,KEY_DOWN:
             if not _query.has_focus(): return false

@@ -95,12 +95,14 @@ function dockButton(id,title='',art='',kind=''){
 function dockTask(island){
   const sample=deskWindow()
   const active=!island&&visibleDeskWindow(),minimized=sample.state==='minimized'
-  const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+deskTaskName()+' · '+workspaceDescription(sample.workspace)
+  const id=dockTaskApp()
+  const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+deskTaskName()+' · '+workspaceDescription(sample.workspace)+appKeyTip(id)
   return `<button type="button" class="dock-control dock-task" data-dock="${esc(deskTask())}" data-window-task
     aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
-    ${badge(shortcutIcon(deskTask()))}<span class="dock-label">${esc(deskTaskName())}</span>
+    ${appIconWithKey(badge(shortcutIcon(deskTask())),id)}<span class="dock-label">${esc(deskTaskName())}</span>
     ${sample.workspace!==workspaceNumber()?`<small class="dock-window-workspace">${sample.workspace}</small>`:''}</button>`
 }
+const dockTaskApp=()=>deskTask()==='browser'?'chrome':deskTask()
 
 function appDock(editing=false,island=view==='hud'){
   if(!values.showDock&&!editing)return ''
@@ -249,8 +251,15 @@ function dockWindowMenu(button){
     [maximized?'Restore layout':'Maximize',maximized?'collapse':'full',maximized?'open':'maximized',desktopKeyLabel('maximize')],
     ['Minimize','minus','minimized',desktopKeyLabel('minimize')],['View on the island','island','visit','']]
   items.push(['Close app','close','closed',desktopKeyLabel('close')])
+  items.push(['App keyboard shortcut','keyboard','shortcut',appKey(dockTaskApp())])
   openOptions(button,'Window actions',items.map(([label])=>label),-1,
-    index=>changeDeskWindow(items[index][2]),items.map(([,symbol])=>icon(symbol)))
+    index=>{
+      const action=items[index][2]
+      if(action==='shortcut'){
+        const id=dockTaskApp()
+        editAppKey(id,id==='chrome'?'Google Chrome':name(deskTask()),gameData.launcher.badges[id]||shortcutIcon(deskTask()))
+      }else changeDeskWindow(action)
+    },items.map(([,symbol])=>icon(symbol)))
   if(flyout!==optionList)return
   optionList.querySelectorAll('[role=option]').forEach((row,index)=>{
     const shortcut=items[index][3]
@@ -279,6 +288,13 @@ world.addEventListener('keydown',event=>{
   if(!task||!(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'))return
   event.preventDefault()
   dockWindowMenu(task)
+})
+document.addEventListener('keydown',event=>{
+  if(event.defaultPrevented||view!=='desktop'||flyout||modal.open||event.target.closest?.('input,textarea,[contenteditable],.desktop-window'))return
+  const id=appForKey(event)
+  if(!id)return
+  event.preventDefault()
+  if(!restoreSampleApp(id))showDemo(launcherEntries().find(item=>item.app===id)?.label||id)
 })
 world.addEventListener('pointermove',event=>{
   const dock=world.querySelector('.app-dock.auto-hide')

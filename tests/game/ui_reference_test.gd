@@ -83,12 +83,45 @@ func _app_library() -> void:
         check(wide_columns > 1 and overlay.get_global_rect().encloses(_find("AppLibrary").get_global_rect()),
             "The app grid fits the full canvas in " + appearance)
         await _snap("app-grid-"+appearance)
+        var card: Button = library._cards.front()
+        var kind: String = card.get_meta("app_id")
+        check(not card.find_child("AppShortcutBadge",true,false),"Unassigned app icons have no shortcut badge")
+        await hit(card.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+        await create_timer(.3).timeout
+        var field := _find("AppShortcutLetter") as LineEdit
+        if not field:
+            check(false,"Right-click on an app opens its shortcut editor")
+            break
+        check(game.args.kind == kind and field.has_focus(),"Shortcut editor opens for the right-clicked app")
+        await _snap("app-shortcut-"+appearance)
+        field.text = "J"
+        field.text_changed.emit(field.text)
+        await keyboard(KEY_ENTER)
+        await create_timer(.3).timeout
+        var returned := _find("App_"+kind)
+        var badge := returned.find_child("AppShortcutBadge",true,false) if returned else null
+        check(game.mode == "app_library" and badge and badge.get_child(0).text == "J",
+            "Saving a letter returns to All apps and adds the badge immediately")
+        check(db.settings.get("app_key_shortcuts",{}).get(kind) == "J","The launch letter is stored by app ID")
+        grid = _find("InstalledApps") as GridContainer
         overlay.size = Vector2(390,580)
         await process_frame
         await process_frame
         check(grid.columns >= 1 and grid.columns < wide_columns and overlay.get_global_rect().encloses(_find("AppLibrary").get_global_rect()),
             "App tiles reflow within the narrow canvas in " + appearance)
         await _snap("app-grid-narrow-"+appearance)
+        var narrow_card: Button = library._cards.front()
+        await hit(narrow_card.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+        await create_timer(.3).timeout
+        var shortcut := _find("AppKeyShortcut")
+        check(shortcut and overlay.get_global_rect().encloses(shortcut.get_global_rect()),
+            "The shortcut editor fits the narrow canvas in " + appearance)
+        await _snap("app-shortcut-narrow-"+appearance)
+        if not await _press("RemoveAppShortcut"): break
+        await create_timer(.3).timeout
+        check(not _find("AppShortcutBadge"),"Remove clears the letter badge")
+        query = _find("SearchApps") as LineEdit
+        grid = _find("InstalledApps") as GridContainer
         query.text = "browser"
         query.text_changed.emit(query.text)
         var result: Array = library._results.duplicate()

@@ -21,6 +21,7 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
         var space = app.monitors.workspace
         var owner: String = space.sessions.for_desk(computer_id) if computer_id else space.sessions.portable(key)
         var web := Apps.choice(space.browser(owner))
+        var keys: Dictionary = space.app_keys.assignments()
         for entry in [[web[0],"Browser"],["t3","T3"],["editor","Code"],["terminal","Terminal"],["codex","Codex"],["opencode","OpenCode"],["claude","Claude"]]:
             var item := Apps.choice(entry[0])
             var title: String = "Claude" if item[0]=="claude" else item[1]
@@ -29,6 +30,7 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
             tile.name = "Desk"+entry[1]
             tile.tooltip_text = "Open or resume "+title+" on "+app.monitors.workspace.title(owner)
             if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+space.sessions.folder(owner)
+            space.app_keys.bind_icon(tile.get_node("TileContent/AppArt"),tile,item[0],keys.get(item[0],""))
         return
     if OS.get_name()=="macOS":
         var claude:=Layout.app_tile(row,"Claude",ui.badge("claude"),app.open_project.bind(key,"claude"),compact)

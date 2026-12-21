@@ -2,6 +2,73 @@
 const launcherHistory=new Map([['t3',[4,Date.now()]],['chrome',[2,Date.now()]],['editor',[1,Date.now()]]])
 const launcherRoutes={grid:'app_library',focus:'focus_mode',files:'drawer',firefox:'browser',chrome:'browser',
   nautilus:'drawer',claude:'codex',claude_chat:'chats',opencode:'t3'}
+const appKeyStore='puffin-bay.app-launch-letters'
+const appLaunchLetters=new Map()
+let shortcutApp={id:'firefox',title:'Firefox',art:'firefox'}
+const appShortcutHelp='Right-click or Shift + F10 for keyboard shortcut'
+try{
+  for(const [id,key] of Object.entries(JSON.parse(localStorage.getItem(appKeyStore)||'{}')))
+    if(/^[A-Z]$/.test(key))appLaunchLetters.set(id,key)
+}catch{}
+const appKey=id=>appLaunchLetters.get(id)||''
+const appKeyTip=id=>appKey(id)?' · Launch shortcut '+appKey(id):''
+const appIconWithKey=(art,id)=>`<span class="app-key-art">${art}${appKey(id)?`<kbd aria-hidden="true">${esc(appKey(id))}</kbd>`:''}</span>`
+const appContextKey=e=>e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'
+const appForKey=e=>!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&/^[a-z]$/i.test(e.key)
+  ?[...appLaunchLetters].find(([,key])=>key===e.key.toUpperCase())?.[0]:undefined
+
+function editAppKey(id,title,art){
+  shortcutApp={id,title,art}
+  go('app_key_shortcut')
+}
+document.addEventListener('contextmenu',event=>{
+  const app=event.target.closest('[data-desk-app]')
+  if(!app)return
+  event.preventDefault()
+  editAppKey(app.dataset.deskApp,app.dataset.deskTitle,app.dataset.deskArt)
+})
+document.addEventListener('keydown',event=>{
+  const app=event.target.closest?.('[data-desk-app]')
+  if(!app||event.defaultPrevented)return
+  if(appContextKey(event)){
+    event.preventDefault()
+    editAppKey(app.dataset.deskApp,app.dataset.deskTitle,app.dataset.deskArt)
+  }else{
+    const id=appForKey(event)
+    if(!id)return
+    event.preventDefault()
+    const tile=content.querySelector(`[data-desk-app="${CSS.escape(id)}"]`)
+    if(tile)tile.click()
+    else if(!restoreSampleApp(id))showDemo(launcherEntries().find(item=>item.app===id)?.label||id)
+  }
+})
+function saveAppKey(key){
+  if(key)appLaunchLetters.set(shortcutApp.id,key)
+  else appLaunchLetters.delete(shortcutApp.id)
+  try{localStorage.setItem(appKeyStore,JSON.stringify(Object.fromEntries(appLaunchLetters)))}catch{}
+  back()
+}
+function setupAppKeyEditor(){
+  const field=$('#app-shortcut-letter'),status=$('#app-shortcut-status'),save=$('[data-save-app-key]')
+  const key=()=>field.value.trim().toUpperCase()
+  function validate(){
+    const valid=/^[A-Z]$/.test(key())
+    const owner=[...appLaunchLetters].find(([id,letter])=>letter===key()&&id!==shortcutApp.id)?.[0]
+    const title=launcherEntries().find(item=>item.app===owner)?.label||owner
+    status.textContent=owner?`${key()} is already assigned to ${title}.`:field.value&&!valid?'Enter one letter from A to Z.':''
+    status.hidden=!status.textContent
+    save.disabled=!valid||!!owner
+  }
+  field.oninput=validate
+  field.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing&&!save.disabled){e.preventDefault();save.click()}
+  }
+  save.onclick=()=>saveAppKey(key())
+  $('[data-remove-app-key]')?.addEventListener('click',()=>saveAppKey(''))
+  validate()
+  field.focus({preventScroll:true})
+  field.select()
+}
 
 function launcherDesktop(from){
   if(from==='desktop')return desktopHUD()
@@ -11,7 +78,7 @@ function launcherDesktop(from){
 }
 
 $('main').addEventListener('click',event=>{
-  if(['launcher','app_library','keys'].includes(view)&&event.target===event.currentTarget)back()
+  if(['launcher','app_library','app_key_shortcut','keys'].includes(view)&&event.target===event.currentTarget)back()
 })
 
 function launcherWeight(id){
@@ -183,12 +250,14 @@ function setupLauncher(text='',category='All',selection=0){
     visitButton.hidden=!item?.visit
   }
   function drawResults(){
-    const rows=results.slice(0,limit).map(({label,art,symbol,tag,detail,action,open,visit},i)=>
-      `<div class="launcher-result"><button id="launch-${i}" role="option" tabindex="-1" data-tooltip="${esc(label+'\n'+detail)}" aria-label="${esc((action||'Open')+' '+label+' · '+detail+' · '+tag)}" aria-posinset="${i+1}" aria-setsize="${results.length}">
-        ${art?badge(art):glyph(symbol||'grid')}<span><b>${esc(label)}</b><em>${esc(detail)}</em></span><small data-launcher-tag="${esc(tag)}">${esc(tag)}</small></button>
+    const rows=results.slice(0,limit).map(({label,art,symbol,tag,detail,action,open,visit,app},i)=>{
+      const editable=app&&!app.startsWith('tool:'),image=art?badge(art):glyph(symbol||'grid')
+      const shortcut=editable?appKeyTip(app):''
+      return `<div class="launcher-result"><button id="launch-${i}" role="option" tabindex="-1" data-tooltip="${esc(label+'\n'+detail+shortcut+(editable?'\n'+appShortcutHelp:''))}" aria-label="${esc((action||'Open')+' '+label+' · '+detail+' · '+tag+shortcut)}" aria-posinset="${i+1}" aria-setsize="${results.length}">
+        ${editable?appIconWithKey(image,app):image}<span class="launcher-copy"><b>${esc(label)}</b><em>${esc(detail)}</em></span><small data-launcher-tag="${esc(tag)}">${esc(tag)}</small></button>
         ${open?`<button class="round launcher-result-action" data-go="window_name" aria-label="Name ${esc(label)}">${icon('edit')}</button>`:''}
         ${visit?`<button class="round launcher-result-action" data-go="hud" aria-label="Visit ${esc(label)}">${icon('location')}</button>`:''}</div>`
-    ).join('')
+    }).join('')
     list.innerHTML=(rows||hint('No matches. Try a shorter name or another filter.'))+
       (results.length>limit?button('More results','data-launcher-more','down'):'')
   }
@@ -236,8 +305,28 @@ function setupLauncher(text='',category='All',selection=0){
       query.focus({preventScroll:true})
     }
   }
+  function edit(item,e){
+    if(!item?.app||item.app.startsWith('tool:'))return
+    e.preventDefault()
+    editAppKey(item.app,item.appName||item.label,item.art)
+  }
+  list.oncontextmenu=e=>{
+    const option=e.target.closest('[role=option]')
+    if(option)edit(results[Number(option.getAttribute('aria-posinset'))-1],e)
+  }
+  list.onkeydown=e=>{
+    const option=e.target.closest('[role=option]')
+    if(!option)return
+    if(appContextKey(e))edit(results[Number(option.getAttribute('aria-posinset'))-1],e)
+    else{
+      const id=appForKey(e)
+      const item=id&&entries.find(item=>item.app===id)
+      if(item){e.preventDefault();open(item)}
+    }
+  }
   query.onkeydown=e=>{
     if(e.isComposing||e.altKey||e.metaKey)return
+    if(appContextKey(e)){edit(results[selected],e);return}
     if(e.ctrlKey){
       if(e.key==='Enter'){
         e.preventDefault()
@@ -333,9 +422,9 @@ function setupAppLibrary(text='',selection=0){
     list.dataset.layout=libraryView
     list.style.setProperty('--app-columns',columns)
     list.innerHTML=results.slice(first,first+page).map(([id,title,art],i)=>{
-      const label=title+(id===running?' · 1 open':'')
+      const label=title+(id===running?' · 1 open':'')+appKeyTip(id)
       return `<button class="chunk library-app" id="library-app-${i+first}" data-index="${i+first}" role="option"
-        aria-label="${esc(label)}" data-tooltip="${esc(label)}">${art?badge(art):glyph('grid')}<b>${esc(title)}</b>
+        aria-label="${esc(label)}" data-tooltip="${esc(label+'\n'+appShortcutHelp)}">${appIconWithKey(art?badge(art):glyph('grid'),id)}<b>${esc(title)}</b>
         <small>${id===running?'1 open':''}</small></button>`
     }).join('')||`<div class="library-empty">${icon('find')}<b>${refresh.disabled?'Checking for apps…':'No matching apps'}</b><span>Try a different name or keyword.</span></div>`
     scroll.scrollTop=0
@@ -365,9 +454,9 @@ function setupAppLibrary(text='',selection=0){
     const index=selected-selected%page+page*step
     if(index>=0&&index<results.length){select(index);query.focus({preventScroll:true})}
   }
-  function open(index,fresh=false){
-    if(!results[index])return
-    const [id,title]=results[index],target=launcherRoutes[id]||id
+  function open(entry,fresh=false){
+    if(!entry)return
+    const [id,title]=entry,target=launcherRoutes[id]||id
     launcherHistory.set(id,[launcherWeight(id)+1,Date.now()])
     if(!fresh&&restoreSampleApp(id))return
     if(screens.has(target))go(target)
@@ -395,7 +484,7 @@ function setupAppLibrary(text='',selection=0){
   clear.onclick=()=>{query.value='';find();query.focus()}
   prev.onclick=()=>turnPage(-1)
   next.onclick=()=>turnPage(1)
-  newWindow.onclick=()=>open(selected,true)
+  newWindow.onclick=()=>open(results[selected],true)
   refresh.onclick=()=>{
     refresh.disabled=true
     if(!results.length)draw()
@@ -404,7 +493,17 @@ function setupAppLibrary(text='',selection=0){
   }
   list.onclick=e=>{
     const option=e.target.closest('[role=option]')
-    if(option)open(Number(option.dataset.index))
+    if(option)open(results[Number(option.dataset.index)])
+  }
+  function edit(index,e){
+    if(!results[index])return
+    e.preventDefault()
+    const [id,title,art]=results[index]
+    editAppKey(id,title,art)
+  }
+  list.oncontextmenu=e=>{
+    const option=e.target.closest('[role=option]')
+    if(option)edit(Number(option.dataset.index),e)
   }
   list.onfocusin=e=>{
     if(!e.target.matches('[role=option]'))return
@@ -415,10 +514,14 @@ function setupAppLibrary(text='',selection=0){
     if(e.isComposing||e.ctrlKey||e.metaKey)return
     const step={ArrowUp:-columns,ArrowDown:columns,ArrowLeft:-1,ArrowRight:1}[e.key]
     const horizontal=['ArrowLeft','ArrowRight'].includes(e.key)
-    if(e.key==='F5'){if(!e.repeat)refresh.click()}
+    const option=e.target.closest('[role=option]')
+    const shortcut=option&&installed.find(([id])=>id===appForKey(e))
+    if(appContextKey(e))edit(option?Number(option.dataset.index):selected,e)
+    else if(shortcut)open(shortcut)
+    else if(e.key==='F5'){if(!e.repeat)refresh.click()}
     else if(e.key==='PageUp'||e.key==='PageDown')turnPage(e.key==='PageUp'?-1:1)
     else if(e.target!==query)return
-    else if(e.key==='Enter'){if(!e.repeat)open(selected,e.shiftKey)}
+    else if(e.key==='Enter'){if(!e.repeat)open(results[selected],e.shiftKey)}
     else if(step&&(!horizontal||libraryView==='grid'&&(!query.value||e.altKey)))select(selected+step)
     else return
     e.preventDefault()
