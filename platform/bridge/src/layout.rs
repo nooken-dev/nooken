@@ -18,10 +18,12 @@ use std::{
 struct Spec {
     name: String,
     size: [f32; 3],
+    locations: Vec<Location>,
     collision: Option<[f32; 2]>,
     accept: Vec<String>,
     capacity: usize,
     segment: bool,
+    stroke: Option<String>,
     roof: bool,
     paint: bool,
     yard: bool,
@@ -34,6 +36,28 @@ struct Spec {
     surface: bool,
     shelves: Option<Shelves>,
     placement: placement::Rule,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum Location {
+    Island,
+    Office,
+}
+
+fn office(area: &str) -> bool {
+    // '@' is not valid in saved object IDs. Existing houses named "office"
+    // still resolve to their own interiors.
+    matches!(area, "@office" | "@office_annex")
+}
+
+impl Spec {
+    // Untagged pieces are shared. Cottage interiors belong to Island too.
+    fn supports(&self, area: &str) -> bool {
+        let location = if office(area) { Location::Office } else { Location::Island };
+
+        self.locations.is_empty() || self.locations.contains(&location)
+    }
 }
 
 #[derive(Deserialize)]
@@ -161,6 +185,11 @@ impl Item {
         if self.packed { &PARCEL } else { self.spec() }
     }
 
+    // A replacement kind has not yet passed catalog validation.
+    fn stroke(&self) -> &str {
+        ITEMS.get(&self.kind).and_then(|spec| spec.stroke.as_deref()).unwrap_or(&self.kind)
+    }
+
     fn dimensions(&self) -> [f32; 3] {
         if self.packed {
             PARCEL.size
@@ -224,6 +253,7 @@ impl Item {
     fn room_wall(&self, limits: Vec2) -> bool {
         let n = self.bounds(true).axes.y_axis;
         let width = self.spec().size[0] * 0.5;
+        let clears = |position: f32, lo: f32, hi: f32| position + width <= lo + 0.02 || position - width >= hi - 0.02;
 
         if outdoors(&self.area) || self.y < 0.38 || self.y + self.spec().size[2] > 2.641 {
             return false;
@@ -235,20 +265,30 @@ impl Item {
                 return false;
             }
 
-            // The back wall has two bay windows. Leave the exit clear in front.
-            if n.y > 0. {
-                (self.x.abs() - 3.).abs() >= width + 0.98
-            } else {
-                self.x.abs() >= width + 1.02
+            if n.y < 0. {
+                return self.x.abs() >= width + 1.02;
             }
+
+            // Glass runs match plugins/office/godot/interior.gd on both levels.
+            if office(&self.area) {
+                return clears(self.x, -6., 6.) && clears(self.x.abs(), 8., 14.);
+            }
+
+            (self.x.abs() - 3.).abs() >= width + 0.98
 
         } else if n.y.abs() < 0.001 {
 
+            if (self.x + n.x * (limits.x - 0.051)).abs() >= 0.008 || self.z.abs() + width > limits.y - 0.02 {
+                return false;
+            }
+
+            if office(&self.area) {
+                return clears(self.z, -10., -6.) && clears(self.z, -4., 2.);
+            }
+
             let opening = if limits.y as i32 % 2 == 0 { 2. } else { 1. };
 
-            (self.x + n.x * (limits.x - 0.051)).abs() < 0.008
-                && self.z.abs() + width <= limits.y - 0.02
-                && self.z.abs() >= opening + width - 0.02
+            self.z.abs() >= opening + width - 0.02
 
         } else {
             false
@@ -490,13 +530,18 @@ fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
         return false;
     };
 
+    let Some(kind) = tile["kind"].as_str() else {
+        return false;
+    };
+
     cell.cmpge(-limits.as_ivec2()).all()
         && cell.cmplt(limits.as_ivec2()).all()
+        && ITEMS.get(kind).is_some_and(|spec| spec.paint && spec.supports(area))
         && tile["style"].as_f64().is_some_and(|v| {
             v.fract() == 0.
-                && match tile["kind"].as_str() {
-                    Some("path" | "floor") => (0.0..=15.0).contains(&v),
-                    Some("water" | "meadow") => outdoors(area) && (0.0..=5.0).contains(&v),
+                && match kind {
+                    "path" | "floor" => (0.0..=15.0).contains(&v),
+                    "water" | "meadow" => outdoors(area) && (0.0..=5.0).contains(&v),
                     _ => false,
                 }
         })
@@ -508,6 +553,10 @@ impl Land {
             return Some(Vec2::new(19., 15.));
         }
 
+        if office(area) {
+            return Some(Vec2::new(16., 12.));
+        }
+
         let house = self.objects.get(area)?;
 
         if !ITEMS.get(&house.kind)?.room {
@@ -515,6 +564,24 @@ impl Land {
         }
 
         Some(as_vec(house.limits()))
+    }
+
+    // Resolve a mounted or stored item's actual floor, even when a patch moves
+    // only the support. Pockets and the locker have no fixed location.
+    fn check_location(&self, item: &Item, container: &Item) -> Result<(), String> {
+        let spec = item.spec();
+
+        if spec.locations.is_empty() {
+            return Ok(());
+        }
+
+        let anchor = self.objects.get(&container.on).unwrap_or(container);
+
+        if !spec.supports(&anchor.area) {
+            return Err(format!("{} cannot be placed in this location.", item.label()));
+        }
+
+        Ok(())
     }
 
     fn validate(&self, changed: Option<&HashSet<String>>) -> Result<(), String> {
@@ -530,6 +597,7 @@ impl Land {
 
         let mut slots = HashSet::new();
         let mut groups = BTreeMap::new();
+        let mut destinations = BTreeMap::new();
 
         #[derive(Default)]
         struct Space<'a> {
@@ -645,9 +713,27 @@ impl Land {
                     return Err("Use fewer nested containers.".into());
                 }
 
+                if cursor.holder.is_empty() {
+                    self.check_location(o, cursor)?;
+                } else if !cursor.group.is_empty() && !spec.locations.is_empty() {
+
+                    // A packed group travels together. If the intersection is
+                    // empty, the whole group would be hidden at every stop.
+                    let allowed = destinations.entry(&cursor.group).or_insert_with(|| spec.locations.clone());
+
+                    allowed.retain(|location| spec.locations.contains(location));
+
+                    if allowed.is_empty() {
+                        return Err("These pieces share no compatible location. Ungroup them first.".into());
+                    }
+
+                }
+
                 continue;
 
             }
+
+            self.check_location(o, o)?;
 
             if !o.on.is_empty() {
 
@@ -1003,7 +1089,7 @@ impl Layout {
                 // Refit an existing opening in place. The spatial validator
                 // still checks occupied faces, the avatar and all attachments.
                 let refit = matches!(
-                    (old.kind.as_str(), item.kind.as_str()),
+                    (old.stroke(), item.stroke()),
                     ("wall" | "door" | "window" | "arch", "wall" | "door" | "window" | "arch") | ("fence" | "gate", "fence" | "gate")
                 );
 
@@ -1562,6 +1648,22 @@ mod tests {
         for kind in ["fence", "gate", "fence"] {
             commit(&mut l, root, json!({"put":[{"id":"gate","kind":kind,"x":3}]})).unwrap();
         }
+
+        for kind in [
+            "wall",
+            "office_divider",
+            "door",
+            "office_divider",
+            "window",
+            "office_divider",
+            "arch",
+        ] {
+            commit(&mut l, root, json!({"put":[{"id":"glass","kind":kind,"area":"@office"}]})).unwrap();
+        }
+
+        let island = json!({"put":[{"id":"panel","kind":"office_divider"}]});
+
+        assert!(commit(&mut l, root, island).unwrap_err().contains("location"));
     }
 
     #[test]
@@ -1596,6 +1698,93 @@ mod tests {
         let mut other = Layout::default();
 
         assert_eq!(other.read(root).unwrap()["islands"][a]["name"], "Cedar Point");
+    }
+
+    #[test]
+    fn office_floors_walk_and_save_independently() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+        let mut door = json!({"id":"entry","kind":"door","area":"@office"});
+
+        commit(
+            &mut l,
+            root,
+            json!({"put":[door,{"id":"lift","kind":"office_elevator","area":"@office_annex","x":5},{"id":"pine","kind":"fir"}],
+                "tiles":{"@office_annex:-16:11":{"kind":"floor","style":2}}}),
+        )
+        .unwrap();
+
+        for area in ["@office", "@office_annex"] {
+
+            assert!(l.home_plots(area, Vec2::ZERO, 0.).is_empty());
+            assert!(l.can_stand(area, Vec2::new(-15.6, 11.6), 0.366));
+            assert!(!l.can_stand(area, Vec2::new(-15.7, 11.6), 0.366));
+            assert!(!l.can_stand(area, Vec2::new(15.6, 11.7), 0.366));
+
+            let edge = l.walk(area, Vec2::new(15., 11.), Vec2::splat(3.), 0.366);
+
+            assert!(edge.abs_diff_eq(Vec2::new(15.634, 11.634), 0.001));
+
+            let exit = Vec2::new(0., 12.);
+
+            l.request_approach(area, Vec2::new(0., 7.), "@exit", exit, 0.366, vec![]);
+
+            let route = l.poll_path().unwrap();
+
+            assert!(l.in_reach(area, *route.last().unwrap(), "@exit", exit));
+
+            let block_exit = json!({"put":[{"id":"box","kind":"case","area":area,"z":11.25}]});
+
+            assert!(commit(&mut l, root, block_exit).unwrap_err().contains("room exit"));
+
+        }
+
+        let cross = |l: &Layout| l.walk("@office", Vec2::Y, Vec2::NEG_Y * 2., 0.366).y;
+
+        assert!(cross(&l) > 0.);
+        assert!(l.can_stand("@office_annex", Vec2::ZERO, 0.366));
+        assert!(!l.can_stand("@office_annex", Vec2::new(5., 0.), 0.366));
+
+        door["open"] = json!(true);
+        commit(&mut l, root, json!({"put":[door]})).unwrap();
+
+        let mut restored = Layout::default();
+        let saved = restored.read(root).unwrap();
+
+        assert_eq!(saved["recovered"], false);
+        assert_eq!(saved["tiles"]["@office_annex:-16:11"]["style"], 2);
+
+        assert!(cross(&restored) < -0.9);
+        assert!(!restored.can_stand("bay", Vec2::ZERO, 0.366));
+    }
+
+    #[test]
+    fn office_wall_mounts_miss_the_windows_and_exit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut l = Layout::default();
+
+        let mut mount = |x: f32, z: f32, yaw: f32| {
+
+            let clock = json!({"id":"clock","kind":"wall_clock","area":"@office","x":x,"y":1.2,"z":z,"yaw":yaw});
+
+            commit(&mut l, tmp.path(), json!({"put":[clock]})).is_ok()
+
+        };
+
+        for sign in [-1., 1.] {
+
+            assert!(mount(sign * 7., -11.949, 0.));
+            assert!(!mount(sign * 10., -11.949, 0.));
+            assert!(!mount(sign, -11.949, 0.));
+            assert!(mount(sign * 15.949, -5., -sign * FRAC_PI_2));
+            assert!(!mount(sign * 15.949, -8., -sign * FRAC_PI_2));
+            assert!(!mount(sign * 15.949, -3., -sign * FRAC_PI_2));
+
+        }
+
+        assert!(!mount(0., 11.949, TAU / 2.));
+        assert!(mount(6., 11.949, TAU / 2.));
     }
 
     #[test]

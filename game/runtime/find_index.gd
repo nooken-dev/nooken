@@ -127,6 +127,7 @@ func rebuild(app):
         add({"type":"star","tag":"Favorite","title":page.get("title",site) if page.get("title","") else site,
             "detail":subtitle,"url":page.url,"symbol":"link","action":"Open site"},"bookmark "+page.url.get_slice("?",0).get_slice("#",0),10)
     for o in db.objects.values():
+        if not db.item_available(o.id):continue
         var source:bool=o.kind=="code_pin"
         var file:bool=db.file_or_link(o)
         var title:String=db.title(o.id)

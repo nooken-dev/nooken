@@ -14,6 +14,7 @@ const defaults={
   ...gameData.settingsDefaults,fps:Math.max(0,limits.indexOf(`${gameData.settingsDefaults.frame_limit} FPS`)),
   motion:systemMotion.matches||gameData.settingsDefaults.motion,fullscreen:true,preview:false,
   side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,homePlugin:true,workCornersPlugin:gameData.workCornersEnabled,christmas:true,visor:false,
+  officePlugin:gameData.office.enabled,location:'island',officeFloor:1,
   watch_band:0,style:0,hat:0,hair:0,skin:0,playing:true,channel:0,track:0,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
@@ -28,12 +29,16 @@ const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const badge=(k,alt='')=>badges[k]?`<img class="badge" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const hudShortcutArt=key=>gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
-function artTile(id){
+const inOffice=()=>values.location==='office'
+const locationName=()=>inOffice()?gameData.office.name:'Island'
+function artTile(id,finish=0){
+    const slot=gameData.office.kinds.indexOf(id)
+    if(slot>=0)return `<span class="miniature office-miniature" aria-hidden="true" style="background-position:${slot%8*100/7}% ${(Math.floor(slot/8)+2*(finish%6))*100/11}%"></span>`
     if(id==='printer')return `<img class="miniature" src="${gameData.printerPortrait}" alt="">`
     const n=tiles.indexOf(id)
     return n<0?badge(id):`<span class="miniature" aria-hidden="true" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/(Math.ceil(tiles.length/12)-1)}%"></span>`
 }
-const name=id=>screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
+const name=id=>id==='islands'&&inOffice()?'Travel':screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
 const register=(id,label,ico,draw,keywords='')=>{
   const [name,symbol]=gameData.menu.island[id]||[gameData.menu.titles[id]||label,ico]
   screens.set(id,{id,name,ico:symbol,draw,group:section,keywords:[keywords,gameData.native[id]].filter(Boolean).join(' ')})
@@ -288,6 +293,7 @@ function menuItems(kind,ids){
 const categoryItems=()=>guide?chapterIds:menuItems('settings',cats)
 const categoryIds=()=>guide?chapterIds:cats
 const categoryInfo=id=>(guide?guidePages:nativeTabs)[id]
+const islandSymbol=id=>id==='islands'&&inOffice()?'location':screens.get(id).ico
 const islandItems=()=>menuItems('island',islandTabs).filter(routeAvailable)
 function stepCategory(current,dir){
   const items=categoryItems(),ids=categoryIds()
@@ -301,7 +307,7 @@ function openNavigation(button){
       i=>navigate(ids.indexOf(items[i])),items.map(id=>icon(categoryInfo(id)[1])))
   }else{
     const items=activeInterface()?islandItems():islandTabs
-    openOptions(button,'Island menu',items.map(name),items.indexOf(root),i=>chooseTab(islandTabs.indexOf(items[i])),items.map(id=>glyph(screens.get(id).ico)))
+    openOptions(button,locationName()+' menu',items.map(name),items.indexOf(root),i=>chooseTab(islandTabs.indexOf(items[i])),items.map(id=>glyph(islandSymbol(id))))
   }
 }
 function redraw(){render(false)}
@@ -327,7 +333,7 @@ function drawRail(rail,island){
   const current=island?root:ids[index()]
   const leading=body.dataset.menuNavigation==='leading'
   rail.innerHTML=items.map(id=>{
-    const [label,symbol]=island?[name(id),screens.get(id).ico]:categoryInfo(id)
+    const [label,symbol]=island?[name(id),islandSymbol(id)]:categoryInfo(id)
     const text=esc(label)
     return `<span class="rail-slot"><button data-${island?'hub':'nav'}="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
   }).join('')
@@ -341,6 +347,8 @@ function layout(){
   if(id!==body.dataset.view)dismissToast()
   body.style.setProperty('--return-time',values.hudStyle===4?'0ms':values.returnMs+'ms')
   body.dataset.view=id
+  body.dataset.location=values.location
+  body.dataset.floor=values.officeFloor
   const opacity=id==='watch'?appliedStock('ui.watch.backdrop_opacity'):
     id==='photo'?appliedStock('media.photo.backdrop_opacity'):
     gameData.menu.dialogOpacity[id]??appliedStock('ui.hud.dialog_backdrop_opacity')
@@ -382,7 +390,7 @@ function layout(){
   $('#close').toggleAttribute('data-return',id==='dock_settings'&&history.length>0&&history.at(-1).view!=='hud')
   const rail=$('.rail')
   const island=!guide&&root!=='settings'
-  rail.setAttribute('aria-label',guide?'Guide chapters':island?'Island menu':'Settings categories')
+  rail.setAttribute('aria-label',guide?'Guide chapters':island?locationName()+' menu':'Settings categories')
   const homePanel=['home_assistant','home_link','home_reconnect','home_disconnect'].includes(id)
   const homeConnection=id==='home_disconnect'||id==='home_reconnect'||id==='home_assistant'&&!values.homeConnected
   const layoutDialog=['name_layout','remove_layout'].includes(id)
@@ -410,8 +418,8 @@ function layout(){
   heading.disabled=id==='index'||homePanel||deviceWindow||layoutDialog
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
-    const label=id==='index'?'Puffin Bay':island?'Island':'Settings'
-    $('.ribbon').innerHTML=glyph(island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
+    const label=id==='index'?'Puffin Bay':island?locationName():'Settings'
+    $('.ribbon').innerHTML=glyph(island&&inOffice()?'work':island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
     const title=pairBook?'Pair printer':typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:title)
     $('#close').setAttribute('aria-label',id==='phone'?'Close phone':isSettings()||pairBook&&!island?'Close settings':pairBook?'Close menu':'Return to island')
@@ -541,6 +549,7 @@ addEventListener('resize',()=>{closeHudOverflow();fitHUD();fitNativeBook();fitLe
 document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return
+  if(key==='officePlugin'&&!values.officePlugin)switchLocation('island')
   if(key.startsWith('watchMetric_'))changeWatchMetric(key.slice('watchMetric_'.length),values[key])
   previewChange(key)
   if(view==='dock_settings'&&['dockposition','dockapptitles'].includes(key)){world.innerHTML=appDock(true);fitDock()}

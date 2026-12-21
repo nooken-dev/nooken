@@ -16,6 +16,8 @@ bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
 ```
 
+With Office staged, run `res://qa/office_test.gd` and `res://qa/location_catalog_test.gd` in the same isolated setup. They exercise location controls, both floors, walking, doors, elevators, customization, reloads and asset compatibility. A rendered Office run with `-- --capture-office` also writes both floor backgrounds and light and dark screen captures under the build’s `target/godot/`. The two lobby captures supply `docs/ui-preview/assets/office-{reception,studio}.webp`.
+
 Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../docs/Linux.md#verify). On Windows, build with `scripts\launch\windows\Setup.cmd --dev` and run `node tests/run-windows.mjs`. Pass a suite name to run it alone.
 
 Run `bash scripts/launch/linux.sh --test-launcher` to check repeated launches with Google Chrome and Mousepad, and switch back to a particular Chrome window. The suite uses disposable app and island profiles.

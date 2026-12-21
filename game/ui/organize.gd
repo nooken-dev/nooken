@@ -45,7 +45,7 @@ func setup(controller):
 
 func show_files(params:Dictionary):
     source=params.get("from","bag")
-    if source!="bag" and not db.objects.has(source):
+    if source!="bag" and not db.item_available(source):
         app.back.call_deferred()
         return
     if not params.has("selection"):
@@ -117,7 +117,7 @@ func _filter():
     var src:Array=db.objects.values() if anywhere else db.inside(source)
     var query:=search.text.strip_edges().to_lower()
     for item in src:
-        if not db.file_or_link(item):continue
+        if not db.file_or_link(item) or not db.item_available(item.id):continue
         if query:
             var text:String=db.title(item.id)+" "+item.kind+" "+db.catalog[item.kind].name+" "+db.location(item.id)+" "+item.get("filename","")+" "+db.source_name(item)
             if not query in text.to_lower():continue
@@ -222,7 +222,7 @@ func _targets():
         if o.holder:counts[o.holder]=int(counts.get(o.holder,0))+1
         if o.id==source and not anywhere:continue
         var spec:Dictionary=db.spec(o.id)
-        if int(spec.get("capacity",0))>1 and ("file" in spec.accept or "small" in spec.accept):list.append(o.id)
+        if int(spec.get("capacity",0))>1 and ("file" in spec.accept or "small" in spec.accept) and db.item_available(o.id):list.append(o.id)
     list.sort_custom(func(a,c):
         var ap:int=-1 if a=="bag" else (0 if db.objects[a].kind=="usb" else 1)
         var cp:int=-1 if c=="bag" else (0 if db.objects[c].kind=="usb" else 1)

@@ -193,6 +193,7 @@ func _island_tabs() -> Dictionary:
     var items := {}
     for key: String in ISLAND:
         if key == "build" or _app.pages.has(key): items[key] = ISLAND[key]
+    if items.has("islands") and _app.locations.current() != "island": items.islands = ["Travel", "location"]
     return items
 
 
@@ -299,7 +300,7 @@ func _has_desktop_return() -> bool:
 func _build_header(parent: Control) -> void:
     header = U.row(parent,U.SM)
     header.name = "MenuHeader"
-    picker = U.dropdown(header,"Settings category" if _settings else "Island menu",_tabs == SETTINGS)
+    picker = U.dropdown(header,"Settings category" if _settings else _app.locations.current_entry().name + " menu",_tabs == SETTINGS)
     picker.name = "SettingsCategory" if _settings else "MenuCategory"
     picker.allow_reselect = true
     picker.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -351,8 +352,9 @@ func _build_perch() -> void:
     var face := U.sheet(inset,&"ribbon",U.R_SMALL,U.XXL,U.XXS)
     face.mouse_filter = MOUSE_FILTER_IGNORE
     var ribbon_row := U.row(face,U.GAP,BoxContainer.ALIGNMENT_CENTER)
-    U.glyph(ribbon_row,"settings" if _settings else "island",U.ICON,U.KEYCAP)
-    U.txt(ribbon_row,"Settings" if _settings else "Island",U.TITLE,U.KEYCAP,U.HEAVY)
+    var destination: Dictionary = _app.locations.current_entry()
+    U.glyph(ribbon_row,"settings" if _settings else destination.icon,U.ICON,U.KEYCAP)
+    U.txt(ribbon_row,"Settings" if _settings else destination.name,U.TITLE,U.KEYCAP,U.HEAVY)
     _ribbon.rotation_degrees = -2.
     _puffin = U.texture(self,PUFFIN,0.)
     _puffin.name = "MenuPuffin"

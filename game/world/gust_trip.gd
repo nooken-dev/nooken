@@ -136,7 +136,7 @@ func _transfer() -> void:
 
 func _available() -> bool:
     var db = _world.db
-    if not db.outdoors(_target.area) and not db.objects.has(_target.area): return false
+    if not db.area_available(_target.area): return false
     if not _target.has("id"): return true
     var current: Dictionary = _world.destination(_target.id, _target.get("inside",false))
     return not current.is_empty() and current.area == _target.area and current.spot.is_equal_approx(_target.spot)

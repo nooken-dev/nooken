@@ -17,7 +17,7 @@ const CONTROLS := {
     "watch": ["CPU, RAM & free space", "clock"],
     "focus": ["Exit Focus mode", "moon"],
     "layout": ["Layout", "dwindle"],
-    "island": ["Return to island", "island"],
+    "island": ["Location", "island"],
     DIVIDER: ["Divider", "divider"],
     SPLITTER: ["Splitter", "split"],
 }

@@ -94,22 +94,50 @@ func setup(controller):
     app.pages["build_catalog"]=_catalog
     b.refresh.connect(queue)
     b.feedback.connect(_feedback)
+    app.stage.area_changed.connect(_area_changed)
+
+func _area_changed(previous:String,current:String):
+    if db.location_of(previous)==db.location_of(current):return
+    b.section=_groups().front()
+    return_section=b.section
+    query=""
+    wants_focus=false
+    minimized=false
+
+# A location's own collection leads the catalog. Shared collections follow
+# in their usual order. Empty sections disappear from both sets of tabs.
+func _groups()->Array:
+    var present:={"Sets":true}
+    for id in U.Art.IDS:
+        if db.build_kind_enabled(id):present[db.catalog[id].section]=true
+    var groups:=CATEGORIES.filter(func(key):return present.has(key))
+    for key in db.build_collections:
+        var collection:Dictionary=db.build_collections[key]
+        if not present.has(key) and not collection.layouts.any(b.layouts.available):continue
+        var places:Array=collection.get("locations",[])
+        if not places:groups.append(key)
+        elif db.location_of(db.area) in places:groups.push_front(key)
+    return groups
+
+func _label(group:String)->String:
+    if group=="Homes" and not db.kind_available("house"):return "Rooms"
+    return group
 
 # The phone and island rail open the paged catalog. B still goes straight to
 # placement. Both layouts use the same unlocked entries, art and pin state.
 func _catalog(params:Dictionary):
     var book:=Book.new()
     var page:=book.setup(app,"Build catalog","")
-    var groups:Array=CATEGORIES+db.build_collections.keys()
+    var groups:=_groups()
     if not params.get("section","") in groups:
-        params.section=b.section if b.section in groups else CATEGORIES.front()
+        params.section=b.section if b.section in groups else groups.front()
     var tabs:=Layout.tiles(page,4,U.NORMAL,U.SM)
     for group in groups:
-        var tab:=U.button(tabs,group,app.open.bind("build_catalog",{"section":group}),U.FACE,U.INK,"",U.TOOL)
+        var tab:=U.button(tabs,_label(group),app.open.bind("build_catalog",{"section":group}),U.FACE,U.INK,"",U.TOOL)
         U.stretch(tab)
         U.set_choice(tab,group==params.section,false)
         tab.name="Catalog"+group
-    var search:=U.input(page,"Find in "+params.section,params.get("query",""))
+    var search:=U.input(page,"Find in "+_label(params.section),params.get("query",""))
     search.name="CatalogSearch"
     search.text_changed.connect(_filter_catalog)
     search.text_submitted.connect(_pick_first)
@@ -148,10 +176,11 @@ func _populate(choices:Control,group:String):
     for section in db.build_collections:
         if group not in ["Sets",section]:continue
         for entry in db.build_collections[section].layouts:
-            if entry.yard and not db.outdoors(db.area):continue
+            if not b.layouts.available(entry):continue
             _tile(choices,entry.uid,entry.name,entry.icon,_reuse(entry),int(entry.style))
     if group=="Sets":
         for entry in db.journal.layouts:
+            if not b.layouts.available(entry):continue
             _tile(choices,entry.uid,entry.name,entry.icon,_reuse(entry),int(entry.style))
         _tile(choices,"station","Workstation","computer")
         _tile(choices,"atelier","Print shop","plotter")
@@ -168,7 +197,6 @@ func _populate(choices:Control,group:String):
     for kind in U.Art.IDS:
         if kind in Streams.KINDS or not db.build_kind_enabled(kind) or db.catalog[kind].section!=group:continue
         var spec:Dictionary=db.catalog[kind]
-        if spec.get("yard",false) and not db.outdoors(db.area):continue
         _tile(choices,kind,spec.name,kind)
 
 func queue():
@@ -184,6 +212,8 @@ func render():
     if b.only_place and (b.mode!="move" or not b.base or not db.objects.has(b.base[0].id)):
         app.close_all()
         return
+    var groups:=_groups()
+    if b.section not in groups and b.section not in ["Find","Pins"]:b.section=groups.front()
     if is_instance_valid(dock) and category==b.section:scroll_position=dock.scroll_horizontal
     else:scroll_position=0
     category=b.section
@@ -208,8 +238,9 @@ func render():
     if fine:
         grid_btn.tooltip_text="Furniture snaps to %d cm. Grid lines stay %d cm apart.\n"%[roundi(step*100.),roundi(b.grid_spacing()*100.)]+grid_btn.tooltip_text
     buttons.Grid=grid_btn
-    var roof=U.button(line,"Show roofs" if app.stage.hide_roofs else "Hide roofs",b.cycle_roofs,U.FOG,U.INK,"eye", U.TOOL)
-    roof.tooltip_text="Toggle roof cutaway   H"
+    if db.kind_available("roof"):
+        var roof=U.button(line,"Show roofs" if app.stage.hide_roofs else "Hide roofs",b.cycle_roofs,U.FOG,U.INK,"eye", U.TOOL)
+        roof.tooltip_text="Toggle roof cutaway   H"
     if not b.only_place:
         buttons.Islands=_icon(line,"location","Visit or create an island",app.open.bind("islands"))
     var done=U.button(root,"Done",app.close_all,U.ACTIVE,U.ACTIVE_INK,"check",U.HERO)
@@ -245,9 +276,9 @@ func render():
                 find_box.call_deferred("select_all")
             U.txt(tabs,"Enter to place    ·    Right-click to pin",U.SMALL,U.SOFT)
         else:
-            for group in CATEGORIES+db.build_collections.keys():
+            for group in groups:
                 var selected:bool=b.section==group
-                var cat=U.button(tabs,group,_pick_category.bind(group),U.FACE,U.INK,"",U.TOOL,U.SM)
+                var cat=U.button(tabs,_label(group),_pick_category.bind(group),U.FACE,U.INK,"",U.TOOL,U.SM)
                 U.set_choice(cat,selected,false)
                 buttons[group]=cat
             U.gap(tabs)
@@ -290,6 +321,7 @@ func _icon(p:Control,key:String,tooltip:String,click:Callable)->Button:
 func _catalog_art(id:String,kind:String,style:int)->Texture2D:
     # The first three columns are the furnished plans. The last two
     # distinguish an in-place room from a house with a separate interior.
+    if id=="room" and not db.kind_available("house"):return U.Art.icon("door",style)
     if id not in HOME_HELP:return U.Art.icon(kind,style)
     var column:int=b.home_plan if id=="project_home" else (3 if id=="room" else 4)
     var cutout:=AtlasTexture.new()
@@ -365,12 +397,13 @@ func _matches(id:String,label:String,section:String,terms:PackedStringArray)->bo
     if app.mode=="build" and category=="Pins":return id in pinned
     var collection:Dictionary=db.build_collections.get(section,{})
     var extra:String=collection.get("terms","")+" "+collection.get("search",{}).get(id,"")
-    var haystack=(extra+" "+label+" "+id.replace("_"," ")+" "+section+" "+_search_words(id)).to_lower()
+    var haystack=(extra+" "+label+" "+id.replace("_"," ")+" "+_label(section)+" "+_search_words(id)).to_lower()
     for word in terms:
         if not haystack.contains(word):return false
     return true
 
 func _search_words(id:String)->String:
+    if id=="room" and not db.kind_available("house"):return "walls floor windows door"
     return SUGGEST.get(id,db.catalog.get(id,{}).get("search",""))
 
 func _rank(id:String,label:String,text:String)->int:
@@ -396,11 +429,11 @@ func _results():
     var options:=[]
     for section in db.build_collections:
         for entry in db.build_collections[section].layouts:
-            if entry.yard and not db.outdoors(db.area):continue
+            if not b.layouts.available(entry):continue
             if _matches(entry.uid,entry.name,section,terms):
                 options.append([entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style)])
     for entry in db.journal.layouts:
-        if entry.get("yard",false) and not db.outdoors(db.area):continue
+        if not b.layouts.available(entry):continue
         if _matches(entry.uid,entry.name,"Sets",terms):
             options.append([entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style)])
     if db.outdoors(db.area) and _matches("project_home","Project home","Homes Sets Studio",terms):
@@ -411,7 +444,7 @@ func _results():
     for id in U.Art.IDS:
         if not db.build_kind_enabled(id):continue
         var spec:Dictionary=db.catalog[id]
-        if (spec.section not in CATEGORIES and not db.build_collections.has(spec.section)) or (spec.get("yard",false) and not db.outdoors(db.area)):continue
+        if spec.section not in CATEGORIES and not db.build_collections.has(spec.section):continue
         if _matches(id,spec.name,spec.section,terms):options.append([id,spec.name,id,Callable(),-1])
     if category=="Pins":
         options.sort_custom(func(a,c):return pinned.find(a[0])<pinned.find(c[0]))

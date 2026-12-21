@@ -219,7 +219,14 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .finish-swatches .round:is(:hover,:active,[aria-pressed=true]){background:var(--finish);border-color:var(--sea)}
 .gameplay-map .region-map{min-height:0;flex:1;grid-template-rows:auto minmax(0,1fr) auto}
 .gameplay-map .region-chart{height:100%;min-height:var(--library-tile)}
-.gameplay-map .region-nav>:first-child{flex:1}
+.gameplay-map .region-nav>[data-act=browseIslands]{flex:1}
+.gameplay-map .region-nav{flex-wrap:wrap}
+.gameplay-panel.office-directory{gap:var(--dialog-gap)}
+.office-directory .bay-card .chunk{width:100%;justify-content:center}
+.office-directory .bay-card p{margin-block:var(--icon-gap)}
+.office-directory .bay-card{display:flex;align-items:center;gap:var(--menu-gap);--art:var(--library-tile)}
+.office-directory .miniature{flex-shrink:0}
+.office-directory h3{margin:0}
 .region-compass,.region-scale,.region-player{position:absolute;pointer-events:none;color:var(--ink)}
 .region-compass{top:var(--gap);right:var(--gap);display:flex;flex-direction:column;align-items:center;font-weight:var(--button-weight)}
 .region-compass i{width:var(--action);height:var(--action);background:var(--face);border-radius:50%;display:grid;place-items:center}

@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGINS = ("christmas", "snapmaker", "tailscale")
+PLUGINS = ("christmas", "office", "snapmaker", "tailscale")
 
 
 def package(name: str, output: Path) -> Path:

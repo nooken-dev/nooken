@@ -33,6 +33,10 @@ agent_tools_enabled = true
 # Show the Phone and its camera, album and Cove Radio on profiles without a saved choice.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 phone_enabled = true
+# Offer the Office location and its indoor Builder collection (true or false, default true).
+# Read at startup if no choice is saved. Changing this in Plugins takes effect immediately.
+# Switching it off returns you to Island and keeps both furnished floors in the save.
+office_enabled = true
 # Default for the bundled Puffin Watch on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 watch_enabled = true
@@ -452,7 +456,7 @@ character_gesture_speed = 1.0
 footstep_cadence = 1.0
 # Speed multiplier for the next map travel animation, 0.5–3.
 travel_speed = 1.0
-# Duration in seconds for the next door or gate animation, 0.05–3.
+# Duration in seconds for the next door, gate or elevator door animation, 0.05–3.
 door_seconds = 0.32
 # Duration in seconds for the next chest lid animation, 0.05–3.
 chest_seconds = 0.34

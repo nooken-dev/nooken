@@ -14,6 +14,14 @@ Press **F1** while exploring, talk to Skipper or choose **Guide** on your phone.
 
 House windows look out over a miniature of the region. The light, weather and angle of view change as you play. These views use local illustrations rendered from the island models. Moving individual outdoor props leaves the backdrops unchanged.
 
+## Visit the Office
+
+Choose **Island → Office** in the dock or press **T** and choose **Office**. Island comes first and is the starting location for new players. While an app is open, use the arrow beside the location to switch, or click the badge to return to the current place. If Office is missing, check **Settings → Integrations → Plugins**.
+
+Start at reception. Click a door to walk over and open it, then click it again to close it. The reception floor has open desks, private offices, a boardroom, kitchen, copy centre and washrooms. Click either lift beside the lobby compass to visit the studio, with a project gallery, maker lab, screening room, library and lounge. Press **T** for the floor directory or to return to Island.
+
+Press **B** to move desks, change finishes, draw glass partitions or add doors. You can rename a door to change its sign. **Office** contains the indoor collection and **Rooms** contains construction pieces. Each location shows only compatible items and layouts. If you take a pocket item to a location where it can’t be used, its slot stays reserved until you return.
+
 ## Replay the tutorial
 
 Press **Esc** on the island and choose **Controls → Replay tutorial**. The pin stays in the same spot if you walk away. Click it or choose **Walk to pin** and reach the ring. Choose **Continue** when you’re ready.

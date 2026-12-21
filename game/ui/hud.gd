@@ -668,20 +668,27 @@ func refresh_bar():
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim))
     for i in quick.size():
         var id:String=quick[i]
-        var picked:bool=id!="" and id==db.hand
+        # A reserved slot keeps its number and occupancy across travel.
+        var reserved:bool=id!="" and not db.item_available(id)
+        var picked:bool=not reserved and id!="" and id==db.hand
         var slot := play_motion.slot(quickbar)
         slot.lift = U.px(U.MD) if picked else 0
         var dot=U.button(slot,"",app.hotkey.bind(i),U.FACE,U.INK,"",0,0,radius)
         dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size = Vector2.ONE * dim
-        if id:dot.set_meta("carry_id",id)
+        if id and not reserved:dot.set_meta("carry_id",id)
         var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
-        dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
-        dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
+        if reserved:
+            dot.disabled=true
+            dot.tooltip_text="Reserved in another location"
+            dot.accessibility_name="Pocket %d   ·   "%(i+1)+dot.tooltip_text
+        else:
+            dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
+            dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
         _style_pocket(dot,radius,picked)
-        var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else null,0)
-        if not id: U.glyph_icon(drawing,"plus",&"hud.quickbar_icon")
-        var inset := minf(dim * .2,Config.number("ui.hud","quickbar_icon_padding_px",9.,0.,18.)) if id else dim*.33
+        var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id and not reserved else null,0)
+        if not id or reserved: U.glyph_icon(drawing,"lock" if reserved else "plus",&"hud.quickbar_icon")
+        var inset := minf(dim * .2,Config.number("ui.hud","quickbar_icon_padding_px",9.,0.,18.)) if id and not reserved else dim*.33
         U.fill(drawing,inset)
         if hint.length() in [1,2,3]: _hotkey(dot,hint)
     _held.visible = db.hand != "" and db.objects.has(db.hand) and quickbar.visible

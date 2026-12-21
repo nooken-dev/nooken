@@ -486,7 +486,7 @@ def game_sources():
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "phone", "snapmaker", "tailscale"):
+    for name in ("christmas", "office", "phone", "snapmaker", "tailscale"):
         yield from sorted((ROOT / "plugins" / name / "godot").rglob("*.gd"))
 
 
@@ -712,7 +712,7 @@ def game_data(stock):
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
         "inventoryKinds": {key: {field: spec[field] for field in (
-            "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "under", "placement", "size"
+            "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "under", "placement", "size", "locations", "search"
         ) if field in spec}
                            for key, spec in catalog.items()},
         "widgetDefaults": preferences["hud_widgets"], "phoneTab": stock["phone"]["opening_tab"],
@@ -726,6 +726,12 @@ def game_data(stock):
             "enabled": game_settings["plugins"]["phone_enabled"],
         },
         "workCornersEnabled": game_settings["plugins"]["work_corners_enabled"],
+        "office": {
+            **json.loads(source(ROOT / "plugins/office/manifest.json")),
+            "enabled": game_settings["plugins"]["office_enabled"],
+            "directory": gd_literal(source(ROOT / "plugins/office/godot/plugin.gd"), "DIRECTORY"),
+            "kinds": gd_literal(source(ROOT / "plugins/office/godot/kit.gd"), "IDS"),
+        },
         "starChime": {
             **gd_literal(source(ISLAND / "plugins/bundled/star_chime.gd"), "MANIFEST", ("ID",)),
             "enabled": game_settings["plugins"]["star_chime_enabled"],
@@ -764,6 +770,9 @@ def render(stock):
         "@@BODY_FONT@@": asset(fonts / "Nunito.ttf"), "@@TITLE_FONT@@": asset(fonts / "LilitaOne-Regular.ttf"),
         "@@ARROW_FONT@@": asset(fonts / "PuffinArrows.ttf"),
         "@@RETURN_FONT@@": asset(fonts / "PuffinReturn.ttf"),
+        "@@OFFICE_MINIS@@": asset(ROOT / "plugins/office/godot/miniatures.png"),
+        "@@OFFICE_RECEPTION@@": asset(SOURCE / "assets/office-reception.webp"),
+        "@@OFFICE_STUDIO@@": asset(SOURCE / "assets/office-studio.webp"),
         "@@MINIS@@": asset(SOURCE / "assets/items.webp"), "@@UI_REVISION@@": revision,
         "@@FONT_LICENSES@@": "\n".join(line.rstrip() for line in licenses.splitlines()),
         **{f"@@ISLAND_{tag}@@": asset(SOURCE / f"assets/bay-{file}.webp")

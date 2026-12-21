@@ -3,15 +3,24 @@ extends RefCounted
 const Meetings := preload("res://plugins/bundled/meetings/kit.gd")
 const PROVIDERS := [Meetings]
 const PORTRAITS := Meetings.PORTRAITS
+static var _kits: Dictionary[String, GDScript] = {}
+
+
+# First-party kits stay available to read saved objects across disable/enable.
+# Catalog availability is checked per profile by State.
+static func register_kit(kit: GDScript) -> void:
+    for kind: String in kit.IDS: _kits[kind] = kit
 
 
 static func make(kind: String, style: int) -> Node3D:
+    if _kits.has(kind): return _kits[kind].make(kind, style)
     for provider: GDScript in PROVIDERS:
         if kind in provider.KINDS: return provider.make(kind, style)
     return null
 
 
 static func portrait(kind: String, style: int, cell: int) -> Texture2D:
+    if _kits.has(kind): return _kits[kind].icon(kind, style)
     for provider: GDScript in PROVIDERS:
         if kind in provider.PORTRAITS: return provider.portrait(kind, style, cell)
     return null

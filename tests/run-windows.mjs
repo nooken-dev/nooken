@@ -80,6 +80,7 @@ const picked=name=>!single.length||single.includes(name)||single.includes(name.r
 const nightly=['play',...readdirSync(join(project,'qa')).filter(s=>s.endsWith('_test.gd')).map(s=>s.slice(0,-3))].sort()
 const pluginSuites = {
     christmas: ['christmas_test'],
+    office: ['office_test','location_catalog_test'],
     snapmaker: ['board_test','devices_test','hud_widgets_test','model_test','plugins_test','services_test'],
     tailscale: ['desktop_preferences_test','hud_widgets_test','tailscale_test']
 }

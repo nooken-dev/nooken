@@ -117,7 +117,8 @@ func present(params:Dictionary):
     U.min_width(picker,U.TILE_MD)
     U.min_height(picker,U.LARGE)
     for k in filters:
-        picker.add_item("Apps & tools" if k=="Tools" else k)
+        var label:String=db.location_of(db.area).capitalize() if k=="Island" else k
+        picker.add_item("Apps & tools" if k=="Tools" else label)
     picker.item_selected.connect(func(i: int): choose(filters[i]))
     scroll=U.scroll(box)
     list=U.col(scroll,U.SNUG)

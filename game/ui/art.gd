@@ -9,7 +9,9 @@ const BASE=[
     "disc","paper","code","archive","fan","hub","otter","puffin",
 ]+preload("res://features/garden/garden.gd").IDS+preload("res://features/workshop/kit.gd").IDS+preload("res://features/interiors/interiors.gd").IDS+preload("res://features/board/kit.gd").IDS+preload("res://world/streams/streams.gd").KINDS+preload("res://features/patterns/kit.gd").IDS+preload("res://features/keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
 const Holiday=preload("res://world/holiday_content.gd")
-const IDS=["debug_console"]+BASE+PluginItems.PORTRAITS+Holiday.IDS
+const CORE_IDS=["debug_console"]+BASE+PluginItems.PORTRAITS+Holiday.IDS
+static var IDS:Array:
+    get:return CORE_IDS+PluginItems._kits.keys()
 const CELL=224
 const CONSOLE_ART=preload("res://ui/debug_console/miniatures.png")
 const PRINTER_ART=preload("res://features/objects/assets/printer-miniatures.png")

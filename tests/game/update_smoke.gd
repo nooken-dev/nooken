@@ -29,6 +29,23 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Snapmaker U1 is enabled and visible in the Plugins list.")
+            if OS.get_environment("PUFFIN_QA_REQUIRE_OFFICE") == "1":
+                var office = app.plugins.plugin("puffin.office")
+                if not office or app.locations.current() != "island" or app.db.build_kind_enabled("office_desk"):
+                    push_error("Office is missing or its furniture leaked into Island.")
+                    quit(1)
+                    return
+                await app.locations.choose("office")
+                if app.db.area != "@office" or not app.stage.nodes.has("office_reception"):
+                    push_error("Office did not open at reception.")
+                    quit(1)
+                    return
+                await app.locations.choose("island")
+                if app.db.area != "bay":
+                    push_error("Could not return to the starting island.")
+                    quit(1)
+                    return
+                print("Office and return to Island verified.")
             await app.shutdown()
             print("Puffin Bay update boot verified.")
             quit()

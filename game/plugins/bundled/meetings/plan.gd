@@ -125,8 +125,6 @@ static func furnish(room, args: Dictionary, area: String, items, recipe := false
             if not row[key] is String or not row[key].strip_edges() or row[key].length() > (60 if key == "label" else 32):
                 return INVALID
         if keyed.has(row.get("key")): return {"error":"Use a unique key for every piece."}
-        if not World._public(db, row.kind) or not db.build_kind_enabled(row.kind) or db.catalog[row.kind].get("paint", false):
-            return {"error":"Use a buildable catalog piece."}
         var where := area
         if row.has("room"):
             var shell: Dictionary = keyed.get(row.room, {})
@@ -138,6 +136,10 @@ static func furnish(room, args: Dictionary, area: String, items, recipe := false
             if not base or (base.area != where and (row.has("room") or not keyed.has(row.on))):
                 return {"error":"Choose a support in the selected room."}
             where = base.area
+        # A meeting can target a different island or a room in this batch.
+        if (not World._public(db, row.kind) or not db.kind_available(row.kind)
+                or not db.build_kind_enabled(row.kind, where) or db.catalog[row.kind].get("paint", false)):
+            return {"error":"Use a buildable catalog piece."}
         var obj: Dictionary = db.create(row.kind, "", Vector2.ZERO, deg_to_rad(row.get("yaw",0)),
             int(row.get("style",0)), where)
         if obj.kind == "computer": obj.project = db.active

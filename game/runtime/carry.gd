@@ -40,7 +40,7 @@ func setup(controller):
 
 func portable(id:String)->bool:
     var item:Dictionary=db.objects.get(id,{})
-    return not item.is_empty() and not item.group and (item.holder or db.spec(id).get("small",false) or item.kind in ["case","basket"])
+    return not item.is_empty() and not item.group and db.item_available(id) and (item.holder or db.spec(id).get("small",false) or item.kind in ["case","basket"])
 
 func arm_world(id:String,at:Vector2)->bool:
     # Holding a file keeps the familiar one-click insertion action.
@@ -231,6 +231,7 @@ func _aim(p:Vector2)->Dictionary:
     if slot!=-1:
         if slot<ui.quick.size() and ui.quick[slot]:
             var swap:String=ui.quick[slot]
+            if not db.item_available(swap):return {"error":"Reserved in another location"}
             if swap==source:return {"error":"Already in this slot"}
             if db.objects[swap].kind in ["usb","frame","case","basket"] and db.accepts(swap,origin):
                 return _into(swap)

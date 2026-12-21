@@ -475,6 +475,11 @@ func _dock_press(dock: Control, id: String) -> bool:
         if parent is ScrollContainer: parent.ensure_control_visible(button)
         parent = parent.get_parent()
     await process_frame
+    # A pending theme change can rebuild the entire dock during layout.
+    button = dock.find_child(id,true,false) as Button
+    if not button or not button.is_visible_in_tree() or button.disabled:
+        check(false,"Workspace action unavailable after layout " + id)
+        return false
     await click(button)
     await create_timer(.3).timeout
     return true
@@ -495,6 +500,19 @@ func _workspaces() -> void:
         var hud_y: float = game.ui.shortcut_margin(true).y + U.control_size(game.ui.shortcut_side())*.5
         check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1.,"The top dock shares the HUD shortcut centerline")
         await _snap("workspace-strip-"+appearance)
+        if game.locations.options().size() > 1:
+            if not await _dock_press(dock,"ReturnIsland"): return
+            var island := dock.find_child("LocationIsland",true,false) as Button
+            var office := dock.find_child("LocationOffice",true,false) as Button
+            check(island and office and island.get_index() == 0 and island.has_focus() and
+                island.has_node("ChoiceMark") and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
+                "The dock location picker fits and opens with Island selected")
+            await _snap("location-menu-"+appearance)
+            await keyboard(KEY_DOWN)
+            check(office and office.has_focus(),"Down focuses Office")
+            await keyboard(KEY_ESCAPE)
+            check(not dock.menu and dock.find_child("ReturnIsland",true,false).has_focus(),
+                "Escape returns focus to the current location without travelling")
         space.set_dock_position("bottom")
         await create_timer(.3).timeout
         hud_y = dock.size.y-game.ui.shortcut_margin(false).y-U.control_size(game.ui.shortcut_side(false))*.5
@@ -518,6 +536,10 @@ func _workspaces() -> void:
         check(space.pages.current()==5 and space.showing and not game.mode and
             not dock.bar.find_child("WorkspaceStrip",true,false),
             "Opening an empty workspace by its shortcut leaves the strip hidden")
+        if game.locations.options().size() > 1:
+            if not await _dock_press(dock,"LocationPicker"): return
+            check(space.showing and dock.menu_has_focus(),"The location arrow keeps the desktop open until a choice is made")
+            await keyboard(KEY_ESCAPE)
         if not await _dock_press(dock,"ReturnIsland"): return
         check(not space.showing and game.ui.play.visible,"The island button leaves an empty desktop")
     U.apply_theme(original)

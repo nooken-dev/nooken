@@ -1174,6 +1174,45 @@ frame.onload = () => {
     check(!get(task).hasAttribute('data-minimized'), 'Restore reopens the selected window')
     get('[data-dock=hud]').click()
     check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
+    const locations=()=>get('#option-list:popover-open[aria-label="Choose location"]')
+    get('[data-dock=hud]').click()
+    check([...locations().querySelectorAll('[role=option]')].map(el=>el.textContent.trim()).join()==='Island,Office' &&
+          doc.activeElement===locations().firstElementChild && doc.activeElement.matches('[aria-selected=true]'),
+          'Island comes first and is the default location')
+    keydown(doc.activeElement,'ArrowDown')
+    keydown(doc.activeElement,'Enter')
+    check(get('[data-dock=hud] .dock-label').textContent==='Office','The dock shows the selected location')
+    check(doc.body.dataset.location==='office' && doc.body.dataset.floor==='1', 'The first visit starts at reception')
+    get('[data-act="officeFloor:2"]').click()
+    check(doc.body.dataset.floor==='2', 'The elevator changes floors')
+    bay.go('islands',true)
+    check(get('.office-directory .sink-tag').parentNode.textContent.includes('Studio') &&
+          !doc.querySelector('.region-map'), 'Travel shows the current floor and office directory')
+    get('[data-act=officeBuild]').click()
+    check(doc.querySelectorAll('[data-build-piece^=office_]').length===16 &&
+          !doc.querySelector('[data-act="buildSection:Garden"]'), 'Office opens its own Builder collection')
+    get('[data-act="buildSection:Homes"]').click()
+    check(get('[data-build-piece=room]') && !doc.querySelector('[data-build-piece=house],[data-build-piece=project_home]'),
+          'Indoor room construction excludes houses')
+    bay.go('desktop',true)
+    get('[data-dock=location]').click()
+    check(doc.body.dataset.view==='desktop' && doc.activeElement===locations().lastElementChild,
+          'The app-view arrow opens the picker without leaving the desktop')
+    keydown(doc.activeElement,'Escape')
+    check(doc.activeElement===get('[data-dock=location]'),'Escape returns focus to the location arrow')
+    get('[data-dock=hud]').click()
+    check(doc.body.dataset.view==='hud' && get('[data-dock=hud] .dock-label').textContent==='Office',
+          'The desktop badge returns to the chosen location')
+    bay.go('office_settings',true)
+    get('[data-key=officePlugin]').click()
+    bay.go('hud',true)
+    check(get('[data-dock=hud][aria-disabled=true] .dock-label').textContent==='Island' &&
+          !doc.querySelector('[data-dock=hud][aria-haspopup]'),'Disabling Office leaves only Island')
+    bay.go('build',true)
+    check(!doc.querySelector('[data-act="buildSection:Office"]') && get('[data-build-piece=house]'),
+          'Returning to Island restores the island catalog')
+    bay.go('office_settings',true)
+    get('[data-key=officePlugin]').click()
     bay.go('plugins',true)
     get('[data-act=chooseSampleZip]').click()
     get('dialog[open] [data-act=installSamplePlugin]').click()

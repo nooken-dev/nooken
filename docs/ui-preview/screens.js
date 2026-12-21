@@ -92,7 +92,7 @@ function phonePage(){
     <header class="phone-line">${badge('phone')}<div><strong>Kitt’s phone</strong><small><time data-clock></time> · <span data-dayline></span></small></div>
     ${routeAvailable('projects')?button(desks[values.selectedDesk],`data-go="projects" ${tooltipAttr('Switch work corner · '+desks[values.selectedDesk])}`,'work'):''}</header>
     <div class="bay-select phone-tabs" role="group" aria-label="Phone tabs">${phoneTabs.map((tab,i)=>
-      button(i===2?updatesLabel():tab,`data-set="phoneTab:${i}" aria-pressed="${i===values.phoneTab}" ${tooltipAttr(i===2?updatesTip():tab)}`,'',i===values.phoneTab?'primary':'')
+      button(i===2?updatesLabel():i===1?locationName():tab,`data-set="phoneTab:${i}" aria-pressed="${i===values.phoneTab}" ${tooltipAttr(i===2?updatesTip():i===1?locationName():tab)}`,'',i===values.phoneTab?'primary':'')
     ).join('')}</div>
     <div class="phone-scroll">${[phoneControls,phoneIsland,phoneUpdates][values.phoneTab]()}</div></div>`
 }
@@ -207,7 +207,23 @@ content.addEventListener('wheel',e=>{
       <span class="region-compass" aria-hidden="true"><i></i>N</span><span class="region-scale" aria-hidden="true">5 m</span>
     </div>`
   }
+  const locationButtons=()=>dockPlaces().length<2?'':dockPlaces().map(({id,name})=>gameAction(name,'chooseLocation:'+id,id==='island'?'island':'work',id===values.location?'primary':'','',`aria-pressed="${id===values.location}"`)).join('')
+  const officeDirectory=()=>`<div class="gameplay-panel gameplay-map office-directory">
+    <div class="region-nav">${locationButtons()}</div>
+    ${hint('Choose a floor or use the elevators beside the lobby compass.')}
+    ${Object.values(gameData.office.directory).map(([title,description,art],i)=>`<div class="bay-card">${artTile(art)}
+      <div><h3>${esc(title)} ${i+1===values.officeFloor?'<span class="sink-tag">You’re here</span>':''}</h3>
+      ${hint(description)}${gameAction('Go to lobby','officeFloor:'+(i+1),'location','','',`aria-label="Go to lobby · ${esc(title)}"`)}</div></div>`).join('')}
+    ${act('Build in Office','officeBuild','build','primary')}</div>`
+  commands.officeBuild=()=>{catalogGroup='Office';catalogQuery='';go('build')}
+  commands.officeFloor=floor=>{
+    if(!inOffice())return
+    switchLocation('office',Number(floor))
+    go('hud')
+    toast('Office · '+Object.values(gameData.office.directory)[values.officeFloor-1][0])
+  }
   register('islands','Your islands','travel',()=>{
+    if(inOffice())return officeDirectory()
     const island=islands[selectedIsland]
     const order=islands.map((_,i)=>i).sort((a,b)=>a===current?-1:b===current?1:islands[a].name.localeCompare(islands[b].name,undefined,{numeric:true}))
     const options=order.map(i=>{
@@ -227,7 +243,7 @@ content.addEventListener('wheel',e=>{
     const coords=[(pin.x-50)*.7+.2,(pin.y-66)*.5+4.9].map(n=>n.toFixed(1)).join(', ')
     const edit=selectedIsland?gameIcon('Edit name and landscape','editRegion','edit'):''
     return '<div class="gameplay-panel gameplay-map">'+hint('Pick a building to go inside, choose a landmark or drop a pin.')+
-      `<div class="region-nav">${act('Find island ('+islands.length+')','browseIslands','find')}${act('New island','newRegion','plus')}</div>
+      `<div class="region-nav">${locationButtons()}${act('Find island ('+islands.length+')','browseIslands','find')}${act('New island','newRegion','plus')}</div>
       <div class="region-directory" hidden><input class="sink-text" type="search" placeholder="Search islands" aria-label="Search islands" autocomplete="off">
         <p hidden>No matching islands. Try another name.</p><div class="region-results" role="group" aria-label="Your islands">${options}</div></div><div class="region-map">`+
       `<div class="region-heading"><h2>${esc(island.name)}</h2>${count(buildings,'building')}${count(computers,'computer')}${edit}</div>`+chart(island)+
@@ -282,6 +298,7 @@ content.addEventListener('wheel',e=>{
     if(step){e.preventDefault();e.stopPropagation();dropPin(pin.x+step[0],pin.y+step[1])}
   })
   commands.travel=mode=>{
+    switchLocation('island')
     current=selectedIsland
     const island=islands[current]
     island.landing={x:pin.x,y:pin.y}
@@ -359,7 +376,7 @@ content.addEventListener('wheel',e=>{
     if(e.target.matches('[data-store="islandName"]'))e.target.removeAttribute('aria-invalid')
   })
 }
-screens.get('islands').title='Your islands'
+screens.get('islands').title=()=>inOffice()?'Office directory':'Your islands'
 const workerRoutes=['worker_menu','worker_helper','worker_failed']
 const workerState={following:false,aside:false,archived:false}
 let workerPointer
@@ -510,9 +527,10 @@ commands.pocketImport=slot=>{
   field.click()
 }
 const bagTile=(id,i)=>{
+  if(id&&!compatiblePiece(id))return reservedPocket()
   const number=i>=0?`<kbd class="pocket-number">${i+1}</kbd>`:''
   const label=id?pocketTitle(id):`Import into slot ${i+1}`
-  const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag onto the island`:label
+  const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag to place`:label
   return `<button type="button" class="choice gameplay-tile" data-act="${id?'item:'+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
 }
 const pocketsFooter=(showImport=true)=>`<div class="gameplay-footer">${showImport?act('Import files','pocketImport','download','primary'):''}${to('note','Write a note','edit')}${gameAction('Paste','previewPaste','copy','','Review a picture, address or text before saving. Ctrl + V pastes directly.')}${act('Archive','openIslandArchive','folder')}${to('search','Locate','find')}${to('build','Build','build')}</div>`
@@ -581,7 +599,7 @@ register('item','Item details','cube',()=>{
     ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inBag||inLocker?'Place':'Move','place:'+id,'move','primary'))}</div>`
 })
 screens.get('item').title=()=>inventorySpec(selectedItem).file?'File details':'Item details'
-register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(o=>values.christmas||o[2]!=='Christmas').map(o=>o[0]))+empty)
+register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(([id])=>compatiblePiece(id)).map(o=>o[0]))+empty)
 commands.editItemName=()=>{
   values.itemNameDraft=pocketTitle(selectedItem)
   values.itemUrlDraft=values.itemUrl||'https://godotengine.org/'
@@ -1064,26 +1082,39 @@ group('Build','build')
 const extraPieces={project_home:['Project home','house',['Homes','Studio','Sets']],room:['Quick room','house',['Homes','Sets']],
   station:['Workstation','computer',['Studio','Sets']],atelier:['Print shop','plotter',['Studio','Sets']],
   screening:['Movie night','tv',['Media','Sets']],water:['Stream','water',['Garden']],meadow:['Meadow','meadow',['Garden']]}
-const buildGroups=()=>[...gameData.buildCategories,...(values.christmas?['Christmas']:[])]
+function compatiblePiece(id){
+  const plan=savedLayouts.get(id)
+  if(plan)return plan.pieces.every(piece=>compatiblePiece(piece.id))
+  const spec=inventorySpec(id)
+  if(spec.locations&&!spec.locations.includes(values.location))return false
+  if(inOffice()&&(spec.yard||['project_home','water','meadow'].includes(id)))return false
+  return values.christmas||catalog.find(piece=>piece[0]===inventoryKind(id))?.[2]!=='Christmas'
+}
+const reservedPocket=()=>`<button disabled class="choice pocket" aria-label="Reserved in another location" ${tooltipAttr('Reserved in another location')}>${icon('lock')}</button>`
+const buildGroups=()=>[...(inOffice()?['Office']:[]),...gameData.buildCategories,...(values.christmas?['Christmas']:[])]
+  .filter(group=>group==='Sets'||catalog.some(([id,,section])=>group===section&&compatiblePiece(id)))
+const groupTitle=group=>inOffice()&&group==='Homes'?'Rooms':group
 const buildPins=new Set()
 body.style.setProperty('--build-home-atlas',`url(${gameData.buildHomeArt})`)
 let catalogGroup='Homes',catalogQuery=''
 const buildTitle=id=>savedLayouts.get(id)?.name||extraPieces[id]?.[0]||pocketTitle(id)
 function buildArt(id){
   if(savedLayouts.has(id))return pocketArt(savedLayouts.get(id).icon)
+  if(inOffice()&&id==='room')return artTile('door')
+  if(gameData.office.kinds.includes(id))return artTile(id,builderState.finish)
   const column=({project_home:builderState.homePlan,room:3,house:4})[id]
   if(column===undefined)return pocketArt(extraPieces[id]?.[1]||id)
   return `<span class="build-piece-art" aria-hidden="true" style="background-position:${column*25}% ${builderState.finish*20}%"></span>`
 }
 function buildEntries(group){
-  if(group==='Pins')return [...buildPins].filter(id=>values.christmas||catalog.find(piece=>piece[0]===id)?.[2]!=='Christmas')
+  if(group==='Pins')return [...buildPins].filter(compatiblePiece)
   const extra=Object.keys(extraPieces).filter(id=>group==='Find'||extraPieces[id][2].includes(group))
   const regular=catalog.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]&&(id!=='tuner'||routeAvailable('tuner'))).map(([id])=>id)
-  return [...(group==='Sets'||group==='Find'?[...savedLayouts.keys()]:[]),...extra,...regular]
+  return [...(group==='Sets'||group==='Find'?[...savedLayouts.keys()]:[]),...extra,...regular].filter(compatiblePiece)
 }
 function buildTile(id){
   const label=buildTitle(id),pinned=buildPins.has(id)
-  const tags=gameData.buildSearch[id]||''
+  const tags=id==='room'&&inOffice()?'walls floor windows door':gameData.buildSearch[id]||inventorySpec(id).search||''
   const active=view==='builder'&&builderState.piece===id&&builderState.mode!=='move'
   const terms=[label,id.replaceAll('_',' '),tags].join(' ')
   const help=gameData.buildHomeHelp[id]
@@ -1093,9 +1124,9 @@ function buildTile(id){
 register('build','Build catalog','build',()=>{
   const groups=buildGroups()
   if(!groups.includes(catalogGroup))catalogGroup=groups[0]
-  const tabs=groups.map(group=>gameAction(group,'buildSection:'+group,'',group===catalogGroup?'primary':'','',`aria-pressed="${group===catalogGroup}"`)).join('')
+  const tabs=groups.map(group=>gameAction(groupTitle(group),'buildSection:'+group,'',group===catalogGroup?'primary':'','',`aria-pressed="${group===catalogGroup}"`)).join('')
   return `<div class="gameplay-panel gameplay-catalog"><div class="catalog-tabs" role="group" aria-label="Build categories">${tabs}</div>
-    ${search('Find in '+catalogGroup,'buildCatalog',catalogQuery)}<div class="gameplay-scroll"><div class="gameplay-grid">${buildEntries(catalogGroup).map(buildTile).join('')}</div><p class="bay-empty" hidden>No matching pieces. Try a shorter name.</p></div>
+    ${search('Find in '+groupTitle(catalogGroup),'buildCatalog',catalogQuery)}<div class="gameplay-scroll"><div class="gameplay-grid">${buildEntries(catalogGroup).map(buildTile).join('')}</div><p class="bay-empty" hidden>No matching pieces. Try a shorter name.</p></div>
     ${actions(to('my_layouts','Layouts','grid'),act('Build tools','startBuilder','sliders','primary'))}</div>`
 })
 screens.get('build').title='Build catalog'
@@ -1159,6 +1190,24 @@ const builderState={mode:'select',group:'Homes',formerGroup:'Homes',piece:'',sel
     {id:'desk',x:69,y:55,angle:0,finish:0,backdrop:true},{id:'tv',x:23,y:64,angle:0,finish:0,backdrop:true},
     {id:'trunk',x:35,y:66,angle:0,finish:0,backdrop:true}
   ],undo:[],redo:[],target:null,targetSurface:'',homePlan:0,homePlot:0,plan:null,planFinish:null,parcel:''}
+// Keep each floor's sample placements and undo history with that floor.
+const placedByArea=new Map()
+function switchLocation(next,floor=values.officeFloor){
+  const area=()=>inOffice()?'office'+values.officeFloor:'island'
+  if(next===values.location&&floor===values.officeFloor)return
+  const {paint,undo,redo}=builderState
+  placedByArea.set(area(),{paint,undo,redo,ground:new Map(groundItems)})
+  Object.assign(values,{location:next,officeFloor:floor})
+  const saved=placedByArea.get(area())
+  clearBuild()
+  catalogQuery=''
+  catalogGroup=buildGroups()[0]
+  Object.assign(builderState,{group:catalogGroup,formerGroup:catalogGroup,query:'',roof:!inOffice(),
+    paint:saved?.paint||[],undo:saved?.undo||[],redo:saved?.redo||[]})
+  groundItems.clear()
+  for(const [id,pose] of saved?.ground||[])groundItems.set(id,pose)
+  if(held>=0&&!compatiblePiece(pockets[held]))held=-1
+}
 function clearBuild(){
   Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,targetSurface:'',plan:null,planFinish:null,parcel:''})
 }
@@ -1187,6 +1236,7 @@ function sampleOverlap(a,b){
   return Math.abs(a.x-b.x)<(a.width+b.width)/2&&Math.abs(a.y-b.y)<(a.depth+b.depth)/2
 }
 function sampleRejection(item,tags){
+  if(!compatiblePiece(item.id))return 'This piece belongs in another location.'
   const rule=inventorySpec(item.id).placement||{allow:['dry','tabletop']}
   const food=rule.allow.length===1&&rule.allow[0]==='tabletop'
   const allowed=item.packed&&!food?['dry']:rule.allow
@@ -1210,7 +1260,7 @@ function samplePlacementIssue(item){
   if(builderState.paint.some(piece=>inventorySpec(piece.id).under&&piece!==builderState.selection&&sampleOverlap(footprint,sampleFootprint(piece)))){
     return sampleRejection(item,['dry','cover'])
   }
-  return sampleRejection(item,['dry','soil'])
+  return sampleRejection(item,['dry',inOffice()?'floor':'soil'])
 }
 function sampleBrushIssue(stamp){
   const objects=[...builderState.paint,...[...groundItems].map(([id,pose])=>({id,...pose}))]
@@ -1247,6 +1297,7 @@ commands.openBuildCatalog=()=>{
   catalogQuery='';go('build')
 }
 commands.place=id=>{
+  if(!compatiblePiece(id))return
   if(savedLayouts.has(id)){commands.placeLayout(id);return}
   const only=view==='item'
   const selection=builderState.selection
@@ -1305,7 +1356,7 @@ commands.buildFinish=n=>{
   redraw()
 }
 commands.buildSnap=()=>{values.snap=(values.snap+1)%3;redraw()}
-commands.builderRoofs=()=>{builderState.hideRoofs=!builderState.hideRoofs;redraw()}
+commands.builderRoofs=()=>{if(inOffice())return;builderState.hideRoofs=!builderState.hideRoofs;redraw()}
 commands.buildRoomRoof=()=>{builderState.roof=!builderState.roof;redraw()}
 commands.buildBrush=()=>{builderState.brush=(builderState.brush+1)%3;redraw()}
 commands.buildSize=(axis,n)=>{builderState[axis]=Math.max(2,Math.min(10,builderState[axis]+Number(n)));redraw()}

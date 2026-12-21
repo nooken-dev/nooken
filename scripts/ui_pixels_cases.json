@@ -1186,6 +1186,18 @@
       "web": {"route": "christmas_settings"}
     },
     {
+      "id": "plugin-office-settings",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_details",
+        "args": {"plugin": "puffin.office", "title": "Office settings"},
+        "assertions": [
+          {"target": "TogglePlugin", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "office_settings"}
+    },
+    {
       "id": "tailscale",
       "category": "Plugins",
       "native": {"page": "tailscale"},
@@ -4363,6 +4375,29 @@
           {"action": "click", "target": "[data-dock='window_settings']"}
         ],
         "expect": {"view": "hud", "visible": ["#option-list:popover-open [aria-selected='true']"]}
+      }
+    },
+    {
+      "id": "dock-location-picker",
+      "title": "Location menu open with Island selected",
+      "category": "Interaction",
+      "native": {
+        "page": "",
+        "steps": [
+          {"action": "click", "target": "ReturnIsland"}
+        ],
+        "assertions": [
+          {"target": "LocationMenu", "expect": {"visible": true}},
+          {"target": "LocationIsland", "expect": {"accessible_name": "Island, selected", "focused": true}},
+          {"target": "LocationOffice", "expect": {"accessible_name": "Office", "visible": true}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "click", "target": "[data-dock='hud']"}
+        ],
+        "expect": {"view": "hud", "visible": ["#option-list:popover-open[aria-label='Choose location'] [aria-selected='true']:focus"]}
       }
     },
     {
