@@ -554,6 +554,8 @@ class Surface extends StyleBoxFlat:
         transition = null
 
     func measure() -> void:
+        var smoothing := Config.number("ui.paint","outline_smoothing_px",1.5,.75,2.)
+        if not is_equal_approx(anti_aliasing_size,smoothing): anti_aliasing_size = smoothing
         var curve := Metrics.scaled(Metrics.part_metric(part,"","radius",radius), "corner")
         var in_focus := state == "focus"
         var edge_width: Variant = stroke if in_focus else Metrics.part_metric(part,"","border_width",stroke)
@@ -625,6 +627,8 @@ static func _draw_lip(c: Control) -> void:
     var area := Rect2(Vector2.ZERO,c.size).grow(-line)
     if not area.has_area(): return
     _lip.draw_center = false
+    _lip.anti_aliasing_size = face.anti_aliasing_size
+    _lip.corner_detail = face.corner_detail
     _lip.border_width_bottom = px(face.bevel)
     _lip.border_color = face.bevel_color
     _lip.set_corner_radius_all(maxi(0,face.corner_radius_bottom_left-line))

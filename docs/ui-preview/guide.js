@@ -77,7 +77,7 @@ function buttonGuide(){
       <button class="chunk" data-do="try" aria-label="Try ${key}" style="min-height:${height}px;padding-inline:${size(pad)}px;border-radius:${size(curve)}px;font-size:${size(type)}px;--icon-size:${size(ink)}px">${icon('play')}Run</button>
       <small>${parts.map(k=>`${k} ${size(k)}`).join(' · ')}</small></div>`
   }).join('')
-  return text('Button states','Raised actions and round buttons use U.BUTTON_OUTLINE. Choice tiles and HUD shortcuts use U.BUTTON_TILE_OUTLINE. The bottom bevel and shadow flatten while pressed. Keyboard focus has its own ring. Disabled labels stay readable.',
+  return text('Button states','Raised actions and round buttons use U.BUTTON_OUTLINE. Choice tiles and HUD shortcuts use U.BUTTON_TILE_OUTLINE. Rounded outlines and bevels use the shared Outline smoothing setting. The bottom bevel and shadow flatten while pressed. Keyboard focus has its own ring. Disabled labels stay readable.',
       actions(action('Try a press','try','check','primary'),action('Quiet action','try'),round('data-do="try"','Try an icon action','check'),'<button class="chunk" disabled>Unavailable</button>'))+
     text('Motion & states','Replay the easing curves and compare enabled, focused, pressed, selected, blocked and busy controls.',
       actions(jump('Motion & states','motion','clock')))+

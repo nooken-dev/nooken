@@ -182,6 +182,7 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     _check(face.border_width_top == metrics.line_button, "Use the stock button outline on an action")
     var close_face := icon.get_theme_stylebox("normal") as U.Surface
     _check(close_face.corner_radius_top_left >= U.px(U.ACTION) / 2.
+        and is_equal_approx(close_face.anti_aliasing_size, U.Config.bundled_values().ui.paint.outline_smoothing_px)
         and close_face.shadow_offset.y == U.px(U.XXS) and U.px(close_face.bevel) == metrics.line_button_bevel
         and icon.get_theme_stylebox("pressed").shadow_size == 0,
         "Raise the round Close button at rest and flatten its shadow when pressed")
@@ -214,6 +215,8 @@ control_scale = 1.25
 spacing_scale = 0.75
 corner_scale = 0.5
 icon_scale = 0.75
+[ui.paint]
+outline_smoothing_px = 1.75
 [ui.palette.shared]
 action_hover_blend = 0.5
 action_bevel_blend = 0.6
@@ -241,6 +244,7 @@ action_bevel_blend = 0.6
             dropdown.get_theme_stylebox(state).border_width_top == 3,
             "Update action, switch and picker together in " + state)
     _check(icon.get_theme_stylebox("hover").border_width_top == 3 and U.px(close_face.bevel) == 4
+        and is_equal_approx(close_face.anti_aliasing_size, 1.75)
         and choice.get_theme_stylebox("normal").border_width_top == 4
         and shortcut.get_theme_stylebox("normal").border_width_top == 4,
         "Update open Close, choice and shortcut styles when the shared metrics reload")

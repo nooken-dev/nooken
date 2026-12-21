@@ -243,6 +243,10 @@ spacing_scale = 1.0
 # Panel and button corner radius multiplier (0–1.5). Updates open bound surfaces and new drawings.
 corner_scale = 1.0
 
+[ui.paint]
+# Antialiasing width for rounded Paint outlines and their bevels, in screen pixels (0.75–2.0). Updates open surfaces when saved.
+outline_smoothing_px = 1.5
+
 [ui.interface]
 # Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false
 # in game.local.toml to restore stock Paint immediately while keeping plugin approvals.
