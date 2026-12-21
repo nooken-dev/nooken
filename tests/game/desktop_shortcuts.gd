@@ -485,6 +485,7 @@ func _visor_and_focus(web: int) -> void:
     await chord(KEY_M)
     check(space.hidden(web) and game.work_focus.active and game.mode=="quick_find" and root.disable_3d,"Minimizing the final window keeps the quiet desktop and launcher")
     await type_query("firefox")
+    await keyboard(KEY_TAB)
     await keyboard(KEY_ENTER)
     await pause(.35)
     check(game.work_focus.active and feeds.active==web and not space.hidden(web),"Launcher restores a minimized app without resuming the island")
@@ -497,7 +498,8 @@ func _palette_actions(web: int, owner: String) -> void:
     await chord(KEY_SPACE,prefix)
     await type_query("firefox")
     var finder = game.modules.quick_find
-    check(game.mode=="quick_find" and finder.results and finder.results[0].has("token"),"A matching running window ranks above a new instance")
+    await keyboard(KEY_TAB)
+    check(game.mode=="quick_find" and finder.filter=="Windows" and finder.results and finder.results[0].has("token"),"The Windows filter finds the running app")
     await keyboard(KEY_ENTER)
     check(feeds.active==web and space.ids(owner).size()==3,"Enter resumes the existing window without a duplicate")
     await chord(KEY_SPACE)

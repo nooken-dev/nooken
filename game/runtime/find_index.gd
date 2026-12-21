@@ -200,12 +200,7 @@ func find(value:String,filter:String,corner:="",usage:={})->Array:
             var app_alias: bool = needle == record.get("kind") or (needle == "finder" and
                 (record.get("kind") == "nautilus" or record.get("command") == "files"))
             exact = needle in [name_key, app_name] or app_alias
-            if record.type=="window" and record.has("token") and needle in [record.kind,Apps.choice(record.kind)[1].to_lower()]:
-                # A named or numbered live app is still a better match than
-                # a similarly named launcher, even on another computer.
-                score+=181
-                if record.get("app_name","").to_lower()==needle:score+=8
-            elif exact:score+=150
+            if exact:score+=150
             elif name_key.begins_with(needle):score+=60
             elif needle in name_key:score+=22
             score += int(minf(36., 12. * log(1. + weight)))
@@ -222,6 +217,10 @@ func _before(a: Dictionary, b: Dictionary) -> bool:
     if a.suggestion != b.suggestion: return a.suggestion > b.suggestion
     if a.quick_access != b.quick_access: return a.quick_access
     if a.exact != b.exact: return a.exact
+    if a.exact:
+        var a_app: bool = a.type == "launcher" and a.tag == "App"
+        var b_app: bool = b.type == "launcher" and b.tag == "App"
+        if a_app != b_app: return a_app
     if a.score != b.score: return a.score > b.score
     return a.order < b.order
 

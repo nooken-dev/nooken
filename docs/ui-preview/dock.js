@@ -6,7 +6,9 @@ const workspaceNames=workspaceNumbers.map(()=>[]),maxWorkspaces=10
 const deskWindows=['t3','browser','','t3'].map(app=>({app,title:'',workspace:1,state:app?'open':'closed'}))
 const deskWindow=()=>deskWindows[desktopIndex()]
 const deskTask=()=>deskWindow().app
-const deskTaskName=()=>deskWindow().title||name(deskTask())
+const sampleApp=window=>window.app==='browser'?'chrome':window.app
+const sampleName=window=>window.title||name(window.app)
+const deskTaskName=()=>sampleName(deskWindow())
 const deskLayoutKey=()=>`deskLayout${desktopIndex()}`
 const deskLayout=()=>values[deskLayoutKey()]?values[deskLayoutKey()]-1:values.defaultLayout
 const workspaceNumber=()=>workspaceNumbers[desktopIndex()]
@@ -17,10 +19,27 @@ const dockSymbols={projects:'desktop',launcher:'plus',system_panel:'sliders',
   sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
 let workFocus=true
 
+function deskOpenWindows(index=desktopIndex()){
+  const windows=[]
+  for(let window=deskWindows[index];window;window=window.previous){
+    if(window.state!=='closed')windows.push(window)
+  }
+  return windows
+}
+
+function selectSampleWindow(target){
+  const current=deskWindow()
+  if(target===current)return
+  let above=current
+  while(above&&above.previous!==target)above=above.previous
+  if(!above)return
+  above.previous=target.previous
+  target.previous=current
+  deskWindows[desktopIndex()]=target
+}
+
 function visibleWorkspaces(){
-  const sample=deskWindow()
-  const windows=[sample,sample.previous].filter(window=>window&&window.state!=='closed')
-  return [...new Set([workspaceNumber(),...windows.map(window=>window.workspace)])].sort((a,b)=>a-b)
+  return [...new Set([workspaceNumber(),...deskOpenWindows().map(window=>window.workspace)])].sort((a,b)=>a-b)
 }
 
 function switchWorkspace(number){
@@ -28,11 +47,8 @@ function switchWorkspace(number){
   if(workspaceNumbers[desk]===number)return
   lastWorkspace[desk]=workspaceNumbers[desk]
   workspaceNumbers[desk]=number
-  const sample=deskWindow(),previous=sample.previous
-  if(previous?.workspace===number&&sample.workspace!==number&&previous.state!=='closed'){
-    const {previous:_,...current}=sample
-    Object.assign(sample,previous,{previous:current})
-  }
+  const target=deskOpenWindows().find(window=>window.workspace===number)
+  if(target)selectSampleWindow(target)
 }
 
 function showWorkspace(number){
@@ -65,23 +81,26 @@ function changeDeskWindow(action){
     switchWorkspace(sample.workspace)
     if(sample.state==='minimized')sample.state='open'
   }else if(action==='closed'&&sample.previous){
-    Object.assign(sample,sample.previous)
-    delete sample.previous
+    deskWindows[desktopIndex()]=sample.previous
   }else sample.state=action
   if(view!=='desktop')go('desktop')
   else render(false,'[data-window-task]')
 }
 commands.raiseDeskWindow=()=>changeDeskWindow('raise')
 function openSampleWindow(app,title){
-  const sample=deskWindow()
-  sample.previous ||= {...sample}
-  Object.assign(sample,{app,title,workspace:workspaceNumber(),state:'open'})
+  const used=new Set(deskOpenWindows().filter(window=>sampleApp(window)===app).map(window=>window.instance||1))
+  let instance=1
+  while(used.has(instance))instance++
+  const previous=deskWindow()
+  deskWindows[desktopIndex()]={app,title:instance===1?title:title+' '+instance,instance,
+    workspace:workspaceNumber(),state:'open',previous:previous.state==='closed'?undefined:previous}
   go('desktop')
 }
 function restoreSampleApp(id){
-  const app=deskTask()==='browser'?'chrome':deskTask()
-  if(id!==app)return false
-  if(deskWindow().state==='closed')deskWindow().state='open'
+  const sample=deskOpenWindows().find(window=>sampleApp(window)===id)||deskWindow()
+  if(sampleApp(sample)!==id)return false
+  if(sample.state==='closed')sample.state='open'
+  selectSampleWindow(sample)
   changeDeskWindow('raise')
   return true
 }
@@ -180,7 +199,7 @@ function dockMenu(trigger){
             row.setAttribute('aria-label','Switch to '+label)
             if(profile===desktopIndex())row.setAttribute('aria-current','true')
             row.querySelector('span').innerHTML='<b>'+esc(label)+'</b><small>'+esc(location)+'</small>'
-            row.insertAdjacentHTML('beforeend','<small>'+(deskWindows[profile].state==='closed'?0:1)+'</small>')
+            row.insertAdjacentHTML('beforeend','<small>'+deskOpenWindows(profile).length+'</small>')
           })
         }
         actions.forEach((action,index)=>{
@@ -345,7 +364,7 @@ function desktopWindowMarkup(){
   const controls=[['visit','visor','View on the island'],['minimized','minus','Minimize'],
     [sample.state==='maximized'?'open':'maximized',sample.state==='maximized'?'collapse':'full',sample.state==='maximized'?'Restore layout':'Maximize'],['closed','close','Close app']]
   const header=controls.map(([action,symbol,label])=>round(`data-desktop-window="${action}"`,label,symbol)).join('')
-  const app=screens.get(deskTask())
+  const app=screens.get(launcherRoutes[deskTask()]||deskTask())
   const margin=appliedStock('desktop.layout.margin_px')
   const border=appliedStock('desktop.windows.show_border')?appliedStock('desktop.windows.border_width_px'):0
   const radius=appliedStock('desktop.windows.corner_radius_px')

@@ -32,8 +32,8 @@ Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix d
 | Action | Keys |
 | --- | --- |
 | Open the Launcher | **Super + Space** or **Ctrl + Alt + K** |
-| Open or resume a result | **Enter** |
-| Request a separate app instance | **Shift + Enter** |
+| Open a new window from an App result, or focus an existing window from Windows | **Enter** |
+| Open another window of the app selected under Windows | **Shift + Enter** |
 | Move through results | **Up / Down**, **Tab / Shift + Tab**, **Page Up / Down** or the wheel |
 | Return from the launcher | **Esc** |
 | Browse all installed apps | **Super + Alt + Space** or **Ctrl + Alt + A** |

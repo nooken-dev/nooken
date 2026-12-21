@@ -94,6 +94,7 @@ func present(params:Dictionary):
     U.fill(center,U.XL)
     var shell:=U.sheet(center,U.PAPER,U.R_DIALOG,U.XL,U.XL)
     shell.name="Launcher"
+    U.bind_color(shell.get_theme_stylebox("panel"),^"border_color",U.PINE,"border")
     var box:=U.col(shell,U.MD)
     var top:=U.row(box,U.GAP)
     U.texture(top,ui.badge("launcher"),U.ICON_FEATURE)
@@ -119,7 +120,7 @@ func present(params:Dictionary):
         picker.add_item("Apps & tools" if k=="Tools" else k)
     picker.item_selected.connect(func(i: int): choose(filters[i]))
     scroll=U.scroll(box)
-    list=U.col(scroll,U.XS)
+    list=U.col(scroll,U.SNUG)
     U.stretch(list)
     var foot:=U.row(box,U.SM)
     count=U.trim(U.txt(foot,"",U.CAPTION,U.SOFT,U.REGULAR))
@@ -139,8 +140,9 @@ func present(params:Dictionary):
         shell.custom_minimum_size.x = minf(center.size.x,U.px(U.BOOK_WIDTH))
         var chrome := (top.get_combined_minimum_size().y + search.get_combined_minimum_size().y
             + foot.get_combined_minimum_size().y + 3. * U.px(U.MD) + 2. * U.px(U.XL))
-        var rows := ROWS * U.px(U.LARGE) + (ROWS - 1) * U.px(U.XS)
-        scroll.custom_minimum_size.y = clampf(center.size.y - chrome,U.px(U.LARGE),rows)
+        var row_height := U.control_size(U.ROW_SM)
+        var rows := ROWS * row_height + (ROWS - 1) * U.px(U.SNUG)
+        scroll.custom_minimum_size.y = clampf(center.size.y - chrome,row_height,rows)
     center.resized.connect(fit)
     U.watch_palette(shell,fit)
     fit.call()
@@ -260,23 +262,25 @@ func _append(more:Button=null):
     var keys: Dictionary = space.app_keys.assignments() if space else {}
     for n in range(buttons.size(),until):
         var r:Dictionary=results[n]
-        var btn:=U.button(list,"",_open.bind(n),U.CLEAR,U.INK,"",U.LARGE,0,U.R_CONTROL)
-        U.stretch(btn)
+        # Size the hit area from the padded contents, including larger theme fonts.
+        var hit := U.pad(list,0,0)
+        var btn:=U.button(hit,"",_open.bind(n),U.CLEAR,U.INK,"",U.ROW_SM,0,U.R_CONTROL)
+        U.stretch(btn,true)
         btn.name="Hit"+str(n)
         btn.tooltip_text=r.title+"\n"+r.detail
-        var row:=U.row(btn)
-        U.fill(row,U.SNUG)
+        var row:=U.row(U.pad(hit,U.MD,U.SM),U.MD)
+        row.name="Contents"
         if r.type=="command":
-            U.glyph(row,r.symbol,U.ICON_LG,U.PINE).size_flags_vertical=U.MID
+            U.glyph(row,r.symbol,U.ICON_LG,U.PINE)
         else:
             var art := U.texture(row,_symbol(r),U.ICON_LG)
-            art.size_flags_vertical=U.MID
             if _shortcut_app(r):
                 space.app_keys.bind_icon(art,btn,r.kind,keys.get(r.kind,""))
-        var labels:=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
+        var labels:=U.col(row,U.XXS)
         U.stretch(labels)
+        labels.size_flags_vertical=U.MID
         U.trim(U.txt(labels,r.title,U.SMALL,U.INK,U.HEAVY))
-        U.trim(U.txt(labels,r.detail,U.CAPTION,U.INK,U.REGULAR))
+        U.trim(U.txt(labels,r.detail,U.CAPTION,U.SOFT,U.REGULAR))
         var badge:Variant=U.SEA if r.type in ["tab","star"] else &"desktop.launcher_tag"
         if r.type=="corner" or r.tag in ["Open","Working","Starting"]:badge=U.MINT
         if r.tag in ["Detached","Minimized","New reply","Needs input"]:badge=U.SUN
@@ -299,14 +303,15 @@ func _select(n:int,reveal:=true):
     if not results:return
     n=clampi(n,0,results.size()-1)
     while n>=buttons.size():_append(list.get_node_or_null("More"))
-    if selected>=0 and selected<buttons.size():U.style_button(buttons[selected],U.CLEAR,U.INK,U.R_CONTROL)
-    selected=n
-    buttons[n].add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS))
+    if n!=selected:
+        if selected>=0:U.style_button(buttons[selected],U.CLEAR,U.INK,U.R_CONTROL)
+        selected=n
+        U.style_button(buttons[n],U.MINT,U.INK,U.R_CONTROL,0,U.PINE,true,U.FOCUS)
     action.text=results[n].action+"    ↵"
     action.disabled=false
     if app.feeds.nested:
         rename.visible=results[n].type=="window"
-        new_window.visible=_can_open_new(results[n])
+        new_window.visible=results[n].type=="window" and _can_open_new(results[n])
     var travel_label:String=app.modules.travel.label(results[n].get("visit",""))
     visit.visible=not travel_label.is_empty()
     visit.text=travel_label
@@ -388,7 +393,8 @@ func _no_more():
     app.toast("That result changed. Please choose again.","find")
 
 func _can_open_new(item: Dictionary) -> bool:
-    return item.type in ["window","launcher"] and item.kind not in ["claude","claude_chat"] and Index.Apps.available(item.kind)
+    return (item.type=="window" or (item.type=="launcher" and item.kind not in Index.Apps.GAME_VIEWS)) \
+        and Index.Apps.available(item.kind)
 
 
 func follow(go:bool,fresh:=false):
@@ -407,8 +413,8 @@ func follow(go:bool,fresh:=false):
             corners.visit(project,id)
         else:app.modules.pockets.visit(id)
         return
-    if fresh:
-        if _can_open_new(r): app.monitors.workspace.launch(r.kind,r.owner,true)
+    if fresh and r.type!="launcher":
+        if _can_open_new(r): app.monitors.workspace.launch(r.kind,r.owner,true,-1,{"external":true})
         return
     match r.type:
         "window":
@@ -420,7 +426,7 @@ func follow(go:bool,fresh:=false):
             else:
                 if r.owner and space.sessions.corner(r.owner)!=key:_no_more();return
                 space.launch(r.kind,r.owner,false,-1,{"instance":r.instance})
-        "launcher":app.monitors.workspace.launch(r.kind,r.owner)
+        "launcher":app.monitors.workspace.launch(r.kind,r.owner,_can_open_new(r))
         "command":
             var space = app.monitors.workspace
             match r.command:

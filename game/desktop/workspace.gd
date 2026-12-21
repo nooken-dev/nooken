@@ -379,7 +379,7 @@ func open_path(path: String, owner = null, background := false) -> bool:
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
     if not sessions.has_corners(): owner = ""
-    if kind in ["claude","claude_chat"] and not target.get("external",false):
+    if kind in Apps.GAME_VIEWS and not target.get("external",false):
         var corner:String=sessions.corner(owner)
         var page:="claude_chats" if kind=="claude_chat" else "claude"
         if corner and corner!=desk.app.db.active: desk.app.open_project(corner,page)
@@ -414,7 +414,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if target.has("url"): args.url = target.url
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
     if browser_app and (extra or args.has("extra_tabs")): args.new_window = true
-    var singleton := shared and kind in Sessions.SINGLE_INSTANCE_APPS
+    var singleton := shared and browser_app
     var fresh: bool = (extra and not singleton) or target.has("relative")
     var exact := 0 if singleton else int(target.get("instance",-1))
     var used := {}
@@ -451,6 +451,9 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     var instance := maxi(exact,0)
     if fresh:
         while used.has(instance): instance += 1
+    # Keep the usual shared T3 profile in slot zero. Additional T3 instances
+    # use the same numbered profiles as scoped desks so Electron can start them.
+    if kind == "t3" and instance > 0: args.shared = false
     var reply: Dictionary = feeds.launch(kind,session_owner,instance,args)
     if reply.has("error"):
         _warn(reply.error)
