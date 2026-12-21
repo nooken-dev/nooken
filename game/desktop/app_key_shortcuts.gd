@@ -7,6 +7,7 @@ const Bindings := preload("res://desktop/keybindings.gd")
 const SECTION := "input.app_shortcuts"
 const SAVE := "app_key_shortcuts"
 const OVERRIDES := "app_shortcut_overrides"
+const NATIVE_MIGRATED := "_native_defaults_recovered"
 const PAGE := "app_key_shortcut"
 # These desktop commands are only dispatched by the native Linux keyboard model.
 const NATIVE_ACTIONS := ["lock","escape","sound","bluetooth","wifi","power","settings","system_panel","clock","capture"]
@@ -14,6 +15,7 @@ const NATIVE_ACTIONS := ["lock","escape","sound","bluetooth","wifi","power","set
 var space
 var app
 var _stock: Bindings
+var _active_overrides := {}
 var _field: LineEdit
 var _record: Button
 var _recording := false
@@ -22,6 +24,8 @@ func setup(workspace) -> void:
     space = workspace
     app = space.desk.app
     if not space.keys.bindings: _stock = Bindings.new()
+    _recover_legacy_defaults()
+    catalog_changed()
     app.pages[PAGE] = present
     U.Config.watch(space,[SECTION],_refresh)
 
@@ -45,6 +49,27 @@ func _saved() -> Dictionary:
 func _overrides() -> Dictionary:
     var saved: Variant = app.db.settings.get(OVERRIDES)
     return saved if saved is Dictionary else {}
+
+func _recover_legacy_defaults() -> void:
+    var native: Bindings = space.keys.bindings
+    if not native or _saved().is_empty() or _overrides().has(NATIVE_MIGRATED): return
+    var codes := _saved().values().map(_code)
+    var restored := native.recover_app_defaults(codes)
+    var overrides := _overrides().duplicate()
+    for id: String in restored: overrides[id] = _label(restored[id])
+    overrides[NATIVE_MIGRATED] = true
+    app.db.settings[OVERRIDES] = overrides
+    native.save()
+
+func catalog_changed() -> void:
+    var claimed := _chords().values()
+    var active := {}
+    var overrides := _overrides()
+    for id: String in overrides:
+        var code := _code(overrides[id])
+        if code in claimed: active[id] = code
+    _active_overrides = active
+    if space.keys.bindings: space.keys.bindings.app_reservations = active
 
 func _chords() -> Dictionary:
     var saved := _saved()
@@ -71,14 +96,13 @@ func action_conflicts(code: int) -> Array[String]:
     if not code: return result
     var native: Bindings = space.keys.bindings
     var model := native if native else _stock
-    var displaced := _overrides()
     var alias: bool = not native and space.keys.alternate() and (code & (Bindings.CTRL | Bindings.ALT | Bindings.WIN)) == (Bindings.CTRL | Bindings.ALT)
     for id: String in model.rows:
         var row: Dictionary = model.rows[id]
         if row.scope in ["build","drag","wheel"]: continue
         if native:
-            if model.translate(model.bindings.get(id,0)) == code: result.append(id)
-        elif not displaced.has(id) and id not in NATIVE_ACTIONS:
+            if model.translate(model.active_code(id)) == code: result.append(id)
+        elif stock_action_enabled(id) and id not in NATIVE_ACTIONS:
             if not app.work_corners() and (row.group == "Corners" or id in ["projects","resume"]): continue
             if row.code == code or (alias and row.code == (code ^ (Bindings.CTRL | Bindings.ALT | Bindings.WIN))
                     and id not in ["select_all","copy","cut","paste"]):
@@ -86,16 +110,15 @@ func action_conflicts(code: int) -> Array[String]:
     return result
 
 func stock_action_enabled(id: String) -> bool:
-    return not _overrides().has(id)
+    return not _active_overrides.has(id)
 
 func stock_claimed(event: InputEventKey, desktop_only: bool) -> bool:
     var code := event_code(event)
     if not code: return false
-    var displaced := _overrides()
-    for id: String in displaced:
+    for id: String in _active_overrides:
         var row: Dictionary = _stock.rows.get(id,{})
         if desktop_only and row.get("scope") != "desktop": continue
-        if _code(displaced[id]) == code or row.get("code") == code: return true
+        if _active_overrides[id] == code or row.get("code") == code: return true
     return false
 
 func bound_app(code: int) -> String:
@@ -117,8 +140,19 @@ func clear_app(code: int) -> void:
     if not kind: return
     var saved := _saved().duplicate()
     saved[kind] = ""
-    app.db.settings[SAVE] = saved
+    _store_assignments(saved)
     _refresh(false)
+
+func _store_assignments(saved: Dictionary, code := 0, conflicts: Array[String] = []) -> void:
+    app.db.settings[SAVE] = saved
+    var overrides := _overrides().duplicate()
+    var claimed := _chords().values()
+    for id: String in overrides.keys():
+        if id != NATIVE_MIGRATED and _code(overrides[id]) not in claimed: overrides.erase(id)
+    for id: String in conflicts: overrides[id] = _label(code)
+    if space.keys.bindings: overrides[NATIVE_MIGRATED] = true
+    app.db.settings[OVERRIDES] = overrides
+    catalog_changed()
 
 static func context_event(event: InputEvent) -> bool:
     if event is InputEventMouseButton:
@@ -128,12 +162,8 @@ static func context_event(event: InputEvent) -> bool:
 
 func decorate(art: Control, button: Button, key: String) -> void:
     if not key: return
-    var badge := U.sheet(art,U.ACTIVE,U.R_CHIP,U.XXS,U.HAIR)
-    badge.name = "AppShortcutBadge"
-    badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var compact := key.replace("Super + ","⊞").replace("Ctrl + ","⌃").replace("Alt + ","⌥").replace("Shift + ","⇧")
-    U.txt(badge,compact,U.MICRO,U.ACTIVE_INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-    U.anchor(badge,Control.PRESET_TOP_RIGHT)
+    app.ui._hotkey(button,compact,art).name = "AppShortcutBadge"
     button.accessibility_description = (button.accessibility_description + " · " if button.accessibility_description else "") + "Launch shortcut " + key
 
 func bind_icon(art: TextureRect, button: Button, kind: String, key: String) -> void:
@@ -217,7 +247,7 @@ func present(params: Dictionary) -> void:
         var code := _code(field.text)
         var conflicts := _conflict_names(kind,code)
         proposal.conflicts = conflicts
-        status.text = "%s is assigned to %s. Replace shortcut will clear the previous assignment." % [_label(code),", ".join(conflicts)] if conflicts else (
+        status.text = "%s is assigned to %s. Replace shortcut will give it to this app." % [_label(code),", ".join(conflicts)] if conflicts else (
             "Use a letter with optional Ctrl, Alt, Shift or Super." if field.text and not code else "")
         status.visible = not status.text.is_empty()
         save.text = "Replace shortcut" if conflicts else "Save"
@@ -238,6 +268,7 @@ func present(params: Dictionary) -> void:
     app.ui.set_window_panel(sheet)
 
 func _save(kind: String, code: int) -> void:
+    var conflicts := action_conflicts(code)
     var saved := _saved().duplicate()
     if code:
         var previous := bound_app(code)
@@ -247,19 +278,13 @@ func _save(kind: String, code: int) -> void:
             if other != kind and _code(saved[other]) == code and not Apps.available(other):
                 saved.erase(other)
     saved[kind] = _label(code)
-    app.db.settings[SAVE] = saved
-    var conflicts := action_conflicts(code)
-    if space.keys.bindings:
-        space.keys.bindings.unassign(conflicts)
-    else:
-        var displaced := _overrides().duplicate()
-        for id in conflicts: displaced[id] = _label(code)
-        app.db.settings[OVERRIDES] = displaced
-        app.db.remember()
+    _store_assignments(saved,code,conflicts)
+    app.db.remember()
     app.back()
     _refresh(false)
 
 func _refresh(redraw := true) -> void:
+    catalog_changed()
     if not app.initialized: return
     app.ui.shortcuts.rebuild()
     app.ui.refresh_keys()

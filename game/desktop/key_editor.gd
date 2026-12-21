@@ -120,7 +120,7 @@ func _filter(keep := false) -> void:
         if _group == "Customized":
             if not model.customized(id): continue
         elif _group != "All shortcuts" and row.group != _group: continue
-        var words := ("%s %s %s" % [row.group,row.title,model.label(model.bindings[id])]).to_lower()
+        var words := ("%s %s %s" % [row.group,row.title,model.label(model.active_code(id))]).to_lower()
         var found := true
         for term in terms:
             if not words.contains(term):
@@ -144,7 +144,7 @@ func _render() -> void:
     for index in range(first,end):
         var id := _matches[index]
         var row: Dictionary = model.rows[id]
-        var code: int = model.bindings[id]
+        var code := model.active_code(id)
         var custom := model.customized(id)
         var button := U.button(_list,"",_edit.bind(id),U.SEA if index == _selected else U.WHITE,U.INK,"",U.ACTION,0)
         button.name = "Bind_" + id
@@ -234,7 +234,7 @@ func _edit(id: String) -> void:
     var current := U.row(col,U.GAP)
     U.txt(current,"Current shortcut",U.SMALL,U.SOFT)
     U.gap(current)
-    _current_value = U.badge(current,model.label(model.bindings[id]),U.MINT,U.PINE).get_child(0)
+    _current_value = U.badge(current,model.label(model.active_code(id)),U.MINT,U.PINE).get_child(0)
     var prompt := "Press the new shortcut. Esc cancels."
     match row.scope:
         "drag": prompt = "Hold a modifier and click the left or right mouse button."
@@ -262,7 +262,7 @@ func config_changed() -> void:
     _prefixes()
     _filter(true)
     if not recording() or _capture.is_empty(): return
-    _current_value.text = model.label(model.bindings[_capture])
+    _current_value.text = model.label(model.active_code(_capture))
     _default_button.tooltip_text = model.label(model.default_code(_capture))
     if _pending >= 0:
         _pending = -1

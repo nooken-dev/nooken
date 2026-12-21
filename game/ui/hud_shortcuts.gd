@@ -449,9 +449,8 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
     button.tooltip_text = button.accessibility_name
     var edit_hint := EDIT_HINT
     if app_keys and native_app:
-        var badge := button.get_node_or_null("ShortcutIcon") as Control
         var chord: String = app_keys.assignments().get(native_app,"")
-        app_keys.decorate(badge if badge else button,button,chord)
+        app_keys.decorate(null,button,chord)
         button.set_meta("app_id",native_app)
         button.tooltip_text = title + ("    " + chord if chord else "")
         edit_hint = "\nRight-click or Shift + F10 for keyboard shortcut"

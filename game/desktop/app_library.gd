@@ -67,6 +67,7 @@ func _reply(reply: Dictionary) -> void:
         Apps.update(reply.apps,reply.get("icons",{}))
         _catalog_revision = str(int(reply.get("revision",0)))
     if not pending: Apps.refresh_icons()
+    if Apps.revision != before: space.app_keys.catalog_changed()
     if app.mode == "app_library" and is_instance_valid(_query):
         if Apps.revision != before: _find(_query.text,true)
         _status()

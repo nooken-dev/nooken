@@ -786,7 +786,8 @@ ctrl_alt_alias = "auto"
 # Each entry uses an app ID and A–Z with optional Ctrl, Alt, Shift or Super.
 # Example: [{ app = "firefox", key = "Ctrl+Shift+F" }].
 # Changes apply on save. Profile assignments and removals win over these defaults.
-# Built-in conflicts require confirmation in the editor. Shortcuts work on the island and desktop.
+# Built-in conflicts require confirmation and resume when the app releases the key.
+# Shortcuts work on the island and desktop.
 defaults = []
 
 [input.shortcuts]

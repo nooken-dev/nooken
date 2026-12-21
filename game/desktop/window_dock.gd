@@ -620,7 +620,7 @@ func _task(row: Control, id: int, width: float, ids: Array[int], keys: Dictionar
     var group := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,U.XS if named else 0)
     var badge := U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
-    audio.mark(badge,info.token)
+    audio.mark(badge,info.token,not key.is_empty())
     space.app_keys.decorate(badge,button,key)
     if space.pages.number(id) != space.pages.current():
         _task_marker(button,str(space.pages.number(id)),U.MINT,U.PINE,PRESET_TOP_LEFT)

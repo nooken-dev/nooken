@@ -32,6 +32,7 @@ var _db
 var _group := "Desktop"
 var _defaults := {}
 var _changes := {}
+var app_reservations := {}
 var _saved_prefix := 0
 var _resolved_prefix := WIN
 
@@ -287,11 +288,18 @@ func assign(id: String, code: int) -> void:
     save()
 
 
-func unassign(ids: Array[String]) -> void:
-    for id: String in ids:
-        _put(id,0)
-        _changes[id] = 0
-    save()
+func recover_app_defaults(physical_codes: Array) -> Dictionary:
+    # Older app replacements saved a zero in the same place as a manual
+    # unassignment. Only recover defaults matching a still-assigned app key.
+    var recovered := {}
+    for id: String in _changes.keys():
+        var code := translate(default_code(id))
+        if _changes[id] != 0 or not code or code not in physical_codes: continue
+        if rows[id].scope in ["build","drag","wheel"]: continue
+        _changes.erase(id)
+        recovered[id] = code
+    if recovered: reload_defaults()
+    return recovered
 
 
 func restore() -> void:
@@ -334,7 +342,13 @@ func chord(event: InputEventWithModifiers) -> int:
 
 
 func lookup(event: InputEventWithModifiers, building := false) -> String:
-    return (_build if building else _index).get(chord(event),"")
+    var id: String = (_build if building else _index).get(chord(event),"")
+    return id if active_code(id) else ""
+
+
+func active_code(id: String) -> int:
+    var code: int = bindings.get(id,0)
+    return 0 if app_reservations.get(id,0) == translate(code) else code
 
 
 func label(code: int) -> String:
@@ -353,12 +367,12 @@ static func physical_label(physical: int, super_name := "Win") -> String:
 
 
 func hint(id: String) -> String:
-    var code: int = bindings.get(id,0)
+    var code := active_code(id)
     return label(code) if code else ""
 
 
 func held(id: String) -> bool:
-    var code: int = bindings[id]
+    var code := active_code(id)
     return code != 0 and Input.is_key_pressed(code)
 
 

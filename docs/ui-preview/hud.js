@@ -140,8 +140,8 @@ function tileButton(id,keyHint='',css='',labelled=false){
   const control=gameData.hudControlSymbols[key]||!badges[key]?' data-control-symbol':''
   const art=hudShortcutArt(key)
   return `<button class="hud-key ${css}" data-go="${id}"${control}${app?' data-app-shortcut':''}
-    aria-label="${esc((titles[id]||label)+(app?appKeyTip(id):''))}" ${tooltipAttr(tip)}>${app?appIconWithKey(art,id):art}
-    ${labelled?`<span>${esc(label)}</span>`:keyHint&&!app?'<kbd>'+keyHint+'</kbd>':''}</button>`
+    aria-label="${esc((titles[id]||label)+(app?appKeyTip(id):''))}" ${tooltipAttr(tip)}>${art}
+    ${labelled?`<span>${esc(label)}</span>`:''}${app?appKeycap(id):!labelled&&keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
 }
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
 function shortcutTileSize(kind){
