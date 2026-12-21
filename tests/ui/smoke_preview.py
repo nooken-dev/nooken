@@ -613,6 +613,19 @@ frame.onload = () => {
         const initialStore=get('[data-storage-pane=pockets] [data-act^="storageInsert:"]')
         const movedItem=initialStore.dataset.act.split(':')[1]
         initialStore.click()
+        const reportTile='[data-storage-item="harbor-report"]'
+        const fullName=get(reportTile).getAttribute('aria-label')
+        for (const side of ['inside','pockets']) {
+          const tile=get(`[data-storage-pane="${side}"] ${reportTile}`)
+          const title=tile.querySelector('.storage-title'), move=tile.nextElementSibling
+          const [start,end]=title.textContent.split('…')
+          check(start && end && fullName.startsWith(start) && fullName.endsWith(end) && (width===390 || end.endsWith('013.md')) &&
+                title.scrollWidth<=title.clientWidth && tile.dataset.tooltip.startsWith(fullName) &&
+                tile.getBoundingClientRect().right<=move.getBoundingClientRect().left,
+                'Long storage filenames fit beside their action at '+width+' in '+side)
+          move.click()
+        }
+        check(get('[data-storage-item="tides"] .storage-title').textContent==='tides.ts', 'Short storage titles fit in full')
         get('[data-act="storageTake:tides"]').click()
         check(!doc.querySelector('[data-act="storageTake:tides"]'), 'Move to Pockets removes the file from storage')
         get('[data-act="storageInsert:tides"]').click()

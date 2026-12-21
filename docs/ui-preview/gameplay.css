@@ -174,7 +174,7 @@ body[data-view=shelve] :is(#book .head,#book .rail,#book .perch,#book #trail,#hi
   min-height:var(--action);padding-inline:var(--menu-gap);text-align:left;border-radius:var(--control-corner)
 }
 .storage-item>.miniature{flex:none}
-.storage-item>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.storage-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
 .storage-row>.chunk{flex:none;min-height:var(--action);white-space:nowrap}
 .storage-empty p{margin:0;color:var(--soft);font-size:var(--tooltip-type)}
 .transfer-targets{display:flex;flex-direction:column;gap:var(--icon-gap)}

@@ -470,6 +470,7 @@ function layout(){
   previewPage()
   fitLeadingRail()
   layoutDevices()
+  if(id==='storage'||previous==='storage')setupStorageLabels()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   layoutTutorial()
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))

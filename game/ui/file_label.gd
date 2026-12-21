@@ -1,13 +1,20 @@
 extends RefCounted
-## Fit names into two lines. A photo sequence or a code revision is often
-## identified by its suffix. Clip the middle last, leaving the end in view.
+## Fit names into the available lines and keep identifying suffixes visible.
 const U := preload("res://ui/paint.gd")
 
 
-static func fit(label: String, typeface: Font, width: float, px := 0) -> String:
+static func fit(label: String, typeface: Font, width: float, px := 0, single_line := false) -> String:
     if px == 0: px = U.px(U.SMALL)
     var words := label.replace("\n", " ").replace("\r", " ").replace("\t", " ")
     if _width(typeface, words, px) <= width:return words
+    if single_line:
+        var low := 0
+        var high := words.length() - 1
+        while low < high:
+            var keep := (low + high + 1) >> 1
+            if _width(typeface, _elide_middle(words, keep), px) <= width:low = keep
+            else:high = keep - 1
+        return _elide_middle(words, low)
     var head := _count(typeface, words, width, px, false)
     var tail := _count(typeface, words, width, px, true)
     if head + tail >= words.length():
@@ -19,6 +26,11 @@ static func fit(label: String, typeface: Font, width: float, px := 0) -> String:
     var room := width - _width(typeface, "…", px) - 1.
     tail = _count(typeface, words, room, px, true)
     return words.left(head).strip_edges() + "\n…" + words.right(tail).strip_edges()
+
+
+static func _elide_middle(words: String, keep: int) -> String:
+    var tail := keep >> 1
+    return words.left(keep - tail).strip_edges(false, true) + "…" + words.right(tail).strip_edges(true, false)
 
 
 static func _count(typeface: Font, text: String, width: float, px: int, end: bool) -> int:
