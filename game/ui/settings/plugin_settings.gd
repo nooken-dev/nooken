@@ -3,6 +3,7 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const Directory := preload("res://ui/menu_directory.gd")
 const Layout := preload("res://ui/menu_layout.gd")
+const PluginBadges := preload("res://ui/plugin_badges.gd")
 const WARNING := &"settings.warning_text"
 
 var _options
@@ -101,11 +102,16 @@ func _restore_focus(selected: Control) -> void:
         selected.grab_focus()
 
 
+func _badge(entry: Dictionary) -> Texture2D:
+    var art := PluginBadges.texture(entry.id) if entry.bundled else null
+    return art if art else _options.ui.badge(entry.badge)
+
+
 func _entry(entry: Dictionary) -> void:
     var id: String = entry.id
     var title: String = entry.name
     var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":title + " settings"})
-    var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, id)
+    var tile := _directory.entry(title, entry.description, _badge(entry), open, id)
     tile.name = "Plugin_" + id.validate_node_name()
     var status := "Enabled" if entry.active else ("Inactive" if entry.enabled else "Disabled")
     tile.accessibility_description = status + ". " + entry.description
@@ -117,7 +123,7 @@ func _entry(entry: Dictionary) -> void:
 func _draw_details(entry: Dictionary) -> void:
     var intro := section(_list)
     var top := U.row(intro, U.MD)
-    U.texture(top, _options.ui.badge(entry.badge), U.BADGE)
+    U.texture(top, _badge(entry), U.BADGE)
     var text := U.stretch(U.col(top, U.XS))
     U.txt(text, "Enable plugin", U.LEAD, U.INK, U.HEAVY)
     U.wrap(U.txt(text, entry.description, U.SMALL, U.SOFT))

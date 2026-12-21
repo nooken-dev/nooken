@@ -5,6 +5,7 @@ signal finished
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Book := preload("res://ui/menu_book.gd")
+const PluginBadges := preload("res://ui/plugin_badges.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const PLUGIN_HOST_PATH := "res://plugins/host/manager.gd"
 
@@ -234,8 +235,10 @@ func _show_plugins(parent: Control) -> Button:
         var record: Dictionary = _plugin_records[id]
         var manifest: Dictionary = record.manifest
         var row := U.row(list, U.MD)
-        var badge_path := "res://assets/badges/" + str(record.badge) + ".svg"
-        var art := U.badge_texture(badge_path) if ResourceLoader.exists(badge_path) else U.glyph_texture(record.badge, U.PINE)
+        var art := PluginBadges.texture(id)
+        if not art:
+            var path := "res://assets/badges/" + str(record.badge) + ".svg"
+            art = U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(record.badge, U.PINE)
         U.texture(row, art, U.BADGE)
         var copy := U.stretch(U.col(row, U.XXS))
         U.wrap(U.txt(copy, manifest.name, U.BODY, U.INK, U.HEAVY))

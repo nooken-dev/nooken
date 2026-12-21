@@ -472,7 +472,7 @@ function installOption(mode,label,summary,symbol){
 function installPluginList(){
   return `<div class="install-plugin-list" role="group" aria-label="Available plugins">${installPluginEntries().map((p,i)=>{
     const enabled=installPlugins[p.startup]
-    return `<div class="install-plugin-row">${badge(p.ico)}<div><strong>${esc(p.label)}</strong>
+    return `<div class="install-plugin-row">${pluginBadge(p)}<div><strong>${esc(p.label)}</strong>
       <p class="install-plugin-description" id="setup-${p.startup}">${esc(p.summary)}</p></div>
       <button class="switch" role="switch" type="button" aria-checked="${enabled}" aria-label="Enable ${esc(p.label)}"
         aria-describedby="setup-${p.startup}" data-act="installPluginToggle:${p.startup}"

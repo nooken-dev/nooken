@@ -811,8 +811,17 @@ const pluginForRoute=id=>plugins.find(p=>p.pages?.includes(id))
 const routeAvailable=id=>{const plugin=pluginForRoute(id);return !plugin||values[plugin.key]}
 const available=id=>{const plugin=pluginForDevice(id);return routeAvailable(id)&&(!plugin||values[plugin.key])}
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
+const {names:pluginBadgeNames,columns:pluginBadgeColumns}=gameData.pluginBadges
+body.style.setProperty('--plugin-badge-grid',`${100*pluginBadgeColumns}%`)
+function pluginBadge(plugin){
+  const slot=pluginBadgeNames.indexOf(plugin.startup)
+  if(slot<0)return badge(plugin.ico)
+  const step=100/(pluginBadgeColumns-1)
+  const x=slot%pluginBadgeColumns*step,y=Math.floor(slot/pluginBadgeColumns)*step
+  return `<span class="badge plugin-badge" data-plugin-badge="${esc(plugin.startup)}" aria-hidden="true" style="background-position:${x}% ${y}%"></span>`
+}
 const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
-    ${badge(p.ico)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
+    ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
 register('plugins','Plugins','group',()=>`<div class="bay-sticky">${search('Find an installed plugin')}</div>`+
   rows(installed())+empty+actions(act('Install from ZIP','chooseSampleZip','plus','primary'),to('plugin_content','Plugin content','folder')),'plugin configuration preferences')
@@ -820,7 +829,7 @@ group('Plugin settings','group')
 for(const p of plugins){
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
-    card('',`<div class="plugin-title">${badge(p.ico)}${set(p.key,p===breakwaterPlugin?'Enable Breakwater':'Enable plugin',p.summary)}</div>`,
+    card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p===breakwaterPlugin?'Enable Breakwater':'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+(p.version||'1.0.0'))+hint(p.access?'Access · '+p.access:''))+
     (p===breakwaterPlugin?hint(values[p.key]?'This interface is in use.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
