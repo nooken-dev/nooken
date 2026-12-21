@@ -1,0 +1,25 @@
+# Puffin Bay tests
+
+- [Game](game/) contains Godot suites and fixtures. Launchers stage them at `res://qa` in a QA project.
+- [Linux](linux/) contains tests for Wayland, the compositor, the managed player and MCP.
+- [Desktop](desktop/) and [macOS](macos/) contain platform fixtures and window integration tests.
+- [UI](ui/) contains tests for the offline reference preview and its capture tools.
+- [Plugin fixtures](plugins/fixtures/) contain sample code for exercising the installed ZIP format.
+
+Run the game suites against a freshly prepared project with a disposable profile.
+
+```sh
+qa=$(mktemp -d)
+export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1
+export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
+bash scripts/launch/linux.sh --prepare
+godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
+```
+
+Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../docs/Linux.md#verify). On Windows, build with `scripts\launch\windows\Setup.cmd --dev` and run `node tests/run-windows.mjs`. Pass a suite name to run it alone.
+
+```sh
+python3 scripts/ui_guide.py --check
+python3 -m unittest tests.ui.test_ui_preview tests.linux.test_player_update
+python3 -m tests.ui.smoke_preview
+```

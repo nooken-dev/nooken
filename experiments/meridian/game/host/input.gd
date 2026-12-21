@@ -1,6 +1,6 @@
 extends RefCounted
 ## Keep the seat protocol identical to desktop/feeds.gd in the main game.
-# Extra information for the nested Wayland keyboard (linux/bridge/src/desktop.rs).
+# Extra information for the nested Wayland keyboard (platform/linux/bridge/src/desktop.rs).
 const VK_KP_ENTER := 0x10d
 const MOD_KP_NAV := 1 << 4
 const VK={

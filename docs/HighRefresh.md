@@ -6,13 +6,13 @@ This optional comparison path presents Puffin Bay directly on the Windows displa
 
 ## Play on the configured PC
 
-Open `HighRefresh.cmd` to play with agent tools off. To enable the local MCP tools, run this from PowerShell.
+Open `scripts/launch/windows/HighRefresh.cmd` to play with agent tools off. To enable the local MCP tools, run this from PowerShell.
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/run.sh --high-refresh
+wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash scripts/launch/linux.sh --high-refresh
 ```
 
-Set `game.session.agent_tools_enabled` to `false` in [game.toml](../island/game.toml) to keep the local agent tools off. See [MCP permissions and setup](../linux/mcp/README.md). The existing `Wayland.cmd` and `bash linux/run.sh` still run the Linux executable through the parent Wayland display. Save your work and quit one player before starting the other. Both use the same Linux island and enforce its exclusive lock. They do not open the original Windows save.
+Set `game.session.agent_tools_enabled` to `false` in [game.toml](../game/game.toml) to keep the local agent tools off. See [MCP permissions and setup](../platform/linux/mcp/README.md). The existing `scripts/launch/windows/Wayland.cmd` and `bash scripts/launch/linux.sh` still run the Linux executable through the parent Wayland display. Save your work and quit one player before starting the other. Both use the same Linux island and enforce its exclusive lock. They do not open the original Windows save.
 
 - Press **F8** to open a Linux app. Click it to focus. Use **Esc** to walk away, **Ctrl + T** for T3 Code, **Ctrl + L** for Firefox and **Ctrl + F8** to switch.
 - Press **V** on the island or click the headset button to show or hide virtual screens. **VR** in a window title puts on the headset. **Esc** leaves the headset as it was. Apps and their dock still work with it off.
@@ -23,7 +23,7 @@ Set `game.session.agent_tools_enabled` to `false` in [game.toml](../island/game.
 
 ## How it works
 
-The Windows Godot 4.8 process runs the same scene, shaders, GDScript, input and D3D12 Forward+ renderer used to draw the island. A small [Rust extension](../linux/presenter/src/lib.rs) starts a private `wsl.exe` child. Inside the distribution, [headless Linux Godot](../island/desktop/linux_backend.gd) owns the same Rust IslandBridge, save lock, jobs, media and wlroots displays used by the native Linux player. Godot serializes typed calls over private pipes with object deserialization disabled. The bridge checks permitted methods and requires configuration before accepting work. No network listener, remote desktop, Windows app capture, additional VM or GPU assignment is required.
+The Windows Godot 4.8 process runs the same scene, shaders, GDScript, input and D3D12 Forward+ renderer used to draw the island. A small [Rust extension](../platform/linux/presenter/src/lib.rs) starts a private `wsl.exe` child. Inside the distribution, [headless Linux Godot](../game/desktop/linux_backend.gd) owns the same Rust IslandBridge, save lock, jobs, media and wlroots displays used by the native Linux player. Godot serializes typed calls over private pipes with object deserialization disabled. The bridge checks permitted methods and requires configuration before accepting work. No network listener, remote desktop, Windows app capture, additional VM or GPU assignment is required.
 
 The island itself never crosses a display pipe. Only changed Wayland app buffers make the trip. Each screen requests one outstanding frame at a time. A dedicated writer sends packed RGBA pixels over a separate channel from control replies. A background reader publishes the latest surface. A binding generation rejects old pixels if a monitor changes apps. Game frames can reuse a texture while a newer one is still arriving. A full queue coalesces updates by screen. The Windows extension joins its workers before unloading.
 
@@ -38,7 +38,7 @@ Follow [the Linux prerequisites](Linux.md#build-on-linux) first. Add a cross-com
 ```sh
 sudo apt install gcc-mingw-w64-x86-64-posix
 rustup target add x86_64-pc-windows-gnu
-bash linux/run.sh --high-refresh --prepare
+bash scripts/launch/linux.sh --high-refresh --prepare
 ```
 
 The launcher expects Windows Godot 4.8 at `%LOCALAPPDATA%\GameOSTools\Godot_v4.8-stable_win64_console.exe`. Set `PUFFIN_HOST_GODOT` to its `/mnt/c/...` path for other installations. Set `GODOT` separately for the Linux executable. WSL interop must be enabled.
@@ -47,7 +47,7 @@ All source, Cargo targets, imports and packing stay on the Linux filesystem. The
 
 ## Earlier measurements with WSLg at 60 Hz
 
-Windows 11 Pro, RTX 5090, Godot 4.8, Ubuntu 24.04 under WSL2. The active Windows display signal was 3840 × 1600 at 160 Hz. WSLg advertised 60 Hz. The [walking test](../island/qa/high_refresh.gd) walks the same lane using input events before and after opening Calculator, GTK Fishbowl and Mousepad on three visible screens. It checks that the character moves and Fishbowl updates. See the [recorded samples](../evidence/desktop/high-refresh.json).
+Windows 11 Pro, RTX 5090, Godot 4.8, Ubuntu 24.04 under WSL2. The active Windows display signal was 3840 × 1600 at 160 Hz. WSLg advertised 60 Hz. The [walking test](../tests/game/high_refresh.gd) walks the same lane using input events before and after opening Calculator, GTK Fishbowl and Mousepad on three visible screens. It checks that the character moves and Fishbowl updates. See the [recorded samples](evidence/desktop/high-refresh.json).
 
 | Player and scene | Resolution | Quality | Game FPS | p95 frame | p99 frame |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -70,18 +70,18 @@ See the [work corner tests](CornerEvaluation.md#multitasking-performance) for me
 Run inside the Linux checkout with the other player closed. The tests use fresh disposable profiles and do not send prompts.
 
 ```sh
-bash linux/run.sh --walk
-bash linux/run.sh --walk --walk-unlocked
-bash linux/run.sh --high-refresh --test-link
-bash linux/run.sh --high-refresh --test-wayland
-bash linux/run.sh --high-refresh --test-workspace
-bash linux/run.sh --high-refresh --test-profiles
-bash linux/run.sh --high-refresh --test-corners
-bash linux/run.sh --high-refresh --test-windows
-bash linux/run.sh --high-refresh --walk
-bash linux/run.sh --high-refresh --walk --walk-ultra --walk-long --walk-exclusive
-cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib
-cargo test --locked --manifest-path linux/presenter/Cargo.toml
+bash scripts/launch/linux.sh --walk
+bash scripts/launch/linux.sh --walk --walk-unlocked
+bash scripts/launch/linux.sh --high-refresh --test-link
+bash scripts/launch/linux.sh --high-refresh --test-wayland
+bash scripts/launch/linux.sh --high-refresh --test-workspace
+bash scripts/launch/linux.sh --high-refresh --test-profiles
+bash scripts/launch/linux.sh --high-refresh --test-corners
+bash scripts/launch/linux.sh --high-refresh --test-windows
+bash scripts/launch/linux.sh --high-refresh --walk
+bash scripts/launch/linux.sh --high-refresh --walk --walk-ultra --walk-long --walk-exclusive
+cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib
+cargo test --locked --manifest-path platform/linux/presenter/Cargo.toml
 ```
 
 The exclusive test briefly fills the monitor to measure its exact resolution. Set `PUFFIN_APP_HZ` to an integer from 30 to 240 to override the virtual displays' target. By default the Windows view uses the display refresh at startup and the native player requests 60 Hz.

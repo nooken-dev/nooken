@@ -99,7 +99,7 @@ Press **Ctrl + V** to place a copy on the island or in the open storage panel. T
 - **Text** opens an editable note. Change the name and extension for a Markdown or source file. **Pin to board** keeps one island file and puts a reference to it in the active project. Once you edit a note, **Esc** keeps it in memory in this work corner. Open **Pockets → Resume note** to continue, **Discard** to forget it, or press **Ctrl + S** to save a file. Quitting clears unsaved notes after a warning. For large text, bring the file with **Ctrl + O**.
 - **A web address** can become a compass. Select **Make compass** to keep an HTTP or HTTPS link without opening it. Check the full address first. You can also save the address as plain text.
 
-![Review a copied web address and keep it as a compass](../evidence/native/paste_compass.png)
+![Review a copied web address and keep it as a compass](evidence/native/paste_compass.png)
 
 ## Drag a file
 
@@ -129,7 +129,7 @@ Despawn a furnished house from outside to move its room contents to **Pockets �
 
 Open a drive or case. Click to move one file in or out. **Right-click** for File details, then choose **Open in default app** to open it where it is. When a side has more than nine items, its search and page controls appear. Each side remembers its own search when you return from File details. To move several at once, use **Organize**.
 
-![Search files inside a full USB drive and Pockets independently](../evidence/native/full_drive.png)
+![Search files inside a full USB drive and Pockets independently](evidence/native/full_drive.png)
 
 **Export ZIP** writes a new archive containing files and bookmarks. **Open ZIP** checks the archive before making the copies available. If a file has an invalid name or the archive is corrupt, repair the archive and try again.
 
@@ -137,7 +137,7 @@ Open a drive or case. Click to move one file in or out. **Right-click** for File
 
 Press **B → Storage → Display rack**. New islands include one in the starter print shop. New **Media room** plans include one too. Drag prints, tapes, records, USB drives and small objects directly onto its shelves. A single click on an item uses it. Click the wooden frame or an empty shelf for a closer look.
 
-![Arrange a photo, radio, USB drive and tape on a three-tier display rack](../evidence/native/display_case.png)
+![Arrange a photo, radio, USB drive and tape on a three-tier display rack](evidence/native/display_case.png)
 
 - Drag an item from Pockets to a shelf, between shelves or back to Pockets. You can also click an item and then click a free spot. Give tall pieces space at the top.
 - Press **R** to turn a piece or **Shift + R** for 15°. Scroll over the rack to adjust depth as you place it. **V** turns the view around. You can arrange items from either side.

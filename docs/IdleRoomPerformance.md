@@ -20,7 +20,7 @@ The reference was `41c8a3f`. The candidate applied the room pacing change to the
 
 Each revision ran the idle and walking cases twice in alternating order by pair. Each case measured 22 seconds after warming the scene. Draw counts and timings come from Godot viewport draw callbacks. The GPU figures average the two runs using `nvidia-smi` samples within each measuring window. The figures describe the NVIDIA adapter. Battery runtime and whole-system power were outside the measurement.
 
-Use [the performance runner](../tools/performance/run.sh) with `PUFFIN_PERF_CASES=room_idle_ultra,room_ultra`, `PUFFIN_PERF_SECONDS=22`, `PUFFIN_PERF_VSYNC=1`, and `--render-thread separate`. Use `PUFFIN_PERF_GATE` to hold each run while applying the same `[world.lighting]` overrides to its `qa.toml`. The Razer’s native Wayland FIFO launch mode is documented in [Linux performance](LinuxPerformance.md#high-on-discrete-linux-gpus).
+Use [the performance runner](../scripts/performance/run.sh) with `PUFFIN_PERF_CASES=room_idle_ultra,room_ultra`, `PUFFIN_PERF_SECONDS=22`, `PUFFIN_PERF_VSYNC=1`, and `--render-thread separate`. Use `PUFFIN_PERF_GATE` to hold each run while applying the same `[world.lighting]` overrides to its `qa.toml`. The Razer’s native Wayland FIFO launch mode is documented in [Linux performance](LinuxPerformance.md#high-on-discrete-linux-gpus).
 
 ## Outdoors
 

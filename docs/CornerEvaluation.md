@@ -8,7 +8,7 @@ Linux and the high-refresh development build, evaluated 16 December 2026
 
 [Try the two-project walkthrough](Corners.md#try-two-projects-on-linux) or [see the Linux controls](Linux.md#working-with-windows).
 
-![Work corners with two projects, a selected desk, recent work, and a saved Research app set](../evidence/desktop/work-corners.png)
+![Work corners with two projects, a selected desk, recent work, and a saved Research app set](evidence/desktop/work-corners.png)
 
 ## Where settings live
 
@@ -22,7 +22,7 @@ Linux and the high-refresh development build, evaluated 16 December 2026
 
 **Settings** lets you check a different corner's configuration, change its app set, edit nine desk keys or choose its next Pip model and effort without switching the active project. Choosing a computer, opening a project app or visiting the desk changes the active context. The phone and island launch keys follow that selection. Using a physical keypad targets the computer it belongs to.
 
-![Settings showing what is shared between desks, which profiles are local and what uses the Linux account](../evidence/desktop/corner-settings.png)
+![Settings showing what is shared between desks, which profiles are local and what uses the Linux account](evidence/desktop/corner-settings.png)
 
 **One saved set per corner.** Browse opens Firefox. Research pairs it with Mousepad, Develop pairs T3 Code with Terminal, and Review pairs Firefox with T3 Code. A custom set holds up to ten app types. Choose Dwindle, Tiled or Floating. Saving a set starts nothing. **Open set** reuses running clients on that computer, starts missing ones and applies the saved layout. Extra windows stay open. A capacity check runs before changing the desktop. Individual application startup can still fail independently.
 
@@ -41,7 +41,7 @@ Use **Ctrl + Alt + K** from the island, an app or Pip. There are also Find contr
 | The computer itself | Choose a location pin or press **Ctrl + Enter** on a linked result. **Enter** alone goes to the work. **Esc** cancels and returns focus. |
 | Project files | Choose **M → Files** or find the project folder under Files. The drawer lists items when opened. Searching the island does not crawl the disk. **Open in Mousepad** edits a supported text original. Copying to Pockets or USB makes a separate item. |
 
-![Quick find separating ten running windows and three recently used profiles, with a named second browser](../evidence/desktop/find-windows.png)
+![Quick find separating ten running windows and three recently used profiles, with a named second browser](evidence/desktop/find-windows.png)
 
 ## What the isolation tests established
 
@@ -77,22 +77,22 @@ For daily use the highest-value next checks would be a new user's unassisted ret
 
 ## Verification and reproduction
 
-The [corner integration test](../island/qa/linux_corners.gd) drives Godot’s own viewport, the Rust bridge and private Wayland displays. It uses disposable game saves, browser and T3 profiles, a loopback web page, and files it creates itself. The test quits Godot and starts a new process on that save for the recovery pass. It does not type into the player's desktop apps.
+The [corner integration test](../tests/game/linux_corners.gd) drives Godot’s own viewport, the Rust bridge and private Wayland displays. It uses disposable game saves, browser and T3 profiles, a loopback web page, and files it creates itself. The test quits Godot and starts a new process on that save for the recovery pass. It does not type into the player's desktop apps.
 
-Firefox, Mousepad, Xfce Terminal, Calculator and T3 Code are real clients. For Pip the [offline fixture](../linux/corner_probe.py) substitutes a deterministic stdio peer for the Codex app-server. It receives real model-list, thread and turn requests from the bridge. Short-lived CLI probes record the working directory, environment and argument count without submitting paid jobs. This tests routing, concurrency, permissions requested and reply handling. It does not verify provider availability, current authentication or enforcement by a live AI backend.
+Firefox, Mousepad, Xfce Terminal, Calculator and T3 Code are real clients. For Pip the [offline fixture](../platform/linux/corner_probe.py) substitutes a deterministic stdio peer for the Codex app-server. It receives real model-list, thread and turn requests from the bridge. Short-lived CLI probes record the working directory, environment and argument count without submitting paid jobs. This tests routing, concurrency, permissions requested and reply handling. It does not verify provider availability, current authentication or enforcement by a live AI backend.
 
 | Check | Observed result |
 | --- | --- |
 | Work corners, high-refresh presenter | 176 checks and 16 after restart, zero failures |
 | Work corners, Linux Godot on WSLg | 176 checks and 16 after restart, zero failures |
-| [Profile isolation](../island/qa/computer_profiles.gd) | 20 checks with separate browser data and two live T3 processes |
-| [Window management](../island/qa/managed_windows.gd) | 96 checks per display path, including keyboard input with five and ten clients, minimizing and restoring apps |
-| [Real workspace](../island/qa/linux_workspace.gd) | 16 checks per display path, including Firefox interaction and finding and resuming the same T3 process |
-| [Wayland clients](../island/qa/linux_desktop.gd) | 31 checks with the high-refresh presenter and 34 in Linux Godot, covering typing, world placement, resize and animation |
-| [Corner and settings UI](../island/qa/corners_test.gd) | 62 checks at each of 1000 × 654 and 1600 × 960, including 252 corners, the full custom app set and preserved key names |
-| [Window geometry](../island/qa/desktop_geometry_test.gd) | 83 headless checks |
-| [Pip navigation](../island/qa/chat_switch_test.gd) | 31 headless checks including stale buttons, draft handling and late model responses |
-| [Project drawer](../island/qa/drawer_test.gd) | 126 checks including files, protected paths, collisions and receipts |
+| [Profile isolation](../tests/game/computer_profiles.gd) | 20 checks with separate browser data and two live T3 processes |
+| [Window management](../tests/game/managed_windows.gd) | 96 checks per display path, including keyboard input with five and ten clients, minimizing and restoring apps |
+| [Real workspace](../tests/game/linux_workspace.gd) | 16 checks per display path, including Firefox interaction and finding and resuming the same T3 process |
+| [Wayland clients](../tests/game/linux_desktop.gd) | 31 checks with the high-refresh presenter and 34 in Linux Godot, covering typing, world placement, resize and animation |
+| [Corner and settings UI](../tests/game/corners_test.gd) | 62 checks at each of 1000 × 654 and 1600 × 960, including 252 corners, the full custom app set and preserved key names |
+| [Window geometry](../tests/game/desktop_geometry_test.gd) | 83 headless checks |
+| [Pip navigation](../tests/game/chat_switch_test.gd) | 31 headless checks including stale buttons, draft handling and late model responses |
+| [Project drawer](../tests/game/drawer_test.gd) | 126 checks including files, protected paths, collisions and receipts |
 | Chat and island regression checks | 17 chat checks, 45 task checks at each of two sizes, 178 reply checks and 44 island checks passed |
 | Rust Linux bridge | 95 passed, 4 opt-in tests skipped. Formatting and Clippy passed with warnings denied. |
 | Legacy compatibility | Locked Windows GNU target check including tests passed. Workbench type checking, 113 tests, build and 12 bundle checks passed. The legacy Windows client was not exercised live. |
@@ -100,19 +100,19 @@ Firefox, Mousepad, Xfce Terminal, Calculator and T3 Code are real clients. For P
 Run from a configured Linux checkout following [Linux setup](Linux.md#build-on-linux). These checks use temporary profiles and do not require an AI prompt.
 
 ```sh
-cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib
-bash linux/run.sh --test-corners
-bash linux/run.sh --test-profiles
-bash linux/run.sh --test-windows
-bash linux/run.sh --test-workspace
-bash linux/run.sh --test-wayland
+cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib
+bash scripts/launch/linux.sh --test-corners
+bash scripts/launch/linux.sh --test-profiles
+bash scripts/launch/linux.sh --test-windows
+bash scripts/launch/linux.sh --test-workspace
+bash scripts/launch/linux.sh --test-wayland
 ```
 
-For the Windows development presenter with a WSL2 Linux backend, put `--high-refresh` before the test switch. Run the visual suites one at a time so two game windows cannot compete for keyboard focus. The [window tests](../island/qa/managed_windows.gd) and [workspace tests](../island/qa/linux_workspace.gd) write per-run metrics and screenshots under the printed test directory. The game does not need to open a player's profile for these tests.
+For the Windows development presenter with a WSL2 Linux backend, put `--high-refresh` before the test switch. Run the visual suites one at a time so two game windows cannot compete for keyboard focus. The [window tests](../tests/game/managed_windows.gd) and [workspace tests](../tests/game/linux_workspace.gd) write per-run metrics and screenshots under the printed test directory. The game does not need to open a player's profile for these tests.
 
 ## Multitasking performance
 
-The [recorded samples](../evidence/desktop/corner-measurements.json) are from this development PC with an RTX 5090, Godot 4.8 Forward+, High, 1600 × 960 and VSync. Both paths ran the real Linux apps in Ubuntu 24.04 under WSL2. **Host** used Windows Godot with D3D12 at 160 Hz. **WSLg** used Linux Godot with Vulkan over D3D12 on a 60 Hz output. Each row covers a single five-second sample after startup.
+The [recorded samples](evidence/desktop/corner-measurements.json) are from this development PC with an RTX 5090, Godot 4.8 Forward+, High, 1600 × 960 and VSync. Both paths ran the real Linux apps in Ubuntu 24.04 under WSL2. **Host** used Windows Godot with D3D12 at 160 Hz. **WSLg** used Linux Godot with Vulkan over D3D12 on a 60 Hz output. Each row covers a single five-second sample after startup.
 
 | Workload | Host game FPS | Host frame p95 | Host app updates/s | WSLg game FPS | WSLg frame p95 | WSLg app updates/s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

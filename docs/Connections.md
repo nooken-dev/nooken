@@ -22,7 +22,7 @@ Click the working otter or press **E** nearby for the live conversation. Choose 
 
 A full shutdown interrupts work. Codex may read project content while answering, including in read-only mode. Account usage and normal service limits apply. Keep secrets out of your requests and review code changes in your desktop editor.
 
-Use the computer’s **Open on Windows** controls to launch a detected T3 Code installation, Zed or VS Code, or show the project folder. T3 Code opens as its own application. To see that exact window on an island monitor, launch [Desktop.cmd](../Desktop.cmd), press **F8** and choose its entry in [Desktop screens](WindowsDesktop.md). Puffin Bay’s Codex panel keeps its own conversations.
+Use the computer’s **Open on Windows** controls to launch a detected T3 Code installation, Zed or VS Code, or show the project folder. T3 Code opens as its own application. To see that exact window on an island monitor, launch [scripts/launch/windows/Desktop.cmd](../scripts/launch/windows/Desktop.cmd), press **F8** and choose its entry in [Desktop screens](WindowsDesktop.md). Puffin Bay’s Codex panel keeps its own conversations.
 
 ## Connect a printer
 

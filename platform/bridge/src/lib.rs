@@ -1,0 +1,89 @@
+mod bookmarks;
+#[cfg(all(windows, debug_assertions))]
+mod capture;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod claude;
+#[cfg(unix)]
+mod claude_history;
+#[cfg(unix)]
+mod claude_turn;
+#[cfg(feature = "godot")]
+mod clipboard_files;
+mod codex;
+#[cfg_attr(target_os = "linux", path = "../../linux/bridge/src/desktop.rs")]
+#[cfg_attr(target_os = "macos", path = "../../macos/desktop.rs")]
+mod desktop;
+#[cfg(windows)]
+mod display;
+#[cfg(windows)]
+mod downloads;
+mod drawer;
+mod files;
+#[cfg(feature = "godot")]
+mod game_config;
+mod handoff;
+mod jobs;
+mod layout;
+mod media;
+mod plotter;
+#[cfg(feature = "godot")]
+mod plugin_archive;
+#[cfg(feature = "godot")]
+mod plugin_runtime;
+mod plugins;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/presenter.rs"]
+mod presenter;
+#[cfg(windows)]
+mod reader;
+mod save;
+#[cfg(windows)]
+mod site;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/system.rs"]
+mod system;
+mod system_watch;
+#[cfg(windows)]
+mod t3;
+mod table;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/tailscale.rs"]
+mod tailscale;
+#[cfg(all(windows, not(feature = "godot")))]
+mod terminal;
+#[cfg(windows)]
+mod web;
+#[cfg(windows)]
+mod web_native;
+#[cfg(windows)]
+mod window_capture;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/wireless.rs"]
+mod wireless;
+#[cfg(all(windows, not(feature = "godot")))]
+mod workbench;
+
+#[cfg(unix)]
+#[path = "../../linux/bridge/src/services.rs"]
+mod linux;
+#[cfg(all(unix, not(feature = "godot")))]
+use linux::workbench;
+#[cfg(unix)]
+use linux::{display, reader, t3, web};
+
+#[cfg(windows)]
+#[doc(hidden)]
+pub fn run_window_host() -> Result<(), String> {
+    t3::run_host()
+}
+
+#[cfg(feature = "godot")]
+include!("godot_api.rs");
+
+#[cfg(not(feature = "godot"))]
+mod unreal;
+
+#[cfg(target_os = "linux")]
+#[cfg(feature = "unreal")]
+#[doc(hidden)]
+pub use desktop::unreal::run as run_wayland_host;

@@ -1,0 +1,1492 @@
+# Puffin Bay master configuration (TOML).
+# Save a change while the game is running to apply it within about a second.
+# Options that apply at startup, on opening a view or at the next transition say so below.
+# For local customization, put the sections and keys you want to change in game.local.toml
+# beside this file. You can also point PUFFIN_GAME_CONFIG at an absolute path to a TOML patch.
+# After this file, the game merges .toml files in config.d/ in filename order.
+# Stock settings edits belong to the active profile. The local patch applies last.
+# Explicit TOML overrides take precedence over shared colors and metrics from enabled theme ZIPs.
+# Packaged builds also load game.toml and config.d/ beside the executable or macOS app bundle.
+# Numeric tunables use the ranges documented below. Colors use #RRGGBB or #RRGGBBAA.
+
+[profile]
+# Use TOML over saved choices for supported settings. With false, saved choices take precedence.
+# Profile settings stay in the save, so removing an override restores the saved choice.
+override_saved_preferences = false
+
+[game.session]
+# Seconds between automatic island saves, from 1 to 600. Saves that come due on a flight wait for landing.
+autosave_seconds = 18.0
+# Offer the guided introduction at launch when the island has an unfinished tutorial.
+tutorial_enabled = true
+# Let connected local agents use the game tools over the private local MCP inbox.
+# Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.
+agent_tools_enabled = true
+
+[plugins]
+# Default for the bundled Puffin Watch on profiles that haven't made a Plugins choice.
+# Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
+watch_enabled = true
+# Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
+# Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
+visor_enabled = true
+# If the Christmas extension is included, show its Builder collection and animate its decorations (true or false).
+# Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
+christmas_enabled = true
+# Default when the Snapmaker U1 extension is included and the profile has no saved Plugins choice.
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+snapmaker_enabled = true
+# Default when the Tailscale extension is included and the profile has no saved Plugins choice.
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+tailscale_enabled = true
+# Default for the bundled Meetings plugin on profiles without a saved Plugins choice (true or false).
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+meetings_enabled = true
+# Show the bundled Home Assistant plugin on profiles without a saved Plugins choice (true or false).
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+home_assistant_enabled = true
+# Show bundled Work Corners on profiles without a saved Plugins choice (true or false).
+# Disabling it uses one shared desktop profile on every island and computer. Saved desk profiles return when enabled.
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+work_corners_enabled = true
+# Play a twinkling chime for a star drawn in one walking drag (true or false).
+# Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
+star_chime_enabled = true
+
+[plugins.file_viewers]
+# Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".
+# Applies the next time the game chooses a preview action for a file.
+# Missing or disabled viewers fall back to another enabled viewer for that extension.
+# gcode = "puffin.snapmaker:toolpath"
+
+[plugins.snapmaker.camera]
+# JPEG checks per second while the camera is open (default 5, from 1 to 10).
+# Applies on save. The feed displays new frames as the printer supplies them.
+poll_fps = 5
+
+[game.new_island]
+# Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.
+pocket_slots = 6
+
+[preferences.display]
+# Graphics quality. Use -1 to choose for the GPU, 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Applies immediately.
+quality = -1
+# Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise).
+# Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate.
+frame_limit = 0
+# 3D resolution as a percentage of the preset’s render budget per axis, 50 to 100.
+# Applies immediately to the island. Desktop surfaces and the HUD keep their native resolution.
+render_percent = 100
+# Blur outdoor scenery at High and Ultra graphics quality. Applies immediately.
+focus = true
+# Add softer lighting and close-up bokeh at Ultra in Forward+. Applies immediately.
+# Distance blur still controls whether the lens blurs the scene.
+cinematic = true
+# VSync in the regular renderer. Use "on", "off" or "auto" for the platform default.
+vsync = "auto"
+# VSync in the Windows high-refresh presenter. Use "on", "off" or "auto" for the platform default.
+host_vsync = "auto"
+# Limit the visible 3D island to the battery frame cap when native Linux reports it is discharging. Applies immediately.
+battery_saver = true
+# Show a frame-rate counter on the island HUD.
+fps = false
+# Use the glove cursor instead of the system pointer.
+glove_cursor = false
+# Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw.
+# Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately.
+# Update Watch meters instantly and stop the printer widget’s spool animation.
+# Keep Christmas toys, lights and flames still and hide the firework bursts.
+reduced_motion = false
+# Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
+app_theme = "dark"
+
+[preferences.world]
+# Island light. "saved" uses the island's saved choice or Day on a fresh island.
+# Set "Day", "Sunset", "Night" or "Local time" here to control lighting immediately from the file.
+lighting = "saved"
+# Precipitation. Use "Clear", "Rain" or "Snow".
+weather = "Clear"
+# Show birds, fish and insects, and allow crew visits to wildlife.
+wildlife = true
+
+[preferences.sound]
+# Master gain for game audio, 0.0 (mute) to 1.0 (full). Applies immediately without changing channel levels or hosted apps.
+master = 1.0
+# Action and footstep mixer gain, from 0.0 to 1.0.
+effects = 0.73
+# Environmental mixer gain for sea, birds and weather, from 0.0 to 1.0.
+ambience = 0.57
+# Cove Radio gain, from 0.0 to 1.0.
+music = 0.42
+# Footstep trim relative to action gain, from 0.0 to 1.0.
+footsteps = 1.0
+# Desk keypad sound trim relative to action gain, from 0.0 to 1.0. Applies immediately.
+key_level = 0.66
+# Pan water, printers and garden sounds based on their position around the camera.
+directional = true
+
+[preferences.controls]
+# Start with the headset equipped when the VR Headset plugin is active.
+# Read when the island session starts or the plugin is enabled. Players can equip it during play.
+visor = false
+
+[preferences.appearance]
+# Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool.
+outfit = 0
+# Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac.
+hair = 0
+# Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa.
+skin = 0
+# Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural.
+hat = 0
+# Wear the Puffin Watch and show its system readings in the HUD.
+# Applies on save when managed by TOML, or immediately when changed in the game.
+watch = false
+# Watch strap index, 0 to 3. Lagoon, Mandarin, Blueberry, Graphite.
+watch_band = 0
+# Wear the Tailscale pendant and show its connection controls in the HUD.
+# Applies on save when managed by TOML, or immediately when changed in Outfits or Tailscale.
+tailscale_pendant = false
+
+[preferences.agents]
+# Character rules for incoming workers. The empty list uses automatic appearances.
+# Each table needs an app (t3, opencode, codex, claude or pip) and one or more characters
+# (fox, owl, axolotl, red_panda, rabbit, otter or puffin). Optional model and runtime
+# fields use the reported IDs. Omit either field or use "" to match any value.
+# Example: agent_characters = [{ app = "t3", model = "gpt-6.3-astra", characters = ["fox", "owl"] }]
+# Saved rules take precedence unless profile.override_saved_preferences is true.
+# Changes apply to the next worker arrival, including edits made while the game is running.
+agent_characters = []
+
+[preferences.hud_animation]
+# Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".
+# Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change.
+# Instant also skips the VR window transition.
+# Applies to the next transition or window opening.
+style = "slide"
+# Milliseconds for the HUD and dock to leave, from 60 to 600 in 10 ms increments.
+exit_ms = 180
+# Milliseconds for the HUD and dock to return or an in-game window to open, from 60 to 600 in 10 ms increments.
+# Game windows also use ui.motion.duration_scale. Changes apply to the next entrance.
+return_ms = 220
+# Milliseconds between the first and last HUD icons when staggered, from 0 to 300 in 10 ms increments.
+stagger_ms = 120
+
+[preferences.hud_widgets]
+# HUD widgets from top to bottom. Each of tailscale, printer, watch and clock can appear once.
+# Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder.
+# The clock is built in. The watch appears when worn and the printer appears when paired.
+# Managed preferences update on save.
+order = ["tailscale", "printer", "watch", "clock"]
+# Hide these widget IDs in Edit HUD. Restored plugin widgets follow their plugin's visibility.
+# Same IDs as order. Managed changes apply on save.
+hidden = []
+# Preferred width of the column in canvas pixels (168–544). Limited by the available
+# space on the island. Drag its right edge to resize. Managed changes apply on save.
+width_px = 360
+# Use the game appearance for widgets in place of their own styles. Updates on save when managed.
+game_style = false
+# Show the bottom-left widget column. Updates on save when managed.
+show_widgets = true
+
+[preferences.watch]
+# Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory.
+# IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus.
+# An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —.
+# Applies on save when managed by TOML, or immediately in the Watch plugin settings.
+hud_metrics = ["cpu", "gpu", "ram"]
+
+[preferences.builder]
+# Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine.
+snap = 1
+
+[preferences.hud_shortcuts]
+# Top-right device and island shortcut IDs in display order. Supports up to 16. An empty array clears the corner.
+# Plugin shortcuts appear while their plugins are enabled. Edit HUD to add paired devices.
+top = ["bag", "visor", "devices"]
+# Bottom-right shortcuts on the standard desktop. Supports up to 24 action IDs.
+bottom = ["camera", "tuner", "codex", "t3"]
+# Bottom-right shortcuts on macOS. Supports up to 24 action IDs.
+bottom_macos = ["camera", "tuner", "codex", "app_library"]
+# Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped.
+bottom_wayland = ["system_panel", "launcher", "camera", "tuner", "codex", "t3"]
+# Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately in the HUD and More grid.
+icon_size_percent = 100
+# Draw a circular button behind user-supplied app artwork. Applies immediately.
+custom_icon_circles = false
+# Corner layout. Choose "horizontal", "vertical", or "both". Stacks follow the outer edge, below Settings at the top right or upward from the bottom. If the HUD runs out of space, More opens a grid of the corner's shortcuts.
+top_direction = "both"
+bottom_direction = "both"
+
+[display.window]
+# Minimum game window width in pixels, from 640 to 3840 and limited by available screen space on Windows.
+minimum_width = 1000
+# Minimum game window height in pixels, from 400 to 2160 and limited by available screen space on Windows.
+minimum_height = 654
+# Full screen at launch. Use "auto" for the platform's usual behavior, "on" or "off".
+fullscreen_at_start = "auto"
+# Island frame-rate ceiling on battery, in frames per second from 30 to 120. Applies immediately.
+battery_frame_cap = 60
+
+# Open docs/ui-preview.html#guide for the game and plugin design reference.
+# Edit named sizes in config.d/ui-metrics.toml and colors in config.d/ui-colors.toml.
+# Override individual keys locally in game.local.toml. Scales below apply once, after lookup.
+
+[ui.sizing]
+# Shared label, button and text field font multiplier (0.75–1.3). Updates open controls.
+font_scale = 1.0
+# Shared line glyph and button icon size multiplier (0.6–1.3). Updates open controls.
+icon_scale = 1.0
+# Control, row and tile size multiplier (0.8–1.25). Updates open bound controls.
+control_scale = 1.0
+# Gaps, gutters, padding and margins (0.6–1.35). Updates open bound controls.
+spacing_scale = 1.0
+# Panel and button corner radius multiplier (0–1.5). Updates open bound surfaces and new drawings.
+corner_scale = 1.0
+
+[ui.paint]
+# Antialiasing width for rounded Paint outlines and their bevels, in screen pixels (0.75–2.0). Updates open surfaces when saved.
+outline_smoothing_px = 1.5
+
+[ui.interface]
+# Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false
+# in game.local.toml to restore stock Paint immediately while keeping plugin approvals.
+allow_theme_packages = true
+# With an active interface recipe, local [ui.interface.menu], [ui.interface.hud],
+# [ui.interface.menus], [ui.interface.controls], and [ui.interface.window] values override its layout on save.
+# Local [ui.interface.components] tables can also change a Paint component's metrics or state colors.
+# See docs/Plugins.md for the choices and units. Omitted keys use the active recipe.
+
+[ui.motion]
+# Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
+# Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.
+duration_scale = 1.0
+# Time a short toast stays visible before fading, in seconds (0.2–30).
+toast_seconds = 2.76
+# Time a long toast stays visible before fading, in seconds (0.2–30).
+long_toast_seconds = 4.5
+# Time a toast takes to fade, in seconds (0–2), before the duration multiplier.
+toast_fade_seconds = 0.24
+
+[ui.hud]
+# Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling.
+# Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width.
+# Side of the phone and top-right badge buttons in UI pixels (36–88). Updates the island HUD on save.
+large_shortcut_size_px = 66
+# Side of badge art on large shortcuts in UI pixels (24–80), limited by the button size.
+large_shortcut_icon_size_px = 50
+# Side of compact top-right buttons such as Help in UI pixels (34–70).
+compact_shortcut_size_px = 53
+# Side of badge art on compact top-right shortcuts in UI pixels (20–62), limited by the button size.
+compact_shortcut_icon_size_px = 40
+# Side of bottom-right app shortcut buttons and the collapsed widget tile in UI pixels (34–88).
+bottom_shortcut_size_px = 66
+# Side of bottom-right shortcut and collapsed widget artwork in UI pixels (20–80), limited by the button size.
+bottom_shortcut_icon_size_px = 50
+# Shared HUD spacing for automatic edge padding and camera margins in UI pixels (0–64, default 38).
+# Capped at 2% of the window width. The individual margins below override it on save.
+bottom_shortcut_margin_px = 38
+# HUD spacing · Top padding for the phone and work corner in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+phone_margin_top_px = -1
+# HUD spacing · Left padding for the phone in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+phone_margin_left_px = -1
+# HUD spacing between the phone and work corner, in UI pixels (-1–32). Use -1 for space_lg (16). Updates on save.
+phone_gap_px = -1
+# HUD spacing · Top padding for the top-right shortcuts and Settings in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+top_shortcut_margin_top_px = -1
+# HUD spacing · Right padding for Settings or the last top shortcut in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+top_shortcut_margin_right_px = -1
+# HUD spacing between top-right shortcuts, including Settings, in UI pixels (-1–32). Use -1 for space_md (12). Updates on save.
+top_shortcut_gap_px = -1
+# HUD spacing · Left padding for the clock and widgets in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+widget_margin_left_px = -1
+# HUD spacing · Bottom padding for the clock and widgets in UI pixels (-1–128), measured from the dock or screen edge. Use -1 for automatic. Updates on save.
+widget_margin_bottom_px = -1
+# HUD spacing between widgets in UI pixels (-1–32). Use -1 for space_gap (10) or space_snug (6) when compact. Updates on save.
+widget_gap_px = -1
+# HUD spacing · Right padding for the bottom shortcuts in UI pixels (-1–128). Use -1 for automatic. Updates on save.
+bottom_shortcut_margin_right_px = -1
+# HUD spacing · Bottom padding for the shortcuts in UI pixels (-1–128), measured from the dock or screen edge. Use -1 for automatic. Updates on save.
+bottom_shortcut_margin_bottom_px = -1
+# HUD spacing between bottom-right shortcuts in UI pixels (0–24, default 14). Updates on save.
+bottom_shortcut_gap_px = 14
+# Maximum width of the numbered pocket row in UI pixels (560–840).
+quickbar_width_px = 720
+# Maximum side of a numbered pocket slot in UI pixels (42–88). Slots shrink to fit the row.
+quickbar_slot_size_px = 80
+# HUD spacing · Bottom padding for numbered pockets in UI pixels (-1–128), measured from the dock or screen edge. Use -1 for automatic. Updates on save.
+quickbar_margin_bottom_px = -1
+# HUD spacing between up to eight numbered pocket slots in UI pixels (-1–24). Use -1 for automatic (up to 13). Updates on save.
+quickbar_gap_px = -1
+# HUD spacing between nine or ten numbered pocket slots in UI pixels (-1–20). Use -1 for automatic (up to 9). Updates on save.
+quickbar_dense_gap_px = -1
+# Padding around item artwork inside each numbered pocket slot in UI pixels (0–18).
+quickbar_icon_padding_px = 9.0
+# Default opacity behind a new modal dialog (0–1). Some panels set their own opacity.
+dialog_backdrop_opacity = 0.31
+
+[ui.phone]
+# Maximum phone width in UI pixels (330–730). The frame also fits the current window.
+max_width_px = 710
+# Maximum phone height in UI pixels (350–940). The frame also fits the current window.
+max_height_px = 748
+# Opacity of the backdrop while the phone is open (0–1).
+backdrop_opacity = 0.0
+# Default tab the next time the phone opens. Choose controls, island, or updates.
+opening_tab = "controls"
+# Number of recent updates to retain (1–80).
+notice_limit = 24
+# Time in milliseconds to suppress consecutive identical notices (0–60000). Zero keeps duplicates.
+duplicate_notice_ms = 4000
+
+[ui.watch]
+# Seconds between Watch reads (0.1–1.25). Applies on save.
+poll_seconds = 0.2
+# Opacity of the backdrop behind the watch panel (0–1).
+backdrop_opacity = 0.22
+
+[ui.tailscale]
+# Seconds between status checks while wearing the pendant or viewing Tailscale (2–60).
+# Applies on save. Open Tailscale or use Refresh to check immediately.
+poll_seconds = 8.0
+
+[ui.loading]
+# Minimum width reserved for status messages, in UI pixels (160–550).
+message_width_px = 280
+# Loading screen title size in UI pixels (22–64).
+title_size_px = 36
+# Loading screen status text size in UI pixels (12–28).
+message_size_px = 15
+# Fade-out duration in seconds (0–2), before the UI duration multiplier.
+fade_seconds = 0.24
+
+[world.time]
+# Seconds between lighting updates in Local time mode, from 1 to 600.
+update_seconds = 30.0
+# Amount of darkness in Sunset mode, from 0.0 to 1.0.
+sunset_darkness = 0.53
+# Amount of darkness in Night mode, from 0.0 to 1.0.
+night_darkness = 0.98
+# Local hours for dawn to begin and end. Use two increasing values before dusk, from 0 to 24.
+dawn_hours = [4.9, 8.1]
+# Local hours for dusk to begin and end. Use two increasing values after dawn, from 0 to 24.
+dusk_hours = [16.3, 20.1]
+
+[world.movement]
+# Walking speed in metres per second, 1.5–4. Applies to keyboard and drawn or clicked routes.
+walk_speed = 2.94
+# Running speed in metres per second, from walk_speed up to 8. Also used on automatic interaction approaches.
+run_speed = 5.45
+# Acceleration toward requested movement in metres per second squared, 12–100.
+acceleration = 28.0
+# Braking after movement input is released in metres per second squared, 24–100.
+braking = 39.0
+# Response of the body to a change in direction, in inverse seconds, 1–100.
+turn_response = 19.0
+
+[world.camera]
+# Closest permitted orbit distance in metres, from 1 to 80. Applies live.
+min_zoom_distance = 3.31
+# Farthest permitted orbit distance in metres, from 1 to 80. Raised to the minimum if lower. Applies live.
+max_zoom_distance = 21.0
+# Vertical field of view in degrees, 20–85. Applies immediately to the island camera.
+field_of_view = 39.8
+# Orbit, pitch and zoom response in inverse seconds, 1–80. Higher follows input more closely.
+orbit_response = 14.0
+# Response of the camera target to the player in inverse seconds, 1–80.
+follow_response = 13.0
+# Height of the normal walking camera target above the player, in metres, 0.3–3.
+follow_height = 1.21
+# Forward offset of the normal walking camera target, in metres, 0–3.
+follow_lead = 0.67
+# Transparency of ordinary scenery blocking the player, 0–0.98.
+occluder_fade = 0.84
+# Rate at which blocking scenery clears, in inverse seconds, 1–80.
+occluder_clear_response = 21.0
+# Rate at which cleared scenery returns, in inverse seconds, 1–80.
+occluder_restore_response = 15.0
+# Default outside pitch in degrees, 7–64. Takes effect on camera reset or arrival outdoors.
+outdoor_pitch = 31.0
+# Default inside pitch in degrees, 7–64. Takes effect on camera reset or arrival indoors.
+indoor_pitch = 36.0
+# Default distance outside, in metres, clamped to this camera’s zoom limits. Takes effect on camera reset or arrival outdoors.
+outdoor_distance = 10.72
+# Default distance inside, in metres, clamped to this camera’s zoom limits. Takes effect on camera reset or arrival indoors.
+indoor_distance = 9.45
+# Keyboard orbit speed in radians per second, 0–12.
+keyboard_orbit_rate = 1.92
+# Horizontal pointer drag sensitivity in radians per pixel, 0.0001–0.05.
+mouse_orbit_sensitivity = 0.0063
+# Vertical pointer drag sensitivity outside Builder, in degrees per pixel, 0.001–1.
+mouse_tilt_sensitivity = 0.152
+# Vertical pointer drag sensitivity in Builder, in degrees per pixel, 0.001–1.
+builder_tilt_sensitivity = 0.198
+# Distance multiplier per scroll step outside Builder, 1.01–2.
+zoom_step = 1.135
+# Distance multiplier per scroll step in Builder, 1.01–2.
+builder_zoom_step = 1.104
+# Keyboard panning speed in Builder, in current camera distances per second, 0.05–4.
+builder_pan_rate = 0.647
+# Keyboard panning speed in Builder while running, in current camera distances per second, 0.05–4.
+builder_fast_pan_rate = 1.27
+# Pointer travel in canvas pixels that separates a click from a drag, from 0 to 64.
+# Applies to right-click orbit and clicks in the side-by-side island view. Reloads on save.
+orbit_drag_threshold = 5.0
+
+[world.walking_guide]
+# Maximum distance in metres for one walking drag, including detours, from 1 to 160.
+# A saved change applies when the next drag starts.
+max_trail_metres = 160.0
+# Diameter in metres of the drawn compass surface, 0.2–3.
+marker_diameter = 1.02
+# Linear RGB, with components 0–1, for the normal compass outline.
+marker_outline = [0.011, 0.235, 0.201]
+# Linear RGB, with components 0–1, for a blocked destination's outline.
+blocked_outline = [0.75, 0.105, 0.043]
+# Linear RGB, with components 0–2, for the compass inlay.
+marker_inlay = [1.45, 1.35, 1.01]
+# Time in seconds for the compass to disappear after arriving or failing, 0.05–3. Applies to the next ripple.
+arrival_ripple_seconds = 0.34
+# Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built.
+trail_half_width = 0.145
+
+[world.animation]
+# Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3.
+character_gesture_speed = 1.0
+# Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds.
+footstep_cadence = 1.0
+# Speed multiplier for the next map travel animation, 0.5–3.
+travel_speed = 1.0
+# Duration in seconds for the next door or gate animation, 0.05–3.
+door_seconds = 0.32
+# Duration in seconds for the next chest lid animation, 0.05–3.
+chest_seconds = 0.34
+# Duration in seconds for the next furniture drawer animation, 0.05–3.
+drawer_seconds = 0.38
+
+[world.rendering]
+# Main viewport FPS while a room is idle, from 1 to 60. Use 0 to disable idle pacing.
+# Input and simulation remain active. Applies on save.
+room_idle_fps = 30
+# Seconds of stillness before pacing an indoor view, from 0.25 to 10. Applies on save.
+room_idle_seconds = 1.25
+# Main viewport FPS while the player and camera are still outdoors, from 1 to 60.
+# Scenery and wildlife still animate. Use 0 to disable outdoor pacing. Applies on save.
+outdoor_idle_fps = 48
+# Seconds of player and camera stillness before pacing an outdoor view, from 0.25 to 10. Applies on save.
+outdoor_idle_seconds = 2.0
+
+[world.lighting]
+# Main color contrast and saturation are used by Forward+ and Mobile.
+# Contrast multiplier, 0.2–3.
+contrast = 1.033
+# Saturation multiplier, 0–3.
+saturation = 1.055
+# Contrast multiplier in the Compatibility renderer, 0.2–3.
+compatibility_contrast = 0.92
+# Saturation multiplier in the Compatibility renderer, 0–3.
+compatibility_saturation = 0.9
+# Intensity of glow in render presets that enable it, 0–2.
+glow_intensity = 0.46
+# Amount of bloom affecting the whole frame, 0–1.
+glow_bloom = 0.018
+# Clear-weather distance in metres at which depth fog starts, 0–100.
+fog_start = 16.0
+# Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170.
+fog_end = 104.0
+# Opacity of clear-weather fog at its end distance, 0–1.
+fog_density = 0.87
+# Shape of the depth fog ramp, 0.1–4. Higher values concentrate fog farther away.
+fog_curve = 1.28
+# Hex fog color for day.
+fog_day_color = "d2f5ff"
+# Hex fog color for sunset.
+fog_sunset_color = "f9c595"
+# Hex fog color for night.
+fog_night_color = "556eac"
+# Daytime exposure, 0.05–3. The Compatibility renderer still applies its exposure correction.
+exposure = 0.82
+# Exposure added as the island darkens, 0–2.
+night_exposure_boost = 0.125
+# Hex ambient light color for day.
+ambient_day_color = "c9e3ff"
+# Hex ambient light color for night.
+ambient_night_color = "8089d6"
+# Strength of ambient light by day and inside rooms, 0–5.
+ambient_day_energy = 0.58
+# Strength of outdoor ambient light at night, 0–5.
+ambient_night_energy = 0.39
+# Hex sun color for day.
+sun_day_color = "fff0ce"
+# Hex sun color for sunset.
+sun_sunset_color = "ffbb6e"
+# Hex sun color for night.
+sun_night_color = "b4caff"
+# Strength of the sun by day outdoors, 0–5.
+sun_energy = 1.3
+# Strength of the sun by day in the cutaway room, 0–5.
+room_sun_energy = 1.07
+# Fraction of the sun's strength removed at night, 0–1.
+sun_night_dimming = 0.832
+# Hex color of the lights illuminating the room shell.
+room_lamp_color = "ffbb76"
+# Energy of each light illuminating the room shell, 0–5.
+room_lamp_energy = 0.88
+# Sun shadow reach in metres in Light quality, 5–90.
+light_shadow_distance = 20.0
+# Sun shadow reach in metres in Balanced quality on compact GPUs, 5–90.
+balanced_compact_shadow_distance = 24.0
+# Sun shadow reach in metres at the other render settings, 5–90.
+shadow_distance = 41.0
+# Internal 3D resolution at Ultra in Forward+, from 0.5 to 1. Lower values use FSR to upscale the island.
+# The HUD and hosted apps retain the window resolution. Applies immediately.
+ultra_render_scale = 1.0
+# Multisample anti-aliasing at Ultra, 2, 4 or 8 samples. Applies immediately.
+ultra_msaa = 8
+# Taps for the Ultra sun-shadow filter on discrete GPUs, 16 or 32. Both use the same filter radius.
+# Compact GPUs and the Dozen contact-shading path use 16. Applies immediately.
+ultra_shadow_samples = 32
+# Distance in metres over which the optional outdoor depth-of-field blur ramps in, 0.1–40.
+focus_transition = 8.0
+# Strength of the optional outdoor depth-of-field blur, 0–0.5.
+focus_amount = 0.049
+# Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius).
+# Zero uses standard distance blur. Applies on save.
+cinematic_focus_amount = 0.20
+# Strength of the screen-edge vignette outdoors, 0–0.5.
+outdoor_vignette = 0.085
+# Strength of the screen-edge vignette inside rooms, 0–0.5.
+room_vignette = 0.113
+
+[world.weather]
+# Fraction of the render preset's rain particles to draw, 0–1.
+rain_density = 1.0
+# Fraction of the render preset's snow particles to draw, 0–1.
+snow_density = 1.0
+# Fraction of the render preset's rain impacts to draw, 0–1, capped at the number of drops.
+splash_density = 1.0
+# Rain and impact animation speed multiplier, 0.05–4.
+rain_speed = 1.0
+# Snow drift and fall speed multiplier, 0.05–4.
+snow_speed = 1.0
+# Size multiplier of each rain streak, 0.1–3.
+rain_size = 1.0
+# Size multiplier of each snowflake, 0.1–3.
+snow_size = 1.0
+# Weather fog start in metres, 0–40.
+fog_start = 14.6
+# Full fog distance in metres in rain, greater than fog_start and at most 170.
+rain_fog_end = 52.0
+# Full fog distance in metres in snow, greater than fog_start and at most 170.
+snow_fog_end = 58.0
+# Opacity at the end of the weather fog ramp, 0–1.
+fog_density = 0.944
+# Hex tint mixed into the outdoor fog in rain.
+rain_fog_color = "a0bacb"
+# Hex tint mixed into the outdoor fog in snow.
+snow_fog_color = "d3e4f1"
+# Hex tint mixed into the sun and ambient light in rain.
+rain_light_color = "c6e1f2"
+# Hex tint mixed into the sun and ambient light in snow.
+snow_light_color = "e4eeff"
+# Weather sound multiplier relative to the ambience setting, 0–2.
+ambience_gain = 1.0
+# Fraction of outdoor weather sound retained under shelter, 0–1.
+shelter_gain = 0.314
+
+[world.ocean]
+# Speed multiplier for ocean swells, foam and painted water detail, 0–4. Zero holds the swells in place.
+wave_speed = 1.0
+# Height multiplier for ocean swells and effects riding them, 0–2.
+wave_height = 1.0
+# Draw painted reflections of boats, buildings and lights in the harbor.
+harbour_reflections = true
+# Linear RGB in the 0–1 range for the water immediately beside the beach in Puffin Bay.
+shallow_water = [0.179, 0.628, 0.496]
+# Linear RGB in the 0–1 range for near-shore water in Puffin Bay.
+lagoon_water = [0.033, 0.464, 0.449]
+# Linear RGB in the 0–1 range for water farther from the Puffin Bay shore.
+open_water = [0.013, 0.264, 0.401]
+# Linear RGB in the 0–1 range for the ocean's foam.
+foam_color = [0.85, 0.971, 0.876]
+
+# Linear RGB in the 0–1 range for water near the horizon in every region.
+horizon_water = [0.191, 0.473, 0.621]
+
+[world.ocean.coral]
+# Linear RGB in the 0–1 range for the water immediately beside Coral Cove's beach.
+shallow_water = [0.26, 0.778, 0.584]
+# Linear RGB in the 0–1 range for near-shore water in Coral Cove.
+lagoon_water = [0.015, 0.589, 0.58]
+# Linear RGB in the 0–1 range for water farther from the Coral Cove shore.
+open_water = [0.012, 0.314, 0.592]
+
+[world.ocean.alpine]
+# Linear RGB in the 0–1 range for the water immediately beside Alpine Lake's beach.
+shallow_water = [0.122, 0.472, 0.41]
+# Linear RGB in the 0–1 range for near-shore water in Alpine Lake.
+lagoon_water = [0.024, 0.289, 0.344]
+# Linear RGB in the 0–1 range for water farther from the Alpine Lake shore.
+open_water = [0.022, 0.144, 0.278]
+
+[world.ocean.autumn]
+# Linear RGB in the 0–1 range for the water immediately beside Autumn Headland's beach.
+shallow_water = [0.359, 0.533, 0.313]
+# Linear RGB in the 0–1 range for near-shore water in Autumn Headland.
+lagoon_water = [0.13, 0.367, 0.324]
+# Linear RGB in the 0–1 range for water farther from the Autumn Headland shore.
+open_water = [0.028, 0.224, 0.297]
+
+[world.ocean.mist]
+# Linear RGB in the 0–1 range for the water immediately beside Misty Inlet's beach.
+shallow_water = [0.107, 0.347, 0.365]
+# Linear RGB in the 0–1 range for near-shore water in Misty Inlet.
+lagoon_water = [0.047, 0.214, 0.312]
+# Linear RGB in the 0–1 range for water farther from the Misty Inlet shore.
+open_water = [0.039, 0.103, 0.218]
+
+[world.scenery]
+# Speed multiplier for background gull and butterfly flight and wing motion, 0–4. Updates on save.
+wildlife_motion = 1.0
+# Speed multiplier for slow cloud rotation around the island, 0–4.
+cloud_drift = 1.0
+# Speed multiplier for the rotating lighthouse beam, 0–4.
+lighthouse_rotation = 1.0
+# Speed multiplier for the rocking of moored boats, 0–4.
+boat_rocking = 1.0
+# Hex color of the lighthouse beam.
+lighthouse_color = "ffd987"
+# Brightness of the lighthouse beam at full night, 0–12.
+lighthouse_energy = 4.846
+# Hex color of the pier lantern.
+pier_lantern_color = "ffb063"
+# Brightness of the pier lantern at full night, 0–8.
+pier_lantern_energy = 1.19
+
+[world.wildlife]
+# Show butterflies around nearby blooms when wildlife is enabled.
+butterflies = true
+# Show foraging sanderlings when wildlife is enabled.
+shorebirds = true
+# Allow a sanderling to approach a player who pauses in a calm place.
+sanderling_visits = true
+# Show near-shore schools of fish when wildlife is enabled.
+fish = true
+# Show flies, crickets and ants near the player in clear weather when wildlife is enabled. Updates on save.
+insects = true
+# Speed multiplier of nearby butterfly flight and wing motion, 0–4. Updates on save.
+butterfly_speed = 1.0
+# Speed multiplier of near-shore fish swimming, 0–4.
+fish_speed = 1.0
+
+[world.garden]
+# Speed multiplier of painted currents on buildable stream tiles, 0–4.
+stream_speed = 1.0
+# Lifetime in seconds of the ripples created when wading through shallow streams, 0.1–5.
+wading_ripple_seconds = 1.09
+# Speed multiplier of the animated water surface in the koi pond prop, 0–4.
+pond_surface_speed = 1.0
+# Hex color of the garden stone lantern light.
+lantern_color = "ffae65"
+# Reach in metres of a garden stone lantern, 0.1–12.
+lantern_radius = 2.846
+# Brightness of a garden stone lantern at full night, 0–5.
+lantern_energy = 0.88
+
+[world.crew]
+# Speed multiplier of agents walking to a waypoint, 0.65–1.5. Collision avoidance still controls passing.
+worker_movement_speed = 1.0
+# Time multiplier for the pauses agents make at stops around the island, 0.25–4.
+outing_pause_scale = 1.0
+# Time multiplier between spontaneous moves of the home island's ordinary residents, 0.25–4.
+resident_pause_scale = 1.0
+
+[builder.grid]
+# Coarse furniture snap distance in meters, from 0.01 to 2.
+coarse_spacing = 0.5
+# Normal furniture snap distance in meters, from 0.01 to 2.
+normal_spacing = 0.25
+# Fine furniture snap distance in meters, from 0.01 to 2.
+fine_spacing = 0.05
+# Minimum spacing of visible lines in Build Mode and the spacing during pocket drags.
+# In meters, from 0.05 to 2. Applies on save.
+minimum_guide_spacing = 0.25
+# Furniture snap distance while holding Shift in meters, from 0.005 to 2.
+shift_spacing = 0.01
+# Fine furniture rotation with Shift in degrees per key press, from 1 to 90.
+fine_rotation_degrees = 15.0
+
+[builder.camera]
+# Closest permitted orbit distance in metres, from 1 to 80. Applies live.
+min_zoom_distance = 3.4
+# Farthest permitted orbit distance in metres, from 1 to 80. Raised to the minimum if lower. Applies live.
+max_zoom_distance = 43.0
+# Camera distance in meters when opening or resetting the Builder view, clamped to this camera’s zoom limits.
+distance = 13.8
+# Downward pitch in degrees when opening or resetting the Builder view, from 18 to 83.
+pitch = 52.0
+# Camera distance in meters when opening Builder with a specific item selected, clamped to this camera’s zoom limits.
+selection_distance = 8.2
+# Downward pitch in degrees when opening Builder with a specific item selected, from 18 to 83.
+selection_pitch = 44.0
+
+[photo.camera]
+# Closest permitted orbit distance in metres, from 1 to 80. Applies live.
+min_zoom_distance = 3.31
+# Farthest permitted orbit distance in metres, from 1 to 80. Raised to the minimum if lower. Applies live.
+max_zoom_distance = 21.0
+# Wide lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
+wide_distance = 17.35
+# Standard lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
+standard_distance = 10.72
+# Zoomed lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
+zoom_in_distance = 5.36
+# Close lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.
+close_distance = 3.57
+# Mouse pan sensitivity while taking pictures, from 0.1 to 4 times normal.
+pan_speed = 1.0
+# Camera pan response per second, from 1 to 100.
+pan_response = 20.0
+# Flash fade time in seconds, from 0 to 2.
+flash_seconds = 0.18
+
+[photo.web_crop]
+# Smallest magnification in the web screenshot crop view, relative to fitting the image, from 0.25 to 12.
+min_zoom = 1.0
+# Largest magnification in the web screenshot crop view, from 0.25 to 12 and no smaller than min_zoom.
+max_zoom = 6.0
+# Magnification multiplier per wheel notch, from 1.01 to 3.
+wheel_zoom_factor = 1.24
+# Magnification multiplier for each zoom button press, from 1.01 to 3.
+button_zoom_factor = 1.33333
+
+[photo.fabric_crop]
+# Smallest magnification of a photograph in the fabric pattern crop, from 1 to 12.
+min_zoom = 1.0
+# Largest magnification in the fabric pattern crop, from 1 to 12 and no smaller than min_zoom.
+max_zoom = 4.0
+# Magnification increment per button press or wheel notch, from 0.01 to 2.
+zoom_step = 0.25
+
+[input]
+# Logical Super modifier on native Linux. windows, alt, ctrl or ctrl_alt. A saved selection takes precedence.
+super_key = "windows"
+# Ctrl + left Alt alias on the WSLg/Windows launcher path. auto uses the saved choice or the platform default. on and off force it.
+ctrl_alt_alias = "auto"
+
+[input.shortcuts]
+# Native Linux action defaults. Use Key or Modifier+Key, for example "Super+Shift+B".
+# Super is the logical modifier above. Ctrl, Alt and Shift are also supported. Name keys as Godot does, such as Escape, PageUp and Equal.
+# Set a shortcut to "off" to leave it unassigned. Movement accepts one unmodified key.
+# Move/resize and workspace scrolling require a modifier and their listed mouse gesture. Right Alt is reserved for AltGr text.
+# Saved custom shortcuts take precedence. A changed default wins over a conflicting stock chord in the same context.
+
+# Desktop
+# Open the Launcher for apps, windows, chats, files and game actions.
+launcher = "Super+Space"
+# Keyboard shortcuts.
+keys = "Super+K"
+# Browse all apps.
+app_library = "Super+Alt+Space"
+# All apps · alternate.
+all_apps = "Ctrl+Alt+A"
+# Alternate shortcut for the same Launcher. On WSLg and Windows this uses Ctrl + Alt + K.
+quick_find = "Ctrl+Alt+K"
+# Toggle Focus mode.
+focus = "Super+P"
+# Apps and screen layout when the game owns the keyboard.
+screens = "F8"
+# Show desktop statistics when the game owns the keyboard.
+stats = "F9"
+# Full screen when the game owns the keyboard.
+fullscreen = "F11"
+# Apps and screen layout, including while an app has focus.
+desktop_screens = "Super+F8"
+# Show desktop statistics, including while an app has focus.
+desktop_stats = "Super+F9"
+# Toggle game full screen, including while an app has focus.
+desktop_fullscreen = "Super+F11"
+# Leave app fullscreen or return to the island from a focused window.
+back = "Super+Shift+Escape"
+# Optional alias for plain Escape inside the focused app. Escape itself is already delivered to that app.
+escape = "off"
+
+# Apps
+# Terminal.
+terminal = "Super+Enter"
+# Web browser.
+browser = "Super+Shift+B"
+# Web browser · alternate.
+browser_enter = "Super+Shift+Enter"
+# File manager.
+files = "Super+Shift+F"
+# Text editor.
+editor = "Super+Shift+N"
+# Calculator.
+calculator = "Super+Shift+Q"
+# T3 Code.
+agent = "Super+Shift+A"
+# T3 Code · alternate.
+agent_enter = "Super+Ctrl+Enter"
+# Default agent · T3 Code.
+default_agent = "Super+Ctrl+Shift+A"
+# Agent activity.
+codex_tasks = "Super+Ctrl+X"
+# Select all in app.
+select_all = "Super+A"
+# Copy in app.
+copy = "Super+C"
+# Cut in app.
+cut = "Super+X"
+# Paste in app.
+paste = "Super+V"
+
+# Windows
+# Close window.
+close = "Super+W"
+# Close window · alternate.
+close_q = "Super+Q"
+# Minimize to dock.
+minimize = "Super+M"
+# Full screen · window.
+fill = "Super+F"
+# Maximize with dock.
+maximize = "Super+Alt+F"
+# Full screen inside app.
+app_fullscreen = "Super+Ctrl+F"
+# Toggle floating window.
+float = "Super+T"
+# Flip split direction or toggle stacking for the focused window in Niri.
+split = "Super+J"
+# Next layout.
+layout = "Super+L"
+# Previous layout.
+layout_prev = "Super+Alt+L"
+# Next window.
+next = "Alt+Tab"
+# Previous window.
+prev = "Alt+Shift+Tab"
+# Next window · alternate.
+cycle = "Ctrl+F8"
+# Previous window · alternate.
+reverse = "Ctrl+Shift+F8"
+# Move window.
+drag = "Super+Left drag"
+# Resize window.
+size = "Super+Right drag"
+# Focus window left.
+focus_left = "Super+Left"
+# Swap or move left.
+swap_left = "Super+Shift+Left"
+# Focus window right.
+focus_right = "Super+Right"
+# Swap or move right.
+swap_right = "Super+Shift+Right"
+# Focus window up.
+focus_up = "Super+Up"
+# Swap or move up.
+swap_up = "Super+Shift+Up"
+# Focus window down.
+focus_down = "Super+Down"
+# Swap or move down.
+swap_down = "Super+Shift+Down"
+
+# Resize
+# Save width.
+save_width = "Super+Alt+Home"
+# Restore width.
+restore_width = "Super+Home"
+# Increase width · 100 px.
+grow_width100 = "Super+Equal"
+# Decrease width · 100 px.
+shrink_width100 = "Super+Minus"
+# Increase height · 100 px.
+grow_height100 = "Super+Shift+Equal"
+# Decrease height · 100 px.
+shrink_height100 = "Super+Shift+Minus"
+# Increase width · 25 px.
+grow_width25 = "Super+Alt+Equal"
+# Decrease width · 25 px.
+shrink_width25 = "Super+Alt+Minus"
+# Increase height · 25 px.
+grow_height25 = "Super+Alt+Shift+Equal"
+# Decrease height · 25 px.
+shrink_height25 = "Super+Alt+Shift+Minus"
+# Increase width · 300 px.
+grow_width300 = "Super+Ctrl+Equal"
+# Decrease width · 300 px.
+shrink_width300 = "Super+Ctrl+Minus"
+# Increase height · 300 px.
+grow_height300 = "Super+Ctrl+Shift+Equal"
+# Decrease height · 300 px.
+shrink_height300 = "Super+Ctrl+Shift+Minus"
+
+# Workspaces
+# Next workspace.
+page_next = "Super+Tab"
+# Previous workspace.
+page_prev = "Super+Shift+Tab"
+# Last used workspace.
+page_last = "Super+Ctrl+Tab"
+# Scroll to next workspace.
+wheel_next = "Super+Wheel down"
+# Scroll to previous workspace.
+wheel_prev = "Super+Wheel up"
+# Go to workspace 1.
+page1 = "Super+1"
+# Move to workspace 1.
+move1 = "Super+Shift+1"
+# Send to workspace 1 and stay.
+send1 = "Super+Alt+Shift+1"
+# Go to workspace 2.
+page2 = "Super+2"
+# Move to workspace 2.
+move2 = "Super+Shift+2"
+# Send to workspace 2 and stay.
+send2 = "Super+Alt+Shift+2"
+# Go to workspace 3.
+page3 = "Super+3"
+# Move to workspace 3.
+move3 = "Super+Shift+3"
+# Send to workspace 3 and stay.
+send3 = "Super+Alt+Shift+3"
+# Go to workspace 4.
+page4 = "Super+4"
+# Move to workspace 4.
+move4 = "Super+Shift+4"
+# Send to workspace 4 and stay.
+send4 = "Super+Alt+Shift+4"
+# Go to workspace 5.
+page5 = "Super+5"
+# Move to workspace 5.
+move5 = "Super+Shift+5"
+# Send to workspace 5 and stay.
+send5 = "Super+Alt+Shift+5"
+# Go to workspace 6.
+page6 = "Super+6"
+# Move to workspace 6.
+move6 = "Super+Shift+6"
+# Send to workspace 6 and stay.
+send6 = "Super+Alt+Shift+6"
+# Go to workspace 7.
+page7 = "Super+7"
+# Move to workspace 7.
+move7 = "Super+Shift+7"
+# Send to workspace 7 and stay.
+send7 = "Super+Alt+Shift+7"
+# Go to workspace 8.
+page8 = "Super+8"
+# Move to workspace 8.
+move8 = "Super+Shift+8"
+# Send to workspace 8 and stay.
+send8 = "Super+Alt+Shift+8"
+# Go to workspace 9.
+page9 = "Super+9"
+# Move to workspace 9.
+move9 = "Super+Shift+9"
+# Send to workspace 9 and stay.
+send9 = "Super+Alt+Shift+9"
+# Go to workspace 10.
+page10 = "Super+0"
+# Move to workspace 10.
+move10 = "Super+Shift+0"
+# Send to workspace 10 and stay.
+send10 = "Super+Alt+Shift+0"
+
+# System
+# System and power menu.
+system_panel = "Super+Escape"
+# Lock this computer.
+lock = "Super+Ctrl+L"
+# Audio controls.
+sound = "Super+Ctrl+A"
+# Bluetooth.
+bluetooth = "Super+Ctrl+B"
+# Wi-Fi.
+wifi = "Super+Ctrl+N"
+# Power controls.
+power = "Super+Ctrl+P"
+# Display and settings.
+settings = "Super+Ctrl+D"
+# Date and time.
+clock = "Super+Ctrl+Alt+E"
+# Camera controls.
+capture = "Super+Ctrl+C"
+
+# Island
+# Phone.
+phone = "Tab"
+# Watch.
+watch = "H"
+# Wear or remove the VR headset while its plugin is active.
+visor = "V"
+# Pockets.
+bag = "I"
+# Build.
+build = "B"
+# Camera.
+camera = "C"
+# Controls.
+help = "F1"
+# Interact.
+interact = "E"
+# Inspect item.
+inspect = "F"
+# Focus a screen in 3D while wearing the VR headset.
+spatial_focus = "Shift+E"
+# Place item.
+place = "X"
+# Use held item or interact.
+use = "Space"
+# Return home.
+home = "Home"
+# Open Work Corners while the plugin is enabled.
+projects = "M"
+# Islands.
+islands = "T"
+# T3 Code on the island.
+t3 = "Ctrl+T"
+# Pip chat.
+codex = "Ctrl+J"
+# Browser address.
+address = "Ctrl+L"
+# Code editor.
+code = "Ctrl+K"
+# Import files.
+import = "Ctrl+O"
+# Locate.
+search = "Ctrl+F"
+# Paste onto island or into storage.
+paste_note = "Ctrl+V"
+# Resume the current work corner while the plugin is enabled.
+resume = "Ctrl+Space"
+# Keypad.
+keypad = "Alt+0"
+# Undo item move.
+undo = "Ctrl+Z"
+# Redo item move.
+redo = "Ctrl+Y"
+# Redo item move · alternate.
+redo_alt = "Ctrl+Shift+Z"
+# Select pocket 1.
+slot1 = "1"
+# Select pocket 2.
+slot2 = "2"
+# Select pocket 3.
+slot3 = "3"
+# Select pocket 4.
+slot4 = "4"
+# Select pocket 5.
+slot5 = "5"
+# Select pocket 6.
+slot6 = "6"
+# Select pocket 7.
+slot7 = "7"
+# Select pocket 8.
+slot8 = "8"
+# Select pocket 9.
+slot9 = "9"
+# Select pocket 10.
+slot10 = "0"
+# Keypad button 1.
+pad1 = "Alt+1"
+# Keypad button 2.
+pad2 = "Alt+2"
+# Keypad button 3.
+pad3 = "Alt+3"
+# Keypad button 4.
+pad4 = "Alt+4"
+# Keypad button 5.
+pad5 = "Alt+5"
+# Keypad button 6.
+pad6 = "Alt+6"
+# Keypad button 7.
+pad7 = "Alt+7"
+# Keypad button 8.
+pad8 = "Alt+8"
+# Keypad button 9.
+pad9 = "Alt+9"
+
+# Movement
+# Walk left.
+walk_left = "A"
+# Walk left · alternate.
+arrow_left = "Left"
+# Walk right.
+walk_right = "D"
+# Walk right · alternate.
+arrow_right = "Right"
+# Walk forward.
+walk_forward = "W"
+# Walk forward · alternate.
+arrow_forward = "Up"
+# Walk backward.
+walk_backward = "S"
+# Walk backward · alternate.
+arrow_backward = "Down"
+# Rotate view left.
+orbit_left = "Q"
+# Rotate view right.
+orbit_right = "R"
+
+# Build
+# Leave build mode.
+build_exit = "B"
+# Cycle grid.
+build_grid = "G"
+# Cycle roofs.
+build_roofs = "H"
+# Move selection.
+build_move = "M"
+# Rotate.
+build_rotate = "R"
+# Rotate back.
+build_reverse_rotate = "Shift+R"
+# Erase selection.
+build_delete = "Delete"
+# Lower selection.
+build_lower = "BracketLeft"
+# Raise selection.
+build_raise = "BracketRight"
+# Change tint.
+build_tint = "C"
+# Find an item.
+build_find = "Ctrl+F"
+# Duplicate selection.
+build_copy = "Ctrl+D"
+# Save selection.
+build_save = "Ctrl+S"
+# Undo.
+build_undo = "Ctrl+Z"
+# Redo.
+build_redo = "Ctrl+Y"
+# Redo · alternate.
+build_redo_alt = "Ctrl+Shift+Z"
+
+# Work Corners shortcuts apply while the plugin is enabled.
+# Select corner 1.
+corner1 = "Ctrl+1"
+# Switch to project 1 when the game owns the keyboard.
+project1 = "Ctrl+Shift+1"
+# Select corner 2.
+corner2 = "Ctrl+2"
+# Switch to project 2 when the game owns the keyboard.
+project2 = "Ctrl+Shift+2"
+# Select corner 3.
+corner3 = "Ctrl+3"
+# Switch to project 3 when the game owns the keyboard.
+project3 = "Ctrl+Shift+3"
+# Select corner 4.
+corner4 = "Ctrl+4"
+# Switch to project 4 when the game owns the keyboard.
+project4 = "Ctrl+Shift+4"
+# Select corner 5.
+corner5 = "Ctrl+5"
+# Switch to project 5 when the game owns the keyboard.
+project5 = "Ctrl+Shift+5"
+# Select corner 6.
+corner6 = "Ctrl+6"
+# Switch to project 6 when the game owns the keyboard.
+project6 = "Ctrl+Shift+6"
+
+[desktop.layout]
+# Default layout for desks that follow the global setting. Choose "dwindle", "tiled", "floating" or "niri". Reloads on save and follows the profile policy.
+default_window_layout = "dwindle"
+# Browser when there is no saved choice. The shared desktop has one choice. With Work Corners enabled, physical computers can each choose their own. Use "firefox" or "chrome". Chrome falls back to Firefox if unavailable. Reloads on save for the next launch or link.
+default_browser = "firefox"
+# Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save.
+margin_px = 10.0
+# Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save.
+tile_gap_px = 12.0
+# Preferred width and height of a tile in physical pixels. The layout may shrink a tile to fit.
+preferred_tile_size_px = [208, 134]
+# Starting fraction of the first split, from 0.2 to 0.8. Applies when a desk loads without a saved split.
+initial_split_fraction = 0.5
+# Width and height of a focused agent window as fractions of the workspace, each from 0.3 to 1.
+agent_window_fraction = [0.8, 0.92]
+# Snap floating windows when dragged to the edge of the workspace.
+snap_windows = true
+# Edge distance for a floating-window snap in canvas pixels, from 4 to 72.
+snap_distance_px = 24.0
+
+[desktop.windows]
+# Window decorations take their values from TOML and update open desktop app windows on save.
+# Show the draggable title bar. When off, the title appears on top-edge hover.
+show_title_bar = true
+# Draw a border on all four sides of the window.
+show_border = true
+# Border thickness in physical pixels, from 1 to 12, rounded to a whole pixel.
+border_width_px = 2.0
+# Use "palette" for the desktop.window_border role, a quoted hex color, or a "$name" from ui-colors.toml.
+border_color = "palette"
+# Title-bar height at normal density in physical pixels, from 20 to 56.
+title_height_px = 28.0
+# Cap for title height at higher density in physical pixels, from 20 to 72.
+max_title_height_px = 32.0
+# Width of the resize target outside a floating window in physical pixels, from 4 to 24.
+resize_grip_px = 8.0
+# Title-bar button width in physical pixels, from 22 to 48.
+button_width_px = 30.0
+# Minimum gap from the inside of the frame to the title controls in physical pixels, from 2 to 16.
+# Rounded corners may add clearance. Updates open windows on save.
+button_inset_px = 4.0
+# Corner radius in physical pixels, from 0 to 64. Zero gives square corners.
+corner_radius_px = 0.0
+# Draw a shadow outside hosted app windows.
+show_shadow = true
+# Shadow falloff. Choose "low" for linear, "medium" for smooth, or "high" for Gaussian falloff.
+shadow_quality = "medium"
+# Shadow spread outside the frame in physical pixels, from 0 to 40, rounded to a whole pixel. Zero hides the shadow.
+shadow_size_px = 14.0
+# Shadow opacity nearest the frame, from 0 to 1. Zero is transparent and 1 is opaque. Updates on save.
+shadow_opacity = 0.42
+# Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save.
+corner_radius_fraction = 0.8
+# Title text size in physical pixels before fitting to narrow tiles, from 10 to 22.
+title_text_px = 13
+# Maximum title-bar icon width in physical pixels before fitting to narrow tiles, from 10 to 28. Updates open windows on save.
+button_icon_px = 18
+
+[desktop.launcher]
+# All apps layout for profiles without a saved choice. Use "grid" (default) or "list".
+# Applies on the next open. The player's Grid or List choice is saved and takes precedence.
+default_view = "grid"
+# Number of days for an app's past use to contribute half as much to ranking.
+# Default 14 days, from 1 to 90. Applies to the next search or app use after a reload.
+usage_half_life_days = 14.0
+
+[desktop.dock]
+# Edge used by the dock on the island, in app views and in the dock editor's live preview.
+# Use "top" or "bottom". Reloads on save and follows the profile policy.
+position = "top"
+# Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
+# "windows" shows open windows for unlisted apps. Use "app:<kind>" to place an app's open windows (for example "app:chrome"),
+# or "hide:<kind>" to hide that app's windows from the dock. Use "divider" as often as needed, including at either end.
+# "new" opens the Launcher. Older lists can still use "find" for the same control.
+# The first entry for each other control or app wins. Unknown controls are ignored.
+# The dock switches to icons and then allows horizontal scrolling as it fills.
+# Sound, Pip, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
+items = ["workspace", "divider", "windows", "new", "divider", "audio", "system", "pip", "watch", "focus", "divider", "layout", "island"]
+# Dock behavior in app views. "reserved" sets aside space, "overlay" uses the full work area, and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
+visibility = "reserved"
+# The dimensions below use canvas pixels and update the dock on save.
+# HUD spacing · Padding between the dock and its screen edge in canvas pixels, from 0 to 48 (default 18). Updates on save.
+edge_margin_px = 18.0
+# Height of dock cells, from 28 to 64 (default 42).
+item_size_px = 42
+# Vertical space around dock cells, from 0 to 18 (default 7).
+vertical_padding_px = 7
+# Space between dock cells in canvas pixels, from 0 to 14.
+item_gap_px = 4
+# Dock tool icon size (default 24), from 10 to 40 and limited by the cell height.
+tool_icon_px = 24
+# Dock app icon size (default 32), from 12 to 44 and limited by the cell height.
+app_icon_px = 32.0
+
+[desktop.spatial]
+# Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately.
+camera_transition_seconds = 0.24
+# Seconds for each move between a VR window and its flat view, from 0 to 1, before ui.motion.duration_scale.
+# Zero switches immediately. Changes apply to the next opening or return to the island.
+panel_transition_seconds = 0.20
+# Extra horizontal and vertical screen clearance in canvas pixels when framing one monitor.
+focus_padding_px = [92, 64]
+# Downward camera angle in degrees for the monitor overview, from 0 to 55.
+overview_pitch_degrees = 12.0
+# Horizontal and vertical screen clearance in canvas pixels for the monitor overview.
+overview_padding_px = [90, 152]
+# Factor per wheel step when moving a held monitor closer or farther, from 1.01 to 1.5.
+scroll_depth_factor = 1.09
+# Pointer travel needed to start dragging a monitor in canvas pixels, from 1 to 24.
+drag_threshold_px = 5.0
+# Vertical turn sensitivity for Shift-drag tilting, in degrees per canvas pixel from 0.01 to 2.
+tilt_degrees_per_px = 0.125
+# Horizontal turn sensitivity for right-drag, in degrees per canvas pixel from 0.01 to 2.
+turn_degrees_per_px = 0.3
+# Distance a keyboard nudge moves a monitor on screen, in canvas pixels from 8 to 160.
+nudge_px = 48.0
+# Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center.
+resize_handle_px = 12.0
+
+[desktop.background]
+# Maximum internal 3D resolution behind flat apps as a percentage per axis, from 50 to 100.
+# Applies on save and when the flat desktop opens. App pixels and the island outside the desktop keep their own settings.
+render_percent = 100
+
+[desktop.work_focus]
+# Scale of suspended island render targets from 0.1 to 1. Applies next time Work Focus opens.
+world_render_scale = 0.1
+# Maximum physics updates per second while the island is suspended, from 10 to 120. Applies on entry.
+max_physics_hz = 30
+# Minimum idle polling frequency from 30 to 360 Hz. The display refresh rate can increase it. Applies on entry.
+min_idle_poll_hz = 60.0
+# Length of faster polling after a keystroke, in milliseconds from 0 to 500. Zero disables the burst.
+typing_burst_ms = 150
+# Length of faster polling after a click, in milliseconds from 0 to 150. Zero disables the burst.
+click_burst_ms = 32
+# Interval between polls during an input burst, in microseconds from 500 to 16000.
+burst_poll_interval_us = 1500
+
+[audio.radio]
+# Default Cove Radio station. Choose "island", "sun", "jazz", "studio" or "quiet". Saved stations follow the profile policy.
+station = "island"
+# Start Cove Radio paused. A saved selection follows the profile policy.
+radio_paused = false
+# Keep Cove Radio playing while working by default. Each corner can keep a saved choice.
+play_at_work = false
+# Normal crossfade duration in seconds when a new track starts, from 0.01 to 8.
+crossfade_seconds = 0.84
+# Fade duration in seconds when radio pauses, mutes or yields to other media, from 0.01 to 4.
+pause_fade_seconds = 0.19
+# Advance a radio track this many seconds before the end, from 0 to 3 and limited on short tracks.
+advance_early_seconds = 0.95
+# Spin rate of the illustrated station sleeve disc in radians per second, from 0 to 8.
+sleeve_spin_radians_per_second = 0.92
+# Minimum time between sleeve disc redraws in seconds, from 0.01 to 0.12.
+sleeve_frame_interval_seconds = 0.033
+# Slide-in duration of a new sleeve in seconds, from 0 to 3.
+sleeve_slide_seconds = 0.34
+
+[audio.ducking]
+# Pause the radio and lower ambience while videos, browser audio or local media play.
+pause_for_media = true
+# Seconds to retain the quieter mix after browser audio stops, from 0 to 20.
+browser_hold_seconds = 3.25
+# Seconds to retain the quieter mix after a local recording stops, from 0 to 20.
+recording_hold_seconds = 1.25
+# Fraction of the ambience mix while other media play, from 0 to 1.
+media_ambience_fraction = 0.055
+# Fraction of the ambience mix while working at a desk, from 0 to 1.
+workspace_ambience_fraction = 0.085
+# Ambience response rate per second while entering the quieter media mix, from 0.1 to 60.
+ambience_duck_response = 12.0
+
+[audio.ambience]
+# Normal ambience response rate per second after a change, from 0.1 to 40.
+mix_response = 3.9
+# Fraction by which the meadow sound recedes at the coast, from 0 to 1.
+meadow_coast_reduction = 0.47
+# Fraction by which the meadow sound recedes at night, from 0 to 1.
+meadow_night_reduction = 0.57
+# Lowest fraction of shore ambience heard inland, from 0 to 1.
+shore_minimum = 0.045
+# Response curve power for shore ambience along the coast, from 0.1 to 4.
+shore_falloff_power = 1.3
+# Fraction by which the night sound recedes at the coast, from 0 to 1.
+night_coast_reduction = 0.39
+# Nearby water volume relative to the ambience mixer, from 0 to 1.
+water_gain = 0.54
+# Nearby printer volume relative to the ambience mixer, from 0 to 1.
+printer_gain = 0.61
+# Garden chime volume relative to the ambience mixer, from 0 to 1.
+chime_gain = 0.45
+# Range in seconds for randomly spacing wind chimes, each from 1 to 600. Applies when a new interval is chosen.
+chime_interval_seconds = [59.0, 102.0]
+# Range in seconds for randomly spacing bird calls, each from 1 to 600. Applies when a new interval is chosen.
+bird_interval_seconds = [9.1, 26.5]
+# Night fraction at or beyond which birds stop calling, from 0 to 1.
+bird_night_cutoff = 0.87
+
+[audio.effects]
+# Number of simultaneous sound-effect voices, from 2 to 32. Requires a restart.
+concurrent_voices = 8
+# Volume trim for frequent actions including pickup, doors, printing and page turns, from 0 to 1.
+common_action_gain = 0.70
+# Volume trim for other action sounds including building and notifications, from 0 to 1.
+action_gain = 0.86
+# Minimum gap between footstep sounds in seconds, from 0 to 1.
+footstep_min_interval_seconds = 0.068
+# Minimum gap between desk keypad sounds, in seconds from 0 to 1. Applies immediately.
+key_min_interval_seconds = 0.032
+# Minimum gap between character greeting sounds in seconds, from 0 to 10.
+greeting_min_interval_seconds = 1.05
+
+[audio.spatial]
+# Maximum left or right panning strength for directional sounds, from 0 to 1.
+max_pan = 0.65
+# Panning response rate per second, from 0.1 to 40.
+pan_response = 10.0
+# Full-volume and silent distances for an active printer, in meters from 0 to 10.
+printer_range_m = [1.55, 6.0]
+# Full-volume and silent distances for a pond, in meters from 0 to 10.
+pond_range_m = [1.4, 5.0]
+# Full-volume and silent distances for a garden arch, in meters from 0 to 10.
+chime_range_m = [1.0, 7.0]
+# Full-volume and silent distances from a water tile, in meters from 0 to 10.
+water_range_m = [0.85, 2.95]
+# Distance at which passing a shrub can trigger rustling, in meters from 0 to 4.
+foliage_rustle_distance_m = 1.04
+# Seconds between audible-source proximity scans while walking, from 0.04 to 1.
+island_scan_seconds = 0.085
+# Seconds between audible-source proximity scans at a desk, from 0.04 to 2.
+workspace_scan_seconds = 0.24
+
+[media.playback]
+# Default TV and record-player volume, from 0 to 100 percent. A saved selection follows the profile policy.
+volume = 54.0
+# Repeat recordings by default. A saved selection follows the profile policy.
+repeat = false
+# Remember recording positions and resume them when reopened. A saved selection follows the profile policy.
+media_resume = true
+# Use larger captions. A saved selection follows the profile policy.
+media_large_text = false
+# Default movie speed as a multiplier chosen from rates. A saved selection follows the profile policy.
+tape_rate = 1.0
+# Default record speed as a multiplier chosen from rates. A saved selection follows the profile policy.
+disc_rate = 1.0
+# Speed choices in menu and shortcut order. List up to 16 distinct multipliers from 0.25 to 3.
+rates = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+# Seconds between decoder status updates, from 0.025 to 0.25.
+status_interval_seconds = 0.066
+# Seconds between playhead saves during playback, from 1 to 60.
+save_interval_seconds = 8.0
+# Seconds at each end of a recording that are saved as a fresh start, from 0 to 15.
+resume_edge_seconds = 1.25
+
+[media.controls]
+# Seek distance for skip buttons and shortcuts in seconds, from 0.25 to 120.
+seek_step_seconds = 10.0
+# Volume change per wheel notch or arrow press, from 1 to 25 percentage points.
+volume_step_percent = 5.0
+# Start each cinema visit with controls set to auto-hide. The focus button can change this for the current visit.
+auto_hide = true
+# Idle seconds before cinema controls hide during playback, from 0.1 to 30.
+hide_after_seconds = 2.6
+# Delay in seconds before a single click pauses or plays, from 0.1 to 0.6. This gives a double-click time to toggle controls.
+click_delay_seconds = 0.24
+# Seconds for the movie rectangle to slide beside the settings sheet, from 0 to 2. Applies to the next transition.
+settings_slide_seconds = 0.18
+
+[media.picture]
+# Width in physical pixels at which a floating player requests normal-quality video, from 318 to 1920.
+normal_quality_width_px = 800
+# Default width and height of a newly opened floating player in physical pixels. Remembered window geometry takes precedence.
+initial_size_px = [570, 383]
+# Keep the floating movie over the game where the window system supports it.
+always_on_top = true
+
+[media.library]
+# Number of rows initially shown and added by Show more. From 12 to 120. Applies on the next open, search or pagination.
+results_per_page = 48
+# Collection or settings sheet width in canvas pixels, from 420 to 760. Limited by available space when opened.
+panel_width_px = 566.0
+# Maximum number of requested additions to a player's queue, from 1 to 256. Existing entries remain available.
+queue_capacity = 256
+
+[media.photo]
+# Backdrop opacity from 0 to 1 when opening a photograph.
+backdrop_opacity = 0.76
+# Minimum magnification of a photograph relative to fit, from 0.25 to 12. Values below 1 allow zooming out past fit.
+min_zoom = 1.0
+# Maximum magnification relative to fit, from 0.25 to 12. Inverted bounds restore the default range of 1 to 6.
+max_zoom = 6.0
+# Magnification step for the zoom buttons, from 1.01 to 3. Zoom out applies the reciprocal.
+button_zoom_factor = 1.25
+# Magnification step for the mouse wheel, from 1.01 to 3. Zoom out applies the reciprocal rounded to two decimals.
+wheel_zoom_factor = 1.22
+
+[media.turntable]
+# Visual turntable revolutions per minute at 1x speed, from 0 to 120.
+rpm = 33.333
+# Target redraw rate of the spinning record, from 10 to 120 frames per second.
+animation_fps = 40.0

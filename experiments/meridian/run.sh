@@ -26,12 +26,12 @@ if [[ ! -e "$game" ]]; then mkdir "$game"; touch "$game/.meridian-runtime"; fi
 rsync -rtc --delete --exclude=/.meridian-runtime --exclude=/.godot/ --exclude=/bin/ --exclude=/desktop/ \
   --filter='protect *.import' --filter='protect *.uid' "$here/game/" "$game/"
 mkdir -p "$game"/{bin,desktop}
-cp -p island/desktop/{app_cursor,window_texture}.gd{,.uid} "$game/desktop/"
-cp -p island/gameos.gdextension{,.uid} "$game/"
+cp -p game/desktop/{app_cursor,window_texture}.gd{,.uid} "$game/desktop/"
+cp -p game/gameos.gdextension{,.uid} "$game/"
 export CARGO_TARGET_DIR="${MERIDIAN_BUILD:-$HOME/.cache/meridian-preview/build}/target"
 export PUFFIN_COMPOSITOR_LIBRARY="$(dirname "$CARGO_TARGET_DIR")/wayland/libpuffin_wayland.so"
-cargo build --release --locked --manifest-path linux/bridge/Cargo.toml
-make --no-print-directory -C linux/compositor OUT="$(dirname "$PUFFIN_COMPOSITOR_LIBRARY")"
+cargo build --release --locked --manifest-path platform/linux/bridge/Cargo.toml
+make --no-print-directory -C platform/linux/compositor OUT="$(dirname "$PUFFIN_COMPOSITOR_LIBRARY")"
 install -m755 "$CARGO_TARGET_DIR/release/libgameos_bridge.so" "$game/bin/"
 export XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_HOME="$user/config" XDG_DATA_HOME="$user/data" XDG_STATE_HOME="$user/state" XDG_CACHE_HOME="$cache/xdg"

@@ -31,6 +31,6 @@ Use **Update token** to replace a token for the same server. An unsuccessful rep
 
 ## Verification for developers
 
-Run `cargo test --manifest-path bridge/Cargo.toml --lib home_assistant::` for the native adapter on Windows. On Linux use `linux/bridge/Cargo.toml`. With the extension built and assets imported, run Godot with `--headless --audio-driver Dummy --path island --script res://qa/smarthome_test.gd` to exercise pairing, prop behavior, controls, refresh, token rotation and cleanup.
+Run `cargo test --manifest-path platform/bridge/Cargo.toml --lib home_assistant::` for the native adapter on Windows. On Linux use `platform/linux/bridge/Cargo.toml`. With the extension built and assets imported, run Godot with `--headless --audio-driver Dummy --path game --script res://qa/smarthome_test.gd` to exercise pairing, prop behavior, controls, refresh, token rotation and cleanup.
 
 The fixtures create a fresh local HTTP server on a random loopback port and generate test tokens. They store credentials beside the test profile on Linux or in a `PuffinBay.Test.HomeAssistant/` session entry on Windows, then verify their removal.

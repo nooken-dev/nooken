@@ -1,0 +1,9 @@
+{
+  "id": "puffin.christmas",
+  "name": "Christmas in Puffin Bay",
+  "version": "1.0.0",
+  "build_api": 1,
+  "description": "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.",
+  "permissions": [],
+  "badge": "spark"
+}

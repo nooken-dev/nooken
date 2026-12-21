@@ -6,11 +6,11 @@ Mossfall is a third-person Three.js workspace. A book holds the actual contents 
 
 ## Play
 
-Open [Mossfall on this computer](http://127.0.0.1:4173/) in a desktop browser with WebGL 2 enabled. The local server only listens on the loopback interface. If it is stopped, run `npm start` from this directory. A new checkout needs `npm ci` first.
+Open [Mossfall on this computer](http://127.0.0.1:4173/) in a desktop browser with WebGL 2 enabled. The local server only listens on the loopback interface. Start it with `npm --prefix experiments/web start`. A new checkout needs `npm --prefix experiments/web ci` first.
 
 For the first minute, press **F**, drag the green journal into **Letters**, and click the chest. Click the book to read it. Take it out with **Carry**, switch worktables with an arrow key and click to place it beside the globe. Reload to find it there again.
 
-The generated [standalone game](../GameOS.html) includes the renderer, shaders, models and skyline. It can also open directly in Chrome. Use the same browser profile and the same URL each time to keep using the same save. The file URL, localhost and 127.0.0.1 can have separate storage.
+The generated [standalone game](../experiments/web/GameOS.html) includes the renderer, shaders, models and skyline. It can also open directly in Chrome. Use the same browser profile and the same URL each time to keep using the same save. The file URL, localhost and 127.0.0.1 can have separate storage.
 
 ## Controls
 
@@ -42,12 +42,12 @@ Text files up to 2 MB are editable. The reader can also display images and brows
 
 ## Development
 
-- `npm run build` bundles the page with esbuild. Refresh the browser to load the rebuilt game.
-- `node serve.mjs` starts the loopback server without rebuilding. Set the PORT environment variable to change its port.
-- `npm test` runs the spatial model tests with Node.
-- `npm run smoke` plays the standalone build in a fresh Chrome profile with Playwright. Set GAME_URL to the running loopback address to test the server. Set LIVE_WEB to 1 to require a response from example.org. Images go under target/web.
+- `npm --prefix experiments/web run build` bundles the page with esbuild. Refresh the browser to load the rebuilt game.
+- `node experiments/web/serve.mjs` starts the loopback server without rebuilding. Set the PORT environment variable to change its port.
+- `npm --prefix experiments/web test` runs the spatial model tests with Node.
+- `npm --prefix experiments/web run smoke` plays the standalone build in a fresh Chrome profile with Playwright. Set GAME_URL to the running loopback address to test the server. Set LIVE_WEB to 1 to require a response from example.org. Images go under `target/web`.
 - [Blender generator and artwork](art.md) describes how to rebuild the four GLBs.
-- The earlier [Rust and Bevy prototype](../native/Cargo.toml) is archived under native. It has separate assets and storage. The browser game has no Rust or Blender runtime dependency.
+- The earlier [Rust and Bevy prototype](../experiments/native/Cargo.toml) is archived under `experiments/native`. It has separate assets and storage. The browser game has no Rust or Blender runtime dependency.
 
 ## Next steps
 

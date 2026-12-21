@@ -2,7 +2,7 @@
 
 Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. For mouse access, click the four squares beside the camera on the island or choose **+ → Launcher** in the dock.
 
-![Launcher on a new island showing the search field, workspace number, installed apps and keyboard hints](../evidence/desktop/launcher.png)
+![Launcher on a new island showing the search field, workspace number, installed apps and keyboard hints](evidence/desktop/launcher.png)
 
 ## Try a three-window desk
 
@@ -54,7 +54,7 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 
 ## Arrange windows
 
-Drag the title bar to move a floating app or swap tiled apps. Double-click it to maximize or restore. Set the title bar, border, corner radius, and shadow under `[desktop.windows]`. With the title bar off, hover the top edge to see the title. Right-click the app’s dock icon for window actions and the headset. [game.toml](../island/game.toml)
+Drag the title bar to move a floating app or swap tiled apps. Double-click it to maximize or restore. Set the title bar, border, corner radius, and shadow under `[desktop.windows]`. With the title bar off, hover the top edge to see the title. Right-click the app’s dock icon for window actions and the headset. [game.toml](../game/game.toml)
 
 | Action | Keys or gesture |
 | --- | --- |
