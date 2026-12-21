@@ -84,6 +84,8 @@ func _agent_lessons() -> void:
     check(db.objects.get(home,{}).get("name")=="Shell Cottage" and db.objects.has("shore")
         and db.objects.has(home+"_pc") and db.revision==before+1,
         "One transaction saves the starter cottage, interior and keeps the original desk")
+    check(db.tiles.has("bay:-5:2") and db.tiles.has("bay:-2:3") and db.tiles.has("bay:-1:3"),
+        "The entrance path joins the front steps to the landing trail")
     var result: Dictionary = bridge._call_tool("puffin_build_starter_village",{})
     check(result.get("already_built",false) and db.revision==before+1,"Retrying the agent request keeps one house")
     await _capture("agent-built")
