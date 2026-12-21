@@ -58,7 +58,8 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 
 | Action | Keys or gesture |
 | --- | --- |
-| Focus a neighbor | **Super + arrow** |
+| Cycle through dock apps from left to right or right to left | **Super + Right / Left** |
+| Focus a pane above or below | **Super + Up / Down** |
 | Swap tiles or nudge the focused floating window | **Super + Shift + arrow** |
 | Move or resize from inside a window | **Super + left drag** or **Super + right drag** |
 | Flip the nearest split or choose the next split with one window | **Super + J** |
@@ -70,7 +71,7 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 | Save or restore width for this session | **Super + Alt + Home** or **Super + Home** |
 | Fill the viewport or maximize with the dock | **Super + F** or **Super + Alt + F** |
 | Open screen layout, show statistics, or toggle game fullscreen | **Super + F8 / F9 / F11** |
-| Cycle windows on this workspace | **Alt + Tab** or **Ctrl + F8**, add **Shift** to reverse |
+| Cycle dock apps on this workspace | **Alt + Tab** or **Ctrl + F8**, add **Shift** to reverse |
 | Minimize or ask the app to close | **Super + M** or **Super + W / Q** |
 | Switch workspace, 0 selects 10 | **Super + 1–0** |
 | Move a window and follow it | **Super + Shift + 1–0** |
@@ -95,7 +96,7 @@ Choose a default under **Settings → Desktop & HUD → Window layout**. New des
 
 ### Scroll windows in Niri
 
-Choose **Niri** from **Window layout** in the dock. **Super + Left / Right** focuses the adjacent column and scrolls it into view. **Shift + wheel** also moves between columns. Hold **Super** and drag with the middle mouse button to pan the strip. Each numbered workspace has its own strip.
+Choose **Niri** from **Window layout** in the dock. **Super + Left / Right** follows the dock order and scrolls the selected window into view. **Shift + wheel** moves between columns. Hold **Super** and drag with the middle mouse button to pan the strip. Each numbered workspace has its own strip.
 
 **Super + J** stacks the focused window with its neighbor or moves it back to its own column. Use **Super + Up / Down** to focus a window in a stack. Add **Shift** to an arrow to move a column or reorder a stack. Resize a column with **Super + − / =** or **Super + right drag**.
 

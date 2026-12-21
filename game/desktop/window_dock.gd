@@ -281,6 +281,25 @@ func refresh() -> void:
         _set_present(_at_reveal_edge())
     _schedule_hide()
 
+func _task_groups(ids: Array[int]) -> Dictionary:
+    var groups := {}
+    for key in items:
+        if key == Items.WINDOWS or key.begins_with(Items.APP): groups[key] = []
+    for id in ids:
+        var kind: String = space.feeds.info(id).kind
+        if Items.HIDDEN_APP + kind in items: continue
+        var key := Items.APP + kind
+        if not groups.has(key): key = Items.WINDOWS
+        if groups.has(key): groups[key].append(id)
+    return groups
+
+func window_order() -> Array[int]:
+    var order: Array[int] = []
+    var groups := _task_groups(space.pages.members())
+    for key in items:
+        if groups.has(key): order.append_array(groups[key])
+    return order
+
 func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     # Background app and activity changes can rebuild the controls while a
     # menu is open. Keep the menu when its actions still apply.
@@ -297,24 +316,16 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     U.clear(bar)
     _groups = U.row(bar,U.GAP,BoxContainer.ALIGNMENT_CENTER)
     var row := _dock_group()
-    var windows := {}
+    var windows := _task_groups(ids)
     var count := 0
-    for id in ids:
-        var kind: String = space.feeds.info(id).kind
-        if Items.HIDDEN_APP + kind in items: continue
-        var key := Items.APP + kind
-        if key not in items: key = Items.WINDOWS
-        if key not in items: continue
-        if not windows.has(key): windows[key] = []
-        windows[key].append(id)
-        count += 1
+    for group: Array in windows.values(): count += group.size()
 
     var keys: Dictionary = space.app_keys.assignments()
     var tools: Array[Button] = []
     for key in items:
         if key == Items.SPLITTER:
             row = _dock_group()
-        elif windows.has(key):
+        elif windows.has(key) and not windows[key].is_empty():
             var task_row := U.row(row,_gap,BoxContainer.ALIGNMENT_CENTER)
             for id in windows[key]: _task(task_row,id,ids,keys)
         elif key == "workspace":
@@ -597,9 +608,7 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var named := app_titles == "show"
     var group := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,U.XS if named else 0)
-    var badge := U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
-    audio.mark(badge,info.token,not key.is_empty())
-    space.app_keys.decorate(badge,button,key)
+    U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
     var instance := int(info.get("instance",0))
     if named:
         var label := U.txt(group,_label(info,ids),U.SMALL,U.INK,U.HEAVY)
@@ -612,21 +621,9 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
         button.custom_minimum_size.x = maxf(cell,minf(U.px(U.WIDE),ceilf(group.get_combined_minimum_size().x) + U.px(U.LG)))
         button.set_meta("window_label",U.trim(label))
         button.set_meta("labels",labels)
-    elif instance and not _waiting(info):
-        _task_marker(button,str(instance+1),U.GOLD,U.GOLD_INK,PRESET_TOP_RIGHT)
-    if _waiting(info):
-        var question := _task_marker(button,"?",U.GOLD,U.GOLD_INK,PRESET_TOP_RIGHT)
-        question.name = "NeedsInput"
     if minimized:
         var dash := U.panel(button,U.GOLD,U.R_TRACK)
         U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(18,3),Vector2(0,-2))
-
-func _task_marker(button: Button, words: String, bg: StringName, fg: StringName, anchor: int) -> PanelContainer:
-    var marker := U.sheet(button,bg,U.R_TRACK,U.XXS,U.HAIR)
-    marker.mouse_filter = MOUSE_FILTER_IGNORE
-    U.txt(marker,words,U.MICRO,fg,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-    U.anchor(marker,anchor,Vector2.ZERO,Vector2(0,-2))
-    return marker
 
 func _press(id: int) -> void:
     dismiss()

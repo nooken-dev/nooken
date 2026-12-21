@@ -18,6 +18,7 @@ const workspaceDisplayName=number=>workspaceName(number)||String(number)
 const dockSymbols={projects:'desktop',launcher:'plus',system_panel:'sliders',
   sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
 let workFocus=true
+let nextDockWindow=1
 
 function deskOpenWindows(index=desktopIndex()){
   const windows=[]
@@ -92,7 +93,7 @@ function openSampleWindow(app,title){
   let instance=1
   while(used.has(instance))instance++
   const previous=deskWindow()
-  deskWindows[desktopIndex()]={app,title:instance===1?title:title+' '+instance,instance,
+  deskWindows[desktopIndex()]={app,title:instance===1?title:title+' '+instance,instance,dockOrder:nextDockWindow++,
     workspace:workspaceNumber(),state:'open',previous:previous.state==='closed'?undefined:previous}
   go('desktop')
 }
@@ -138,23 +139,42 @@ function dockTask(sample,index,island){
   const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+title+' · '+workspaceTitle(sample.workspace)+appKeyTip(id)
   return `<button type="button" class="dock-control dock-task" data-dock="${esc(sample.app)}" data-window-task="${index}"
     aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
-    ${appIconWithKey(badge(shortcutIcon(sample.app)),id)}${values.dockapptitles?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
+    ${badge(gameData.launcher.badges[id]||shortcutIcon(sample.app))}${values.dockapptitles?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
+}
+
+function dockWindowGroups(windows){
+  const groups=new Map()
+  const ordered=[...windows].sort((a,b)=>(a.dockOrder||0)-(b.dockOrder||0))
+  for(const sample of ordered){
+    if(sample.workspace!==workspaceNumber()||hiddenDockApps.has(sample.app))continue
+    const key=lists.dock.includes(sample.app)?sample.app:'windows'
+    if(!lists.dock.includes(key))continue
+    if(!groups.has(key))groups.set(key,[])
+    groups.get(key).push(sample)
+  }
+  return groups
+}
+
+function cycleDockWindow(step){
+  const windows=deskOpenWindows(),groups=dockWindowGroups(windows)
+  let order=lists.dock.flatMap(key=>groups.get(key)||[])
+  if(!order.length)order=windows.filter(window=>window.workspace===workspaceNumber())
+  if(!order.length)return
+  const current=order.indexOf(deskWindow())
+  const next=current<0?(step<0?order.length-1:0):(current+step+order.length)%order.length
+  selectSampleWindow(order[next])
+  changeDeskWindow('raise')
+  world.querySelector('.dock-task[aria-current="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 
 function appDock(editing=false,island=view==='hud'){
   if(!values.showDock&&!editing)return ''
-  const windows=deskOpenWindows(),tasks=new Map()
-  windows.forEach((sample,index)=>{
-    if(sample.workspace!==workspaceNumber()||hiddenDockApps.has(sample.app))return
-    const key=lists.dock.includes(sample.app)?sample.app:'windows'
-    if(!tasks.has(key))tasks.set(key,[])
-    tasks.get(key).push(dockTask(sample,index,island))
-  })
+  const windows=deskOpenWindows(),tasks=dockWindowGroups(windows)
   const controls=lists.dock.flatMap(id=>{
     if(island&&['sound_sources','pip_activity','stats'].includes(id))return []
     if(editing&&(id==='focus_mode'&&history.at(-1)?.view!=='desktop'||id==='stats'&&!(values.watch&&values.watchPlugin)))return []
     if(id==='focus_mode'&&(island||!workFocus))return []
-    if(tasks.has(id))return tasks.get(id)
+    if(tasks.has(id))return tasks.get(id).map(sample=>dockTask(sample,windows.indexOf(sample),island))
     if(id==='windows'||dockApp(id))return []
     if(id==='divider')return ['<i class="dock-rule" aria-hidden="true"></i>']
     if(id==='splitter')return [null]

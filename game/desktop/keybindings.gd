@@ -82,15 +82,16 @@ func _init() -> void:
     _add("split","Flip split direction or stack in Niri",WIN | KEY_J)
     _add("layout","Next layout",WIN | KEY_L)
     _add("layout_prev","Previous layout",WIN | ALT | KEY_L)
-    _add("next","Next window",ALT | KEY_TAB)
-    _add("prev","Previous window",ALT | SHIFT | KEY_TAB)
-    _add("cycle","Next window · alternate",CTRL | KEY_F8)
-    _add("reverse","Previous window · alternate",CTRL | SHIFT | KEY_F8)
+    _add("next","Next window in dock order",ALT | KEY_TAB)
+    _add("prev","Previous window in dock order",ALT | SHIFT | KEY_TAB)
+    _add("cycle","Next window in dock order · alternate",CTRL | KEY_F8)
+    _add("reverse","Previous window in dock order · alternate",CTRL | SHIFT | KEY_F8)
     _add("drag","Move window",WIN | (MOUSE + MOUSE_BUTTON_LEFT),"drag")
     _add("size","Resize window",WIN | (MOUSE + MOUSE_BUTTON_RIGHT),"drag")
     for k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
         var direction: String = LABELS[k].to_lower()
-        _add("focus_" + direction,"Focus window " + direction,WIN | k)
+        var title := "Previous window in dock order" if k == KEY_LEFT else "Next window in dock order" if k == KEY_RIGHT else "Focus window " + direction
+        _add("focus_" + direction,title,WIN | k)
         _add("swap_" + direction,"Swap or move " + direction,WIN | SHIFT | k)
     _group = "Resize"
     _add("save_width","Save width",WIN | ALT | KEY_HOME)

@@ -242,6 +242,8 @@ function launcherShortcut(event){
     })
   }
   if(view!=='desktop')return false
+  if(['focus_left','prev','reverse'].some(assigned))return run(()=>cycleDockWindow(-1))
+  if(['focus_right','next','cycle'].some(assigned))return run(()=>cycleDockWindow(1))
   if(assigned('back'))return run(()=>go('hud'))
   if(assigned('desktop_screens'))return run(()=>go('screens'))
   if(assigned('desktop_stats'))return run(()=>go('stats'))

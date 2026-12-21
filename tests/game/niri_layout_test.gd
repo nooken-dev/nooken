@@ -30,8 +30,19 @@ func run_desks():
     if not await tap_named(space,"Window"+str(first)): return
     check(feeds.active == first and work.encloses(space.views[first].bounds),
         "A dock click reveals an off-screen client and restores its keyboard focus")
+    space.set_dock_app_titles("hide")
+    var duplicate: Button = space.dock._tasks[slots[1]]
+    check(duplicate.find_children("*","Panel",true,false).is_empty() and
+        duplicate.find_children("*","PanelContainer",true,false).is_empty(),
+        "A duplicate app keeps a plain icon in the dock")
+    await chord(KEY_LEFT,prefix)
+    check(feeds.active == last and work.encloses(space.views[last].bounds),
+        "Left wraps to the last dock window from the same app")
     await chord(KEY_RIGHT,prefix)
-    check(feeds.active == slots[1],"Right focuses the next column")
+    check(feeds.active == first,"Right wraps back to the first dock window")
+    space.set_dock_app_titles("show")
+    await chord(KEY_RIGHT,prefix)
+    check(feeds.active == slots[1],"Right focuses the next instance in dock order")
     await scroll_wheel(work.get_center() / space.density(),MOUSE_BUTTON_WHEEL_DOWN)
     check(feeds.active == slots[2] and work.encloses(space.views[slots[2]].bounds),
         "Shift-wheel scrolls the next column into view")

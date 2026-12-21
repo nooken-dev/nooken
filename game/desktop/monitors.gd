@@ -396,16 +396,16 @@ func open_linux(kind: String, computer := "") -> void:
     if workspace: workspace.launch(kind,computer)
 
 func cycle_app(direction: int) -> void:
-    var live: Array[int] = []
-    var ids: Array[int] = workspace.pages.members() if workspace else _local_ids()
-    for id in ids:
-        if feeds.info(id).get("state") == "live": live.append(id)
-    if live.is_empty():
+    var order: Array[int] = workspace.dock.window_order() if workspace else []
+    if order.is_empty():
+        var ids: Array[int] = workspace.pages.members() if workspace else _local_ids()
+        order = ids.filter(func(id: int) -> bool: return feeds.info(id).get("state") == "live")
+    if order.is_empty():
         open_desktop()
         return
-    var current := live.find(selected)
-    var index := posmod(current + direction, live.size()) if current >= 0 else 0
-    focus_screen(live[index])
+    var current := order.find(selected)
+    var index := posmod(current+direction,order.size()) if current>=0 else (order.size()-1 if direction<0 else 0)
+    focus_screen(order[index])
 
 func _local_ids() -> Array[int]:
     var ids: Array[int] = []
