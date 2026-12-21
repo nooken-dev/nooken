@@ -551,6 +551,51 @@ frame.onload = () => {
     check(get('.dock-task').dataset.dock === 'browser', 'Home computer tasks')
     selectComputer('Work')
     check(get('.dock-task').dataset.dock === 't3', 'Work computer tasks')
+    const workspace = () => get('[data-dock=projects]')
+    workspace().click()
+    check(doc.querySelectorAll('.dock-pages [data-workspace]').length===1 &&
+          workspace().querySelector('.dock-label').textContent==='Workspace 1','A new desktop shows one active workspace')
+    for(let number=2;number<=10;number++){
+      get('[data-add-workspace]').click()
+      check(get(`[data-workspace="${number}"]`) && get('[data-workspace="1"]').getAttribute('aria-selected')==='true',
+            'Adding keeps the picker open and the current workspace active')
+    }
+    check(!doc.querySelector('[data-add-workspace]'),'The picker caps workspaces at ten')
+    get('[data-workspace="2"]').click()
+    check(workspace().querySelector('.dock-label').textContent==='Workspace 2','The dock identifies the active workspace')
+    workspace().click()
+    const nameWorkspace = () => [...doc.querySelectorAll('#option-list button')].find(b=>b.textContent.trim()==='Rename workspace')
+    nameWorkspace().click()
+    check(doc.activeElement===get('#workspace-name'),'Rename focuses the name field')
+    input('#workspace-name','  Island Notes  ')
+    get('#workspace-rename [type=submit]').click()
+    check(workspace().querySelector('.dock-label').textContent==='Island Notes','The bar displays the saved workspace name')
+    selectComputer('Home')
+    workspace().click()
+    check(doc.querySelectorAll('.dock-pages [data-workspace]').length===1 &&
+          workspace().querySelector('.dock-label').textContent==='Workspace 1','Workspaces belong to their own computer')
+    keydown(doc.activeElement,'Escape')
+    selectComputer('Work')
+    for(const [width,height] of [[1920,1080],[1000,654]]){
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      for(const dark of [false,true]){
+        appearance(dark)
+        workspace().click()
+        const menu=get('#option-list:popover-open'),bounds=menu.getBoundingClientRect()
+        check(bounds.left>=0&&bounds.right<=width&&bounds.top>=0&&bounds.bottom<=height,
+              'The workspace picker fits at '+width+' in '+(dark?'dark':'light')+' appearance')
+        check(get('[data-workspace="2"]').getAttribute('aria-label')==='Island Notes · Workspace 2','Custom names identify their tiles')
+        nameWorkspace().click()
+        const editor=get('#workspace-rename:popover-open').getBoundingClientRect()
+        check(editor.left>=0&&editor.right<=width&&editor.top>=0&&editor.bottom<=height,'The name editor fits inside the preview')
+        keydown(doc.activeElement,'Escape')
+        check(!doc.querySelector('#workspace-rename:popover-open')&&doc.activeElement===workspace(),'Escape closes the editor and restores dock focus')
+      }
+    }
+    workspace().click()
+    get('[data-workspace="1"]').click()
     check(doc.querySelectorAll('[data-dock=launcher]').length===1,'The dock offers one Launcher')
     get('[data-dock=launcher]').click()
     check(doc.body.dataset.view === 'launcher','The dock opens the Launcher')

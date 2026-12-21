@@ -100,14 +100,21 @@ function launcherShortcut(event){
     values[deskLayoutKey()]=(deskLayout()+step+layouts.length)%layouts.length+1
     redraw()
   })
-  const target=Array.from({length:10},(_,i)=>i+1).find(number=>['page','move','send'].some(action=>assigned(action+number)))
+  const target=Array.from({length:maxWorkspaces},(_,i)=>i+1).find(number=>['page','move','send'].some(action=>assigned(action+number)))
   if(target)return run(()=>{
-    if(assigned('move'+target)||assigned('send'+target))deskWindow().workspace=target
+    if(assigned('move'+target)||assigned('send'+target)){
+      if(!visibleDeskWindow()||workspaceNumber()===target)return
+      ensureWorkspaces(target)
+      deskWindow().workspace=target
+    }
     if(!assigned('send'+target))switchWorkspace(target)
     redraw()
   })
   if(assigned('page_next')||assigned('page_prev')||assigned('page_last'))return run(()=>{
-    const number=assigned('page_last')?lastWorkspace[desktopIndex()]:(workspaceNumber()+(assigned('page_prev')?8:10))%10+1
+    const count=workspaceNames[desktopIndex()].length
+    if(count===1)return
+    const step=assigned('page_prev')?-1:1
+    const number=assigned('page_last')?lastWorkspace[desktopIndex()]:(workspaceNumber()-1+count+step)%count+1
     switchWorkspace(number)
     redraw()
   })

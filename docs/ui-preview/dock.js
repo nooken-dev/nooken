@@ -2,6 +2,7 @@ const computers=['Work','Home','Personal']
 const desktopIndex=()=>routeAvailable('projects')?values.desk:computers.length
 const desktopTitle=()=>computers[desktopIndex()]||'Desktop'
 const workspaceNumbers=[1,1,1,1],lastWorkspace=[1,1,1,1]
+const workspaceNames=workspaceNumbers.map(()=>['']),maxWorkspaces=10
 const deskWindows=['t3','browser','','t3'].map(app=>({app,title:'',workspace:1,state:app?'open':'closed'}))
 const deskWindow=()=>deskWindows[desktopIndex()]
 const deskTask=()=>deskWindow().app
@@ -9,12 +10,21 @@ const deskTaskName=()=>deskWindow().title||name(deskTask())
 const deskLayoutKey=()=>`deskLayout${desktopIndex()}`
 const deskLayout=()=>values[deskLayoutKey()]?values[deskLayoutKey()]-1:values.defaultLayout
 const workspaceNumber=()=>workspaceNumbers[desktopIndex()]
+const workspaceName=number=>workspaceNames[desktopIndex()][number-1]||''
+const workspaceTitle=number=>workspaceName(number)||'Workspace '+number
+const workspaceDescription=number=>workspaceName(number)?workspaceName(number)+' · Workspace '+number:'Workspace '+number
 const dockSymbols={projects:'desktop',launcher:'plus',system_panel:'sliders',
   sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
 let workFocus=true
 
+function ensureWorkspaces(number){
+  const names=workspaceNames[desktopIndex()]
+  while(names.length<number)names.push('')
+}
+
 function switchWorkspace(number){
   const desk=desktopIndex()
+  ensureWorkspaces(number)
   if(workspaceNumbers[desk]===number)return
   lastWorkspace[desk]=workspaceNumbers[desk]
   workspaceNumbers[desk]=number
@@ -67,7 +77,7 @@ function restoreSampleApp(id){
 function dockButton(id,title='',art='',kind=''){
   const menu=['projects','window_settings'].includes(id)
   const current=id==='hud'&&view==='hud'
-  const label={projects:dockName(id)+' · '+desktopTitle()+' · Workspace '+workspaceNumber(),
+  const label={projects:dockName(id)+' · '+desktopTitle()+' · '+workspaceDescription(workspaceNumber()),
     window_settings:'Window layout · '+layouts[deskLayout()]+' · '+desktopKeyLabel('layout'),
     launcher:'Launcher · '+desktopKeyLabel('launcher'),
     focus_mode:'Resume the island · '+desktopKeyLabel('focus'),
@@ -78,7 +88,6 @@ function dockButton(id,title='',art='',kind=''){
     ${current?'aria-current="location" aria-disabled="true" tabindex="-1"':''}>
     ${art||glyph(dockSymbols[id]||shortcutIcon(id))}
     ${title?'<span class="dock-label">'+esc(title)+'</span>':''}
-    ${id==='projects'&&workspaceNumber()!==1?`<small class="dock-workspace-number">${workspaceNumber()}</small>`:''}
     ${id==='projects'?icon(values.dockposition?'up':'down'):''}
     </button>`
 }
@@ -86,7 +95,7 @@ function dockButton(id,title='',art='',kind=''){
 function dockTask(island){
   const sample=deskWindow()
   const active=!island&&visibleDeskWindow(),minimized=sample.state==='minimized'
-  const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+deskTaskName()+' · Workspace '+sample.workspace
+  const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+deskTaskName()+' · '+workspaceDescription(sample.workspace)
   return `<button type="button" class="dock-control dock-task" data-dock="${esc(deskTask())}" data-window-task
     aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
     ${badge(shortcutIcon(deskTask()))}<span class="dock-label">${esc(deskTaskName())}</span>
@@ -103,7 +112,7 @@ function appDock(editing=false,island=view==='hud'){
     if(id==='windows')return task&&!lists.dock.includes(task)&&!hiddenDockApps.has(task)?[dockTask(island)]:[]
     if(id===task)return [dockTask(island)]
     if(id==='divider')return ['<i class="dock-rule" aria-hidden="true"></i>']
-    if(id==='projects')return [dockButton(id,desktopTitle(),icon(desktopTitle()==='Personal'?'phone':'desktop'),'dock-work')]
+    if(id==='projects')return [dockButton(id,workspaceTitle(workspaceNumber()),icon(desktopTitle()==='Personal'?'phone':'desktop'),'dock-work')]
     if(id==='hud')return [dockButton(id,'Island',badge('dock_island'),'dock-island')]
     if(id==='window_settings')return [dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))]
     if(id==='launcher')return [dockButton(id,'',icon('plus'),'dock-new')]
@@ -120,40 +129,66 @@ function appDock(editing=false,island=view==='hud'){
     <div class="dock-strip">${items.join('')}</div></nav>`
 }
 
-function dockMenu(trigger){
+function dockMenu(trigger,focusAdd=false){
   const id=trigger.dataset.dock
   if(id==='projects'){
-    const links=[['Focus mode',toggleWorkFocus,'moon',desktopKeyLabel('focus')],
+    const links=[['Rename workspace',()=>renameWorkspace(trigger),'edit',''],
+      ['Focus mode',toggleWorkFocus,'moon',desktopKeyLabel('focus')],
       ['Keyboard shortcuts',()=>go('keys'),'keyboard',desktopKeyLabel('keys')],
       ['Customize dock',()=>go('dock_settings'),'sliders',''],
       ['Window layout',()=>go('window_settings'),'settings',layouts[values.defaultLayout]]]
     const profiles=routeAvailable('projects')?[2,0,1].filter(i=>i===2||i===desktopIndex()||deskWindows[i].state!=='closed'):[]
-    const pages=Array.from({length:10},(_,i)=>String(i+1))
-    const endOfProfiles=pages.length+profiles.length
-    openOptions(trigger,dockName(id),[...pages,...profiles.map(i=>computers[i]),...links.map(([label])=>label)],
+    const names=workspaceNames[desktopIndex()]
+    const pages=names.map((custom,i)=>custom?`${i+1} · ${custom}`:String(i+1))
+    const add=pages.length<maxWorkspaces
+    const profileStart=pages.length+Number(add)+1
+    const endOfProfiles=profileStart+profiles.length
+    openOptions(trigger,dockName(id),[...pages,...(add?['']:[]),links[0][0],...profiles.map(i=>computers[i]),...links.slice(1).map(([label])=>label)],
       workspaceNumber()-1,i=>{
-        if(i<pages.length)switchWorkspace(i+1)
-        else if(i<endOfProfiles)values.desk=profiles[i-pages.length]
-        else return links[i-endOfProfiles][1]()
+        if(i<pages.length){
+          switchWorkspace(i+1)
+          if(view==='desktop'&&!visibleDeskWindow())return go('launcher')
+        }
+        else if(add&&i===pages.length){
+          ensureWorkspaces(pages.length+1)
+          dockMenu(trigger,true)
+          return
+        }else if(i===profileStart-1)return links[0][1]()
+        else if(i<endOfProfiles)values.desk=profiles[i-profileStart]
+        else return links[i-endOfProfiles+1][1]()
         render(false,'[data-dock="projects"]')
-      },[...pages.map(()=>''),...profiles.map(i=>icon(i===2?'phone':'laptop')),...links.map(([, ,art])=>icon(art))],menu=>{
+      },[...pages.map(()=>''),...(add?[icon('plus')]:[]),icon('edit'),...profiles.map(i=>icon(i===2?'phone':'laptop')),
+        ...links.slice(1).map(([, ,art])=>icon(art))],menu=>{
         const dock=trigger.closest('.app-dock').getBoundingClientRect()
         menu.style.maxHeight=Math.max(dock.top,innerHeight-dock.bottom)-24+'px'
+        menu.style.setProperty('--workspace-columns',Math.min(5,pages.length+Number(add)))
         const buttons=[...menu.querySelectorAll('button')]
         menu.insertAdjacentHTML('afterbegin',`<div class="dock-menu-heading" aria-hidden="true"><strong>Workspaces</strong><span>${esc(desktopTitle())}</span></div><div class="dock-pages" role="group" aria-label="Workspaces"></div>`)
         const grid=menu.querySelector('.dock-pages')
         for(const [i,tile] of buttons.slice(0,pages.length).entries()){
           const number=i+1,sample=deskWindow(),count=sample.state!=='closed'&&sample.workspace===number?1:0
-          tile.setAttribute('aria-label','Workspace '+number)
-          tile.dataset.tooltip=`${count} window${count===1?'':'s'} · ${desktopKeyLabel('page'+number)}\nMove here · ${desktopKeyLabel('move'+number)}`
+          const label=workspaceDescription(number)
+          tile.setAttribute('aria-label',label)
+          tile.dataset.workspace=number
+          tile.dataset.tooltip=`${label}\n${count} window${count===1?'':'s'} · ${desktopKeyLabel('page'+number)}\nMove here · ${desktopKeyLabel('move'+number)}`
           if(count)tile.dataset.occupied=''
           tile.querySelector('.option-check,.mark')?.remove()
           grid.append(tile)
         }
+        if(add){
+          const button=buttons[pages.length]
+          button.setAttribute('aria-label','Add workspace')
+          button.dataset.addWorkspace=''
+          button.querySelector('.option-check')?.remove()
+          button.lastElementChild.remove()
+          grid.append(button)
+        }
+        const rename=buttons[profileStart-1]
+        rename.querySelector('.option-check')?.remove()
         if(profiles.length){
-          grid.insertAdjacentHTML('afterend',`<div class="dock-menu-heading"><strong>Computers</strong>${button('Corners','data-dock-corners','work')}</div>`)
+          rename.insertAdjacentHTML('afterend',`<div class="dock-menu-heading"><strong>Computers</strong>${button('Corners','data-dock-corners','work')}</div>`)
           menu.querySelector('[data-dock-corners]').onclick=()=>go('projects')
-          buttons.slice(pages.length,endOfProfiles).forEach((row,index)=>{
+          buttons.slice(profileStart,endOfProfiles).forEach((row,index)=>{
             const profile=profiles[index],label=computers[profile],location=profile===2?'Personal desktop':'Seaside Studio',sample=deskWindows[profile]
             row.dataset.tooltip=label+'\n'+location
             row.setAttribute('aria-label','Switch to '+label)
@@ -163,13 +198,14 @@ function dockMenu(trigger){
           })
         }
         buttons.slice(endOfProfiles).forEach((row,index)=>{
-          if(links[index][3])row.insertAdjacentHTML('beforeend',`<small>${esc(links[index][3])}</small>`)
+          if(links[index+1][3])row.insertAdjacentHTML('beforeend',`<small>${esc(links[index+1][3])}</small>`)
           if(index===0){
             row.dataset.tooltip=view==='desktop'&&workFocus?'Resume the island and game audio':'Pause the island and mute game audio'
             row.setAttribute('aria-selected',String(view==='desktop'&&workFocus))
           }
         })
       })
+    if(focusAdd)optionList.querySelector('[data-add-workspace], [data-workspace="10"]')?.focus()
   }else if(id==='window_settings'){
     openOptions(trigger,'Window layout',layouts,deskLayout(),i=>{
       values[deskLayoutKey()]=i+1
@@ -179,6 +215,32 @@ function dockMenu(trigger){
       row.dataset.tooltip=gameData.layoutChoices[layouts[index].toLowerCase()][1]
     })
   }
+}
+
+function renameWorkspace(trigger){
+  const number=workspaceNumber()
+  const names=workspaceNames[desktopIndex()]
+  const panel=$('#workspace-rename')
+  const field=panel.querySelector('input')
+  hideTip()
+  anchor=trigger
+  flyout=panel
+  flyoutScroll=content.scrollTop
+  trigger.setAttribute('aria-expanded','true')
+  trigger.setAttribute('aria-controls',panel.id)
+  field.value=workspaceName(number)
+  field.placeholder='Workspace '+number
+  panel.querySelector('form').onsubmit=event=>{
+    event.preventDefault()
+    names[number-1]=field.value.trim().slice(0,48)
+    closeFlyout(false)
+    render(false,'[data-dock="projects"]')
+  }
+  panel.querySelector('[data-workspace-cancel]').onclick=()=>closeFlyout()
+  panel.showPopover()
+  placeNear(panel,trigger)
+  field.focus({preventScroll:true})
+  field.select()
 }
 
 function dockWindowMenu(button){

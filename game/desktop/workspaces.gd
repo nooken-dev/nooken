@@ -1,6 +1,9 @@
 extends RefCounted
-## Ten numbered workspaces within each computer. Only the presentation moves.
+## Up to ten workspaces within each computer. Only the presentation moves.
 ## Never migrate a client to another corner, folder, or browser profile.
+const MAX_WORKSPACES := 10
+const MAX_NAME_LENGTH := 48
+
 var space
 var _by_slot := {}
 var _current := {}
@@ -14,6 +17,69 @@ func at_desk(owner: String) -> int:
 
 func current() -> int:
     return at_desk(space.computer)
+
+
+func _names() -> Array:
+    var saved: Variant = space.desk.app.db.settings.get("desktop_workspaces")
+    var names: Variant = saved.get(space.computer) if saved is Dictionary else null
+    return names.slice(0,MAX_WORKSPACES) if names is Array and not names.is_empty() else [""]
+
+
+func count() -> int:
+    return _names().size()
+
+
+func custom_name(index: int) -> String:
+    var names := _names()
+    var value: Variant = names[index-1] if index >= 1 and index <= names.size() else null
+    return value if value is String else ""
+
+
+func default_name(index: int) -> String:
+    return "Workspace %d" % index
+
+
+func title(index: int) -> String:
+    var custom := custom_name(index)
+    return custom if custom else default_name(index)
+
+
+func description(index: int) -> String:
+    var custom := custom_name(index)
+    return custom + " · " + default_name(index) if custom else default_name(index)
+
+
+func _save(names: Array) -> bool:
+    var db = space.desk.app.db
+    var saved: Variant = db.settings.get("desktop_workspaces")
+    var owners: Dictionary = saved.duplicate() if saved is Dictionary else {}
+    owners[space.computer] = names
+    var settings: Dictionary = db.settings.duplicate()
+    settings.desktop_workspaces = owners
+    if not db.persist("settings",settings):
+        space.desk.app.toast("Couldn’t save workspaces","desktop")
+        return false
+    db.settings.desktop_workspaces = owners
+    return true
+
+
+func _ensure(index: int) -> bool:
+    var names := _names()
+    if index <= names.size(): return true
+    while names.size() < index: names.append("")
+    return _save(names)
+
+
+func add() -> bool:
+    var size := count()
+    return size < MAX_WORKSPACES and _ensure(size+1)
+
+
+func rename(index: int, text: String) -> bool:
+    var names := _names()
+    if index < 1 or index > names.size(): return false
+    names[index-1] = text.strip_edges().left(MAX_NAME_LENGTH)
+    return _save(names)
 
 
 func number(id: int) -> int:
@@ -61,17 +127,18 @@ func _select(index: int) -> void:
 
 
 func place(id: int, index: int) -> void:
-    if id<0 or index<1 or index>10 or number(id)==index: return
+    if id<0 or index<1 or index>MAX_WORKSPACES or number(id)==index: return
     space.tiles.unplace(id)
     _by_slot[id] = index
 
 
 func go(index: int, move := false, follow := true) -> void:
-    if index < 1 or index > 10: return
+    if index < 1 or index > MAX_WORKSPACES: return
     var desk = space.desk
     var selected: int = desk.selected
+    if move and (desk.mode!=desk.Mode.USE or number(selected) == index): return
+    if not _ensure(index): return
     if move:
-        if desk.mode!=desk.Mode.USE or number(selected) == index: return
         place(selected,index)
         if not follow: index = current()
     if space.palette.visible: space.palette.dismiss(false)
@@ -90,14 +157,8 @@ func go(index: int, move := false, follow := true) -> void:
 
 
 func cycle(step: int) -> void:
-    var used: Array[int] = [current()]
-    for id in space.ids(space.computer):
-        if number(id) not in used: used.append(number(id))
-    if used.size() == 1:
-        go(posmod(current()-1+step,10)+1)
-        return
-    used.sort()
-    go(used[posmod(used.find(current())+step,used.size())])
+    var size := count()
+    if size > 1: go(posmod(current()-1+step,size)+1)
 
 
 func previous() -> void:

@@ -244,6 +244,61 @@ func _island_actions() -> void:
     check(overlay.resized.get_connections().size() == listeners,"Camera releases its resize handlers on exit")
 
 
+func _workspaces() -> void:
+    if not game.feeds.nested: return
+    var space = game.monitors.workspace
+    var dock = space.dock
+    var original := U.theme_mode(db.settings)
+    for appearance in ["light","dark"]:
+        U.apply_theme(appearance)
+        await process_frame
+        var switcher := dock.bar.find_child("SwitchComputer",true,false) as Button
+        if not switcher:
+            check(false,"Workspace switcher is visible on the dock")
+            return
+        await click(switcher)
+        await create_timer(.3).timeout
+        if not dock.menu:
+            check(false,"The workspace picker opens from the dock")
+            return
+        if space.pages.count() == 1:
+            check(dock.menu.find_child("Workspace1",true,false).has_focus() and
+                not dock.menu.find_child("Workspace2",true,false),"A fresh picker starts on Workspace 1")
+            for index in range(2,11):
+                var add := dock.menu.find_child("AddWorkspace",true,false) as Button
+                if not add:
+                    check(false,"The add button is available through workspace %d" % index)
+                    return
+                await click(add)
+                await create_timer(.25).timeout
+                check(dock.menu and dock.menu.find_child("Workspace%d" % index,true,false) and space.pages.current()==1,
+                    "Add workspace %d and keep the picker and active workspace" % index)
+                if not dock.menu: return
+            await click(dock.menu.find_child("Workspace2",true,false))
+            check(space.pages.current() == 2 and game.mode == "quick_find","Selecting an empty workspace opens the Launcher")
+            await keyboard(KEY_ESCAPE)
+            await create_timer(.3).timeout
+            await click(dock.bar.find_child("SwitchComputer",true,false))
+            await create_timer(.3).timeout
+        check(not dock.menu.find_child("AddWorkspace",true,false) and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
+            "The full picker fits at %s in %s appearance" % [root.size,appearance])
+        await _snap("workspaces-"+appearance)
+        await click(dock.menu.find_child("NameWorkspace",true,false))
+        await create_timer(.3).timeout
+        var field := dock.menu.find_child("WorkspaceName",true,false) as LineEdit
+        check(field.has_focus() and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
+            "The workspace name editor fits and focuses its field")
+        await _snap("workspace-name-"+appearance)
+        field.text = "  Island Notes  "
+        await keyboard(KEY_ENTER)
+        await process_frame
+        var active := dock.bar.find_child("ActiveWorkspace",true,false) as Label
+        check(not dock.menu and active.text == "Island Notes" and
+            db.prefs("settings").desktop_workspaces[space.computer][1] == "Island Notes",
+            "Enter saves the active name and updates the dock")
+    U.apply_theme(original)
+
+
 func _settings_frame(id: String) -> bool:
     var sheet := _find("OptionsPage")
     var picker := _find("SettingsCategory") as OptionButton
@@ -493,6 +548,7 @@ func exercise() -> void:
         await _toasts()
         await _island_actions()
         await _launcher()
+        await create_timer(.3).timeout
         if not await _press("HudPhone"): break
         await create_timer(.3).timeout
         check(game.mode == "phone" and _find("PhoneClose") != null,"Open the phone from the island")
@@ -521,6 +577,8 @@ func exercise() -> void:
         if size == SMALL: await _compact()
         if not await _press("CloseOptions"): break
         check(not game.mode,"Close returns to the island")
+        await create_timer(.3).timeout
+        await _workspaces()
     await _launcher_ranking()
     root.size = DESKTOP
     await create_timer(.5).timeout
