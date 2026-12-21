@@ -746,9 +746,8 @@ func _input(event:InputEvent):
             consume()
             return
         if key==KEY_TAB:
-            # Let Godot traverse preference controls, including Shift+Tab.
-            if mode in ["settings","confirm_quit"] or MenuBook.OWNERS.has(mode): return
-            if mode=="item" and db.spec(args.get("id","")).get("file",false): return
+            # Let Godot traverse preference controls and item actions, including Shift+Tab.
+            if mode in ["settings","confirm_quit","item"] or MenuBook.OWNERS.has(mode): return
             if mode=="phone":close_all()
             else:open("phone",{},false)
             consume()

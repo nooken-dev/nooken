@@ -2,6 +2,8 @@ extends "res://qa/ui_test.gd"
 ## Real input, native collision and the normal frame loop. No teleport or
 ## direct inventory writes between clicking an action and checking the result.
 
+const U := preload("res://ui/paint.gd")
+
 var stage
 var path
 var land := ""
@@ -57,6 +59,41 @@ func _orbit_over(at: Vector2) -> void:
     check(not game.mode and not game.moving_view, "Orbiting back over a prop leaves its menu closed")
 
 
+func _context_popup(id: String) -> void:
+    var old_size := root.size
+    for size in [Vector2i(1920,1080), Vector2i(1000,654)]:
+        root.size = size
+        await process_frame
+        for appearance in ["light", "dark"]:
+            U.apply_theme(appearance)
+            var point: Vector2 = stage.camera.unproject_position(stage.boxes[id].center)
+            await hit(point, MOUSE_BUTTON_RIGHT)
+            var popup := game.ui.overlay.find_child("ItemDetails", true, false) as PanelContainer
+            check(game.mode == "item" and game.args.get("id") == id and popup != null
+                and not game.ui.overlay.find_child("MenuRail", true, false),
+                "Right-click opens a standalone item window at %s in %s appearance" % [size, appearance])
+            if popup:
+                var bounds := popup.get_global_rect()
+                var viewport := root.get_visible_rect()
+                check(viewport.encloses(bounds) and bounds.get_center().distance_to(viewport.get_center()) < 1.,
+                    "The item window fits in the center of the viewport")
+                var close := popup.find_child("WindowClose", true, false) as Button
+                check(close and close.has_focus(), "The item window opens with Close focused")
+                await keyboard(KEY_TAB, false, true)
+                var focus := root.gui_get_focus_owner()
+                check(game.mode == "item" and focus and focus != close and popup.is_ancestor_of(focus),
+                    "Shift + Tab wraps to the last action in item details")
+                await keyboard(KEY_TAB)
+                check(game.mode == "item" and close and close.has_focus(), "Tab wraps to Close in item details")
+                if DisplayServer.get_name() != "headless" and "--capture-item-details" in OS.get_cmdline_user_args():
+                    await capture("item-details-%d-%s" % [root.size.x, appearance])
+            await keyboard(KEY_ESCAPE)
+            check(not game.mode, "Escape closes the item window")
+    U.apply_theme(U.theme_mode(db.settings))
+    root.size = old_size
+    await process_frame
+
+
 func _side_view() -> void:
     var side = game.modules.island_view
     side.surface = "editor"
@@ -72,7 +109,8 @@ func _side_view() -> void:
     check(not game.mode and not path.active, "Left-click in the side view leaves a decoration alone")
     await _orbit_over(point)
     await hit(point, MOUSE_BUTTON_RIGHT)
-    check(game.mode == "item" and game.args.get("id") == "paradise", "Right-click in the side view opens the plant’s actions")
+    check(game.mode == "item" and game.args.get("id") == "paradise" and game.ui.overlay.find_child("ItemDetails", true, false),
+        "Right-click in the side view opens the standalone item window")
     game.close_all()
 
 
@@ -120,9 +158,11 @@ func exercise():
         check(game.mode == "item" and game.args.get("id") == id and not path.active,
             "Right-click opens the actions for " + db.title(id))
         game.close_all()
+    await _context_popup("paradise")
     game.mouse_id = "paradise"
     await keyboard(KEY_F)
-    check(game.mode == "item" and game.args.get("id") == "paradise", "Inspect shortcut still opens the actions")
+    check(game.mode == "item" and game.args.get("id") == "paradise" and game.ui.overlay.find_child("ItemDetails", true, false),
+        "The inspect shortcut also opens the standalone item window")
     game.close_all()
     await _orbit_over(stage.camera.unproject_position(stage.boxes.paradise.center))
     await _side_view()

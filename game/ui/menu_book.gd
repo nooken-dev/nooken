@@ -205,7 +205,7 @@ func _origin() -> String:
     if _app.mode == "build_catalog": return "build"
     for i in range(_app.trail.size()-1,-1,-1):
         if _tabs.has(_app.trail[i][0]): return _app.trail[i][0]
-    if _app.mode in ["item","pocket_slots","storage","search","send_to","rename","customize","import_issues","note","paste"]: return "bag"
+    if _app.mode in ["pocket_slots","storage","search","send_to","rename","customize","import_issues","note","paste"]: return "bag"
     if _app.mode == "photo": return "album"
     return "phone"
 
