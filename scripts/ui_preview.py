@@ -740,6 +740,7 @@ def game_data(stock):
         "watchDefaultMetrics": preferences["watch"]["hud_metrics"],
         "shortcuts": preferences["hud_shortcuts"], "animation": preferences["hud_animation"],
         "hudControlSymbols": gd_literal(source(ISLAND / "ui/hud_shortcut_catalog.gd"), "CONTROL_SYMBOLS"),
+        "badgeSymbols": gd_literal(source(ISLAND / "ui/ink.gd"), "BADGE_SYMBOLS"),
         "phonePlugin": {
             **json.loads(source(PHONE / "manifest.json")),
             "enabled": game_settings["plugins"]["phone_enabled"],

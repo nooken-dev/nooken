@@ -10,7 +10,7 @@ const LAYOUT_KEYS := {
     "menu": ["anchor", "align", "navigation", "chrome", "slots", "width"],
     "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape"],
     "menus": ["settings", "island", "hud_top", "hud_bottom"],
-    "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "motion_scale"],
+    "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "motion_scale", "badges"],
     "window": ["title_height_px", "max_title_height_px", "resize_grip_px", "button_width_px",
         "button_inset_px", "corner_radius_fraction", "title_text_px", "button_icon_px", "show_title_bar",
         "show_border", "border_width_px", "corner_radius_px", "show_shadow", "shadow_quality",
@@ -95,6 +95,7 @@ static func valid_layout_value(slot: String, field: String, value: Variant) -> b
         "hud.pocket_shape": return value in ["round", "control"]
         "hud.labels", "controls.bevels", "controls.shadows": return value is bool
         "controls.icon_corners": return value in ["round", "square"]
+        "controls.badges": return value in ["illustrated", "symbol"]
         "controls.icon_stroke": return _in_range(value, 1., 3.)
         "controls.motion_scale": return _in_range(value, 0., 4.)
         "window.shadow_quality": return value in SHADOW_QUALITIES

@@ -1136,7 +1136,7 @@ function syncInterface(){
   const attrs={interfaceTheme:layout&&'breakwater',menuAnchor:menu.anchor,menuAlign:menu.align,
     menuNavigation:menu.navigation,menuChrome:menu.chrome,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
     hudBottom:layout?.hud?.bottom_anchor,hudLabels:layout?.hud?.labels,pocketShape:layout?.hud?.pocket_shape,
-    controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,
+    controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,controlBadges:layout?.controls?.badges,
     windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow}
   for(const [key,value] of Object.entries(attrs)){
     if(value==null)delete body.dataset[key]

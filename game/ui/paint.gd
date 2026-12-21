@@ -168,6 +168,10 @@ static func svg_color(paint: Variant) -> String:
 
 
 static func badge_texture(path: String) -> Texture2D:
+    # A symbol interface trades generic illustrated badges for its own line symbols.
+    var symbol: String = Ink.BADGE_SYMBOLS.get(path.get_file().get_basename(), "")
+    if symbol and Interface.control("badges", "illustrated") == "symbol":
+        return glyph_texture(symbol, PINE)
     return Badges.texture(path)
 
 
