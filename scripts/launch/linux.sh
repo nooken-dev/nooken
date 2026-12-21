@@ -4,6 +4,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo"
+export PUFFIN_AGENT_TUTORIAL="$repo/platform/linux/mcp/tutorial_setup.py"
 host=0
 if [[ ${1:-} == --high-refresh ]]; then
   host=1
@@ -233,6 +234,24 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial "$pass" 9>&-
   done
+  (
+    # Run the real terminal and MCP in a private runtime with a fixture CLI.
+    # Keep the parent desktop socket available by its absolute name.
+    export PUFFIN_AGENT_TEST_FIXTURE="$PUFFIN_QA_PROFILES/agent-fixture"
+    mkdir -p "$PUFFIN_AGENT_TEST_FIXTURE/bin"
+    install -m 700 "$repo/tests/linux/agent_tutorial_provider.py" "$PUFFIN_AGENT_TEST_FIXTURE/bin/codex"
+    case "$WAYLAND_DISPLAY" in /*) ;; *) export WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY";; esac
+    # Nested Wayland sockets have a short Unix socket path limit.
+    agent_test_runtime=$(mktemp -d /tmp/pb-agent.XXXXXXXX)
+    trap 'rm -rf -- "$agent_test_runtime"' EXIT
+    printf '%s\n' "$agent_test_runtime" > "$PUFFIN_AGENT_TEST_FIXTURE/runtime"
+    export XDG_RUNTIME_DIR="$agent_test_runtime"
+    export PATH="$PUFFIN_AGENT_TEST_FIXTURE/bin:$PATH"
+    printf '[game.session]\nagent_tools_enabled = true\n' > "$PUFFIN_AGENT_TEST_FIXTURE/game.toml"
+    export PUFFIN_GAME_CONFIG="$PUFFIN_AGENT_TEST_FIXTURE/game.toml"
+    "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
+      --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial agents 9>&-
+  )
   exit 0
 fi
 if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-desktop-load || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-launcher || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then

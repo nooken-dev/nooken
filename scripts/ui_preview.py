@@ -629,6 +629,8 @@ def game_data(stock):
         "windowScenes": gd_literal(examples, "SCENES"),
         "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
         "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),
+        "tourProviders": gd_literal(source(ISLAND / "ui/tutorial_agents.gd"), "PROVIDERS"),
+        "tourRequest": gd_literal(source(ISLAND / "ui/tutorial_agents.gd"), "REQUEST"),
         "windowNotes": gd_literal(examples, "NOTES"),
         "windowGroups": gd_literal(stock_page, "WINDOW_GROUPS"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),

@@ -9,11 +9,12 @@ func exercise() -> void:
     var test_root := OS.get_environment("PUFFIN_QA_PROFILES")
     var pass_name := args[-1] if not args.is_empty() else ""
     if DisplayServer.get_name()=="headless" or "--test-tutorial" not in args or not test_root.is_absolute_path() \
-            or pass_name not in ["first","resume","completed","legacy","skip","skipped"]:
+            or pass_name not in ["first","resume","completed","legacy","skip","skipped","agents"]:
         printerr("Run the tutorial suite with scripts/launch/linux.sh --test-tutorial")
         quit(2)
         return
     var profile := test_root.path_join("tutorial-skip" if pass_name in ["skip","skipped"] else "tutorial-journey")
+    if pass_name == "agents": profile = test_root.path_join("tutorial-agent-journey")
     await boot(profile)
     tour = game.ui.tutorial
     game.force_input = true
@@ -33,7 +34,70 @@ func exercise() -> void:
                 check(not tour.visible and _full_hud() and not game.monitors.wearing_visor(),
                     "Skipping reveals the normal HUD without changing the player's equipment")
         "skipped": check(not tour and _full_hud(),"Skipping persists across relaunch")
+        "agents": await _agent_lessons()
     await done()
+
+func _agent_lessons() -> void:
+    var fixture := OS.get_environment("PUFFIN_AGENT_TEST_FIXTURE")
+    var runtime := OS.get_environment("XDG_RUNTIME_DIR")
+    var private_runtime := FileAccess.get_file_as_string(fixture.path_join("runtime")).strip_edges()
+    check(fixture.is_absolute_path() and runtime.begins_with("/tmp/pb-agent.") and runtime == private_runtime,
+        "Agent lessons use a private provider and game connection")
+    if failures: return
+    check(db.objects.has("shore") and not db.objects.has("cottage") and not db.objects.has("printshop"),
+        "The first landing has a working desk and space for an agent to build")
+    var bridge = load("res://desktop/agent_bridge.gd").new()
+    game.add_child(bridge)
+    bridge.setup(game)
+    check(bridge.inbox != null,"The isolated game provides its real MCP inbox")
+    tour._enter(Tour.Step.AGENT_SETUP)
+    check(tour.step==Tour.Step.AGENT_SETUP and not tour._card._action.visible,"Pick a provider before continuing")
+    if tour.step!=Tour.Step.AGENT_SETUP: return
+    await _capture("agent-picker")
+    await click(tour._card._providers["codex"])
+    await _agent_check(func(): return tour._agents.status=="signin","An unsigned Codex needs sign-in")
+    if tour._agents.status!="signin": return
+    await _capture("agent-sign-in")
+    var before: int = db.revision
+    check(not tour.agent_build_ready() and tour._card._action.text=="Sign in to Codex",
+        "The island build is locked before sign-in")
+    await click(tour._card._action)
+    await _agent_check(func(): return FileAccess.file_exists(fixture.path_join("signed-in")),
+        "The sign-in button opens the provider command in a real terminal")
+    game.monitors.leave()
+    await _agent_check(func(): return tour._agents.status=="ready","The provider's status unlocks Continue")
+    if tour._agents.status!="ready": return
+    await click(tour._card._action)
+    await _wait_step(Tour.Step.AGENT_BUILD,"A signed-in provider opens the starter village lesson")
+    await _capture("agent-request")
+    await click(tour._card._action)
+    await _agent_check(func(): return FileAccess.file_exists(fixture.path_join("previewed")),
+        "The provider's chat connects to the live game and validates the lot")
+    check(db.revision==before and not tour._achieved,"A preview leaves the island and tutorial progress alone")
+    var commit := FileAccess.open(fixture.path_join("build"),FileAccess.WRITE)
+    if commit: commit.close()
+    await _agent_check(func(): return FileAccess.file_exists(fixture.path_join("saved")),
+        "The provider saves the furnished house through MCP")
+    game.monitors.leave()
+    await _wait_done("The tutorial waits for the saved cottage")
+    var home: String = Tour.WorldTools.STARTER_HOME
+    check(db.objects.get(home,{}).get("name")=="Shell Cottage" and db.objects.has("shore")
+        and db.objects.has(home+"_pc") and db.revision==before+1,
+        "One transaction saves the starter cottage, interior and keeps the original desk")
+    var result: Dictionary = bridge._call_tool("puffin_build_starter_village",{})
+    check(result.get("already_built",false) and db.revision==before+1,"Retrying the agent request keeps one house")
+    await _capture("agent-built")
+    await click(tour._card._skip)
+    game.open("agent_access")
+    await _pause(.25)
+    var reopen = game.ui.overlay.find_child("OpenTutorialAgent",true,false)
+    check(is_instance_valid(reopen) and reopen.text=="Open Codex","Agent access can reopen the selected provider after the tour")
+
+
+func _agent_check(condition: Callable, description: String) -> void:
+    var until := Time.get_ticks_msec()+16000
+    while not condition.call() and Time.get_ticks_msec()<until: await process_frame
+    check(condition.call(),description)
 
 
 func _first_launch() -> void:
@@ -47,6 +111,18 @@ func _first_launch() -> void:
         "The island starts without the advanced HUD")
     check(db.objects.size()<180 and db.objects.has("shore"),"The new island has a clear lawn and a working desk")
     await _blocked_shortcuts()
+    if "--captures" in OS.get_cmdline_user_args():
+        tour.set_process(false)
+        tour.hide()
+        var hidden := []
+        for control in game.ui.screen.get_children():
+            if control is CanvasItem and control.visible:
+                hidden.append(control)
+                control.hide()
+        await capture("tutorial-landing")
+        for control in hidden: control.show()
+        tour.show()
+        tour.set_process(true)
     await _capture("walk")
     await _walk()
     await _capture("orbit")

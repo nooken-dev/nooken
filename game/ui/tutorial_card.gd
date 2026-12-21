@@ -28,6 +28,15 @@ var _gesture: Control
 var _strip: Control
 var _cue: Label
 var _lesson: Control
+var _extras: VBoxContainer
+var _agent_choices: HFlowContainer
+var _agent_status: Label
+var _agent_prompt: Label
+var _agent_tools: HFlowContainer
+var _providers := {}
+var _check_agent: Button
+var _agent_help: Button
+var _copy_request: Button
 var _drag := INF
 var _side := false
 var _art := ""
@@ -72,6 +81,20 @@ func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Cal
     _picture = U.texture(_lesson,null,U.BADGE)
     _instruction = U.wrap(U.txt(_lesson,"",U.BODY,U.INK,U.STRONG))
     _instruction.name = "LessonInstruction"
+    _extras = U.col(body,U.MD)
+    _agent_choices = HFlowContainer.new()
+    _extras.add_child(_agent_choices)
+    U.separation(_agent_choices,U.SM,&"h_separation")
+    U.separation(_agent_choices,U.SM,&"v_separation")
+    var prompt_sheet := U.sheet(_extras,U.FOG,U.R_CONTROL,U.MD,U.SM)
+    _agent_prompt = U.wrap(U.txt(prompt_sheet,"",U.BODY,U.INK,U.STRONG))
+    _agent_status = U.wrap(U.txt(_extras,"",U.SMALL,U.SOFT,U.STRONG))
+    _agent_status.name = "AgentLessonStatus"
+    _agent_tools = HFlowContainer.new()
+    _extras.add_child(_agent_tools)
+    U.separation(_agent_tools,U.SM,&"h_separation")
+    U.separation(_agent_tools,U.SM,&"v_separation")
+    _extras.hide()
     _status = U.row(body,U.MD)
     _meter = U.progress_bar(_status,U.SM,1.,.001,&"tutorial.pending_dot",&"tutorial.complete_dot")
     U.stretch(_meter)
@@ -121,6 +144,7 @@ func present(index: int, count: int, title: String, words: String, button: Strin
     _lesson.visible = not _strip.visible
     _picture.texture = picture
     _picture.visible = picture != null and not side
+    _extras.hide()
     accessibility_name = "%s, %s. %s" % [_count.text,title,words]
     U.clear(_progress)
     for number in count:
@@ -141,7 +165,7 @@ func _layout() -> void:
     var area: Vector2 = get_parent().size
     var margin := U.px(U.XXL)
     var width := U.px(U.LIMIT)*2.
-    if _strip.visible or skip_windows.visible: width = U.px(U.BOOK_WIDTH) + U.px(U.TILE_SM)
+    if _strip.visible or skip_windows.visible or _extras.visible: width = U.px(U.BOOK_WIDTH) + U.px(U.TILE_SM)
     if _side: width = minf(U.px(U.LIMIT)+U.px(U.LARGE), (area.x-U.px(U.BOOK_WIDTH))*.5-margin*2.)
     size = Vector2(minf(width,area.x-margin*2.),0.)
     position = Vector2(area.x-margin-size.x,(area.y-size.y)*.5) if _side else Vector2((area.x-size.x)*.5,area.y-size.y-margin)
@@ -153,6 +177,35 @@ func action_label(words: String) -> void:
     _action.text = words
     _action.accessibility_name = words
 
+
+func agent_controls(providers: Dictionary, select: Callable, check: Callable, help: Callable, copy: Callable) -> void:
+    for id: String in providers:
+        var button := U.button(_agent_choices,providers[id][0],select.bind(id),U.FACE,U.INK,"",U.TOOL)
+        button.name = "ChooseAgent" + id.capitalize()
+        _providers[id] = button
+    _check_agent = U.button(_agent_tools,"Check sign-in",check,U.FACE,U.INK,"history",U.TOOL)
+    _check_agent.name = "CheckAgentSignIn"
+    _agent_help = U.button(_agent_tools,"Installation guide",help,U.FACE,U.INK,"help",U.TOOL)
+    _copy_request = U.button(_agent_tools,"Copy prompt",copy,U.FACE,U.INK,"copy",U.TOOL)
+    _copy_request.name = "CopyAgentRequest"
+
+
+func show_agent(setup_page: bool, provider: String, status: String, words: String, request: String) -> void:
+    _extras.show()
+    _agent_choices.visible = setup_page
+    for id: String in _providers:
+        U.set_choice(_providers[id],id == provider,false)
+    _agent_prompt.get_parent().visible = not request.is_empty()
+    _agent_prompt.text = request
+    _agent_status.text = words
+    _agent_status.visible = not words.is_empty()
+    _check_agent.visible = setup_page and provider != "" and status not in ["checking","ready"]
+    _agent_help.visible = setup_page and status == "missing"
+    _copy_request.visible = not request.is_empty()
+    _agent_tools.visible = _check_agent.visible or _agent_help.visible or _copy_request.visible
+    skip_step.text = "Set up later" if setup_page else "Skip build"
+    skip_step.accessibility_name = skip_step.text
+    _layout()
 
 func progress(amount: float, label: String, words: String) -> void:
     _status.show()

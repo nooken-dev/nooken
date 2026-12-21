@@ -26,6 +26,14 @@ The phone introduces Builder. A plant placed in this lesson stays on your island
 
 With hosted Linux apps, you can open a real browser and Calculator, arrange them in **Tiled** and **Niri**, then switch windows with **Alt + Tab** or **Ctrl + F8**. Follow the keys on your screen if you use custom shortcuts. Returning to the island leaves both apps open and restores your previous layout. Choose **Skip windows** to go straight to Settings.
 
+### Build with an agent
+
+After Settings, choose **Codex**, **Claude Code**, or **OpenCode**. Sign in through the provider’s own terminal or browser, then return to the island. Puffin Bay checks the provider’s sign-in status. With OpenCode, connect a provider and choose a model. If you need to install the CLI first, open **Installation guide** and use **Check sign-in** after installation.
+
+Choose **Open** followed by your agent’s name, paste the copied starter village prompt and send it. The agent can preview and place a furnished cottage with an entrance path using the game’s tools. Approve the build if your agent asks. The game advances after the cottage is saved. Existing objects stay in place, and **Ctrl + Z** can undo the build.
+
+Open the agent again from **Settings → Integrations → Agent access**. **Set up later** leaves the lesson and keeps the island playable. Use **Settings → Controls → Replay tutorial** to return to agent setup. The agent lesson is available in the Linux player while local agent tools are enabled.
+
 ## Your first desk
 
 - **M** opens [Work corners](Corners.md). Choose **New corner** to link a project folder. Files saved directly in that folder change on your computer.

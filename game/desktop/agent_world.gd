@@ -4,6 +4,8 @@ extends RefCounted
 const Stage := preload("res://world/stage.gd")
 const Build := preload("res://runtime/build.gd")
 const Homes := preload("res://runtime/project_home.gd")
+const STARTER_HOME := "agent_starter_home"
+const STARTER_PLOT := Vector2(-4.14,.32)
 const SECTIONS := ["Homes", "Garden", "Studio", "Storage", "Media", "Homeware", "Christmas"]
 const PLANS := ["study", "workshop", "media"]
 const PAGE := ["offset", "limit"]
@@ -15,6 +17,7 @@ const FIELDS := {
     "puffin_inventory": PAGE + ["container"],
     "puffin_home_plots": PAGE + ["yaw"],
     "puffin_build": POSE + ["kind", "plan", "width", "depth", "roof"],
+    "puffin_build_starter_village": ["preview"],
     "puffin_edit_object": POSE + ["id"],
     "puffin_store": ["id", "container", "preview"],
     "puffin_despawn": ["id", "preview"],
@@ -101,6 +104,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
         return {"error":"Finish the current island action first."}
     match tool:
         "puffin_build": return _build(game, args)
+        "puffin_build_starter_village": return _starter_village(game, args)
         "puffin_edit_object": return _edit(game, args)
         "puffin_store": return _store(game, args)
         "puffin_despawn": return _remove(game, args, false)
@@ -455,6 +459,31 @@ static func _build(game, args: Dictionary) -> Dictionary:
     var issue := _position(db, item, args)
     if issue: return {"error":issue}
     return _apply(game, {"put":[item]}, args)
+
+static func _starter_village(game, args: Dictionary) -> Dictionary:
+    if not game.ui.teaching() or not game.ui.tutorial.agent_build_ready():
+        return {"error":"Open the starter village lesson after connecting your agent."}
+    var db = game.db
+    if db.objects.has(STARTER_HOME):
+        var existing: Dictionary = db.objects[STARTER_HOME]
+        return {"saved":true,"already_built":true,"id":_token(db,STARTER_HOME),"x":existing.x,"z":existing.z}
+    if not db.outdoors(db.area):
+        return {"error":"Return outdoors to build the starter village."}
+    var plots: Array = [STARTER_PLOT] if db.area == "bay" else []
+    for at: Vector2 in db.native.home_plots(db.area,db.player,0.): plots.append(at)
+    for at: Vector2 in plots:
+        var shell := Homes.outside(db,STARTER_HOME,at,0.,0,0)
+        shell.name = "Shell Cottage" if not db.objects.has("cottage") else "Harbour Cottage"
+        var patch := Homes.new().furnish(db,shell,0)
+        patch.tiles = {}
+        for z in range(ceili(at.y+2.8),mini(ceili(at.y+5.8),floori(db.dimensions(db.area).y))):
+            var key := "%s:%d:%d" % [db.area,floori(at.x),z]
+            if not db.tiles.has(key): patch.tiles[key] = {"kind":"path","style":0}
+        # Try the complete lot before committing any part of it.
+        var result := _apply(game,patch,{"preview":true})
+        if not result.has("error"):
+            return result if args.get("preview",false) else _apply(game,patch,args)
+    return {"error":"There is no clear cottage plot on this island. Try a roomier island."}
 
 
 static func _edit(game, args: Dictionary) -> Dictionary:

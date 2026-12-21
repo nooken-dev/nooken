@@ -20,6 +20,8 @@ In **Game UI**, open **Settings → Integrations → Plugins → Install from ZI
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
+In the [tutorial](../ui-preview.html#tutorial), finish Settings to pick Codex, Claude Code or OpenCode. Try **Finish sample sign-in**, copy the example prompt and use **Run sample build** to see how the live tutorial waits for a saved cottage.
+
 Right-click an island object or point at it and press F to open its actions in a centered window. Try the chest or **Island notes.md**. Use Tab to move between actions and Esc to close. Click the file or press E to open the sample in a managed app window. **Open in default app** in File details opens the same app window.
 
 Drag a file or **Photo stand** from Pockets or a numbered circle onto the ground. The stand lands as a parcel. Click the parcel or point at it and press E to open Builder, then click a spot to place the stand. Press Esc to leave the parcel where it landed.

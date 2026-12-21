@@ -23,6 +23,9 @@ pub(super) struct Launch {
     #[cfg(feature = "godot")]
     #[serde(default, deserialize_with = "supplied")]
     pub(super) authorization: Option<serde_json::Value>,
+    #[cfg(feature = "godot")]
+    #[serde(default, deserialize_with = "supplied")]
+    pub(super) agent_lesson: Option<[String; 2]>,
     #[serde(default)]
     pub(super) computer: String,
     #[serde(default)]
@@ -91,6 +94,15 @@ impl Launch {
         #[cfg(feature = "godot")]
         if request.authorization.is_some() && (request.kind != "terminal" || request.folder.is_some()) {
             return Err("System settings require a fresh Terminal.".into());
+        }
+
+        #[cfg(feature = "godot")]
+        if let Some([action, provider]) = &request.agent_lesson
+            && (request.kind != "terminal" || request.authorization.is_some()
+                || !matches!(action.as_str(), "signin" | "chat")
+                || !matches!(provider.as_str(), "codex" | "claude" | "opencode"))
+        {
+            return Err("Choose a tutorial agent and a sign-in or chat session.".into());
         }
 
         // The desktop registry must also resolve an installed ID before
@@ -1091,6 +1103,31 @@ mod tests {
 
             assert!(cmd.get_args().eq(expected), "{cmd:?}");
 
+        }
+    }
+
+    #[cfg(feature = "godot")]
+    #[test]
+    fn agent_lesson_only_accepts_a_provider_action_in_terminal() {
+        for provider in ["codex", "claude", "opencode"] {
+            for action in ["signin", "chat"] {
+                let request = serde_json::json!({
+                    "kind": "terminal",
+                    "agent_lesson": [action, provider],
+                });
+                assert!(Launch::parse(&request.to_string()).is_ok());
+            }
+        }
+        for (kind, action, provider) in [
+            ("firefox", "signin", "codex"),
+            ("terminal", "install", "claude"),
+            ("terminal", "chat", "/bin/bash"),
+        ] {
+            let request = serde_json::json!({
+                "kind": kind,
+                "agent_lesson": [action, provider],
+            });
+            assert!(Launch::parse(&request.to_string()).is_err());
         }
     }
 
