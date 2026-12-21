@@ -95,6 +95,7 @@ struct Api {
     present: Option<Present>,
     bounds: Option<Bounds>,
     generation: Option<unsafe extern "C" fn(Server) -> u64>,
+    gpu: Option<Poll>,
     #[cfg(feature = "godot")]
     cursor: Option<cursor::Api>,
     clipboard: Option<clipboard::Clipboard>,
@@ -153,6 +154,8 @@ impl Api {
             Ok(Self {
                 bgra: native.is_some(),
                 generation: lib.get(b"pb_window_generation\0").ok().map(|s| *s),
+                // Older compositors offer shared memory only.
+                gpu: lib.get::<Poll>(b"pb_gpu\0").ok().map(|s| *s),
                 #[cfg(feature = "godot")]
                 cursor: cursor::Api::load(&lib),
                 clipboard: clipboard::Clipboard::load(&lib)?,
@@ -580,6 +583,10 @@ impl Client {
         let prefer_x11 = entry.is_some_and(|app| app.binary.file_name() == Some(OsStr::new("wechat")));
         let has_x11 = display_environment(&mut command, socket, x11, prefer_x11);
 
+        // SAFETY: the display is live and owned by this client.
+        let gpu = client.api.gpu.is_some_and(|gpu| unsafe { gpu(client.server) } == 1);
+
+        command.env("PUFFIN_APP_GPU", if gpu { "1" } else { "0" });
         command.env("PUFFIN_APP_XWAYLAND", if has_x11 { "1" } else { "0" });
         command.env("PUFFIN_APP_TERMINAL", if client.launch.uses_terminal() { "1" } else { "0" });
         command.env("PUFFIN_APP_DOCUMENT", if kind == "default_app" { "1" } else { "0" });
@@ -614,6 +621,7 @@ impl Client {
             .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
             .env_remove("PUFFIN_SHARE_HELPER")
             .env_remove("PUFFIN_SERVE")
+            .env_remove("PUFFIN_RENDER_NODE")
             .env("GSK_RENDERER", "cairo")
             .env("GTK_CSD", "0")
             .env("NO_AT_BRIDGE", "1")
@@ -643,6 +651,9 @@ impl Client {
                 command.env("GALLIUM_DRIVER", "d3d12");
             }
 
+        } else if gpu {
+            // The display accepts DMA-BUFs from the render node it composites on.
+            command.env_remove("LIBGL_ALWAYS_SOFTWARE");
         } else {
             command.env("LIBGL_ALWAYS_SOFTWARE", "1");
         }

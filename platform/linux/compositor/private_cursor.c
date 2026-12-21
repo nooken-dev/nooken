@@ -2,6 +2,7 @@
 // cursor must not be painted into the app texture. Godot owns the pointer.
 #define _POSIX_C_SOURCE 200809L
 #include "private_cursor.h"
+#include <drm_fourcc.h>
 
 #include <limits.h>
 #include <stdbool.h>
@@ -11,6 +12,7 @@
 #include <time.h>
 #include <wayland-server-core.h>
 #include <wlr/render/pixman.h>
+#include <wlr/render/wlr_texture.h>
 #include <wlr/types/wlr_buffer.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_cursor_shape_v1.h>
@@ -202,9 +204,30 @@ static bool sample(struct wlr_surface *s, pixman_image_t *src, uint32_t *pixels)
     return true;
 }
 
+// A GPU renderer keeps client images in textures. Read the cursor back.
+static bool copy_texture(struct wlr_surface *s, struct wlr_texture *texture, uint32_t *pixels) {
+    int w = (int)texture->width, h = (int)texture->height;
+    if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return false;
+    uint32_t *data = malloc((size_t)w * h * 4);
+    if (!data) return false;
+    bool ok = false;
+    if (wlr_texture_read_pixels(texture, &(struct wlr_texture_read_pixels_options){
+            .data = data, .format = DRM_FORMAT_ARGB8888, .stride = (uint32_t)w * 4,
+            .src_box = {0, 0, w, h}})) {
+        pixman_image_t *src = pixman_image_create_bits_no_clear(PIXMAN_a8r8g8b8, w, h, data, w * 4);
+        if (src) {
+            ok = sample(s, src, pixels);
+            pixman_image_unref(src);
+        }
+    }
+    free(data);
+    return ok;
+}
+
 static bool copy_image(struct wlr_surface *s, uint32_t *pixels) {
     struct wlr_texture *texture = wlr_surface_get_texture(s);
-    if (!texture || !wlr_texture_is_pixman(texture)) return false;
+    if (!texture) return false;
+    if (!wlr_texture_is_pixman(texture)) return copy_texture(s, texture, pixels);
     struct wlr_buffer *buf = s->buffer->source;
     if (!buf || buf->width <= 0 || buf->height <= 0 ||
         buf->width > 4096 || buf->height > 4096) return false;
