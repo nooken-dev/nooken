@@ -339,6 +339,7 @@ function runExample(mode,field=''){
   const quality=windowValue('shadow_quality')
   css.setProperty('--blur',({low:.7,medium:1,high:.8})[quality])
   css.setProperty('--spread',({low:.07,medium:0,high:-.14})[quality])
+  example.toggleAttribute('data-shadow',windowValue('show_shadow'))
   example.classList.toggle('no-title',!windowValue('show_title_bar'))
   const sampleNotes={
     preferred_tile_size_px:'Preferred tile size. The layout can shrink it to fit.',
@@ -374,6 +375,7 @@ function runExample(mode,field=''){
         sampleDesk.append(pane)
         if(i&&!values.motion)pane.animate([{scale:0},{scale:1}],{duration:530,easing:'cubic-bezier(0.22,1,0.36,1)'})
       }
+      pane.classList.toggle('focused',j===scenes[i].length-1)
       Object.assign(pane.style,{left:x+'%',top:y+'%',width:'calc('+w+'% - var(--tile))',height:'calc('+h+'% - var(--tile))'})
     })
     if(i<scenes.length-1)demoTimer=setTimeout(()=>step(i+1),i?780:250)

@@ -102,7 +102,7 @@ Press **M** for [Work corners](Corners.md). Each project links to a real folder 
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Layout → Dwindle**, then **New → Mousepad** to split the focused pane. In **Settings → Desktop & HUD → Window layout**, set the default layout or choose **Top** or **Bottom** for the dock. The dock keeps that position when you focus an app or return to the island. Desks with a saved layout keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
-In **Settings → Desktop & HUD → Window layout → Dock visibility**, choose **Overlay** to keep the dock above your windows or **Auto-hide** to show it when the pointer reaches the dock’s edge. Both modes give app windows the full work area. **Reserve space** keeps the dock beside the work area.
+The dock starts at the top in **Reserve space** mode, with app windows below it. Change the edge or visibility in **Settings → Desktop & HUD**. The stock frame uses a 4 px accent border, 12 px rounded corners, and shadows off. The focused app has the full accent and other apps have a muted border.
 
 Edit `[desktop.windows]` to set the title bar, border width and color, corner radius, and shadow on open app windows. Saving applies the changes in about a second. For `border_color`, use `"palette"` to follow the desktop outline color, or supply a hex color or a `"$name"` variable from the palette. Tiled window spacing is controlled by `[desktop.layout].tile_gap_px`. [game.toml](../game/game.toml)
 

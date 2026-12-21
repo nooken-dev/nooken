@@ -134,10 +134,10 @@ func _exercise_island(profile: String) -> void:
             _type(app.find_child("StockValue",true,false),"3.5")
             _type(search,"desktop.windows.show_shadow")
             app.find_child("StockToggle",true,false).pressed.emit()
-            _check(is_equal_approx(app.stage.walking_speed(false),2.94) and Appearance.settings().show_shadow,
+            _check(is_equal_approx(app.stage.walking_speed(false),2.94) and not Appearance.settings().show_shadow,
                 "The game keeps its current configuration during draft edits")
             app.find_child("StockApply",true,false).pressed.emit()
-            await _wait_for_world(app,3.5,false)
+            await _wait_for_world(app,3.5,true)
             app.back()
             await create_timer(.3).timeout
             _check(app.mode=="settings" and app.args.get("category")=="system","Back returns to System")
@@ -145,7 +145,7 @@ func _exercise_island(profile: String) -> void:
             await create_timer(.3).timeout
             app.find_child("StockResetAll",true,false).pressed.emit()
             app.find_child("StockApply",true,false).pressed.emit()
-            await _wait_for_world(app,3.5,true)
+            await _wait_for_world(app,3.5,false)
             app.close_all()
             await create_timer(.4).timeout
             _check_hud_spacing(app)
@@ -153,7 +153,7 @@ func _exercise_island(profile: String) -> void:
             await create_timer(.3).timeout
             app.find_child("StockResetAll",true,false).pressed.emit()
             app.find_child("StockApply",true,false).pressed.emit()
-            await _wait_for_world(app,2.94,true)
+            await _wait_for_world(app,2.94,false)
             _check(app.ui.phone_btn.get_global_rect().position == Vector2.ONE * app.ui.EDGE_MARGIN,
                 "Restore stock values returns the phone to the responsive margin")
     await app.shutdown()
@@ -296,7 +296,7 @@ func _exercise_view(config: Config) -> void:
     _press(KEY_DOWN)
     _check(page._highlight==1,"Keyboard can move through suggestions")
     _press(KEY_ESCAPE)
-    _check(page._suggestions==null and color.text=="palette","Escape backs out of a partial variable")
+    _check(page._suggestions==null and color.text=="accent","Escape backs out of a partial variable")
     _type(color,"$navigation_")
     _check(page._suggestions and page._suggestions.get_child_count()>0,"Variable autocomplete")
     await _capture(page,"autocomplete")

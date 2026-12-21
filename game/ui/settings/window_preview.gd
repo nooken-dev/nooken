@@ -237,7 +237,7 @@ func _draw() -> void:
         var end := _rect(after[i],stage,gap)
         var start := _rect(prior[i],stage,gap) if i<prior.size() else Rect2(end.get_center(),Vector2.ZERO)
         var rect := Rect2(start.position.lerp(end.position,weight),start.size.lerp(end.size,weight))
-        if rect.size.x>16. and rect.size.y>16. and area.intersects(rect):_window(rect,i)
+        if rect.size.x>16. and rect.size.y>16. and area.intersects(rect):_window(rect,i,i==after.size()-1)
     if dock and (visibility_mode!="auto_hide" or _time<1.):
         var y: float = U.px(U.GAP) if edge=="top" else area.size.y-U.px(U.GAP)-U.px(U.COMPACT)
         var center := area.size.x*.5
@@ -267,7 +267,7 @@ func _box(rect: Rect2, fill: Color, radius: int, border:=0, ink:=Color.TRANSPARE
     draw_style_box(shape,rect)
 
 
-func _window(rect: Rect2, index: int) -> void:
+func _window(rect: Rect2, index: int, focused: bool) -> void:
     var h := float(style.get("title_height_px",28.))
     var corner := float(style.corner_radius_px)
     var radius := mini(roundi(corner),floori(minf(rect.size.x,rect.size.y)*.5))
@@ -285,7 +285,8 @@ func _window(rect: Rect2, index: int) -> void:
             previous = opacity
             var spread: float = style.shadow_size_px*t
             _box(rect.grow(spread),tint,radius+roundi(spread))
-    _box(rect,U.background(U.FACE),radius,width,style.border_color)
+    var border: Color = style.border_color if focused else Appearance.inactive_border(style.border_color)
+    _box(rect,U.background(U.FACE),radius,width,border)
     var inner := rect.grow(-width-U.px(U.SM))
     if inner.size.x<40. or inner.size.y<26.:return
     if style.show_title_bar:

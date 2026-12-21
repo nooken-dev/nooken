@@ -8,7 +8,7 @@ const stockRows=config.map(([section,key,raw,desc,file],i)=>{
   const firstFloat=typeof initial?.[0]==='number'&&/[.eE]/.test(raw.slice(1).split(',')[0])
   const kind=path==='preferences.agents.agent_characters'?'characters':options?'enum':
     Array.isArray(initial)?(initial.length===3&&firstFloat?'rgb':'list'):
-    typeof initial==='string'&&(stockHex.test(initial)||initial.startsWith('$')||initial==='palette')?'color':typeof initial
+    typeof initial==='string'&&(stockHex.test(initial)||initial.startsWith('$')||path==='desktop.windows.border_color')?'color':typeof initial
   const ints=typeof initial==='number'?!/[.eE]/.test(raw):kind==='list'&&typeof initial[0]==='number'&&!firstFloat
   const labels=indexLabels[path]?.map((label,j)=>options[j]+' · '+label)||options?.map(option=>
     String(option).split('_').filter(Boolean).map(word=>word[0].toUpperCase()+word.slice(1)).join(' '))
@@ -34,14 +34,17 @@ function appliedStock(path){
 const currentValue=r=>stockDraft.has(r.i)?stockDraft.get(r.i):r.initial
 const hasRestorableFields=()=>[...stockDraft.keys()].some(i=>inStockScope(stockRows[i]))
 const charField=stockByPath.get('preferences.agents.agent_characters')
-const variableAllowed=r=>r.section.startsWith('ui.')||r.initial==='palette'
+const variableAllowed=r=>r.section.startsWith('ui.')||r.path==='desktop.windows.border_color'
 const asHex=n=>bound(Math.round(n),0,255).toString(16).padStart(2,'0')
 const linearToByte=x=>255*(x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055)
 const byteToLinear=x=>+(x<=.04045?x/12.92:((x+.055)/1.055)**2.4).toFixed(5)
 const parseHex=s=>s.replace(/^#/,'').match(/../g).map(hex=>parseInt(hex,16))
 function resolveStockColor(r,value=currentValue(r)){
   if(Array.isArray(value))return '#'+value.map(n=>asHex(linearToByte(n))).join('')
-  if(value==='palette'&&r.initial==='palette')value=currentValue(stockByPath.get('ui.palette.shared.desktop.window_border'))
+  if(r.path==='desktop.windows.border_color'){
+    if(value==='accent')return gameplayColor('active')
+    if(value==='palette')value=currentValue(stockByPath.get('ui.palette.shared.desktop.window_border'))
+  }
   if(value.startsWith('$')){
     const visited=new Set([r.i])
     while(value.startsWith('$')){
@@ -205,7 +208,7 @@ function updateStock(row,r,value,replace=false){
         length=refs.size
         for(const [name,other] of colorNames)if(refs.has(currentValue(other)))refs.add(name)
       }while(length!==refs.size)
-      for(const f of stockRows)if(refs.has(currentValue(f))||f.initial==='palette'){
+      for(const f of stockRows)if(refs.has(currentValue(f))||f.path==='desktop.windows.border_color'){
         const el=content.querySelector('[data-stock="'+f.i+'"]')
         if(el)paintStockChip(el,f)
       }

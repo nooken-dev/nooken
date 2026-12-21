@@ -96,9 +96,9 @@ body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--return-ti
   --desktop-margin:var(--menu-gap);
   position:absolute;z-index:2;inset:var(--desktop-margin);display:flex;flex-direction:column;
   border:var(--desktop-frame-width) solid var(--desktop-window-border);border-radius:var(--desktop-frame-radius);
-  background:var(--paper);color:var(--ink);
-  box-shadow:0 var(--library-tight) var(--library-gap) var(--shade);
+  background:var(--paper);color:var(--ink);overflow:hidden;corner-shape:superellipse(1.585);
 }
+.desktop-sample-window[data-shadow]{box-shadow:0 var(--library-tight) var(--library-gap) var(--shade)}
 .desktop-sample-window.floating{inset:13% 16%}
 .desktop-sample-window.niri{right:50%}
 .app-dock.above.reserved ~ .desktop-sample-window{top:calc(var(--desktop-margin) + var(--dock-clearance))}

@@ -262,7 +262,7 @@ function hud(){
       actions(to('worker_menu','Agent menu','agent'),to('worker_helper','Helper menu','agent'),to('worker_failed','Failed task menu','error')))+
     text('Dock and windows','The dock shows the active workspace and any others with open apps. Click a workspace to switch, or use a number shortcut to open it or move a window there. An inactive workspace disappears when its last app leaves. Open the chevron to rename the active workspace. Right-click a running window for its window actions. Use desktop.layout for workspace gaps. Native window edges, corners, title bars and resize grips use physical pixels from desktop.windows.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
-    text('Window appearance','Match the settings and preview panels in size and align their top edges. Stack the preview above the controls on compact screens. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. Preview actions leave the original windows in place.',
+    text('Window appearance','App windows start with a 4 px accent border, 12 px rounded corners, and shadows off. The focused window gets the full accent. The top dock reserves space above the windows. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge.',
       actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
 function pluginGuide(){
