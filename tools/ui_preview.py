@@ -723,7 +723,6 @@ def render(stock):
         "@@RETURN_FONT@@": asset(fonts / "PuffinReturn.ttf"),
         "@@MINIS@@": asset(SOURCE / "assets/items.webp"), "@@UI_REVISION@@": revision,
         "@@FONT_LICENSES@@": "\n".join(line.rstrip() for line in licenses.splitlines()),
-        "@@HEROICONS_LICENSE@@": source(ISLAND / "ui/HEROICONS-LICENSE.txt").strip(),
         **{f"@@ISLAND_{tag}@@": asset(SOURCE / f"assets/bay-{file}.webp")
            for tag, file in (("SCENE", "day"), ("SUNSET", "sunset"), ("NIGHT", "night"))},
     }
