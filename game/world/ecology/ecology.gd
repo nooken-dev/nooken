@@ -108,6 +108,7 @@ func _configure_wildlife() -> void:
     _show_shorebirds = Config.flag("world.wildlife","shorebirds",true)
     _show_visits = Config.flag("world.wildlife","sanderling_visits",true)
     _show_insects = Config.flag("world.wildlife","insects",true)
+    insects.cricket_flee_radius = Config.number("world.wildlife","cricket_flee_radius",1.55,0.,3.)
     insects.refresh()
     _butterfly_speed = Config.number("world.wildlife","butterfly_speed",1.,0.,4.)
     _wings.set_shader_parameter("motion_speed",_butterfly_speed)
@@ -175,7 +176,7 @@ func _layout() -> void:
     if not outside:
         return
     habitat.rebuild()
-    insects.refresh()
+    insects.resettle(habitat.cricket_sites)
     if visit_state != AWAY and not habitat.flight_clear(_landing,_bearing):
         _reset_visit()
     _process(0.)

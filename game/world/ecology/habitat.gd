@@ -134,6 +134,27 @@ func _grass_patch(center: Vector2, clearance: float) -> bool:
         for site: Vector3 in sites:
             if center.distance_squared_to(Vector2(site.x,site.z))<PATCH_SPACING*PATCH_SPACING:
                 return false
+    return _grass_tiles(center,clearance)
+
+
+# A startled cricket can leave its patch. Check the full jump before takeoff,
+# including room for its antennae between samples and a gap around other bugs.
+func cricket_lane(home: Vector3, start: Vector2, end: Vector2) -> bool:
+    for sites: Array in [ant_trails,cricket_sites,ladybird_sites]:
+        for site: Vector3 in sites:
+            if site == home: continue
+            var center := Vector2(site.x,site.z)
+            if center.distance_squared_to(Geometry2D.get_closest_point_to_segment(center,start,end))<1.55*1.55:
+                return false
+    var steps := maxi(1,ceili(start.distance_to(end)/.28))
+    for i in range(steps+1):
+        var p := start.lerp(end,float(i)/steps)
+        if not _free_at(p,"",.36) or not _grass_tiles(p,.36):
+            return false
+    return true
+
+
+func _grass_tiles(center: Vector2, clearance: float) -> bool:
     # Check every tile the path can cross, including streams with level banks.
     var lo := (center-Vector2.ONE*clearance).floor()
     var hi := (center+Vector2.ONE*clearance).floor()

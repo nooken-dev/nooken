@@ -675,6 +675,8 @@ fish = true
 # Show nearby hoverflies, crickets, ants and ladybirds in clear weather when wildlife is enabled.
 # Hoverflies and ladybirds settle at dusk, ants later in the evening. Crickets stay out at night. Updates on save.
 insects = true
+# Crickets leap away when the player comes within this many metres, 0–3. Set 0 for idle hops only. Updates on save.
+cricket_flee_radius = 1.55
 # Speed multiplier of nearby butterfly flight and wing motion, 0–4. Updates on save.
 butterfly_speed = 1.0
 # Speed multiplier of near-shore fish swimming, 0–4.

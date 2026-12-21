@@ -1,7 +1,8 @@
 extends Node3D
-## One instanced surface per species. Only the habitat scan depends on the
-## player. Each path, coat and gait belongs to a particular patch of island.
+## One instanced surface per species. Paths, coats and gaits belong to the
+## patch of island, even when the nearest instances change order.
 
+const Cricket := preload("res://world/ecology/cricket.gd")
 const SKIN := preload("res://world/ecology/insects.gdshader")
 const CONTACT := preload("res://world/scenery/contact.gdshader")
 const VIEW_RADIUS := 8.
@@ -25,9 +26,9 @@ class Batch extends MultiMeshInstance3D:
         multimesh.visible_instance_count = homes.size()*group_size
         visible = not homes.is_empty()
 
-    func pose(index: int, at: Vector3, yaw: float, variation: float, action := 0.) -> void:
+    func pose(index: int, at: Vector3, yaw: float, variation: float, action := 0., pitch := 0.) -> void:
         var size := .90+.18*variation
-        var basis := Basis(Vector3.UP,yaw).scaled(Vector3.ONE*size)
+        var basis := Basis.from_euler(Vector3(pitch,yaw,0.)).scaled(Vector3.ONE*size)
         multimesh.set_instance_transform(index,Transform3D(basis,at))
         var paint := colors[int(variation*colors.size())]
         paint.a = action
@@ -38,6 +39,8 @@ var flies := Batch.new()
 var crickets := Batch.new()
 var ants := Batch.new()
 var ladybirds := Batch.new()
+var cricket_flee_radius: float
+var _hoppers: Dictionary[Vector3,Cricket] = {}
 var _brush := ShaderMaterial.new()
 var _shadows := MultiMeshInstance3D.new()
 var _shadow_index := 0
@@ -92,6 +95,14 @@ func refresh() -> void:
     _scan = 0.
 
 
+func resettle(sites: Array[Vector3]) -> void:
+    # An edited island may have blocked the way back from an escape.
+    _hoppers.clear()
+    for home in sites:
+        _hoppers[home] = Cricket.new(home,_variation(home))
+    refresh()
+
+
 func update(dt: float, habitat, hero: Vector2, quality: int, night: float) -> void:
     _time += dt
     _scan -= dt
@@ -109,7 +120,13 @@ func update(dt: float, habitat, hero: Vector2, quality: int, night: float) -> vo
     for i in flies.homes.size():
         _hover(i,flies.homes[i])
     for i in crickets.homes.size():
-        _jump(i,crickets.homes[i],habitat.stage)
+        var home := crickets.homes[i]
+        var cricket := _hoppers[home]
+        cricket.advance(dt,hero,cricket_flee_radius,habitat)
+        var p := cricket.point
+        var at := Vector3(p.x,habitat.stage.altitude(p),p.y)
+        crickets.pose(i,at+Vector3.UP*cricket.lift*cricket.peak,cricket.yaw,_variation(home),cricket.lift,cricket.pitch)
+        _shadow(at,cricket.yaw,.104-.046*cricket.lift,.152-.079*cricket.lift)
     for i in ants.homes.size():
         _trail(i,ants.homes[i],counts.z,habitat.stage)
     for i in ladybirds.homes.size():
@@ -134,29 +151,6 @@ func _hover(index: int, home: Vector3) -> void:
     var reach := .43+.10*sin(t*.71)
     var offset := Vector3(reach*sin(angle),.27+.09*sin(2.68*t),reach*cos(angle))
     flies.pose(index,home+offset,angle+PI*.5,v)
-
-
-func _perch(cycle: float, v: float) -> Vector2:
-    var angle := cycle*(2.2+.7*v)+TAU*v
-    return Vector2.from_angle(angle)*(.35+.15*sin(2.49*cycle+v))
-
-
-func _jump(index: int, home: Vector3, stage) -> void:
-    var v := _variation(home)
-    var t := _time*(.16+.12*v)+v*9.
-    var cycle := floorf(t)
-    var beat := t-cycle
-    var start := _perch(cycle,v)
-    var end := _perch(cycle+1.,v)
-    var before := start-_perch(cycle-1.,v)
-    var after := end-start
-    var yaw := lerp_angle(atan2(before.x,before.y),atan2(after.x,after.y),smoothstep(.0,.06,beat))
-    var jump := clampf((beat-.06)/.105,0.,1.)
-    var lift := 4.*jump*(1.-jump)
-    var p := Vector2(home.x,home.z)+start.lerp(end,jump)
-    var at := Vector3(p.x,stage.altitude(p),p.y)
-    crickets.pose(index,at+Vector3.UP*lift*(.21+.14*v),yaw,v,lift)
-    _shadow(at,yaw,.104-.046*lift,.152-.079*lift)
 
 
 func _trail(index: int, home: Vector3, count: int, stage) -> void:

@@ -291,7 +291,9 @@ func small_insects(profile: String) -> void:
         expect(not issue and not h.ant_trails.has(trail),"A stream displaces a trail even on a level tile")
         if not issue:
             expect(not db.undo() and h.ant_trails.has(trail),"Undo restores the same trail")
+    life.set_process(false)
     insect_motion()
+    await cricket_escape()
     stage.lighting(.96)
     life._process(DT)
     expect(batch.visible and batch.crickets.visible and not batch.flies.visible and
@@ -300,13 +302,14 @@ func small_insects(profile: String) -> void:
     life._process(DT)
     var override := profile.path_join(Config.STOCK_PATCH)
     var file := FileAccess.open(override,FileAccess.WRITE)
-    file.store_string("[world.wildlife]\ninsects = false\nbutterfly_speed = 0.0\n")
+    file.store_string("[world.wildlife]\ninsects = false\nbutterfly_speed = 0.0\ncricket_flee_radius = 0.0\n")
     file.close()
     config._poll(true)
     var wing := life.butterflies[0]
     var at := wing.position
     life._process(DT)
     expect(not batch.visible and wing.visible and wing.position==at,"Config disables small insects and freezes local butterflies independently")
+    expect(batch.cricket_flee_radius==0.,"Reload the cricket reaction distance")
     DirAccess.remove_absolute(override)
     config._poll(true)
     stage.arrive("bay",Vector2(0.,27.),0.)
@@ -368,6 +371,60 @@ func insect_motion() -> void:
                 closest = minf(closest,ant.distance_to(ants.get_instance_transform(j).origin))
     expect(stepped and closest>.30,"Foragers walk without overlapping for 20 seconds")
     expect(jumped and landed and separation>1.5,"Crickets hop and land clear of the trail")
+
+
+func cricket_escape() -> void:
+    var h := life.habitat
+    var batch := life.insects
+    batch.resettle(h.cricket_sites)
+    var site := h.cricket_sites[0]
+    var cricket := batch._hoppers[site]
+    var origin := cricket.point
+    stage.arrive("bay",origin+Vector2(-.43,-1.9),0.)
+    life._process(DT)
+    expect(cricket.point==origin and cricket.lift==0.,"Cricket waits outside the alarm distance")
+    for i in 20:
+        stage.walk(DT,Vector2.DOWN.rotated(stage.yaw),false)
+        life._process(DT)
+        if cricket.lift>0.: break
+    var walker := db.player
+    expect(cricket.lift>0. and walker.distance_to(origin)>1.4,"A walking approach immediately startles the cricket")
+    for i in 9:
+        life._process(DT)
+    expect(cricket.lift*cricket.peak>.5,"Alarm jump clears the normal hop height")
+    var aim := Vector3(origin.x,.57,origin.y)
+    await photo("cricket-escape",aim+Vector3(-3.2,3.3,.52),aim)
+    if DisplayServer.get_name()!="headless":
+        var model := batch.crickets.multimesh.get_instance_transform(batch.crickets.homes.find(site))
+        expect(model.origin.y>.5 and model.basis.z.z>.5,"Cricket mesh faces away and lifts off the grass")
+    for i in 18:
+        life._process(DT)
+    var landing := cricket.point
+    expect(cricket.lift==0. and landing.distance_to(walker)>walker.distance_to(origin)+1.3,
+        "Escape lands farther from the player")
+    for i in 240:
+        life._process(DT)
+    expect(cricket.point==landing and cricket.lift==0.,"A waiting player blocks the hop back")
+    stage.arrive("bay",landing.lerp(origin,.63),0.)
+    for i in 30:
+        life._process(DT)
+    expect(cricket.point.distance_to(db.player)>landing.distance_to(db.player)+.25,
+        "Coming closer again gives chase")
+    stage.arrive("bay",origin+Vector2.UP*2.8,0.)
+    for i in 270:
+        life._process(DT)
+    expect(cricket.point.distance_to(origin)<.01 and cricket.lift==0.,"Cricket returns once the route is clear")
+    var key := "bay:%d:%d" % [floori(landing.x),floori(landing.y)]
+    var issue := db.change({"tiles":{key:{"kind":"water","style":0}}},true)
+    expect(not issue and not h.cricket_lane(site,origin,landing),"A new stream blocks the escape")
+    if not issue:
+        var diverted := batch._hoppers[site]
+        for i in 30:
+            diverted.advance(DT,walker,batch.cricket_flee_radius,h)
+        expect(diverted.point.distance_to(walker)>origin.distance_to(walker) and
+            h.cricket_lane(site,origin,diverted.point),"A startled cricket finds a dry alternative")
+        expect(not db.undo() and h.cricket_lane(site,origin,landing),"Undo reopens the escape route")
+    life.set_process(false)
 
 
 func states() -> Array[int]:
