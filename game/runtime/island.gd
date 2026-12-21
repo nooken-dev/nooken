@@ -1103,9 +1103,10 @@ func open_file(id: String) -> void:
     service.request("open_file",{"asset":item.asset},func(reply: Dictionary):
         if reply.has("error"):
             toast(reply.error,"help")
+        elif feeds.nested:
+            monitors.workspace.open_path(reply.path)
         elif OS.get_name()=="Windows":
-            var path: String = db.native.host_path(reply.path) if preload("res://desktop/platform.gd").hosted() else reply.path
-            if OS.shell_open(path)!=OK:
+            if OS.shell_open(reply.path)!=OK:
                 toast("Couldn’t open %s. Check the default app for this file type." % item.filename,"help")
     )
 

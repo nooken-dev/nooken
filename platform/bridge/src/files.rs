@@ -113,26 +113,14 @@ fn open_file(root: &Path, args: &Value) -> Result<Value, String> {
         return Err("Use Export a copy to open scripts, installers or shortcuts from your desktop.".into());
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     return Ok(json!({"path": path}));
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     {
         use std::process::{Command, Stdio};
 
-        #[cfg(target_os = "linux")]
-        let mut handler = {
-
-            let mut gio = Command::new("/usr/bin/gio");
-
-            gio.arg("open");
-            gio
-
-        };
-
-        #[cfg(target_os = "macos")]
-        let mut handler = Command::new("/usr/bin/open");
-        let opened = handler
+        let opened = Command::new("/usr/bin/open")
             .arg(&path)
             .stdin(Stdio::null())
             .stdout(Stdio::null())

@@ -418,8 +418,10 @@ frame.onload = () => {
         bay.go('hud', true)
         const floorFile='[data-floor-file="floor_notes"]'
         get(floorFile).click()
-        check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('Island notes.md'),
-              'Left-click requests the default app without opening details')
+        check(doc.body.dataset.view==='desktop' && get('#world-hud').textContent.includes('Island notes.md'),
+              'Left-click opens the document in a managed window')
+        get('[data-desktop-window="closed"]').click()
+        bay.go('hud', true)
         contextmenu(get(floorFile))
         const fileDetails=get('[data-file-details] .sheet')
         const bounds=fileDetails.getBoundingClientRect()
@@ -434,6 +436,11 @@ frame.onload = () => {
         }
         keydown(doc.activeElement,'Escape')
         check(doc.body.dataset.view==='hud','Escape closes the file popup')
+        contextmenu(get(floorFile))
+        get('[data-act="openDefaultFile:floor_notes"]').click()
+        check(doc.body.dataset.view==='desktop' && get('.desktop-sample-window').getAttribute('aria-label')==='Island notes.md',
+              'Open in default app opens the same document window')
+        get('[data-desktop-window="closed"]').click()
       }
       for (const id of ['launcher','watch','window_settings','window_style','dock_settings','hud','desktop']) {
         bay.go(id, true)

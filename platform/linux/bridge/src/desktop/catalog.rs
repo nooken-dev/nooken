@@ -8,6 +8,8 @@ use std::{
     process::{Command, Stdio},
 };
 
+pub(super) const SCRIPT: &str = include_str!("../../scripts/desktop/catalog.py");
+
 #[derive(Default, Deserialize, PartialEq, Eq)]
 pub(super) struct Catalog {
     pub apps: Vec<Entry>,
@@ -80,7 +82,7 @@ fn scanner() -> Command {
     let mut command = Command::new("/usr/bin/python3");
 
     command
-        .args(["-I", "-B", "-c", include_str!("../../scripts/desktop/catalog.py")])
+        .args(["-I", "-B", "-c", SCRIPT])
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
         .env_remove("WAYLAND_SOCKET")

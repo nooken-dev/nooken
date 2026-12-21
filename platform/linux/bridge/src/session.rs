@@ -45,6 +45,8 @@ pub(super) struct Launch {
     relative: Option<String>,
     #[serde(default, deserialize_with = "supplied")]
     pub(super) pdf_asset: Option<String>,
+    #[serde(default, deserialize_with = "supplied")]
+    target: Option<PathBuf>,
     #[serde(skip)]
     pub(super) pdf_name: Option<String>,
 }
@@ -118,6 +120,12 @@ impl Launch {
             && (request.kind != "pdf" || id.len() != 32 || !id.bytes().all(|c| c.is_ascii_hexdigit()))
         {
             return Err("Choose an island PDF.".into());
+        }
+
+        match (request.kind.as_str(), &request.target) {
+            ("default_app", Some(path)) if path.is_absolute() && (path.is_file() || path.is_dir()) => {}
+            ("default_app", _) | (_, Some(_)) => return Err("Choose an available local file or folder.".into()),
+            _ => {}
         }
 
         if (request.url.is_none() && !request.extra_tabs.is_empty())
@@ -367,6 +375,10 @@ impl Launch {
         }
 
         command.args(args);
+
+        if let Some(target) = &self.target {
+            command.arg(target);
+        }
 
         let qa = std::env::var_os("PUFFIN_WORKSPACE_QA")
             .filter(|p| !p.is_empty())

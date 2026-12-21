@@ -42,11 +42,20 @@ function changeDeskWindow(action){
   if(action==='raise'){
     switchWorkspace(sample.workspace)
     if(sample.state==='minimized')sample.state='open'
+  }else if(action==='closed'&&sample.previous){
+    Object.assign(sample,sample.previous)
+    delete sample.previous
   }else sample.state=action
   if(view!=='desktop')go('desktop')
   else render(false,'[data-window-task]')
 }
 commands.raiseDeskWindow=()=>changeDeskWindow('raise')
+function openSampleWindow(app,title){
+  const sample=deskWindow()
+  sample.previous ||= {...sample}
+  Object.assign(sample,{app,title,workspace:workspaceNumber(),state:'open'})
+  go('desktop')
+}
 function restoreSampleApp(id){
   const app=deskTask()==='browser'?'chrome':deskTask()
   if(id!==app)return false

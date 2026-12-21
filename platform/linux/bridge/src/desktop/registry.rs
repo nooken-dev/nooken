@@ -5,7 +5,6 @@ use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde_json::{Value, json};
 
 use std::{
-    path::Path,
     process::Command,
     thread::{self, JoinHandle},
 };
@@ -136,21 +135,9 @@ pub(super) fn command(entry: &Entry, portal: bool) -> Result<Command, String> {
 
     // GApplication and other single-instance clients must register against a
     // private bus. Executable and argv come only from local desktop metadata.
-    let dbus = Path::new("/usr/bin/dbus-run-session");
+    let mut command = super::files::private_bus(&entry.binary)?;
 
-    if !dbus.is_file() {
-        return Err("Install dbus-run-session to open installed apps.".into());
-    }
-
-    let mut command = Command::new(dbus);
-
-    command
-        .arg("--")
-        .arg(&entry.binary)
-        .args(&entry.args)
-        .env_remove("DBUS_SESSION_BUS_ADDRESS")
-        .env_remove("DBUS_STARTER_ADDRESS")
-        .env_remove("DBUS_STARTER_BUS_TYPE");
+    command.args(&entry.args);
     Ok(command)
 }
 
@@ -161,6 +148,7 @@ mod tests {
     use std::{
         fs,
         os::unix::fs::PermissionsExt,
+        path::Path,
         sync::mpsc,
         time::{Duration, Instant},
     };

@@ -734,13 +734,10 @@ func _open_backup_folder() -> void:
     if DirAccess.make_dir_recursive_absolute(folder) != OK:
         app.toast("Couldn’t open the backup folder.", "folder")
         return
-    # WSLg can have a picker without an installed Linux file manager.
-    if OS.get_name() == "Linux" and OS.has_environment("WSL_DISTRO_NAME"):
-        var translated := []
-        if OS.execute("/usr/bin/wslpath", ["-w", folder], translated) == 0 and translated:
-            var windows_path := str(translated[0]).strip_edges()
-            if OS.create_process("/mnt/c/Windows/explorer.exe", [windows_path]) > 0: return
-    if OS.shell_open(folder) != OK: app.toast("Couldn’t open the backup folder.", "folder")
+    if app.feeds.nested:
+        app.monitors.workspace.open_path(folder)
+    elif OS.shell_open(folder) != OK:
+        app.toast("Couldn’t open the backup folder.", "folder")
 
 
 func _create_settings_backup() -> void:

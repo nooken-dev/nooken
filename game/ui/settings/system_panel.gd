@@ -89,16 +89,14 @@ func _host_page() -> void:
     U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), TABS[_tab][1], U.ICON_HERO, U.PINE)
     U.txt(box, "Managed by Windows", U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     U.txt(box, "These controls are available in Windows Settings.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
-    var name: String = "Taskbar" if _tab == "tray" else TABS[_tab][0]
-    U.button(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), "Open " + name, _open_windows, U.MINT, U.PINE, "launch")
+    if OS.get_name() == "Windows" and not app.feeds.nested:
+        var name: String = "Taskbar" if _tab == "tray" else TABS[_tab][0]
+        U.button(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), "Open " + name, _open_windows, U.MINT, U.PINE, "launch")
 
 
 func _open_windows() -> void:
     var uri: String = "ms-settings:" + TABS[_tab][2]
-    if OS.get_name() == "Windows":
-        if OS.shell_open(uri) == OK: return
-    elif FileAccess.file_exists("/mnt/c/Windows/explorer.exe") and OS.create_process("/mnt/c/Windows/explorer.exe", [uri]) > 0:
-        return
+    if OS.shell_open(uri) == OK: return
     app.toast("Open Windows Settings on the host computer.", "help")
 
 

@@ -70,14 +70,6 @@ pub(super) fn app_portal_available() -> bool {
     runnable(Path::new(DBUS_DAEMON)) && runnable(Path::new(PYTHON))
 }
 
-pub(super) fn disable_host_portal(cmd: &mut Command) {
-    cmd.env("DBUS_SESSION_BUS_ADDRESS", "disabled:")
-        .env_remove("DBUS_STARTER_ADDRESS")
-        .env_remove("DBUS_STARTER_BUS_TYPE")
-        .env("NO_CHROME_XDG_PORTAL_FILE_DIALOG", "1")
-        .env("GTK_USE_PORTAL", "0");
-}
-
 fn clear_bus_environment(cmd: &mut Command) {
     for key in [
         "DBUS_SESSION_BUS_ADDRESS",
@@ -105,6 +97,10 @@ fn bus_config(binary: &Path) -> Result<Option<OsString>, String> {
 }
 
 pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
+    if !runnable(Path::new(DBUS)) {
+        return Err("Install dbus-run-session to open Linux apps.".into());
+    }
+
     let mut cmd = Command::new(DBUS);
 
     clear_bus_environment(&mut cmd);
@@ -113,7 +109,7 @@ pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
         cmd.arg(config);
     }
 
-    cmd.stderr(Stdio::null()).arg("--");
+    cmd.stderr(Stdio::null()).arg("--").arg(binary);
     Ok(cmd)
 }
 
@@ -927,11 +923,14 @@ mod tests {
         let cmd = private_bus(&bin).unwrap();
         let option = format!("--config-file={}", config.display());
 
-        assert_eq!(cmd.get_args().collect::<Vec<_>>(), [option.as_str(), "--"]);
+        assert_eq!(
+            cmd.get_args().collect::<Vec<_>>(),
+            [OsStr::new(&option), OsStr::new("--"), bin.as_os_str()]
+        );
 
         let cmd = private_bus(Path::new("/usr/bin/nautilus")).unwrap();
 
-        assert_eq!(cmd.get_args().collect::<Vec<_>>(), ["--"]);
+        assert_eq!(cmd.get_args().collect::<Vec<_>>(), ["--", "/usr/bin/nautilus"]);
     }
 
     #[test]

@@ -887,7 +887,7 @@ commands.createBackup=()=>{
   $('[data-act=createBackup]').focus({preventScroll:true})
   toast('Settings backup saved.')
 }
-commands.openBackupFolder=()=>toast('Settings Backups · Sample folder')
+commands.openBackupFolder=()=>openSampleWindow('drawer','Settings Backups')
 commands.importBackup=()=>openDialog('Import settings backup',
   card('',sub('Island settings.baysettings','2.4 KiB',act('Open','chooseSettingsBackup','folder')))+
   actions(action('Cancel','cancel','','cancel')),'.actions .cancel')

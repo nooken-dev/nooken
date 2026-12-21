@@ -270,6 +270,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     Ok(match kind {
         "nautilus" => ("Files", &["--new-window"], 1060, 710),
         "pdf" => ("Document Viewer", &[], 960, 760),
+        "default_app" => ("Default app", &["-I", "-B", "-c", catalog::SCRIPT, "--open"], 960, 660),
         "t3" => ("puffin-t3", &[], 1240, 810),
         "firefox" => ("puffin-firefox", &[], 1220, 790),
         "chrome" => (
@@ -334,6 +335,10 @@ fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
         return files::executable(home);
     }
 
+    if kind == "default_app" {
+        return Some(PathBuf::from("/usr/bin/python3"));
+    }
+
     let (exe, ..) = application(kind).ok()?;
 
     let bin = if matches!(kind, "firefox" | "t3") {
@@ -351,11 +356,13 @@ fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8],
         .env_remove("WAYLAND_SOCKET")
         .env_remove("DISPLAY")
         .env_remove("XAUTHORITY")
+        .env_remove("AT_SPI_BUS_ADDRESS")
         .env_remove("SESSION_MANAGER")
         .env_remove("DESKTOP_STARTUP_ID")
         .env_remove("XDG_ACTIVATION_TOKEN")
         .env("GDK_BACKEND", "wayland")
-        .env("QT_QPA_PLATFORM", "wayland");
+        .env("QT_QPA_PLATFORM", "wayland")
+        .env("XDG_SESSION_TYPE", "wayland");
 
     if let Some((display, authority)) = x11
         && !display.is_empty()
@@ -468,8 +475,7 @@ impl Client {
         let private_browser = launch.browser() && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
         // The Unreal client has no Godot file picker. Let apps open their
         // own dialogs on the private display, still isolated by a local bus.
-        let use_bus = theme::use_portal(&launch.kind, entry.is_some());
-        let portal = use_bus && !cfg!(feature = "unreal");
+        let portal = !cfg!(feature = "unreal") && theme::use_portal(&launch.kind);
         let supervise_browser = cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
         let terminal = foot_terminal(
             &launch.kind,
@@ -487,7 +493,13 @@ impl Client {
 
                 let (_, _, w, h) = application(&launch.kind)?;
 
-                ("foot", args, w, h, Command::new(terminal))
+                let command = if portal {
+                    files::app_command(&terminal)?
+                } else {
+                    files::private_bus(&terminal)?
+                };
+
+                ("foot", args, w, h, command)
 
             }
 
@@ -529,15 +541,8 @@ impl Client {
                     #[cfg(not(feature = "godot"))]
                     files::app_command(&binary)?
 
-                } else if matches!(launch.kind.as_str(), "nautilus" | "pdf") || use_bus {
-
-                    let mut command = files::private_bus(&binary)?;
-
-                    command.arg(binary);
-                    command
-
                 } else {
-                    Command::new(binary)
+                    files::private_bus(&binary)?
                 };
 
                 (exe, args, w, h, command)
@@ -562,15 +567,24 @@ impl Client {
         #[cfg(feature = "godot")]
         let authorization = client.launch.authorization.take();
         let kind = client.launch.kind.as_str();
-        // Reserve Xwayland only on displays that can need it. The display
-        // getter initializes the private cookie read by the second getter.
-        let x11 = entry
-            .and(client.api.x11)
+        // Any app can spawn an X11 child, even when its own window uses Wayland.
+        // Xwayland starts lazily when the first X11 client connects.
+        let x11 = client
+            .api
+            .x11
             .map(|(display, authority)| (Self::label(&client.server, display), Self::label(&client.server, authority)));
         // WeChat's Qt window and Chromium helper need the private X11
         // display when the nested Wayland renderer cannot supply DRM buffers.
         let prefer_x11 = entry.is_some_and(|app| app.binary.file_name() == Some(OsStr::new("wechat")));
         let has_x11 = display_environment(&mut command, socket, x11, prefer_x11);
+
+        command.env("PUFFIN_APP_XWAYLAND", if has_x11 { "1" } else { "0" });
+        command.env("PUFFIN_APP_TERMINAL", if client.launch.uses_terminal() { "1" } else { "0" });
+        command.env("PUFFIN_APP_DOCUMENT", if kind == "default_app" { "1" } else { "0" });
+
+        if kind != "firefox" {
+            command.env("MOZ_NO_REMOTE", "1");
+        }
 
         if prefer_x11
             && has_x11
@@ -645,7 +659,9 @@ impl Client {
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
 
         #[cfg(feature = "godot")]
-        if let Ok(inbox) = links::Inbox::install(&mut command, Path::new(OsStr::from_bytes(socket))) {
+        {
+            let inbox = links::Inbox::install(&mut command, Path::new(OsStr::from_bytes(socket)))
+                .map_err(|e| format!("Cannot set up managed app launching: {e}"))?;
             let _ = client.app().links.set(inbox);
         }
 
@@ -708,8 +724,11 @@ impl Client {
 
         if portal || supervise_browser {
             *client.app().portal.borrow_mut() = Some(files::Pipe::attach(&mut command)?);
-        } else if private_browser {
-            files::disable_host_portal(&mut command);
+        } else {
+            command
+                .env("NO_CHROME_XDG_PORTAL_FILE_DIALOG", "1")
+                .env("GTK_USE_PORTAL", "0")
+                .env("GIO_USE_PORTALS", "0");
         }
 
         let child = command.spawn().map_err(|e| format!("Cannot start {exe}: {e}"))?;
@@ -824,7 +843,11 @@ impl Client {
             self.disconnect();
 
             if !self.mapped && !gone {
-                self.error = Some(format!("{} did not open a Wayland window.", self.exe));
+                self.error = Some(if self.launch.kind == "default_app" {
+                    "Couldn’t open this item. Choose a Linux default app that can run inside Puffin Bay.".into()
+                } else {
+                    format!("{} did not open a managed window.", self.exe)
+                });
             }
 
         } else {
@@ -1225,7 +1248,7 @@ impl Desktop {
     }
 
     #[cfg(feature = "godot")]
-    fn web_link_event(&self) -> Option<Value> {
+    fn app_open_event(&self) -> Option<Value> {
         let focused = self.active.and_then(|slot| self.slots.get(&slot));
         let mut read = BTreeSet::new();
         let foreground = focused.and_then(|token| self.clients.get_key_value(token));
@@ -1237,10 +1260,13 @@ impl Desktop {
             };
 
             if read.insert(Rc::as_ptr(app))
-                && let Some(url) = app.links.get().and_then(links::Inbox::next)
-                && Some(token) == focused
+                && let Some(mut event) = app.links.get().and_then(links::Inbox::next)
             {
-                return Some(json!({"url":url,"computer":client.launch.computer}));
+
+                event["computer"] = json!(client.launch.computer);
+                event["background"] = json!(Some(token) != focused);
+                return Some(event);
+
             }
 
         }
