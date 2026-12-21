@@ -73,9 +73,11 @@ var prompt_label:Label
 var caller:Button
 var pocket_btn:Button
 var phone_btn:Button
+signal clock_changed
+signal agent_status_changed(summary: String, count: int)
+signal notice_posted(message: String, icon: String)
 var corner_btn:Button
 var tutorial: Tutorial
-var handset := preload("res://ui/phone.gd").new()
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
 var widgets := preload("res://ui/hud_widgets.gd").new()
 var _keycaps := {}
@@ -197,7 +199,7 @@ func shortcut_side(top := true, compact := false) -> int:
     return roundi(base * scale * shortcuts.icon_scale())
 
 
-func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false)->Button:
+func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false,selected:=false)->Button:
     var has_custom_art := Apps.uses_native_icon(app_id) and Apps.custom_icon(app_id) != null
     var bare: bool = has_custom_art and not shortcuts.appearance.custom_icon_circles
     var radius: Variant = U.R_CARD if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
@@ -209,7 +211,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
         for state in ["normal","hover","pressed","hover_pressed","disabled"]:
             b.add_theme_stylebox_override(state,clear)
         b.add_theme_stylebox_override("focus",U.focus_ring(U.R_TRACK))
-    elif app_id == "phone":
+    elif selected:
         U.style_shortcut(b,true,radius)
     else:
         _style_shortcut(b,U.FACE,radius)
@@ -241,6 +243,7 @@ func _hotkey(button: Button, words: String, icon: Control = null) -> PanelContai
 
 
 func _size_shortcut(button: Button, top := true, compact := false, bare := false) -> void:
+    if not is_instance_valid(button): return
     var side := roundi(U.control_size(shortcut_side(top,compact)))
     var picture: TextureRect = button.get_node("ShortcutIcon")
     var ink_symbol := picture.texture != null and picture.texture.has_meta(Ink.LINE_GLYPH)
@@ -404,12 +407,6 @@ func key_hint(id:String,fallback:String)->String:
 
 func refresh_keys():
     if not app.monitors.workspace or not app.monitors.workspace.keys.bindings:return
-    var phone:=key_hint("phone","Tab")
-    var chip:Control=phone_btn.get_node("Hotkey")
-    chip.visible=phone.length() in [1,2,3,4]
-    chip.get_child(0).text=phone
-    phone_btn.tooltip_text="Open your phone    "+phone
-    phone_btn.accessibility_name=phone_btn.tooltip_text
     var cap: Control = _keycaps.interact
     var words := key_hint("interact","")
     cap.visible = not words.is_empty() and words.length() <= 12
@@ -440,8 +437,6 @@ func _pocket_radius(side: int) -> Variant:
 
 func _hud():
     _left=U.row(play_top,hud_gap("phone_gap_px",U.LG))
-    phone_btn=_shortcut(play_motion.slot(_left),"phone","Tab",app.open.bind("phone"),"Open your phone")
-    phone_btn.name = "HudPhone"
     corner_btn=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.INK,"",U.HERO,0)
     corner_btn.name = "HudProject"
     _style_shortcut(corner_btn,CORNER_SURFACE,U.R_CONTROL)
@@ -607,7 +602,7 @@ func replay_tutorial() -> void:
 func reveal_hud() -> void:
     var step: int = tutorial.step if teaching() else Tutorial.Step.DONE
     _reveal(quickbar, step == Tutorial.Step.DONE)
-    _reveal(phone_btn, step in [Tutorial.Step.PHONE, Tutorial.Step.DONE])
+    if is_instance_valid(phone_btn): _reveal(phone_btn, step in [Tutorial.Step.PHONE, Tutorial.Step.DONE])
     _reveal(corner_btn, app.work_corners() != null and step in [Tutorial.Step.CORNERS, Tutorial.Step.DONE])
     var show_widgets := widgets_unlocked()
     widgets.show_card("clock", show_widgets)
@@ -640,7 +635,7 @@ func _clock():
     var weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
     var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
     date.text="%s  ·  %s %d"%[weekdays[now.weekday],months[now.month-1],now.day]
-    handset.update_clock()
+    clock_changed.emit()
 
 func _on_items(_ids,_keys):
     refresh_bar()
@@ -757,7 +752,7 @@ func agent_status(_project:String):
     else:status_text.text=line
     U.font_color(status_text,U.SUN if questions else U.PAPER)
     task_bar.tooltip_text=line
-    handset.update_tasks(line, active + unread)
+    agent_status_changed.emit(line, active + unread)
 
 func hover(id:String,near:String,mouse:Vector2):
     if not play.visible:return
@@ -792,7 +787,6 @@ func hover(id:String,near:String,mouse:Vector2):
             info.hide()
 
 func tick(dt:float):
-    handset.tick(dt)
     age+=dt
     _ticks-=dt
     if _ticks>0.:return
@@ -809,7 +803,7 @@ func tick(dt:float):
     instruction.visible=not transfer.is_empty()
 
 func toast(words:String,icon:="check"):
-    handset.notice(words, icon)
+    notice_posted.emit(words, icon)
     if is_instance_valid(toast_node):
         toast_node.free()
     toast_node=U.sheet(notices,&"hud.toast_background",U.R_GROUP,U.LG,U.MD)
@@ -930,7 +924,6 @@ func dismiss_toast() -> void:
 
 
 func wipe():
-    handset.leave()
     if _window_entry: _window_entry.kill()
     _window_entry = null
     if is_instance_valid(_leaving):
@@ -1009,6 +1002,3 @@ func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="",pictur
     U.round_btn(header,"close","Close    Esc",app.close_all,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK)).name="WindowClose"
     set_window_panel(shell)
     return content
-
-func phone():
-    handset.draw(self)

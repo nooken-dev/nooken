@@ -21,6 +21,7 @@ var default_name:="Web photo"
 var latest:=""
 var project:=""
 var _acquiring:=false
+var _active := true
 var _epoch:=0
 var _decode:Thread
 # Keep the picture here, never in the navigation trail. Only the temporary
@@ -30,8 +31,6 @@ var _hold:Dictionary={}
 func setup(controller):
     app=controller
     db=app.db
-    browser=app.modules.browser
-    app.pages.web_photo=compose
     app.screen_change.connect(_leave)
     app.get_window().focus_exited.connect(_focus_out)
 
@@ -81,7 +80,9 @@ func take(id:=-1):
     if _acquiring or saving:
         app.toast("Finishing the previous photo…","camera")
         return
-    if app.mode!="browser" or browser.empty:return
+    if not _active or app.mode!="browser":return
+    browser=app.modules.browser
+    if browser.empty:return
     project=db.active
     var tab:int=id if id>=0 else int(browser.active_tab().get("id",-1))
     var index:int=browser.compare.index(tab)
@@ -97,6 +98,7 @@ func take(id:=-1):
     if browser.side:
         browser.panel("")
         await get_tree().create_timer(.19).timeout
+    if not _active:return
     if epoch!=_epoch or not _identity(tab,page):
         _fail(epoch,"The page changed. Take another photo when you’re ready.")
         return
@@ -108,6 +110,7 @@ func take(id:=-1):
     var deadline:=Time.get_ticks_msec()+8000
     while epoch==_epoch and bytes.is_empty() and Time.get_ticks_msec()<deadline:
         await get_tree().process_frame
+        if not _active:return
         if epoch!=_epoch or not _identity(tab,page):
             _fail(epoch,"The page changed. The photo was discarded.")
             return
@@ -125,7 +128,9 @@ func take(id:=-1):
     _decode=Thread.new()
     var image:Image
     if _decode.start(_unpack.bind(bytes))==OK:
-        while _decode.is_alive():await get_tree().process_frame
+        while _decode.is_alive():
+            await get_tree().process_frame
+            if not _active:return
         image=_decode.wait_to_finish()
     else:image=_unpack(bytes)
     _decode=null
@@ -140,6 +145,7 @@ func take(id:=-1):
     _preview(image,"Page photo","Web photo")
 
 func from_local(image:Image,film:=false)->bool:
+    if not _active:return false
     if _acquiring or saving:
         app.toast("Finishing the previous photo…","camera")
         return false
@@ -309,12 +315,14 @@ func save(pin:bool):
         app.toast(result.error,"help")
         return
     saving=true
-    app.service.callbacks[int(result.id)]=[_ready_print.bind(pin,project),Callable()]
+    app.service.callbacks[int(result.id)]=[_ready_print.bind(app,pin,project,weakref(self)),Callable()]
     app.sound.cue("print")
     app.back()
 
-func _ready_print(meta:Dictionary,pin:bool,key:String):
-    saving=false
+static func _ready_print(meta: Dictionary, app, pin: bool, key: String, owner: WeakRef) -> void:
+    var editor = owner.get_ref()
+    if editor: editor.saving = false
+    var db = app.db
     if meta.has("error"):
         app.toast(meta.error,"help")
         return
@@ -323,10 +331,17 @@ func _ready_print(meta:Dictionary,pin:bool,key:String):
     if problem:
         app.toast(problem,"help")
         return
-    latest=object.id
+    if editor: editor.latest = object.id
     app.service.inventory_changed.emit()
-    if pin and db.projects.has(key):app.modules.board.pin_item(latest,key)
-    else:app.toast(db.title(latest)+"   ·   Saved to "+db.title(object.holder),"bag")
+    if pin and db.projects.has(key):app.modules.board.pin_item(object.id,key)
+    else:app.toast(db.title(object.id)+"   ·   Saved to "+db.title(object.holder),"bag")
+
+func stop() -> void:
+    _active = false
+    if _acquiring: db.native.cancel_photo()
+    app.screen_change.disconnect(_leave)
+    app.get_window().focus_exited.disconnect(_focus_out)
+
 
 func _exit_tree():
     if _decode and _decode.is_started():_decode.wait_to_finish()

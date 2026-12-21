@@ -110,6 +110,7 @@ function setupKeyboardShortcuts(){
       `data-super="${key}" aria-pressed="${prefixChoice()===key}" title="${key==='windows'?'Use the Windows logo key for Super':'Swap Windows and '+name+' across shortcuts'}"`)).join('')
     const terms=query.value.toLowerCase().replaceAll('windows key','win').replaceAll('super',shortcutPrefixNames[prefixChoice()].toLowerCase().replace('windows','win')).split(/[\s+]+/).filter(Boolean)
     match=[...desktopShortcuts.values()].filter(row=>{
+      if(!routeAvailable(row.key==='capture'?'camera':row.key))return false
       if(!routeAvailable('projects')&&(row.group==='Corners'||['projects','resume'].includes(row.key)))return false
       if(group==='Customized'?!shortcutChanges.has(row.key):group!=='All shortcuts'&&row.group!==group)return false
       const words=(row.group+' '+row.title+' '+desktopKeyLabel(row.key)).toLowerCase()

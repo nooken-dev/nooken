@@ -726,7 +726,7 @@ func now_playing(_args: Dictionary):
 
 
 func take_still() -> void:
-    if app.mode != "cinema" or not is_movie or panels.visible():
+    if app.mode != "cinema" or not app.pages.has("web_photo") or not is_movie or panels.visible():
         return
     if not ready() or not frame or _pending_seek >= .0 or _scrub >= .0 or player.get("seeking", false):
         app.toast("Wait for a frame to appear before taking a still.", "camera")
@@ -734,7 +734,7 @@ func take_still() -> void:
     # Freeze exactly the pixels driving the TV and cinema. Pausing and
     # seeking the decoder are asynchronous, so sample before requesting pause.
     var picture := frame.get_image()
-    if app.modules.web_photo.from_local(picture, true) and not waiting():
+    if true in app.plugins.call_hook(&"preview_photo", [picture, true]) and not waiting():
         pause()
 
 
@@ -749,7 +749,7 @@ func shortcut(event: InputEventKey) -> bool:
             return false
     if not device or app.mode == "photo":
         return false
-    if app.mode == "cinema" and event.ctrl_pressed and event.shift_pressed and not event.alt_pressed and event.keycode == KEY_X:
+    if app.mode == "cinema" and app.pages.has("web_photo") and event.ctrl_pressed and event.shift_pressed and not event.alt_pressed and event.keycode == KEY_X:
         take_still()
         return true
     return key(event, false)

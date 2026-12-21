@@ -55,10 +55,10 @@ func apply_config() -> void:
 
 static func path(key:String)->String:
     if key=="tidepool":return "res://assets/art/samples/Tidepool.bin"
-    return "res://audio/songs/"+key+".ogg"
+    return "res://plugins/external/phone/songs/"+key+".ogg"
 
 static func art(key:String)->Texture2D:
-    var f:="res://audio/art/"+key+".png"
+    var f:="res://plugins/external/phone/art/"+key+".png"
     return load(f) if ResourceLoader.exists(f) else null
 
 func setup(a:AudioStreamPlayer,b:AudioStreamPlayer):

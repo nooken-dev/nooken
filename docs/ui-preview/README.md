@@ -18,6 +18,8 @@ Choose **Preview Breakwater** in the [Plugins chapter](../ui-preview.html#guide-
 
 In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes, Harbor Colors, Harbor Paint, or Breakwater. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors repaints the sample through Paint. Harbor Paint updates shared colors and metrics. Breakwater also changes the interface font, symbols and layout. Try keyboard navigation to see the themed focus ring. Remove a sample from its plugin settings. Game UI stores its samples in a disposable profile.
 
+In **Plugins → Phone**, try the phone, album and radio links or open the scoped defaults. Disable Phone to remove its HUD button, shortcuts and camera tools. Re-enable it to use the same sample photos and radio selections.
+
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
 In the [tutorial](../ui-preview.html#tutorial), finish Settings to pick Codex, Claude Code or OpenCode. Try **Finish sample sign-in**, copy the example prompt and use **Run sample build** to see how the live tutorial waits for a saved cottage.
@@ -56,7 +58,7 @@ Right-click the chest on the island to open [Storage](../ui-preview.html#storage
 
 In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or Ctrl + S. **Your layouts** opens from Builder’s folder button or from the Build catalog. Rename, forget, or place a saved set. The layout library and inventory reset with the preview session.
 
-[Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `game/audio/art` in filename order at 200 × 200 pixels each.
+[Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `plugins/phone/godot/art` in filename order at 200 × 200 pixels each.
 
 ## Keep game and preview together
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb1nqa8644tqb"
-path="res://.godot/imported/postcard.png-9f6c204fa19f4c60e2ff4571a6e0c0d0.ctex"
+uid="uid://clqpyv02t87ie"
+path="res://.godot/imported/lanterns.png-25fcca9f2a58f984a778ed20c8a46206.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/postcard.png"
-dest_files=["res://.godot/imported/postcard.png-9f6c204fa19f4c60e2ff4571a6e0c0d0.ctex"]
+source_file="res://plugins/external/phone/art/lanterns.png"
+dest_files=["res://.godot/imported/lanterns.png-25fcca9f2a58f984a778ed20c8a46206.ctex"]
 
 [params]
 

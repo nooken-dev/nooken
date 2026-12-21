@@ -218,7 +218,7 @@ func _check_return(web: int) -> void:
     game.toast("Focus notification","agent")
     await pause(.22)
     check(_presenting(web) and not RenderingServer.render_loop_enabled and
-        not game.ui.toast_node.is_visible_in_tree() and game.ui.handset._notices[0].message == "Focus notification",
+        not game.ui.toast_node.is_visible_in_tree() and game.plugins.plugin("puffin.phone").handset._notices[0].message == "Focus notification",
         "Fullscreen keeps presenting and the phone receives the message")
     await pause(3.25)
     check(_presenting(web),"Exclusive presentation stays active after the message expires")

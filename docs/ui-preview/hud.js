@@ -555,7 +555,7 @@ function hudOverflowKey(key,pad){
 function islandHUD(showReference=true){
   const label=desks[values.selectedDesk]
   return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+terrainArt()+appDock(false,view==='hud'||!showReference)+hitTargets()+groundButtons()+
-    `<div class="hud-home">${tileButton('phone','Tab','home-phone')}${routeAvailable('projects')?
+    `<div class="hud-home">${routeAvailable('phone')?tileButton('phone','Tab','home-phone'):''}${routeAvailable('projects')?
       `<button class="hud-pill location" data-go="projects" ${tooltipAttr('Switch work corners · '+label+'   M\nResume this corner   Ctrl + Space')}>${icon('work')}<span>${esc(label)}</span>${icon('down')}</button>`:''}</div>
     ${showReference?`<div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>`:''}
     ${renderPluginStatus()}
@@ -734,7 +734,7 @@ const tutorialPanels={
   app_library:['Your real apps','Search here to open an app inside the game. Close All apps to try working in two windows.'],
   settings:['Make it yours','Change the look, sound and controls here. Find Replay tutorial under Controls. Close Settings to continue.']
 }
-const tourSequence=()=>tutorialLessons.filter(([id])=>id==='projects'?routeAvailable('projects'):id==='keys'?tourKeys().length:id!=='visor'||values.visorPlugin)
+const tourSequence=()=>tutorialLessons.filter(([id])=>['projects','phone'].includes(id)?routeAvailable(id):id==='keys'?tourKeys().length:id!=='visor'||values.visorPlugin)
 let tutorialStep=0,tutorialBuilding=false,tourDrag=null,tourLayout='dwindle',tourFocus=1
 const tourId=()=>tourSequence()[tutorialStep]?.[0]
 const tourPanel=()=>history.at(-1)?.view==='tutorial'

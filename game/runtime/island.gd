@@ -145,6 +145,7 @@ func _boot():
     monitors.setup(self,feeds)
     install("devices","res://ui/devices.gd")
     install("computer","res://ui/computer.gd")
+    install("ambience", "res://audio/ambience.gd")
     add_child(plugins)
     plugins.setup(self)
     if feeds.nested:install("app_library","res://desktop/app_library.gd")
@@ -167,9 +168,7 @@ func _boot():
     install("t3","res://ui/t3_desk.gd")
     install("media","res://runtime/playback.gd")
     install("browser","res://ui/browser.gd")
-    install("web_photo","res://ui/web_photo.gd")
     install("options","res://ui/options.gd")
-    install("tuner","res://ui/tuner.gd")
     install("quick_find","res://ui/quick_find.gd")
     install("crew","res://world/crew.gd")
     work_focus.setup(self)
@@ -404,8 +403,8 @@ func apply_sound_settings() -> void:
     sound.key_level=clampf(Config.preferred(db.settings,mix,"key_level",.66),0.,1.)
     sound.footsteps=clampf(Config.preferred(db.settings,mix,"footsteps",1.),0.,1.)
     if db.settings.get("typing_switches") is Dictionary:sound.switches=db.settings.typing_switches
-    sound.set_mix(Config.preferred(db.settings,mix,"effects",.73),Config.preferred(db.settings,mix,"ambience",.57),
-        Config.preferred(db.settings,mix,"music",sound.DEFAULT_MUSIC))
+    sound.set_mix(Config.preferred(db.settings,mix,"effects",.73),Config.preferred(db.settings,mix,"ambience",.57))
+    plugins.call_hook(&"sound_settings")
 
 func set_session_audio_gain(value: float) -> void:
     _session_audio_gain = value
@@ -645,7 +644,7 @@ func _input(event:InputEvent):
         if mode=="quick_find" and modules.quick_find.shortcut(event):
             consume()
             return
-        if mode=="web_photo" and modules.web_photo.shortcut(event):
+        if true in plugins.call_hook(&"early_panel_shortcut", [event]):
             consume()
             return
         if event.echo and key not in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:return
@@ -655,9 +654,6 @@ func _input(event:InputEvent):
             return
         # Windows maps AltGr text input to Ctrl+Alt, including @ and braces.
         if event.ctrl_pressed and event.alt_pressed and (event.unicode>=32 or mode=="browser"):return
-        if mode=="tuner" and modules.tuner.shortcut(event):
-            consume()
-            return
         if mode=="t3" and event.ctrl_pressed and event.shift_pressed and key==KEY_Q:
             close_all()
             consume()
@@ -775,13 +771,6 @@ func _input(event:InputEvent):
         if true in plugins.call_hook(&"island_shortcut",[event]):
             consume()
             return
-        if key==KEY_TAB:
-            # Let Godot traverse preference controls and item actions, including Shift+Tab.
-            if mode in ["settings","confirm_quit","item"] or mode in modules.pockets.INVENTORY_WINDOWS or MenuBook.OWNERS.has(mode): return
-            if mode=="phone":close_all()
-            else:open("phone",{},false)
-            consume()
-            return
         if mode=="build":
             match key:
                 KEY_B:close_all()
@@ -795,10 +784,6 @@ func _input(event:InputEvent):
                 KEY_C:builder.tint_to((builder.tint+1)%6)
                 _:return
             consume()
-        elif mode=="camera":
-            if key in [KEY_SPACE,KEY_ENTER,KEY_C]:
-                modules.options.snapshot()
-                consume()
         elif mode=="":
             match key:
                 KEY_E:use_hover()
@@ -811,6 +796,7 @@ func _input(event:InputEvent):
                     if db.hand:open("build",{"id":db.hand,"only":true})
                     elif db.objects.has(mouse_id):approach(mouse_id,open.bind("build",{"id":mouse_id}))
                 KEY_C:
+                    if not pages.has("camera"): return
                     if custom or not feeds.nested or monitors.workspace.app_keys.stock_action_enabled("camera"):
                         open("camera")
                 KEY_SPACE:
@@ -955,7 +941,7 @@ func open(page:String,params:Dictionary={},remember:=true):
     if page=="":
         close_all()
         return
-    if page not in ["build","phone"] and not pages.has(page):
+    if page != "build" and not pages.has(page):
         toast("No app registered for "+page+".","help")
         return
     if page=="build" or not remember:trail.clear()
@@ -982,8 +968,6 @@ func _navigate(page:String,params:Dictionary):
     if was and not page:_resting_cursor=get_viewport().get_mouse_position()
     if stage.editing and page!="build":
         builder.leave()
-    if was=="camera":
-        stage.free_cam=false
     if was=="storage":stage.open_case("")
     if work_focus.active and page and page not in work_focus.DESKTOP_PANELS:
         monitors.workspace.set_focus(false)
@@ -993,7 +977,7 @@ func _navigate(page:String,params:Dictionary):
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
-    stage.player_action="phone" if mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","keypad","sound_detail","connections"] else ""
+    stage.player_action="phone" if pages.has("phone") and mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","keypad","sound_detail","connections"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
@@ -1006,7 +990,6 @@ func _navigate(page:String,params:Dictionary):
     match mode:
         "":
             sound.cue("close")
-        "phone":ui.phone()
         "build":
             builder.enter(params.get("id",""),params.get("kind",""),params.get("only",false),params)
             if params.has("restore"):builder.restore(params.restore)
@@ -1064,7 +1047,7 @@ func _arrival(_message:String,glyph:String):
     var now:=Time.get_ticks_msec()
     if now-_last_arrival<1600:return
     _last_arrival=now
-    if not sound.deck.media:sound.cue("notification")
+    if not sound.media_ducked:sound.cue("notification")
     if not work_focus.active and not db.hand and not carry.dragging:stage.player.gesture("message")
 
 func toast(text:String,glyph:="check"):
@@ -1111,7 +1094,6 @@ func label_for(id:String) -> String:
     match o.kind:
         "door","gate":return "Close" if o.open else "Open"
         "display_rack":return "Arrange display"
-        "tuner":return "Tune Cove Radio"
         "debug_console":return "Use Debug Console"
         "keyboard":return "Customize keys"
         "keypad":return "Desk keys"
@@ -1268,7 +1250,7 @@ func _world_action(id:String)->WorldAction:
         "pdf","model","code","paper","sheet","mail":
             return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
         "door","gate","lamp_desk","wall_light","fan",\
-        "tuner","keyboard","keypad","debug_console",\
+        "keyboard","keypad","debug_console",\
         "cabinet","sorter","plotter",\
         "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
         "book_divider","tv","wall_cinema","radio":
@@ -1375,7 +1357,6 @@ func use(id:String,seat_slot:=0):
                 open_project(corner if db.projects.has(corner) else db.active,"t3",Desktop.options(first,id))
             else:open("computer",{"id":id})
         "display_rack":open("display",{"id":id})
-        "tuner":open("tuner",{"id":id})
         "debug_console":open("debug_console",{"id":id})
         "keyboard":open("customize",{"id":id})
         "keypad":open("keypad",{"id":id})
@@ -1570,7 +1551,7 @@ func save(automatic := false):
         windows.remember(windows.MAIN, get_window())
         windows.remember(windows.WEB, modules.browser.pip)
         windows.remember(windows.FILM, modules.media.pip_window)
-    modules.tuner.remember()
+    plugins.call_hook(&"save_preferences")
     if not stage.editing and not stage.free_cam:
         db.settings.pitch=stage.pitch
         db.settings.zoom=stage.zoom

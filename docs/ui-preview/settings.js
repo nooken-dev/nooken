@@ -73,11 +73,11 @@ const settingsPages={
     rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
     block(title('Effects')+rows(graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
       graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3))),
-  audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.map(pair=>speaker(...pair)).join('')}
+  audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.filter(([key])=>key!=='radio'||values.phonePlugin).map(pair=>speaker(...pair)).join('')}
     ${hint('Release a slider to hear a sample. Speaker buttons mute each channel.')}
     ${act('Reset volume levels','resetAudio','reload','audio-tool')}</section>`+
     set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
-    rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.'),settingsLink('tuner','Choose a station or play a song.','Cove Radio','note')),
+    rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.')),
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
     settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.'))),
   controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+
@@ -756,6 +756,8 @@ const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
 values.helloPlugin=true
 values.starChimePlugin=gameData.starChime.enabled
+values.phonePlugin=gameData.phonePlugin.enabled
+register('phone_defaults','Phone, camera & radio defaults','sliders',()=>stockPage(),'opening tab notice history camera radio station')
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',ico:'watch',device:'watch',
     summary:'Wear a watch that shows your CPU, memory, and free disk space.',reading:'CPU, memory and free space',
@@ -765,6 +767,11 @@ const plugins=[
   {id:'visor_settings',key:'visorPlugin',label:'VR Headset',ico:'visor',device:'visor',
     summary:'Wear the headset to see, use, and arrange live app screens on the island.',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
+  {id:'phone_settings',key:'phonePlugin',label:gameData.phonePlugin.name,ico:'phone',
+    pages:['phone','camera','album','web_photo','tuner','phone_defaults'],
+    summary:gameData.phonePlugin.description,version:gameData.phonePlugin.version,
+    options:()=>card('Phone tools',rows(to('phone','Open phone','phone'),to('album','Photo album','photos'),to('tuner','Cove Radio','note')))+
+      actions(to('phone_defaults','Phone, camera & radio defaults','sliders'))},
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',ico:'snapmaker_u1',device:'printer_camera',
     pages:['device_detail','device_preview','printer_camera','model','toolpath'],
     summary:'See live print status in the HUD, inspect mesh files, and preview G-code toolpaths.',reading:'Pair a printer',

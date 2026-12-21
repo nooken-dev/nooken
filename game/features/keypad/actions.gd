@@ -270,7 +270,8 @@ func _open_item(item: Dictionary) -> void:
             app.open("item", params)
         return
     match item.kind:
-        "tuner": app.open("tuner", params)
+        "tuner":
+            if app.pages.has("tuner"): app.open("tuner", params)
         "board": app.open("board", params)
         "computer": app.open("computer", params)
         "plotter", "sorter", "nas", "toolbox": app.open("machine", params)

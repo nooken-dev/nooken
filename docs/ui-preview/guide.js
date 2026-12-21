@@ -272,6 +272,8 @@ function pluginGuide(){
     hint('To use the game’s live controls, open Game UI and choose Settings → Integrations → Plugins → Install from ZIP. Select Breakwater, review its permissions, then enable it in Plugins.')
   return breakwater+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
+    text('Phone','Enable the Phone plugin to use the handset, camera, photo album and Cove Radio. Its defaults include the opening tab and recent updates. Open Sound in Settings for island and mixer levels.',
+      actions(to('phone_settings','Phone settings','phone')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. With Star Chime enabled, draw a five-point star in one stroke and release to hear it. Add-ons can request access to the completed pointer stroke and play a sound effect.',
       actions(to('star_chime_settings','Star Chime settings','spark')))+
     text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Breakwater also supplies fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its recipe change the border. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+

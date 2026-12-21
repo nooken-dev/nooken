@@ -1,15 +1,15 @@
 extends Node
 const U=preload("res://ui/paint.gd")
+const DEFAULT_VOLUME := .42
+const SOURCE_ID := "island-radio"
 const Config=preload("res://config/game_config.gd")
-const Deck=preload("res://audio/deck.gd")
-const Sleeve=preload("res://audio/sleeve.gd")
-const DESKS=["t3","browser","web_photo","codex","chats","chat_preview","models","message_content","codex_tasks","codex_files","review_patch","board","reader","table","drawer","document_link","rename_chat"]
-const SHEETS=["quick_find","projects","corner_form","corner_sites","confirm_quit","help","item","send_to","rename","search","organize","shelve","archive"]
+const Deck=preload("res://plugins/external/phone/deck.gd")
+const Sleeve=preload("res://plugins/external/phone/sleeve.gd")
 var app
 var db
 var ui
 var sound
-var deck:Deck
+var deck := Deck.new()
 var phone_track:Label
 var phone_state:Label
 var phone_toggle:Button
@@ -35,29 +35,20 @@ var pending:={}
 var _last_art:=""
 var _last_status:=""
 var _frame:=.0
-var _next_scan:=.0
 var _check_save:=.0
 var _drag:=false
+var _active := true
+var _play_at_work := false
 var _things:Dictionary={}
 var _lit:StandardMaterial3D
 var _dark:StandardMaterial3D
-var _last_zone:=""
-var _wind_timer:=0.
-var _close_shrub:=false
-var _pond_range:=Vector2(1.4,5.)
-var _chime_range:=Vector2(1.,7.)
-var _water_range:=Vector2(.85,2.95)
-var _shrub_distance:=1.04
-var _scan_interval:=.085
-var _desk_scan_interval:=.24
 
 func setup(game):
     app=game
     ui=app.ui
     db=game.db
     sound=app.sound
-    deck=sound.deck
-    app.pages.tuner=present
+    setup_playback()
     _lit=StandardMaterial3D.new()
     _lit.albedo_color=Color("aaffcd")
     _lit.emission_enabled=true
@@ -69,32 +60,30 @@ func setup(game):
     deck.paused=_paused_preference()
     if not db.settings.get("radio_corners") is Dictionary:db.settings.radio_corners={}
     _listen(db.active)
+    _focus_changed()
     db.corner_changed.connect(_follow)
-    game.tick.connect(_tick)
     game.stage.regenerated.connect(_refresh_places)
     db.changed.connect(_edited)
     _refresh_places()
     app.screen_change.connect(_change)
-    if app.feeds.nested:app.monitors.mode_changed.connect(_focus_changed)
     app.applied_settings.connect(_environment)
-    _apply_spatial_config()
-    Config.watch(self,["audio.spatial"],_apply_spatial_config)
     Config.watch(self,["audio.radio","preferences.sound","profile"],_apply_radio_config)
 
-func _apply_spatial_config() -> void:
-    _pond_range=_hearing_range("pond_range_m",Vector2(1.4,5.))
-    _chime_range=_hearing_range("chime_range_m",Vector2(1.,7.))
-    _water_range=_hearing_range("water_range_m",Vector2(.85,2.95))
-    _shrub_distance=Config.number("audio.spatial","foliage_rustle_distance_m",1.04,0.,4.)
-    _scan_interval=Config.number("audio.spatial","island_scan_seconds",.085,.04,1.)
-    _desk_scan_interval=Config.number("audio.spatial","workspace_scan_seconds",.24,.04,2.)
-    _next_scan=.0
-
-func _hearing_range(key: String, fallback: Vector2) -> Vector2:
-    var distance:=Config.vector2("audio.spatial",key,fallback).clamp(Vector2.ZERO,Vector2(10,10))
-    return Vector2(minf(distance.x,maxf(0.,distance.y-.01)),maxf(distance.y,.01))
+func setup_playback() -> void:
+    var players: Array[AudioStreamPlayer] = []
+    for voice in ["DeckA", "DeckB"]:
+        var player := AudioStreamPlayer.new()
+        player.name = voice
+        player.volume_db = -80.
+        add_child(player)
+        players.append(player)
+    deck.setup(players[0], players[1])
+    deck.apply_config()
+    sync_volume()
 
 func _apply_radio_config() -> void:
+    deck.apply_config()
+    sync_volume()
     deck.paused=_paused_preference()
     if _station_preference(db.active)!=deck.channel:
         _listen(db.active)
@@ -132,90 +121,44 @@ func _edited(ids:Array,_tiles:Array):
     if ids:_refresh_places.call_deferred()
 
 func _refresh_places():
-    if not is_instance_valid(app) or not is_instance_valid(app.stage):return
+    if not _active: return
     _things.clear()
     for id in app.stage.nodes:
-        var k=db.objects.get(id,{}).get("kind","")
-        if k in ["tuner","koi_pond","rose_arch","bush","hedge"]:
-            _things[id]=k
-    _next_scan=.0
+        if db.objects.get(id, {}).get("kind") == "tuner":
+            var led: MeshInstance3D = app.stage.nodes[id].get_node_or_null("Indicator")
+            if led: _things[id] = led
+    _update_indicators()
 
-func _mix_places():
-    var point:Vector3=app.stage.player.global_position
-    var stream:=float(sound._coast)*.8
-    var motor:=0.
-    var garden:=0.
-    # Blend bearings when several sources are nearby. The loudest source
-    # controls gain, so filling a room with gadgets cannot add gain forever.
-    var right:Vector3=app.stage.camera.global_basis.x
-    var shore:=Vector3(signf(point.x)*maxf(0.,absf(point.x)-15.),0.,signf(point.z)*maxf(0.,absf(point.z)-11.))
-    var weight:=Vector3(stream*stream,0.,0.)
-    var side:=Vector3(.42*weight.x*right.dot(shore.normalized()),0.,0.)
-    for source: Vector3 in app.plugins.call_hook(&"mechanical_ambience",[point,right]):
-        motor=maxf(motor,source.x)
-        weight.y+=source.y
-        side.y+=source.z
-    var shrub:=false
-    var audible:=not deck.quiet() and deck.ready()
-    for id in _things:
-        var node=app.stage.nodes.get(id)
-        if not is_instance_valid(node) or not node.is_inside_tree():continue
-        var offset:Vector3=node.global_position-point
-        var d:=offset.length()
-        var bearing:=.63*offset.dot(right)/maxf(1.25,d)
-        match _things[id]:
-            "koi_pond":
-                var level=1.-smoothstep(_pond_range.x,_pond_range.y,d)
-                stream=maxf(stream,level)
-                weight.x+=level*level
-                side.x+=bearing*level*level
-            "rose_arch":
-                var level=1.-smoothstep(_chime_range.x,_chime_range.y,d)
-                garden=maxf(garden,level)
-                weight.z+=level*level
-                side.z+=bearing*level*level
-            "bush","hedge":
-                if d<_shrub_distance:shrub=true
-            "tuner":
-                var led:MeshInstance3D=node.get_node_or_null("Indicator")
-                if led:
-                    var mat:=_lit if audible else _dark
-                    if led.material_override!=mat:led.material_override=mat
-    if db.outdoors(db.area):
-        var grid:Vector2i=Vector2i(floori(point.x),floori(point.z))
-        var radius:=floori(_water_range.y)
-        for x in range(grid.x-radius,grid.x+radius+1):
-            for z in range(grid.y-radius,grid.y+radius+1):
-                if db.tiles.get("%s:%d:%d"%[db.area,x,z],{}).get("kind","")=="water":
-                    var delta=Vector3(x+.5,point.y,z+.5)-point
-                    var level=.72*(1.-smoothstep(_water_range.x,_water_range.y,delta.length()))
-                    stream=maxf(stream,level)
-                    weight.x+=level*level
-                    side.x+=.57*right.dot(delta)/maxf(1.25,delta.length())*level*level
-    if shrub and not _close_shrub and _wind_timer<=0. and app.mode=="":
-        sound.cue("brush")
-        _wind_timer=2.65
-    _close_shrub=shrub
-    sound.set_places(stream,motor,garden,side/weight.max(Vector3.ONE*.001))
 
-# Sheets opened from a desk inherit the mix of the app underneath them.
-# Opening the same sheet from the island should leave the music alone.
+func _update_indicators() -> void:
+    var material := _lit if not deck.quiet() and deck.ready() else _dark
+    for led in _things.values():
+        if is_instance_valid(led) and led.material_override != material:
+            led.material_override = material
+
+
 func _focus_changed():
-    sound.set_focus(_working(app.mode),_allow())
+    _play_at_work = _allow()
+    deck.desk = sound.working and not _play_at_work
 
-func _working(now:String)->bool:
-    if app.feeds.nested:
-        if app.monitors.mode==app.monitors.Mode.USE or app.args.has("return_window"):return true
-        if now=="window_name" and app.trail and app.trail.back()[1].has("return_window"):return true
-    var i:int=app.trail.size()
-    while i and now in SHEETS:
-        i-=1
-        now=app.trail[i][0]
-    return now in DESKS
+
+func stop() -> void:
+    _active = false
+    set_process(false)
+    for player: AudioStreamPlayer in get_children():
+        player.stop()
+        player.stream = null
+    deck.close()
+    deck.paused = true
+    _update_indicators()
+
+
+func _exit_tree() -> void:
+    deck.close()
+
 
 func _change(_was:String,now:String):
     if _was=="tuner":_drag=false
-    sound.set_focus(_working(now),_allow())
     if now in ["tuner","phone"]:
         _last_status=""
         _last_art=""
@@ -252,7 +195,7 @@ func _follow(previous:String,next:String):
     if _separate(previous) or _separate(next):
         _remember(previous)
         _listen(next)
-    sound.set_focus(_working(app.mode),_allow())
+    _focus_changed()
 
 func _personal():
     var key:String=db.active
@@ -309,22 +252,40 @@ func _remember(key:String):
         save.song=deck.current
         save.song_at=deck.position
 
-func _tick(dt):
+func _process(dt: float) -> void:
+    deck.media = sound.media_ducked
+    deck.desk = sound.working and not _play_at_work
+    deck.tick(dt)
+    deck.mood = _mood()
+    _update_indicators()
     if _check_save>0.:
         _check_save-=dt
         if _check_save<=0.:db.remember()
     if app.work_focus.active:return
-    _next_scan-=dt
-    _wind_timer-=dt
-    if _next_scan<=0.:
-        _next_scan=_desk_scan_interval if sound.working else _scan_interval
-        deck.mood=_mood()
-        _mix_places()
     if app.mode not in ["phone","tuner"]:return
     _frame-=dt
     if _frame>0.:return
     _frame=.10
     _sync()
+
+func sound_source(items: Dictionary) -> void:
+    var audio = app.monitors.workspace.dock.audio
+    if deck.ready() and (not deck.quiet() or (audio._open() and deck.paused and audio.sources.has(SOURCE_ID))):
+        items[SOURCE_ID] = {"name": "Cove Radio", "title": Deck.TRACKS[deck.current][0], "icon": "radio",
+            "playing": not deck.quiet(), "muted": false, "can_pause": true, "id": deck.current}
+
+
+func open_source(token: String, _item: Dictionary) -> bool:
+    if token != SOURCE_ID: return false
+    app.open("tuner")
+    return true
+
+
+func act_on_source(token: String, item: Dictionary, action: String) -> bool:
+    if token != SOURCE_ID: return false
+    if deck.current == item.id and action in ["play", "pause"]: _toggle()
+    return true
+
 
 func _track()->Array:
     return Deck.TRACKS.get(deck.current,["Cove Radio","Tuning…"])
@@ -382,8 +343,8 @@ func _unmute():
     if not Config.prefers_file("audio.radio","radio_paused"):db.settings.radio_paused=false
     deck.paused=_paused_preference()
     if not deck.volume:
-        var volume:=Config.number("preferences.sound","music",sound.DEFAULT_MUSIC,0.,1.)
-        _volume(roundf((volume if volume > .0 else sound.DEFAULT_MUSIC)*100.))
+        var volume:=Config.number("preferences.sound","music",DEFAULT_VOLUME,0.,1.)
+        _volume(roundf((volume if volume > .0 else DEFAULT_VOLUME)*100.))
 
 func _toggle():
     if Config.prefers_file("audio.radio","radio_paused"):return
@@ -420,12 +381,13 @@ func _step(amount:int):
 func _volume(value:float):
     if Config.prefers_file("preferences.sound","music"):return
     db.settings.music=value*.01
-    if app.has_method("apply_sound_settings"):
-        app.apply_sound_settings()
-    else:
-        sound.set_mix(Config.preferred(db.settings,"preferences.sound","effects",.73),Config.preferred(db.settings,"preferences.sound","ambience",.57),Config.preferred(db.settings,"preferences.sound","music",.42))
-    _sync_volume()
+    sync_volume()
     _keep()
+
+func sync_volume() -> void:
+    deck.volume = clampf(Config.preferred(db.settings, "preferences.sound", "music", DEFAULT_VOLUME), 0., 1.)
+    _sync_volume()
+    _last_status = ""
 
 func _sync_volume() -> void:
     if is_instance_valid(level):
@@ -709,10 +671,12 @@ func _copy(kind:String):
         return
     pending[id]=true
     _update_prints()
-    app.service.request("import",{"path":path},_delivered.bind(path,id,audio))
+    app.service.request("import",{"path":path},_delivered.bind(app, path, id, audio, weakref(self)))
 
-func _delivered(result:Dictionary,path:String,id:String,audio:bool):
-    pending.erase(id)
+static func _delivered(result: Dictionary, app, path: String, id: String, audio: bool, owner: WeakRef) -> void:
+    var tuner = owner.get_ref()
+    if tuner: tuner.pending.erase(id)
+    var db = app.db
     DirAccess.remove_absolute(path)
     DirAccess.remove_absolute(path.get_base_dir())
     if result.has("error"):
@@ -727,7 +691,7 @@ func _delivered(result:Dictionary,path:String,id:String,audio:bool):
         app.toast(problem,"help")
         return
     app.service.inventory_changed.emit()
-    sound.cue("disc" if audio else "print")
+    app.sound.cue("disc" if audio else "print")
     app.toast(item.filename+"   ·   "+db.title(item.holder),"bag")
-    if app.mode=="tuner":_update_prints()
+    if tuner and app.mode == "tuner": tuner._update_prints()
 

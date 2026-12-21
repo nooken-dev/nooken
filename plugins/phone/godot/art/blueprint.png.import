@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clqpyv02t87ie"
-path="res://.godot/imported/lanterns.png-5a7fdd38320216fcd6ea20f1b04153c7.ctex"
+uid="uid://d3cr443h6arb6"
+path="res://.godot/imported/blueprint.png-0f654d9086256f2877abcd14776c7288.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/lanterns.png"
-dest_files=["res://.godot/imported/lanterns.png-5a7fdd38320216fcd6ea20f1b04153c7.ctex"]
+source_file="res://plugins/external/phone/art/blueprint.png"
+dest_files=["res://.godot/imported/blueprint.png-0f654d9086256f2877abcd14776c7288.ctex"]
 
 [params]
 

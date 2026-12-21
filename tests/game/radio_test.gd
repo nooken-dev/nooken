@@ -1,5 +1,5 @@
 extends "res://qa/ui_test.gd"
-const Deck=preload("res://audio/deck.gd")
+const Deck=preload("res://plugins/external/phone/deck.gd")
 var radio
 var music
 var suffix:=""
@@ -33,8 +33,8 @@ func exercise():
         return
     await boot(path)
     suffix="_small" if root.size.x<1200 else ""
-    radio=game.modules.tuner
-    music=game.sound.deck
+    radio=game.plugins.plugin("puffin.phone").radio
+    music=game.plugins.plugin("puffin.phone").radio.deck
     record=radio._item_id("low_tide","record")
     poster=radio._item_id("low_tide","art")
     if restore:

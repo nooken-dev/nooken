@@ -72,6 +72,7 @@ function refreshPhoneNotices(){
   }
 }
 function addPhoneNotice(message,symbol){
+  if(!values.phonePlugin)return
   const now=Date.now(),last=recentNotices[0]
   if(last?.message===message&&now-last.time<appliedStock('ui.phone.duplicate_notice_ms'))return
   const limit=appliedStock('ui.phone.notice_limit')
@@ -1077,7 +1078,7 @@ function buildArt(id){
 function buildEntries(group){
   if(group==='Pins')return [...buildPins].filter(id=>values.christmas||catalog.find(piece=>piece[0]===id)?.[2]!=='Christmas')
   const extra=Object.keys(extraPieces).filter(id=>group==='Find'||extraPieces[id][2].includes(group))
-  const regular=catalog.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]).map(([id])=>id)
+  const regular=catalog.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]&&(id!=='tuner'||routeAvailable('tuner'))).map(([id])=>id)
   return [...(group==='Sets'||group==='Find'?[...savedLayouts.keys()]:[]),...extra,...regular]
 }
 function buildTile(id){
@@ -1541,7 +1542,7 @@ let radioPosition=0
 const radioCopies=new Map([['tidepool:record','disc']])
 const radioPersonal=new Map(),radioWork=new Set()
 let radioDesk=0,radioShared=null
-const audible=()=>values.playing&&values.radio>0
+const audible=()=>values.phonePlugin&&values.playing&&values.radio>0
 const radioTuning=()=>({channel:values.channel,track:values.track,position:radioPosition})
 function loadRadioTuning(state){
   values.channel=state.channel

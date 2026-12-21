@@ -4,7 +4,6 @@ const U := preload("res://ui/paint.gd")
 const Book := preload("res://ui/menu_book.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Config := U.Config
-const AudioSources := preload("res://desktop/sound_sources.gd")
 const TABS := {"controls":"Controls", "island":"Island", "updates":"Updates"}
 const TOOLS := [
     ["Pockets","bag","bag"], ["Camera","camera","camera"],
@@ -18,6 +17,7 @@ const RADIOS := {"wifi":"Wi-Fi","bluetooth":"Bluetooth"}
 
 var ui
 var app
+var radio
 var _frame: Book
 var _scroll: ScrollContainer
 var _time: Label
@@ -44,9 +44,7 @@ var _volume := preload("res://ui/settings/controls.gd").new()
 var _native_volume := false
 
 
-func draw(hud):
-    ui = hud
-    app = ui.app
+func draw(_args: Dictionary) -> void:
     _frame = Book.new()
     _frame.name = "IslandPhone"
     _fit()
@@ -198,7 +196,7 @@ func _controls():
         _local_sound.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
         U.stretch(_local_sound)
         _local_pause = U.round_btn(sound_row, "pause", "Pause island player", app.modules.media.pause, U.TOOL, U.PINE, U.WHITE)
-    app.modules.tuner.phone_strip(_page)
+    radio.phone_strip(_page)
     var bottom := U.row(_page, U.SM)
     _shortcut(bottom, "Game settings", "settings", app.open.bind("settings"), U.ACTION).name = "PhoneSettings"
     if options.system.supported():
@@ -246,7 +244,7 @@ func _refresh_media():
     if app.feeds.nested:
         var audio = app.monitors.workspace.dock.audio
         var sources: Dictionary = audio.sources.duplicate()
-        sources.erase(AudioSources.RADIO)
+        sources.erase(radio.SOURCE_ID)
         if sources == _sounds: return
         _media.visible = not sources.is_empty()
         for token: String in _sound_rows.keys():

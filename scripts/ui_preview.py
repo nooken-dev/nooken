@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "game"
+PHONE = ROOT / "plugins/phone"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
 SCRIPTS = ("island", "settings", "screens", "gameplay-collections", "work-apps", "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "launcher", "keyboard-shortcuts", "native-desktop", "performance", "guide", "hud")
@@ -208,7 +209,7 @@ def asset(path):
 
 
 def track_seconds(key):
-    path = ISLAND / ("assets/art/samples/Tidepool.bin" if key == "tidepool" else f"audio/songs/{key}.ogg")
+    path = ISLAND / "assets/art/samples/Tidepool.bin" if key == "tidepool" else PHONE / f"godot/songs/{key}.ogg"
     data = path.read_bytes()
     # Vorbis's identification header carries the rate; the final Ogg page
     # stores the end position in samples. Only the resulting duration is bundled.
@@ -485,7 +486,7 @@ def game_sources():
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "snapmaker", "tailscale"):
+    for name in ("christmas", "phone", "snapmaker", "tailscale"):
         yield from sorted((ROOT / "plugins" / name / "godot").rglob("*.gd"))
 
 
@@ -533,7 +534,8 @@ def game_data(stock):
     rules = source(ISLAND / "world/character_rules.gd")
     characters = gd_literal(rules, "CHARACTERS")
     catalog = json.loads(source(ROOT / "platform/bridge/catalog.json"))
-    radio = source(ISLAND / "audio/deck.gd")
+    radio = source(PHONE / "godot/deck.gd")
+    phone = source(PHONE / "godot/plugin.gd")
     building = source(ISLAND / "ui/catalog.gd")
     plans = source(ISLAND / "runtime/project_home.gd")
     tracks = [[key, *track, track_seconds(key)] for key, track in gd_literal(radio, "TRACKS").items()]
@@ -566,8 +568,9 @@ def game_data(stock):
     desktop_keys = source(ISLAND / "desktop/keybindings.gd")
     desktop_dock = source(ISLAND / "desktop/window_dock.gd")
     dialog_opacity = {name: float(re.search(r"\bui\.dim\((0?\.\d+)\)", source(ISLAND / f"ui/{script}.gd"))[1])
-                      for name, script in (("tuner", "tuner"), ("board", "board"), ("keypad", "keypad"),
+                      for name, script in (("board", "board"), ("keypad", "keypad"),
                                            ("drawer", "project_drawer"), ("confirm_quit", "options"))}
+    dialog_opacity["tuner"] = float(re.search(r"\bui\.dim\((0?\.\d+)\)", source(PHONE / "godot/tuner.gd"))[1])
     dialog_opacity["keypad_edit"] = dialog_opacity["keypad"]
     find_index = source(ISLAND / "runtime/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
@@ -660,7 +663,8 @@ def game_data(stock):
             "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(find_index, "ACTIONS"),
             "windowNameSize": window_name_size,
             "chunk": gd_literal(launcher, "CHUNK"),
-            "filters": gd_literal(find_index, "WORK_FILTERS"), "tools": gd_literal(find_index, "TOOLS"),
+            "filters": gd_literal(find_index, "WORK_FILTERS"),
+            "tools": gd_literal(find_index, "TOOLS") + gd_literal(phone, "FIND_TOOLS"),
             "halfLife": game_settings["desktop"]["launcher"]["usage_half_life_days"],
             "apps": gd_literal(apps, "SHORTCUTS"), "terms": gd_literal(apps, "TERMS"),
             "badges": gd_literal(source(ISLAND / "ui/hud.gd"), "APP_BADGES"),
@@ -717,6 +721,10 @@ def game_data(stock):
         "watchDefaultMetrics": preferences["watch"]["hud_metrics"],
         "shortcuts": preferences["hud_shortcuts"], "animation": preferences["hud_animation"],
         "hudControlSymbols": gd_literal(source(ISLAND / "ui/hud_shortcut_catalog.gd"), "CONTROL_SYMBOLS"),
+        "phonePlugin": {
+            **json.loads(source(PHONE / "manifest.json")),
+            "enabled": game_settings["plugins"]["phone_enabled"],
+        },
         "workCornersEnabled": game_settings["plugins"]["work_corners_enabled"],
         "starChime": {
             **gd_literal(source(ISLAND / "plugins/bundled/star_chime.gd"), "MANIFEST", ("ID",)),

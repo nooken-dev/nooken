@@ -334,6 +334,7 @@ func outfits() -> void:
 
 
 func camera_mode() -> void:
+    var camera = game.plugins.plugin("puffin.phone").camera
     var stage = game.stage
     var original := Vector3(stage.orbit, stage.zoom, stage.pitch)
     game.save()
@@ -353,7 +354,7 @@ func camera_mode() -> void:
     check(absf(stage.camera.h_offset) > .2 and absf(stage.camera.v_offset) > .16, "Drag on the camera plane")
     await drag(area * .5, Vector2(92, -70), MOUSE_BUTTON_RIGHT)
     check(absf(stage.orbit - original.x) > .15 and stage.pitch < original.z, "Right drag for orbit and tilt")
-    check(is_equal_approx(stage.zoom, opts.photo.LENSES[2]), "Choose a camera lens")
+    check(is_equal_approx(stage.zoom, camera.LENSES[2]), "Choose a camera lens")
     await capture("framed")
     game.save()
     var prefs: Dictionary = db.prefs("settings")
@@ -367,8 +368,8 @@ func camera_mode() -> void:
     var count: int = db.inside("bag").size()
     await press("Shutter")
     await _photo_arrives(count)
-    check(not opts.photo.saving and game.ui.visible and game.ui.notices.visible and FileAccess.file_exists(opts.photo.last_file), "PNG saved, camera controls and notices restored")
-    var saved := Image.load_from_file(opts.photo.last_file)
+    check(not camera.saving and game.ui.visible and game.ui.notices.visible and FileAccess.file_exists(camera.last_file), "PNG saved, camera controls and notices restored")
+    var saved := Image.load_from_file(camera.last_file)
     if saved:
         check(saved.get_size() == root.size, "Capture full physical window resolution")
         var point := Vector2i(Vector2(145, 175) * Vector2(root.size) / area)
@@ -380,15 +381,15 @@ func camera_mode() -> void:
     patch.free()
     var found := false
     for item in db.inside("bag"):
-        if item.get("filename", "") == opts.photo.last_file.get_file():
+        if item.get("filename", "") == camera.last_file.get_file():
             found = item.kind == "photo" and FileAccess.file_exists(db.image_path(item))
     check(found, "Rust import creates a real photo prop and thumbnail")
-    var first: String = opts.photo.last_file
+    var first: String = camera.last_file
     await keyboard(KEY_SPACE)
     await keyboard(KEY_ESCAPE)
     check(game.mode == "" and not stage.free_cam, "Close camera before the second file finishes")
     await _photo_arrives(count + 1)
-    check(first != opts.photo.last_file and db.inside("bag").size() == count + 2, "Keep both shots with distinct names")
+    check(first != camera.last_file and db.inside("bag").size() == count + 2, "Keep both shots with distinct names")
     check(Vector3(stage.orbit, stage.zoom, stage.pitch).is_equal_approx(original) and stage.camera.h_offset == 0. and stage.camera.v_offset == 0., "Restore the original play camera")
     check(stage.player.visible and stage.player_action == "", "Clear the pose on exit")
     game.open("album")
@@ -447,7 +448,7 @@ func restored() -> void:
     check(actor.style == 2 and actor.hair == 7 and actor.hat == 3 and actor.skin == 5, "Relaunch restores the selected appearance")
     check(actor.get_accessory(&"puffin.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")
-    check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.sound._music > .1, "Relaunch restores audio and graphics choices")
+    check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.plugins.plugin("puffin.phone").radio.deck.volume > .1, "Relaunch restores audio and graphics choices")
     if game.stage.light.cinematic_supported:
         check(not db.settings.get("cinematic",true), "Relaunch restores the cinematic effects choice")
     var count := 0

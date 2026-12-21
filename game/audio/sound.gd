@@ -2,9 +2,7 @@ extends Node
 ## Local mix for the island. Volume inputs are linear (0 = silent, 1 = authored
 ## level). Directional layers use private buses scoped to this island.
 
-const DEFAULT_MUSIC := .42
 const Config := preload("res://config/game_config.gd")
-const Deck := preload("res://audio/deck.gd")
 const RECORD_PATH := "res://audio/tidepool.ogg"
 const _LAYERS := [
 	preload("res://audio/meadow.ogg"),
@@ -66,7 +64,7 @@ var _key_gap:=0.
 var _greet_gap:=0.
 
 const CHIMES:=preload("res://audio/foley/chimes.ogg")
-var deck:=Deck.new()
+var media_ducked := false
 var placement:=preload("res://audio/position.gd").new()
 var near_water:=0.
 var near_motor:=0.
@@ -91,7 +89,6 @@ var _coast := .0
 var _night := .0
 var _effects := .78
 var _ambience := .65
-var _music := .0
 var _max_pan := .65
 var _pause_for_media := true
 var _browser_hold := 3.25
@@ -140,13 +137,11 @@ func setup() -> void:
 	_bird = _new_player("Birdsong")
 	_accent = _new_player("Windchimes")
 	placement.connect_sources([_loops[3],_loops[4],_accent])
-	deck.setup(_new_player("DeckA"),_new_player("DeckB"))
-	set_mix(_effects, _ambience, _music)
-	Config.watch(self, ["audio.radio", "audio.ducking", "audio.ambience", "audio.effects", "audio.spatial"], _apply_config)
+	set_mix(_effects, _ambience)
+	Config.watch(self, ["audio.ducking", "audio.ambience", "audio.effects", "audio.spatial"], _apply_config)
 
 
 func _apply_config() -> void:
-	deck.apply_config()
 	_max_pan = Config.number("audio.spatial", "max_pan", .65, 0., 1.)
 	placement.response_rate = Config.number("audio.spatial", "pan_response", 10., .1, 40.)
 	_pause_for_media = Config.flag("audio.ducking", "pause_for_media", true)
@@ -174,10 +169,10 @@ func _apply_config() -> void:
 	_greet_interval = Config.number("audio.effects", "greeting_min_interval_seconds", 1.05, 0., 10.)
 	placement.target = placement.target.clampf(-_max_pan, _max_pan)
 	if not _pause_for_media:
-		deck.media = false
+		media_ducked = false
 		_hang = 0.
 	elif web_audio or file_audio:
-		deck.media = true
+		media_ducked = true
 		_hang = _browser_hold if web_audio else _recording_hold
 	_rebalance()
 
@@ -190,11 +185,9 @@ func _new_player(label: String) -> AudioStreamPlayer:
 	return player
 
 
-func set_mix(effects: float, ambience: float, music: float) -> void:
+func set_mix(effects: float, ambience: float) -> void:
 	_effects = clampf(effects, .0, 1.)
 	_ambience = clampf(ambience, .0, 1.)
-	_music = clampf(music, .0, 1.)
-	deck.volume = _music
 	for player in _voices:
 		_apply_volume(player)
 	_rebalance()
@@ -219,19 +212,17 @@ func set_places(water:float, motor:float, garden:float, side:=Vector3.ZERO):
 	near_water=clampf(water,0.,1.)
 	near_motor=clampf(motor,0.,1.)
 	_max_garden=clampf(garden,0.,1.)
-	if _max_garden>.15 and _chime_in<=0. and not working and not deck.media:
+	if _max_garden>.15 and _chime_in<=0. and not working and not media_ducked:
 		_chime_in=_rng.randf_range(_chime_interval.x,_chime_interval.y)
 		_accent.pitch_scale=_rng.randf_range(.82,1.05)
 		_accent.stream=CHIMES
 		if _ambience>.01:_accent.play()
 	_rebalance()
 
-func set_focus(at_work:bool,allow_music:bool):
-	var rest=at_work and not allow_music
-	if at_work!=working or rest!=deck.desk:
-		working=at_work
-		deck.desk=rest
-		_rebalance()
+func set_focus(at_work: bool) -> void:
+	if working == at_work: return
+	working = at_work
+	_rebalance()
 
 func set_playback(source:String,on:bool):
 	if source=="browser":web_audio=on
@@ -240,12 +231,12 @@ func set_playback(source:String,on:bool):
 		# Browser output detection can drop during a pause in speech. Keep
 		# both the island and the most recent playhead quiet across that gap.
 		_hang=_browser_hold if web_audio else _recording_hold
-		if not deck.media:
-			deck.media=true
+		if not media_ducked:
+			media_ducked=true
 			_rebalance()
 
 func ambience_scale()->float:
-	if deck.media:return _media_scale
+	if media_ducked:return _media_scale
 	return _work_scale if working else 1.
 
 func inserted(kind:String)->void:
@@ -273,15 +264,14 @@ func _rebalance() -> void:
 func _process(delta: float) -> void:
 	if _loops.is_empty():
 		return
-	if not web_audio and not file_audio and deck.media:
+	if not web_audio and not file_audio and media_ducked:
 		_hang-=delta
 		if _hang<=0.:
-			deck.media=false
+			media_ducked=false
 			_rebalance()
-	deck.tick(delta)
 	placement.blend(delta)
 	_chime_in=maxf(0.,_chime_in-delta)
-	var fade := 1. - exp(-(_duck_blend if deck.media else _ambience_blend) * delta)
+	var fade := 1. - exp(-(_duck_blend if media_ducked else _ambience_blend) * delta)
 	for i in _loops.size():
 		var level := lerpf(_gains[i], _targets[i], fade)
 		var track := _loops[i]
@@ -307,7 +297,7 @@ func _process(delta: float) -> void:
 
 func _sing() -> void:
 	_bird_delay = _rng.randf_range(_bird_interval.x, _bird_interval.y)
-	if working or deck.media or _night >= _bird_night_cutoff or _ambience <= .001 or _bird.playing:
+	if working or media_ducked or _night >= _bird_night_cutoff or _ambience <= .001 or _bird.playing:
 		return
 	# The third call is a distant gull and belongs by the sea.
 	_bird_sample = (_bird_sample + _rng.randi_range(1, _BIRDS.size() - 1)) % _BIRDS.size()
@@ -327,8 +317,6 @@ func preview_level(channel: String) -> void:
 		"master": _play(_FX.click,1.,1.,"preview_master")
 		"effects": cue("click")
 		"ambience": _play(_BIRDS[0],1.,1.,"preview_ambience")
-		"music":
-			if deck.quiet(): _play(_FX.success,1.,1.,"preview_music")
 
 
 func cue(kind: String) -> void:
@@ -381,7 +369,7 @@ func step(surface: String, speed:=2.8) -> void:
 
 
 func greet(visitor:String):
-	if visitor not in GREETINGS or _effects<=.001 or _greet_gap>0. or deck.media:return
+	if visitor not in GREETINGS or _effects<=.001 or _greet_gap>0. or media_ducked:return
 	_greet_gap=_greet_interval
 	_play(_take(visitor),_rng.randf_range(.961,1.046),.83)
 
@@ -391,7 +379,7 @@ func typing_enabled(corner:String)->bool:
 
 
 func keystroke(corner:String):
-	if _key_gap>0. or deck.media or not typing_enabled(corner):return
+	if _key_gap>0. or media_ducked or not typing_enabled(corner):return
 	_key_gap=_key_interval
 	_play(_take(switches[corner]),_rng.randf_range(.957,1.041),1.,"keys")
 
@@ -404,7 +392,6 @@ func _apply_volume(voice:AudioStreamPlayer):
 		"keys":gain*=key_level
 		"preview_master":level=1.
 		"preview_ambience":level=_ambience
-		"preview_music":level=_music
 	voice.volume_db=linear_to_db(maxf(.0001,level*gain))
 
 
@@ -425,7 +412,6 @@ func _play(stream: AudioStream, pitch: float, gain:=1., group:="") -> void:
 		break
 
 func _exit_tree() -> void:
-	deck.close()
 	placement.close()
 
 

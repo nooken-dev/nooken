@@ -103,11 +103,11 @@ func exercise() -> void:
     ambience.drag_ended.emit(true)
     check(game.sound._cursor != before,"Releasing the ambience slider plays a preview")
     await _press("Mute_music")
-    check(is_zero_approx(game.sound.deck.volume) and is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),
+    check(is_zero_approx(game.plugins.plugin("puffin.phone").radio.deck.volume) and is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),
         "Mute only the chosen channel")
     await _press("Mute_music")
     await _press("Mute_master")
-    check(is_zero_approx(AudioServer.get_bus_volume_linear(0)) and is_equal_approx(game.sound.deck.volume,.42),
+    check(is_zero_approx(AudioServer.get_bus_volume_linear(0)) and is_equal_approx(game.plugins.plugin("puffin.phone").radio.deck.volume,.42),
         "Game mute preserves the radio level")
     await _press("Mute_master")
     check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),"Unmute restores the previous level")

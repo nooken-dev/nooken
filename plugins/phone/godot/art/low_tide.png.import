@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ceglf6evrjhqc"
-path="res://.godot/imported/cove.png-bae6b3ff157cc8379dbf6a603da27164.ctex"
+uid="uid://b6mrcchhshs84"
+path="res://.godot/imported/low_tide.png-21d666470f126708eebf9924279836a5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/cove.png"
-dest_files=["res://.godot/imported/cove.png-bae6b3ff157cc8379dbf6a603da27164.ctex"]
+source_file="res://plugins/external/phone/art/low_tide.png"
+dest_files=["res://.godot/imported/low_tide.png-21d666470f126708eebf9924279836a5.ctex"]
 
 [params]
 

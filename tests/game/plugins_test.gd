@@ -112,6 +112,7 @@ func _run() -> void:
     _check(_app.stage.player.get_accessory(&"example.qa:wrist") == null, "Unloading removes the wearable")
     _check(not placements or not is_instance_valid(placements) or placements.get_child_count() == 0, "Unloading removes world contributions")
     _check(plugins.set_enabled(ID, true).is_empty(), "Approve the updated version")
+    await _phone_lifecycle()
     await _app.shutdown()
     _app.queue_free()
     await process_frame
@@ -122,6 +123,12 @@ func _run() -> void:
     await _status()
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
+    _check(not _entry("puffin.phone").active and not _app.pages.has("phone") and not _app.ui.phone_btn,
+        "Phone stays disabled when reopening the island")
+    _toggle("puffin.phone")
+    var restored_phone = plugins.plugin("puffin.phone")
+    _check(restored_phone != null and restored_phone.radio.deck.channel == "jazz"
+        and _app.pages.has("album") and _app.ui.phone_btn != null, "Turning Phone back on restores its apps and saved station")
     _check(not _entry(WORK_CORNERS).active and not _app.pages.has("projects"), "Work Corners stays disabled after restarting the profile")
     if _app.feeds.nested:
         var workspace = _app.monitors.workspace
@@ -144,6 +151,41 @@ func _run() -> void:
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
     await _finish()
+
+
+func _phone_lifecycle() -> void:
+    var plugins = _app.plugins
+    var phone = plugins.plugin("puffin.phone")
+    _check(phone != null, "Phone starts enabled on existing profiles without a choice")
+    if not phone: return
+    _app.close_all()
+    _app.open("settings", {"category": "integrations"})
+    _press(_app.ui, "OpenPlugins")
+    _press(_app.ui, "Plugin_" + "puffin.phone".validate_node_name())
+    _press(_app.ui, "OpenPhoneDefaults")
+    _check(_app.mode == "phone_defaults" and _app.ui.find_child("StockSearch", true, false) != null,
+        "Phone settings opens its configuration editor")
+    _app.back()
+    _check(_app.mode == "plugin_details" and _app.args.plugin == "puffin.phone",
+        "Back returns to Phone settings")
+    _press(_app.ui, "OpenPhone")
+    _app.open("album")
+    _app.open("tuner")
+    phone.radio._station("jazz")
+    _check(plugins.set_enabled("puffin.phone", false).is_empty() and _app.mode == "plugin_details",
+        "Disabling Phone closes the tuner and removes its pages from Back")
+    for page in ["phone", "album", "camera", "tuner", "web_photo", "phone_defaults"]:
+        _check(not _app.pages.has(page) and not _app.trail.any(func(entry): return entry[0] == page),
+            "Phone disable removes " + page)
+    _check(not _app.ui.phone_btn and not _app.ui.shortcuts.actions.has("camera")
+        and not _app.ui.shortcuts.actions.has("tuner"), "Phone disable removes the island shortcuts")
+    _check(phone.radio.get_children().all(func(voice): return not voice.playing and not voice.stream),
+        "Phone disable stops both radio voices")
+    _check(Actions.call_tool(_app, "puffin_radio", {"action": "play"}).has("error")
+        and not _app.db.build_kind_enabled("tuner"), "Disabled Cove Radio has no agent or Builder action")
+    _check(_app.pages.has("photo") and _app.pages.has("media") and _app.pages.has("connections"),
+        "Island files, local media and connectivity keep their game routes")
+    await process_frame
 
 
 func _walking_events() -> void:

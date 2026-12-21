@@ -116,6 +116,8 @@ func _filter(keep := false) -> void:
     var terms := _query.text.strip_edges().to_lower().replace("windows key","win").replace("super",
         Bindings.PREFIXES[model.prefix].to_lower().replace("windows","win")).replace("+"," ").split(" ",false)
     for id: String in model.bindings:
+        var pages: Dictionary = palette.space.desk.app.pages
+        if id in ["phone", "camera", "capture"] and not pages.has("camera" if id == "capture" else id): continue
         var row: Dictionary = model.rows[id]
         if _group == "Customized":
             if not model.customized(id): continue

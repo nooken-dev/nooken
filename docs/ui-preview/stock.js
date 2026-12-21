@@ -19,9 +19,10 @@ const windowGroups=new Map(Object.entries(gameData.windowGroups).flatMap(([group
 const windowFields=stockRows.filter(r=>['desktop.windows','desktop.layout'].includes(r.section))
 const windowRows=[...windowGroups.keys()].flatMap(key=>windowFields.filter(r=>r.key===key))
   .concat(windowFields.filter(r=>!windowGroups.has(r.key)))
-const desktopStockScopes={window_appearance_stock:windowRows,window_settings_stock:windowFields,dock_settings_stock:stockRows.filter(r=>r.section==='desktop.dock')}
+const desktopStockScopes={window_appearance_stock:windowRows,window_settings_stock:windowFields,dock_settings_stock:stockRows.filter(r=>r.section==='desktop.dock'),
+  phone_defaults:stockRows.filter(r=>gameData.phonePlugin.settings_sections.includes(r.section))}
 const isWindowStock=()=>view==='window_settings_stock'||view==='window_appearance_stock'
-const stockScope=()=>desktopStockScopes[view]||stockRows
+const stockScope=()=>desktopStockScopes[view]||stockRows.filter(r=>!gameData.phonePlugin.settings_sections.includes(r.section))
 const inStockScope=r=>stockScope().includes(r)
 const stockScroller=()=>$('#desktop-stock-scroll')||content
 const colorNames=new Map(stockRows.filter(r=>r.section==='ui.colors').map(r=>['$'+r.key,r]).sort(([a],[b])=>a.localeCompare(b)))

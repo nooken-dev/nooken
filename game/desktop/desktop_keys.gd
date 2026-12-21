@@ -293,7 +293,9 @@ func _native(event: InputEventKey, physical: int) -> bool:
             "wifi","bluetooth": game.open("connections",{"radio":id})
             "sound","power","clock": game.open("system_panel",{"tab":id})
             "system_panel","settings": game.open(id)
-            "capture": game.open("camera")
+            "capture":
+                if not game.pages.has("camera"): return false
+                game.open("camera")
             _:
                 if not id.begins_with("project"): return _dispatch(code,repeat) or event.meta_pressed
                 var corners = game.work_corners()
@@ -336,6 +338,7 @@ func island_event(event: InputEventKey) -> InputEventKey:
     var owner = game.get_viewport().gui_get_focus_owner()
     if owner is LineEdit or owner is TextEdit: return event
     var id := bindings.lookup(event)
+    if id in ["phone", "camera"] and not game.pages.has(id): return event if mode else null
     if mode in ["bag","album","storage","computer","build"]:
         if id == "paste_note": return bindings.canonical(id,event)
         if event.keycode == KEY_V and event.get_modifiers_mask() == KEY_MASK_CTRL and mode != "build": return null

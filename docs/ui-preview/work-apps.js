@@ -480,7 +480,7 @@ const webPanels={menu:'Browser menu',tabs:'Search tabs',favorites:'Favorites',hi
   prefs:'Preferences',clear:'Clear site data',customize:'Customize start page',find:'Find on page'}
 function workBrowserPanel(){
   const page=webTab().address
-  const menu=webMenu.map(([symbol,label,key,shortcut,condition])=>{
+  const menu=webMenu.filter(([, ,key])=>key!=='photo'||routeAvailable('web_photo')).map(([symbol,label,key,shortcut,condition])=>{
     if(key==='record'&&!browserRecording)label='Record history'
     if(key==='compare'&&browserCompare)label='End comparison'
     const disabled=condition==='page'&&!page||condition==='tabs'&&browserTabs.length<2||condition==='closed'&&!browserClosed.length
@@ -533,7 +533,7 @@ commands.workBrowser=key=>{
     case 'island':browserIsland=!browserIsland;browserPanel='';browserCodex=false;browserCompare=false;break
     case 'include':workChats[workChat].draft=[workChats[workChat].draft,document.getSelection()?.toString(),tab.address].filter(Boolean).join('\n');break
     case 'confirmClear':browserHistory.length=0;browserClosed.length=0;browserZoom=100;browserPanel='';break
-    case 'photo':go('web_photo');return
+    case 'photo':if(routeAvailable('web_photo'))go('web_photo');return
     case 'launcher':go('launcher');return
     case 'corners':go('projects');return
     case 'full':browserPanel='';document.body.classList.toggle('work-browser-full');break
@@ -784,7 +784,7 @@ let cinemaKeepControls=true,cinemaRepeat=false,cinemaRate=1,cinemaVolume=.65,cin
 const movie=()=>content.querySelector('.work-movie')
 function workCinema(){
   const opts=appBar(appIcon('back','Back to the island','closeWorkApp','Esc'),'<div class="work-app-title"><strong>The last ferry</strong><small id="cinema-phase">Paused · Tape deck TV</small></div>',appSpacer,
-    appLink('camera','Pause and crop a still','web_photo'),appAction('Float','workMovie:float','pip','','Picture in picture    P'),
+    routeAvailable('web_photo')?appLink('camera','Pause and crop a still','web_photo'):'',appAction('Float','workMovie:float','pip','','Picture in picture    P'),
     appIcon('full',cinemaKeepControls?'Auto-hide controls':'Keep controls visible','workMovie:focus','F'),appLink('eject','Eject to pockets','media'))
   const transport=`<div class="work-film-transport">${appBar('<input type="range" min="0" max="16" value="0" step=".1" aria-label="Playback position" data-app-input="filmPosition"><small id="film-time">0:00 / 0:16</small>')}
     ${appBar(appIcon('previous','Previous','workMovie:start','B'),appIcon('previous10','Back ten seconds','workMovie:back','J'),

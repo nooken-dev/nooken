@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3cr443h6arb6"
-path="res://.godot/imported/blueprint.png-dc1d702cc5fbb739fcc50548e7ef0df3.ctex"
+uid="uid://bb1nqa8644tqb"
+path="res://.godot/imported/postcard.png-9e6a04ced00522ad9ecb4c4986dc1f98.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://audio/art/blueprint.png"
-dest_files=["res://.godot/imported/blueprint.png-dc1d702cc5fbb739fcc50548e7ef0df3.ctex"]
+source_file="res://plugins/external/phone/art/postcard.png"
+dest_files=["res://.godot/imported/postcard.png-9e6a04ced00522ad9ecb4c4986dc1f98.ctex"]
 
 [params]
 

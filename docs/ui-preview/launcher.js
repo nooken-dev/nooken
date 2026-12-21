@@ -152,7 +152,7 @@ function launcherEntries(){
       app:id,newWindow,action:newWindow?'New window':'Open',
       categories:['Tools',...(['firefox','chrome'].includes(id)?['Web']:[])]}
   })
-  const toolsHere=tools.filter(([, ,id])=>!['browser','codex'].includes(id)).map(([label,art,id,terms])=>
+  const toolsHere=tools.filter(([, ,id])=>routeAvailable(id)&&!['browser','codex'].includes(id)).map(([label,art,id,terms])=>
     ({id,label,art,terms,tag:'Tool',detail:'Puffin Bay',rank:24,app:'tool:'+id,categories:['Tools']}))
   const commands=actions.filter(([,id])=>id!=='files').map(([label,id,symbol,terms])=>
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))

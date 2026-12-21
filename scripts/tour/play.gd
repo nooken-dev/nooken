@@ -225,7 +225,7 @@ func exercise():
     var button=game.ui.overlay.find_child("PhoneRadio",true,false)
     await mark("16_phone")
     await choose(button,.73,.88)
-    var radio=game.modules.tuner
+    var radio=game.plugins.plugin("puffin.phone").radio
     check(game.mode=="tuner","Open Cove Radio from the phone")
     if failures:await done();return
     await choose(radio.stations.jazz,.62,1.87)

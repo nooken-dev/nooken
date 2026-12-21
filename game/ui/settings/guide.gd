@@ -397,7 +397,10 @@ static func _topic(app, chapter: int) -> Dictionary:
             if item.name=="Browser" and app.feeds.nested:
                 topic.title = "Choose a browser"
                 topic.tip = "Desktop links use the same browser choice on every island."
-    if not model: return topic
+    if not model:
+        if not app.pages.has("phone"):
+            topic.keys = topic.keys.filter(func(entry): return entry[1] != "Open or put away your phone.")
+        return topic
     var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
         "F8":"screens","F9":"stats","Ctrl + Space":"resume","Ctrl + J":"codex"}
     if item.name == "Explore":
@@ -408,6 +411,9 @@ static func _topic(app, chapter: int) -> Dictionary:
     if item.name != "PC apps":
         for entry in topic.keys:
             if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
+    if not app.pages.has("phone"):
+        topic.keys = topic.keys.filter(func(entry):
+            return entry[1] not in ["Open or put away your phone.", "Take a record or make a print for a frame."])
     return topic
 
 static func draw(app, body: VBoxContainer, actions: Control, chapter: int, change: Callable) -> void:

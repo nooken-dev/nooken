@@ -2,7 +2,7 @@ extends SceneTree
 ## Asset compiler. It never opens a player profile or starts the game.
 const Props = preload("res://world/props.gd")
 const Actor = preload("res://world/people/actor.gd")
-const Deck = preload("res://audio/deck.gd")
+const Deck = preload("res://plugins/external/phone/deck.gd")
 const Region = preload("res://world/regions/region.gd")
 const Bay = preload("res://world/scenery/bay.gd")
 const Art = preload("res://ui/art.gd")

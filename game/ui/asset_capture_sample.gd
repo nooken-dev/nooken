@@ -25,7 +25,7 @@ static func crop(game: Node) -> bool:
     var image := Image.new()
     if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(PHOTO)) != OK:
         return false
-    var editor = game.modules.web_photo
+    var editor = game.plugins.plugin("puffin.phone").web_photo
     if not editor.from_local(image): return false
     editor.filename.text = "South pier"
     return true

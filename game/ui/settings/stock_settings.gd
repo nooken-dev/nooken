@@ -108,6 +108,10 @@ func _load(reload := false) -> void:
         if not _data.problem: _game.set_meta("stock_draft",_data)
     _reload.visible = not _data.problem.is_empty()
     _paths = _data.selected(_scopes)
+    var manager = _game.get("plugins")
+    if _scopes.is_empty() and manager:
+        var plugin_sections: Array = manager.settings_sections()
+        _paths = _paths.filter(func(path: String): return _data.fields[path].section not in plugin_sections)
     if preview and _scopes[0]=="desktop.windows":
         var first: Array = []
         for group: Array in WINDOW_GROUPS.values():
@@ -434,7 +438,7 @@ func _summary() -> void:
     if preview:preview.reflect(_data,preview_key)
     _apply.disabled = _dirty.is_empty() or not _errors.is_empty() or not _data.problem.is_empty()
     _reset.disabled = not _data.draft.keys().any(func(path: String):
-        return _data.fields.has(path) and _data.matches(_data.fields[path].section,_scopes) and _can_restore(_data.fields[path]))
+        return path in _paths and _can_restore(_data.fields[path]))
     if _data.problem: _status.text = _data.problem
     elif is_instance_valid(_suggestions): _status.text = "Pick a color variable with ↑ or ↓ and Enter."
     elif _errors: _status.text = "Check the highlighted value before applying."

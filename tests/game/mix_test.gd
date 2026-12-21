@@ -3,7 +3,7 @@ extends "res://qa/apps_test.gd"
 ## output, kept out of ordinary unattended and headless game QA.
 func wait_for_audio(expected:bool)->bool:
     for i in 65:
-        if browser.command("status").get("audible",false)==expected and game.sound.deck.media==expected:
+        if browser.command("status").get("audible",false)==expected and game.plugins.plugin("puffin.phone").radio.deck.media==expected:
             return true
         await create_timer(.075).timeout
     return false
@@ -13,7 +13,7 @@ func exercise():
     directory=args[1];url=args[2]
     await boot(directory)
     browser=game.modules.browser
-    var radio=game.sound.deck
+    var radio=game.plugins.plugin("puffin.phone").radio.deck
     db.settings.radio_desks={"studio":true,"paper":true}
     game.open("browser",{"url":url+"/monitor"})
     check(await page("Quiet movie"),"Local decoder ready for user gesture")

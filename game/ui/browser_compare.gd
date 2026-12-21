@@ -118,7 +118,7 @@ func key(action:String):
             address.select_all()
         "hide","compare":stop()
         "mute":browser.toggle_sound(target)
-        "photograph":browser.app.modules.web_photo.take(target)
+        "photograph":browser.app.plugins.call_hook(&"page_photo", [target])
         "close":browser.close_tab(index(target))
         "larger","smaller","normal","reload","back","forward","print","devtools":run(action)
         "find","find_next","find_prev","theater","pip","pin","save_pdf","copy","external":

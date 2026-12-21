@@ -422,7 +422,7 @@ func _toasts() -> void:
     U.fill(cover)
     game.toast("Keep in the phone")
     await process_frame
-    check(not hud.toast_node.is_visible_in_tree() and hud.handset._notices[0].message == "Keep in the phone",
+    check(not hud.toast_node.is_visible_in_tree() and game.plugins.plugin("puffin.phone").handset._notices[0].message == "Keep in the phone",
         "A fully occupied viewport keeps the notice in the phone")
     cover.free()
     await create_timer(.15).timeout

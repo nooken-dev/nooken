@@ -64,7 +64,7 @@ func _check_palette_reload() -> void:
 func exercise():
     await boot()
     dock = game.monitors.workspace.dock
-    var radio = game.sound.deck
+    var radio = game.plugins.plugin("puffin.phone").radio.deck
     check(await until(func(): return radio.ready() and not radio.quiet()), "Island radio is playing")
     if not await tap("SoundSources"):
         await done()

@@ -157,7 +157,10 @@ func _host_preview(data: Dictionary, request: int, corner: String) -> void:
 
 func _preview(value: Variant) -> void:
     if value is Image:
-        app.modules.web_photo.from_local(value)
+        if not app.pages.has("web_photo"):
+            app.toast("Import the picture as a file or enable the Phone plugin to crop it.", "camera")
+        else:
+            app.plugins.call_hook(&"preview_photo", [value, false])
         return
     if value is String and value.length() > LIMIT:
         app.toast("For long text, bring a file with Ctrl + O.", "help")
