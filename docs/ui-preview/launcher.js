@@ -4,7 +4,7 @@ const launcherRoutes={grid:'app_library',focus:'focus_mode',files:'drawer',firef
   nautilus:'drawer',claude:'codex',claude_chat:'chats',opencode:'t3'}
 const appKeyStore='puffin-bay.app-launch-letters'
 const replacedKeyStore='puffin-bay.replaced-app-shortcuts'
-const appLaunchShortcuts=new Map(),replacedAppActions=new Set()
+const appLaunchShortcuts=new Map(),replacedAppActions=new Map()
 let shortcutApp={id:'calculator',title:'Calculator',art:'calculator',hud:null}
 const appShortcutHelp='Right-click or Shift + F10 for keyboard shortcut'
 const appModifiers=['Super','Ctrl','Alt','Shift']
@@ -20,12 +20,15 @@ function normalizeAppKey(value){
 try{
   for(const [id,key] of Object.entries(JSON.parse(localStorage.getItem(appKeyStore)||'{}')))
     if(normalizeAppKey(key))appLaunchShortcuts.set(id,normalizeAppKey(key))
-  for(const id of JSON.parse(localStorage.getItem(replacedKeyStore)||'[]'))replacedAppActions.add(id)
+  const saved=JSON.parse(localStorage.getItem(replacedKeyStore)||'{}')
+  for(const [id,key] of Array.isArray(saved)?saved.map(id=>[id,'']):Object.entries(saved))
+    replacedAppActions.set(id,key)
 }catch{}
 const appKey=id=>appLaunchShortcuts.get(id)||''
 const appKeyTip=id=>appKey(id)?' · Launch shortcut '+appKey(id):''
 const compactAppKey=key=>key.replace('Super + ','⊞').replace('Ctrl + ','⌃').replace('Alt + ','⌥').replace('Shift + ','⇧')
-const appIconWithKey=(art,id)=>`<span class="app-key-art">${art}${appKey(id)?`<kbd class="app-shortcut-badge" aria-hidden="true">${esc(compactAppKey(appKey(id)))}</kbd>`:''}</span>`
+const appKeycap=id=>appKey(id)?`<kbd class="app-shortcut-badge" aria-hidden="true">${esc(compactAppKey(appKey(id)))}</kbd>`:''
+const appIconWithKey=(art,id)=>`<span class="app-key-art">${art}${appKeycap(id)}</span>`
 const appContextKey=e=>e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'
 const appEventKey=e=>e.isComposing||e.getModifierState('AltGraph')?'':normalizeAppKey(eventDesktopChord(e,eventShortcutKey(e)))
 const builtInAppConflicts=key=>key?[...desktopShortcuts.values()].filter(row=>row.group!=='Build'&&
@@ -63,20 +66,22 @@ document.addEventListener('keydown',event=>{
 })
 function saveAppKey(key){
   if(key){
+    const conflicts=builtInAppConflicts(key)
     for(const [id,chord] of appLaunchShortcuts)if(chord===key)appLaunchShortcuts.delete(id)
-    for(const row of builtInAppConflicts(key)){
-      replacedAppActions.add(row.key)
-      shortcutChanges.delete(row.key)
-    }
+    for(const row of conflicts)replacedAppActions.set(row.key,key)
     appLaunchShortcuts.set(shortcutApp.id,key)
   }else appLaunchShortcuts.delete(shortcutApp.id)
   persistAppKeys()
   back()
 }
 function persistAppKeys(){
+  for(const [id,key] of replacedAppActions){
+    const chord=key||normalizeAppKey(translateDesktopChord(desktopBaseBinding(id)))
+    if(![...appLaunchShortcuts.values()].includes(chord))replacedAppActions.delete(id)
+  }
   try{
     localStorage.setItem(appKeyStore,JSON.stringify(Object.fromEntries(appLaunchShortcuts)))
-    localStorage.setItem(replacedKeyStore,JSON.stringify([...replacedAppActions]))
+    localStorage.setItem(replacedKeyStore,JSON.stringify(Object.fromEntries(replacedAppActions)))
   }catch{}
 }
 function setupAppKeyEditor(){
@@ -93,7 +98,7 @@ function setupAppKeyEditor(){
     const owner=[...appLaunchShortcuts].find(([id,binding])=>binding===key()&&id!==shortcutApp.id)?.[0]
     const title=owner&&(launcherEntries().find(item=>item.app===owner)?.label||owner)
     conflicts=[...(title?[title]:[]),...builtInAppConflicts(key()).map(row=>row.title)]
-    status.textContent=conflicts.length?`${key()} is assigned to ${conflicts.join(', ')}. Replace shortcut will clear the previous assignment.`:
+    status.textContent=conflicts.length?`${key()} is assigned to ${conflicts.join(', ')}. Replace shortcut will give it to this app.`:
       field.value&&!key()?'Use a letter with optional Ctrl, Alt, Shift or Super.':''
     status.hidden=!status.textContent
     save.lastChild.textContent=conflicts.length?'Replace shortcut':'Save'

@@ -221,12 +221,14 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
         _hotkey(b,key_text)
     return b
 
-func _hotkey(button: Button, words: String) -> void:
-    var cap := U.key(button,words,U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
+func _hotkey(button: Button, words: String, icon: Control = null) -> PanelContainer:
+    var cap := U.key(icon if icon else button,words,U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
     cap.name = "Hotkey"
     var place := func():
         var overhang := Vector2(U.px(U.SNUG),U.px(U.SM))
-        if is_instance_valid(quickbar) and quickbar.is_ancestor_of(button):
+        if icon:
+            overhang = Vector2.ZERO
+        elif is_instance_valid(quickbar) and quickbar.is_ancestor_of(button):
             overhang.y = minf(overhang.y,hud_margin("quickbar_margin_bottom_px",true))
         elif play_bottom.is_ancestor_of(button):
             overhang = overhang.min(shortcut_margin(false))
@@ -235,6 +237,7 @@ func _hotkey(button: Button, words: String) -> void:
         U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,overhang)
     cap.minimum_size_changed.connect(place)
     place.call()
+    return cap
 
 
 func _size_shortcut(button: Button, top := true, compact := false, bare := false) -> void:

@@ -159,9 +159,13 @@ func _app_shortcut_conflicts() -> void:
     hud.rebuild()
     await create_timer(.3).timeout
     var calculator: Button = hud._buttons.get("app_calculator")
+    var camera: Button = hud._buttons.get("camera")
     if not calculator:
         check(false,"The island HUD has the pinned Calculator")
         return
+    var stock_cap := camera.find_child("Hotkey",true,false) as PanelContainer if camera else null
+    var stock_paint := stock_cap.get_theme_stylebox("panel") as StyleBoxFlat if stock_cap else null
+    var stock_offset := stock_cap.position + stock_cap.size - camera.size if stock_cap else Vector2.ZERO
     await hit(calculator.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
     var field := _find("AppShortcutLetter") as LineEdit
@@ -178,11 +182,16 @@ func _app_shortcut_conflicts() -> void:
     if not await _press("SaveAppShortcut"): return
     await create_timer(.3).timeout
     calculator = hud._buttons.get("app_calculator")
-    var camera: Button = hud._buttons.get("camera")
-    var badge: Node = calculator.find_child("AppShortcutBadge",true,false) if calculator else null
+    camera = hud._buttons.get("camera")
+    var badge := calculator.find_child("AppShortcutBadge",true,false) as PanelContainer if calculator else null
     check(camera and not camera.find_child("Hotkey",true,false) and not camera.tooltip_text.contains("    C"),
         "Replacing C clears Camera's badge and shortcut hint")
     check(badge and badge.get_child(0).text == "C","Replacing C adds the badge to the pinned Calculator")
+    var app_paint := badge.get_theme_stylebox("panel") as StyleBoxFlat if badge else null
+    check(stock_paint and app_paint and stock_paint.bg_color == app_paint.bg_color and
+        stock_paint.border_color == app_paint.border_color and badge.get_parent() == calculator and
+        (badge.position + badge.size - calculator.size).is_equal_approx(stock_offset),
+        "Calculator and Camera use the same keycap paint and lower-right offset")
     await _snap("app-shortcut-hud")
     keys.edit("terminal")
     await create_timer(.3).timeout
@@ -193,6 +202,34 @@ func _app_shortcut_conflicts() -> void:
     if not await _press("SaveAppShortcut"): return
     check(not keys.assignments().has("calculator") and keys.assignments().get("terminal") == "C",
         "Replacing an app assignment keeps the chord on only the new app")
+    check(not game.ui.key_hint("camera","C"),"A game binding stays borrowed when the chord moves between apps")
+    keys.edit("terminal")
+    await create_timer(.3).timeout
+    if not await _press("RemoveAppShortcut"): return
+    await create_timer(.3).timeout
+    camera = hud._buttons.get("camera")
+    check(game.ui.key_hint("camera","C") == "C" and camera and camera.find_child("Hotkey",true,false),
+        "Removing the app shortcut restores Camera’s binding and badge")
+    await keyboard(KEY_C)
+    check(game.mode=="camera","The restored C key opens Camera from the island")
+    game.close_all()
+    var bindings = game.monitors.workspace.keys.bindings
+    if not bindings:
+        game.db.settings.app_shortcut_overrides = {"camera":"C"}
+        keys._refresh(false)
+        check(game.ui.key_hint("camera","C") == "C","An orphaned shortcut override from an older profile restores Camera")
+    else:
+        bindings.assign("camera",0)
+        game.db.settings.app_key_shortcuts = {"calculator":"C"}
+        game.db.settings.erase("app_shortcut_overrides")
+        keys._recover_legacy_defaults()
+        keys._refresh(false)
+        check(not game.ui.key_hint("camera","C") and keys.assignments().get("calculator") == "C",
+            "An older native Calculator assignment still owns C after migration")
+        keys.edit("calculator")
+        await create_timer(.3).timeout
+        if not await _press("RemoveAppShortcut"): return
+        check(game.ui.key_hint("camera","") == "C","Removing the upgraded native assignment restores Camera")
     keys.edit("calculator")
     await create_timer(.3).timeout
     if not await _press("RecordAppShortcut"): return
@@ -208,6 +245,7 @@ func _app_shortcut_conflicts() -> void:
     field.text = "Super + D"
     field.text_changed.emit(field.text)
     await keyboard(KEY_ENTER)
+    check("undo" in keys.action_conflicts(KEY_MASK_CTRL | KEY_Z),"Changing the app chord restores the previous game binding")
     var chord := InputEventKey.new()
     chord.keycode = KEY_D
     chord.meta_pressed = true

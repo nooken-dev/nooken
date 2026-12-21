@@ -121,10 +121,11 @@ func _wave(target: Button) -> void:
         var span := 1.6+(5.-absf(i-2))*(1.+.6*sin(t+i*2.4)) if active else 1.3
         target.draw_line(Vector2(x,center.y-span),Vector2(x,center.y+span),ink,2.65,true)
 
-func mark(badge: TextureRect, token: String) -> void:
+func mark(badge: TextureRect, token: String, shortcut := false) -> void:
     var speaker := U.panel(badge,U.GOLD,U.R_CHIP)
     speaker.name = "AudioBadge"
-    U.anchor(speaker,Control.PRESET_BOTTOM_RIGHT,Vector2(16,16),Vector2(4,4))
+    U.anchor(speaker,Control.PRESET_BOTTOM_LEFT if shortcut else Control.PRESET_BOTTOM_RIGHT,
+        Vector2(16,16),Vector2(-4 if shortcut else 4,4))
     U.anchor(U.glyph(speaker,"volume",U.ICON_XS,U.GOLD_INK),Control.PRESET_CENTER,Vector2(12,12))
     _marks[token] = speaker
     _mark_state(speaker,token)

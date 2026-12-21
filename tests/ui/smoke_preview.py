@@ -749,6 +749,12 @@ frame.onload = () => {
       }
     }
     bay.go('hud',true)
+    const cameraCap=()=>get('.hud-corner [data-go=camera] kbd')
+    const capAppearance=cap=>{
+      const style=win.getComputedStyle(cap)
+      return [style.backgroundColor,style.color,style.borderColor,style.bottom,style.right].join()
+    }
+    const stockCap=capAppearance(cameraCap())
     contextmenu(get('.hud-corner [data-go=camera]'))
     input('[data-filter=hud]','calculator')
     get('[data-act="addHud:bottom:calculator"]').click()
@@ -762,6 +768,14 @@ frame.onload = () => {
     get('[data-save-app-key]').click()
     check(get(calcPin+' .app-shortcut-badge').textContent==='C' && !doc.querySelector('.hud-corner [data-go=camera] kbd'),
       'Replacing C shows the Calculator badge and clears Camera’s badge')
+    check(capAppearance(get(calcPin+' .app-shortcut-badge'))===stockCap,'App and game HUD badges share paint and lower-right position')
+    contextmenu(get(calcPin))
+    get('[data-remove-app-key]').click()
+    check(cameraCap().textContent==='C'&&!doc.querySelector(calcPin+' .app-shortcut-badge'),
+      'Removing the app shortcut restores Camera’s C badge')
+    keydown(doc.body,'c')
+    check(doc.body.dataset.view==='camera','C opens Camera again after the app releases it')
+    bay.go('hud',true)
     contextmenu(get(calcPin))
     const record=get('[data-record-app-key]')
     record.click()
@@ -776,6 +790,10 @@ frame.onload = () => {
     bay.go('hud',true)
     contextmenu(get(calcPin))
     get('[data-remove-app-key]').click()
+    bay.go('keys',true)
+    input('#keys-query','undo item move')
+    check(get('[data-key-binding=undo]').textContent.includes('Ctrl'),'Removing the app modifier chord restores Undo')
+    bay.go('hud',true)
     contextmenu(get(calcPin))
     get('[data-edit-app-hud]').click()
     get('[data-hud-selected=calculator] [aria-label="Remove Calculator"]').click()

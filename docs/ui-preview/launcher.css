@@ -139,9 +139,7 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 .library-empty .sym{width:var(--library-art);height:var(--library-art);color:var(--sea)}
 .app-key-art{position:relative;display:inline-flex;flex:none}
 .app-key-art kbd.app-shortcut-badge{
-  position:absolute;inset:0 0 auto auto;pointer-events:none;
-  padding:var(--outline) var(--library-tight);border-radius:var(--chip-corner);
-  background:var(--active);color:var(--active-ink);font:var(--weight-heavy) var(--library-status)/1.15 var(--body),sans-serif
+  position:absolute;inset:auto 0 0 auto;pointer-events:none
 }
 body[data-view=app_key_shortcut] main{padding:var(--launcher-inset);background:var(--scene-shade)}
 body[data-view=app_key_shortcut] :is(#brand,#dock){display:none}

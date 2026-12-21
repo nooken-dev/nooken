@@ -30,9 +30,16 @@ function translateDesktopChord(chord){
   }
   return [...shortcutModifiers.filter(part=>pressed.has(part)),key].join('+')
 }
-function desktopBinding(id){
+function desktopBaseBinding(id){
   const row=desktopShortcuts.get(id)
-  return row?shortcutChanges.get(id)??(replacedAppActions.has(id)?'off':appliedStock(row.path)):'off'
+  return row?shortcutChanges.get(id)??appliedStock(row.path):'off'
+}
+function desktopBinding(id){
+  const base=desktopBaseBinding(id)
+  if(!replacedAppActions.has(id))return base
+  const chord=normalizeAppKey(translateDesktopChord(base))
+  const reserved=replacedAppActions.get(id)||chord
+  return reserved===chord&&[...appLaunchShortcuts.values()].includes(reserved)?'off':base
 }
 function desktopKeyLabel(id){
   const binding=desktopBinding(id)
@@ -279,7 +286,6 @@ function resetDesktopShortcuts(refresh){
   dialog.querySelector('[data-cancel-reset]').onclick=()=>dialog.close()
   dialog.querySelector('[data-confirm-reset]').onclick=()=>{
     shortcutChanges.clear()
-    replacedAppActions.clear()
     persistAppKeys()
     shortcutPrefix=''
     dialog.close()
