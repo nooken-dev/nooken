@@ -50,6 +50,10 @@ def tools(tool):
              "turns. A project_home can take a plan. Edits use normal collisions and undo.",
              {"kind": kind, **pose, "plan": choice("study", "workshop", "media"),
               "width": integer(1, 5), "depth": integer(1, 5), "roof": flag}, ["kind", "x", "z"]),
+        tool("puffin_build_starter_village", "During the first agent build lesson, place the furnished "
+             "Shell Cottage and its entrance path in a clear spot. The game chooses and validates the site. "
+             "Use preview=true to check, then call without preview to build. Leaves existing objects in place. "
+             "Repeat calls return the existing home.", {"preview": flag}, []),
         tool("puffin_edit_object", "Move, place from storage, rotate or recolor one public object "
              "by ID. Supply both x and z to reposition on the ground or supply on for a support "
              "using local coordinates as in puffin_build. Omit position to keep its current "

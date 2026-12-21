@@ -4,13 +4,16 @@ extends Control
 const U := preload("res://ui/paint.gd")
 const Card := preload("res://ui/tutorial_card.gd")
 const Windows := preload("res://ui/tutorial_windows.gd")
+const Agents := preload("res://ui/tutorial_agents.gd")
+const WorldTools := preload("res://desktop/agent_world.gd")
 enum Step { WALK, ORBIT, ZOOM, POCKETS, PHONE, CORNERS, VISOR, DONE, BUILD, APPS, SETTINGS,
-    BROWSER, CALCULATOR, TILED, NIRI, SWITCH, RETURN, KEYS, FILE, PARCEL }
+    BROWSER, CALCULATOR, TILED, NIRI, SWITCH, RETURN, KEYS, FILE, PARCEL, AGENT_SETUP, AGENT_BUILD }
 const WINDOWS := {Step.BROWSER:"browser", Step.CALCULATOR:"calculator", Step.TILED:"tiled",
     Step.NIRI:"niri", Step.SWITCH:"switch", Step.RETURN:"return"}
 const LESSONS := [Step.WALK, Step.ORBIT, Step.KEYS, Step.ZOOM, Step.POCKETS, Step.FILE, Step.PARCEL, Step.PHONE,
     Step.BUILD, Step.CORNERS, Step.APPS, Step.BROWSER, Step.CALCULATOR, Step.TILED,
-    Step.NIRI, Step.SWITCH, Step.RETURN, Step.SETTINGS, Step.VISOR]
+    Step.NIRI, Step.SWITCH, Step.RETURN, Step.SETTINGS, Step.AGENT_SETUP, Step.AGENT_BUILD, Step.VISOR]
+const AGENT_STEPS := [Step.AGENT_SETUP,Step.AGENT_BUILD]
 const ACTIONS := {Step.POCKETS:"bag", Step.PHONE:"phone", Step.BUILD:"build",
     Step.CORNERS:"projects", Step.APPS:"app_library", Step.SETTINGS:"settings", Step.VISOR:"visor"}
 const KEYS := {KEY_I:"bag", KEY_TAB:"phone", KEY_B:"build", KEY_M:"projects", KEY_V:"visor"}
@@ -24,6 +27,7 @@ var point := Vector2.INF
 var _app
 var _card := Card.new()
 var _windows: Windows
+var _agents: Agents
 # Targets describe the lesson. Camera sensitivity and the player's bindings still
 # determine how much physical travel or time it takes to reach them.
 const MOUSE_TURN := PI / 4.
@@ -57,6 +61,8 @@ func setup(app, first: int) -> void:
     add_child(_card)
     _card.setup(_skip, _action, _skip_windows, _pass_lesson)
     if app.feeds.nested: _windows = Windows.new(app)
+    _agents = Agents.new(app)
+    _card.agent_controls(Agents.PROVIDERS,_select_agent,_check_agent,_agents.install_guide,_copy_agent_request)
     app.screen_change.connect(_screen_changed)
     # Live apps belong to a session. A new launch needs a browser again.
     _enter(Step.BROWSER if first in WINDOWS else first)
@@ -75,6 +81,7 @@ func _available(lesson: int) -> bool:
     if lesson in WINDOWS: return _windows != null
     if lesson == Step.CORNERS: return _app.work_corners() != null
     if lesson == Step.VISOR: return _app.monitors.spatial_available()
+    if lesson in AGENT_STEPS: return _agents.available()
     return true
 
 
@@ -121,6 +128,9 @@ func _enter(next: int) -> void:
     if not _available(step):
         _advance()
         return
+    if step in AGENT_STEPS and _agents.provider.is_empty():
+        _agents.select(_app.db.settings.get("tutorial_agent",""))
+    if step in AGENT_STEPS: _agents.message = ""
     if step in WINDOWS: _windows.enter(WINDOWS[step])
     if active(): _explain()
 
@@ -157,6 +167,7 @@ func _skip_windows() -> void:
 
 
 func _finish() -> void:
+    _agents.stop()
     _clear_sample()
     _app.db.settings.erase("tutorial_destination")
     step = Step.DONE
@@ -168,6 +179,9 @@ func _finish() -> void:
 
 func _pass_lesson() -> void:
     if _app.mode: _app.close_all()
+    if step in AGENT_STEPS:
+        _agents.stop()
+        step = Step.AGENT_BUILD
     _advance()
 
 
@@ -178,6 +192,20 @@ func _action() -> void:
         _app.close_all()
     elif step in WINDOWS:
         _windows.act()
+    elif step == Step.AGENT_SETUP:
+        if _agents.status == "ready":
+            _app.db.settings.tutorial_agent = _agents.provider
+            _advance()
+        elif _agents.status == "signin":
+            _agents.open_terminal(true)
+            _agent_card()
+    elif step == Step.AGENT_BUILD:
+        if _agents.status == "ready":
+            _agents.open_terminal(false)
+            _agent_card()
+        else:
+            _enter(Step.AGENT_SETUP)
+            _save_step()
     elif step == Step.WALK:
         if _ground.is_finite(): _app.stage.footpath.go(_ground,true)
     elif step in [Step.PARCEL,Step.FILE] and not _sample:
@@ -238,7 +266,9 @@ func _explain() -> void:
     var key := ""
     var art := _command()
     var panel: bool = not _app.mode.is_empty()
-    _card.skip_step.visible = step in [Step.ORBIT,Step.KEYS,Step.ZOOM,Step.FILE,Step.PARCEL,Step.BUILD]
+    _card.skip_step.text = "Skip step"
+    _card.skip_step.accessibility_name = _card.skip_step.text
+    _card.skip_step.visible = step in [Step.ORBIT,Step.KEYS,Step.ZOOM,Step.FILE,Step.PARCEL,Step.BUILD] or step in AGENT_STEPS
     _card.skip_windows.visible = step in WINDOWS and step != Step.RETURN and not panel
     if not panel and step in WINDOWS:
         var item: Array = Windows.LESSONS[WINDOWS[step]]
@@ -348,6 +378,14 @@ func _explain() -> void:
                 instruction = "Press Esc on the island or click the gear to find your controls and preferences."
                 key = "Esc"
                 button = "Open Settings"
+            Step.AGENT_SETUP:
+                title = "Connect an agent"
+                instruction = "An agent can help you explore, build, change settings and work with apps. Pick the one you want to use."
+                art = "agent"
+            Step.AGENT_BUILD:
+                title = "Build your starter village"
+                instruction = "Open your agent, paste the prompt and send it. Return to the island to see what it builds."
+                art = "house"
             Step.VISOR:
                 title = "Try virtual screens"
                 instruction = "Click the headset to see app windows around you, or finish the tour without wearing it."
@@ -357,9 +395,10 @@ func _explain() -> void:
     var side: bool = panel and _app.mode != "build"
     var picture: Texture2D
     if art == "practice_chair": picture = U.Art.icon("chair")
-    elif art in ["flowers","floor_plant"]: picture = U.Art.icon(art)
+    elif art in ["flowers","floor_plant","house"]: picture = U.Art.icon(art)
     elif not side and art not in ["walk","orbit","keys","zoom","paper","chair"]: picture = _app.ui.badge(art)
     _card.present(lessons.find(step)+1, lessons.size(), title, instruction, button, key, art, picture, side)
+    if not panel and step in AGENT_STEPS: _agent_card()
     if not panel and step in [Step.ORBIT,Step.KEYS,Step.ZOOM]: _camera_progress()
     if step == Step.FILE and _sample:
         _card.sample.hide()
@@ -465,6 +504,8 @@ func _process(delta: float) -> void:
     if not _available(step):
         _advance()
         return
+    if step in AGENT_STEPS and _agents.poll() and not _achieved:
+        _agent_card()
     visible = not _resting()
     if not visible or _achieved: return
     _age += delta
@@ -510,6 +551,11 @@ func _process(delta: float) -> void:
             Step.PHONE: _target = _app.ui.phone_btn
             Step.CORNERS: _target = _app.ui.corner_btn
             Step.SETTINGS: _target = _app.ui.settings_btn
+            Step.AGENT_SETUP: pass
+            Step.AGENT_BUILD:
+                if _app.db.objects.has(WorldTools.STARTER_HOME):
+                    _card._extras.hide()
+                    _succeed("Your furnished cottage is ready. It stays on the island after the tour.")
             Step.VISOR:
                 if _app.monitors.wearing_visor() != _visor: _advance()
                 else: _target = _app.ui.shortcuts.button_for("visor")
@@ -517,6 +563,63 @@ func _process(delta: float) -> void:
     if is_instance_valid(_target) and _target.is_visible_in_tree():
         point = _target.get_global_rect().get_center()
     queue_redraw()
+
+func _exit_tree() -> void:
+    if _agents: _agents.stop()
+
+
+func _select_agent(provider: String) -> void:
+    if step != Step.AGENT_SETUP: return
+    _agents.select(provider)
+    _agent_card()
+
+
+func _check_agent() -> void:
+    _agents.message = ""
+    _agents.check()
+    _agent_card()
+
+
+func _copy_agent_request() -> void:
+    DisplayServer.clipboard_set(Agents.REQUEST)
+    _agents.message = "Prompt copied. Paste it into your agent and send it."
+    _agent_card()
+
+
+func _agent_card() -> void:
+    var name_: String = Agents.PROVIDERS.get(_agents.provider,["Your agent"])[0]
+    var setup_page := step == Step.AGENT_SETUP
+    var state := _agents.status
+    var notice := _agents.message
+    var action := ""
+    if setup_page:
+        match state:
+            "checking":
+                notice = "Checking %s…" % name_
+            "missing":
+                notice = "Install %s for this Linux user, then choose Check sign-in." % name_
+            "unavailable":
+                notice = "Couldn’t check %s. Try again or choose another agent." % name_
+            "signin":
+                action = "Sign in to " + name_
+                if notice.is_empty(): notice = "Finish sign-in in the provider’s terminal or browser, then return here."
+            "ready":
+                notice = "%s is signed in on this computer." % name_
+                action = "Continue"
+    elif state == "checking":
+        notice = "Checking %s…" % name_
+    elif state == "ready":
+        action = "Open " + name_
+        if notice.is_empty(): notice = "Waiting for your agent to place the cottage."
+    else:
+        action = "Connect agent"
+        notice = "Sign in to an agent to start the build."
+    _card.action_label(action)
+    _card.show_agent(setup_page,_agents.provider,state,notice,Agents.REQUEST if not setup_page else "")
+
+
+func agent_build_ready() -> bool:
+    return step == Step.AGENT_BUILD and _agents.status == "ready"
 
 
 func _left_key() -> String:

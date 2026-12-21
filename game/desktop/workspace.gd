@@ -418,6 +418,8 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
             _warn("The app folder is unavailable.")
             return false
     if target.has("relative"): args.relative = target.relative
+    if kind == "terminal" and target.has("agent_lesson"):
+        args.agent_lesson = target.agent_lesson
     if kind == "pdf" and target.has("pdf_asset"): args.pdf_asset = target.pdf_asset
     if target.has("url"): args.url = target.url
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs

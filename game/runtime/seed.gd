@@ -9,6 +9,26 @@ static func make(db) -> Dictionary:
     scene._plant()
     return {"put":scene.items,"tiles":scene.tiles}
 
+# Keep the working desk, a few landmarks and an open lawn. The first agent
+# lesson can furnish a house here without clearing the player's own builds.
+static func landing(db) -> Dictionary:
+    var scene := new()
+    scene.db = db
+    scene.station("shore",4.16,1.45,-.32,0,"studio")
+    scene.add("orchard","cherry_tree",2.8,-5.9,.66,3)
+    scene.add("west_pear","pear_tree",-8.28,3.38,1.42,0)
+    scene.add("door_tulips","tulips",-2.42,5.43,.01,0)
+    scene.add("harbour","lamp",-6.65,3.16)
+    for z in range(-1,5):
+        scene.tile(-1,z)
+        scene.tile(0,z)
+    scene._pockets()
+    var console: Dictionary = scene.add("debug_console","debug_console",0,0,0.,0,{"holder":"bag","slot":4})
+    if db.pocket_slots < 5:
+        console.holder = "@locker"
+        console.slot = 0
+    return {"put":scene.items,"tiles":scene.tiles}
+
 var db
 var items: Array=[]
 var tiles:={}
@@ -80,6 +100,9 @@ func _outdoors() -> void:
     for x in [-11,-9]:add("","chair",x,-9.69,0.,1)
     add("field","basket",10.97,-2.7,.55,1)
     add("reserve","shelf",10.92,-4.9,-1.57,1)
+    _pockets()
+
+func _pockets() -> void:
     # Pockets have room for all kinds of tools. The first photo, tape,
     # record and letters are copied into the save by the delivery service.
     for row in [["pocket_usb","usb",3],["frame","frame",0],["travel","case",1],["globe","link",0]]:

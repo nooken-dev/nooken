@@ -23,6 +23,7 @@ lock_fade_seconds = 0.24
 # Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser.
 # Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin
 # stays on the same spot across restarts. Temporary practice drops restart with their lesson.
+# New saves in the Linux player start with a desk and open ground for the agent's first house.
 tutorial_enabled = true
 # Let connected local agents use the game tools over the private local MCP inbox.
 # Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.

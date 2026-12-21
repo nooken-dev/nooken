@@ -92,7 +92,15 @@ func setup(folder: String) -> String:
     if not devices.has("hubs"): devices.hubs = []
     if revision == 0:
         pocket_slots = Config.integer("game.new_island","pocket_slots",6,4,MAX_POCKETS)
-        var seed: Dictionary = preload("res://runtime/seed.gd").make(self)
+        var recipes := preload("res://runtime/seed.gd")
+        var seed: Dictionary
+        if (Config.flag("game.session","tutorial_enabled",true) and not folder.is_empty()
+                and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland"
+                and FileAccess.file_exists(OS.get_environment("PUFFIN_AGENT_TUTORIAL"))
+                and (folder == OS.get_user_data_dir() or "--test-tutorial" in OS.get_cmdline_user_args())):
+            seed = recipes.landing(self)
+        else:
+            seed = recipes.make(self)
         seed.pocket_slots = pocket_slots
         var problem: String = change(seed,false)
         if problem: return "Couldn’t place the first furniture. "+problem

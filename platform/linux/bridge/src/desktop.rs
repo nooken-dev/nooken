@@ -686,6 +686,17 @@ impl Client {
 
         }
 
+        #[cfg(feature = "godot")]
+        if let Some([action, provider]) = &client.launch.agent_lesson {
+            let script = std::env::var_os("PUFFIN_AGENT_TUTORIAL")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute() && p.is_file())
+                .ok_or("The agent tutorial launcher is unavailable.")?;
+            let execute = if exe == "foot" { "--" } else { "--execute" };
+            command.args(["--hold", execute, "/usr/bin/python3", "-I", "-B"])
+                .arg(script).args([action, provider]);
+        }
+
         if let Some(cwd) = entry.and_then(|app| app.cwd.as_ref()) {
             command.current_dir(cwd).env("PWD", cwd);
         }
