@@ -214,7 +214,7 @@ bottom_wayland = ["system_panel", "launcher", "camera", "tuner", "codex", "t3"]
 icon_size_percent = 100
 # Draw a circular button behind user-supplied app artwork. Applies immediately.
 custom_icon_circles = false
-# Corner layout. Choose "horizontal", "vertical", or "both". Vertical growth starts at the corner edge.
+# Corner layout. Choose "horizontal", "vertical", or "both". Stacks follow the outer edge, below Settings at the top right or upward from the bottom. If the HUD runs out of space, More opens the corner's shortcuts.
 top_direction = "both"
 bottom_direction = "both"
 

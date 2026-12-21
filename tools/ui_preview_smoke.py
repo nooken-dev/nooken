@@ -64,6 +64,44 @@ frame.onload = () => {
       if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
       check(doc.body.classList.contains('dark') === dark, 'Appearance did not switch')
     }
+    function hudOverflow() {
+      const values = win.eval('values')
+      Object.assign(values,{topDirection:1,bottomDirection:1,iconSize:160,corner:1})
+      bay.go('hud_shortcuts',true)
+      input('[data-filter=hud]','album')
+      get('[data-act="addHud:bottom:album"]').click()
+      for (const [width,height] of [[1920,1080],[1000,654]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        for (const dark of [false,true]) {
+          bay.go('hud',true)
+          appearance(dark)
+          const top = get('.hud-corner.top'), settings = get('#resume')
+          check(top.offsetLeft+top.offsetWidth===settings.offsetLeft+settings.offsetWidth &&
+                top.offsetTop>=settings.offsetTop+settings.offsetHeight, 'Top HUD follows the outer edge below Settings')
+          const rail = get('.hud-corner.bottom'), more = get('.hud-corner.bottom [data-more-hud]')
+          check(!more.hidden && win.getComputedStyle(rail).overflow==='visible' &&
+                rail.offsetTop>=0 && rail.offsetTop+rail.offsetHeight<=height, 'The rail fits without a scrollbar')
+          more.click()
+          const panel = get('.hud-overflow[open]')
+          check(panel.offsetLeft>=0 && panel.offsetLeft+panel.offsetWidth<=width && panel.offsetTop>=0 &&
+                panel.offsetTop+panel.offsetHeight<=height && panel.querySelectorAll('[data-go]').length===rail.querySelectorAll('[data-go]').length,
+                'More opens the entire corner in a bounded list')
+          check(panel.querySelector('[data-go]')===doc.activeElement,'More focuses the first shortcut')
+          keydown(doc.activeElement,'Escape')
+          check(!doc.querySelector('.hud-overflow') && more===doc.activeElement,'Escape returns focus to More')
+          more.click()
+          get('.hud-overflow [data-go=album]').click()
+          check(bay.currentView()==='album' && !doc.querySelector('.hud-overflow'),'More uses the game shortcut routes')
+        }
+      }
+      appearance(false)
+      bay.go('hud_shortcuts',true)
+      get('[data-act=restoreHud]').click()
+      bay.go('hud',true)
+      check(get('.hud-corner.bottom [data-more-hud]').hidden,'A fitting rail omits More')
+    }
     function breakwaterPackage() {
       const theme = win.eval('interfaceTheme')
       const enable = '#content [data-key=breakwaterPlugin]'
@@ -1132,6 +1170,7 @@ frame.onload = () => {
           'Choosing a place on the island connects the photograph route and returns to the sorter')
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
+    hudOverflow()
     breakwaterPackage()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {

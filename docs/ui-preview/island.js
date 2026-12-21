@@ -327,6 +327,7 @@ function drawRail(rail,island){
   }).join('')
 }
 function layout(){
+  closeHudOverflow(false)
   cancelPocketDrop()
   const id=guide?'guide':view
   const previous=body.dataset.view
@@ -516,12 +517,15 @@ function fitLeadingRail(){
 function fitHUD(){
   if(view==='dock_settings'&&!guide){fitDock();return}
   if(!closed&&!['hud_shortcuts','keys'].includes(view))return
-  if(view==='hud'||body.hasAttribute('data-shortcut-island'))fitHudSpacing()
+  if(view==='hud'||body.hasAttribute('data-shortcut-island')){
+    fitHudSpacing()
+    fitHudShortcuts()
+  }
   fitDock()
   sizeWidgetColumn()
-  fitInterfaceHud()
+  fitHudShortcuts()
 }
-addEventListener('resize',()=>{fitHUD();fitNativeBook();fitLeadingRail();placeWorkerMenu()})
+addEventListener('resize',()=>{closeHudOverflow();fitHUD();fitNativeBook();fitLeadingRail();placeWorkerMenu()})
 document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return

@@ -159,6 +159,7 @@ commands.toggleWidgetColumn=()=>{
   col.querySelector('.widget-stack').inert=widgetsCollapsed
   restore.inert=!widgetsCollapsed
   sizeWidgetColumn()
+  fitHudShortcuts()
   if(keepFocus)(widgetsCollapsed?restore:collapse).focus({preventScroll:true})
 }
 commands.widgetDefault=()=>{values.widgetWidth=widgetDefault;redraw()}
@@ -176,8 +177,9 @@ function sizeWidgetColumn(){
   if(!col||col.classList.contains('is-collapsed'))return
   const edge=col.querySelector('.widget-edge')
   const gutter=col.offsetLeft, bottom=innerHeight-col.offsetTop-col.offsetHeight
-  const right=world.querySelector('.hud-corner.bottom'),bar=world.querySelector('.inventory-row')
-  const stop=bar&&bar.offsetTop<innerHeight-bottom?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
+  const bar=world.querySelector('.inventory-row')
+  const pocketLeft=bar?(innerWidth-bar.offsetWidth)/2:innerWidth/2
+  const stop=pocketLeft<gutter+paintMetric('PICKER')+paintMetric('MD')?innerWidth/2:pocketLeft
   const limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
   const top=world.querySelector('.reference-row')||world.querySelector('.hud-home')
   const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12-col.querySelector('.widget-collapse').offsetHeight
