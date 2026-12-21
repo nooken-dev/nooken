@@ -96,19 +96,24 @@ func advance(dt: float) -> void:
 
 func gesture(field, body: Node3D) -> void:
     var low := Vector3(.384 * _side, .078, .184)
-    var present := Vector3(.245 * _side, .117, .313)
+    var present := Vector3(.245 * _side, .058, .341)
     var shake := sin(31. * time) * .014 * _pull
     var hold := low.lerp(present, _brace)
     hold += Vector3(_side * (.14 * _air + .11 * _pop), .152 * _air - .085 * _pop + shake, .086 * _air)
     field.palms[hand] = hold
-    var free := Vector3(-_side * .365, .145, .156)
-    var grip := Vector3(-_side * .008, .398 + .054 * _pull + shake, .31)
-    field.palms[1 - hand] = free.lerp(grip, _brace) + Vector3(-_side * .23, .44, .041) * _pop
+    var cork_side := -_side
+    var rest := Vector3(cork_side * .37, .135, .185)
+    var grip := Vector3(cork_side * .008, .28 + .025 * _pull + shake, .361)
+    # Draw the cork away from the chest before flicking it out to the side.
+    # Keep the full arc, including the widest part of the cork, below the cheek.
+    var lift_cork := _beat(1.27, 1.57, 1.63, 2.16)
+    var swing_out := _beat(1.29, 1.59, 6.02, 6.47)
+    var open := rest.lerp(Vector3(cork_side * .548, .31, .23), lift_cork)
+    var cork_paw := rest.lerp(grip, _brace).lerp(open, swing_out)
+    var wag := time * 8.9
+    var wave := Vector3(cork_side * (.535 + .043 * sin(wag)), .311 + .036 * cos(wag), .22 + .034 * sin(wag))
+    field.palms[1 - hand] = cork_paw.lerp(wave, _wave)
     field.amount = Vector2.ONE * _draw
-    if _wave > .0:
-        var rest: Vector3 = field.palms[1 - hand]
-        field._wave(1 - hand, time * .86, 1.)
-        field.palms[1 - hand] = rest.lerp(field.palms[1 - hand], _wave)
     body.rotation += Vector3(.17 * _brace - .26 * _pop, _side * (.18 * _pull - .17 * _air),
         _side * (.084 * _brace - .14 * _pop + .058 * sin(5.41 * time) * _wave))
 

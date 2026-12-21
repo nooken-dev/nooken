@@ -246,6 +246,18 @@ func _rain_umbrella() -> void:
         "Snow cancels the umbrella routine and reduced motion uses a steady raised paw")
     db.settings.reduced_motion = false
 
+func _intersects_head(part: MeshInstance3D, vertices: PackedVector3Array, head: MeshInstance3D) -> bool:
+    # Approximate the rounded head in its own pose space so the check follows
+    # the character's tilt. A box also includes empty space under the cheeks.
+    var bounds := head.get_aabb()
+    var to_head := head.global_transform.affine_inverse() * part.global_transform
+    var center := bounds.get_center()
+    var radii := bounds.size * .5
+    for vertex in vertices:
+        if ((to_head * vertex - center) / radii).length_squared() < 1.:
+            return true
+    return false
+
 func _fairy_bottle(agent: Dictionary, view, left: Rect2) -> void:
     var start := _at()
     var walked := false
@@ -270,6 +282,12 @@ func _fairy_bottle(agent: Dictionary, view, left: Rect2) -> void:
     var returned := false
     var playing := false
     var captured := false
+    var head: MeshInstance3D = actor._part.Head
+    var paw := actor._rig_sides[1 - fairy.hand].hand as MeshInstance3D
+    var cork := fairy.stopper.get_node("Cork") as MeshInstance3D
+    var paw_vertices: PackedVector3Array = paw.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+    var cork_vertices: PackedVector3Array = cork.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+    var face_clear := true
     deadline = Time.get_ticks_msec() + 36000
     while fairy.age < 2. * Attention.Fairy.PERIOD and Time.get_ticks_msec() < deadline:
         if not _showing("fairy_bottle"): break
@@ -277,6 +295,8 @@ func _fairy_bottle(agent: Dictionary, view, left: Rect2) -> void:
         var lip := fairy.bottle.to_global(Vector3.UP * .24)
         var gap := fairy.stopper.global_position.distance_to(lip)
         still = still and _at().distance_to(spot) < .11
+        face_clear = face_clear and not _intersects_head(paw, paw_vertices, head) \
+            and not _intersects_head(cork, cork_vertices, head)
         if t > 1.58 and t < 1.76: cap_off = cap_off or gap > .28
         if t >= Attention.Fairy.EXIT - .083 and t <= Attention.Fairy.EXIT + .024:
             emerged = emerged or fairy.sprite.global_position.distance_to(lip) < .10
@@ -300,6 +320,7 @@ func _fairy_bottle(agent: Dictionary, view, left: Rect2) -> void:
     check(playing, "The effects mixer plays the supplied MP3 at its recorded pitch")
     check(emerged, "The sprite actually crosses the lip as the first word starts")
     check(cap_off and returned, "The cork comes free and is replaced after the fairy returns")
+    check(face_clear, "The cork and paw clear the face during the pull, wave and return")
     check(still and in_frame and fairy.age >= 2. * Attention.Fairy.PERIOD, "The fairy stays clear of windows for two full cycles")
     view.assign(Rect2(.0, .0, root.size.x - .20 * root.size.y, root.size.y))
     check(await _wait(func(): return not fairy.is_visible_in_tree()), "Covering the flight path puts the bottle away")
