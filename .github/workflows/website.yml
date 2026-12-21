@@ -47,7 +47,8 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
           install -m 755 "$RUNNER_TEMP/$engine" "$RUNNER_TEMP/puffin-godot"
           echo "CARGO_TARGET_DIR=$RUNNER_TEMP/puffin-bridge" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: bridge-cache
         with:
           path: |
             ~/.cargo/registry
@@ -58,6 +59,13 @@ jobs:
         run: |
           rustup toolchain install 1.94.0 --profile minimal
           cargo +1.94.0 build --locked --release --manifest-path platform/linux/bridge/Cargo.toml
+      - uses: actions/cache/save@v4
+        if: steps.bridge-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ${{ runner.temp }}/puffin-bridge
+          key: ${{ steps.bridge-cache.outputs.cache-primary-key }}
       - name: Build and check the Mac, Windows and Web trials
         run: |
           python3 scripts/ui_runtime_export.py \
