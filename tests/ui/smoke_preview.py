@@ -1697,6 +1697,16 @@ frame.onload = () => {
     get('[data-key=phonePlugin]').click()
     bay.go('hud',true)
     check(doc.querySelector('.hud-home [data-go=phone]'),'Re-enabling Phone restores its HUD action')
+    get('.hermes-visitor').click()
+    check(doc.body.dataset.view==='hud' && get('.hermes-visitor').getAttribute('aria-label')==='Open Hermes dashboard',
+          'Hermes advertises the official dashboard from the island')
+    bay.go('hermes_settings',true)
+    get('[data-key=hermesPlugin]').click()
+    bay.go('hud',true)
+    check(!doc.querySelector('.hermes-visitor'),'Disabling Hermes hides the island visitor')
+    bay.go('hermes_settings',true)
+    get('[data-key=hermesPlugin]').click()
+    bay.go('hud',true)
     const update = 'The catalog layout is ready.'
     win.toast(update)
     get('.hud-home [data-go=phone]').click()

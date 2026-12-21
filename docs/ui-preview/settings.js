@@ -772,6 +772,9 @@ const plugins=[
     summary:gameData.phonePlugin.description,version:gameData.phonePlugin.version,
     options:()=>card('Phone tools',rows(to('phone','Open phone','phone'),to('album','Photo album','photos'),to('tuner','Cove Radio','note')))+
       actions(to('phone_defaults','Phone, camera & radio defaults','sliders'))},
+  {id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,ico:'agent',
+    summary:gameData.hermes.description,version:gameData.hermes.version,
+    access:gameData.hermes.access.join(', ')},
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',ico:'snapmaker_u1',device:'printer_camera',
     pages:['device_detail','device_preview','printer_camera','model','toolpath'],
     summary:'See live print status in the HUD, inspect mesh files, and preview G-code toolpaths.',reading:'Pair a printer',

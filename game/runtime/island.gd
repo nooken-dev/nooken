@@ -617,7 +617,11 @@ func _input(event:InputEvent):
             var tapped:=drag_total<orbit_drag_threshold and view_start.distance_to(event.position)<orbit_drag_threshold
             if tapped and mode=="" and not ui.teaching():
                 var id=stage.pick(event.position)
-                if id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
+                var character: Dictionary = stage.interactive_character(id)
+                if character:
+                    use_world(id)
+                    consume()
+                elif id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
                     consume()
                 elif db.objects.has(id):
                     open_world_context(id)
@@ -1078,6 +1082,8 @@ func equip(id:String):
 
 func label_for(id:String) -> String:
     if id=="@exit":return "Return to Island" if db.location_areas.has(db.area) else "Step outside"
+    var character: Dictionary = stage.interactive_character(id)
+    if character: return character.label
     if id.begins_with("@") and modules.crew.by_visitor.has(id.substr(1)):
         return "Talk to "+modules.crew.by_visitor[id.substr(1)].source
     if id=="@otter":return "Pip · Codex"
@@ -1272,6 +1278,11 @@ func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
 
 func use_world(id:String,allow_details:=true,preferred_seat:=0):
     if busy:return
+    var character: Dictionary = stage.interactive_character(id)
+    if character:
+        stage.footpath.cancel()
+        character.open.call()
+        return
     match _world_action(id):
         WorldAction.BUILD:
             use(id)

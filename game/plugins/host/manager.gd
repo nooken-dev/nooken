@@ -104,6 +104,7 @@ func list_plugins() -> Array[Dictionary]:
         var manifest: Dictionary = record.manifest
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
         var permissions: Array[String] = []
+        if record.bundled: permissions.assign(manifest.get("access", []))
         if id == TAILSCALE: permissions.append("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")
         if id == HomeAssistant.ID: permissions.append("Read and control lights and fans on your paired Home Assistant server")
         for permission: String in manifest.permissions:

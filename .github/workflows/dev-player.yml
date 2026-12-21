@@ -21,7 +21,7 @@ jobs:
         run: |
           python3 -m unittest tests.linux.test_player_update
           stage=$(mktemp -d)
-          git archive HEAD game platform/bridge platform/linux plugins/office plugins/phone plugins/snapmaker \
+          git archive HEAD game platform/bridge platform/linux plugins/hermes plugins/office plugins/phone plugins/snapmaker \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
           bash scripts/launch/legacy-player.sh "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
@@ -50,7 +50,7 @@ jobs:
     env:
       PUFFIN_PLAYER_BUILD: ${{ github.workspace }}/build
       PUFFIN_BUILD_REVISION: ${{ github.sha }}
-      PUFFIN_EXTERNAL_PLUGINS: office,snapmaker
+      PUFFIN_EXTERNAL_PLUGINS: hermes,office,snapmaker
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,7 +84,7 @@ jobs:
           qa=$(mktemp -d)
           printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n' > "$qa/smoke.toml"
           XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
-            PUFFIN_GAME_CONFIG="$qa/smoke.toml" PUFFIN_PLAYER_PREPARED=1 PUFFIN_QA_REQUIRE_SNAPMAKER=1 PUFFIN_QA_REQUIRE_OFFICE=1 \
+            PUFFIN_GAME_CONFIG="$qa/smoke.toml" PUFFIN_PLAYER_PREPARED=1 PUFFIN_QA_REQUIRE_SNAPMAKER=1 PUFFIN_QA_REQUIRE_OFFICE=1 PUFFIN_QA_REQUIRE_HERMES=1 \
             timeout 150 bash scripts/launch/linux.sh --update-smoke
       - name: Publish the Linux ZIP
         env:

@@ -273,3 +273,4 @@ body.cinematic[data-home-connection] main{justify-content:center;align-items:cen
   .model-axis{display:none}
   .meeting-slide h2{font-size:var(--device-heading)}
 }
+.bay-hit.hermes-visitor img{height:100%;width:100%;object-fit:contain;pointer-events:none}
