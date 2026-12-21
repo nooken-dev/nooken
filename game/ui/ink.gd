@@ -149,13 +149,12 @@ const STROKE_WIDTHS := {"close": 3.15, "plus": 2.75, "minus": 2.75, "check": 2.8
     "pause": 3.15, "previous10": 1.8, "next10": 1.8, "niri": 1.8, "launcher": 1.95}
 const DEFAULT_STROKE := 2.2
 # Interface recipes with `layout.controls.badges = "symbol"` draw these generic
-# illustrated badges as line symbols. Brand marks and installed app icons keep their art.
+# illustrated badges as line symbols. Brand marks, place badges and installed app icons keep their art.
 const BADGE_SYMBOLS := {
     "agent": "agent", "agent_apps": "grid", "album": "photos", "all_apps": "grid", "bag": "bag",
     "board": "board", "browser": "browser", "build": "build", "calculator": "keyboard",
     "camera": "camera", "christmas": "spark", "close": "close", "desktop_browser": "browser",
-    "devices": "desktop", "dock_island": "island", "dock_moon": "moon", "dock_office": "work",
-    "drawer": "folder", "editor": "file", "find": "find", "game": "island", "help": "help",
+    "devices": "desktop", "drawer": "folder", "editor": "file", "find": "find", "game": "island", "help": "help",
     "keypad": "keyboard", "launcher": "launcher", "mousepad": "file", "phone": "phone",
     "radio": "note", "settings": "settings", "star_chime": "spark", "style": "shirt",
     "terminal": "terminal", "transfers": "download", "travel": "location", "visor": "visor",

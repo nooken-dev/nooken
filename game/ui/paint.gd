@@ -1141,7 +1141,8 @@ static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
 
 static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE) -> void:
     style_button(c,ACTIVE if selected else bg,ACTIVE_INK if selected else INK,
-        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS)
+        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS,
+        "shortcut.selected" if selected else "")
 
 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),

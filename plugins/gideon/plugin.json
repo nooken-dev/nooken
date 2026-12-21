@@ -554,11 +554,6 @@
           "border_width": "line_rule",
           "states": {
             "normal": {
-              "fill": "button_face",
-              "border": "control_outline"
-            },
-            "hover": {
-              "fill": "fog",
               "border": "control_outline"
             }
           }
@@ -694,6 +689,20 @@
             "pressed": {
               "fill": "button_pressed_transparent",
               "border": "button_pressed_transparent"
+            }
+          }
+        },
+        "shortcut.selected": {
+          "states": {
+            "normal": {
+              "fill": "fog",
+              "ink": "ink",
+              "border": "ink"
+            },
+            "hover": {
+              "fill": "fog",
+              "ink": "ink",
+              "border": "ink"
             }
           }
         }

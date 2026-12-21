@@ -4,8 +4,8 @@ const Config := preload("res://config/game_config.gd")
 const Spec := preload("res://ui/interface_spec.gd")
 const Parts := preload("res://ui/interface_parts.gd")
 const SECTION := "ui.interface"
-# HUD toolbar buttons were plain buttons before recipes could name them.
-const PART_FALLBACKS := {"toolbar_button": "button"}
+# HUD toolbar and selected shortcut buttons were plain buttons before recipes could name them.
+const PART_FALLBACKS := {"toolbar_button": "button", "shortcut": "button"}
 
 static var _packages: Dictionary[String, Dictionary] = {}
 static var _active := ""

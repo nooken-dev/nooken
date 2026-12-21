@@ -49,6 +49,12 @@ body[data-interface-theme]{
   --choice-border:var(--part-choice-selected-normal-border,var(--active-outline));
   color:var(--choice-ink);border-color:var(--choice-border);
 }
+/* A selected HUD shortcut, such as the open phone, follows shortcut.selected. */
+[data-interface-theme] #world-hud :is(.hud-key[aria-pressed=true],.hud-key.home-phone){
+  --paint-fill:var(--part-shortcut-selected-normal-fill,var(--active));
+  color:var(--part-shortcut-selected-normal-ink,var(--active-ink));
+  border-color:var(--part-shortcut-selected-normal-border,var(--active-outline));
+}
 [data-interface-theme] .field{
   border-radius:var(--part-dropdown-radius,var(--control-corner));
 }
