@@ -20,7 +20,7 @@ In **Game UI**, open **Settings → Integrations → Plugins → Install from ZI
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
-Click **Island notes.md** on the island or press E while pointing at it to open the sample in a managed app window. Right-click it or press F to open File details, where **Open in default app** opens the same window.
+Right-click an island object or point at it and press F to open its actions in a centered window. Try the chest or **Island notes.md**. Use Tab to move between actions and Esc to close. Click the file or press E to open the sample in a managed app window. **Open in default app** in File details opens the same app window.
 
 Open [System](../ui-preview.html#system) to see the running development version and try **Check for updates**. Both install choices use sample commits. Cancel the restart to return to System or choose **Save and restart** to see the newer version.
 

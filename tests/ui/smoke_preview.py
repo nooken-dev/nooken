@@ -39,8 +39,8 @@ frame.onload = () => {
       field.value = value
       field.dispatchEvent(new win.Event('input', {bubbles:true}))
     }
-    function keydown(target, key) {
-      target.dispatchEvent(new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}))
+    function keydown(target, key, shiftKey=false) {
+      target.dispatchEvent(new win.KeyboardEvent('keydown', {key, shiftKey, bubbles:true, cancelable:true}))
     }
     function contextmenu(target) {
       target.dispatchEvent(new win.MouseEvent('contextmenu', {button:2, bubbles:true, cancelable:true}))
@@ -420,14 +420,29 @@ frame.onload = () => {
         visitRoutes(width, height, dark)
         settingsNavigation(width)
         bay.go('hud', true)
-        const floorFile='[data-floor-file="floor_notes"]'
+        contextmenu(get('.bay-hit[data-go=storage]'))
+        const itemDetails=get('[data-item-details] .sheet')
+        const itemBounds=itemDetails.getBoundingClientRect()
+        check(doc.body.dataset.view==='item' && get('.rail').hidden && get('#heading').textContent==='Item details' &&
+              itemDetails.textContent.includes('Travel chest') && itemBounds.x>=0 && itemBounds.y>=0 &&
+              itemBounds.right<=width && itemBounds.bottom<=height,
+              'Right-click opens the chest in a standalone window at '+width)
+        const close=get('#close')
+        check(doc.activeElement===close, 'The item window opens with Close focused')
+        keydown(close,'Tab',true)
+        check(doc.activeElement===get('[data-act="place:trunk"]'), 'Shift + Tab wraps to the last item action')
+        keydown(doc.activeElement,'Tab')
+        check(doc.activeElement===close, 'Tab wraps to Close in item details')
+        keydown(doc.activeElement,'Escape')
+        check(doc.body.dataset.view==='hud','Escape closes the item window')
+        const floorFile='[data-inspect-item="floor_notes"]'
         get(floorFile).click()
         check(doc.body.dataset.view==='desktop' && get('#world-hud').textContent.includes('Island notes.md'),
               'Left-click opens the document in a managed window')
         get('[data-desktop-window="closed"]').click()
         bay.go('hud', true)
         contextmenu(get(floorFile))
-        const fileDetails=get('[data-file-details] .sheet')
+        const fileDetails=get('[data-item-details] .sheet')
         const bounds=fileDetails.getBoundingClientRect()
         check(doc.body.dataset.view==='item' && get('.rail').hidden && get('#heading').textContent==='File details' &&
               bounds.x>=0 && bounds.y>=0 && bounds.right<=width && bounds.bottom<=height,

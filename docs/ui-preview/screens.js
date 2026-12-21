@@ -456,7 +456,6 @@ const allPocketItems=()=>pockets.filter(Boolean)
 let lockerOpen=false,pocketCount=null,slotItem=''
 const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'message_content',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tuner:'tuner',tv:'cinema',book_divider:'storage',whiteboard:'board',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
-const object=(id,caption)=>`<div class="bay-object">${pocketArt(id)}<div><h2>${esc(pocketTitle(id))}</h2>${hint(caption)}</div></div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
 commands.openDefaultFile=id=>{
   if(view==='item')back()
@@ -547,7 +546,8 @@ register('item','Item details','cube',()=>{
   const use=extension==='puffnote'&&samplePluginActive()?['Preview island note','plugin_file_viewer','eye']:
     id==='model'||['stl','obj','3mf'].includes(extension)?['Inspect model','model','cube']:
     ['gcode','gco'].includes(extension)?['Preview toolpath','toolpath','eye']:
-    kind==='display_rack'?['Arrange display','display','eye']:opens[id]
+    kind==='display_rack'?['Arrange display','display','eye']:
+    kind==='printer'?['Device settings','device_detail','wifi']:opens[id]||opens[kind]
   const open=material&&routeAvailable('meeting')?act(material[0],'openMeetingMaterial:'+material[1],'board','primary'):
     picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
     kind==='tape'||kind==='disc'?act(kind==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${kind==='tape'?'tv':'radio'}`,'play'):
@@ -556,16 +556,15 @@ register('item','Item details','cube',()=>{
     inventoryBoxes.has(id)?act(kind==='usb'?'Open drive':'Manage contents','openStorage:'+id,'folder','primary'):''
   const record=inventoryRecords.get(id),filename=importedFiles.get(id)||record?.name||pocketTitle(id)
   const size=record?.size||''
-  const summary=file?`<div class="file-summary">${pocketArt(id)}<div>
+  const summary=`<div class="item-summary">${pocketArt(id)}<div>
     <h2 title="${esc(pocketTitle(id))}">${esc(pocketTitle(id))}</h2>
-    ${filename!==pocketTitle(id)?`<small title="${esc(filename)}">${esc(filename)}</small>`:''}
+    ${file&&filename!==pocketTitle(id)?`<small title="${esc(filename)}">${esc(filename)}</small>`:''}
     <small>${esc(itemTitle(kind)+(size?' · '+size:''))}</small><small>${esc(pocketLocation(id))}</small>
-    ${held>=0&&pockets[held]===id?'<small>In hand</small>':''}</div></div>`:
-    hint(pocketLocation(id))+object(id,itemTitle(kind))
+    ${held>=0&&pockets[held]===id?'<small>In hand</small>':''}</div></div>`
   const integrations=file?act('Pin to research board',`pinIslandFile:${id}`,'pin')+
     act('Use on a website',`islandFileTray:${id}`,'upload')+
     (['paper','code','photo','sheet','mail'].includes(kind)?act('Attach to Codex',`attachIslandFile:${id}`,'agent'):''):''
-  return `<div class="gameplay-panel${file?' file-details':''}">${summary}
+  return `<div class="gameplay-panel item-details">${summary}
     <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inBag?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'),inBag?act('Store in Locker','pocketStore:'+id,'folder'):'')}
     ${kind==='computer'&&inventoryBoxes.has(id)?act('USB port','openStorage:'+id,'folder'):''}${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}${available('home_assistant')&&['lamp','lamp_desk','wall_light','fan'].includes(id)?act('Home Assistant','homeProp:'+id,'wifi'):''}</div>
     ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inBag||inLocker?'Place':'Move','place:'+id,'move','primary'))}</div>`

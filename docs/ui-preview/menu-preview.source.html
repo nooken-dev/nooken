@@ -1313,7 +1313,8 @@ if(task==='reset'){Object.assign(values,{volume:100,effects:73,ambience:57,radio
 }
 })
 function move(dir){
-const controls=all(modal.open?'dialog button,dialog input':'main :is(button,input,textarea,[tabindex="0"])').filter(b=>b.offsetWidth&&!b.disabled&&b.tabIndex>=0&&!b.closest('[hidden],.flyout:not(:popover-open)'))
+const scope=body.hasAttribute('data-item-details')?'#book .sheet':'main'
+const controls=all(modal.open?'dialog button,dialog input':`${scope} :is(button,input,textarea,[tabindex="0"])`).filter(b=>b.offsetWidth&&!b.disabled&&b.tabIndex>=0&&!b.closest('[hidden],.flyout:not(:popover-open)'))
 controls[(controls.indexOf(document.activeElement)+dir+controls.length)%controls.length]?.focus()
 }
 function handle(k,pad=false){
@@ -1380,6 +1381,11 @@ return true
 document.addEventListener('keydown',e=>{
   if(bay.hudOverflowOpen()){
     if(handle(e.key))e.preventDefault()
+    return
+  }
+  if(e.key==='Tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!modal.open&&!flyout&&body.hasAttribute('data-item-details')){
+    move(e.shiftKey?-1:1)
+    e.preventDefault()
     return
   }
   if(bay.launcherShortcut(e)||bay.workCornerShortcut(e)||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&handle(e.key.length===1?e.key.toLowerCase():e.key)))e.preventDefault()

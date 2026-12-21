@@ -56,36 +56,36 @@
 .bay-page .gameplay-commit{margin-top:auto}
 .detail-actions{display:flex;flex-direction:column;gap:var(--icon-gap);align-items:stretch}
 .detail-actions>.chunk{width:100%;justify-content:flex-start}
-body.cinematic[data-file-details] main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
-[data-file-details] #book{
-  width:min(calc(var(--file-details-width) * var(--native-canvas-scale)),100%);
-  height:min(calc(var(--file-details-height) * var(--native-canvas-scale)),100%)
+body.cinematic[data-item-details] main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
+[data-item-details] #book{
+  width:min(calc(var(--item-details-width) * var(--native-canvas-scale)),100%);
+  height:min(calc(var(--item-details-height) * var(--native-canvas-scale)),100%)
 }
-[data-file-details] .sheet{
+[data-item-details] .sheet{
   zoom:var(--native-canvas-scale);padding:var(--launcher-inset) var(--device-pad);
   border:0;border-radius:var(--frame-corner);
   box-shadow:inset 0 0 0 var(--selected-outline) var(--rim),inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--shortcut-depth) var(--shade)
 }
-[data-file-details] #content{overflow:hidden}
-[data-file-details] #heading{font-size:var(--title-size)}
-.file-details{gap:var(--device-gap)}
-.file-summary{
+[data-item-details] #content{overflow:hidden}
+[data-item-details] #heading{font-size:var(--title-size)}
+.item-details{gap:var(--device-gap)}
+.item-summary{
   display:flex;align-items:center;gap:var(--dialog-gap);padding:var(--icon-gap) var(--dialog-gap);
   background:var(--face);border:var(--outline) solid var(--card-outline);border-radius:var(--menu-corner);
   --art:var(--device-thumbnail-size)
 }
-.file-summary>div{min-width:0;flex:1}
-.file-summary h2,.file-summary small{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.file-summary h2{font:var(--library-heading)/1.2 var(--title);color:var(--sea)}
-.file-summary small{font-size:var(--library-name);font-weight:var(--reading-weight);color:var(--soft)}
-.file-details .detail-actions{gap:var(--book-lift);padding-inline:var(--picker-gap)}
-.file-details .detail-actions>.chunk{justify-content:center}
-.file-details .chunk{white-space:normal;overflow-wrap:anywhere}
-.file-details .actions{margin:0;gap:var(--icon-gap)}
-.file-details .detail-actions .actions>.chunk,.file-details>.actions>.primary{flex:1}
-.file-details :is(.detail-actions .chunk,.actions>.primary){padding-inline:calc(var(--button-inset) + var(--icon-size))}
-.file-details :is(.detail-actions .chunk,.actions>.primary)>.sym{position:absolute;inset-inline-start:var(--button-inset)}
-.file-details :is(.detail-actions>.primary,.detail-actions .actions>.chunk,.gameplay-scroll + .actions>.chunk){min-height:var(--large)}
+.item-summary>div{min-width:0;flex:1}
+.item-summary h2,.item-summary small{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-summary h2{font:var(--library-heading)/1.2 var(--title);color:var(--sea)}
+.item-summary small{font-size:var(--library-name);font-weight:var(--reading-weight);color:var(--soft)}
+.item-details .detail-actions{gap:var(--book-lift);padding-inline:var(--picker-gap)}
+.item-details .detail-actions>.chunk{justify-content:center}
+.item-details .chunk{white-space:normal;overflow-wrap:anywhere}
+.item-details .actions{margin:0;gap:var(--icon-gap)}
+.item-details .detail-actions .actions>.chunk,.item-details>.actions>.primary{flex:1}
+.item-details :is(.detail-actions .chunk,.actions>.primary){padding-inline:calc(var(--button-inset) + var(--icon-size))}
+.item-details :is(.detail-actions .chunk,.actions>.primary)>.sym{position:absolute;inset-inline-start:var(--button-inset)}
+.item-details :is(.detail-actions>.primary,.detail-actions .actions>.chunk,.gameplay-scroll + .actions>.chunk){min-height:var(--large)}
 #world-hud .bay-floor-file{--art:var(--settings-choice-height);width:var(--art);height:var(--art)}
 .bay-floor-file>.miniature{pointer-events:none}
 body[data-view=archive] #book[data-native-book]{--archive-height:754px;width:min(1048px,var(--native-book-room));height:var(--archive-height);top:max(var(--book-margin),calc((100dvh / var(--native-book-scale) - var(--archive-height)) / 2 - var(--book-lift)))}

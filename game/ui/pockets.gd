@@ -562,8 +562,8 @@ func item(params:Dictionary):
     var o:Dictionary=db.objects[id]
     var spec:Dictionary=db.spec(id)
     var file:bool=spec.get("file",false)
-    var shell: VBoxContainer = ui.window("File details") if file else _menu("Item details",db.location(id))
-    if file:shell.get_parent().name="FileDetails"
+    var shell: VBoxContainer = ui.window("File details" if file else "Item details")
+    shell.get_parent().name = "FileDetails" if file else "ItemDetails"
     var header=U.sheet(shell,U.WHITE,U.R_GROUP,U.LG,U.GAP)
     var body=U.row(header,U.LG)
     U.texture(body,U.Art.item(db,o),U.TILE_SM)
@@ -581,10 +581,10 @@ func item(params:Dictionary):
         var metadata: String = spec.name
         if o.has("bytes"):metadata += " · " + String.humanize_size(int(o.bytes))
         U.trim(U.txt(details,metadata,U.SMALL,U.SOFT,U.REGULAR))
-        U.trim(U.txt(details,db.location(id),U.SMALL,U.SOFT,U.REGULAR))
     else:U.trim(U.txt(details,spec.name,U.SMALL,U.SOFT))
     if not file and o.get("bytes",0)>0:U.txt(details,String.humanize_size(int(o.bytes)),U.SMALL,U.SOFT,U.REGULAR)
     elif spec.get("capacity",0):U.txt(details,"%d of %d slots"%[db.inside(id).size(),spec.capacity],U.SMALL,U.SOFT,U.REGULAR)
+    U.trim(U.txt(details,db.location(id),U.SMALL,U.SOFT,U.REGULAR))
     if o.kind=="link":U.trim(U.txt(details,o.get("url",""),U.SMALL,U.PINE,U.REGULAR))
     elif o.kind=="code_pin":
         U.trim(U.txt(details,db.projects.get(o.project,{}).get("name","Missing corner"),U.SMALL,U.PINE))
@@ -695,13 +695,12 @@ func item(params:Dictionary):
             despawn.tooltip_text="Remove from the world. Ctrl + Z to undo."
     if not spec.get("yard",false) or db.outdoors(db.area):
         U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.ACTIVE,U.ACTIVE_INK,"move",U.LARGE))
-    if file:
-        var controls := shell.find_children("*","Button",true,false)
-        var first: Button = controls.front()
-        var last: Button = controls.back()
-        first.focus_previous = first.get_path_to(last)
-        last.focus_next = last.get_path_to(first)
-        shell.find_child("WindowClose",true,false).grab_focus.call_deferred(true)
+    var controls := shell.find_children("*","Button",true,false)
+    var first: Button = controls.front()
+    var last: Button = controls.back()
+    first.focus_previous = first.get_path_to(last)
+    last.focus_next = last.get_path_to(first)
+    shell.find_child("WindowClose",true,false).grab_focus.call_deferred(true)
 
 func rename_item(params:Dictionary):
     var id:String=params.id

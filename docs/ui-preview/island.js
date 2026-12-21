@@ -381,15 +381,15 @@ function layout(){
   const homeConnection=id==='home_disconnect'||id==='home_reconnect'||id==='home_assistant'&&!values.homeConnected
   const layoutDialog=['name_layout','remove_layout'].includes(id)
   const pairBook=printerPairBook()
-  const fileDetails=id==='item'&&inventorySpec(selectedItem).file
-  const deviceWindow=!!fileDetails||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
+  const itemDetails=id==='item'
+  const deviceWindow=itemDetails||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','model','toolpath','meeting','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
-  body.toggleAttribute('data-file-details',!!fileDetails)
-  if(fileDetails){
+  body.toggleAttribute('data-item-details',itemDetails)
+  if(itemDetails){
     const [width,height]=gameData.menu.windowSize
-    book.style.setProperty('--file-details-width',`${width}px`)
-    book.style.setProperty('--file-details-height',`${height}px`)
+    book.style.setProperty('--item-details-width',`${width}px`)
+    book.style.setProperty('--item-details-height',`${height}px`)
     if(previous!==id)$('#close').focus({preventScroll:true})
   }
   body.toggleAttribute('data-home-connection',homeConnection)
@@ -417,7 +417,7 @@ function layout(){
     const title=id==='device_detail'?record?.label||'3D printer':id==='device_edit'&&deviceTask==='printer'?'Pair printer':
       id==='route'?deliveryTitle():
       id==='meeting'?(meetingSharing?'Share on the TV':meetingKind==='presentation'?'Island design review':meetingMaterials[meetingKind]):
-      fileDetails?'File details':selected().name
+      itemDetails?selected().title():selected().name
     const subtitle={device_detail:printerSubtitle,device_edit:printerSubtitle,device_link:record?.label,printer_camera:record?.label,
       model:'Seashell.obj',toolpath:'Buoy stand.gcode',meeting:meetingSharing?'This room only · Sharing stops when you leave':'',
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,
@@ -584,8 +584,8 @@ function key(k){
     if(nearby&&(k==='e'||held<0)){nearby.click();return true}
   }
   if(view==='hud'&&k==='f'){
-    const file=world.querySelector('[data-floor-file]:is(:hover,:focus-visible)')
-    if(file){commands.item(file.dataset.floorFile);return true}
+    const item=world.querySelector('[data-inspect-item]:is(:hover,:focus-visible)')
+    if(item){commands.item(item.dataset.inspectItem);return true}
   }
   if(view==='hud'&&k==='b'){commands.startBuilder();return true}
   if(view==='hud'&&k==='x'&&held>=0){commands.placeHeld();return true}
