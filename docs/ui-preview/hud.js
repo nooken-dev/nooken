@@ -179,7 +179,7 @@ function placeToast(){
   if(right<gap||bottom<gap)return false
   const pockets=world.querySelector('.held-slot button,.inventory-row')
   const shelf=pockets?.getBoundingClientRect()
-  const x=innerWidth/2-width/2,y=shelf?.height?shelf.top-height-gap:bottom
+  const x=innerWidth/2-width/2,y=shelf?.height&&!pocketsOnTop()?shelf.top-height-gap:bottom
   const origin=[bound(x,gap,right),bound(y,gap,bottom)]
   const xs=[origin[0]],ys=[origin[1]],obstacles=[]
   for(const el of document.querySelectorAll(toastControls)){
@@ -261,7 +261,7 @@ function fitHudSpacing(){
   setPx('bottom-shortcut-size',shortcutTileSize('bottom'))
   setPx('settings-shortcut-size',shortcutTileSize('large'))
   for(const [group,edges] of [['phone',['top','left']],['top_shortcut',['top','right']],
-    ['widget',['left','bottom']],['bottom_shortcut',['right','bottom']],['quickbar',['bottom']]]){
+    ['widget',['left','bottom']],['bottom_shortcut',['right','bottom']],['quickbar',['top','bottom']]]){
     for(const edge of edges){
       const n=hud(group+'_margin_'+edge)
       setPx(group.replace('_','-')+'-'+edge,n<0?automatic:spacing(n))
@@ -329,7 +329,40 @@ function fitShortcutTiles(sizes, corner, direction, alignment, bounds, edge, gap
   return placed
 }
 
+// Auto puts the numbered pockets on the edge opposite the dock, as in the game.
+function pocketsOnTop(){
+  return values.pockets===1||(values.pockets===0&&values.dockposition===1)
+}
+function fitPockets(){
+  const row=world.querySelector('.inventory-row'),chip=world.querySelector('.held-slot')
+  if(!row)return
+  const top=pocketsOnTop()
+  body.dataset.pockets=top?'top':'bottom'
+  const status=world.querySelector('.addon-status')
+  for(const el of [row,chip,status])if(el)el.style.top=''
+  if(!top)return
+  const snug=paintMetric('SNUG'),dock=world.querySelector('.app-dock.above.island')
+  let y=parseFloat(token('quickbar-top'))||0
+  // A top dock that would touch the row keeps its edge and the pockets sit below it.
+  if(dock?.offsetHeight){
+    const left=(innerWidth-row.offsetWidth)/2,dockLeft=(innerWidth-dock.offsetWidth)/2
+    if(dockLeft-snug<left+row.offsetWidth&&dockLeft+dock.offsetWidth+snug>left&&dock.offsetTop-snug<y+row.offsetHeight)
+      y=Math.max(y,dock.offsetTop+dock.offsetHeight+snug)
+  }
+  // On narrow windows the row moves below the phone, work corner or Settings it would touch.
+  const gap=paintMetric('MD'),left=(innerWidth-row.offsetWidth)/2
+  for(const control of all('#world-hud .hud-home,#world-hud .reference-row,#resume').filter(el=>el.offsetHeight)){
+    const box=control.getBoundingClientRect()
+    if(box.left-gap<left+row.offsetWidth&&box.right+gap>left&&box.top-gap<y+row.offsetHeight&&box.bottom+gap>y)y=box.bottom+gap
+  }
+  row.style.top=y+'px'
+  if(chip)chip.style.top=(y+row.offsetHeight+paintMetric('XXL'))+'px'
+  // Plugin status lines share the top centre and start below the pockets.
+  const end=Math.max(y+row.offsetHeight,chip?.offsetHeight?chip.offsetTop+chip.offsetHeight:0)
+  if(status)status.style.top=Math.max(status.offsetTop,end+paintMetric('MD'))+'px'
+}
 function fitHudShortcuts(){
+  fitPockets()
   const rails=world.querySelectorAll('.hud-corner')
   if(!rails.length)return
   const layout=activeInterface()?.layout.hud
@@ -343,6 +376,8 @@ function fitHudShortcuts(){
   const dock=world.querySelector('.app-dock')
   const shelfLeft=(innerWidth-pockets.offsetWidth)/2
   const shelfRight=shelfLeft+pockets.offsetWidth
+  const below=!pocketsOnTop()
+  const shelfBottom=Math.max(pockets.offsetTop+pockets.offsetHeight,heldChip?.offsetHeight?heldChip.offsetTop+heldChip.offsetHeight:0)
   const dockHeight=dock?.offsetHeight?spacing('dock-clearance'):0
   const dockTop=dock?.classList.contains('above')?dockHeight:0
   const dockBottom=dock?.classList.contains('below')?dockHeight:0
@@ -368,10 +403,13 @@ function fitHudShortcuts(){
       const y=spacing('top-shortcut-top')+dockShift
       const bottom=innerHeight/2-paintMetric('DENSE')-Math.max(0,dockTop-dockShift)
       const afterSettings=shown(settings)?Math.max(y,bottomOf(settings)+separation):y
-      bounds={left:rightOf(phone)+gap,right:shown(settings)?settings.offsetLeft-separation:right,top:y,bottom}
+      bounds={left:Math.max(rightOf(phone)+gap,below?0:shelfRight+gap),right:shown(settings)?settings.offsetLeft-separation:right,top:y,bottom}
       edge={left:inset,right,top:afterSettings,bottom}
+      // The column below Settings passes beside top pockets, or below them when they reach the corner.
+      if(!below&&shelfRight>right-paintMetric('PICKER')-gap)edge.top=Math.max(edge.top,shelfBottom+gap)
+      else if(!below)edge.left=Math.max(edge.left,shelfRight+gap)
       if(alignment==='left'){
-        const yStart=Math.max(y,bottomOf(phone)+gap,shown(settings)?bottomOf(settings)+gap:y)
+        const yStart=Math.max(y,bottomOf(phone)+gap,shown(settings)?bottomOf(settings)+gap:y,below?y:shelfBottom+gap)
         if(bottom-yStart>=paintMetric('ROW_SM'))bounds=edge={left:inset,right,top:yStart,bottom}
         else edge=bounds
       }else if(innerWidth<gameData.menu.minimumWindow[0]&&bounds.right-bounds.left<sizes[0][0]&&direction!==1){
@@ -380,12 +418,12 @@ function fitHudShortcuts(){
     }else{
       const y=innerHeight-spacing('bottom-shortcut-bottom')
       const dockRight=dockBottom?(innerWidth+dock.offsetWidth)/2+gap:0
-      const stack=alignment!=='right'||shelfLeft<inset+paintMetric('PICKER')+gap
-      const needsAbove=direction===0&&sizes.reduce((sum,[w])=>sum+w+separation,-separation)>right-shelfRight-gap
-      const above=stack||needsAbove||sizes[0][0]>right-shelfRight-gap
+      const stack=alignment!=='right'||(below&&shelfLeft<inset+paintMetric('PICKER')+gap)
+      const needsAbove=below&&direction===0&&sizes.reduce((sum,[w])=>sum+w+separation,-separation)>right-shelfRight-gap
+      const above=stack||needsAbove||(below&&sizes[0][0]>right-shelfRight-gap)
       const besideDock=dockBottom&&right-dockRight>=sizes[0][0]
-      const left=Math.max(inset,shown(widgets)?rightOf(widgets)+gap:0,besideDock?dockRight:0,above||besideDock?0:shelfRight+gap)
-      const bottom=!besideDock&&(above||dockBottom)?Math.min(y-dockBottom,pockets.offsetTop-gap,shown(heldChip)?heldChip.offsetTop-gap:y):y
+      const left=Math.max(inset,shown(widgets)?rightOf(widgets)+gap:0,besideDock?dockRight:0,above||besideDock||!below?0:shelfRight+gap)
+      const bottom=!besideDock&&(above||dockBottom)?Math.min(y-dockBottom,below?pockets.offsetTop-gap:y,below&&shown(heldChip)?heldChip.offsetTop-gap:y):y
       bounds=edge={left,right,top:innerHeight/2,bottom}
     }
     const insetX=layout?.labels?spacing('icon-gap'):0,insetY=layout?.labels?spacing('picker-gap'):0

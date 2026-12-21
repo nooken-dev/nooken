@@ -42,7 +42,7 @@ const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "music": .42, "
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"],
-    "dock_app_titles":["desktop.dock","app_titles"]}
+    "dock_app_titles":["desktop.dock","app_titles"],"pockets_position":["preferences.hud","pockets_position"]}
 var switch_set = preload("res://ui/settings/switches.gd").new()
 const DANGER := &"settings.destructive_text"
 
@@ -99,6 +99,7 @@ func setup(controller) -> void:
     DisplayServer.set_system_theme_change_callback(_refresh_system_theme)
     Config.watch(self,["preferences.hud_animation","profile"],hud_animation.reload)
     Config.watch(self,["desktop.dock","profile"],func(): _refresh_dock_choices.call_deferred())
+    Config.watch(self,["preferences.hud","profile"],func(): _refresh_pockets_choices.call_deferred())
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
     _fps = U.sheet(ui.play_top, &"hud.fps_background", U.R_CHIP, U.SM, U.XXS)
     _fps.name = "FrameRate"
@@ -306,6 +307,21 @@ func _pick_dock_app_titles(index: int) -> void:
     _refresh_dock_choices()
 
 
+func pockets_index() -> int:
+    return maxi(0,ui.POCKET_EDGES.find(ui.pockets_position()))
+
+
+func _pick_pockets_position(index: int) -> void:
+    ui.set_pockets_position(ui.POCKET_EDGES[index])
+    _paint_choices("pockets_position",pockets_index())
+
+
+func _refresh_pockets_choices() -> void:
+    if app.mode != "settings" or not _banks.has("pockets_position"): return
+    _paint_choices("pockets_position",pockets_index())
+    if is_instance_valid(_settings): _settings.refresh()
+
+
 func _refresh_dock_choices() -> void:
     if app.mode not in ["window_settings","dock_settings"] or not _banks.has("dock_position"): return
     var shelf = app.monitors.workspace.dock
@@ -458,6 +474,9 @@ func _paint_choices(key: String, selected: int) -> void:
                 "Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance."
         if key == "dock_app_titles":
             c.tooltip_text = "App titles are managed by the game configuration." if c.disabled else ""
+        if key == "pockets_position":
+            c.tooltip_text = "Pockets position is managed by the game configuration." if c.disabled else \
+                SettingsView.POCKETS_POSITION.tips[i]
         U.set_choice(c,i == selected)
         var label := c.find_child("ChoiceLabel",true,false) as Label
         if not label: continue

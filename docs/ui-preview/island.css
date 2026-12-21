@@ -336,6 +336,9 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
 .pocket-drop-card small{color:var(--carry-hint)}
 .pocket-drop[data-blocked] strong{color:var(--carry-unavailable)}
 .held-slot{bottom:calc(var(--quickbar-bottom) + var(--pocket-size) + 24px)}
+body[data-pockets=top] :is(.inventory-row,.held-slot){bottom:auto;margin-bottom:0}
+body[data-pockets=top] .inventory-row .hud-key[aria-pressed=true]{margin-bottom:0;margin-top:12px}
+body[data-pockets=top] .inventory-row kbd{bottom:-9px}
 .fps-chip.hud-pill{position:absolute;top:var(--top-shortcut-top);right:var(--top-shortcut-right)}
 body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-left,.inventory-row,#resume){animation:hud-show var(--return-time,220ms) var(--expo) both}
 @keyframes hud-show{from{opacity:0;translate:0 8px}}
