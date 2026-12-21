@@ -121,15 +121,16 @@ function tileButton(id,keyHint='',css='',labelled=false){
     system_panel:'System tray and controls',build:'Arrange and build',codex:'Pip chat',t3:'T3 Code'}
   const hotkey=keyHint||({launcher:'Super + Space',codex:'Ctrl + J',t3:'Ctrl + T'})[id]
   const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+editShortcutTip)
-  const key=shortcutIcon(id)
-  const control=gameData.hudControlSymbols[key]?' data-control-symbol':''
+  const key=hudShortcutIcon(id)
+  const control=gameData.hudControlSymbols[key]||!badges[key]?' data-control-symbol':''
   return `<button class="hud-key ${css}" data-go="${id}"${control} aria-label="${esc(titles[id]||label)}" ${tooltipAttr(tip)}>${hudShortcutArt(key)}${labelled?`<span>${esc(label)}</span>`:keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
 }
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
 function shortcutTileSize(kind){
   const canvas=nativeCanvasScale()||1
-  const scale=bound(innerWidth/canvas/1920,.8,1)*values.iconSize/100*appliedStock('ui.sizing.control_scale')
-  return Math.round(appliedStock('ui.hud.'+kind+'_shortcut_size_px')*scale)*canvas
+  const scale=bound(innerWidth/canvas/1920,.8,1)*values.iconSize/100
+  const base=Math.round(appliedStock('ui.hud.'+kind+'_shortcut_size_px')*scale)
+  return Math.round(base*appliedStock('ui.sizing.control_scale'))*canvas
 }
 function fitHudSpacing(){
   const hud=key=>appliedStock('ui.hud.'+key+'_px')
@@ -139,8 +140,11 @@ function fitHudSpacing(){
   const automatic=Math.min(hud('bottom_shortcut_margin'),Math.round(innerWidth*.02))
   const below=world.querySelector('.app-dock.below')
   const setPx=(key,n)=>body.style.setProperty('--'+key,n+'px')
-  const symbolScale=Math.max(.8,Math.min(innerWidth/1920,1))*values.iconSize/100*appliedStock('ui.sizing.icon_scale')
-  setPx('hud-control-icon',Math.round(paintMetric('ICON_LG')*symbolScale))
+  const canvas=nativeCanvasScale()||1
+  const symbolSize=Math.round(paintMetric('ICON_LG')*appliedStock('ui.sizing.icon_scale'))
+  const symbolScale=bound(innerWidth/canvas/1920,.8,1)*values.iconSize/100
+  setPx('hud-control-icon',Math.round(symbolSize*symbolScale)*canvas)
+  setPx('hud-shortcut-corner',Math.round(paintMetric('R_CARD')*appliedStock('ui.sizing.corner_scale'))*canvas)
   setPx('bottom-shortcut-size',shortcutTileSize('bottom'))
   setPx('settings-shortcut-size',shortcutTileSize('large'))
   for(const [group,edges] of [['phone',['top','left']],['top_shortcut',['top','right']],
@@ -445,6 +449,11 @@ commands.openHudOverflow=corner=>{
   panel.style.setProperty('--enter-time',values.returnMs*motion+'ms')
   panel.style.setProperty('--exit-time',values.exitMs*motion+'ms')
   if(values.hudStyle===3)panel.style.setProperty('--rest','none')
+  const canvas=nativeCanvasScale()||1
+  const spacing=metric=>Math.round(paintMetric(metric)*appliedStock('ui.sizing.spacing_scale'))*canvas
+  panel.style.setProperty('--hud-overflow-inset',spacing('XL')+'px')
+  panel.style.setProperty('--hud-overflow-gap',spacing('SM')+'px')
+  for(const token of ['--shortcut-size','--shortcut-compact-size'])panel.style.setProperty(token,rail.style.getPropertyValue(token))
   panel.addEventListener('click',event=>{
     if(event.target===panel){
       const bounds=panel.getBoundingClientRect()
@@ -456,15 +465,13 @@ commands.openHudOverflow=corner=>{
   const grid=panel.querySelector('.hud-overflow-grid'), footer=panel.querySelector('footer')
   const buttons=[...grid.querySelectorAll('button')]
   const previous=footer.firstElementChild, next=footer.lastElementChild
-  const canvas=nativeCanvasScale()||1
-  const controls=appliedStock('ui.sizing.control_scale')*canvas
-  const side=paintMetric('LARGE')*controls
-  grid.style.setProperty('--hud-overflow-tile',side+'px')
+  const side=Math.max(...buttons.map(button=>parseFloat(getComputedStyle(button).width)))
+  grid.style.setProperty('--hud-overflow-cell',side+'px')
   const style=getComputedStyle(panel)
-  const inset=paintMetric('MD')*canvas, gap=parseFloat(getComputedStyle(grid).gap)
+  const inset=spacing('MD'), gap=parseFloat(getComputedStyle(grid).gap)
   const padX=parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)+parseFloat(style.borderLeftWidth)+parseFloat(style.borderRightWidth)
   const padY=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth)
-  const width=Math.min(paintMetric('LIMIT')*canvas,innerWidth-2*inset-padX)
+  const width=innerWidth-2*inset-padX
   let height=innerHeight-2*inset-padY
   let rows=Math.max(1,Math.floor((height+gap)/(side+gap)))
   const columns=bound(Math.max(Math.ceil(Math.sqrt(buttons.length)),Math.ceil(buttons.length/rows)),1,
@@ -489,7 +496,7 @@ commands.hudOverflowPage=step=>{
   footer.querySelector('span').textContent=`${page+1} / ${pages}`
   const anchor=trigger.getBoundingClientRect(), corner=panel.dataset.hudCorner
   const left=activeInterface()?.layout.hud?.[corner+'_anchor']==='top_left'
-  const gap=paintMetric('SM')
+  const gap=parseFloat(getComputedStyle(panel).getPropertyValue('--hud-overflow-gap'))
   panel.style.left=bound(left?anchor.right+gap:anchor.left-gap-panel.offsetWidth,inset,Math.max(inset,innerWidth-inset-panel.offsetWidth))+'px'
   panel.style.top=bound(corner==='top'?anchor.top:anchor.bottom-panel.offsetHeight,inset,Math.max(inset,innerHeight-inset-panel.offsetHeight))+'px'
   buttons[start].focus({preventScroll:true})

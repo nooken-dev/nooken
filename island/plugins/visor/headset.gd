@@ -142,7 +142,7 @@ func _paint_shortcut(button: Button) -> void:
     var key: String = _app.ui.key_hint("visor", "V")
     button.accessibility_name = label + ("    " + key if key else "")
     button.tooltip_text = button.accessibility_name + _app.ui.shortcuts.EDIT_HINT
-    _app.ui._style_shortcut(button, U.MINT if wearing else U.PAPER, 14,
+    _app.ui._style_shortcut(button, U.MINT if wearing else U.PAPER, U.R_CARD,
         &"hud.shortcut_active_hover" if wearing else &"hud.shortcut_hover")
 
 

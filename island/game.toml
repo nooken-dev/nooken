@@ -210,7 +210,7 @@ bottom = ["camera", "tuner", "codex", "t3"]
 bottom_macos = ["camera", "tuner", "codex", "app_library"]
 # Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped.
 bottom_wayland = ["system_panel", "launcher", "camera", "tuner", "codex", "t3"]
-# Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately.
+# Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately in the HUD and More grid.
 icon_size_percent = 100
 # Draw a circular button behind user-supplied app artwork. Applies immediately.
 custom_icon_circles = false

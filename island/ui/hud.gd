@@ -158,22 +158,22 @@ func _sample_interface() -> void:
     var scale := viewport.get_final_transform().get_scale().y
     viewport.oversampling_override = 2.0 if scale < 2.0 else 0.0
 
-func badge(id:String,center_glyph:=false)->Texture2D:
+func badge(id: String, glyph_paint: Variant = U.PINE) -> Texture2D:
     if Apps.uses_native_icon(id):
         var custom := Apps.custom_icon(id)
         if custom: return custom
         var kind := id.trim_prefix("app_")
         if not APP_BADGES.has(kind):
             var texture := Apps.native_icon(id)
-            return texture if texture else U.glyph_texture(Apps.icon_fallback(id),U.PINE,false,center_glyph)
+            return texture if texture else U.glyph_texture(Apps.icon_fallback(id),glyph_paint)
         id = APP_BADGES[kind]
     var path="res://badges/"+id+".svg"
-    return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
+    return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,glyph_paint)
 
 
 func shortcut_texture(icon: String) -> Texture2D:
     var symbol: String = ShortcutCatalog.CONTROL_SYMBOLS.get(icon, "")
-    return U.glyph_texture(symbol,U.INK) if symbol else badge(icon,true)
+    return U.glyph_texture(symbol,U.INK) if symbol else badge(icon,U.INK)
 
 
 func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &"hud.shortcut_hover") -> void:
@@ -197,10 +197,10 @@ func shortcut_side(top := true, compact := false) -> int:
     return roundi(base * scale * shortcuts.icon_scale())
 
 
-func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false,face_size:Variant=0)->Button:
+func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false)->Button:
     var has_custom_art := Apps.uses_native_icon(app_id) and Apps.custom_icon(app_id) != null
     var bare: bool = has_custom_art and not shortcuts.appearance.custom_icon_circles
-    var radius: Variant = U.R_CARD if not has_custom_art else roundi(U.control_size(face_size if face_size else shortcut_side(top,compact)) * .5)
+    var radius: Variant = U.R_CARD if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
     var b=U.button(row,"",action,U.FACE,U.INK,"",0,0,radius)
     b.tooltip_text=tip
     b.accessibility_name=tip
@@ -216,7 +216,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     var pic=U.texture(b,null,0)
     U.bind_icon(pic,shortcut_texture.bind(app_id))
     pic.name="ShortcutIcon"
-    _size_shortcut(b,top,compact,bare,ShortcutCatalog.CONTROL_SYMBOLS.has(app_id),face_size)
+    _size_shortcut(b,top,compact,bare)
     if key_text and not bare:
         _hotkey(b,key_text)
     return b
@@ -237,18 +237,18 @@ func _hotkey(button: Button, words: String) -> void:
     place.call()
 
 
-func _size_shortcut(button: Button, top := true, compact := false, bare := false, control_symbol := false,
-        face_size: Variant = 0) -> void:
-    var side := roundi(U.control_size(face_size if face_size else shortcut_side(top,compact)))
+func _size_shortcut(button: Button, top := true, compact := false, bare := false) -> void:
+    var side := roundi(U.control_size(shortcut_side(top,compact)))
+    var picture: TextureRect = button.get_node("ShortcutIcon")
+    var ink_symbol := picture.texture != null and picture.texture.has_meta(Ink.LINE_GLYPH)
     var artwork: int
     if not top: artwork = Config.integer("ui.hud","bottom_shortcut_icon_size_px",50,20,80)
     elif compact: artwork = Config.integer("ui.hud","compact_shortcut_icon_size_px",40,20,62)
     else: artwork = Config.integer("ui.hud","large_shortcut_icon_size_px",50,24,80)
     var scale := clampf(play.size.x / 1920.,.8,1.)
-    var icon_width: float = U.px(U.ICON_LG) if control_symbol else artwork * U.scale_for("icon")
+    var icon_width: float = U.px(U.ICON_LG) if ink_symbol else artwork * U.scale_for("icon")
     var icon_size := side if bare else mini(side - U.px(U.SM),roundi(icon_width * scale * shortcuts.icon_scale()))
     button.custom_minimum_size = Vector2.ONE * side
-    var picture: TextureRect = button.get_node("ShortcutIcon")
     picture.custom_minimum_size = Vector2.ONE * icon_size
     U.anchor(picture,Control.PRESET_CENTER,picture.custom_minimum_size)
 

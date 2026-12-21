@@ -439,8 +439,7 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
     if label_width > 0.:
         button = _label_button(parent,icon,title,action,label_width)
     else:
-        button = ui._shortcut(parent,icon,key if key.length()<=3 and not in_overflow else "",action,title,top,compact,
-            U.LARGE if in_overflow else 0)
+        button = ui._shortcut(parent,icon,key if key.length()<=3 and not in_overflow else "",action,title,top,compact)
     button.name = NAMES.get(id,"Hud_" + id)
     button.accessibility_name = TIPS.get(id,title)
     if app.monitors.workspace and app.monitors.workspace.keys.bindings:

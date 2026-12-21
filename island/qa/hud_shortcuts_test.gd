@@ -214,9 +214,24 @@ func check_overflow() -> void:
         check(grid != null and camera != null and radio != null and album != null and camera.is_visible_in_tree()
             and album.is_visible_in_tree() and root.get_visible_rect().encloses(grid.get_global_rect())
             and camera.text.is_empty() and album.text.is_empty() and not album.accessibility_name.is_empty()
-            and is_equal_approx(camera.position.y,radio.position.y),
+            and is_equal_approx(camera.global_position.y,radio.global_position.y),
             "More opens a bounded icon grid with accessible names for all shortcuts")
         if not grid: return
+        var rail_camera: Button = shortcuts.button_for("camera")
+        var grid_art := camera.get_node("ShortcutIcon") as TextureRect
+        var rail_art := rail_camera.get_node("ShortcutIcon") as TextureRect
+        var grid_face := camera.get_theme_stylebox("normal") as StyleBoxFlat
+        var rail_face := rail_camera.get_theme_stylebox("normal") as StyleBoxFlat
+        check(camera.size == rail_camera.size and grid_art.size == rail_art.size and grid_art.texture == rail_art.texture
+            and grid_face.corner_radius_top_left == rail_face.corner_radius_top_left
+            and grid_face.border_width_top == rail_face.border_width_top,
+            "The grid and rail share the same tile and artwork dimensions")
+        check(grid.get_theme_stylebox("panel").get_margin(SIDE_LEFT) >= U.px(U.XL),"The grid uses the shared extra-large inset")
+        var symbol_width := roundi(U.px(U.ICON_LG) * clampf(game.ui.play.size.x / 1920.,.8,1.) * shortcuts.icon_scale())
+        for id: String in ["islands","media","connections"]:
+            var glyph := control("HudOverflow_" + id).get_node("ShortcutIcon") as TextureRect
+            check(glyph.size == Vector2.ONE * symbol_width and glyph.texture == U.glyph_texture(shortcuts.actions[id][1],U.INK),
+                "%s uses the shared centered Ink glyph dimensions" % id)
         var entrance := grid.get_parent() as Control
         check(entrance.modulate.a < 1.,"The icon grid fades in on open")
         await keyboard(KEY_TAB)
