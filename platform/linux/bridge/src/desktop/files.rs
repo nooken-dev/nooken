@@ -24,6 +24,18 @@ const RESULT: usize = 1024 * 1024;
 const DBUS: &str = "/usr/bin/dbus-run-session";
 const DBUS_DAEMON: &str = "/usr/bin/dbus-daemon";
 const PYTHON: &str = "/usr/bin/python3";
+const HOST_SESSION_CONFIG: &str = "/usr/share/dbus-1/session.conf";
+// On a private bus, activating the host Secret Service starts a second
+// gnome-keyring-daemon that waits on the first and never claims the name.
+// libsecret callers then block for 25 seconds or more. Failing activation at
+// once lets apps fall back to their own storage straight away.
+const SECRET_SERVICES: [&str; 5] = [
+    "org.freedesktop.secrets",
+    "org.freedesktop.impl.portal.Secret",
+    "org.gnome.keyring",
+    "org.gnome.keyring.PrivatePrompter",
+    "org.gnome.keyring.SystemPrompter",
+];
 const NO_FILES: &str = "Install GNOME Files 47 or later to choose files.";
 const PIPE_ERROR: &str = "Lost contact with the file chooser.";
 const BAD_REQUEST: &str = "Invalid file chooser request.";
@@ -96,6 +108,80 @@ fn bus_config(binary: &Path) -> Result<Option<OsString>, String> {
     Ok(None)
 }
 
+/// The `--config-file=` option for an app's private session bus: the host's
+/// session configuration with the Secret Service names made to fail at once.
+/// Returns `None` (plain `--session`) when the runtime directory or the host
+/// configuration is unavailable.
+pub(super) fn session_config() -> Option<OsString> {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute() && dir.is_dir())?;
+    let host = Path::new(HOST_SESSION_CONFIG);
+
+    if !host.is_file() {
+        return None;
+    }
+
+    write_session_config(&runtime.join("puffin-bay-bus"), host).ok()
+}
+
+fn write_session_config(dir: &Path, host: &Path) -> io::Result<OsString> {
+    use std::os::unix::fs::DirBuilderExt;
+
+    let services = dir.join("services");
+
+    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&services)?;
+
+    for name in SECRET_SERVICES {
+        replace_file(
+            &services.join(format!("{name}.service")),
+            &format!("[D-BUS Service]\nName={name}\nExec=/usr/bin/false\n"),
+        )?;
+    }
+
+    // dbus-daemon prefers the first directory that defines a name, so these
+    // stubs override the host's activation files for the same names.
+    let config = dir.join("session.conf");
+    let xml = format!(
+        concat!(
+            "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"\n",
+            " \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n",
+            "<busconfig>\n",
+            "  <servicedir>{}</servicedir>\n",
+            "  <include>{}</include>\n",
+            "</busconfig>\n"
+        ),
+        xml_text(&services),
+        xml_text(host)
+    );
+
+    replace_file(&config, &xml)?;
+
+    let mut option = OsString::from("--config-file=");
+
+    option.push(&config);
+    Ok(option)
+}
+
+fn xml_text(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn replace_file(path: &Path, contents: &str) -> io::Result<()> {
+    if std::fs::read(path).is_ok_and(|old| old == contents.as_bytes()) {
+        return Ok(());
+    }
+
+    // Another launch may read the file while this one writes it.
+    let partial = path.with_extension(format!("partial-{}", std::process::id()));
+
+    std::fs::write(&partial, contents)?;
+    std::fs::rename(&partial, path)
+}
+
 pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
     if !runnable(Path::new(DBUS)) {
         return Err("Install dbus-run-session to open Linux apps.".into());
@@ -105,7 +191,7 @@ pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
 
     clear_bus_environment(&mut cmd);
 
-    if let Some(config) = bus_config(binary)? {
+    if let Some(config) = bus_config(binary)?.or_else(session_config) {
         cmd.arg(config);
     }
 
@@ -114,7 +200,9 @@ pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
 }
 
 pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
-    let config = bus_config(binary)?.unwrap_or_else(|| OsString::from("--session"));
+    let config = bus_config(binary)?
+        .or_else(session_config)
+        .unwrap_or_else(|| OsString::from("--session"));
     let mut cmd = Command::new(PYTHON);
 
     clear_bus_environment(&mut cmd);
@@ -354,6 +442,7 @@ impl Picker {
             .ok_or(PIPE_ERROR)?;
         // Desktop services on this bus can create their usual runtime
         // sockets and mounts without colliding with the host session.
+        let bus = session_config().unwrap_or_else(|| OsString::from("--session"));
         let runtime = tempfile::Builder::new()
             .prefix("puffin-picker-")
             .tempdir_in(parent)
@@ -362,6 +451,7 @@ impl Picker {
 
         cmd.args(["-I", "-B", "-c", include_str!("../../scripts/desktop/portal/system_picker.py")])
             .env("XDG_RUNTIME_DIR", runtime.path())
+            .env("PUFFIN_BUS_CONFIG", bus)
             .env("GTK_CSD", "0")
             .env("GSK_RENDERER", "cairo")
             .env("DBUS_SESSION_BUS_ADDRESS", "disabled:")
@@ -929,8 +1019,64 @@ mod tests {
         );
 
         let cmd = private_bus(Path::new("/usr/bin/nautilus")).unwrap();
+        let args = cmd.get_args().collect::<Vec<_>>();
 
-        assert_eq!(cmd.get_args().collect::<Vec<_>>(), ["--", "/usr/bin/nautilus"]);
+        // The host binary gets the shared private-bus config when available.
+        assert_eq!(args[args.len() - 2..], ["--", "/usr/bin/nautilus"]);
+        assert!(args.len() == 2 || args[0].to_string_lossy().starts_with("--config-file=/"));
+    }
+
+    #[test]
+    fn session_config_stubs_secret_services_before_host_config() {
+        let tmp = tempfile::tempdir().unwrap();
+        let host = tmp.path().join("host & <session>.conf");
+        let dir = tmp.path().join("bus");
+
+        fs::write(&host, "").unwrap();
+
+        let option = write_session_config(&dir, &host).unwrap();
+        let config = dir.join("session.conf");
+
+        assert_eq!(option, OsString::from(format!("--config-file={}", config.display())));
+
+        let xml = fs::read_to_string(&config).unwrap();
+        let services = xml.find("<servicedir>").unwrap();
+        let include = xml.find("<include>").unwrap();
+
+        assert!(services < include, "stubs must take precedence over host services");
+        assert!(xml.contains("host &amp; &lt;session&gt;.conf"));
+
+        for name in SECRET_SERVICES {
+            let stub = fs::read_to_string(dir.join(format!("services/{name}.service"))).unwrap();
+
+            assert_eq!(stub, format!("[D-BUS Service]\nName={name}\nExec=/usr/bin/false\n"));
+        }
+
+        // Rewriting is idempotent and leaves no partial files behind.
+        assert_eq!(write_session_config(&dir, &host).unwrap(), option);
+        assert_eq!(fs::read_dir(dir.join("services")).unwrap().count(), SECRET_SERVICES.len());
+    }
+
+    #[test]
+    #[ignore = "Requires dbus-run-session, gdbus and the host /usr/share/dbus-1/session.conf"]
+    fn secret_service_fails_fast_on_private_bus() {
+        let tmp = tempfile::tempdir().unwrap();
+        let option = write_session_config(tmp.path(), Path::new(HOST_SESSION_CONFIG)).unwrap();
+
+        for name in SECRET_SERVICES {
+            let start = Instant::now();
+            let output = Command::new(DBUS)
+                .arg(&option)
+                .args(["--", "gdbus", "call", "--session", "--timeout", "30", "--dest", name])
+                .args(["--object-path", "/", "--method", "org.freedesktop.DBus.Peer.Ping"])
+                .stderr(Stdio::piped())
+                .output()
+                .unwrap();
+            let elapsed = start.elapsed();
+
+            assert!(!output.status.success(), "{name} unexpectedly answered");
+            assert!(elapsed < Duration::from_secs(1), "{name} took {elapsed:?}");
+        }
     }
 
     #[test]

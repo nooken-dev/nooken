@@ -239,10 +239,14 @@ def private_bus():
     # address pipe so only the chooser's JSON ever reaches the game.
     read_fd, write_fd = os.pipe()
     daemon = None
+    # The bridge passes a config that makes the host Secret Service fail fast.
+    config = os.environ.pop("PUFFIN_BUS_CONFIG", "--session")
+    if not config.startswith("--config-file=/"):
+        config = "--session"
     with os.fdopen(read_fd, encoding="ascii") as address:
         try:
             daemon = subprocess.Popen(
-                ["/usr/bin/dbus-daemon", "--session", "--nofork", f"--print-address={write_fd}"],
+                ["/usr/bin/dbus-daemon", config, "--nofork", f"--print-address={write_fd}"],
                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 pass_fds=(write_fd,))
         except OSError:
