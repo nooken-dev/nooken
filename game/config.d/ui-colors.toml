@@ -527,6 +527,24 @@ native_icon_wood_base = "#883b29"
 native_icon_amber = "#ff9925"
 native_icon_sunlight = "#fff898"
 
+# Agent app marks keep their brand colors in both appearances. Edits repaint the badges on save.
+codex_mark_lilac = "#b1a7ff"
+codex_mark_blue = "#7a9dff"
+codex_mark_indigo = "#3941ff"
+claude_app_tile = "#c66146"
+claude_app_mark = "#fff5e7"
+opencode_app_tile = "#f6f5f4"
+opencode_app_shade = "#d2d2d2"
+opencode_app_mark = "#1f1f1f"
+gemini_app_tile = "#e6f2ff"
+gemini_mark_blue = "#376dea"
+gemini_mark_violet = "#7868e9"
+gemini_mark_pink = "#df76b6"
+copilot_app_tile = "#ddd4ff"
+copilot_app_mark = "#352563"
+cursor_app_tile = "#e5eeee"
+cursor_app_mark = "#1c2626"
+
 # Printer LCD when ready, printing, or complete.
 snapmaker_display_ready = "#5cf0bd"
 # Printer LCD when paused or waiting for attention.

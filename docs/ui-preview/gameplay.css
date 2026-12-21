@@ -378,6 +378,10 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 .tour-card kbd{background:var(--rim);color:var(--key);padding:var(--device-small-gap) var(--icon-gap);border-radius:var(--small-corner);font:bold var(--library-name)/1.2 var(--body);white-space:nowrap}
 .tour-agent-extra{display:grid;justify-items:start;gap:var(--dialog-gap)}
 .tour-provider-picks{display:flex;flex-wrap:wrap;gap:var(--icon-gap)}
+.tour-provider-icon.chunk{display:grid;place-items:center;align-content:center;gap:var(--watch-compact-gap);min-width:var(--device-thumbnail-size);min-height:var(--device-thumbnail-size);padding:var(--icon-gap);border-radius:var(--control-corner);font-size:var(--library-caption);line-height:1.15}
+.tour-provider-icon .badge{width:var(--library-badge);height:var(--library-badge)}
+.tour-provider-icon[aria-pressed=true]{background:var(--active);border-color:var(--active-outline);color:var(--active-ink)}
+.tour-install-progress{width:100%;height:var(--icon-gap);border-radius:var(--meter-corner);background:linear-gradient(to right,var(--tutorial-pending-dot) 33%,var(--tutorial-complete-dot) 33% 66%,var(--tutorial-pending-dot) 66%)}
 .tour-agent-extra p{margin:0;color:var(--sea);font-size:var(--library-name)}
 .tour-agent-extra blockquote{margin:0;padding:var(--dialog-gap);background:var(--fog);color:var(--ink);border-radius:var(--control-corner);font-size:var(--settings-lead);font-weight:700}
 .tour-agent-window{position:absolute;left:50%;top:50%;translate:-50% -50%;display:block;box-sizing:border-box;width:min(88vw,calc(2 * var(--settings-lane-height)));padding:var(--dialog-gap);background:var(--paper);color:var(--ink);pointer-events:auto}

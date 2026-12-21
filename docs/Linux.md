@@ -227,6 +227,8 @@ bash scripts/launch/linux.sh --prepare
 bash scripts/launch/linux.sh
 ```
 
+On a 64-bit x86 Linux player, choose an app icon in the tutorial and select **Install** if the agent is missing. Puffin Bay installs it under `~/.local/opt/puffin` for your account on native Linux or WSL, then opens the provider’s sign-in when you select **Sign in**. Installed agents are ready to select.
+
 For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. Rebuild the compositor with `make -B -C platform/linux/compositor OUT="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/compositor"` after adding X11 support to an existing build.
 
 Install your normal hardware Vulkan driver on native Linux. The optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261221.6559) runs with Electron's sandbox enabled. On Arch and Omarchy, the T3 installer can extract the package with `bsdtar` and `xz`. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.

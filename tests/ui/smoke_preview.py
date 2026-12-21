@@ -190,8 +190,18 @@ frame.onload = () => {
       keydown(doc.body,'Escape')
       check(step()==='agent_setup'&&!doc.querySelector('[data-act=tutorialAction]'),
             'The agent lesson waits for a provider')
-      check(doc.querySelectorAll('.tour-provider-picks button').length===3,'Codex, Claude Code and OpenCode are offered')
-      get('[data-act="chooseTourAgent:opencode"]').click()
+      const providers = [...doc.querySelectorAll('.tour-provider-picks button')]
+      check(providers.length===6 && providers.every(p=>p.querySelector('.badge')&&p.getAttribute('aria-label')),
+            'Six named application icons are offered')
+      get('[data-act="chooseTourAgent:copilot"]').click()
+      check(get('[data-act=tutorialAction]').textContent.includes('Install GitHub Copilot'),
+            'Selecting a missing app offers the in-game installer')
+      advance()
+      check(get('.tour-install-progress')&&providers.length===doc.querySelectorAll('.tour-provider-picks button:disabled').length,
+            'Installation displays progress and keeps the selected app')
+      win.finishTourAgentInstallSample()
+      check(get('[data-act=tutorialAction]').textContent.includes('Sign in to GitHub Copilot'),
+            'An installed app can start sign-in')
       advance()
       check(get('.tour-agent-window').textContent.includes('offline preview'),'Sign-in uses an offline sample')
       keydown(doc.body,'Escape')
@@ -1814,6 +1824,10 @@ const realTimeout = window.setTimeout
 window.setTimeout = (callback, delay, ...args) => {
   if (callback.name === 'advanceGameUpdate') {
     window.tickGameUpdateSample = callback
+    return 0
+  }
+  if (callback.name === 'finishTourAgentInstall') {
+    window.finishTourAgentInstallSample = callback
     return 0
   }
   return realTimeout(callback, delay, ...args)

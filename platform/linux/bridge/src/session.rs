@@ -100,7 +100,7 @@ impl Launch {
         if let Some([action, provider]) = &request.agent_lesson
             && (request.kind != "terminal" || request.authorization.is_some()
                 || !matches!(action.as_str(), "signin" | "chat")
-                || !matches!(provider.as_str(), "codex" | "claude" | "opencode"))
+                || !matches!(provider.as_str(), "codex" | "claude" | "opencode" | "gemini" | "copilot" | "cursor"))
         {
             return Err("Choose a tutorial agent and a sign-in or chat session.".into());
         }
@@ -1109,7 +1109,7 @@ mod tests {
     #[cfg(feature = "godot")]
     #[test]
     fn agent_lesson_only_accepts_a_provider_action_in_terminal() {
-        for provider in ["codex", "claude", "opencode"] {
+        for provider in ["codex", "claude", "opencode", "gemini", "copilot", "cursor"] {
             for action in ["signin", "chat"] {
                 let request = serde_json::json!({
                     "kind": "terminal",

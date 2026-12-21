@@ -31,11 +31,11 @@ var _lesson: Control
 var _extras: VBoxContainer
 var _agent_choices: HFlowContainer
 var _agent_status: Label
+var _install_progress: ProgressBar
 var _agent_prompt: Label
 var _agent_tools: HFlowContainer
 var _providers := {}
 var _check_agent: Button
-var _agent_help: Button
 var _copy_request: Button
 var _drag := INF
 var _side := false
@@ -90,6 +90,10 @@ func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Cal
     _agent_prompt = U.wrap(U.txt(prompt_sheet,"",U.BODY,U.INK,U.STRONG))
     _agent_status = U.wrap(U.txt(_extras,"",U.SMALL,U.SOFT,U.STRONG))
     _agent_status.name = "AgentLessonStatus"
+    _install_progress = U.progress_bar(_extras,U.SM,1.,.01,&"tutorial.pending_dot",&"tutorial.complete_dot")
+    _install_progress.accessibility_name = "Agent installation progress"
+    _install_progress.indeterminate = true
+    _install_progress.hide()
     _agent_tools = HFlowContainer.new()
     _extras.add_child(_agent_tools)
     U.separation(_agent_tools,U.SM,&"h_separation")
@@ -178,14 +182,22 @@ func action_label(words: String) -> void:
     _action.accessibility_name = words
 
 
-func agent_controls(providers: Dictionary, select: Callable, check: Callable, help: Callable, copy: Callable) -> void:
+func agent_controls(providers: Dictionary, select: Callable, check: Callable, copy: Callable) -> void:
     for id: String in providers:
-        var button := U.button(_agent_choices,providers[id][0],select.bind(id),U.FACE,U.INK,"",U.TOOL)
+        var button := U.button(_agent_choices,"",select.bind(id),U.FACE,U.INK,"",U.ACTION)
         button.name = "ChooseAgent" + id.capitalize()
+        button.tooltip_text = providers[id][0]
+        U.min_width(button,U.TILE_SM)
+        U.min_height(button,U.TILE_SM)
+        var content := U.col(button,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(content,U.XS)
+        var icon := U.texture(content,U.badge_texture("res://assets/badges/%s.svg" % id),U.ICON_FEATURE)
+        icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        var caption := U.txt(content,providers[id][1],U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        caption.name = "AgentCaption"
         _providers[id] = button
     _check_agent = U.button(_agent_tools,"Check sign-in",check,U.FACE,U.INK,"history",U.TOOL)
     _check_agent.name = "CheckAgentSignIn"
-    _agent_help = U.button(_agent_tools,"Installation guide",help,U.FACE,U.INK,"help",U.TOOL)
     _copy_request = U.button(_agent_tools,"Copy prompt",copy,U.FACE,U.INK,"copy",U.TOOL)
     _copy_request.name = "CopyAgentRequest"
 
@@ -193,16 +205,22 @@ func agent_controls(providers: Dictionary, select: Callable, check: Callable, he
 func show_agent(setup_page: bool, provider: String, status: String, words: String, request: String) -> void:
     _extras.show()
     _agent_choices.visible = setup_page
+    var working := status in ["downloading","installing"]
     for id: String in _providers:
-        U.set_choice(_providers[id],id == provider,false)
+        var tile: Button = _providers[id]
+        var selected := id == provider
+        U.set_choice(tile,selected,false)
+        U.font_color(tile.find_child("AgentCaption",true,false),U.ACTIVE_INK if selected else U.INK)
+        tile.accessibility_name = tile.tooltip_text + (", selected" if selected else "")
+        tile.disabled = working
     _agent_prompt.get_parent().visible = not request.is_empty()
     _agent_prompt.text = request
     _agent_status.text = words
     _agent_status.visible = not words.is_empty()
-    _check_agent.visible = setup_page and provider != "" and status not in ["checking","ready"]
-    _agent_help.visible = setup_page and status == "missing"
+    _install_progress.visible = setup_page and working and not U.reduced_motion
+    _check_agent.visible = setup_page and provider != "" and status in ["signin","unavailable"]
     _copy_request.visible = not request.is_empty()
-    _agent_tools.visible = _check_agent.visible or _agent_help.visible or _copy_request.visible
+    _agent_tools.visible = _check_agent.visible or _copy_request.visible
     skip_step.text = "Set up later" if setup_page else "Skip build"
     skip_step.accessibility_name = skip_step.text
     _layout()
