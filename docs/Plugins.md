@@ -40,7 +40,9 @@ The bundled **Meetings** plugin adds the whiteboard editor, presentation display
 
 The bundled **Work Corners** plugin organizes linked folders, desks, app sets, and shortcuts. It starts enabled. Open it with **M**, from the phone, or from **Settings → Integrations → Plugins → Work Corners**. Disabling it switches to the same desktop profile everywhere on the islands. Each desk’s saved profiles and running windows return when you re-enable Work Corners. Project files and Pip chats remain available. Set `work_corners_enabled = false` under `[plugins]` to start with it disabled on profiles without a saved choice. See the [Work Corners guide](Corners.md).
 
-To update an add-on, import a new ZIP with the same plugin ID and a new version. The replacement starts disabled so you can review its permissions again. Share release ZIPs directly. The game checks the package format during local installation, with publisher verification left to the player.
+To update an add-on in Settings, import a new ZIP with the same plugin ID and a new version. The replacement starts disabled so you can review its permissions again. Share release ZIPs directly. The game checks the package format during local installation, with publisher verification left to the player.
+
+On Linux and PuffinBay WSL, a connected agent can inspect, install, update, and run ZIP add-ons using the [MCP authoring tools](../platform/linux/mcp/README.md#author-assets-and-plugins). A package with no permissions can be enabled during agent installation. A ZIP requesting permissions appears in Plugins for player review. For permanent Builder pieces, [import models through MCP](../platform/linux/mcp/README.md#import-models-through-mcp).
 
 ## Package format
 

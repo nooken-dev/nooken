@@ -60,7 +60,7 @@ fn managed(home: &Path, search: &OsStr) -> bool {
 
 fn identify(command: &mut Command, kind: &str, token: &str) {
     if matches!(kind, "codex" | "opencode" | "t3" | "claude") {
-        // An opt-in MCP helper can identify its own live window without guessing
+        // The MCP helper can identify its own live window without guessing
         // from a title or a screen slot. This is an identifier, not a secret.
         command.env("PUFFIN_CLIENT_TOKEN", token);
     } else {
@@ -68,20 +68,45 @@ fn identify(command: &mut Command, kind: &str, token: &str) {
     }
 }
 
-/// Failure to set up the optional plugin must not block an ordinary launch.
-/// Never override existing inline configuration or another CLI on PATH.
+/// The managed client can use this game's MCP server independently of activity reporting.
+/// Preserve explicit inline configuration and other CLI versions on PATH.
 pub(super) fn configure(command: &mut Command, kind: &str, home: &Path, token: &str) -> Option<Activity> {
     identify(command, kind, token);
 
     if kind != "opencode"
-        || std::env::var_os("PUFFIN_OPENCODE_EVENTS")?.as_os_str() != "1"
         || std::env::var_os("OPENCODE_CONFIG_CONTENT").is_some()
         || !managed(home, &std::env::var_os("PATH")?)
     {
         return None;
     }
 
-    Activity::install(command, &dirs::runtime_dir()?).ok()
+    let activity = if std::env::var_os("PUFFIN_OPENCODE_EVENTS").is_some_and(|value| value == "1") {
+        dirs::runtime_dir().and_then(|runtime| Activity::install(command, &runtime).ok())
+    } else {
+        None
+    };
+
+    if let Some(path) = std::env::var_os("PUFFIN_MCP_COMMAND") {
+        attach_mcp(command, Path::new(&path));
+    }
+
+    activity
+}
+
+fn attach_mcp(command: &mut Command, adapter: &Path) {
+    if !adapter.is_absolute() || !adapter.is_file() || adapter.to_str().is_none() {
+        return;
+    }
+
+    let mut config = command
+        .get_envs()
+        .find_map(|(name, value)| (name == "OPENCODE_CONFIG_CONTENT").then_some(value).flatten())
+        .and_then(|value| serde_json::from_str::<Value>(value.to_str()?).ok())
+        .unwrap_or_else(|| json!({}));
+    config["mcp"] = json!({
+        "puffin-bay": {"type": "local", "command": ["/bin/bash", adapter], "enabled": true}
+    });
+    command.env("OPENCODE_CONFIG_CONTENT", config.to_string());
 }
 
 struct Files(PathBuf);

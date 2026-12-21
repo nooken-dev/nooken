@@ -1091,15 +1091,20 @@ function compatiblePiece(id){
   return values.christmas||catalog.find(piece=>piece[0]===inventoryKind(id))?.[2]!=='Christmas'
 }
 const reservedPocket=()=>`<button disabled class="choice pocket" aria-label="Reserved in another location" ${tooltipAttr('Reserved in another location')}>${icon('lock')}</button>`
-const buildGroups=()=>[...(inOffice()?['Office']:[]),...gameData.buildCategories,...(values.christmas?['Christmas']:[])]
-  .filter(group=>group==='Sets'||catalog.some(([id,,section])=>group===section&&compatiblePiece(id)))
-const groupTitle=group=>inOffice()&&group==='Homes'?'Rooms':group
+const sharedGroup='shared.harbor-workshop'
+const sharedPieces=[['shared.harbor-workshop.bench','Boardwalk bench',sharedGroup],
+  ['shared.harbor-workshop.puffin','Carved puffin',sharedGroup]]
+const buildPieces=[...catalog,...sharedPieces]
+const buildGroups=()=>[...(inOffice()?['Office']:[]),...gameData.buildCategories,...(values.christmas?['Christmas']:[]),sharedGroup]
+  .filter(group=>group==='Sets'||buildPieces.some(([id,,section])=>group===section&&compatiblePiece(id)))
+const groupTitle=group=>group===sharedGroup?'Harbor Workshop':inOffice()&&group==='Homes'?'Rooms':group
 const buildPins=new Set()
 body.style.setProperty('--build-home-atlas',`url(${gameData.buildHomeArt})`)
 let catalogGroup='Homes',catalogQuery=''
-const buildTitle=id=>savedLayouts.get(id)?.name||extraPieces[id]?.[0]||pocketTitle(id)
+const buildTitle=id=>savedLayouts.get(id)?.name||extraPieces[id]?.[0]||sharedPieces.find(([kind])=>kind===id)?.[1]||pocketTitle(id)
 function buildArt(id){
   if(savedLayouts.has(id))return pocketArt(savedLayouts.get(id).icon)
+  if(id.startsWith('shared.'))return artTile('case',0)
   if(inOffice()&&id==='room')return artTile('door')
   if(gameData.office.kinds.includes(id))return artTile(id,builderState.finish)
   const column=({project_home:builderState.homePlan,room:3,house:4})[id]
@@ -1109,14 +1114,14 @@ function buildArt(id){
 function buildEntries(group){
   if(group==='Pins')return [...buildPins].filter(compatiblePiece)
   const extra=Object.keys(extraPieces).filter(id=>group==='Find'||extraPieces[id][2].includes(group))
-  const regular=catalog.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]&&(id!=='tuner'||routeAvailable('tuner'))).map(([id])=>id)
+  const regular=buildPieces.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]&&(id!=='tuner'||routeAvailable('tuner'))).map(([id])=>id)
   return [...(group==='Sets'||group==='Find'?[...savedLayouts.keys()]:[]),...extra,...regular].filter(compatiblePiece)
 }
 function buildTile(id){
   const label=buildTitle(id),pinned=buildPins.has(id)
   const tags=id==='room'&&inOffice()?'walls floor windows door':gameData.buildSearch[id]||inventorySpec(id).search||''
   const active=view==='builder'&&builderState.piece===id&&builderState.mode!=='move'
-  const terms=[label,id.replaceAll('_',' '),tags].join(' ')
+  const terms=[label,id.replaceAll('_',' '),id.startsWith('shared.')?groupTitle(sharedGroup):'',tags].join(' ')
   const help=gameData.buildHomeHelp[id]
   const tip=label+'   ·   Right-click to '+(pinned?'unpin':'pin')+(help?'\n'+help:'')
   return `<button class="choice gameplay-tile" data-act="place:${id}" data-build-piece="${id}" data-search="${esc(terms)}" ${pinned?'data-pinned':''} ${tooltipAttr(tip)} aria-label="${esc(label)}" aria-pressed="${active}">${buildArt(id)}<span>${esc(label)}</span>${pinned?'<i class="build-pin">'+icon('pin')+'</i>':''}</button>`
@@ -1304,7 +1309,7 @@ commands.place=id=>{
   clearBuild()
   Object.assign(builderState,{piece:id,only,selection:only?selection:null,mode:only?'move':id==='room'?'room':inventorySpec(id).paint?'brush':'place'})
   if(view!=='builder'){
-    if(!only)builderState.group=extraPieces[id]?.[2][0]||catalog.find(piece=>piece[0]===id)?.[2]||builderState.group
+    if(!only)builderState.group=extraPieces[id]?.[2][0]||buildPieces.find(piece=>piece[0]===id)?.[2]||builderState.group
     history.length=0
     go('builder',true)
   }else redraw()

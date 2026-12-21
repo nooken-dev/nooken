@@ -196,6 +196,12 @@ func _boot():
     db.changed.connect(func(_ids: Array, _tiles: Array): _wake_rendering())
     Config.watch(self,["world.rendering"],_reload_world_rendering)
     initialized=true
+    var collection_poll := Timer.new()
+    collection_poll.wait_time = 1.0
+    collection_poll.ignore_time_scale = true
+    collection_poll.timeout.connect(refresh_shared_objects)
+    add_child(collection_poll)
+    collection_poll.start()
     Config.watch(self,["preferences.world","preferences.display","preferences.sound","world.time","profile"],_reload_preferences)
     Config.watch(self,["display.window"],_reload_window_settings)
     windows.apply_minimum()
@@ -1034,6 +1040,21 @@ func back(restore_settings_focus := false):
         _navigate("settings",{"category":MenuBook.OWNERS[mode]})
         if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus()
     else:close_all()
+
+func refresh_shared_objects(collection := "") -> void:
+    _shared_objects_changed(db.refresh_shared_objects(collection))
+
+func publish_shared_objects(collection: String, ticket: String) -> Dictionary:
+    var result: Dictionary = db.shared_objects.publish(collection, ticket)
+    if result.has("error"): return result
+    db.apply_shared_objects(result.changed)
+    _shared_objects_changed(result.changed)
+    return result.collection
+
+func _shared_objects_changed(kinds: Array[String]) -> void:
+    if kinds.is_empty(): return
+    builder.shared_objects_changed(kinds)
+    build_ui.collections_changed()
 
 func redraw():
     if not mode or mode in ["build","phone"]:return

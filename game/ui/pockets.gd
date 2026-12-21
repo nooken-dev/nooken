@@ -855,7 +855,7 @@ func _keyboard_preview(parent:Control,o:Dictionary):
     sub.msaa_3d=Viewport.MSAA_4X
     sub.transparent_bg=true
     viewport.add_child(sub)
-    var obj:=Props.make(o.kind,o.style)
+    var obj:=Props.make_item(db,o)
     sub.add_child(obj)
     Props.update_model(db,obj,o)
     var light=DirectionalLight3D.new()

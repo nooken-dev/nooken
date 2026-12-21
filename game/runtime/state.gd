@@ -15,6 +15,8 @@ const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
 # The parcel mesh and native placement use the same physical dimensions in metres.
 const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
 const Config := preload("res://config/game_config.gd")
+const SharedObjects := preload("res://features/objects/shared_objects.gd")
+var shared_objects := SharedObjects.new()
 var pocket_slots := 6
 
 var native
@@ -79,6 +81,13 @@ func setup(folder: String) -> String:
     tiles = load_result.tiles
     islands = load_result.get("islands",{})
     revision = int(load_result.revision)
+    shared_objects.setup(root)
+    refresh_shared_objects()
+    for item: Dictionary in objects.values():
+        if item.has("shared_size") and item.kind.begins_with(SharedObjects.PREFIX) and not catalog.has(item.kind):
+            catalog[item.kind] = {"name": item.name if item.name else "Shared object",
+                "size": item.shared_size, "section": item.kind.get_slice(".", 0) + "." + item.kind.get_slice(".", 1),
+                "shared_missing": true}
     if load_result.recovered: warning = "Recovered the last good save. Check your pockets for recovered files."
     settings = prefs("settings")
     projects = prefs("projects")
@@ -247,11 +256,38 @@ func spec(id: String) -> Dictionary:
 
 func item_spec(o:Dictionary) -> Dictionary:
     var desc:Dictionary=catalog[o.kind]
+    if o.has("shared_size") and o.kind.begins_with(SharedObjects.PREFIX):
+        return desc.merged({"size": o.shared_size}, true)
     if not desc.get("resizable",false):return desc
     return desc.merged({"size":preload("res://plugins/host/items.gd").size(o,desc)},true)
 
 func build_kind_enabled(kind:String,place:="") -> bool:
-    return kind_available(kind,place) and (outdoors(place if place else area) or not catalog[kind].get("yard",false))
+    return (kind_available(kind,place) and not catalog[kind].get("shared_missing",false)
+        and (outdoors(place if place else area) or not catalog[kind].get("yard",false)))
+
+func refresh_shared_objects(force := "") -> Array[String]:
+    var kinds := shared_objects.refresh(force)
+    apply_shared_objects(kinds)
+    return kinds
+
+func apply_shared_objects(kinds: Array[String]) -> void:
+    if kinds.is_empty(): return
+    for kind: String in kinds:
+        if shared_objects.entries.has(kind):
+            catalog[kind] = shared_objects.entries[kind].spec
+        else:
+            # Keep saved pieces and undo history usable with a placeholder.
+            catalog[kind] = catalog[kind].merged({"shared_missing": true}, true)
+    for section: String in build_collections.keys():
+        if section.begins_with(SharedObjects.PREFIX): build_collections.erase(section)
+    for id: String in shared_objects.collections:
+        var collection: Dictionary = shared_objects.collections[id]
+        if collection.kinds:
+            build_collections[SharedObjects.PREFIX + id] = {"name": collection.name, "layouts": []}
+    var ids := []
+    for item: Dictionary in objects.values():
+        if item.kind in kinds: ids.append(item.id)
+    if ids: changed.emit(ids, [])
 
 func kind_available(kind:String,place:="") -> bool:
     var spec:Dictionary=catalog.get(kind,{})
@@ -300,9 +336,13 @@ func title(id: String) -> String:
     return item.name if not item.name.is_empty() else catalog[item.kind].name
 
 func create(kind: String, id: String="", at:=Vector2.ZERO, yaw:=0.0, style:=0, where:="") -> Dictionary:
-    return {"id":id if id else native.uid(),"kind":kind,"area":where if where else area,
+    var item := {"id":id if id else native.uid(),"kind":kind,"area":where if where else area,
         "x":at.x,"y":2.64 if catalog[kind].get("roof",false) else 0.,"z":at.y,"yaw":yaw,
         "name":"","on":"","holder":"","group":"","slot":0,"style":style,"open":false}
+    if kind.begins_with(SharedObjects.PREFIX):
+        item.shared_size = catalog[kind].size.duplicate()
+        item.name = catalog[kind].name
+    return item
 
 func file_item(meta: Dictionary) -> Dictionary:
     var item=create(meta.kind)

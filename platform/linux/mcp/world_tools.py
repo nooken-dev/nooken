@@ -27,9 +27,9 @@ def tools(tool):
              "angles are degrees. Follow next_offset for more results.", page, [], True),
         tool("puffin_build_catalog", "Find buildable kinds, sets and brushes in this area. "
              "Size lists width, depth and height in metres. Style is a finish index from 0 to 5. "
+             "Use a section returned by puffin_shared_objects for a user-created collection. "
              "Use puffin_build for pieces and sets, puffin_paint for brushes.",
-             {**page, "section": choice("Homes", "Garden", "Studio", "Storage", "Media",
-                                       "Homeware", "Christmas", "Office", "Sets")}, [], True),
+             {**page, "section": {"type": "string", "minLength": 1, "maxLength": 27}}, [], True),
         tool("puffin_objects", "Inspect placed objects and bounds, or painted tiles. Defaults to your "
              "current location. Pass an island or house/shop ID as area to plan remotely. "
              "Default layer is objects. Filter by catalog kind. Mounted pieces have local "

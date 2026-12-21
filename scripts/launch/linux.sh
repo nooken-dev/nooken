@@ -5,6 +5,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo"
 export PUFFIN_AGENT_TUTORIAL="$repo/platform/linux/mcp/tutorial_setup.py"
+export PUFFIN_MCP_COMMAND="$repo/platform/linux/mcp/launch.sh"
 host=0
 if [[ ${1:-} == --high-refresh ]]; then
   host=1

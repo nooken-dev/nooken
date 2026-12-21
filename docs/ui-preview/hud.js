@@ -690,14 +690,15 @@ function buildPlacement(){
     ${room?buildAdjust('Width','W '+width+' m','buildSize:width:-2','buildSize:width:2')+buildAdjust('Depth','D '+depth+' m','buildSize:depth:-2','buildSize:depth:2')+(inOffice()?'':act(roof?'Roof included':'Open top','buildRoomRoof','home')):''}
     ${!room&&['usb','link','photo','paper','lamp_desk','printer','frame','tuner'].includes(piece)?buildAdjust('Height',lift.toFixed(2)+' m','buildLift:-5','buildLift:5','Lower   [','Raise   ]',['down','up']):''}
     ${brushMode?act([1,3,5][brush]+' × '+[1,3,5][brush]+' brush','buildBrush','paint'):''}
-    ${planOptions}${plan?hint(plan.pieces.length+' pieces')+act('Original finishes','originalFinishes','paint'):''}${mode==='scrub'?'':finishSwatches('Finish',plan?planFinish:finish,'buildFinish',home||room,true)}
+    ${planOptions}${plan?hint(plan.pieces.length+' pieces')+act('Original finishes','originalFinishes','paint'):''}${mode==='scrub'||piece.startsWith('shared.')?'':finishSwatches('Finish',plan?planFinish:finish,'buildFinish',home||room,true)}
     ${findPlot}${act('Cancel','buildCancel','close','cancel')}</aside>`
 }
 function buildTray(){
   const {group,open,query,only,piece}=builderState
   if(only)return `<div class="builder-tray" data-collapsed>${buildArt(piece)}<h3>${esc(buildTitle(piece))}</h3>${hint('Aim at a surface to set it down')}${act('Cancel','buildDone','','cancel')}</div>`
   const tabs=group==='Find'?gameIcon('Back to categories','builderGroup:'+builderState.formerGroup,'back')+search('Find something to build…','buildTray',query)+hint('Enter to place    ·    Right-click to pin'):
-    buildGroups().map(id=>gameAction(groupTitle(id),'builderGroup:'+id,'',id===group?'primary':'','',`aria-pressed="${id===group}"`)).join('')+
+    '<div class="builder-categories" role="group" aria-label="Build categories">'+
+    buildGroups().map(id=>gameAction(groupTitle(id),'builderGroup:'+id,'',id===group?'primary':'','',`aria-pressed="${id===group}"`)).join('')+'</div>'+
     gameIcon('Open build catalog','openBuildCatalog','build')+gameIcon('Search everything    Ctrl + F','builderGroup:Find','find')
   return `<div class="builder-tray" ${open?'':'data-collapsed'}><div class="builder-tabs">${tabs}
     ${gameIcon('Pinned pieces    ·    Right-click a piece to pin it','builderGroup:Pins','pin',`aria-pressed="${group==='Pins'}"`)}

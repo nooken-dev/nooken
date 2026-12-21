@@ -42,6 +42,12 @@ static func make(kind:String,style:int=0) -> Node3D:
     if kind in OUTDOOR:return Pieces.make(kind,style)
     return Kit.make(kind,style)
 
+static func make_item(db, item: Dictionary) -> Node3D:
+    if item.kind.begins_with(db.SharedObjects.PREFIX):
+        var shared: Node3D = db.shared_objects.model(item.kind, item.shared_size)
+        return shared if shared else parcel(item.shared_size)
+    return make(item.kind, int(item.style))
+
 static func parcel(dimensions:Array) -> Node3D:
     var size:=Vector3(dimensions[0],dimensions[2],dimensions[1])
     var root:=Node3D.new()

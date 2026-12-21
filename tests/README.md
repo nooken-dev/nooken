@@ -20,6 +20,8 @@ With Office staged, run `res://qa/office_test.gd` and `res://qa/location_catalog
 
 With Hermes staged, run `res://qa/hermes_test.gd` for the visitor, official dashboard action, and local event handling. Add `-- --capture-hermes` to a rendered run for island captures. Run `python3 -m unittest tests.plugins.test_hermes_observer` to check the companion Hermes event writer.
 
+On Linux, run `PUFFIN_TEST_PROJECT="$qa/build/island" GODOT=/path/to/godot python3 -B tests/linux/mcp/test_authoring.py` against the prepared project. It boots an isolated island and exercises live asset import, placement, a malformed update, saved footprints across reopen, and ZIP replacement and permission review through MCP.
+
 Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../docs/Linux.md#verify). On Windows, build with `scripts\launch\windows\Setup.cmd --dev` and run `node tests/run-windows.mjs`. Pass a suite name to run it alone.
 
 Run `bash scripts/launch/linux.sh --test-launcher` to check repeated launches with Google Chrome and Mousepad, and switch back to a particular Chrome window. The suite uses disposable app and island profiles.

@@ -12,6 +12,7 @@ const HomeAssistant := preload("res://plugins/bundled/home_assistant/home_assist
 const WorkCorners := preload("res://plugins/bundled/work_corners/work_corners.gd")
 const StarChime := preload("res://plugins/bundled/star_chime.gd")
 const Optional := preload("res://plugins/host/optional.gd")
+const Platform := preload("res://desktop/platform.gd")
 const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
@@ -75,6 +76,8 @@ func setup(controller) -> void:
     _records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
         "script": StarChime, "badge": "spark", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", true)}
     _discover()
+    if _archive and not OS.has_feature("web"):
+        DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
     add_child(_content)
     _content.setup(_app, self)
     add_child(file_viewers)
@@ -95,6 +98,10 @@ func setup(controller) -> void:
 
 func plugins_directory() -> String:
     return _app.db.root.path_join("Plugins")
+
+
+func plugin_uploads_directory() -> String:
+    return plugins_directory().path_join("Incoming")
 
 
 func list_plugins() -> Array[Dictionary]:
@@ -159,18 +166,26 @@ func installed_package_digest(id: String) -> String:
 
 
 func install_package(path: String) -> String:
+    var data := _read_package(path)
+    if data.has("error"): return data.error
+    if _records.get(data.manifest.id, {}).get("digest") == data.digest:
+        return "This package is already installed."
+    return _install_package(data)
+
+
+func _read_package(path: String) -> Dictionary:
     var bytes := Package.bytes_at(path)
     var data := Package.read(bytes, _archive, true)
-    if data.has("error"):
-        return data.error
-    var manifest: Dictionary = data.manifest
-    var problem := Assets.validate(manifest, data.files)
-    if not problem.is_empty():
-        return problem
-    var id: String = manifest.id
-    var digest := _digest(bytes)
-    if _records.get(id, {}).get("digest") == digest:
-        return "This package is already installed."
+    if data.has("error"): return data
+    var problem := Assets.validate(data.manifest, data.files)
+    if problem: return {"error": problem}
+    data.bytes = bytes
+    data.digest = _digest(bytes)
+    return data
+
+
+func _install_package(data: Dictionary) -> String:
+    var id: String = data.manifest.id
     if DirAccess.make_dir_recursive_absolute(plugins_directory()) != OK:
         return "Could not open the profile’s Plugins folder."
     var destination := _path(id)
@@ -178,7 +193,7 @@ func install_package(path: String) -> String:
     var file := FileAccess.open(temporary, FileAccess.WRITE)
     if not file:
         return "Could not write the plugin package."
-    var stored := file.store_buffer(bytes)
+    var stored := file.store_buffer(data.bytes)
     file.close()
     if not stored:
         DirAccess.remove_absolute(temporary)
@@ -193,9 +208,60 @@ func install_package(path: String) -> String:
         return "Could not install the plugin package."
     # Approval is tied to the package bytes. A replacement starts disabled.
     _deactivate(id)
-    _records[id] = {"manifest": manifest, "bundled": false, "digest": digest, "error": ""}
+    _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": ""}
     changed.emit()
     return ""
+
+
+func agent_packages() -> Array[Dictionary]:
+    var entries := list_plugins()
+    for entry: Dictionary in entries:
+        var record := _records[entry.id]
+        if entry.error: entry.runtime_error = entry.error
+        entry.erase("error")
+        if entry.bundled: continue
+        entry.digest = record.get("digest", "")
+        entry.commands = record.manifest.get("commands", []).map(
+            func(command: Dictionary): return {"id": command.id, "name": command.name})
+    return entries
+
+
+func agent_install_package(filename: String, expected: String, replaces: String, enable: bool) -> Dictionary:
+    var base := DirAccess.open(Platform.host_path(plugins_directory()))
+    var staging := DirAccess.open(Platform.host_path(plugin_uploads_directory()))
+    if not base or base.is_link("Incoming") or not staging or staging.is_link(filename):
+        return {"error": "Put a regular ZIP file in the profile’s Plugins/Incoming folder."}
+    var data := _read_package(staging.get_current_dir().path_join(filename))
+    if data.has("error"): return data
+    var manifest: Dictionary = data.manifest
+    var id: String = manifest.id
+    var previous: Dictionary = _records.get(id, {})
+    var current: String = previous.get("digest", "")
+    var review: bool = not manifest.permissions.is_empty()
+    var result := {"id": id, "name": manifest.name, "version": manifest.version, "digest": data.digest,
+        "permissions": manifest.permissions, "requires_review": review,
+        "installed_version": previous.get("manifest", {}).get("version", ""), "installed_digest": current}
+    if expected.is_empty(): return result
+    if expected != data.digest:
+        return {"error": "The ZIP changed. Inspect it again before installing."}
+    if previous and current != data.digest and (current.is_empty() or current != replaces):
+        return {"error": "The installed package changed. Inspect it and provide its installed_digest as replaces."}
+    if not previous and replaces:
+        return {"error": "The package being replaced is no longer installed."}
+    if previous and current != data.digest and manifest.version == previous.manifest.version:
+        return {"error": "Increase the version in plugin.json before replacing an installed package."}
+    if current != data.digest:
+        var problem := _install_package(data)
+        if problem: return {"error": problem}
+    if enable and not review and not _enabled(id):
+        var problem := set_enabled(id, true)
+        if problem: result.enable_error = problem
+    result.installed = true
+    result.active = _active.has(id)
+    result.requires_review = review and not result.active
+    result.installed_version = manifest.version
+    result.installed_digest = data.digest
+    return result
 
 
 func remove_plugin(id: String) -> String:

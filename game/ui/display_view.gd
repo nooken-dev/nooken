@@ -109,7 +109,7 @@ func _box(desc:Dictionary)->AABB:
     return AABB(Vector3(-s[0]*.5,0,-s[1]*.5),Vector3(s[0],s[2],s[1]))
 
 func _object(o:Dictionary)->Node3D:
-    var prop=Props.make(o.kind,int(o.style))
+    var prop=Props.make_item(db,o)
     stand.add_child(prop)
     Props.update_model(db,prop,o)
     return prop
