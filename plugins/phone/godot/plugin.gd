@@ -58,6 +58,7 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"panel_shortcut", _radio_shortcut)
     manager.add_hook(ID, &"save_preferences", radio.remember)
     manager.add_hook(ID, &"sound_settings", radio.sync_volume)
+    manager.add_hook(ID, &"work_audio_page", _work_audio_page)
     manager.add_hook(ID, &"sound_preview", _preview_music)
     manager.add_hook(ID, &"sound_sources", radio.sound_source)
     manager.add_hook(ID, &"sound_source_open", radio.open_source)
@@ -159,6 +160,10 @@ func _edit_shortcut(event: InputEventKey) -> bool:
 
 func _radio_shortcut(event: InputEventKey) -> bool:
     return app.mode == "tuner" and radio.shortcut(event)
+
+
+func _work_audio_page(page: String) -> bool:
+    return page == "web_photo"
 
 
 func _preview_music(channel: String) -> void:

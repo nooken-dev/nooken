@@ -135,4 +135,4 @@ func _working(now:String)->bool:
     while i and now in SHEETS:
         i-=1
         now=app.trail[i][0]
-    return now in DESKS
+    return now in DESKS or true in app.plugins.call_hook(&"work_audio_page", [now])
