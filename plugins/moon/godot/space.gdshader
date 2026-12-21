@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 
+#include "res://plugins/external/moon/comet.gdshaderinc"
+
 uniform float elapsed = 0.;
 uniform mat3 comet_axes;
 uniform vec4 comet;   // position and tangent on the sky at the start of the pass
@@ -49,10 +51,10 @@ vec3 stars(vec2 p, float density, float power) {
 // Ray against a lit globe. Oceans darken toward the terminator, with
 // separate layers for coastal water, wind-bent clouds and the blue limb.
 vec3 earth(vec3 bg, vec3 ray) {
-    vec3 centre = normalize(vec3(.315,.124,-1.));
+    vec3 centre = normalize(EARTH);
     vec3 east = normalize(cross(centre,vec3(0,1,0)));
     vec3 north = cross(east,centre);
-    vec2 q = vec2(dot(ray,east),dot(ray,north))/.092;
+    vec2 q = vec2(dot(ray,east),dot(ray,north))/LIMB;
     float r = length(q);
     if (r>2.6 || dot(centre,ray)<0.) return bg;
     vec3 halo = vec3(.055,.35,1.);
@@ -84,40 +86,52 @@ vec3 flyby(vec3 d) {
     vec2 v = ray.xy*(passage.x/-ray.z)-comet.xy;
     float x = -dot(v,comet.zw);
     float y = dot(v,vec2(-comet.w,comet.z));
-    if (x<-.12 || x>.8 || abs(y)>.18) return vec3(0.);
+    if (x<-.14 || x>.87 || abs(y)>.255) return vec3(0.);
 
-    float t = passage.y;
-    float r = length(v);
+    float time = passage.y;
     float back = max(0.,x);
-    vec3 ion = mix(vec3(.10,.61,1.4),vec3(.18,1.17,1.11),passage.w);
-    vec3 gold = mix(vec3(1.6,.69,.27),vec3(.97,.48,1.3),passage.w);
-    // A narrow ion spine with a branching current and a separate,
-    // spreading dust fan that curls away from the direction of travel.
-    float flow = back*24.-t*3.5;
-    float ripple = .006*back*(sin(flow)+.65*sin(flow*2.7+.8));
-    float axis = y+ripple;
-    float width = .0022+.022*back;
-    float wake = smoothstep(-.008,.012,x)*(1.-smoothstep(.06,.75,back));
-    float stream = exp(-abs(axis)/width);
-    float split = exp(-abs(abs(axis)-.033*back)/(.001+.005*back));
-    vec3 light = ion*wake*(stream*1.6+split*(.34+.21*sin(flow)));
-    float bend = y+.30*back*back;
-    float cloud = exp(-abs(bend)/(.004+.055*back));
-    float f = noise(vec2(flow*.83,bend*162.));
-    float strand = .52+.46*cos(bend*472.+f*5.+back*5.);
-    light += gold*cloud*(.4+f*.83+strand*.6)*wake*(1.-smoothstep(.12,.57,back));
-    // Frozen grains break away in small groups, dimming as they fall behind.
-    vec2 field = vec2(x*49.-t*3.,bend*133.);
-    vec3 key = random_cell(floor(field));
-    vec2 local = (fract(field)-.17-.66*key.xy)*vec2(2.7,1.);
-    light += gold*exp(-dot(local,local)*44.)*wake*step(.66,key.z)*cloud*3.4;
-    float pulse = 1.+.08*sin(9.*t)+.05*sin(14.*t);
-    vec2 glint = abs(v);
-    float spikes = exp(-min(glint.x,glint.y)*1200.-r*74.);
-    light += ion*exp(-r*46.)*1.4+vec3(.65,1.,1.)*spikes*2.;
-    light += vec3(2.8,3.6,3.9)*(exp(-r*155.)+1.-smoothstep(.003,.007,r))*pulse;
-    float fade = 1.-smoothstep(.12,.18,abs(y));
-    return light*passage.z*fade;
+    float r = length(v);
+    vec3 ion = plasma(passage.w);
+    vec3 dust = sunlit_dust(passage.w);
+    // New gas rushes out from the coma. Wave crests and knots propagate
+    // downstream at different speeds from the slower dust and ice.
+    float born = time-2.15*back;
+    float wave = sin(6.*born+back*4.+passage.w*19.);
+    float curl = sin(12.*born-16.*back+.9*wave);
+    float surge = outburst(born);
+    float wake = smoothstep(-.009,.018,x)*(1.-smoothstep(.14,.81,back));
+    wake *= smoothstep(.0,.33,born);
+    vec2 flow = vec2(5.4*born+wave,y*41.);
+    float shear = noise(flow+vec2(.7*curl,.8*time))-.5;
+    float axis = y+back*(.032*wave+.012*curl+.046*shear);
+    float width = .0023+back*(.012+.012*surge+.008*shear);
+    float fork = (.003+.044*back)*sin(5.*born+1.7*wave+shear);
+    float branch = .06*back*(.62+.42*curl+shear);
+    float spine = exp(-abs(axis)/width);
+    float filament = exp(-abs(axis+fork)*1.95/width)+exp(-abs(axis-branch)*2.1/width);
+    float packet = 1.+.32*curl+.68*surge;
+    vec3 light = ion*wake*(spine*1.25+filament*.68)*packet;
+    light += vec3(.18,.09,.66)*wake*exp(-abs(axis)*.32/width);
+
+    // The broader fan billows, forks and thins out as material cools.
+    float dust_time = time-back*4.3;
+    float bend = y+.35*back*back+back*.048*sin(dust_time*4.+passage.w*9.);
+    vec2 eddy = vec2(back*21.-time*5.4,bend*84.);
+    float n = noise(eddy+3.*noise(eddy*.61+vec2(0.,time*1.7)));
+    float swath = (.004+back*(.078+.045*outburst(dust_time)))*(.58+.65*n);
+    float cloud = exp(-abs(bend)/swath);
+    float strand = .57+.43*sin(bend*286.+n*6.+back*32.-time*4.);
+    light += dust*cloud*(.17+.68*n+strand*.52)*wake*(1.-smoothstep(.12,.65,back));
+    // The bow brightens with each jet. Wisps peel off its sunward edge.
+    float jet = outburst(time);
+    float rim = length(vec2(min(x,.0),y))-.012-.003*wave-.014*jet;
+    float shell = exp(-abs(rim)*260.-back*31.);
+    float corona = exp(-r*36.)*(.72+.64*jet);
+    light += mix(ion,dust,.36+.28*wave)*(corona+shell*(.36+.67*jet));
+    float star = exp(-min(abs(v.x),abs(v.y))*980.-r*55.);
+    light += vec3(.77,1.,1.2)*(1.4*star+2.55*exp(-r*133.))*(1.+jet);
+    light += vec3(2.5,3.2,3.7)*(1.-smoothstep(.002,.009+.003*jet,r));
+    return light*passage.z*(1.-smoothstep(.17,.25,abs(y)))*smoothstep(-.14,-.093,x);
 }
 
 vec3 starscape(vec3 d, vec2 p) {

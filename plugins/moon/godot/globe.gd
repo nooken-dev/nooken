@@ -61,7 +61,7 @@ static func warm_graphics(samples: Node3D, spec: Dictionary) -> void:
     samples.add_child(terrain)
     terrain.position = Vector3(-42.,0.,0.)
     Terrain.build(terrain,RADIUS,Vector2(spec.build[0],spec.build[1]))
-    var sky := Heavens.build(samples)
+    var sky := Heavens.build(samples,true)
     sky.scale = Vector3.ONE*.08
     sky.position = Vector3(37.,0.,0.)
     if RenderingServer.get_current_rendering_method() != "gl_compatibility":
@@ -90,7 +90,9 @@ static func _focus_plane() -> MeshInstance3D:
 func _motion() -> void:
     _still = GameConfig.preferred(_stage.db.settings,"preferences.display","reduced_motion",false)
     _dust.visible = not _still
-    if _still: _sky.material_override.set_shader_parameter("passage",Vector4.ZERO)
+    if _still:
+        _sky.material_override.set_shader_parameter("passage",Vector4.ZERO)
+        _sky.get_node("CometDust").hide()
 
 
 func focus_lens(light) -> void:

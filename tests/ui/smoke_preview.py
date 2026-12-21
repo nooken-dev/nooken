@@ -1302,9 +1302,11 @@ frame.onload = () => {
     get('[data-act="chooseLocation:moon"]').click()
     if(!win.eval('values.motion')){
       check(get('.lunar-flight').dataset.transport==='relay','Office to Moon uses the teleport pad')
+      check(get('#scene .lunar-sky').loop,'The landing site plays the recorded comet passes')
       bay.go('islands',true)
       get('[data-act="chooseLocation:office"]').click()
       check(get('.lunar-flight').dataset.transport==='relay','Moon to Office uses the teleport pad')
+      check(!doc.querySelector('.lunar-sky'),'Returning to the Office stops the sky animation')
       bay.go('islands',true)
       get('[data-act="chooseLocation:moon"]').click()
     }
