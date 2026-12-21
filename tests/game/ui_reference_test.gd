@@ -28,6 +28,26 @@ func _launcher() -> void:
             "Launcher fits at %s in %s appearance and opens with search focused" % [root.size,appearance])
         if not sheet: break
         check(finder.results and finder.results[0].type in ["launcher","app","window"], "Empty search starts with apps")
+        var accent := U.Palette.resolve(U.PINE,"border")
+        check(sheet.get_theme_stylebox("panel").border_color == accent,"The Launcher frame uses the theme accent")
+        if not finder.buttons.is_empty():
+            var selected: Button = finder.buttons[0]
+            check(["normal","hover","pressed","hover_pressed"].all(func(state):
+                return selected.get_theme_stylebox(state).border_color == accent),
+                "The selected Launcher row keeps the accent through hover and press")
+        var centered: bool = not finder.buttons.is_empty()
+        var inset := Vector2(U.px(U.MD),U.px(U.SM)) - Vector2.ONE
+        for button: Button in finder.buttons:
+            var contents := button.get_parent().find_child("Contents",true,false)
+            if not contents:
+                centered = false
+                break
+            var bounds := button.get_global_rect()
+            var padded := Rect2(bounds.position + inset,bounds.size - 2. * inset)
+            for child: Control in contents.get_children():
+                var rect := child.get_global_rect()
+                centered = centered and padded.encloses(rect) and absf(rect.get_center().y - bounds.get_center().y) <= 1.
+        check(centered,"Launcher icons, text and badges share the padded row center")
         await _snap("launcher-"+appearance)
         await keyboard(KEY_TAB)
         check(finder.filter!="All" and finder.picker.selected==1 and finder.query.has_focus(),"Tab cycles the Launcher filter")
@@ -41,7 +61,11 @@ func _launcher_ranking() -> void:
     var finder = game.modules.quick_find
     for attempt in 3:
         game.open("launcher",{"query":"cove radio","filter":"Tools"})
-        await keyboard(KEY_ENTER)
+        if attempt == 0:
+            await create_timer(.3).timeout
+            await click(finder.buttons[0])
+        else:
+            await keyboard(KEY_ENTER)
         check(game.mode=="tuner","Launcher opens the exact tool on use %d" % (attempt+1))
         game.close_all()
     game.open("quick_find")

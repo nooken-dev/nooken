@@ -650,6 +650,14 @@ frame.onload = () => {
           check(win.getComputedStyle(field).outlineStyle==='none' &&
                 win.getComputedStyle(field).borderColor!==win.getComputedStyle(field).backgroundColor,
                 'One visible search border '+note)
+          const row = list.querySelector('.launcher-result'), option = row.firstElementChild
+          const bounds = row.getBoundingClientRect(), center = (bounds.top+bounds.bottom)/2
+          check([...option.children].every(child=>{
+            const rect = child.getBoundingClientRect()
+            return Math.abs((rect.top+rect.bottom)/2-center)<1 && rect.top>bounds.top && rect.bottom<bounds.bottom
+          }), 'The icon, text and tag share the padded result center '+note)
+          check(win.getComputedStyle(get('#book .sheet')).borderColor===win.getComputedStyle(field).caretColor,
+                'The Launcher frame and search use the same accent '+note)
         }
         if (id === 'watch') {
           check(!panel.querySelector('[data-clock],[data-dayline]') && panel.textContent.includes('GPU'),
@@ -927,10 +935,29 @@ frame.onload = () => {
     get('#launcher-query').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))
     check(get('#launcher-filter').value==='Windows' && !doc.querySelector('#launcher-results [role=option]'),
           'Tab filters the same query to Windows')
-    for(let i=0;i<5;i++){
+    const openedChrome = []
+    for (let i=0; i<3; i++) {
+      bay.go('launcher',true)
+      input('#launcher-query','google chrome')
+      check(get('#launcher-open').textContent.includes('New window'),'Matching the app name offers a new window')
+      get('#launcher-open').click()
+      openedChrome.push(get('.desktop-sample-window').getAttribute('aria-label'))
+    }
+    check(new Set(openedChrome).size===3,'Repeated opens create distinct Chrome windows')
+    bay.go('launcher',true)
+    input('#launcher-query','google chrome')
+    keydown(get('#launcher-query'),'Tab')
+    const originalChrome = [...doc.querySelectorAll('#launcher-results [role=option]')]
+      .find(option=>option.querySelector('b').textContent===openedChrome[0])
+    check(originalChrome,'Windows includes the first Chrome instance')
+    originalChrome.click()
+    check(get('.desktop-sample-window').getAttribute('aria-label')===openedChrome[0],'Selecting a window brings that instance forward')
+    for(let i=0; i<openedChrome.length; i++) get('[data-desktop-window="closed"]').click()
+    for(let i=0;i<6;i++){
       bay.go('launcher',true)
       input('#launcher-query','firefox')
       get('#launcher-open').click()
+      get('[data-desktop-window="closed"]').click()
     }
     bay.go('launcher',true)
     check(get('#launcher-results [aria-selected=true]').textContent.includes('Firefox'),'The Launcher learns from repeated opens')

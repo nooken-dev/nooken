@@ -29,6 +29,7 @@ ROLES = {
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
     "launcher-shade": "desktop.launcher_shade", "launcher-tag": "desktop.launcher_tag",
     "launcher-selection": "teal", "launcher-focus": "pine", "input-border": "input_border",
+    "launcher-hover": "button_hover_transparent", "launcher-press": "button_pressed_transparent",
     "work-focus-start": "desktop.focus_backdrop_start", "work-focus-end": "desktop.focus_backdrop_end",
     "desktop-dock-surface": "desktop.dock_background", "desktop-dock-divider": "desktop.dock_divider",
     "desktop-dock-disabled": "desktop.dock_disabled_text", "desktop-title-surface": "desktop.window_active_frame",
@@ -144,6 +145,7 @@ METRICS = {
     "button-bevel-height": "BUTTON_BEVEL", "button-depth": "XXS", "shortcut-depth": "XS",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
     "control-corner": "R_CONTROL", "chip-corner": "R_CHIP", "launcher-inset": "XL", "launcher-header-gap": "GAP",
+    "launcher-result-art": "ICON_LG", "launcher-copy-gap": "XXS",
     "tooltip-corner": "R_SMALL", "tooltip-inset": "MD", "tooltip-pad": "SM", "tooltip-type": "SMALL",
     "toggle-width": "TOGGLE", "toggle-inset": "SNUG", "toggle-thumb": "ICON_LG", "toggle-type": "SMALL",
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
@@ -331,7 +333,8 @@ def theme_variables(stock, mode, host_colors=None):
             usage = "text"
         if name in ("launcher-selection", "launcher-focus"):
             usage = "border"
-        if name in ("hover-fill", "hover-tint", "pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action"):
+        if name in ("hover-fill", "hover-tint", "pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover",
+                    "agent-action", "launcher-hover", "launcher-press"):
             usage = "surface"
         value = color(role, usage)
         if value is None:

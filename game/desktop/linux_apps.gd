@@ -25,6 +25,7 @@ const TERMS := {
     "animation":"gtk demo"
 }
 const OPTIONAL := ["chrome","nautilus"]
+const GAME_VIEWS := ["claude","claude_chat"]
 # Key by the launch registry ID, never a window title or the order jobs arrive.
 const AGENTS := {
     "t3":{"model":"rabbit", "tint":1},

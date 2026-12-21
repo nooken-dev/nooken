@@ -146,12 +146,12 @@ function launcherEntries(){
   const detail=desktopTitle()
   const installed=[...apps.map(([id,title])=>[id,id==='chrome'?'Google Chrome':title,badges[id],terms[id]]),
     ...previewAppShortcuts.map(({id,label,art,terms})=>[id,label,art,terms])]
-  const catalog=installed.map(([id,label,art,keywords])=>({
-    id,label,art,terms:keywords,detail,tag:'App',rank:25,
-    app:id,newWindow:!['claude','claude_chat'].includes(id),
-    categories:['Tools',...(['firefox','chrome'].includes(id)?['Web']:[])]
-  }))
-  const running=deskWindow().state!=='closed'?catalog.find(item=>item.id===(deskTask()==='browser'?'chrome':deskTask())):null
+  const catalog=installed.map(([id,label,art,keywords])=>{
+    const newWindow=!['claude','claude_chat'].includes(id)
+    return {id,label,art,terms:keywords,detail,tag:newWindow?'App':'Tool',rank:25,
+      app:id,newWindow,action:newWindow?'New window':'Open',
+      categories:['Tools',...(['firefox','chrome'].includes(id)?['Web']:[])]}
+  })
   const toolsHere=tools.filter(([, ,id])=>!['browser','codex'].includes(id)).map(([label,art,id,terms])=>
     ({id,label,art,terms,tag:'Tool',detail:'Puffin Bay',rank:24,app:'tool:'+id,categories:['Tools']}))
   const commands=actions.filter(([,id])=>id!=='files').map(([label,id,symbol,terms])=>
@@ -162,13 +162,15 @@ function launcherEntries(){
     {id:routeAvailable('corner_sites')?'corner_sites':'browser',label:'Harbor tides',symbol:'link',terms:'web bookmark favorite',tag:'Favorite',detail:'Saved sites',categories:['Web'],rank:10}
   ]
   if(routeAvailable('projects'))contexts.push({id:'projects',label:detail,symbol:'desktop',terms:'desk computer work corner',tag:'Corner',detail:'Work corners',categories:['Corners','Island'],rank:42,visit:true})
-  if(running){
-    const minimized=deskWindow().state==='minimized'
-    contexts.unshift({...running,label:deskTaskName(),appName:running.label,
+  const windows=deskOpenWindows().flatMap(window=>{
+    const running=catalog.find(item=>item.id===sampleApp(window))
+    if(!running)return []
+    const minimized=window.state==='minimized'
+    return [{...running,label:sampleName(window),appName:running.label,window,
       categories:['Windows',...(running.categories.includes('Web')?['Web']:['Chats'])],open:true,
-      action:minimized?'Restore':'Focus',tag:minimized?'Minimized':'Open',rank:62})
-  }
-  return [...contexts,...catalog,...toolsHere,...commands]
+      action:minimized?'Restore':'Focus',tag:minimized?'Minimized':'Open',rank:62}]
+  })
+  return [...windows,...contexts,...catalog,...toolsHere,...commands]
 }
 
 function launcherPage(){
@@ -282,13 +284,13 @@ function setupLauncher(text='',category='All',selection=0){
     const exact=needle&&(alias||needle===label||needle===appName)
     const suggestion=!needle&&!item.open&&weight>=.25?weight:0
     if(needle){
-      if(item.open&&(alias||needle===appName))score+=189
-      else if(exact)score+=150
+      if(exact)score+=150
       else if(label.startsWith(needle))score+=60
       else if(label.includes(needle))score+=22
       score+=Math.floor(Math.min(36,12*Math.log1p(weight)))
     }
-    return [{...item,exact:Number(!!exact),suggestion,access:Number(!needle&&!!item.app),score}]
+    return [{...item,exact:Number(!!exact),startsApp:Number(!!exact&&item.tag==='App'),
+      suggestion,access:Number(!needle&&!!item.app),score}]
   }
   function mark(reveal=false){
     const option=list.children[selected]?.firstElementChild,item=results[selected]
@@ -305,9 +307,11 @@ function setupLauncher(text='',category='All',selection=0){
     $('.launcher-hints output').textContent=filter.value==='Windows'&&results.length
       ? results.filter(item=>item.open).length+' running · '+results.filter(item=>!item.open).length+' recent'
       : results.length+' match'+(results.length===1?'':'es')
+    const action=item?.action||'Open'
     openButton.disabled=!item
-    openButton.lastElementChild.textContent=item?(item.action||'Open')+' ↵':'Open'
-    newWindow.hidden=!item?.newWindow
+    openButton.setAttribute('aria-label',action==='New window'?'Open a new window for '+item.label:action+' selected result')
+    openButton.lastElementChild.textContent=item?action+' ↵':'Open'
+    newWindow.hidden=!item?.open||!item.newWindow
     nameButton.hidden=!item?.open
     visitButton.hidden=!item?.visit
   }
@@ -317,7 +321,7 @@ function setupLauncher(text='',category='All',selection=0){
       const shortcut=editable?appKeyTip(app):''
       return `<div class="launcher-result"><button id="launch-${i}" role="option" tabindex="-1" data-tooltip="${esc(label+'\n'+detail+shortcut+(editable?'\n'+appShortcutHelp:''))}" aria-label="${esc((action||'Open')+' '+label+' · '+detail+' · '+tag+shortcut)}" aria-posinset="${i+1}" aria-setsize="${results.length}">
         ${editable?appIconWithKey(image,app):image}<span class="launcher-copy"><b>${esc(label)}</b><em>${esc(detail)}</em></span><small data-launcher-tag="${esc(tag)}">${esc(tag)}</small></button>
-        ${open?`<button class="round launcher-result-action" data-go="window_name" aria-label="Name ${esc(label)}">${icon('edit')}</button>`:''}
+        ${open?`<button class="round launcher-result-action" data-go="window_name" data-launcher-name="${i}" aria-label="Name ${esc(label)}">${icon('edit')}</button>`:''}
         ${visit?`<button class="round launcher-result-action" data-go="hud" aria-label="Visit ${esc(label)}">${icon('location')}</button>`:''}</div>`
     }).join('')
     list.innerHTML=(rows||hint('No matches. Try a shorter name or another filter.'))+
@@ -328,7 +332,7 @@ function setupLauncher(text='',category='All',selection=0){
     const needle=words.join(' ')
     clear.hidden=!query.value
     results=entries.flatMap(item=>rate(item,needle,words,filter.value)).sort((a,b)=>
-      b.suggestion-a.suggestion||b.access-a.access||b.exact-a.exact||b.score-a.score)
+      b.suggestion-a.suggestion||b.access-a.access||b.exact-a.exact||b.startsApp-a.startsApp||b.score-a.score)
     selected=bound(initial,0,Math.max(0,results.length-1))
     limit=gameData.launcher.chunk*Math.ceil((selected+1)/gameData.launcher.chunk)
     drawResults()
@@ -339,13 +343,14 @@ function setupLauncher(text='',category='All',selection=0){
     if(!item||fresh&&!item.newWindow)return
     if(item.app)launcherHistory.set(item.app,[launcherWeight(item.app)+1,Date.now()])
     if(item.id==='focus'){toggleWorkFocus();return}
-    if(!fresh&&item.app&&restoreSampleApp(item.app))return
+    if(item.open&&!fresh){selectSampleWindow(item.window);changeDeskWindow('raise');return}
+    if(item.newWindow){openSampleWindow(item.app,item.appName||item.label);return}
     const layout=layouts.findIndex(label=>label.toLowerCase()===item.id)
     if(layout>=0){values[deskLayoutKey()]=layout+1;back();return}
     const id=launcherRoutes[item.id]||item.id
     if(screens.has(id))go(id)
     else back()
-    if(fresh||!screens.has(id))showDemo(fresh?'New '+item.label+' window':item.label)
+    if(!screens.has(id))showDemo(item.label)
   }
   query.value=text
   filter.value=[...filter.options].some(option=>option.value===category)?category:'All'
@@ -354,8 +359,11 @@ function setupLauncher(text='',category='All',selection=0){
   clear.onclick=()=>{query.value='';search();query.focus()}
   openButton.onclick=()=>open(results[selected])
   newWindow.onclick=()=>open(results[selected],true)
+  nameButton.onclick=()=>selectSampleWindow(results[selected].window)
   visitButton.onclick=()=>go('hud')
   list.onclick=e=>{
+    const name=e.target.closest('[data-launcher-name]')
+    if(name)selectSampleWindow(results[Number(name.dataset.launcherName)].window)
     const option=e.target.closest('[role=option]')
     if(option)open(results[Number(option.getAttribute('aria-posinset'))-1])
     if(e.target.closest('[data-launcher-more]')){

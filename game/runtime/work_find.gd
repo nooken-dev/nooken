@@ -43,8 +43,10 @@ static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
             index.add(item,"closed window windows profile session " + Apps.keywords(info),15 if owner == space.computer else 8)
     app.plugins.call_hook(&"desktop_find_entries", [index])
     for item in Apps.entries():
-        index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),"kind":item[0],"owner":launch_owner,
-            "detail":space.title(launch_owner),"action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)
+        var window: bool = item[0] not in Apps.GAME_VIEWS
+        index.add({"type":"launcher","tag":"App" if window else "Tool","symbol":item[2],"title":Apps.display_name(item[0]),
+            "kind":item[0],"owner":launch_owner,"detail":space.title(launch_owner),"action":"New window" if window else "Open"},
+            Apps.keywords({"kind":item[0]})+" linux launch app",25)
     for tool in [["Pip chat","agent","codex","codex assistant chats prompt conversations"],["Pip tasks","work","codex_tasks","codex activity jobs workers running agent tasks"]]:
         index.add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
             "detail":app.db.project().name if tool[2]=="codex" else "All conversations"},tool[3],24)

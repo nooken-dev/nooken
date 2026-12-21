@@ -18,6 +18,8 @@ godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://q
 
 Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../docs/Linux.md#verify). On Windows, build with `scripts\launch\windows\Setup.cmd --dev` and run `node tests/run-windows.mjs`. Pass a suite name to run it alone.
 
+Run `bash scripts/launch/linux.sh --test-launcher` to check repeated launches with Google Chrome and Mousepad, and switch back to a particular Chrome window. The suite uses disposable app and island profiles.
+
 ```sh
 python3 scripts/ui_guide.py --check
 python3 -m unittest tests.ui.test_ui_preview tests.linux.test_player_update
