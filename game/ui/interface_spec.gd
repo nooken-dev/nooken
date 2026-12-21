@@ -25,7 +25,7 @@ const WINDOW_GEOMETRY := {
     "resize_grip_px": [8., 4., 24.], "button_width_px": [30., 22., 48.],
     "button_inset_px": [4., 2., 16.], "corner_radius_fraction": [.8, 0., 1.],
     "title_text_px": [13, 10, 22], "button_icon_px": [18, 10, 28],
-    "border_width_px": [2., 1., 12.], "corner_radius_px": [0., 0., 64.],
+    "border_width_px": [8., 1., 12.], "corner_radius_px": [0., 0., 64.],
     "shadow_size_px": [14., 0., 40.], "shadow_opacity": [.42, 0., 1.],
 }
 const PATH_STEPS := {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6,

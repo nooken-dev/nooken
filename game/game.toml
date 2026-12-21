@@ -1218,8 +1218,8 @@ snap_distance_px = 24.0
 show_title_bar = true
 # Draw a border on all four sides of the window.
 show_border = true
-# Border thickness in physical pixels, from 1 to 12, rounded to a whole pixel.
-border_width_px = 2.0
+# Border thickness in physical pixels. Defaults to 8, accepts 1 to 12 and rounds to a whole pixel.
+border_width_px = 8.0
 # Use "palette" for the desktop.window_border role, a quoted hex color, or a "$name" from ui-colors.toml.
 border_color = "palette"
 # Title-bar height at normal density in physical pixels, from 20 to 56.

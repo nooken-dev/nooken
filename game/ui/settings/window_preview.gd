@@ -152,7 +152,8 @@ func _select(next: String) -> void:
 func reflect(data: Data, changed: String) -> void:
     if data.problem or not data.fields.has("desktop.windows.show_border"):return
     for key in style:
-        var field: Dictionary = data.fields["desktop.windows."+key]
+        var field: Dictionary = data.fields.get("desktop.windows."+key, {})
+        if field.is_empty():continue
         var value: Variant = data.value(field)
         if key=="border_color":
             value = data.resolved(field,value)

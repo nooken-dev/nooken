@@ -216,6 +216,8 @@ input_outline = "#293f42"
 input_outline_dark = "#879cac"
 # Color used by button_hover_accent_border, fog_border, gold_border, and related roles.
 outline_dark = "#879cac"
+# Outline of hosted app windows in both appearances.
+app_window_border = "#000000"
 # Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles.
 default_tint = "#ffffff"
 # Color used by project_drawer.pressed_tint, button_pressed_tint, desktop.window_letterbox, and related roles.
