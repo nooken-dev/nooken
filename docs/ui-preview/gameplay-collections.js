@@ -10,11 +10,12 @@ const inventoryRecords=new Map([
   ['shore',{kind:'computer',name:'Garden desk',location:'Puffin Bay'}],
   ['shore-stick',{kind:'usb',name:'Studio drive',location:'Puffin Bay'}],
   ['tides',{kind:'code',name:'tides.ts'}],
+  ['harbor-report',{kind:'paper',name:'Quarterly harbor maintenance and ferry scheduling review for the western landing 013.md'}],
   ['studio-record',{kind:'disc',name:'Pier sessions.ogg'}],
   ['studio-tape',{kind:'tape',name:'The last ferry.mp4'}]
 ])
 const inventoryBoxes=new Map([
-  ['trunk',['tides']],['usb',[]],['case',[]],['basket',[]],['frame',[]],
+  ['trunk',['tides','harbor-report']],['usb',[]],['case',[]],['basket',[]],['frame',[]],
   ['daylight',['album-photo-0']],['wall-print',[]],['rack-frame',[]],['rack-drive',[]],['shore',['shore-stick']],['shore-stick',[]],
   ['tv',['studio-tape']],['radio',['studio-record']],['wall_cinema',[]],['plotter',[]],['sorter',[]],['shelf',[]]
 ])
@@ -135,6 +136,40 @@ function sideState(side){
 function storageItems(side){
   return side==='inside'?inventoryBoxes.get(inventoryBox):allPocketItems().filter(id=>inventoryAccepts(inventoryBox,id))
 }
+const storageTextMeasure=document.createElement('canvas').getContext('2d')
+const storageLabelSizes=new ResizeObserver(entries=>{
+  for(const {target} of entries)fitStorageTitle(target)
+})
+function fitStorageTitle(label){
+  const title=label.parentElement.getAttribute('aria-label').replace(/[\r\n\t]/g,' ')
+  const style=getComputedStyle(label)
+  storageTextMeasure.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const width=parseFloat(style.width)
+  const measure=text=>storageTextMeasure.measureText(text).width
+  if(measure(title)<=width){label.textContent=title;return}
+  const chars=Array.from(title)
+  const elide=keep=>{
+    const tail=Math.floor(keep/2)
+    return chars.slice(0,keep-tail).join('').trimEnd()+'…'+chars.slice(chars.length-tail).join('').trimStart()
+  }
+  let low=0,high=chars.length-1
+  while(low<high){
+    const keep=Math.ceil((low+high)/2)
+    if(measure(elide(keep))<=width)low=keep
+    else high=keep-1
+  }
+  label.textContent=elide(low)
+}
+function setupStorageLabels(){
+  storageLabelSizes.disconnect()
+  for(const label of content.querySelectorAll('.storage-title')){
+    fitStorageTitle(label)
+    storageLabelSizes.observe(label)
+  }
+}
+document.fonts.ready.then(()=>{
+  if(body.dataset.view==='storage')setupStorageLabels()
+})
 function storageResults(side){
   const state=sideState(side),items=storageItems(side)
   const tokens=state.query.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -157,7 +192,7 @@ function storageResults(side){
       const problem=inside?(allPocketItems().length>=values.pocket_slots?'Pockets are full. Free a slot first.':''):
         full&&!swap?pocketTitle(inventoryBox)+' is full.':''
       const tip=problem||(swap?'Move this item here and return the current item to Pockets.':label)
-      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="item:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · View details')}>${pocketArt(id)}<span>${esc(title)}</span></button>
+      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="item:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · View details')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
         ${gameAction(label,op+':'+id,'','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
     }).join(''):`<div class="storage-empty">${hint(empty)}${emptyAction}</div>`}
 }
@@ -179,6 +214,7 @@ function refreshStoragePane(side){
   pane.querySelector('output').textContent=results.counter
   pane.querySelector('[data-act$=":-1"]').disabled=!results.previous
   pane.querySelector('[data-act$=":1"]').disabled=!results.next
+  setupStorageLabels()
 }
 commands.storagePage=(side,step)=>{sideState(side).page+=Number(step);refreshStoragePane(side)}
 content.addEventListener('input',event=>{

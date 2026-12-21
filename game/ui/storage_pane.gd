@@ -123,7 +123,7 @@ func _item_row(item:Dictionary):
     var preview:=U.row(details,U.SNUG)
     U.fill(preview,U.SNUG)
     U.texture(preview,U.Art.item(db,item),U.ICON_LG)
-    Layout.caption(details,preview,title,false,HORIZONTAL_ALIGNMENT_LEFT).name="FileTitle"
+    Layout.caption(details,preview,title,false,true).name="FileTitle"
     owner.item_buttons[id]=details
 
     var destination:String="bag" if inside else owner.holder

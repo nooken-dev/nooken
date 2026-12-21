@@ -24,10 +24,14 @@ func delivered() -> bool:
     return not game.service.delivering and game.service.deliveries.is_empty()
 
 
+func report_name(n: int) -> String:
+    return "Field report for the quarterly harbor maintenance and ferry scheduling review %03d.md" % n
+
+
 func inputs(first: int, count: int) -> PackedStringArray:
     var paths := PackedStringArray()
     for n in range(first,first+count):
-        var path := folder.path_join("Field report %03d.md" % n)
+        var path := folder.path_join(report_name(n))
         var file := FileAccess.open(path,FileAccess.WRITE)
         file.store_string("Field report · %d\n" % n)
         file.close()
@@ -74,12 +78,12 @@ func exercise():
     check(receipts==5 and db.revision==initial+5, "One notification and layout commit per batch")
     check(db.objects.size()==total+279 and db.inside(drive).size()==256, "Fill USB before overflow to Pockets")
     check(game.service.skipped_files.size()==1 and game.service.skipped_files[0].name=="Missing report.md", "Report exactly which file was unavailable")
-    var reader := by_name("Field report 254.md")
-    var extra := by_name("Field report 257.md")
+    var reader := by_name(report_name(254))
+    var extra := by_name(report_name(257))
     check(reader.get("holder")==drive and extra.get("holder")=="bag","Correct destination either side of overflow")
     check(db.inside("bag").size() == db.pocket_slots and db.inside(db.LOCKER).size() == stored_before + 13,
         "Ten reports fill Pockets and the remaining thirteen go to Locker")
-    check(by_name("Field report 267.md").get("holder") == db.LOCKER, "Overflow preserves the order of reported files")
+    check(by_name(report_name(267)).get("holder") == db.LOCKER, "Overflow preserves the order of reported files")
     if not reader or not extra or not control("StoredFilter") or not control("PortableCount"):
         check(false, "Missing a large storage area")
         await done()
@@ -91,8 +95,15 @@ func exercise():
         var tile:Button=pk.item_buttons[item.id]
         var text:Label=tile.find_child("FileTitle",true,false)
         labels.append(text.text)
-        contained=contained and tile.get_global_rect().encloses(text.get_global_rect()) and item.filename.right(6) in text.text
-    check(contained and Array(labels).size()==9 and labels.count(labels[0])==1,"Repeated file names show a unique suffix and extension within each tile")
+        contained=contained and tile.get_global_rect().encloses(text.get_global_rect()) and text.get_line_count()==1 and text.text.ends_with(item.filename.right(6))
+    check(contained and Array(labels).size()==9 and labels.count(labels[0])==1,"Stored filenames fit one line with their unique suffixes and extensions")
+    var pocket: Button = pk.item_buttons[extra.id]
+    var pocket_title: Label = pocket.find_child("FileTitle", true, false)
+    var store_here: Button = control("StoreHere_"+extra.id)
+    check(pocket_title.get_line_count()==1 and pocket_title.text.ends_with(extra.filename.right(6)) and "…" in pocket_title.text
+        and pocket.get_global_rect().encloses(pocket_title.get_global_rect()) and pocket.get_global_rect().end.x<=store_here.get_global_rect().position.x,
+        "A long pocket filename fits beside Store here")
+    check(pocket.accessibility_name==extra.filename and pocket.tooltip_text.begins_with(extra.filename), "The pocket filename stays available in full")
     var long:=preload("res://ui/file_label.gd").fit("Forest long name ".repeat(5)+"version0103.txt",preload("res://ui/paint.gd").font(870),109.)
     check(long.begins_with("Forest") and long.ends_with("0103.txt") and long.contains("…"),"Long filenames retain both ends")
     check(control("StoredCount").text=="1 / 29" and control("PortableCount").text=="1 / 2","Both pages have independent counters")
@@ -108,7 +119,7 @@ func exercise():
     await hit(pk.item_buttons[reader.id].get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
     await settle()
     check(game.mode=="item" and game.args.get("id")==reader.id and db.objects[reader.id].holder==drive,"Right-click inspects a file while it stays in the drive")
-    check(db.transfer(by_name("Field report 266.md").id, db.LOCKER).is_empty(), "Free a numbered slot to take a report")
+    check(db.transfer(by_name(report_name(266)).id, db.LOCKER).is_empty(), "Free a numbered slot to take a report")
     await keyboard(KEY_ESCAPE)
     await settle()
     check(game.mode=="storage" and control("PortableFilter").text=="257" and control("StoredFilter").text=="254 report","Returning restores both filters")
