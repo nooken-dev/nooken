@@ -156,13 +156,12 @@ jobs:
           codesign --verify --deep --strict "$app"
           lipo "$executable" -verify_arch arm64 x86_64
           log="$RUNNER_TEMP/puffin-mac-trial.log"
-          "$executable" --headless --audio-driver Dummy >"$log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for check in {1..60}; do
-            if grep -q 'Puffin Bay island ready' "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
-            sleep 1
-          done
-          cat "$log"
+          output="$RUNNER_TEMP/puffin-mac-stdout.log"
+          # The app can buffer its startup log until exit on the macOS runner.
+          status=0
+          "$executable" --headless --audio-driver Dummy --max-fps 60 --quit-after 900 \
+            --log-file "$log" >"$output" 2>&1 || status=$?
+          cat "$output"
+          test "$status" -eq 0
           grep -q 'Puffin Bay island ready' "$log"
-          ! grep -q 'SCRIPT ERROR' "$log"
+          ! grep -q 'SCRIPT ERROR' "$log" "$output"

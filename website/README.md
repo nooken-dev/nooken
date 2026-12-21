@@ -39,6 +39,6 @@ The static build reads source manifests in [plugins](../plugins/) and serves unm
 All images and footage come from this repository.
 
 - [Puffin menu artwork](../game/assets/art/menu_puffin.svg) and the [Lilita One and Nunito fonts](../game/assets/art/fonts/) are bundled locally with their font licenses.
-- The three lighting views, Office floors, Hermes poses and printer views come from [the UI guide assets](../docs/ui-preview/assets/). The Christmas image contains the first three rows of the [Builder miniature atlas](../plugins/christmas/godot/miniatures.png).
-- The screenshots are WebP conversions of [the native captures](../docs/evidence/native/) and [the desktop captures](../docs/evidence/desktop/).
+- The day, sunset, night, arrival, app picker, Builder, Work corners, Pip activity, display rack, and Office stills were captured on the Razer at 2560 × 1440. The isolated game session used Ultra, Cinematic effects, and Forward+ on the RTX 2080 Max-Q. The site serves those frames as WebP.
+- The Hermes poses and printer views come from [the UI guide assets](../docs/ui-preview/assets/). The Christmas image contains the first three rows of the [Builder miniature atlas](../plugins/christmas/godot/miniatures.png). The radio image comes from [the native captures](../docs/evidence/native/).
 - The silent clips use [A morning in Puffin Bay](../docs/evidence/native/A-morning-in-Puffin-Bay.mp4) from 15 to 30 seconds and from 42 to 50 seconds, plus [Pip at work](../docs/evidence/desktop/pip-at-work.mp4). The originals include sound.

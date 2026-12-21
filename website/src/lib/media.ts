@@ -12,8 +12,8 @@ export function tour(locale: Locale) {
   const t = translate(locale)
   return [
     {
-      title: t('Apps on the lawn', '草坪上的应用', 'Aplicativos no jardim'),
-      media: photo('three-apps', t('Calculator, a browser and a terminal floating above the island.', '计算器、浏览器和终端悬浮在小岛上。', 'Calculadora, navegador e terminal flutuando sobre a ilha.')),
+      title: t('Apps at your island desk', '小岛书桌上的应用', 'Aplicativos na mesa da ilha'),
+      media: photo('app-library', t('The Linux app picker with Calculator, Firefox and Files available on the island.', '小岛上的 Linux 应用选择器，可打开计算器、Firefox 和文件管理器。', 'O seletor de aplicativos Linux na ilha, com Calculadora, Firefox e Arquivos.')),
       text: t('The Linux player is a Wayland compositor. Open an installed app with Ctrl + Alt + A. Press V to wear the headset and arrange your windows in 3D.',
         'Linux 版本身就是 Wayland 合成器。按 Ctrl + Alt + A 打开已安装的应用，再按 V 戴上头显，在三维空间排列窗口。',
         'A versão Linux é um compositor Wayland. Abra um aplicativo instalado com Ctrl + Alt + A. Pressione V para usar o visor e organizar as janelas em 3D.'),
@@ -34,14 +34,14 @@ export function tour(locale: Locale) {
     },
     {
       title: t('Give Pip a job', '交给 Pip 来办', 'Chame o Pip'),
-      media: clip('pip', 'pip-reading', t('Pip the otter reads a ferry brief, then asks the player to choose a paint color.', '水獭 Pip 阅读渡轮简报后，来请玩家选油漆颜色。', 'Pip, a lontra, lê o pedido da balsa e pede ajuda para escolher a cor da pintura.')),
+      media: clip('pip', 'pip-reading', t('Pip’s activity panel and a video of the otter working on a task around the island.', '展示 Pip 的活动面板，以及水獭在小岛上执行任务的影片。', 'Painel de atividade do Pip e um vídeo da lontra trabalhando em uma tarefa na ilha.')),
       text: t('With Codex CLI set up, press Ctrl + J to send a task. Pip carries folders across the island and comes to find you when a decision is due.',
         '配置 Codex CLI 后，按 Ctrl + J 发送任务。Pip 会抱着文件夹穿过小岛，在需要决定时来找你。',
         'Com a CLI do Codex configurada, use Ctrl + J para enviar uma tarefa. Pip leva pastas pela ilha e vai até você quando precisa de uma decisão.'),
     },
     {
       title: t('Keep a photograph', '收藏一张照片', 'Guarde uma foto'),
-      media: photo('display_case', t('A display rack holding a framed photograph, plant and portable radio.', '陈列架上的相框、植物和便携收音机。', 'Estante com uma foto emoldurada, uma planta e um rádio.')),
+      media: photo('display_case', t('A framed photograph and a portable radio on shelves in The Bindery.', '装订铺的陈列架上摆着相框和便携收音机。', 'Uma foto emoldurada e um rádio portátil nas prateleiras da Encadernadora.')),
       text: t('Paste an image into Pockets with Ctrl + V. Put the picture on a shelf and come back to it the next time you visit the room.',
         '按 Ctrl + V 把图片粘贴进口袋，摆到架子上。下次回到房间，它还在那里。',
         'Cole uma imagem nos bolsos com Ctrl + V. Coloque a foto na estante e encontre-a lá na próxima vez que entrar na sala.'),
