@@ -127,7 +127,7 @@ Despawn a furnished house from outside to move its room contents to **Pockets â†
 
 ## Check a full drive
 
-Open a drive or case. Click to move one file in or out. **Right-click** to see its details, read it or open it in an app without moving it. When a side has more than nine items, its search and page controls appear. Each side remembers its own search when you return from Details. To move several at once, use **Organize**.
+Open a drive or case. Click to move one file in or out. **Right-click** for File details, then choose **Open in default app** to open it where it is. When a side has more than nine items, its search and page controls appear. Each side remembers its own search when you return from File details. To move several at once, use **Organize**.
 
 ![Search files inside a full USB drive and Pockets independently](../evidence/native/full_drive.png)
 

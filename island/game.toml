@@ -55,7 +55,8 @@ star_chime_enabled = true
 
 [plugins.file_viewers]
 # Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".
-# Applies the next time the file opens. Missing or disabled viewers fall back automatically.
+# Applies the next time the game chooses a preview action for a file.
+# Missing or disabled viewers fall back to another enabled viewer for that extension.
 # gcode = "puffin.snapmaker:toolpath"
 
 [plugins.snapmaker.camera]
