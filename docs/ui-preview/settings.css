@@ -117,6 +117,16 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .native-audio-range output,.native-power-row output{font-size:var(--settings-lead);color:var(--sea)}
 .native-power-row{flex:1;align-items:stretch;gap:var(--library-gap);min-height:0}
 .native-power-row>.native-card:first-child{flex:.65}
+.native-lock-choice{flex:none}
+.native-lock-choice .native-label>.chunk{min-width:var(--picker-width)}
+.native-lock-preview{display:grid;place-items:center;min-height:310px;
+  overflow:hidden;background:#0f272b;color:#c7ded5;border-radius:var(--small-corner)}
+.native-lock-prompt{display:grid;justify-items:center;gap:var(--library-tight);text-align:center;padding:var(--dialog-inset);min-width:0}
+.native-lock-prompt img{width:min(100%,474px);height:min(262px,36vh);object-fit:contain}
+.native-lock-prompt h2{color:#fff7dd;margin:0}
+.native-lock-prompt p{color:inherit;margin:0}
+.native-lock-prompt span{width:min(274px,65vw);padding:var(--picker-inset);border:1px solid #c7ded5;
+  border-radius:var(--small-corner);background:#0f272b}
 .native-clock strong{font-size:var(--native-clock-type);font-variant-numeric:tabular-nums}
 .native-picker-heading{gap:var(--icon-gap)}
 .native-picker-heading>.round{flex:none;width:var(--picker-height);height:var(--picker-height)}

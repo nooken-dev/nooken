@@ -667,6 +667,7 @@ def game_data(stock):
             for key, label, location in [("Spring", "North Point.jpg", "Seaside Studio"), ("Pier", "South pier.jpg", "Locker")]
         ],
         "radioStations": [[radio_names[key], radio_lists[key]] for key in radio_lists],
+        "lockIllustration": asset(ROOT / "platform/linux/lock/art/south-pier.png"),
         "buildCategories": gd_literal(building, "CATEGORIES"),
         "buildSearch": gd_literal(building, "SUGGEST"),
         "buildHomeHelp": gd_literal(building, "HOME_HELP"),

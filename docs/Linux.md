@@ -49,7 +49,30 @@ Open **Settings → System → Computer settings** or select the sliders on the 
 - **Tray** shows running apps that publish StatusNotifierItem icons. Click an icon to activate it or use its menu for app actions. In a Puffin Bay desktop session (`XDG_CURRENT_DESKTOP=PuffinBay`), the tray uses the session bus, Python 3, PyGObject and GdkPixbuf. It can follow an existing watcher and monitor the private buses of island apps. Icon lists refresh while the tray is open.
 - **Sound** controls the default speakers and microphone independently through PipeWire and `wpctl`. Choosing a default device requires `pactl`. An app using a specific device may keep that choice.
 - **Power** reads the computer’s power supplies from Linux. An AC-only laptop shows AC power. A battery adds a charge bar, percentage and status. Mouse and keyboard batteries are excluded. Screen brightness uses `brightnessctl` and the available profiles come from `powerprofilesctl`.
-- **Lock** asks logind to lock the active Wayland session. Configure a lock handler such as swayidle for this signal. **Sleep** starts `swaylock` first and cancels if locking fails. Sleep, restart and shutdown require confirmation and respect system inhibitors. Save other apps’ work first.
+- **Lock** uses the selected Linux lock screen. **Sleep** waits for the locker to confirm that Wayland has secured the session. Sleep, restart and shutdown require confirmation and respect system inhibitors.
+
+### Linux lock screen
+
+Open **Settings → System → Computer settings → Power → Lock screen**. The native Linux player installs `~/.local/bin/puffin-lock` alongside the game. **Puffin Bay** shows a centered South Pier illustration and accepts your Linux account password through PAM. It locks every Wayland output and uses the active keyboard layout. Press Enter to unlock or Esc to clear the password. **System default** keeps Swaylock on Sway and Omarchy's built-in locker in the Omarchy shell. Available alternatives appear in the same menu.
+
+Puffin Bay requires a compositor that supports [Wayland session lock](https://wayland.app/protocols/ext-session-lock-v1). Omarchy's installed `omarchy-lock-password` PAM policy works out of the box. On other distributions, install a root-owned `/etc/pam.d/puffin-bay-lock` with a password authentication and account policy. For Arch, use `auth include system-auth` and `account include system-auth`. For Debian or Ubuntu, use `@include common-auth` and `@include common-account`. WSLg uses the Windows session lock.
+
+The Linux desktop remembers this choice in `~/.config/puffin-bay/lock-provider.json`. It takes effect on the next lock and is shared across island profiles. To select another installed locker, put an executable named `lock-command` in that same directory and select **Custom locker**. That executable receives `--ready` and must exit successfully only after the compositor confirms the session is locked. Use the locker’s supported readiness option and launch it independently of the adapter process.
+
+#### Desktop shortcut, idle and lid
+
+Use `~/.local/bin/puffin-lock --ready` as the command for the existing desktop lock shortcut and lid binding. The command reads your selected locker each time and works with the game closed. Point the existing idle manager's lock and suspend handlers at the same command so they agree with the shortcuts. For Sway, replace the existing lock command and preserve the other options in the current swayidle invocation.
+
+```text
+set $lock ~/.local/bin/puffin-lock --ready
+bindsym Mod4+l exec $lock
+bindswitch --locked lid:on exec $lock
+exec swayidle -w lock '$lock' before-sleep '$lock'
+```
+
+Restart the existing swayidle instance or sign out and back in after changing its command. Keep a single idle manager. On Hyprland with hypridle, set `lock_cmd` to the same command, set `before_sleep_cmd = loginctl lock-session` and use `inhibit_sleep = 3`. [swayidle manual](https://manpages.debian.org/bookworm/swayidle/swayidle.1.en.html) · [hypridle settings](https://wiki.hypr.land/hypr-ecosystem/user/hypridle/)
+
+In Omarchy 4's Hyprland session, the built-in shell also owns its lock and sleep triggers. The selector can call the Omarchy locker directly. To make an external locker system-wide there, route the user's Hyprland bindings and sleep handler to the command above and turn off the competing shell idle lock. Omarchy's own lock menu otherwise continues to call its shell locker. [Omarchy Shell Plugins](https://omarchy.org/manual/shell-plugins/)
 - **Date & time** uses `timedatectl` to set the time zone, network synchronization and local time. Switch off automatic time to edit the clock manually.
 - **Accounts** lists local login accounts. Use **Change password** for your own account. Administrators in `wheel` or `sudo` can edit display names, create standard accounts and reset passwords. Set a password after creating a user. Password changes and requests for administrator privileges open an interactive terminal. Enter passwords there and refresh the page after the command finishes.
 
@@ -183,7 +206,7 @@ Use an x86-64 Linux Wayland session, Rust 1.94 or newer, and the Godot 4.8 Linux
 
 ```sh
 sudo apt install build-essential pkg-config git meson ninja-build bison libffi-dev libexpat1-dev \
-  libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev xkb-data \
+  libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev libpam0g-dev xkb-data \
   libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev \
   libmpv2 libpulse0 pulseaudio-utils \
   libasound2t64 libdecor-0-plugin-1-cairo libwayland-egl1 libegl1 libgl1-mesa-dri \

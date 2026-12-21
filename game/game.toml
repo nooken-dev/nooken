@@ -1006,7 +1006,7 @@ send10 = "Super+Alt+Shift+0"
 # System
 # System and power menu.
 system_panel = "Super+Escape"
-# Lock this computer.
+# Lock this computer using the Linux session's selected locker where supported.
 lock = "Super+Ctrl+L"
 # Audio controls.
 sound = "Super+Ctrl+A"
