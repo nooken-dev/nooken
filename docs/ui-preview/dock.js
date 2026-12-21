@@ -78,7 +78,7 @@ function toggleWorkFocus(){
 commands.toggleWorkFocus=toggleWorkFocus
 
 const dockPlaces=()=>[{id:'island',name:'Island',art:'dock_island'},
-  ...(values.officePlugin?[{id:'office',name:gameData.office.name,art:gameData.office.badge}]:[])]
+  ...(values.officePlugin?[{id:'office',name:gameData.office.name,art:'dock_office'}]:[])]
 const spatialAction=()=>values.location==='island'?'View on the island':'View in '+gameData.office.name
 commands.chooseLocation=id=>{
   if(!dockPlaces().some(place=>place.id===id))return

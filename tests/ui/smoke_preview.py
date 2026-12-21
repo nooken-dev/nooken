@@ -1179,9 +1179,15 @@ frame.onload = () => {
     check([...locations().querySelectorAll('[role=option]')].map(el=>el.textContent.trim()).join()==='Island,Office' &&
           doc.activeElement===locations().firstElementChild && doc.activeElement.matches('[aria-selected=true]'),
           'Island comes first and is the default location')
+    const placeArt = el => [el.querySelector('img.badge').src,win.getComputedStyle(el).backgroundColor]
+    const islandArt = placeArt(locations().firstElementChild), officeArt = placeArt(locations().lastElementChild)
+    check(islandArt.every((value,i)=>value!==officeArt[i] && value===placeArt(get('[data-dock=hud]'))[i]),
+          'The Island dock and menu match, and Office has distinct artwork and paint')
     keydown(doc.activeElement,'ArrowDown')
     keydown(doc.activeElement,'Enter')
     check(get('[data-dock=hud] .dock-label').textContent==='Office','The dock shows the selected location')
+    check(officeArt.every((value,i)=>value===placeArt(get('[data-dock=hud]'))[i]),
+          'Choosing Office carries its artwork and paint into the dock')
     check(doc.body.dataset.location==='office' && doc.body.dataset.floor==='1', 'The first visit starts at reception')
     get('[data-act="officeFloor:2"]').click()
     check(doc.body.dataset.floor==='2', 'The elevator changes floors')

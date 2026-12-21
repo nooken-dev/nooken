@@ -507,6 +507,10 @@ func _workspaces() -> void:
             check(island and office and island.get_index() == 0 and island.has_focus() and
                 island.has_node("ChoiceMark") and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
                 "The dock location picker fits and opens with Island selected")
+            check(island.icon == game.ui.badge("dock_island") and office.icon == game.ui.badge("dock_office") and
+                island.get_theme_stylebox("normal").bg_color == U.background(U.RIBBON) and
+                office.get_theme_stylebox("normal").bg_color == U.background(&"desktop.dock_office") and
+                not office.has_node("ChoiceMark"), "Each location keeps its own artwork and ribbon color in " + appearance)
             await _snap("location-menu-"+appearance)
             await keyboard(KEY_DOWN)
             check(office and office.has_focus(),"Down focuses Office")

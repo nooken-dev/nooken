@@ -18,7 +18,7 @@
   flex:none;gap:var(--icon-gap);min-width:var(--cell);height:var(--cell);min-height:0;
   border-radius:var(--small-corner);font:var(--weight-heavy,900) var(--library-name)/1.25 var(--body);white-space:nowrap;
 }
-.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true]){
+.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true],.dock-island){
   transform:none;background:var(--hover-fill)
 }
 .app-dock .dock-control:enabled:active{transform:translateY(var(--outline))}
@@ -49,11 +49,26 @@
 .app-dock .dock-new:is(:hover,:focus-visible),.dock-control[data-dock=focus_mode]:is(:hover,:focus-visible){color:var(--active-ink);background:color-mix(in srgb,var(--active),var(--button-face) 24%)}
 .app-dock .dock-new:enabled:active{box-shadow:none}
 .app-dock .dock-island{--art:var(--cell);gap:var(--menu-gap);border-radius:var(--control-corner)}
-.app-dock :is(.dock-island,.dock-task[aria-current]){
+.app-dock .dock-task[aria-current]{
   color:var(--key);background:var(--ribbon);box-shadow:inset 0 var(--button-bevel) var(--ribbon-edge)
 }
-.app-dock :is(.dock-task[aria-current],.dock-island):is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true]){
+.app-dock .dock-task[aria-current]:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true]){
   background:color-mix(in srgb,var(--ribbon),var(--key) 14%);
+}
+.app-dock .dock-island:hover:not([aria-disabled=true]),
+#option-list[aria-label="Choose location"] .entry:hover{
+  background:color-mix(in srgb,var(--place-fill),var(--hover-tint) var(--hover-blend))
+}
+.app-dock .dock-island:active:not([aria-disabled=true]),
+#option-list[aria-label="Choose location"] .entry:active{
+  background:color-mix(in srgb,var(--place-fill),var(--pressed-tint) var(--pressed-blend))
+}
+.app-dock .dock-island,#option-list[aria-label="Choose location"] .entry{
+  --place-fill:var(--ribbon);--place-edge:var(--ribbon-edge);
+  color:var(--key);background:var(--place-fill);box-shadow:inset 0 calc(-1 * var(--rule)) var(--place-edge)
+}
+:is(.app-dock .dock-island,#option-list[aria-label="Choose location"] .entry):has(>[data-badge=dock_office]){
+  --place-fill:var(--dock-office);--place-edge:var(--dock-office-edge)
 }
 .app-dock .dock-island[aria-disabled=true]{cursor:default;color:var(--desktop-dock-disabled)}
 .app-dock .dock-island[aria-disabled=true]:active{transform:none}
@@ -62,22 +77,15 @@
   background:var(--paper);border-radius:var(--menu-corner)
 }
 #option-list[aria-label="Choose location"] .entry{
-  --art:var(--launcher-result-art);min-height:var(--action);font-size:var(--library-body);
-  border:var(--button-tile-outline) solid var(--control-outline);background:var(--button-face);color:var(--ink);
-  border-radius:var(--control-corner);box-shadow:inset 0 var(--button-bevel) var(--button-lip)
+  --art:var(--library-badge);min-height:var(--large);padding:0 var(--picker-inset);
+  font-size:var(--settings-lead);font-weight:var(--weight-heavy,900);border-radius:var(--control-corner)
 }
 #option-list[aria-label="Choose location"] .entry+.entry{margin-top:var(--dock-group-gap)}
-#option-list[aria-label="Choose location"] .entry:hover{background:var(--hover-fill)}
 #option-list[aria-label="Choose location"] .entry:focus{outline:var(--outline) solid var(--ring)}
-#option-list[aria-label="Choose location"] .entry[aria-selected=true]{
-  border-color:var(--active-outline);background:var(--active);color:var(--active-ink);box-shadow:var(--active-shadow)
-}
 #option-list[aria-label="Choose location"] .option-check{
-  position:absolute;top:calc(-1 * var(--menu-gap));right:calc(-1 * var(--picker-gap));display:grid;place-items:center;
-  border-radius:50%;width:var(--art);height:var(--art);background:var(--rim);color:var(--key);border:var(--outline) solid var(--key)
+  order:1;margin-left:auto;display:grid;place-items:center
 }
-#option-list[aria-label="Choose location"] .option-check>.sym{width:var(--library-small-icon);height:var(--library-small-icon)}
-#option-list[aria-label="Choose location"] .option-check:empty{display:none}
+#option-list[aria-label="Choose location"] .option-check>.sym{width:var(--icon-size);height:var(--icon-size)}
 .app-dock .dock-control[data-dock=focus_mode]{color:var(--active-ink);background:var(--active)}
 .dock-task[data-minimized]::after{content:'';position:absolute;bottom:var(--outline);width:var(--icon-size);height:var(--selected-outline);border-radius:var(--small-corner);background:var(--active)}
 .dock-desktop-menu{

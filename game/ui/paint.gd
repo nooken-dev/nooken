@@ -1213,13 +1213,22 @@ static func set_category(c: Button, active: bool) -> void:
     c.get_node("Selection").visible = active
 
 
-static func set_choice(c: Button, active: bool, show_check := true) -> void:
+static func set_choice(c: Button, active: bool, show_check := true, ribbon := &"") -> void:
     var ink := ACTIVE_INK if active else INK
-    style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,SM,ACTIVE_OUTLINE if active else CONTROL_OUTLINE,
-        true,BUTTON_TILE_OUTLINE,XXS,"choice.selected" if active else "choice")
+    if ribbon:
+        # Destination colors identify places even when the selection changes.
+        ink = KEYCAP
+        style_button(c,ribbon,ink,R_CONTROL,MD)
+    else:
+        style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,SM,ACTIVE_OUTLINE if active else CONTROL_OUTLINE,
+            true,BUTTON_TILE_OUTLINE,XXS,"choice.selected" if active else "choice")
     c.accessibility_name = c.text + (", selected" if active else "")
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),ink)
-    var mark := c.get_node_or_null("ChoiceMark") as Panel
+    var mark := c.get_node_or_null("ChoiceMark") as Control
+    if active and show_check and not mark and ribbon:
+        mark = fill(pad(c,MD,0))
+        mark.name = "ChoiceMark"
+        glyph(mark,"check",ICON,ink).size_flags_horizontal = Control.SIZE_SHRINK_END
     if active and show_check and not mark:
         mark = panel(c,CLEAR,R_FRAME)
         mark.name = "ChoiceMark"
