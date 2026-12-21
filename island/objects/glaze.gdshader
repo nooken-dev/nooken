@@ -6,6 +6,11 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // underpaint and per-vertex contact shading baked on each moving assembly.
 uniform vec4 dyes[21];
 instance uniform vec3 printer_tether_shift = vec3(0.);
+instance uniform int printer_filament_bands = 0;
+instance uniform vec3 printer_filament_band_1;
+instance uniform vec3 printer_filament_band_2;
+instance uniform vec3 printer_filament_band_3;
+instance uniform vec3 printer_filament_band_4;
 varying vec3 local;
 varying vec3 pigment;
 varying flat int finish;
@@ -131,6 +136,17 @@ void fragment() {
 	} else if (finish == 9) {
 		shine = .86;
 		polish = .17;
+	} else if (finish == 20) {
+		// This finish uses UV.x for the position across the winding.
+		shine = .435;
+		if (printer_filament_bands > 0) {
+			vec3 bands[4] = {printer_filament_band_1, printer_filament_band_2,
+				printer_filament_band_3, printer_filament_band_4};
+			int band = min(int(UV.x * float(printer_filament_bands)), printer_filament_bands - 1);
+			ink *= bands[band];
+		} else {
+			ink *= .36;
+		}
 	}
 	if (OUTPUT_IS_SRGB) {
 		ink = pow(max(ink, vec3(.0)), vec3(1.0 / 2.2));

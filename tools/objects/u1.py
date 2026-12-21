@@ -60,46 +60,47 @@ def chassis():
     for x in [-.351,.351]:
         for z in [-.366,.370]:
             cyl((x,.012,z),.044,.024,BLACK,n=20,top=.048)
-    # The front is one silver pressing, with a smaller smoked door in its opening.
-    rim((0,.459,.439),(.840,.874,.041),(.652,.633,.018),.039,SILVER_SHELL,offset=-.083)
+    # The front pressing seats under the upper flange and wraps the narrower side panels.
+    rim((0,.456,.439),(.840,.852,.041),(.652,.633,.018),.039,SILVER_SHELL,offset=-.080)
     rim((0,.376,.462),(.650,.629,.018),(.606,.582,.010),.014,BLACK,bevel=.002)
-    small((.306,.379,.476),(.028,.127,.042),GRAPHITE,.007,.004)
-    small((.309,.379,.497),(.021,.101,.005),BLACK,.006,.0015)
+    small((.306,.379,.477),(.028,.127,.038),GRAPHITE,.007,.004)
+    small((.309,.379,.4965),(.021,.101,.006),BLACK,.006,.0015)
     for y in [.095,.658]:
-        small((-.308,y,.468),(.029,.029,.015),GRAPHITE,.004,.002)
-        coin((-.309,y,.477),.005,.003,STEEL,n=10)
+        small((-.308,y,.471),(.029,.029,.015),GRAPHITE,.004,.002)
+        coin((-.309,y,.480),.005,.003,STEEL,n=10)
     # A black glass border sets back the right-hand touch display.
     small((.251,.799,.461),(.197,.132,.013),BLACK,.011,.003)
-    label((-.217,.845,.459),'snapmaker',.024,BLACK,.174)
+    label((-.217,.845,.461),'snapmaker',.024,BLACK,.174)
     part('Glass')
-    small((0,.376,.463),(.607,.583,.003),paint('9fb4bc','glass'),.010,.0005)
+    small((0,.376,.4615),(.607,.583,.003),paint('9fb4bc','glass'),.010,.0005)
     part('Craft')
     # The upper rim is open, with the dark CoreXY hardware visible below the flange.
-    rim((0,.878,.004),(.838,.907,.041),(.727,.830,.023),.036,BLACK,F,offset=.016,bevel=.004)
+    rim((0,.878,-.001),(.838,.913,.041),(.727,.830,.023),.036,BLACK,F,offset=.016,bevel=.004)
     for x in [-.376,.376]:
         for z in [-.404,.397]:
             cyl((x,.897,z),.011,.004,STEEL,n=16)
             cyl((x,.900,z),.0049,.0015,BLACK,n=6,bevel=0)
     box((0,.457,-.465),(.819,.824,.033),SILVER_SHELL,.032,.009,n=6)
     small((0,.377,-.440),(.756,.622,.021),GRAPHITE,.029,.006)
-    small((0,.765,-.445),(.746,.178,.009),GRAPHITE,.013,.003)
+    small((0,.765,-.442),(.746,.178,.014),GRAPHITE,.013,.003)
     # Rear power inlet, relief and cooling louvers.
     small((.286,.130,-.480),(.131,.090,.027),BLACK,.011,.004)
     small((.312,.130,-.495),(.060,.053,.008),GRAPHITE,.006,.002)
     small((.245,.133,-.495),(.024,.036,.007),STEEL,.003,.002)
     for row in range(7):
         small((-.058,.273+row*.021,-.482),(.337,.009,.006),BLACK,.003,.0014)
+    panel_face = .417
     for side in [-1,1]:
         outward = ry(side*pi/2)
-        box((side*.406,.460,-.013),(.902,.832,.028),SILVER_SHELL,.038,.007,outward,n=7)
-        small((side*.380,.448,-.009),(.782,.757,.038),GRAPHITE,.023,.007,outward)
+        box((side*(panel_face-.014),.460,-.013),(.902,.832,.028),SILVER_SHELL,.038,.007,outward,n=7)
+        small((side*.387,.448,-.009),(.782,.757,.038),GRAPHITE,.023,.007,outward)
         # Thin oval seam and tapered perforations of the removable side covers.
-        loop((side*.421,.448,-.008),.437,.756,.213,.0017,STEEL,outward,n=11,k=4)
+        loop((side*(panel_face+.0006),.448,-.008),.437,.756,.213,.0017,STEEL,outward,n=11,k=4)
         for z, direction in [(-.120,1),(.125,-1)]:
             for row in range(9):
                 for column in range(1+row//2):
-                    cyl((side*.4209,.387+direction*row*.013,z+direction*column*.011),
-                        .0035,.0019,BLACK,rot=outward@rx(pi/2),n=6,bevel=0)
+                    cyl((side*(panel_face+.0004),.387+direction*row*.013,z+direction*column*.011),
+                        .0035,.0032,BLACK,rot=outward@rx(pi/2),n=6,bevel=0)
         # Two side mounts and the dual filament feeder sit outside each panel.
         small((side*.442,.451,-.310),(.138,.121,.051),SILVER_SHELL,.023,.008,outward)
         small((side*.470,.453,-.312),(.113,.101,.022),GRAPHITE,.016,.005,outward)
@@ -117,51 +118,57 @@ def chassis():
         small((-.322,.489+j*.016,-.176),(span,.006,.004),GRAPHITE,.0025,.0013,inside)
 
 
-def spool(side, y, z, colour):
+def spool(slot):
+    # Tools 1 and 2 are on the left, and tools 3 and 4 are on the right, bottom to top.
+    side = -1 if slot < 2 else 1
+    upper = slot % 2
+    y = .232 + upper*.410
+    z = .014 + upper*.054
     outward = ry(side*pi/2)
-    # The annular flanges expose one expanding spindle. The outer cap, flange
-    # and filament winding occupy separate depths and radial bands.
+    # The spindle stays attached to the side panel when the reel is removed.
+    coin((side*.424,y,z),.058,.022,GRAPHITE,outward,n=28)
+    cyl((side*.494,y,z),.050,.137,STEEL,outward@rx(pi/2),n=28,top=.044)
+    coin((side*.566,y,z),.049,.014,GRAPHITE,outward,n=24)
+    coin((side*.577,y,z),.039,.016,BRUSHED,outward,n=28)
+    ring((side*.585,y,z),.010,.021,.004,STEEL,outward,n=20)
+
+    center = .509
+    half_width = .062
+    part(f'Spool{slot}', (side*center,y,z))
     for x in [.442,.576]:
         ring((side*x,y,z),.056,.193,.008,PAPER_FLANGE,outward,n=40,b=.002)
-    filament = paint(colour, 'plastic')
-    profile = [(-.062,.062,pi),(-.062,.178,-pi/2)]
+    # The white underpaint retains the baked shading when Glaze applies the reported color.
+    filament = paint('ffffff', 'filament')
+    profile = [(-half_width,.062,pi),(-half_width,.178,-pi/2)]
     for i in range(17):
         axial = -.061+i*.122/16
         profile.extend([(axial-.0007,.179,0),(axial+.0007,.177,0)])
-    profile.extend([(.062,.178,pi/2),(.062,.062,pi),(-.062,.062,pi)])
-    lathe((side*.509,y,z),profile,filament,outward@rx(pi/2),36,False)
-    axle = (side*.494,y,z)
-    cyl(axle,.050,.137,STEEL,outward@rx(pi/2),n=28,top=.044)
-    coin((side*.566,y,z),.049,.014,GRAPHITE,outward,n=24)
-    coin((side*.579,y,z),.039,.012,BRUSHED,outward,n=28)
-    ring((side*.585,y,z),.010,.021,.004,STEEL,outward,n=20)
-    # Dark punch-outs and small identification ink beneath the spindle.
-    with at((side*.581,y,z),outward):
+    profile.extend([(half_width,.178,pi/2),(half_width,.062,pi),(-half_width,.062,pi)])
+    reel = shop.current
+    start = len(reel.pos)
+    lathe((side*center,y,z),profile,filament,outward@rx(pi/2),36,False)
+    tube(bezier((side*.473,y,.01+z-.169),(side*.472,y+.039,-.255),
+                (side*.479,.422+upper*.053,-.245),(side*.478,.423+upper*.053,-.272),14),
+         .0042,filament,6)
+    # Use the same color bands across the winding and the strand leading to the feeder.
+    for vertex in range(start,len(reel.pos)):
+        across = .5 + (side*reel.pos[vertex].x-center)/(2*half_width)
+        reel.uv[vertex] = (clamp(across,0.,.999),reel.uv[vertex][1])
+    # Perforation marks and identification ink follow the removable reel.
+    with at((side*.5825,y,z),outward):
         label((0,-.099,0),'snapmaker',.013,BLACK,.09)
         for i in range(4):
             a = (i+.5)*pi*.5
             small((.144*cos(a),.144*sin(a),-.0007),(.042,.013,.0045),
                   paint('6a5642','matte'),.006,.0015,rz(a+pi/2))
-
-
-def filament():
-    # Studio configuration shown on the U1 product page. The two rear feeder
-    # inputs lead back to the fixed row of quick-connect fittings.
-    for side, colours in [(-1,['e88824','4e5358']),(1,['e7ae38','d9d9d2'])]:
-        for i, colour in enumerate(colours):
-            y = .232 + i*.410
-            z = .014 + i*.054
-            spool(side,y,z,colour)
-            tube(bezier((side*.473,y,.01+z-.169),(side*.472,y+.039,-.255),
-                        (side*.479,.422+i*.053,-.245),(side*.478,.423+i*.053,-.272),14),
-                 .0042,paint(colour,'plastic'),6)
+    part('Craft')
 
 
 def toolhead(first):
     # The docking face carries three steel locating pads and a short row of
     # contacts. The first head's latch slides left. The others slide right.
     box((0,.021,-.023),(.146,.199,.129),GRAPHITE,.015,.008,n=4)
-    small((0,.102,-.020),(.142,.040,.125),BLACK,.011,.004)
+    small((0,.102,-.023),(.137,.040,.121),BLACK,.011,.004)
     small((0,.017,.038),(.143,.173,.020),BLACK,.009,.004)
     for x in [-.066,.066]:
         small((x,.009,.049),(.0042,.148,.004),YELLOW,.0013,.001)
@@ -179,8 +186,8 @@ def toolhead(first):
     for y in [.031,-.069]:
         coin((-.050,y,.049),.008,.003,GRAPHITE,n=12)
     badge((.005,-.036,.0505),[(-.014,-.011),(.014,-.011),(0,.012)],.003,YELLOW)
-    badge((.004,-.037,.0526),[(-.005,-.004),(.005,-.004),(.005,.001),
-                               (.001,.005),(-.001,.004),(.001,.001),(-.005,.001)],.001,BLACK)
+    badge((.004,-.037,.0534),[(-.005,-.004),(.005,-.004),(.005,.001),
+                               (.001,.005),(-.001,.004),(.001,.001),(-.005,.001)],.003,BLACK)
     small((-.049,.112,-.019),(.025,.014,.051),YELLOW,.005,.0025,rx(.28))
     # The rear blower, bottom air duct, silicone sock and metal nozzle move
     # with the same toolhead mesh when the carrier picks the head up.
@@ -205,13 +212,13 @@ def tether_position(start, count, fraction):
 
 
 def docks():
-    small((0,.793,-.444),(.691,.122,.050),BLACK,.019,.008)
+    small((0,.796,-.437),(.691,.122,.050),BLACK,.019,.008)
     # Rear purge trough and four separate wipers below the parking pads.
     rim((0,.578,-.338),(.700,.152,.012),(.682,.129,.009),.097,BRUSHED,F,bevel=.003)
     slab((0,.526,-.338),(.692,.018,.146),BRUSHED,.013,.003,n=3)
     for i,x in enumerate(DOCK_X):
         small((x,.617,-.353),(.091,.104,.125),GRAPHITE,.008,.004)
-        small((x,.664,-.321),(.066,.012,.054),BLACK,.004,.003)
+        small((x,.668,-.321),(.066,.012,.054),BLACK,.004,.003)
         for tooth in range(6):
             small((x+(tooth-2.5)*.007,.673,-.311),(.004,.010,.026),STEEL,.0016,.001)
         pivot=(x,HEAD_Y,DOCK_Z)
@@ -269,11 +276,11 @@ def gantry():
     part('Carriage',(0,HEAD_Y,gantry_z))
     with at((0,HEAD_Y,gantry_z)):
         box((0,-.006,.039),(.120,.201,.054),SILVER_SHELL,.021,.010,n=5)
-        small((0,-.084,.041),(.115,.049,.049),BRUSHED,.011,.005)
-        coin((0,-.020,.066),.043,.005,STEEL,n=28)
+        small((0,-.084,.0445),(.115,.049,.049),BRUSHED,.011,.005)
+        coin((0,-.020,.066),.040,.005,STEEL,n=28)
         ring((0,-.020,.069),.032,.043,.006,BLACK,n=28)
         coin((0,-.020,.071),.030,.003,YELLOW,n=28)
-        label((0,.041,.067),'snapmaker',.013,BLACK,.088)
+        label((0,.041,.068),'snapmaker',.013,BLACK,.088)
     part('Craft')
 
 
@@ -298,7 +305,7 @@ def bed():
             for z in [-.205,.205]:
                 spring=[(x+.014*cos(TAU*j/10),-.042+j*.00084,z+.014*sin(TAU*j/10)) for j in range(25)]
                 tube(spring,.0028,BRUSHED,6)
-        slab((0,-.0085,0),(.565,.025,.570),BRUSHED,.009,.003,n=5)
+        slab((0,-.007,0),(.565,.025,.570),BRUSHED,.009,.003,n=5)
         # 280 mm plate with three notches at the dock side and a front pull tab.
         outline=[(-.280,.275),(-.280,-.285),(-.265,-.286)]
         for notch in [-.140,0.,.140]:
@@ -308,16 +315,17 @@ def bed():
                         (.153,.300),(-.154,.300),(-.166,.275)])
         badge((0,.0055,0),[(x,-z) for x,z in outline],.003,PLATE,F)
         for x in [-.207,-.070,.070,.207]:
-            slab((x,.0078,-.272),(.083,.0013,.005),paint('e6d8be','matte'),.002,.00045,n=3)
-        label((0,.0079,.286),'PEI Coated Plate',.011,paint('ecdfc8','matte'),.190,F)
-        label((0,.0079,0),'snapmaker',.033,paint('a98768','metal'),.225,F)
-        label((.143,-.011,.286),'270 x 270 x 270 mm',.008,BLACK,.239)
+            slab((x,.0075,-.272),(.083,.0034,.005),paint('e6d8be','matte'),.002,.00045,n=3)
+        label((0,.0088,.286),'PEI Coated Plate',.011,paint('ecdfc8','matte'),.190,F)
+        label((0,.0088,0),'snapmaker',.033,paint('a98768','metal'),.225,F)
+        label((.143,-.011,.288),'270 x 270 x 270 mm',.008,BLACK,.239)
     part('Craft')
 
 
 def printer():
     chassis()
-    filament()
+    for slot in range(4):
+        spool(slot)
     docks()
     gantry()
     bed()

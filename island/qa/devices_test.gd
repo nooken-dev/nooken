@@ -499,6 +499,9 @@ func plugin_toggle():
         and not prop.has_node("Bed/Print") and devices.links.linked("u1")==uid
         and not game.ui.widgets._cards.has("printer"),
         "Disabling removes the widget, stops polling, restores the prop, and retains its pairing")
+    var reel := prop.get_node("Spool3") as MeshInstance3D
+    check(reel.visible and reel.get_instance_shader_parameter(&"printer_filament_bands") == 0,
+        "Disabling restores the neutral 3D spool")
     check(devices.links.kinds == ["hub"] and game.mode.is_empty(), "Disabling the printer closes its panel")
     game.service.pause = false
     check(game.plugins.set_enabled(SNAPMAKER,true).is_empty(),"Re-enable Snapmaker")
@@ -536,6 +539,7 @@ func exercise_print():
     check(not db.change({"put":[other]}),"Restyle the live machine")
     node=game.stage.nodes.u1
     check(node.has_node("Bed/Print") and not node.get_node("Dock3").visible,"A regenerated prop keeps its reading")
+    exercise_world_spools(node)
     var paused:=moving.duplicate(true)
     paused.head.position=[137.,116.,170.]
     paused.state="paused"
@@ -549,6 +553,35 @@ func exercise_print():
         "A reading without a selected tool returns all four heads to their docks")
     await capture("incomplete")
     simulate(fixture)
+
+func exercise_world_spools(node: Node3D) -> void:
+    var reels: Array[MeshInstance3D] = []
+    for index in 4:
+        var reel := node.get_node("Spool%d" % index) as MeshInstance3D
+        reels.append(reel)
+        var color := Color.html(["fff2bf", "27b4e2", "2b9686", "ee5a64"][index]).srgb_to_linear()
+        check(reel.visible and reel.get_instance_shader_parameter(&"printer_filament_band_1")
+            == Vector3(color.r, color.g, color.b), "3D spool %d uses its reported color" % (index + 1))
+    var gold := Color.html("f5b453").srgb_to_linear()
+    check(reels[3].get_instance_shader_parameter(&"printer_filament_bands") == 2
+        and reels[3].get_instance_shader_parameter(&"printer_filament_band_2") == Vector3(gold.r, gold.g, gold.b),
+        "The 3D winding uses both reported bands")
+
+    var next := fixture.duplicate(true)
+    next.head.extruder = "extruder2"
+    next.filament.filament_exist[1] = false
+    next.filament.filament_type[2] = "NONE"
+    next.filament.filament_color_rgba[2] = "FFFFFFFF"
+    simulate(next)
+    check(reels[0].visible and not reels[1].visible and reels[2].visible and reels[3].visible,
+        "Unloading removes only the matching reel and strand")
+    check(reels[2].get_instance_shader_parameter(&"printer_filament_bands") == 0,
+        "The 3D reel stays neutral when only a slicer color is available")
+    next.filament.filament_exist[1] = true
+    next.filament.filament_color_rgba[1] = "FF0000FF"
+    simulate(next)
+    check(reels[1].visible and reels[1].get_instance_shader_parameter(&"printer_filament_band_1") == Vector3.RIGHT,
+        "Reloading restores the same reel with the new filament color")
 
 func device_fields() -> Array:
     # The directory can stay open beside the connection form.
