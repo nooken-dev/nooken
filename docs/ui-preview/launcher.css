@@ -28,7 +28,7 @@ body[data-view=launcher] .bay-page{gap:var(--library-gap);padding:0}
 #launcher-query::placeholder{color:var(--soft);opacity:1}
 .launcher-field button{position:absolute;inset:6px 6px 6px auto;width:var(--compact);min-height:0;border-radius:50%}
 .launcher-field button:hover{background:var(--hover-fill)}
-#launcher-filter{width:var(--library-tile);min-height:var(--large);flex:none;background:var(--button-face);color:var(--ink);border:var(--button-outline) solid var(--control-outline);border-radius:var(--small-corner);padding-inline:var(--icon-gap);font:var(--picker-weight) var(--library-name) Bay,sans-serif}
+#launcher-filter{width:var(--library-tile);min-height:var(--large);flex:none;background:var(--button-face);color:var(--ink);border:var(--button-outline) solid var(--control-outline);border-radius:var(--small-corner);padding-inline:var(--icon-gap);font:var(--picker-weight) var(--library-name) var(--body),sans-serif}
 #launcher-results{
   --launcher-chrome:calc(var(--library-badge) + var(--large) + var(--compact) + 3 * var(--library-gap) + 4 * var(--launcher-inset));
   display:grid;position:relative;gap:var(--library-tight);align-content:start;overflow:auto;overscroll-behavior:contain;
@@ -46,10 +46,10 @@ body[data-view=launcher] .bay-page{gap:var(--library-gap);padding:0}
 #launcher-results .launcher-result-action .sym{width:var(--icon-size);height:var(--icon-size)}
 #launcher-results button span{min-width:0;flex:1}
 #launcher-results :is(b,em){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#launcher-results em{font:700 13px Bay,sans-serif;color:var(--ink)}
+#launcher-results em{font:700 13px var(--body),sans-serif;color:var(--ink)}
 #launcher-results button[aria-selected=true]{background:var(--tint);box-shadow:inset 0 0 0 var(--outline) var(--launcher-selection)}
 #launcher-results button:hover{background:var(--hover-fill)}
-#launcher-results small{border-radius:20px;padding:4px 8px;font:900 13px/1.25 Bay,sans-serif;color:var(--ink);white-space:nowrap;background:var(--launcher-tag)}
+#launcher-results small{border-radius:20px;padding:4px 8px;font:900 13px/1.25 var(--body),sans-serif;color:var(--ink);white-space:nowrap;background:var(--launcher-tag)}
 #launcher-results small[data-launcher-tag=Open]{background:var(--tint)}
 #launcher-results small:is([data-launcher-tag=Minimized],[data-launcher-tag=Detached],[data-launcher-tag="Needs input"]){background:var(--active);color:var(--active-ink)}
 #launcher-results [data-launcher-more]{justify-content:center;min-height:var(--compact)}
@@ -205,7 +205,7 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 .shortcut-search #keys-query{
   min-height:var(--action);height:var(--action);background:var(--input-face);border:var(--outline) solid var(--input-border);
   border-radius:var(--small-corner);box-shadow:none;padding:var(--library-tight) var(--library-gap);
-  font:var(--reading-weight,700) var(--library-body)/1.25 Bay,sans-serif;caret-color:var(--pine-ink)
+  font:var(--reading-weight,700) var(--library-body)/1.25 var(--body),sans-serif;caret-color:var(--pine-ink)
 }
 .shortcut-search #keys-query:focus{border-color:var(--input-border);outline-width:var(--outline);outline-offset:var(--outline)}
 .shortcut-search:has([data-clear-key-query]:not([hidden])) #keys-query{padding-inline-end:var(--compact)}
@@ -226,7 +226,7 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 .shortcut-editable .shortcut-results .chunk:is([aria-selected=true],:has(.shortcut-edited))>.sym{color:var(--pine-ink)}
 .shortcut-editable .shortcut-chord{gap:var(--icon-gap)}
 .shortcut-editable .shortcut-chord kbd{
-  background:var(--rim);color:var(--key);font:var(--weight-heavy,900) var(--library-caption)/1.4 Bay,sans-serif;
+  background:var(--rim);color:var(--key);font:var(--weight-heavy,900) var(--library-caption)/1.4 var(--body),sans-serif;
   min-width:var(--shortcut-keycap-size);min-height:var(--shortcut-keycap-size);border:var(--outline) solid var(--key);border-radius:var(--chip-corner);
   padding:0 calc(var(--icon-gap) - var(--outline));box-shadow:0 var(--button-depth) var(--shade)
 }
@@ -249,7 +249,7 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 #key-recording[open]{display:grid;gap:var(--dialog-gap)}
 #key-recording::backdrop{background:var(--shortcut-shade)}
 #key-recording header{gap:var(--launcher-header-gap)}
-#key-recording header h2{min-width:0;overflow-wrap:anywhere;font:var(--weight-heavy,900) var(--settings-lead)/1.2 Bay,sans-serif}
+#key-recording header h2{min-width:0;overflow-wrap:anywhere;font:var(--weight-heavy,900) var(--settings-lead)/1.2 var(--body),sans-serif}
 #key-recording header>.sym{width:var(--icon-size);height:var(--icon-size)}
 #key-recording .shortcut-dialog-head .round{width:var(--library-page-button);min-height:var(--library-page-button);color:var(--pine-ink)}
 #key-recording .shortcut-dialog-head .round>.sym{width:var(--library-small-icon);height:var(--library-small-icon)}

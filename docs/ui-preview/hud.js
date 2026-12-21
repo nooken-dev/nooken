@@ -105,20 +105,20 @@ function showToast(message,symbol='check'){
   },1000*appliedStock('ui.motion.'+hold))
 }
 
-function tileButton(id,keyHint='',css=''){
+function tileButton(id,keyHint='',css='',labelled=false){
   const label=shortcutName(id)
   const titles={phone:'Open your phone',camera:'Take a picture',help:'Controls and shortcuts',
     system_panel:'System tray and controls',build:'Arrange and build',codex:'Pip chat',t3:'T3 Code'}
   const hotkey=keyHint||({launcher:'Super + Space',codex:'Ctrl + J',t3:'Ctrl + T'})[id]
   const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+editShortcutTip)
-  return `<button class="hud-key ${css}" data-go="${id}" aria-label="${esc(titles[id]||label)}" ${tooltipAttr(tip)}>${badge(shortcutIcon(id))}${keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
+  return `<button class="hud-key ${css}" data-go="${id}" aria-label="${esc(titles[id]||label)}" ${tooltipAttr(tip)}>${badge(shortcutIcon(id))}${labelled?`<span>${esc(label)}</span>`:keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
 }
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
 function fitHudSpacing(){
   const hud=key=>appliedStock('ui.hud.'+key+'_px')
   const scale=appliedStock('ui.sizing.spacing_scale')
   const spacing=n=>Math.round(n*scale)
-  const gap=(key,metric)=>spacing(hud(key)<0?appliedStock('ui.metrics.space_'+metric):hud(key))
+  const gap=(key,metric)=>spacing(hud(key)<0?paintMetric(metric):hud(key))
   const automatic=Math.min(hud('bottom_shortcut_margin'),Math.round(innerWidth*.02))
   const below=world.querySelector('.app-dock.below')
   const setPx=(key,n)=>body.style.setProperty('--'+key,n+'px')
@@ -130,11 +130,11 @@ function fitHudSpacing(){
       setPx(group.replace('_','-')+'-'+edge,n<0?inset:spacing(n))
     }
   }
-  setPx('phone-gap',gap('phone_gap','lg'))
-  setPx('top-shortcut-gap',gap('top_shortcut_gap','md'))
+  setPx('phone-gap',gap('phone_gap','LG'))
+  setPx('top-shortcut-gap',gap('top_shortcut_gap','MD'))
   setPx('bottom-shortcut-gap',spacing(hud('bottom_shortcut_gap')))
-  setPx('widget-gap',gap('widget_gap','gap'))
-  setPx('widget-compact-gap',gap('widget_gap','snug'))
+  setPx('widget-gap',gap('widget_gap','GAP'))
+  setPx('widget-compact-gap',gap('widget_gap','SNUG'))
   const count=values.pocket_slots
   const value=hud(count>8?'quickbar_dense_gap':'quickbar_gap')
   const requested=spacing(value<0?Math.min(count>8?9:13,Math.round(innerWidth*.007)):value)
@@ -145,6 +145,33 @@ function fitHudSpacing(){
   setPx('quickbar-gap',separation)
   setPx('pocket-size',Math.min(hud('quickbar_slot_size'),Math.max(56,Math.round(innerWidth*.0415)),
     Math.floor((width+separation)/count)-separation))
+}
+function fitInterfaceHud(){
+  const layout=activeInterface()?.layout.hud
+  if(!layout)return
+  const gap=paintMetric('MD')
+  const inset=name=>parseFloat(token(name))||0
+  const visible=selector=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length)
+  const top=world.querySelector('.hud-corner.top')
+  if(top&&layout.top_anchor==='top_left'){
+    const left=inset('top-shortcut-right')
+    const below=visible('.hud-home,.reference-row,#resume,.app-dock.above')
+    const y=Math.max(inset('top-shortcut-top'),...below.map(el=>el.offsetTop+el.offsetHeight+gap))
+    top.style.top=y+'px'
+    top.style.maxWidth=Math.max(0,innerWidth-2*left)+'px'
+  }
+  const bottom=world.querySelector('.hud-corner.bottom')
+  if(bottom&&layout.bottom_anchor==='bottom_center'){
+    const edge=inset('bottom-shortcut-right')
+    const pockets=visible('.inventory-row,.held-slot:has(button),.app-dock.below')
+    const y=Math.min(innerHeight-inset('bottom-shortcut-bottom'),...pockets.map(el=>el.getBoundingClientRect().top-gap))
+    const widgets=world.querySelector('.widget-column.hud-left')
+    const right=innerWidth-edge
+    const left=Math.min(right-paintMetric('NORMAL'),Math.max(edge,(widgets?.getBoundingClientRect().right||0)+gap))
+    bottom.style.bottom=Math.max(0,innerHeight-y)+'px'
+    bottom.style.maxWidth=Math.max(0,right-left)+'px'
+    bottom.style.left=bound((innerWidth-bottom.offsetWidth)/2,left,right-bottom.offsetWidth)+'px'
+  }
 }
 function pocketsRow(){
   return `<div class="inventory-row" role="group" aria-label="Pockets" style="--count:${values.pocket_slots}">${pockets.slice(0,values.pocket_slots).map((id,i)=>{
@@ -258,7 +285,8 @@ document.addEventListener('keydown',e=>{
 const hotKeys={bag:'I',camera:'C',build:'B',phone:'Tab',projects:'M',watch:'H',visor:'V',islands:'T',help:'F1'}
 function corner(k){
   const buttons=lists[k].filter(available)
-  return `<div class="hud-corner ${k} dir-${values[k+'Direction']}" style="--keys:${buttons.length};--zoom:${values.iconSize/100}">${buttons.map(id=>tileButton(id,hotKeys[id])).join('')}</div>`
+  const labelled=activeInterface()?.layout.hud?.labels
+  return `<div class="hud-corner ${k} dir-${values[k+'Direction']}" style="--keys:${buttons.length};--zoom:${values.iconSize/100}">${buttons.map(id=>tileButton(id,hotKeys[id],'',labelled)).join('')}</div>`
 }
 
 function islandHUD(showReference=true){
@@ -487,5 +515,5 @@ if(!guide&&startAt){
   closed=fieldModes.includes(view)
 }
 beginMenu()
-return {go,manual,category,back,layout,changed,turn,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,puffinArt:()=>artTile('puffin'),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
+return {go,manual,category,back,layout,changed,turn,stepCategory,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,currentView:()=>guide?'guide':view,puffinArt:()=>artTile('puffin'),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
 })()

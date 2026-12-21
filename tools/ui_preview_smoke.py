@@ -64,6 +64,52 @@ frame.onload = () => {
       if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
       check(doc.body.classList.contains('dark') === dark, 'Appearance did not switch')
     }
+    function breakwaterPackage() {
+      const theme = win.eval('interfaceTheme')
+      const enable = '#content [data-key=breakwaterPlugin]'
+      const style = key => win.getComputedStyle(doc.body).getPropertyValue(key).trim()
+      bay.go('plugins', true)
+      appearance(false)
+      const stock = [style('--paper'), style('font-family')]
+      get('[data-act=chooseSampleZip]').click()
+      get('dialog[open] [data-act="installSamplePlugin:breakwater_settings"]').click()
+      get('#content [data-go=breakwater_settings]').click()
+      check(get(enable).getAttribute('aria-checked') === 'false', 'Breakwater installs disabled')
+      get(enable).click()
+      check(doc.body.dataset.interfaceTheme === 'breakwater' && style('font-family') !== stock[1],
+            'Enabling the package applies Breakwater’s interface font')
+      for (const [width,height,dark] of [[1920,1080,false],[1000,654,true],[390,844,true]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        bay.go('environment', true)
+        appearance(dark)
+        check(style('--paper') === theme.colors[dark ? 'dark' : 'light'].paper, 'Breakwater uses the package palette')
+        check(get('[data-key=time]>.sym>.interface-ink').getClientRects().length > 0
+              && !doc.querySelector('[data-key=weather]>svg.art'), 'Breakwater uses its own Environment symbols')
+        const rail = get('.rail'), first = get('.rail button')
+        const shown = rail.getClientRects().length > 0
+        check(shown === (width !== 390), 'Breakwater uses a labeled rail when space permits')
+        check(first.textContent.trim() === 'Appearance', 'Breakwater orders the Settings rail from its recipe')
+        if (shown) {
+          first.focus()
+          keydown(first, 'ArrowDown')
+          check(doc.activeElement === get('.rail .rail-slot:nth-child(2) button'), 'Arrow keys move between Breakwater categories')
+        }
+        get('#heading').click()
+        check(get('#option-list [role=option]').textContent.trim() === 'Appearance', 'The category picker uses the same order')
+        keydown(doc.activeElement, 'Escape')
+      }
+      appearance(false)
+      bay.go('breakwater_settings')
+      get(enable).click()
+      check(!doc.body.dataset.interfaceTheme && get(enable).getAttribute('aria-checked') === 'false' &&
+            style('--paper') === stock[0] && style('font-family') === stock[1], 'Disabling Breakwater restores stock paint and fonts')
+      get('[data-act=askSamplePluginRemoval]').click()
+      get('[data-act=removeSamplePlugin]').click()
+      bay.go('plugins', true)
+      check(!doc.querySelector('#content [data-go=breakwater_settings]'), 'Removing Breakwater clears its installed entry')
+    }
     const tabs = new Map(Object.entries(win.eval('nativeTabs')))
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
     const aliases = win.eval('routeAliases')
@@ -1051,6 +1097,7 @@ frame.onload = () => {
           'Choosing a place on the island connects the photograph route and returns to the sorter')
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
+    breakwaterPackage()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {
     finish({errors:[...errors,error.stack || String(error)]})

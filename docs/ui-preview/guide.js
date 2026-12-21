@@ -1,13 +1,13 @@
-// Use the same controls and stock data as the preview. A draft in Stock settings
-// should never change the bundled values listed here.
+// Examples use the active interface. The Variables index shows bundled defaults.
 const manual=(()=>{
 
 const {metrics,buttons,scaleBounds}=gameData.paint
-const size=key=>metrics[key][1]
+const size=key=>paintMetric(key)
 const stock=path=>stockByPath.get(path)?.initial
 const modes=['light','dark']
 const family=type=>Object.entries(metrics).filter(([,m])=>m[0].startsWith(type+'_'))
-const role=(key,mode)=>stock(`ui.palette.${mode}.${key}`)??stock('ui.palette.shared.'+key)
+const role=(key,mode)=>activeInterface()?.colors[mode]?.[key]??activeInterface()?.colors.shared?.[key]??
+  stock(`ui.palette.${mode}.${key}`)??stock('ui.palette.shared.'+key)
 function resolve(raw,mode){
   if(typeof raw!=='string'||!raw.startsWith('$'))return raw
   const key=raw.slice(1)
@@ -45,22 +45,22 @@ function materials(){
     ['active-ink','Selected ink'],['button-face','Button face'],['button-lip','Button bevel'],['ring','Focus'],['red','Error text'],
     ['cancel-fill','Cancel fill'],['danger-fill','Danger fill'],['control-outline','Control outline'],['quiet-outline','Managed outline'],
     ['hover-fill','Hover'],['fold-press','Accordion press'],['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
-  return actions(to('kitchen','Kitchen sink','build','primary'),find('Variables'))+
+  return actions(to('kitchen','Kitchen sink','build','primary'),find('Variables'),to('guide-plugins','Try Breakwater','paint'))+
     text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
       `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
     inspector()+
     text('Paint roles','Switch appearance to see the same roles in the other theme. Use paper behind a dialog and white for raised surfaces.',
       `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
-    text('Interactive controls','Pair button_face with control_outline and button_lip. A gold selection uses active_ink and a check mark. Keep keyboard focus visible after a selection. Give status tags a label and symbol.',
+    text('Interactive controls','Pair button_face with control_outline and button_lip. A selection uses active_ink and a check mark. Keep keyboard focus visible after a selection. Give status tags a label and symbol.',
       actions(to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
 }
 
 function typeAndSpacing(){
   const samples=family('font').map(([key,m])=>
-    `<div><span class="${['HEADING','TITLE','DISPLAY'].includes(key)?'display-type':''}" style="font-size:${m[1]}px">${key[0]+key.slice(1).toLowerCase()}</span><b>${m[1]} px</b><small>${esc(m[5])}</small></div>`).join('')
-  const weights=family('weight').map(([key,[,weight]])=>`<span style="font-weight:${weight}">${key} · ${weight}</span>`).join('')
+    `<div><span class="${['HEADING','TITLE','DISPLAY'].includes(key)?'display-type':''}" style="font-size:${size(key)}px">${key[0]+key.slice(1).toLowerCase()}</span><b>${size(key)} px</b><small>${esc(m[5])}</small></div>`).join('')
+  const weights=family('weight').map(([key])=>`<span style="font-weight:${size(key)}">${key} · ${size(key)}</span>`).join('')
   const ruler=(keys,property)=>`<div class="guide-ruler">${keys.map(k=>`<div><i style="${property}:${size(k)}px"></i>${k}<small>${size(k)} px</small></div>`).join('')}</div>`
-  return text('Type scale','Use Lilita One for short headings and Nunito for body text and controls. U.interface_text keeps technical values and tabular digits readable.')+
+  return text('Type scale','The stock interface uses Lilita One for short headings and Nunito for body text and controls. An active interface package can supply both faces. U.interface_text keeps technical values and tabular digits readable.')+
     card('',`<div class="guide-types">${samples}</div><div class="guide-weights">${weights}</div>`)+
     text('Gaps and insets','Use SM between a symbol and text, GAP for stacked rows and MD across a row. U.pad sets outer margins. U.sheet and U.plate own inner padding. Count each gap once.',
       ruler(['XS','SM','GAP','MD','LG','XL','XXL','SECTION'],'width'))+
@@ -72,7 +72,7 @@ function typeAndSpacing(){
 function buttonGuide(){
   const presets=Object.entries(buttons).map(([key,parts])=>{
     const [pad,curve,type,ink]=parts
-    const [,height,low,high]=metrics[key]
+    const [, ,low,high]=metrics[key],height=size(key)
     return `<div><div><b>U.${key}</b><small>${height} px · ${low}–${high} px</small></div>
       <button class="chunk" data-do="try" aria-label="Try ${key}" style="min-height:${height}px;padding-inline:${size(pad)}px;border-radius:${size(curve)}px;font-size:${size(type)}px;--icon-size:${size(ink)}px">${icon('play')}Run</button>
       <small>${parts.map(k=>`${k} ${size(k)}`).join(' · ')}</small></div>`
@@ -261,9 +261,13 @@ function hud(){
       actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
 function pluginGuide(){
-  return text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
+  const breakwater=text('Breakwater','Try the interface package on the same sample island. Open Settings to see the labeled sidebar or the category picker at narrow widths. On the island, open the phone or right-click a shortcut to try Edit HUD.',
+    actions(button('Preview Breakwater',`data-act="toggleBreakwater" aria-pressed="${!!activeInterface()}"`,'paint',activeInterface()?'primary':''),
+      to('settings','Settings','settings'),to('hud','Island HUD','island')))+
+    hint('To use the game’s live controls, open Game UI and choose Settings → Integrations → Plugins → Install from ZIP. Select Breakwater, review its permissions, then enable it in Plugins.')
+  return breakwater+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
-    text('Shared theme ZIPs','In Game UI, open Plugins and choose Install from ZIP, then Harbor Paint. Review the permission and enable it to update existing controls, including their colors, type, spacing, corners and keyboard focus rings. Disable or remove it to restore the underlying theme. Explicit Stock settings and local TOML values take precedence.')+
+    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Breakwater can also supply fonts, symbols and layout choices. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 

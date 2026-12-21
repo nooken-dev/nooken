@@ -132,6 +132,29 @@ Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use t
 
 Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
 
+### Interface recipes
+
+[Breakwater](../island/art/samples/addons/breakwater.zip) is an optional interface with two palettes, a new typeface and symbol set, labeled navigation, and a compact HUD. Open **Settings → Integrations → Plugins → Install from ZIP** to install it. Review the permission and enable the package. Disable or remove it in Plugins to return to the underlying appearance. In the standalone **Game UI**, choose **Breakwater ZIP** from the sample picker.
+
+Add an `interface` object to `host_theme` to lay out common UI surfaces and use your own typeface and symbols. The outer plugin API remains `1` and interface recipes have their own `version: 1`. Use the [Breakwater source](../tools/plugins/breakwater/plugin.json) as an example. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons.
+
+| Recipe field | Supported values |
+| --- | --- |
+| `fonts` | Supply `body`, `heading`, or both. Each entry references a single `.ttf` or `.otf` file in `fonts/` up to 1 MiB. Bundle redistribution notices for the fonts you ship. Missing glyphs use the game's fallbacks. |
+| `icons` | Supply 24 × 24 SVG stroke paths by stable Ink symbol name. Use path commands and coordinates from −48 to 72. Each path can contain up to 1,024 characters. The host supplies stroke paint and falls back to its registered icon for absent symbols. Use the `time_*` and `weather_*` symbols in Breakwater to replace the illustrated Environment tiles. |
+| `layout.menu` | Set `anchor` to `left`, `center`, or `right`, and `align` to `top`, `center`, or `bottom`. `navigation` accepts `rail`, `leading`, `trailing`, `top`, or `picker`. The picker keeps all destinations accessible on compact screens. Set `chrome` to `stock` or `plain`. `width` accepts the `book_width` or `book_wide_width` metric. `slots` can order `trail`, `header`, `navigation`, `body`, and `footer`. Missing slots retain their order after the listed slots. |
+| `layout.pages` | Override `layout.menu` fields for specific host route IDs. For example, `build_catalog` can use `book_wide_width` while the rest use the standard width. Missing routes require no fallback declarations. |
+| `layout.hud` | Choose `top_anchor` from `top_left`, `top_center`, and `top_right`, and `bottom_anchor` from the corresponding bottom positions. Set `labels` to show shortcut names. Use `pocket_shape` with `round` or `control` for the quickbar. The host fits the result around occupied HUD space. |
+| `layout.menus` | Order host destinations in `settings`, `island`, `hud_top`, or `hud_bottom`. The host ignores unavailable IDs and appends new destinations in their usual order. Player-saved and managed HUD arrangements take precedence over the recipe's default order. |
+| `layout.controls` | Set `bevels` and `shadows` to control depth, `icon_corners` to `round` or `square`, `icon_stroke` to 1–3 units on the icon grid, and `motion_scale` to 0–4. The player's reduced-motion and explicit duration settings still apply. |
+| `layout.window` | Style game-drawn desktop window decorations such as the title bar, frame, title and icon sizes, and shadow. Use the corresponding `[desktop.windows]` keys, physical units, and bounds. Set `action_side` to `leading` or `trailing` and `title_alignment` to `left`, `center`, or `right`. Explicit desktop window settings take precedence. |
+
+The recipe may also supply `host_theme.colors` with `shared`, `light`, and `dark` roles and set the bounded keys in [Paint metrics](../island/config.d/ui-metrics.toml). Recipes accept `#RRGGBB` or `#RRGGBBAA`. When more than one full interface is enabled, the first by plugin ID supplies the layout, fonts, icons, and its Paint overrides. Color-and-metric themes can fill roles that the active interface leaves open. Local Paint overrides still win. Optional future metric keys are ignored by older hosts that support this recipe version.
+
+Adjust the active recipe locally in `game.local.toml` under `[ui.interface.menu]`, `[ui.interface.hud]`, `[ui.interface.menus]`, `[ui.interface.controls]`, or `[ui.interface.window]`. Save the file to apply changes. To recover the stock interface from an unreadable recipe, set `allow_theme_packages = false` under `[ui.interface]`. Theme packages stay installed and their approvals are preserved.
+
+To distribute a variant, copy the Breakwater source folder, give your manifest a unique ID, and edit its roles, paths, and layout. From the repository root, use `python3 tools/plugins/breakwater/package.py --source /path/to/theme --output /path/to/theme.zip`. Changing an installed ZIP requires a fresh approval so the player can review what the package changes.
+
 ## WebAssembly events
 
 Put the path to a core WebAssembly module in `wasm`. List the events you subscribe to in `events` and the privileges you need in `permissions`. The game runs Wasm on a background worker. Each event gets a fresh instance, and the module uses only the input and output described here. Compile for `wasm32-unknown-unknown` when using Rust. The guest requires exported `memory`, an import-free module, and an explicit entry point in place of a Wasm start function.

@@ -20,7 +20,7 @@
   --bay-day:url("@@ISLAND_SCENE@@"); --bay-dusk:url("@@ISLAND_SUNSET@@"); --bay-night:url("@@ISLAND_NIGHT@@");
   --table-header:#e6ede3; --table-stripe:#f5f3e9; --table-selected:#dcebdd;
   --tag-neutral:#eee9db; --tag-ready:#deefe0; --tag-ready-ink:#245d47; --tag-alert:#f7e1d9;
-  --title:Letter,Bay,sans-serif;
+  --body:Bay; --title:Letter,Bay,sans-serif;
 }
 body.dark{
   color-scheme:dark;
@@ -35,7 +35,7 @@ body.dark{
   --active-shadow:inset 0 var(--button-bevel) var(--active-lip),var(--button-shadow);
 }
 html,body{height:100%;margin:0;overflow:hidden}
-body{font:750 17px/1.35 Bay,sans-serif;color:var(--ink);background:#65b6bd;font-variant-numeric:tabular-nums;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font:750 17px/1.35 var(--body),sans-serif;color:var(--ink);background:#65b6bd;font-variant-numeric:tabular-nums;user-select:none;-webkit-tap-highlight-color:transparent}
 :where(*){scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
 :where(.native-file-browser,.work-web-page){scrollbar-width:auto;scrollbar-color:auto}
 button,input{font:inherit;color:inherit;appearance:none;background:none;border:none;padding:0;margin:0;border-radius:var(--button-corner);min-height:var(--action);cursor:pointer;touch-action:manipulation}
@@ -80,7 +80,7 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 /* Only the tabs sit directly over the sky and need an outer keyline. */
 .dark .rail button[aria-current]{box-shadow:inset 0 -4px var(--active-lip),0 0 0 2px var(--deep)}
 .rail button:not([aria-current]):is(:hover,:focus-visible,.padfocus){background:var(--hover-fill)}
-.rail-label{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(0,-50%);opacity:0;visibility:hidden;pointer-events:none;z-index:3;background:var(--rim);color:var(--key);border-radius:12px;white-space:nowrap;padding:10px 14px;font:900 16px Bay;transition:transform var(--hover-time) var(--quint),opacity var(--exit-time) var(--quart),visibility var(--exit-time)}
+.rail-label{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(0,-50%);opacity:0;visibility:hidden;pointer-events:none;z-index:3;background:var(--rim);color:var(--key);border-radius:12px;white-space:nowrap;padding:10px 14px;font:900 16px var(--body);transition:transform var(--hover-time) var(--quint),opacity var(--exit-time) var(--quart),visibility var(--exit-time)}
 .rail button:is(:hover,:focus-visible,.padfocus)+.rail-label{visibility:visible;opacity:1;transform:translate(0,-50%)}
 .rail:has(button:hover) button:not(:hover)+.rail-label{visibility:hidden;opacity:0}
 .head,.row,.strip{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -149,7 +149,7 @@ h3+p,.row p{margin-top:4px}
 .floating,#hints{background:var(--rim);border-radius:25px;box-shadow:0 4px #12282e55;padding:0 17px;min-height:49px;font-size:16px}
 .floating:focus-visible,#hints button:focus-visible,.floating.padfocus,#hints .padfocus{outline-color:var(--active)}
 .floating:hover,#hints button:hover{color:var(--active)}
-kbd{font:1000 14px Bay;color:var(--rim);background:var(--key);border-radius:6px;min-width:26px;display:inline-flex;align-items:center;justify-content:center;padding:1px 6px 3px;box-shadow:inset 0 -3px #c5bc9c}
+kbd{font:1000 14px var(--body);color:var(--rim);background:var(--key);border-radius:6px;min-width:26px;display:inline-flex;align-items:center;justify-content:center;padding:1px 6px 3px;box-shadow:inset 0 -3px #c5bc9c}
 kbd .sym{width:16px;height:20px}
 #hints span{display:flex;gap:5px;align-items:center}
 #resume{color:var(--key);font:32px var(--title);padding:10px 22px;gap:14px;position:absolute;left:4vw;top:5vh}
@@ -200,7 +200,7 @@ output{font-weight:1000;text-align:right;min-width:52px}
 .guide .ribbon{font-size:28px}
 .guide #content{user-select:text}
 .guide p{font-size:17px}
-.guide code{font:850 16px Bay;overflow-wrap:anywhere;background:var(--tint);border-radius:5px;padding:0 4px}
+.guide code{font:850 16px var(--body);overflow-wrap:anywhere;background:var(--tint);border-radius:5px;padding:0 4px}
 .sample{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .bookmark{font-weight:900;color:var(--sea)}
 #content .pagefoot{margin-top:24px;border-top:2px dashed var(--seam);padding-top:16px}
@@ -344,7 +344,7 @@ main{padding-top:42px;padding-bottom:68px}
 .sink-label, .sink legend { font-size: 16px; font-weight: 950; }
 .sink-label small { font-size: 13px; color: var(--soft); font-weight: 750; }
 .sink-text, .sink-picker { width: 100%; min-width: 0; min-height: 47px; }
-.sink-text { appearance: none; border: 3px solid var(--control-outline); border-radius: 14px; box-shadow: inset 0 3px var(--seam); background: var(--input-face); color: var(--ink); padding: 9px 12px; font: 800 16px/1.45 Bay, sans-serif; cursor: text; user-select: text; caret-color: var(--sea); transition: border-color var(--hover-time) var(--quint); scrollbar-color: var(--scroll-thumb) transparent; scrollbar-width: thin; }
+.sink-text { appearance: none; border: 3px solid var(--control-outline); border-radius: 14px; box-shadow: inset 0 3px var(--seam); background: var(--input-face); color: var(--ink); padding: 9px 12px; font: 800 16px/1.45 var(--body),sans-serif; cursor: text; user-select: text; caret-color: var(--sea); transition: border-color var(--hover-time) var(--quint); scrollbar-color: var(--scroll-thumb) transparent; scrollbar-width: thin; }
 .sink-text:enabled:read-write:hover { border-color: var(--soft); }
 .sink-text:enabled:focus { outline: 3px solid var(--ring); outline-offset: 3px; border-color: var(--ink); }
 .sink-text::placeholder { color: var(--soft); opacity: 1; }
@@ -624,6 +624,7 @@ dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:non
   .jump-extra { display:none; }
 }
 /* BAY_STYLES */
+/* BAY_INTERFACE_STYLES */
 </style><script type="text/plain" id="embedded-font-licenses">
 @@FONT_LICENSES@@
 </script>
@@ -1028,8 +1029,14 @@ dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:non
 <script>
 const paths=/* BAY_INK */
 const strokeWidths=/* BAY_STROKES */
+const interfaceTheme=/* BAY_INTERFACE_THEME */
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),body=document.body,content=$('#content'),modal=$('dialog')
-const icon=k=>'<svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(strokeWidths[k]??/* BAY_STROKE */)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+(paths[k]||paths.help)+'"/></svg>'
+function icon(k){
+  const symbol=Object.hasOwn(paths,k)?k:'help'
+  const alternate=interfaceTheme?.icons[k]??interfaceTheme?.icons[symbol]
+  return '<svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(strokeWidths[k]??/* BAY_STROKE */)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
+    '<path d="'+paths[symbol]+'"/>'+(alternate?'<path class="interface-ink" d="'+alternate+'"/>':'')+'</svg>'
+}
 all('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i))
 const mark='<span class="mark">'+icon('check')+'</span>'
 const settingArt=/* BAY_SETTINGS_ART */
@@ -1042,7 +1049,6 @@ const weather=i=>settingArt[['clear','rain','snow'][i]]
 
 const nativeTabs=/* BAY_TABS */
 const categories=Object.values(nativeTabs).map(([label])=>label)
-const symbols=Object.values(nativeTabs).map(([,icon])=>icon)
 const guidePages={
   guide:['Color & materials','paint'],
   'guide-type':['Type & spacing','edit'],
@@ -1057,7 +1063,6 @@ const guidePages={
 }
 const chapterIds=Object.keys(guidePages)
 const chapters=Object.values(guidePages).map(([name])=>name)
-const chaptersI=Object.values(guidePages).map(([,symbol])=>symbol)
 const kitchenChapter=chapterIds.indexOf('kitchen-sink')
 const guideChapter=id=>id==='kitchen'||id==='motion-states'?kitchenChapter:chapterIds.indexOf(id)
 const kitchen = $('#sink-template').content.firstElementChild.cloneNode(true)
@@ -1067,23 +1072,31 @@ for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = st
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,radio:35,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
+const activeInterface=()=>values.breakwaterPlugin?interfaceTheme:null
 const routeAliases=/* BAY_ALIASES */
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
 let cat=0,guide=guideChapter(startAt)>=0,page=Math.max(0,guideChapter(startAt)),detail='',closed=false,savedScroll=0
-const names=()=>guide?chapters:categories,icons=()=>guide?chaptersI:symbols,index=()=>guide?page:cat
+const names=()=>guide?chapters:categories,index=()=>guide?page:cat
 const note=t=>'<p class="tip">'+icon('help')+'<span>'+t+'</span></p>'
 const block=(s,c='')=>'<div class="block '+c+'">'+s+'</div>'
 const title=s=>'<h2>'+s+'</h2>'
+const choiceSymbols={
+  time:['time_day','time_sunset','time_night','time_local'],
+  weather:['weather_clear','weather_rain','weather_snow'],
+}
 function choices(key, label, list) {
   const artwork = key === 'time' ? stamp : key === 'weather' ? weather : null
   const buttonClass = key === 'time' ? ' stamp paint-choice' : key === 'weather' ? ' weather paint-choice' : ''
   const groupClass = artwork ? 'choices' : 'choices choices-text'
-  const buttons = list.map((name, index) =>
-    '<button type="button" data-key="' + key + '" data-val="' + index + '" class="choice' + buttonClass +
-    '" aria-pressed="' + (values[key] === index) + '">' + (artwork ? artwork(index) : '') +
-    '<span class="choice-label">' + name + '</span>' + (values[key] === index ? mark : '') + '</button>'
-  ).join('')
+  const buttons = list.map((name, index) => {
+    const symbol=choiceSymbols[key]?.[index]
+    const themed=symbol&&activeInterface()?.icons[symbol]
+    return '<button type="button" data-key="' + key + '" data-val="' + index + '" class="choice' + buttonClass +
+      (themed?' interface-choice':'') + '" aria-pressed="' + (values[key] === index) + '">' +
+      (themed?icon(symbol):artwork?artwork(index):'') +
+      '<span class="choice-label">' + name + '</span>' + (values[key] === index ? mark : '') + '</button>'
+  }).join('')
   return title(label) + '<div class="' + groupClass + '" style="--n:' + list.length + '" role="group" aria-label="' + label + '">' + buttons + '</div>'
 }
 const toggle=(key,label,hint,locked=false)=>'<div class="row"><div><h3>'+label+'</h3><p>'+hint+'</p></div><button class="switch" data-key="'+key+'" role="switch" aria-label="'+label+'" aria-checked="'+values[key]+'" '+(locked?'disabled':'')+'>'+(values[key]?'On':'Off')+'</button></div>'
@@ -1102,6 +1115,26 @@ const connectionExample=(key,label,help)=>block(toggle(key,label,help))+
   '<div class="block" id="connection-status" role="status">'+connectionStatus(key)+'</div>'
 function settings(){return bay.panel()}
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
+function syncInterface(){
+  const layout=activeInterface()?.layout
+  const menu={...layout?.menu,...layout?.pages[bay.currentView()]},chrome=layout?.window
+  const attrs={interfaceTheme:layout&&'breakwater',menuAnchor:menu.anchor,menuAlign:menu.align,
+    menuNavigation:menu.navigation,menuChrome:menu.chrome,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
+    hudBottom:layout?.hud?.bottom_anchor,hudLabels:layout?.hud?.labels,pocketShape:layout?.hud?.pocket_shape,
+    controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,
+    windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow}
+  for(const [key,value] of Object.entries(attrs)){
+    if(value==null)delete body.dataset[key]
+    else body.dataset[key]=value
+  }
+  const styles={'--interface-icon-stroke':layout?.controls?.icon_stroke,
+    '--interface-title-height':chrome?.title_height_px!=null?chrome.title_height_px+'px':null,
+    '--interface-frame-width':chrome?.border_width_px!=null?chrome.border_width_px+'px':null}
+  for(const [key,value] of Object.entries(styles)){
+    if(value==null)body.style.removeProperty(key)
+    else body.style.setProperty(key,value)
+  }
+}
 function scene(){
 const h=new Date().getHours()
 const time=values.time===3?(h<6||h>=20?2:h>=17?1:0):values.time
@@ -1109,6 +1142,7 @@ body.classList.toggle('night',time===2);body.classList.toggle('sunset',time===1)
 $('#sky').className='light '+['clear','rain','snow'][values.weather]
 const dark=values.theme===0||values.theme===2&&systemDark.matches
 body.classList.toggle('dark',dark);body.classList.toggle('reduce',values.motion)
+syncInterface()
 $('#theme').innerHTML=icon(dark?'sun':'moon')+'<span>'+(dark?'Light':'Dark')+'</span>'
 $('#theme').setAttribute('aria-label',dark?'Switch to light appearance':'Switch to dark appearance')
 paint()
@@ -1157,7 +1191,6 @@ $('#close').setAttribute('aria-label',guide?'Close guide':'Close settings')
 $('#flip').innerHTML=icon(guide?'settings':'bookmark')+(guide?'Settings':'UI guide')
 $('#heading').innerHTML=(guide?'':detail)||names()[index()]
 $('#heading').innerHTML+=icon('down')
-$('.rail').innerHTML=names().map((n,i)=>'<span class="rail-slot"><button aria-label="'+n+'" data-nav="'+i+'" '+(index()===i?'aria-current="page"':'')+'>'+icon(icons()[i])+'</button><span class="rail-label" aria-hidden="true">'+n+'</span></span>').join('')
 $('#find-controls').hidden = !(guide && page === kitchenChapter)
 if (guide && page === kitchenChapter) {
   if (kitchen.parentElement !== content) content.replaceChildren(kitchen)
@@ -1177,7 +1210,7 @@ if(focus)$(focus)?.focus({preventScroll:true})
 const token = name => getComputedStyle(body).getPropertyValue('--' + name).trim()
 function toast(t){bay.toast(t)}
 function navigate(i){if(guide)page=i;else{bay.category(i);detail='';cat=i}render(true,'#heading')}
-function turn(dir){if(!guide&&bay.turn(dir))return;navigate((index()+dir+names().length)%names().length)}
+function turn(dir){if(!guide&&bay.turn(dir))return;navigate(bay.stepCategory(index(),dir))}
 function back(keyboard=false){
 if(flyout){closeFlyout();return}
 if(!tip.hidden){hideTip();return}
@@ -1295,6 +1328,9 @@ if(flyout){
   return false
 }
 if(a.matches('[aria-haspopup=listbox]')&&['ArrowDown','ArrowUp'].includes(k)){a.click();return true}
+if(a.closest('#book[data-leading-rail] .rail')&&['ArrowUp','ArrowDown','Home','End'].includes(k)){
+  cycleFocus(a.closest('.rail').querySelectorAll('button'),k);return true
+}
 if(a.closest('.timetable') && k.startsWith('Arrow')){
   if(!pad)return false
   if(k==='ArrowUp'||k==='ArrowDown'){a.scrollBy(0,k==='ArrowUp'?-46:46);return true}

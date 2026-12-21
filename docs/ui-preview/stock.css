@@ -60,7 +60,7 @@ body[data-view=config] #stock-results{padding-inline:var(--library-tight)}
   min-width:0;min-height:var(--stock-field-height,var(--picker-height));height:var(--stock-field-height,var(--picker-height));
   padding:calc(var(--library-tight) - var(--outline)) calc(var(--library-gap) - var(--outline));
   border:var(--outline) solid var(--stock-field-border,var(--input-border));border-radius:var(--small-corner);box-shadow:none;
-  font-family:Bay,sans-serif;font-size:var(--library-name);font-weight:var(--picker-weight);
+  font-family:var(--body),sans-serif;font-size:var(--library-name);font-weight:var(--picker-weight);
   font-variant-numeric:tabular-nums;color:var(--ink);caret-color:var(--pine-ink);text-overflow:ellipsis;
 }
 .stock-top .stock-search-field input,#stock-picker .sink-text{font-size:var(--library-body)}

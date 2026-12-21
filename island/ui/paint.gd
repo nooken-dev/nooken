@@ -84,13 +84,24 @@ static func apply_theme(mode: String) -> void:
 
 
 static func set_plugin_appearance(id: String, defaults: Dictionary, overrides: Dictionary,
-        host_theme := {}) -> void:
+        host_theme := {}, interface_fonts := {}) -> void:
+    Interface.set_package(id, host_theme.get("interface", {}), interface_fonts)
     Palette.set_plugin_colors(id, defaults, overrides, host_theme.get("colors", {}))
     Metrics.set_theme_metrics(id, host_theme.get("metrics", {}))
     _refresh_appearance()
 
 
 static func _refresh_appearance() -> void:
+    var assets_changed := Interface.refresh()
+    Palette.refresh_theme_packages()
+    Metrics.refresh_theme_metrics()
+    if assets_changed:
+        _fonts.clear()
+        _interface_fonts.clear()
+        _display_font = null
+        Ink.cache.clear()
+    elif _display_font and Interface.font("heading"):
+        _display_font.variation_opentype = _font_weight(metric(HEAVY))
     _prune_appearance()
     Badges.refresh()
     for binding in _appearance.values():
@@ -241,7 +252,10 @@ static func font_color(c: Control, color: Variant, key := &"font_color") -> void
 
 
 static func seconds(base: float) -> float:
-    return base * Config.number("ui.motion", "duration_scale", 1., 0., 4.)
+    var scale := Config.number("ui.motion", "duration_scale", 1., 0., 4.)
+    if Config.local_value("ui.motion", "duration_scale") == null:
+        scale *= Interface.control("motion_scale", 1.)
+    return base * scale
 
 
 # CSS timing functions specify X and Y control points. Invert X before reading Y.
@@ -276,22 +290,32 @@ static func motion(control: Control, apply: Callable, start: Variant, finish: Va
 
 static func heading_font() -> Font:
     if not _display_font:
+        var custom := Interface.font("heading")
         _display_font = FontVariation.new()
-        _display_font.base_font = HEADING_FONT
+        _display_font.base_font = custom if custom else HEADING_FONT
+        if custom: _display_font.variation_opentype = _font_weight(metric(HEAVY))
         _display_font.fallbacks = [font(HEAVY)]
     return _display_font
+
+
+static func _font_weight(weight: int) -> Dictionary:
+    return {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
 
 
 static func font(face: Variant = STRONG) -> Font:
     var weight := metric(face) if face is StringName else int(face)
     if not _fonts.has(weight):
+        var custom := Interface.font("body")
         var v=FontVariation.new()
-        v.base_font=BASE_FONT
-        v.variation_opentype={TextServerManager.get_primary_interface().name_to_tag("wght"):weight}
+        v.base_font=custom if custom else BASE_FONT
+        v.variation_opentype=_font_weight(weight)
         var local=SystemFont.new()
         local.font_names=PackedStringArray(["Microsoft YaHei UI","Segoe UI","Yu Gothic UI"])
         # Web cannot resolve the system fonts used for these hints on desktop.
-        v.fallbacks=[ARROW_FONT,load("res://art/fonts/PuffinReturn.ttf"),local] if OS.has_feature("web") else [local]
+        var fallbacks: Array[Font] = [local]
+        if OS.has_feature("web"): fallbacks.assign([ARROW_FONT,load("res://art/fonts/PuffinReturn.ttf"),local])
+        if custom: fallbacks.push_front(BASE_FONT)
+        v.fallbacks = fallbacks
         _fonts[weight]=v
     return _fonts[weight]
 
@@ -540,8 +564,9 @@ class Surface extends StyleBoxFlat:
             var line := Metrics.scaled(stroke, "")
             if border_width_top != line: set_border_width_all(line)
         if depth:
-            shadow_offset = Vector2.DOWN * Metrics.px(depth)
-            shadow_size = Metrics.px(Metrics.HAIR)
+            var shadows: bool = Interface.control("shadows", true)
+            shadow_offset = Vector2.DOWN * Metrics.px(depth) if shadows else Vector2.ZERO
+            shadow_size = Metrics.px(Metrics.HAIR) if shadows else 0
         if bevel: emit_changed()
 
 
@@ -564,6 +589,7 @@ static func _bevel(style: Surface, pigment: Variant, height: StringName, themed 
 
 
 static func _draw_lip(c: Control) -> void:
+    if not Interface.control("bevels", true): return
     var key := &"panel"
     if c is Button:
         match c.get_draw_mode():
@@ -796,7 +822,7 @@ static func txt(p:Node,words:String,px:Variant=BODY,color:Variant=INK,weight:Var
     var c=Label.new()
     c.text=words
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    if px in [HEADING,TITLE,DISPLAY]: c.add_theme_font_override("font",heading_font())
+    if px in [HEADING,TITLE,DISPLAY]: bind_appearance(c, ^"theme_override_fonts/font", heading_font)
     else: _typeface(c,weight)
     bind_appearance(c, ^"theme_override_font_sizes/font_size", _font_size.bind(px))
     font_color(c, color)

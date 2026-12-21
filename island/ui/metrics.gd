@@ -2,6 +2,7 @@ extends RefCounted
 ## Pass named metrics to Paint. Resolve only at the point of measurement or drawing.
 ## Keep the bounds here usable before the config parser or a player profile exists.
 const Config := preload("res://config/game_config.gd")
+const Interface := preload("res://ui/interface_theme.gd")
 const METRICS := "ui.metrics"
 
 const MICRO := &"font_micro"
@@ -102,6 +103,7 @@ const SHUTTER := &"special_shutter"
 const BOOK_WIDTH := &"book_width"
 const BOOK_HEIGHT := &"book_height"
 const BOOK_WIDE_WIDTH := &"book_wide_width"
+const BOOK_NAV_WIDTH := &"menu_navigation_width"
 
 # Default, lower and upper bound, then the global multiplier.
 const RULES := {
@@ -191,6 +193,7 @@ const RULES := {
     BOOK_WIDTH: [710, 560, 960, "control"],
     BOOK_HEIGHT: [748, 480, 960, "control"],
     BOOK_WIDE_WIDTH: [990, 720, 1280, "control"],
+    BOOK_NAV_WIDTH: [176, 128, 256, "control"],
 }
 
 static var _theme_metrics: Dictionary = {}
@@ -200,10 +203,11 @@ static var _effective_theme_metrics: Dictionary = {}
 static func set_theme_metrics(id: String, metrics: Dictionary) -> void:
     if metrics.is_empty(): _theme_metrics.erase(id)
     else: _theme_metrics[id] = metrics
+
+
+static func refresh_theme_metrics() -> void:
     _effective_theme_metrics.clear()
-    var packages := _theme_metrics.keys()
-    packages.sort()
-    for package: String in packages:
+    for package: String in Interface.paint_order(_theme_metrics.keys()):
         _effective_theme_metrics.merge(_theme_metrics[package])
 
 

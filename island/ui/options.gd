@@ -15,6 +15,10 @@ const WEATHER_ART := [
     preload("res://art/settings/clear.svg"), preload("res://art/settings/rain.svg"),
     preload("res://art/settings/snow.svg")
 ]
+const CHOICE_SYMBOLS := {
+    "lighting": ["time_day", "time_sunset", "time_night", "time_local"],
+    "weather": ["weather_clear", "weather_rain", "weather_snow"],
+}
 const WindowPreview = preload("res://options/window_preview.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Config = preload("res://config/game_config.gd")
@@ -403,7 +407,7 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
         var button := U.button(strip,"" if stamp or pair else names[index],action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
         if stamp:
-            _sky_stamp(button,SKY_ART[index],names[index])
+            _sky_stamp(button,SKY_ART[index],names[index],CHOICE_SYMBOLS.lighting[index])
         elif pair:
             var copy := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
             U.fill(copy)
@@ -417,7 +421,7 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
     _paint_choices(key, selected)
 
 
-func _sky_stamp(button: Button, texture: Texture2D, title: String) -> void:
+func _sky_stamp(button: Button, texture: Texture2D, title: String, symbol: String) -> void:
     var copy := U.col(U.fill(U.pad(button,U.SM,U.SM)),U.XS)
     var art := U.texture(copy,texture,0.)
     art.name = "ChoiceArt"
@@ -428,6 +432,7 @@ func _sky_stamp(button: Button, texture: Texture2D, title: String) -> void:
     var fit := func():
         var padding := 2 * U.px(U.SM)
         var art_height := maxf(0.,button.size.x - padding) / aspect
+        if U.Interface.icon(symbol): art_height = minf(art_height, U.px(U.ICON_HERO))
         var height := ceilf(art_height + label.get_combined_minimum_size().y + U.px(U.XS) + padding)
         button.custom_minimum_size.y = maxf(U.px(U.TILE_MD),height)
     button.resized.connect(fit)
@@ -450,6 +455,13 @@ func _paint_choices(key: String, selected: int) -> void:
         var ink := U.ACTIVE_INK if i == selected else U.INK
         U.font_color(label,ink)
         c.accessibility_name = label.text + (" pointer" if key == "cursor" else "") + (", selected" if i == selected else "")
+        if CHOICE_SYMBOLS.has(key):
+            var art := c.find_child("ChoiceArt",true,false) as TextureRect
+            var symbol: String = CHOICE_SYMBOLS[key][i]
+            var fallback: Texture2D = SKY_ART[i] if key == "lighting" else WEATHER_ART[i]
+            if art:
+                U.bind_appearance(art, ^"texture", func() -> Texture2D:
+                    return U.glyph_texture(symbol, ink) if U.Interface.icon(symbol) else fallback)
         if key == "cursor":
             var art := c.find_child("ChoiceArt",true,false) as TextureRect
             if i == 0: U.glyph_icon(art,"pointer",ink,true)

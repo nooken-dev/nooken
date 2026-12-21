@@ -52,6 +52,11 @@ fn read_package(data: &[u8], manifest_only: bool) -> Result<VarDictionary, Strin
             "plugin.json" => 64 * 1024,
             "LICENSE" | "LICENSE.txt" | "README.txt" => 64 * 1024,
             path if path.ends_with(".png") || path.ends_with(".wasm") => MIB,
+            path if path.starts_with("fonts/")
+                && (path.ends_with(".ttf") || path.ends_with(".otf")) =>
+            {
+                MIB
+            }
             path if path.ends_with(".glb") => 8 * MIB,
             _ => return Err(format!("Unsupported plugin file: {name}.")),
         };

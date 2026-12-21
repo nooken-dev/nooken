@@ -1,6 +1,7 @@
 extends RefCounted
 ## Paint roles stay stable when the active appearance or its TOML colors change.
 const Config := preload("res://config/game_config.gd")
+const Interface := preload("res://ui/interface_theme.gd")
 const MODES := ["dark", "light", "system"]
 const PAPER := &"paper"
 const WHITE := &"white"
@@ -49,7 +50,7 @@ static func resolve(paint: Variant, usage := "surface") -> Color:
     return value if value is Color else Color.TRANSPARENT
 
 
-static func is_host_theme_role(role: String) -> bool:
+static func is_host_theme_role(role: String, allow_future := false) -> bool:
     var split := role.rfind(".")
     var group := role.left(split) if split >= 0 else ""
     if split == 0 or group.get_slice(".", 0) in ["plugins", "plugin_defaults"]: return false
@@ -57,7 +58,9 @@ static func is_host_theme_role(role: String) -> bool:
     var key := role.substr(split + 1)
     for mode: String in ["shared", "light", "dark"]:
         if Config.has_bundled_color("ui.palette." + mode + suffix, key): return true
-    return false
+    if not allow_future or role.length() > 120: return false
+    var identifier := RegEx.create_from_string("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_-]*)*$")
+    return identifier.search(role) != null
 
 
 static func color_value(group: String, key: String, usage := "") -> Variant:
@@ -101,8 +104,10 @@ static func set_plugin_colors(id: String, defaults: Dictionary, overrides: Dicti
     _theme_packages.sort()
     if host.is_empty(): _host_colors.erase(id)
     else: _host_colors[id] = host
-    _host_theme_packages = _host_colors.keys()
-    _host_theme_packages.sort()
+
+
+static func refresh_theme_packages() -> void:
+    _host_theme_packages = Interface.paint_order(_host_colors.keys())
 
 
 static func plugin_state(paint: Variant, state: String, usage := "") -> Variant:

@@ -188,7 +188,7 @@ function back(keyboard=false){
   if(modal.open){modal.close();return}
   const restoreSettingsFocus=keyboard||document.activeElement?.matches('#trail [data-act="back"]:focus-visible')
   if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
-  if(view==='hello_settings'&&removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
+  if(view===removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
   if(view==='device_edit'||view==='device_link'){
     deviceTask=formDevice='';pairHere=confirmDeviceRemove=false
@@ -274,17 +274,35 @@ function chooseTab(i){
   root=view=islandTabs[i]
   render(true,'#heading')
 }
+function menuItems(kind,ids){
+  const preferred=activeInterface()?.layout.menus[kind]||[]
+  return [...new Set([...preferred.filter(id=>ids.includes(id)),...ids])]
+}
+const categoryItems=()=>guide?chapterIds:menuItems('settings',cats)
+const categoryIds=()=>guide?chapterIds:cats
+const categoryInfo=id=>(guide?guidePages:nativeTabs)[id]
+const islandItems=()=>menuItems('island',islandTabs).filter(routeAvailable)
+function stepCategory(current,dir){
+  const items=categoryItems(),ids=categoryIds()
+  return ids.indexOf(items[(items.indexOf(ids[current])+dir+items.length)%items.length])
+}
 function openNavigation(button){
   button.toggleAttribute('data-hide-scrollbar',!guide&&root==='settings')
-  if(guide||root==='settings')openOptions(button,guide?'UI guide':'Settings category',names(),index(),navigate,icons().map(icon))
-  else openOptions(button,'Island menu',islandTabs.map(name),islandTabs.indexOf(root),chooseTab,islandTabs.map(id=>glyph(screens.get(id).ico)))
+  if(guide||root==='settings'){
+    const ids=categoryIds(),items=categoryItems()
+    openOptions(button,guide?'UI guide':'Settings category',items.map(id=>categoryInfo(id)[0]),items.indexOf(ids[index()]),
+      i=>navigate(ids.indexOf(items[i])),items.map(id=>icon(categoryInfo(id)[1])))
+  }else{
+    const items=activeInterface()?islandItems():islandTabs
+    openOptions(button,'Island menu',items.map(name),items.indexOf(root),i=>chooseTab(islandTabs.indexOf(items[i])),items.map(id=>glyph(screens.get(id).ico)))
+  }
 }
 function redraw(){render(false)}
 function turn(dir){
   if(body.hasAttribute('data-device-window'))return false
   if(view==='index')return true
   if(root==='settings')return false
-  const availableTabs=islandTabs.filter(routeAvailable)
+  const availableTabs=islandItems()
   const next=(availableTabs.indexOf(root)+dir+availableTabs.length)%availableTabs.length
   chooseTab(islandTabs.indexOf(availableTabs[next]))
   return true
@@ -296,11 +314,22 @@ function panel(){
   if(plugin&&!values[plugin.key])return '<div class="bay-page">'+card(plugin.label+' is disabled',hint('Open the plugin’s settings to enable it.'),pluginLink(view))+'</div>'
   return '<div class="bay-page">'+(isSettings()?settingsPages[cats[cat]]():selected().draw())+'</div>'
 }
+function drawRail(rail,island){
+  const ids=island?islandTabs:categoryIds()
+  const items=island?islandItems():categoryItems()
+  const current=island?root:ids[index()]
+  const leading=body.dataset.menuNavigation==='leading'
+  rail.innerHTML=items.map(id=>{
+    const [label,symbol]=island?[name(id),screens.get(id).ico]:categoryInfo(id)
+    const text=esc(label)
+    return `<span class="rail-slot"><button data-${island?'hub':'nav'}="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
+  }).join('')
+}
 function layout(){
   cancelPocketDrop()
   const id=guide?'guide':view
   const previous=body.dataset.view
-  if(previous==='hello_settings'&&id!=='hello_settings')removingSamplePlugin=false
+  if(removingSamplePlugin&&id!==removingSamplePlugin)removingSamplePlugin=''
   if(id!==body.dataset.view)dismissToast()
   body.style.setProperty('--return-time',values.hudStyle===4?'0ms':values.returnMs+'ms')
   body.dataset.view=id
@@ -359,6 +388,7 @@ function layout(){
   book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
   $('#device-back').hidden=!(deviceWindow||layoutDialog||homeConnection)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
   rail.hidden=id==='index'||homePanel||deviceWindow||layoutDialog
+  if(!rail.hidden)drawRail(rail,island)
   heading.disabled=id==='index'||homePanel||deviceWindow||layoutDialog
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
@@ -368,9 +398,6 @@ function layout(){
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:title)
     $('#close').setAttribute('aria-label',id==='phone'?'Close phone':isSettings()||pairBook&&!island?'Close settings':pairBook?'Close menu':'Return to island')
     if(!isSettings())heading.innerHTML=esc(title)+(id==='index'||homePanel||deviceWindow||layoutDialog?'':icon('down'))
-    if(island){
-      rail.innerHTML=islandTabs.map((id,i)=>!routeAvailable(id)?'':`<span class="rail-slot"><button data-hub="${i}" aria-label="${esc(name(id))}" ${id===root?'aria-current="page"':''}>${glyph(screens.get(id).ico)}</button><span class="rail-label" aria-hidden="true">${esc(name(id))}</span></span>`).join('')
-    }
   }
   if(id==='phone')$('#close').dataset.tooltip='Close phone · Tab or Esc'
   else delete $('#close').dataset.tooltip
@@ -421,6 +448,7 @@ function layout(){
   if(id==='loading')playLaunchPreview()
   if(id==='loading_failed')world.querySelector('.launch-sample button').focus({preventScroll:true})
   previewPage()
+  fitLeadingRail()
   layoutDevices()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
@@ -430,9 +458,15 @@ function nativeCanvasScale(){
   if(innerWidth<minimumWindow[0]||innerHeight<minimumWindow[1])return 0
   return Math.min(innerWidth/canvas[0],innerHeight/canvas[1])
 }
+function paintMetric(token){
+  const [key]=gameData.paint.metrics[token]
+  const row=stockByPath.get('ui.metrics.'+key)
+  return stockApplied.get(row.i)??activeInterface()?.metrics[key]??row.initial
+}
 function fitNativeBook(){
   const {books,owners}=gameData.menu
   const scale=nativeCanvasScale()
+  const plain=body.dataset.menuChrome==='plain'
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','stats','screens'].includes(view)
@@ -440,17 +474,34 @@ function fitNativeBook(){
     (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return
-  const pixels=key=>gameData.paint.metrics[key][1]
+  const pixels=paintMetric
   const width=innerWidth/scale,height=innerHeight/scale
-  const left=Math.max(pixels('GUTTER')+pixels('XL'),Math.min(width*.055,pixels('TILE_MD')))
-  const room=Math.max(width-left-pixels('LG'),0)
+  const centered=body.dataset.menuAnchor==='center'
+  const centerY=body.dataset.menuAlign==='center'
+  const leftInset=Math.max(pixels('GUTTER')+pixels('XL'),Math.min(width*.055,pixels('TILE_MD')))
+  const room=Math.max(centered?width-2*pixels('LG'):width-leftInset-pixels('LG'),0)
   const maxHeight=view==='phone'?appliedStock('ui.phone.max_height_px'):pixels('BOOK_HEIGHT')
-  const bookHeight=Math.min(maxHeight,height-pixels('GUTTER')-pixels('LG'))
+  const bookHeight=Math.min(maxHeight,height-pixels('LG')-(plain?pixels('LG'):pixels('GUTTER')))
   const top=Math.max(pixels('GUTTER'),(height-bookHeight)*.5-pixels('GAP'))
   if(view==='phone')book.style.setProperty('--phone-height-fitted',bookHeight+'px')
-  for(const [key,value] of Object.entries({'--native-book-scale':scale,'--native-book-x':left+'px','--native-book-y':top+'px','--native-book-room':room+'px'})){
+  for(const [key,value] of Object.entries({'--native-book-scale':scale,'--native-book-x':leftInset+'px','--native-book-y':top+'px','--native-book-room':room+'px'})){
     book.style.setProperty(key,value)
   }
+  book.style.setProperty('--native-book-height-fitted',bookHeight+'px')
+  if(centered)book.style.setProperty('--native-book-x',(width-book.offsetWidth)/2+'px')
+  if(centerY)book.style.setProperty('--native-book-y',(height-book.offsetHeight)/2+'px')
+}
+function fitLeadingRail(){
+  const rail=$('.rail')
+  const leading=body.dataset.menuNavigation==='leading'&&!rail.hidden&&!closed
+  const availableWidth=book.clientWidth-2*(paintMetric('LG')+paintMetric('SELECT'))
+  const width=paintMetric('BOOK_NAV_WIDTH')+paintMetric('LIMIT')+paintMetric('MD')
+  const height=paintMetric('ROW_MD')+paintMetric('TOOL')
+  book.toggleAttribute('data-leading-rail',leading&&availableWidth>=width&&content.clientHeight>=height)
+  if(!book.hasAttribute('data-leading-rail'))return
+  book.style.setProperty('--rail-top',content.offsetTop+'px')
+  book.style.setProperty('--rail-bottom',Math.max(paintMetric('LG'),book.clientHeight-content.offsetTop-content.offsetHeight)+'px')
+  rail.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
 }
 function fitHUD(){
   if(view==='dock_settings'&&!guide){fitDock();return}
@@ -458,8 +509,9 @@ function fitHUD(){
   if(view==='hud'||body.hasAttribute('data-shortcut-island'))fitHudSpacing()
   fitDock()
   sizeWidgetColumn()
+  fitInterfaceHud()
 }
-addEventListener('resize',()=>{fitHUD();fitNativeBook();placeWorkerMenu()})
+addEventListener('resize',()=>{fitHUD();fitNativeBook();fitLeadingRail();placeWorkerMenu()})
 document.fonts.ready.then(fitHUD)
 function changed(key,b){
   if(guide)return

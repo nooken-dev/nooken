@@ -43,6 +43,7 @@ var _surface := Node2D.new()
 var _corners := ShaderMaterial.new()
 var _shadow_style := ShaderMaterial.new()
 var _appearance := {}
+var _window_recipe := {}
 var _border := 0.
 var _shadow_size := 0.
 var _radius := 0.
@@ -190,9 +191,10 @@ func setup(controller, close_dialog := Callable()) -> void:
     var config_sections := [Appearance.SECTION, "ui.sizing"]
     if not desk.workspace: config_sections.append("desktop.layout")
     if not _read_only: Config.watch(self, config_sections, refresh_chrome)
-    U.watch_palette(self, _refresh_paint)
+    U.watch_palette(self, _refresh_theme)
 
 func refresh_chrome() -> void:
+    _window_recipe = U.Interface.layout("window")
     _appearance = Appearance.settings()
     _apply_chrome()
     if id != -1 and visible: refit()
@@ -206,12 +208,19 @@ func _apply_chrome() -> void:
     _button_inset = _appearance.button_inset_px
     _corner_fraction = _appearance.corner_radius_fraction
     _caption.add_theme_font_size_override("font_size", _appearance.title_text_px)
+    _caption.horizontal_alignment = ["left", "center", "right"].find(_appearance.get("title_alignment", "left"))
     var icon_size: int = _appearance.button_icon_px
     for button: Button in [_choose, _world, _minimize, _maximize, _close]:
         button.add_theme_constant_override("icon_max_width", icon_size)
     _surface.position = Vector2.ONE * _grip
     _shadow.position = _surface.position
     _refresh_paint()
+
+func _refresh_theme() -> void:
+    if not _read_only and _window_recipe != U.Interface.layout("window"):
+        refresh_chrome()
+    else:
+        _refresh_paint()
 
 func _refresh_paint() -> void:
     if not _read_only:
@@ -502,7 +511,8 @@ func _layout_title_bar(width: float, design_width: float) -> void:
     var unit := minf(1., span / design_width)
     var height := _header - 2. * TITLE_ROW_INSET
     var line := Vector2(_grip + margin, _grip + _border + roundf((_header - height * unit) * .5))
-    var x := span
+    var leading: bool = _appearance.get("action_side", "trailing") == "leading"
+    var x := 0. if leading else span
     var dialog := _close_dialog.is_valid()
     _choose.visible = not dialog
     _world.visible = not dialog and desk.spatial_available()
@@ -511,15 +521,19 @@ func _layout_title_bar(width: float, design_width: float) -> void:
     if _maximize.visible: _refresh_maximize_button()
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
-        if button == _world: x -= SPATIAL_GAP * unit
-        x -= _button_width * unit
-        button.position = line + Vector2(x, 0.)
+        var gap := SPATIAL_GAP * unit if button == _world else 0.
+        var extent := _button_width * unit
+        var start := x + gap if leading else x - gap - extent
+        button.position = line + Vector2(start, 0.)
         button.size = Vector2(_button_width, height)
-    _choose.position = line
+        x = start + extent if leading else start
+    _choose.position = line + Vector2(span - _button_width * unit if leading else 0., 0.)
     _choose.size = Vector2(_button_width, height)
-    var caption_start := 2. if dialog else _button_width + 4.
+    var picker_width := 2. if dialog else _button_width + 4.
+    var caption_start := x / unit + 8. if leading else picker_width
+    var caption_end := span / unit - picker_width if leading else x / unit - 8.
     _caption.position = line + Vector2(caption_start * unit, 0.)
-    _caption.size = Vector2(maxf(0., x / unit - caption_start - 8.), height)
+    _caption.size = Vector2(maxf(0., caption_end - caption_start), height)
     _caption.visible = _caption.size.x >= 20.
     for child: Control in [_choose,_caption,_world,_minimize,_maximize,_close]:
         child.scale = Vector2.ONE * unit

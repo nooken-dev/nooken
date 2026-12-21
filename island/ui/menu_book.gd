@@ -1,9 +1,10 @@
 extends Control
-## Shared left-hand menu. A normal Control owns the outer dimensions so that a
+## Shared menu shell. A normal Control owns the outer dimensions so that a
 ## tab's minimum content width cannot move the frame or its navigation.
 signal width_expansion_started(tween: Tween)
 
 const U := preload("res://ui/paint.gd")
+const MenuLayout := preload("res://ui/menu_layout.gd")
 const PUFFIN := preload("res://art/menu_puffin.svg")
 const SETTINGS := {
     "environment": ["Environment", "island"],
@@ -34,6 +35,7 @@ const TITLES := {
     "sound_detail":"Footsteps & desk keys", "system_panel":"Computer settings", "stock_settings":"Stock settings",
     "connections":"Connections", "backup":"Island backups"
 }
+const SLOTS := ["trail", "header", "navigation", "body", "footer"]
 
 var preferred_size := Vector2.ZERO:
     set(value):
@@ -50,15 +52,29 @@ var rail: Control
 var navigation := {}
 var _app
 var _tabs: Dictionary
+var _tab_keys: Array
 var _current := ""
 var _navigate: Callable
 var _settings := false
+var _layout := {}
+var _navigation_mode := "rail"
+var _navigation_parent: Control
+var _plain := false
+var _stock_plate: StyleBox
+var _plain_plate: StyleBox
 var _ribbon: PanelContainer
 var _puffin: TextureRect
 var _menu_pad: MarginContainer
+var _column: VBoxContainer
+var _content: HBoxContainer
+var _trail_pad: MarginContainer
 var _heading_pad: MarginContainer
 var _body_pad: MarginContainer
 var _footer_pad: MarginContainer
+var _side: MarginContainer
+var _side_buttons: VBoxContainer
+var _top: MarginContainer
+var _top_buttons: HFlowContainer
 var _side_inset := 0
 var _expanded_width: StringName
 var _expansion := 0.
@@ -80,6 +96,7 @@ func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected :
     if name.is_empty(): name = "MenuBook"
     _settings = app.mode == "settings" or _settings_index() >= 0 or OWNERS.has(app.mode)
     _tabs = tabs if tabs else SETTINGS if _settings else _island_tabs()
+    _tab_keys = _tabs.keys()
     _navigate = navigate if navigate.is_valid() else _switch_page
     if not selected: selected = _origin()
     mouse_filter = MOUSE_FILTER_IGNORE
@@ -88,15 +105,22 @@ func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected :
     app.ui.set_window_panel(self)
     _build_rail()
     sheet = U.sheet(self,U.PAPER,U.R_DIALOG,0,0)
+    _stock_plate = sheet.get_theme_stylebox("panel")
     sheet.name = "OptionsPage" if _settings else "MenuSheet"
     U.fill(sheet)
     _menu_pad = U.pad(sheet,U.SELECT,U.XXL)
-    var column := U.col(_menu_pad,U.SM)
-    _heading_pad = U.pad(column,0,0)
-    var headings := U.col(_heading_pad,U.SM)
-    _build_trail(headings)
-    _build_header(headings)
-    scroll = U.scroll(column)
+    _column = U.col(_menu_pad,U.SM)
+    _trail_pad = U.pad(_column,0,0)
+    _build_trail(_trail_pad)
+    _heading_pad = U.pad(_column,0,0)
+    _build_header(_heading_pad)
+    _content = U.row(_column,U.MD)
+    U.stretch(_content,true)
+    # Keep the page under the same parent through live composition changes.
+    # Some pages add a preview beside the scroll as well as controls inside it.
+    var page := U.col(_content,U.SM)
+    U.stretch(page,true)
+    scroll = U.scroll(page)
     scroll.name = "SettingsScroll" if _settings else "MenuScroll"
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
     scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
@@ -114,9 +138,9 @@ func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected :
     _tip_label = U.txt(_tip,"",U.SMALL,U.KEYCAP,U.HEAVY)
     _tip.hide()
     app.ui.overlay.resized.connect(_fit)
-    U.watch_palette(self,_fit)
+    U.watch_palette(self,_refresh_layout)
     select(selected,title)
-    _fit()
+    _refresh_layout()
     return body
 
 
@@ -127,8 +151,10 @@ func scroll_page() -> VBoxContainer:
 
 
 func footer() -> HBoxContainer:
-    _footer_pad = U.pad(scroll.get_parent(),0,0)
+    _footer_pad = U.pad(_column,0,0)
     _set_side_insets(_footer_pad)
+    _footer_pad.minimum_size_changed.connect(_queue_navigation_fit)
+    if _layout.has("slots"): _arrange_slots()
     return U.row(_footer_pad,U.MD,BoxContainer.ALIGNMENT_END)
 
 
@@ -206,21 +232,37 @@ func _build_rail() -> void:
     rail.mouse_filter = MOUSE_FILTER_IGNORE
     rail.name = "MenuRail"
     add_child(rail)
-    for key: String in _tabs:
+    _build_navigation(rail)
+
+
+func _build_navigation(parent: Control) -> void:
+    _navigation_parent = parent
+    var icon_only := parent == rail
+    for key: String in _tab_keys:
         var data: Array = _tabs[key]
-        var button := U.category(rail,data[0],data[1],_navigate.bind(key),true)
+        var button := U.category(parent,data[0],data[1],_navigate.bind(key),icon_only)
         button.name = ("Settings" if _settings else "Island") + key.capitalize()
-        button.tooltip_text = ""
         navigation[key] = button
-        button.mouse_entered.connect(_enter.bind(key))
-        button.mouse_exited.connect(_leave.bind(key))
-        button.focus_entered.connect(_enter.bind(key,true))
-        button.focus_exited.connect(_leave.bind(key,true))
+        if icon_only:
+            button.tooltip_text = ""
+            button.mouse_entered.connect(_enter.bind(key))
+            button.mouse_exited.connect(_leave.bind(key))
+            button.focus_entered.connect(_enter.bind(key,true))
+            button.focus_exited.connect(_leave.bind(key,true))
+        else:
+            button.accessibility_name = data[0]
+            if parent == _side_buttons:
+                button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+                button.tooltip_text = data[0]
+        U.set_category(button,key == _current)
 
 
-func _build_trail(column: VBoxContainer) -> void:
-    _trail = U.row(column,U.LG)
+func _build_trail(parent: Control) -> void:
+    _trail = U.row(parent,U.LG)
     _trail.name = "MenuTrail"
+    _trail.visibility_changed.connect(func():
+        _trail_pad.visible = _trail.visible
+        _queue_navigation_fit())
     _back_button = U.button(_trail,"Back",_back,U.FACE,U.INK,"back",U.TOOL)
     _back_button.name = "MenuBack"
     _parent = U.trim(U.txt(_trail,"",U.SMALL,U.INK,U.HEAVY))
@@ -255,8 +297,8 @@ func _has_desktop_return() -> bool:
     return _app.args.has("return_window") or _app.args.has("return_picker") or _app.args.has("return_launcher")
 
 
-func _build_header(column: VBoxContainer) -> void:
-    header = U.row(column,U.SM)
+func _build_header(parent: Control) -> void:
+    header = U.row(parent,U.SM)
     header.name = "MenuHeader"
     picker = U.dropdown(header,"Settings category" if _settings else "Island menu",_tabs == SETTINGS)
     picker.name = "SettingsCategory" if _settings else "MenuCategory"
@@ -264,15 +306,16 @@ func _build_header(column: VBoxContainer) -> void:
     picker.alignment = HORIZONTAL_ALIGNMENT_LEFT
     U.min_width(picker,U.ACTION)
     U.min_height(picker,U.ACTION)
-    picker.add_theme_font_override("font",U.heading_font())
+    U.bind_appearance(picker,^"theme_override_fonts/font",U.heading_font)
     for state in ["normal","hover","pressed","hover_pressed","disabled"]:
         picker.add_theme_stylebox_override(state,StyleBoxEmpty.new())
     for state in ["font_color","font_pressed_color","font_hover_pressed_color"]:
         U.font_color(picker,U.HEADING_INK,state)
     U.font_color(picker,U.INK,&"font_hover_color")
-    for key: String in _tabs: picker.add_item(_tabs[key][0])
-    # The popup finishes dispatching the input that chose the page before navigation replaces this picker.
-    picker.item_selected.connect(_pick_page,CONNECT_DEFERRED)
+    _fill_picker()
+    # Capture the route before a live theme update can reorder the list. The
+    # popup finishes dispatching the input before navigation replaces it.
+    picker.item_selected.connect(func(index: int): _pick_page.call_deferred(_tab_keys[index]))
     U.gap(header)
     var returning: bool = (_app.mode == "dock_settings" and (not _app.trail.is_empty() or _has_desktop_return())) or (
         _app.mode == "window_settings" and _app.args.has("return_window"))
@@ -283,9 +326,18 @@ func _build_header(column: VBoxContainer) -> void:
     header.child_order_changed.connect(_size_title)
 
 
-func _pick_page(index: int) -> void:
+func _fill_picker() -> void:
+    var title := picker.text
+    picker.clear()
+    for key: String in _tab_keys: picker.add_item(_tabs[key][0])
+    if _current:
+        picker.select(_tab_keys.find(_current))
+        picker.text = title
+
+
+func _pick_page(key: String) -> void:
     var restore_focus: bool = _settings and _app.mode != "settings" and picker.has_focus(true)
-    _navigate.call(_tabs.keys()[index])
+    _navigate.call(key)
     if restore_focus and _app.mode == "settings":
         _app.modules.options.restore_settings_focus()
 
@@ -329,12 +381,12 @@ func select(key: String, title := "") -> void:
     if not _tabs.has(key): key = _tabs.keys()[0]
     _current = key
     _tip.hide()
-    picker.select(_tabs.keys().find(key))
+    picker.select(_tab_keys.find(key))
     picker.text = title if title else _tabs[key][0]
     scroll.accessibility_name = picker.text
     for id: String in navigation:
         U.set_category(navigation[id],id == _current)
-        _slide(id)
+        if _navigation_mode == "rail": _slide(id)
     _size_title()
 
 
@@ -346,58 +398,221 @@ func _size_title() -> void:
     for action: Control in header.get_children():
         if action != picker and action.visible:
             width -= action.get_combined_minimum_size().x + header.get_theme_constant("separation")
-    var font_size := U.px(U.HEADING if size.x < U.px(U.LIMIT) * 2 else U.DISPLAY)
+    var font_size := U.px(U.HEADING if _plain or size.x < U.px(U.LIMIT) * 2 else U.DISPLAY)
     var text_size := U.heading_font().get_string_size(picker.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
     picker.add_theme_font_size_override("font_size",font_size)
     picker.custom_minimum_size.x = clampf(text_size.x + U.px(U.ICON) + U.px(U.LG),U.px(U.ACTION),maxf(width,U.px(U.ACTION)))
 
 
+func _refresh_layout() -> void:
+    var layout := U.Interface.layout("menu",_app.mode)
+    var order := U.Interface.ordered("settings" if _settings else "island",_tabs.keys())
+    if layout == _layout and order == _tab_keys:
+        _fit()
+        return
+    var focus := get_viewport().gui_get_focus_owner()
+    var focused_key: Variant = navigation.find_key(focus)
+    var keyboard_focus := is_instance_valid(focus) and focus.has_focus(true)
+    _layout = layout
+    if order != _tab_keys:
+        _tab_keys = order
+        _fill_picker()
+        for index in _tab_keys.size():
+            _navigation_parent.move_child(navigation[_tab_keys[index]],index)
+    _set_chrome(_layout.get("chrome", "stock") == "plain")
+    _arrange_navigation(_layout.get("navigation", "rail"))
+    _arrange_slots()
+    _fit()
+    _restore_navigation_focus(focused_key,keyboard_focus)
+
+
+func _set_chrome(plain: bool) -> void:
+    if plain == _plain: return
+    _plain = plain
+    if plain and not _plain_plate:
+        _plain_plate = U.plate(U.PAPER,U.R_GROUP,0,0,0,U.CARD_OUTLINE,U.RULE)
+    sheet.add_theme_stylebox_override("panel",_plain_plate if plain else _stock_plate)
+    _ribbon.visible = not plain
+    _puffin.visible = not plain
+
+
+func _arrange_navigation(mode: String) -> void:
+    if mode == _navigation_mode: return
+    _navigation_mode = mode
+    _tip.hide()
+    _tip_key = ""
+    _hover = ""
+    for tween: Tween in _motion.values():
+        if tween and tween.is_valid(): tween.kill()
+    _motion.clear()
+    var parent := rail
+    match mode:
+        "leading", "trailing":
+            if not _side:
+                _side = U.pad(_content,0,0)
+                _side.name = "MenuSidebar"
+                var surface := U.sheet(_side,U.WHITE,U.R_SMALL,0,0)
+                U.min_width(surface,U.BOOK_NAV_WIDTH)
+                var view := U.scroll(surface)
+                view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+                view.accessibility_name = picker.accessibility_name
+                var inset := U.pad(view,U.XXS,U.XS)
+                U.stretch(inset)
+                _side_buttons = U.col(inset,U.XXS)
+            _content.move_child(_side,0 if mode == "leading" else 1)
+            parent = _side_buttons
+        "top":
+            if not _top:
+                _top = U.pad(_column,0,0)
+                _top.name = "MenuTopNavigation"
+                _top_buttons = MenuLayout.flow(_top,U.SM)
+            parent = _top_buttons
+        "picker":
+            return
+    if parent == _navigation_parent: return
+    for button: Button in navigation.values():
+        _navigation_parent.remove_child(button)
+        button.queue_free()
+    navigation.clear()
+    _build_navigation(parent)
+
+
+func _arrange_slots() -> void:
+    # Lateral navigation shares the body's row. The first of those two slots
+    # places that row. The separate top navigation can move independently.
+    var slots := {"trail": _trail_pad, "header": _heading_pad, "body": _content, "footer": _footer_pad}
+    match _navigation_mode:
+        "leading", "trailing": slots.navigation = _content
+        "top": slots.navigation = _top
+    var order: Array = _layout.get("slots", [])
+    var placed: Array[Control] = []
+    for key: String in order + SLOTS:
+        var node: Control = slots.get(key)
+        if not node or node in placed: continue
+        if node.get_index() != placed.size(): _column.move_child(node,placed.size())
+        placed.append(node)
+
+
+func _restore_navigation_focus(key: Variant, keyboard_focus: bool) -> void:
+    if key == null: return
+    var target: Button = navigation.get(key)
+    if not target or not target.is_visible_in_tree(): target = picker
+    if target.is_visible_in_tree() and not target.has_focus(): target.grab_focus(not keyboard_focus)
+
+
+func _queue_navigation_fit() -> void:
+    if _navigation_mode in ["leading","trailing","top"]: _fit.call_deferred()
+
+
 func _fit() -> void:
     if _positioning or not is_inside_tree(): return
     _positioning = true
+    var focus := get_viewport().gui_get_focus_owner()
+    var focused_key: Variant = navigation.find_key(focus) if _layout else null
+    var keyboard_focus := is_instance_valid(focus) and focus.has_focus(true)
     var area: Vector2 = _app.ui.overlay.size
-    var target := preferred_size if preferred_size != Vector2.ZERO else Vector2(U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
+    var width_token: StringName = _layout.get("width",U.BOOK_WIDTH)
+    var target := preferred_size if preferred_size != Vector2.ZERO else Vector2(U.px(width_token),U.px(U.BOOK_HEIGHT))
     var gutter := float(U.px(U.LG))
-    var top := float(U.px(U.GUTTER))
+    var top := float(U.px(U.LG if _plain else U.GUTTER))
     var side := clampf(area.x * .055,U.px(U.GUTTER) + U.px(U.XL),U.px(U.TILE_MD))
     var max_height := maxf(area.y - top - gutter,0.)
     var count := navigation.size()
     var minimum_tab_height := U.px(U.TOOL)
     for button: Button in navigation.values():
         minimum_tab_height = maxi(minimum_tab_height,ceili(button.get_combined_minimum_size().y))
-    rail.visible = area.x >= target.x + side + gutter and minf(max_height,target.y) >= (minimum_tab_height + U.px(U.SELECT))*count+gutter*2
+    rail.visible = _navigation_mode == "rail" and area.x >= target.x + side + gutter and \
+        minf(max_height,target.y) >= (minimum_tab_height + U.px(U.SELECT))*count+gutter*2
     if not rail.visible: side = gutter
-    var max_width := maxf(area.x - side - gutter,0.)
+    var anchor: String = _layout.get("anchor", "left")
+    var max_width := maxf(area.x - side - (side if anchor == "center" else gutter),0.)
     var width := minf(target.x,max_width)
     if _expanded_width:
         var wider := maxf(target.x,U.px(_expanded_width))
         width = lerpf(width,minf(wider,max_width),_expansion)
     size = Vector2(width,minf(target.y,max_height))
-    position = Vector2(side,maxf(top,(area.y-size.y)*.5-U.px(U.GAP)))
+    var x := side
+    match anchor:
+        "center": x = (area.x-size.x)*.5
+        "right": x = maxf(area.x-size.x-gutter,0.)
+    var y := maxf(top,(area.y-size.y)*.5-(0 if _plain else U.px(U.GAP)))
+    match String(_layout.get("align", "")):
+        "top": y = top
+        "center": y = maxf(top,(area.y-size.y)*.5)
+        "bottom": y = maxf(top,area.y-size.y-gutter)
+    position = Vector2(x,y)
     var compact := size.x < U.px(U.LIMIT)*2. or size.y < U.px(U.TILE_XL)*3.
-    _side_inset = U.px(U.LG if compact else U.SECTION) + U.px(U.SNUG) - U.px(U.SELECT)
+    _side_inset = U.px(U.LG) if _plain else U.px(U.LG if compact else U.SECTION) + U.px(U.SNUG) - U.px(U.SELECT)
+    _set_side_insets(_trail_pad)
     _set_side_insets(_heading_pad)
     _set_side_insets(_body_pad,U.scroll_thickness())
     if _footer_pad: _set_side_insets(_footer_pad)
-    _menu_pad.add_theme_constant_override("margin_top",U.px(U.XXL))
-    _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact else U.XXL))
+    _menu_pad.add_theme_constant_override("margin_top",U.px(U.LG if _plain else U.XXL))
+    _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact or _plain else U.XXL))
+    if _navigation_mode == "rail": _fit_rail(gutter)
+    if not rail.visible: _tip.hide()
+    _size_title()
+    if not _plain: _size_perch()
+    _fit_labeled_navigation()
+    _positioning = false
+    _restore_navigation_focus(focused_key,keyboard_focus)
+
+
+func _fit_rail(gutter: float) -> void:
     rail.position = Vector2(-U.px(U.HERO),gutter)
     rail.size = Vector2(U.px(U.HERO),maxf(size.y-gutter*2,0.))
-    var step := (rail.size.y + U.px(U.SELECT))/count
+    var step := (rail.size.y + U.px(U.SELECT))/navigation.size()
     var i := 0
-    for key: String in navigation:
+    for key: String in _tab_keys:
         var button: Button = navigation[key]
         button.size = Vector2(U.px(U.ROW_MD),floorf(step*(i+1))-floorf(step*i)-U.px(U.SELECT))
         button.position.y = floorf(i*step)
         _slide(key,false)
         i += 1
-    if not rail.visible: _tip.hide()
-    _size_title()
-    _size_perch()
-    _positioning = false
+
+
+func _fit_labeled_navigation() -> void:
+    if not _side and not _top: return
+    var inner_width := size.x - (U.px(U.SELECT) + _side_inset)*2
+    var available_height := size.y - _menu_pad.get_theme_constant("margin_top") - \
+        _menu_pad.get_theme_constant("margin_bottom") - _heading_pad.get_combined_minimum_size().y - U.px(U.SM)
+    for slot in [_trail_pad,_footer_pad]:
+        if slot and slot.visible: available_height -= slot.get_combined_minimum_size().y + U.px(U.SM)
+    if _side:
+        var leading := _navigation_mode == "leading"
+        _side.visible = (leading or _navigation_mode == "trailing") and \
+            inner_width >= U.px(U.BOOK_NAV_WIDTH) + U.px(U.LIMIT) + U.px(U.MD) and \
+            available_height >= U.px(U.ROW_MD) + U.px(U.TOOL)
+        _side.add_theme_constant_override("margin_left",_side_inset if leading else 0)
+        _side.add_theme_constant_override("margin_right",0 if leading else _side_inset)
+        if _side.visible:
+            _body_pad.add_theme_constant_override("margin_left" if leading else "margin_right",0)
+    if _top:
+        _set_side_insets(_top)
+        _top.visible = _navigation_mode == "top" and inner_width >= U.px(U.LIMIT) + U.px(U.PICKER) and \
+            available_height >= _top_height(inner_width) + U.px(U.SM) + U.px(U.ROW_MD)
+
+
+func _top_height(width: float) -> float:
+    # Reserve the wrapped rows before showing them so a short window always
+    # leaves room to reach the page, with the same destinations in the picker.
+    var gap := float(U.px(U.SM))
+    var height := 0.
+    var row_width := 0.
+    var row_height := 0.
+    for key: String in _tab_keys:
+        var minimum: Vector2 = navigation[key].get_combined_minimum_size()
+        if row_width and row_width + gap + minimum.x > width:
+            height += row_height + gap
+            row_width = 0.
+            row_height = 0.
+        row_width += (gap if row_width else 0.) + minimum.x
+        row_height = maxf(row_height,minimum.y)
+    return height + row_height
 
 
 func _enter(key: String, focus := false) -> void:
+    if _navigation_mode != "rail": return
     if not focus: _hover = key
     if focus and _hover: return
     var button: Button = navigation[key]
@@ -410,6 +625,7 @@ func _enter(key: String, focus := false) -> void:
 
 
 func _leave(key: String, focus := false) -> void:
+    if _navigation_mode != "rail": return
     if not focus and _hover == key: _hover = ""
     if _tip_key == key and not _hover:
         _tip_key = ""
