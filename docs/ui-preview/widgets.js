@@ -8,17 +8,6 @@ const printerSample={
     {material:'PLA+',colors:['#2B9686']},{material:'PLA',colors:['#EE5A64','#F5B453']}
   ]
 }
-const {image:spoolPhoto,crop:spoolPhotoCrop,size:spoolPhotoSize}=gameData.printerSpoolPhoto
-const spoolPhotoDefs=document.createElementNS('http://www.w3.org/2000/svg','svg')
-spoolPhotoDefs.setAttribute('aria-hidden','true')
-spoolPhotoDefs.classList.add('printer-photo-defs')
-spoolPhotoDefs.innerHTML=`<defs>
-  <image id="printer-spool-source" href="${spoolPhoto}" width="${spoolPhotoSize[0]}" height="${spoolPhotoSize[1]}"/>
-  <mask id="printer-spool-face-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-    <circle cx="50" cy="50" r="40" fill="white"/><circle cx="50.6" cy="49.08" r="12.44" fill="black"/>
-  </mask>
-</defs>`
-document.body.append(spoolPhotoDefs)
 function printerReel(spool,index,position){
   const active=index===printerSample.active, {colors}=spool
   const flange='var(--printer-spool-flange)', hub='var(--printer-widget-chamber)', rim='var(--printer-spool-rim)'
@@ -38,19 +27,6 @@ function printerReel(spool,index,position){
     </g>
   </svg>`
 }
-function printerSpoolFace({colors},active){
-  const segment=100/colors.length
-  return `<svg class="printer-spool${active?' is-feeding':''}" viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" r="49" fill="none" stroke="var(--printer-spool-rim)" stroke-opacity=".55" stroke-width="2"/>
-    ${colors.map((color,index)=>`<circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="10"
-      pathLength="100" stroke-dasharray="${segment} 100" stroke-dashoffset="${-index*segment}" transform="rotate(-90 50 50)"/>`).join('')}
-    <g class="printer-face-turn" mask="url(#printer-spool-face-mask)">
-      <svg class="printer-face-photo" x="10" y="10" width="80" height="80" viewBox="${spoolPhotoCrop.join(' ')}" preserveAspectRatio="none" overflow="hidden">
-        <use href="#printer-spool-source"/>
-      </svg>
-    </g>
-  </svg>`
-}
 function printerArt(){
   const mounts=[[48,220],[58,324],[276,198],[278,300]]
   const reel=i=>{
@@ -65,13 +41,15 @@ function printerArt(){
     <circle cx="216" cy="253" r="4" fill="var(--printer-accent)"/></svg>`
 }
 function printerMarkup(printer){
-  const {state,progress,detail,active,spools}=printerSample
+  const {state,file,progress,detail}=printerSample
   return `${printerArt()}<span class="printer-body">
     <span class="machine-header"><span class="machine-name" data-name="${esc(printer.label)}">${esc(printer.label)}</span></span>
-    <span class="printer-reading"><span class="machine-state">${state}</span><span class="printer-percent">${progress}%</span></span>
-    <span class="printer-track" aria-hidden="true"><span style="width:${progress}%"></span></span>
-    <span class="printer-spools" aria-hidden="true">${spools.map((spool,i)=>`<span ${i===active?'data-active':''}>${printerSpoolFace(spool,i===active)}</span>`).join('')}</span>
-    <small class="machine-extra">${detail}</small></span>`
+    <span class="printer-summary">
+      <span class="printer-job">${esc(file.replace(/\.[^.]+$/,''))}</span>
+      <span class="printer-reading"><span class="machine-state">${state}</span><span class="printer-percent">${progress}%</span></span>
+      <span class="printer-track" aria-hidden="true"><span style="width:${progress}%"></span></span>
+      <small class="machine-extra">${detail}</small>
+    </span></span>`
 }
 function printerReadout(printer){
   const {state,file,progress,detail,active,spools}=printerSample
@@ -265,7 +243,7 @@ function fitPrinterWidget(printer,width,compact){
   const illustratedWidth=paintMetric('WIDGET_ILLUSTRATED_WIDTH'), tool=paintMetric('TOOL')
   printer.toggleAttribute('data-illustrated',!compact&&width>=illustratedWidth)
   printer.toggleAttribute('data-wide',!compact&&width>=illustratedWidth+tool)
-  printer.toggleAttribute('data-camera',!compact&&width>=paintMetric('PICKER')+tool)
+  printer.toggleAttribute('data-camera',width>=paintMetric('NORMAL'))
   const name=printer.querySelector('.machine-name')
   name.textContent=name.dataset.name
   if(name.clientWidth&&name.scrollWidth>name.clientWidth&&name.dataset.name.toLowerCase()==='snapmaker u1')name.textContent='U1'

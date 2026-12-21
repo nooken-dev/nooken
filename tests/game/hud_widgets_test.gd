@@ -153,16 +153,16 @@ func _sizes() -> void:
         var extra: Control = widgets.find_child("PrinterWidgetDetail",true,false)
         var camera: Control = widgets.find_child("PrinterWidgetCamera",true,false)
         var art: Control = widgets.find_child("PrinterDiagram",true,false)
-        var slots: Control = widgets.find_child("PrinterWidgetSlots",true,false)
+        var job: Control = widgets.find_child("PrinterWidgetJob",true,false)
         var meter: ProgressBar = widgets.find_child("PrinterWidgetProgressBar",true,false)
         var printer: Button = widgets._cards.printer
-        check(extra.is_visible_in_tree() == (width == 544) and camera.is_visible_in_tree() == (width >= 280)
+        check(extra.is_visible_in_tree() == (width == 544) and camera.is_visible_in_tree()
             and art.is_visible_in_tree() == (width >= 360),
-            "Printer reveals details as more width becomes available")
-        check(slots.is_visible_in_tree() and meter.is_visible_in_tree()
-            and printer.get_global_rect().encloses(slots.get_global_rect())
+            "The camera stays available as the printer illustration and details adapt")
+        check(job.is_visible_in_tree() and meter.is_visible_in_tree()
+            and printer.get_global_rect().encloses(job.get_global_rect())
             and printer.get_global_rect().encloses(meter.get_global_rect()),
-            "All filament colors and the progress bar fit at width %d" % width)
+            "The job name and progress bar fit at width %d" % width)
     widgets.set_width(360)
     await settle()
 

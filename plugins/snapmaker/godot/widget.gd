@@ -12,21 +12,21 @@ const PRINTING := &"plugins.puffin.snapmaker.widget_progress"
 const PAUSED := &"plugins.puffin.snapmaker.widget_paused"
 const TROUBLE := &"plugins.puffin.snapmaker.widget_error"
 const TRACK := &"plugins.puffin.snapmaker.widget_track"
-const ILLUSTRATION_WIDTH := .40
+const ILLUSTRATION_WIDTH := .36
 
 var _app
 var _status: Status
 var _card: Button
 var _body: VBoxContainer
+var _summary: VBoxContainer
 var _diagram := Diagram.new()
-var _slots := Diagram.new()
 var _title: Label
+var _job_name: Label
 var _printer_name := ""
 var _state: Label
 var _extra: Label
 var _progress: Label
 var _meter: ProgressBar
-var _meter_space := Control.new()
 var _progress_paint: StringName
 var _camera: Button
 var _snapshot: Reading
@@ -40,7 +40,7 @@ func attach(app, status: Status) -> Button:
     _status = status
     _card = app.ui.widgets.create_card("printer", "Printer", _open, _height_for)
     _card.name = "PrinterWidget"
-    U.style_button(_card, SURFACE, INK, U.R_GROUP, 0, EDGE)
+    U.style_button(_card, SURFACE, INK, U.R_CARD, 0, EDGE)
     _card.add_child(self)
     mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     U.fill(self)
@@ -54,20 +54,18 @@ func attach(app, status: Status) -> Button:
     _body = U.col(self, U.SNUG)
     U.fill(_body)
     _build_header()
-    var status_row := U.row(_body, U.SM)
-    _state = U.trim(U.txt(status_row, "", U.LEAD, MUTED, U.HEAVY))
+    _summary = U.col(_body, U.SNUG, BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(_summary, true)
+    _job_name = U.trim(U.txt(_summary, "", U.BODY, INK, U.STRONG))
+    _job_name.name = "PrinterWidgetJob"
+    var status_row := U.row(_summary, U.SM)
+    _state = U.trim(U.txt(status_row, "", U.SMALL, MUTED, U.HEAVY))
     _state.name = "PrinterWidgetState"
     _progress = U.txt(status_row, "", U.LEAD, INK, U.HEAVY, HORIZONTAL_ALIGNMENT_RIGHT)
     _progress.name = "PrinterWidgetProgress"
-    _body.add_child(_meter_space)
-    _meter = U.progress_bar(_meter_space, U.SNUG, 1., 0., TRACK, PRINTING)
+    _meter = U.progress_bar(_summary, U.SNUG, 1., 0., TRACK, PRINTING)
     _meter.name = "PrinterWidgetProgressBar"
-    U.fill(_meter)
-
-    _slots.name = "PrinterWidgetSlots"
-    _slots.rack = true
-    _body.add_child(_slots)
-    _extra = U.trim(U.txt(_body, "", U.CAPTION, MUTED))
+    _extra = U.trim(U.txt(_summary, "", U.CAPTION, MUTED))
     _extra.name = "PrinterWidgetDetail"
 
     _app.ui.widgets.presentation_changed.connect(_adapt)
@@ -96,7 +94,6 @@ func _build_header() -> void:
 func _motion() -> void:
     var reduced: bool = U.Config.preferred(_app.db.settings, "preferences.display", "reduced_motion", false)
     _diagram.set_motion(reduced)
-    _slots.set_motion(reduced)
     if reduced and _snapshot:
         U.progress_to(_meter, _snapshot.progress, 0.)
 
@@ -126,6 +123,8 @@ func _refresh() -> void:
     var s := _snapshot
     _printer_name = chosen.name
     _camera.accessibility_name = "View camera on " + chosen.name
+    _camera.tooltip_text = _camera.accessibility_name
+    _job_name.text = s.filename.get_file().get_basename() if s.has_job() else ""
     _state.text = s.status(_status.poll.jobs.has(_uid))
     var progress_visible := s.has_job() and s.has_progress
     var animate := previous_id == _uid and _meter.is_visible_in_tree() and progress_visible
@@ -150,10 +149,12 @@ func _refresh() -> void:
 
 
 func _detail(s: Reading) -> String:
-    if s.has_job() and s.layer_caption(): return s.layer_caption()
+    if s.has_job():
+        if s.layer_caption(): return s.layer_caption()
+        if s.elapsed: return s.elapsed + " elapsed"
     var bed := Reading.number(s.bed.get("temperature"), INF)
     if is_finite(bed): return "Bed %d °C" % roundi(bed)
-    return s.filename if s.has_job() else ""
+    return ""
 
 
 func _layout(width: int, compact: bool) -> Dictionary:
@@ -162,27 +163,28 @@ func _layout(width: int, compact: bool) -> Dictionary:
     return {
         "illustrated": illustrated,
         "wide": wide,
-        "camera": not compact and width >= U.px(U.PICKER) + U.px(U.TOOL),
+        "camera": width >= U.px(U.NORMAL),
         "pad": U.SM if compact else U.MD,
         "gap": U.XS if compact else U.SNUG,
         "crown": U.px(U.SECTION) if illustrated else 0,
-        "title": U.SMALL if wide else U.CAPTION,
-        "status": U.SMALL if compact else (U.HEADING if wide else U.LEAD),
-        "spools": U.ICON if compact else (U.ICON_HERO if wide else U.ICON_FEATURE),
+        "title": U.CAPTION,
+        "job": U.LEAD if illustrated else U.SMALL,
+        "status": U.CAPTION if compact else U.SMALL,
+        "percentage": U.SMALL if compact else (U.HEADING if wide else U.LEAD),
         "track": U.XS if compact else U.SNUG,
-        "height": U.HERO if compact else (U.TILE_XL if wide else (U.TILE_LG if illustrated else U.WIDGET_HEIGHT)),
+        "height": U.HERO if compact else (U.TILE_LG if illustrated else U.WIDGET_HEIGHT),
     }
 
 
 func _height_for(width: int, compact: bool) -> int:
     var layout := _layout(width, compact)
     var gap := U.px(layout.gap)
-    var height := ceili(U.font(U.HEAVY).get_height(U.px(layout.status)))
-    height += U.px(layout.spools) + U.px(layout.track) + 2 * gap
+    var heading := ceili(U.font(U.STRONG).get_height(U.px(layout.title)))
+    if layout.camera: heading = maxi(heading, U.px(U.DENSE))
+    var height := heading + ceili(U.font(U.HEAVY).get_height(U.px(layout.percentage)))
+    height += U.px(layout.track) + 2 * gap
     if not compact:
-        var heading := ceili(U.font(U.STRONG).get_height(U.px(layout.title)))
-        if layout.camera: heading = maxi(heading, U.px(U.DENSE))
-        height += heading + gap
+        height += ceili(U.font(U.STRONG).get_height(U.px(layout.job))) + gap
     if layout.wide:
         height += ceili(U.font(U.STRONG).get_height(U.px(U.CAPTION))) + gap
     return layout.crown + maxi(U.px(layout.height), height + 2 * U.px(layout.pad))
@@ -193,14 +195,15 @@ func _adapt() -> void:
     var layout := _layout(widgets.actual_width, widgets.compact)
     if _themed != widgets.game_style:
         _themed = widgets.game_style
-        U.style_button(_card, U.FACE if _themed else SURFACE, U.INK if _themed else INK, U.R_GROUP,
+        U.style_button(_card, U.FACE if _themed else SURFACE, U.INK if _themed else INK, U.R_CARD,
             0, U.CONTROL_OUTLINE if _themed else EDGE)
         U.font_color(_title, U.INK if _themed else INK)
+        U.font_color(_job_name, U.INK if _themed else INK)
         U.font_color(_progress, U.INK if _themed else INK)
         U.font_color(_extra, U.SOFT if _themed else MUTED)
         _meter.add_theme_stylebox_override("background", U.plate(&"slider_track" if _themed else TRACK, U.R_TRACK))
     _camera.visible = layout.camera
-    _title.get_parent().visible = not widgets.compact
+    _job_name.visible = not widgets.compact and not _job_name.text.is_empty()
     _extra.visible = layout.wide and not _extra.text.is_empty()
     _diagram.visible = layout.illustrated
     _body.anchor_left = ILLUSTRATION_WIDTH if layout.illustrated else 0.
@@ -209,11 +212,11 @@ func _adapt() -> void:
     _body.offset_top = layout.crown + inset
     _body.offset_bottom = -inset
     U.separation(_body, layout.gap)
+    U.separation(_summary, layout.gap)
     U.type_size(_title, layout.title)
-    U.type_size(_state, layout.status)
-    U.type_size(_progress, layout.status)
-    U.min_height(_slots, layout.spools)
-    U.min_height(_meter_space, layout.track)
+    U.type_size(_job_name, layout.job)
+    U.type_size(_state, layout.status if _job_name.visible or _progress.visible else layout.percentage)
+    U.type_size(_progress, layout.percentage)
     U.min_height(_meter, layout.track)
     _fit_title()
     for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
@@ -225,7 +228,6 @@ func _adapt() -> void:
         if _progress_paint != ink:
             _progress_paint = ink
             U.bind_color(_meter.get_theme_stylebox("fill"), ^"bg_color", ink, "text")
-        _slots.show_reading(_snapshot, ink)
         _diagram.show_reading(_snapshot, ink)
 
 

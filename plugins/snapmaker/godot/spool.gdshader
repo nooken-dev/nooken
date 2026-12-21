@@ -8,9 +8,6 @@ uniform vec4 hub : source_color;
 uniform vec4 rim : source_color;
 uniform vec4 accent : source_color;
 uniform bool empty = false;
-uniform bool front_facing = false;
-uniform sampler2D spool_photo : source_color, filter_linear_mipmap;
-uniform vec4 photo_crop;
 uniform float angle = 0.;
 const float tilt = .44;
 const float depth = .37;
@@ -29,27 +26,8 @@ vec3 winding(float fraction) {
     return filament[clamp(int(fraction * float(bands)), 0, bands - 1)].rgb;
 }
 
-vec4 photographed_reel(vec2 uv) {
-    vec2 p = uv * 2. - 1.;
-    float radius = length(p);
-    if (empty) {
-        return vec4(rim.rgb, .7 * inside(abs(radius - .88) - .05));
-    }
-    vec3 edge = mix(flange.rgb, rim.rgb, .55);
-    vec3 color = mix(edge, winding(fract(atan(p.x + .00001, -p.y) / TAU)), inside(radius - .96));
-    // The color stays attached to the holder, while the photographed face turns.
-    float c = cos(angle);
-    float s = sin(angle);
-    vec2 face = vec2(c * p.x + s * p.y, -s * p.x + c * p.y) / .8;
-    vec2 sample_uv = photo_crop.xy + photo_crop.zw * (face * .5 + .5);
-    color = mix(color, texture(spool_photo, sample_uv).rgb, inside(radius - .8));
-    // Remove the mounting hub printed with the source photo's holder number.
-    float hole = length(face - vec2(.015, -.023));
-    return vec4(color, inside(radius - 1.) * (1. - inside(hole - .311)));
-}
-
-vec4 mounted_reel(vec2 uv) {
-    vec2 p = uv * vec2(1.6, 2.4) - vec2(.6, 1.2);
+void fragment() {
+    vec2 p = UV * vec2(1.6, 2.4) - vec2(.6, 1.2);
     p.y += p.x * .13;
     float back = length(disk(p - vec2(depth, 0.)));
     vec3 color = mix(hub.rgb, flange.rgb, inside(back - .94));
@@ -81,9 +59,5 @@ vec4 mounted_reel(vec2 uv) {
     face = mix(face, rim.rgb, inside(length(q - .63 * vec2(cos(angle), sin(angle))) - .105));
     face = mix(face, accent.rgb, inside(abs(r - .945) - .055));
     color = mix(color, face, inside(r - 1.));
-    return vec4(color, max(sleeve, max(inside(back - .97), inside(r - 1.))));
-}
-
-void fragment() {
-    COLOR *= front_facing ? photographed_reel(UV) : mounted_reel(UV);
+    COLOR *= vec4(color, max(sleeve, max(inside(back - .97), inside(r - 1.))));
 }

@@ -24,24 +24,23 @@
   --printer-accent:var(--printer-widget-progress);--printer-ink:var(--printer-widget-ink);
   --printer-muted:var(--printer-widget-muted);--printer-track:var(--printer-widget-track);
   --printer-pad:var(--printer-inset);--printer-gap:var(--printer-row-gap);
-  --printer-crown:0px;--printer-leading:var(--printer-pad);
-  --printer-height:var(--printer-min-height);--printer-reel-height:var(--printer-spool-size);
-  --printer-track-size:var(--printer-track-height);--printer-state-size:var(--printer-status-size);
-  --printer-name-size:var(--device-caption);
+  --printer-crown:0px;--printer-leading:var(--printer-pad);--printer-art-width:36cqw;
+  --printer-height:var(--printer-min-height);--printer-job-size:var(--device-small);
+  --printer-track-size:var(--printer-track-height);--printer-state-size:var(--device-small);
+  --printer-value-size:var(--printer-lead);
   flex-shrink:0;margin-top:var(--printer-crown);
 }
 .w-printer_camera[data-illustrated] {
-  --printer-crown:var(--printer-art-rise);--printer-leading:calc(40cqw + var(--printer-compact-inset));
-  --printer-height:var(--printer-illustrated-height);
+  --printer-crown:var(--printer-art-rise);--printer-leading:calc(var(--printer-art-width) + var(--printer-compact-inset));
+  --printer-height:var(--printer-illustrated-height);--printer-job-size:var(--printer-lead);
 }
 .w-printer_camera[data-wide] {
-  --printer-height:var(--printer-wide-height);--printer-reel-height:var(--printer-wide-spool);
-  --printer-state-size:var(--device-heading);--printer-name-size:var(--device-small);
+  --printer-value-size:var(--device-heading);
 }
 .widget-compact .w-printer_camera {
   --printer-pad:var(--printer-compact-inset);--printer-gap:var(--printer-compact-gap);
-  --printer-height:var(--printer-compact-height);--printer-reel-height:var(--printer-compact-spool);
-  --printer-track-size:var(--printer-compact-track);--printer-state-size:var(--device-small);
+  --printer-height:var(--printer-compact-height);--printer-value-size:var(--device-small);
+  --printer-track-size:var(--printer-compact-track);--printer-state-size:var(--device-caption);
 }
 .w-printer_camera .widget-face {
   background:var(--printer-widget-surface);color:var(--printer-ink);
@@ -52,41 +51,33 @@
 .u1-art {
   display:none;position:absolute;pointer-events:none;left:var(--printer-compact-gap);
   top:calc(-1 * var(--printer-crown));height:calc(100% + var(--printer-crown));
-  width:calc(40cqw - var(--printer-compact-gap) - var(--printer-spool-mark));
+  width:calc(var(--printer-art-width) - var(--printer-compact-gap) - var(--printer-art-edge));
 }
 .w-printer_camera[data-illustrated] .u1-art{display:block}
-.printer-body{display:grid;gap:var(--printer-gap);min-width:0;flex:1}
+.printer-body,.printer-summary{display:flex;flex-direction:column;gap:var(--printer-gap);min-width:0;flex:1}
+.printer-body{align-self:stretch}
+.printer-summary{justify-content:center}
 .machine-header{display:flex;align-items:center;min-width:0}
 .w-printer_camera[data-camera] .machine-header {
   min-height:var(--printer-tool-size);padding-right:calc(var(--printer-tool-size) + var(--printer-compact-gap));
 }
-.machine-name,.machine-state,.machine-extra{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.machine-name{font-size:var(--printer-name-size)}
+.machine-name,.machine-state,.machine-extra,.printer-job{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.machine-name{font-size:var(--device-caption)}
+.printer-job{font-size:var(--printer-job-size)}
 .printer-reading {
-  display:flex;justify-content:space-between;gap:var(--printer-compact-inset);
+  display:flex;justify-content:space-between;align-items:baseline;gap:var(--printer-compact-inset);
   font-size:var(--printer-state-size);font-weight:var(--button-weight);
 }
 .machine-state{color:var(--printer-accent)}
-.printer-percent{font-variant-numeric:tabular-nums}
+.printer-percent{font-size:var(--printer-value-size);font-variant-numeric:tabular-nums}
 .printer-track,.printer-track>span{display:block;height:var(--printer-track-size);border-radius:var(--meter-corner)}
 .printer-track{background:var(--printer-track);overflow:hidden}
-.printer-track>span,.printer-spools>[data-active]:after{background:var(--printer-accent)}
-.printer-spools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:var(--printer-reel-height)}
-.printer-spools>span{display:grid;min-width:0;place-items:center;position:relative}
-.printer-spools .printer-spool {
-  width:calc(100% - var(--printer-compact-gap));height:calc(var(--printer-reel-height) - var(--printer-compact-gap));
-}
-.printer-photo-defs{position:absolute;width:0;height:0;pointer-events:none}
-.printer-face-turn{transform-box:view-box;transform-origin:center}
-.printer-spools>[data-active]:after {
-  content:"";position:absolute;bottom:0;height:var(--printer-spool-mark);
-  width:min(100%,var(--device-icon-small));border-radius:var(--meter-corner);
-}
+.printer-track>span{background:var(--printer-accent)}
 .machine-extra {
   display:none;font-size:var(--device-caption);color:var(--printer-muted);
 }
 .w-printer_camera[data-wide] .machine-extra{display:block}
-.widget-compact .machine-header{display:none}
+.widget-compact .printer-job{display:none}
 .printer-video {
   display:none;place-items:center;width:var(--printer-tool-size);height:var(--printer-tool-size);min-height:0;
   padding:0;color:var(--ink);
@@ -96,7 +87,7 @@
 .w-printer_camera[data-camera] .printer-video{display:grid}
 .clock-details{display:none}
 @media(prefers-reduced-motion:no-preference) {
-  body:not(.reduce) .is-feeding :is(.printer-winding,.printer-face-turn){animation:printer-reel-turn calc(3s * var(--widget-motion-scale,1)) linear infinite}
+  body:not(.reduce) .is-feeding .printer-winding{animation:printer-reel-turn calc(3s * var(--widget-motion-scale,1)) linear infinite}
 }
 @keyframes printer-reel-turn{to{transform:rotate(1turn)}}
 .w-watch {

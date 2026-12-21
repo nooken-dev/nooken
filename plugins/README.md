@@ -24,5 +24,3 @@ PUFFIN_PLUGIN_SOURCE="$HOME/puffin-plugins" PUFFIN_EXTERNAL_PLUGINS=christmas ba
 ```
 
 The build stages selected scripts and assets in the Godot project. Local Linux development and Windows `Setup.cmd --dev` include available extensions by default. Packaged Windows and macOS builds take the same selection variables. The [plugin guide](../docs/Plugins.md) covers the in-game ZIP format and permission review.
-
-The printer widget crops the face of a real SnapSpeed spool and draws a rim for the filament colors reported by the printer. [Snapmaker’s U1 support photograph](https://wiki.snapmaker.com/u1/u1_spool3%264-with-holders_remove.jpg)

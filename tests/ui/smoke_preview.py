@@ -529,16 +529,15 @@ frame.onload = () => {
       const toggle = get('.widget-collapse'), restore = get('.widget-restore')
       const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
       const printer = get('.w-printer_camera')
-      check(printer.querySelectorAll('.printer-spools .printer-face-photo use[href="#printer-spool-source"]').length === 4 &&
-            printer.querySelector('.printer-track').offsetWidth > 0 &&
+      check(printer.querySelector('.printer-track').offsetWidth > 0 &&
             printer.querySelector('.printer-percent').textContent === '68%',
-            'The printer keeps all four spools and progress visible at '+width)
+            'The printer keeps print progress visible at '+width)
       if (width === 1920) {
         keydown(edge,'Home')
         check(!printer.querySelector('.u1-art').getBoundingClientRect().width &&
-              !printer.querySelector('.printer-video').offsetWidth &&
-              printer.querySelector('.printer-spools [data-active]').offsetWidth > 0,
-              'Minimum widget width gives the active filament spool room')
+              printer.querySelector('.printer-video').offsetWidth > 0 &&
+              printer.querySelector('.printer-job').textContent === 'Toadstool cottage',
+              'Minimum widget width keeps the current job and camera in reach')
         keydown(edge,'End')
         check(printer.querySelector('.u1-art').getBoundingClientRect().width > 0 &&
               printer.querySelector('.machine-extra').offsetWidth > 0 &&
