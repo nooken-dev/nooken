@@ -2,6 +2,7 @@ extends Node
 ## Bridge the exact live scene to browser-side capture without supplying UI.
 
 const Sample := preload("res://offline_sample.gd")
+const Platform := preload("res://desktop/platform.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const PipSample := preload("res://ui/pip_sample.gd")
 const AddonSample := preload("res://offline_fixtures/sample_addons.gd")
@@ -20,6 +21,7 @@ var _game: Node
 var _addons: AddonSample
 var _printer := PrinterSample.new()
 var _table_clipboard := ""
+var _trial_notice := ""
 var _options: Dictionary
 var _preferences: Dictionary
 var _notices: Array[Dictionary]
@@ -77,9 +79,14 @@ func _entered(child: Node) -> void:
 
 func _started(game: Node) -> void:
     _game = game
-    _pip.setup(game)
     game.modules.table.read_clipboard = _read_table_clipboard
     game.modules.table.write_clipboard = _write_table_clipboard
+    if Platform.trial():
+        game.screen_change.connect(_route_changed)
+        game.ui.notice_posted.connect(_publish_trial_notice)
+        _publish.call_deferred()
+        return
+    _pip.setup(game)
     game.modules.options.connections.request = _connections.request
     _home.setup(game)
     if not _options.get("capture", false): _home.reset(true)
@@ -112,6 +119,12 @@ func _read_table_clipboard() -> String:
 
 func _write_table_clipboard(text: String) -> void:
     _table_clipboard = text
+
+
+func _publish_trial_notice(words: String, _icon: String) -> void:
+    if words != Platform.TRIAL_LINUX_NOTICE: return
+    _trial_notice = words
+    _publish.call_deferred()
 
 
 func _route_changed(_old: String, _current: String) -> void:
@@ -315,6 +328,9 @@ func _state() -> Dictionary:
         "renderer":RenderingServer.get_current_rendering_method(), "viewport":[window.size.x,window.size.y],
         "appearance":Paint.theme_mode(_game.db.settings), "route":_game.mode, "mode":_game.mode,
         "platform":_options.get("platform", "portable")}
+    if Platform.trial():
+        result.trial_notice = _trial_notice
+        return result
     if not _options.get("capture", false): return result
     result.sample_fps = _game.world_rendering.sample_fps
     var routes: Array = _game.pages.keys()

@@ -11,6 +11,9 @@ const LaunchScreen := preload("res://ui/launch_screen.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Config := preload("res://config/game_config.gd")
 const MenuBook := preload("res://ui/menu_book.gd")
+const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window",
+    "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3",
+    "claude", "claude_chats", "pip_chat", "codex", "chats"]
 var game_config: Config
 var db=preload("res://runtime/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
@@ -79,7 +82,7 @@ func _ready():
     Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
     get_tree().auto_accept_quit=false
     var win=get_window()
-    win.title="GameOS   ·   Puffin Bay"
+    win.title="Puffin Bay Trial" if Platform.trial() else "GameOS   ·   Puffin Bay"
     win.min_size=windows.configured_minimum()
     if not startup and DisplayServer.get_name()!="headless":
         startup = LaunchScreen.new()
@@ -524,11 +527,17 @@ func set_visor(equipped:bool,save_now:=true) -> bool:
 
 func open_desktop():
     if not initialized or busy:return
+    if not allow_host_apps():return
     var space = monitors.workspace
     var owner: String = space.launch_owner() if space else ""
     if mode:close_all()
     if space: space.pick(owner)
     else: monitors.open_desktop()
+
+func allow_host_apps() -> bool:
+    if not Platform.trial(): return true
+    toast(Platform.TRIAL_LINUX_NOTICE,"computer")
+    return false
 
 func _input(event:InputEvent):
     if not event is InputEventMouseMotion or not event.relative.is_zero_approx():
@@ -869,6 +878,7 @@ func _unhandled_input(event:InputEvent):
 
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
+    if page in HOST_APP_PAGES and not allow_host_apps():return
     if ui.teaching() and not mode:
         if page=="build" and ui.tutorial.step in [ui.Tutorial.Step.BUILD,ui.Tutorial.Step.PARCEL]:
             var practice: bool = ui.tutorial.step==ui.Tutorial.Step.PARCEL
@@ -1156,6 +1166,7 @@ func open_source(o:Dictionary):
     open_project(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
 
 func open_file(id: String) -> void:
+    if not allow_host_apps(): return
     var item: Dictionary = db.objects.get(id,{})
     if not db.spec(id).get("file",false) or not item.get("asset",""):
         toast("The island copy is unavailable.","help")

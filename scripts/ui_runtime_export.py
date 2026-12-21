@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the stock island UI and a fresh native sample for the offline Web guide."""
+"""Export the Godot island for the offline guide or the website trials."""
 
 from __future__ import annotations
 
@@ -18,6 +18,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / "scripts/ui-runtime-export"
 ENGINE = "4.8.stable.official.6b1d9928d"
 WEB_TEMPLATE = "templates/web_nothreads_release.zip"
+TRIAL_TEMPLATES = {
+    "Windows Trial": "templates/windows_release_x86_64.exe",
+    "Mac Trial": "templates/macos.zip",
+}
+TRIAL_DOWNLOADS = {
+    "Windows Trial": Path("windows/PuffinBay-Trial.exe"),
+    "Mac Trial": Path("mac/PuffinBay-Trial.zip"),
+}
 SEED = "offline_seed_capture.gd"
 SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
 HUD_WIDTH_SAMPLE = Path("qa/ui_pixel_hud_width.gd")
@@ -27,6 +35,10 @@ ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
     "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "breakwater.zip",
 ))
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_table_paste.gd", "offline_window_texture.gd")
+INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"
+           "offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,"
+           "plugins/bundled/meetings/catalog.json,plugins/*.toml,plugins/**/*.toml,plugins/external/phone/songs/*.ogg")
+EXCLUDE = "qa/*,bin/*,*.gdextension,desktop/window_texture.gd"
 
 
 def sha256(path: Path) -> str:
@@ -182,41 +194,106 @@ def add_compatibility(project: Path) -> None:
         shutil.copyfile(project / "qa/fixtures" / name, fixtures / name)
 
 
-def export_web(godot: Godot, out: Path, project: Path, templates: Path) -> tuple[Path, Path]:
-    template = out / "web_nothreads_release.zip"
+def read_templates(out: Path, templates: Path, trial: bool) -> dict[str, Path]:
+    names = {"Web": WEB_TEMPLATE}
+    if trial:
+        names.update(TRIAL_TEMPLATES)
+    paths = {}
     with zipfile.ZipFile(templates) as bundle:
         version = bundle.read("templates/version.txt").decode("utf-8").strip()
         if version != "4.8.stable":
             raise ValueError(f"Use the Godot 4.8.stable export templates. This archive reported {version!r}.")
-        template.write_bytes(bundle.read(WEB_TEMPLATE))
+        for name, member in names.items():
+            path = out / Path(member).name
+            with bundle.open(member) as source, path.open("wb") as dest:
+                shutil.copyfileobj(source, dest)
+            paths[name] = path
+    return paths
+
+
+def export_preset(godot: Godot, index: int, name: str, platform: str, template: Path, options: str) -> str:
     path = godot.argument(template).replace("\\", "/")
-    (project / "export_presets.cfg").write_text(f'''[preset.0]
-name="Web"
-platform="Web"
-runnable=true
+    return f'''[preset.{index}]
+name={json.dumps(name)}
+platform={json.dumps(platform)}
+runnable={"true" if index == 0 else "false"}
 export_filter="all_resources"
-include_filter="assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,plugins/bundled/meetings/catalog.json,plugins/*.toml,plugins/**/*.toml,plugins/external/phone/songs/*.ogg"
-exclude_filter="qa/*,bin/*,*.gdextension,desktop/window_texture.gd"
-export_path="../web/island.html"
+include_filter="{INCLUDE}"
+exclude_filter="{EXCLUDE}"
 script_export_mode=2
 
-[preset.0.options]
+[preset.{index}.options]
 custom_template/release={json.dumps(path, ensure_ascii=False)}
+{options}
+'''
+
+
+def prepare_trial(project: Path) -> None:
+    path = project / "project.godot"
+    text = path.read_text(encoding="utf-8")
+    text = text.replace('config/name="GameOS"', 'config/name="Puffin Bay Trial"\nconfig/puffin_trial=true')
+    text = text.replace('config/custom_user_dir_name="GameOS/Puffin Bay"',
+                        'config/custom_user_dir_name="GameOS/Puffin Bay Trial"')
+    path.write_text(text, encoding="utf-8")
+
+
+def export_games(godot: Godot, out: Path, project: Path, templates: dict[str, Path], trial: bool) -> Path:
+    presets = export_preset(godot, 0, "Web", "Web", templates["Web"], f'''
 variant/extensions_support=false
 variant/thread_support=false
-html/canvas_resize_policy=0
+html/canvas_resize_policy={2 if trial else 0}
 html/focus_canvas_on_start=true
 progressive_web_app/enabled=false
-''', encoding="utf-8")
+''')
+    if trial:
+        prepare_trial(project)
+        presets += export_preset(godot, 1, "Windows Trial", "Windows Desktop", templates["Windows Trial"], '''
+binary_format/embed_pck=true
+binary_format/architecture="x86_64"
+debug/export_console_wrapper=0
+texture_format/s3tc_bptc=true
+application/modify_resources=false
+application/export_angle=2
+application/export_d3d12=2
+codesign/enable=false
+''')
+        presets += export_preset(godot, 2, "Mac Trial", "macOS", templates["Mac Trial"], '''
+export/distribution_type=0
+binary_format/architecture="universal"
+application/icon="res://assets/badges/game.svg"
+application/bundle_identifier="local.puffinbay.trial"
+application/app_category="public.app-category.games"
+application/min_macos_version_arm64="14.0"
+application/min_macos_version_x86_64="14.0"
+application/high_res=true
+codesign/codesign=1
+notarization/notarization=0
+texture_format/s3tc_bptc=true
+texture_format/etc2_astc=true
+''')
+    (project / "export_presets.cfg").write_text(presets, encoding="utf-8")
     web = out / "web"
     web.mkdir()
     godot.run(out / "web-import.log", "--headless", "--path", project, "--editor", "--import")
+    if trial:
+        godot.run(out / "trial-test.log", "--headless", "--path", project, "--audio-driver", "Dummy",
+                  "--script", "res://qa/public_trial_test.gd")
     godot.run(out / "web-export.log", "--headless", "--path", project,
               "--export-release", "Web", web / "island.html")
-    return web, template
+    if trial:
+        for name, relative in TRIAL_DOWNLOADS.items():
+            destination = out / relative
+            destination.parent.mkdir()
+            godot.run(out / f"{relative.parent.name}-export.log", "--headless", "--path", project,
+                      "--export-release", name, destination)
+        with zipfile.ZipFile(out / TRIAL_DOWNLOADS["Mac Trial"]) as bundle:
+            launchers = [file for file in bundle.infolist() if "/Contents/MacOS/" in file.filename and not file.is_dir()]
+            if len(launchers) != 1 or not (launchers[0].external_attr >> 16) & 0o111:
+                raise RuntimeError("The Mac ZIP must contain one executable in its app bundle.")
+    return web
 
 
-def export(out: Path, executable: Path, templates: Path, bridge: Path, source: str) -> dict:
+def export(out: Path, executable: Path, templates: Path, bridge: Path, source: str, trial_site: Path | None = None) -> dict:
     commit = resolve_commit(source)
     if subprocess.run(["git", "cat-file", "-e", f"{commit}:game/project.godot"],
                       cwd=ROOT, timeout=15, capture_output=True).returncode:
@@ -233,7 +310,8 @@ def export(out: Path, executable: Path, templates: Path, bridge: Path, source: s
     archive_project(project, commit)
     seed = seed_island(godot, out, project, bridge)
     add_compatibility(project)
-    web, template = export_web(godot, out, project, templates)
+    archive_templates = read_templates(out, templates, trial_site is not None)
+    web = export_games(godot, out, project, archive_templates, trial_site is not None)
     names = ("island.html", "island.js", "island.wasm", "island.pck")
     result = {
         "source": commit,
@@ -241,7 +319,7 @@ def export(out: Path, executable: Path, templates: Path, bridge: Path, source: s
         "engine": godot.version,
         "engine_sha256":sha256(executable),
         "native_bridge_sha256":sha256(bridge),
-        "web_template_sha256":sha256(template),
+        "web_template_sha256":sha256(archive_templates["Web"]),
         "export_sources":{path.name:sha256(path) for path in (
             Path(__file__), SUPPORT / SEED, SUPPORT / "web-compatibility.patch",
             *(SUPPORT / name for name in RUNTIME_SCRIPTS),
@@ -254,6 +332,21 @@ def export(out: Path, executable: Path, templates: Path, bridge: Path, source: s
         "seed":seed,
         "files":{name: {"bytes":(web / name).stat().st_size, "sha256":sha256(web / name)} for name in names},
     }
+    if trial_site is not None:
+        packages = [path.relative_to(out) for path in web.iterdir() if path.is_file()]
+        packages += list(TRIAL_DOWNLOADS.values())
+        result["trial_files"] = {
+            path.as_posix(): {"bytes":(out / path).stat().st_size, "sha256":sha256(out / path)}
+            for path in sorted(packages)
+        }
+        trial_site.mkdir(parents=True)
+        for path in sorted(packages):
+            destination = trial_site / path
+            destination.parent.mkdir(exist_ok=True)
+            shutil.copyfile(out / path, destination)
+        (trial_site / "build.json").write_text(json.dumps({
+            "revision":commit,"engine":godot.version,"files":result["trial_files"],
+        }, indent=2) + "\n", encoding="utf-8")
     (out / "provenance.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
 
@@ -265,15 +358,19 @@ def main() -> None:
     parser.add_argument("--native-bridge", required=True, type=Path, help="Built Puffin Bay Rust library for the host Godot")
     parser.add_argument("--source", default="HEAD", help="Git commit or ref to export (default HEAD)")
     parser.add_argument("--out", required=True, type=Path, help="New isolated output directory")
+    parser.add_argument("--trial-site", type=Path, help="New website/public/trial directory for all three trial builds")
     args = parser.parse_args()
     if args.out.exists():
         parser.error("--out must be a new folder")
+    site = args.trial_site.resolve() if args.trial_site else None
+    if site and (site.exists() or site.is_relative_to(args.out.resolve())):
+        parser.error("--trial-site must be a new directory outside --out")
     source_files = (args.godot.resolve(), args.templates.resolve(), args.native_bridge.resolve())
     for path in source_files:
         if not path.is_file():
             parser.error(f"Can't read {path}")
     try:
-        result = export(args.out.resolve(), *source_files, args.source)
+        result = export(args.out.resolve(), *source_files, args.source, site)
     except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
     print(f"Exported source {result['source']} to {(args.out / 'web').resolve()}")

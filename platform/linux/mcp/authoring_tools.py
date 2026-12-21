@@ -66,7 +66,7 @@ def tools(tool):
     ]
 
 
-def _read_model(path, extension, limit):
+def _read_asset(path, extension, limit):
     source = Path(path)
     if not source.is_absolute() or source.suffix.lower() != extension:
         raise ValueError(f"Supply an absolute path to a {extension} file.")
@@ -80,6 +80,38 @@ def _read_model(path, extension, limit):
     except OSError:
         pass
     raise ValueError(f"Choose a regular, readable {extension} file of at most {limit // (1024 * 1024)} MiB.")
+
+
+def install_plugin(path, submit):
+    """Install a user-selected ZIP with the same review as the MCP tool."""
+    package = _read_asset(Path(path).absolute(), ".zip", 16 * 1024 * 1024)
+    profile = submit("puffin_authoring", {})
+    if "error" in profile:
+        return profile
+    directory = Path(profile["plugins"]["directory"])
+    if not directory.is_absolute() or not directory.is_dir():
+        return {"error": "The game’s plugin staging directory is unavailable."}
+
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="puffin-install-", suffix=".zip", dir=directory, delete=False) as pending:
+            staged = Path(pending.name)
+            pending.write(package)
+        arguments = {"filename": staged.name}
+        preview = submit("puffin_install_plugin", arguments)
+        if "error" in preview:
+            return preview
+        if preview["installed_digest"] and preview["installed_digest"] != preview["digest"]:
+            return {"error": "A different version is installed. Open Settings → Integrations → Plugins to update it."}
+        if preview["installed_digest"] == preview["digest"]:
+            return dict(preview, message="This version is already installed.")
+        result = submit("puffin_install_plugin", dict(arguments, digest=preview["digest"], enable=False))
+        if "error" not in result:
+            result["message"] = "Review and enable the plugin in Settings → Integrations → Plugins."
+        return result
+    finally:
+        if staged:
+            staged.unlink(missing_ok=True)
 
 
 def import_collection(args, submit):
@@ -109,7 +141,7 @@ def import_collection(args, submit):
                         ("icon_path", "icon", ".png", 1024 * 1024)):
                     if key not in obj:
                         continue
-                    contents = _read_model(obj[key], extension, limit)
+                    contents = _read_asset(obj[key], extension, limit)
                     total += len(contents)
                     if total > 24 * 1024 * 1024:
                         return {"error": "A collection can reference at most 24 MiB of model and icon data."}

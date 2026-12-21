@@ -1,9 +1,10 @@
 extends RefCounted
-## Web transport for the private sample island. All data comes from a fresh
-## native QA install and lives in this document's isolated in-memory session.
+## Transport for the guide and the trial's bundled island snapshot.
 
 const DATA := "res://offline_sample.dat"
 const OBJECTS := "res://offline_objects.pack"
+const Platform := preload("res://desktop/platform.gd")
+const Navigation := preload("res://world/trial_navigation.gd")
 const AppCatalogSample := preload("res://desktop/app_catalog_sample.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const TableSheet := preload("res://features/table/sheet.gd")
@@ -29,14 +30,15 @@ var _system := SystemSample.new()
 var _host_reads: Array[String] = []
 var _shortcuts := {}
 var _shortcut_revision := 1
+var _navigation: Navigation
 
 
 static func enabled() -> bool:
-    return OS.has_feature("web") or OS.get_environment("PUFFIN_OFFLINE_WEB_FIXTURE") == "1"
+    return Platform.trial() or OS.has_feature("web") or OS.get_environment("PUFFIN_OFFLINE_WEB_FIXTURE") == "1"
 
 
 static func browser_options() -> Dictionary:
-    if not OS.has_feature("web"): return {}
+    if not OS.has_feature("web") or Platform.trial(): return {}
     if _options.is_empty():
         var options: Variant = JSON.parse_string(JavaScriptBridge.eval("""
             (() => {
@@ -79,6 +81,9 @@ func configure(folder: String) -> String:
     reset_table()
     _preferences = seed.preferences.duplicate(true)
     _objects = seed.island.duplicate(true)
+    if Platform.trial():
+        _navigation = Navigation.new()
+        _navigation.setup(_objects,seed.catalog)
     # The starter spreadsheet needs a named shelf for the consent workflow.
     if omarchy_enabled():
         var shelf := AssetSample.named_table_shelf(_objects.objects)
@@ -400,20 +405,32 @@ func reset_pockets() -> Dictionary:
     return {"pocket_slots":initial.pocket_slots, "revision":initial.revision}
 
 
-func can_stand(_area: String, _position: Vector2, _radius: float) -> bool:
-    return true
+func can_stand(area: String, position: Vector2, radius: float) -> bool:
+    return not _navigation or _navigation.can_stand(area,position,radius)
 
 
-func walk(_area: String, original: Vector2, _delta: Vector2, _radius: float) -> Vector2:
-    return original
+func walk(area: String, original: Vector2, delta: Vector2, radius: float) -> Vector2:
+    return _navigation.walk(area,original,delta,radius) if _navigation else original
+
+
+func in_reach(_area: String, from: Vector2, id: String, point: Vector2) -> bool:
+    return _navigation and _navigation.in_reach(from,id,point)
+
+
+func request_path(area: String, from: Vector2, to: Vector2, radius: float, coast: PackedVector2Array) -> void:
+    if _navigation: _navigation.request_path(area,from,to,radius,coast)
+
+
+func request_approach(area: String, from: Vector2, id: String, point: Vector2, radius: float, coast: PackedVector2Array) -> void:
+    if _navigation: _navigation.request_approach(area,from,id,point,radius,coast)
 
 
 func cancel_path() -> void:
-    pass
+    if _navigation: _navigation.cancel_path()
 
 
 func poll_path() -> Variant:
-    return null
+    return _navigation.poll_path() if _navigation else PackedVector2Array()
 
 
 func poll_worker_path(_id: String) -> Variant:
@@ -472,7 +489,10 @@ func desktop_command(_host: int, action: String, slot: int, argument: String) ->
     match action:
         "list": return JSON.stringify({"windows":[]})
         "info": return JSON.stringify({"monitors":[], "detached_agents":[]})
-        "catalog", "catalog_poll", "launch":
+        "launch":
+            if Platform.trial(): return JSON.stringify({"error":Platform.TRIAL_LINUX_NOTICE})
+            return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))
+        "catalog", "catalog_poll":
             return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))
         "metrics": return JSON.stringify({})
         "pump": return JSON.stringify({"count":0})

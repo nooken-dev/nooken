@@ -1,5 +1,12 @@
 extends RefCounted
 ## App ownership is independent of the OS presenting the game.
+const TRIAL_LINUX_NOTICE := "For the full version, run on Linux."
+
+
+static func trial() -> bool:
+    return bool(ProjectSettings.get_setting("application/config/puffin_trial", false))
+
+
 static func hosted() -> bool:
     return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
 

@@ -330,7 +330,7 @@ def tutorial_command(argv):
     elif len(argv) == 2 and argv[0] == "--tutorial-build" and argv[1] in ("preview", "place"):
         tool, args = "puffin_build_starter_village", {"preview": argv[1] == "preview"}
     else:
-        print("Use --tutorial-connect CODE or --tutorial-build preview|place.", file=sys.stderr)
+        print("Use --install-plugin FILE.zip, --tutorial-connect CODE, or --tutorial-build preview|place.", file=sys.stderr)
         return 2
     try:
         result = submit(tool, args)
@@ -340,8 +340,21 @@ def tutorial_command(argv):
     return int("error" in result)
 
 
+def install_command(path):
+    try:
+        result = authoring.install_plugin(path, submit)
+    except ValueError as error:
+        result = {"error": str(error)}
+    except OSError:
+        result = {"error": "Couldn’t stage the plugin ZIP or communicate with the island."}
+    print(json.dumps(result, ensure_ascii=False), flush=True)
+    return int("error" in result)
+
+
 if __name__ == "__main__":
     os.umask(0o077)
+    if len(sys.argv) == 3 and sys.argv[1] == "--install-plugin":
+        sys.exit(install_command(sys.argv[2]))
     if len(sys.argv) > 1:
         sys.exit(tutorial_command(sys.argv[1:]))
     for raw in sys.stdin.buffer:

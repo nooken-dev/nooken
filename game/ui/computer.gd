@@ -5,6 +5,7 @@ const Layout:=preload("res://ui/menu_layout.gd")
 const Art=U.Art
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Apps=preload("res://desktop/linux_apps.gd")
+const Platform=preload("res://desktop/platform.gd")
 
 var app
 var ui
@@ -49,6 +50,7 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
         if app.work_corners(): tile.tooltip_text+=" in "+db.projects[key].name
 
 func launch_native(which:String):
+    if not app.allow_host_apps():return
     var folder: String = db.project().path if app.work_corners() else app.AppSessions.shared_folder(db)
     var result=JSON.parse_string(db.native.launch(which,folder))
     if result.has("error"):app.toast(result.error,"help")
@@ -87,10 +89,12 @@ func computer(params:Dictionary):
         U.trim(U.txt(label,"Desktop",U.HEADING,U.DARK,U.HEAVY))
     var nested: bool = app.feeds.nested
     var open_apps: Callable = app.open.bind("app_library", {"computer":id}) if nested else app.open_desktop
-    var screens := U.button(row, "All apps" if nested else "PC apps", open_apps,
+    var apps_label := "Apps and windows" if Platform.trial() else ("All apps" if nested else "PC apps")
+    var screens := U.button(row, apps_label, open_apps,
         U.PINE, U.WHITE, "grid" if nested else "laptop", U.TOOL)
     screens.name = "OpenMonitors"
-    screens.tooltip_text = "Search installed Linux apps on this computer" if nested else "Open Windows apps    F8"
+    screens.tooltip_text = "Open apps and windows    F8" if Platform.trial() else (
+        "Search installed Linux apps on this computer" if nested else "Open Windows apps    F8")
     if app.pages.has("board"):U.round_btn(row,"pin","Research board",app.open.bind("board"),U.LARGE,U.WHITE)
     if corners:
         U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),U.LARGE,U.WHITE)
@@ -131,9 +135,10 @@ func computer(params:Dictionary):
         U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG,U.INK,"home",U.LARGE))
         U.stretch(U.button(actions,"Resume windows" if open else "Choose an app",space.switch_to.bind(owner),U.PINE,U.WHITE,"split",U.LARGE))
         return
-    U.txt(root,"Open on Windows",U.SMALL,U.SOFT)
+    U.txt(root,"External apps" if Platform.trial() else "Open on Windows",U.SMALL,U.SOFT)
     var external=U.row(root,U.SM)
-    if db.info.apps.editor:U.stretch(U.button(external,db.info.apps.editor,launch_native.bind("editor"),U.WHITE,U.INK,"launch"))
+    var editor: String = db.info.apps.get("editor","")
+    if editor:U.stretch(U.button(external,editor,launch_native.bind("editor"),U.WHITE,U.INK,"launch"))
     var folder: String = db.project().path if corners else app.AppSessions.shared_folder(db)
     U.stretch(U.button(external,"Project folder" if corners else "Desktop folder",open_folder.bind(folder),U.WHITE,U.INK,"folder"))
     var actions=U.row(root,U.SM)
@@ -182,6 +187,7 @@ func _sit(id:String):
     app.use_world(id)
 
 func open_folder(path:String):
+    if not app.allow_host_apps():return
     if app.feeds.nested:return
     if not DirAccess.dir_exists_absolute(path):app.toast("This folder isn’t available.","help");return
     if OS.shell_open(path)!=OK:app.toast("Couldn’t open the project folder.","help")

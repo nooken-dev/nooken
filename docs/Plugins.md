@@ -44,6 +44,16 @@ To update an add-on in Settings, import a new ZIP with the same plugin ID and a 
 
 On Linux and PuffinBay WSL, a connected agent can inspect, install, update, and run ZIP add-ons using the [MCP authoring tools](../platform/linux/mcp/README.md#author-assets-and-plugins). A package with no permissions can be enabled during agent installation. A ZIP requesting permissions appears in Plugins for player review. For permanent Builder pieces, [import models through MCP](../platform/linux/mcp/README.md#import-models-through-mcp).
 
+## Install from the terminal
+
+With a single Linux or PuffinBay WSL island running and game agent tools enabled, run this from the directory containing your downloaded add-on ZIP.
+
+```sh
+~/.local/bin/puffin-bay-mcp --install-plugin ./harbor-notes.zip
+```
+
+Open **Settings → Integrations → Plugins** to review and enable the add-on. A source checkout also supports `python3 -I -B platform/linux/mcp/server.py --install-plugin /path/to/plugin.zip` from the repository root. Use the game’s ZIP installer to replace an installed version.
+
 ## Package format
 
 Put `plugin.json` at the root of a ZIP. This example declares one model and its icon.
