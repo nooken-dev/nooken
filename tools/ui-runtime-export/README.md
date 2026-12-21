@@ -32,7 +32,13 @@ The measured prototype PCK was approximately 206 MB and the separate standalone 
 
 ## Capture and inspect
 
+The Agent menu, Helper agent menu and Failed agent menu open a local worker example in the Game UI. The sample assigns two fictional model names to fresh visitors. Each visitor arrives through the normal scene and its projected tag receives the right click. Follow, Assign character, Open parent conversation and Archive work with these visitors.
+
+The Codex model picker lists two fictional models with selectable reasoning effort. Save updates the sample corner for this guide session. Claude profile shows skills and MCP servers from a fictional completed turn in the sample folder.
+
 The Pip activity, Conversation name and Attachment preview Guide pages open the actual game with sample data. The conversation and its excerpt can be edited for this session. Stop finishes the simulated task through the game’s ordinary activity callback.
+
+Open the bundled guide with `?game=1&route=pip_needs_input` to try a fictional question. Choose Answer, pick a rail, then send the answer. The sample returns to Pip chat with its task still working. Answers stay in this guide session.
 
 A direct engine page can opt into the audit with `?capture`. The standalone guide's isolated game frame sets `window.puffinPreview.capture = true` for the same mode. It can also supply `appearance` and an initial `route`. Capture mode suppresses the outer 3D camera and its vignette, while preserving in-panel art, overlays and the game state used by layout. The browser broker reads `window.puffinGameState` after `window.puffinReadState()`. It uses `open` and `back` for the game lifecycle, `reset` for startup preferences, and `focus` and `reveal` for named control preparation. Pointer and keyboard interactions use Chromium input.
 
@@ -73,7 +79,7 @@ On the Razer, this launcher uses its NVIDIA desktop driver.
 exec google-chrome-stable --enable-gpu --ozone-platform=wayland --use-gl=angle --use-angle=gl "$@"
 ```
 
-Capture state includes physical and clipped control bounds, current route arguments, semantic text, focus and interaction states, theme typography, and supported popup and scroll values. The Window layout panel reports the real animation mode, whether playback has settled, and the final window count. Secret text fields have empty values in the exported state. Outside capture mode the browser receives basic readiness metadata and the preview follows ordinary game input.
+Capture state includes physical and clipped control bounds, current route arguments, semantic text, focus and interaction states, theme typography, and supported popup and scroll values. The measurements pair uniquely named controls and compare states that depart from their defaults on either surface. The Window layout panel reports the real animation mode, whether playback has settled, and the final window count. Secret text fields have empty values in the exported state. Outside capture mode the browser receives basic readiness metadata and the preview follows ordinary game input.
 
 ```sh
 python3 tools/ui_runtime_capture.py \

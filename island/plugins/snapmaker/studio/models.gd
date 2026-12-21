@@ -41,6 +41,7 @@ var assumptions: Dictionary = {}
 var _active := false
 var _job := 0
 var _formats := []
+var _offline_preview := false
 
 func setup(controller, formats: Array) -> void:
     app = controller
@@ -77,6 +78,9 @@ func show_toolpath(params: Dictionary) -> void:
 
 func _show(params: Dictionary, toolpath: bool) -> void:
     var item: Dictionary = db.objects.get(params.get("id", ""), {})
+    _offline_preview = OS.has_feature("web") and params.is_empty() and db.native.has_method("sample_viewer_item")
+    if _offline_preview:
+        item = db.native.sample_viewer_item("toolpath" if toolpath else "model")
     var extension: String = item.get("filename","").get_extension().to_lower()
     requested = item.get("asset", "") if toolpath or extension in _formats else ""
     var title := "Toolpath preview" if toolpath else "Model Studio"
@@ -88,7 +92,8 @@ func _show(params: Dictionary, toolpath: bool) -> void:
     pin.tooltip_text = "Use this glaze and orientation on the file prop"
     pin.visible = false
     shutter = U.button(actions, "Take photo", _photo, Colors.PINE, Colors.WHITE, "camera", U.LARGE)
-    shutter.tooltip_text = "Save a clean image of this view to Pockets"
+    shutter.tooltip_text = "Save photos to Pockets in the installed game." if _offline_preview \
+        else "Save a clean image of this view to Pockets"
     shutter.visible = false
     body = U.pad(content, 0, 0)
     U.stretch(body, true)
@@ -152,13 +157,17 @@ func _parsed(data: Dictionary) -> void:
     if data.has("error"):
         _finish(data, {})
         return
-    pending = data
     var toolpath := data.has("shown")
     var folder := "Preview/Prints" if toolpath else "Preview/Models"
     var filename := reading + (".lines" if toolpath else ".positions")
     var file: String = db.root.path_join(folder).path_join(filename)
-    reader = Thread.new()
     var read := _read_lines.bind(file,int(data.shown)) if toolpath else _read.bind(file,int(data.triangles),bool(data.get("normals",false)))
+    # The offline Web template does not run a worker thread.
+    if _offline_preview:
+        _finish(data, read.call())
+        return
+    pending = data
+    reader = Thread.new()
     if reader.start(read) == OK:
         set_process(true)
     else:
@@ -258,7 +267,7 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     swatches.clear()
     pin.visible = report.get("miniature", false)
     shutter.visible = true
-    shutter.disabled = writer != null
+    shutter.disabled = writer != null or _offline_preview
     var scroll := U.scroll(body)
     var split := BoxContainer.new()
     split.name = "ModelStudioPanels"

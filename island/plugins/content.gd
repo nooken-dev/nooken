@@ -19,6 +19,7 @@ var _equipped: Dictionary[String, String] = {}
 var _icons: Dictionary[String, Texture2D] = {}
 var _scroll: ScrollContainer
 var _list: VBoxContainer
+var _visible_packages: Variant = null
 
 
 func setup(controller, manager) -> void:
@@ -27,10 +28,11 @@ func setup(controller, manager) -> void:
     _world.name = "AddonPlacements"
     _app.stage.add_child(_world)
     _app.pages["plugin_content"] = draw
-    _manager.changed.connect(_refresh, CONNECT_DEFERRED)
+    _manager.changed.connect(_refresh.bind(false), CONNECT_DEFERRED)
 
 
 func forget(plugin_id: String) -> void:
+    if _visible_packages and _visible_packages.has(plugin_id): _visible_packages = null
     var prefix := plugin_id + ":"
     for key: String in _placed.keys():
         if key.begins_with(prefix): _remove_model(key)
@@ -58,24 +60,27 @@ func draw(_args: Dictionary) -> void:
     _refresh()
 
 
-func _refresh() -> void:
+func _refresh(force := true) -> void:
     if _app.mode != "plugin_content" or not is_instance_valid(_list) or not _list.is_inside_tree(): return
+    var entries: Array[Dictionary] = _manager.content_plugins().filter(func(plugin): return _contributions(plugin) > 0)
+    var packages := {}
+    for plugin: Dictionary in entries:
+        packages[plugin.id] = _manager.installed_package_digest(plugin.id)
+    # Appearance changes already reach these bound controls through Paint.
+    if not force and packages == _visible_packages: return
+    _visible_packages = packages
     var owner := _list.get_viewport().gui_get_focus_owner()
     var focus_key: String = owner.get_meta(&"addon_key", "") if owner and _list.is_ancestor_of(owner) else ""
     var position := _scroll.scroll_vertical
     U.clear(_list)
-    var entries: Array[Dictionary] = _manager.content_plugins()
-    var any := false
     var focus: Button
     for plugin: Dictionary in entries:
-        if _contributions(plugin) == 0: continue
-        any = true
         var section := _plugin(plugin)
         for group: String in GROUPS:
             for item: Dictionary in plugin[group]:
                 var button := _contribution(section, plugin.id, group, item)
                 if button.get_meta(&"addon_key") == focus_key: focus = button
-    if not any:
+    if entries.is_empty():
         var empty := U.col(U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD), U.XS)
         U.txt(empty, "No add-on commands or items", U.BODY, U.INK, U.HEAVY)
         U.wrap(U.txt(empty, "Install and enable an add-on in Plugins to use it here.", U.SMALL, U.SOFT, U.REGULAR))

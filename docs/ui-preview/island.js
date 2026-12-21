@@ -8,6 +8,7 @@ body.classList.add('cinematic')
 const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
 let view='settings',section='',photo=0,held=-1,selectedItem='usb',root='settings',rootAt=0
 const fieldModes=['hud','camera','desktop','loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
+const assistantSettings=['models','claude_profile']
 const cats=Object.keys(nativeTabs)
 const defaults={
   ...gameData.settingsDefaults,fps:Math.max(0,limits.indexOf(`${gameData.settingsDefaults.frame_limit} FPS`)),
@@ -102,7 +103,8 @@ function beginMenu(){
   if(guide||closed||isSettings()||view==='index')return
   const owner=settingOwners[view]
   if(owner||pluginForPage(view)){cat=cats.indexOf(owner||'integrations');return}
-  if(islandTabs.includes(view))root=view
+  if(assistantSettings.includes(view))root='phone'
+  else if(islandTabs.includes(view))root=view
   else if(view==='archive')root=history.findLast(state=>islandTabs.includes(state.view))?.view||'phone'
   else root=({'Pockets':'bag','Build':'build','Media':'album','Workspace':'projects','Assistants':'projects','Desktop':'projects','Devices':'devices','Connections':'devices'})[selected()?.group]||'phone'
   if(!routeAvailable(root))root='phone'
@@ -117,12 +119,14 @@ function snapshot(){
     origin:el?.dataset.go||el?.dataset.act,query:content.querySelector('[data-filter]')?.value,
     stockPage:Number(content.querySelector('#stock-results')?.dataset.page||0)}
 }
-function go(id,replace=false){
+function go(id,replace=false,keyboardActivation=false){
   if(!id)return
   id=routeAliases[id]||id
   if(id!==view)connectionPrompt=computerPrompt=null
   if(!routeAvailable(id))id=pluginForRoute(id).id
-  const keyboard=document.activeElement?.matches(':focus-visible')||document.activeElement===heading
+  const active=document.activeElement
+  const keyboard=active?.matches(':focus-visible')||active===heading
+  const editHudFromSettings=keyboardActivation&&!replace&&id==='hud_shortcuts'&&isSettings()&&!guide&&active?.matches('#content [data-go="hud_shortcuts"]')
   if(modal.open)modal.close()
   closeFlyout()
   if(id==='keys'&&view==='launcher')back()
@@ -145,13 +149,14 @@ function go(id,replace=false){
   if(id==='storage'&&view!==id)storageRoute()
   if(id==='send_to')sendRoute(view)
   if(id==='phone'&&!replace&&view!=='phone')values.phoneTab=phoneOpeningTab()
+  if(id!==view&&assistantSettings.includes(id))prepareAssistantSettings(id)
   if(cats.includes(id)){cat=cats.indexOf(id);id='settings'}
   const chapter=guideChapter(id)
   guide=chapter>=0
   if(guide)page=chapter
   view=guide?'settings':screens.has(id)?id:'settings'
   detail='';closed=fieldModes.includes(view)&&!guide
-  if(entering||closed||guide||isSettings()||id==='index'||(root!=='settings'&&settingsDetail()))beginMenu()
+  if(entering||closed||guide||isSettings()||id==='index'||assistantSettings.includes(id)||(root!=='settings'&&settingsDetail()))beginMenu()
   else if(root!=='settings'&&islandTabs.includes(view))root=view
   if(printerPairBook()){
     const settings=history.findLast(state=>state.view==='settings')
@@ -160,13 +165,18 @@ function go(id,replace=false){
   }
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
-  if(!closed&&keyboard&&!['launcher','app_library','keys','window_name'].includes(id))(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
+  if(!closed&&keyboard&&!['launcher','app_library','keys','window_name'].includes(id)){
+    const initial=editHudFromSettings?content.querySelector('.hud-edit-page [data-set^="corner:"][aria-pressed="true"]'):
+      id==='index'?content.querySelector('[data-filter]'):heading
+    initial?.focus({preventScroll:true})
+  }
 }
 function settingsDetail(){
   return !guide&&!closed&&!!(settingOwners[view]||pluginForPage(view))
 }
 function defaultParent(){
   if(['launcher','app_library','device_detail','printer_camera'].includes(view))return 'hud'
+  if(assistantSettings.includes(view))return 'codex'
   if(view==='archive')return ''
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
@@ -203,6 +213,7 @@ function back(keyboard=false){
     if(guide||closed){go('settings',true);return}
     go('hud');return
   }
+  if(view!==state.view&&assistantSettings.includes(state.view))prepareAssistantSettings(state.view)
   ;({view,cat,guide,page,held,selectedItem,root,rootAt,inventoryBox,sendItem,sendDevice}=state)
   if(view==='phone')values.phoneTab=state.phoneTab
   closed=fieldModes.includes(view)&&!guide
@@ -226,14 +237,15 @@ function showTrail(){
   const trail=$('#trail')
   trail.replaceChildren()
   trail.hidden=true
-  const singleParent=settingsDetail()||printerPairBook()
+  const assistant=assistantSettings.includes(view)
+  const singleParent=settingsDetail()||printerPairBook()||assistant
   trail.toggleAttribute('data-settings-parent',singleParent)
   if(closed||guide)return
   const labelFor=state=>state.guide?chapters[state.page]:state.view==='settings'?categories[state.cat]:name(state.view)
   if(singleParent){
     const caller=history.at(-1)
     const parent=defaultParent()
-    const label=caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
+    const label=assistant&&(!caller||caller.view==='codex')?'Codex':caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
     if(!label)return
     trail.hidden=false
     trail.innerHTML=act('Back','back','back')+`<span class="parent-label">${esc(label)}</span>`
@@ -568,7 +580,7 @@ document.addEventListener('click',e=>{
   if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return
   const d=b.dataset
   if(d.hub!=null){chooseTab(+d.hub);return}
-  if(d.go){go(d.go);return}
+  if(d.go){go(d.go,false,e.detail===0);return}
   if(d.demo){showDemo(d.demo);return}
   if(d.pick){popupPick(b,d.pick);return}
   if(d.set){

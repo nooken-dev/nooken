@@ -20,7 +20,10 @@ ENGINE = "4.8.stable.official.6b1d9928d"
 WEB_TEMPLATE = "templates/web_nothreads_release.zip"
 SEED = "offline_seed_capture.gd"
 SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
-ADDON_SAMPLES = tuple(Path("art/samples/addons") / name for name in ("harbor-notes.zip", "harbor-colors.zip"))
+HUD_WIDTH_SAMPLE = Path("qa/ui_pixel_hud_width.gd")
+ADDON_SAMPLES = tuple(Path("art/samples/addons") / name for name in (
+    "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip",
+))
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_table_paste.gd", "offline_window_texture.gd")
 
 
@@ -155,6 +158,7 @@ def add_compatibility(project: Path) -> None:
     for name in RUNTIME_SCRIPTS:
         shutil.copyfile(SUPPORT / name, project / name)
     shutil.copyfile(project / SYSTEM_SAMPLE, project / "offline_system_fixture.gd")
+    shutil.copyfile(project / HUD_WIDTH_SAMPLE, project / "offline_hud_width.gd")
 
 
 def export_web(godot: Godot, out: Path, project: Path, templates: Path) -> tuple[Path, Path]:
@@ -220,6 +224,7 @@ def export(out: Path, executable: Path, templates: Path, bridge: Path, source: s
         )},
         "snapshot_sha256":sha256(project / "offline_sample.dat"),
         "system_sample_sha256":sha256(project / SYSTEM_SAMPLE),
+        "hud_width_sample_sha256":sha256(project / HUD_WIDTH_SAMPLE),
         "addon_sample_sha256":{path.name:sha256(project / path) for path in ADDON_SAMPLES},
         "starter_payload_sha256":sha256(project / "offline_objects.pack"),
         "seed":seed,

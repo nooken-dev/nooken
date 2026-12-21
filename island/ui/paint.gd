@@ -83,8 +83,10 @@ static func apply_theme(mode: String) -> void:
     if Palette.apply(mode): _refresh_appearance()
 
 
-static func set_plugin_colors(id: String, defaults: Dictionary, overrides: Dictionary) -> void:
-    Palette.set_plugin_colors(id, defaults, overrides)
+static func set_plugin_appearance(id: String, defaults: Dictionary, overrides: Dictionary,
+        host_theme := {}) -> void:
+    Palette.set_plugin_colors(id, defaults, overrides, host_theme.get("colors", {}))
+    Metrics.set_theme_metrics(id, host_theme.get("metrics", {}))
     _refresh_appearance()
 
 
@@ -1200,6 +1202,7 @@ static func dropdown(parent: Node, title: String, hide_scrollbar := false) -> Op
         for list: ScrollContainer in popup.find_children("*","ScrollContainer",true,false):
             list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
     popup.visibility_changed.connect(_open_dropdown.bind(c,popup))
+    popup.window_input.connect(_restore_dropdown_focus.bind(c))
     bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("down",INK))
     popup.about_to_popup.connect(func():
         bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("up",INK)))
@@ -1207,6 +1210,15 @@ static func dropdown(parent: Node, title: String, hide_scrollbar := false) -> Op
         bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("down",INK)))
     attach(parent,c)
     return c
+
+
+static func _restore_dropdown_focus(event: InputEvent, anchor: OptionButton) -> void:
+    if not anchor.has_focus(): return
+    # The popup handles keys in its own window; the anchor keeps its original focus style.
+    if event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"ui_cancel"):
+        anchor.grab_focus()
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+        anchor.grab_focus(true)
 
 
 static func _open_dropdown(anchor: OptionButton, popup: PopupMenu) -> void:

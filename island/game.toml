@@ -5,6 +5,7 @@
 # beside this file. You can also point PUFFIN_GAME_CONFIG at an absolute path to a TOML patch.
 # After this file, the game merges .toml files in config.d/ in filename order.
 # Stock settings edits belong to the active profile. The local patch applies last.
+# Explicit TOML overrides take precedence over shared colors and metrics from enabled theme ZIPs.
 # Packaged builds also load game.toml and config.d/ beside the executable or macOS app bundle.
 # Numeric tunables use the ranges documented below. Colors use #RRGGBB or #RRGGBBAA.
 

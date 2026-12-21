@@ -1651,13 +1651,17 @@ tipButton.addEventListener('pointerleave', () => { if (document.activeElement !=
 tipButton.addEventListener('focus', showTip)
 tipButton.addEventListener('blur', hideTip)
 tipButton.addEventListener('click', showTip)
-function closeFlyout(restore = true) {
+function closeFlyout(restore = true, pointerChoice = false) {
   if (!flyout) return
   const last = anchor
   if (flyout.matches(':popover-open')) flyout.hidePopover()
   last.setAttribute('aria-expanded', 'false')
   flyout = anchor = null
-  if (restore) last.focus({preventScroll:true})
+  if (restore) {
+    // A popover can restore an existing keyboard ring when it hides.
+    if (pointerChoice && last.matches(':focus-visible')) last.blur()
+    last.focus({preventScroll:true, focusVisible:pointerChoice ? false : undefined})
+  }
 }
 const optionList=$('#option-list')
 let optionPrefix='',optionTypedAt=0
@@ -1706,7 +1710,7 @@ function openOptions(button,label,items,selected,choose,art=[],decorate=null){
     const text=document.createElement('span')
     text.textContent=item
     el.append(text)
-    el.onclick=()=>{closeFlyout();choose(i)}
+    el.onclick=e=>{closeFlyout(true,e.detail>0);choose(i)}
     return el
   }))
   const current=optionList.children[selected]||optionList.firstElementChild

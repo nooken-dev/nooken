@@ -4,6 +4,7 @@
 import argparse
 from hashlib import file_digest
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -11,10 +12,10 @@ import time
 from urllib.parse import urlencode
 
 if __package__:
-    from .ui_pixels import APPEARANCES, DEFAULT_CASES, DEFAULT_VIEWPORTS, read_cases
+    from .ui_pixels import APPEARANCES, DEFAULT_CASES, DEFAULT_VIEWPORTS, capture_appearances, read_cases
     from .ui_pixels_browser import Input, Page, Unavailable, chromium, find_browser, milliseconds, skip_reason
 else:
-    from ui_pixels import APPEARANCES, DEFAULT_CASES, DEFAULT_VIEWPORTS, read_cases
+    from ui_pixels import APPEARANCES, DEFAULT_CASES, DEFAULT_VIEWPORTS, capture_appearances, read_cases
     from ui_pixels_browser import Input, Page, Unavailable, chromium, find_browser, milliseconds, skip_reason
 
 
@@ -36,6 +37,10 @@ WAIT_FOR_GAME = """new Promise((resolve, reject) => {
 })"""
 PLATFORMS = ("omarchy", "portable")
 PANELS = ("OptionsPage", "MenuSheet", "MenuHeader", "MenuRail", "Launcher", "AppLibrary", "WindowPreview")
+# The native driver expresses wheel motion in units of 120 per notch. Godot
+# Web turns DOM pixel wheel deltas into the same wheel factor at 0.03 per px.
+NATIVE_WHEEL_NOTCH = 120
+WEB_WHEEL_FACTOR_PER_PIXEL = 0.03
 
 
 class GameInput(Input):
@@ -102,6 +107,33 @@ class GameInput(Input):
             time.sleep(0.08)
         raise ValueError(f"The {layout!r} window preview did not settle")
 
+    def wait_for_open(self):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            action = self.state().get("last_action", {})
+            if action.get("action") == "open":
+                if action.get("status") == "complete":
+                    return
+                if action.get("status") == "error":
+                    raise ValueError(action["reason"])
+            time.sleep(0.05)
+        raise ValueError("The Pip sample did not open")
+
+    def hud_width_phase(self, phase):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            state = self.state()
+            frame = state.get("frame", {})
+            if frame.get("mode") == "error":
+                raise ValueError(frame["reason"])
+            if frame.get("animation") == "menu_book_width":
+                if phase == "settled" and frame.get("mode") == "settled":
+                    return state
+                if frame.get("mode") == "sampled" and frame.get("elapsed_ms") == phase:
+                    return state
+            time.sleep(0.02)
+        raise ValueError("The Edit HUD width sample did not reach its declared phase")
+
     def prepare(self, action, name):
         self.command(action, name)
         deadline = time.monotonic() + 3
@@ -124,8 +156,11 @@ class GameInput(Input):
         if action == "key":
             # Native key steps act on the current focus, including an open popup.
             step = {**step, "target": None, "value": step.get("key", step.get("value"))}
-        elif action == "scroll" and "value" not in step:
-            step = {**step, "value": step.get("amount", 120)}
+        elif action == "scroll":
+            amount = step.get("amount", step.get("value", NATIVE_WHEEL_NOTCH))
+            if type(amount) not in (int, float) or not math.isfinite(amount) or amount == 0:
+                raise ValueError("Scroll requires a finite nonzero wheel delta.")
+            step = {**step, "value": amount / (NATIVE_WHEEL_NOTCH * WEB_WHEEL_FACTOR_PER_PIXEL)}
         elif action == "type":
             value = step.get("value", step.get("text"))
             if not isinstance(value, str):
@@ -202,8 +237,11 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             if not isinstance(lesson, str):
                 raise ValueError("The tutorial lesson must be a name")
             driver.command("tutorial", lesson)
+        args = spec.get("args", {})
         if spec["page"]:
-            driver.command("open", spec["page"], json.dumps(spec.get("args", {})))
+            driver.command("open", spec["page"], json.dumps(args))
+            if "sample_pip" in args:
+                driver.wait_for_open()
         driver.wait_for_host(spec.get("host_wait", []))
         driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
         state = driver.state()
@@ -216,6 +254,11 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             raise ValueError(f"The route opened {state['mode']!r}, expected {initial!r}")
         if lesson and state.get("tutorial") != {"active": True, "lesson": lesson.lower()}:
             raise ValueError(f"The Web game did not start tutorial lesson {lesson!r}")
+        if "hud_width_phase" in spec:
+            driver.command("hud_width", spec["hud_width_phase"])
+            result = driver.state().get("last_action", {})
+            if result.get("action") != "hud_width" or result.get("status") != "complete":
+                raise ValueError(result.get("reason", "The Edit HUD width sample did not arm"))
         for step in spec.get("steps", []):
             driver.step(step)
             driver.wait_for_host(step.get("host_wait", []))
@@ -225,6 +268,8 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         if spec.get("steps"):
             driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
             state = driver.state()
+        if "hud_width_phase" in spec:
+            state = driver.hud_width_phase(spec["hud_width_phase"])
         expected_mode = spec.get("expected_page", mode)
         if state["mode"] != expected_mode:
             raise ValueError(f"Final game mode is {state['mode']!r}, expected {expected_mode!r}")
@@ -346,7 +391,12 @@ def main():
     dimensions = args.viewport or DEFAULT_VIEWPORTS
     if not args.browser or args.timeout < 1 or any(not re.fullmatch(r"[1-9]\d{2,3}x[1-9]\d{2,3}", item) for item in dimensions):
         parser.error("Select Chromium, use WIDTHxHEIGHT viewports, and set a positive timeout.")
-    manifest = comparison_manifest(read_cases(args.cases, args.case), dimensions)
+    try:
+        manifest = comparison_manifest(read_cases(args.cases, args.case), dimensions)
+        appearances = tuple(dict.fromkeys(args.appearance)) if args.appearance else capture_appearances(manifest)
+    except (OSError, KeyError, ValueError) as error:
+        parser.error(str(error))
+    manifest["appearances"] = list(appearances)
     preview = args.preview.resolve(strict=True)
     with preview.open("rb") as file:
         digest = file_digest(file, "sha256").hexdigest()
@@ -355,7 +405,7 @@ def main():
     complete = True
     for size in dimensions:
         viewport = tuple(map(int, size.split("x")))
-        for appearance in args.appearance or APPEARANCES:
+        for appearance in appearances:
             try:
                 complete = capture(preview, args.browser, viewport, appearance,
                                    args.out / size / appearance / "guide", manifest, digest,

@@ -362,9 +362,10 @@ func answer_turn(key:String,id:int,request_id:String,answers:Dictionary)->String
     var turn:Dictionary=turns.get(key,{})
     if not id or turn_id(key)!=id or turn.stopping or not request_id or turn.get("question",{}).get("request","")!=request_id:
         return "That question is no longer waiting."
-    var result=JSON.parse_string(db.native.start("codex_answer",JSON.stringify({"id":id,"request":request_id,"answers":answers})))
-    if not result is Dictionary or not result.get("accepted",false):
-        return str(result.get("error","Couldn’t deliver the answer.")) if result is Dictionary else "The connection was interrupted."
+    if not turn.get("local_preview",false):
+        var result=JSON.parse_string(db.native.start("codex_answer",JSON.stringify({"id":id,"request":request_id,"answers":answers})))
+        if not result is Dictionary or not result.get("accepted",false):
+            return str(result.get("error","Couldn’t deliver the answer.")) if result is Dictionary else "The connection was interrupted."
     Activity.clear_question(turn)
     turn.task.state="Working"
     turn.task.note="Answer sent"

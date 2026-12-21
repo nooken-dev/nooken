@@ -775,25 +775,56 @@ func _start_backup(action: String, path: String) -> bool:
 
 func backup(_args: Dictionary) -> void:
     var body := _page("Island backups", "", "settings", 0, 0, true)
-    var auto_row := U.row(body)
-    var automatic := U.stretch(U.col(auto_row, U.XXS))
-    U.wrap(U.txt(automatic, "Automatic backups", U.LEAD, U.INK, U.HEAVY))
-    var manual_only := "The Windows backup tool makes manual copies while Puffin Bay is closed."
-    U.wrap(U.txt(automatic, manual_only, U.SMALL, U.SOFT, U.REGULAR))
-    var switch := U.toggle(auto_row, "Automatic backups", false, Callable())
-    switch.name = "AutomaticBackups"
-    switch.disabled = true
-    switch.tooltip_text = manual_only
-
     var issue := _backup_profile_issue()
-    var installed := not issue and FileAccess.file_exists(_backup_tool())
+    var installed := issue.is_empty() and FileAccess.file_exists(_backup_tool())
+    var copies: Array[Dictionary] = []
+    if issue.is_empty(): copies = _backup_copies(_backup_folder())
+    _draw_backups(body, issue, installed, copies)
+
+
+func _draw_backups(body: VBoxContainer, issue: String, installed: bool, copies: Array[Dictionary]) -> void:
+    if installed:
+        var auto_row := U.row(body)
+        var automatic := U.stretch(U.col(auto_row, U.XXS))
+        U.wrap(U.txt(automatic, "Automatic backups", U.LEAD, U.INK, U.HEAVY))
+        var manual_only := "The Windows backup tool makes manual copies while Puffin Bay is closed."
+        U.wrap(U.txt(automatic, manual_only, U.SMALL, U.SOFT, U.REGULAR))
+        var switch := U.toggle(auto_row, "Automatic backups", false, Callable())
+        switch.name = "AutomaticBackups"
+        switch.disabled = true
+        switch.tooltip_text = manual_only
+    else:
+        var status := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.MD), U.XS)
+        status.name = "BackupAvailability"
+        U.wrap(U.txt(status, "Backup history is read-only" if issue.is_empty() else "Backups unavailable",
+            U.LEAD, U.HEADING_INK, U.HEAVY))
+        var reason := issue if issue else "Run Setup.cmd to install the backup tools beside the game."
+        U.wrap(U.txt(status, reason, U.SMALL, U.SOFT, U.REGULAR))
+
+    if issue.is_empty(): _draw_backup_history(body, copies, installed)
+
+    var actions := MenuLayout.flow(body)
+    var create := U.button(actions, "Back up now", _request_backup.bind("backup"), U.ACTIVE if installed else U.FACE, U.INK, "download", U.ACTION)
+    create.name = "CreateBackup"
+    create.disabled = not installed
+    var open_folder := U.button(actions, "Open folder", _open_backup_folder, U.FACE, U.INK, "folder", U.ACTION)
+    open_folder.name = "OpenBackupFolder"
+    open_folder.disabled = not issue.is_empty()
+    var load_backup := U.button(actions, "Import", _request_backup.bind("restore"), U.FACE, U.INK, "upload", U.ACTION)
+    load_backup.name = "ImportBackup"
+    load_backup.tooltip_text = "Choose a trusted .baybackup file to restore."
+    load_backup.disabled = not installed
+    var privacy := U.row(body, U.SM)
+    U.glyph(privacy, "help", U.ICON_SM, U.SOFT)
+    U.wrap(U.txt(privacy, "Backups are unencrypted. Keep them private and back up linked project folders separately.", U.SMALL, U.SOFT, U.REGULAR))
+
+
+func _draw_backup_history(body: VBoxContainer, copies: Array[Dictionary], installed: bool) -> void:
     var history := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.MD), U.SM)
     history.name = "BackupHistory"
     U.txt(history, "Puffin Bay", U.LEAD, U.HEADING_INK, U.HEAVY)
-    var copies: Array[Dictionary] = []
-    if not issue: copies = _backup_copies(_backup_folder())
     if copies.is_empty():
-        U.wrap(U.txt(history, "Backups aren’t available for this save." if issue else "No backups in this folder yet.", U.SMALL, U.SOFT, U.REGULAR))
+        U.wrap(U.txt(history, "No backups in this folder yet.", U.SMALL, U.SOFT, U.REGULAR))
     for index in copies.size():
         var copy: Dictionary = copies[index]
         var path: String = copy.path
@@ -812,25 +843,6 @@ func backup(_args: Dictionary) -> void:
         restore.accessibility_name = "Restore " + path.get_file()
         restore.tooltip_text = path.get_file()
         restore.disabled = not installed
-
-    var actions := MenuLayout.flow(body)
-    var create := U.button(actions, "Back up now", _request_backup.bind("backup"), U.ACTIVE if installed else U.FACE, U.INK, "download", U.ACTION)
-    create.name = "CreateBackup"
-    create.disabled = not installed
-    var open_folder := U.button(actions, "Open folder", _open_backup_folder, U.FACE, U.INK, "folder", U.ACTION)
-    open_folder.name = "OpenBackupFolder"
-    open_folder.disabled = not issue.is_empty()
-    var load_backup := U.button(actions, "Import", _request_backup.bind("restore"), U.FACE, U.INK, "upload", U.ACTION)
-    load_backup.name = "ImportBackup"
-    load_backup.tooltip_text = "Choose a trusted .baybackup file to restore."
-    load_backup.disabled = not installed
-    if not installed:
-        var reason := issue if issue else "Run Setup.cmd to install the backup tools beside the game."
-        U.wrap(U.txt(body, reason, U.SMALL, U.SOFT, U.REGULAR))
-    var privacy := U.row(body, U.SM)
-    U.glyph(privacy, "help", U.ICON_SM, U.SOFT)
-    U.wrap(U.txt(privacy, "Backups are unencrypted. Keep them private and back up linked project folders separately.", U.SMALL, U.SOFT, U.REGULAR))
-
 
 func help(args: Dictionary) -> void:
     var chapter := posmod(int(args.get("chapter", 0)), Guide.CHAPTERS.size())

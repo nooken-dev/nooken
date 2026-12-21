@@ -48,6 +48,8 @@ ROLES = {
         "active-hover": "highlight_hover_active", "press": "highlight_pressed", "idle-press": "highlight_pressed_idle",
     }.items()},
     "model-action": "pine", "model-action-ink": "white", "model-preset": "fog", "model-selectable": "mint",
+    "assistant-default-chip": "sea", "assistant-model-outline": "teal", "assistant-model-hover": "conversations.model_hover",
+    "assistant-model-selected-hover": "conversations.model_selected_hover",
     **{f"glaze-{glaze}{'-hover' if hover else ''}": f"plugin_defaults.puffin.snapmaker.glaze_{glaze}{'_hover' if hover else ''}"
        for glaze in ("lagoon", "papaya", "marigold", "periwinkle", "orchid", "porcelain") for hover in (False, True)},
     **{f"watch-{strap}-{part}": f"watch.straps.{strap}_{part}"
@@ -133,6 +135,7 @@ METRICS = {
     "stock-number-width": "NORMAL", "stock-color-width": "LIMIT", "stock-spectrum-height": "EDIT_SHORT",
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
+    "launch-close-width": "NORMAL",
     "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",
     "toast-clearance": "XL", "toast-inset": "LG", "toast-pad": "MD", "toast-gap": "GAP",
     "toast-corner": "R_GROUP", "toast-width": "LIMIT", "toast-type": "BODY", "toast-icon": "ICON",
@@ -471,6 +474,7 @@ def game_data(stock):
         raise ValueError("Each Graphics quality choice needs a detail")
     setting_choices["time"] = gd_literal(options, "LIGHTS")
     setting_choices["weather"] = gd_literal(options, "WEATHER")
+    pip_sample = source(ISLAND / "ui/pip_sample.gd")
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
         # Only Paint's named recipes and bounds need additional metadata.
@@ -488,6 +492,9 @@ def game_data(stock):
             "canvas": canvas,
             "minimumWindow": [window["minimum_width"], window["minimum_height"]],
         },
+        "assistantSample": {"models": gd_literal(pip_sample, "MODELS"),
+                            "chat": gd_literal(pip_sample, "CHAT_NAME"),
+                            "claudeFolder": gd_literal(pip_sample, "CLAUDE_FOLDER")},
         "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],
         "agentRules": {
             "characters": characters, "apps": gd_literal(rules, "APPS"),

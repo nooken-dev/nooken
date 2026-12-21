@@ -16,11 +16,15 @@ import sys
 import tempfile
 import time
 
+if __package__:
+    from .ui_pixels_report import APPEARANCES, capture_appearances
+else:
+    from ui_pixels_report import APPEARANCES, capture_appearances
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CASES = ROOT / "tools/ui_pixels_cases.json"
 DEFAULT_VIEWPORTS = ("1920x1080", "1000x654")
-APPEARANCES = ("light", "dark")
 
 
 def read_cases(path, filters):
@@ -201,7 +205,7 @@ def run_native_capture(cmd, env, folder, label, timeout, snapshot):
 
 def capture_viewport(args, viewport, destination, manifest):
     with wayland(viewport, destination, args) as env:
-        for appearance in APPEARANCES:
+        for appearance in args.appearances:
             native = destination / appearance / "native"
             guide = destination / appearance / "guide"
             native_env = dict(env, PUFFIN_UI_PIXELS_CASES=str(manifest), PUFFIN_UI_PIXELS_OUT=str(native),
@@ -251,7 +255,10 @@ def main():
     parser.add_argument("--vulkan-icd", type=Path, help="Optional Vulkan ICD JSON for choosing the game GPU")
     parser.add_argument("--drm-device", type=Path, help="Optional GPU render device for the isolated Sway output")
     parser.add_argument("--timeout", type=int, default=600, help="Capture process limit and live Web response timeout in seconds")
-    parser.add_argument("--report-only", action="store_true", help="Write the comparison without failing on pixel differences")
+    parity_gate = parser.add_mutually_exclusive_group()
+    parity_gate.add_argument("--report-only", action="store_true", help="Write the comparison without failing on pixel differences")
+    parity_gate.add_argument("--require-counterparts", action="store_true",
+                             help="Require an exact native and guide pair for every requested case")
     args = parser.parse_args()
 
     if sys.platform != "linux" or any(not shutil.which(tool) for tool in ("sway", "swaymsg", "dbus-run-session")):
@@ -269,6 +276,7 @@ def main():
         parser.error("The game project needs the audit script and --preview must exist")
     try:
         manifest = read_cases(args.cases, args.case)
+        args.appearances = capture_appearances(manifest)
         if args.live_web:
             from ui_runtime_capture import capture, comparison_manifest, find_browser
 
@@ -311,7 +319,9 @@ def main():
         report.extend(("--review", str(review)))
     if args.baseline:
         report.extend(("--baseline", str(args.baseline)))
-    if not args.report_only:
+    if args.require_counterparts:
+        report.append("--require-counterparts")
+    elif not args.report_only:
         report.append("--strict")
     result = subprocess.run(report)
     return result.returncode or int(not ok)

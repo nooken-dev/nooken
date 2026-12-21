@@ -253,6 +253,21 @@ class PixelReportTests(unittest.TestCase):
         self.assertEqual(result["cases"][1]["native"]["status"], "missing")
         self.assertFalse(report.strict_pass(result))
 
+    def test_complete_matrix_requires_a_counterpart_for_every_case(self):
+        result = {"cases": [{"status": "exact"}, {"status": "expected-unpaired"}], "source_issues": []}
+        self.assertTrue(report.strict_pass(result))
+        self.assertFalse(report.strict_pass(result, require_counterparts=True))
+        result["cases"][1]["status"] = "exact"
+        self.assertTrue(report.strict_pass(result, require_counterparts=True))
+
+    def test_single_appearance_matrix_does_not_require_the_other_appearance(self):
+        self.manifest["appearances"] = ["dark"]
+        self.capture("dark", "native", self.image)
+        self.capture("dark", "guide", self.image)
+        result = report.collect_results(self.manifest, self.root)
+        self.assertEqual([row["appearance"] for row in result["cases"]], ["dark"])
+        self.assertTrue(report.strict_pass(result, require_counterparts=True))
+
 
 if __name__ == "__main__":
     unittest.main()

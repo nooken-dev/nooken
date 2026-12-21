@@ -170,6 +170,7 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .guide-topics .field{flex:1}
 
 .settings-audio,.sound-detail{display:grid;gap:var(--library-gap)}
+.settings-audio{gap:var(--book-row-gap)}
 .settings-audio>h2,.audio-actions h2{margin:0}
 .audio-actions h2,.typing-heading h3{font-size:var(--settings-lead);font-weight:var(--button-weight)}
 .sound-detail p{font-size:var(--library-name);font-weight:var(--reading-weight)}

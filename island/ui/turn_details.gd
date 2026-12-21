@@ -68,13 +68,13 @@ func open(params: Dictionary) -> void:
     var context: String = project.name+"    ·    "+project.chats.get(turn.task.chat,{}).get("name",who+" chat")
     var root = app.ui.window("A question from "+who if ticket else who+"’s activity",730,724,context,true)
     var tint: Variant = chat.CLAUDE_TINT if claude else U.MINT
-    var strip := U.row(U.sheet(root,U.SUN if ticket else tint,U.R_CARD,U.LG,U.SM))
+    var strip := U.row(U.sheet(root,U.ACTIVE if ticket else tint,U.R_CARD,U.LG,U.SM))
     U.texture(strip,app.ui.badge("claude") if claude else U.Art.icon("otter"),U.EMBLEM)
     var title := U.stretch(U.col(strip,0,BoxContainer.ALIGNMENT_CENTER))
-    face = U.trim(U.txt(title,"",U.LEAD,U.DARK,U.HEAVY))
+    face = U.trim(U.txt(title,"",U.LEAD,U.ACTIVE_INK if ticket else U.DARK,U.HEAVY))
     var mode := ("Ask to edit" if claude else "Project edits allowed") if turn.task.get("edit",false) else "Read only"
     if turn.task.get("model",""): mode += "   ·   "+turn.task.model
-    U.trim(U.txt(title,("Claude Code" if claude else "Codex")+"   ·   "+mode,U.SMALL,U.PINE))
+    U.trim(U.txt(title,("Claude Code" if claude else "Codex")+"   ·   "+mode,U.SMALL,U.ACTIVE_INK if ticket else U.PINE))
     var stop := U.round_btn(strip,"stop","Stop only this task",jobs.stop_turn.bind(key,id),U.TOOL,U.WHITE,&"turn_details.open_button")
     stop.name = "StopWork"
     body = U.col(U.scroll(root,220.))

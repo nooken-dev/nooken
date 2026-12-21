@@ -60,6 +60,14 @@ def matte_color(value):
     return value.lower()
 
 
+def capture_appearances(manifest):
+    selected = manifest.get("appearances", APPEARANCES)
+    if (not isinstance(selected, (list, tuple)) or not selected or any(value not in APPEARANCES for value in selected)
+            or len(set(selected)) != len(selected)):
+        raise ValueError("Manifest appearances must select light, dark, or both")
+    return tuple(selected)
+
+
 def unavailable_reason(target):
     if target is None:
         return "The case manifest declares no counterpart on this surface"
@@ -398,6 +406,7 @@ def collect_results(manifest, root, sizes=(), review_path=None, baseline_path=No
     viewports = sorted(viewports, reverse=True)
     matte = manifest["matte"]
     cases = manifest["cases"]
+    appearances = capture_appearances(manifest)
     reviews = read_reviews(review_path, {case["id"] for case in cases}, viewports) if review_path else {}
     baseline_cases = {}
     baseline_problem = None
@@ -411,7 +420,7 @@ def collect_results(manifest, root, sizes=(), review_path=None, baseline_path=No
     rows = []
     capture_sets = []
     for viewport in viewports:
-        for appearance in APPEARANCES:
+        for appearance in appearances:
             group = root / size_name(viewport) / appearance
             indexes = {source: read_capture_index(group / source, viewport, appearance, matte) for source in SOURCES}
             baseline = None
@@ -806,7 +815,7 @@ def render_report(result):
         warnings.append(f"{source_issues} requested captures have evidence issues. See the affected cases below.")
     rubric = "".join(f'<dt>{name}</dt><dd>{check}</dd>' for name, check in CRITERIA.values())
     result_options = "".join(f'<option value="{key}">{label}</option>' for key, label in STATUSES.items() if result["summary"][key])
-    measurements = '<li><a href="style-metrics.json">Control and typography measurements</a></li>' if result.get("control_measurements") else ''
+    measurements = '<li><a href="style-metrics.json">Control states, geometry and typography</a></li>' if result.get("control_measurements") else ''
     baseline = result.get("baseline")
     capture_note = ""
     if result.get("guide_capture") == "godot-web":
@@ -855,9 +864,10 @@ def render_report(result):
 """
 
 
-def strict_pass(result):
+def strict_pass(result, require_counterparts=False):
     statuses = {row["status"] for row in result["cases"]}
-    return "exact" in statuses and not result["source_issues"] and statuses <= {"exact", "expected-unpaired"}
+    allowed = {"exact"} if require_counterparts else {"exact", "expected-unpaired"}
+    return "exact" in statuses and not result["source_issues"] and statuses <= allowed
 
 
 def main(argv=None):
@@ -873,6 +883,8 @@ def main(argv=None):
     parser.add_argument("--review", type=Path, help="Optional JSON file with observed usability scores and evidence")
     parser.add_argument("--baseline", type=Path, help="Previous capture directory for guide before-and-after evidence")
     parser.add_argument("--strict", action="store_true", help="Exit 1 for pixel differences, missing or invalid captures, or an empty matrix")
+    parser.add_argument("--require-counterparts", action="store_true",
+                        help="Require an exact native and guide pair for every requested case")
     args = parser.parse_args(argv)
     try:
         sizes = [viewport_size(value) for value in args.viewport]
@@ -887,7 +899,8 @@ def main(argv=None):
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(args.out / "report.html")
-    return 1 if args.strict and not strict_pass(result) else 0
+    enforce = args.strict or args.require_counterparts
+    return 1 if enforce and not strict_pass(result, args.require_counterparts) else 0
 
 
 if __name__ == "__main__":

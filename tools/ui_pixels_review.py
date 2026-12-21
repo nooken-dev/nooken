@@ -14,6 +14,13 @@ APPEARANCES = ("light", "dark")
 SURFACES = ("native", "guide")
 MIN_CONTROL_FONT_PX = 10
 NATIVE_TEXT_CONTROLS = {"Label", "RichTextLabel", "Button", "CheckBox", "CheckButton", "OptionButton"}
+TEXT_EDITORS = {"LineEdit", "TextEdit"}
+RESTING_CONTROL_STATES = {
+    "disabled": False, "editable": True, "hovered": False, "pressed": False,
+    "selected": False, "checked": False, "focused": False, "focus_visible": False,
+    "popup_visible": False, "popup_focused_item": -1, "selected_index": -1,
+    "scroll_x": 0, "scroll_y": 0,
+}
 
 
 def label(control):
@@ -156,7 +163,36 @@ def style_comparison(native, guide):
     return matched
 
 
-def literal_text_runs(details, surface):
+def stable_controls(details):
+    groups = defaultdict(list)
+    for control in details.get("visible_controls", []):
+        name = control.get("name", "")
+        if name and not name.startswith("@"):
+            groups[name].append(control)
+    result = {name: group[0] for name, group in groups.items() if len(group) == 1}
+    for target, control in details.get("controls", {}).items():
+        name = control.get("name") or target
+        if not name.startswith("@") and name not in groups and control.get("visible", True):
+            result.setdefault(name, control)
+    return result
+
+
+def state_comparison(native, guide):
+    left, right = stable_controls(native), stable_controls(guide)
+    matches = []
+    for name in sorted(left.keys() & right.keys()):
+        a, b = left[name], right[name]
+        if a.get("type") != b.get("type"):
+            continue
+        for state, resting in RESTING_CONTROL_STATES.items():
+            if state not in a or state not in b or a[state] == b[state] == resting:
+                continue
+            matches.append({"control": name, "state": state, "native": a[state], "guide": b[state],
+                            "matches": a[state] == b[state]})
+    return matches
+
+
+def literal_text_runs(details, surface, include_fields=False):
     godot = godot_evidence(details, surface)
     evidence = details.get("visible_controls" if godot else "text_runs")
     if not isinstance(evidence, list):
@@ -167,13 +203,43 @@ def literal_text_runs(details, surface):
             continue
         text = run.get("text")
         if godot:
-            if run.get("type") not in NATIVE_TEXT_CONTROLS:
+            kind = run.get("type")
+            if include_fields and kind in TEXT_EDITORS:
+                if run.get("text_redacted"):
+                    continue
+                text = text or run.get("placeholder")
+            elif kind not in NATIVE_TEXT_CONTROLS:
                 continue
-            if run["type"] == "RichTextLabel":
+            elif kind == "RichTextLabel":
                 text = run.get("rendered_text")
         if isinstance(text, str) and (key := " ".join(unicodedata.normalize("NFC", text).split())):
             groups[key].append((text, run))
     return groups
+
+
+def literal_run_pairs(left, right, shared_layout):
+    for text in sorted(left.keys() & right.keys()):
+        native, guide = left[text], right[text]
+        if len(native) == len(guide) == 1:
+            yield text, native[0], guide[0]
+        elif shared_layout:
+            # Match repeated labels only when each renderer has one run at
+            # the same physical control bounds. Keep ambiguous layers unpaired.
+            first, second = (runs_by_rectangle(runs) for runs in (native, guide))
+            for key in sorted(first.keys() & second.keys()):
+                if len(first[key]) == len(second[key]) == 1:
+                    yield text, first[key][0], second[key][0]
+
+
+def runs_by_rectangle(runs):
+    located = defaultdict(list)
+    for text, run in runs:
+        box = run.get("pixel_rect")
+        if (isinstance(box, list) and len(box) == 4
+                and all(type(coordinate) in (int, float) and math.isfinite(coordinate) for coordinate in box)):
+            key = (run["type"], *(round(coordinate, 2) for coordinate in box))
+            located[key].append((text, run))
+    return located
 
 
 def positive_number(value):
@@ -214,18 +280,16 @@ def text_observation(text, run, measured_font, godot):
 
 
 def text_comparison(native, guide):
-    left, right = literal_text_runs(native, "native"), literal_text_runs(guide, "guide")
+    shared_layout = godot_evidence(guide, "guide")
+    left = literal_text_runs(native, "native", include_fields=shared_layout)
+    right = literal_text_runs(guide, "guide", include_fields=shared_layout)
     coverage = {surface: {"runs": None if groups is None else sum(map(len, groups.values())), "unmatched": None}
                 for surface, groups in zip(SURFACES, (left, right))}
     if left is None or right is None:
         return {"status": "unavailable", "coverage": coverage, "matches": []}
 
     matches = []
-    for key in sorted(left.keys() & right.keys()):
-        if len(left[key]) != 1 or len(right[key]) != 1:
-            continue
-        left_text, left_run = left[key][0]
-        right_text, right_run = right[key][0]
+    for key, (left_text, left_run), (right_text, right_run) in literal_run_pairs(left, right, shared_layout):
         left_font = text_font(left_run, native, "native")
         right_font = text_font(right_run, guide, "guide")
         left_size = left_font["physical_px"] if left_font else None
@@ -234,7 +298,7 @@ def text_comparison(native, guide):
         matches.append({
             "text": key,
             "native": text_observation(left_text, left_run, left_font, True),
-            "guide": text_observation(right_text, right_run, right_font, godot_evidence(guide, "guide")),
+            "guide": text_observation(right_text, right_run, right_font, shared_layout),
             "font_size_delta_px": size_delta,
         })
     for counts in coverage.values():
@@ -267,7 +331,9 @@ def analyze(root, manifest):
                 if key in left and key in right:
                     matches = style_comparison(left[key], right[key])
                     styles.append({"id": key, "viewport": viewport, "appearance": appearance, "controls": matches,
-                                   "text": text_comparison(left[key], right[key])})
+                                   "text": text_comparison(left[key], right[key]),
+                                   "control_states": state_comparison(left[key], right[key])
+                                   if godot_evidence(right[key], "guide") else None})
     by_screen = {}
     for row in reviews:
         if "layout" in row["criteria"]:

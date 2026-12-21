@@ -2080,26 +2080,6 @@
       "boundary": "The native panel requires a print preview from a paired Moonraker device. The offline example embeds a sample job."
     },
     {
-      "id": "model-studio",
-      "category": "Devices",
-      "native": {
-        "page": "model",
-        "skip_reason": "The offline model is bundled in the HTML. The game requires an imported mesh asset for a populated turntable."
-      },
-      "web": {"route": "model"},
-      "boundary": "The offline model is bundled in the HTML. The game requires an imported mesh asset for a populated turntable."
-    },
-    {
-      "id": "toolpath-preview",
-      "category": "Devices",
-      "native": {
-        "page": "toolpath",
-        "skip_reason": "The offline toolpath is sample geometry. The game needs an imported G-code asset for a populated toolpath viewer."
-      },
-      "web": {"route": "toolpath"},
-      "boundary": "The offline toolpath is sample geometry. The game needs an imported G-code asset for a populated toolpath viewer."
-    },
-    {
       "id": "home-assistant-linked-devices",
       "category": "Plugins",
       "native": {
@@ -2505,6 +2485,115 @@
       "web": {"route": "pip_activity", "entry_args": ["sample_pip"]}
     },
     {
+      "id": "pip-chat-answer-action",
+      "title": "Pip chat asks for input",
+      "category": "Pip",
+      "native": {
+        "page": "codex",
+        "args": {"sample_pip": "activity-question"},
+        "settle_ms": 660,
+        "assertions": [
+          {
+            "target": "ViewWork",
+            "expect": {"text": "Answer", "fully_visible": true}
+          }
+        ]
+      },
+      "web": {
+        "route": "pip_needs_input",
+        "entry_args": [
+          "sample_pip"
+        ]
+      }
+    },
+    {
+      "id": "pip-chat-answer-keyboard",
+      "title": "Open Pip’s question from the keyboard",
+      "category": "Pip",
+      "native": {
+        "page": "codex",
+        "args": {"sample_pip": "activity-question"},
+        "settle_ms": 660,
+        "steps": [
+          {
+            "action": "focus",
+            "target": "ViewWork",
+            "expect": {"focused": true, "text": "Answer"}
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          }
+        ],
+        "expected_page": "pip_activity",
+        "assertions": [
+          {
+            "target": "AnswerPip",
+            "expect": {"visible": true, "disabled": true}
+          },
+          {
+            "target": "Choice1",
+            "expect": {"visible": true}
+          }
+        ]
+      },
+      "web": {
+        "route": "codex"
+      }
+    },
+    {
+      "id": "pip-chat-answer-submitted",
+      "title": "Answer the question and return to Pip chat",
+      "category": "Pip",
+      "native": {
+        "page": "codex",
+        "args": {"sample_pip": "activity-question"},
+        "settle_ms": 660,
+        "steps": [
+          {
+            "action": "focus",
+            "target": "ViewWork",
+            "expect": {"focused": true, "text": "Answer"}
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "Choice1"
+          },
+          {
+            "action": "focus",
+            "target": "AnswerPip",
+            "expect": {"focused": true, "disabled": false}
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          }
+        ],
+        "expected_page": "codex",
+        "assertions": [
+          {
+            "target": "ViewWork",
+            "expect": {"text": "Activity", "fully_visible": true}
+          },
+          {
+            "target": "AnswerPip",
+            "expect": {"visible": false}
+          },
+          {
+            "target": "text:Answer sent",
+            "expect": {"visible": true}
+          }
+        ]
+      },
+      "web": {
+        "route": "codex"
+      }
+    },
+    {
       "id": "pip-activity-stopped",
       "category": "Pip",
       "native": {
@@ -2528,42 +2617,201 @@
       "category": "Pip",
       "native": {
         "page": "models",
-        "skip_reason": "The native Codex model picker loads choices from the configured CLI. The offline Models example uses fictional provider settings."
+        "args": {"sample_pip": "models"},
+        "settle_ms": 650,
+        "assertions": [
+          {"target": "text:Harbor Reasoner", "expect": {"visible": true}},
+          {"target": "text:Pier Mini", "expect": {"visible": true}},
+          {"target": "text:Reasoning effort", "expect": {"visible": true}},
+          {"target": "EffortHigh", "expect": {"visible": true}},
+          {"target": "text:Save for this corner", "expect": {"visible": true, "disabled": false}}
+        ]
       },
-      "web": {"route": "models"},
-      "boundary": "The native Codex model picker loads choices from the configured CLI. The offline Models example uses fictional provider settings."
+      "web": {"route": "models", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "codex-models-saved",
+      "category": "Pip",
+      "native": {
+        "page": "models",
+        "args": {"sample_pip": "models"},
+        "settle_ms": 650,
+        "steps": [
+          {"action": "click", "target": "text:Refresh list"},
+          {"action": "click", "target": "text:Pier Mini"},
+          {"action": "click", "target": "EffortLow"},
+          {"action": "click", "target": "text:Save for this corner"}
+        ],
+        "expected_page": "codex",
+        "assertions": [
+          {"target": "text:pier-mini · low", "expect": {"visible": true}},
+          {"target": "text:Send", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "codex"}
     },
     {
       "id": "claude-profile",
       "category": "Pip",
       "native": {
         "page": "claude_profile",
-        "skip_reason": "The native Claude profile reads installed CLI availability and session capabilities. The offline form uses sample fields."
+        "args": {"sample_pip": "claude"},
+        "settle_ms": 650,
+        "assertions": [
+          {"target": "text:Harbor Reader", "expect": {"visible": true}},
+          {"target": "text:/sample/North pier survey", "expect": {"visible": true}},
+          {"target": "text:Island notebook", "expect": {"visible": true}},
+          {"target": "text:coastal-notes,  survey-check", "expect": {"visible": true}},
+          {"target": "ClaudeProfileBack", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "claude_profile"},
-      "boundary": "The native Claude profile reads installed CLI availability and session capabilities. The offline form uses sample fields."
+      "web": {"route": "claude_profile", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "claude-profile-return",
+      "category": "Pip",
+      "native": {
+        "page": "claude_profile",
+        "args": {"sample_pip": "claude"},
+        "settle_ms": 650,
+        "steps": [
+          {"action": "click", "target": "ClaudeProfileBack"}
+        ],
+        "expected_page": "codex",
+        "assertions": [
+          {"target": "ClaudeProfile", "expect": {"visible": true}},
+          {"target": "text:North pier survey", "expect": {"visible": true}},
+          {"target": "ClaudeProfileBack", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "codex"}
     },
     {
       "id": "worker-agent-menu",
       "category": "Pip",
       "native": {
         "page": "worker_menu",
-        "skip_reason": "The native context menu requires an active worker on the island. The offline example uses a sample worker."
+        "args": {"sample_pip": "worker-active"},
+        "settle_ms": 720,
+        "measure": [
+          "AgentMenu"
+        ],
+        "assertions": [
+          {"target": "AgentMenu", "expect": {"visible": true}},
+          {"target": "AgentOpen", "expect": {"visible": true, "text": "Open conversation"}},
+          {"target": "AgentAssignCharacter", "expect": {"visible": true}},
+          {"target": "AgentFollow", "expect": {"visible": true}},
+          {"target": "AgentSettle", "expect": {"visible": true}},
+          {"target": "AgentSnooze", "expect": {"visible": true}},
+          {"target": "AgentArchive", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "worker_menu"},
-      "boundary": "The native context menu requires an active worker on the island. The offline example uses a sample worker."
+      "web": {"route": "worker_menu", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "worker-agent-menu-character",
+      "category": "Pip",
+      "native": {
+        "page": "worker_menu",
+        "args": {"sample_pip": "worker-active"},
+        "settle_ms": 720,
+        "steps": [
+          {"action": "click", "target": "AgentAssignCharacter"}
+        ],
+        "expected_page": "settings",
+        "measure": [
+          "AgentMenu"
+        ],
+        "assertions": [
+          {"target": "CharacterModel", "expect": {"visible": true}},
+          {"target": "AgentMenu", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "settings"}
     },
     {
       "id": "worker-helper-menu",
       "category": "Pip",
-      "web": {"route": "worker_helper"},
-      "boundary": "A running helper and its parent task are needed for the native context menu. The browser uses a sample helper."
+      "native": {
+        "page": "worker_menu",
+        "args": {"sample_pip": "worker-helper"},
+        "settle_ms": 720,
+        "measure": [
+          "AgentMenu"
+        ],
+        "assertions": [
+          {"target": "AgentMenu", "expect": {"visible": true}},
+          {"target": "text:Pip · Subagent 1", "expect": {"visible": true}},
+          {"target": "AgentOpen", "expect": {"visible": true, "text": "Open parent conversation"}},
+          {"target": "AgentArchive", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "worker_helper", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "worker-helper-menu-parent",
+      "category": "Pip",
+      "native": {
+        "page": "worker_menu",
+        "args": {"sample_pip": "worker-helper"},
+        "settle_ms": 720,
+        "steps": [
+          {"action": "click", "target": "AgentOpen"}
+        ],
+        "expected_page": "codex",
+        "measure": [
+          "AgentMenu"
+        ],
+        "assertions": [
+          {"target": "text:North pier survey", "expect": {"visible": true}},
+          {"target": "ViewWork", "expect": {"visible": true}},
+          {"target": "AgentMenu", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "codex"}
     },
     {
       "id": "worker-failed-menu",
       "category": "Pip",
-      "web": {"route": "worker_failed"},
-      "boundary": "The native error row needs an actual failed worker task. The offline example includes a synthetic failure."
+      "native": {
+        "page": "worker_menu",
+        "args": {"sample_pip": "worker-failed"},
+        "settle_ms": 720,
+        "measure": [
+          "AgentMenu"
+        ],
+        "assertions": [
+          {"target": "AgentMenu", "expect": {"visible": true}},
+          {"target": "AgentOpen", "expect": {"visible": true, "text": "Open conversation"}},
+          {"target": "AgentAssignCharacter", "expect": {"visible": true}},
+          {"target": "AgentArchive", "expect": {"visible": true}},
+          {"target": "AgentFollow", "expect": {"visible": false}},
+          {"target": "AgentSettle", "expect": {"visible": false}},
+          {"target": "AgentSnooze", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "worker_failed", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "worker-failed-menu-archived",
+      "category": "Pip",
+      "native": {
+        "page": "worker_menu",
+        "args": {"sample_pip": "worker-failed"},
+        "settle_ms": 720,
+        "steps": [
+          {"action": "click", "target": "AgentArchive"}
+        ],
+        "expected_page": "",
+        "measure": [
+          "AgentMenu"
+        ],
+        "assertions": [
+          {"target": "AgentMenu", "expect": {"visible": false}},
+          {"target": "SampleWorker", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "worker_failed"}
     },
     {
       "id": "build-tools-directory",
@@ -2710,6 +2958,7 @@
       "category": "Interaction",
       "native": {
         "page": "",
+        "hud_width_phase": "settled",
         "steps": [
           {"action": "right_click", "target": "Hud_camera"}
         ],
@@ -2739,6 +2988,7 @@
       "category": "Interaction",
       "native": {
         "page": "",
+        "hud_width_phase": 0,
         "steps": [
           {"action": "wait", "ms": 320},
           {"action": "right_click", "target": "Hud_camera"}
@@ -2767,9 +3017,10 @@
       "category": "Interaction",
       "native": {
         "page": "",
+        "hud_width_phase": 65,
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": "Hud_camera", "ms": 65}
+          {"action": "right_click", "target": "Hud_camera"}
         ],
         "settle_ms": 0,
         "expected_page": "hud_shortcuts",
@@ -2803,7 +3054,7 @@
         "expected_page": "hud_shortcuts",
         "assertions": [
           {"target": "MenuParent", "expect": {"text": "Desktop & HUD"}},
-          {"target": "HudTab_top", "expect": {"selected": true}},
+          {"target": "HudTab_top", "expect": {"selected": true, "focused": true, "focus_visible": true, "fully_visible": true}},
           {"target": "HudDone", "expect": {"fully_visible": true}}
         ]
       },
@@ -2818,7 +3069,39 @@
           "view": "hud_shortcuts",
           "heading": "Edit HUD",
           "text": {"#trail .parent-label": "Desktop & HUD"},
-          "visible": ["[data-set='corner:0'][aria-pressed='true']", ".hud-editor-footer [data-go='hud']"]
+          "visible": ["[data-set='corner:0'][aria-pressed='true']:focus-visible", ".hud-editor-footer [data-go='hud']"]
+        }
+      }
+    },
+    {
+      "id": "settings-edit-hud-back-escape",
+      "title": "Escape from Edit HUD restores focus to its Settings action",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "desktop"},
+        "steps": [
+          {"action": "focus", "target": "EditHud"},
+          {"action": "key", "value": "Enter"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"text": "Desktop & HUD"}},
+          {"target": "EditHud", "expect": {"focused": true, "focus_visible": true, "fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "desktop_hud",
+        "steps": [
+          {"action": "focus", "target": "#content [data-go='hud_shortcuts']"},
+          {"action": "key", "value": "Space"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expect": {
+          "view": "settings",
+          "heading": "Desktop & HUD",
+          "visible": ["#content [data-go='hud_shortcuts']:focus-visible"]
         }
       }
     },
@@ -2973,6 +3256,38 @@
       "native": {
         "page": "settings",
         "steps": [
+          {"action": "focus", "target": "SettingsSystem"},
+          {"action": "key", "value": "Tab", "target": "SettingsCategory", "expect": {"focus_visible": true}},
+          {"action": "key", "value": "Enter", "target": "SettingsCategory", "expect": {"popup_visible": true, "popup_focused_item": 0}},
+          {"action": "key", "value": "ArrowDown", "target": "SettingsCategory", "expect": {"popup_focused_item": 1}},
+          {"action": "key", "value": "Enter"}
+        ],
+        "assertions": [
+          {
+            "target": "SettingsCategory",
+            "expect": {"args": {"category": "appearance"}, "popup_visible": false, "focused": true, "focus_visible": true}
+          }
+        ]
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "focus", "target": ".rail button[aria-label='System']"},
+          {"action": "key", "value": "Tab"},
+          {"action": "key", "value": "ArrowDown"},
+          {"action": "key", "value": "ArrowDown"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expect": {"view": "settings", "heading": "Appearance", "visible": ["#heading:focus-visible"], "hidden": ["#option-list:popover-open"]}
+      }
+    },
+    {
+      "id": "settings-title-picker-pointer-keyboard",
+      "title": "Settings category chosen with keys after opening by pointer",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "steps": [
           {
             "action": "click",
             "target": "SettingsCategory",
@@ -2989,7 +3304,7 @@
         "assertions": [
           {
             "target": "SettingsCategory",
-            "expect": {"args": {"category": "appearance"}, "popup_visible": false}
+            "expect": {"args": {"category": "appearance"}, "popup_visible": false, "focused": true, "focus_visible": true}
           }
         ]
       },
@@ -3000,7 +3315,7 @@
           {"action": "key", "value": "ArrowDown"},
           {"action": "key", "value": "Enter"}
         ],
-        "expect": {"view": "settings", "heading": "Appearance", "hidden": ["#option-list:popover-open"]}
+        "expect": {"view": "settings", "heading": "Appearance", "visible": ["#heading:focus-visible"], "hidden": ["#option-list:popover-open"]}
       }
     },
     {
@@ -3016,7 +3331,7 @@
         "assertions": [
           {
             "target": "SettingsCategory",
-            "expect": {"args": {"category": "environment"}, "popup_visible": false}
+            "expect": {"args": {"category": "environment"}, "popup_visible": false, "focused": true, "focus_visible": true}
           }
         ]
       },
@@ -3026,7 +3341,7 @@
           {"action": "click", "target": "#heading"},
           {"action": "key", "value": "Escape"}
         ],
-        "expect": {"view": "settings", "heading": "Environment", "hidden": ["#option-list:popover-open"]}
+        "expect": {"view": "settings", "heading": "Environment", "visible": ["#heading:focus-visible"], "hidden": ["#option-list:popover-open"]}
       }
     },
     {
@@ -3101,7 +3416,8 @@
         "expected_page": "settings",
         "assertions": [
           {"target": "SettingsCategory", "expect": {"visible": true, "args": {"category": "audio"}}},
-          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}}
+          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}},
+          {"target": "TuneRadio", "expect": {"fully_visible": true}}
         ]
       },
       "web": {
@@ -3134,7 +3450,8 @@
         "expected_page": "settings",
         "assertions": [
           {"target": "SettingsCategory", "expect": {"args": {"category": "audio"}}},
-          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}}
+          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}},
+          {"target": "TuneRadio", "expect": {"fully_visible": true}}
         ]
       },
       "web": {
@@ -4008,7 +4325,9 @@
           {"action": "click", "target": "WindowOptions"}
         ],
         "assertions": [
-          {"target": "WindowOptionsMenu", "expect": {"visible": true}}
+          {"target": "WindowOptionsMenu", "expect": {"visible": true}},
+          {"target": "DockSystemTray", "expect": {"visible": true}},
+          {"target": "DwindleWindows", "expect": {"accessible_name": "Dwindle selected. Split the focused pane when an app opens."}}
         ]
       },
       "web": {
@@ -4052,6 +4371,7 @@
       "category": "Interaction",
       "native": {
         "page": "bag",
+        "isolate_profile": true,
         "steps": [
           {"action": "click", "target": "PocketSettings"},
           {"action": "click", "target": "PocketCount8"},
@@ -4121,7 +4441,10 @@
           {"action": "key", "value": "1"}
         ],
         "assertions": [
-          {"target": "HudHeldItem", "expect": {"visible": true}}
+          {"target": "HudHeldItem", "expect": {"visible": true}},
+          {"target": "PocketSlot6", "expect": {"visible": true}},
+          {"target": "PocketSlot7", "expect": {"visible": false}},
+          {"target": "WindowOptionsMenu", "expect": {"visible": false}}
         ]
       },
       "web": {
@@ -4199,6 +4522,1071 @@
           {"action": "click", "target": "[data-key='watchPlugin']"}
         ],
         "expect": {"view": "watch_settings", "visible": ["[data-key='watchPlugin'][aria-checked='false']"]}
+      }
+    },
+    {
+      "id": "host-paint-before",
+      "title": "Stock native and installed add-on controls",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_content",
+        "steps": [],
+        "assertions": [
+          {
+            "target": "text:Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          },
+          {
+            "target": "text:Place nearby Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 14
+            }
+          },
+          {
+            "target": "DoneAddons",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          },
+          {
+            "target": "ManagePlugins",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          }
+        ],
+        "settle_ms": 530
+      },
+      "web": {
+        "route": "plugin_content",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-consent",
+      "title": "Installing the sample waits for host theme approval",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_details",
+        "steps": [
+          {
+            "action": "click",
+            "target": "ManagePlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          }
+        ],
+        "assertions": [
+          {
+            "target": "text:Access · Change game and add-on colors, type sizes, and spacing",
+            "expect": {
+              "fully_visible": true
+            }
+          },
+          {
+            "target": "TogglePlugin",
+            "expect": {
+              "fully_visible": true,
+              "text": "Off"
+            }
+          }
+        ],
+        "settle_ms": 530
+      },
+      "web": {
+        "route": "plugins",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-approved",
+      "title": "Approval repaints the existing Paint presets in the plugin details",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_details",
+        "steps": [
+          {
+            "action": "click",
+            "target": "ManagePlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          }
+        ],
+        "assertions": [
+          {
+            "target": "text:Access · Change game and add-on colors, type sizes, and spacing",
+            "expect": {
+              "fully_visible": true
+            }
+          },
+          {
+            "target": "TogglePlugin",
+            "expect": {
+              "fully_visible": true,
+              "text": "On",
+              "font_size": 17
+            }
+          }
+        ],
+        "settle_ms": 530
+      },
+      "web": {
+        "route": "plugins",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-after",
+      "title": "The approved host theme reaches the normal contribution button",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_content",
+        "steps": [
+          {
+            "action": "click",
+            "target": "ManagePlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "text:Plugin content"
+          }
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 17
+            }
+          },
+          {
+            "target": "text:Place nearby Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 15
+            }
+          },
+          {
+            "target": "DoneAddons",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 17
+            }
+          },
+          {
+            "target": "ManagePlugins",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 17
+            }
+          }
+        ],
+        "settle_ms": 530
+      },
+      "web": {
+        "route": "plugin_content",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-disabled",
+      "title": "Disabling the theme reverts native and add-on sizing",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_content",
+        "steps": [
+          {
+            "action": "click",
+            "target": "ManagePlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          }
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          },
+          {
+            "target": "text:Place nearby Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 14
+            }
+          },
+          {
+            "target": "DoneAddons",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          },
+          {
+            "target": "ManagePlugins",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          }
+        ],
+        "settle_ms": 530
+      },
+      "web": {
+        "route": "plugin_content",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-removed",
+      "title": "Removing an enabled theme reverts native and add-on sizing",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_content",
+        "steps": [
+          {
+            "action": "click",
+            "target": "ManagePlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "RemovePlugin"
+          },
+          {
+            "action": "click",
+            "target": "ConfirmPluginRemoval"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          }
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          },
+          {
+            "target": "text:Place nearby Harbor marker",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 14
+            }
+          },
+          {
+            "target": "DoneAddons",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          },
+          {
+            "target": "ManagePlugins",
+            "expect": {
+              "fully_visible": true,
+              "font_size": 16
+            }
+          }
+        ],
+        "settle_ms": 530
+      },
+      "web": {
+        "route": "plugin_content",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-stock-applied",
+      "title": "Stock settings directly updates a metric also set by Harbor Paint",
+      "category": "Plugins",
+      "native": {
+        "page": "settings",
+        "args": {
+          "category": "integrations",
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "settings",
+        "expected_page": "stock_settings",
+        "steps": [
+          {
+            "action": "click",
+            "target": "OpenPlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "SettingsSystem"
+          },
+          {
+            "action": "click",
+            "target": "OpenStockSettings"
+          },
+          {
+            "action": "type",
+            "target": "StockSearch",
+            "value": "ui.metrics.font_caption"
+          },
+          {
+            "action": "type",
+            "target": "StockValue",
+            "value": "16"
+          },
+          {
+            "action": "click",
+            "target": "StockApply"
+          },
+          {
+            "action": "wait",
+            "ms": 800
+          }
+        ],
+        "assertions": [
+          {
+            "target": "StockValue",
+            "expect": {
+              "text": "16",
+              "fully_visible": true
+            }
+          },
+          {
+            "target": "StockStatus",
+            "expect": {
+              "text": "Applied to this island. Some settings take effect on reopening."
+            }
+          }
+        ],
+        "settle_ms": 500,
+        "isolate_profile": true
+      },
+      "web": {
+        "route": "stock_settings",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-stock-precedence",
+      "title": "Explicit Stock setting overrides the approved theme sample font",
+      "category": "Plugins",
+      "native": {
+        "page": "settings",
+        "args": {
+          "category": "integrations",
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "settings",
+        "expected_page": "plugin_content",
+        "steps": [
+          {
+            "action": "click",
+            "target": "OpenPlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "SettingsSystem"
+          },
+          {
+            "action": "click",
+            "target": "OpenStockSettings"
+          },
+          {
+            "action": "type",
+            "target": "StockSearch",
+            "value": "ui.metrics.font_caption"
+          },
+          {
+            "action": "type",
+            "target": "StockValue",
+            "value": "16"
+          },
+          {
+            "action": "click",
+            "target": "StockApply"
+          },
+          {
+            "action": "wait",
+            "ms": 800
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "SettingsIntegrations"
+          },
+          {
+            "action": "click",
+            "target": "OpenPlugins"
+          },
+          {
+            "action": "click",
+            "target": "text:Plugin content"
+          }
+        ],
+        "assertions": [
+          {
+            "target": "text:Place nearby Harbor marker",
+            "expect": {
+              "font_size": 16,
+              "fully_visible": true
+            }
+          },
+          {
+            "target": "DoneAddons",
+            "expect": {
+              "font_size": 17,
+              "fully_visible": true
+            }
+          }
+        ],
+        "settle_ms": 500,
+        "isolate_profile": true
+      },
+      "web": {
+        "route": "plugin_content",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "host-paint-stock-restored",
+      "title": "Removing the Stock setting reveals the still-approved host theme",
+      "category": "Plugins",
+      "native": {
+        "page": "settings",
+        "args": {
+          "category": "integrations",
+          "sample_addon": "enabled"
+        },
+        "expected_initial_page": "settings",
+        "expected_page": "plugin_content",
+        "steps": [
+          {
+            "action": "click",
+            "target": "OpenPlugins"
+          },
+          {
+            "action": "click",
+            "target": "InstallPlugin"
+          },
+          {
+            "action": "click",
+            "target": "InstallHarborPaintZip"
+          },
+          {
+            "action": "wait",
+            "ms": 250
+          },
+          {
+            "action": "type",
+            "target": "DirectorySearch",
+            "value": "Harbor Paint"
+          },
+          {
+            "action": "key",
+            "value": "Enter"
+          },
+          {
+            "action": "click",
+            "target": "TogglePlugin"
+          },
+          {
+            "action": "wait",
+            "ms": 230
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "SettingsSystem"
+          },
+          {
+            "action": "click",
+            "target": "OpenStockSettings"
+          },
+          {
+            "action": "type",
+            "target": "StockSearch",
+            "value": "ui.metrics.font_caption"
+          },
+          {
+            "action": "type",
+            "target": "StockValue",
+            "value": "16"
+          },
+          {
+            "action": "click",
+            "target": "StockApply"
+          },
+          {
+            "action": "wait",
+            "ms": 800
+          },
+          {
+            "action": "click",
+            "target": "ResetField"
+          },
+          {
+            "action": "click",
+            "target": "StockApply"
+          },
+          {
+            "action": "wait",
+            "ms": 800
+          },
+          {
+            "action": "click",
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "SettingsIntegrations"
+          },
+          {
+            "action": "click",
+            "target": "OpenPlugins"
+          },
+          {
+            "action": "click",
+            "target": "text:Plugin content"
+          }
+        ],
+        "assertions": [
+          {
+            "target": "text:Place nearby Harbor marker",
+            "expect": {
+              "font_size": 15,
+              "fully_visible": true
+            }
+          },
+          {
+            "target": "DoneAddons",
+            "expect": {
+              "font_size": 17,
+              "fully_visible": true
+            }
+          }
+        ],
+        "settle_ms": 500,
+        "isolate_profile": true
+      },
+      "web": {
+        "route": "plugin_content",
+        "skip_reason": "The Game UI runs the installed theme and its original approval controls."
+      }
+    },
+    {
+      "id": "model-studio",
+      "category": "Devices",
+      "native": {
+        "page": "model",
+        "settle_ms": 825,
+        "measure": [
+          "text:Top",
+          "text:Reset",
+          "text:Spin",
+          "text:Pause",
+          "text:Edges",
+          "text:Take photo"
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor step.obj",
+            "expect": {
+              "visible": true
+            }
+          },
+          {
+            "target": "text:Measure",
+            "expect": {
+              "visible": true
+            }
+          }
+        ],
+        "asset_viewer": true
+      },
+      "web": {
+        "route": "model",
+        "entry_args": []
+      }
+    },
+    {
+      "id": "model-studio-top-edges",
+      "category": "Devices",
+      "native": {
+        "page": "model",
+        "settle_ms": 825,
+        "measure": [
+          "text:Top",
+          "text:Reset",
+          "text:Spin",
+          "text:Pause",
+          "text:Edges",
+          "text:Take photo"
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor step.obj",
+            "expect": {
+              "visible": true
+            }
+          },
+          {
+            "target": "text:Edges",
+            "expect": {
+              "visible": true
+            }
+          }
+        ],
+        "steps": [
+          {
+            "action": "click",
+            "target": "text:Top",
+            "ms": 100
+          },
+          {
+            "action": "click",
+            "target": "text:Edges",
+            "ms": 100
+          }
+        ],
+        "asset_viewer": true
+      },
+      "web": {
+        "route": "model"
+      }
+    },
+    {
+      "id": "model-studio-spin",
+      "category": "Devices",
+      "native": {
+        "page": "model",
+        "settle_ms": 825,
+        "measure": [
+          "text:Top",
+          "text:Reset",
+          "text:Spin",
+          "text:Pause",
+          "text:Edges",
+          "text:Take photo"
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor step.obj",
+            "expect": {
+              "visible": true
+            }
+          },
+          {
+            "target": "text:Pause",
+            "expect": {
+              "visible": true
+            }
+          }
+        ],
+        "steps": [
+          {
+            "action": "click",
+            "target": "text:Spin",
+            "ms": 100
+          }
+        ],
+        "asset_viewer": true
+      },
+      "web": {
+        "route": "model"
+      }
+    },
+    {
+      "id": "toolpath-preview",
+      "category": "Devices",
+      "native": {
+        "page": "toolpath",
+        "settle_ms": 825,
+        "measure": [
+          "text:Top",
+          "text:Reset",
+          "text:Spin",
+          "text:Pause",
+          "text:Edges",
+          "text:Take photo"
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor rings.gcode",
+            "expect": {
+              "visible": true
+            }
+          },
+          {
+            "target": "text:Top",
+            "expect": {
+              "visible": true
+            }
+          }
+        ],
+        "asset_viewer": true
+      },
+      "web": {
+        "route": "toolpath",
+        "entry_args": []
+      }
+    },
+    {
+      "id": "toolpath-preview-top",
+      "category": "Devices",
+      "native": {
+        "page": "toolpath",
+        "settle_ms": 825,
+        "measure": [
+          "text:Top",
+          "text:Reset",
+          "text:Spin",
+          "text:Pause",
+          "text:Edges",
+          "text:Take photo"
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor rings.gcode",
+            "expect": {
+              "visible": true
+            }
+          },
+          {
+            "target": "text:Top",
+            "expect": {
+              "visible": true
+            }
+          }
+        ],
+        "steps": [
+          {
+            "action": "click",
+            "target": "text:Top",
+            "ms": 100
+          }
+        ],
+        "asset_viewer": true
+      },
+      "web": {
+        "route": "toolpath"
+      }
+    },
+    {
+      "id": "toolpath-preview-reset",
+      "category": "Devices",
+      "native": {
+        "page": "toolpath",
+        "settle_ms": 825,
+        "measure": [
+          "text:Top",
+          "text:Reset",
+          "text:Spin",
+          "text:Pause",
+          "text:Edges",
+          "text:Take photo"
+        ],
+        "assertions": [
+          {
+            "target": "text:Harbor rings.gcode",
+            "expect": {
+              "visible": true
+            }
+          },
+          {
+            "target": "text:Reset",
+            "expect": {
+              "visible": true
+            }
+          }
+        ],
+        "steps": [
+          {
+            "action": "click",
+            "target": "text:Top",
+            "ms": 100
+          },
+          {
+            "action": "click",
+            "target": "text:Reset",
+            "ms": 100
+          }
+        ],
+        "asset_viewer": true
+      },
+      "web": {
+        "route": "toolpath"
       }
     }
   ]

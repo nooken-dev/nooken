@@ -167,7 +167,7 @@ body[data-view=phone] #content>.bay-page{height:100%;padding:0}
 .phone-scroll{display:flex;flex-direction:column;gap:var(--menu-gap);min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:var(--outline)}
 .phone-scroll>*{flex:none}
 .phone-scroll .actions>.chunk{flex:1}
-.phone-players .chunk{min-height:var(--action)}
+.phone-players .chunk{min-height:var(--action);font-size:var(--library-body)}
 .phone-playing{display:flex;align-items:center;gap:var(--icon-gap)}
 .phone-playing>.phone-radio{flex:1;min-width:0}
 .phone-radio{justify-content:flex-start;text-align:left;min-width:0;min-height:var(--phone-radio-height);padding:var(--icon-gap)}
@@ -313,17 +313,36 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .shutter:enabled:active{box-shadow:none}
 .shutter .sym{width:34px;height:34px}
 .desk-world{position:absolute;inset:0;background:#16323464;backdrop-filter:blur(13px)}
-.launch-sample{position:fixed;inset:0;display:grid;place-items:center;padding:var(--book-edge);background:var(--launch-background)}
+.launch-sample{
+  --launch-font-height:calc(1em * (var(--body-font-ascent) + var(--body-font-descent)));
+  /* Godot Label adds this spacing between lines. */
+  --launch-label-spacing:3px;
+  position:fixed;inset:0;display:grid;place-items:center;padding:var(--book-edge);background:var(--launch-background)
+}
+@supports (line-height:round(up,1em,1px)){
+  .launch-sample{
+    --launch-font-height:calc(round(up,1em * var(--body-font-ascent),1px) + round(up,1em * var(--body-font-descent),1px))
+  }
+}
 .launch-sample>div{width:min(var(--launch-width),100%);display:grid;justify-items:center;gap:var(--picker-inset);text-align:center}
-.launch-sample h1{margin:0;font:var(--picker-weight) var(--launch-title-size) Bay,sans-serif;color:var(--launch-title)}
-.launch-sample p{font-size:var(--launch-message-size);color:var(--launch-message)}
+.launch-sample h1{margin:0;font:var(--picker-weight) var(--launch-title-size)/var(--launch-font-height) Bay,sans-serif;color:var(--launch-title)}
+.launch-sample p{
+  margin:calc(-0.5 * var(--launch-label-spacing)) 0;
+  font-size:var(--launch-message-size);font-weight:var(--reading-weight);
+  line-height:calc(var(--launch-font-height) + var(--launch-label-spacing));color:var(--launch-message)
+}
 .launch-sample progress{appearance:none;width:min(var(--launch-rail-width),100%);height:var(--launch-rail-height)}
 .launch-sample progress::-webkit-progress-bar{background:var(--launch-track);border-radius:var(--launch-rail-corner)}
 .launch-sample progress::-webkit-progress-value{background:var(--launch-progress);border-radius:var(--launch-rail-corner)}
-.launch-sample .chunk{min-height:var(--picker-height);min-width:var(--settings-key-width);color:var(--launch-close-normal-text);background:var(--launch-close-normal);box-shadow:none;border:0}
+.launch-sample .chunk{
+  min-height:var(--picker-height);min-width:var(--launch-close-width);padding:0;
+  font-size:var(--tooltip-type);font-weight:var(--picker-weight);line-height:var(--launch-font-height);
+  color:var(--launch-close-normal-text);background:var(--launch-close-normal);
+  box-shadow:none;border:0;border-radius:var(--small-corner)
+}
 .launch-sample .chunk:hover{background:var(--launch-close-hover)}
 .launch-sample .chunk:active{background:var(--launch-close-pressed)}
-.launch-sample .chunk:focus-visible{outline-color:var(--launch-close-focus-border)}
+.launch-sample .chunk:is(:focus-visible,.padfocus){outline-color:var(--launch-close-focus-border);outline-offset:calc(-1 * var(--outline))}
 /* The three HUD groups have separate bounds. Smaller windows move the pocket strip to its own row. */
 body:is(.closed,[data-shortcut-island]) #resume{width:196px}
 :is(.hud-corner .hud-key,.widget-restore){--art:calc(.72 * var(--size))}

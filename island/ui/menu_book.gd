@@ -1,6 +1,8 @@
 extends Control
 ## Shared left-hand menu. A normal Control owns the outer dimensions so that a
 ## tab's minimum content width cannot move the frame or its navigation.
+signal width_expansion_started(tween: Tween)
+
 const U := preload("res://ui/paint.gd")
 const PUFFIN := preload("res://art/menu_puffin.svg")
 const SETTINGS := {
@@ -132,9 +134,10 @@ func footer() -> HBoxContainer:
 
 func expand_width(width: StringName) -> void:
     _expanded_width = width
-    U.motion(self,func(value: float):
+    var tween := U.motion(self,func(value: float):
         _expansion = value
         _fit(),_expansion,1.,.24)
+    width_expansion_started.emit(tween)
 
 
 func _set_side_insets(container: MarginContainer, trailing_gutter := 0) -> void:
@@ -268,7 +271,8 @@ func _build_header(column: VBoxContainer) -> void:
         U.font_color(picker,U.HEADING_INK,state)
     U.font_color(picker,U.INK,&"font_hover_color")
     for key: String in _tabs: picker.add_item(_tabs[key][0])
-    picker.item_selected.connect(func(i: int): _navigate.call(_tabs.keys()[i]))
+    # The popup finishes dispatching the input that chose the page before navigation replaces this picker.
+    picker.item_selected.connect(_pick_page,CONNECT_DEFERRED)
     U.gap(header)
     var returning: bool = (_app.mode == "dock_settings" and (not _app.trail.is_empty() or _has_desktop_return())) or (
         _app.mode == "window_settings" and _app.args.has("return_window"))
@@ -277,6 +281,13 @@ func _build_header(column: VBoxContainer) -> void:
     close_button.name = "CloseOptions" if _settings else "WindowClose"
     header.resized.connect(_size_title)
     header.child_order_changed.connect(_size_title)
+
+
+func _pick_page(index: int) -> void:
+    var restore_focus: bool = _settings and _app.mode != "settings" and picker.has_focus(true)
+    _navigate.call(_tabs.keys()[index])
+    if restore_focus and _app.mode == "settings":
+        _app.modules.options.restore_settings_focus()
 
 
 func _build_perch() -> void:

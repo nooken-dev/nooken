@@ -943,7 +943,6 @@ document.addEventListener('keydown',event=>{
   if(run){event.preventDefault();event.stopImmediatePropagation();run()}
 },true)
 register('browser','Browser','browser',workBrowser)
-Object.assign(values,{modelChoice:0,chatMode:0})
 register('web_photo','Page photo','photos',workWebPhoto)
 register('editor','Mousepad','mousepad',workEditor)
 group('Assistants','agent')
@@ -951,8 +950,49 @@ register('codex','Pip chat','codex',workConversation)
 register('chats','Pip chats','threads',workChatList)
 register('chat_preview','Attachment preview','file',workAttachmentPreview)
 register('rename_chat','Conversation name','edit',workRename)
-register('models','Models','sliders',()=>pick('modelChoice','Provider',['Codex','Claude','OpenCode'])+groupRow('chatMode','Reasoning effort',['Low','Medium','High','Max'])+set('fastMode','Fast mode')+links('claude_profile','agent_access'))
-register('claude_profile','Claude profile','claude',()=>input('Profile name','profile','Studio')+pick('loginType','Connection',['Local session','Managed account'])+pick('permission','Approval',['Always ask','Ask for changes','Allow'])+actions(demo('Connect','link'),demo('Save profile','check','primary')))
+const codexModels=[{model:'',name:'CLI settings',description:'Use the default set on this computer.'},...gameData.assistantSample.models]
+let cornerModel={model:codexModels[1].model,effort:'medium'},modelDraft={...cornerModel}
+const assistantModelLabel=()=>[cornerModel.model,cornerModel.effort].filter(Boolean).join(' · ')||'Model'
+const modelEffortLabel=level=>level?level[0].toUpperCase()+level.slice(1):'Default'
+function prepareAssistantSettings(route){
+  const provider=Number(route==='claude_profile')
+  if(workProvider!==provider)selectWorkChat(workChats.findIndex(chat=>chat.provider===provider))
+  if(route==='models')modelDraft={...cornerModel}
+}
+function codexModelPicker(){
+  const rows=codexModels.map(model=>`<button type="button" class="entry" data-act="pickCodexModel:${model.model}"
+      aria-label="${esc(model.name)}" aria-pressed="${model.model===modelDraft.model}" data-tooltip="${esc(model.description)}">
+    ${icon('agent')}<span><b>${esc(model.name)}</b><small>${esc(model.description)}</small></span>
+    ${model.selected?'<small class="sink-tag model-default">Default</small>':''}${model.vision?icon('camera'):''}</button>`).join('')
+  const efforts=codexModels.find(model=>model.model===modelDraft.model)?.efforts
+  return `<section class="work-book assistant-settings">${hint('The next message in '+appCorner+' will use this setting.')}
+    <div class="work-app-scroll assistant-model-list" role="group" aria-label="Available models">${rows}</div>
+    ${efforts?`<div class="assistant-efforts"><h3>Reasoning effort</h3><div class="assistant-effort-options" role="group" aria-label="Reasoning effort">${['',...efforts].map(level=>
+      button(modelEffortLabel(level),`data-act="pickCodexEffort:${level}" aria-pressed="${level===modelDraft.effort}"`,'',level===modelDraft.effort?'primary':'')).join('')}</div></div>`:''}
+    <footer class="work-app-bar assistant-footer">${act('Refresh list','refreshCodexModels','reload')}${appSpacer}${act('Cancel','back')}${act('Save for this corner','saveCodexModel','check','primary')}</footer></section>`
+}
+const returnToAssistantChat=()=>history.at(-1)?.view==='codex'?back():go('codex',true)
+commands.pickCodexModel=model=>{
+  if(model!==modelDraft.model)modelDraft={model,effort:''}
+  appRefresh(`[data-act="pickCodexModel:${model}"]`)
+}
+commands.pickCodexEffort=level=>{modelDraft.effort=level;appRefresh(`[data-act="pickCodexEffort:${level}"]`)}
+commands.refreshCodexModels=()=>appRefresh('[data-act=refreshCodexModels]')
+commands.saveCodexModel=()=>{cornerModel={...modelDraft};returnToAssistantChat()}
+commands.returnToAssistantChat=returnToAssistantChat
+function claudeProfile(){
+  return `<section class="work-book assistant-settings">${hint('Claude Code on this computer')}
+    <div class="work-app-scroll assistant-profile-details">
+      <div class="bay-card assistant-profile-card">${badge('claude')}<div class="work-app-title"><strong>Harbor Reader</strong>
+        <small>${esc(gameData.assistantSample.claudeFolder)}</small></div></div>
+      ${hint('Reported by Claude Code on the last turn in this folder.')}
+      <h3>MCP servers · 1</h3><p>Island notebook</p>
+      <h3>Skills · 2</h3><p>coastal-notes, survey-check</p>
+      ${hint('Your existing Claude Code settings and sign-in stay on this computer. Use Ask to edit to review individual edits and MCP tool requests.')}
+    </div>${act('Back to chat','returnToAssistantChat','back','primary assistant-back')}</section>`
+}
+register('models','Codex model','sliders',codexModelPicker,'models reasoning effort')
+register('claude_profile','Claude profile','claude',claudeProfile,'model skills MCP servers')
 register('codex_files','Attach files','folder',workChatAttachments)
 register('codex_tasks','Chat tasks','list',workTasks)
 register('pip_activity','Pip activity','history',()=>sub('Map the ferry route','Working · 2 of 3',demo('Stop','stop','danger'))+progress(67)+keyList([['10:12','Opened the studio map'],['10:13','Found the pier'],['10:14','Drawing the final path…']])+links('review_patch','message_content'))

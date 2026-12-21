@@ -194,7 +194,7 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 }
 .shortcut-editable :is(.shortcut-groups,.shortcut-foot) .chunk{font-size:var(--library-caption);border-radius:var(--small-corner)}
 .shortcut-editable :is(.shortcut-groups,.shortcut-foot) .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
-.shortcut-editable .shortcut-groups .chunk{padding-inline:var(--launcher-header-gap)}
+.shortcut-editable .shortcut-groups .chunk{font-size:var(--library-name);padding-inline:var(--launcher-header-gap)}
 .shortcut-editable .shortcut-groups .chunk[aria-pressed=true]{color:var(--pine-ink)}
 .shortcut-editable .shortcut-foot>.chunk{padding-inline:calc(var(--launcher-header-gap) - var(--button-outline))}
 .shortcut-editable .shortcut-foot>span{font-weight:var(--reading-weight,700)}

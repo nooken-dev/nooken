@@ -188,7 +188,7 @@ func _controls():
         _shortcut(sound, "System sound", "volume", app.open.bind("system_panel", {"tab":"sound"}), U.COMPACT)
     var media_header := U.row(_page, U.SNUG)
     U.stretch(U.txt(media_header, "Now playing", U.SMALL, U.DARK, U.HEAVY))
-    U.button(media_header, "Players", app.open.bind("media"), U.CLEAR, U.PINE, "right", U.DENSE)
+    U.button(media_header, "Players", app.open.bind("media"), U.CLEAR, U.PINE, "right", U.DENSE, null, null, U.BODY)
     _media = U.col(_page, U.SNUG)
     _media.hide()
     if not app.feeds.nested:

@@ -418,8 +418,9 @@ func _activate(id: String) -> String:
         var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
         file_viewers.register(id, viewer.id, viewer.name, viewer.extensions, FileViewers.PAGE,
             icon if icon else "eye")
-    if data.manifest.colors or data.manifest.color_overrides:
-        U.set_plugin_colors(id, data.manifest.colors, data.manifest.color_overrides)
+    var manifest: Dictionary = data.manifest
+    if manifest.colors or manifest.color_overrides or manifest.host_theme:
+        U.set_plugin_appearance(id, manifest.colors, manifest.color_overrides, manifest.host_theme)
     if _running: _start_external(id)
     return ""
 
@@ -454,7 +455,8 @@ func _deactivate(id: String) -> void:
         _jobs = _jobs.filter(func(job: Dictionary): return job.plugin != id)
         _clear_status(id)
         var manifest: Dictionary = _records[id].manifest
-        if manifest.colors or manifest.color_overrides: U.set_plugin_colors(id, {}, {})
+        if manifest.colors or manifest.color_overrides or manifest.host_theme:
+            U.set_plugin_appearance(id, {}, {})
     _active.erase(id)
     release_system_metrics(id)
     _sync_timer()

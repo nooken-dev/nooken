@@ -124,6 +124,14 @@ fog_hover = "#466171"
 
 Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. `_pressed` also applies while the pointer is over the pressed button. Use `_hover_pressed` in the same palette layer for a distinct color in that state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../island/config.d/ui-snapmaker.toml).
 
+### Shared host themes
+
+A code-free ZIP can style shared Paint controls across Puffin Bay. Give `plugin.json` the `host_theme` permission and a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins after reviewing the permission. See the [Harbor Paint manifest](../tools/plugins/harbor-paint/plugin.json) for a complete example.
+
+Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. The supported roles are `button_face`, `control_outline`, `mint`, `active`, `active_ink`, `active_outline`, and `active_lip`. Check contrast for labels and outlines in each appearance. Metric values are whole numbers within the [documented Paint bounds](../island/config.d/ui-metrics.toml). You can set `font_caption`, `font_small`, `font_body`, `space_sm`, `space_gap`, `space_md`, `space_lg`, and `line_rule`.
+
+Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
+
 ## WebAssembly events
 
 Put the path to a core WebAssembly module in `wasm`. List the events you subscribe to in `events` and the privileges you need in `permissions`. The game runs Wasm on a background worker. Each event gets a fresh instance, and the module uses only the input and output described here. Compile for `wasm32-unknown-unknown` when using Rust. The guest requires exported `memory`, an import-free module, and an explicit entry point in place of a Wasm start function.
