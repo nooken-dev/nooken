@@ -366,6 +366,12 @@ func _restore_stock() -> void:
     check(not _entry(THEME).active and _stock_interface() and U.px(U.FOCUS) == _stock_focus,
         "Disabling through Plugins restores the stock fonts, glyph and metric")
     await _press("MenuBack")
+    var search := _find("DirectorySearch") as LineEdit
+    if search:
+        search.grab_focus()
+        game.ui.shortcuts.rebuild()
+        await process_frame
+    check(search and search.has_focus(), "A HUD rebuild leaves focus on the plugin search input")
     await _press("MenuBack")
     check(_rect("OptionsPage").is_equal_approx(_stock_sheet) and _shown("MenuRibbon"),
         "Stock position and menu chrome return when the theme is disabled")
