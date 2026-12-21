@@ -1,0 +1,10 @@
+{
+  "id": "puffin.hermes",
+  "name": "Hermes Agent",
+  "version": "1.0.0",
+  "build_api": 1,
+  "description": "Open Hermes’s own dashboard from its island visitor and see updates while it works.",
+  "access": ["Open the Hermes dashboard and read local activity events"],
+  "permissions": [],
+  "badge": "agent"
+}

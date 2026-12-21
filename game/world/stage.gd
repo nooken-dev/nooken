@@ -43,6 +43,7 @@ var player:=Actor.new()
 var table:=Node3D.new()
 var room_shell:=Node3D.new()
 var visitors:Dictionary={}
+var interactive_characters: Dictionary[String, Dictionary] = {}
 var _walking_crowd:=Courtesy.Crowd.new()
 var _searches:Dictionary={}
 var _lid_tweens:Dictionary={}
@@ -293,6 +294,10 @@ func remove_visitor(id:String) -> void:
     visitors.erase(id)
     actor.hide()
     actor.queue_free()
+
+func interactive_character(id: String) -> Dictionary:
+    var entry: Dictionary = interactive_characters.get(id, {})
+    return entry if entry and entry.actor.is_visible_in_tree() else {}
 
 func features(update_outfit := false):
     var section := "preferences.appearance"
@@ -1028,6 +1033,14 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             if depth<limit:
                 found="@"+id
                 closest=depth
+        for id: String in interactive_characters:
+            var character := interactive_character(id)
+            if character.is_empty() or id in skip: continue
+            var bounds: AABB = character.actor.global_transform * character.bounds
+            var hit: Variant = bounds.intersects_ray(origin,dir)
+            if hit != null and origin.distance_to(hit) < closest:
+                found = id
+                closest = origin.distance_to(hit)
         # The near wall is cut away. Its invisible exit volume must not
         # intercept a click on a visitor walking in through the arch.
         if not found.begins_with("@") and not db.outdoors(db.area):
@@ -1043,7 +1056,12 @@ func screen_anchor(id:String)->Vector2:
         elif visitors.has(id.substr(1)):
             var visitor:Actor=visitors[id.substr(1)].actor
             at=visitor.caption_anchor()
-        else:return Vector2(-1000,-1000)
+        else:
+            var character := interactive_character(id)
+            if character.is_empty(): return Vector2(-1000,-1000)
+            var bounds: AABB = character.bounds
+            var crown := Vector3(bounds.get_center().x, bounds.end.y, bounds.get_center().z)
+            at = character.actor.to_global(crown)
     elif boxes.has(id):
         var data=boxes[id]
         at=data.center if db.catalog[data.kind].get("room",false) else data.center+Vector3.UP*data.box.size.y*.5
@@ -1071,6 +1089,14 @@ func nearby()->String:
                 return "@"+name
             found="@"+name
             best=d
+    for id: String in interactive_characters:
+        var character := interactive_character(id)
+        if character.is_empty(): continue
+        var loc: Vector3 = character.actor.position
+        var distance := at.distance_to(Vector2(loc.x, loc.z))
+        if distance < 1.66 and distance < best:
+            found = id
+            best = distance
     var ahead=Vector2.DOWN.rotated(-db.heading)
     var falling:=vanish.falling
     var hand: Dictionary = db.objects.get(db.hand,{})

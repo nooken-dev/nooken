@@ -33,6 +33,9 @@ agent_tools_enabled = true
 # Show the Phone and its camera, album and Cove Radio on profiles without a saved choice.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 phone_enabled = true
+  # Show the Hermes visitor if the extension is included and the profile has no saved choice (true or false).
+  # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
+  hermes_enabled = true
 # Offer the Office location and its indoor Builder collection (true or false, default true).
 # Read at startup if no choice is saved. Changing this in Plugins takes effect immediately.
 # Switching it off returns you to Island and keeps both furnished floors in the save.
@@ -65,6 +68,14 @@ work_corners_enabled = true
 # Play a twinkling chime for a star drawn in one walking drag (true or false).
 # Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
 star_chime_enabled = true
+
+[plugins.hermes]
+  # Command used when the visitor opens Hermes. Choose "webapp" or "dashboard" for an older Hermes installation.
+  # Read when opening Hermes. An explicit dashboard_url takes priority.
+  interface = "webapp"
+  # HTTPS or loopback HTTP address of an existing official Hermes dashboard. Leave empty to use the local command.
+  # Read when opening Hermes.
+  dashboard_url = ""
 
 [plugins.file_viewers]
 # Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".

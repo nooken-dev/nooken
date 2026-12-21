@@ -4,17 +4,19 @@
 | --- | --- |
 | [Phone](phone/) | Quick controls, updates, camera, photo album, and Cove Radio |
 | [Christmas](christmas/) | Seasonal Builder pieces, layouts, and decorations |
+| [Hermes Agent](hermes/) | An animated visitor that opens the official dashboard and reflects local run activity |
 | [Office](office/) | Two indoor floors, working elevators, and location-specific Builder pieces |
 | [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
 | [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
 | [Breakwater](breakwater/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 
-Christmas, Office, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces and the matching game's native bridge. Their versioned source archives are build inputs. Linux development updates include Office and Snapmaker U1 so both stay available under **Settings → Integrations → Plugins** after an update. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Enable or disable Phone in **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
+Christmas, Hermes Agent, Office, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include Hermes Agent, Office, and Snapmaker U1. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
 
 To package a first-party extension, update its `manifest.json` version and run one command from the root.
 
 ```sh
 python3 scripts/package-plugin.py christmas
+python3 scripts/package-plugin.py hermes
 python3 scripts/package-plugin.py office
 python3 scripts/package-plugin.py snapmaker
 python3 scripts/package-plugin.py tailscale

@@ -2,7 +2,7 @@
 const points=[
   [25,37,21,27,'projects','Enter Seaside Studio','house'],[18,61,14,15,'cinema','Tape deck TV','tv'],
   [34,64,8,11,'storage','Open chest','trunk'],[39,53,6,15,'codex','Open conversation'],
-  [50,57,7,20,'style','Change outfit'],[59,69,6,8,'tuner','Tune Cove Radio','tuner'],
+  [50,57,7,20,'style','Change outfit'],[61,56,8,19,'hermes','Open Hermes dashboard'],[59,69,6,8,'tuner','Tune Cove Radio','tuner'],
   [62,49,15,18,'computer','Use desk','shore'],[77,51,7,14,'device_detail','Snapmaker U1','printer'],
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
@@ -20,7 +20,30 @@ const officePoints=()=>values.officeFloor===1?[
   [77,32,16,21,'storage','Open shelf'],[82,68,20,21,'islands','Office directory'],
   [58,96,18,8,'islands','Elevator to 1 · Reception','',1]
 ]
-const hitTargets=()=>`<div class="hit-map">${(inOffice()?officePoints():points).filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)).map(([x,y,w,h,id,label,item,floor])=>`<button class="bay-hit" ${floor?`data-act="officeFloor:${floor}"`:item==='basket'?'data-act="openStorage:basket"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
+let hermesActivity='idle',hermesSampleTimer
+function showHermesActivity(activity){
+  hermesActivity=activity
+  const image=world.querySelector('.hermes-visitor img')
+  if(image)image.src=gameData.hermes.portraits[activity]
+}
+commands.openHermesDashboard=()=>toast('Hermes opens its own dashboard in the desktop game.')
+commands.hermesActivity=()=>{
+  if(!values.hermesPlugin){go('hermes_settings');return}
+  if(inOffice())switchLocation('island')
+  go('hud')
+  clearTimeout(hermesSampleTimer)
+  showHermesActivity('working')
+  hermesSampleTimer=setTimeout(()=>{
+    showHermesActivity('attention')
+    toast('Hermes needs your attention in its dashboard.')
+    hermesSampleTimer=setTimeout(()=>{
+      showHermesActivity('speaking')
+      toast('Hermes · The morning ferry is on time.')
+      hermesSampleTimer=setTimeout(()=>showHermesActivity('idle'),1500)
+    },2300)
+  },1400)
+}
+const hitTargets=()=>`<div class="hit-map">${(inOffice()?officePoints():points).filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)&&(p[4]!=='hermes'||values.hermesPlugin)).map(([x,y,w,h,id,label,item,floor])=>`<button class="bay-hit${id==='hermes'?' hermes-visitor':''}" ${floor?`data-act="officeFloor:${floor}"`:item==='basket'?'data-act="openStorage:basket"':id==='hermes'?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${id==='hermes'?`<img src="${gameData.hermes.portraits[hermesActivity]}" alt="">`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')
   if(!target)return
@@ -35,6 +58,7 @@ document.addEventListener('pointerover',placeWorldHint)
 document.addEventListener('focusin',placeWorldHint)
 document.addEventListener('contextmenu',event=>{
   if(view!=='hud')return
+  if(event.target.closest('.hermes-visitor')){event.preventDefault();commands.openHermesDashboard();return}
   const item=event.target.closest('[data-inspect-item]')
   if(item){
     event.preventDefault()

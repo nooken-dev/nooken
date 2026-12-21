@@ -2,7 +2,7 @@ extends RefCounted
 ## Optional first-party extensions are staged by the build with their assets.
 ## Only these known resources load here. Installed profile ZIPs use Package.
 const ROOT := "res://plugins/external/"
-const NAMES := ["christmas", "office", "snapmaker", "tailscale"]
+const NAMES := ["christmas", "hermes", "office", "snapmaker", "tailscale"]
 
 static var _scripts: Dictionary[String, GDScript] = {}
 

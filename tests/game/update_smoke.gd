@@ -46,6 +46,17 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Office and return to Island verified.")
+            if OS.get_environment("PUFFIN_QA_REQUIRE_HERMES") == "1":
+                var hermes = app.plugins.plugin("puffin.hermes")
+                if not hermes or not app.stage.interactive_character("@hermes"):
+                    push_error("The Hermes plugin or its visitor is missing.")
+                    quit(1)
+                    return
+                if app.label_for("@hermes") != "Open Hermes dashboard" or app.pages.has("hermes"):
+                    push_error("Hermes did not register its official dashboard action.")
+                    quit(1)
+                    return
+                print("Hermes Agent and its visitor are available.")
             await app.shutdown()
             print("Puffin Bay update boot verified.")
             quit()

@@ -2,7 +2,25 @@
 
 Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
 
-Christmas, Office, Snapmaker U1, and Tailscale are optional first-party extensions that can be included when building the game. The [plugin source and packaging guide](../plugins/README.md) explains how to select or build each package.
+Christmas, Hermes Agent, Office, Snapmaker U1, and Tailscale are optional first-party extensions that can be included when building the game. The [plugin source and packaging guide](../plugins/README.md) explains how to select or build each package.
+
+**Hermes Agent** waits beside the landing path. Click or right-click the visitor, or point at it and press **E** to open the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser). Use that app window for chat, approvals, settings, and run controls. Puffin Bay shows activity through the visitor’s pose and the phone’s **Updates**.
+
+Install and configure [Hermes Agent](https://github.com/NousResearch/hermes-agent) and its model provider on the computer running Puffin Bay. For the Windows Wayland player, use the PuffinBay WSL distribution. The visitor invokes `hermes webapp`, which handles its own sign-in. Set `[plugins.hermes].interface` to `"dashboard"` for installations that use the older `hermes dashboard` command. For an existing Webapp or dashboard, set `[plugins.hermes].dashboard_url` to its HTTPS or loopback HTTP address. The launcher looks for `hermes` on `PATH` and in `~/.local/bin` on Linux and macOS. Set `PUFFIN_HERMES_EXECUTABLE` to the absolute path if Hermes is installed elsewhere. On WSL, follow the sign-in link in the Hermes terminal if the launcher prints one.
+
+Enable the [Puffin Bay event observer](../plugins/hermes/observer/puffin-bay/) in the Hermes profile to see its activity on the island. From the Puffin Bay source directory on Linux or WSL, install the two files and enable the plugin.
+
+```sh
+hermes_profile="${HERMES_HOME:-$HOME/.hermes}"
+install -d -m 700 "$hermes_profile/plugins/puffin-bay"
+install -m 600 plugins/hermes/observer/puffin-bay/plugin.yaml \
+  plugins/hermes/observer/puffin-bay/__init__.py "$hermes_profile/plugins/puffin-bay/"
+hermes plugins enable puffin-bay
+```
+
+Restart a running Hermes gateway to load the observer. Use the matching `HERMES_HOME` when launching Puffin Bay for a non-default Hermes profile. The observer writes a bounded local feed under `plugin-data/puffin-bay/events`, with short redacted reply previews, turn status, and attention events. Puffin Bay reads that feed and displays updates while the extension is enabled. The full conversation stays in Hermes.
+
+Hermes starts enabled when the extension is included. Set `hermes_enabled = false` under `[plugins]` to default to disabled for profiles without a saved choice. Disabling the Puffin Bay plugin removes the visitor and stops its activity updates.
 
 **Office** adds a [two-floor workplace](IslandGuide.md#visit-the-office) to the dock and Travel. It starts enabled when included in the build. To change the initial choice for profiles without a saved preference, set `office_enabled = false` under `[plugins]`. Turning Office off in Settings returns you to Island. Both floors and any items reserved in Pockets stay in your save for the next time you enable Office.
 
