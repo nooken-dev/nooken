@@ -130,6 +130,17 @@ impl IslandBridge {
     }
 
     #[func]
+    fn add_place(&self, area: GString, size: Vector2) -> GString {
+        let problem = layout::add_place(&area.to_string(), glam::Vec2::new(size.x, size.y)).err();
+        GString::from(problem.unwrap_or_default().as_str())
+    }
+
+    #[func]
+    fn remove_place(&self, area: GString) {
+        layout::remove_place(&area.to_string());
+    }
+
+    #[func]
     fn can_stand(&self, area: GString, at: Vector2, radius: f32) -> bool {
         self.land.can_stand(&area.to_string(), glam::Vec2::new(at.x, at.y), radius)
     }

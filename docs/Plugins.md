@@ -90,6 +90,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `characters` | `asset` pointing to a GLB, optional `playable` and `scale` | Choose **Place nearby** to display a static character. With `"playable": true`, choose **Play as** to walk the island as the character. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
+| `places` | `asset` pointing to a GLB and `size` | Travel and the dock list the place. Choose it to walk around its scenery. |
 
 ### Models and wearables
 
@@ -119,13 +120,26 @@ A playable character uses the same rig as the island crew: separate rigid mesh p
 | `EyeL`, `EyeR`, `LashL`, `LashR`, `BrowL`, `BrowR` | `Head` | | |
 
 - `Body`, `Head`, `FootL` and `FootR` need meshes. The game reads each foot's outline for heel and toe roll.
-- Place each part's origin at its joint. The leg and arm solvers use the crew's segment lengths, so these joints are fixed: `Body` at (0, 0.437, 0), `ThighL`/`ThighR` at (∓0.098, 0.437, 0), `CalfL`/`CalfR` at (0, −0.177, 0.006), `FootL`/`FootR` at (0, −0.156, −0.006), `ForearmL`/`ForearmR` at (0, −0.163, 0.005) and `HandL`/`HandR` at (0, −0.117, −0.005). Place `Head`, the arms and the face parts where your design needs them.
+- Place each part's origin at its joint. `Body` sits at (0, 0.437, 0) and `ThighL`/`ThighR` at hip height 0.437, 0.05 to 0.16 either side of the middle, so seats and stairs fit everyone. The crew use `CalfL`/`CalfR` at (0, −0.177, 0.006), `FootL`/`FootR` at (0, −0.156, −0.006), `ForearmL`/`ForearmR` at (0, −0.163, 0.005) and `HandL`/`HandR` at (0, −0.117, −0.005). Your character may use other limb lengths from 0.06 to 0.32: hang each joint straight below its parent, keep both sides the same and keep the ankle at least 0.02 above the ground. The walk and arm reach follow the lengths you choose. Place `Head`, the arms and the face parts where your design needs them.
 - Model at the crew's size and use `"scale"` (0.4 to 2, default 1) for taller or smaller characters. The game multiplies it with the crew's own scale and adjusts the stride.
 - The game shows `Lash` in place of `Eye` while blinking. `Phone` appears in the hand during phone gestures.
 - Optional crew parts work too: `Smile` with `Joy`, `Tail`, `EarL` with `EarR`, and `Notebook` with `Pencil`.
 - The character keeps the materials and textures in its GLB. Kitt's outfits, hair and the VR headset stay with Kitt. The Watch and Tailscale pendant move to the new body. Add-on wearables come off when you switch, so wear them again from Add-ons.
 - Gust travel animates Kitt only. Other characters arrive at the destination directly.
 - A playable GLB may have up to 64 nodes, 48 meshes, 64 surfaces, 80,000 triangles and 120,000 vertices. The other model limits above still apply.
+
+### Places
+
+A place is somewhere new to walk, such as another island or a plaza. Its GLB is the whole scene: ground, paths, trees and buildings.
+
+```json
+"places": [{"id": "plaza", "name": "Plaza", "asset": "plaza.glb", "icon": "plaza.png", "size": [26, 18]}]
+```
+
+- `size` is the walkable width and depth in metres, from 4 to 80 each. The walkable area is centred on the GLB's origin, and the ground should sit at height 0.
+- You arrive 1.5 metres in from the near edge, facing in. Walk off the near edge to leave.
+- Nothing can be built in a place. Builder, inventory and saves stay on the island, so an island loads even after you remove the plugin.
+- A place GLB may have up to 64 nodes, 32 meshes, 64 surfaces, 150,000 triangles and 150,000 vertices. The other model limits above still apply.
 
 ### File viewers
 

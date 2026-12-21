@@ -58,8 +58,9 @@ const _WALLS := preload("res://world/people/clearance.gd")
 const _TASK := preload("res://world/people/task_pose.gd")
 const _BARREL := Vector3(.136, .226, .101)
 const _POSE_RATE := 16.5
-const _FOREARM_REST := Vector3(.0, -.163, .005)
-const _HAND_REST := Vector3(.0, -.117, -.005)
+# Arm proportions come from the rig. A plugin character may bring its own.
+var _forearm_rest := Vector3(.0, -.163, .005)
+var _hand_rest := Vector3(.0, -.117, -.005)
 # Measured palm positions on non-box shapes at carried scale. Each entry
 # gives the depth adjustment, right palm and optional asymmetric left palm.
 # Fit the actual surface without casting rays through a mesh during pickup.
@@ -252,6 +253,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_gait.setup(_part, kind)
 	if _part.has(&"Pencil"):
 		_pen_rest = _part[&"Pencil"].transform
+	_forearm_rest = _part[&"ForearmL"].position
+	_hand_rest = _part[&"HandL"].position
 	_rig_sides.clear()
 	for suffix in _SIDES:
 		var side := RigSide.new()
@@ -1015,8 +1018,8 @@ func _arm(i: int, breath: float) -> void:
 	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	if amount == .0 and _sit == .0 and _motion == .0 and not _daily.active and not _field and not _courier:
 		# Keep the full swing and palm pose when no action needs inverse kinematics.
-		var elbow_pose := Transform3D(elbow_basis, _FOREARM_REST)
-		var wrist_pose := Transform3D(wrist_basis, _HAND_REST)
+		var elbow_pose := Transform3D(elbow_basis, _forearm_rest)
+		var wrist_pose := Transform3D(wrist_basis, _hand_rest)
 		upper.transform = shoulder_pose
 		lower.transform = elbow_pose
 		hand.transform = wrist_pose
@@ -1102,8 +1105,8 @@ func _arm(i: int, breath: float) -> void:
 	else:
 		# Restore the resting lengths after a reach. Walking without a
 		# target only rotates the joints.
-		if lower.position != _FOREARM_REST: lower.position = _FOREARM_REST
-		if hand.position != _HAND_REST: hand.position = _HAND_REST
+		if lower.position != _forearm_rest: lower.position = _forearm_rest
+		if hand.position != _hand_rest: hand.position = _hand_rest
 	if checking > .001:
 		# Twist around the forearm axis after IK so the face points toward
 		# the wearer's eyes while the palm stays at its solved position.
@@ -1130,9 +1133,10 @@ func _solve_arm(upper: Node3D, lower: Node3D, hand: Node3D, target: Vector3, amo
 	if not direction.is_finite() or direction.length_squared() < .000001:
 		amount = .0
 		direction = Vector3.ZERO
-	var stretch := clampf((direction.length() - .319 + .042 * grip) * .5, .0, .033 + .013 * grip) * amount
-	lower.position = Vector3(.0, -.163 - stretch, .005)
-	hand.position = Vector3(.0, -.117 - stretch, -.005)
+	var full := _forearm_rest.length() + _hand_rest.length() + .039
+	var stretch := clampf((direction.length() - full + .042 * grip) * .5, .0, .033 + .013 * grip) * amount
+	lower.position = _forearm_rest + Vector3.DOWN * stretch
+	hand.position = _hand_rest + Vector3.DOWN * stretch
 	if amount < .0001:
 		return
 	var palm := hand.position + hand.basis * Vector3(.0, -.042, .006) * (1. - grip)

@@ -515,6 +515,7 @@ func _activate(id: String) -> String:
     _sequence += 1
     _active[id] = {"files": data.files, "generation": _sequence}
     _content.register_characters(id, data.manifest)
+    _content.register_places(id, data.manifest)
     for viewer: Dictionary in data.manifest.viewers:
         var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
         file_viewers.register(id, viewer.id, viewer.name, viewer.extensions, FileViewers.PAGE,

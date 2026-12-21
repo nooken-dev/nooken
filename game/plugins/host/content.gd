@@ -5,6 +5,7 @@ const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Actor := preload("res://world/people/actor.gd")
+const Place := preload("res://plugins/host/place.gd")
 const KITT := "player"
 const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
     "characters": ["Character", "person"], "wearables": ["Wearable", "shirt"]}
@@ -19,6 +20,8 @@ var _world := Node3D.new()
 var _placed: Dictionary[String, Dictionary] = {}
 var _equipped: Dictionary[String, String] = {}
 var _icons: Dictionary[String, Texture2D] = {}
+var _places: Dictionary[String, Node] = {}
+var _place_root := Node.new()
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _visible_packages: Variant = null
@@ -29,6 +32,8 @@ func setup(controller, manager) -> void:
     _manager = manager
     _world.name = "AddonPlacements"
     _app.stage.add_child(_world)
+    _place_root.name = "AddonPlaces"
+    _app.stage.add_child(_place_root)
     _app.pages["plugin_content"] = draw
     _manager.changed.connect(_refresh.bind(false), CONNECT_DEFERRED)
     _app.db.changed.connect(_ground_changed)
@@ -40,6 +45,22 @@ func register_characters(plugin_id: String, manifest: Dictionary) -> void:
         if item.get("playable", false):
             Actor.register_kind(_key(plugin_id, item.id), _build_character.bind(plugin_id, item.asset), item.get("scale", 1.))
     _apply_character.call_deferred()
+
+
+## Add a package's places to Travel and the dock.
+func register_places(plugin_id: String, manifest: Dictionary) -> void:
+    for item: Dictionary in manifest.get("places", []):
+        var key := _key(plugin_id, item.id)
+        if _places.has(key): continue
+        var place := Place.new()
+        place.name = "Place_" + key.validate_node_name()
+        _place_root.add_child(place)
+        var problem := place.setup(_app, key, item, _manager.asset_bytes.bind(plugin_id, item.asset))
+        if not problem.is_empty():
+            place.free()
+            _app.toast(problem, "help")
+            continue
+        _places[key] = place
 
 
 func forget(plugin_id: String) -> void:
@@ -54,6 +75,11 @@ func forget(plugin_id: String) -> void:
         if key.begins_with(prefix): _remove_wearable(key)
     for key: String in _icons.keys():
         if key.begins_with(prefix): _icons.erase(key)
+    for key: String in _places.keys():
+        if key.begins_with(prefix):
+            _places[key].teardown()
+            _places[key].free()
+            _places.erase(key)
 
 
 func area_changed(_previous: String, current: String) -> void:
@@ -180,7 +206,7 @@ func _perform(plugin: String, group: String, item: Dictionary) -> void:
 
 func _build_character(plugin: String, asset: String) -> Node3D:
     if not _manager: return null
-    var loaded := Assets.model(_manager.asset_bytes(plugin, asset), true)
+    var loaded := Assets.model(_manager.asset_bytes(plugin, asset), Assets.RIG)
     return loaded.get("scene")
 
 

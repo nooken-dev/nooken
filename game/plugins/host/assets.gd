@@ -18,6 +18,11 @@ const TABLE_LIMITS := {"nodes": 48, "meshes": 24, "accessors": 128, "bufferViews
 const RIG_TABLE_LIMITS := {"nodes": 64, "meshes": 48, "accessors": 256, "bufferViews": 256,
     "materials": 16, "textures": 8, "images": 8, "samplers": 8}
 const RIG_BUDGET := Vector3i(64, 80_000, 120_000)
+# A place is a whole walkable scene, so it gets the largest budget.
+const PLACE_TABLE_LIMITS := {"nodes": 64, "meshes": 32, "accessors": 192, "bufferViews": 192,
+    "materials": 16, "textures": 8, "images": 8, "samplers": 8}
+const PLACE_BUDGET := Vector3i(64, 150_000, 150_000)
+enum {MODEL, RIG, PLACE}
 # Each required part and the part it must hang from. The game poses these joints every frame.
 const RIG_PARTS := {"Root": "", "Body": "Root", "Head": "Body", "Phone": "Root",
     "ArmL": "Body", "ForearmL": "ArmL", "HandL": "ForearmL", "ArmR": "Body", "ForearmR": "ArmR", "HandR": "ForearmR",
@@ -29,6 +34,8 @@ const RIG_JOINTS := {"Body": Vector3(.0, .437, .0), "ForearmL": Vector3(.0, -.16
     "HandL": Vector3(.0, -.117, -.005), "HandR": Vector3(.0, -.117, -.005), "CalfL": Vector3(.0, -.177, .006),
     "CalfR": Vector3(.0, -.177, .006), "FootL": Vector3(.0, -.156, -.006), "FootR": Vector3(.0, -.156, -.006),
     "ThighL": Vector3(-.098, .437, .0), "ThighR": Vector3(.098, .437, .0)}
+## The shortest and longest calf, foot, forearm and hand joints, in crew units.
+const LIMB := Vector2(.06, .32)
 static var _tables := TABLE_LIMITS
 static var _budget := Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES)
 const COMPONENT_BYTES := {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
@@ -52,15 +59,17 @@ static func validate(manifest: Dictionary, files: Dictionary) -> String:
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:
             return "%s needs a PNG icon up to %d by %d pixels." % [path, ICON_EDGE, ICON_EDGE]
     for path: String in models:
-        var problem := _check_glb(files.get(path, PackedByteArray()), _playable(manifest, path))
+        var problem := _check_glb(files.get(path, PackedByteArray()), _kind(manifest, path))
         if not problem.is_empty(): return "%s · %s" % [path, problem]
     return ""
 
 
-static func _playable(manifest: Dictionary, path: String) -> bool:
+static func _kind(manifest: Dictionary, path: String) -> int:
     for entry: Dictionary in manifest.characters:
-        if entry.asset == path and entry.get("playable", false): return true
-    return false
+        if entry.asset == path and entry.get("playable", false): return RIG
+    for entry: Dictionary in manifest.get("places", []):
+        if entry.asset == path: return PLACE
+    return MODEL
 
 
 static func icon(bytes: PackedByteArray) -> Texture2D:
@@ -70,8 +79,8 @@ static func icon(bytes: PackedByteArray) -> Texture2D:
     return ImageTexture.create_from_image(image)
 
 
-static func model(bytes: PackedByteArray, rig := false) -> Dictionary:
-    var problem := _check_glb(bytes, rig)
+static func model(bytes: PackedByteArray, kind := MODEL) -> Dictionary:
+    var problem := _check_glb(bytes, kind)
     if not problem.is_empty(): return {"error": problem}
     var document := GLTFDocument.new()
     var state := GLTFState.new()
@@ -116,9 +125,9 @@ static func _png_pixels(bytes: PackedByteArray, start: int, length: int, edge: i
     return 0
 
 
-static func _check_glb(bytes: PackedByteArray, rig := false) -> String:
-    _tables = RIG_TABLE_LIMITS if rig else TABLE_LIMITS
-    _budget = RIG_BUDGET if rig else Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES)
+static func _check_glb(bytes: PackedByteArray, kind := MODEL) -> String:
+    _tables = [TABLE_LIMITS, RIG_TABLE_LIMITS, PLACE_TABLE_LIMITS][kind]
+    _budget = [Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES), RIG_BUDGET, PLACE_BUDGET][kind]
     if bytes.size() < 28 or bytes.size() > MAX_GLB or bytes.decode_u32(0) != 0x46546c67 \
             or bytes.decode_u32(4) != 2 or bytes.decode_u32(8) != bytes.size():
         return "Choose a binary glTF 2.0 model up to 8 MiB."
@@ -152,7 +161,7 @@ static func _check_glb(bytes: PackedByteArray, rig := false) -> String:
     var costs := _mesh_costs(data, accessors, views, bytes, binary)
     if costs.is_empty() or not _check_nodes(data, costs):
         return "Use one static scene with at most %d triangles and %d vertices." % [_budget.y, _budget.z]
-    if rig: return _rig_problem(data)
+    if kind == RIG: return _rig_problem(data)
     return ""
 
 
@@ -179,11 +188,37 @@ static func _rig_problem(data: Dictionary) -> String:
             return "Attach %s directly to %s in a playable character." % [part, holder]
     for part: String in RIG_MESHES:
         if not nodes[named[part]].has("mesh"): return "Give the %s part of a playable character a mesh." % part
+    var joints := {}
     for part: String in RIG_JOINTS:
         var node: Dictionary = nodes[named[part]]
         var at: Variant = node.get("translation", [0, 0, 0])
-        if node.has("matrix") or at.size() != 3 or Vector3(at[0], at[1], at[2]).distance_to(RIG_JOINTS[part]) > .003:
-            return "Put %s at the crew joint position %s. Use the character scale to change its size." % [part, RIG_JOINTS[part]]
+        if node.has("matrix") or at.size() != 3:
+            return "Place %s with a translation, not a matrix." % part
+        joints[part] = Vector3(at[0], at[1], at[2])
+    return _rig_proportions(joints)
+
+
+## Hips stay at crew height so seats and stairs fit everyone. Limbs may be
+## longer or shorter, as long as each hangs straight down from its parent and
+## both sides match.
+static func _rig_proportions(joints: Dictionary) -> String:
+    if joints.Body.distance_to(RIG_JOINTS.Body) > .003:
+        return "Put Body at the crew hip position %s. Use the character scale to change its size." % RIG_JOINTS.Body
+    for side in ["L", "R"]:
+        var hip: Vector3 = joints["Thigh" + side]
+        var sign := -1. if side == "L" else 1.
+        if absf(hip.y - .437) > .003 or absf(hip.z) > .003 or not (hip.x * sign >= .05 and hip.x * sign <= .16):
+            return "Put Thigh%s at hip height .437, from .05 to .16 to the %s of the middle." % [side, "left" if side == "L" else "right"]
+        for part: String in ["Calf", "Foot", "Forearm", "Hand"]:
+            var at: Vector3 = joints[part + side]
+            if absf(at.x) > .003 or absf(at.z) > .03 or not (-at.y >= LIMB.x and -at.y <= LIMB.y):
+                return "Hang %s%s straight below its parent, %s to %s down." % [part, side, LIMB.x, LIMB.y]
+        if hip.y + joints["Calf" + side].y + joints["Foot" + side].y < .02:
+            return "Keep Foot%s at least .02 above the ground." % side
+    for part: String in ["Thigh", "Calf", "Foot", "Forearm", "Hand"]:
+        var left: Vector3 = joints[part + "L"]
+        if left.distance_to(joints[part + "R"] * Vector3(-1., 1., 1.)) > .003:
+            return "Give %sL and %sR the same length." % [part, part]
     return ""
 
 

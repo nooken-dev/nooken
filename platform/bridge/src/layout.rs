@@ -10,7 +10,7 @@ use std::{
     collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::Path,
-    sync::LazyLock,
+    sync::{LazyLock, RwLock},
 };
 
 #[derive(Default, Deserialize)]
@@ -47,6 +47,33 @@ struct Surface {
 
 static SURFACES: LazyLock<HashMap<String, Surface>> =
     LazyLock::new(|| serde_json::from_str(plugins::SURFACES).expect("location surfaces"));
+
+// Plugin packages add walk-only places while they are on. Nothing can be built
+// there, so a save never depends on a package being installed.
+static PLACES: LazyLock<RwLock<HashMap<String, Vec2>>> = LazyLock::new(Default::default);
+
+pub fn add_place(area: &str, size: Vec2) -> Result<(), String> {
+    let id = area.strip_prefix('@').unwrap_or_default();
+    let valid = (1..=64).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
+    if !valid || office(area) || SURFACES.contains_key(area) {
+        return Err("Choose another place ID.".into());
+    }
+    if !size.is_finite() || size.min_element() < 2. || size.max_element() > 40. {
+        return Err("Choose a place size from 2 to 40 metres.".into());
+    }
+    PLACES.write().map_err(|_| "Places are unavailable.")?.insert(area.into(), size);
+    Ok(())
+}
+
+pub fn remove_place(area: &str) {
+    if let Ok(mut places) = PLACES.write() {
+        places.remove(area);
+    }
+}
+
+fn place_size(area: &str) -> Option<Vec2> {
+    PLACES.read().ok()?.get(area).copied()
+}
 
 fn office(area: &str) -> bool {
     // '@' is not valid in saved object IDs. Existing houses named "office"
@@ -596,6 +623,9 @@ fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
 
 impl Land {
     fn build_limits(&self, area: &str) -> Option<Vec2> {
+        if place_size(area).is_some() {
+            return None;
+        }
         SURFACES.get(area).map(|s| Vec2::from_array(s.build)).or_else(|| self.dimensions(area))
     }
 
@@ -609,6 +639,10 @@ impl Land {
 
         if office(area) {
             return Some(Vec2::new(16., 12.));
+        }
+
+        if let Some(size) = place_size(area) {
+            return Some(size);
         }
 
         let house = self.objects.get(area)?;
@@ -1784,6 +1818,23 @@ mod tests {
             assert!(commit(&mut loaded, root, patch).is_err(), "{area} {kind}");
         }
         assert!(commit(&mut loaded, root, json!({"tiles":{"@moon:0:19":{"kind":"floor","style":2}}})).is_err());
+    }
+
+    #[test]
+    fn plugin_places_are_walk_only() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+        add_place("@test_place", Vec2::new(6., 4.)).unwrap();
+        assert!(l.can_stand("@test_place", Vec2::new(5., 3.), 0.366));
+        assert!(!l.can_stand("@test_place", Vec2::new(7., 0.), 0.366));
+        let built = commit(&mut l, root, json!({"put":[{"id":"desk","kind":"desk","area":"@test_place"}]}));
+        assert!(built.unwrap_err().contains("not available"));
+        for (area, size) in [("@office", 4.), ("@a-b", 4.), ("plain", 4.), ("@wide", 41.), ("@tiny", 1.)] {
+            assert!(add_place(area, Vec2::splat(size)).is_err(), "{area}");
+        }
+        remove_place("@test_place");
+        assert!(!l.can_stand("@test_place", Vec2::ZERO, 0.366));
     }
 
     #[test]

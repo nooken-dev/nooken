@@ -3,10 +3,15 @@ extends RefCounted
 ## and toe roll about the actual outline of each kind of shoe or paw.
 
 const Config := preload("res://config/game_config.gd")
-const A := .177101666
-const B := .156115341
-const SHIN := .104
-const STRAIGHT := A + B - .00002
+# Leg proportions come from the rig. Built-in crew share one set; a
+# plugin character may bring longer or shorter thighs, shins and ankles.
+var _thigh := .177101666
+var _calf := .156115341
+var _shin := .104
+var _straight := _thigh + _calf - .00002
+var hip_width := .098
+var _thigh_lean := .033885
+var _knee_rest := .072327
 
 class Foot:
 	var thigh: Node3D
@@ -49,6 +54,15 @@ func setup(parts: Dictionary, species: String) -> void:
 	# Keep the courier's hair and heels clear of the chair.
 	if species == "player":
 		seat_pelvis = Vector3(.0, .462, .065)
+	var calf: Vector3 = parts["CalfL"].position
+	var ankle: Vector3 = parts["FootL"].position
+	_thigh = calf.length()
+	_calf = ankle.length()
+	_shin = parts["ThighL"].position.y + calf.y + ankle.y
+	_straight = _thigh + _calf - .00002
+	hip_width = absf(parts["ThighL"].position.x)
+	_thigh_lean = atan2(calf.z, -calf.y)
+	_knee_rest = _thigh_lean + atan2(-ankle.z, -ankle.y)
 	for suffix in ["L", "R"]:
 		var foot := Foot.new()
 		foot.thigh = parts["Thigh" + suffix]
@@ -60,7 +74,7 @@ func setup(parts: Dictionary, species: String) -> void:
 		var shoe := foot.shoe as MeshInstance3D
 		var outline := PackedVector2Array()
 		for vertex: Vector3 in shoe.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			if vertex.y < -.035:
+			if vertex.y < -.035 / .104 * _shin:
 				outline.append(Vector2(-vertex.y, vertex.z))
 		foot.profile = Geometry2D.convex_hull(outline)
 		foot.toe = _pivot(foot, .39)
@@ -79,7 +93,7 @@ func _pivot(foot: Foot, pitch: float) -> float:
 
 func _clearance(foot: Foot, pitch: float) -> float:
 	if absf(pitch) < .00001:
-		return SHIN
+		return _shin
 	var extent := 0.0
 	var edge := Vector2(cos(pitch), sin(pitch))
 	for p in foot.profile:
@@ -179,7 +193,7 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 	pitch += tiptoe
 	foot.pitch = pitch
 	var foot_yaw := foot.side * (.106 - .063 * move)
-	var footprint := Vector3(foot.side * .098, 0., z)
+	var footprint := Vector3(foot.side * hip_width, 0., z)
 	if lock and contact and foot.planted:
 		var local := inverse * foot.mark
 		# Release a planted shoe during an abrupt reversal or side collision.
@@ -188,13 +202,13 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		local.y = .0
 		var offset := (local - footprint).limit_length(.064) * keep
 		footprint += offset
-		footprint.x = foot.side * maxf(.094, footprint.x * foot.side)
+		footprint.x = foot.side * maxf(hip_width - .004, footprint.x * foot.side)
 		foot_yaw += clampf(change, -.24, .24) * keep
 	else:
 		foot.mark = frame * footprint
 		foot.heading = heading
 	var yaw := Basis(Vector3.UP, foot_yaw)
-	var roll := SHIN * sin(pitch) + (foot.toe if pitch > 0. else foot.heel) * (1. - cos(pitch))
+	var roll := _shin * sin(pitch) + (foot.toe if pitch > 0. else foot.heel) * (1. - cos(pitch))
 	foot.target = footprint + yaw.z * roll
 	foot.sole = yaw * Basis(Vector3.RIGHT, pitch)
 	var clearance := _clearance(foot, pitch)
@@ -246,11 +260,11 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 			var edge_angle := heel if arriving else behind
 			var edge := foot.heel if arriving else foot.toe
 			point.z = span * (.5 if arriving else -.5)
-			point.z += SHIN * sin(edge_angle) + edge * (1. - cos(edge_angle))
+			point.z += _shin * sin(edge_angle) + edge * (1. - cos(edge_angle))
 			point.y += _clearance(foot, edge_angle) * normal.length() - lift - clearance
 			point.y += normal.z * (foot.target.z - point.z)
-		var dx := _hip.x + foot.side * .098 - point.x
-		var dy := sqrt(maxf(.024, STRAIGHT * STRAIGHT - dx * dx - point.z * point.z))
+		var dx := _hip.x + foot.side * hip_width - point.x
+		var dy := sqrt(maxf(.024, _straight * _straight - dx * dx - point.z * point.z))
 		var limit := point.y + dy
 		_hip.y = lerpf(_hip.y, minf(_hip.y, limit), effort if move > .04 else 1.)
 
@@ -268,7 +282,7 @@ func dangle(weight: float, elapsed: float) -> void:
 
 func _bend(foot: Foot, seat: float, age: float) -> void:
 	var side := foot.side
-	var offset := Vector3(side * .098, .0, .0)
+	var offset := Vector3(side * hip_width, .0, .0)
 	var hip := _hip + offset
 	var thigh := Basis.IDENTITY
 	var knee := .0
@@ -282,11 +296,11 @@ func _bend(foot: Foot, seat: float, age: float) -> void:
 			aim.y = maxf(aim.y - foot.in_air, minf(aim.y, -gap))
 		# Abduct along the hip-to-ankle axis to keep the knee from flipping.
 		var roll := atan2(aim.x, Vector2(aim.y, aim.z).length())
-		var bend := acos(clampf((aim.length_squared() - A * A - B * B) / (2. * A * B), -.999, 1.))
+		var bend := acos(clampf((aim.length_squared() - _thigh * _thigh - _calf * _calf) / (2. * _thigh * _calf), -.999, 1.))
 		var pitch := atan2(-aim.z, -aim.y)
-		var flex := .033885 - atan2(B * sin(bend), A + B * cos(bend))
+		var flex := _thigh_lean - atan2(_calf * sin(bend), _thigh + _calf * cos(bend))
 		thigh = Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, flex)
-		knee = bend - .072327
+		knee = bend - _knee_rest
 	if seat > .0:
 		# Small independent ankle movements once the weight is on the seat.
 		var kick := .032 * sin(age * 2.7 + side * 1.4)

@@ -6,7 +6,7 @@ const InterfaceSpec := preload("res://ui/interface_spec.gd")
 
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
-const GROUPS := ["commands", "models", "characters", "wearables", "viewers"]
+const GROUPS := ["commands", "models", "characters", "wearables", "viewers", "places"]
 const EVENTS := ["area_entered", "item_used", "interval", "walking_path_drawn"]
 const SOCKETS := {"left_wrist": &"ForearmL", "right_wrist": &"ForearmR", "head": &"Head"}
 const PERMISSIONS := {
@@ -115,6 +115,11 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
                 if not (scale is float or scale is int) or scale < .4 or scale > 2.:
                     return {"error": "Set a character scale from 0.4 to 2."}
                 item.scale = float(scale)
+            if group == "places":
+                var size: Variant = entry.get("size")
+                if not size is Array or size.size() != 2 or not size.all(func(n): return (n is float or n is int) and n >= 4 and n <= 80):
+                    return {"error": "Set a place size from 4 to 80 metres for its width and depth."}
+                item.size = [float(size[0]), float(size[1])]
             if group == "wearables":
                 var socket: Variant = entry.get("socket")
                 if not socket is String or not SOCKETS.has(socket):

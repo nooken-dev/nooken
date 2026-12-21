@@ -101,6 +101,7 @@ func _run() -> void:
     _press(_app.ui, _action("visitor"))
     _press(_app.ui, _action("wrist"))
     _playable_character()
+    _plugin_place()
     var placements := _app.stage.get_node_or_null("AddonPlacements") as Node3D
     _check(placements and placements.get_child_count() == 2, "Model and character contributions appear on the island")
     _check(_app.stage.player.get_accessory(&"example.qa:wrist") != null, "A wearable attaches to the player’s wrist")
@@ -829,18 +830,26 @@ func _press(parent: Node, name: String) -> void:
 
 
 func _playable_character() -> void:
-    _check(Assets._check_glb(_rig_glb(), true).is_empty(), "A rig with the crew's named parts is a valid playable character")
-    var missing := Assets._check_glb(_rig_glb(["HandL"]), true)
+    _check(Assets._check_glb(_rig_glb(), Assets.RIG).is_empty(), "A rig with the crew's named parts is a valid playable character")
+    var missing := Assets._check_glb(_rig_glb(["HandL"]), Assets.RIG)
     _check(missing.contains("HandL"), "A playable character without a hand part is rejected")
-    _check(not Assets._check_glb(_glb(.3), true).is_empty(), "A single static mesh is not playable")
-    var long_shin := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.25, .006]}), true)
-    _check(long_shin.contains("CalfL"), "A playable character keeps the crew's leg lengths")
+    _check(not Assets._check_glb(_glb(.3), Assets.RIG).is_empty(), "A single static mesh is not playable")
+    var shins := {"CalfL": [0., -.25, .006], "CalfR": [0., -.25, .006]}
+    _check(Assets._check_glb(_rig_glb([], shins), Assets.RIG).is_empty(), "A playable character may bring longer legs")
+    var uneven := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.25, .006]}), Assets.RIG)
+    _check(uneven.contains("Calf"), "A playable character keeps both legs the same length")
+    var sunk := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.3, .006], "CalfR": [0., -.3, .006]}), Assets.RIG)
+    _check(sunk.contains("above the ground"), "A playable character keeps its feet above the ground")
+    var hips := Assets._check_glb(_rig_glb([], {"ThighL": [-.098, .5, 0.]}), Assets.RIG)
+    _check(hips.contains("ThighL"), "A playable character keeps the crew's hip height")
     var label := _app.ui.find_child(_action("keeper"), true, false) as Button
     _check(label and label.text == "Play as", "A playable character offers Play as")
     _press(_app.ui, _action("keeper"))
     var player = _app.stage.player
     _check(player.kind == KEEPER and player.from_plugin() and not player.has_courier(), "Play as swaps the walking body")
     _check(is_equal_approx(player._model.scale.y, .841 * 1.25), "The manifest scale sizes the character")
+    _check(is_equal_approx(player._gait._thigh, Vector3(0., -.177, .006).length()) and is_equal_approx(player._forearm_rest.y, -.163),
+        "The walk and arms use the character's own limb lengths")
     _check(_app.db.settings.get("character") == KEEPER, "The chosen character is saved")
     _check(player.get_accessory(&"example.qa:wrist") == null, "Add-on wearables come off with Kitt’s body")
     player.pose(.1, "", .5)
@@ -853,6 +862,24 @@ func _playable_character() -> void:
     _press(_app.ui, _action("wrist"))
     _check(_app.stage.player.kind == KEEPER and _app.stage.player.get_accessory(&"example.qa:wrist") != null,
         "A wearable attaches to a playable character")
+
+
+func _plugin_place() -> void:
+    var key := ID + ":plaza"
+    var area := "@" + key.replace(".", "_").replace(":", "_").replace("-", "_")
+    _check(_app.locations.options().any(func(place: Dictionary): return place.id == key), "A plugin place appears in Travel")
+    _check(_app.db.title(area) == "Triangle plaza", "A plugin place keeps its name")
+    _check(_app.db.dimensions(area) == Vector2(6., 4.), "A plugin place is as wide and deep as its manifest says")
+    _check(_app.db.native.can_stand(area, Vector2(5.5, 3.5), .366), "The player can walk to the edge of a plugin place")
+    _check(not _app.db.native.can_stand(area, Vector2(7., 0.), .366), "A plugin place stops walking at its edge")
+    var placed: String = _app.db.change({"put": [{"id": "qa_place_desk", "kind": "desk", "area": area}]})
+    _check(placed.contains("not available") and not _app.db.objects.has("qa_place_desk"), "Nothing can be built in a plugin place")
+    _app.stage.arrive(area, Vector2(0., 2.), PI)
+    _check(_app.db.area == area and _app.stage.room_shell.get_child_count() > 0, "Visiting a plugin place shows its scenery")
+    _app.stage.home()
+    var wide := Package._manifest({"id": "example.wide", "api": 1, "name": "Wide", "version": "1.0.0",
+        "places": [{"id": "plain", "name": "Plain", "asset": "plain.glb", "size": [200, 8]}]}, {}, false)
+    _check(str(wide.get("error", "")).contains("80 metres"), "A plugin place larger than 80 metres is rejected")
 
 
 func _action(contribution: String) -> String:
@@ -875,7 +902,8 @@ func _package(path: String, version: String, api := 1) -> bool:
         "models": [{"id": "triangle", "name": "Triangle", "asset": "model.glb"}],
         "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"},
             {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true, "scale": 1.25}],
-        "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}
+        "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}],
+        "places": [{"id": "plaza", "name": "Triangle plaza", "asset": "model.glb", "size": [12, 8]}]}
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "icon.png": icon.save_png_to_buffer(),
         "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09), "keeper.glb": _rig_glb()}
     for name: String in files:
