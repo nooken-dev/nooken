@@ -662,7 +662,7 @@ dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:non
 <div role="status" id="notice" hidden></div>
 </main><dialog data-ui aria-labelledby="modalTitle"></dialog>
 <div data-ui class="flyout choice-list" id="option-list" popover="manual" role="listbox"></div>
-<div data-ui class="flyout" id="workspace-rename" popover="manual" role="dialog" aria-labelledby="workspace-rename-title">
+<div data-ui class="flyout workspace-editor" id="workspace-rename" popover="manual" role="dialog" aria-labelledby="workspace-rename-title">
   <form>
     <strong id="workspace-rename-title">Rename workspace</strong>
     <input id="workspace-name" class="field" aria-label="Workspace name" maxlength="48">
@@ -671,6 +671,14 @@ dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:non
       <button type="submit" class="chunk primary">Save</button>
     </div>
   </form>
+</div>
+<div data-ui class="flyout workspace-editor" id="workspace-remove" popover="manual" role="dialog" aria-labelledby="workspace-remove-title">
+  <strong id="workspace-remove-title">Remove workspace?</strong>
+  <p></p>
+  <div class="actions">
+    <button type="button" class="chunk cancel" data-workspace-cancel>Cancel</button>
+    <button type="button" class="chunk danger" data-workspace-confirm><span data-i="trash"></span>Remove</button>
+  </div>
 </div>
 <div id="control-tooltip" role="tooltip" popover="manual"></div>
 <template id="sink-template">
@@ -1331,19 +1339,20 @@ if (!pad && k !== 'Escape' && a.matches('textarea,input:not([type=range])')) ret
 if(!modal.open&&!flyout&&!guide&&bay.key(k))return true
 if(guide && page===kitchenChapter && !modal.open && k==='/'){findComponent();return true}
 if(flyout){
-  if(a.closest('.dock-pages') && ['ArrowLeft','ArrowRight'].includes(k)){
-    cycleFocus(a.parentNode.querySelectorAll('button'),k);return true
+  if(a.closest('.dock-page-row') && ['ArrowLeft','ArrowRight'].includes(k)){
+    cycleFocus(a.parentNode.querySelectorAll('button:enabled'),k);return true
   }
   if((flyout===optionList||flyout.id==='mail-menu') && ['ArrowUp','ArrowDown','Home','End'].includes(k)){
-    cycleFocus(flyout.querySelectorAll('button'),k);return true
+    cycleFocus(flyout.querySelectorAll('button:enabled'),k);return true
   }
+  if(k==='Tab' && flyout.classList.contains('dock-workspace-menu'))return false
   if(k==='Tab' && (flyout===optionList||flyout.id==='mail-menu')){closeFlyout();return false}
   if(flyout===optionList && (k==='Enter'||k===' ')){a.click();return true}
   if(flyout===optionList && k.length===1 && /[a-z0-9]/i.test(k)){focusOption(k);return true}
   if(k==='Enter'&&pad){a.click();return true}
   return false
 }
-if(a.matches('[aria-haspopup=listbox]')&&['ArrowDown','ArrowUp'].includes(k)){a.click();return true}
+if(a.matches('[aria-haspopup=listbox],[data-dock=projects]')&&['ArrowDown','ArrowUp'].includes(k)){a.click();return true}
 if(a.closest('#book[data-leading-rail] .rail')&&['ArrowUp','ArrowDown','Home','End'].includes(k)){
   cycleFocus(a.closest('.rail').querySelectorAll('button'),k);return true
 }
@@ -1728,7 +1737,7 @@ function closeFlyout(restore = true, pointerChoice = false) {
 const optionList=$('#option-list')
 let optionPrefix='',optionTypedAt=0
 function focusOption(letter){
-  const now=performance.now(),options=Array.from(optionList.querySelectorAll('button'))
+  const now=performance.now(),options=Array.from(optionList.querySelectorAll('button:enabled'))
   optionPrefix=(now-optionTypedAt<650?optionPrefix:'')+letter.toLowerCase()
   optionTypedAt=now
   const start=options.indexOf(document.activeElement)+1
@@ -1752,6 +1761,7 @@ function openOptions(button,label,items,selected,choose,art=[],decorate=null){
   const edge=button.closest('.app-dock')?.getBoundingClientRect()||box
   const scale=anchorScale(button)
   optionList.setAttribute('aria-label',label)
+  optionList.setAttribute('role',decorate?'dialog':'listbox')
   optionList.style.minWidth=Math.min((innerWidth-24)/scale,Math.max(box.width/scale,184))+'px'
   optionList.style.maxHeight=((Math.max(edge.top,innerHeight-edge.bottom)-24)/scale)+'px'
   optionList.classList.toggle('dock-workspace-menu',!!decorate)

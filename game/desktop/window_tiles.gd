@@ -43,9 +43,18 @@ func select(owner: String, ratio: float) -> void:
     strip = _strips[owner]
 
 
-func unplace(id: int) -> void:
-    for branch: SplitTree in _trees.values(): branch.remove(id)
-    for scrolling: Scroll in _strips.values(): scrolling.remove(id)
+func unplace(id: int, workspace_key: Variant = null) -> void:
+    if workspace_key == null:
+        for branch: SplitTree in _trees.values(): branch.remove(id)
+        for scrolling: Scroll in _strips.values(): scrolling.remove(id)
+    elif _trees.has(workspace_key):
+        _trees[workspace_key].remove(id)
+        _strips[workspace_key].remove(id)
+
+
+func discard_workspace(workspace_key: String) -> void:
+    _trees.erase(workspace_key)
+    _strips.erase(workspace_key)
 
 
 func remove(id: int) -> void:

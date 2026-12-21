@@ -5,6 +5,7 @@ const MAX_WORKSPACES := 10
 const MAX_NAME_LENGTH := 48
 
 var space
+var _order := {}
 var _by_slot := {}
 var _current := {}
 var _previous := {}
@@ -12,25 +13,34 @@ var _last_focus := {}
 
 
 func at_desk(owner: String) -> int:
-    return _current.get(owner,1)
+    return maxi(1,_pages(owner).find(_current.get(owner,0))+1)
 
 
 func current() -> int:
     return at_desk(space.computer)
 
 
-func _names() -> Array:
+func _names(owner: String) -> Array:
     var saved: Variant = space.desk.app.db.settings.get("desktop_workspaces")
-    var names: Variant = saved.get(space.computer) if saved is Dictionary else null
+    var names: Variant = saved.get(owner) if saved is Dictionary else null
     return names.slice(0,MAX_WORKSPACES) if names is Array and not names.is_empty() else [""]
 
 
+func _pages(owner: String) -> Array[int]:
+    # Positions are shortcuts. Layouts and live windows follow workspace IDs.
+    if not _order.has(owner):
+        var pages: Array[int] = []
+        for index in _names(owner).size(): pages.append(index+1)
+        _order[owner] = pages
+    return _order[owner]
+
+
 func count() -> int:
-    return _names().size()
+    return _pages(space.computer).size()
 
 
 func custom_name(index: int) -> String:
-    var names := _names()
+    var names := _names(space.computer)
     var value: Variant = names[index-1] if index >= 1 and index <= names.size() else null
     return value if value is String else ""
 
@@ -44,9 +54,9 @@ func title(index: int) -> String:
     return custom if custom else default_name(index)
 
 
-func description(index: int) -> String:
+func display_name(index: int) -> String:
     var custom := custom_name(index)
-    return custom + " · " + default_name(index) if custom else default_name(index)
+    return custom if custom else str(index)
 
 
 func _save(names: Array) -> bool:
@@ -64,10 +74,15 @@ func _save(names: Array) -> bool:
 
 
 func _ensure(index: int) -> bool:
-    var names := _names()
+    var pages := _pages(space.computer)
+    var names := _names(space.computer)
     if index <= names.size(): return true
     while names.size() < index: names.append("")
-    return _save(names)
+    if not _save(names): return false
+    for page in range(1,MAX_WORKSPACES+1):
+        if page not in pages: pages.append(page)
+        if pages.size() == index: break
+    return true
 
 
 func add() -> bool:
@@ -76,18 +91,83 @@ func add() -> bool:
 
 
 func rename(index: int, text: String) -> bool:
-    var names := _names()
+    var names := _names(space.computer)
     if index < 1 or index > names.size(): return false
     names[index-1] = text.strip_edges().left(MAX_NAME_LENGTH)
     return _save(names)
 
 
+func reorder(index: int, target: int) -> bool:
+    var owner: String = space.computer
+    var pages := _pages(owner)
+    if index < 1 or index > pages.size() or target < 1 or target > pages.size() or target == index: return false
+    var names := _names(owner)
+    var title_at_index: Variant = names[index-1]
+    names.remove_at(index-1)
+    names.insert(target-1,title_at_index)
+    if not _save(names): return false
+    _remember_current(owner,pages[0])
+    var page := pages[index-1]
+    pages.remove_at(index-1)
+    pages.insert(target-1,page)
+    space.refresh_dock()
+    return true
+
+
+func neighbor(index: int) -> int:
+    return index+1 if index < count() else index-1
+
+
+func remove(index: int) -> bool:
+    var owner: String = space.computer
+    var pages := _pages(owner)
+    if pages.size() <= 1 or index < 1 or index > pages.size(): return false
+    var names := _names(owner)
+    names.remove_at(index-1)
+    if not _save(names): return false
+
+    _remember_current(owner,pages[0])
+    var removed := pages[index-1]
+    var destination := pages[neighbor(index)-1]
+    for id: int in space.ids(owner):
+        var positions: Dictionary = _by_slot[id]
+        if positions[owner] == removed: positions[owner] = destination
+    pages.remove_at(index-1)
+    var removed_key := _page_key(owner,removed)
+    space.tiles.discard_workspace(removed_key)
+    _last_focus.erase(removed_key)
+    if _previous.get(owner) == removed: _previous.erase(owner)
+    if _current[owner] == removed:
+        _current[owner] = destination
+        select()
+    space.desk.refresh_surfaces()
+    space.reflow()
+    return true
+
+
+func _remember_current(owner: String, first: int) -> void:
+    if not _current.has(owner): _current[owner] = first
+    for id: int in space.ids(owner):
+        var positions: Dictionary = _by_slot.get_or_add(id,{})
+        positions.get_or_add(owner,first)
+
+
+func _window_desk(id: int) -> String:
+    var info: Dictionary = space.feeds.info(id)
+    return space.computer if space.belongs(info,space.computer) else info.get("computer","")
+
+
 func number(id: int) -> int:
-    return _by_slot.get(id,1)
+    var owner := _window_desk(id)
+    return maxi(1,_pages(owner).find(_by_slot.get(id,{}).get(owner,0))+1)
+
+
+static func _page_key(owner: String, page: int) -> String:
+    return owner + "/" + str(page)
 
 
 func _key() -> String:
-    return space.computer + "/" + str(current())
+    return _page_key(space.computer,_pages(space.computer)[current()-1])
 
 
 func select() -> void:
@@ -96,7 +176,7 @@ func select() -> void:
 
 func bind(id: int, owner: String) -> void:
     if space.belongs(space.feeds.info(id),space.computer): owner = space.computer
-    _by_slot[id] = at_desk(owner)
+    _by_slot[id] = {owner:_pages(owner)[at_desk(owner)-1]}
 
 
 func forget(id: int) -> void:
@@ -118,18 +198,25 @@ func reveal(id: int) -> void:
 
 func _select(index: int) -> void:
     if current() == index: return
-    _previous[space.computer] = current()
-    _current[space.computer] = index
+    var pages := _pages(space.computer)
+    _previous[space.computer] = pages[current()-1]
+    _current[space.computer] = pages[index-1]
     space.fullscreen_id = -1
     space.zoomed = -1
     select()
     space.desk.refresh_surfaces()
 
 
-func place(id: int, index: int) -> void:
-    if id<0 or index<1 or index>MAX_WORKSPACES or number(id)==index: return
-    space.tiles.unplace(id)
-    _by_slot[id] = index
+func place(id: int, index: int, target_owner: Variant = null) -> void:
+    if id < 0: return
+    var owner: String = _window_desk(id) if target_owner == null else target_owner
+    var pages := _pages(owner)
+    if index < 1 or index > pages.size(): return
+    var positions: Dictionary = _by_slot.get_or_add(id,{})
+    var before: int = positions.get(owner,pages[0])
+    if before == pages[index-1]: return
+    space.tiles.unplace(id,_page_key(owner,before))
+    positions[owner] = pages[index-1]
 
 
 func go(index: int, move := false, follow := true) -> void:
@@ -162,4 +249,4 @@ func cycle(step: int) -> void:
 
 
 func previous() -> void:
-    go(_previous.get(space.computer,1))
+    go(maxi(1,_pages(space.computer).find(_previous.get(space.computer,0))+1))

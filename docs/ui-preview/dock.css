@@ -50,30 +50,36 @@
 .dock-window-workspace{font-size:var(--library-caption)}
 .dock-task[data-minimized]::after{content:'';position:absolute;bottom:var(--outline);width:var(--icon-size);height:var(--selected-outline);border-radius:var(--small-corner);background:var(--active)}
 .dock-workspace-menu{
-  width:min(max(var(--workspace-rename-width),calc(var(--workspace-columns) * (var(--workspace-tile-width) + var(--library-tight)) + 2 * var(--dialog-gap))),calc(100vw - 24px));
+  width:min(calc(max(var(--workspace-rename-width),var(--workspace-row-width) + 4 * (var(--compact) + var(--library-tight))) + 2 * var(--dialog-gap)),calc(100vw - 24px));
   padding:var(--dialog-gap);background:var(--paper)
 }
 .dock-menu-heading{display:flex;justify-content:space-between;align-items:center;gap:var(--icon-gap);margin-block-end:var(--menu-gap)}
 .dock-menu-heading strong{font-size:var(--library-body);font-weight:var(--weight-heavy,900)}
 .dock-menu-heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}
 .dock-menu-heading .chunk{min-height:var(--compact)}
-.dock-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--workspace-tile-width)),1fr));gap:var(--library-tight);margin-block-end:var(--library-gap)}
-.dock-workspace-menu .dock-pages .entry{min-height:var(--library-page-button);justify-content:center;margin:0;padding:var(--library-tight);border-radius:var(--small-corner)}
+.dock-pages{display:grid;gap:var(--library-tight);margin-block-end:var(--library-gap)}
+.dock-page-row{display:flex;align-items:center;gap:var(--library-tight)}
+.dock-workspace-menu .dock-page-row .entry{
+  flex:1;min-width:0;min-height:var(--library-row);margin:0;padding:0 var(--library-gap);border-radius:var(--small-corner)
+}
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry{
   background:var(--button-face);border:var(--button-outline) solid var(--control-outline);box-shadow:inset 0 var(--button-bevel) var(--button-lip);
 }
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry small{font-size:var(--library-caption)}
 :is(.dock-workspace-menu,#option-list[aria-label="Window actions"]) .entry>span:not(.option-check){flex:1;text-align:left}
-.dock-workspace-menu .dock-pages .entry>span:not(.option-check){min-width:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.dock-workspace-menu .dock-pages [data-add-workspace]{width:var(--library-page-button);border-radius:50%}
+.dock-workspace-menu .dock-page-row .entry>span{min-width:0}
+.dock-page-row strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--library-body)}
+.dock-page-row .round{width:var(--compact);height:var(--compact);min-width:var(--compact);min-height:var(--compact)}
+.dock-menu-heading [data-add-workspace]{width:var(--action);height:var(--action);min-width:var(--action);margin:0;border-radius:50%}
+.dock-menu-heading [data-add-workspace] .sym{width:var(--icon-size);height:var(--icon-size)}
 .dock-workspace-menu .entry span small{display:block;font-weight:600}
-#option-list.dock-workspace-menu .entry[aria-selected=true]{border-color:var(--active-outline);background:var(--active);color:var(--active-ink)}
-.dock-pages .entry[data-occupied]:not([aria-selected=true]){background:var(--tint);color:var(--ink)}
+#option-list.dock-workspace-menu .entry[aria-current=true]{border-color:var(--active-outline);background:var(--active);color:var(--active-ink)}
+.dock-pages .entry[data-occupied]:not([aria-current=true]){background:var(--tint);color:var(--ink)}
 #option-list[aria-label="Window actions"]{width:max-content;max-width:calc(100vw - 2 * var(--launcher-inset))}
-#workspace-rename{width:min(calc(var(--workspace-rename-width) + 2 * var(--dialog-gap)),calc(100vw - 24px));padding:var(--dialog-gap);background:var(--paper)}
+.workspace-editor{width:min(calc(var(--workspace-rename-width) + 2 * var(--dialog-gap)),calc(100vw - 24px));padding:var(--dialog-gap);background:var(--paper)}
 #workspace-rename form{display:grid;gap:var(--library-gap)}
 #workspace-rename input{width:100%;min-height:var(--action);color:var(--ink);background:var(--button-face);border-radius:var(--small-corner)}
-#workspace-rename .actions{justify-content:flex-end}
+.workspace-editor .actions{justify-content:flex-end}
 .short :is(.dock-task,.dock-shortcut) .dock-label,.compact .dock-label,.compact .dock-work .sym:last-of-type{display:none}
 .app-dock.short :is(.dock-task,.dock-shortcut),.app-dock.compact :is(.dock-work,.dock-island){min-width:var(--cell);padding:0}
 .app-dock.compact .dock-work{padding-inline:var(--library-tight)}
