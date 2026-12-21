@@ -376,7 +376,7 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
             space.tiles.resize_by(desk.selected,1 if shift else 0,-amount if key == KEY_MINUS else amount)
         return true
     if repeat: return false
-    if key == KEY_ESCAPE and shift and not ctrl and not alt and desk.mode == desk.Mode.USE:
+    if key == KEY_ESCAPE and shift and not ctrl and not alt and (desk.mode == desk.Mode.USE or space.showing):
         desk.back_from_app()
         return true
     if not shift and not ctrl and not alt:

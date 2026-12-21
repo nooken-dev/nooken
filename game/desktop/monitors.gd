@@ -276,6 +276,7 @@ func _save_edits() -> void:
     if changed: app.db.remember(true)
 
 func leave(keep_focus := false, keep_add := false) -> void:
+    var desktop_was_visible: bool = workspace and workspace.showing
     if workspace and not keep_focus: workspace.set_focus(false)
     _save_edits()
     if not keep_add: layout.cancel()
@@ -284,10 +285,10 @@ func leave(keep_focus := false, keep_add := false) -> void:
         if frames: lens.frame_walk(frames)
     _restore_screen()
     controls.clear()
-    if not is_focused():
+    if not is_focused() and not desktop_was_visible:
         return
     _blur()
-    var was_using_app := mode == Mode.USE
+    var was_using_app := mode == Mode.USE or desktop_was_visible
     mode = Mode.WALK
     mode_changed.emit()
     refresh_surfaces()

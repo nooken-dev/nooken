@@ -204,7 +204,7 @@ func launch_owner() -> String:
         return desk.app.args.owner
     if desk.app.mode == "computer":
         return sessions.for_desk(desk.app.args.id)
-    if desk.is_focused(): return computer
+    if showing or desk.is_focused(): return computer
     return sessions.portable(desk.app.db.active)
 
 func browser(owner: String) -> String:
@@ -544,7 +544,7 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
         if reply.has("error"):
             _warn(reply.error)
             return
-    if not showing or owner != computer:
+    if not showing or owner != computer or desk.mode != desk.Mode.USE:
         if not select_computer(owner): return
         desk._enter(desk.Mode.USE, id, false)
         desk.close_up = true
@@ -583,6 +583,15 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
         reflow(mode == OpenMode.AGENT)
     desk._pending_focus = info.get("state") == "starting"
     if info.get("state") == "live": desk._keyboard = feeds.focus(id)
+
+func show_empty() -> void:
+    desk.leave(true)
+    showing = true
+    if desk.app.mode == "quick_find": desk.app.close_all()
+    desk.app.ui.set_play_visible(false)
+    desk.app.sync_world_render()
+    desk.refresh_surfaces()
+    refresh_dock()
 
 func hide_views() -> void:
     cancel_preview()
@@ -645,6 +654,8 @@ func _removed(id: int) -> void:
                     desk.focus_screen(other.id)
                     return
             desk.focus_screen(remaining[0])
+        elif not hidden(id) and showing:
+            show_empty()
         elif desk.app.work_focus.active:
             desk.leave(true)
             if not palette.visible and not desk.app.mode: desk.app.open("launcher",{"owner":computer})

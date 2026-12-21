@@ -9,7 +9,7 @@ Press **Super + Space** to find an app or a running window on the current comput
 1. Search for Firefox and press **Enter**. Open the launcher again, type `editor`, and press **Enter**. Click the layout icon next to the island button in the dock and choose **Dwindle**.
 2. Use **Super + Left** to focus Firefox, then **Super + Shift + Q** to start Calculator. The new app splits Firefox's pane. The editor keeps its full height.
 3. Press **Super + J** to turn the split. Drag a divider to resize both sides. Double-click the divider to center it. **Super + Shift + arrow** swaps panes without moving keyboard focus to the other application.
-4. Send the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. Click the workspace name or number in the dock to see the workspaces you've created. A small number on a dock icon marks an app on another workspace. Clicking the icon takes you there.
+4. Move the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. The dock shows the active workspace and any others with open apps. Click a workspace number or name to switch directly.
 5. Press **Super + P** to start Focus. Keep scrolling or typing, or open another app. Press the same keys to bring the island back behind your work.
 
 The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hotkeys/). Super is the Windows key on a PC keyboard. Puffin Bay receives only shortcuts the host passes through. It never installs global key hooks or changes the host's keymap.
@@ -79,7 +79,7 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 | Escape in the app | **Esc** |
 | Leave app fullscreen, then return to the island | **Super + Shift + Esc** |
 
-The dock shows the active workspace by name or number. A new desktop starts with **1**. Open its menu and select **+** to add a workspace, up to ten. Select a row to switch. Use the pencil to rename it, the arrows to move it, or the trash button to remove it. Open apps on a removed workspace move to the next workspace, or to the previous one if it was last. Each computer saves its own workspace names and order. Number shortcuts follow the new order and create any missing workspaces through the selected number.
+Every computer starts with workspace **1**. Number shortcuts open or move an app to the requested workspace, up to **10**, without creating any numbers in between. When an inactive workspace loses its last app, its button disappears. A minimized app still counts as open. Use the chevron beside the workspace strip and choose **Rename workspace** to save a name for the active number. The name returns whenever you use that number.
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 

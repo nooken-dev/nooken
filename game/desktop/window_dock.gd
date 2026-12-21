@@ -200,6 +200,8 @@ func refresh() -> void:
     if _previewing: dismiss()
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
+    var pages: Array[int] = space.pages.visible(ids)
+    space.pages.prune(pages)
     if not _previewing and (space.fullscreen_id >= 0 or not (space.showing or walking)):
         _auto_hide = false
         _hide_at = 0
@@ -221,7 +223,7 @@ func refresh() -> void:
     var rebuilt := key != _last
     if rebuilt:
         _last = key
-        _build(ids)
+        _build(ids,pages)
         _arrange.call_deferred()
     _sync_selection(rebuilt)
     var was_auto := _auto_hide
@@ -232,13 +234,13 @@ func refresh() -> void:
         _set_present(_at_reveal_edge())
     _schedule_hide()
 
-func _build(ids: Array[int]) -> void:
+func _build(ids: Array[int], pages: Array[int]) -> void:
     # Background app and activity changes can rebuild the controls while a
     # menu is open. Keep the menu when its actions still apply.
     if is_instance_valid(menu):
         var keep: bool = menu.has_meta("task_slot") \
             or (menu.name == "SoundMenu" and not audio.sources.is_empty()) \
-            or (menu.name in ["RenameWorkspace","RemoveWorkspace"] and menu.get_meta("owner", "") == space.computer) \
+            or (menu.name == "RenameWorkspace" and menu.get_meta("owner", "") == space.computer) \
             or (menu.name == "WindowLauncher" and menu.get_meta("owner", "") == space.launch_owner())
         if not keep: dismiss()
     _tasks.clear()
@@ -269,6 +271,8 @@ func _build(ids: Array[int]) -> void:
         if windows.has(key):
             task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
             for id in windows[key]: _task(task_rows[key],id,TASK_LABEL_WIDTH,ids,keys)
+        elif key == "workspace":
+            _workspace_strip(row,pages)
         else:
             var tool := _add_item(row, key, count)
             if tool: tools.append(tool)
@@ -320,8 +324,6 @@ func _add_item(row: Control, key: String, count: int) -> Button:
             U.min_width(line, U.SELECT)
             U.min_height(line, U.ICON)
             line.size_flags_vertical = U.MID
-        "workspace":
-            return _desk_button(row)
         "new":
             var add := U.round_btn(row,"plus","Launcher    "+space.keys.prefix_hint("launcher","Space"),
                 desk.app.open.bind("launcher"),minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
@@ -380,11 +382,6 @@ func _compact_tool(button: Button, cell: float) -> void:
     if button.has_meta("island_label"):
         button.get_meta("island_label").hide()
         button.custom_minimum_size.x = cell
-    elif button.has_meta("workspace_label_width"):
-        button.get_meta("workspace_arrow").hide()
-        var identity: HBoxContainer = button.get_child(0)
-        var label_width := minf(button.get_meta("workspace_label_width"),U.px(U.TILE_SM))
-        button.custom_minimum_size.x = maxf(cell,identity.get_combined_minimum_size().x + label_width + U.px(U.MD))
     else:
         button.text = ""
         button.expand_icon = true
@@ -396,7 +393,7 @@ func _sync_selection(rebuilt: bool) -> void:
         U.font_color(_island_button.get_meta("island_label"),U.INK if space.showing else &"desktop.dock_disabled_text")
         _island_button.tooltip_text = ("Return to the island    " + space.keys.hint("back", "Esc")) if space.showing else "You are on the island"
         _island_button.accessibility_name = _island_button.tooltip_text
-    var selected: int = space.desk.selected if space.showing else -1
+    var selected: int = space.desk.selected if space.showing and space.desk.mode == space.desk.Mode.USE else -1
     var changed := selected != _active_task
     if not changed and not rebuilt: return
     _highlight(_tasks.get(_active_task), false)
@@ -416,26 +413,26 @@ func _highlight(button: Button, active: bool) -> void:
     if active: U.bevel(button,button.get_theme_stylebox("normal"),U.RIBBON_EDGE,U.RULE)
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
-func _desk_button(row: Control) -> Button:
-    var page: int = space.pages.current()
-    var switcher := U.button(row,"",_computers,U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
-    switcher.name = "SwitchComputer"
-    var profiles: bool = space.sessions.has_corners()
-    var menu_label := "Computers and workspaces" if profiles else "Workspaces"
-    switcher.tooltip_text = menu_label + "    ·    " + space.title(space.computer) + "    ·    " + space.pages.title(page)
-    switcher.accessibility_name = switcher.tooltip_text
-    var identity := U.row(switcher,U.SM,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(identity,U.XS)
-    U.glyph(identity,"phone" if profiles and not space.computer else "desktop",_tool_icon,U.PINE)
-    var label := U.txt(identity,space.pages.display_name(page),U.LEAD,U.INK,U.HEAVY)
-    label.name = "ActiveWorkspace"
-    var label_width := minf(U.px(U.TILE_LG),ceilf(label.get_minimum_size().x))
-    U.trim(label)
-    var arrow := U.glyph(identity,"down" if edge == "top" else "up",U.ICON_SM,U.PINE)
-    switcher.set_meta("workspace_label_width",label_width)
-    switcher.set_meta("workspace_arrow",arrow)
-    switcher.custom_minimum_size.x = identity.get_combined_minimum_size().x + label_width + U.px(U.XL)
-    return switcher
+func _workspace_strip(row: Control, numbers: Array[int]) -> void:
+    var group := U.row(row,U.XS)
+    group.name = "WorkspaceStrip"
+    group.accessibility_name = "Workspaces"
+    var pages = space.pages
+    var current: int = pages.current()
+    for number in numbers:
+        var active := number == current
+        var button := U.button(group,pages.display_name(number),_jump.bind(number),U.FACE,U.INK,"",U.DENSE)
+        U.set_choice(button,active,false)
+        var width := minf(button.get_combined_minimum_size().x,U.px(U.TILE_SM))
+        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        button.custom_minimum_size.x = maxf(width,U.px(U.DENSE))
+        button.name = "Workspace%d" % number
+        var title: String = pages.title(number)
+        button.accessibility_name = title + (", active" if active else "")
+        var key: String = space.keys.prefix_hint("page%d"%number,str(number%10))
+        button.tooltip_text = title + ("    ·    " + key if key else "")
+    var hint: String = "Desktop options    ·    " + space.title(space.computer)
+    U.round_btn(group,"down" if edge == "top" else "up",hint,_computers,U.MINI,U.CLEAR,U.INK).name = "SwitchComputer"
 
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
@@ -462,74 +459,12 @@ func _focus() -> void:
     dismiss()
     space.set_focus(not space.desk.app.work_focus.active)
 
-func _workspaces(list: Control) -> void:
-    var pages = space.pages
-    var total: int = pages.count()
-    var active: int = pages.current()
-    var header := U.row(list,U.SM)
-    U.txt(header,"Workspaces",U.BODY,U.INK,U.HEAVY)
-    U.trim(U.txt(header,space.title(space.computer),U.CAPTION,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
-    if total < pages.MAX_WORKSPACES:
-        U.round_btn(header,"plus","Add workspace",_add_workspace,U.ACTION,U.FACE,U.INK).name = "AddWorkspace"
-    var ids: Array[int] = space.ids(space.computer)
-    var choices := U.col(list,U.XS)
-    for index in range(1,total+1):
-        var count := ids.filter(func(id): return pages.number(id)==index).size()
-        var selected := active == index
-        var title: String = pages.title(index)
-        var row := U.row(choices,U.XS)
-        var tile := U.button(row,"",_jump.bind(index),U.FACE,U.INK,"",U.ROW_SM,0)
-        if count and not selected:
-            U.style_button(tile,U.MINT,U.PINE,U.R_CONTROL,0,U.CONTROL_OUTLINE)
-        else:
-            U.set_choice(tile,selected,false)
-        tile.name = "Workspace%d" % index
-        U.min_width(tile,U.TILE_XL)
-        U.stretch(tile)
-        var text := U.col(tile,0,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(text)
-        U.inset_x(text,U.MD)
-        var ink := U.ACTIVE_INK if selected else U.INK
-        U.trim(U.txt(text,pages.display_name(index),U.BODY,ink,U.HEAVY)).name = "WorkspaceTitle"
-        var key: String = space.keys.prefix_hint("page%d"%index,str(index%10))
-        if key: U.txt(text,key,U.CAPTION,ink,U.STRONG).name = "WorkspaceShortcut"
-        tile.accessibility_name = title + (", selected" if selected else "")
-        tile.tooltip_text = "%s\n%d window%s    ·    %s" % [title,count,"" if count==1 else "s",key]
-        tile.tooltip_text += "\nMove here    " + space.keys.prefix_hint("move%d"%index,"Shift + %d"%(index%10))
-        _workspace_action(row,"edit","Rename %s" % title,"NameWorkspace%d" % index,_rename_workspace.bind(index))
-        _workspace_action(row,"up","Move %s up" % title,"MoveWorkspaceUp%d" % index,_move_workspace.bind(index,-1),index==1)
-        _workspace_action(row,"down","Move %s down" % title,"MoveWorkspaceDown%d" % index,_move_workspace.bind(index,1),index==total)
-        var remove := _workspace_action(row,"trash","Remove %s" % title,"RemoveWorkspace%d" % index,_remove_workspace.bind(index),total==1)
-        if total == 1: remove.tooltip_text = "Keep at least one workspace"
-    U.gap(list,U.HAIR,U.XS)
-
-func _workspace_action(row: Control, icon: String, hint: String, key: String, action: Callable, disabled := false) -> Button:
-    var button := U.round_btn(row,icon,hint,action,U.COMPACT,U.FACE,U.INK)
-    button.name = key
-    button.disabled = disabled
-    return button
-
-func _add_workspace() -> void:
-    if not space.pages.add(): return
-    dismiss()
-    var next := "AddWorkspace" if space.pages.count() < space.pages.MAX_WORKSPACES else "Workspace%d" % space.pages.count()
-    _computers(next)
-
-func _move_workspace(index: int, step: int) -> void:
-    var target := index+step
-    if not space.pages.reorder(index,target): return
-    var action := "MoveWorkspaceUp%d" if step < 0 else "MoveWorkspaceDown%d"
-    _return_to_workspaces((action if target+step in range(1,space.pages.count()+1) else "Workspace%d") % target)
-
-func _return_to_workspaces(focus_name := "") -> void:
-    dismiss()
-    _computers(focus_name)
-
-func _rename_workspace(index: int) -> void:
+func _rename_workspace() -> void:
     if not _menu("RenameWorkspace"): return
     menu.set_meta("owner",space.computer)
     var list := U.col(menu,U.GAP)
     U.min_width(list,U.LIMIT)
+    var index: int = space.pages.current()
     U.txt(list,"Rename workspace",U.BODY,U.INK,U.HEAVY)
     var field := U.input(list,space.pages.default_name(index),space.pages.custom_name(index),U.ACTION)
     field.name = "WorkspaceName"
@@ -548,34 +483,13 @@ func _rename_workspace(index: int) -> void:
     field.grab_focus()
     field.select_all()
 
-func _remove_workspace(index: int) -> void:
-    if space.pages.count() <= 1 or not _menu("RemoveWorkspace"): return
-    menu.set_meta("owner",space.computer)
-    var list := U.col(menu,U.GAP)
-    U.min_width(list,U.LIMIT)
-    U.txt(list,"Remove workspace?",U.BODY,U.INK,U.HEAVY)
-    var title: String = space.pages.title(index)
-    var destination: String = space.pages.title(space.pages.neighbor(index))
-    var message := "Remove “%s”?" % title
-    if space.ids(space.computer).any(func(id): return space.pages.number(id)==index):
-        message += " Its open apps will move to “%s”." % destination
-    U.wrap(U.txt(list,message,U.SMALL,U.INK))
-    var footer := U.row(list,U.SM,BoxContainer.ALIGNMENT_END)
-    var cancel := U.button(footer,"Cancel",_return_to_workspaces.bind("RemoveWorkspace%d" % index),U.CANCEL_FILL,U.INK,"",U.COMPACT)
-    var confirm := func():
-        if not space.pages.remove(index): return
-        _return_to_workspaces("Workspace%d" % mini(index,space.pages.count()))
-    U.button(footer,"Remove",confirm,U.DANGER_FILL,U.WHITE,"trash",U.COMPACT).name = "ConfirmRemoveWorkspace"
-    _position_menu(bar.find_child("SwitchComputer",true,false))
-    cancel.grab_focus()
-
 func _focus_switcher() -> void:
     var switcher := bar.find_child("SwitchComputer",true,false) as Button
     if switcher: switcher.grab_focus()
 
 func _jump(index: int) -> void:
     dismiss()
-    space.pages.go(index)
+    if index != space.pages.current(): space.pages.go(index)
 
 func _waiting(info: Dictionary) -> bool:
     var crew = space.desk.app.modules.get("crew")
@@ -725,11 +639,11 @@ func _position_menu(parent: Control) -> void:
     var y := bar.resting.y + bar.size.y + gap if edge == "top" else bar.resting.y - extent.y - gap
     _place(menu, Vector2(center.x - extent.x * .5, y))
 
-func _computers(focus_name := "") -> void:
+func _computers() -> void:
     if not _menu("Computers" if space.sessions.has_corners() else "Workspaces"): return
     var list := U.col(menu,U.GAP)
     U.min_width(list,U.LIMIT)
-    _workspaces(list)
+    var rename := _option(list,"NameWorkspace","edit","Rename workspace","",_rename_workspace)
     space.desk.app.plugins.call_hook(&"dock_computers", [list])
     var quiet: bool = space.desk.app.work_focus.active
     var focus := _option(list,"WorkFocus","moon","Focus mode",space.keys.prefix_hint("focus","P"),_focus,quiet)
@@ -745,10 +659,7 @@ func _computers(focus_name := "") -> void:
         list.reparent(scroller,false)
         U.stretch(list)
     _position_menu(bar.find_child("SwitchComputer",true,false))
-    var target := menu.find_child(focus_name,true,false) as Button if focus_name else null
-    if not target or target.disabled:
-        target = menu.find_child("Workspace%d" % space.pages.current(),true,false) as Button
-    if target: target.grab_focus()
+    rename.grab_focus()
 
 func _at_reveal_edge() -> bool:
     if not get_global_rect().has_point(_pointer): return false

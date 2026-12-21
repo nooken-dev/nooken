@@ -634,63 +634,42 @@ frame.onload = () => {
     selectComputer('Work')
     check(get('.dock-task').dataset.dock === 't3', 'Work computer tasks')
     const workspace = () => get('[data-dock=projects]')
-    const workspaceAction=(number,action)=>get(`[data-workspace="${number}"] ~ [data-workspace-action="${action}"]`)
+    const chips = () => [...doc.querySelectorAll('.dock-workspaces [data-workspace]')].map(node=>Number(node.dataset.workspace))
+    const workspaceChord=(number,shift=false)=>!doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{
+      key:String(number%10),code:'Digit'+number%10,metaKey:true,shiftKey:shift,bubbles:true,cancelable:true
+    }))
+    check(chips().join()==='1'&&!doc.querySelector('#option-list:popover-open'),'The dock starts with a single inline workspace')
+    check(workspaceChord(2) && chips().join()==='1,2' && doc.body.dataset.view==='desktop' &&
+          get('[data-workspace="2"]').matches('[aria-current=true]'),'A number shortcut selects an empty workspace without a popup')
     workspace().click()
-    check(doc.querySelectorAll('.dock-pages [data-workspace]').length===1 &&
-          workspace().querySelector('.dock-label').textContent==='1','A new desktop shows one active workspace')
-    check(get('#option-list').getBoundingClientRect().width>=320 && workspaceAction(1,'trash').disabled,
-          'The picker has a readable minimum width and keeps a single workspace')
-    for(let number=2;number<=10;number++){
-      get('[data-add-workspace]').click()
-      check(get(`[data-workspace="${number}"]`) && get('[data-workspace="1"]').getAttribute('aria-current')==='true',
-            'Adding keeps the picker open and the current workspace active')
-    }
-    check(!doc.querySelector('[data-add-workspace]'),'The picker caps workspaces at ten')
-    get('[data-workspace="2"]').click()
-    check(workspace().querySelector('.dock-label').textContent==='2','The dock identifies the active workspace')
-    workspace().click()
-    workspaceAction(2,'edit').click()
+    get('#option-list button').click()
     check(doc.activeElement===get('#workspace-name'),'Rename focuses the name field')
     input('#workspace-name','  Island Notes  ')
     get('#workspace-rename [type=submit]').click()
-    check(workspace().querySelector('.dock-label').textContent==='Island Notes','The bar displays the saved workspace name')
-    selectComputer('Home')
-    workspace().click()
-    check(doc.querySelectorAll('.dock-pages [data-workspace]').length===1 &&
-          workspace().querySelector('.dock-label').textContent==='1','Workspaces belong to their own computer')
-    keydown(doc.activeElement,'Escape')
-    selectComputer('Work')
+    check(get('[data-workspace="2"]').textContent==='Island Notes','The workspace chip shows the saved name')
+    get('[data-workspace="1"]').click()
+    check(chips().join()==='1','The inactive empty workspace disappears')
+    workspaceChord(5,true)
+    check(chips().join()==='5' && get('[data-workspace="5"]').matches('[aria-current=true]') &&
+          get('.dock-task').dataset.dock==='t3','Moving the only app creates only its numbered destination')
+    workspaceChord(2)
+    check(chips().join()==='2,5' && get('[data-workspace="2"]').textContent==='Island Notes',
+          'The saved name returns and occupied workspace numbers stay fixed')
+    get('[data-workspace="5"]').click()
+    workspaceChord(1,true)
     for(const [width,height] of [[1920,1080],[1000,654]]){
       frame.width=width
       frame.height=height
       frame.getBoundingClientRect()
       for(const dark of [false,true]){
         appearance(dark)
-        workspace().click()
-        const menu=get('#option-list:popover-open'),bounds=menu.getBoundingClientRect()
-        check(bounds.left>=0&&bounds.right<=width&&bounds.top>=0&&bounds.bottom<=height,
-              'The workspace picker fits at '+width+' in '+(dark?'dark':'light')+' appearance')
-        check(get('[data-workspace="2"] strong').textContent==='Island Notes','Rows show the custom name by itself')
-        workspaceAction(2,'edit').click()
-        const editor=get('#workspace-rename:popover-open').getBoundingClientRect()
-        check(editor.left>=0&&editor.right<=width&&editor.top>=0&&editor.bottom<=height,'The name editor fits inside the preview')
-        keydown(doc.activeElement,'Escape')
-        check(!doc.querySelector('#workspace-rename:popover-open')&&doc.activeElement===workspace(),'Escape closes the editor and restores dock focus')
+        const bar=get('.app-dock').getBoundingClientRect()
+        const strip=get('.dock-workspaces').getBoundingClientRect()
+        check(chips().join()==='1' && strip.height<=bar.height && strip.left>=bar.left && strip.right<=bar.right,
+              'The workspace strip fits inline at '+width+' in '+(dark?'dark':'light')+' appearance')
       }
     }
-    workspace().click()
-    workspaceAction(2,'down').click()
-    check(get('[data-workspace="3"] strong').textContent==='Island Notes' && get('[data-workspace="3"] small').textContent.includes('3') &&
-          get('[data-workspace="3"]').getAttribute('aria-current')==='true','Reordering moves the name and updates its shortcut')
-    workspaceAction(3,'trash').click()
-    check(doc.activeElement===get('#workspace-remove [data-workspace-cancel]'),'Removal opens with Cancel focused')
-    get('#workspace-remove [data-workspace-cancel]').click()
-    check(get('[data-workspace="3"] strong').textContent==='Island Notes','Cancel keeps the workspace')
-    workspaceAction(3,'trash').click()
-    get('#workspace-remove [data-workspace-confirm]').click()
-    check(doc.querySelectorAll('.dock-page-row').length===9 && get('[data-add-workspace]') &&
-          get('[data-workspace="3"] strong').textContent==='3','Removal renumbers the remaining workspaces')
-    get('[data-workspace="1"]').click()
+    bay.go('hud',true)
     check(doc.querySelectorAll('[data-dock=launcher]').length===1,'The dock offers one Launcher')
     get('[data-dock=launcher]').click()
     check(doc.body.dataset.view === 'launcher','The dock opens the Launcher')
