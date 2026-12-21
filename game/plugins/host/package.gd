@@ -113,9 +113,13 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
                     return {"error": "Set playable to true or false for a character."}
                 item.playable = playable
                 var scale: Variant = entry.get("scale", 1.)
-                if not (scale is float or scale is int) or scale < .4 or scale > 2.:
-                    return {"error": "Set a character scale from 0.4 to 2."}
+                if not (scale is float or scale is int) or scale < .4 or scale > 3.:
+                    return {"error": "Set a character scale from 0.4 to 3."}
                 item.scale = float(scale)
+                var child: Variant = entry.get("child", false)
+                if not child is bool or (child and not playable):
+                    return {"error": "Set child to true or false, and only on a playable character."}
+                item.child = child
             if group == "places":
                 var size: Variant = entry.get("size")
                 if not size is Array or size.size() != 2 or not size.all(func(n): return (n is float or n is int) and n >= 4 and n <= 80):

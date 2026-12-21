@@ -846,16 +846,29 @@ func _playable_character() -> void:
 ## Every playable character must support the game's default features. A broken
 ## one is refused at install with the full list of what it lacks.
 func _default_features() -> void:
-    var entry := {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "scale": 1.25}
-    _check(Assets.conformance(_rig_glb(), entry).is_empty(), "The test keeper supports every default feature")
+    var entry := {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "scale": 1.42}
+    _check(Assets.conformance(_rig_glb(), entry).is_empty(), "A Kitt-sized keeper supports every default feature")
     var tiny := Assets.conformance(_rig_glb(), {"id": "mite", "name": "Mite", "asset": "mite.glb", "scale": .4})
-    for feature: String in ["VR headset", "Camera framing", "Sitting at desks"]:
-        _check(tiny.contains(feature), "A broken character is refused for: " + feature)
+    for feature: String in ["Kitt's height", "Sitting at desks"]:
+        _check(tiny.contains(feature), "An undersized character is refused for: " + feature)
     _check(tiny.begins_with("Mite can’t be played"), "The refusal names the character in plain English")
+    _check(tiny.contains("Mite is 0.28× Kitt's height; playable characters must be 0.8–1.15×"), "The refusal says how far off the height is")
+    var giant := Assets.conformance(_rig_glb(), {"id": "giant", "name": "Giant", "asset": "giant.glb", "scale": 3})
+    for feature: String in ["Kitt's height", "VR headset"]:
+        _check(giant.contains(feature), "An oversized character is refused for: " + feature)
+    var wide := Assets.conformance(_rig_glb([], {"ArmL": [-.5, .273, 0.], "ArmR": [.5, .273, 0.]}), entry)
+    _check(wide.contains("shoulders"), "A character with odd proportions is refused")
+    var young := {"id": "kid", "name": "Kid", "asset": "kid.glb", "scale": 1.}
+    _check(Assets.conformance(_rig_glb(), young).contains("Kitt's height"), "A child-sized character needs the child flag")
+    young.child = true
+    _check(Assets.conformance(_rig_glb(), young).is_empty(), "A child within its band is allowed")
     var manifest := Package._manifest({"id": "example.mite", "api": 1, "name": "Mite", "version": "1.0.0",
         "characters": [{"id": "mite", "name": "Mite", "asset": "mite.glb", "playable": true, "scale": .4}]}, {}, false)
-    _check(not manifest.has("error") and Assets.validate(manifest, {"mite.glb": _rig_glb()}).contains("VR headset"),
+    _check(not manifest.has("error") and Assets.validate(manifest, {"mite.glb": _rig_glb()}).contains("Kitt's height"),
         "Installing a broken character package is refused")
+    var flagged := Package._manifest({"id": "example.kid", "api": 1, "name": "Kid", "version": "1.0.0",
+        "characters": [{"id": "kid", "name": "Kid", "asset": "kid.glb", "child": true}]}, {}, false)
+    _check(str(flagged.get("error", "")).contains("child"), "Only playable characters can be children")
     _check(Contract.skin({"shared": {"ink": "#17293b", "paper": "#ffffff"}}).is_empty(), "A readable skin is allowed")
     _check(Contract.skin({"light": {"ink": "#9a9a9a", "paper": "#a0a0a0"}}).contains("too faint"),
         "A skin with faint menu text is refused")
@@ -868,7 +881,7 @@ func _default_features() -> void:
     _press(_app.ui, _action("keeper"))
     var player = _app.stage.player
     _check(player.kind == KEEPER and player.from_plugin() and not player.has_courier(), "Play as swaps the walking body")
-    _check(is_equal_approx(player._model.scale.y, .841 * 1.25), "The manifest scale sizes the character")
+    _check(is_equal_approx(player._model.scale.y, .841 * 1.42), "The manifest scale sizes the character")
     _check(is_equal_approx(player._gait._thigh, Vector3(0., -.177, .006).length()) and is_equal_approx(player._forearm_rest.y, -.163),
         "The walk and arms use the character's own limb lengths")
     _check(_app.db.settings.get("character") == KEEPER, "The chosen character is saved")
@@ -922,7 +935,7 @@ func _package(path: String, version: String, api := 1) -> bool:
             "pine_pressed_text": "#203d3e", "pine_hover_pressed_text": "#192745"}, "dark": {"paper": "#31492c"}},
         "models": [{"id": "triangle", "name": "Triangle", "asset": "model.glb"}],
         "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"},
-            {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true, "scale": 1.25}],
+            {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true, "scale": 1.42}],
         "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}],
         "places": [{"id": "plaza", "name": "Triangle plaza", "asset": "model.glb", "size": [12, 8]}]}
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "icon.png": icon.save_png_to_buffer(),
@@ -954,6 +967,11 @@ func _rig_glb(omit: Array = [], moved: Dictionary = {}) -> PackedByteArray:
         if part == "Root": node.erase("mesh")
         if children: node.children = children
         nodes.append(node)
+    # A head of Kitt-like proportions, so the keeper fits the size band.
+    var head := names.find("Head")
+    if head >= 0:
+        nodes[head].children = nodes[head].get("children", []) + [nodes.size()]
+        nodes.append({"name": "Face", "scale": [5., 12., 5.], "mesh": 0})
     # Soles that reach the ground, so the keeper's feet land when it walks.
     for side in ["L", "R"]:
         var foot := names.find("Foot" + side)

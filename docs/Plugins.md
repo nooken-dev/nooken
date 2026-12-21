@@ -121,7 +121,7 @@ A playable character uses the same rig as the island crew: separate rigid mesh p
 
 - `Body`, `Head`, `FootL` and `FootR` need meshes. The game reads each foot's outline for heel and toe roll.
 - Place each part's origin at its joint. `Body` sits at (0, 0.437, 0) and `ThighL`/`ThighR` at hip height 0.437, 0.05 to 0.16 either side of the middle, so seats and stairs fit everyone. The crew use `CalfL`/`CalfR` at (0, −0.177, 0.006), `FootL`/`FootR` at (0, −0.156, −0.006), `ForearmL`/`ForearmR` at (0, −0.163, 0.005) and `HandL`/`HandR` at (0, −0.117, −0.005). Your character may use other limb lengths from 0.06 to 0.32: hang each joint straight below its parent, keep both sides the same and keep the ankle at least 0.02 above the ground. The walk and arm reach follow the lengths you choose. Place `Head`, the arms and the face parts where your design needs them.
-- Model at the crew's size and use `"scale"` (0.4 to 2, default 1) for taller or smaller characters. The game multiplies it with the crew's own scale and adjusts the stride.
+- Model at the crew's size and use `"scale"` (0.4 to 3, default 1) for taller or smaller characters. The game multiplies it with the crew's own scale and adjusts the stride.
 - The game shows `Lash` in place of `Eye` while blinking. `Phone` appears in the hand during phone gestures.
 - Optional crew parts work too: `Smile` with `Joy`, `Tail`, `EarL` with `EarR`, and `Notebook` with `Pencil`.
 - The character keeps the materials and textures in its GLB. Kitt's outfits and hair stay with Kitt. The VR headset is sized to each character's head. The Watch and Tailscale pendant move to the new body. Add-on wearables come off when you switch, so wear them again from Add-ons.
@@ -135,10 +135,21 @@ A plugin character can't switch off the game's own features. At install, Puffin 
 | Feature | Rule |
 |---|---|
 | VR headset and hats | `Head` has a visible mesh 0.08 to 0.9 metres wide. |
-| Camera framing and name tag | The character is 0.5 to 2.6 metres tall. |
+| Camera framing and name tag | The character keeps Kitt's size and proportions within the band below. |
 | Sitting at desks and on seats | The hips sit 0.2 to 1 metre above the ground. |
 | Walking and standing | Each foot's mesh reaches within 0.06 of the ground. |
 | Carrying and holding items | Each arm reaches at least 0.1 metres, and the hands stay off the ground. |
+
+The size band is measured against Kitt (1.74 metres; head 53% and shoulders 19% of his height) at the character's `scale`:
+
+| Measure | Allowed |
+|---|---|
+| Height | 0.8 to 1.15 × Kitt. Add `"child": true` to a playable character for 0.55 to 0.9 ×. |
+| Head height as a share of the height | 0.4 to 1.6 × Kitt's share |
+| Shoulder width as a share of the height | 0.6 to 1.6 × Kitt's share |
+| Eyes | `EyeL` and `EyeR` sit inside the head |
+
+A refusal names the measure, for example "Leo is 1.60× Kitt's height; playable characters must be 0.8–1.15×."
 
 The rig rules above cover the rest: walk and idle animations, blinking and the phone gesture need the named crew parts. Puffin, not the plugin, owns the camera, the headset fit, seats and carried items, so they keep working on every character. The rules live in [contract.gd](../game/plugins/host/contract.gd).
 

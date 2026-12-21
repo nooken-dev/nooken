@@ -73,7 +73,8 @@ static func validate(manifest: Dictionary, files: Dictionary) -> String:
 static func conformance(bytes: PackedByteArray, entry: Dictionary) -> String:
     var loaded := model(bytes, RIG)
     if loaded.has("error"): return "%s · %s" % [entry.asset, loaded.error]
-    var failures := Contract.character(loaded.scene, float(entry.get("scale", 1.)))
+    var failures := Contract.character(loaded.scene, float(entry.get("scale", 1.)),
+        str(entry.get("name", entry.id)), entry.get("child", false) == true)
     loaded.scene.free()
     return "" if failures.is_empty() else Contract.refusal(str(entry.get("name", entry.id)), failures)
 
