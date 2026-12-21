@@ -208,7 +208,8 @@ func placement_label(corner: String) -> String:
 func rebuild() -> void:
     _layout = {} if ui.teaching() else _shortcut_layout()
     _ordered_pins = pins if ui.teaching() else _theme_order()
-    var focused: Variant = _buttons.find_key(ui.get_viewport().gui_get_focus_owner())
+    var focus_owner := ui.get_viewport().gui_get_focus_owner() as Button
+    var focused: Variant = _buttons.find_key(focus_owner) if focus_owner else null
     _buttons.clear()
     ui.pocket_btn = null
     ui.place_settings("settings" in pins.top or "settings" in pins.bottom)
