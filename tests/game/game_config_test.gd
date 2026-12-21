@@ -33,8 +33,9 @@ func _exercise() -> void:
     var stock_paper := U.tint(U.PAPER)
     var window := Appearance.settings()
     var stock_border: Color = window.border_color
-    _check(window.show_title_bar and window.show_border and window.border_width_px == 2.
-        and window.show_shadow and window.shadow_quality == "medium", "Stock app windows use the draggable title bar and a slim border")
+    _check(window.show_title_bar and window.show_border and window.border_width_px == 8.
+        and stock_border == Color.BLACK and window.corner_radius_px == 0. and window.show_shadow
+        and window.shadow_quality == "medium", "Stock app windows use an 8 px black frame with square corners and a shadow")
     app.db.settings.weather = "Snow"
     app.db.settings.lighting = "Day"
     app.db.settings.hud_animation = {"exit_ms": 290}

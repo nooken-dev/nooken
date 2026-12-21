@@ -169,6 +169,10 @@ frame.onload = () => {
       const book = get('#book').getBoundingClientRect()
       const example = get('.window-example')
       const preview = example.getBoundingClientRect()
+      const frameStyle = win.getComputedStyle(get('.live-window[data-pane=map]'))
+      check(example.style.getPropertyValue('--border') === '8px' && frameStyle.borderTopColor === 'rgb(0, 0, 0)' &&
+            frameStyle.borderTopLeftRadius === '0px' && frameStyle.boxShadow !== 'none',
+            'Stock app windows show an 8 px black frame with square corners and a shadow')
       check(get('#trail .parent-label').textContent === 'System' &&
             get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
       if (width === 390) {

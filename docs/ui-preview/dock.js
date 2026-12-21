@@ -278,7 +278,9 @@ function desktopWindowMarkup(){
   const header=controls.map(([action,symbol,label])=>round(`data-desktop-window="${action}"`,label,symbol)).join('')
   const app=screens.get(deskTask())
   const margin=appliedStock('desktop.layout.margin_px')
-  return `<section class="desktop-sample-window ${frame}" style="--desktop-margin:${margin}px" aria-label="${esc(deskTaskName())}">
+  const border=appliedStock('desktop.windows.show_border')?appliedStock('desktop.windows.border_width_px'):0
+  const radius=appliedStock('desktop.windows.corner_radius_px')
+  return `<section class="desktop-sample-window ${frame}" style="--desktop-margin:${margin}px;--desktop-frame-width:${border}px;--desktop-frame-radius:${radius}px" aria-label="${esc(deskTaskName())}">
     <header>${badge(shortcutIcon(deskTask()))}<b>${esc(deskTaskName())}</b>${header}</header>
     <div class="desktop-sample-content">${app?.draw?.()||''}</div></section>`
 }

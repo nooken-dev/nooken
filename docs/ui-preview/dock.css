@@ -84,7 +84,8 @@ body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--return-ti
 .desktop-sample-window{
   --desktop-margin:var(--menu-gap);
   position:absolute;z-index:2;inset:var(--desktop-margin);display:flex;flex-direction:column;
-  border:var(--outline) solid var(--desktop-window-border);background:var(--paper);color:var(--ink);
+  border:var(--desktop-frame-width) solid var(--desktop-window-border);border-radius:var(--desktop-frame-radius);
+  background:var(--paper);color:var(--ink);
   box-shadow:0 var(--library-tight) var(--library-gap) var(--shade);
 }
 .desktop-sample-window.floating{inset:13% 16%}

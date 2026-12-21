@@ -294,7 +294,7 @@ window_vr_text = "#9ddace"
 # Line icons on app title bars. The legacy desktop.windows.button_icon_color overrides this role when supplied.
 window_icon = "#d7e5e5"
 # Outline of app windows when desktop.windows.border_color is "palette".
-window_border = "#73c6b2"
+window_border = "$app_window_border"
 # Background of the title hint that appears on hover when the title bar is hidden.
 window_hover_title = "$window_title_surface"
 # Fill around hosted app pixels in frameless views and browser picture windows.
