@@ -201,11 +201,11 @@ func _action() -> void:
             _agents.install()
             _agent_card()
         elif _agents.status == "signin":
-            _agents.open_terminal(true)
+            _agents.open_agent(true)
             _agent_card()
     elif step == Step.AGENT_BUILD:
         if _agents.status == "ready":
-            _agents.open_terminal(false)
+            _agents.open_agent(false)
             _agent_card()
         else:
             _enter(Step.AGENT_SETUP)
@@ -585,9 +585,15 @@ func _check_agent() -> void:
 
 
 func _copy_agent_request() -> void:
-    DisplayServer.clipboard_set(Agents.REQUEST)
+    _agents.copy_prompt(_agents.request())
     _agents.message = "Prompt copied. Paste it into your agent and send it."
     _agent_card()
+
+
+func confirm_t3_agent(code: String) -> bool:
+    if step != Step.AGENT_SETUP or not _agents.confirm_t3(code): return false
+    _agent_card()
+    return true
 
 
 func _agent_card() -> void:
@@ -613,10 +619,11 @@ func _agent_card() -> void:
             "unavailable":
                 notice = "Couldn’t check %s. Try again or choose another agent." % name_
             "signin":
-                action = "Sign in to " + name_
-                if notice.is_empty(): notice = "Finish sign-in in the provider’s terminal or browser, then return here."
+                action = "Open T3 Code" if _agents.provider == "t3" else "Sign in to " + name_
+                if notice.is_empty():
+                    notice = Agents.T3_SIGNIN if _agents.provider == "t3" else "Finish sign-in in the provider’s terminal or browser, then return here."
             "ready":
-                notice = "%s is signed in on this computer." % name_
+                if notice.is_empty(): notice = "%s is signed in on this computer." % name_
                 action = "Continue"
     elif state == "checking":
         notice = "Checking %s…" % name_
@@ -627,7 +634,7 @@ func _agent_card() -> void:
         action = "Connect agent"
         notice = "Sign in to an agent to start the build."
     _card.action_label(action)
-    _card.show_agent(setup_page,_agents.provider,state,notice,Agents.REQUEST if not setup_page else "")
+    _card.show_agent(setup_page,_agents.provider,state,notice,_agents.request() if not setup_page else "")
 
 
 func agent_build_ready() -> bool:

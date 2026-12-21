@@ -161,12 +161,29 @@ def report(state, message=""):
         pass
 
 
+def t3_setup(action, home):
+    launcher = home / ".local/bin/puffin-t3"
+    if action == "install" and not os.access(launcher, os.X_OK):
+        report("installing")
+        script = Path(__file__).resolve().parents[1] / "install-t3.sh"
+        try:
+            subprocess.run(["/bin/bash", script], check=True, timeout=300,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            report("install_failed", "Couldn’t install T3 Code. Check your connection and try again.")
+            return
+    report("signin" if os.access(launcher, os.X_OK) else "missing")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["status", "install", "signin", "chat"])
-    parser.add_argument("provider", choices=SIGN_IN)
+    parser.add_argument("provider", choices=(*SIGN_IN, "t3"))
     options = parser.parse_args()
     home = Path.home()
+    if options.provider == "t3":
+        t3_setup(options.action, home)
+        return
     binary = installer.find_agent(home, options.provider)
     if options.action == "status":
         report(sign_in_status(binary, options.provider))

@@ -1,16 +1,19 @@
 extends RefCounted
-## Provider credentials stay with their normal CLI. The tutorial reads a
-## readiness status and opens a terminal for the player to sign in or chat.
+## Provider credentials stay with their own app. The tutorial opens its
+## usual sign-in and waits until the provider can connect.
 const Config := preload("res://config/game_config.gd")
 const PROVIDERS := {
-    "codex": ["Codex","Codex"],
-    "claude": ["Claude Code","Claude"],
-    "opencode": ["OpenCode","OpenCode"],
-    "gemini": ["Gemini CLI","Gemini"],
-    "copilot": ["GitHub Copilot","Copilot"],
-    "cursor": ["Cursor Agent","Cursor"],
+    "codex": ["Codex","Codex","codex.png"],
+    "claude": ["Claude Code","Claude","claude.png"],
+    "opencode": ["OpenCode","OpenCode","opencode.png"],
+    "gemini": ["Gemini CLI","Gemini","gemini.svg"],
+    "copilot": ["GitHub Copilot","Copilot","copilot.svg"],
+    "cursor": ["Cursor Agent","Cursor","cursor.png"],
+    "t3": ["T3 Code","T3 Code","t3.png"],
 }
 const REQUEST := "Please build my starter village in Puffin Bay. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed."
+const T3_REQUEST := "Please build my starter village in Puffin Bay. Run ~/.local/bin/puffin-bay-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed."
+const T3_SIGNIN := "Open T3 Code, sign in to a provider, then paste the copied connection message into a chat."
 
 var provider := ""
 var status := ""
@@ -21,6 +24,8 @@ var _probe := {}
 var _output := ""
 var _installing := false
 var _signin_open := false
+var _connection_code := ""
+var _pending_prompt := ""
 
 
 func _init(app) -> void:
@@ -62,6 +67,7 @@ func _start(action: String) -> void:
 
 
 func poll() -> bool:
+    _publish_prompt()
     if _signin_open and not _app.monitors.is_focused():
         _signin_open = false
         check()
@@ -100,13 +106,56 @@ func stop() -> void:
     _probe.clear()
     _installing = false
     _signin_open = false
+    _connection_code = ""
+    _pending_prompt = ""
 
 
-func open_terminal(signin: bool, copy_prompt := true) -> bool:
+func request() -> String:
+    return T3_REQUEST if provider == "t3" else REQUEST
+
+
+func copy_prompt(text: String) -> void:
+    DisplayServer.clipboard_set(text)
+    _pending_prompt = text
+    _publish_prompt()
+
+
+func _publish_prompt() -> void:
+    if _pending_prompt.is_empty() or not _app.monitors.app_has_keyboard(): return
+    var slot: int = _app.monitors.selected
+    var kind := "t3" if provider == "t3" else "terminal"
+    if _app.feeds.info(slot).get("kind") == kind and _app.feeds.copy_text(slot,_pending_prompt):
+        _pending_prompt = ""
+
+
+func confirm_t3(code: String) -> bool:
+    if provider != "t3" or status != "signin" or _connection_code.is_empty() or code != _connection_code:
+        return false
+    _connection_code = ""
+    status = "ready"
+    message = "Your T3 Code agent is connected to Puffin Bay."
+    return true
+
+
+func open_agent(signin: bool, copy_prompt := true) -> bool:
     var space = _app.monitors.workspace
+    if provider == "t3":
+        if not space.launch("t3",space.launch_owner()):
+            message = "Couldn’t open T3 Code. Try again."
+            return false
+        if signin:
+            if _connection_code.is_empty():
+                _connection_code = Crypto.new().generate_random_bytes(12).hex_encode()
+            copy_prompt("Connect to my Puffin Bay island. Run ~/.local/bin/puffin-bay-mcp --tutorial-connect "
+                + _connection_code + " on this machine.")
+            message = "Connection message copied. Send it to a signed-in agent in T3 Code."
+        elif copy_prompt:
+            copy_prompt(request())
+            message = "Prompt copied. Paste it into your agent and send it."
+        return true
     var action := "signin" if signin else "chat"
     if not signin and copy_prompt:
-        DisplayServer.clipboard_set(REQUEST)
+        copy_prompt(REQUEST)
     if space.launch("terminal",space.launch_owner(),true,-1,{"agent_lesson":[action,provider]}):
         _signin_open = signin
         if signin: message = "Finish in Terminal, then return here to check sign-in."

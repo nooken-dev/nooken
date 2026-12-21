@@ -561,6 +561,8 @@ def game_data(stock):
     # Chart color roles use Godot's &"name" StringName literal.
     regions = gd_literal(source(ISLAND / "ui/chart.gd").replace('&"chart.', '"chart.'), "STYLES")
     examples = source(ISLAND / "ui/settings/window_preview.gd")
+    tour_agents = source(ISLAND / "ui/tutorial_agents.gd")
+    tour_providers = gd_literal(tour_agents, "PROVIDERS")
     launcher = source(ISLAND / "ui/quick_find.gd")
     window_name_size = [int(value) for value in re.search(r'ui\.window\("Name this window",\s*(\d+),\s*(\d+),', launcher).groups()]
     hud = source(ISLAND / "ui/hud.gd")
@@ -633,8 +635,12 @@ def game_data(stock):
         "windowScenes": gd_literal(examples, "SCENES"),
         "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
         "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),
-        "tourProviders": gd_literal(source(ISLAND / "ui/tutorial_agents.gd"), "PROVIDERS"),
-        "tourRequest": gd_literal(source(ISLAND / "ui/tutorial_agents.gd"), "REQUEST"),
+        "tourProviders": tour_providers,
+        "tourProviderIcons": {key: asset(ISLAND / "assets/badges/agent_apps" / app[2])
+                              for key, app in tour_providers.items()},
+        "tourRequest": gd_literal(tour_agents, "REQUEST"),
+        "tourT3Request": gd_literal(tour_agents, "T3_REQUEST"),
+        "tourT3Signin": gd_literal(tour_agents, "T3_SIGNIN"),
         "windowNotes": gd_literal(examples, "NOTES"),
         "windowGroups": gd_literal(stock_page, "WINDOW_GROUPS"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
