@@ -12,17 +12,16 @@ mod controls;
 #[path = "status_tray.rs"]
 pub(crate) mod status_tray;
 
+/// Checks whether the caller runs on a native local Wayland desktop.
+///
+/// # Errors
+/// Returns an error outside a local Linux desktop session.
 fn local() -> Result<(), String> {
-    if env::var_os("WAYLAND_DISPLAY").is_some_and(|d| !d.is_empty())
-        && env::var_os("XDG_RUNTIME_DIR").is_some_and(|d| !d.is_empty())
-        && [
-            "PUFFIN_WSLG",
-            "WSL_DISTRO_NAME",
-            "WSL_INTEROP",
-            "SSH_CONNECTION",
-        ]
-        .iter()
-        .all(|key| env::var_os(key).is_none())
+    if env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
+        && env::var_os("XDG_RUNTIME_DIR").is_some_and(|directory| !directory.is_empty())
+        && ["PUFFIN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP", "SSH_CONNECTION"]
+            .iter()
+            .all(|key| env::var_os(key).is_none())
         && !std::fs::read_to_string("/proc/sys/kernel/osrelease")
             .unwrap_or_default()
             .to_ascii_lowercase()
@@ -33,21 +32,39 @@ fn local() -> Result<(), String> {
     Err("Open these controls on your local Linux desktop.".into())
 }
 
-pub(crate) fn run(job: &str, args: &Value) -> Result<Value, String> {
-    // Controls can also return an unavailable status for non-native sessions.
-    if job == "controls" {
-        return controls::run(args);
-    }
-    local()?;
-    match job {
-        "tray" => status_tray::run(args),
-        "clock" => clock::run(args),
-        "accounts" => accounts::run(args),
-        _ => Err("Unknown system setting.".into()),
+/// A background request for one native desktop service.
+pub(crate) enum Job {
+    /// Inspect or change hardware controls.
+    Controls,
+    /// Inspect or change the login account.
+    Accounts,
+    /// Inspect or change the system clock.
+    Clock,
+    /// Inspect or update the tray integration.
+    Tray,
+}
+
+impl Job {
+    /// Dispatches the request to its service. Hardware controls can also report unavailable status.
+    ///
+    /// # Errors
+    /// Returns an error for a service requiring a local session, invalid arguments, or a service failure.
+    pub(crate) fn run(self, arguments: &Value) -> Result<Value, String> {
+        let execute: fn(&Value) -> Result<Value, String> = match self {
+            Self::Controls => return controls::run(arguments),
+            Self::Accounts => accounts::run,
+            Self::Clock => clock::run,
+            Self::Tray => status_tray::run,
+        };
+        local()?;
+        execute(arguments)
     }
 }
 
 /// Only native code may choose a program. The terminal handles authentication.
+///
+/// # Errors
+/// Returns an error if the session is nonlocal, the section is unknown, or its request is invalid.
 pub(crate) fn authorize(request: &Value) -> Result<Vec<String>, String> {
     local()?;
     match request["section"].as_str() {

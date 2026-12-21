@@ -19,7 +19,7 @@ impl Inbox {
         let socket = UnixDatagram::bind(&address)?;
         socket.set_nonblocking(true)?;
         let launcher = directory.path().join("xdg-open");
-        fs::write(&launcher, include_str!("xdg_open.py"))?;
+        fs::write(&launcher, include_str!("../../scripts/desktop/xdg_open.py"))?;
         fs::set_permissions(&launcher, fs::Permissions::from_mode(0o700))?;
         let path = std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into());
         let search = std::env::join_paths(

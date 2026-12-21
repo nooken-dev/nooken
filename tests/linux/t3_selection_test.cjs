@@ -7,7 +7,7 @@ const { join } = require('node:path')
 const { test } = require('node:test')
 const { setTimeout: delay } = require('node:timers/promises')
 const { runInNewContext } = require('node:vm')
-const { selection } = require('../../platform/linux/bridge/src/desktop/t3_preview.cjs')
+const { selection } = require('../../platform/linux/bridge/scripts/desktop/t3-preview/t3_preview.cjs')
 
 async function until(predicate) {
   for (let i = 0; i < 100; i++) {

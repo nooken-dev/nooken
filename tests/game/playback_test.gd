@@ -12,6 +12,7 @@ func exercise():
     DirAccess.make_dir_recursive_absolute(profile)
     DirAccess.make_dir_recursive_absolute(SCRATCH.path_join("captures"))
     await boot(profile)
+    prepare_pockets()
     media = game.modules.media
     prefix = "compact-" if root.size.x <= 1100 else ""
     if not await prepare():

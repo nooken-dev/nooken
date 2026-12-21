@@ -1,143 +1,177 @@
 //! Linux Wi-Fi. The system service owns profiles and credentials.
 //! Each reply contains available, powered, networks and an optional message.
 //! A row's opaque id is resolved against a fresh snapshot before any action.
-//! Only saved rows can be forgotten, including rows with in_range = false.
+//! Only saved rows can be forgotten, including rows with `in_range` = false.
+#[path = "wifi/network.rs"]
+mod network;
+
+use network::{AccessPoint, Network, NetworkDescription, NetworkIdentity, Security, response};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, btree_map::Entry},
     time::{Duration, Instant},
 };
 
+/// Deadline for ordinary service queries and short operations.
 const SHORT: Duration = Duration::from_secs(4);
+/// Deadline for a connection using the system transport.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(35);
+/// Error for an unsuccessful join request.
 const JOIN_FAILED: &str = "Could not join this Wi-Fi network. Check the password and try again.";
-const POWER_FAILED: &str =
-    "Could not change Wi-Fi power. Check the radio switch and system permissions.";
+/// Error when the requested radio state cannot be reached or confirmed.
+const POWER_FAILED: &str = "Could not change Wi-Fi power. Check the radio switch and system permissions.";
+/// Message when the services report no Wi-Fi adapter.
 const NO_ADAPTER: &str = "No Wi-Fi adapter is available.";
+/// Message when the selected adapter has its radio turned off.
 const DISABLED: &str = "Wi-Fi is turned off.";
+/// Error when a requested selection no longer matches the available networks.
 const REFRESH: &str = "This Wi-Fi network changed. Scan again and select it.";
-const WPA: &str = "WPA";
-const ENTERPRISE: &str = "802.1X";
-const OPEN: &str = "Open";
-const OWE: &str = "OWE";
-const WEP: &str = "WEP";
+/// Client used to query and operate the network manager.
 const NMCLI: &str = "/usr/bin/nmcli";
-type Command<'a> = &'a dyn Fn(&str, &[&str], Option<&[u8]>, Duration) -> Result<String, String>;
+/// A bounded system command supplied by the bridge or a test transport.
+type Command<'transport> = &'transport dyn Fn(&str, &[&str], Option<&[u8]>, Duration) -> Result<String, String>;
 
-struct Network {
-    name: String,
-    security: &'static str,
-    // For iwd these are the Network and KnownNetwork paths. For NetworkManager
-    // these are the selected BSSID and profile UUID, never the profile name.
-    target: Option<String>,
-    profile: Option<String>,
-    connected: bool,
-    signal: u8,
+/// A request from the game's Wi-Fi controls.
+enum Request<'request> {
+    /// Read the current radio and network state.
+    Status,
+    /// Request a new scan, then read the radio and network state.
+    Scan,
+    /// Change radio power and verify the result.
+    Power {
+        /// Whether to turn the radio on.
+        enabled: bool,
+    },
+    /// Operate on a row matched against the fresh network snapshot.
+    Network {
+        /// The caller may supply no ID. Availability and power take precedence over that error.
+        identifier: Option<&'request str>,
+        /// The requested network action.
+        action: NetworkAction<'request>,
+    },
 }
 
-impl Network {
-    fn id(&self, device: &str) -> String {
-        let key = self
-            .profile
-            .as_ref()
-            .or(self.target.as_ref())
-            .expect("network or profile");
-        format!("{device}:{}:{key}:{}", self.security, self.name)
-    }
+/// A Wi-Fi operation requiring a fresh selection in the active adapter.
+enum NetworkAction<'request> {
+    /// Join the selected network using a new password when the service needs it.
+    Connect {
+        /// The supplied credential is checked only when the selected network requires it.
+        password: Option<&'request str>,
+    },
+    /// End the selected network's current connection.
+    Disconnect,
+    /// Delete the selected network's saved profile.
+    Forget,
+}
 
-    fn secure(&self) -> bool {
-        !matches!(self.security, OPEN | OWE)
-    }
+impl NetworkAction<'_> {
+    /// Applies one requested change to a network in the adapter's current snapshot.
+    ///
+    /// # Errors
+    /// Returns a status, credential or transport error if the selected operation cannot complete.
+    fn apply(self, adapter: &Adapter<'_>, network: &Network, command: Command<'_>) -> Result<(), String> {
+        let device = adapter.device();
 
-    fn password<'a>(&self, args: &'a Value) -> Result<Option<&'a str>, String> {
-        if self.target.is_none() {
-            return Err("This Wi-Fi network is out of range.".into());
+        match self {
+            Self::Connect { password } => {
+                let access_point = network.identity.access_point().ok_or("This Wi-Fi network is out of range.")?;
+                let password = network.password(password)?;
+
+                match adapter {
+                    Adapter::Iwd { .. } => iwd_agent::connect(&access_point.target, password)?,
+                    Adapter::NetworkManager { .. } => {
+                        network_manager_connect(command, device, &access_point.target, network.identity.profile(), password)?;
+                    }
+                }
+            }
+            Self::Disconnect => {
+                if !network.connected() {
+                    return Err("This Wi-Fi network is not connected.".into());
+                }
+
+                match adapter {
+                    Adapter::Iwd { .. } => iwd(command, &["call", IWD, device, STATION, "Disconnect"])?,
+                    Adapter::NetworkManager { .. } => command(NMCLI, &["device", "disconnect", device], None, SHORT)?,
+                };
+            }
+            Self::Forget => {
+                let profile = network.identity.profile().ok_or("This Wi-Fi network is not saved.")?;
+
+                match adapter {
+                    Adapter::Iwd { .. } => iwd(command, &["call", IWD, profile, KNOWN, "Forget"])?,
+                    Adapter::NetworkManager { .. } => command(NMCLI, &["connection", "delete", "uuid", profile], None, SHORT)?,
+                };
+            }
         }
-        if !self.secure() || self.profile.is_some() {
-            return Ok(None);
-        }
-        if self.security != WPA {
-            return Err("Set up this network in your system Wi-Fi settings first.".into());
-        }
-        let password = args["password"]
-            .as_str()
-            .ok_or("Enter the Wi-Fi password.")?;
-        if !((8..=63).contains(&password.len())
-            || (password.len() == 64 && password.bytes().all(|b| b.is_ascii_hexdigit())))
-            || password.chars().any(char::is_control)
-        {
-            return Err("Enter a valid Wi-Fi password.".into());
-        }
-        Ok(Some(password))
+
+        Ok(())
     }
 }
 
+impl<'request> Request<'request> {
+    /// Decodes the requested action, borrowing selection fields until the adapter can validate them.
+    ///
+    /// # Errors
+    /// Rejects unknown actions and non-boolean or missing power settings without querying the service.
+    fn parse(arguments: &'request Value) -> Result<Self, String> {
+        let network = |action| Self::Network {
+            identifier: arguments["id"].as_str(),
+            action,
+        };
+
+        match arguments["action"].as_str() {
+            Some("status") => Ok(Self::Status),
+            Some("scan") => Ok(Self::Scan),
+            Some("power") => Ok(Self::Power {
+                enabled: arguments["enabled"].as_bool().ok_or("Choose a Wi-Fi power state.")?,
+            }),
+            Some("connect") => Ok(network(NetworkAction::Connect {
+                password: arguments["password"].as_str(),
+            })),
+            Some("disconnect") => Ok(network(NetworkAction::Disconnect)),
+            Some("forget") => Ok(network(NetworkAction::Forget)),
+            _ => Err("Unknown Wi-Fi action.".into()),
+        }
+    }
+}
+
+/// Builds the game reply for a missing service, adapter, or hardware radio.
 fn unavailable(message: &str) -> Value {
     json!({"available":false,"powered":false,"networks":[],"message":message})
 }
 
-fn response(device: &str, mut networks: Vec<Network>) -> Value {
-    networks.sort_by_key(|n| {
-        (
-            !n.connected,
-            n.target.is_none(),
-            n.profile.is_none(),
-            100 - n.signal,
-        )
-    });
-    let rows = networks
-        .into_iter()
-        .map(|n| {
-            json!({
-                "id":n.id(device), "name":n.name, "connected":n.connected,
-                "saved":n.profile.is_some(), "secure":n.secure(), "security":n.security,
-                "signal":n.signal, "in_range":n.target.is_some()
-            })
-        })
-        .collect::<Vec<_>>();
-    json!({"available":true,"powered":true,"networks":rows})
+/// Runs a Godot Wi-Fi request with the bridge's command transport.
+///
+/// # Errors
+/// Returns an invalid request, service failure or rejected network operation.
+pub(crate) fn run(arguments: &Value) -> Result<Value, String> {
+    execute(arguments, &crate::wireless::command)
 }
 
-pub(crate) fn run(args: &Value) -> Result<Value, String> {
-    execute(args, &crate::wireless::command)
+/// Decodes one wire request and runs it through the supplied transport.
+///
+/// # Errors
+/// Propagates validation and operating system errors from the requested action.
+fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
+    dispatch(Request::parse(arguments)?, command)
 }
 
-fn execute(args: &Value, command: Command<'_>) -> Result<Value, String> {
-    let action = args["action"].as_str().unwrap_or("");
-    if !matches!(
-        action,
-        "status" | "scan" | "power" | "connect" | "disconnect" | "forget"
-    ) {
-        return Err("Unknown Wi-Fi action.".into());
-    }
-    let power = if action == "power" {
-        Some(
-            args["enabled"]
-                .as_bool()
-                .ok_or("Choose a Wi-Fi power state.")?,
-        )
-    } else {
-        None
-    };
-
+/// Resolves the active adapter, snapshots its networks, and applies the requested operation if available.
+///
+/// # Errors
+/// Propagates service failures and rejects stale selections or operations the selected network cannot perform.
+fn dispatch(request: Request<'_>, command: Command<'_>) -> Result<Value, String> {
     // NetworkManager can itself be using iwd. Prefer its managed Wi-Fi
     // interface, leaving standalone iwd in control of unmanaged interfaces.
-    let nm = command(
-        NMCLI,
-        &["-t", "-f", "DEVICE,TYPE,STATE,CON-UUID", "device", "status"],
-        None,
-        SHORT,
-    );
-    let mut adapter = if let Some((device, active)) = nm.as_deref().ok().and_then(nm_device) {
-        Adapter::Nm { device, active }
+    let manager = command(NMCLI, &["-t", "-f", "DEVICE,TYPE,STATE,CON-UUID", "device", "status"], None, SHORT);
+    let mut adapter = if let Some((device, active_profile)) = manager.as_deref().ok().and_then(network_manager_device) {
+        Adapter::NetworkManager { device, active_profile }
     } else {
         let objects = match iwd_objects(command) {
             Ok(objects) => objects,
-            Err(_) if nm.is_ok() => return Ok(unavailable(NO_ADAPTER)),
+            Err(_) if manager.is_ok() => return Ok(unavailable(NO_ADAPTER)),
             Err(_) => {
-                return Ok(unavailable(
-                    "Wi-Fi needs NetworkManager with nmcli or iwd with busctl.",
-                ));
+                return Ok(unavailable("Wi-Fi needs NetworkManager with nmcli or iwd with busctl."));
             }
         };
         let Some(device) = iwd_device(&objects) else {
@@ -145,120 +179,102 @@ fn execute(args: &Value, command: Command<'_>) -> Result<Value, String> {
         };
         Adapter::Iwd { device, objects }
     };
-    if let Some(enabled) = power {
+    if let Request::Power { enabled } = request {
         adapter.set_power(command, enabled)?;
     }
-    let (device, networks) = match &adapter {
-        Adapter::Nm { device, active } => {
-            let radio = command(
-                NMCLI,
-                &["-t", "-f", "WIFI-HW,WIFI", "general", "status"],
-                None,
-                SHORT,
-            )?;
-            let (hardware, software) = radio
-                .trim()
-                .split_once(':')
-                .ok_or("Cannot read Wi-Fi power.")?;
-            if hardware == "disabled" {
-                return Ok(unavailable(
-                    "Wi-Fi is blocked by the hardware radio switch.",
-                ));
-            }
-            (
-                *device,
-                if software == "enabled" {
-                    Some(nm_networks(command, device, active, action == "scan")?)
-                } else {
-                    None
-                },
-            )
-        }
-        Adapter::Iwd { device, objects } => {
-            let powered = objects[device.as_str()][DEVICE]["Powered"]["data"] == true;
-            (
-                device.as_str(),
-                if powered {
-                    Some(iwd_networks(command, device, objects, action == "scan")?)
-                } else {
-                    None
-                },
-            )
-        }
+    let scan = matches!(request, Request::Scan);
+    let networks = match (adapter.snapshot(command, scan)?, &request) {
+        (RadioSnapshot::HardwareBlocked, _) => return Ok(unavailable("Wi-Fi is blocked by the hardware radio switch.")),
+        (RadioSnapshot::PoweredOff, Request::Power { enabled: true })
+        | (RadioSnapshot::PoweredOn(_), Request::Power { enabled: false }) => return Err(POWER_FAILED.into()),
+        (RadioSnapshot::PoweredOff, _) => return Ok(json!({"available":true,"powered":false,"networks":[],"message":DISABLED})),
+        (RadioSnapshot::PoweredOn(networks), _) => networks,
     };
-    if power.is_some_and(|enabled| enabled != networks.is_some()) {
-        return Err(POWER_FAILED.into());
-    }
-    let Some(networks) = networks else {
-        return Ok(json!({"available":true,"powered":false,"networks":[],"message":DISABLED}));
-    };
-    if matches!(action, "status" | "scan" | "power") {
+    let device = adapter.device();
+    let Request::Network { identifier, action } = request else {
         return Ok(response(device, networks));
-    }
-    let id = args["id"].as_str().ok_or(REFRESH)?;
-    let network = networks
-        .iter()
-        .find(|n| n.id(device) == id)
-        .ok_or(REFRESH)?;
-    match action {
-        "connect" => {
-            let password = network.password(args)?;
-            let target = network.target.as_deref().ok_or(REFRESH)?;
-            match adapter {
-                Adapter::Iwd { .. } => iwd_agent::connect(target, password)?,
-                Adapter::Nm { .. } => nm_connect(
-                    command,
-                    device,
-                    target,
-                    network.profile.as_deref(),
-                    password,
-                )?,
-            }
-        }
-        "disconnect" if network.connected => {
-            match adapter {
-                Adapter::Iwd { .. } => iwd(command, &["call", IWD, device, STATION, "Disconnect"])?,
-                Adapter::Nm { .. } => {
-                    command(NMCLI, &["device", "disconnect", device], None, SHORT)?
-                }
-            };
-        }
-        "forget" => {
-            let profile = network
-                .profile
-                .as_deref()
-                .ok_or("This Wi-Fi network is not saved.")?;
-            match adapter {
-                Adapter::Iwd { .. } => iwd(command, &["call", IWD, profile, KNOWN, "Forget"])?,
-                Adapter::Nm { .. } => command(
-                    NMCLI,
-                    &["connection", "delete", "uuid", profile],
-                    None,
-                    SHORT,
-                )?,
-            };
-        }
-        _ => return Err("This Wi-Fi network is not connected.".into()),
-    }
-    execute(&json!({"action":"status"}), command)
+    };
+    let identifier = identifier.ok_or(REFRESH)?;
+    let network = networks.iter().find(|network| network.id(device) == identifier).ok_or(REFRESH)?;
+    action.apply(&adapter, network, command)?;
+
+    dispatch(Request::Status, command)
 }
 
-enum Adapter<'a> {
-    Nm { device: &'a str, active: &'a str },
-    Iwd { device: String, objects: Value },
+/// The observed power and network state of an available adapter.
+enum RadioSnapshot {
+    /// A physical switch prevents the adapter from operating.
+    HardwareBlocked,
+    /// The service manages the device but its radio is off.
+    PoweredOff,
+    /// The radio is on and supplied a network snapshot, which can be empty.
+    PoweredOn(Vec<Network>),
+}
+
+/// The service managing the selected Wi-Fi device and its current selection metadata.
+enum Adapter<'snapshot> {
+    /// An interface managed by `NetworkManager`.
+    NetworkManager {
+        /// Network interface name reported by `NetworkManager`.
+        device: &'snapshot str,
+        /// Currently active profile UUID, which is empty for a disconnected interface.
+        active_profile: &'snapshot str,
+    },
+    /// A station managed directly by iwd.
+    Iwd {
+        /// D-Bus path of the selected station.
+        device: String,
+        /// The station, adapter and network objects from iwd's `ObjectManager`.
+        objects: Value,
+    },
 }
 
 impl Adapter<'_> {
+    /// Returns the service's adapter identifier for requests and selection IDs.
+    fn device(&self) -> &str {
+        match self {
+            Self::NetworkManager { device, .. } => device,
+            Self::Iwd { device, .. } => device,
+        }
+    }
+
+    /// Reads power and snapshots the visible and saved networks when the radio is on.
+    ///
+    /// # Errors
+    /// Propagates invalid service replies and failures to read the radio or collect networks.
+    fn snapshot(&self, command: Command<'_>, scan: bool) -> Result<RadioSnapshot, String> {
+        match self {
+            Self::NetworkManager { device, active_profile } => {
+                let radio = command(NMCLI, &["-t", "-f", "WIFI-HW,WIFI", "general", "status"], None, SHORT)?;
+                let (hardware, software) = radio.trim().split_once(':').ok_or("Cannot read Wi-Fi power.")?;
+
+                if hardware == "disabled" {
+                    return Ok(RadioSnapshot::HardwareBlocked);
+                }
+                if software == "enabled" {
+                    return network_manager_networks(command, device, active_profile, scan).map(RadioSnapshot::PoweredOn);
+                }
+
+                Ok(RadioSnapshot::PoweredOff)
+            }
+            Self::Iwd { device, objects } => {
+                if objects[device.as_str()][DEVICE]["Powered"]["data"] == true {
+                    return iwd_networks(command, device, objects, scan).map(RadioSnapshot::PoweredOn);
+                }
+
+                Ok(RadioSnapshot::PoweredOff)
+            }
+        }
+    }
+
+    /// Requests a radio power change through the service that owns the selected device.
+    ///
+    /// # Errors
+    /// Returns the power error if the service rejects the operation or cannot identify its adapter.
     fn set_power(&mut self, command: Command<'_>, enabled: bool) -> Result<(), String> {
         match self {
-            Self::Nm { .. } => {
-                command(
-                    NMCLI,
-                    &["radio", "wifi", if enabled { "on" } else { "off" }],
-                    None,
-                    SHORT,
-                )
-                .map_err(|_| POWER_FAILED)?;
+            Self::NetworkManager { .. } => {
+                command(NMCLI, &["radio", "wifi", if enabled { "on" } else { "off" }], None, SHORT).map_err(|_| POWER_FAILED)?;
             }
             Self::Iwd { device, objects } => {
                 let adapter = &objects[device.as_str()][DEVICE]["Adapter"]["data"];
@@ -266,11 +282,7 @@ impl Adapter<'_> {
                     && let Some(path) = adapter.as_str()
                     && objects[path][ADAPTER]["Powered"]["data"] == false
                 {
-                    iwd(
-                        command,
-                        &["set-property", IWD, path, ADAPTER, "Powered", "b", "true"],
-                    )
-                    .map_err(|_| POWER_FAILED)?;
+                    iwd(command, &["set-property", IWD, path, ADAPTER, "Powered", "b", "true"]).map_err(|_| POWER_FAILED)?;
                 }
                 iwd(
                     command,
@@ -292,7 +304,8 @@ impl Adapter<'_> {
     }
 }
 
-fn nm_device(devices: &str) -> Option<(&str, &str)> {
+/// Selects a `NetworkManager`-managed Wi-Fi device and its current profile UUID.
+fn network_manager_device(devices: &str) -> Option<(&str, &str)> {
     devices
         .lines()
         .filter_map(|line| {
@@ -301,22 +314,20 @@ fn nm_device(devices: &str) -> Option<(&str, &str)> {
             let kind = fields.next()?;
             let state = fields.next()?;
             let active = fields.next()?;
-            (kind == "wifi" && state != "unmanaged" && !device.starts_with('-'))
-                .then_some((device, active, state))
+            (kind == "wifi" && state != "unmanaged" && !device.starts_with('-')).then_some((device, active, state))
         })
         .max_by_key(|(_, _, state)| (state.starts_with("connected"), *state != "unavailable"))
         .map(|(device, active, _)| (device, active))
 }
 
-fn nm_networks(
-    command: Command<'_>,
-    device: &str,
-    active: &str,
-    scan: bool,
-) -> Result<Vec<Network>, String> {
+/// Reads `NetworkManager`'s saved and reachable networks and selects one access point for each network.
+///
+/// # Errors
+/// Propagates a failure to list access points or saved profiles.
+fn network_manager_networks(command: Command<'_>, device: &str, active: &str, scan: bool) -> Result<Vec<Network>, String> {
     // SSID-HEX keeps colons, backslashes, newlines and option-like names
     // from changing the row structure. Only a BSSID or UUID goes back to nmcli.
-    let aps = command(
+    let observations = command(
         NMCLI,
         &[
             "-t",
@@ -335,40 +346,36 @@ fn nm_networks(
         None,
         if scan { Duration::from_secs(15) } else { SHORT },
     )?;
-    let mut profiles = nm_profiles(command, active)?;
-    for ap in aps.lines().filter_map(nm_access_point) {
-        let key = (ap.name.clone(), ap.security);
+    let mut networks = network_manager_profiles(command, active)?;
+    for (description, access_point) in observations.lines().filter_map(network_manager_access_point) {
         // Multiple access points can advertise the same network. Prefer the
         // one already in use, otherwise keep the strongest signal.
-        profiles
-            .entry(key)
-            .and_modify(|row| {
-                if row.target.is_none()
-                    || ap.connected
-                    || (!row.connected && ap.signal > row.signal)
-                {
-                    row.target.clone_from(&ap.target);
-                    row.signal = ap.signal;
-                    row.connected = ap.connected;
-                }
-            })
-            .or_insert(ap);
+        match networks.entry(description) {
+            Entry::Occupied(mut entry) => entry.get_mut().observe(access_point),
+            Entry::Vacant(entry) => {
+                entry.insert(NetworkIdentity::Observed(access_point));
+            }
+        }
     }
-    Ok(profiles.into_values().collect())
+
+    Ok(networks
+        .into_iter()
+        .map(|(description, identity)| Network { description, identity })
+        .collect())
 }
 
-type Profiles = BTreeMap<(String, &'static str), Network>;
+/// `NetworkManager` groups profiles and access points by advertised name and security mode.
+type NetworksByDescription = BTreeMap<NetworkDescription, NetworkIdentity>;
 
-fn nm_profiles(command: Command<'_>, active: &str) -> Result<Profiles, String> {
-    let saved = command(
-        NMCLI,
-        &["-t", "-f", "UUID,TYPE", "connection", "show"],
-        None,
-        SHORT,
-    )?;
+/// Reads non-secret settings for saved Wi-Fi profiles, preferring the active profile for each network.
+///
+/// # Errors
+/// Propagates a failure to list connections or read their settings from `NetworkManager`.
+fn network_manager_profiles(command: Command<'_>, active: &str) -> Result<NetworksByDescription, String> {
+    let saved = command(NMCLI, &["-t", "-f", "UUID,TYPE", "connection", "show"], None, SHORT)?;
     // Profile display names can be edited independently of SSIDs. Request
     // only the needed non-secret fields for Wi-Fi profiles in a single call.
-    let mut args = vec![
+    let mut arguments = vec![
         "-t",
         "-e",
         "no",
@@ -390,41 +397,42 @@ fn nm_profiles(command: Command<'_>, active: &str) -> Result<Profiles, String> {
     if uuids.is_empty() {
         return Ok(profiles);
     }
-    args.extend(uuids.iter().flat_map(|&uuid| ["uuid", uuid]));
-    let details = command(NMCLI, &args, None, SHORT)?;
+    arguments.extend(uuids.iter().flat_map(|&uuid| ["uuid", uuid]));
+    let details = command(NMCLI, &arguments, None, SHORT)?;
     for block in details.split("\n\n") {
         let field = |key| block.lines().find_map(|line| line.strip_prefix(key));
         let Some(uuid) = field("connection.uuid:") else {
             continue;
         };
-        if !uuids.contains(&uuid)
-            || field("802-11-wireless.mode:")
-                .is_some_and(|mode| !matches!(mode, "" | "infrastructure"))
-        {
+        if !uuids.contains(&uuid) || field("802-11-wireless.mode:").is_some_and(|mode| !matches!(mode, "" | "infrastructure")) {
             continue;
         }
         let security = match field("802-11-wireless-security.key-mgmt:") {
-            Some("wpa-psk" | "sae") => WPA,
-            Some("wpa-eap" | "wpa-eap-suite-b-192" | "ieee8021x") => ENTERPRISE,
-            Some("none") => WEP,
-            Some("owe") => OWE,
-            Some("") | None => OPEN,
+            Some("wpa-psk" | "sae") => Security::Wpa,
+            Some("wpa-eap" | "wpa-eap-suite-b-192" | "ieee8021x") => Security::Enterprise,
+            Some("none") => Security::Wep,
+            Some("owe") => Security::EnhancedOpen,
+            Some("") | None => Security::Open,
             _ => continue,
         };
         if let Some(name) = field("802-11-wireless.ssid:")
-            && let Some(mut row) = network(name, security)
+            && let Some(description) = NetworkDescription::new(name, security)
+            && (uuid == active || !profiles.contains_key(&description))
         {
-            row.profile = Some(uuid.into());
-            let key = (row.name.clone(), security);
-            if uuid == active || !profiles.contains_key(&key) {
-                profiles.insert(key, row);
-            }
+            profiles.insert(
+                description,
+                NetworkIdentity::Saved {
+                    profile: uuid.into(),
+                    access_point: None,
+                },
+            );
         }
     }
     Ok(profiles)
 }
 
-fn nm_access_point(line: &str) -> Option<Network> {
+/// Parses a valid access point row from `NetworkManager`'s terse Wi-Fi list output.
+fn network_manager_access_point(line: &str) -> Option<(NetworkDescription, AccessPoint)> {
     let mut fields = line.splitn(5, ':');
     let connected = fields.next()? == "*";
     let ssid = fields.next()?;
@@ -434,7 +442,7 @@ fn nm_access_point(line: &str) -> Option<Network> {
     if bssid.len() != 17
         || !bssid
             .split(':')
-            .all(|s| s.len() == 2 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .all(|octet| octet.len() == 2 && octet.bytes().all(|byte| byte.is_ascii_hexdigit()))
         || ssid.len() > 64
         || !ssid.len().is_multiple_of(2)
         || !ssid.is_ascii()
@@ -443,26 +451,35 @@ fn nm_access_point(line: &str) -> Option<Network> {
     }
     let bytes = (0..ssid.len())
         .step_by(2)
-        .map(|i| u8::from_str_radix(&ssid[i..i + 2], 16))
+        .map(|index| u8::from_str_radix(&ssid[index..index + 2], 16))
         .collect::<Result<Vec<_>, _>>()
         .ok()?;
     let name = String::from_utf8(bytes).ok()?;
     let security = match security {
-        "" | "--" => OPEN,
-        "WEP" => WEP,
-        s if s.contains("802.1X") || s.contains("EAP") => ENTERPRISE,
-        s if s.contains("OWE") => OWE,
-        s if s.contains("WPA") => WPA,
+        "" | "--" => Security::Open,
+        "WEP" => Security::Wep,
+        label if label.contains("802.1X") || label.contains("EAP") => Security::Enterprise,
+        label if label.contains("OWE") => Security::EnhancedOpen,
+        label if label.contains("WPA") => Security::Wpa,
         _ => return None,
     };
-    let mut row = network(&name, security)?;
-    row.target = Some(bssid.into());
-    row.signal = signal;
-    row.connected = connected;
-    Some(row)
+
+    let description = NetworkDescription::new(&name, security)?;
+    Some((
+        description,
+        AccessPoint {
+            target: bssid.into(),
+            signal,
+            connected,
+        },
+    ))
 }
 
-fn nm_connect(
+/// Joins a `NetworkManager` network by saved profile UUID or the selected BSSID.
+///
+/// # Errors
+/// Returns a generic join error when `NetworkManager` rejects the operation, keeping credentials out of the reply.
+fn network_manager_connect(
     command: Command<'_>,
     device: &str,
     bssid: &str,
@@ -472,102 +489,97 @@ fn nm_connect(
     let result = if let Some(uuid) = profile {
         command(
             NMCLI,
-            &[
-                "--wait",
-                "30",
-                "connection",
-                "up",
-                "uuid",
-                uuid,
-                "ifname",
-                device,
-            ],
+            &["--wait", "30", "connection", "up", "uuid", uuid, "ifname", device],
             None,
             CONNECT_TIMEOUT,
         )
     } else {
-        let mut args = vec!["--wait", "30"];
+        let mut arguments = vec!["--wait", "30"];
         if password.is_some() {
-            args.push("--ask");
+            arguments.push("--ask");
         }
-        args.extend([
-            "device", "wifi", "connect", bssid, "ifname", device, "private", "yes",
-        ]);
-        let input = password.map(|p| format!("{p}\n"));
-        command(
-            NMCLI,
-            &args,
-            input.as_deref().map(str::as_bytes),
-            CONNECT_TIMEOUT,
-        )
+        arguments.extend(["device", "wifi", "connect", bssid, "ifname", device, "private", "yes"]);
+        let input = password.map(|password| format!("{password}\n"));
+        command(NMCLI, &arguments, input.as_deref().map(str::as_bytes), CONNECT_TIMEOUT)
     };
     result.map(|_| ()).map_err(|_| JOIN_FAILED.to_owned())
 }
 
+/// Service name on the system D-Bus.
 const IWD: &str = "net.connman.iwd";
+/// Interface for a Wi-Fi device and its power state.
 const DEVICE: &str = "net.connman.iwd.Device";
+/// Interface for client-mode scanning and connections.
 const STATION: &str = "net.connman.iwd.Station";
+/// Interface for the radio used by the selected device.
 const ADAPTER: &str = "net.connman.iwd.Adapter";
+/// Interface for a visible network and its active connection.
 const NETWORK: &str = "net.connman.iwd.Network";
+/// Interface for a saved network profile.
 const KNOWN: &str = "net.connman.iwd.KnownNetwork";
 
-fn iwd(command: Command<'_>, args: &[&str]) -> Result<String, String> {
+/// Sends one busctl request to the running system iwd service without interactive authorization.
+///
+/// # Errors
+/// Propagates the command transport error if the request cannot complete.
+fn iwd(command: Command<'_>, arguments: &[&str]) -> Result<String, String> {
     let mut options = vec![
         "--system",
         "--json=short",
         "--auto-start=no",
         "--allow-interactive-authorization=no",
     ];
-    options.extend_from_slice(args);
+    options.extend_from_slice(arguments);
     command("/usr/bin/busctl", &options, None, SHORT)
 }
 
-fn bus_reply(command: Command<'_>, args: &[&str]) -> Result<Value, String> {
-    let mut reply: Value = serde_json::from_str(&iwd(command, args)?)
-        .map_err(|_| "Cannot read the Wi-Fi service reply.")?;
+/// Reads the data value in a JSON reply from iwd's system D-Bus service.
+///
+/// # Errors
+/// Reports transport errors, invalid JSON, or missing reply data.
+fn bus_reply(command: Command<'_>, arguments: &[&str]) -> Result<Value, String> {
+    let mut reply: Value = serde_json::from_str(&iwd(command, arguments)?).map_err(|_| "Cannot read the Wi-Fi service reply.")?;
     reply
         .get_mut("data")
         .map(Value::take)
         .ok_or_else(|| "Missing Wi-Fi service reply.".into())
 }
 
+/// Reads the iwd `ObjectManager` snapshot before selecting a device or network.
+///
+/// # Errors
+/// Propagates a reply error or reports a malformed `ObjectManager` result.
 fn iwd_objects(command: Command<'_>) -> Result<Value, String> {
     let mut data = bus_reply(
         command,
-        &[
-            "call",
-            IWD,
-            "/",
-            "org.freedesktop.DBus.ObjectManager",
-            "GetManagedObjects",
-        ],
+        &["call", IWD, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"],
     )?;
     data.get_mut(0)
-        .filter(|o| o.is_object())
+        .filter(|objects| objects.is_object())
         .map(Value::take)
         .ok_or_else(|| "Cannot read iwd devices.".into())
 }
 
+/// Selects an iwd station by connection and then power state, returning its D-Bus path.
 fn iwd_device(objects: &Value) -> Option<String> {
     objects
         .as_object()?
         .iter()
-        .filter(|(_, o)| o[DEVICE]["Mode"]["data"] == "station" || o[STATION].is_object())
-        .max_by_key(|(_, o)| {
+        .filter(|(_, object)| object[DEVICE]["Mode"]["data"] == "station" || object[STATION].is_object())
+        .max_by_key(|(_, object)| {
             (
-                o[STATION]["State"]["data"] == "connected",
-                o[DEVICE]["Powered"]["data"] == true,
+                object[STATION]["State"]["data"] == "connected",
+                object[DEVICE]["Powered"]["data"] == true,
             )
         })
         .map(|(path, _)| path.clone())
 }
 
-fn iwd_networks(
-    command: Command<'_>,
-    device: &str,
-    objects: &Value,
-    scan: bool,
-) -> Result<Vec<Network>, String> {
+/// Reads the selected iwd station's observed and remembered networks, optionally after a fresh scan.
+///
+/// # Errors
+/// Propagates service and malformed snapshot errors, and reports an iwd scan timeout.
+fn iwd_networks(command: Command<'_>, device: &str, objects: &Value, scan: bool) -> Result<Vec<Network>, String> {
     let refreshed;
     let objects = if scan {
         if objects[device][STATION]["Scanning"]["data"] != true {
@@ -588,10 +600,7 @@ fn iwd_networks(
     } else {
         objects
     };
-    let ordered = bus_reply(
-        command,
-        &["call", IWD, device, STATION, "GetOrderedNetworks"],
-    )?;
+    let ordered = bus_reply(command, &["call", IWD, device, STATION, "GetOrderedNetworks"])?;
     let state = &objects[device][STATION]["State"]["data"];
     let mut networks = vec![];
     for pair in ordered[0].as_array().ok_or("Cannot read iwd networks.")? {
@@ -602,52 +611,54 @@ fn iwd_networks(
         if network["Device"]["data"] != device {
             continue;
         }
-        if let Some(mut row) = iwd_row(network) {
-            row.target = Some(path.into());
-            row.profile = network["KnownNetwork"]["data"].as_str().map(str::to_owned);
-            row.connected = network["Connected"]["data"] == true
-                && (state == "connected" || state == "roaming");
+        if let Some(description) = iwd_description(network) {
             // GetOrderedNetworks reports hundredths of dBm. Use -100..-50 dBm.
             let strength = pair[1].as_i64().unwrap_or(-10_000).clamp(-10_000, -5_000);
-            row.signal = ((strength + 10_000) / 50) as u8;
-            networks.push(row);
+            #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "The clamped signal maps to a percentage from 0 through 100.")]
+            let signal = ((strength + 10_000) / 50) as u8;
+            let access_point = AccessPoint {
+                target: path.into(),
+                connected: network["Connected"]["data"] == true && (state == "connected" || state == "roaming"),
+                signal,
+            };
+            let identity = match network["KnownNetwork"]["data"].as_str() {
+                Some(profile) => NetworkIdentity::Saved {
+                    profile: profile.into(),
+                    access_point: Some(access_point),
+                },
+                None => NetworkIdentity::Observed(access_point),
+            };
+
+            networks.push(Network { description, identity });
         }
     }
     for (path, interfaces) in objects.as_object().ok_or("Cannot read iwd profiles.")? {
-        if let Some(mut row) = iwd_row(&interfaces[KNOWN])
-            && !networks.iter().any(|n| n.profile.as_ref() == Some(path))
+        if let Some(description) = iwd_description(&interfaces[KNOWN])
+            && !networks.iter().any(|network| network.identity.profile() == Some(path.as_str()))
         {
-            row.profile = Some(path.clone());
-            networks.push(row);
+            let identity = NetworkIdentity::Saved {
+                profile: path.clone(),
+                access_point: None,
+            };
+
+            networks.push(Network { description, identity });
         }
     }
     Ok(networks)
 }
 
-fn iwd_row(properties: &Value) -> Option<Network> {
+/// Parses the common name and security properties of iwd Network and `KnownNetwork` objects.
+fn iwd_description(properties: &Value) -> Option<NetworkDescription> {
     let name = properties["Name"]["data"].as_str()?;
     let security = match properties["Type"]["data"].as_str()? {
-        "open" => OPEN,
-        "psk" => WPA,
-        "8021x" => ENTERPRISE,
-        "wep" => WEP,
+        "open" => Security::Open,
+        "psk" => Security::Wpa,
+        "8021x" => Security::Enterprise,
+        "wep" => Security::Wep,
         _ => return None,
     };
-    network(name, security)
-}
 
-fn network(name: &str, security: &'static str) -> Option<Network> {
-    if name.is_empty() || name.len() > 32 || name.chars().any(char::is_control) {
-        return None;
-    }
-    Some(Network {
-        name: name.to_owned(),
-        security,
-        target: None,
-        profile: None,
-        connected: false,
-        signal: 0,
-    })
+    NetworkDescription::new(name, security)
 }
 
 // iwctl's passphrase flag exposes credentials in argv. Its interactive agent
@@ -663,10 +674,11 @@ mod iwd_agent {
     };
 
     type Handle = *mut c_void;
-    type Str = *const c_char;
+    type StringPointer = *const c_char;
     type Release = unsafe extern "C" fn(Handle) -> Handle;
     struct Owned(Handle, Release);
     impl Drop for Owned {
+        /// Releases the single sd-bus reference held by this wrapper.
         fn drop(&mut self) {
             // SAFETY: each handle owns one reference and its corresponding
             // release function. All handles drop before the library.
@@ -674,27 +686,26 @@ mod iwd_agent {
         }
     }
 
+    /// Joins the selected iwd network and handles at most one passphrase request on a private bus connection.
+    ///
+    /// # Errors
+    /// Reports unsupported credentials, agent registration and transport failures, and timeout or rejection by iwd.
     pub(super) fn connect(network: &str, password: Option<&str>) -> Result<(), String> {
         const AGENT: &CStr = c"/puffinbay/wifi";
         const UNAVAILABLE: &str = "Wi-Fi authentication needs systemd's D-Bus library.";
-        if password.is_some_and(|p| !p.is_ascii() || p.len() > 63) {
-            return Err(
-                "iwd accepts Wi-Fi passphrases of 8 to 63 printable ASCII characters.".into(),
-            );
+        if password.is_some_and(|passphrase| !passphrase.is_ascii() || passphrase.len() > 63) {
+            return Err("iwd accepts Wi-Fi passphrases of 8 to 63 printable ASCII characters.".into());
         }
         let path = CString::new(network).map_err(|_| JOIN_FAILED)?;
-        let mut secret = password
-            .map(CString::new)
-            .transpose()
-            .map_err(|_| JOIN_FAILED)?;
+        let mut secret = password.map(CString::new).transpose().map_err(|_| JOIN_FAILED)?;
         // SAFETY: symbol types match <systemd/sd-bus.h>. The library stays
         // loaded throughout the call. No handle leaves this worker or is
         // shared. All C string inputs outlive the calls that use them.
         unsafe {
-            let lib = Library::new("libsystemd.so.0").map_err(|_| UNAVAILABLE)?;
+            let library = Library::new("libsystemd.so.0").map_err(|_| UNAVAILABLE)?;
             macro_rules! symbols {
-                ($($name:ident($($args:tt)*) -> $ret:ty;)*) => {
-                    $(let $name = *lib.get::<unsafe extern "C" fn($($args)*) -> $ret>(
+                ($($name:ident($($arguments:tt)*) -> $return_type:ty;)*) => {
+                    $(let $name = *library.get::<unsafe extern "C" fn($($arguments)*) -> $return_type>(
                         concat!("sd_bus_", stringify!($name)).as_bytes()
                     ).map_err(|_| UNAVAILABLE)?;)*
                 };
@@ -704,19 +715,19 @@ mod iwd_agent {
                 close_unref(Handle) -> Handle;
                 message_unref(Handle) -> Handle;
                 set_method_call_timeout(Handle, u64) -> i32;
-                call_method(Handle, Str, Str, Str, Str, Handle, *mut Handle, Str, ...) -> i32;
-                message_get_sender(Handle) -> Str;
-                message_get_path(Handle) -> Str;
-                message_new_method_call(Handle, *mut Handle, Str, Str, Str, Str) -> i32;
+                call_method(Handle, StringPointer, StringPointer, StringPointer, StringPointer, Handle, *mut Handle, StringPointer, ...) -> i32;
+                message_get_sender(Handle) -> StringPointer;
+                message_get_path(Handle) -> StringPointer;
+                message_new_method_call(Handle, *mut Handle, StringPointer, StringPointer, StringPointer, StringPointer) -> i32;
                 send(Handle, Handle, *mut u64) -> i32;
                 process(Handle, *mut Handle) -> i32;
                 wait(Handle, u64) -> i32;
                 message_get_reply_cookie(Handle, *mut u64) -> i32;
-                message_is_method_error(Handle, Str) -> i32;
-                message_is_method_call(Handle, Str, Str) -> i32;
-                message_read(Handle, Str, ...) -> i32;
+                message_is_method_error(Handle, StringPointer) -> i32;
+                message_is_method_call(Handle, StringPointer, StringPointer) -> i32;
+                message_read(Handle, StringPointer, ...) -> i32;
                 message_sensitive(Handle) -> i32;
-                reply_method_return(Handle, Str, ...) -> i32;
+                reply_method_return(Handle, StringPointer, ...) -> i32;
             }
             let mut bus = Owned(null_mut(), close_unref);
             let mut registered = Owned(null_mut(), message_unref);
@@ -753,13 +764,13 @@ mod iwd_agent {
             {
                 return Err(JOIN_FAILED.into());
             }
-            let until = Instant::now() + CONNECT_TIMEOUT;
-            while Instant::now() < until {
-                let mut msg = Owned(null_mut(), message_unref);
-                match process(bus.0, &mut msg.0) {
+            let deadline = Instant::now() + CONNECT_TIMEOUT;
+            while Instant::now() < deadline {
+                let mut message = Owned(null_mut(), message_unref);
+                match process(bus.0, &mut message.0) {
                     ..0 => return Err(JOIN_FAILED.into()),
                     0 => {
-                        let remaining = until.saturating_duration_since(Instant::now());
+                        let remaining = deadline.saturating_duration_since(Instant::now());
                         if wait(bus.0, remaining.as_micros() as u64) < 0 {
                             return Err(JOIN_FAILED.into());
                         }
@@ -767,48 +778,41 @@ mod iwd_agent {
                     }
                     _ => {}
                 }
-                // These borrowed strings are valid while msg is alive.
-                if msg.0.is_null()
-                    || message_get_sender(msg.0).is_null()
-                    || CStr::from_ptr(message_get_sender(msg.0)) != CStr::from_ptr(owner)
+                // These borrowed strings are valid while the message is alive.
+                if message.0.is_null()
+                    || message_get_sender(message.0).is_null()
+                    || CStr::from_ptr(message_get_sender(message.0)) != CStr::from_ptr(owner)
                 {
                     continue;
                 }
                 let mut serial = 0;
-                if message_get_reply_cookie(msg.0, &mut serial) >= 0 && serial == cookie {
-                    return if message_is_method_error(msg.0, null()) == 0 {
+                if message_get_reply_cookie(message.0, &mut serial) >= 0 && serial == cookie {
+                    return if message_is_method_error(message.0, null()) == 0 {
                         Ok(())
                     } else {
                         Err(JOIN_FAILED.into())
                     };
                 }
                 let agent = c"net.connman.iwd.Agent".as_ptr();
-                if message_is_method_call(msg.0, agent, c"RequestPassphrase".as_ptr()) > 0 {
-                    let mut requested: Str = null();
-                    if message_get_path(msg.0).is_null()
-                        || CStr::from_ptr(message_get_path(msg.0)) != AGENT
-                        || message_read(msg.0, c"o".as_ptr(), &mut requested as *mut Str) <= 0
+                if message_is_method_call(message.0, agent, c"RequestPassphrase".as_ptr()) > 0 {
+                    let mut requested: StringPointer = null();
+                    if message_get_path(message.0).is_null()
+                        || CStr::from_ptr(message_get_path(message.0)) != AGENT
+                        || message_read(message.0, c"o".as_ptr(), &mut requested as *mut StringPointer) <= 0
                         || requested.is_null()
                         || CStr::from_ptr(requested) != path.as_c_str()
                     {
                         return Err(JOIN_FAILED.into());
                     }
-                    let password = secret
-                        .take()
-                        .ok_or("Forget this network and enter its password again.")?;
+                    let password = secret.take().ok_or("Forget this network and enter its password again.")?;
                     // sd-bus propagates this flag to replies and clears their payload on release.
-                    if message_sensitive(msg.0) < 0
-                        || reply_method_return(msg.0, c"s".as_ptr(), password.as_ptr()) < 0
-                    {
+                    if message_sensitive(message.0) < 0 || reply_method_return(message.0, c"s".as_ptr(), password.as_ptr()) < 0 {
                         return Err(JOIN_FAILED.into());
                     }
-                } else if message_is_method_call(msg.0, agent, null()) > 0 {
+                } else if message_is_method_call(message.0, agent, null()) > 0 {
                     // Cancel, Release and enterprise-agent requests all end
                     // this attempt without sending any credentials.
-                    return Err(
-                        "Wi-Fi authentication stopped. Check the network in system settings."
-                            .into(),
-                    );
+                    return Err("Wi-Fi authentication stopped. Check the network in system settings.".into());
                 }
             }
             Err("Joining this Wi-Fi network timed out.".into())
@@ -841,17 +845,32 @@ mod tests {
         assert_eq!(off["available"], true);
         assert_eq!(off["powered"], false);
         assert_eq!(off["networks"], json!([]));
-        for bad in [
-            json!({"action":"shell"}),
-            json!({"action":"power","enabled":"false"}),
-        ] {
-            assert!(
-                execute(&bad, &|_, _, _, _| panic!(
-                    "invalid request reached a radio"
-                ))
-                .is_err()
-            );
+        for bad in [json!({"action":"shell"}), json!({"action":"power","enabled":"false"})] {
+            assert!(execute(&bad, &|_, _, _, _| panic!("invalid request reached a radio")).is_err());
         }
+    }
+
+    #[test]
+    fn missing_network_selection_is_checked_after_adapter_state() {
+        let request = json!({"action":"connect", "id":123, "password":"short"});
+        let unavailable = execute(&request, &|_, _, _, _| Err("missing".into())).unwrap();
+        assert_eq!(unavailable["available"], false);
+
+        let off = execute(&request, &|_, arguments, _, _| match arguments {
+            [.., "device", "status"] => Ok("wlan0:wifi:unavailable:\n".into()),
+            [.., "general", "status"] => Ok("enabled:disabled\n".into()),
+            _ => panic!("a powered-off adapter has no selectable networks"),
+        })
+        .unwrap();
+        assert_eq!(off["message"], DISABLED);
+
+        let enabled = execute(&request, &|_, arguments, _, _| match arguments {
+            [.., "device", "status"] => Ok("wlan0:wifi:disconnected:\n".into()),
+            [.., "general", "status"] => Ok("enabled:enabled\n".into()),
+            [.., "device", "wifi", "list", "ifname", "wlan0", "--rescan", "no"] | [.., "connection", "show"] => Ok(String::new()),
+            _ => panic!("a missing selection must stop before a mutation"),
+        });
+        assert_eq!(enabled.unwrap_err(), REFRESH);
     }
 
     #[test]
@@ -880,8 +899,7 @@ mod tests {
                         "/known":{(KNOWN):{"Name":{"data":"Café: Wi-Fi"},"Type":{"data":"psk"}}},
                     });
                     if remembered.get() {
-                        objects["/old"] =
-                            json!({(KNOWN):{"Name":{"data":"Old"},"Type":{"data":"open"}}});
+                        objects["/old"] = json!({(KNOWN):{"Name":{"data":"Old"},"Type":{"data":"open"}}});
                     }
                     Ok(json!({"data":[objects]}).to_string())
                 }
@@ -916,7 +934,9 @@ mod tests {
         assert_eq!(rows[0]["connected"], true);
         assert_eq!(rows[0]["signal"], 65);
         assert_eq!(rows[0]["saved"], true);
+        assert_eq!(rows[0]["id"], "/dev:WPA:/known:Café: Wi-Fi");
         assert_eq!(rows[1]["in_range"], false);
+        assert_eq!(rows[1]["id"], "/dev:Open:/old:Old");
         assert!(execute(&json!({"action":"disconnect","id":rows[1]["id"]}), &command).is_err());
         assert!(execute(&json!({"action":"forget","id":"/dev"}), &command).is_err());
         let after = execute(&json!({"action":"disconnect","id":rows[0]["id"]}), &command).unwrap();
@@ -928,7 +948,7 @@ mod tests {
     }
 
     #[test]
-    fn nm_prefers_connected_access_point_and_activates_by_uuid() {
+    fn network_manager_prefers_connected_access_point_and_activates_by_uuid() {
         const ID: &str = "8dc20531-cf31-41fe-a0b2-471c04d89eec";
         let activated = Cell::new(false);
         let command = |program: &str, args: &[&str], input: Option<&[u8]>, _: Duration| {
@@ -949,9 +969,7 @@ mod tests {
                 ));
             }
             if args.contains(&"device") {
-                return Ok(format!(
-                    "eth0:ethernet:connected:\nwlan0:wifi:connected:{ID}\n"
-                ));
+                return Ok(format!("eth0:ethernet:connected:\nwlan0:wifi:connected:{ID}\n"));
             }
             if args.contains(&"general") {
                 return Ok("enabled:enabled\n".into());
@@ -969,9 +987,11 @@ mod tests {
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["name"], r"Ca:f\ee");
         assert_eq!(rows[0]["saved"], true);
+        assert_eq!(rows[0]["id"], format!(r"wlan0:WPA:{ID}:Ca:f\ee"));
         assert_eq!(rows[0]["signal"], 95);
         assert_eq!(rows[1]["secure"], false);
         assert_eq!(rows[1]["saved"], false);
+        assert_eq!(rows[1]["id"], r"wlan0:Open:00:11:22:33:44:57:Ca:f\ee");
         let result = execute(&json!({"action":"connect","id":rows[0]["id"]}), &command).unwrap();
         assert_eq!(result["networks"][0]["signal"], 40);
         assert_eq!(result["networks"][0]["connected"], true);
@@ -979,13 +999,21 @@ mod tests {
 
     #[test]
     fn new_password_only_travels_over_private_stdin_and_errors_are_redacted() {
-        let mut row = network("--help", WPA).unwrap();
-        row.target = Some("11:22:33:44:55:66".into());
+        let row = |security| Network {
+            description: NetworkDescription::new("--help", security).unwrap(),
+            identity: NetworkIdentity::Observed(AccessPoint {
+                target: "11:22:33:44:55:66".into(),
+                connected: false,
+                signal: 0,
+            }),
+        };
+        let personal = row(Security::Wpa);
         for invalid in ["short", "first\nsecond", "invalid\0input"] {
-            assert!(row.password(&json!({"password":invalid})).is_err());
+            assert!(personal.password(Some(invalid)).is_err());
         }
         let request = json!({"password":"example $' test"});
-        let result = nm_connect(
+        let supplied = request["password"].as_str();
+        let result = network_manager_connect(
             &|program, args, input, _| {
                 assert_eq!(program, NMCLI);
                 assert!(args.contains(&"--ask"));
@@ -995,16 +1023,14 @@ mod tests {
                 Err(request.to_string())
             },
             "wlan0",
-            row.target.as_ref().unwrap(),
+            &personal.identity.access_point().unwrap().target,
             None,
-            row.password(&request).unwrap(),
+            personal.password(supplied).unwrap(),
         );
         assert_eq!(result.unwrap_err(), JOIN_FAILED);
-        for unsupported in [ENTERPRISE, WEP] {
-            row.security = unsupported;
-            assert!(row.password(&request).is_err());
+        for unsupported in [Security::Enterprise, Security::Wep] {
+            assert!(row(unsupported).password(supplied).is_err());
         }
-        row.security = OWE;
-        assert_eq!(row.password(&request).unwrap(), None);
+        assert_eq!(row(Security::EnhancedOpen).password(supplied).unwrap(), None);
     }
 }

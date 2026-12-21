@@ -136,7 +136,7 @@ impl Observer {
         let socket = UnixDatagram::bind(dir.0.join("activity"))?;
         socket.set_nonblocking(true)?;
         let helper = dir.0.join("observe.py");
-        fs::write(&helper, include_bytes!("claude_hook.py"))?;
+        fs::write(&helper, include_bytes!("../scripts/claude/claude_hook.py"))?;
         let python = if cfg!(target_os = "macos")
             && Path::new("/Library/Developer/CommandLineTools/usr/bin/python3").is_file()
         {

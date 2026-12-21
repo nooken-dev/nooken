@@ -146,7 +146,13 @@ impl Tray {
         socket.set_write_timeout(timeout)?;
         let receiver = app_channel(|_, receiver| receiver.try_clone())?;
         let child = Command::new("/usr/bin/python3")
-            .args(["-I", "-B", "-c", include_str!("status_tray.py"), "--apps"])
+            .args([
+                "-I",
+                "-B",
+                "-c",
+                include_str!("../scripts/desktop/status_tray.py"),
+                "--apps",
+            ])
             .env_remove("DISPLAY")
             .env_remove("WAYLAND_DISPLAY")
             .env_remove("WAYLAND_SOCKET")
@@ -277,7 +283,7 @@ with start() as tray:
                 "-IB",
                 "-c",
                 CLIENT,
-                include_str!("status_tray.py"),
+                include_str!("../scripts/desktop/status_tray.py"),
             ])
             .status()
             .unwrap();

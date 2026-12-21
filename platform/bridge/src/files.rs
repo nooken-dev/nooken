@@ -1,6 +1,9 @@
 //! Island imports are private copies. A storage move edits the island index,
 //! never the source. Opening a project from a workbench is a separate, explicit
 //! way to edit real files in place. File writes check the previous content hash.
+mod document;
+mod kind;
+
 use crate::{
     jobs::{self, Context},
     save,
@@ -16,94 +19,23 @@ use std::{
 };
 use uuid::Uuid;
 
-fn msg(e: impl std::fmt::Display) -> String {
-    e.to_string()
-}
-const TEXT_LIMIT: u64 = 8 * 1024 * 1024;
-static WRITE: Mutex<()> = Mutex::new(());
+pub(crate) use document::{read_managed_document, replace_managed_document};
+pub use kind::text_file;
+pub(crate) use kind::{FileKind, classify};
 
-pub fn classify(name: &str) -> &'static str {
-    match name
-        .rsplit('.')
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp" | "tiff" | "tif" => "photo",
-        "mp4" | "m4v" | "mov" | "avi" | "webm" | "ogv" | "mkv" | "mpg" | "mpeg" | "wmv" | "flv"
-        | "3gp" | "m2ts" | "mxf" => "tape",
-        "mp3" | "flac" | "wav" | "ogg" | "oga" | "aiff" | "m4a" | "opus" | "aac" | "wma" => "disc",
-        "js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "json" | "html" | "htm" | "css" | "sass"
-        | "scss" | "svelte" | "vue" | "py" | "lua" | "gd" | "rs" | "cpp" | "hpp" | "h" | "c"
-        | "cs" | "kt" | "java" | "go" | "r" | "ps1" | "sh" | "gitignore" | "swift" | "sql"
-        | "php" | "rb" | "xml" | "svg" | "yaml" | "yml" | "toml" | "zig" | "dart" | "gdshader"
-        | "tscn" | "ini" | "dockerfile" => "code",
-        "pdf" | "ppt" | "pptx" | "epub" | "odp" => "pdf",
-        "xls" | "xlsx" | "xlsm" | "csv" | "tsv" | "ods" | "numbers" => "sheet",
-        "obj" | "stl" | "3mf" | "step" | "stp" | "glb" | "gltf" | "blend" | "fbx" | "gcode"
-        | "gco" => "model",
-        "eml" | "msg" | "mbox" => "mail",
-        "txt" | "md" | "rst" | "rtf" | "doc" | "docx" | "odt" | "tex" | "log" | "pages" | "org" => {
-            "paper"
-        }
-        _ => "archive",
-    }
-}
-pub fn text_file(name: &str) -> bool {
-    classify(name) == "code"
-        || matches!(
-            name.rsplit('.')
-                .next()
-                .unwrap_or("")
-                .to_ascii_lowercase()
-                .as_str(),
-            "txt"
-                | "md"
-                | "rst"
-                | "csv"
-                | "tsv"
-                | "tex"
-                | "log"
-                | "org"
-                | "readme"
-                | "lock"
-                | "license"
-                | "makefile"
-                | "bat"
-                | "cmd"
-                | "cfg"
-                | "glsl"
-                | "wgsl"
-                | "gitattributes"
-                | "editorconfig"
-                | "properties"
-                | "jsonl"
-                | "eml"
-                | "cxx"
-                | "cc"
-                | "hxx"
-        )
+/// Converts an I/O or serialization failure to the wire error message.
+fn msg(error: impl std::fmt::Display) -> String {
+    error.to_string()
 }
 pub(crate) fn safe_leaf(name: &str) -> bool {
-    let base = name
-        .split('.')
-        .next()
-        .unwrap_or("")
-        .trim_end_matches(' ')
-        .to_uppercase();
+    let base = name.split('.').next().unwrap_or("").trim_end_matches(' ').to_uppercase();
     !name.is_empty()
         && name.len() <= 236
         && !name.ends_with([' ', '.'])
         && !name.contains(['<', '>', ':', '"', '/', '\\', '|', '?', '*'])
         && !name.chars().any(char::is_control)
-        && !matches!(
-            base.as_str(),
-            "NUL" | "CON" | "PRN" | "AUX" | "CLOCK$" | "CONIN$" | "CONOUT$"
-        )
-        && !(base.chars().count() == 4
-            && (base.starts_with("COM") || base.starts_with("LPT"))
-            && base.ends_with(|c: char| c.is_numeric()))
+        && !matches!(base.as_str(), "NUL" | "CON" | "PRN" | "AUX" | "CLOCK$" | "CONIN$" | "CONOUT$")
+        && !(base.chars().count() == 4 && (base.starts_with("COM") || base.starts_with("LPT")) && base.ends_with(|c: char| c.is_numeric()))
 }
 
 fn open_file(root: &Path, args: &Value) -> Result<Value, String> {
@@ -111,19 +43,13 @@ fn open_file(root: &Path, args: &Value) -> Result<Value, String> {
     let path = file_path(root, asset)?;
     let vault = root.join("Objects").canonicalize().map_err(msg)?;
     let expected = vault.join(asset).join("content").join(leaf(&path)?);
-    if path.canonicalize().map_err(msg)? != expected
-        || !fs::symlink_metadata(&path).map_err(msg)?.is_file()
-    {
+    if path.canonicalize().map_err(msg)? != expected || !fs::symlink_metadata(&path).map_err(msg)?.is_file() {
         return Err("The island copy is unavailable.".into());
     }
 
     // Some desktop associations run the file itself. Launch document handlers
     // only for data files, including when the object was imported before this action existed.
-    let extension = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
+    let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("").to_ascii_lowercase();
     if matches!(
         extension.as_str(),
         "appimage"
@@ -177,9 +103,7 @@ fn open_file(root: &Path, args: &Value) -> Result<Value, String> {
                 | "wsh"
         ))
     {
-        return Err(
-            "Use Export a copy to open scripts, installers or shortcuts from your desktop.".into(),
-        );
+        return Err("Use Export a copy to open scripts, installers or shortcuts from your desktop.".into());
     }
 
     #[cfg(windows)]
@@ -204,10 +128,7 @@ fn open_file(root: &Path, args: &Value) -> Result<Value, String> {
             .status()
             .is_ok_and(|status| status.success());
         if !opened {
-            return Err(format!(
-                "Couldn’t open {}. Check the default app for this file type.",
-                leaf(&path)?
-            ));
+            return Err(format!("Couldn’t open {}. Check the default app for this file type.", leaf(&path)?));
         }
         Ok(json!({}))
     }
@@ -228,10 +149,7 @@ pub fn info(root: &Path, id: &str) -> Result<Value, String> {
     let dir = store(root, id)?;
     let txt = fs::read(dir.join("object.json")).map_err(|_| "The island copy is missing.")?;
     let mut meta: Value = serde_json::from_slice(&txt).map_err(msg)?;
-    let name = meta["filename"]
-        .as_str()
-        .filter(|s| safe_leaf(s))
-        .ok_or("Invalid file name.")?;
+    let name = meta["filename"].as_str().filter(|s| safe_leaf(s)).ok_or("Invalid file name.")?;
     let path = dir.join("content").join(name);
     if !path.is_file() {
         return Err("The island copy is unavailable.".into());
@@ -247,18 +165,11 @@ pub fn info(root: &Path, id: &str) -> Result<Value, String> {
     Ok(meta)
 }
 pub fn file_path(root: &Path, id: &str) -> Result<PathBuf, String> {
-    Ok(PathBuf::from(
-        info(root, id)?["path"].as_str().ok_or("Missing file.")?,
-    ))
+    Ok(PathBuf::from(info(root, id)?["path"].as_str().ok_or("Missing file.")?))
 }
 
 pub(crate) fn confined_copy(root: &Path, id: &str) -> Result<PathBuf, String> {
-    let expected = root
-        .canonicalize()
-        .map_err(msg)?
-        .join("Objects")
-        .join(id)
-        .join("content");
+    let expected = root.canonicalize().map_err(msg)?.join("Objects").join(id).join("content");
     let path = file_path(root, id)?.canonicalize().map_err(msg)?;
     if path.parent() != Some(expected.as_path()) {
         return Err("Use an imported file from this island.".into());
@@ -278,12 +189,7 @@ pub(crate) fn plugin_preview(root: &Path, args: &Value) -> Result<Value, String>
     bytes.truncate(LIMIT as usize);
     Ok(json!({"base64": STANDARD.encode(bytes), "size": size, "truncated": truncated}))
 }
-pub(crate) fn copy(
-    ctx: &Context,
-    mut input: impl Read,
-    mut out: impl Write,
-    total: u64,
-) -> Result<u64, String> {
+pub(crate) fn copy(ctx: &Context, mut input: impl Read, mut out: impl Write, total: u64) -> Result<u64, String> {
     let mut buf = vec![0u8; 512 * 1024];
     let mut n = 0u64;
     let mut last = std::time::Instant::now();
@@ -310,10 +216,7 @@ pub(crate) fn copy(
 
 fn previews(file: &Path, dir: &Path) -> Result<(), String> {
     use image::{ImageDecoder, ImageFormat};
-    let mut reader = image::ImageReader::open(file)
-        .map_err(msg)?
-        .with_guessed_format()
-        .map_err(msg)?;
+    let mut reader = image::ImageReader::open(file).map_err(msg)?.with_guessed_format().map_err(msg)?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(20000);
     limits.max_image_height = Some(20000);
@@ -328,9 +231,7 @@ fn previews(file: &Path, dir: &Path) -> Result<(), String> {
     if bitmap.width() > 3072 || bitmap.height() > 3072 {
         bitmap = bitmap.thumbnail(3072, 3072)
     }
-    bitmap
-        .save_with_format(dir.join("preview.png"), ImageFormat::Png)
-        .map_err(msg)?;
+    bitmap.save_with_format(dir.join("preview.png"), ImageFormat::Png).map_err(msg)?;
     bitmap
         .thumbnail(320, 320)
         .save_with_format(dir.join("thumb.png"), ImageFormat::Png)
@@ -342,7 +243,9 @@ fn previews(file: &Path, dir: &Path) -> Result<(), String> {
 /// or the index can see a ZIP entry until all entries are decoded and checked.
 /// Keep rollback ownership through publication, including metadata reads.
 struct Incoming {
+    /// Identifier reserved for this import.
     id: String,
+    /// Staged or tentatively published directory owned by this import until commit.
     pending: Option<PathBuf>,
 }
 
@@ -356,39 +259,37 @@ impl Drop for Incoming {
 }
 
 impl Incoming {
-    fn prepare(
-        ctx: &Context,
-        root: &Path,
-        name: &str,
-        source: impl Read,
-        len: u64,
-    ) -> Result<Self, String> {
+    /// Stages one managed file and its metadata, allowing image inputs without valid previews to remain generic files.
+    ///
+    /// # Errors
+    /// Returns an error for an invalid name, cancellation, incomplete input, or storage failure.
+    fn prepare(context: &Context, root: &Path, name: &str, source: impl Read, bytes: u64) -> Result<Self, String> {
         if !safe_leaf(name) {
             return Err("Choose a valid file name.".into());
         }
         let id = Uuid::new_v4().simple().to_string();
-        let tmp = store(root, &id)?.with_extension("part");
+        let staging = store(root, &id)?.with_extension("part");
         fs::create_dir_all(root.join("Objects")).map_err(msg)?;
-        fs::create_dir(&tmp).map_err(msg)?;
+        fs::create_dir(&staging).map_err(msg)?;
         let incoming = Self {
             id,
-            pending: Some(tmp.clone()),
+            pending: Some(staging.clone()),
         };
-        fs::create_dir(tmp.join("content")).map_err(msg)?;
-        let dst = tmp.join("content").join(name);
-        let mut file = File::create_new(&dst).map_err(msg)?;
-        copy(ctx, source, &mut file, len)?;
+        fs::create_dir(staging.join("content")).map_err(msg)?;
+        let destination = staging.join("content").join(name);
+        let mut file = File::create_new(&destination).map_err(msg)?;
+        copy(context, source, &mut file, bytes)?;
         file.sync_all().map_err(msg)?;
         drop(file);
         let mut kind = classify(name);
-        if kind == "photo" {
-            ctx.progress(json!({"state":"Developing photo"}));
-            if previews(&dst, &tmp).is_err() {
-                kind = "archive";
+        if kind == FileKind::Photo {
+            context.progress(json!({"state":"Developing photo"}));
+            if previews(&destination, &staging).is_err() {
+                kind = FileKind::Archive;
             }
         }
-        let meta = json!({"asset":incoming.id,"kind":kind,"name":name,"filename":name,"bytes":len,"text":text_file(name)});
-        save::atomic(&tmp.join("object.json"), meta.to_string().as_bytes())?;
+        let metadata = json!({"asset":incoming.id,"kind":kind,"name":name,"filename":name,"bytes":bytes,"text":text_file(name)});
+        save::atomic(&staging.join("object.json"), metadata.to_string().as_bytes())?;
         Ok(incoming)
     }
 }
@@ -419,13 +320,7 @@ fn publish(ctx: &Context, root: &Path, batch: Vec<Incoming>) -> Result<Vec<Value
     Ok(results)
 }
 
-pub(crate) fn bring(
-    ctx: &Context,
-    root: &Path,
-    name: &str,
-    source: impl Read,
-    len: u64,
-) -> Result<Value, String> {
+pub(crate) fn bring(ctx: &Context, root: &Path, name: &str, source: impl Read, len: u64) -> Result<Value, String> {
     let staged = Incoming::prepare(ctx, root, name, source, len)?;
     publish(ctx, root, vec![staged])?
         .pop()
@@ -477,10 +372,7 @@ fn file_set(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
             return Err("Transfer cancelled.".into());
         }
         let src = Path::new(path.as_str().ok_or("Invalid file selection.")?);
-        let name = src
-            .file_name()
-            .and_then(|f| f.to_str())
-            .unwrap_or("Unnamed file");
+        let name = src.file_name().and_then(|f| f.to_str()).unwrap_or("Unnamed file");
         ctx.progress(json!({"copy_index":index+1,"count":paths.len(),"name":name}));
         match prepare_file(ctx, root, src) {
             Ok(item) => batch.push(item),
@@ -497,9 +389,7 @@ pub(crate) fn relative_path(path: &str) -> bool {
         || path.len() > 4096
         || path.contains([':', '<', '>', '"', '|', '?', '*'])
         || path.chars().any(char::is_control)
-        || !Path::new(path)
-            .components()
-            .all(|p| matches!(p, Component::Normal(_)))
+        || !Path::new(path).components().all(|p| matches!(p, Component::Normal(_)))
     {
         return false;
     }
@@ -509,10 +399,7 @@ pub(crate) fn relative_path(path: &str) -> bool {
             && part.len() <= 236
             && !part.ends_with(['.', ' '])
             && !part.eq_ignore_ascii_case(".git")
-            && !matches!(
-                name.as_str(),
-                "AUX" | "CON" | "PRN" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
-            )
+            && !matches!(name.as_str(), "AUX" | "CON" | "PRN" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$")
             && !(name.chars().count() == 4
                 && (name.starts_with("COM") || name.starts_with("LPT"))
                 && name.ends_with(|c: char| c.is_numeric()))
@@ -521,24 +408,20 @@ pub(crate) fn relative_path(path: &str) -> bool {
 
 #[cfg(unix)]
 pub(crate) fn relative_path(path: &str) -> bool {
-    !path.is_empty()
-        && path.len() <= 4096
-        && path
-            .split('/')
-            .all(|name| safe_leaf(name) && !name.eq_ignore_ascii_case(".git"))
+    !path.is_empty() && path.len() <= 4096 && path.split('/').all(|name| safe_leaf(name) && !name.eq_ignore_ascii_case(".git"))
 }
 
 // Compare canonical paths so junctions and links cannot redirect a document save.
 pub(crate) fn project_path(root: &Path, args: &Value, new: bool) -> Result<PathBuf, String> {
     let folder = jobs::folder(root, args)?.canonicalize().map_err(msg)?;
-    let rel = Path::new(
-        args["relative"]
-            .as_str()
-            .ok_or("Choose a file in this project.")?,
-    );
-    if rel.as_os_str().is_empty()||rel.components().any(|c|{
-        !matches!(c,Component::Normal(v) if v.to_str().is_some_and(safe_leaf)&&!v.eq_ignore_ascii_case(".git"))
-    }){return Err("Use a path inside the project folder.".into())}
+    let rel = Path::new(args["relative"].as_str().ok_or("Choose a file in this project.")?);
+    if rel.as_os_str().is_empty()
+        || rel
+            .components()
+            .any(|c| !matches!(c,Component::Normal(v) if v.to_str().is_some_and(safe_leaf)&&!v.eq_ignore_ascii_case(".git")))
+    {
+        return Err("Use a path inside the project folder.".into());
+    }
     let path = folder.join(rel);
     if new {
         let mut next = folder.clone();
@@ -549,19 +432,12 @@ pub(crate) fn project_path(root: &Path, args: &Value, new: bool) -> Result<PathB
             if !next.try_exists().map_err(msg)? {
                 fs::create_dir(&next).map_err(msg)?;
             }
-            if next.is_symlink()
-                || !next.is_dir()
-                || !next.canonicalize().map_err(msg)?.starts_with(&folder)
-            {
+            if next.is_symlink() || !next.is_dir() || !next.canonicalize().map_err(msg)?.starts_with(&folder) {
                 return Err("Choose a folder within the project.".into());
             }
         }
     }
-    let parent = path
-        .parent()
-        .ok_or("Missing project folder.")?
-        .canonicalize()
-        .map_err(msg)?;
+    let parent = path.parent().ok_or("Missing project folder.")?.canonicalize().map_err(msg)?;
     let name = leaf(&path)?;
     if !parent.starts_with(&folder) || path.is_symlink() {
         return Err("Stay inside this project. Shortcuts and links are excluded.".into());
@@ -621,125 +497,97 @@ fn index(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
     names.sort_unstable();
     Ok(json!({"names":names,"project":dir,"limited":names.len()>=30000}))
 }
-fn document(root: &Path, args: &Value, write: bool) -> Result<Value, String> {
-    let new = write && args["create"] == true;
-    let managed = args["asset"].as_str().filter(|s| !s.is_empty());
-    let file = if let Some(id) = managed {
-        file_path(root, id)?
-    } else {
-        project_path(root, args, new)?
-    };
-    if !text_file(leaf(&file)?) {
-        return Err("Choose a text or source file.".into());
-    }
-    let _guard = WRITE.lock().map_err(msg)?;
-    let old = if new {
-        vec![]
-    } else {
-        if fs::metadata(&file).map_err(msg)?.len() > TEXT_LIMIT {
-            return Err("Use your desktop editor for documents larger than 8 MiB.".into());
-        }
-        fs::read(&file).map_err(msg)?
-    };
-    let previous = blake3::hash(&old).to_hex().to_string();
-    if !write {
-        let s = String::from_utf8(old).map_err(|_| "This editor opens UTF-8 text.")?;
-        if s.contains('\0') {
-            return Err("This file appears to contain binary data.".into());
-        }
-        return Ok(json!({"name":leaf(&file)?,"text":s,"hash":previous,"bytes":s.len()}));
-    }
-    let data = args["text"]
-        .as_str()
-        .ok_or("Empty document request.")?
-        .as_bytes();
-    if data.len() as u64 > TEXT_LIMIT {
-        return Err("Use your desktop editor for documents larger than 8 MiB.".into());
-    }
-    if new {
-        save::document(&file, data, None)?;
-    } else {
-        if args["hash"] != previous {
-            return Err(save::CHANGED.into());
-        }
-        if fs::metadata(&file).map_err(msg)?.permissions().readonly() {
-            return Err("This file is read only.".into());
-        }
-        save::document(&file, data, Some(&old))?;
-    }
-    Ok(
-        json!({"hash":blake3::hash(data).to_hex().to_string(),"bytes":data.len(),"name":leaf(&file)?}),
-    )
+/// The contents selected for an export.
+#[derive(Clone, Copy)]
+enum ExportContents<'request> {
+    /// One managed island file. The wire request can omit its identifier.
+    Asset(Option<&'request str>),
+    /// A drive containing managed files or bookmarks.
+    Archive(&'request [Value]),
 }
 
-fn export(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
-    let dst = Path::new(args["path"].as_str().ok_or("Choose an export location.")?);
-    if !dst.is_absolute()
-        || dst.is_dir()
-        || dst.starts_with(root.join("Objects"))
-        || !safe_leaf(leaf(dst)?)
+/// Exports one managed asset to a filename selected by the Windows project drawer.
+///
+/// # Errors
+/// Returns an error for invalid destinations, cancellation, conflicts, or storage failures.
+#[cfg(windows)]
+pub(crate) fn export_asset(context: &Context, root: &Path, destination: &Path, asset: &str) -> Result<(), String> {
+    export(context, root, destination, ExportContents::Asset(Some(asset)))
+}
+
+/// Copies the selected contents and publishes the destination without replacing another file.
+///
+/// # Errors
+/// Returns an error for an invalid destination, invalid contents, cancellation, or storage failure.
+fn export(context: &Context, root: &Path, destination: &Path, contents: ExportContents<'_>) -> Result<(), String> {
+    if !destination.is_absolute() || destination.is_dir() || destination.starts_with(root.join("Objects")) || !safe_leaf(leaf(destination)?)
     {
         return Err("Choose a location outside the island vault.".into());
     }
-    if dst.try_exists().map_err(msg)? {
+    if destination.try_exists().map_err(msg)? {
         return Err("This name is taken. Choose a new file name.".into());
     }
-    let temp = dst.with_extension(format!("{}.part", Uuid::new_v4()));
-    let mut file = File::create_new(&temp).map_err(msg)?;
+    let staging = destination.with_extension(format!("{}.part", Uuid::new_v4()));
+    let mut file = File::create_new(&staging).map_err(msg)?;
     let result = (|| {
-        if let Some(items) = args["items"].as_array() {
-            if items.is_empty() {
-                return Err("Add some files to the drive first.".into());
+        match contents {
+            ExportContents::Archive(items) => export_archive(context, root, &mut file, items)?,
+            ExportContents::Asset(asset) => {
+                let source_path = file_path(root, asset.ok_or("Choose an item to export.")?)?;
+                let source = File::open(&source_path).map_err(msg)?;
+                let bytes = source.metadata().map_err(msg)?.len();
+                copy(context, source, &mut file, bytes)?;
             }
-            let mut zip = zip::ZipWriter::new(&mut file);
-            let options = zip::write::SimpleFileOptions::default()
-                .large_file(true)
-                .compression_method(zip::CompressionMethod::Stored);
-            let mut names = HashSet::new();
-            for item in items {
-                if let Some(url) = item["url"].as_str().filter(|s| crate::web::is_http(s)) {
-                    let name = unique_name(&mut names, "Bookmark.txt");
-                    zip.start_file(name, options).map_err(msg)?;
-                    zip.write_all(url.as_bytes()).map_err(msg)?;
-                } else {
-                    let id = item["asset"]
-                        .as_str()
-                        .ok_or("An item on this drive is missing.")?;
-                    let path = file_path(root, id)?;
-                    let name = unique_name(&mut names, leaf(&path)?);
-                    zip.start_file(name, options).map_err(msg)?;
-                    let f = File::open(&path).map_err(msg)?;
-                    let len = f.metadata().map_err(msg)?.len();
-                    copy(ctx, f, &mut zip, len)?;
-                }
-            }
-            zip.finish().map_err(msg)?;
-        } else {
-            let src = file_path(
-                root,
-                args["asset"].as_str().ok_or("Choose an item to export.")?,
-            )?;
-            let f = File::open(&src).map_err(msg)?;
-            let len = f.metadata().map_err(msg)?.len();
-            copy(ctx, f, &mut file, len)?;
         }
         file.sync_all().map_err(msg)?;
         drop(file);
         // Commit without replacing a destination that appeared during the transfer.
-        save::publish_new(&temp, dst)?;
-        Ok(json!({"path":dst}))
+        save::publish_new(&staging, destination)
     })();
     if result.is_err() {
-        let _ = fs::remove_file(&temp);
+        let _ = fs::remove_file(&staging);
     }
     result
 }
+
+/// Writes a ZIP export with unique member names and finishes it before the caller publishes it.
+///
+/// # Errors
+/// Returns an error for empty drives, missing or unreadable assets, cancellation, or ZIP write failures.
+fn export_archive(context: &Context, root: &Path, file: &mut File, items: &[Value]) -> Result<(), String> {
+    if items.is_empty() {
+        return Err("Add some files to the drive first.".into());
+    }
+    let mut archive = zip::ZipWriter::new(file);
+    let options = zip::write::SimpleFileOptions::default()
+        .large_file(true)
+        .compression_method(zip::CompressionMethod::Stored);
+    let mut names = HashSet::new();
+    for item in items {
+        if let Some(url) = item["url"].as_str().filter(|url| crate::web::is_http(url)) {
+            let name = unique_name(&mut names, "Bookmark.txt");
+            archive.start_file(name, options).map_err(msg)?;
+            archive.write_all(url.as_bytes()).map_err(msg)?;
+        } else {
+            let asset = item["asset"].as_str().ok_or("An item on this drive is missing.")?;
+            let path = file_path(root, asset)?;
+            let name = unique_name(&mut names, leaf(&path)?);
+            archive.start_file(name, options).map_err(msg)?;
+            let source = File::open(&path).map_err(msg)?;
+            let bytes = source.metadata().map_err(msg)?.len();
+            copy(context, source, &mut archive, bytes)?;
+        }
+    }
+    archive.finish().map_err(msg)?;
+    Ok(())
+}
+/// Reserves a ZIP member name, adding a sequence number for case-insensitive collisions.
 fn unique_name(names: &mut HashSet<String>, name: &str) -> String {
     let mut candidate = name.to_owned();
-    let mut i = 1;
+    let mut sequence = 1;
     while !names.insert(candidate.to_lowercase()) {
-        i += 1;
-        candidate = format!("{i} - {name}");
+        sequence += 1;
+        candidate = format!("{sequence} - {name}");
     }
     candidate
 }
@@ -759,17 +607,14 @@ fn unpack(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
             return Err("Transfer cancelled.".into());
         }
         let entry = zip.by_index(i).map_err(msg)?;
-        let path = entry
-            .enclosed_name()
-            .ok_or("This archive contains unsafe paths.")?;
+        let path = entry.enclosed_name().ok_or("This archive contains unsafe paths.")?;
         if entry.is_symlink() {
             return Err("This archive contains unsafe paths.".into());
         }
         if entry.is_dir() {
             continue;
         }
-        let name = leaf(&path)
-            .map_err(|_| format!("ZIP entry {} needs a valid Windows file name.", i + 1))?;
+        let name = leaf(&path).map_err(|_| format!("ZIP entry {} needs a valid Windows file name.", i + 1))?;
         total = total.saturating_add(entry.size());
         if total > 16 * 1024 * 1024 * 1024 {
             return Err("Please import files individually for archives over 16 GiB.".into());
@@ -782,13 +627,7 @@ fn unpack(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
     let mut batch = Vec::with_capacity(entries.len());
     for (i, name, len) in entries {
         let entry = zip.by_index(i).map_err(msg)?;
-        batch.push(Incoming::prepare(
-            ctx,
-            root,
-            &name,
-            entry.take(len.saturating_add(1)),
-            len,
-        )?);
+        batch.push(Incoming::prepare(ctx, root, &name, entry.take(len.saturating_add(1)), len)?);
     }
     let objects = publish(ctx, root, batch)?;
     Ok(json!({"items":objects}))
@@ -796,12 +635,7 @@ fn unpack(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
 fn recover(root: &Path, args: &Value) -> Result<Value, String> {
     let _guard = PUBLISH.lock().map_err(msg)?;
     let mut objects = vec![];
-    let known: HashSet<&str> = args["known"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect();
+    let known: HashSet<&str> = args["known"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     if let Ok(dir) = fs::read_dir(root.join("Objects")) {
         for item in dir.flatten() {
             if let Some(id) = item.file_name().to_str()
@@ -814,20 +648,80 @@ fn recover(root: &Path, args: &Value) -> Result<Value, String> {
     }
     Ok(json!({"items":objects}))
 }
-pub fn execute(ctx: &Context, root: &Path, name: &str, args: &Value) -> Result<Value, String> {
-    match name {
-        "import" => import(ctx, root, args),
-        "file_set" => file_set(ctx, root, args),
-        "print" => crate::plotter::print(ctx, root, args),
-        "export" => export(ctx, root, args),
-        "unpack" => unpack(ctx, root, args),
-        "recover" => recover(root, args),
-        "index" => index(ctx, root, args),
-        "open_file" => open_file(root, args),
-        "read" => document(root, args, false),
-        "write" => document(root, args, true),
-        "info" => info(root, args["asset"].as_str().ok_or("Choose an item.")?),
-        _ => Err("Unrecognized operation.".into()),
+/// File operations accepted at the bridge boundary.
+enum FileOperation {
+    /// Import one file or text document.
+    Import,
+    /// Import a selection of independent files.
+    ImportSelection,
+    /// Bring a printed image onto the island.
+    Print,
+    /// Export an asset or drive.
+    Export,
+    /// Import a ZIP atomically.
+    Unpack,
+    /// Find surviving assets missing from the island index.
+    Recover,
+    /// List text and source paths within a project.
+    Index,
+    /// Open a file with the platform's registered application.
+    OpenFile,
+    /// Read a supported text file.
+    Read,
+    /// Create or replace a supported text file.
+    Write,
+    /// Read an island asset's metadata.
+    Info,
+}
+
+impl FileOperation {
+    /// Decodes an existing file operation name at the native job boundary.
+    ///
+    /// # Errors
+    /// Returns the wire error for unsupported operation names.
+    fn parse(name: &str) -> Result<Self, &'static str> {
+        match name {
+            "import" => Ok(Self::Import),
+            "file_set" => Ok(Self::ImportSelection),
+            "print" => Ok(Self::Print),
+            "export" => Ok(Self::Export),
+            "unpack" => Ok(Self::Unpack),
+            "recover" => Ok(Self::Recover),
+            "index" => Ok(Self::Index),
+            "open_file" => Ok(Self::OpenFile),
+            "read" => Ok(Self::Read),
+            "write" => Ok(Self::Write),
+            "info" => Ok(Self::Info),
+            _ => Err("Unrecognized operation."),
+        }
+    }
+}
+
+/// Decodes and runs one file operation requested by a native job or the Unreal bridge.
+///
+/// # Errors
+/// Rejects unknown names and propagates the selected operation's validation, cancellation, or I/O failure.
+pub fn execute(context: &Context, root: &Path, name: &str, arguments: &Value) -> Result<Value, String> {
+    match FileOperation::parse(name)? {
+        FileOperation::Import => import(context, root, arguments),
+        FileOperation::ImportSelection => file_set(context, root, arguments),
+        FileOperation::Print => crate::plotter::print(context, root, arguments),
+        FileOperation::Export => {
+            let destination = Path::new(arguments["path"].as_str().ok_or("Choose an export location.")?);
+            let contents = match arguments["items"].as_array() {
+                Some(items) => ExportContents::Archive(items),
+                None => ExportContents::Asset(arguments["asset"].as_str()),
+            };
+            export(context, root, destination, contents)?;
+            Ok(json!({"path":destination}))
+        }
+        FileOperation::Unpack => unpack(context, root, arguments),
+        FileOperation::Recover => recover(root, arguments),
+        FileOperation::Index => index(context, root, arguments),
+        FileOperation::OpenFile => open_file(root, arguments),
+        FileOperation::Read => document::read_from_wire(root, arguments),
+        FileOperation::Write => document::write_from_wire(root, arguments),
+        FileOperation::Info => info(root, arguments["asset"].as_str().ok_or("Choose an item.")?),
     }
 }
 
@@ -846,12 +740,7 @@ mod tests {
         let preview = plugin_preview(dir.path(), &args).unwrap();
         assert_eq!(preview["size"], 9000);
         assert_eq!(preview["truncated"], true);
-        assert_eq!(
-            STANDARD
-                .decode(preview["base64"].as_str().unwrap())
-                .unwrap(),
-            contents[..8192]
-        );
+        assert_eq!(STANDARD.decode(preview["base64"].as_str().unwrap()).unwrap(), contents[..8192]);
         assert!(plugin_preview(dir.path(), &json!({"asset": source})).is_err());
 
         #[cfg(unix)]
@@ -865,26 +754,18 @@ mod tests {
 
     #[test]
     fn broken_or_unsupported_zip_never_leaves_lost_items_in_recovery() {
-        for (second, corrupt) in [
-            ("CON.txt", false),
-            ("folder/NUL .csv", false),
-            ("b.txt", true),
-        ] {
+        for (second, corrupt) in [("CON.txt", false), ("folder/NUL .csv", false), ("b.txt", true)] {
             let d = tempfile::tempdir().unwrap();
             let ctx = Context::isolated();
             let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-            let opt = zip::write::SimpleFileOptions::default()
-                .compression_method(zip::CompressionMethod::Stored);
+            let opt = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
             zip.start_file("first.txt", opt).unwrap();
             zip.write_all(b"valid first file").unwrap();
             zip.start_file(second, opt).unwrap();
             zip.write_all(b"trailing-file").unwrap();
             let mut bytes = zip.finish().unwrap().into_inner();
             if corrupt {
-                let at = bytes
-                    .windows(13)
-                    .position(|v| v == b"trailing-file")
-                    .unwrap();
+                let at = bytes.windows(13).position(|v| v == b"trailing-file").unwrap();
                 bytes[at] ^= 1;
             }
             let src = d.path().join("sample.zip");
@@ -917,10 +798,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&occupied).unwrap(), "do not touch");
         assert_eq!(recover(root, &known).unwrap()["items"], json!([]));
         assert_eq!(fs::read_dir(root.join("Objects")).unwrap().count(), 2);
-        assert_eq!(
-            fs::read_to_string(old["path"].as_str().unwrap()).unwrap(),
-            "retained"
-        );
+        assert_eq!(fs::read_to_string(old["path"].as_str().unwrap()).unwrap(), "retained");
     }
 
     #[test]
@@ -938,11 +816,8 @@ mod tests {
         assert_eq!(result["skipped"].as_array().unwrap().len(), 1);
         assert_eq!(result["skipped"][0]["name"], "offline.txt");
         assert_eq!(result["items"].as_array().unwrap().len(), 2);
-        for (n, expected) in ["water", "coffee"].into_iter().enumerate() {
-            assert_eq!(
-                document(root, &result["items"][n], false).unwrap()["text"],
-                expected
-            );
+        for (index, expected) in ["water", "coffee"].into_iter().enumerate() {
+            assert_eq!(execute(&ctx, root, "read", &result["items"][index]).unwrap()["text"], expected);
         }
         assert_eq!(fs::read_to_string(a).unwrap(), "coffee");
         assert_eq!(fs::read_to_string(b).unwrap(), "water");
@@ -958,31 +833,22 @@ mod tests {
         fs::write(&source, "my original").unwrap();
         let a = import(&ctx, d.path(), &json!({"path":source})).unwrap();
         assert_eq!(a["kind"], "paper");
-        let mut patch = document(d.path(), &a, false).unwrap();
+        let mut patch = execute(&ctx, d.path(), "read", &a).unwrap();
         patch["asset"] = a["asset"].clone();
         patch["text"] = json!("island edit");
-        document(d.path(), &patch, true).unwrap();
+        execute(&ctx, d.path(), "write", &patch).unwrap();
         let b = import(&ctx, d.path(), &json!({"path":source})).unwrap();
         assert_ne!(a["asset"], b["asset"]);
         let archive = d.path().join("USB.zip");
         let export_args = json!({"path":archive,"items":[a,b,{"url":"https://example.org"}]});
-        export(&ctx, d.path(), &export_args).unwrap();
-        assert!(export(&ctx, d.path(), &export_args).is_err());
+        assert_eq!(execute(&ctx, d.path(), "export", &export_args).unwrap()["path"], json!(archive));
+        assert!(execute(&ctx, d.path(), "export", &export_args).is_err());
         let unpacked = unpack(&ctx, d.path(), &export_args).unwrap();
         let items = unpacked["items"].as_array().unwrap();
         assert_eq!(items.len(), 3);
-        assert_eq!(
-            document(d.path(), &items[0], false).unwrap()["text"],
-            "island edit"
-        );
-        assert_eq!(
-            document(d.path(), &items[1], false).unwrap()["text"],
-            "my original"
-        );
-        assert_eq!(
-            document(d.path(), &items[2], false).unwrap()["text"],
-            "https://example.org"
-        );
+        assert_eq!(execute(&ctx, d.path(), "read", &items[0]).unwrap()["text"], "island edit");
+        assert_eq!(execute(&ctx, d.path(), "read", &items[1]).unwrap()["text"], "my original");
+        assert_eq!(execute(&ctx, d.path(), "read", &items[2]).unwrap()["text"], "https://example.org");
         assert_eq!(fs::read_to_string(source).unwrap(), "my original");
         assert_eq!(
             recover(d.path(), &json!({"known":[a["asset"],b["asset"]]})).unwrap()["items"]
@@ -993,7 +859,7 @@ mod tests {
         );
     }
     #[test]
-    fn photos_are_real_and_distinct_from_tapes() {
+    fn a_valid_photo_gets_a_preview_with_its_metadata() {
         let d = tempfile::tempdir().unwrap();
         let name = d.path().join("yellow.png");
         image::RgbImage::from_pixel(500, 150, image::Rgb([255, 228, 22]))
@@ -1004,26 +870,76 @@ mod tests {
         let img = image::open(a["thumb"].as_str().unwrap()).unwrap().to_rgb8();
         assert_eq!(img.width(), 320);
         assert_eq!(img.get_pixel(100, 50).0, [255, 228, 22]);
-        for (n, k) in [
-            ("a.flac", "disc"),
-            ("A.MOV", "tape"),
-            ("a.zip", "archive"),
-            ("b.TSX", "code"),
-            ("c.pdf", "pdf"),
-            ("d.Csv", "sheet"),
-            ("part.3MF", "model"),
-            ("mail.eml", "mail"),
-            ("readme.md", "paper"),
+    }
+
+    #[test]
+    fn file_kinds_keep_their_metadata_spellings() {
+        for (name, kind, wire_name) in [
+            ("Snapshot.PNG", FileKind::Photo, "photo"),
+            ("a.flac", FileKind::Disc, "disc"),
+            ("A.MOV", FileKind::Tape, "tape"),
+            ("a.zip", FileKind::Archive, "archive"),
+            ("b.TSX", FileKind::Code, "code"),
+            ("c.pdf", FileKind::Pdf, "pdf"),
+            ("d.Csv", FileKind::Sheet, "sheet"),
+            ("part.3MF", FileKind::Model, "model"),
+            ("mail.eml", FileKind::Mail, "mail"),
+            ("readme.md", FileKind::Paper, "paper"),
+            ("Dockerfile", FileKind::Code, "code"),
         ] {
-            assert_eq!(classify(n), k)
+            assert_eq!(classify(name), kind);
+            assert_eq!(json!(kind), wire_name);
         }
     }
+
+    #[test]
+    fn invalid_images_are_imported_as_generic_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let contents = b"unrecognized picture data";
+        let metadata = bring(
+            &Context::isolated(),
+            directory.path(),
+            "Broken.png",
+            contents.as_slice(),
+            contents.len() as u64,
+        )
+        .unwrap();
+        assert_eq!(metadata["kind"], "archive");
+        assert!(metadata.get("preview").is_none());
+    }
+
+    #[test]
+    fn asset_info_preserves_kind_and_custom_fields_from_saved_metadata() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let context = Context::isolated();
+        let asset = bring(&context, root, "Letter.txt", &b"hello"[..], 5).unwrap();
+        let metadata_path = store(root, asset["asset"].as_str().unwrap()).unwrap().join("object.json");
+        let mut metadata: Value = serde_json::from_slice(&fs::read(&metadata_path).unwrap()).unwrap();
+        metadata["kind"] = json!("legacy_letter");
+        metadata["custom"] = json!({"pinned":true});
+        fs::write(metadata_path, metadata.to_string()).unwrap();
+
+        let reloaded = execute(&context, root, "info", &asset).unwrap();
+        assert_eq!(reloaded["kind"], "legacy_letter");
+        assert_eq!(reloaded["custom"], json!({"pinned":true}));
+    }
+
+    #[test]
+    fn unknown_file_operations_keep_the_existing_error() {
+        let directory = tempfile::tempdir().unwrap();
+        assert_eq!(
+            execute(&Context::isolated(), directory.path(), "move", &Value::Null).unwrap_err(),
+            "Unrecognized operation."
+        );
+    }
+
     #[test]
     fn saved_files_can_return_to_the_island() {
         let d = tempfile::tempdir().unwrap();
         let ctx = Context::isolated();
         let mut args = json!({"project":d.path(),"relative":"src/harbour/index.ts","hash":"","create":true,"text":"const x=2;"});
-        document(d.path(), &args, true).unwrap();
+        execute(&ctx, d.path(), "write", &args).unwrap();
         assert_eq!(
             std::fs::read_to_string(d.path().join("src/harbour/index.ts")).unwrap(),
             "const x=2;"
@@ -1034,31 +950,23 @@ mod tests {
         collect["relative"] = json!("../outside.ts");
         assert!(import(&ctx, d.path(), &collect).is_err());
         args["relative"] = json!("src/../escape.ts");
-        assert!(document(d.path(), &args, true).is_err());
+        assert!(execute(&ctx, d.path(), "write", &args).is_err());
     }
     #[test]
     fn save_detects_external_changes_and_rejects_escapes() {
         let d = tempfile::tempdir().unwrap();
+        let context = Context::isolated();
         let src = d.path().join("sheet.ts");
         fs::write(&src, b"let v=0;").unwrap();
         let mut req = json!({"project":d.path(),"relative":"sheet.ts"});
-        req["hash"] = document(d.path(), &req, false).unwrap()["hash"].clone();
+        req["hash"] = execute(&context, d.path(), "read", &req).unwrap()["hash"].clone();
         req["text"] = json!("let v=1;");
-        assert!(document(d.path(), &req, true).is_ok());
+        assert!(execute(&context, d.path(), "write", &req).is_ok());
         fs::write(&src, b"other edit").unwrap();
-        assert!(document(d.path(), &req, true).is_err());
+        assert!(execute(&context, d.path(), "write", &req).is_err());
         assert_eq!(fs::read_to_string(&src).unwrap(), "other edit");
-        assert_eq!(
-            index(&Context::isolated(), d.path(), &req).unwrap()["names"],
-            json!(["sheet.ts"])
-        );
-        for bad in [
-            "../bad.md",
-            "C:/bad.md",
-            "foo/nul.rs",
-            "bad.ts:sub.rs",
-            ".git/hooks/hook.js",
-        ] {
+        assert_eq!(index(&Context::isolated(), d.path(), &req).unwrap()["names"], json!(["sheet.ts"]));
+        for bad in ["../bad.md", "C:/bad.md", "foo/nul.rs", "bad.ts:sub.rs", ".git/hooks/hook.js"] {
             req["relative"] = json!(bad);
             assert!(project_path(d.path(), &req, true).is_err(), "{bad}")
         }

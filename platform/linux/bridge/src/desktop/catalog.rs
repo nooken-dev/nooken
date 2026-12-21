@@ -76,7 +76,7 @@ fn scanner() -> Command {
     // Isolate GTK from Godot, the host display and Python user startup files.
     let mut command = Command::new("/usr/bin/python3");
     command
-        .args(["-I", "-B", "-c", include_str!("catalog.py")])
+        .args(["-I", "-B", "-c", include_str!("../../scripts/desktop/catalog.py")])
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
         .env_remove("WAYLAND_SOCKET")

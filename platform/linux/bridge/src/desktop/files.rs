@@ -1,6 +1,6 @@
 //! Files launchers and file chooser requests for Puffin Bay and hosted apps.
 //! Bounded, nonblocking pipes keep desktop dialogs off the rendering thread.
-use super::{Api, Client, Desktop, Launch, display_environment};
+use super::{Api, Client, Desktop, GONE, Launch, display_environment};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde_json::{Value, json};
 use std::{
@@ -119,13 +119,13 @@ pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
         "-B",
         "-c",
         concat!(
-            include_str!("appearance.py"),
+            include_str!("../../scripts/desktop/portal/appearance.py"),
             "\n",
-            include_str!("screencast.py"),
+            include_str!("../../scripts/desktop/portal/screencast.py"),
             "\n",
-            include_str!("chrome_tabs.py"),
+            include_str!("../../scripts/desktop/portal/chrome_tabs.py"),
             "\n",
-            include_str!("app_portal.py")
+            include_str!("../../scripts/desktop/portal/app_portal.py")
         ),
         "--private-bus",
     ])
@@ -349,7 +349,12 @@ impl Picker {
             .tempdir_in(parent)
             .map_err(|_| PIPE_ERROR)?;
         let mut cmd = Command::new(PYTHON);
-        cmd.args(["-I", "-B", "-c", include_str!("system_picker.py")])
+        cmd.args([
+            "-I",
+            "-B",
+            "-c",
+            include_str!("../../scripts/desktop/portal/system_picker.py"),
+        ])
             .env("XDG_RUNTIME_DIR", runtime.path())
             .env("GTK_CSD", "0")
             .env("GSK_RENDERER", "cairo")
@@ -428,30 +433,62 @@ impl Prompt {
     }
 }
 
+/// A command scoped to the standalone file picker.
+#[derive(Clone, Copy)]
+pub(super) enum PickerCommand<'argument> {
+    /// Opens a new dialog using the serialized picker request.
+    Start(&'argument str),
+    /// Resizes the dialog hosted on the reserved picker slot.
+    Resize(&'argument str),
+    /// Releases the current picker immediately.
+    Cancel,
+    /// Requests a normal close and waits for the helper to exit.
+    Dismiss,
+    /// Reads the current selection or reports that the dialog is pending.
+    PollResult,
+    /// Sets whether the dialog receives input.
+    SetFocus(bool),
+}
+
 impl Desktop {
-    pub(super) fn file_picker(&mut self, action: &str, argument: &str) -> Result<Value, String> {
-        if action == "picker_start" {
-            if self.picker.is_some() {
-                return Err("Finish choosing a file first.".into());
-            }
-            if argument.len() > REQUEST + 1024 {
-                return Err(BAD_REQUEST.into());
-            }
-            let request = serde_json::from_str(argument).map_err(|_| BAD_REQUEST)?;
-            if self.api.is_none() {
-                self.api = Some(Rc::new(Api::load()?));
-            }
-            let dialog = Picker::start(self.api.as_ref().unwrap().clone(), &request)?;
-            self.blur();
-            self.picker = Some(dialog);
-            return Ok(json!({"status":"pending","slot":PICKER_SLOT}));
+    /// Opens a dialog after confirming there is no existing picker and validating its request.
+    ///
+    /// # Errors
+    ///
+    /// An existing picker must finish first. The request or the compositor and picker helper may be unavailable.
+    fn start_file_picker(&mut self, argument: &str) -> Result<Value, String> {
+        if self.picker.is_some() {
+            return Err("Finish choosing a file first.".into());
         }
-        if action == "picker_cancel" || self.picker.is_none() {
-            self.picker = None;
+        if argument.len() > REQUEST + 1024 {
+            return Err(BAD_REQUEST.into());
+        }
+        let request = serde_json::from_str(argument).map_err(|_| BAD_REQUEST)?;
+        let dialog = Picker::start(Api::load_shared(&mut self.api)?, &request)?;
+        self.blur();
+        self.picker = Some(dialog);
+        Ok(json!({"status":"pending","slot":PICKER_SLOT}))
+    }
+
+    /// Dispatches a picker operation and returns the status expected by the frontend.
+    ///
+    /// # Errors
+    ///
+    /// The dialog can fail to open or resize, or a completed dialog can report an invalid or unavailable selection.
+    pub(super) fn file_picker(&mut self, command: PickerCommand<'_>) -> Result<Value, String> {
+        match command {
+            PickerCommand::Start(argument) => return self.start_file_picker(argument),
+            PickerCommand::Resize(argument) => return self.client(PICKER_SLOT).ok_or(GONE)?.resize(argument),
+            PickerCommand::Cancel => {
+                self.picker = None;
+                return Ok(json!({"status":"cancelled"}));
+            }
+            PickerCommand::Dismiss | PickerCommand::PollResult | PickerCommand::SetFocus(_) => {}
+        }
+        let Some(dialog) = self.picker.as_mut() else {
             return Ok(json!({"status":"cancelled"}));
-        }
-        let dialog = self.picker.as_mut().unwrap();
-        if action == "picker_dismiss" {
+        };
+        if matches!(command, PickerCommand::Dismiss) {
             dialog.dismiss();
         }
         if let Some(until) = dialog.dismiss_until {
@@ -465,8 +502,8 @@ impl Desktop {
             self.picker = None;
             return Ok(json!({"status":"cancelled"}));
         }
-        if matches!(action, "picker_focus" | "picker_blur") {
-            dialog.focused = action == "picker_focus" && dialog.client.has_window();
+        if let PickerCommand::SetFocus(focused) = command {
+            dialog.focused = focused && dialog.client.has_window();
             dialog.client.focus(dialog.focused);
             return Ok(json!({"focused":dialog.focused}));
         }
@@ -475,16 +512,19 @@ impl Desktop {
             return Ok(json!({"status":"pending","resizable":
                 dialog.client.window_flags() & super::windows::FIXED == 0}));
         }
-        let dialog = self.picker.take().unwrap();
-        let Some(result) = result? else {
-            return Ok(json!({"status":"cancelled"}));
-        };
-        if result["status"] == "error"
-            && let Some(error) = result["error"].as_str()
-        {
-            return Err(error.into());
-        }
-        selection(&result, dialog.multiple)
+        let response = result.and_then(|reply| {
+            let Some(reply) = reply else {
+                return Ok(json!({"status":"cancelled"}));
+            };
+            if reply["status"] == "error"
+                && let Some(error) = reply["error"].as_str()
+            {
+                return Err(error.into());
+            }
+            selection(&reply, dialog.multiple)
+        });
+        self.picker = None;
+        response
     }
 
     fn prompt_valid(&self, prompt: &Prompt) -> bool {

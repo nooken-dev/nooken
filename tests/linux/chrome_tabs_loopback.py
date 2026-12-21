@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "compositor"))
-sys.path.insert(0, str(HERE.parents[1] / "platform/linux/bridge/src/desktop"))
+sys.path.insert(0, str(HERE.parents[1] / "platform/linux/bridge/scripts/desktop/portal"))
 from app_portal_loopback import SOURCE
 from chrome_tabs import _chrome_playing_label
 from test_browser import chrome_command

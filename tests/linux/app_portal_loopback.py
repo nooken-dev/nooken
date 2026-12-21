@@ -17,7 +17,7 @@ import time
 import unittest
 
 LINUX = Path(__file__).resolve().parents[2] / "platform/linux"
-SCRIPT = LINUX / "bridge/src/desktop/app_portal.py"
+SCRIPT = LINUX / "bridge/scripts/desktop/portal/app_portal.py"
 SOURCE = "\n".join(SCRIPT.with_name(name).read_text()
                    for name in ("appearance.py", "screencast.py", "chrome_tabs.py", "app_portal.py"))
 SHARE_HELPER = Path(os.environ.get("PUFFIN_SHARE_HELPER",
