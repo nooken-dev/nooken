@@ -167,6 +167,7 @@ func _hint(key: String) -> String:
     match _entry(key):
         Items.DIVIDER: return "Adds a line between items within a dock group."
         Items.SPLITTER: return "Starts a separate outlined dock group."
+        "workspace": return "Shows workspaces with open apps."
         "new": return "Appears when this computer has no open apps."
         Items.WINDOWS: return "Open windows from apps without their own dock position."
         "audio": return "Appears when an app has a sound source."

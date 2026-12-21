@@ -1281,6 +1281,7 @@ position = "top"
 # "windows" shows open windows for unlisted apps. Use "app:<kind>" to place an app's open windows (for example "app:chrome"),
 # or "hide:<kind>" to hide that app's windows from the dock. Use "divider" as often as needed, including at either end.
 # "splitter" starts another outlined dock group. Repeat it to create more groups.
+# "workspace" shows workspaces with open apps, including minimized apps.
 # "new" opens the Launcher and appears only when the current computer has no open apps.
 # Older lists can still use "find" for the same control.
 # The first entry for each other control or app wins. Unknown controls are ignored.

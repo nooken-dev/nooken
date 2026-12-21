@@ -9,7 +9,7 @@ Press **Super + Space** to find an app or a running window on the current comput
 1. Search for Firefox and press **Enter**. Open the launcher again, type `editor`, and press **Enter**. Click the layout icon next to the island button in the dock and choose **Dwindle**.
 2. Use **Super + Left** to focus Firefox, then **Super + Shift + Q** to start Calculator. The new app splits Firefox's pane. The editor keeps its full height.
 3. Press **Super + J** to turn the split. Drag a divider to resize both sides. Double-click the divider to center it. **Super + Shift + arrow** swaps panes without moving keyboard focus to the other application.
-4. Move the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. The dock shows the active workspace and any others with open apps. Click a workspace number or name to switch directly.
+4. Move the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. The dock shows workspaces with open apps. Click a workspace number or name to switch directly.
 5. Press **Super + P** to start Focus. Keep scrolling or typing, or open another app. Press the same keys to bring the island back behind your work.
 
 The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hotkeys/). Super is the Windows key on a PC keyboard. Puffin Bay receives only shortcuts the host passes through. It never installs global key hooks or changes the host's keymap.
@@ -80,7 +80,7 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 | Escape in the app | **Esc** |
 | Leave app fullscreen, then return to the island | **Super + Shift + Esc** |
 
-Every computer starts with workspace **1**. Number shortcuts open or move an app to the requested workspace, up to **10**, without creating any numbers in between. When an inactive workspace loses its last app, its button disappears. A minimized app still counts as open. Bold text marks the active workspace and shows its saved name when it has one. Select it again to open **Rename workspace** and other options.
+Every computer starts with workspace **1**. Number shortcuts open a workspace or move an app to it, up to **10**. A workspace appears in the dock when it gains its first app and disappears when it loses its last. A minimized app still counts as open. Bold text marks the active workspace and shows its saved name when it has one. Select it again to open **Rename workspace** and other options.
 
 Returning to the island clears the active highlight. Select a workspace to reopen it. Maximized windows keep their size when you return to them.
 

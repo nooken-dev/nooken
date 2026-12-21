@@ -243,7 +243,7 @@ func refresh() -> void:
     if _previewing: dismiss()
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
-    var pages: Array[int] = space.pages.visible(ids)
+    var pages: Array[int] = space.pages.visible(ids,false)
     var current: int = space.pages.current()
     var members := ids.filter(func(id: int) -> bool: return space.pages.number(id)==current)
     space.pages.prune(pages)
@@ -329,7 +329,7 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
             var task_row := U.row(row,_gap,BoxContainer.ALIGNMENT_CENTER)
             for id in windows[key]: _task(task_row,id,ids,keys)
         elif key == "workspace":
-            _workspace_strip(row,pages)
+            if pages: _workspace_strip(row,pages)
         elif key != "new" or not has_open_apps:
             var tool := _add_item(row, key, count)
             if tool: tools.append(tool)
