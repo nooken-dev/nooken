@@ -3,7 +3,7 @@ extends RefCounted
 ## regions and houses. Each active extension supplies its own interior areas.
 signal changed
 
-const ISLAND := {"id":"island", "name":"Island", "icon":"island"}
+const ISLAND := {"id":"island", "name":"Island", "icon":"island", "badge":"dock_island"}
 var _app
 var _places := {"island":ISLAND}
 var _saved: Array

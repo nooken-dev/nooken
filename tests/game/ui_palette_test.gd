@@ -44,7 +44,7 @@ func _exercise() -> void:
         quit(1)
         return
     _check(Config.color_value("ui.colors","primary") is Color,"Load the palette fragment at startup")
-    for key in ["launcher","all_apps","settings","help","close","dock_island"]:
+    for key in ["launcher","all_apps","settings","help","close","dock_island","dock_office"]:
         var path := "res://assets/badges/%s.svg" % key
         var texture: Texture2D = app.ui.badge(key)
         _check(texture == U.badge_texture(path) and U.Badges._badges.has(path),
@@ -392,6 +392,10 @@ func _audit_stock(app, folder: String) -> void:
             _assert_contrast(U.foreground(role),client,4.5,"%s %s" % [mode,role])
         _assert_contrast(U.color(&"desktop.window_status_accent"),U.color(&"desktop.window_status_track"),3.,
             "%s app launch progress against its track" % mode)
+        for ribbon: StringName in [U.RIBBON, &"desktop.dock_office"]:
+            for state in ["normal","hover","pressed"]:
+                _assert_contrast(U.foreground(U.KEYCAP), U._button_color(state,ribbon), 4.5,
+                    "%s %s location label on %s" % [mode,state,ribbon])
         var table_surface := U.background(&"table.ribbon")
         _assert_contrast(U.foreground(U.PINE), table_surface, 4.5, mode + " table formula hint")
         _assert_contrast(U.foreground(U.SOFT), table_surface, 4.5, mode + " table keyboard hints")

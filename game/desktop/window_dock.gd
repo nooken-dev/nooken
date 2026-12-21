@@ -425,7 +425,11 @@ func _locations_changed() -> void:
     if space.desk.app.initialized: refresh()
 
 func _location_badge(place: Dictionary) -> Texture2D:
-    return space.desk.app.ui.badge("dock_island" if place.id == "island" else place.icon)
+    return space.desk.app.ui.badge(place.get("badge",place.icon))
+
+func _location_bevel(button: Button, place: Dictionary) -> void:
+    var face := button.get_theme_stylebox("disabled" if button.disabled else "normal")
+    U.bevel(button,face,place.get("edge",U.RIBBON_EDGE),U.RULE)
 
 func _location_button(row: Control) -> Button:
     var current: Dictionary = space.desk.app.locations.current_entry()
@@ -435,11 +439,12 @@ func _location_button(row: Control) -> Button:
     # In an app the badge still returns in one click. While walking the
     # whole badge opens the picker, including its compact icon-only version.
     var action: Callable = space.desk.leave if space.showing else _location_menu
-    var button := U.button(row,"",action,U.RIBBON,U.KEYCAP,"",item_size,0,U.R_CONTROL)
+    var ribbon: StringName = current.get("ribbon",U.RIBBON)
+    var button := U.button(row,"",action,ribbon,U.KEYCAP,"",item_size,0,U.R_CONTROL)
     button.name = "ReturnIsland"
     button.disabled = not space.showing and not can_choose
-    if button.disabled: button.add_theme_stylebox_override("disabled",U.plate(U.RIBBON,U.R_CONTROL))
-    U.bevel(button,button.get_theme_stylebox("disabled" if button.disabled else "normal"),U.RIBBON_EDGE,U.RULE)
+    if button.disabled: button.add_theme_stylebox_override("disabled",U.plate(ribbon,U.R_CONTROL))
+    _location_bevel(button,current)
     var group := U.row(button,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group)
     var art := U.texture(group,null,U.control_size(item_size))
@@ -473,13 +478,15 @@ func _location_menu() -> void:
     U.min_width(list,U.PICKER)
     var selected: Button
     for place: Dictionary in places:
-        var button := U.button(list,place.name,_choose_location.bind(place.id))
+        var ribbon: StringName = place.get("ribbon",U.RIBBON)
+        var button := U.button(list,place.name,_choose_location.bind(place.id),ribbon,U.KEYCAP,"",U.LARGE,U.MD,U.R_CONTROL,U.LEAD)
         button.name = "Location" + place.id.capitalize()
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         var active: bool = place.id == locations.current()
-        U.set_choice(button,active)
+        U.set_choice(button,active,true,ribbon)
+        _location_bevel(button,place)
         U.bind_icon(button,_location_badge.bind(place))
-        U.icon_width(button,U.ICON_LG)
+        U.icon_width(button,U.ICON_FEATURE)
         if active: selected = button
     _position_menu(bar.find_child("LocationPicker" if space.showing else "ReturnIsland",true,false))
     var first := list.get_child(0) as Button

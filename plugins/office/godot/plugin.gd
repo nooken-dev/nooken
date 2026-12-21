@@ -27,6 +27,7 @@ func activate(app, manager) -> void:
         "locations":["office"], "terms":"office", "layouts":[],
     }
     app.locations.register(self, {"id":"office", "name":"Office", "icon":"work",
+        "badge":"dock_office", "ribbon":&"desktop.dock_office", "edge":&"desktop.dock_office_edge",
         "area":"@office", "spawn":LOBBY}, FLOORS)
     manager.add_hook(ID, &"object_action", _action)
 

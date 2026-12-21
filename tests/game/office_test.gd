@@ -35,10 +35,22 @@ func _press(parent: Node, key: String) -> bool:
     return true
 
 
+func _open_locations(dock) -> bool:
+    if not await _press(dock, "ReturnIsland"): return false
+    var current: String = game.locations.current().capitalize()
+    var pill := dock.bar.find_child("ReturnIsland", true, false) as Button
+    var art := pill.find_child(current + "Art", true, false) as TextureRect
+    var selected := dock.menu.find_child("Location" + current, true, false) as Button
+    check(selected and selected.has_focus() and selected.has_node("ChoiceMark") and art and selected.icon == art.texture and
+        selected.get_theme_stylebox("normal").bg_color == pill.get_theme_stylebox("normal").bg_color,
+        "The checked row matches the active dock badge and color for " + current)
+    return true
+
+
 func _choose(destination: String) -> void:
     if game.feeds.nested:
         var dock = game.monitors.workspace.dock
-        if not await _press(dock, "ReturnIsland"): return
+        if not await _open_locations(dock): return
         if not await _press(dock, "Location" + destination): return
     else:
         await keyboard(KEY_T)
@@ -122,6 +134,9 @@ func exercise() -> void:
         check(false, "Office opens at reception")
         await done()
         return
+    if game.feeds.nested and await _open_locations(game.monitors.workspace.dock):
+        await keyboard(KEY_ESCAPE)
+        check(not game.monitors.workspace.dock.menu and db.area == "@office", "Dismiss the picker without leaving Office")
     var stage = game.stage
     check(stage.nodes.has("office_reception") and not stage.bay.visible and stage.room_shell.has_node("OfficeSlab"),
         "The furnished office replaces the island scenery")

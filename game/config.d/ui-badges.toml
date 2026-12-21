@@ -1,7 +1,7 @@
 # Color roles for SVG badges and artwork. Either mode can override these shared defaults.
 
 [ui.palette.shared.badges]
-# Dock island. The keys match SVG pigments and repaint on save.
+# Dock destinations. The keys match SVG pigments and repaint on save.
 color_203c41 = "$dock_island_outline"
 color_ffcf54 = "$dock_island_sun"
 color_52cbd1 = "$dock_island_water"
@@ -10,6 +10,8 @@ color_cc8243 = "$dock_island_trunk"
 color_6fd760 = "$dock_island_leaf"
 color_37b680 = "$dock_island_leaf_shadow"
 color_fff7dc = "$dock_island_foam"
+color_ffe4ac = "$dock_office_facade"
+color_ed8757 = "$dock_office_side"
 
 # Vector fill, stroke, or gradient color used by watch.
 color_10323d = "#10323d"

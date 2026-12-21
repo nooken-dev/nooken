@@ -34,6 +34,7 @@ ROLES = {
     "work-focus-start": "desktop.focus_backdrop_start", "work-focus-end": "desktop.focus_backdrop_end",
     "desktop-performance-surface": "desktop.performance_panel",
     "desktop-dock-surface": "desktop.dock_background", "desktop-dock-divider": "desktop.dock_divider",
+    "dock-office": "desktop.dock_office", "dock-office-edge": "desktop.dock_office_edge",
     "desktop-dock-disabled": "desktop.dock_disabled_text", "desktop-title-surface": "desktop.window_active_frame",
     "desktop-title-text": "desktop.window_title_text", "desktop-window-border": "desktop.window_border",
     "desktop-inactive-title-surface": "desktop.window_inactive_frame", "desktop-inactive-title-text": "desktop.window_title_inactive_text",
