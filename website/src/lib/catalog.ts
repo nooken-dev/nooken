@@ -53,7 +53,7 @@ export function marketText(locale: Locale) {
     type: t('Package type', '包类型', 'Tipo de pacote'),
     submit: t('Submit a plugin', '提交插件', 'Enviar um plugin'),
     demo: t('Local demo', '本地演示', 'Demonstração local'),
-    explanation: t('Use a nickname to try submissions. Drafts stay in this browser. No password, account or public listing is created.', '使用昵称体验提交流程。草稿只保存在当前浏览器，不需要密码，也不会创建账号或公开发布。', 'Use um apelido para testar o envio. Os rascunhos ficam neste navegador. Não há senha, criação de conta nem publicação.'),
+    explanation: t('Sign in with a nickname to try submissions. Your drafts appear in the catalog for this demo sign-in and stay in this browser.', '使用昵称体验提交流程。登录此演示账号后，草稿会出现在目录中，数据仅保存在当前浏览器。', 'Entre com um apelido para testar o envio. Seus rascunhos aparecem no catálogo durante a sessão de demonstração e ficam neste navegador.'),
     nickname: t('Nickname', '昵称', 'Apelido'),
     signIn: t('Demo sign-in', '模拟登录', 'Entrar na demonstração'),
     signOut: t('Sign out', '退出', 'Sair'),

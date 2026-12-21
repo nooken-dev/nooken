@@ -12,7 +12,7 @@ Run `npm run check`, `npm test`, and `npm run build` from the same directory. As
 
 Set `PUBLIC_X_URL` and `PUBLIC_DISCORD_URL` to the project’s community URLs before publishing those links. `PUBLIC_GITHUB_URL` defaults to the Puffin Bay repository. GitHub Actions reads the same names from repository variables.
 
-The marketplace sign-in and submissions live in this browser’s local storage. Submitting a listing adds it to the local catalog. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
+The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same nickname. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
 
 ## Build the three trials
 
