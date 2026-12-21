@@ -441,7 +441,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
             # of these profiles. A regular launch follows the window instead.
             if target.get("together",false):
                 var existing := slot_for(used[exact])
-                pages.place(existing,pages.at_desk(owner))
+                pages.place(existing,pages.at_desk(owner),owner)
                 tiles.retile(existing)
             if target.get("background",false): return true
             return select_computer(owner) and attach(used[exact],preferred)

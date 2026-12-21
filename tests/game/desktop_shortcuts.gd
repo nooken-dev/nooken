@@ -310,6 +310,23 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await chord(KEY_2,SUPER|SHIFT)
     check(space.pages.current()==2 and space.pages.number(web)==2 and a.visible and not b.visible and not c.visible,"Move and follow changes only one window’s workspace")
     check(space.pages.members()==[web] and feeds.active==web and feeds.info(web).token==token,"The live session survives a workspace move")
+    var browser_layout = space.tiles.tree
+    if not await tap_named(space,"SwitchComputer") or not await tap_named(space.dock.menu,"MoveWorkspaceUp2"): return
+    check(space.pages.current()==1 and space.pages.number(web)==1 and space.tiles.tree==browser_layout and feeds.active==web,
+        "Reordering preserves the active browser and its layout in the new shortcut position")
+    await keyboard(KEY_ESCAPE)
+    await chord(KEY_2)
+    check(space.pages.current()==2 and b.visible and c.visible and not a.visible,"The number shortcut follows the reordered workspace")
+    await chord(KEY_1)
+    check(space.pages.current()==1 and feeds.active==web and space.tiles.tree==browser_layout,"Workspace 1 raises the original browser session")
+    if not await tap_named(space,"SwitchComputer") or not await tap_named(space.dock.menu,"MoveWorkspaceDown1"): return
+    await keyboard(KEY_ESCAPE)
+    await chord(KEY_3,SUPER|SHIFT)
+    if not await tap_named(space,"SwitchComputer") or not await tap_named(space.dock.menu,"RemoveWorkspace3"): return
+    if not await tap_named(space.dock.menu,"ConfirmRemoveWorkspace"): return
+    check(space.pages.count()==2 and space.pages.current()==2 and space.pages.number(web)==2 and feeds.active==web and feeds.info(web).token==token,
+        "Removing the last workspace moves its live browser to the previous workspace")
+    await keyboard(KEY_ESCAPE)
     await chord(KEY_1)
     check(b.visible and c.visible and not a.visible,"Workspace 1 retains both remaining windows")
     await chord(KEY_TAB,SUPER|CTRL)

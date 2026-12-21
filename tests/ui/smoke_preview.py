@@ -614,20 +614,22 @@ frame.onload = () => {
     selectComputer('Work')
     check(get('.dock-task').dataset.dock === 't3', 'Work computer tasks')
     const workspace = () => get('[data-dock=projects]')
+    const workspaceAction=(number,action)=>get(`[data-workspace="${number}"] ~ [data-workspace-action="${action}"]`)
     workspace().click()
     check(doc.querySelectorAll('.dock-pages [data-workspace]').length===1 &&
-          workspace().querySelector('.dock-label').textContent==='Workspace 1','A new desktop shows one active workspace')
+          workspace().querySelector('.dock-label').textContent==='1','A new desktop shows one active workspace')
+    check(get('#option-list').getBoundingClientRect().width>=320 && workspaceAction(1,'trash').disabled,
+          'The picker has a readable minimum width and keeps a single workspace')
     for(let number=2;number<=10;number++){
       get('[data-add-workspace]').click()
-      check(get(`[data-workspace="${number}"]`) && get('[data-workspace="1"]').getAttribute('aria-selected')==='true',
+      check(get(`[data-workspace="${number}"]`) && get('[data-workspace="1"]').getAttribute('aria-current')==='true',
             'Adding keeps the picker open and the current workspace active')
     }
     check(!doc.querySelector('[data-add-workspace]'),'The picker caps workspaces at ten')
     get('[data-workspace="2"]').click()
-    check(workspace().querySelector('.dock-label').textContent==='Workspace 2','The dock identifies the active workspace')
+    check(workspace().querySelector('.dock-label').textContent==='2','The dock identifies the active workspace')
     workspace().click()
-    const nameWorkspace = () => [...doc.querySelectorAll('#option-list button')].find(b=>b.textContent.trim()==='Rename workspace')
-    nameWorkspace().click()
+    workspaceAction(2,'edit').click()
     check(doc.activeElement===get('#workspace-name'),'Rename focuses the name field')
     input('#workspace-name','  Island Notes  ')
     get('#workspace-rename [type=submit]').click()
@@ -635,7 +637,7 @@ frame.onload = () => {
     selectComputer('Home')
     workspace().click()
     check(doc.querySelectorAll('.dock-pages [data-workspace]').length===1 &&
-          workspace().querySelector('.dock-label').textContent==='Workspace 1','Workspaces belong to their own computer')
+          workspace().querySelector('.dock-label').textContent==='1','Workspaces belong to their own computer')
     keydown(doc.activeElement,'Escape')
     selectComputer('Work')
     for(const [width,height] of [[1920,1080],[1000,654]]){
@@ -648,8 +650,8 @@ frame.onload = () => {
         const menu=get('#option-list:popover-open'),bounds=menu.getBoundingClientRect()
         check(bounds.left>=0&&bounds.right<=width&&bounds.top>=0&&bounds.bottom<=height,
               'The workspace picker fits at '+width+' in '+(dark?'dark':'light')+' appearance')
-        check(get('[data-workspace="2"]').getAttribute('aria-label')==='Island Notes · Workspace 2','Custom names identify their tiles')
-        nameWorkspace().click()
+        check(get('[data-workspace="2"] strong').textContent==='Island Notes','Rows show the custom name by itself')
+        workspaceAction(2,'edit').click()
         const editor=get('#workspace-rename:popover-open').getBoundingClientRect()
         check(editor.left>=0&&editor.right<=width&&editor.top>=0&&editor.bottom<=height,'The name editor fits inside the preview')
         keydown(doc.activeElement,'Escape')
@@ -657,6 +659,17 @@ frame.onload = () => {
       }
     }
     workspace().click()
+    workspaceAction(2,'down').click()
+    check(get('[data-workspace="3"] strong').textContent==='Island Notes' && get('[data-workspace="3"] small').textContent.includes('3') &&
+          get('[data-workspace="3"]').getAttribute('aria-current')==='true','Reordering moves the name and updates its shortcut')
+    workspaceAction(3,'trash').click()
+    check(doc.activeElement===get('#workspace-remove [data-workspace-cancel]'),'Removal opens with Cancel focused')
+    get('#workspace-remove [data-workspace-cancel]').click()
+    check(get('[data-workspace="3"] strong').textContent==='Island Notes','Cancel keeps the workspace')
+    workspaceAction(3,'trash').click()
+    get('#workspace-remove [data-workspace-confirm]').click()
+    check(doc.querySelectorAll('.dock-page-row').length===9 && get('[data-add-workspace]') &&
+          get('[data-workspace="3"] strong').textContent==='3','Removal renumbers the remaining workspaces')
     get('[data-workspace="1"]').click()
     check(doc.querySelectorAll('[data-dock=launcher]').length===1,'The dock offers one Launcher')
     get('[data-dock=launcher]').click()

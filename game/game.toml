@@ -932,7 +932,7 @@ grow_height300 = "Super+Ctrl+Shift+Equal"
 # Decrease height · 300 px.
 shrink_height300 = "Super+Ctrl+Shift+Minus"
 
-# Workspaces. Number shortcuts create missing workspaces up to the selected number.
+# Number shortcuts follow the workspace order and create missing workspaces up to the selected number.
 # Next created workspace.
 page_next = "Super+Tab"
 # Previous created workspace.
