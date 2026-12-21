@@ -251,12 +251,13 @@ const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
-const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','board','style','desktop']
+const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','board','style','media','desktop']
 const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island',divider:'Divider'}
 const dockItemTips={windows:'Open windows from apps without their own dock position.',sound_sources:'Appears when an app has a sound source.',pip_activity:'Appears during Pip activity or when replies are waiting.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.'}
-const shortcutName=id=>widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',projects:'Work corners'})[id]||name(id)
+const shortcutName=id=>widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',projects:'Work corners',media:'Now playing'})[id]||name(id)
 const dockName=id=>id==='projects'&&!routeAvailable(id)?'Workspaces':dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
+const hudShortcutIcon=id=>({islands:'location',media:'note'})[id]||shortcutIcon(id)
 const directions=['Horizontal','Vertical','Both']
 const storedDirection=key=>directions.findIndex(value=>value.toLowerCase()===gameData.shortcuts[key+'_direction'])
 Object.assign(values,{dockposition:Number(gameData.dock.position==='bottom'),dockvisibility:['reserved','overlay','auto_hide'].indexOf(gameData.dock.visibility),corner:0,
@@ -381,7 +382,7 @@ function hudCatalog(corner){
     const label=shortcutName(id),moving=other.includes(id),disabled=pins.length>=hudCapacity[corner]
     const action=`${moving?'Move':'Add'} ${label} to ${hudCornerTitles()[values.corner].toLowerCase()}`
     const tip=disabled?'Remove a shortcut to make room.':action
-    return `<button class="choice" data-act="addHud:${corner}:${id}" ${tooltipAttr(tip)} aria-label="${esc(action)}" ${disabled?'disabled':''}>${hudShortcutArt(shortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
+    return `<button class="choice" data-act="addHud:${corner}:${id}" ${tooltipAttr(tip)} aria-label="${esc(action)}" ${disabled?'disabled':''}>${hudShortcutArt(hudShortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
   }).join('')
   return {pager,items:tiles?`<div class="bay-tiles">${tiles}</div>`:hint('No matches')}
 }
@@ -390,7 +391,7 @@ function hudPins(corner){
   const items=pins.map((id,index)=>{
     if(!available(id))return ''
     const label=shortcutName(id)
-    return `<div class="short-row editor-item" ${id===hudEditorFocus?`data-hud-selected="${esc(id)}"`:''}>${hudShortcutArt(shortcutIcon(id))}<b title="${esc(label)}">${esc(label)}</b>
+    return `<div class="short-row editor-item" ${id===hudEditorFocus?`data-hud-selected="${esc(id)}"`:''}>${hudShortcutArt(hudShortcutIcon(id))}<b title="${esc(label)}">${esc(label)}</b>
       ${editorAction(`moveHud:${corner}:${index}:-1`,'Move '+label+' earlier','up',index===0)}
       ${editorAction(`moveHud:${corner}:${index}:1`,'Move '+label+' later','down',index+1===pins.length)}
       ${editorAction(`removeHud:${corner}:${index}`,'Remove '+label,'close')}</div>`
@@ -538,7 +539,7 @@ const hudTimingNotice=()=>values.hudStyle===4?'Instant transitions skip the timi
   !staggeredHud(values.hudStyle)?'Choose Center first or Edges first to adjust the stagger.':''
 const hudSample=(icons,side)=>`<div class="hud-sample-row" data-side="${side}">${icons.map(id=>`<span>${hudShortcutArt(id)}</span>`).join('')}</div>`
 const hudSampleBadges={devices:'devices',codex:'agent',app_library:'all_apps'}
-const samplePins=(corner,count)=>lists[corner].filter(available).slice(0,count).map(id=>hudSampleBadges[id]||shortcutIcon(id))
+const samplePins=(corner,count)=>lists[corner].filter(available).slice(0,count).map(id=>hudSampleBadges[id]||hudShortcutIcon(id))
 register('hud_animation','HUD animation','play',()=>{
   const notice=hudTimingNotice()
   const styles=hudStyles.map((label,index)=>{

@@ -71,6 +71,10 @@ frame.onload = () => {
       bay.go('hud_shortcuts',true)
       input('[data-filter=hud]','album')
       get('[data-act="addHud:bottom:album"]').click()
+      input('[data-filter=hud]','islands')
+      get('[data-act="addHud:bottom:islands"]').click()
+      input('[data-filter=hud]','Now playing')
+      get('[data-act="addHud:bottom:media"]').click()
       for (const [width,height] of [[1920,1080],[1000,654]]) {
         frame.width = width
         frame.height = height
@@ -91,6 +95,12 @@ frame.onload = () => {
                 panel.offsetTop+panel.offsetHeight<=height && tiles.length===rail.querySelectorAll('[data-go]').length &&
                 tiles.every(tile=>!tile.textContent.trim()&&tile.getAttribute('aria-label'))&&tiles[0].offsetTop===tiles[1].offsetTop,
                 'More opens the entire corner in a bounded icon grid with named controls')
+          const railTile = rail.querySelector(`[data-go="${tiles[0].dataset.go}"]`)
+          const tileStyle = win.getComputedStyle(tiles[0]), railStyle = win.getComputedStyle(railTile)
+          check(tileStyle.width===railStyle.width && tileStyle.borderTopLeftRadius===railStyle.borderTopLeftRadius &&
+                tileStyle.borderTopWidth===railStyle.borderTopWidth && ['islands','media'].every(id=>panel.querySelector(`[data-go="${id}"][data-control-symbol]`)) &&
+                parseFloat(win.getComputedStyle(panel).paddingLeft)>parseFloat(win.getComputedStyle(panel.querySelector('.hud-overflow-grid')).gap),
+                'The grid shares rail tiles, uses compact symbols and has room around the icons')
           check(tiles[0]===doc.activeElement,'More focuses the first shortcut')
           const opening = panel.getAnimations()
           check(opening.some(animation=>animation.transitionProperty==='opacity'),'More fades in')

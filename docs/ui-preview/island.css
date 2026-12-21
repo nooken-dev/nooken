@@ -247,7 +247,7 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
 .hud-corner.bottom kbd{right:max(-6px,0px - var(--bottom-shortcut-right));bottom:max(-9px,0px - var(--bottom-shortcut-bottom))}
 .inventory-row kbd{bottom:max(-9px,0px - var(--quickbar-bottom))}
 .hud-key:hover,.hud-pill:hover{background:var(--hud-shortcut-hover);z-index:5}
-.hud-corner .hud-key:not([aria-pressed=true]):hover,.hud-home .hud-pill:hover{border-color:var(--hud-shortcut-hover-outline)}
+:is(.hud-corner,.hud-overflow-grid) .hud-key:not([aria-pressed=true]):hover,.hud-home .hud-pill:hover{border-color:var(--hud-shortcut-hover-outline)}
 .hud-key[aria-pressed=true],.hud-key.home-phone{--paint-fill:var(--active);background:var(--paint-fill);color:var(--active-ink);border-color:var(--active-outline);box-shadow:inset 0 var(--button-bevel) var(--active-lip),0 var(--shortcut-depth) var(--shade)}
 .hud-key[aria-pressed=true]{margin-bottom:12px}
 .hud-pill{min-height:50px;border-radius:17px;font-size:17px;gap:10px;padding:0 16px 3px}
@@ -260,18 +260,19 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
 .reference-row .sym{width:20px}
 .hud-corner{display:block;z-index:2;pointer-events:none}
 .hud-corner[hidden],.hud-corner .hud-key[hidden],.hud-overflow .hud-key[hidden],.hud-overflow footer[hidden]{display:none}
-.hud-corner .hud-key{position:absolute;--size:var(--shortcut-size);pointer-events:auto}
-.hud-corner.top :is([data-go=launcher],[data-go=help],[data-go=system_panel]){--size:var(--shortcut-compact-size)}
+:is(.hud-corner,.hud-overflow-grid) .hud-key{--size:var(--shortcut-size);border-radius:var(--hud-shortcut-corner,var(--card-corner))}
+.hud-corner .hud-key{position:absolute;pointer-events:auto}
+[data-hud-corner=top] :is([data-go=launcher],[data-go=help],[data-go=system_panel]){--size:var(--shortcut-compact-size)}
 .widget-restore{--size:var(--bottom-shortcut-size,var(--key-size))}
 .hud-corner.top{gap:var(--top-shortcut-gap)}
 .hud-corner.bottom{gap:var(--bottom-shortcut-gap)}
-.hud-overflow{--rest:scale(.985);position:fixed;inset:auto;gap:var(--icon-gap);margin:0;width:max-content;max-width:none;max-height:none;
-  padding:var(--menu-gap);overflow:visible;background:var(--paper);color:var(--ink);border:var(--button-outline) solid var(--rim);
+.hud-overflow{--rest:scale(.985);position:fixed;inset:auto;gap:var(--hud-overflow-gap);margin:0;width:max-content;max-width:none;max-height:none;
+  padding:var(--hud-overflow-inset);overflow:visible;background:var(--paper);color:var(--ink);border:var(--button-outline) solid var(--rim);
   border-radius:var(--frame-corner);box-shadow:var(--button-shadow)}
 .hud-overflow[open]{display:grid}
 .hud-overflow::backdrop{background:transparent}
-.hud-overflow-grid{display:grid;justify-content:center;grid-template-columns:repeat(var(--hud-overflow-columns,1),var(--hud-overflow-tile));gap:var(--icon-gap)}
-.hud-overflow-grid .hud-key{--size:var(--hud-overflow-tile);border-radius:var(--card-corner)}
+.hud-overflow-grid{display:grid;place-items:center;justify-content:center;grid-template-columns:repeat(var(--hud-overflow-columns,1),var(--hud-overflow-cell));
+  grid-auto-rows:var(--hud-overflow-cell);gap:var(--hud-overflow-gap)}
 [data-hud-labels="true"] .hud-corner .hud-key{
   width:max-content;max-width:var(--picker-width);min-height:var(--tool-height);height:auto;justify-content:flex-start;
   border-radius:var(--small-corner);padding:0 var(--menu-gap);gap:var(--icon-gap);font-size:var(--library-name);text-align:start;white-space:nowrap}
@@ -362,12 +363,12 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .launch-sample .chunk:is(:focus-visible,.padfocus){outline-color:var(--launch-close-focus-border);outline-offset:calc(-1 * var(--outline))}
 /* The three HUD groups have separate bounds. Smaller windows move the pocket strip to its own row. */
 body:is(.closed,[data-shortcut-island]) #resume{width:196px}
-:is(.hud-corner .hud-key,.widget-restore){--art:calc(.72 * var(--size))}
+:is(.hud-corner .hud-key,.hud-overflow-grid .hud-key,.widget-restore){--art:calc(.72 * var(--size))}
 .bay-page:has([data-key="wildlife"]) .scene-live{aspect-ratio:auto;height:clamp(145px,16vh,190px);background-position:center 52%}
 .bay-page .entry .badge{--art:38px}
 body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1120px){
-  :is(.hud-corner .hud-key,.widget-restore){border-radius:17px}
+  .widget-restore{border-radius:17px}
   body:is(.closed,[data-shortcut-island]) #resume{width:var(--settings-shortcut-size,var(--key-size));padding-inline:0;border-radius:17px}
   body:is(.closed,[data-shortcut-island]) #resume :is(kbd,span){display:none}
   .hud-key kbd{font-size:13px;min-height:22px;min-width:23px;padding:0 4px}
@@ -407,7 +408,7 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .hud-home .location{font-size:18px;min-height:46px;gap:6px;padding:0 9px 3px}
   .hud-home .location .sym{width:18px}
   .reference-row{top:calc(var(--phone-top) + 68px)}
-  :is(.hud-corner .hud-key,.widget-restore){border-radius:15px}
+  .widget-restore{border-radius:15px}
   #world-hud .hud-key kbd{display:none}
   .hud-pill{padding-inline:9px;gap:5px}
   .reference-row{gap:6px}

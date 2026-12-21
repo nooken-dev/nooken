@@ -28,7 +28,7 @@ func open_at(anchor: Button, corner: String, alignment: String, ids: Array, buil
     var inset := U.px(U.MD)
     _room = Rect2(Vector2.ZERO,size).grow(-inset)
     _anchor = Rect2(anchor.global_position - global_position,anchor.size)
-    _panel = U.sheet(self,U.PAPER,U.R_FRAME,U.MD,U.MD)
+    _panel = U.sheet(self,U.PAPER,U.R_FRAME,U.XL,U.XL)
     _panel.name = "HudOverflowGrid"
     _panel.accessibility_name = "%s HUD shortcuts" % corner.capitalize()
     var body := U.col(_panel,U.SM)
@@ -37,13 +37,15 @@ func open_at(anchor: Button, corner: String, alignment: String, ids: Array, buil
     var gap := Vector2(_grid.get_theme_constant("h_separation"),_grid.get_theme_constant("v_separation"))
     var tile := Vector2.ZERO
     for id: String in ids:
-        var button: Button = build.call(_grid,id)
+        var button: Button = build.call(U.center(_grid),id)
         tile = tile.max(button.get_combined_minimum_size())
         _buttons.append(button)
+    for button in _buttons:
+        button.get_parent().custom_minimum_size = tile
 
     var available := _room.size - _panel.get_theme_stylebox("panel").get_minimum_size()
     var cell := tile + gap
-    var max_columns := maxi(1,floori((minf(available.x,U.px(U.LIMIT)) + gap.x) / cell.x))
+    var max_columns := maxi(1,floori((available.x + gap.x) / cell.x))
     var rows := maxi(1,floori((available.y + gap.y) / cell.y))
     _grid.columns = clampi(maxi(ceili(sqrt(ids.size())),ceili(ids.size() / float(rows))),1,max_columns)
     _per_page = rows * _grid.columns
@@ -74,8 +76,9 @@ func _show_page(step: int) -> void:
     var focus: Array[Button] = []
     for i in _buttons.size():
         var button := _buttons[i]
-        button.visible = i >= first and i < last
-        if button.visible: focus.append(button)
+        var slot := button.get_parent() as Control
+        slot.visible = i >= first and i < last
+        if slot.visible: focus.append(button)
     if _pager:
         _page_text.text = "%d / %d" % [_page + 1,pages]
         _previous.disabled = _page == 0
