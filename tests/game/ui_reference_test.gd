@@ -420,6 +420,10 @@ func _workspaces() -> void:
         check(strip.get_child_count()==2 and strip.has_node("Workspace1") and not dock.menu and
             root.get_visible_rect().encloses(strip.get_global_rect()),
             "An empty desktop shows one workspace and a menu chevron at %s in %s" % [root.size,appearance])
+        var current := strip.get_node_or_null("Workspace1") as Button
+        var surface := current.get_theme_stylebox("normal") as StyleBoxFlat if current else null
+        check(surface and surface.bg_color.a==0. and current.size.x<=U.px(U.MINI) and
+            current.accessibility_name.ends_with(", active"), "The active workspace is a compact, unfilled control")
         await _snap("workspace-strip-"+appearance)
         await keyboard(KEY_5,false,false,true)
         await create_timer(.3).timeout

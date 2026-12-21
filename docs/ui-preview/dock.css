@@ -26,17 +26,19 @@
 .dock-label{max-width:126px;overflow:hidden;text-overflow:ellipsis}
 .dock-island{padding-inline:var(--icon-gap)}
 .dock-island .dock-label{font-size:var(--library-body)}
-.dock-workspaces{display:flex;align-items:center;gap:var(--library-tight)}
+.dock-workspaces{display:flex;align-items:center;gap:var(--workspace-inset)}
 .app-dock .workspace-chip{
-  display:block;min-width:var(--library-page-button);height:var(--library-page-button);
-  max-width:var(--workspace-tile-width);padding-inline:var(--library-tight);
-  overflow:hidden;text-overflow:ellipsis;border:var(--button-outline) solid var(--control-outline);background:var(--button-face)
+  position:relative;display:block;min-width:var(--workspace-options-size);height:var(--workspace-options-size);
+  max-width:var(--workspace-label-width);padding-inline:var(--library-tight);border-radius:var(--workspace-corner);
+  overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;color:var(--soft);font-size:var(--library-caption)
 }
-.app-dock .workspace-chip[aria-current=true]{
-  border-color:var(--active-outline);color:var(--active-ink);background:var(--active)
+.app-dock .workspace-chip[aria-current=true]{color:var(--ink)}
+.app-dock .workspace-chip[aria-current=true]::after{
+  content:'';position:absolute;inset:auto 0 var(--workspace-inset);margin-inline:auto;
+  width:var(--workspace-mark);height:var(--button-outline);background:currentColor
 }
 .app-dock .dock-desktop-options{min-width:var(--workspace-options-size);height:var(--workspace-options-size);padding:0;border-radius:50%}
-.dock-desktop-options .sym{color:var(--launcher-focus);width:var(--library-small-icon);height:var(--library-small-icon)}
+.dock-desktop-options .sym{color:var(--soft);width:var(--library-small-icon);height:var(--library-small-icon)}
 .app-dock .dock-new{
   border-radius:50%;border:var(--button-outline) solid var(--active-outline);
   height:min(var(--cell),var(--compact));min-width:min(var(--cell),var(--compact));
