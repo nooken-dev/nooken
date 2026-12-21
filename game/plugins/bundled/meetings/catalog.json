@@ -3,6 +3,7 @@
     "plugin": "puffin.meetings",
     "search": "draw shapes notes diagram flowchart checklist meeting white board",
     "name": "Whiteboard",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [2.52, 0.60, 2.22]
   },
@@ -10,6 +11,7 @@
     "plugin": "puffin.meetings",
     "search": "tv webcam presentation powerpoint slides video meeting conference",
     "name": "Conference display",
+    "placement": {"allow": ["dry"]},
     "section": "Media",
     "size": [2.34, 0.60, 2.14]
   },
@@ -17,6 +19,7 @@
     "plugin": "puffin.meetings",
     "search": "meeting conference boardroom desk table",
     "name": "Conference table",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [3.6, 1.44, 0.78],
     "surface": true
@@ -26,6 +29,7 @@
     "search": "meeting sign banner vertical project",
     "resizable": true,
     "name": "Meeting banner",
+    "placement": {"allow": ["dry"]},
     "section": "Studio",
     "size": [1.0, 0.44, 2.1]
   },
@@ -33,6 +37,7 @@
     "plugin": "puffin.meetings",
     "search": "meeting presentation document report paper markdown",
     "name": "Meeting handout",
+    "placement": {"allow": ["dry", "tabletop"]},
     "section": "Studio",
     "size": [0.34, 0.25, 0.025],
     "small": true
@@ -42,6 +47,7 @@
     "search": "drawer file cabinet storage meeting research project",
     "storage_fixture": "cabinet",
     "name": "Project file drawer",
+    "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [1.23, 0.76, 1.36],
     "capacity": 64,

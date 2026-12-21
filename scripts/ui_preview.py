@@ -87,6 +87,7 @@ ROLES = {
     )},
     "carry-background": "dark", "carry-ink": "white", "carry-hint": "sun",
     "carry-title": "carry.item_title", "carry-unavailable": "carry.unavailable",
+    "builder-unavailable": "catalog.feedback_text", "builder-feedback-surface": "catalog.render_panel",
     "toast-surface": "hud.toast_background", "toast-ink": "white", "toast-icon-color": "sun",
     "world-hint": "hud.hint_background",
     "work-wood": "project_drawer.shell_wood",
@@ -704,7 +705,9 @@ def game_data(stock):
         "outfits": [asset(SOURCE / f"assets/look-{i}.webp") for i in range(4)],
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
-        "inventoryKinds": {key: {field: spec[field] for field in ("capacity", "accept", "small", "file", "yard", "wall") if field in spec}
+        "inventoryKinds": {key: {field: spec[field] for field in (
+            "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "under", "placement", "size"
+        ) if field in spec}
                            for key, spec in catalog.items()},
         "widgetDefaults": preferences["hud_widgets"], "phoneTab": stock["phone"]["opening_tab"],
         "widgetBounds": [int(n) for n in limits.groups()],

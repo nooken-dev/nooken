@@ -24,6 +24,8 @@ Right-click an island object or point at it and press F to open its actions in a
 
 Drag a file or **Photo stand** from Pockets or a numbered circle onto the ground. The stand lands as a parcel. Click the parcel or point at it and press E to open Builder, then click a spot to place the stand. Press Esc to leave the parcel where it landed.
 
+In **Builder → Garden**, paint a **Stream** on the open ground. Try a **Potted palm** from **Homeware** over the sample stream to see the blocked preview, then choose **River steps** or **River stone** to place a piece in open water. Dragging a file from Pockets over the same stream shows the blocked drop. Paint **Meadow** for rooted flowers, or put seasonally available food on a table.
+
 Open [System](../ui-preview.html#system) to see the running development version and try **Check for updates**. Both install choices use sample commits. Cancel the restart to return to System or choose **Save and restart** to see the newer version.
 
 The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. On small screens, hover or focus an icon to read its name and scroll the dock to reach additional controls. Right-click a running window for actions such as Maximize and Close. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.

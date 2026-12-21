@@ -684,15 +684,15 @@ func motion(mouse:Vector2,over_ui:=false):
             for x in range(maxi(cell.x-brush_radius,-extent.x),mini(cell.x+brush_radius+1,extent.x)):
                 for y in range(maxi(cell.y-brush_radius,-extent.y),mini(cell.y+brush_radius+1,extent.y)):
                     next.tiles[key(Vector2i(x,y))]=null if mode=="scrub" else tile
-            if next!=patch:
+            if next!=patch or fingerprint!=str(db.revision):
                 patch=next
-                stage.ground.rebuild(db,patch.tiles)
-                feedback.emit("Drag to paint · Hold Shift for a rectangle",true)
+                fingerprint=str(db.revision)
+                _preview_tiles(patch.tiles,"Drag to paint · Hold Shift for a rectangle")
         return
     var saved_reason:=reason
     reason=""
     var candidate=placement(cursor,mouse,Input.is_key_pressed(KEY_SHIFT))
-    var code:=reason+("center" if centered else "")+JSON.stringify(candidate)
+    var code:=str(db.revision)+reason+("center" if centered else "")+JSON.stringify(candidate)
     if fingerprint==code:
         reason=saved_reason
         return
@@ -723,6 +723,11 @@ func motion(mouse:Vector2,over_ui:=false):
 func key(cell:Vector2i)->String:
     return "%s:%d:%d"%[db.area,cell.x,cell.y]
 
+func _preview_tiles(tiles:Dictionary,note:String):
+    reason=db.change({"tiles":tiles},false,true) if tiles else ""
+    stage.ground.rebuild(db,{} if reason else tiles)
+    feedback.emit(reason if reason else note,reason.is_empty())
+
 func _brush(at:Vector2i):
     var bounds=Vector2i(db.dimensions(db.area))
     for dx in range(-brush_radius,brush_radius+1):
@@ -744,8 +749,7 @@ func _paint_line(cell:Vector2i):
         var steps:=mini(80,ceili(Vector2(last_cell-cell).length()))
         for i in range(steps+1):_brush(Vector2i(Vector2(last_cell).lerp(Vector2(cell),float(i)/maxi(1,steps)).round()))
     last_cell=cell
-    stage.ground.rebuild(db,cells)
-    feedback.emit("%d tiles · Release to finish"%cells.size(),true)
+    _preview_tiles(cells,"%d tiles · Release to finish"%cells.size())
 
 func commit(candidate:Dictionary,context:Dictionary={})->bool:
     var issue:String=db.change(candidate,true,false,false,context)

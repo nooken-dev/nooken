@@ -316,6 +316,8 @@ body[data-view=camera] #scene{transform:translate(var(--photo-x,0),var(--photo-y
 .build-stage[data-collapsed]{--builder-tray-depth:84px}
 .build-stage.with-grid::before,.build-stage .build-preview{pointer-events:none}
 .build-stage .build-preview{left:var(--target-x);top:var(--target-y);bottom:auto;transform:translate(-50%,-76%)}
+.build-stage .build-preview[data-blocked]::before{outline-color:var(--red);background:color-mix(in srgb,var(--red) 45%,transparent)}
+.terrain-stamp{position:absolute;left:var(--terrain-x);top:var(--terrain-y);width:var(--terrain-width);height:var(--terrain-depth);translate:-50% -50%;border-radius:var(--small-corner);background:var(--terrain-color);pointer-events:none}
 .builder-head,.builder-done,.builder-tools,.builder-panel,.builder-tray,.builder-instruction{position:absolute;zoom:max(.65,var(--gameplay-scale))}
 .builder-head,.builder-tools,.builder-panel,.builder-tray,.builder-instruction{border:var(--outline) solid var(--rim);border-radius:var(--card-corner);background:var(--paper);box-shadow:0 var(--outline) var(--edge)}
 .builder-head{top:var(--builder-edge);left:var(--builder-edge);display:flex;align-items:center;gap:var(--icon-gap);padding:var(--icon-gap) var(--menu-gap);--art:var(--action)}
@@ -341,6 +343,7 @@ body[data-view=camera] #scene{transform:translate(var(--photo-x,0),var(--photo-y
 .builder-pieces{display:flex;gap:var(--icon-gap);overflow:auto;min-height:0;scrollbar-color:var(--scroll-thumb) transparent;scrollbar-width:thin;padding:var(--outline)}
 .builder-pieces>.choice{width:var(--library-min-tile);min-width:var(--library-min-tile);height:100%;min-height:var(--library-tile);--art:var(--device-art-size)}
 .builder-instruction{bottom:calc(var(--builder-tray-depth) + var(--builder-edge) + var(--icon-gap));left:50%;transform:translateX(-50%);margin:0;padding:var(--outline) var(--menu-gap);white-space:nowrap;background:var(--rim);color:var(--key);font-size:var(--library-caption);pointer-events:none}
+.builder-instruction[data-blocked]{color:var(--builder-unavailable);background:var(--builder-feedback-surface)}
 .builder-object{position:absolute;left:var(--object-x);top:var(--object-y);transform:translate(-50%,-50%) rotate(var(--turn));background:transparent;border:none;--art:var(--library-tile)}
 .builder-object>.miniature{filter:hue-rotate(var(--object-tone))}
 .builder-object[data-backdrop]{width:var(--library-min-tile);aspect-ratio:1}

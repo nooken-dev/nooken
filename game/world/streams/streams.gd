@@ -123,6 +123,20 @@ func height_at(at: Vector2) -> float:
     return _bridge(style,at-Vector2(cell)-Vector2.ONE*.5)
 
 
+func overlaps_water(at: Vector2, radius: float) -> bool:
+    var low := Vector2i((at - Vector2.ONE * radius).floor())
+    var high := Vector2i((at + Vector2.ONE * radius).ceil())
+    for z in range(low.y, high.y):
+        for x in range(low.x, high.x):
+            var cell := Vector2i(x, z)
+            var style: int = _tiles.get(cell, -1)
+            if style >= 0 and style < 6:
+                var edge := (at - Vector2(cell) - Vector2.ONE * .5).abs() - Vector2.ONE * .5
+                if edge.max(Vector2.ZERO).length_squared() < radius * radius:
+                    return true
+    return false
+
+
 func _wet(at: Vector2) -> bool:
     var p := at-Vector2.ONE*.5
     var base := Vector2i(p.floor())
