@@ -4,7 +4,7 @@ signal finished
 
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
-const PUFFIN := preload("res://assets/art/menu_puffin.svg")
+const Book := preload("res://ui/menu_book.gd")
 
 enum Step { CHOOSE, DEDICATED, READY }
 enum Mode { ALONGSIDE, DEDICATED }
@@ -15,6 +15,8 @@ var _options: Array[Dictionary] = []
 var _step := Step.CHOOSE
 var _center: CenterContainer
 var _panel: PanelContainer
+var _perch_layer: Control
+var _puffin: TextureRect
 var _status: Label
 var _back: Button
 var _open: Button
@@ -55,7 +57,9 @@ func _ready() -> void:
     U.fill(background)
     U.bind_appearance(background, ^"color", U.color.bind(&"loading.background"))
     background.theme = U.theme()
-    var scroll := U.scroll(U.fill(U.pad(background, U.LG, U.LG)))
+    var inset := U.fill(U.pad(background, U.LG, U.LG))
+    U.bind_appearance(inset, ^"theme_override_constants/margin_top", _perch_clearance)
+    var scroll := U.scroll(inset)
     _center = U.center(scroll)
     U.stretch(_center, true)
     get_viewport().size_changed.connect(_resize_panel)
@@ -75,6 +79,10 @@ func _show(step: Step) -> void:
         _panel.queue_free()
     _options.clear()
     _panel = U.sheet(_center, U.PAPER, U.R_DIALOG, U.XXL, U.XXL)
+    _perch_layer = U.layer(_panel)
+    _puffin = U.texture(_perch_layer, Book.PUFFIN, 0.)
+    _puffin.name = "SetupPuffin"
+    _perch_layer.item_rect_changed.connect(_place_puffin)
     _resize_panel()
     var body := U.col(_panel, U.LG)
     var focus: Button
@@ -127,15 +135,22 @@ func _resize_panel() -> void:
     if not is_instance_valid(_panel): return
     var available := get_viewport().get_visible_rect().size.x - 2 * U.px(U.LG)
     _panel.custom_minimum_size.x = minf(U.px(U.BOOK_WIDTH), available)
+    _place_puffin()
+
+
+func _place_puffin() -> void:
+    Book.perch_puffin(_puffin, U.px(U.SECTION), U.px(U.TILE_SM))
+    _puffin.position -= _perch_layer.position
+
+
+func _perch_clearance() -> int:
+    return U.px(U.LG) + U.px(U.ICON_HERO)
 
 
 func _header(parent: Node, title: String, subtitle: String) -> void:
-    var header := U.row(parent, U.LG)
-    var text := U.col(header, U.XS)
-    U.stretch(text)
-    U.wrap(U.txt(text, title, U.DISPLAY, U.HEADING_INK))
-    U.wrap(U.txt(text, subtitle, U.BODY, U.SOFT))
-    U.texture(header, PUFFIN, U.ICON_HERO)
+    var header := U.col(parent, U.XS)
+    U.wrap(U.txt(header, title, U.DISPLAY, U.HEADING_INK))
+    U.wrap(U.txt(header, subtitle, U.BODY, U.SOFT))
 
 
 func _flow(parent: Node, alignment := FlowContainer.ALIGNMENT_BEGIN) -> HFlowContainer:

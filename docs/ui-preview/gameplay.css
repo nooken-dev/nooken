@@ -363,7 +363,7 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 .tour-card{position:absolute;left:50%;bottom:var(--device-pad);translate:-50% 0;zoom:var(--tour-scale);width:calc(2 * var(--settings-lane-height));max-width:calc((100vw - 2 * var(--gap)) / var(--tour-scale));display:grid;gap:var(--book-lift);padding:var(--dialog-gap) var(--launcher-inset);border:var(--selected-outline) solid var(--rim);border-radius:var(--dialog-corner);box-shadow:inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade);background:var(--paper);color:var(--ink);pointer-events:auto;animation:tour-enter var(--progress-time) var(--quint)}
 .tour-card.wide{width:calc(var(--book-width) + var(--book-bird))}
 .tour-card.side{left:auto;right:var(--device-pad);bottom:50%;translate:0 50%;width:calc(var(--settings-lane-height) + var(--large))}
-.tour-card .tour-puffin{position:absolute;width:var(--book-bird);left:var(--book-inset-x);bottom:calc(100% + var(--selected-outline) / 2);overflow:visible;pointer-events:none}
+:is(.tour-card .tour-puffin,.install-panel .setup-puffin){position:absolute;width:var(--book-bird);left:var(--book-inset-x);bottom:calc(100% + var(--selected-outline) / 2);overflow:visible;pointer-events:none}
 .tour-card header,.tour-card footer,.tour-lesson{display:flex;align-items:center;gap:var(--icon-gap)}
 .tour-card header strong{font:var(--book-badge-type)/1.15 var(--title);color:var(--sea)}
 .tour-card header span{margin-left:auto;white-space:nowrap;font-size:var(--library-name);color:var(--soft)}
