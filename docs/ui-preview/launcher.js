@@ -220,7 +220,8 @@ function launcherShortcut(event){
   })
   if(assigned('focus')||alias&&desktopBinding('focus')!=='off'&&chord==='Ctrl+Alt+P')return run(toggleWorkFocus)
   if(view==='hud'&&assigned('screens'))return run(()=>go('screens'))
-  if(view==='hud'&&assigned('stats'))return run(()=>go('stats'))
+  if(['hud','desktop','stats'].includes(view)&&(assigned('desktop_stats')||view!=='desktop'&&assigned('stats')))
+    return run(togglePerformance)
   if(view==='hud'||view==='desktop'||view==='launcher'&&!$('#launcher-query')?.value){
     const target=Array.from({length:maxWorkspaces},(_,i)=>i+1).find(number=>['page','move','send'].some(action=>assigned(action+number)))
     if(target)return run(()=>{

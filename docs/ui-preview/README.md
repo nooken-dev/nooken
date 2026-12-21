@@ -40,6 +40,8 @@ Right-click an app in All apps, the Launcher or the island HUD, or select one an
 
 Use [Keyboard shortcuts](../ui-preview.html#keys) to search actions and try editing a shortcut. The Settings book uses the game’s logical canvas at supported game window sizes. At smaller browser sizes the title opens a compact picker with the same categories.
 
+Open [Performance](../ui-preview.html#stats) for sample game FPS, frame time, hardware readings and app capture. Use **F9** on the island or **Super + F9** on the desktop to show or hide the overlay. Drag its title bar to move it.
+
 In the guide’s [Navigation](../ui-preview.html#guide-navigation) chapter, open sample Linux connectivity and computer settings states. [Screen sharing](../ui-preview.html#share_picker) shows consent, source selection and the indicator with its Stop sharing action. The [Linux file chooser](../ui-preview.html#file_picker) shows the game window frame around an example chooser. Your installed portal and applications supply the live contents.
 
 Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu) or a HUD shortcut or widget for its corresponding [Edit HUD](../ui-preview.html#hud_shortcuts) section. Hover or use keyboard focus to read the action tooltip. In the phone, **Updates** shows unread notifications and lets you clear the history.

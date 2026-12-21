@@ -7,7 +7,7 @@ const world=$('#world-hud'),book=$('#book'),heading=$('#heading')
 body.classList.add('cinematic')
 const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
 let view='settings',section='',photo=0,held=-1,selectedItem='usb',root='settings',rootAt=0
-const fieldModes=['hud','camera','desktop','loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
+const fieldModes=['hud','camera','desktop','stats','loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
 const assistantSettings=['models','claude_profile']
 const cats=Object.keys(nativeTabs)
 const defaults={
@@ -97,7 +97,7 @@ const isSettings=()=>view==='settings'
 // Rails contain only top-level destinations. A page inherits the rail it was entered from.
 const islandTabs=Object.keys(gameData.menu.island)
 const settingOwners={
-  stats:'graphics',screens:'graphics',keys:'controls',bluetooth:'connectivity',
+  screens:'graphics',keys:'controls',bluetooth:'connectivity',
   window_appearance_stock:'system',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
   character_rule:'agents',...gameData.menu.owners
 }
@@ -462,6 +462,7 @@ function layout(){
   if(['hud','hud_shortcuts','phone'].includes(id)||shortcutIsland)refreshClock()
   fitHUD()
   fitNativeBook()
+  syncPerformance()
   fitEditHud(previous)
   placeWorkerMenu()
   if(id==='loading')playLaunchPreview()
@@ -489,7 +490,7 @@ function fitNativeBook(){
   const plain=body.dataset.menuChrome==='plain'
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
-  const ownedSettings=settingsDetail()&&!['keys','stats','screens'].includes(view)
+  const ownedSettings=settingsDetail()&&!['keys','screens'].includes(view)
   const native=!closed&&!guide&&!body.matches('[data-device-window],[data-home-connection]')&&
     (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
   book.toggleAttribute('data-native-book',native)
@@ -569,7 +570,6 @@ function key(k){
   if(view==='help'&&(k==='ArrowLeft'||k==='ArrowRight')){commands.guideTopic(k==='ArrowLeft'?-1:1);return true}
   if(k==='F1'){go('help');return true}
   if(k==='F8'){go('screens');return true}
-  if(k==='F9'){go('stats');return true}
   if(k==='/'&&view==='hud'){go('index');content.querySelector('[data-filter]')?.focus();return true}
   if(view==='phone'&&k==='Tab'&&[heading,body].includes(document.activeElement)){go('hud');return true}
   if(view==='camera'){

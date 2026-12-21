@@ -293,7 +293,13 @@ func toggle_stats():
         release_resource_metrics(stats)
     else:
         refresh()
-        stats.start(clients)
+        var shortcut := "Win + F9" if nested else "F9"
+        var workspace = app.monitors.workspace
+        var bindings = workspace.keys.bindings if nested and workspace else null
+        if bindings:
+            shortcut = bindings.hint("desktop_stats")
+            if shortcut.is_empty(): shortcut = bindings.hint("stats")
+        stats.start(clients,shortcut)
         next_counter=0
     set_process(stats.enabled or _has_apps or not clients.is_empty())
 

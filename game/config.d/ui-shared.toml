@@ -335,8 +335,8 @@ monitor_handle_active = "$selection_accent"
 sharing_shade = "#071f289e"
 # Stop sharing button fill.
 sharing_stop = "#b13b3c"
-# Background of the floating performance panel.
-performance_panel = "#112e32ef"
+# Opaque background of the floating performance panel.
+performance_panel = "$dialog_surface"
 
 [ui.palette.shared.devices]
 # Overlay color for devices style.

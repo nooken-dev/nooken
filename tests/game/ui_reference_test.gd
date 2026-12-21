@@ -57,6 +57,57 @@ func _launcher() -> void:
     U.apply_theme(U.theme_mode(db.settings))
 
 
+func _performance() -> void:
+    var stats = game.feeds.stats
+    var previous:=Vector2.INF
+    for appearance in ["light","dark"]:
+        U.apply_theme(appearance)
+        await keyboard(KEY_F9,false,false,game.feeds.nested)
+        check(stats.enabled and stats.visible,"Open Performance with the game statistics shortcut")
+        if not stats.enabled: break
+        var deadline:=Time.get_ticks_msec()+4500
+        while stats._readings.fps.text=="—" and Time.get_ticks_msec()<deadline: await process_frame
+        check(root.get_visible_rect().encloses(stats.box.get_global_rect()) and stats.box.size.y>0,
+            "Performance fits at %s in %s appearance" % [root.size,appearance])
+        check(stats._readings.fps.text.is_valid_int() and stats._readings.frame.text.ends_with(" ms")
+            and stats._empty.visible,"Show sampled frame readings and the empty screens state")
+        if previous.is_finite():
+            check(stats.box.position.is_equal_approx(previous),"Reopening Performance keeps its moved position")
+        var start: Vector2=stats._title_bar.get_global_rect().get_center()
+        var target:=root.get_visible_rect().end-Vector2.ONE
+        if start.x>target.x*.5: target=Vector2.ONE
+        var motion:=InputEventMouseMotion.new()
+        motion.position=start
+        motion.global_position=start
+        root.push_input(motion,true)
+        var button:=InputEventMouseButton.new()
+        button.button_index=MOUSE_BUTTON_LEFT
+        button.pressed=true
+        button.position=start
+        button.global_position=start
+        root.push_input(button,true)
+        await process_frame
+        motion=InputEventMouseMotion.new()
+        motion.position=target
+        motion.global_position=target
+        motion.relative=target-start
+        motion.button_mask=MOUSE_BUTTON_MASK_LEFT
+        root.push_input(motion,true)
+        await process_frame
+        button=InputEventMouseButton.new()
+        button.button_index=MOUSE_BUTTON_LEFT
+        button.position=target
+        button.global_position=target
+        root.push_input(button,true)
+        check(not stats._title_bar.get_global_rect().get_center().is_equal_approx(start) and
+            root.get_visible_rect().encloses(stats.box.get_global_rect()),"Drag Performance by the title and keep it on screen")
+        previous=stats.box.position
+        await _snap("performance-"+appearance)
+        await keyboard(KEY_F9,false,false,game.feeds.nested)
+        check(not stats.enabled and not stats.visible,"The statistics shortcut hides Performance")
+    U.apply_theme(U.theme_mode(db.settings))
+
+
 func _launcher_ranking() -> void:
     var finder = game.modules.quick_find
     for attempt in 3:
@@ -745,6 +796,7 @@ func exercise() -> void:
         await create_timer(.5).timeout
         print("Reference window ",root.size," canvas ",root.get_visible_rect().size)
         await _hud()
+        await _performance()
         await _toasts()
         await _island_actions()
         await _launcher()

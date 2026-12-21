@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Live counters are deliberately independent from the app picker. Only
 ## numeric values, the transfer path and monitor numbers enter a report.
 const U=preload("res://ui/paint.gd")
+const Platform=preload("res://desktop/platform.gd")
 var enabled:=false
 var pending:=PackedInt64Array()
 var values:Dictionary={}
@@ -10,10 +11,19 @@ var interval:Dictionary={}
 var latest:Dictionary={}
 var measuring:=false
 var last_tick:=0
-var caption:Label
-var detail:Label
-var per_monitor:Label
 var box:PanelContainer
+var _title_bar:Control
+var _scroll:ScrollContainer
+var _content:VBoxContainer
+var _screens:VBoxContainer
+var _empty:Label
+var _shortcut:Label
+var _readings:Dictionary[String,Label]={}
+var _screen_rows:Array[Dictionary]=[]
+var _mono:=SystemFont.new()
+var _bold_mono:=SystemFont.new()
+var _position:=Vector2.INF
+var _grab:=Vector2.INF
 
 func _ready():
     layer=43
@@ -22,31 +32,153 @@ func _ready():
 
 func _layout():
     if box:return
-    box=U.sheet(self,&"desktop.performance_panel",U.R_CONTROL,U.LG,U.MD)
+    _mono.font_names=PackedStringArray(["DejaVu Sans Mono","Cascadia Mono","Menlo","Consolas","monospace"])
+    _bold_mono.font_names=_mono.font_names
+    U.bind_appearance(_mono,^"font_weight",U.metric.bind(U.TEXT))
+    U.bind_appearance(_bold_mono,^"font_weight",U.metric.bind(U.STRONG))
+    box=PanelContainer.new()
     box.name="DesktopPerformance"
     box.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    box.position=Vector2(18,92)
-    var col:=U.col(box,U.XXS)
-    col.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    caption=U.txt(col,"Measuring…",U.SMALL,U.MINT,U.HEAVY)
-    detail=U.txt(col,"",U.CAPTION,U.WHITE,U.REGULAR)
-    per_monitor=U.txt(col,"",U.CAPTION,U.SUN)
-    for text:Label in [caption,detail,per_monitor]:
-        text.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        U.separation(text, U.HAIR, &"line_spacing")
+    box.add_theme_stylebox_override("panel",U.plate(&"desktop.performance_panel",U.R_SMALL,0,0,0,
+        U.CARD_OUTLINE,U.FOCUS,true,"card"))
+    add_child(box)
+    var stack:=U.col(box,0)
 
-func start(clients:Dictionary):
+    var hosted:=Platform.hosted()
+    var system:=OS.get_name()
+    _title_bar=U.pad(stack,U.LG,U.MD)
+    _title_bar.name="PerformanceTitle"
+    _title_bar.mouse_filter=Control.MOUSE_FILTER_STOP
+    _title_bar.mouse_default_cursor_shape=Control.CURSOR_MOVE
+    _title_bar.tooltip_text="Drag to move the performance panel"
+    _title_bar.accessibility_description=_title_bar.tooltip_text
+    _title_bar.gui_input.connect(_drag_input)
+    get_window().focus_exited.connect(_end_drag)
+    var header:=U.row(_title_bar,U.SM)
+    U.glyph(header,"move",U.ICON_SM,U.SOFT).size_flags_vertical=U.MID
+    U.stretch(_label(header,"Performance",U.LEAD,U.HEADING_INK,U.STRONG))
+    var platform_name:="WSL" if hosted or OS.has_environment("WSL_DISTRO_NAME") else (
+        "Wayland" if system=="Linux" else system)
+    _label(header,platform_name,U.SMALL)
+
+    _scroll=U.scroll(stack)
+    _scroll.theme=U.theme()
+    var padding:=U.stretch(U.pad(_scroll,U.LG,0))
+    U.bind_appearance(padding,^"theme_override_constants/margin_bottom",U.px.bind(U.LG))
+    _content=U.col(padding,U.SM)
+
+    var summary:=U.row(U.sheet(_content,U.WHITE,U.R_SMALL,U.MD,U.SM),U.MD)
+    summary.get_parent().mouse_filter=Control.MOUSE_FILTER_IGNORE
+    _tile(summary,"fps","Game FPS",U.CLOCK)
+    _tile(summary,"frame","Mean frame time",U.HEADING)
+
+    var hardware:=_section("Hardware")
+    var meters:=U.row(hardware,U.MD)
+    _tile(meters,"cpu","Linux service CPU" if hosted else "Game CPU",U.LEAD)
+    _tile(meters,"gpu","Device GPU",U.LEAD)
+    _tile(meters,"vram","Video memory",U.LEAD)
+
+    var capture:=_section("App capture")
+    _line(capture,"processing","Capture processing")
+    _line(capture,"transfer","Transfer time")
+    _line(capture,"delay","Estimated delay")
+    _line(capture,"rate","Data rate")
+    _line(capture,"drops","Dropped frames")
+
+    _screens=_section("Screens")
+    _empty=U.wrap(_label(_screens,"",U.SMALL))
+    _shortcut=U.wrap(_label(_content,"",U.CAPTION))
+
+    get_viewport().size_changed.connect(_fit)
+    padding.minimum_size_changed.connect(_fit)
+    _title_bar.minimum_size_changed.connect(_fit)
+    U.watch_palette(self,_fit)
+
+func _fit() -> void:
+    var room:=get_viewport().get_visible_rect().size
+    var inset:=U.px(U.LG)
+    var width:=2*U.px(U.PICKER)+2*inset
+    var frame_height:=box.get_theme_stylebox("panel").get_minimum_size().y+_title_bar.get_combined_minimum_size().y
+    var content_height:float=_content.get_parent().get_combined_minimum_size().y+frame_height
+    var available_height:=minf(U.px(U.BOOK_HEIGHT),maxf(0,room.y-2*inset))
+    box.size=Vector2(minf(width,room.x-2*inset),minf(available_height,content_height))
+    var origin:=_position if _position.is_finite() else Vector2(inset,U.px(U.GUTTER))
+    box.position=_clamp_position(origin)
+    _scroll.mouse_filter=Control.MOUSE_FILTER_STOP if content_height>available_height else Control.MOUSE_FILTER_IGNORE
+
+func _clamp_position(point:Vector2) -> Vector2:
+    var inset:=Vector2.ONE*U.px(U.LG)
+    var edge:=get_viewport().get_visible_rect().size-box.size-inset
+    return point.clamp(inset,edge.max(inset))
+
+func _drag_input(event:InputEvent) -> void:
+    if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+        _grab=event.global_position-box.position if event.pressed else Vector2.INF
+        _title_bar.accept_event()
+    elif event is InputEventMouseMotion and _grab.is_finite():
+        if not event.button_mask&MOUSE_BUTTON_MASK_LEFT:
+            _end_drag()
+            return
+        _position=_clamp_position(event.global_position-_grab)
+        box.position=_position
+        _title_bar.accept_event()
+
+func _end_drag() -> void:
+    _grab=Vector2.INF
+
+func routes_pointer(event:InputEventMouse) -> bool:
+    if not visible:return false
+    if _grab.is_finite() or _title_bar.get_global_rect().has_point(event.position):return true
+    return _scroll.mouse_filter!=Control.MOUSE_FILTER_IGNORE and _scroll.get_global_rect().has_point(event.position)
+
+func _label(parent:Control,words:String,size:StringName,ink:Variant=U.SOFT,weight:=U.TEXT,
+        alignment:=HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+    var label:=U.txt(parent,words,size,ink,weight,alignment)
+    var face:=_bold_mono if weight==U.STRONG else _mono
+    U.bind_appearance(label,^"theme_override_fonts/font",func(): return face)
+    return label
+
+func _section(title:String) -> VBoxContainer:
+    U.min_height(U.panel(_content,U.DIVIDER,U.R_TRACK),U.RULE)
+    var group:=U.col(_content,U.XS)
+    _label(group,title,U.BODY,U.HEADING_INK,U.STRONG)
+    return group
+
+func _tile(parent:Control,key:String,title:String,size:StringName) -> void:
+    var col:=U.stretch(U.col(parent,U.XXS))
+    U.wrap(_label(col,title,U.SMALL))
+    _reading(col,key,size)
+
+func _line(parent:Control,key:String,title:String) -> void:
+    var row:=U.row(parent,U.MD)
+    U.wrap(_label(row,title,U.SMALL))
+    _reading(row,key,U.BODY,HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _reading(parent:Control,key:String,size:StringName,alignment:=HORIZONTAL_ALIGNMENT_LEFT) -> void:
+    var value:=_label(parent,"—",size,U.INK,U.STRONG,alignment)
+    if alignment==HORIZONTAL_ALIGNMENT_LEFT: U.wrap(value)
+    _readings[key]=value
+
+func start(clients:Dictionary,shortcut:="F9"):
     if enabled:return
     _layout()
     enabled=true
     last_tick=0
     interval=_new(clients)
     values={}
+    for value:Label in _readings.values(): value.text="—"
+    _update_screens([])
+    _empty.text="Checking app screens…" if not clients.is_empty() else "No app screens connected."
+    _shortcut.text="%s to hide"%shortcut if not shortcut.is_empty() else ""
+    _shortcut.visible=not shortcut.is_empty()
+    _scroll.scroll_vertical=0
     RenderingServer.frame_post_draw.connect(_drawn)
     show()
+    _fit()
 
 func stop():
     enabled=false
+    _end_drag()
     measuring=false
     pending.clear()
     if RenderingServer.frame_post_draw.is_connected(_drawn):RenderingServer.frame_post_draw.disconnect(_drawn)
@@ -156,22 +288,47 @@ func _number(v,unit:String,places:=1)->String:
     return "—" if v==null else String.num(v,places)+unit
 
 func _refresh():
-    var l:=latest
-    var hosted := preload("res://desktop/platform.gd").hosted()
-    var label := "WSL" if hosted else ("Wayland" if OS.get_name()=="Linux" else "Windows")
-    caption.text="%s     %s fps     ·     F9"%[label,_number(l.game_fps,"",0)]
-    var resources_text:="CPU  %s      GPU  %s      VRAM  %s"%[
-        _number(values.get("cpu_percent"),"%"),_number(values.get("gpu_percent"),"%"),
-        _number(values.vram_bytes/1048576. if values.get("vram_bytes")!=null else null," MiB",0)]
-    if hosted or OS.get_name()=="Linux":
-        resources_text=("Linux service " if hosted else "Game ")+resources_text.replace("GPU ","Device GPU ")
-    detail.text="Frame  %s   ·   Capture work  %s\nTransfer  %s   ·   Delay ≈ %s\n%s\n%s   ·   %d skipped"%[
-        _number(l.frame_ms.mean," ms"),_number(l.processing_ms.mean," ms",2),
-        _number(l.transfer_ms.mean," ms",2),_number(l.latency_estimate_ms.mean," ms"),
-        resources_text,_number(l.client_mib_s," MiB/s",0),l.dropped]
-    var lines:=PackedStringArray()
-    for record:Dictionary in l.monitors:
-        lines.append("%02d    %s    %d × %d    %s"%[record.monitor,record.path,record.width,record.height,
-            "%d in    %d shown / s"%[roundi(record.capture_fps),roundi(record.update_fps)] if record.state=="live" else record.state])
-    per_monitor.text="\n".join(lines) if lines else "F8    Choose a window"
-    box.reset_size()
+    _readings.fps.text=_number(latest.game_fps,"",0)
+    _readings.frame.text=_number(latest.frame_ms.mean," ms")
+    _readings.cpu.text=_hardware(values.get("cpu_percent"),"%")
+    _readings.gpu.text=_hardware(values.get("gpu_percent"),"%")
+    var video_bytes: Variant=values.get("vram_bytes")
+    _readings.vram.text=_hardware(float(video_bytes)/1048576. if video_bytes!=null else null," MiB",0)
+    _readings.processing.text=_number(latest.processing_ms.mean," ms",2)
+    _readings.transfer.text=_number(latest.transfer_ms.mean," ms",2)
+    _readings.delay.text=_number(latest.latency_estimate_ms.mean," ms")
+    _readings.rate.text=_number(latest.client_mib_s," MiB/s",0)
+    _readings.drops.text=str(latest.dropped)
+    _update_screens(latest.monitors)
+
+func _hardware(value:Variant,unit:String,places:=1) -> String:
+    return "Unavailable" if value==null else _number(value,unit,places)
+
+func _update_screens(monitors:Array) -> void:
+    _empty.text="No app screens connected."
+    _empty.visible=monitors.is_empty()
+    while _screen_rows.size()<monitors.size():
+        var row:=U.row(_screens,U.MD)
+        var left:=U.stretch(U.col(row,U.XXS))
+        var right:=U.stretch(U.col(row,U.XXS))
+        _screen_rows.append({"row":row,"title":_label(left,"",U.SMALL,U.INK,U.STRONG),
+            "detail":U.wrap(_label(left,"",U.SMALL)),"received":_label(left,"",U.SMALL),
+            "state":_label(right,"",U.SMALL,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),
+            "path":U.wrap(_label(right,"",U.SMALL,U.SOFT,U.TEXT,HORIZONTAL_ALIGNMENT_RIGHT)),
+            "shown":_label(right,"",U.SMALL,U.SOFT,U.TEXT,HORIZONTAL_ALIGNMENT_RIGHT)})
+    for i in _screen_rows.size():
+        var screen:=_screen_rows[i]
+        screen.row.visible=i<monitors.size()
+        if not screen.row.visible: continue
+        var record:Dictionary=monitors[i]
+        screen.title.text="Screen %d"%record.monitor
+        screen.detail.visible=record.width>0 and record.height>0 or not record.path.is_empty()
+        screen.detail.text="%d × %d"%[record.width,record.height] if record.width>0 and record.height>0 else ""
+        screen.path.visible=screen.detail.visible
+        screen.path.text=record.path
+        screen.state.text=record.state.capitalize()
+        screen.received.visible=record.state=="live"
+        screen.shown.visible=screen.received.visible
+        if screen.received.visible:
+            screen.received.text="Received %d/s"%roundi(record.capture_fps)
+            screen.shown.text="Shown %d/s"%roundi(record.update_fps)

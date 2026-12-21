@@ -758,6 +758,12 @@ frame.onload = () => {
     }
     catalogNavigation()
     bay.go('hud',true)
+    const performancePanel=get('#desktop-performance')
+    keydown(doc.body,'F9')
+    check(!performancePanel.hidden && doc.body.dataset.view==='hud' &&
+      performancePanel.textContent.includes('No app screens connected.'),'F9 opens Performance on the island')
+    keydown(doc.body,'F9')
+    check(performancePanel.hidden,'F9 hides Performance')
     function selectComputer(name) {
       get('[data-dock=projects]').click()
       get('#option-list [aria-label="Switch to '+name+'"]').click()
@@ -774,6 +780,14 @@ frame.onload = () => {
     check(chips().join()==='1'&&!doc.querySelector('#option-list:popover-open'),'The dock starts with a single inline workspace')
     check(workspaceChord(2) && chips().join()==='1,2' && doc.body.dataset.view==='desktop' &&
           get('[data-workspace="2"]').matches('[aria-current=true]'),'A number shortcut selects an empty workspace without a popup')
+    const desktopPerformance=()=>doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{
+      key:'F9',metaKey:true,bubbles:true,cancelable:true
+    }))
+    desktopPerformance()
+    check(!performancePanel.hidden && doc.body.dataset.view==='desktop' &&
+          performancePanel.textContent.includes('Received 60/s'),'Super+F9 opens Performance over the desktop')
+    desktopPerformance()
+    check(performancePanel.hidden,'Super+F9 closes Performance without switching workspaces')
     workspace().click()
     get('#option-list button').click()
     check(doc.activeElement===get('#workspace-name'),'Rename focuses the name field')

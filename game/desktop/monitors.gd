@@ -691,11 +691,11 @@ func handle(event: InputEvent) -> bool:
 
 func _handle(event: InputEvent) -> bool:
     if panel_transition.returning(): return true
-    if workspace:
-        if workspace._niri_drag and event is InputEventMouse:
-            return workspace.strip_input(event)
-        if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and not workspace._split and workspace.dock.accepts(event):
-            workspace.hide_title()
+    if workspace and workspace._niri_drag and event is InputEventMouse:
+        return workspace.strip_input(event)
+    if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and (not workspace or not workspace._split):
+        if feeds.stats.routes_pointer(event) or (workspace and workspace.dock.accepts(event)):
+            if workspace: workspace.hide_title()
             return false
     if panel_transition.visible and event is InputEventMouse:
         var hit := panel_transition.client_hit(event.position, _held != 0)
