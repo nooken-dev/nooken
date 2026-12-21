@@ -9,7 +9,7 @@ Open **Settings → System → Island backups** in the Windows game. **Back up n
 ## Make a copy
 
 1. Finish imports and let your work save. Close Puffin Bay and any editors using its files.
-2. Double-click `Backup.cmd` or `PuffinBayBackup.exe`. In a source checkout, run `Setup.cmd` first.
+2. Double-click `Backup.cmd` beside `PuffinBayBackup.exe`, or open the executable. In a source checkout, run `scripts/launch/windows/Setup.cmd` first and use `scripts/launch/windows/Backup.cmd`.
 3. Choose a **new** filename on a local drive or private removable drive, outside the island folder. Leave enough room for the full uncompressed contents.
 4. Wait for **Backup saved**. The utility rereads the archive and checks every file before publishing it. Keep the displayed BLAKE3 digest separately if you want to compare it later.
 
@@ -17,7 +17,7 @@ The tool never replaces an existing archive. Each run makes an independent copy.
 
 ## Restore a trusted copy
 
-1. Close the game and other editors. Double-click `Restore.cmd` and choose a backup you made.
+1. Close the game and other editors. Double-click `Restore.cmd` beside `PuffinBayBackup.exe` and choose a backup you made. In a source checkout, use `scripts/launch/windows/Restore.cmd`.
 2. Check the creation time, byte count and destination. The tool verifies the entire archive first. Checksums detect changed bytes. They cannot prove who created a backup or whether an already damaged game save will load.
 3. Type the exact phrase shown, such as `RESTORE A1B2C3D4`, and press Enter. The eight characters depend on this archive. Press Enter on a blank line to cancel.
 4. Let the tool finish. It extracts a new island into a separate folder, reads back and checks the staged files, then moves the previous island intact into a timestamped rollback folder. It only promotes the new island to a vacant destination.
@@ -75,8 +75,8 @@ Use an absolute local path ending in `.baybackup`. Network paths, links, cloud p
 ## Verification for maintainers
 
 ```powershell
-cargo test --locked --release --manifest-path backup/Cargo.toml
-cargo clippy --locked --all-targets --manifest-path backup/Cargo.toml -- -D warnings
+cargo test --locked --release --manifest-path platform/windows/backup/Cargo.toml
+cargo clippy --locked --all-targets --manifest-path platform/windows/backup/Cargo.toml -- -D warnings
 ```
 
 The Windows tests build synthetic profiles under the crate's build directory. They cover byte-for-byte round trips, repeated restores, a missing save directory, previous-save fallback, active game locks, blocked writers, corrupt archives, unsafe paths, reparse points, collision handling, failed staging, a failed second rename and a race that creates a new game log folder. The interactive confirmation and rejection of piped input were also exercised using an isolated build pointed only at synthetic data.

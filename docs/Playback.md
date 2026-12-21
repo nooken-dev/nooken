@@ -8,7 +8,7 @@ Bring a local video or audio file into the island. Hold the tape or record and u
 
 Press **Tab** and choose Cove Radio under **Now playing**. Its round button pauses and resumes the current song. **Settings → Audio → Cove Radio** opens the same player. **Place radio** puts a portable radio in Builder. Choose a finish and set it on the ground or a free tabletop. Its light shows when the station is playing. Every tuner and the phone share one station.
 
-![Cove Radio showing the Low Tide sleeve and controls](../evidence/native/radio_jazz.png)
+![Cove Radio showing the Low Tide sleeve and controls](evidence/native/radio_jazz.png)
 
 Choose **Island mix** for the whole collection. Changing lighting or weather in Settings can cue a different piece. Walking through a door keeps the current track. **Daytrip** features plucked strings and marimba. **Blue Hour** includes jazz and bossa nova. **Studio** mixes beats and soft electronics. **Stillwater** is a quieter piano and ambient set. Click a song to play from the beginning. Use the timeline to seek, **Space** to pause and **← / →** to skip. The game remembers the station, song, pause state, volume and position when you quit.
 
@@ -22,7 +22,7 @@ Local movies and stereo records take priority until you stop, eject or reach the
 
 Choose **Settings → Audio → Footsteps & typing**. **Sound effects** controls the overall level for both sounds. Footsteps and typing each have their own trim. Try the grass, boards and snow buttons. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
 
-![Steps and keys with Maple selected in Seaside Studio](../evidence/native/typing_switches.png)
+![Steps and keys with Maple selected in Seaside Studio](evidence/native/typing_switches.png)
 
 Choose a switch to hear four taps and use it in the indicated work corner. You can also reach this from a physical keyboard’s **Key sounds** button. **Off** is the default. Felt sounds padded, Maple has a deeper knock, Porcelain gives a bright click, and Ink has a typewriter sound.
 
@@ -34,7 +34,7 @@ The code editor sends an anonymous tap while you type in an editable view. Sound
 - **Print cover** makes a 512 × 512 PNG. Try the photo stand near the TV or make a gallery with wall frames. You can also use a print as a browser start-page background.
 - **Find record** and **Find cover** open the existing item wherever you put it. If you archived it, the button opens its archive card.
 
-The soundtrack ships with the game and plays offline. Listen to the [77-second sampler](../evidence/native/Cove-Radio.mp3) or inspect the [audio workshop](../tools/audio/README.md).
+The soundtrack ships with the game and plays offline. Listen to the [77-second sampler](evidence/native/Cove-Radio.mp3) or inspect the [audio workshop](../scripts/audio/README.md).
 
 ## Frame a moving picture
 
@@ -46,7 +46,7 @@ Hold a photograph or tape and click the frame. A photo displays on the wall. A t
 
 In the focused movie player, click the camera or press **Ctrl + Shift + X**. The tape pauses and you can [crop the picture](Browser.md#take-a-page-photo). Choose **Save to Pockets** to keep the print in a frame or a case, or choose **Pin to board** to add the same print to your research. **Esc** cancels the preview. Press **Space** to play again.
 
-![Cropping a film still from the welcome tape](../evidence/native/movie_still.png)
+![Cropping a film still from the welcome tape](evidence/native/movie_still.png)
 
 This uses the frame currently playing on the TV, including any visible captions and letterboxing. The player controls stay out of the picture. It keeps the displayed resolution, up to 1920 × 1080. The original movie stays in the TV.
 
@@ -92,17 +92,17 @@ Adjust timing in quarter-second steps up to ten seconds earlier or later, or cho
 
 ## Implementation and checks
 
-The Rust bridge accepts island asset IDs. `bridge/src/media.rs` runs the decoder worker and rejects stale status or frames after a recording changes. `media/mpv.rs` handles the native API. `media/tests.rs` exercises local fixtures, including two caption files with the same name.
+The Rust bridge accepts island asset IDs. `platform/bridge/src/media.rs` runs the decoder worker and rejects stale status or frames after a recording changes. `media/mpv.rs` handles the native API. `media/tests.rs` exercises local fixtures, including two caption files with the same name.
 
-`island/core/playback.gd` coordinates views and stores settings. Its private `media` directory holds queue transactions in `deck.gd`, the main transport in `controls.gd`, the collection and track sheets in `panels.gd`, shared controls in `widgets.gd`, the animated turntable in `record.gd` and the native floating window in `picture.gd`.
+`game/runtime/playback.gd` coordinates views and stores settings. Its private `media` directory holds queue transactions in `deck.gd`, the main transport in `controls.gd`, the collection and track sheets in `panels.gd`, shared controls in `widgets.gd`, the animated turntable in `record.gd` and the native floating window in `picture.gd`.
 
 With the bridge built, the pinned media runtime installed and FFmpeg on PATH, run the following checks from the repository root. Use the configured Godot console executable for `godot`. The Godot checks require a graphics device. They use isolated island profiles, Godot's Dummy sound driver and mpv's null audio output.
 
 ```powershell
-cargo test --manifest-path bridge/Cargo.toml media::tests -- --include-ignored --test-threads=1
-godot --path island --audio-driver Dummy --resolution 1000x654 --script res://qa/playback_test.gd
-godot --path island --audio-driver Dummy --resolution 1600x960 --script res://qa/playback_test.gd
-godot --path island --audio-driver Dummy --script res://qa/media_test.gd
+cargo test --manifest-path platform/bridge/Cargo.toml media::tests -- --include-ignored --test-threads=1
+godot --path game --audio-driver Dummy --resolution 1000x654 --script res://qa/playback_test.gd
+godot --path game --audio-driver Dummy --resolution 1600x960 --script res://qa/playback_test.gd
+godot --path game --audio-driver Dummy --script res://qa/media_test.gd
 ```
 
 The playback suite generates a silent movie with FFmpeg and writes captures under `target/playback/captures`.

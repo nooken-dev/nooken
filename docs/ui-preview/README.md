@@ -46,19 +46,19 @@ Open the chest on the island to try [Storage](../ui-preview.html#storage). **Ins
 
 In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or Ctrl + S. **Your layouts** opens from Builder’s folder button or from the Build catalog. Rename, forget, or place a saved set. The layout library and inventory reset with the preview session.
 
-[Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `island/audio/art` in filename order at 200 × 200 pixels each.
+[Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `game/audio/art` in filename order at 200 × 200 pixels each.
 
 ## Keep game and preview together
 
 1. Update the game and the matching screen in this directory together. `menu-preview.source.html` contains shared controls, chapter navigation and the kitchen sink. Maintain the chapters in [guide.js](guide.js) with the same components and stock data as the preview. `island.js` owns navigation. Settings, phone, apps, HUD, dock, widgets, stock controls and agent rules have separate scripts. Styles live in the template and the CSS files beside it.
-2. Register new destinations with `register('page_id', …)` using the native ID. Use the aliases in [ui_preview.py](../../tools/ui_preview.py) only when the same editor already has an established preview URL. Add new settings pages by key to `settingsPages`. Order, icons, parent links and labels come from [menu_book.gd](../../island/ui/menu_book.gd).
+2. Register new destinations with `register('page_id', …)` using the native ID. Use the aliases in [ui_preview.py](../../scripts/ui_preview.py) only when the same editor already has an established preview URL. Add new settings pages by key to `settingsPages`. Order, icons, parent links and labels come from [menu_book.gd](../../game/ui/menu_book.gd).
 3. From the repository root, use Python 3.11 or newer.
 
    ```sh
-   python3 tools/ui_guide.py
-   python3 tools/ui_guide.py --check
-   python3 -m unittest tools.test_ui_preview
-   python3 tools/ui_preview_smoke.py
+   python3 scripts/ui_guide.py
+   python3 scripts/ui_guide.py --check
+   python3 -m unittest tests.ui.test_ui_preview
+   python3 -m tests.ui.smoke_preview
    ```
 
 4. The smoke test uses Chrome, Chromium or Edge with a temporary profile. Use `--browser <path>` if the executable is outside the normal installation locations. It opens the offline routes in both appearances at 1920 × 1080, 1000 × 654 and 390 × 844. Review corresponding game screens at the two supported game sizes. Check keyboard focus, Back, hover, disabled states and long or empty content. Include the regenerated `ui-preview.html` in the same change.
@@ -69,13 +69,13 @@ The check detects missing routes, mismatched settings pages, an outdated preview
 
 ## Capture game and guide pixels together
 
-The [pixel audit](../../tools/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. Live Web comparisons feed the desktop settings and radios the same fictional data on both sides. The HTML component comparison can read native computer controls with host changes disabled and personal labels replaced.
+The [pixel audit](../../scripts/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. Live Web comparisons feed the desktop settings and radios the same fictional data on both sides. The HTML component comparison can read native computer controls with host changes disabled and personal labels replaced.
 
 On Linux, prepare an isolated copy of the playable game project with its imported assets and native extension. The combined audit also needs Sway, `swaymsg`, `dbus-run-session`, Chrome or Chromium, Python 3.11 or newer, and Pillow. Use the Godot executable and Wayland library from that build.
 
 ```sh
-python3 tools/ui_pixels.py --godot /path/to/godot-4.8 \
-  --project /path/to/audit-copy/island \
+python3 scripts/ui_pixels.py --godot /path/to/godot-4.8 \
+  --project /path/to/audit-copy/game \
   --compositor-library /path/to/libpuffin_wayland.so \
   --out target/ui-pixels/run
 ```
@@ -86,7 +86,7 @@ Open `report.html` from the output. Search by screen or interaction, then move t
 
 Pass `--baseline target/ui-pixels/previous-run` to add separate pointer-controlled before-and-after comparisons for the game and the guide. The report records when the game pixels or capture settings change. The exact game-versus-guide result uses the new captures.
 
-The [case inventory](../../tools/ui_pixels_cases.json) declares the entry route, action sequence and available counterparts. Keep intentionally platform-specific screens and guide-only examples in the inventory with a reason. Run with `--require-counterparts` when every selected case must have an exact pair. The capture indexes list registered routes, actual state, physical geometry, and font measurements. The generated usability scores cover observable checks such as control names, rendered text size, panel bounds and exercised keyboard states. Record visual hierarchy, readability and task feedback observations separately in a review file. The pixel report accepts those observations with `--review`.
+The [case inventory](../../scripts/ui_pixels_cases.json) declares the entry route, action sequence and available counterparts. Keep intentionally platform-specific screens and guide-only examples in the inventory with a reason. Run with `--require-counterparts` when every selected case must have an exact pair. The capture indexes list registered routes, actual state, physical geometry, and font measurements. The generated usability scores cover observable checks such as control names, rendered text size, panel bounds and exercised keyboard states. Record visual hierarchy, readability and task feedback observations separately in a review file. The pixel report accepts those observations with `--review`.
 
 Set `native.isolate_profile` when a case saves a lasting change to the sample island. That case gets its own disposable game process and keeps its original capture index. For example, the Table copy case exercises Save a copy without adding a file to the attachment picker or archive in later cases.
 
@@ -96,16 +96,16 @@ The live comparison converts the manifest’s native wheel units to the browser�
 
 Edit HUD width samples replay the real Camera shortcut right-click. The audit holds the Paint width tween at its requested elapsed time while the panel entrance finishes. Its evidence records the tween phase, wall time, and physical bounds. The settled case lets both animations finish normally.
 
-Use [the hover case generator](../../tools/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each enabled, fully visible button with a unique name. It records excluded controls and cases in `coverage.json`. Run the generated `cases.json` through the live Web audit for that configuration. Use `--hover-ms` when the interaction needs time to show a tooltip.
+Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each enabled, fully visible button with a unique name. It records excluded controls and cases in `coverage.json`. Run the generated `cases.json` through the live Web audit for that configuration. Use `--hover-ms` when the interaction needs time to show a tooltip.
 
 ```sh
-python3 tools/ui_hover_cases.py --manifest target/ui-pixels/run/cases.json \
+python3 scripts/ui_hover_cases.py --manifest target/ui-pixels/run/cases.json \
   --index target/ui-pixels/run/1000x654/dark/native/results.json \
   --case 'settings-*' --limit 50 --hover-ms 900 --out target/ui-pixels/settings-hover
 ```
 
 ## Run the game's UI in the offline guide
 
-The [Web export workflow](../../tools/ui-runtime-export/README.md) packages the Godot game scene and the interactive guide in one HTML file. Open **Game UI** to use the game's live controls. The exported scene uses the same Paint, Ink, font resources and game UI scripts as the native build. It starts with a disposable sample island, and its WebGL renderer and host capabilities are recorded separately in the comparison.
+The [Web export workflow](../../scripts/ui-runtime-export/README.md) packages the Godot game scene and the interactive guide in one HTML file. Open **Game UI** to use the game's live controls. The exported scene uses the same Paint, Ink, font resources and game UI scripts as the native build. It starts with a disposable sample island, and its WebGL renderer and host capabilities are recorded separately in the comparison.
 
-Add `--live-web --preview /path/to/bundled/ui-preview.html` to the combined audit command above to compare native and Web captures. The [Web capture tool](../../tools/ui_runtime_capture.py) can also record only the browser side using the same game routes and input cases. It hides the scenery for the screenshot, checks the physical viewport and recorded interaction state, and writes screenshots and capture indexes into the report's `guide` folders. Both inputs keep their original pixels, including renderer and sample-data differences.
+Add `--live-web --preview /path/to/bundled/ui-preview.html` to the combined audit command above to compare native and Web captures. The [Web capture tool](../../scripts/ui_runtime_capture.py) can also record only the browser side using the same game routes and input cases. It hides the scenery for the screenshot, checks the physical viewport and recorded interaction state, and writes screenshots and capture indexes into the report's `guide` folders. Both inputs keep their original pixels, including renderer and sample-data differences.

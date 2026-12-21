@@ -19,9 +19,13 @@ jobs:
           persist-credentials: false
       - name: Package the source ZIP
         run: |
-          python3 -m unittest discover -s linux -p test_player_update.py
-          printf '%s\n' "$GITHUB_SHA" > .revision
-          git archive --format=zip --add-file=.revision --output=puffin-bay-source.zip HEAD island bridge linux
+          python3 -m unittest tests.linux.test_player_update
+          stage=$(mktemp -d)
+          git archive HEAD game platform/bridge platform/linux scripts/launch scripts/stage-extras.sh \
+            tests/game/update_smoke.gd | tar -x -C "$stage"
+          bash scripts/launch/legacy-player.sh "$stage"
+          printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
+          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/puffin-bay-source.zip" .revision game platform scripts tests linux)
       - name: Publish the source ZIP
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,6 +50,7 @@ jobs:
     env:
       PUFFIN_PLAYER_BUILD: ${{ github.workspace }}/build
       PUFFIN_BUILD_REVISION: ${{ github.sha }}
+      PUFFIN_EXTERNAL_PLUGINS: none
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +69,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cache/puffin/wlroots-0.20.3-*
-          key: dev-player-linux-${{ hashFiles('linux/bridge/Cargo.lock', 'linux/compositor/with-wlroots.sh') }}
+          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/compositor/with-wlroots.sh') }}
       - name: Provision the packaged Godot runtime
         run: |
           asset=Godot_v4.8-stable_linux.x86_64
@@ -75,12 +80,12 @@ jobs:
           install -Dm755 "$RUNNER_TEMP/$asset" build/engine/godot
       - name: Build and boot-test the Linux player
         run: |
-          bash linux/run.sh --prepare
+          bash scripts/launch/linux.sh --prepare
           qa=$(mktemp -d)
           printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n' > "$qa/smoke.toml"
           XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
             PUFFIN_GAME_CONFIG="$qa/smoke.toml" PUFFIN_PLAYER_PREPARED=1 \
-            timeout 150 bash linux/run.sh --update-smoke
+            timeout 150 bash scripts/launch/linux.sh --update-smoke
       - name: Publish the Linux ZIP
         env:
           GH_TOKEN: ${{ github.token }}
@@ -91,6 +96,7 @@ jobs:
             exit 0
           fi
           printf '%s\n' "$GITHUB_SHA" > .revision
-          zip -qr "$asset" .revision linux build -x 'build/island/.godot/editor/*' 'build/import.log' \
-            'build/compositor/*.c' 'build/compositor/*.h'
+          bash scripts/launch/legacy-player.sh "$PWD"
+          zip -qr "$asset" .revision linux scripts/launch platform/linux tests/game/update_smoke.gd build \
+            -x 'build/island/.godot/editor/*' 'build/import.log' 'build/compositor/*.c' 'build/compositor/*.h'
           gh release upload "$tag" "$asset"

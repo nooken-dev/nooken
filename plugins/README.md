@@ -1,0 +1,26 @@
+# Puffin Bay plugins
+
+| Source | What it provides |
+| --- | --- |
+| [Christmas](christmas/) | Seasonal Builder pieces, layouts, and decorations |
+| [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
+| [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
+| [Breakwater](breakwater/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
+
+Christmas, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces and the matching game's native bridge. Their versioned source archives are build inputs. Core player releases ship the plugins in `game/plugins/bundled/`. Test fixtures and the example Wasm guest live under [tests](../tests/).
+
+To package a first-party extension, update its `manifest.json` version and run one command from the root.
+
+```sh
+python3 scripts/package-plugin.py christmas
+python3 scripts/package-plugin.py snapmaker
+python3 scripts/package-plugin.py tailscale
+```
+
+Each command writes one `puffin-<name>-<version>-source.zip` to `target/plugins/`. To use a release, unpack it under a trusted source directory and set `PUFFIN_PLUGIN_SOURCE` to that directory. Set `PUFFIN_EXTERNAL_PLUGINS` to a comma-separated selection, `all` for every available extension, or `none` for the core game. Then run the usual launcher or platform build. For example, after unpacking the Christmas ZIP under `~/puffin-plugins`, run:
+
+```sh
+PUFFIN_PLUGIN_SOURCE="$HOME/puffin-plugins" PUFFIN_EXTERNAL_PLUGINS=christmas bash scripts/launch/linux.sh
+```
+
+The build stages selected scripts and assets in the Godot project. Local Linux development and Windows `Setup.cmd --dev` include available extensions by default. Packaged Windows and macOS builds take the same selection variables. The [plugin guide](../docs/Plugins.md) covers the in-game ZIP format and permission review.

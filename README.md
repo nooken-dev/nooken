@@ -2,13 +2,25 @@
 
 Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a work corner. On Linux each computer keeps its own app sessions, even when two desks share the same project. Photos, recordings, code and documents have their own places in the world.
 
-![The player at a sunny island desk with a computer, printer, television, storage chest and two neighbours](evidence/native/arrival.png)
+![The player at a sunny island desk with a computer, printer, television, storage chest and two neighbours](docs/evidence/native/arrival.png)
 
-[Watch a minute in the game with sound](evidence/native/A-morning-in-Puffin-Bay.mp4) · [Listen to Cove Radio](evidence/native/Cove-Radio.mp3)
+[Watch a minute in the game with sound](docs/evidence/native/A-morning-in-Puffin-Bay.mp4) · [Listen to Cove Radio](docs/evidence/native/Cove-Radio.mp3)
+
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| [game/](game/) | Godot project, game configuration, runtime, world, gameplay features, interface, and bundled plugins |
+| [plugins/](plugins/) | Independently packaged Christmas, Snapmaker U1, and Tailscale extensions, plus installable themes |
+| [platform/](platform/) | Native bridge and Linux, Windows, and macOS integrations |
+| [scripts/](scripts/) | Launchers, builds, releases, and asset generation |
+| [tests/](tests/) | Game and platform suites, UI checks, and plugin fixtures |
+| [experiments/](experiments/) | Meridian, Unreal, the earlier web and Bevy builds, and the Workbench experiment |
+| [docs/](docs/) and [assets/](assets/) | Guides, offline preview, reference captures, and editable source artwork |
 
 ## Play on Linux
 
-[Set up the Wayland build](docs/Linux.md) and run `bash linux/run.sh` in a Linux checkout. Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel, [prepare meetings](linux/mcp/README.md#prepare-a-meeting) and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](island/game.toml).
+[Set up the Wayland build](docs/Linux.md) and run `bash scripts/launch/linux.sh` in a Linux checkout. Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel, [prepare meetings](platform/linux/mcp/README.md#prepare-a-meeting) and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Try it in **Phone → Island → Outfits** or turn off the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
 
@@ -20,41 +32,41 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 On Linux, **Super + Shift + F** opens [Files](docs/Linux.md#files-inside-the-game). For [fullscreen app work](docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600), use **F11** on the island, then **Super + F** on a window and **Super + P** for Focus.
 
-**Develop on Windows with Linux apps** · Launch **Puffin Bay** from Start on the configured PC or use [Wayland.cmd](Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers the 160 Hz WSLg setup and measurements at each display stage. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
+**Develop on Windows with Linux apps** · Launch **Puffin Bay** from Start on the configured PC or use [scripts/launch/windows/Wayland.cmd](scripts/launch/windows/Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers the 160 Hz WSLg setup and measurements at each display stage. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
 
 ## Agents on the island
 
 Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter look for files, carry folders to a desk and work at a laptop as Codex reports progress. If Pip needs a decision, the otter comes to find you. Click the worker or press **E** nearby to open the right conversation. **Later** gives you a quiet minute.
 
-[Watch Pip find a ferry brief and ask about the paint](evidence/desktop/pip-at-work.mp4) · [See which agents report live activity](docs/WorkingAgents.md)
+[Watch Pip find a ferry brief and ask about the paint](docs/evidence/desktop/pip-at-work.mp4) · [See which agents report live activity](docs/WorkingAgents.md)
 
 ## Game configuration
 
-Open the [interactive game preview](docs/ui-preview.html) locally in a browser to explore the menus, HUD, widgets and settings with sample data. Its artwork and fonts are embedded. Choose [UI guide](docs/ui-preview.html#guide) in the same preview to explore the [kitchen sink](docs/ui-preview.html#kitchen-sink) and [look up Paint variables](docs/ui-preview.html#guide-variables). Override individual [metrics](island/config.d/ui-metrics.toml) in `[ui.metrics]` or change a family multiplier in `[ui.sizing]`. Saving updates open bound controls. Reopen views that measure content only on creation.
+Open the [interactive game preview](docs/ui-preview.html) locally in a browser to explore the menus, HUD, widgets and settings with sample data. Its artwork and fonts are embedded. Choose [UI guide](docs/ui-preview.html#guide) in the same preview to explore the [kitchen sink](docs/ui-preview.html#kitchen-sink) and [look up Paint variables](docs/ui-preview.html#guide-variables). Override individual [metrics](game/config.d/ui-metrics.toml) in `[ui.metrics]` or change a family multiplier in `[ui.sizing]`. Saving updates open bound controls. Reopen views that measure content only on creation.
 
-For each UI change, update the [preview sources](docs/ui-preview/) with the game. Run `python3 tools/ui_guide.py` to rebuild the preview and `python3 tools/ui_guide.py --check` to verify it with Python 3.11 or newer. Run `python3 tools/ui_preview_smoke.py` with Chrome, Chromium or Edge installed to exercise the offline preview. Compare changed interactions in light and dark appearances at desktop and compact sizes. The [end-to-end test](island/qa/ui_reference_test.gd) exercises those paths in Godot.
+For each UI change, update the [preview sources](docs/ui-preview/) with the game. Run `python3 scripts/ui_guide.py` to rebuild the preview and `python3 scripts/ui_guide.py --check` to verify it with Python 3.11 or newer. Run `python3 -m tests.ui.smoke_preview` with Chrome, Chromium or Edge installed to exercise the offline preview. Compare changed interactions in light and dark appearances at desktop and compact sizes. The [end-to-end test](tests/game/ui_reference_test.gd) exercises those paths in Godot.
 
 In **Settings → Desktop & HUD → Edit HUD → Widgets**, change the column width, visibility, order and theme. You can also drag a widget by its face, use Alt + Up or Down when focused, or drag the column’s right edge. The printer appears when paired and the watch appears when worn.
 
 Use **Settings → System → Stock settings** to search the defaults, edit values and apply or reset changes for the current profile. Type `$` in a supported color field to select a named color. Apply saves the profile’s changes in `stock-settings.toml`. The game loads that file after the stock configuration and before manual overrides. Saved preferences still take priority for settings that follow the profile.
 
-Gameplay, layout, animation, and controls start in [island/game.toml](island/game.toml). The game then merges every `.toml` file directly in [island/config.d](island/config.d/) in alphabetical filename order. Later values take precedence for the same key. Adding, editing, renaming, or removing a file reloads those settings in about a second. A malformed edit leaves the last good settings active and reports the filename and error in the game log.
+Gameplay, layout, animation, and controls start in [game/game.toml](game/game.toml). The game then merges every `.toml` file directly in [game/config.d](game/config.d/) in alphabetical filename order. Later values take precedence for the same key. Adding, editing, renaming, or removing a file reloads those settings in about a second. A malformed edit leaves the last good settings active and reports the filename and error in the game log.
 
 Set `lighting = "Night"` under `[preferences.world]` to change the island light on save. Use `"saved"` to return to the island’s saved lighting choice.
 
 The `ui-*.toml` fragments separate light, dark, shared, badge, and widget colors. Appearance in Settings selects the active palette. `[ui.palette.shared]` supplies role defaults to both modes. A role in `[ui.palette]` overrides it in both modes.
 
-Define reusable colors by their purpose under `[ui.colors]`. A role can use a reference such as `paper = "$dialog_surface"` or an explicit hex value such as `paper = "#fff9e9"`. Use `[ui.colors.light]` or `[ui.colors.dark]` to override a variable for one appearance. Saving a variable repaints its roles already on screen. [ui-colors.toml](island/config.d/ui-colors.toml)
+Define reusable colors by their purpose under `[ui.colors]`. A role can use a reference such as `paper = "$dialog_surface"` or an explicit hex value such as `paper = "#fff9e9"`. Use `[ui.colors.light]` or `[ui.colors.dark]` to override a variable for one appearance. Saving a variable repaints its roles already on screen. [ui-colors.toml](game/config.d/ui-colors.toml)
 
-For a machine or agent session, use `island/game.local.toml` or point `PUFFIN_GAME_CONFIG` at an absolute TOML path. The local patch applies last. You can also split local settings into `*.local.toml` fragments in `config.d`. Packaged builds merge their bundled settings first, then look for `game.toml`, `config.d`, and a local patch beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
+For a machine or agent session, use `game/game.local.toml` or point `PUFFIN_GAME_CONFIG` at an absolute TOML path. The local patch applies last. You can also split local settings into `*.local.toml` fragments in `config.d`. Packaged builds merge their bundled settings first, then look for `game.toml`, `config.d`, and a local patch beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
 
 ## Play on Windows
 
-**Unreal Engine 5.9** · [UnrealWayland.cmd](UnrealWayland.cmd) runs the Linux game, private Wayland compositor and apps together inside PuffinBay WSL2. [Unreal.cmd](Unreal.cmd) runs the Windows renderer. **F8** opens apps and manages windows, **Tab** opens the phone, **H** the watch and **V** the headset. See the [Unreal guide](docs/Unreal.md) for [Wayland setup](docs/Unreal.md#run-with-wayland), Windows capture, controls and performance measurements.
+**Unreal Engine 5.9** · [scripts/launch/windows/UnrealWayland.cmd](scripts/launch/windows/UnrealWayland.cmd) runs the Linux game, private Wayland compositor and apps together inside PuffinBay WSL2. [scripts/launch/windows/Unreal.cmd](scripts/launch/windows/Unreal.cmd) runs the Windows renderer. **F8** opens apps and manages windows, **Tab** opens the phone, **H** the watch and **V** the headset. See the [Unreal guide](docs/Unreal.md) for [Wayland setup](docs/Unreal.md#run-with-wayland), Windows capture, controls and performance measurements.
 
-Open **[Play.cmd](Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](native/Cargo.toml) have separate saves.
+Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](experiments/native/Cargo.toml) have separate saves.
 
-**To try real Windows apps on 3D monitors**, launch [Desktop.cmd](Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
+**To try real Windows apps on 3D monitors**, launch [scripts/launch/windows/Desktop.cmd](scripts/launch/windows/Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
 The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web, contacting other devices and sending Codex prompts depend on your connections and accounts.
 
@@ -95,13 +107,13 @@ Choose **Homes → Quick room** or build walls, windows, doors and roofs yoursel
 
 Press **Tab** and tap the music strip for [Cove Radio](docs/Playback.md#cove-radio). Choose a station, take a record to play on the stereo or turn a sleeve into a framed picture. The radio pauses for audible websites, movies and your work apps. **Play at work** lets you choose which projects have music. **Own station** remembers the station, track and listening position for one project. Open **Settings → Audio** for separate effects, ambience and music levels. Directional sound turns nearby water, printing and garden chimes with the camera. **Footsteps & desk keys** adjusts footfalls independently and lets you audition four desk keypad sounds. The keypad starts silent in each work corner.
 
-[Listen to a short sampler](evidence/native/Cove-Radio.mp3) · [See the 13 original sleeves](tools/record_art/README.md)
+[Listen to a short sampler](docs/evidence/native/Cove-Radio.mp3) · [See the 13 original sleeves](scripts/record_art/README.md)
 
 ## Where things live
 
 An island file has a stable identity. A loose file stores its position and orientation in an island or room. On a table or [display rack](docs/IslandGuide.md#make-an-open-display) it keeps a local position, including shelf height and depth. Inside a case, frame, drive or device it follows the owner’s slot. The Rust extension validates the whole move, checks collisions and saves the revision before the scene updates. A USB prop is portable island storage. To transfer files to or from a real removable drive, use an import, export or linked project folder.
 
-The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, browser data, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. Use [Backup.cmd](Backup.cmd) with the game closed for a checked copy. [Restore.cmd](Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
+The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, browser data, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. Use [scripts/launch/windows/Backup.cmd](scripts/launch/windows/Backup.cmd) with the game closed for a checked copy. [scripts/launch/windows/Restore.cmd](scripts/launch/windows/Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
 
 ## Guides
 
@@ -124,17 +136,17 @@ Use an x64 Windows development environment with Rust 1.94 or later targeting MSV
 From the project root in PowerShell, run the command that matches your task.
 
 ```powershell
-.\Setup.cmd
-.\Setup.cmd --dev
-.\Setup.cmd --check --verify-web
-node tools/verify.mjs --public --compact
+.\scripts/launch/windows/Setup.cmd
+.\scripts/launch/windows/Setup.cmd --dev
+.\scripts/launch/windows/Setup.cmd --check --verify-web
+node tests/run-windows.mjs --public --compact
 ```
 
 - Setup installs pinned Godot 4.8 tools and libmpv under `%LOCALAPPDATA%\GameOSTools`, plus the Windows templates under the Godot configuration directory. It compiles the Rust GDExtension and backup helper, imports assets and checks a staged export before publishing to `dist`.
-- **--dev** stops at an editor-ready [project.godot](island/project.godot). The bridge uses godot-rust with the 4.7 API on the 4.8 runtime. **--refresh-art** re-renders inventory miniatures, home previews and furnished room plans from real meshes.
+- **--dev** stops at an editor-ready [project.godot](game/project.godot). The bridge uses godot-rust with the 4.7 API on the 4.8 runtime. **--refresh-art** re-renders inventory miniatures, home previews and furnished room plans from real meshes.
 - **--check** adds Rust tests, formatting, Clippy and native integration suites. **--verify-web** checks example.org from the exported game and includes public web tests with **--check**. The **--compact** and **--web-audio** options also work with **--check**. **--offline** uses previously installed tools and cached dependencies. Close the running build and editor before updating their DLLs.
 - **verify.mjs** uses disposable profiles and local browser fixtures. **--public** includes live public web pages. **--compact** selects 1000 × 654. **--web-audio** also plays a quiet local movie through WebView2 to check music ducking. Logs and JSON reports are in `target/godot/checks`. **--native-windows** adds a two-launch check with the real island, browser and movie windows. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in Codex tasks and physical device commands.
-- **node tools/tour/record.mjs** records the [guided walkthrough](tools/tour/README.md) with in-engine audio and a disposable character, project and island.
+- **node scripts/tour/record.mjs** records the [guided walkthrough](scripts/tour/README.md) with in-engine audio and a disposable character, project and island.
 - A packaged self-check is available by running `dist\GameOS.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
 
-The game and UI live under [island](island/). [bridge](bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [backup](backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
+The game and UI live under [island](game/). [bridge](platform/bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [backup](platform/windows/backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.

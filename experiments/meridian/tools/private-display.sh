@@ -42,8 +42,13 @@ if [[ "${1:-}" == "--baseline" ]]; then
   # already-imported Linux build and its bridge, never restart the live game.
   cache="${PUFFIN_ENGINE_CACHE:-$HOME/.cache/puffin}"
   game="$runtime/control"
-  [[ -s "$cache/island/bin/libgameos_bridge.so" && -s "$cache/island/qa/high_refresh.gd" ]] || exit 2
+  [[ -s "$cache/island/bin/libgameos_bridge.so" ]] || exit 2
   cp -a --reflink=auto "$cache/island" "$game"
+  [[ ! -L "$game/qa" ]] || exit 2
+  if [[ ! -s "$game/qa/high_refresh.gd" ]]; then
+    mkdir -p "$game/qa"
+    rsync -rt ../../tests/game/ "$game/qa/"
+  fi
   cp tools/baseline.gd "$game/qa/"
   export PUFFIN_WAYLAND_QA="$runtime/profile" PUFFIN_PROJECT="$runtime/work"
   export XDG_CONFIG_HOME="$runtime/config" XDG_DATA_HOME="$runtime/data" XDG_CACHE_HOME="$runtime/cache" XDG_STATE_HOME="$runtime/state"

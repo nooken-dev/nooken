@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Synchronize build-time extensions and test resources into a prepared Godot project.
+set -euo pipefail
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+project=$(cd -- "$1" && pwd -P)
+selection=$2
+qa=$3
+source=${PUFFIN_PLUGIN_SOURCE:-$repo/plugins}
+known=(christmas snapmaker tailscale)
+selected=()
+test -f "$project/project.godot"
+case "$selection" in
+  none) ;;
+  all)
+    for name in "${known[@]}"; do
+      if [[ -f "$source/$name/manifest.json" ]]; then selected+=("$name"); fi
+    done
+    ;;
+  *)
+    IFS=, read -r -a selected <<<"$selection"
+    for name in "${selected[@]}"; do
+      case "$name" in christmas|snapmaker|tailscale) ;; *) echo "Unknown external plugin: $name" >&2; exit 2;; esac
+    done
+    ;;
+esac
+for name in "${selected[@]}"; do
+  test -f "$source/$name/godot/plugin.gd" && test -f "$source/$name/manifest.json" || {
+    echo "Missing external plugin $name under $source" >&2
+    exit 2
+  }
+done
+
+external="$project/plugins/external"
+[[ ! -L "$external" && ! -L "$project/qa" ]] || { echo "Unexpected link in $project" >&2; exit 1; }
+mkdir -p "$external"
+changed=0
+for name in "${known[@]}"; do
+  [[ ! -L "$external/$name" ]] || { echo "Unexpected plugin link: $name" >&2; exit 1; }
+  if [[ " ${selected[*]} " == *" $name "* ]]; then
+    mkdir -p "$external/$name"
+    changes=$(rsync -rti --delete "$source/$name/godot/" "$source/$name/manifest.json" "$external/$name/")
+    if [[ -n "$changes" ]]; then changed=1; fi
+  else
+    rm -rf -- "$external/$name"
+  fi
+done
+if [[ "$qa" == 1 ]]; then
+  mkdir -p "$project/qa"
+  rsync -rt --delete "$repo/tests/game/" "$project/qa/"
+else
+  rm -rf -- "$project/qa"
+fi
+
+# A removed overlay has no source timestamp for the import check to notice.
+stamp="$project/.puffin-extras"
+signature="$qa:${selected[*]}"
+if [[ "$changed" == 1 || ! -f "$stamp" || "$(cat "$stamp")" != "$signature" ]]; then
+  printf '%s\n' "$signature" > "$stamp"
+fi

@@ -1,0 +1,690 @@
+--- a/project.godot
++++ b/project.godot
+@@ -8,11 +8,14 @@
+ config/version="1.0.0"
+ config/description="A living island for files, tools and devices"
+ run/main_scene="res://world.tscn"
+-config/features=PackedStringArray("4.8", "Forward Plus")
++config/features=PackedStringArray("4.8", "GL Compatibility")
+ config/use_custom_user_dir=true
+ config/custom_user_dir_name="GameOS/Puffin Bay"
+ boot_splash/show_image=false
+ boot_splash/bg_color=Color(0.07,0.2,0.192,1)
++
++[autoload]
++OfflineAudit="*res://offline_audit.gd"
+
+ [display]
+ display_server/driver.linuxbsd="wayland"
+@@ -34,10 +37,10 @@
+ [physics]
+ common/physics_ticks_per_second=120
+ common/physics_interpolation=true
+-3d/physics_engine="Jolt Physics"
++3d/physics_engine="GodotPhysics3D"
+
+ [rendering]
+-renderer/rendering_method="forward_plus"
++renderer/rendering_method="gl_compatibility"
+ renderer/rendering_method.mobile="mobile"
+ rendering_device/driver.windows="vulkan"
+ ; A desktop texture changes every frame. Larger upload tiles reduce copy
+--- a/config/game_config.gd
++++ b/config/game_config.gd
+@@ -9,6 +9,8 @@
+ const FRAGMENTS := "config.d"
+ const POLL_SECONDS := .35
+ const PaletteNames := preload("res://config/palette_names.gd")
++const OfflineSample := preload("res://offline_sample.gd")
++const OFFLINE_AUDIT_SESSION := {"agent_tools_enabled":false, "tutorial_enabled":false}
+ static var _active: GameConfig
+ static var _sections: Dictionary = {}
+ static var _local_sections: Dictionary = {}
+@@ -21,6 +23,7 @@
+ var _parser: RefCounted
+ var _observed: Array = []
+ var _attempted: Array = []
++var _offline_stock: Dictionary = {}
+
+ signal changed(sections: Array)
+
+@@ -33,6 +36,12 @@
+     _active = self
+     _sections = {}
+     _local_sections = {}
++    if OfflineSample.enabled():
++        # Use the same managed session settings as native audit.toml.
++        _local_sections = _offline_local_sections()
++        if not _local_sections.is_empty(): paths.append("audit.toml")
++        _sections = _offline_sections()
++        return
+     if not ClassDB.class_exists("GameConfigParser"): return
+     _parser = ClassDB.instantiate("GameConfigParser")
+     if paths.is_empty(): _configure_paths()
+@@ -146,6 +155,67 @@
+     if not modified.is_empty(): changed.emit(modified)
+
+
++func _offline_capture() -> bool:
++    return OfflineSample.browser_options().get("capture", false)
++
++
++func _offline_local_sections() -> Dictionary:
++    return {"game.session":OFFLINE_AUDIT_SESSION.duplicate()} if _offline_capture() else {}
++
++
++func _offline_sections() -> Dictionary:
++    var sections := {}
++    _index_sections(bundled_values(), "", sections)
++    _merge_tables(sections, _offline_local_sections())
++    return sections
++
++
++func offline_stock_manual() -> Dictionary:
++    var manual := {}
++    if _offline_capture():
++        for key: String in OFFLINE_AUDIT_SESSION:
++            manual["game.session."+key] = OFFLINE_AUDIT_SESSION[key]
++    return manual
++
++
++func offline_stock_profile() -> bool:
++    return OfflineSample.enabled() and profile_patch == "user://offline-preview/" + STOCK_PATCH
++
++
++func offline_stock_catalog() -> Dictionary:
++    return OfflineSample.sample().get("stock", {}).duplicate(true) if offline_stock_profile() else {}
++
++
++func offline_stock_changes() -> Dictionary:
++    return _offline_stock.duplicate(true)
++
++
++func apply_offline_stock(before: Dictionary, edits: Dictionary) -> String:
++    if not offline_stock_profile(): return "Reopen the settings for this preview."
++    if before != _offline_stock: return "The preview settings changed. Reload before editing."
++    var stock: Dictionary = OfflineSample.sample().get("stock", {}).get("fields", {})
++    var sections := _offline_sections()
++    var local_sections := _offline_local_sections()
++    var next := edits.duplicate(true)
++    for path: String in next:
++        var field: Dictionary = stock.get(path, {})
++        var section: String = field.get("section", "")
++        if not section in ["ui.metrics", "ui.colors", "ui.palette", "desktop.windows", "desktop.layout"] \
++                and not section.begins_with("ui.colors.") and not section.begins_with("ui.palette."):
++            return "Changing %s requires the native game." % path
++        if typeof(next[path]) != typeof(field.initial): return "Check the value for %s." % path
++        if next[path] is int or next[path] is float:
++            var value := float(next[path])
++            if not is_finite(value) or (field.bounds and (value < field.bounds[0] or value > field.bounds[1])):
++                return "Check the value for %s." % path
++        sections[section][field.key] = next[path]
++        if not local_sections.has(section): local_sections[section] = {}
++        local_sections[section][field.key] = next[path]
++    _offline_stock = next
++    _set_sections(sections, local_sections)
++    return ""
++
++
+ static func _read_sources(files: PackedStringArray) -> Array:
+     var sources: Array = []
+     for path in files:
+@@ -196,6 +266,7 @@
+
+
+ static func bundled_values() -> Dictionary:
++    if OfflineSample.enabled(): return OfflineSample.sample().get("config", {})
+     if not ClassDB.class_exists("GameConfigParser"): return {}
+     var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
+     var values: Variant = _merge_sources(stock_sources(), parser)
+@@ -312,7 +383,7 @@
+
+ static func _color_setting(section: String, key: String, bundled: bool) -> Variant:
+     if not bundled: return _value(section, key)
+-    if not _bundled_loaded and ClassDB.class_exists("GameConfigParser"):
++    if not _bundled_loaded and (OfflineSample.enabled() or ClassDB.class_exists("GameConfigParser")):
+         _bundled_loaded = true
+         _index_sections(bundled_values(), "", _bundled)
+     var entries: Dictionary = _bundled.get(section, {})
+--- a/ui/settings/stock_data.gd
++++ b/ui/settings/stock_data.gd
+@@ -53,6 +53,17 @@
+         problem = "The stock editor needs a writable game profile."
+         return
+     _file = config.profile_patch
++    if config.offline_stock_profile():
++        var catalog := config.offline_stock_catalog()
++        fields = catalog.get("fields", {})
++        names = catalog.get("names", PackedStringArray())
++        if fields.is_empty():
++            problem = "Couldn’t read the bundled settings."
++            return
++        manual = config.offline_stock_manual()
++        applied = config.offline_stock_changes()
++        draft = applied.duplicate(true)
++        return
+     for source: Array in Config.stock_sources():
+         if source[1] is String: _catalog(source[0],source[1],config)
+     if fields.is_empty():
+@@ -84,6 +95,7 @@
+ func current_profile() -> bool:
+     var config := Config.active()
+     if not config or config.profile_patch != _file: return false
++    if config.offline_stock_profile(): return applied == config.offline_stock_changes()
+     if draft!=applied: return true
+     return _same_source(_file,_source) and _same_source(config.paths[-1],_manual_source)
+
+@@ -240,7 +252,8 @@
+     var config := Config.active()
+     if not config or config.profile_patch != _file or problem:
+         return problem if problem else "Reopen the settings for this save."
+-    if not _same_source(config.paths[-1],_manual_source):
++    var offline := config.offline_stock_profile()
++    if not offline and not _same_source(config.paths[-1],_manual_source):
+         return "Your manual overrides changed. Reload before editing."
+     var next := applied.duplicate(true)
+     for path: String in paths:
+@@ -254,6 +267,16 @@
+             entry = entry.filter(func(item: String): return not item.strip_edges().is_empty())
+         if entry==fields[path].initial: next.erase(path)
+         else: next[path] = entry
++    var error := config.apply_offline_stock(applied, next) if offline else _write_patch(config, next)
++    if error: return error
++    applied = next
++    for path: String in paths:
++        if applied.has(path): draft[path] = applied[path]
++        else: draft.erase(path)
++    return ""
++
++
++func _write_patch(config: Config, next: Dictionary) -> String:
+     var source := _encode(next)
+     var parsed: Variant = config.patch_sections(source)
+     if parsed == null or _flat(parsed) != next:
+@@ -274,9 +297,5 @@
+     if error != OK:
+         DirAccess.remove_absolute(temp)
+         return "Couldn’t update settings. %s." % error_string(error)
+-    applied = next
+-    for path: String in paths:
+-        if applied.has(path): draft[path] = applied[path]
+-        else: draft.erase(path)
+     _source = source
+     return ""
+--- a/runtime/state.gd
++++ b/runtime/state.gd
+@@ -13,6 +13,7 @@
+ const MAX_POCKETS := 10
+ const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
+ const Config := preload("res://config/game_config.gd")
++const OfflineSample := preload("res://offline_sample.gd")
+ var pocket_slots := 6
+
+ var native
+@@ -53,7 +54,9 @@
+ var redo_stack: Array = []
+
+ func setup(folder: String) -> String:
+-    if preload("res://desktop/platform.gd").hosted():
++    if OfflineSample.enabled():
++        native = OfflineSample.new()
++    elif preload("res://desktop/platform.gd").hosted():
+         native = load("res://desktop/presenter.gd").new()
+     elif ClassDB.class_exists("IslandBridge"):
+         native = ClassDB.instantiate("IslandBridge")
+--- a/runtime/window_layout.gd
++++ b/runtime/window_layout.gd
+@@ -158,7 +158,7 @@
+     # frame callbacks when synchronized. Both modes keep the same swapchain.
+     var intel := _wayland and OS.get_environment("PUFFIN_WSLG") != "1" and \
+         RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
+-        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
++        RenderingServer.get_video_adapter_type() == ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU") and \
+         RenderingServer.get_video_adapter_vendor() == "Intel"
+     var mailbox := intel or OS.get_environment("PUFFIN_DOZEN") == "1"
+     var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
+--- a/world/light.gd
++++ b/world/light.gd
+@@ -47,14 +47,15 @@
+ # GPU the desktop compositor and the island compete for memory bandwidth.
+ static func compact_gpu() -> bool:
+     return OS.get_name()=="Linux" and RenderingServer.get_video_adapter_type() in [
+-        RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU]
++        ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU"),
++        ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_CPU")]
+
+
+ # A software renderer stays on its original, smaller target. The new
+ # shader and antialiasing path is for hardware running Forward+.
+ func integrated_scene() -> bool:
+     return OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
+-        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
++        RenderingServer.get_video_adapter_type()==ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU")
+
+
+ func _setup_contact(camera: Camera3D) -> void:
+@@ -275,7 +276,7 @@
+     # with the nearest quarter of the atlas covering the first six metres.
+     var high_pcf := value==2 and OS.get_name()=="Linux" and \
+         RenderingServer.get_current_rendering_method()=="forward_plus" and \
+-        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
++        RenderingServer.get_video_adapter_type()==ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_DISCRETE_GPU")
+     var filtered_sun := ultra or high_pcf
+     daylight.directional_shadow_blend_splits=not filtered_sun
+     daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
+--- a/desktop/feeds.gd
++++ b/desktop/feeds.gd
+@@ -1,7 +1,7 @@
+ extends Node
+ ## A player-approved window lives only in this game session. Geometry and
+ ## input are in the cropped client coordinate system, independent of DPI.
+-const WindowTexture = preload("res://desktop/window_texture.gd")
++const WindowTexture = preload("res://offline_window_texture.gd")
+ const Stats=preload("res://desktop/stats.gd")
+ # Extra information for the nested Wayland keyboard (platform/linux/bridge/src/desktop.rs).
+ const VK_KP_ENTER := 0x10d
+@@ -49,7 +49,7 @@
+         var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+         if is_finite(hz) and hz >= 30.:
+             OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
+-    host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
++    host=0 if nested or OS.has_feature("web") else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+     add_child(stats)
+     add_child(cursor)
+     if nested: cursor.setup(native)
+--- a/desktop/platform.gd
++++ b/desktop/platform.gd
+@@ -4,7 +4,7 @@
+     return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
+
+ static func wayland() -> bool:
+-    return OS.get_name() == "Linux" or hosted()
++    return OS.get_name() == "Linux" or hosted() or preload("res://offline_sample.gd").omarchy_enabled()
+
+ static func profile() -> String:
+     if hosted():
+--- a/desktop/desktop_keys.gd
++++ b/desktop/desktop_keys.gd
+@@ -20,7 +20,8 @@
+     space = manager
+     desk = space.desk
+     game = desk.app
+-    if OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
++    if preload("res://offline_sample.gd").omarchy_enabled() or (OS.get_name() == "Linux"
++        and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME")):
+         bindings = Bindings.new()
+         bindings.setup(game.db)
+     Config.watch(space,["input","input.shortcuts"],_reload_config)
+--- a/desktop/window_dock.gd
++++ b/desktop/window_dock.gd
+@@ -317,7 +317,7 @@
+         "audio":
+             if audio.sources: audio.button(row)
+         "system":
+-            if OS.get_name() in ["Linux", "Windows"]:
++            if OS.get_name() in ["Linux", "Windows"] or preload("res://offline_sample.gd").omarchy_enabled():
+                 return _tool(row, "DockSystemTray", "sliders", "", "Open the system tray and controls", desk.app.open.bind("system_panel"))
+         "pip":
+             if _running + _unread: _pip_button(row)
+--- a/ui/settings/system_panel.gd
++++ b/ui/settings/system_panel.gd
+@@ -2,4 +2,5 @@
+ ## All machine controls go through native jobs. QA must supply its own transport.
+ const U := preload("res://ui/paint.gd")
++const OfflineSample := preload("res://offline_sample.gd")
+ const TABS := {
+     "tray":["Tray", "grid", "taskbar"], "sound":["Sound", "volume", "sound"],
+@@ -27,5 +28,5 @@
+
+ func supported() -> bool:
+-    return OS.get_name() in ["Linux", "Windows"]
++    return OfflineSample.omarchy_enabled() or OS.get_name() in ["Linux", "Windows"]
+
+
+@@ -37,5 +38,9 @@
+     tray.setup(app, self)
+     if not supported(): return
+-    if not app.service.qa:
++    if OfflineSample.omarchy_enabled():
++        transport = app.service.request
++        app.ui.clock_source = app.db.native.system_datetime
++        app.ui._clock()
++    elif not app.service.qa:
+         _windows = OS.get_name() == "Windows" or OS.get_environment("PUFFIN_WSLG") == "1"
+         if not _windows:
+@@ -189,4 +194,7 @@
+
+ func authorize(section: String, args: Dictionary) -> void:
++    if OfflineSample.omarchy_enabled():
++        app.toast("Account authorization requires the native computer.", "help")
++        return
+     if app.service.qa or _windows or not app.feeds.nested: return
+     var space = app.monitors.workspace
+--- a/desktop/app_library.gd
++++ b/desktop/app_library.gd
+@@ -3,6 +3,7 @@
+ ## database off the main thread and keeps launch commands on the Linux side.
+ const U = preload("res://ui/paint.gd")
+ const Apps = preload("res://desktop/linux_apps.gd")
++const Offline := preload("res://offline_sample.gd")
+ const COLS := 4
+ const GRID_ROWS := 4
+ const LIST_ROWS := 7
+@@ -43,7 +44,7 @@
+     app = controller
+     space = app.monitors.workspace
+     app.pages.app_library = present
+-    if OS.get_name()=="Linux": shortcuts.setup(app)
++    if OS.get_name()=="Linux" or Offline.omarchy_enabled(): shortcuts.setup(app)
+     set_process(false)
+     refresh()
+
+--- a/desktop/app_shortcuts.gd
++++ b/desktop/app_shortcuts.gd
+@@ -2,6 +2,7 @@
+ ## Optional shortcuts for GUI programs without a Linux menu entry. The user
+ ## selects one executable locally. No arguments, shell or executable copy.
+ const U = preload("res://ui/paint.gd")
++const Offline := preload("res://offline_sample.gd")
+ const EXECUTE := FileAccess.UNIX_EXECUTE_OWNER | FileAccess.UNIX_EXECUTE_GROUP | FileAccess.UNIX_EXECUTE_OTHER
+ const PRIVATE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
+ var app
+@@ -26,11 +27,15 @@
+ func present(_args: Dictionary) -> void:
+     path = ""
+     var body = app.ui.window("App shortcuts",716,630,"Add a Linux program that has no menu entry.")
+-    U.wrap(U.txt(body,"Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
++    var offline := Offline.omarchy_enabled()
++    U.wrap(U.txt(body,"Choose a sample program to add it to All apps. Shortcuts created in this preview use sample paths and last for this session." if offline else
++        "Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
+     var card := U.col(U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.MD))
+     var line := U.row(card,U.GAP)
+     target = U.trim(U.txt(line,"No program selected",U.SMALL,U.SOFT))
+-    U.button(line,"Choose program",_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
++    var choose := U.button(line,"Choose program",Callable() if offline else _pick,U.MINT,U.PINE,"folder", U.TOOL)
++    choose.name = "SelectProgram"
++    if offline: choose.pressed.connect(_pick_sample.bind(choose))
+     var footer := U.row(card,U.GAP)
+     label = U.input(footer,"Name in All apps")
+     label.max_length = 60
+@@ -40,29 +45,53 @@
+     add.disabled = true
+     U.txt(body,"My shortcuts",U.BODY,U.INK,U.HEAVY)
+     var list := U.stretch(U.col(U.scroll(body,128),U.SNUG))
+-    var folder := DirAccess.open(_folder()) if _local_folder() else null
+-    if folder:
+-        for file in folder.get_files():
+-            if file.begins_with(".") or not file.ends_with(".app") or not folder.is_link(file): continue
+-            var row := U.row(U.sheet(list,U.WHITE,U.R_CONTROL,U.MD,U.SM),U.GAP)
+-            var info := U.stretch(U.col(row,0))
+-            var program := folder.read_link(file)
+-            U.trim(U.txt(info,file.trim_suffix(".app"),U.SMALL,U.INK,U.HEAVY))
+-            U.trim(U.txt(info,program if FileAccess.file_exists(program) else "Program unavailable",U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
+-            U.round_btn(row,"minus","Remove this shortcut only",_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
++    if offline:
++        var entries: Dictionary = app.db.native.shortcut_entries()
++        var files := entries.keys()
++        files.sort()
++        for file: String in files:
++            _shortcut_row(list,file,entries[file],true)
++    else:
++        var folder := DirAccess.open(_folder()) if _local_folder() else null
++        if folder:
++            for file in folder.get_files():
++                if file.begins_with(".") or not file.ends_with(".app") or not folder.is_link(file): continue
++                var program := folder.read_link(file)
++                _shortcut_row(list,file,program,FileAccess.file_exists(program))
+     if not list.get_child_count():
+         U.txt(list,"Shortcuts you add will appear here.",U.SMALL,U.SOFT,U.REGULAR)
++
++func _shortcut_row(list: Control,file: String,program: String,available: bool) -> void:
++    var row := U.row(U.sheet(list,U.WHITE,U.R_CONTROL,U.MD,U.SM),U.GAP)
++    var info := U.stretch(U.col(row,0))
++    U.trim(U.txt(info,file.trim_suffix(".app"),U.SMALL,U.INK,U.HEAVY))
++    U.trim(U.txt(info,program if available else "Program unavailable",U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
++    U.round_btn(row,"minus","Remove this shortcut only",_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
+
+ func _pick() -> void:
+     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,"Choose a trusted Linux program",_choose,
+         "",PackedStringArray(),app.picker_home())
+
++func _pick_sample(button: Button) -> void:
++    var popup := PopupMenu.new()
++    popup.name = "SampleProgramPicker"
++    popup.theme = U.theme()
++    for program: String in Offline.SHORTCUT_PROGRAMS:
++        popup.add_item(program.get_file())
++    popup.index_pressed.connect(func(index: int): _choose(Offline.SHORTCUT_PROGRAMS[index]))
++    popup.popup_hide.connect(popup.queue_free,CONNECT_ONE_SHOT)
++    button.add_child(popup)
++    var anchor := button.get_global_rect()
++    popup.popup_on_parent(Rect2i(Vector2i(anchor.position.x,anchor.end.y + U.px(U.XS)),Vector2i(anchor.size.x,0)))
++
+ func _choose(program: String) -> void:
+     if app.mode!="app_shortcuts": return
+     path = ""
+     add.disabled = true
+-    if not program.begins_with("/") or not FileAccess.file_exists(program) or program!=program.strip_escapes() \
+-            or program.get_extension().to_lower() in ["exe","desktop"] or not (FileAccess.get_unix_permissions(program)&EXECUTE):
++    var valid := program in Offline.SHORTCUT_PROGRAMS if Offline.omarchy_enabled() else (
++        program.begins_with("/") and FileAccess.file_exists(program) and program==program.strip_escapes()
++        and program.get_extension().to_lower() not in ["exe","desktop"] and bool(FileAccess.get_unix_permissions(program)&EXECUTE))
++    if not valid:
+         app.toast("Choose a Linux executable with permission to run.","help")
+         return
+     path = program
+@@ -75,6 +104,13 @@
+     var title := label.text.strip_edges()
+     if not title or title.begins_with(".") or not title.is_valid_filename() or title != title.strip_escapes():
+         app.toast("Give this shortcut a name without slashes or special characters.","help")
++        return
++    if Offline.omarchy_enabled():
++        if not app.db.native.add_shortcut(title + ".app",path):
++            app.toast("Could not add that shortcut. Choose another name.","help")
++            return
++        app.modules.app_library.refresh(true)
++        app.back()
+         return
+     if not path or not FileAccess.file_exists(path): return
+     if not _local_folder():
+@@ -94,6 +130,11 @@
+     app.back()
+
+ func _remove(file: String) -> void:
++    if Offline.omarchy_enabled():
++        if app.db.native.remove_shortcut(file):
++            app.modules.app_library.refresh(true)
++            app.redraw()
++        return
+     var folder := DirAccess.open(_folder()) if _local_folder() else null
+     if not folder or file.get_file()!=file or not file.ends_with(".app") or not folder.is_link(file):return
+     if folder.remove(file)!=OK:
+--- a/desktop/agent_access.gd
++++ b/desktop/agent_access.gd
+@@ -3,6 +3,7 @@
+ ## device actions, account screens and this permission page stay out of reach.
+ const U = preload("res://ui/paint.gd")
+ const Config = preload("res://config/game_config.gd")
++const Offline := preload("res://offline_sample.gd")
+ const PANELS := ["phone","app_library","settings","style","tuner","sound_detail","help",
+     "islands","projects","corner_desks","corner_preset","computer"]
+ const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
+@@ -17,7 +18,8 @@
+     app.pages.agent_access = present
+
+ func present(_params: Dictionary) -> void:
+-    var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
++    var offline := Offline.omarchy_enabled()
++    var tools := not offline and Config.flag("game.session","agent_tools_enabled",true)
+     var root = app.ui.window("Agent access",738,604,"Local MCP   ·   This play session")
+     var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,U.R_CARD,U.LG,U.MD))
+     U.texture(status,app.ui.badge("agent"),U.BADGE)
+--- a/plugins/bundled/meetings/meetings.gd
++++ b/plugins/bundled/meetings/meetings.gd
+@@ -10,6 +10,7 @@
+ const Art := preload("res://plugins/bundled/meetings/artwork.gd")
+ const Agent := preload("res://plugins/bundled/meetings/agent.gd")
+ const Share := preload("res://plugins/bundled/meetings/source_access.gd")
++const Offline := preload("res://offline_sample.gd")
+ const ID := "puffin.meetings"
+ const MANIFEST := {"id":ID, "name":"Meetings", "version":"1.0.0",
+     "description":"Draw on whiteboards, present slides and let connected agents prepare meeting rooms.",
+@@ -53,7 +54,7 @@
+     manager.add_hook(ID, &"agent_tool", _agent_tool)
+     manager.add_hook(ID, &"agent_panels", func(): return ["meetings"])
+     manager.add_hook(ID, &"agent_source", source_access.resolve)
+-    if OS.get_name() == "Linux":
++    if OS.get_name() == "Linux" or Offline.omarchy_enabled():
+         manager.register_page(ID, "meeting_sources", source_access.present)
+         manager.add_hook(ID, &"agent_access_controls", source_access.controls)
+     app.stage.regenerated.connect(_refresh)
+--- a/ui/settings/player_update.gd
++++ b/ui/settings/player_update.gd
+@@ -2,6 +2,7 @@
+ ## The Linux player owns downloads, builds and installation across restarts.
+
+ const RESTART := 75
++const OfflineSample := preload("res://offline_sample.gd")
+
+ signal changed
+
+@@ -13,9 +14,38 @@
+ var _child := {}
+ var _output := ""
+ var _finished := false
++var _offline := OfflineSample.enabled()
++var _fixture: Dictionary
++var _fixture_reply: Dictionary
++var _fixture_due := 0
++
++
++func _init() -> void:
++    if not _offline: return
++    _fixture = OfflineSample.sample().get("update", {})
++    revision = _fixture.get("revision", "")
++    _script = ""
++    state = ""
++    problem = ""
++
++
++func offline() -> bool:
++    return _offline
++
++
++func set_offline_state(value: String) -> bool:
++    if not _offline or not supported() or value not in ["idle", "available", "ready", "error", "current"]:
++        return false
++    _fixture_reply.clear()
++    state = "" if value == "idle" else value
++    target = _fixture.target if value in ["available", "ready", "error"] else ""
++    problem = _fixture.problem if value == "error" else ""
++    changed.emit()
++    return true
+
+
+ func supported() -> bool:
++    if _offline: return not _fixture.is_empty()
+     return OS.get_name() == "Linux" and revision.length() == 40 and FileAccess.file_exists(_script)
+
+
+@@ -25,7 +55,7 @@
+
+
+ func working() -> bool:
+-    return not _child.is_empty()
++    return not _child.is_empty() or not _fixture_reply.is_empty()
+
+
+ func check() -> void:
+@@ -43,7 +73,12 @@
+     problem = ""
+     _output = ""
+     _finished = false
+-    _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
++    if _offline:
++        # Use the same terminal reply as the disposable native QA updater.
++        _fixture_reply = {"state":"available" if action == "check" else "ready", "revision":_fixture.target}
++        _fixture_due = Time.get_ticks_msec() + 250
++    else:
++        _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
+     state = phase if working() else "error"
+     if not working(): problem = "Couldn’t start the Puffin Bay updater."
+     changed.emit()
+@@ -51,9 +86,15 @@
+
+ func poll() -> void:
+     if not working(): return
+-    _child.stderr.get_buffer(4096)
+-    _output += _child.stdio.get_buffer(4096).get_string_from_utf8()
+-    var running := OS.is_process_running(_child.pid)
++    var running := false
++    if _offline:
++        if Time.get_ticks_msec() < _fixture_due: return
++        _output += JSON.stringify(_fixture_reply) + "\n"
++        _fixture_reply.clear()
++    else:
++        _child.stderr.get_buffer(4096)
++        _output += _child.stdio.get_buffer(4096).get_string_from_utf8()
++        running = OS.is_process_running(_child.pid)
+     var line := _output.find("\n")
+     var updated := false
+     while line >= 0:
+@@ -67,8 +108,9 @@
+             _finished = state in ["current","available","ready","error"]
+             updated = true
+     if not running:
+-        OS.get_process_exit_code(_child.pid)
+-        _child.clear()
++        if not _offline:
++            OS.get_process_exit_code(_child.pid)
++            _child.clear()
+         if not _finished:
+             state = "error"
+             problem = "The updater stopped before completing. Check the player log."
+--- a/ui/options.gd
++++ b/ui/options.gd
+@@ -956,6 +956,10 @@
+
+
+ func _leave_session() -> void:
++    if player_update.offline() and app.args.get("update_restart", false):
++        app.back()
++        app.toast("Restarting to install the update requires the Linux player.", "help")
++        return
+     var action: String = app.args.get("session_action", "")
+     if action:
+         app.reload_session(action)
+--- a/audio/deck.gd
++++ b/audio/deck.gd
+@@ -92,6 +92,8 @@
+     if _worker:return true
+     var f=path(key)
+     if not FileAccess.file_exists(f):return false
++    # The single-threaded Web export reads the pending track in _loaded().
++    if OS.has_feature("web"):return true
+     _worker=Thread.new()
+     _working_on=key
+     if _worker.start(_read.bind(f))==OK:return true
+@@ -139,12 +141,16 @@
+
+ func _loaded():
+     var id=_pending
+-    if not _worker or _worker.is_alive():return
+-    var song=_worker.wait_to_finish() as AudioStreamOggVorbis
+-    _worker=null
+-    if id!=_working_on:
+-        if not _load(id):_missing(id)
+-        return
++    var song:AudioStreamOggVorbis
++    if OS.has_feature("web"):
++        song=_read(path(id))
++    else:
++        if not _worker or _worker.is_alive():return
++        song=_worker.wait_to_finish() as AudioStreamOggVorbis
++        _worker=null
++        if id!=_working_on:
++            if not _load(id):_missing(id)
++            return
+     if not song or song.get_length()<1.:
+         _missing(id)
+         return

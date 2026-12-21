@@ -2,25 +2,25 @@
 
 The experiment turns the island into a spatial Linux workspace. The game owns the display surfaces for the apps it launches. Apps keep running as you walk away. Their 3D screens appear only when the character wears the headset. This is a nested compositor running inside a Wayland session. It does not change the login session, replace your desktop shell or capture other windows.
 
-![The Linux island with three live applications on movable screens](../evidence/desktop/wayland.png)
+![The Linux island with three live applications on movable screens](evidence/desktop/wayland.png)
 
 ## Play
 
-Use the Linux player on a Wayland desktop or inside WSLg. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [Wayland.cmd](../Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
+Use the Linux player on a Wayland desktop or inside WSLg. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
 
 On the configured Windows PC, open **Start** and search for **Puffin Bay**. The shortcut opens the last committed Linux build with MCP enabled. To launch the same build from PowerShell, run
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/play.sh
+wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash scripts/launch/play.sh
 ```
 
-To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The first launch builds a private snapshot of the local Git commit. The launcher keeps installed revisions under `~/.local/opt/puffin-bay/player`. Put local overrides in `island/game.local.toml` or set `PUFFIN_GAME_CONFIG` to the path of a TOML patch. Use `bash linux/run.sh` for uncommitted development.
+To recreate the shortcut on this PC, run [install-start-menu.ps1](../scripts/launch/windows/install-start-menu.ps1) in Windows PowerShell. The first launch builds a private snapshot of the local Git commit. The launcher keeps installed revisions under `~/.local/opt/puffin-bay/player`. Put local overrides in `game/game.local.toml` or set `PUFFIN_GAME_CONFIG` to the path of a TOML patch. Use `bash scripts/launch/linux.sh` for uncommitted development.
 
-On a configured Linux desktop, run `bash linux/run.sh` inside the repository. [Live agent controls](../linux/mcp/README.md) are on by default and follow `game.session.agent_tools_enabled` in [game.toml](../island/game.toml). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
+On a configured Linux desktop, run `bash scripts/launch/linux.sh` inside the repository. [Live agent controls](../platform/linux/mcp/README.md) are on by default and follow `game.session.agent_tools_enabled` in [game.toml](../game/game.toml). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
 ## Game updates
 
-Start the x86-64 Linux player with `bash linux/play.sh`. Open **Settings → System → Game updates** to see the running `hash/dev` version and check GitHub `main`.
+Start the x86-64 Linux player with `bash scripts/launch/play.sh`. Open **Settings → System → Game updates** to see the running `hash/dev` version and check GitHub `main`.
 
 - **Download GitHub build** installs the compiled Linux player from GitHub Actions. The ZIP includes Godot and both native libraries. An explicitly configured or installed patched engine still takes priority.
 - **Build on this device** downloads the source ZIP from the same commit and uses the [local build tools](#build-on-linux). Actions publishes this ZIP before the Linux build finishes.
@@ -29,7 +29,7 @@ Both choices verify the published SHA-256 and start the candidate with a tempora
 
 The development repository is private. The updater uses `gh auth login` credentials on Linux and can also use the Windows GitHub CLI login in WSL. For a dedicated player, create a fine-grained token with **Contents** read access to `milewski/puffin-bay` and store it in `~/.config/puffin-bay/github-token` with mode `0600`.
 
-The managed player installs the Puffin Bay MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../linux/mcp/README.md#connect-a-client) to refresh its tool list.
+The managed player installs the Puffin Bay MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../platform/linux/mcp/README.md#connect-a-client) to refresh its tool list.
 
 ## Wi-Fi and Bluetooth
 
@@ -51,7 +51,7 @@ Open **Settings → System → Computer settings** or select the sliders on the 
 - **Date & time** uses `timedatectl` to set the time zone, network synchronization and local time. Switch off automatic time to edit the clock manually.
 - **Accounts** lists local login accounts. Use **Change password** for your own account. Administrators in `wheel` or `sudo` can edit display names, create standard accounts and reset passwords. Set a password after creating a user. Password changes and requests for administrator privileges open an interactive terminal. Enter passwords there and refresh the page after the command finishes.
 
-Run `bash linux/run.sh --test-system` to exercise the panel in a private test profile with simulated devices and session actions. This test leaves your computer’s settings and accounts alone.
+Run `bash scripts/launch/linux.sh --test-system` to exercise the panel in a private test profile with simulated devices and session actions. This test leaves your computer’s settings and accounts alone.
 
 ## Working with windows
 
@@ -77,7 +77,7 @@ Use a computer on the island and select **All apps**. Open **Google Chrome**, **
 
 In **Settings → Desktop & HUD → Window layout → Dock visibility**, choose **Overlay** to keep the dock above your windows or **Auto-hide** to show it when the pointer reaches the dock’s edge. Both modes give app windows the full work area. **Reserve space** keeps the dock beside the work area.
 
-Edit `[desktop.windows]` to set the title bar, border width and color, corner radius, and shadow on open app windows. Saving applies the changes in about a second. For `border_color`, use `"palette"` to follow the desktop outline color, or supply a hex color or a `"$name"` variable from the palette. Tiled window spacing is controlled by `[desktop.layout].tile_gap_px`. [game.toml](../island/game.toml)
+Edit `[desktop.windows]` to set the title bar, border width and color, corner radius, and shadow on open app windows. Saving applies the changes in about a second. For `border_color`, use `"palette"` to follow the desktop outline color, or supply a hex color or a `"$name"` variable from the palette. Tiled window spacing is controlled by `[desktop.layout].tile_gap_px`. [game.toml](../game/game.toml)
 
 Drag the title bar to move a floating window or swap tiles. With the title bar hidden, hover the top edge to see the title. The fullscreen app view uses the whole display.
 
@@ -171,13 +171,13 @@ Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + S
 
 Open, save and folder requests show the Linux file picker inside Puffin Bay, using the same frame as other app windows. The Linux portal selects the picker. In sessions without a file picker portal, including a standard PuffinBay WSL installation, the game displays the standard GTK chooser. Press **Esc** or use the window’s close button to cancel. Managed Firefox and Chrome use the same chooser for uploads, downloads and **Ctrl + O**.
 
-Ubuntu 24.04 users can run `bash linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip that app integration.
+Ubuntu 24.04 users can run `bash platform/linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip that app integration.
 
 ## Build on Linux
 
 Build and run the game as your regular Linux user. In a terminal, run `sudo apt update` before installing the dependencies below. When prompted, enter your Linux account password. If your WSL user has no sudo access, a distribution owner can use `wsl.exe -d PuffinBay -u root --cd /root` from PowerShell to administer packages, then `exit` to return to their regular account.
 
-Use an x86-64 Linux Wayland session, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The [compositor](../linux/compositor/README.md#build) uses wlroots **0.20.3** or a newer patch in the 0.20 series. On Ubuntu 24.04 the first build fetches and compiles the pinned dependencies into your user cache. Later launches reuse them. The system compositor and its packages stay unchanged.
+Use an x86-64 Linux Wayland session, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The [compositor](../platform/linux/compositor/README.md#build) uses wlroots **0.20.3** or a newer patch in the 0.20 series. On Ubuntu 24.04 the first build fetches and compiles the pinned dependencies into your user cache. Later launches reuse them. The system compositor and its packages stay unchanged.
 
 ```sh
 sudo apt install build-essential pkg-config git meson ninja-build bison libffi-dev libexpat1-dev \
@@ -191,22 +191,22 @@ sudo apt install build-essential pkg-config git meson ninja-build bison libffi-d
   libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep \
   libappstream5 libatomic1 libseccomp2 poppler-utils util-linux \
   libpipewire-0.3-dev pipewire-bin libpipewire-0.3-modules libspa-0.2-modules
-bash linux/install-agents.sh
-bash linux/install-t3.sh
-bash linux/install-browser.sh
-bash linux/install-files.sh
-bash linux/install-foot.sh
-bash linux/run.sh --prepare
-bash linux/run.sh
+bash platform/linux/install-agents.sh
+bash platform/linux/install-t3.sh
+bash platform/linux/install-browser.sh
+bash platform/linux/install-files.sh
+bash platform/linux/install-foot.sh
+bash scripts/launch/linux.sh --prepare
+bash scripts/launch/linux.sh
 ```
 
-For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. Rebuild the compositor with `make -B -C linux/compositor OUT="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/compositor"` after adding X11 support to an existing build.
+For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. Rebuild the compositor with `make -B -C platform/linux/compositor OUT="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/compositor"` after adding X11 support to an existing build.
 
 Install your normal hardware Vulkan driver on native Linux. The optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17-nightly.20261215.6275) runs with Electron's sandbox enabled. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.
 
-[Foot](../linux/install-foot.sh) is an optional low-latency terminal for new OpenCode windows. The installer extracts three Ubuntu 24.04 packages under `~/.local/opt/puffin/foot` without changing PATH or the system terminal. Use `PUFFIN_OPENCODE_TERMINAL=xfce` for the previous Xfce terminal. On another distribution use `PUFFIN_OPENCODE_TERMINAL=foot` with `/usr/bin/foot` installed. If Xfce Terminal is missing, the Terminal, Codex and OpenCode shortcuts automatically use an installed Foot. They still open in the selected project folder.
+[Foot](../platform/linux/install-foot.sh) is an optional low-latency terminal for new OpenCode windows. The installer extracts three Ubuntu 24.04 packages under `~/.local/opt/puffin/foot` without changing PATH or the system terminal. Use `PUFFIN_OPENCODE_TERMINAL=xfce` for the previous Xfce terminal. On another distribution use `PUFFIN_OPENCODE_TERMINAL=foot` with `/usr/bin/foot` installed. If Xfce Terminal is missing, the Terminal, Codex and OpenCode shortcuts automatically use an installed Foot. They still open in the selected project folder.
 
-Keep the checkout on the Linux filesystem. The launcher builds from `linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/puffin/island`, builds the extension and compositor under `~/.cache/puffin` and imports assets with Linux Godot. Set `PUFFIN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Puffin Bay`. The XDG environment can relocate those paths. Do not edit the generated project.
+Keep the checkout on the Linux filesystem. The launcher builds from `platform/linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/puffin/island`, builds the extension and compositor under `~/.cache/puffin` and imports assets with Linux Godot. Set `PUFFIN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Puffin Bay`. The XDG environment can relocate those paths. Do not edit the generated project.
 
 ## Camera and microphone in WSLg
 
@@ -218,7 +218,7 @@ Build [v4l2loopback](https://github.com/v4l2loopback/v4l2loopback) (tested with 
 
 ```bash
 sudo install -Dm644 v4l2loopback.ko "/usr/local/lib/puffin-bay/modules/$(uname -r)/v4l2loopback.ko"
-sudo install -m644 linux/wsl/puffin-camera-device.service /etc/systemd/system/
+sudo install -m644 platform/linux/wsl/puffin-camera-device.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now puffin-camera-device.service
 mkdir -p ~/.config/puffin-bay
@@ -227,7 +227,7 @@ printf '%s\n' 'AVerMedia PW513' > ~/.config/puffin-bay/wsl-camera
 
 Restart Puffin Bay and choose **Puffin Bay Camera** in the app. A local reader must start streaming for the physical camera to open. The helper passes the frames through a local pipe and releases the camera when the last reader stops. Other local apps with access to the video device can also request video while Puffin Bay is running. Remove the `wsl-camera` config and restart the player to disable the bridge.
 
-To check both real devices while the player is running, use `python3 -B linux/compositor/test_media.py ~/.cache/puffin/player-compositor/libpuffin_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
+To check both real devices while the player is running, use `python3 -B tests/linux/compositor/test_media.py ~/.cache/puffin/player-compositor/libpuffin_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
 
 ### Presenting from Chrome
 
@@ -235,9 +235,9 @@ In Meet, choose **Present now**. For a single app, open the other window first a
 
 Window and game capture send video only, up to 1920 × 1080 at 24 fps. For tab audio, use Chrome’s **Tab** option and open the material in another tab of that browser. Puffin Bay grants one share at a time. Each grant starts its own temporary PipeWire server. The helper builds automatically when `pkg-config` can find `libpipewire-0.3`. On Arch install `pipewire`, `libpipewire` and `python-gobject`.
 
-Use `bash linux/run.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B linux/compositor/test_webgl.py --require-hardware ~/.cache/puffin/player-compositor/libpuffin_wayland.so` after building the player.
+Use `bash scripts/launch/linux.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B tests/linux/compositor/test_webgl.py --require-hardware ~/.cache/puffin/player-compositor/libpuffin_wayland.so` after building the player.
 
-Run `bash linux/run.sh --test-audio` to check playback, isolation, mute, pause and jumping to a background Chrome tab with two disposable profiles. This plays local test tones. `node --test linux/qa/t3_preview_test.cjs` exercises the browser control and pointer rules offline.
+Run `bash scripts/launch/linux.sh --test-audio` to check playback, isolation, mute, pause and jumping to a background Chrome tab with two disposable profiles. This plays local test tones. `node --test tests/linux/t3_preview_test.cjs` exercises the browser control and pointer rules offline.
 
 ### Reading PDF documents
 
@@ -245,7 +245,7 @@ Open an island PDF or choose **Read report** in its item details. Puffin Bay loo
 
 Each document opens in a private Wayland session. The app receives a read-only file descriptor for the island copy. The window title shows the original filename. When the title bar is off, hover the top edge to see it. Reopening a report on the same desk restores its open window and current page. Right-click the item and choose **Reading notes** to edit notes or copy them to pockets as Markdown.
 
-Run `bash linux/run.sh --test-pdf` to test page rendering, navigation, notes and reopening documents on a disposable island.
+Run `bash scripts/launch/linux.sh --test-pdf` to test page rendering, navigation, notes and reopening documents on a disposable island.
 
 ## WSLg graphics
 
@@ -255,32 +255,32 @@ Use [WSL2 with WSLg](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui
 sudo apt install patch python3-venv python3-packaging python3-yaml python3-mako \
   python3-ply ninja-build flex bison libelf-dev libzstd-dev libexpat1-dev \
   libudev-dev libdisplay-info-dev zlib1g-dev
-bash linux/build-dzn.sh
-bash linux/run.sh
+bash platform/linux/build-dzn.sh
+bash scripts/launch/linux.sh
 ```
 
-[Dozen](../linux/build-dzn.sh) is experimental and reports non-conformance. It translates Vulkan to Direct3D 12 on this WSLg host. The launcher selects the private Vulkan driver for the game only. It leaves system drivers untouched. `PUFFIN_GPU=0` selected the RTX 5090 here. Check the Godot startup log and use the GPU index shown by the build script if needed. `PUFFIN_RENDERER=system` uses the system Vulkan loader. `PUFFIN_RENDERER=gl` selects the OpenGL fallback. Without the private runtime, WSLg falls back to OpenGL automatically. Native Linux uses system Vulkan by default.
+[Dozen](../platform/linux/build-dzn.sh) is experimental and reports non-conformance. It translates Vulkan to Direct3D 12 on this WSLg host. The launcher selects the private Vulkan driver for the game only. It leaves system drivers untouched. `PUFFIN_GPU=0` selected the RTX 5090 here. Check the Godot startup log and use the GPU index shown by the build script if needed. `PUFFIN_RENDERER=system` uses the system Vulkan loader. `PUFFIN_RENDERER=gl` selects the OpenGL fallback. Without the private runtime, WSLg falls back to OpenGL automatically. Native Linux uses system Vulkan by default.
 
 On the private Dozen path the console summarizes the experimental driver status once. The unabridged driver output, including the Windows graphics probe, is in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wslg-renderer.log`. Unexpected driver messages and errors still appear in the console.
 
-The [small texture fix](../linux/dzn-wsl-nvidia.patch) uses Mesa's existing aligned transfer fallback on NVIDIA. Without it, small uploads including the white texture used by Godot's UI could become transparent. An isolated test of 4×4 and 64×64 white textures reproduced the problem. The corrected images matched and the AMD control was unchanged. Dozen also rendered a 2×2 grid or a dark cast with layered SSAO. A [single-pass contact shader](../island/shaders/contact.gdshader) samples resolved depth and normals on this path. High retains 4× MSAA, soft shadows, ACES, glow and distance blur. Native Vulkan retains Godot's regular SSAO.
+The [small texture fix](../platform/linux/dzn-wsl-nvidia.patch) uses Mesa's existing aligned transfer fallback on NVIDIA. Without it, small uploads including the white texture used by Godot's UI could become transparent. An isolated test of 4×4 and 64×64 white textures reproduced the problem. The corrected images matched and the AMD control was unchanged. Dozen also rendered a 2×2 grid or a dark cast with layered SSAO. A [single-pass contact shader](../game/assets/shaders/contact.gdshader) samples resolved depth and normals on this path. High retains 4× MSAA, soft shadows, ACES, glow and distance blur. Native Vulkan retains Godot's regular SSAO.
 
-The [upload changes](../linux/dzn-wsl-uploads.patch) reuse a zero-filled region and one upload buffer per eligible command buffer. Run `bash linux/build-dzn.sh` again after updating an older checkout. The script checks all three patches, including the [large SHM transfer](../linux/dzn-wsl-present.patch), before reusing a build.
+The [upload changes](../platform/linux/dzn-wsl-uploads.patch) reuse a zero-filled region and one upload buffer per eligible command buffer. Run `bash platform/linux/build-dzn.sh` again after updating an older checkout. The script checks all three patches, including the [large SHM transfer](../platform/linux/dzn-wsl-present.patch), before reusing a build.
 
 ### Optional Godot 4.8 Wayland fixes
 
-If the Linux player sometimes stays running after closing the window, see [Godot issue 123059](https://github.com/godotengine/godot/issues/123059). The optional build below applies a [small change](../linux/godot-4.8-wayland-exit.patch) to the Wayland event loop. It checks for shutdown before blocking on the next display event. This build also [closes a file descriptor](../linux/godot-4.8-wayland-cursor.patch) after creating each custom cursor buffer. Rebuild once to include the [fullscreen fix](../linux/godot-4.8-wayland-fullscreen.patch) for tilers that keep a window maximized. The [native Intel fix](../linux/godot-4.8-wayland-intel.patch) also keeps the same Vulkan presentation mode while switching VSync on an integrated GPU. Godot uses Wayland frame callbacks to synchronize. WSLg and discrete GPUs keep their previous presentation paths.
+If the Linux player sometimes stays running after closing the window, see [Godot issue 123059](https://github.com/godotengine/godot/issues/123059). The optional build below applies a [small change](../platform/linux/godot-4.8-wayland-exit.patch) to the Wayland event loop. It checks for shutdown before blocking on the next display event. This build also [closes a file descriptor](../platform/linux/godot-4.8-wayland-cursor.patch) after creating each custom cursor buffer. Rebuild once to include the [fullscreen fix](../platform/linux/godot-4.8-wayland-fullscreen.patch) for tilers that keep a window maximized. The [native Intel fix](../platform/linux/godot-4.8-wayland-intel.patch) also keeps the same Vulkan presentation mode while switching VSync on an integrated GPU. Godot uses Wayland frame callbacks to synchronize. WSLg and discrete GPUs keep their previous presentation paths.
 
 With the patched engine Puffin Bay sends app-provided cursor images straight to the outer Wayland pointer. On stock Godot 4.8, the game draws these images in the viewport to avoid the descriptor leak. This temporarily pauses direct fullscreen presentation while a custom image is visible. Standard named cursors use the system pointer on both builds.
 
-The [startup fix](../linux/godot-4.8-wayland-startup.patch) makes attention requests safe when the compositor has no activation service or seat. It reports optional protocol status with `--verbose` and still warns if no window decorations are available. WSLg uses libdecor for window controls and Wayland frame callbacks for VSync. Per-window icons and app-requested activation depend on the host compositor.
+The [startup fix](../platform/linux/godot-4.8-wayland-startup.patch) makes attention requests safe when the compositor has no activation service or seat. It reports optional protocol status with `--verbose` and still warns if no window decorations are available. WSLg uses libdecor for window controls and Wayland frame callbacks for VSync. Per-window icons and app-requested activation depend on the host compositor.
 
 ```sh
 sudo apt install git scons python3-zstandard
-JOBS=4 bash linux/build-godot.sh
+JOBS=4 bash platform/linux/build-godot.sh
 ```
 
-The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine` on Linux x86-64. Allow several gigabytes for the build. The Linux launcher automatically selects the finished private binary on its next launch. Use `GODOT=godot bash linux/run.sh` to use your normal installation, or remove just the cached `wayland-engine/godot-4.8` executable to stop selecting it. The system Godot installation and any open game stay unchanged.
+The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine` on Linux x86-64. Allow several gigabytes for the build. The Linux launcher automatically selects the finished private binary on its next launch. Use `GODOT=godot bash scripts/launch/linux.sh` to use your normal installation, or remove just the cached `wayland-engine/godot-4.8` executable to stop selecting it. The system Godot installation and any open game stay unchanged.
 
 ## Measurements
 
@@ -288,7 +288,7 @@ For the current 160 Hz tests see [Linux performance](LinuxPerformance.md). The f
 
 See the [multitasking evaluation](CornerEvaluation.md#multitasking-performance) for the later one, three, five and ten-client comparison, including measured Firefox redraw rates on both display paths.
 
-[Recorded results](../evidence/desktop/wayland.json) from 15 December 2026 used 1600 × 960 at High with Godot 4.8 and an RTX 5090. WSLg advertised a 60 Hz Wayland output. Each application sample covers about five seconds. FPS counts game frames. A static app can correctly provide zero new buffers. **F9** shows rendering and update rates. CPU is the game process's fraction of total Linux CPU time. NVIDIA utilization and VRAM cover the entire matching adapter, including other processes. Missing counters are shown as unavailable.
+[Recorded results](evidence/desktop/wayland.json) from 15 December 2026 used 1600 × 960 at High with Godot 4.8 and an RTX 5090. WSLg advertised a 60 Hz Wayland output. Each application sample covers about five seconds. FPS counts game frames. A static app can correctly provide zero new buffers. **F9** shows rendering and update rates. CPU is the game process's fraction of total Linux CPU time. NVIDIA utilization and VRAM cover the entire matching adapter, including other processes. Missing counters are shown as unavailable.
 
 | Scene | Presentation | FPS | Frame p95 | Mean GPU busy |
 | --- | --- | ---: | ---: | ---: |
@@ -301,40 +301,40 @@ See the [multitasking evaluation](CornerEvaluation.md#multitasking-performance) 
 | Same workspace | Mailbox | 85.9 | 15.34 ms | 14.9% |
 | Same workspace, VSync restored | VSync | 61.0 | 16.66 ms | 11.1% |
 
-Other workspace runs measured 60.8 and 39.1 FPS. The slow sample had a p95 of 40.13 ms. The cause of that variation is unresolved. The isolated walking run measured 87.9 FPS, p95 13.11 ms. Eight scene regions covering 194,310 pixels had mean absolute RGB errors of 3.43, 3.31 and 3.17 levels out of 255 against the [Windows reference](../evidence/desktop/three-apps.png). Apps were excluded and moving scenery can affect that comparison.
+Other workspace runs measured 60.8 and 39.1 FPS. The slow sample had a p95 of 40.13 ms. The cause of that variation is unresolved. The isolated walking run measured 87.9 FPS, p95 13.11 ms. Eight scene regions covering 194,310 pixels had mean absolute RGB errors of 3.43, 3.31 and 3.17 levels out of 255 against the [Windows reference](evidence/desktop/three-apps.png). Apps were excluded and moving scenery can affect that comparison.
 
 Disable VSync in Settings to use mailbox presentation on Dozen. The game can produce frames faster than WSLg displays them. The earlier [Windows run](WindowsDesktop.md) used Direct3D 12, different apps and a 160 Hz output with VSync. The results cannot isolate driver cost. [Godot Forward+](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html) uses a graphics API. CUDA visibility does not determine presentation speed. The next comparison should run these same tests on a native Linux NVIDIA Vulkan driver with the display set to 160 Hz.
 
 ## Verification
 
 ```sh
-cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib
-bash linux/run.sh --verify-island --measure
-bash linux/run.sh --test-wayland
-bash linux/run.sh --test-fullscreen
-bash linux/run.sh --test-graphics
-bash linux/run.sh --test-workspace
-bash linux/run.sh --test-profiles
-bash linux/run.sh --test-corners
-bash linux/run.sh --test-windows
-bash linux/run.sh --test-screen-layout
-bash linux/run.sh --test-hud
-bash linux/run.sh --test-tutorial
-bash linux/run.sh --test-launch
-bash linux/run.sh --test-surfaces
-bash linux/run.sh --test-watch
-bash linux/run.sh --test-interapp
-bash linux/run.sh --test-cursor
-bash linux/run.sh --test-shortcuts
-bash linux/run.sh --test-keybindings  # Native Linux, including a fresh process to check saved keys
-bash linux/run.sh --test-focus
-bash linux/run.sh --test-apps
-bash linux/run.sh --test-controls
-bash linux/run.sh --test-files
-bash linux/run.sh --test-app-drop
-bash linux/run.sh --test-t3-crew
-bash linux/run.sh --test-agent-visits
-GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
+cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib
+bash scripts/launch/linux.sh --verify-island --measure
+bash scripts/launch/linux.sh --test-wayland
+bash scripts/launch/linux.sh --test-fullscreen
+bash scripts/launch/linux.sh --test-graphics
+bash scripts/launch/linux.sh --test-workspace
+bash scripts/launch/linux.sh --test-profiles
+bash scripts/launch/linux.sh --test-corners
+bash scripts/launch/linux.sh --test-windows
+bash scripts/launch/linux.sh --test-screen-layout
+bash scripts/launch/linux.sh --test-hud
+bash scripts/launch/linux.sh --test-tutorial
+bash scripts/launch/linux.sh --test-launch
+bash scripts/launch/linux.sh --test-surfaces
+bash scripts/launch/linux.sh --test-watch
+bash scripts/launch/linux.sh --test-interapp
+bash scripts/launch/linux.sh --test-cursor
+bash scripts/launch/linux.sh --test-shortcuts
+bash scripts/launch/linux.sh --test-keybindings  # Native Linux, including a fresh process to check saved keys
+bash scripts/launch/linux.sh --test-focus
+bash scripts/launch/linux.sh --test-apps
+bash scripts/launch/linux.sh --test-controls
+bash scripts/launch/linux.sh --test-files
+bash scripts/launch/linux.sh --test-app-drop
+bash scripts/launch/linux.sh --test-t3-crew
+bash scripts/launch/linux.sh --test-agent-visits
+GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s tests/linux/mcp
 ```
 
 The **t3-crew** test opens the installed T3 Code in an empty, disposable profile. It replays synthetic run and tool statuses to check the rabbit’s appearance, independent work, input requests, window restoration and retirement. It runs without a provider request.
@@ -355,7 +355,7 @@ The **fullscreen** test starts in a normal or tiled window. It checks F11, Setti
 
 The **graphics** test walks a repeatable route, checks the 3D and desktop resolutions, enters and leaves Focus and switches graphics presets. [The benchmark guide](LinuxPerformance.md#4k-on-integrated-intel-graphics) covers fullscreen, tiled and live app measurements.
 
-The native **apps** suite needs Chrome stable, Firefox, Galculator, Xwayland and FFmpeg. It opens both browsers on local HTML, checks picture-in-picture against a generated video, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../linux/mcp/README.md#verify).
+The native **apps** suite needs Chrome stable, Firefox, Galculator, Xwayland and FFmpeg. It opens both browsers on local HTML, checks picture-in-picture against a generated video, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../platform/linux/mcp/README.md#verify).
 
 The cursor test uses Chrome and Firefox with disposable profiles and a local page. Use a Wayland session with a pointer. It checks both cursor protocols, hidden pointers, custom image hotspots, title controls, scrolling, focus across tiles and fullscreen transitions.
 
@@ -363,16 +363,16 @@ The island diagnostic uses a clean profile. The Wayland test checks native point
 
 The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset and verifies hidden screens cannot receive clicks. The screen layout check turns the camera, brings Firefox into view, gathers at a custom scale, tries each add button and places Calculator beside it. These checks use private test directories. The same suites run with `--high-refresh` before the test switch.
 
-The corner suite creates temporary projects, launches actual Firefox, Mousepad, Calculator and terminal clients, and restarts the game on the same test profile. It substitutes a local stdio process for Codex and small directory probes for CLI agents. This exercises the app-server protocol, worker queue, routing, unread state and folder checks offline. No live model requests are part of this suite. Use `bash linux/run.sh --high-refresh --test-corners` for the presenter.
+The corner suite creates temporary projects, launches actual Firefox, Mousepad, Calculator and terminal clients, and restarts the game on the same test profile. It substitutes a local stdio process for Codex and small directory probes for CLI agents. This exercises the app-server protocol, worker queue, routing, unread state and folder checks offline. No live model requests are part of this suite. Use `bash scripts/launch/linux.sh --high-refresh --test-corners` for the presenter.
 
-The optional live check `bash linux/run.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. Both returned the expected answers in this run. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
+The optional live check `bash scripts/launch/linux.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. Both returned the expected answers in this run. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
 
 ## Boundaries and next steps
 
-Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window gets a screen as it opens, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
+Each hosted app connects to its own [wlroots display](../platform/linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window gets a screen as it opens, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
 A discovered app gets its own XDG data, configuration, cache and state directories. It also gets a private session bus. Apps can still share files or settings in the real home directory, rely on a global process or redirect an activation elsewhere. Display and profile separation do not sandbox files. Save work before closing the game.
 
-Native Wayland clients are preferred. On compatible builds a private, on-demand [Xwayland server](../linux/compositor/README.md#optional-x11-applications) also handles legacy X11 clients. Some apps need accelerated GLX, desktop portals, a system tray, a specific bus or a different sandbox setup. Single-instance programs may decline a new window. A client that unmaps its only surface has two seconds to remap before the game releases its display. Use the game’s minimize control to keep a window on the dock.
+Native Wayland clients are preferred. On compatible builds a private, on-demand [Xwayland server](../platform/linux/compositor/README.md#optional-x11-applications) also handles legacy X11 clients. Some apps need accelerated GLX, desktop portals, a system tray, a specific bus or a different sandbox setup. Single-instance programs may decline a new window. A client that unmaps its only surface has two seconds to remap before the game releases its display. Use the game’s minimize control to keep a window on the dock.
 
-For a standalone desktop, prioritize drag-and-drop between separate launches, a notification service and session recovery with saved tile order. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use [local MCP tools](../linux/mcp/README.md) for settings, travel, construction, applications, windows and status notices. New meshes and mechanics go through normal source changes, testing and version control.
+For a standalone desktop, prioritize drag-and-drop between separate launches, a notification service and session recovery with saved tile order. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use [local MCP tools](../platform/linux/mcp/README.md) for settings, travel, construction, applications, windows and status notices. New meshes and mechanics go through normal source changes, testing and version control.

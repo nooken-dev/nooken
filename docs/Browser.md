@@ -53,7 +53,7 @@ Select a passage on a site, then choose **Pin to research board**, **Save excerp
 
 Press **Ctrl + Shift + X** on a loaded page, or choose **Browser menu → Take a page photo**. In a comparison, use the shortcut on the page you want. The camera captures the visible part of that page. It leaves out the browser controls and other pages. Some protected content may appear blank.
 
-![Choose the part of the pier page to turn into a picture](../evidence/native/web_photo_selection.png)
+![Choose the part of the pier page to turn into a picture](evidence/native/web_photo_selection.png)
 
 Drag a rectangle. Pull its corners to resize, use the arrows for a one-pixel adjustment or hold Shift for ten. Switch to **Free** to adjust one edge. Scroll to magnify, middle-drag to pan and double-click to reset. **3:2**, **Square** and **16:9** keep the exact pixel proportions when the area is large enough.
 

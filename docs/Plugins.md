@@ -2,17 +2,21 @@
 
 Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
 
-The bundled **Christmas in Puffin Bay** adds 24 pieces to **Builder → Christmas**. Place them individually or start with **Village square**, **Cocoa break**, or **New Year’s Eve**. Enter the Candy cottage or Alpine lodge to furnish each room. Hang the wreath and fairy lights on a wall, and use a table for the small decorations. The clock shows local time. Fireworks need outdoor space.
+Christmas, Snapmaker U1, and Tailscale are optional first-party extensions that can be included when building the game. The [plugin source and packaging guide](../plugins/README.md) explains how to select or build each package.
 
-The collection is enabled by default. Set `christmas_enabled = false` under `[plugins]` to start without it on profiles with no saved choice. Use **Settings → Integrations → Plugins** to change it during play. Turning it off hides the collection and pauses its decorations. Existing objects, rooms, and their contents remain usable. Reduced motion also steadies the decorations and hides firework bursts.
+**Christmas in Puffin Bay** adds 24 pieces to **Builder → Christmas**. Place them individually or start with **Village square**, **Cocoa break**, or **New Year’s Eve**. Enter the Candy cottage or Alpine lodge to furnish each room. Hang the wreath and fairy lights on a wall, and use a table for the small decorations. The clock shows local time. Fireworks need outdoor space.
+
+The collection is enabled by default when included in the build. Set `christmas_enabled = false` under `[plugins]` to start with it disabled on profiles with no saved choice. Use **Settings → Integrations → Plugins** to change it during play. Turning it off hides the collection and pauses its decorations. Existing objects, rooms, and their contents remain usable. A build without the extension retains seasonal objects in the save and needs the extension to draw their artwork. Reduced motion steadies the decorations and hides firework bursts.
 
 The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
-The bundled **Snapmaker U1** reads a paired Moonraker printer, animates the island printer, and opens print files from Pockets, the research board, or the island. It inspects STL, OBJ and 3MF meshes and draws the deposited filament of G-code and GCO files. The G-code viewer handles linear moves and XY arcs with I/J centers, up to 128 MiB and four million extrusion segments. Large toolpaths display an even sample of the moves. Disabling Snapmaker stops its reads and restores the idle printer prop. Saved pairings, print files and web dashboards remain available.
+**Snapmaker U1** reads a paired Moonraker printer, animates the island printer, and opens print files from Pockets, the research board, or the island. It inspects STL, OBJ and 3MF meshes and draws the deposited filament of G-code and GCO files. The G-code viewer handles linear moves and XY arcs with I/J centers, up to 128 MiB and four million extrusion segments. Large toolpaths display an even sample of the moves. Disabling Snapmaker stops its reads and restores the idle printer prop. Saved pairings, print files and web dashboards remain available.
+
+**Tailscale** adds a pendant and in-game controls for the local Tailscale client. The extension uses the computer's existing client and account.
 
 The bundled **Home Assistant** plugin pairs with your server on Windows and Linux. It controls lights and fans and mirrors them on linked island props. Open it from its plugin settings or **Phone → Island → Devices**. It starts enabled. Disabling it pauses polling and restores local prop behavior while keeping the pairing and links. See the [Home Assistant guide](SmartHome.md) for pairing and disconnecting.
 
-The bundled **Meetings** plugin adds the whiteboard editor, presentation displays, banners, handouts, conference furniture, and **Phone → Island → Meetings**. Its [MCP tools](../linux/mcp/README.md#prepare-a-meeting) let connected agents furnish rooms, draw diagrams, build decks, export files, and invite you to review. Meetings starts enabled. Use **Settings → Integrations → Plugins** to change it during play, or set `meetings_enabled = false` under `[plugins]` for profiles without a saved choice. Disabling Meetings stops presentations and source sharing, and hides the meeting actions and Builder pieces. Saved rooms, drawings, artwork, and exported files stay in your island.
+The bundled **Meetings** plugin adds the whiteboard editor, presentation displays, banners, handouts, conference furniture, and **Phone → Island → Meetings**. Its [MCP tools](../platform/linux/mcp/README.md#prepare-a-meeting) let connected agents furnish rooms, draw diagrams, build decks, export files, and invite you to review. Meetings starts enabled. Use **Settings → Integrations → Plugins** to change it during play, or set `meetings_enabled = false` under `[plugins]` for profiles without a saved choice. Disabling Meetings stops presentations and source sharing, and hides the meeting actions and Builder pieces. Saved rooms, drawings, artwork, and exported files stay in your island.
 
 The bundled **Work Corners** plugin organizes linked folders, desks, app sets, and shortcuts. It starts enabled. Open it with **M**, from the phone, or from **Settings → Integrations → Plugins → Work Corners**. Disabling it switches to the same desktop profile everywhere on the islands. Each desk’s saved profiles and running windows return when you re-enable Work Corners. Project files and Pip chats remain available. Set `work_corners_enabled = false` under `[plugins]` to start with it disabled on profiles without a saved choice. See the [Work Corners guide](Corners.md).
 
@@ -33,14 +37,14 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
     {
       "id": "lighthouse",
       "name": "Lighthouse",
-      "asset": "models/lighthouse.glb",
+      "asset": "experiments/web/models/lighthouse.glb",
       "icon": "icons/lighthouse.png"
     }
   ]
 }
 ```
 
-- Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. The `puffin.` namespace is reserved for bundled plugins.
+- Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. Puffin Bay reserves the `puffin.` namespace for first-party plugins.
 - `name`, `version`, and `api` are required. Use a version like `1.0.0` and set `api` to `1`. `description` and a package-level `icon` are optional.
 - Each contribution has a unique lowercase `id` starting with a letter, a display `name`, and an optional `icon` path. IDs are unique across all groups in one package. Icons are static PNGs up to 256 × 256 with compressed metadata such as embedded ICC profiles removed.
 - Use relative, case-sensitive paths inside the archive. Use letters, digits, hyphens, underscores, and dots in filenames and folder names. A package can include up to 20 contributions and 64 ZIP entries, up to 16 MiB compressed and 24 MiB expanded. An optional `LICENSE`, `LICENSE.txt`, or `README.txt` can go at the root.
@@ -88,7 +92,7 @@ printnote = "example.print-notes:notes"
 
 The [Plugins chapter of the UI guide](ui-preview.html#guide-plugins) covers sizes, color roles, states and examples. Installed API 1 packages supply content. Puffin Bay builds the controls for commands, items, HUD statuses and file previews. Updating the host theme also updates existing packages. Use a short verb for a command, include a plain-text label with every icon and leave room for translated text. The manifest needs no layout or font settings.
 
-The host uses the `COMPACT` recipe for a contribution button and `CAPTION` for its label and HUD status. To customize both, change `font_caption` under `[ui.metrics]` in the player's local patch. The [metric catalog](../island/config.d/ui-metrics.toml) lists the supported values. Bound controls update in place. Built-in plugins should call [Paint](../island/ui/paint.gd) with named tokens and use scoped roles with a shared fallback.
+The host uses the `COMPACT` recipe for a contribution button and `CAPTION` for its label and HUD status. To customize both, change `font_caption` under `[ui.metrics]` in the player's local patch. The [metric catalog](../game/config.d/ui-metrics.toml) lists the supported values. Bound controls update in place. Built-in plugins should call [Paint](../game/ui/paint.gd) with named tokens and use scoped roles with a shared fallback.
 
 ### Plugin colors
 
@@ -122,21 +126,21 @@ toolpath_line = "$my_print_line"
 fog_hover = "#466171"
 ```
 
-Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. `_pressed` also applies while the pointer is over the pressed button. Use `_hover_pressed` in the same palette layer for a distinct color in that state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../island/config.d/ui-snapmaker.toml).
+Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. `_pressed` also applies while the pointer is over the pressed button. Use `_hover_pressed` in the same palette layer for a distinct color in that state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../game/config.d/ui-snapmaker.toml).
 
 ### Shared host themes
 
-A code-free ZIP can style shared Paint controls across Puffin Bay. Give `plugin.json` the `host_theme` permission and a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins after reviewing the permission. See the [Harbor Paint manifest](../tools/plugins/harbor-paint/plugin.json) for a complete example.
+A code-free ZIP can style shared Paint controls across Puffin Bay. Give `plugin.json` the `host_theme` permission and a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins after reviewing the permission. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
 
-Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../island/config.d/ui-shared.toml), [light](../island/config.d/ui-light.toml), and [dark](../island/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use the separate `theme_overrides` permission. Metrics accept every key in the [Paint catalog](../island/config.d/ui-metrics.toml) as a whole number within its documented bounds.
+Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use the separate `theme_overrides` permission. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 
 Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
 
 ### Interface recipes
 
-[Breakwater](../island/art/samples/addons/breakwater.zip) is an optional interface with two palettes, a new typeface and symbol set, labeled navigation, and a compact HUD. Open **Settings → Integrations → Plugins → Install from ZIP** to install it. Review the permission and enable the package. Disable or remove it in Plugins to return to the underlying appearance. In the standalone **Game UI**, choose **Breakwater ZIP** from the sample picker.
+[Breakwater](../game/assets/art/samples/addons/breakwater.zip) is an optional interface with two palettes, a new typeface and symbol set, labeled navigation, and a compact HUD. Open **Settings → Integrations → Plugins → Install from ZIP** to install it. Review the permission and enable the package. Disable or remove it in Plugins to return to the underlying appearance. In the standalone **Game UI**, choose **Breakwater ZIP** from the sample picker.
 
-Add an `interface` object to `host_theme` to lay out common UI surfaces and use your own typeface and symbols. The outer plugin API remains `1` and interface recipes have their own `version: 1`. Use the [Breakwater source](../tools/plugins/breakwater/plugin.json) as an example. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons.
+Add an `interface` object to `host_theme` to lay out common UI surfaces and use your own typeface and symbols. The outer plugin API remains `1` and interface recipes have their own `version: 1`. Use the [Breakwater source](../plugins/breakwater/plugin.json) as an example. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons.
 
 | Recipe field | Supported values |
 | --- | --- |
@@ -150,11 +154,11 @@ Add an `interface` object to `host_theme` to lay out common UI surfaces and use 
 | `layout.window` | Style game-drawn desktop window decorations such as the title bar, frame, title and icon sizes, and shadow. Use the corresponding `[desktop.windows]` keys, physical units, and bounds. Set `action_side` to `leading` or `trailing` and `title_alignment` to `left`, `center`, or `right`. Explicit desktop window settings take precedence. |
 | `components` | Give shared controls their own geometry and state-specific palette roles. The game's controls and host-rendered add-on controls pick up the same recipes. |
 
-The recipe may also supply `host_theme.colors` with `shared`, `light`, and `dark` roles and set the bounded keys in [Paint metrics](../island/config.d/ui-metrics.toml). Recipes accept `#RRGGBB` or `#RRGGBBAA`. When more than one full interface is enabled, the first by plugin ID supplies the layout, fonts, icons, and its Paint overrides. Color-and-metric themes can fill roles that the active interface leaves open. Local Paint overrides still win. Optional future metric keys are ignored by older hosts that support this recipe version.
+The recipe may also supply `host_theme.colors` with `shared`, `light`, and `dark` roles and set the bounded keys in [Paint metrics](../game/config.d/ui-metrics.toml). Recipes accept `#RRGGBB` or `#RRGGBBAA`. When more than one full interface is enabled, the first by plugin ID supplies the layout, fonts, icons, and its Paint overrides. Color-and-metric themes can fill roles that the active interface leaves open. Local Paint overrides still win. Optional future metric keys are ignored by older hosts that support this recipe version.
 
 Adjust the active recipe locally in `game.local.toml` under `[ui.interface.menu]`, `[ui.interface.hud]`, `[ui.interface.menus]`, `[ui.interface.controls]`, `[ui.interface.window]`, or `[ui.interface.components]`. Save the file to apply changes. To recover the stock interface from an unreadable recipe, set `allow_theme_packages = false` under `[ui.interface]`. Theme packages stay installed and their approvals are preserved.
 
-To distribute a variant, copy the Breakwater source folder, give your manifest a unique ID, and edit its roles, paths, and layout. From the repository root, use `python3 tools/plugins/breakwater/package.py --source /path/to/theme --output /path/to/theme.zip`. Changing an installed ZIP requires a fresh approval so the player can review what the package changes.
+To distribute a variant, copy the Breakwater source folder, give your manifest a unique ID, and edit its roles, paths, and layout. From the repository root, use `python3 plugins/breakwater/package.py --source /path/to/theme --output /path/to/theme.zip`. Changing an installed ZIP requires a fresh approval so the player can review what the package changes.
 
 #### Paint components
 
@@ -224,19 +228,19 @@ Include these fields in your package manifest.
 
 A walking drag starts with a press on open ground. The host sends the samples once on release or when the drag reaches its length limit. The list starts at `[0, 0]` and follows the pointer, including over blocked ground. Use the order and geometry of the samples for recognition. Long strokes are thinned to fit the API. Clicks, keyboard movement, and drags canceled by menus or orbiting produce no event.
 
-Return `0` for an unrecognized shape or `{"sound":"star_chime"}` for a match. The built-in [Star Chime](../island/plugins/star_chime.gd) uses the same completed stroke through the native plugin hook. It recognizes a five-point pentagram or a five-point outline drawn in one continuous stroke, and can be enabled or disabled in Plugins.
+Return `0` for an unrecognized shape or `{"sound":"star_chime"}` for a match. The built-in [Star Chime](../game/plugins/bundled/star_chime.gd) uses the same completed stroke through the native plugin hook. It recognizes a five-point pentagram or a five-point outline drawn in one continuous stroke, and can be enabled or disabled in Plugins.
 
 ## Build the Hello Island sample
 
-The sample adds a **Say hello** command. It exercises both an on-screen notification and a HUD status line. Copy the sample’s files to start your own Rust guest. [Manifest](../tools/plugins/hello/plugin.json) · [Rust source](../tools/plugins/hello/src/lib.rs)
+The sample adds a **Say hello** command. It exercises both an on-screen notification and a HUD status line. Copy the sample’s files to start your own Rust guest. [Manifest](../tests/plugins/fixtures/hello/plugin.json) · [Rust source](../tests/plugins/fixtures/hello/src/lib.rs)
 
 From the Puffin Bay checkout, run these commands with Rust 1.94 or later and Python 3.
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo build --locked --release --manifest-path tools/plugins/hello/Cargo.toml \
+cargo build --locked --release --manifest-path tests/plugins/fixtures/hello/Cargo.toml \
   --target wasm32-unknown-unknown --target-dir target/plugins/hello
-python3 -m zipfile -c target/plugins/hello-island.zip tools/plugins/hello/plugin.json \
+python3 -m zipfile -c target/plugins/hello-island.zip tests/plugins/fixtures/hello/plugin.json \
   target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm
 ```
 

@@ -1,0 +1,543 @@
+#!/usr/bin/env bash
+# Source launcher for native Linux and WSLg. Windows imports and saves are
+# deliberately separate. All runtime files are disposable except user://.
+set -euo pipefail
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+cd "$repo"
+host=0
+if [[ ${1:-} == --high-refresh ]]; then
+  host=1
+  shift
+fi
+if [[ ${1:-} == --mcp ]]; then
+  # Kept for old shortcuts. The game setting game.session.agent_tools_enabled
+  # in game/game.toml now owns the local agent tools.
+  shift
+  echo "Agent tools follow game.session.agent_tools_enabled in game/game.toml. The --mcp flag is no longer needed."
+fi
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+export PUFFIN_PROJECT="${PUFFIN_SOURCE_PROJECT:-$repo}"
+export PUFFIN_CODEX_EVENTS="${PUFFIN_CODEX_EVENTS:-1}"
+export PUFFIN_OPENCODE_EVENTS="${PUFFIN_OPENCODE_EVENTS:-1}"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$cache/target}"
+managed=${PUFFIN_PLAYER_BUILD:-}
+prepared=${PUFFIN_PLAYER_PREPARED:-}
+if [[ -z ${PUFFIN_BUILD_REVISION:-} ]]; then
+  export PUFFIN_BUILD_REVISION="$(git rev-parse --verify HEAD 2>/dev/null || :)"
+fi
+if [[ -z $managed ]]; then
+  export PUFFIN_GAME_CONFIG_SOURCE="${PUFFIN_GAME_CONFIG_SOURCE:-$repo/game/game.toml}"
+fi
+if (( host )); then
+  # Never replace the .so, game assets or rendering settings of a WSLg run.
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin-fast/puffin"
+fi
+game="${managed:-$cache}/island"
+compositor=${PUFFIN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
+godot="${GODOT:-godot}"
+if [[ $host == 0 && -z ${GODOT:-} && -x "$cache/wayland-engine/godot-4.8" ]]; then
+  godot="$cache/wayland-engine/godot-4.8"
+elif [[ -z ${GODOT:-} && -n $managed && -x "$managed/engine/godot" ]]; then
+  godot="$managed/engine/godot"
+fi
+# Stock Godot 4.8 retains an fd for every new Wayland cursor image.
+# Our private build fixes that leak. Other builds use a sprite for bitmaps.
+unset PUFFIN_CURSOR_FD_FIXED
+if [[ -f "$godot.cursor-fd-fixed" && ! "$godot" -nt "$godot.cursor-fd-fixed" ]]; then
+  export PUFFIN_CURSOR_FD_FIXED=1
+fi
+profile="${PUFFIN_PROFILE:-release}"
+case "$profile" in
+  debug) build_flags=() ;;
+  release) build_flags=(--release) ;;
+  *) echo "Set PUFFIN_PROFILE to debug or release." >&2; exit 2 ;;
+esac
+private_build=0
+if [[ -n $managed && ${1:-} == --prepare || ${1:-} == --update-smoke ]]; then
+  private_build=1
+fi
+if (( !private_build )) && [[ -z "${WAYLAND_DISPLAY:-}" || -z "${XDG_RUNTIME_DIR:-}" ]]; then
+  echo "Start inside a Wayland desktop or a WSLg session." >&2
+  exit 2
+fi
+if ! command -v "$godot" >/dev/null; then
+  echo "Install Godot 4.8 or set GODOT to the Linux executable." >&2
+  exit 2
+fi
+mkdir -p "$cache"
+# Keep the lock in this shell. An app or tray process may outlive the game.
+if (( !private_build )); then
+  exec 9>"$cache/session.lock"
+  flock -n 9 || { echo "Puffin Bay is already building or running."; exit 1; }
+fi
+
+# The Windows mount can be very slow for imports. Keep imported assets and
+# the Linux .so files in a dedicated, locally generated project.
+if [[ $prepared != 1 ]]; then
+  if [[ ! -d "$game" ]]; then
+    mkdir -p "$game"
+    touch "$game/.puffin-runtime"
+  fi
+  [[ -f "$game/.puffin-runtime" && ! -L "$game" && -f game/project.godot ]] || {
+    echo "Unexpected runtime folder at $game" >&2; exit 1;
+  }
+  rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
+    --exclude='/game.local.toml' --exclude='/config.d/*.local.toml' \
+    --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' \
+    --exclude='/plugins/external/' --exclude='/qa/' game/ "$game/"
+  stage_qa="${PUFFIN_STAGE_QA:-0}"
+  if [[ ${1:-} == --test-* || ${1:-} == --walk ]]; then stage_qa=1; fi
+  bash scripts/stage-extras.sh "$game" "${PUFFIN_EXTERNAL_PLUGINS:-all}" "$stage_qa"
+  mkdir -p "$game/bin"
+  if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
+  if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
+  cargo build --locked --manifest-path platform/linux/bridge/Cargo.toml "${build_flags[@]}"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
+  make --no-print-directory -C platform/linux/compositor OUT="$compositor"
+fi
+export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
+[[ -s $PUFFIN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
+  echo "Puffin Bay's Linux libraries are missing." >&2; exit 1;
+}
+
+# WSLg already supplies Windows audio. Some launches through a shortcut
+# miss the Pulse socket environment, leaving Chrome with no microphone.
+if [[ -S /mnt/wslg/PulseServer && -z ${PULSE_SERVER:-} ]]; then
+  export PULSE_SERVER=unix:/mnt/wslg/PulseServer
+fi
+
+# Scope the WSLg driver to the game. Native Linux uses its own Vulkan ICD.
+opts=(--path "$game")
+renderer="${PUFFIN_RENDERER:-auto}"
+wslg=0
+unset PUFFIN_WSLG PUFFIN_DOZEN
+if (( host )); then
+  source platform/linux/presenter/launch.sh
+  build_presenter
+elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
+  wslg=1
+  export PUFFIN_WSLG=1
+  icd="$cache/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
+  if [[ $renderer != gl && $renderer != system && -s "$icd" && -s "$cache/dzn/local/lib/libvulkan_dzn.so" &&
+        -s "$cache/dzn/local/.puffin-revision" ]]; then
+    export VK_DRIVER_FILES="$icd" PUFFIN_DOZEN=1
+    # Only WSLg + the private Dozen build uses these shared-memory shortcuts.
+    export PUFFIN_DIRECT_WAYLAND="${PUFFIN_DIRECT_WAYLAND:-1}"
+    export PUFFIN_DZN_FAST_PRESENT="${PUFFIN_DZN_FAST_PRESENT:-1}"
+    opts+=(--gpu-index "${PUFFIN_GPU:-0}")
+  elif [[ $renderer == auto ]]; then
+    echo "Using WSLg OpenGL. For Forward+ run bash platform/linux/build-dzn.sh." >&2
+    renderer=gl
+  fi
+fi
+case "$renderer" in
+  auto|forward|system) opts+=(--rendering-method forward_plus --rendering-driver vulkan) ;;
+  gl)
+    if [[ $wslg == 1 ]]; then export GALLIUM_DRIVER="${GALLIUM_DRIVER:-d3d12}"; fi
+    opts+=(--rendering-method gl_compatibility --rendering-driver opengl3)
+    ;;
+  *) echo "Set PUFFIN_RENDERER to auto, forward, system or gl." >&2; exit 2 ;;
+esac
+build_cache=${managed:-$cache}
+if [[ $prepared != 1 ]] && {
+  [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 || ! -f "$build_cache/imported" ||
+      "$game/.puffin-extras" -nt "$build_cache/imported" ]] ||
+  [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$build_cache/imported" -print -quit 2>/dev/null || :)" ]];
+}; then
+  echo "Importing island assets with Linux Godot…"
+  "$godot" "${opts[@]}" --headless --import 9>&- >"$build_cache/import.log" 2>&1 || { tail -50 "$build_cache/import.log" >&2; exit 1; }
+  if grep -qE '^(SCRIPT ERROR|ERROR):' "$build_cache/import.log"; then
+    grep -m 12 -E '^(SCRIPT ERROR|ERROR):' "$build_cache/import.log" >&2
+    exit 1
+  fi
+  touch "$build_cache/imported"
+fi
+if (( host )); then
+  /usr/bin/python3 -B platform/linux/presenter/pack.py "$cache" "$godot"
+  opts=()
+fi
+if [[ ${1:-} == --prepare ]]; then exit 0; fi
+if [[ ${1:-} == --update-smoke ]]; then
+  "$godot" "${opts[@]}" --headless --audio-driver Dummy --script "$repo/tests/game/update_smoke.gd" 9>&-
+  exit $?
+fi
+if (( !host )) && [[ ${1:-} == --verify-island ]]; then
+  "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
+  exit $?
+fi
+if [[ ${1:-} == --test-wechat ]]; then
+  (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+  shift
+  umask 077
+  export PUFFIN_WORKSPACE_QA
+  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXXXX")
+  export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+  export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
+  mkdir -p "$XDG_DATA_HOME/applications" "$PUFFIN_WORKSPACE_QA/bin"
+  install -m 700 tests/linux/wechat_window.py "$PUFFIN_WORKSPACE_QA/bin/wechat"
+  cat > "$XDG_DATA_HOME/applications/puffin-wechat-test.desktop" <<EOF
+[Desktop Entry]
+Name=QA WeChat
+Type=Application
+Exec="$PUFFIN_WORKSPACE_QA/bin/wechat"
+EOF
+  touch "$PUFFIN_WORKSPACE_QA/wechat-resize.fixture"
+  echo "Test directory $PUFFIN_WORKSPACE_QA"
+  "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy --resolution 1920x1080 \
+    --script res://qa/wechat_resize_test.gd -- --desktop-lab "$@" 9>&-
+  exit $?
+fi
+if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
+  (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+  suite=$1
+  shift
+  umask 077
+  export PUFFIN_QA_PROFILES
+  PUFFIN_QA_PROFILES=$(mktemp -d "$cache/${suite#--test-}.XXXXXX")
+  echo "Test directory $PUFFIN_QA_PROFILES"
+  export XDG_DATA_HOME="$PUFFIN_QA_PROFILES/data" XDG_CONFIG_HOME="$PUFFIN_QA_PROFILES/config"
+  export XDG_STATE_HOME="$PUFFIN_QA_PROFILES/state" XDG_CACHE_HOME="$PUFFIN_QA_PROFILES/cache"
+  export PUFFIN_T3_EVENTS=0 PUFFIN_OPENCODE_EVENTS=0 PUFFIN_CODEX_EVENTS=0
+  # Launch tests run the real player. Its agent tools follow the game setting,
+  # so the test config patch keeps the local inbox out of the user's runtime.
+  printf '[game.session]\nagent_tools_enabled = false\n' > "$PUFFIN_QA_PROFILES/agent-tools.toml"
+  export PUFFIN_GAME_CONFIG="$PUFFIN_QA_PROFILES/agent-tools.toml"
+  if [[ $suite == --test-launch ]]; then
+    "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
+      --script res://qa/launch_test.gd -- --desktop-lab --capture-launch 9>&-
+    exit $?
+  fi
+  for pass in first resume completed legacy skip skipped; do
+    "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
+      --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial "$pass" 9>&-
+  done
+  exit 0
+fi
+if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-desktop-load || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+  suite=$1
+  shift
+  umask 077
+  export PUFFIN_WORKSPACE_QA
+  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXX")
+  echo "Test directory $PUFFIN_WORKSPACE_QA"
+  export PUFFIN_FIREFOX_PROFILE="$PUFFIN_WORKSPACE_QA/firefox"
+  export PUFFIN_PROJECT="$PUFFIN_WORKSPACE_QA/empty"
+  mkdir -p "$PUFFIN_PROJECT" "$PUFFIN_WORKSPACE_QA"/{t3-home,bin,config,cache,data,home}
+  /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" "$suite" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, 'tests/linux/compositor')
+from test_browser import PREFS, PAGE, SCROLL_PAGE
+base = Path(sys.argv[1])
+profile = base / 'firefox'
+profile.mkdir()
+if sys.argv[2] == '--test-pacing':
+    PAGE = SCROLL_PAGE + Path('tests/linux/pacing.html').read_text()
+elif sys.argv[2] in ('--test-typing', '--test-desktop-load'):
+    PAGE = Path('tests/linux/typing.html').read_text()
+elif sys.argv[2] in ('--test-interapp', '--test-surfaces'):
+    PAGE = Path('tests/linux/surfaces.html').read_text()
+elif sys.argv[2] == '--test-cursor':
+    from test_browser import cursor_page
+    PAGE = cursor_page(base)
+elif sys.argv[2] == '--test-files':
+    PAGE = Path('tests/linux/upload.html').read_text()
+elif sys.argv[2] == '--test-share':
+    PAGE = Path('tests/linux/screen_share.html').read_text()
+elif sys.argv[2] == '--test-apps':
+    from test_browser import PICTURE
+    SCROLL_PAGE += PICTURE
+(base / 'page.html').write_text(PAGE)
+(base / 'second.html').write_text(SCROLL_PAGE)
+(profile / 'user.js').write_text(PREFS + '\nuser_pref("browser.startup.page", 1);\nuser_pref("browser.startup.homepage", "' + (base / 'page.html').as_uri() + '");\n')
+PY
+  if [[ $suite == --test-apps ]]; then
+    ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=480x270:rate=25' \
+      -c:v libvpx -b:v 1M -t 8 "$PUFFIN_WORKSPACE_QA/video.webm"
+  fi
+  case "$suite" in
+    --test-files|--test-apps|--test-surfaces)
+      /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" "$repo/tests/linux/file_picker_portal.py" <<'PYPORTAL'
+from pathlib import Path
+import shlex
+import sys
+root = Path(sys.argv[1])
+services = root / "data/dbus-1/services"
+services.mkdir(parents=True)
+command = shlex.join(["/usr/bin/python3", "-I", "-B", sys.argv[2], str(root)])
+(services / "org.freedesktop.portal.Desktop.service").write_text(
+    "[D-BUS Service]\nName=org.freedesktop.portal.Desktop\nExec=" + command + "\n")
+PYPORTAL
+      ;;
+  esac
+  export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
+  export PUFFIN_VERIFY_AGENTS=0
+  if [[ ${1:-} == --agents ]]; then
+    shift
+    export PUFFIN_VERIFY_AGENTS=1
+    install -m 700 platform/linux/check-agents.sh "$PUFFIN_WORKSPACE_QA/bin/puffincheck"
+  fi
+  case "$suite" in
+    --test-pdf|--test-share|--test-audio)
+      (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+      export PUFFIN_QA_PROFILES="$PUFFIN_WORKSPACE_QA/profiles"
+      mkdir -p "$PUFFIN_QA_PROFILES"
+      export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+      if [[ $suite == --test-audio ]]; then
+        command -v google-chrome-stable >/dev/null && /usr/bin/pactl info >/dev/null || {
+          echo "Install Google Chrome and connect pactl to a PulseAudio or PipeWire session." >&2
+          exit 2
+        }
+        opts+=(--script res://qa/linux_audio_test.gd --resolution 1600x960 --audio-driver Dummy)
+      elif [[ $suite == --test-share ]]; then
+        [[ -x "$compositor/puffin-share" && -x /usr/bin/pipewire ]] || {
+          echo "Build the sharing helper with PipeWire development files and install PipeWire." >&2
+          exit 2
+        }
+        opts+=(--script res://qa/screen_share_test.gd --resolution 1600x960 --audio-driver Dummy)
+      else
+        opts+=(--script res://qa/linux_pdf_test.gd --audio-driver Dummy)
+      fi
+      ;;
+    --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
+    --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
+    --test-windows) opts+=(--script res://qa/managed_windows.gd);;
+    --test-screen-layout) opts+=(--script res://qa/screen_layout_test.gd --audio-driver Dummy);;
+    --test-meeting) opts+=(--script res://qa/meeting_test.gd --audio-driver Dummy);;
+    --test-gust) opts+=(--script res://qa/gust_test.gd --audio-driver Dummy);;
+    --test-hud|--test-keybindings)
+      (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+      export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+      export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
+      if [[ $suite == --test-keybindings && ( ${PUFFIN_WSLG:-} == 1 || -n ${WSL_DISTRO_NAME:-} ) ]]; then
+        echo "Keyboard customization is available on native Linux. Use --test-shortcuts under WSLg." >&2
+        exit 2
+      fi
+      if [[ $suite == --test-keybindings ]]; then opts+=(--script res://qa/keybindings_test.gd)
+      else opts+=(--script res://qa/hud_shortcuts_test.gd); fi
+      ;;
+    --test-graphics|--test-system|--test-watch|--test-visor|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-niri|--test-focus|--test-pacing|--test-typing|--test-desktop-load|--test-opencode-pacing|--test-files|--test-claude|--test-app-drop|--test-agent-visits|--test-t3-crew)
+      (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+      export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+      if [[ $suite == --test-opencode-pacing || $suite == --test-agent-visits ]]; then
+        PUFFIN_QA_OPENCODE_EXE=$(realpath "$(type -P opencode)") || exit 2
+        if [[ -x "$HOME/.local/opt/puffin/foot/launch" ]]; then
+          mkdir -p "$PUFFIN_WORKSPACE_QA/home/.local/opt/puffin"
+          ln -s "$HOME/.local/opt/puffin/foot" "$PUFFIN_WORKSPACE_QA/home/.local/opt/puffin/foot"
+        fi
+        export PUFFIN_QA_OPENCODE_EXE PUFFIN_OPENCODE_EVENTS=0 HOME="$PUFFIN_WORKSPACE_QA/home" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
+        install -m 700 tests/linux/opencode_pacing.sh "$PUFFIN_WORKSPACE_QA/bin/opencode"
+        hash -r
+        [[ $(type -P opencode) == "$PUFFIN_WORKSPACE_QA/bin/opencode" ]] || exit 2
+        if [[ $suite == --test-agent-visits ]]; then
+          opts+=(--script res://qa/agent_visits.gd --audio-driver Dummy)
+        else
+          opts+=(--script res://qa/opencode_pacing.gd --audio-driver Dummy)
+        fi
+      elif [[ $suite == --test-desktop-load ]]; then
+        command -v google-chrome-stable >/dev/null && command -v mousepad >/dev/null || {
+          echo "Install Chrome and Mousepad to run the mixed desktop test." >&2; exit 2
+        }
+        if [[ -z ${PUFFIN_PERF_BROWSER_URL:-} ]]; then
+          load_log="$PUFFIN_WORKSPACE_QA/browser-load.log"
+          python3 scripts/performance/browser_load.py --serve-only --allow-software --tabs 3 \
+            --startup-timeout 150 --duration 180 --output "$PUFFIN_WORKSPACE_QA/browser-load" >"$load_log" 2>&1 9>&- &
+          load_pid=$!
+          trap 'kill "$load_pid" 2>/dev/null || :; wait "$load_pid" || :' EXIT
+          for ((i=0; i<300; i++)); do
+            if grep -q '^BROWSER_LOAD_URL ' "$load_log"; then break; fi
+            if ! kill -0 "$load_pid" 2>/dev/null; then cat "$load_log" >&2; exit 2; fi
+            sleep .1
+          done
+          PUFFIN_PERF_BROWSER_URL=$(awk '/^BROWSER_LOAD_URL / { print $2; exit }' "$load_log")
+        fi
+        [[ $PUFFIN_PERF_BROWSER_URL == http://127.0.0.1:* ]] || {
+          echo "The mixed desktop test needs a loopback browser workload." >&2; exit 2
+        }
+        export PUFFIN_PERF_BROWSER_URL
+        opts+=(--script res://qa/desktop_load.gd --audio-driver Dummy)
+      elif [[ $suite == --test-typing ]]; then
+        case "${PUFFIN_TYPING_BROWSER:-chrome}" in
+          chrome) command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; };;
+          firefox) command -v puffin-firefox >/dev/null || { echo "Install Puffin Bay Firefox before running $suite." >&2; exit 2; };;
+          *) echo "Set PUFFIN_TYPING_BROWSER to chrome or firefox." >&2; exit 2;;
+        esac
+        opts+=(--script res://qa/typing_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-pacing ]]; then
+        export PUFFIN_PACING_FEEDBACK=1
+        opts+=(--script res://qa/app_pacing.gd --audio-driver Dummy)
+      elif [[ $suite == --test-system || $suite == --test-watch || $suite == --test-visor || $suite == --test-graphics ]]; then
+        opts+=(--script "res://qa/${suite#--test-}_test.gd" --audio-driver Dummy)
+      elif [[ $suite == --test-interapp || $suite == --test-surfaces ]]; then
+        command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; }
+        opts+=(--script "res://qa/${suite#--test-}_test.gd" --audio-driver Dummy)
+      elif [[ $suite == --test-cursor ]]; then
+        command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-cursor." >&2; exit 2; }
+        export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
+        opts+=(--script res://qa/pointer_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-t3-crew ]]; then
+        [[ -x "$HOME/.local/bin/puffin-t3" ]] || { echo "Install T3 Code for Linux first." >&2; exit 2; }
+        export PUFFIN_T3_EVENTS=1
+        install -m700 tests/linux/t3_status.py "$PUFFIN_WORKSPACE_QA/bin/t3_status.py"
+        touch "$PUFFIN_WORKSPACE_QA/t3-crew.fixture"
+        opts+=(--script res://qa/t3_crew.gd --audio-driver Dummy)
+      elif [[ $suite == --test-claude ]]; then
+        export HOME="$PUFFIN_WORKSPACE_QA/home" CLAUDE_CONFIG_DIR="$PUFFIN_WORKSPACE_QA/profile" PUFFIN_CLAUDE_EVENTS=1
+        mkdir -p "$CLAUDE_CONFIG_DIR"
+        printf '{}' > "$CLAUDE_CONFIG_DIR/settings.json"
+        install -Dm700 tests/linux/claude_fixture.py "$PUFFIN_WORKSPACE_QA/bin/claude"
+        export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
+        opts+=(--script res://qa/claude_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-app-drop ]]; then
+        # Use the regular T3 launch path in a disposable home. No access to
+        # the real agent's profile or working files is needed.
+        export HOME="$PUFFIN_WORKSPACE_QA/home" XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache"
+        install -Dm700 tests/linux/drag_source.py "$HOME/.local/bin/puffin-t3"
+        opts+=(--script res://qa/app_drop_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-files ]]; then
+        opts+=(--script res://qa/file_picker_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-focus ]]; then
+        opts+=(--script res://qa/work_focus_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-niri ]]; then
+        export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
+        opts+=(--script res://qa/niri_layout_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-shortcuts ]]; then
+        opts+=(--script res://qa/desktop_shortcuts.gd --audio-driver Dummy)
+      elif [[ $suite == --test-apps ]]; then
+        command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-apps." >&2; exit 2; }
+        opts+=(--script res://qa/installed_apps.gd --audio-driver Dummy)
+      else
+        export PUFFIN_MCP_TEST_SCRIPT="$repo/tests/linux/mcp/test_controls.py"
+        export PUFFIN_MCP_TEST_ROOT
+        PUFFIN_MCP_TEST_ROOT=$(mktemp -d /tmp/puffin-ui.XXXXXXXX)
+        # The suite saves this patch to switch the agent tools on and off.
+        printf '[game.session]\nagent_tools_enabled = true\n' > "$PUFFIN_MCP_TEST_ROOT/agent-tools.toml"
+        export PUFFIN_GAME_CONFIG="$PUFFIN_MCP_TEST_ROOT/agent-tools.toml"
+        opts+=(--script res://qa/agent_controls.gd --audio-driver Dummy)
+      fi
+      ;;
+    --test-crew)
+      PUFFIN_QA_CODEX_EXE=$(type -P codex) || { echo "The crew test needs the installed Codex CLI." >&2; exit 2; }
+      export PUFFIN_QA_CODEX_EXE
+      install -m 700 tests/linux/codex_loopback.py "$PUFFIN_WORKSPACE_QA/bin/codex"
+      hash -r
+      [[ $(type -P codex) == "$PUFFIN_WORKSPACE_QA/bin/codex" ]] || exit 2
+      export CODEX_HOME="$PUFFIN_WORKSPACE_QA/qa-codex"
+      mkdir -p "$CODEX_HOME"
+      touch "$PUFFIN_WORKSPACE_QA/crew.fixture"
+      opts+=(--script res://qa/linux_crew.gd)
+      ;;
+    --test-corners)
+      for tool in cornerprobe cornerweb codex opencode; do
+        install -m 700 platform/linux/corner_probe.py "$PUFFIN_WORKSPACE_QA/bin/$tool"
+      done
+      [[ $(type -P codex) == "$PUFFIN_WORKSPACE_QA/bin/codex" ]] || exit 2
+      export CODEX_HOME="$PUFFIN_WORKSPACE_QA/qa-codex"
+      mkdir -p "$CODEX_HOME"
+      opts+=(--script res://qa/linux_corners.gd)
+      ;;
+  esac
+fi
+if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --walk || ${1:-} == --test-link ]]; then
+  mode=$1
+  shift
+  export PUFFIN_WAYLAND_QA
+  PUFFIN_WAYLAND_QA=$(mktemp -d "$cache/wayland-check.XXXXXX")
+  echo "Test directory $PUFFIN_WAYLAND_QA"
+  export PUFFIN_WINDOWS_REFERENCE="$repo/docs/evidence/desktop/three-apps.png"
+  export XDG_CONFIG_HOME="$PUFFIN_WAYLAND_QA/config"
+  export XDG_DATA_HOME="$PUFFIN_WAYLAND_QA/data"
+  mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
+  case "$mode" in
+    --test-wayland) opts+=(--script res://qa/linux_desktop.gd);;
+    --test-fullscreen)
+      (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+      opts+=(--script res://qa/wayland_fullscreen.gd --audio-driver Dummy)
+      ;;
+    --test-link) (( host )) || { echo "Use --high-refresh for the link test." >&2; exit 2; }
+      mkdir -m 700 "$PUFFIN_WAYLAND_QA/runtime"
+      opts+=(--headless --script res://qa/host_link.gd);;
+    --walk) opts+=(--script res://qa/high_refresh.gd);;
+  esac
+fi
+user_args=(--desktop-lab)
+if [[ ${suite:-} == --test-gust && ${1:-} == --record-gust ]]; then
+  opts+=(--fixed-fps 48)
+  user_args+=("$1")
+  shift
+fi
+if [[ ${mode:-} == --walk ]]; then
+  while [[ ${1:-} == --walk-* ]]; do
+    case "$1" in
+      --walk-unlocked|--walk-ultra|--walk-long|--walk-exclusive) user_args+=("$1");;
+      *) echo "Unknown benchmark option $1." >&2; exit 2;;
+    esac
+    shift
+  done
+fi
+if [[ ${suite:-} == --test-graphics && ${1:-} == --fullscreen ]]; then
+  # A tiling compositor can give a starting fullscreen window a tile first.
+  # Enter fullscreen via the player after the Wayland window has mapped.
+  user_args+=("--fullscreen")
+  shift
+fi
+if [[ ${suite:-} == --test-shortcuts && ${1:-} == --work-ultra ]]; then
+  user_args+=("$1")
+  shift
+fi
+if [[ ${suite:-} == --test-corners || ${suite:-} == --test-hud || ${suite:-} == --test-keybindings ]]; then
+  # Restart the real engine on the same disposable island. An in-memory
+  # reset would not catch stale session tokens or host/Linux path changes.
+  for pass in initial restore; do
+    if [[ $pass == restore ]]; then user_args+=("--restore-${suite#--test-}"); fi
+    if (( host )); then
+      ( run_presenter "$@" ) 9>&-
+    else
+      "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" -- "${user_args[@]}" 9>&-
+    fi
+  done
+  exit 0
+fi
+# Only opt-in WSL players publish the Windows webcam. The helper watches
+# this launcher's pidfd and must never inherit the player/build lock.
+camera_config="${XDG_CONFIG_HOME:-$HOME/.config}/puffin-bay/wsl-camera"
+if [[ -n ${WSL_DISTRO_NAME:-} && -z ${suite:-} && -z ${mode:-} && -s "$camera_config" ]]; then
+  python3 -I platform/linux/wsl/camera.py --parent "$$" --camera "$(<"$camera_config")" 9>&- </dev/null &
+fi
+
+# Parse the exit with the launch so a source edit during play cannot make
+# Bash resume partway through a newer version of this file after shutdown.
+if ((! host)); then
+  terminal_log="$cache/terminal.log"
+  if [[ ${PUFFIN_DOZEN:-} == 1 ]]; then terminal_log="$cache/wslg-renderer.log"; fi
+  transcript=$(mktemp -- "$terminal_log.XXXXXXXX")
+  mv -T -- "$transcript" "$terminal_log"
+  export PUFFIN_TERMINAL_LOG="$terminal_log"
+fi
+if (( host )); then
+  ( run_presenter "$@" ) 9>&-
+  exit $?
+elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
+  # Both D3D12 adapters report the same experimental status. Keep the raw
+  # driver output on disk and summarize the known startup probes once.
+  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+    tee -- "$PUFFIN_TERMINAL_LOG" 9>&- |
+    awk '
+      /^Vulkan .*Using Device/ { initialized = 1 }
+      !initialized && $0 == "WARNING: dzn is not a conformant Vulkan implementation, testing use only." {
+        if (!reported++) {
+          print "WSLg graphics: experimental Mesa Dozen (Vulkan over Direct3D 12)."
+          fflush()
+        }
+        next
+      }
+      !initialized && $0 == "Dropped Escape call with ulEscapeCode : 0x03007703" { next }
+      { print; fflush() }
+    ' 9>&-
+  exit $?
+else
+  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+    tee -- "$PUFFIN_TERMINAL_LOG" 9>&-
+  exit $?
+fi

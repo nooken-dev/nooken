@@ -17,7 +17,7 @@ cd experiments/meridian
 
 The launcher prepares an isolated runtime. The first run compiles the bridge and imports the art. Set `GODOT` to an absolute engine path to override the default. To build and import without opening a window, use `./run.sh --prepare`.
 
-On the development PC double-click **Play Meridian.cmd** in `D:\Code\Meridian`. Its WSL location is specific to the PuffinBay distribution. From PowerShell, the equivalent command is
+On the development PC double-click **Play Meridian.cmd** in this directory. Its WSL location is specific to the PuffinBay distribution. From PowerShell, the equivalent command is
 
 ```powershell
 wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS/experiments/meridian --exec /bin/bash run.sh
@@ -74,9 +74,9 @@ The launcher separates Meridian's preferences and app profiles. It does not sand
 | `~/.cache/meridian-preview/` | Rebuildable Godot runtime, shader cache and native builds |
 | `~/.local/share/meridian-preview/` | Persistent settings, application profiles and working directory |
 | `~/.cache/meridian-lab/` | Default disposable QA runtime and test profiles |
-| `D:\Code\Meridian\` | Local Windows launchers, screenshots and built UE study |
+| [Prepared Windows copy](unreal/README.md#make-a-fresh-windows-copy) | Local Unreal builds, captures and measurements |
 
-The original game loads its own project and settings independently of Meridian. To set the experiment aside, close it and remove its local Windows folder. The tracked experiment stays in Git. The Linux source folder can also be removed independently of Puffin Bay. Keep the data directory if it contains work you want to retain.
+The original game loads its own project and settings independently of Meridian. After closing Meridian, its local caches and prepared Windows copy can be removed. Keep the data directory if it contains work you want to retain.
 
 ## Implementation and checks
 

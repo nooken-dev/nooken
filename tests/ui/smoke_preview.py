@@ -1,0 +1,1246 @@
+#!/usr/bin/env python3
+"""Run the standalone game UI preview in an isolated, offline Chromium process."""
+import argparse
+import html
+import json
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+from scripts.ui_pixels_browser import find_browser
+from scripts.ui_preview import PREVIEW, script_json
+
+
+# Same-origin srcdoc keeps the game viewport exact even when the browser reserves
+# space for its window frame. Control the preview through its ordinary DOM events.
+HARNESS = r"""<!doctype html><meta charset="utf-8"><iframe></iframe>
+<script>
+const frame = document.querySelector('iframe')
+function finish(report) {
+  const result = document.createElement('pre')
+  result.textContent = JSON.stringify(report)
+  document.body.replaceChildren(result)
+}
+frame.onload = () => {
+  const win = frame.contentWindow, doc = frame.contentDocument
+  const errors = win.previewErrors || []
+  const check = (ok, message) => { if (!ok) throw Error(message) }
+  try {
+    check(!errors.length, 'The preview failed during startup')
+    const bay = win.eval('bay')
+    const get = selector => {
+      const el = doc.querySelector(selector)
+      check(el, 'Missing ' + selector)
+      return el
+    }
+    function input(selector, value) {
+      const field = get(selector)
+      field.value = value
+      field.dispatchEvent(new win.Event('input', {bubbles:true}))
+    }
+    function keydown(target, key) {
+      target.dispatchEvent(new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}))
+    }
+    function contextmenu(target) {
+      target.dispatchEvent(new win.MouseEvent('contextmenu', {button:2, bubbles:true, cancelable:true}))
+    }
+    function appearance(dark) {
+      if (doc.body.classList.contains('dark') !== dark) get('#theme').click()
+      check(doc.body.classList.contains('dark') === dark, 'Appearance did not switch')
+    }
+    function hudOverflow() {
+      const values = win.eval('values')
+      const motion = {motion:values.motion,hudStyle:values.hudStyle}
+      Object.assign(values,{topDirection:1,bottomDirection:1,iconSize:160,corner:1,motion:false,hudStyle:0})
+      bay.go('hud_shortcuts',true)
+      input('[data-filter=hud]','album')
+      get('[data-act="addHud:bottom:album"]').click()
+      input('[data-filter=hud]','islands')
+      get('[data-act="addHud:bottom:islands"]').click()
+      input('[data-filter=hud]','Now playing')
+      get('[data-act="addHud:bottom:media"]').click()
+      for (const [width,height] of [[1920,1080],[1000,654]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        for (const dark of [false,true]) {
+          bay.go('hud',true)
+          appearance(dark)
+          const top = get('.hud-corner.top'), settings = get('#resume')
+          check(top.offsetLeft+top.offsetWidth===settings.offsetLeft+settings.offsetWidth &&
+                top.offsetTop>=settings.offsetTop+settings.offsetHeight, 'Top HUD follows the outer edge below Settings')
+          const rail = get('.hud-corner.bottom'), more = get('.hud-corner.bottom [data-more-hud]')
+          check(!more.hidden && win.getComputedStyle(rail).overflow==='visible' &&
+                rail.offsetTop>=0 && rail.offsetTop+rail.offsetHeight<=height, 'The rail fits without a scrollbar')
+          more.click()
+          const panel = get('.hud-overflow[open]')
+          const tiles = [...panel.querySelectorAll('[data-go]')]
+          check(panel.offsetLeft>=0 && panel.offsetLeft+panel.offsetWidth<=width && panel.offsetTop>=0 &&
+                panel.offsetTop+panel.offsetHeight<=height && tiles.length===rail.querySelectorAll('[data-go]').length &&
+                tiles.every(tile=>!tile.textContent.trim()&&tile.getAttribute('aria-label'))&&tiles[0].offsetTop===tiles[1].offsetTop,
+                'More opens the entire corner in a bounded icon grid with named controls')
+          const railTile = rail.querySelector(`[data-go="${tiles[0].dataset.go}"]`)
+          const tileStyle = win.getComputedStyle(tiles[0]), railStyle = win.getComputedStyle(railTile)
+          check(tileStyle.width===railStyle.width && tileStyle.borderTopLeftRadius===railStyle.borderTopLeftRadius &&
+                tileStyle.borderTopWidth===railStyle.borderTopWidth && ['islands','media'].every(id=>panel.querySelector(`[data-go="${id}"][data-control-symbol]`)) &&
+                parseFloat(win.getComputedStyle(panel).paddingLeft)>parseFloat(win.getComputedStyle(panel.querySelector('.hud-overflow-grid')).gap),
+                'The grid shares rail tiles, uses compact symbols and has room around the icons')
+          check(tiles[0]===doc.activeElement,'More focuses the first shortcut')
+          const opening = panel.getAnimations()
+          check(opening.some(animation=>animation.transitionProperty==='opacity'),'More fades in')
+          for(const animation of opening)animation.finish()
+          panel.getBoundingClientRect()
+          keydown(doc.activeElement,'Escape')
+          check(!panel.open && panel.isConnected && panel.getAnimations().some(animation=>animation.transitionProperty==='opacity') &&
+                more===doc.activeElement,'Escape restores focus while the grid fades out')
+          more.click()
+          get('.hud-overflow[open] [data-go=album]').click()
+          check(bay.currentView()==='album' && !doc.querySelector('.hud-overflow[open]'),'More uses the game shortcut routes')
+        }
+      }
+      values.motion = true
+      bay.go('hud',true)
+      get('.hud-corner.bottom [data-more-hud]').click()
+      const panel = get('.hud-overflow[open]')
+      check(!panel.getAnimations().length,'Reduce motion opens the icon grid instantly')
+      keydown(doc.activeElement,'Escape')
+      check(!panel.isConnected,'Reduce motion closes the icon grid instantly')
+      Object.assign(values,motion)
+      appearance(false)
+      bay.go('hud_shortcuts',true)
+      get('[data-act=restoreHud]').click()
+      bay.go('hud',true)
+      check(get('.hud-corner.bottom [data-more-hud]').hidden,'A fitting rail omits More')
+    }
+    function breakwaterPackage() {
+      const theme = win.eval('interfaceTheme')
+      const enable = '#content [data-key=breakwaterPlugin]'
+      const style = key => win.getComputedStyle(doc.body).getPropertyValue(key).trim()
+      bay.go('plugins', true)
+      appearance(false)
+      const stock = [style('--paper'), style('font-family')]
+      get('[data-act=chooseSampleZip]').click()
+      get('dialog[open] [data-act="installSamplePlugin:breakwater_settings"]').click()
+      get('#content [data-go=breakwater_settings]').click()
+      check(get(enable).getAttribute('aria-checked') === 'false', 'Breakwater installs disabled')
+      get(enable).click()
+      check(doc.body.dataset.interfaceTheme === 'breakwater' && style('font-family') !== stock[1],
+            'Enabling the package applies Breakwater’s interface font')
+      for (const [width,height,dark] of [[1920,1080,false],[1000,654,true],[390,844,true]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        bay.go('environment', true)
+        appearance(dark)
+        check(style('--paper') === theme.colors[dark ? 'dark' : 'light'].paper, 'Breakwater uses the package palette')
+        check(style('--part-button-hover-border') === theme.colors[dark ? 'dark' : 'light'].button_focus &&
+              style('--part-field-border-width') === '1px', 'Breakwater previews component recipes from its manifest')
+        check(get('[data-key=time]>.sym>.interface-ink').getClientRects().length > 0
+              && !doc.querySelector('[data-key=weather]>svg.art'), 'Breakwater uses its own Environment symbols')
+        const rail = get('.rail'), first = get('.rail button')
+        const shown = rail.getClientRects().length > 0
+        check(shown === (width !== 390), 'Breakwater uses a labeled rail when space permits')
+        check(first.textContent.trim() === 'Appearance', 'Breakwater orders the Settings rail from its recipe')
+        if (shown) {
+          first.focus()
+          keydown(first, 'ArrowDown')
+          check(doc.activeElement === get('.rail .rail-slot:nth-child(2) button'), 'Arrow keys move between Breakwater categories')
+        }
+        get('#heading').click()
+        check(get('#option-list [role=option]').textContent.trim() === 'Appearance', 'The category picker uses the same order')
+        keydown(doc.activeElement, 'Escape')
+      }
+      appearance(false)
+      bay.go('breakwater_settings')
+      get(enable).click()
+      check(!doc.body.dataset.interfaceTheme && get(enable).getAttribute('aria-checked') === 'false' &&
+            style('--paper') === stock[0] && style('font-family') === stock[1], 'Disabling Breakwater restores stock paint and fonts')
+      get('[data-act=askSamplePluginRemoval]').click()
+      get('[data-act=removeSamplePlugin]').click()
+      bay.go('plugins', true)
+      check(!doc.querySelector('#content [data-go=breakwater_settings]'), 'Removing Breakwater clears its installed entry')
+    }
+    const tabs = new Map(Object.entries(win.eval('nativeTabs')))
+    const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
+    const aliases = win.eval('routeAliases')
+    const linkedRoutes = new Set([...bay.ids, ...guideRoutes, ...Object.keys(aliases)])
+    function windowAppearance(width) {
+      const book = get('#book').getBoundingClientRect()
+      const example = get('.window-example')
+      const preview = example.getBoundingClientRect()
+      check(get('#trail .parent-label').textContent === 'System' &&
+            get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
+      if (width === 390) {
+        check(example.classList.contains('inline'), 'Phone-width Window appearance keeps the preview inside the book')
+        return
+      }
+      check(Math.abs(book.top-preview.top)<1 && Math.abs(book.width-preview.width)<1 && preview.left>book.right &&
+            preview.right<=width+1, 'Window appearance fits the live preview beside its settings')
+      const map = get('.live-window[data-pane=map]').getBoundingClientRect()
+      const camera = get('.live-window[data-pane=camera]').getBoundingClientRect()
+      const arranged = width === 1000 ? Math.abs(map.left-camera.left)<1 && camera.top>=map.bottom-1 :
+                                       Math.abs(map.top-camera.top)<1 && camera.left>=map.right-1
+      check(arranged, 'Dwindle fits the island map and camera at '+width+' physical pixels')
+    }
+    function visitRoutes(width, height, dark) {
+      bay.go('hud', true)
+      appearance(dark)
+      for (const id of bay.ids) {
+        bay.go(id, true)
+        const note = id+' at '+width+' × '+height+' in '+(dark ? 'dark' : 'light')
+        const mode = tabs.has(id) ? 'settings' : guideRoutes.has(id) ? 'guide' : id
+        const confirmation = id === 'confirm_quit'
+        const panel = get(confirmation ? 'dialog[open]' : doc.body.classList.contains('closed') ? '#world-hud' : '#content')
+        check(confirmation || doc.body.dataset.view === mode, 'Wrong destination '+note)
+        if (id === 'window_appearance_stock') windowAppearance(width)
+        if (tabs.has(id)) check(get('#heading').textContent.trim() === tabs.get(id)[0], 'Wrong settings category '+note)
+        check([...panel.querySelectorAll('button,input,h1,h2,h3,p:not(:empty),img[alt],.device-print-preview')]
+              .some(el => el.getClientRects().length), 'Empty screen '+note)
+        if (panel.id === 'content') check(panel.scrollWidth <= panel.clientWidth+1, 'Horizontal overflow '+note)
+        for (const control of doc.querySelectorAll('#book,#resume,.hud-home,.hud-corner,.camera-head,.app-dock')) {
+          const box = control.getBoundingClientRect()
+          check(!box.width || (box.top >= -1 && box.left >= -1 && box.right <= width+1 && box.bottom <= height+1),
+                (control.id || control.className)+' outside viewport in '+note)
+        }
+        for (const link of panel.querySelectorAll('[data-go]')) {
+          check(linkedRoutes.has(link.dataset.go), 'Broken link from '+note+' to '+link.dataset.go)
+        }
+      }
+    }
+    function settingsNavigation(width) {
+      bay.go('environment', true)
+      const heading = get('#heading'), audio = tabs.get('audio')[0]
+      const buttons = [...doc.querySelectorAll('.rail [data-nav]')]
+      const labels = [...tabs.values()].map(([label]) => label)
+      check(buttons.map(button => button.getAttribute('aria-label')).join() === labels.join(),
+            'Settings rail lists the game categories in order')
+      if (width === 390) check(!buttons[0].getClientRects().length, 'Compact Settings hides the side rail')
+      if (width === 1920) {
+        check(buttons[0].getClientRects().length, 'Wide Settings shows the side rail')
+        buttons[labels.indexOf(audio)].click()
+        check(heading.textContent.trim() === audio, 'The Settings rail switches categories')
+        get('.rail [data-nav="0"]').click()
+      }
+      heading.click()
+      const picker = get('#option-list:popover-open')
+      const options = [...picker.querySelectorAll('[role=option]')]
+      const pickerStyle = win.getComputedStyle(picker)
+      check(pickerStyle.scrollbarWidth === 'none' && pickerStyle.overflowY === 'auto',
+            'The category picker scrolls without a visible scrollbar')
+      check(options.map(option => option.textContent.trim()).join() === labels.join(),
+            'Settings picker lists the same categories as the rail')
+      check(doc.activeElement === options[0] && options[0].getAttribute('aria-selected') === 'true',
+            'The picker focuses the current category')
+      for (let i = 0; i < labels.indexOf(audio); i++) keydown(doc.activeElement, 'ArrowDown')
+      keydown(doc.activeElement, 'Enter')
+      check(heading.textContent.trim() === audio && !picker.matches(':popover-open'),
+            'Arrow keys and Enter select Audio')
+      const sound = '#content [data-go=sound_detail]'
+      get(sound).focus()
+      get(sound).click()
+      const trail = get('#trail')
+      check(doc.body.dataset.view === 'sound_detail' && get('#trail .parent-label').textContent === audio &&
+            trail.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top,
+            'The audio detail shows Back and its parent category above the title')
+      get('#trail [data-act=back]').click()
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
+            doc.activeElement !== get(sound), 'Pointer Back returns to Audio without focusing the opening row')
+      get(sound).focus()
+      get(sound).click()
+      keydown(doc.activeElement, 'Escape')
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
+            doc.activeElement === get(sound), 'Escape returns to Audio and focuses the opening row')
+      bay.go('hud', true)
+      bay.go('sound_detail', true)
+      check(get('#trail .parent-label').textContent === audio, 'A direct audio detail uses its owning category')
+      get('#trail [data-act=back]').click()
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio,
+            'Back returns a direct audio detail to Audio')
+      bay.go('connectivity', true)
+      get('#content [data-go=tailscale]').click()
+      check(doc.body.dataset.view === 'tailscale', 'Connectivity opens Tailscale')
+      bay.go('system', true)
+      const quit = get('#content [data-do=quit]')
+      quit.focus()
+      quit.click()
+      const stay = get('dialog[open] .actions .cancel')
+      check(get('#modalTitle').textContent === 'Leave Puffin Bay?' && stay.textContent.trim() === 'Stay here' &&
+            get('dialog[open] .actions').textContent.includes('Save and quit') && doc.activeElement === stay,
+            'System opens the quit confirmation with Stay here focused')
+      stay.click()
+      check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0] &&
+            doc.activeElement === quit, 'Cancelling quit restores the System button')
+      bay.go('guide-navigation',true)
+      get('[data-act=previewUpdateError]').click()
+      check(get('.game-update [role=status]').textContent.includes('failed its SHA-256'), 'A checksum failure is visible in System')
+      get('[data-act=checkGameUpdate]').click()
+      check(get('.game-update [role=status]').textContent.includes('Checking GitHub'), 'System starts a commit check')
+      win.tickGameUpdateSample()
+      const local = get('[data-act="stageGameUpdate:client"]'), hosted = get('[data-act="stageGameUpdate:github"]')
+      if (width < 1100) local.click()
+      else hosted.click()
+      check(get('.game-update [role=status]').textContent.includes('verifying'), 'Both choices verify the ZIP')
+      win.tickGameUpdateSample()
+      if (width < 1100) {
+        check(get('.game-update [role=status]').textContent.includes('on this device'), 'The client option builds the game')
+        win.tickGameUpdateSample()
+      }
+      check(get('.game-update [role=status]').textContent.includes('temporary island'), 'The candidate boots with a temporary island')
+      win.tickGameUpdateSample()
+      get('[data-act=restartGameUpdate]').click()
+      check(get('#modalTitle').textContent === 'Restart Puffin Bay?', 'An update asks before restarting')
+      keydown(doc.activeElement, 'Escape')
+      check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0],
+            'Esc returns to the ready update')
+    }
+    function catalogNavigation() {
+      bay.go('hud', true)
+      keydown(doc.body, 'b')
+      check(doc.body.dataset.view === 'builder', 'B opens build placement')
+      bay.go('hud', true)
+      get('.hud-home [data-go=phone]').click()
+      get('#content [data-set="phoneTab:1"]').click()
+      get('#content [data-go=build]').click()
+      check(doc.body.dataset.view === 'build', 'The Phone opens the build catalog')
+      get('[data-act="buildSection:Homes"]').click()
+      const search = '[data-filter=buildCatalog]', room = '[data-build-piece=room]'
+      input(search, 'Quick room')
+      const results = [...doc.querySelectorAll('#content [data-build-piece]')].filter(tile => tile.getClientRects().length)
+      check(results.length === 1 && results[0] === get(room), 'Catalog search finds Quick room in Homes')
+      contextmenu(get(room))
+      check(doc.body.dataset.view === 'build' && get(room).hasAttribute('data-pinned'),
+            'Right-click pins the room without starting placement')
+      get(search).focus()
+      keydown(get(search), 'Enter')
+      check(doc.body.dataset.view === 'builder', 'Enter starts placement of the first matching piece')
+      const pins = '[data-act="builderGroup:Pins"]', openCatalog = '[data-act=openBuildCatalog]'
+      get(pins).click()
+      check(get('#world-hud '+room).hasAttribute('data-pinned'), 'Catalog pins appear in the builder tray')
+      get(openCatalog).click()
+      check(doc.body.dataset.view === 'build', 'The tray opens the full catalog')
+      keydown(doc.activeElement, 'Escape')
+      check(doc.body.dataset.view === 'builder' && get(pins).getAttribute('aria-pressed') === 'true' &&
+            get('#world-hud '+room).hasAttribute('data-pinned'), 'Escape restores the previous tray group and pins')
+      bay.go('hud', true)
+    }
+    check(doc.body.dataset.view === 'hud', 'Expected the island on launch')
+    const widgets = [...doc.querySelectorAll('.widget-face')]
+    check(widgets.length && widgets.every(el => el.offsetWidth === widgets[0].offsetWidth), 'Widget widths disagree')
+    const sizes = [[1920,1080], [1000,654], [390,844]]
+    const appearances = [true,false]
+    for (const [width,height] of sizes) {
+      frame.width = width
+      frame.height = height
+      frame.getBoundingClientRect()
+      check(win.innerWidth === width && win.innerHeight === height, 'Viewport did not update')
+      bay.go('hud', true)
+      const monitor = get('.w-watch .widget-face'), clock = get('.w-environment .widget-face')
+      check(!monitor.querySelector('[data-clock],[data-dayline]'), 'Watch displays system readings only')
+      const metrics = [...monitor.querySelectorAll('[data-metric]')]
+      check(metrics.map(el => el.dataset.metric).join() === 'cpu,gpu,ram' &&
+            metrics.map(el => el.querySelector('small').textContent).join() === 'CPU,GPU,MEMORY' &&
+            metrics.every(el => el.querySelector('.sym') && el.querySelector('b') &&
+                                el.querySelector('.watch-meter').getBoundingClientRect().width > 0),
+            'The stock monitor has three labeled hardware rows with usage bars at '+width)
+      check(['CPU usage','GPU usage','RAM usage'].every(label => monitor.dataset.tooltip?.includes(label)),
+            'The Watch widget tooltip describes all displayed readings')
+      check(monitor.querySelector('.watch-capacity').textContent === '23 / 192 GiB',
+            'The memory row includes used and total capacity at '+width)
+      const gauge = monitor.querySelector('.system-rings')
+      const divider = monitor.querySelector('.watch-divider')
+      const narrow = monitor.closest('.w-watch').hasAttribute('data-narrow')
+      check((gauge.getBoundingClientRect().width > 0) === !narrow &&
+            (divider.getBoundingClientRect().width > 0) === !narrow,
+            'The gauge and divider adapt together at '+width)
+      check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
+            'The clock shows the date and time at '+width)
+      if (width === 1920) {
+        const fill = monitor.querySelector('[data-metric=cpu] .watch-meter > span')
+        const arc = monitor.querySelector('[data-watch-ring=cpu]')
+        const level = el => parseFloat(win.getComputedStyle(el).strokeDasharray)
+        const before = level(arc)
+        const beforeWidth = fill.getBoundingClientRect().width
+        win.tickWatchSample()
+        const goal = parseFloat(arc.getAttribute('stroke-dasharray'))
+        const barTransition = fill.getAnimations()[0], ringTransition = arc.getAnimations()[0]
+        if (win.matchMedia('(prefers-reduced-motion: reduce)').matches || doc.body.classList.contains('reduce')) {
+          check(!barTransition && !ringTransition && level(arc) === goal, 'Reduced motion updates Watch meters instantly')
+        } else {
+          check(barTransition && ringTransition && goal > before, 'The same Watch reading starts the bar and ring transitions')
+          for (const transition of [barTransition,ringTransition]) {
+            transition.pause()
+            transition.currentTime = transition.effect.getTiming().duration / 4
+          }
+          const fillWidth = fill.getBoundingClientRect().width
+          check(fillWidth > beforeWidth && level(arc) > before && level(arc) < goal,
+                'Watch meters render intermediate positions')
+          doc.body.classList.add('reduce')
+          check(level(arc) === goal && !fill.getAnimations().length, 'Reduced motion stops an active Watch transition')
+          doc.body.classList.remove('reduce')
+        }
+      }
+      const toggle = get('.widget-collapse'), restore = get('.widget-restore')
+      const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
+      const expanded = column.getBoundingClientRect()
+      const resizable = !!edge.offsetHeight
+      toggle.focus()
+      toggle.click()
+      const collapsed = column.getBoundingClientRect()
+      const shortcut = doc.querySelector('.hud-corner.bottom .hud-key')
+      check(restore.getAttribute('aria-expanded') === 'false' && stack.inert && !edge.offsetHeight &&
+            doc.activeElement === restore && collapsed.width === restore.getBoundingClientRect().width &&
+            collapsed.left === expanded.left && collapsed.bottom === expanded.bottom &&
+            (!shortcut || shortcut.getBoundingClientRect().width === collapsed.width),
+            'Collapsing leaves a matching shortcut in the corner at '+width)
+      restore.click()
+      check(toggle.getAttribute('aria-expanded') === 'true' && doc.activeElement === toggle && !stack.inert && restore.inert &&
+            column.getBoundingClientRect().width === expanded.width && clock.offsetHeight && !!edge.offsetHeight === resizable,
+            'Restoring keeps width and focus at '+width)
+      for (const dark of appearances) {
+        visitRoutes(width, height, dark)
+        settingsNavigation(width)
+        bay.go('hud', true)
+        const floorFile='[data-floor-file="floor_notes"]'
+        get(floorFile).click()
+        check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('Island notes.md'),
+              'Left-click requests the default app without opening details')
+        contextmenu(get(floorFile))
+        const fileDetails=get('[data-file-details] .sheet')
+        const bounds=fileDetails.getBoundingClientRect()
+        check(doc.body.dataset.view==='item' && get('.rail').hidden && get('#heading').textContent==='File details' &&
+              bounds.x>=0 && bounds.y>=0 && bounds.right<=width && bounds.bottom<=height,
+              'File details stay in an independent popup at '+width)
+        check(fileDetails.textContent.includes('Document · 6 B') && !/(Read text|Version history)/.test(fileDetails.textContent),
+              'File details show the type and size with the current file actions')
+        for(const label of ['Attach to Codex','Hold','Pocket']){
+          const button=[...fileDetails.querySelectorAll('.chunk')].find(item=>item.textContent.trim()===label)
+          check(button && parseFloat(win.getComputedStyle(button).borderTopWidth)>0,'Outlined file action '+label)
+        }
+        keydown(doc.activeElement,'Escape')
+        check(doc.body.dataset.view==='hud','Escape closes the file popup')
+      }
+      for (const id of ['launcher','watch','window_settings','window_style','dock_settings','hud','desktop']) {
+        bay.go(id, true)
+        const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
+        const note = id+' at '+width
+        if (id === 'launcher') {
+          const field = get('#launcher-query')
+          const list=get('#launcher-results')
+          check(field===doc.activeElement && list.children.length>7 && list.scrollHeight>list.clientHeight, 'Focused scrollable Launcher '+note)
+          check(!get('.launcher-head').querySelector('img:not([src^="data:"])'), 'Bundled launcher artwork '+note)
+          check(win.getComputedStyle(field).outlineStyle==='none' &&
+                win.getComputedStyle(field).borderColor!==win.getComputedStyle(field).backgroundColor,
+                'One visible search border '+note)
+        }
+        if (id === 'watch') {
+          check(!panel.querySelector('[data-clock],[data-dayline]') && panel.textContent.includes('GPU'),
+                'The Watch detail shows metrics at '+width)
+        }
+        if (id === 'window_settings' || id === 'window_style') {
+          const box = get('.window-example').getBoundingClientRect()
+          const sheet = get('.sheet').getBoundingClientRect()
+          check(box.left >= 0 && box.right <= width+1 && box.bottom <= height+1, 'Preview fits '+note)
+          check(width >= 1000 ? box.left >= sheet.right : box.bottom <= panel.getBoundingClientRect().top+1,
+                'Preview placement '+note)
+          if (width >= 1000) {
+            check(Math.abs(box.top-sheet.top)<1 && Math.abs(box.bottom-sheet.bottom)<1 &&
+                  Math.abs(box.width-sheet.width)<1, 'Matching preview and settings frames '+note)
+          }
+          if (id === 'window_settings') {
+            for (const [index,mode] of ['dwindle','tiled','floating','niri'].entries()) {
+              get('[data-key=defaultLayout][data-val="'+index+'"]').click()
+              check(get('.window-example').dataset.mode === mode, 'Preview '+mode)
+            }
+          } else {
+            const pane=get('.live-window')
+            check(pane && pane.querySelector('section[inert] .region-chart'), 'Current island in a read-only window '+note)
+            check(!doc.querySelector('.live-window video'), 'No automatic window capture '+note)
+            get('[data-choose-window]').click()
+            get('[data-source=camera]').click()
+            check(!doc.querySelector('.live-window .scene-live'), 'Hide a preview window '+note)
+            get('[data-source=camera]').click()
+            get('[data-dismiss-sources]').click()
+            check(get('.live-window .scene-live'), 'Preview multiple windows '+note)
+            const radius='[data-path="desktop.windows.corner_radius_px"]'
+            const reset=radius+' [data-stock-reset]'
+            check(get(reset).hidden, 'No restore icon at the default '+note)
+            input(radius+' [data-stock-slider]','32')
+            check(pane === get('.live-window'), 'Keep the same window when editing its frame '+note)
+            check(get('.window-example').style.getPropertyValue('--radius') === '32px','Live corner radius')
+            get('#stock-apply').click()
+            check(!get(reset).hidden && get('#stock-apply').disabled, 'An applied override can be restored '+note)
+            get(reset).click()
+            check(get(reset).hidden && !get('#stock-apply').disabled &&
+                  get('.window-example').style.getPropertyValue('--radius') === '0px', 'Restore hides the icon before Apply '+note)
+            const gap='[data-path="desktop.layout.tile_gap_px"]'
+            const field=gap+' [data-stock-input]', stockGap=get(field).value
+            input(field,'25')
+            check(get('.window-example').dataset.mode === 'spacing','Preview gap between windows')
+            input(field,stockGap)
+            check(get(gap+' [data-stock-reset]').hidden && get('#stock-clear').disabled, 'Typing the factory value hides the icon '+note)
+            get('#stock-apply').click()
+            check(get('#stock-apply').disabled, 'Apply saves the restored defaults '+note)
+          }
+        }
+        if (id === 'dock_settings') {
+          const lane=get('[data-dock-lane=shown]')
+          const hide=get('[data-act="hideDock:0"]')
+          check(hud.inert && hud.querySelector('.app-dock.editor-preview') && !doc.querySelector('#content .app-dock'),
+                'The dock preview stays at the screen edge '+note)
+          const laneBox=lane.getBoundingClientRect(), card=lane.closest('.dock-editor-lane').getBoundingClientRect()
+          check(hide.getBoundingClientRect().right <= laneBox.right+1 && laneBox.bottom <= card.bottom+1,
+                'Dock row actions and scrolling fit inside their lane '+note)
+          hide.click()
+          check(get('[data-dock-lane=hidden] [data-act="showDock:projects"]'), 'Hide moves a control to Hidden '+note)
+          get('[data-act=restoreDock]').click()
+          check(get('[data-act="hideDock:0"]').getAttribute('aria-label') === 'Hide Workspaces' && get('[data-act=restoreDock]').disabled,
+                'Reset restores the stock dock order '+note)
+        }
+        if (id === 'hud' || id === 'desktop') {
+          const dock = get('.app-dock').getBoundingClientRect()
+          check(Math.abs(dock.left+dock.right-width)<2, 'Off-center dock '+note)
+          for (const neighbor of doc.querySelectorAll('.hud-home,.hud-corner.top,#resume:not([hidden]),.desktop-sample-window')) {
+            const rect = neighbor.getBoundingClientRect()
+            check(rect.left >= dock.right || rect.right <= dock.left || rect.top >= dock.bottom,
+                  'Dock overlaps '+neighbor.className+' '+note)
+          }
+          get('[data-dock=window_settings]').click()
+          const menu = get('#option-list:popover-open')
+          for (const animation of menu.getAnimations()) animation.finish()
+          const layout = menu.getBoundingClientRect()
+          check(doc.querySelectorAll('#option-list button').length===4, 'Only four layout options')
+          check(layout.top > dock.bottom && layout.bottom <= height, 'Layout menu bounds '+note)
+          win.back()
+        }
+      }
+    }
+    catalogNavigation()
+    bay.go('hud',true)
+    function selectComputer(name) {
+      get('[data-dock=projects]').click()
+      get('#option-list [aria-label="Switch to '+name+'"]').click()
+    }
+    selectComputer('Home')
+    check(get('.dock-task').dataset.dock === 'browser', 'Home computer tasks')
+    selectComputer('Work')
+    check(get('.dock-task').dataset.dock === 't3', 'Work computer tasks')
+    check(doc.querySelectorAll('[data-dock=launcher]').length===1,'The dock offers one Launcher')
+    get('[data-dock=launcher]').click()
+    check(doc.body.dataset.view === 'launcher','The dock opens the Launcher')
+    const query = get('#launcher-query')
+    const choose = key => query.dispatchEvent(new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}))
+    check(doc.activeElement === query && get('#launcher-results [aria-selected=true]').textContent.includes('T3 Code'),
+          'Launcher starts with a frequently used app and search focused')
+    choose('ArrowDown')
+    check(get('#launcher-results [aria-selected=true]').textContent.includes('Google Chrome'), 'Keyboard advances the selection')
+    choose('PageDown')
+    check(get('#launcher-results [aria-selected=true]').getAttribute('aria-posinset')==='8', 'Page through launcher results')
+    input('#launcher-query', 'finder')
+    check(get('#launcher-results [aria-selected=true]').textContent.includes('Files'), 'Search app aliases')
+    get('.launcher-field button').click()
+    check(!query.value && doc.activeElement===query, 'Clearing search returns focus to the field')
+    input('#launcher-query', 'no such application')
+    check(!doc.querySelector('#launcher-results [role=option]') && !query.hasAttribute('aria-activedescendant'),
+          'No matches clears the active result')
+    input('#launcher-query', 'all apps')
+    choose('Enter')
+    check(doc.body.dataset.view === 'app_library', 'Enter opens the matching launcher action')
+    for(const [width,height] of [sizes[0],sizes[2]]) {
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      for(const dark of [false,true]) {
+        bay.go('app_library',true)
+        doc.body.classList.toggle('dark',dark)
+        const appQuery=get('#library-query'),list=get('#library-results')
+        const appKey=key=>appQuery.dispatchEvent(new win.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
+        const grid=get('[data-library-view=grid]'),rows=get('[data-library-view=list]')
+        grid.click()
+        check(appQuery===doc.activeElement && list.dataset.layout==='grid', 'All apps starts with a searchable grid')
+        const columns=Number(list.style.getPropertyValue('--app-columns'))
+        check(width===1920?columns===4:columns===2, 'App grid reflows at '+width)
+        input('#library-query','kicad pcb')
+        check(list.querySelectorAll('[role=option]').length===2, 'Match all app search terms')
+        rows.click()
+        check(rows.getAttribute('aria-pressed')==='true' && list.dataset.layout==='list' && appQuery.value==='kicad pcb',
+          'List keeps the active search')
+        appKey('ArrowDown')
+        check(get('#library-results [aria-selected=true]').textContent.includes('PCB Editor'), 'Down moves one list row')
+        bay.go('hud',true)
+        bay.go('app_library',true)
+        check(get('[data-library-view=list]').getAttribute('aria-pressed')==='true','All apps remembers the chosen layout')
+        input('#library-query','no such app')
+        check(get('#library-results').textContent.includes('No matching apps') && get('#library-new').disabled,
+          'Empty result feedback disables New window')
+        check(get('#content').scrollWidth<=get('#content').clientWidth+1,'Launcher fits at '+width)
+      }
+    }
+    bay.go('quick_find',true)
+    check(doc.body.dataset.view==='launcher' && !bay.ids.includes('quick_find'),'The old route opens the same Launcher')
+    input('#launcher-query','tide report')
+    check(get('#launcher-results [aria-selected=true]').textContent.includes('Tide report.pdf'),'Search includes files')
+    get('#launcher-query').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))
+    check(get('#launcher-filter').value==='Windows' && !doc.querySelector('#launcher-results [role=option]'),
+          'Tab filters the same query to Windows')
+    for(let i=0;i<5;i++){
+      bay.go('launcher',true)
+      input('#launcher-query','firefox')
+      get('#launcher-open').click()
+    }
+    bay.go('launcher',true)
+    check(get('#launcher-results [aria-selected=true]').textContent.includes('Firefox'),'The Launcher learns from repeated opens')
+    input('#launcher-query','google chrome')
+    check(get('#launcher-results [aria-selected=true]').textContent.includes('Google Chrome'),'An exact title stays first')
+    bay.go('hud',true)
+    bay.go('launcher')
+    const chord=(key,mods)=>doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{key,...mods,bubbles:true,cancelable:true}))
+    chord('k',{ctrlKey:true,altKey:true})
+    check(doc.body.dataset.view!=='launcher','Ctrl+Alt+K dismisses the Launcher')
+    chord(' ',{metaKey:true})
+    check(doc.body.dataset.view==='launcher' && doc.activeElement.id==='launcher-query','Super+Space opens that same search')
+    bay.go('launcher',true)
+    get('.launcher-head [data-go=keys]').click()
+    check(doc.body.dataset.view === 'keys', 'Launcher shortcut help')
+    const keySearch = get('#keys-query'), launcherBinding = '[data-key-binding=launcher]'
+    check(doc.activeElement === keySearch, 'Keyboard shortcuts opens with search focused')
+    input('#keys-query', 'launcher')
+    const originalBinding = get(launcherBinding).getAttribute('aria-label')
+    check(keySearch.getAttribute('aria-activedescendant') === get(launcherBinding).id,
+          'Shortcut search selects the matching action')
+    keydown(keySearch, 'Enter')
+    get('#key-recording[open] [data-unassign-binding]').click()
+    check(get(launcherBinding).textContent.includes('Unassigned') && doc.activeElement === keySearch,
+          'Unassign clears the binding and returns to search')
+    keydown(keySearch, 'Enter')
+    get('#key-recording[open] [data-default-binding]').click()
+    check(get(launcherBinding).getAttribute('aria-label') === originalBinding, 'Default restores the stock shortcut')
+    bay.go('desktop',true)
+    const strip = get('.app-dock.overflow .dock-strip')
+    check(strip.scrollWidth > strip.clientWidth, 'The compact dock scrolls to keep its window actions')
+    const task = '[data-window-task]'
+    const windowActions = () => [...get('#option-list:popover-open[aria-label="Window actions"]').querySelectorAll('[role=option]')]
+    contextmenu(get(task))
+    const actions = windowActions()
+    check(actions.map(row => row.querySelector('span:not(.option-check)').textContent).join() === 'Maximize,Minimize,View on the island,Close app',
+          'The task menu exposes the window actions')
+    actions[1].click()
+    check(get(task).hasAttribute('data-minimized'), 'The window task remains in the dock when minimized')
+    contextmenu(get(task))
+    const restore = windowActions()[0]
+    check(restore.textContent.includes('Restore'), 'The minimized window has a Restore action')
+    restore.click()
+    check(!get(task).hasAttribute('data-minimized'), 'Restore reopens the selected window')
+    get('[data-dock=hud]').click()
+    check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
+    bay.go('plugins',true)
+    get('[data-act=chooseSampleZip]').click()
+    get('dialog[open] [data-act=installSamplePlugin]').click()
+    get('#content [data-go=hello_settings]').click()
+    const enablePackage = '#content [data-key=helloPlugin]'
+    check(get(enablePackage).getAttribute('aria-checked') === 'false' &&
+          !doc.querySelector('#content [data-go=plugin_content]'), 'An installed ZIP starts disabled')
+    get(enablePackage).click()
+    get('#content [data-go=plugin_content]').click()
+    const runCommand = get('[data-act=runSamplePlugin]')
+    const commandStyle = win.getComputedStyle(runCommand)
+    const recipe = name => commandStyle.getPropertyValue('--'+name).trim()
+    const paletteProbe = doc.createElement('span')
+    paletteProbe.style.cssText = 'color:var(--pine-ink);background:var(--tint)'
+    runCommand.append(paletteProbe)
+    const paletteStyle = win.getComputedStyle(paletteProbe)
+    check(commandStyle.minHeight === recipe('compact') && commandStyle.paddingLeft === recipe('compact-button-inset') &&
+          commandStyle.borderTopLeftRadius === recipe('compact-button-corner') && commandStyle.fontSize === recipe('compact-button-size') &&
+          commandStyle.backgroundColor === paletteStyle.backgroundColor && commandStyle.color === paletteStyle.color &&
+          runCommand.getAttribute('aria-label') === 'Run Say hello', 'The host applies the compact Paint recipe to the ZIP command')
+    paletteProbe.remove()
+    runCommand.click()
+    check(get('#notice').textContent.includes('Hello from the island'), 'The host runs the enabled sample add-on command')
+    bay.go('watch_settings',true)
+    get('[data-key=watchMetric_gpu_temperature]').click()
+    bay.go('hud',true)
+    check(get('.w-watch [data-metric=gpu_temperature]').textContent.includes('56 °C'),
+          'Selecting GPU temperature shows the sensor on the preview HUD')
+    bay.go('watch_settings',true)
+    get('[data-key=watchMetric_gpu_temperature]').click()
+    get('[data-key=watchPlugin]').click()
+    bay.go('hud',true)
+    check(!doc.querySelector('.w-watch') && get('.w-environment [data-clock]').textContent,
+          'The clock stays visible when the Watch plugin is disabled')
+    bay.go('watch_settings',true)
+    get('[data-key=watchPlugin]').click()
+    bay.go('config',true)
+    get('#stock-next').click()
+    check(get('#stock-results').dataset.page === '1', 'Next page')
+    input('[data-filter=stock]', 'HUD spacing')
+    const spacingInput=key=>'[data-path="ui.hud.'+key+'_px"] input'
+    const spacing={phone_margin_left:52,phone_margin_top:16,phone_gap:5,
+      top_shortcut_margin_right:60,top_shortcut_margin_top:21,top_shortcut_gap:7,
+      widget_margin_left:14,widget_margin_bottom:51,widget_gap:8,
+      bottom_shortcut_margin_right:41,bottom_shortcut_margin_bottom:13,bottom_shortcut_gap:4,
+      quickbar_margin_bottom:27,quickbar_gap:23}
+    input(spacingInput('phone_margin_left'),'-2')
+    check(get(spacingInput('phone_margin_left')).getAttribute('aria-invalid')==='true','Reject negative HUD padding below automatic')
+    for(const [key,value] of Object.entries(spacing))input(spacingInput(key),String(value))
+    input('[data-path="desktop.dock.edge_margin_px"] input','32')
+    frame.width=1920
+    frame.height=1080
+    frame.getBoundingClientRect()
+    bay.go('hud',true)
+    check(get('.hud-home').offsetLeft!==52,'HUD ignores drafts')
+    bay.go('config',true)
+    get('#stock-apply').click()
+    bay.go('hud',true)
+    const phone=get('.hud-home'),settings=get('#resume'),top=get('.hud-corner.top')
+    const apps=get('.hud-corner.bottom'),column=get('.hud-left'),bar=get('.inventory-row')
+    const right=el=>el.offsetLeft+el.offsetWidth,bottom=el=>el.offsetTop+el.offsetHeight
+    const gap=el=>parseFloat(win.getComputedStyle(el).gap)
+    check(phone.offsetTop===16 && phone.offsetLeft===52 && gap(phone)===5,'Phone and work corner insets')
+    check(right(settings)===1860 && top.offsetTop===21 && settings.offsetTop===21 &&
+          settings.offsetLeft-right(top)===7 && gap(top)===7,'Top shortcuts include the gap to Settings')
+    check(column.offsetLeft===14 && bottom(column)===1029 && gap(get('.widget-stack'))===8,'Widget insets and gap')
+    check(right(apps)===1879 && bottom(apps)===1067 && gap(apps)===4,'App shortcut insets and gap')
+    check(bottom(bar)===1053 && gap(bar)===23 && get('.app-dock').offsetTop===32,'Pocket and dock spacing')
+    bay.go('config',true)
+    get('#stock-clear').click()
+    get('#stock-apply').click()
+    frame.width=390
+    frame.height=844
+    frame.getBoundingClientRect()
+    input('[data-filter=stock]', 'preferences.hud_widgets.hidden')
+    get('[data-stock-add]').click()
+    input('[data-stock-input]', 'watch')
+    check(!get('#stock-apply').disabled, 'Array did not stage a change')
+    get('#stock-apply').click()
+    check(get('#stock-apply').disabled, 'Apply did not clear pending changes')
+    get('#stock-clear').click()
+    check(!doc.querySelector('[data-stock-input]'), 'Reset did not restore empty array')
+    input('[data-filter=stock]', 'world.ocean.shallow_water')
+    check(doc.querySelectorAll('.stock-rgb input').length === 3, 'Linear RGB editor')
+    const chip = '.stock-color .stock-swatch'
+    const value = '.stock-color [data-stock-input]'
+    input('[data-filter=stock]', 'desktop.windows.border_color')
+    const original = get(value).value
+    for (const [width,height] of sizes) {
+      frame.width = width
+      frame.height = height
+      frame.getBoundingClientRect()
+      win.dispatchEvent(new win.Event('resize'))
+      const trigger = get(chip), list = get('#content')
+      trigger.scrollIntoView({block:'center'})
+      const start = trigger.getBoundingClientRect().top, scroll = list.scrollTop
+      trigger.click()
+      const panel = get('#stock-picker:popover-open'), rect = panel.getBoundingClientRect()
+      check(rect.width && rect.top>=0 && rect.left>=0 && rect.bottom<=height && rect.right<=width,
+            'Color picker outside window at '+width)
+      input('#cp-alpha','128')
+      check(get('#stock-picker [aria-label="Hex color"]').value.endsWith('80'), 'Picker opacity')
+      get('#stock-picker .actions [data-cp-cancel]').click()
+      check(get(value).value===original && list.scrollTop===scroll && trigger.getBoundingClientRect().top===start,
+            'Cancel should leave the field and scroll position unchanged')
+    }
+    input(value,'$')
+    const dot = get('#stock-vars:popover-open .stock-chip')
+    check(win.getComputedStyle(dot).borderRadius==='50%' && dot.offsetWidth===dot.offsetHeight,
+          'Circular variable preview')
+    get('#stock-vars [role=option]').click()
+    check(get(value).value.startsWith('$') && get(value).value.length>1, 'Variable selection')
+    get(chip).click()
+    input('#cp-alpha','128')
+    get('[data-cp-apply]').click()
+    check(get(value).value.endsWith('80') && !get('.stock-key [data-stock-reset]').hidden,
+          'RGBA edit and reset beside the key')
+    get('[data-stock-reset]').click()
+    check(get(value).value===original, 'Restore the original color')
+    input('[data-filter=stock]', 'preferences.display.quality')
+    get('[data-stock-enum]').click()
+    get('#option-list button:last-child').click()
+    bay.go('islands',true)
+    const press = action => get('[data-act="'+action+'"]').click()
+    const field = '[data-store=islandName]'
+    press('browseIslands')
+    input('.region-directory input','no such island')
+    check(!get('.region-directory p').hidden, 'Empty island search')
+    input('.region-directory input','aLpInE')
+    check(doc.querySelectorAll('.region-results button:not([hidden])').length===1,'Search by island name')
+    get('.region-results button:not([hidden])').click()
+    check(get('.region-heading h2').textContent.includes('Alpine'), 'Open island from search')
+    press('browseIslands')
+    press('selectRegion:0')
+    press('landmark:0')
+    check(get('.region-footer strong').textContent === 'Seaside Studio', 'Select a landmark')
+    press('newRegion')
+    const views = [...doc.querySelectorAll('.region-landscapes img')]
+    check(views.length === 5 && views.every(image=>image.src.startsWith('data:image/')), 'Landscape previews')
+    input(field,'  PuFfin BaY  ')
+    press('saveRegion')
+    check(get(field).getAttribute('aria-invalid') === 'true', 'Reject duplicate island names')
+    input(field,'Driftwood & Moss')
+    press('landscape:autumn')
+    get('[data-set="islandStarter:0"]').click()
+    press('saveRegion')
+    check(doc.body.dataset.view === 'hud', 'Create and visit an island')
+    bay.go('islands')
+    check(get('.region-heading h2').textContent === 'Driftwood & Moss' && !doc.querySelector('.region-point'), 'Open meadow')
+    press('editRegion')
+    check(get('[data-act="landscape:autumn"]').getAttribute('aria-pressed') === 'true', 'Keep landscape when editing')
+    press('cancelRegion')
+    press('travel:build')
+    check(doc.body.dataset.view === 'builder', 'Build at a map pin')
+    bay.go('tuner',true)
+    const station = '[data-act="station:1"]'
+    get(station).click()
+    check(get(station).getAttribute('aria-pressed') === 'true' &&
+          get('.radio-tracks [aria-pressed=true] .record-thumb').style.backgroundImage.includes('data:image'),
+          'Cove Radio selects a station and shows its track cover')
+    bay.go('projects',true)
+    get('[data-act="cornerForm:new"]').click()
+    input('[data-store=cornerName]', 'Sea glass')
+    get('[data-set="cornerSites:1"]').click()
+    get('[data-act=saveCorner]').click()
+    get('[data-act="cornerForm:edit"]').click()
+    check(get('[data-store=cornerName]').value === 'Sea glass' &&
+          get('[data-set="cornerSites:1"]').getAttribute('aria-pressed') === 'true', 'Corner settings')
+    for (const [width,height] of [[1920,1080],[580,510]]) {
+      frame.width = width
+      frame.height = height
+      frame.getBoundingClientRect()
+      for (const dark of appearances) {
+        bay.go('appearance',true)
+        appearance(dark)
+        bay.go('desktop',true)
+        selectComputer('Personal')
+        check(!doc.querySelector('.desktop-sample-window'), 'A computer may have no open windows in Work Focus')
+        check(get('[data-dock=launcher]'), 'Work Focus keeps the app launcher')
+        selectComputer('Work')
+        bay.go('browser',true)
+        check(get('#content').textContent.includes('New tab') &&
+              !get('#content').textContent.includes('Island journal'), 'Browser starts on New tab')
+        doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:' ',ctrlKey:true,altKey:true,bubbles:true}))
+        const search=get('#launcher-query'), app=get('.launcher-app-background')
+        const field=search.getBoundingClientRect(), windowBounds=app.getBoundingClientRect()
+        const x=field.left+field.width/2, y=field.top+field.height/2
+        check(x>windowBounds.left && x<windowBounds.right && y>windowBounds.top && y<windowBounds.bottom &&
+              doc.elementFromPoint(x,y)===search && doc.activeElement===search && get('#world-hud').inert,
+              'Launcher is visible and interactive above the open browser at '+width)
+        get('main').click()
+        check(doc.body.dataset.view==='browser', 'Dismissing the Launcher restores the browser')
+        bay.go('build',true)
+        check(!bay.ids.includes('patterns') && !doc.querySelector('#content [data-go=patterns]'),
+              'Builder has no pattern editor')
+        bay.go('style',true)
+        check(!doc.querySelector('#content [data-go=patterns]'), 'Outfits has no pattern editor')
+        bay.go('integrations')
+        check(!doc.querySelector('#content [data-go=home_assistant]'), 'Home Assistant settings belong to Plugins')
+        get('#content [data-go=plugins]').click()
+        get('#content [data-go=home_assistant_settings]').click()
+        get('#content [data-go=home_assistant]').click()
+        check(get('.home-dashboard').scrollWidth <= get('.home-dashboard').clientWidth+1, 'Home Assistant layout fits')
+        get('[data-act="selectHome:1"]').click()
+        check(get('#homeLevel').step === '25', 'Fan exposes supported speed increments')
+        check(get('[data-act=applyHomeLevel]').disabled, 'Apply waits for a speed change')
+        input('#homeLevel', get('#homeLevel').value === '75' ? '50' : '75')
+        check(!get('[data-act=applyHomeLevel]').disabled, 'Editing a speed enables Apply')
+        press('applyHomeLevel')
+        check(get('[data-act=applyHomeLevel]').disabled, 'Apply returns to the saved sample speed')
+        bay.go('home_assistant_settings',true)
+        get('[data-key=homePlugin]').click()
+        check(!doc.querySelector('#content [data-go=home_assistant]'), 'Disabled plugin has no settings action')
+        bay.go('devices',true)
+        check(!doc.querySelector('[data-act="selectDevice:home_assistant"]'), 'Disabled plugin is absent from Devices')
+        const directory=get('.device-list'), details=get('.device-panel'), book=get('#book')
+        if(width===1920){
+          check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&
+                details.offsetWidth===book.offsetWidth && details.offsetHeight===book.offsetHeight,
+                'Device settings have their own equal-sized sheet')
+          check(!details.querySelector('.device-actions') && doc.querySelector('#content [data-act="connection:printer"]'),
+                'Pair printer belongs to the directory')
+        }else{
+          check(details.hidden, 'Compact Devices starts with the directory')
+          get('[data-act="connection:printer"]').click()
+          check(!details.hidden && details.querySelector('[data-store=deviceHost]'), 'Open pairing from the directory')
+          bay.back()
+          check(details.hidden && directory.offsetWidth>0, 'Cancel pairing returns to the directory')
+          get('[data-act="selectDevice:printer_camera"]').click()
+        }
+        const tile=win.getComputedStyle(get('.device-tools > div'))
+        const rootStyle=win.getComputedStyle(doc.body)
+        check(parseFloat(tile.borderTopWidth)>0 && tile.borderTopColor!==tile.backgroundColor &&
+              rootStyle.getPropertyValue('--card-outline').trim(), 'Printer readings have distinct card edges')
+        if(width!==1920)get('.device-back button').click()
+        input('[data-filter=devices]', 'wat')
+        get('[data-filter=devices]').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
+        check(!details.hidden && details.querySelector('[data-pick=watch_band]') &&
+              get('[data-act="selectDevice:watch"]').getAttribute('aria-pressed')==='true',
+              'Enter embeds the matching plugin controls')
+        check(details.scrollWidth<=details.clientWidth+1 && directory.isConnected,'Device panel fits and retains its directory')
+        if(width!==1920)bay.back()
+        check(get('[data-filter=devices]').value==='wat' && directory.offsetWidth>0,'Keep the filter on return')
+        input('[data-filter=devices]', '')
+        get('[data-act="selectDevice:printer_camera"]').click()
+        get('.device-panel [data-act="connection:edit"]').click()
+        check(details.querySelector('[data-store=deviceName]') && directory.isConnected, 'Edit in the details pane')
+        bay.back()
+        check(details.querySelector('.device-tools'), 'Cancel returns to the printer')
+        check(!book.textContent.includes('Add dashboard') && !details.textContent.includes('Manage plugins'),
+              'The printer has only its own actions')
+        bay.go('hud',true)
+        get('.bay-hit[data-go=device_detail]').click()
+        check(!details.isConnected && Math.abs(book.offsetLeft+book.offsetWidth/2-width/2)<1 &&
+              Math.abs(book.offsetTop+book.offsetHeight/2-height/2)<1, 'The physical printer opens centered at '+width)
+        get('#content [aria-label="View printer camera"]').click()
+        const frame=get('.printer-camera-frame'), image=frame.querySelector('img')
+        check(image.src.startsWith('data:image/') && parseFloat(win.getComputedStyle(image).borderRadius)>0,
+              'The camera frame contains an offline picture with rounded corners')
+        get('#device-back').click()
+        check(doc.body.dataset.view==='device_detail', 'Camera Back restores the physical printer panel')
+        get('#content [data-act="connection:link"]').click()
+        get('#content [data-act=toggleDeviceLink]').click()
+        check(get('.device-unlinked [data-pick=savedPrinter]') && get('.device-unlinked [data-act=linkWorldPrinter]'),
+              'The unlinked prop offers existing printers and a linking action')
+        get('.device-unlinked [data-act=linkWorldPrinter]').click()
+        check(get('#content .printer-job') && !details.isConnected, 'Linking returns to the centered printer panel')
+        bay.go('home_assistant_settings',true)
+        get('[data-key=homePlugin]').click()
+        get('#content [data-go=home_assistant]').click()
+        check(get('.home-dashboard'), 'Re-enabled plugin opens the sample connection')
+      }
+    }
+    get('#content [data-go=home_disconnect]').click()
+    press('forgetHome')
+    input('[data-store=homeAddress]', 'http://home.local:8123')
+    check(get('#home-token').type==='password', 'Pairing uses a masked sample token field')
+    input('#home-token', 'demo-only')
+    check(!get('[data-home-consent]').hidden, 'HTTP pairing asks for consent')
+    press('connectHome')
+    check(!doc.querySelector('.home-dashboard'), 'HTTP pairing waits for consent')
+    get('[data-key=homeTrust]').click()
+    press('connectHome')
+    check(get('.home-dashboard') && !doc.querySelector('#home-token'), 'Consent allows simulated pairing and clears the form')
+    for (const [width,height] of sizes) {
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      bay.go('hud',true)
+      get('#world-hud [data-go="guide"]').click()
+      for (const dark of appearances) {
+        appearance(dark)
+        for (const chapter of win.eval('chapterIds')) {
+          bay.go(chapter,true)
+          const panel=get('#content')
+          check(doc.body.dataset.view==='guide' && panel.querySelector('button,h2') &&
+                panel.scrollWidth<=panel.clientWidth+1, 'Guide chapter '+chapter+' at '+width)
+        }
+        const values=win.eval('values'), previousMotion=values.motion
+        values.motion=false
+        bay.go('guide-hud',true)
+        const demo=get('.attention-scene')
+        const show=()=>demo.dataset.routine
+        press('attentionGap:side')
+        if(get('[data-act=attentionRain]').getAttribute('aria-pressed')==='true') press('attentionRain')
+        for(const act of ['fairy','knock']){
+          press('attentionReplay')
+          check(show()===act,'New requests take turns on the ground with '+act)
+          check(demo.getAnimations({subtree:true}).some(a=>a.effect.getTiming().iterations===Infinity),
+                'The '+act+' routine repeats while there is room')
+        }
+        press('attentionRain')
+        check(show()==='knock','Rain keeps a knock that still has room')
+        press('attentionReplay')
+        check(show()==='umbrella','A fresh request in rain uses an umbrella')
+        press('attentionGap:sky')
+        check(show()==='balloons','Sky clearance makes room for the balloon torch')
+        const torch=get('.attention-torch')
+        const blink=torch.getAnimations()[0]
+        check(blink,'The balloon torch has a blinking animation')
+        blink.pause()
+        const {duration,delay}=blink.effect.getTiming()
+        for(const beat of [0,2,4,8,12,16,22,24,26]) {
+          const units=beat>=8&&beat<=16?3:1
+          for(const [at,lit] of [[beat+.5,true],[beat+units-.5,true],[beat+units+.5,false]]) {
+            blink.currentTime=delay+duration*at/34
+            check((parseFloat(win.getComputedStyle(torch).opacity)>.8)===lit,'SOS flash at '+at)
+          }
+        }
+        const worker=get('.attention-worker'),rise=worker.getAnimations()[0]
+        rise.pause()
+        const place=progress=>{
+          rise.currentTime=rise.effect.getTiming().duration*progress
+          return worker.getBoundingClientRect()
+        }
+        const ground=place(.55),sky=place(1)
+        check(Math.abs(ground.x-sky.x)<1&&sky.y<ground.y&&get('.attention-paw').getAnimations().length,
+              'The worker waves after a vertical launch')
+        press('attentionGap:side')
+        const landing=worker.getAnimations()[0]
+        check(landing?.animationName==='cue-land','The worker must land before changing position')
+        landing.pause()
+        landing.currentTime=landing.effect.getTiming().duration*.6
+        const halfway=worker.getBoundingClientRect()
+        check(Math.abs(halfway.x-sky.x)<1&&halfway.y>sky.y,'Vertical descent stays in the launch column')
+        press('attentionGap:covered')
+        check(show()==='waiting','A fully covered island pauses the cue')
+        values.motion=previousMotion
+        bay.go(win.eval('chapterIds').at(-1),true)
+      }
+      get('.pagefoot [data-do=next]').click()
+      const tiles=get('.guide-tiles .device-tools').outerHTML
+      get('[data-pick=guideRole]').click()
+      get('#option-list button:first-child').click()
+      check(get('.guide-page table').textContent.includes('$raised_outline'), 'Role inspector shows the source variable')
+      get('[data-pick=guideRole]').click()
+      get('#option-list button:nth-child(2)').click()
+      check(get('.guide-page table').textContent.includes('$dialog_surface'), 'Inspect another role')
+      press('guideFind::')
+      get('[aria-label="Next results"]').click()
+      check(!get('[aria-label="Previous results"]').disabled,'Variable pagination')
+      input('[data-filter=guide-vars]', 'U.ACTION')
+      check(get('.guide-results').textContent.includes('ui.metrics.button_action'), 'Find Paint metrics by name')
+      input('[data-filter=guide-vars]', '$raised_outline')
+      check(get('.guide-results').textContent.includes('card_outline'), 'Find roles by variable')
+      get('[data-pick=guideGroup]').click()
+      get('#option-list button:nth-child(3)').click()
+      check(!get('.guide-results').textContent.includes('card_outline'), 'Filter to color definitions')
+      bay.go('guide-symbols',true)
+      input('[data-filter=guide-symbols]', 'camera')
+      check(get('.guide-glyphs').textContent.includes('camera'), 'Search Ink symbols')
+      bay.go('guide-buttons',true)
+      const recipes = [...doc.querySelectorAll('.guide-recipes button')]
+      check(recipes.length===7,'Show each Paint preset')
+      const paint = win.getComputedStyle(doc.body)
+      const edge = paint.getPropertyValue('--button-outline').trim()
+      const tileEdge = paint.getPropertyValue('--button-tile-outline').trim()
+      const outlined = button => win.getComputedStyle(button).borderTopWidth === edge
+      const tileOutlined = button => win.getComputedStyle(button).borderTopWidth === tileEdge
+      check(edge==='2px' && recipes.every(outlined) &&
+            [...doc.querySelectorAll('.guide-page .chunk:disabled,.guide-page .round')].every(outlined),
+            'Label, round and disabled buttons use the same outline')
+      const close = win.getComputedStyle(get('#close'))
+      check(close.borderRadius==='50%' && close.boxShadow.includes('inset') && close.boxShadow.includes(', rgba'),
+            'The stock close button is round and has a bottom bevel and shadow')
+      press('guideJump:sink-motion')
+      check(get('#sink-motion')===doc.activeElement, 'Guide opens the kitchen sink example')
+      const focused = win.getComputedStyle(get('.state-grid .show-focus'))
+      check(focused.outlineStyle==='solid' && parseFloat(focused.outlineOffset)>0 &&
+            focused.outlineColor!==focused.borderTopColor,
+            'Keyboard focus remains visible outside the button edge')
+      bay.go('guide-fields',true)
+      check(tileEdge==='3px' && [...doc.querySelectorAll('.guide-page .choice')].every(tileOutlined) &&
+            [...doc.querySelectorAll('.guide-page :is(.field,.switch)')].every(outlined) &&
+            get('.guide-page .choice[aria-pressed=true] .mark').getClientRects().length,
+            'Choices have a stronger outline and the selection keeps its mark')
+      bay.go('devices',true)
+      if(get('.device-panel').hidden)get('[data-act="selectDevice:printer_camera"]').click()
+      check(get('.device-panel .device-tools').outerHTML===tiles,'Guide and printer share the same tiles')
+    }
+    const intersects = (a,b) => a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top
+    for (const [width,height] of sizes) {
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      const values=win.eval('values')
+      values.dockposition=1
+      values.motion=true
+      for (const theme of [0,1]) {
+        values.theme=theme
+        bay.go('hud',true)
+        if (doc.body.classList.contains('dark')) {
+          const settings = win.getComputedStyle(get('#resume'))
+          const cap = win.getComputedStyle(get('#resume kbd'))
+          check(settings.borderTopColor===cap.backgroundColor && cap.borderTopWidth==='0px',
+                'Dark HUD settings and its keycap use the stock dark rim at '+width)
+        }
+        if (!doc.querySelector('.held-slot button')) get('.inventory-row [data-act^="equip:"]').click()
+        const notice = get('#notice')
+        win.toast('package.json   ·   Puffin Bay   ·   Ctrl + Z')
+        const placed = notice.getBoundingClientRect()
+        const held = get('.held-slot button').getBoundingClientRect()
+        check(win.getComputedStyle(notice).visibility==='visible' && placed.top >= 0 && placed.left >= 0 && placed.right <= width &&
+              placed.bottom <= height && !intersects(placed,held) &&
+              !intersects(placed,get('.app-dock').getBoundingClientRect()) &&
+              !intersects(placed,get('.inventory-row').getBoundingClientRect()),
+              'Toast clears the held item, pockets and dock at '+width+' in appearance '+theme)
+        bay.go('settings')
+        const message='A longer island notification with enough text to wrap across more than one line in the toast.'
+        win.toast(message)
+        const settings = notice.getBoundingClientRect()
+        const blocked=win.getComputedStyle(notice).visibility==='hidden'
+        check((width < 1920 && blocked) || (!blocked && settings.top >= 0 && settings.bottom <= height &&
+              !intersects(settings,get('#book .sheet').getBoundingClientRect())),
+              'Long toast leaves Settings clear at '+width+' in appearance '+theme)
+        if (blocked) {
+          values.phoneTab=2
+          bay.go('phone',true)
+          check(get('#content').textContent.includes(message),'Phone keeps the message when there is no clear space')
+        }
+      }
+    }
+    bay.go('hud',true)
+    const shortcut = get('.hud-corner.top [data-go]')
+    contextmenu(shortcut)
+    check(doc.body.dataset.view === 'hud_shortcuts' && get('[data-hud-selected]').dataset.hudSelected === shortcut.dataset.go,
+          'Right-click opens Edit HUD at the selected shortcut')
+    bay.go('hud',true)
+    const update = 'The catalog layout is ready.'
+    win.toast(update)
+    get('.hud-home [data-go=phone]').click()
+    const updatesTab = '.phone-tabs [data-set="phoneTab:2"]'
+    get(updatesTab).click()
+    check([...doc.querySelectorAll('.phone-notice')].some(row => row.textContent.includes(update)),
+          'The Phone records the latest notification in Updates')
+    const clear = get('[data-act=notices]')
+    clear.focus()
+    clear.click()
+    check(get('.phone-notices').textContent.includes('No recent updates') && doc.activeElement === get(updatesTab),
+          'Clear empties Updates and restores focus to the tab')
+    bay.go('guide-navigation',true)
+    get('[data-go=window_settings_stock]').click()
+    check(get('#heading').textContent.trim()==='Window layout' && get('.window-example').classList.contains('live-desktop') &&
+          [...doc.querySelectorAll('[data-stock]')].every(row => /^desktop\.(layout|windows)\./.test(row.dataset.path)),
+          'Hosted layout settings show the scoped fields and live preview')
+    bay.go('guide-navigation',true)
+    get('[data-go=dock_settings_stock]').click()
+    check(get('#heading').textContent.trim()==='Customize dock' && get('#desktop-stock-scroll') &&
+          [...doc.querySelectorAll('[data-stock]')].every(row => row.dataset.path.startsWith('desktop.dock.')),
+          'Hosted dock settings show only stock dock fields')
+    bay.go('guide-navigation',true)
+    get('[data-act="nativeExample:bluetooth:empty"]').click()
+    check(get('.native-radio').textContent.includes('No devices found'), 'Bluetooth shows the powered empty state')
+    get('[data-act="confirmConnection:bluetooth:power"]').click()
+    check(get('.native-radio').textContent.includes('disconnects all active connections') && !doc.querySelector('dialog[open]'),
+          'The wireless confirmation stays inside its settings page')
+    keydown(doc.activeElement,'Escape')
+    check(get('.native-radio').textContent.includes('No devices found'), 'Escape returns to the Bluetooth list')
+    bay.go('guide-navigation',true)
+    get('[data-act="nativeExample:sound:single"]').click()
+    get('[data-act="chooseComputerAudio:output"]').click()
+    check(get('.native-picker').textContent.includes('Built-in Audio Analog Stereo') && !doc.querySelector('dialog[open]'),
+          'The native output picker stays within Computer settings')
+    get('[data-act=cancelNativeSettings]').click()
+    get('[data-act="systemTab:3"]').click()
+    get('[data-act=chooseComputerZone]').click()
+    input('#preview-zone-query','tokyo')
+    check(doc.querySelectorAll('[data-zone]:not([hidden])').length===1 && get('[data-zone="Asia/Tokyo"]'),
+          'Time zones can be filtered in place')
+    bay.go('share_picker',true)
+    get('[data-act="previewShareSource:window"]').click()
+    check(get('[data-act=previewShareConfirm]').disabled && doc.activeElement===get('[data-act=previewShareCancel]'),
+          'Sharing starts with Cancel focused and requires explicit consent')
+    get('[data-act="previewShareSelect:window"]').click()
+    get('[data-act=previewShareConfirm]').click()
+    check(get('.sharing-indicator').textContent.includes('Sharing Chrome'), 'Approved sharing shows a persistent indicator')
+    bay.go('hud',true)
+    check(get('.sharing-indicator').textContent.includes('Sharing Chrome'), 'The sharing indicator stays visible when returning to the island')
+    get('[data-act=previewShareStop]').click()
+    check(!doc.querySelector('.sharing-indicator'), 'Stop sharing clears the indicator')
+    bay.go('corner_form',true)
+    const projectFolder=get('[data-store=projectPath]')
+    get('[data-act="previewFileMode:folder:stay"]').click()
+    check(get('[data-act=previewFileAccept]').disabled, 'The Linux file chooser requires selection')
+    get('[data-act="previewFileChoice:Ferry"]').click()
+    get('[data-act=previewFileCancel]').click()
+    check(projectFolder.value==='', 'Cancelling the directory chooser preserves the draft folder')
+    get('[data-act="previewFileMode:folder:stay"]').click()
+    get('[data-act="previewFileChoice:Ferry"]').click()
+    get('[data-act=previewFileAccept]').click()
+    check(get('[data-store=projectPath]').value==='Ferry', 'The selected folder returns to the work corner draft')
+    bay.go('system',true)
+    get('[data-act=restartGameUpdate]').click()
+    get('[data-do=restart_game]').click()
+    bay.go('system',true)
+    check(get('.game-update').textContent.includes('a57e061/dev'), 'System shows the new revision after restart')
+    bay.go('display',true)
+    check(get('#heading span').textContent==='Display rack' && doc.querySelectorAll('[data-rack-shelf]').length===3,
+          'The organizer shows the rack and all three shelves')
+    const piece = get('.rack-pocket'), pieceId = piece.dataset.rackItem
+    piece.click()
+    get('[data-act="rackPlace:2:1"]').click()
+    check(get(`[data-rack-drop="2:1"][data-rack-item="${pieceId}"]`), 'Click a shelf to place an item from Pockets')
+    doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))
+    check(get(`.rack-pockets [data-rack-item="${pieceId}"]`), 'Ctrl + Z returns the item to Pockets')
+    const front = get('.rack-stage img').src
+    keydown(doc.body,'v')
+    check(get('.rack-stage').getAttribute('aria-label') === 'Back of display rack' && get('.rack-stage img').src!==front,
+          'V turns the rack to its other side')
+    input('[data-rack-query]','no fixture matches')
+    check(get('.rack-pockets').textContent==='No matching items.', 'Search filters small items in Pockets')
+    bay.go('frame_display',true)
+    check(get('.bay-picture').getAttribute('aria-label')==='Gallery frame', 'The photo-frame example opens separately')
+    bay.go('machine',true)
+    get('[data-act="chooseDelivery:photo:wire"]').click()
+    check(get('.sorter-wire-header h2').textContent.includes('Pick a destination') && get('#book').hidden,
+          'The sorter opens its destination picker on the island')
+    keydown(doc.body,'w')
+    check(get('.sorter-wire-places').style.getPropertyValue('--wire-y')==='22px', 'W moves the island picker')
+    get('[data-act="swapDelivery:route"]').click()
+    check(get('#heading span').textContent==='Send photographs to…' && get('[data-act="connectDelivery:plotter"]'),
+          'All places lists containers compatible with photographs')
+    get('[data-act="swapDelivery:wire"]').click()
+    get('[data-wire-place=trunk]').click()
+    check(doc.body.dataset.view==='machine' && get('.sorter-list .sorter-destination').textContent.includes('Travel chest'),
+          'Choosing a place on the island connects the photograph route and returns to the sorter')
+    bay.go('kitchen',true)
+    check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
+    hudOverflow()
+    breakwaterPackage()
+    finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
+  } catch (error) {
+    finish({errors:[...errors,error.stack || String(error)]})
+  }
+}
+frame.width = 1920
+frame.height = 1080
+const previewSetup = `<script>
+window.previewErrors = []
+addEventListener('error', event => previewErrors.push(event.error?.stack || event.message))
+// Drive the preview’s sample clock explicitly so the animation test owns each tick.
+const realInterval = window.setInterval
+window.setInterval = (callback, delay, ...args) => {
+  if (callback.name === 'advanceWatchSample') {
+    window.tickWatchSample = callback
+    return 0
+  }
+  return realInterval(callback, delay, ...args)
+}
+const realTimeout = window.setTimeout
+window.setTimeout = (callback, delay, ...args) => {
+  if (callback.name === 'advanceGameUpdate') {
+    window.tickGameUpdateSample = callback
+    return 0
+  }
+  return realTimeout(callback, delay, ...args)
+}
+</scr`+`ipt>`
+frame.srcdoc = PREVIEW_SOURCE.replace('<head>', '<head>' + previewSetup)
+</script>"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", default=find_browser(), help="Path to a Chrome, Chromium or Edge executable")
+    parser.add_argument("--preview", type=Path, default=PREVIEW, help="Path to the standalone HTML to test")
+    args = parser.parse_args()
+    if not args.browser:
+        parser.error("Install Chrome or Chromium, or specify its path with --browser")
+    with tempfile.TemporaryDirectory(prefix="puffin-ui-") as folder:
+        page = Path(folder) / "smoke.html"
+        source = script_json(args.preview.read_text(encoding="utf8"))
+        page.write_text(HARNESS.replace("PREVIEW_SOURCE", source), encoding="utf8")
+        result = subprocess.run([
+            args.browser, "--headless", "--no-first-run", "--disable-background-networking",
+            "--disable-component-update", "--disable-extensions", "--host-resolver-rules=MAP * ~NOTFOUND",
+            f"--user-data-dir={folder}/profile", "--dump-dom", page.as_uri()
+        ], capture_output=True, timeout=90, encoding="utf8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        marker = re.search(r"<body><pre>(.*?)</pre></body>", result.stdout)
+        if result.returncode or not marker:
+            raise SystemExit("Could not run the HTML smoke test.\n" + result.stderr[-900:])
+        report = json.loads(html.unescape(marker[1]))
+        if report["errors"]:
+            raise SystemExit("\n".join(report["errors"]))
+        print(f"UI preview passed {report['screens']} screens at {len(report['sizes'])} viewport sizes "
+              f"in {report['appearances']} appearances")
+
+
+if __name__ == "__main__":
+    main()

@@ -13,8 +13,8 @@ jobs:
         with:
           python-version: '3.11'
       - name: Check game screens and generated HTML
-        run: python3 tools/ui_guide.py --check
+        run: python3 scripts/ui_guide.py --check
       - name: Verify preview generation and route coverage
-        run: python3 -m unittest tools.test_ui_preview
+        run: python3 -m unittest tests.ui.test_ui_preview
       - name: Exercise the standalone preview in Chrome
-        run: python3 tools/ui_preview_smoke.py
+        run: python3 -m tests.ui.smoke_preview

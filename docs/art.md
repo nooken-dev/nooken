@@ -4,10 +4,10 @@ The opening view uses the sunny valley and waterfall in the first supplied image
 
 ## Geometry
 
-[models/craft.py](../models/craft.py) builds a traveller, mill, lodge and mill wheel in Blender. Run this from the repository root to regenerate the four GLB files. It uses a fresh background scene.
+[experiments/web/models/craft.py](../experiments/web/models/craft.py) builds a traveller, mill, lodge and mill wheel in Blender. Run this from the repository root to regenerate the four GLB files. It uses a fresh background scene.
 
 ```powershell
-& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python models/craft.py
+& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python experiments/web/models/craft.py
 npm run build
 ```
 
@@ -15,7 +15,7 @@ The Blender generator bakes vertex colours, bevels and local pivots. The rendere
 
 ## Mountain texture
 
-[art/highlands.png](../art/highlands.png) is the distant panorama. It was created with the built-in image generation tool using the first supplied image as a visual reference. The modelled terrain and everything the player interacts with sit in front of it.
+[experiments/web/art/highlands.png](../experiments/web/art/highlands.png) is the distant panorama. It was created with the built-in image generation tool using the first supplied image as a visual reference. The modelled terrain and everything the player interacts with sit in front of it.
 
 ### Final generation prompt
 
@@ -23,4 +23,4 @@ Create a very wide, seamless-looking panoramic sky and distant mountain matte te
 
 ## Archived studies
 
-The native study used the [Poly Haven CC0 library](https://polyhaven.com/license) and a character exported with [Ara 3D](https://ara3dgen.com/). Its earlier generated studies and original prompts are preserved in [native/art-direction.md](../native/art-direction.md).
+The native study used the [Poly Haven CC0 library](https://polyhaven.com/license) and a character exported with [Ara 3D](https://ara3dgen.com/). Its earlier generated studies and original prompts are preserved in [experiments/native/art-direction.md](../experiments/native/art-direction.md).

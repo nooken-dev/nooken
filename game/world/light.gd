@@ -1,0 +1,426 @@
+extends Node3D
+
+const Config:=preload("res://config/game_config.gd")
+var daylight:=DirectionalLight3D.new()
+var bounce:=DirectionalLight3D.new()
+var env:=Environment.new()
+var atmosphere:=ShaderMaterial.new()
+var lens:=CameraAttributesPractical.new()
+var vignette:=ShaderMaterial.new()
+var quality := -1
+var cinematic_supported := RenderingServer.get_current_rendering_method() == "forward_plus"
+var cinematic := false
+var edge := ColorRect.new()
+
+var evening:=0.
+var room:=false
+var compatibility := RenderingServer.get_current_rendering_method()=="gl_compatibility"
+var lamps:=Node3D.new()
+var contact: MeshInstance3D
+var _desktop := false
+var _desktop_render_limit := 1.
+var _ultra_detail := 1.
+var _render_percent := 100
+var _ultra_scale := 1.
+var _ultra_msaa := Viewport.MSAA_8X
+var _ultra_shadow_samples := 32
+var _scaling_mode := Viewport.SCALING_3D_MODE_BILINEAR
+var _shadow_blur := 1.22
+var _focus_transition := 8.
+var _focus_amount := .049
+var _cinematic_focus_amount := .20
+var _circular_bokeh := false
+var _last_focus_distance := -1.
+var _last_focus_emphasis := 0.
+
+# Only scenery opts into this include. Switching it once per preset updates
+# shared materials, including already planted trees and furnished rooms.
+static var _scenery_lighting: ShaderInclude = preload("res://assets/shaders/scenery_lighting.gdshaderinc")
+static var _pixel_lighting := _scenery_lighting.code
+const LIGHT_PIXELS := 1536*864
+const DESKTOP_PIXELS := 1344*756
+const BALANCED_PIXELS := 1792*1008
+const MAX_CINEMATIC_FOCUS := .24
+const CINEMATIC_MEDIUM_PIXELS := 2560*1440
+
+# Discrete adapters keep the original defaults. On a shared-memory Linux
+# GPU the desktop compositor and the island compete for memory bandwidth.
+static func compact_gpu() -> bool:
+    return OS.get_name()=="Linux" and RenderingServer.get_video_adapter_type() in [
+        RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU]
+
+
+# A software renderer stays on its original, smaller target. The new
+# shader and antialiasing path is for hardware running Forward+.
+func integrated_scene() -> bool:
+    return OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
+        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+
+
+func _setup_contact(camera: Camera3D) -> void:
+    # Dozen's layered SSAO produces a checkerboard or a uniform dark tint.
+    # Keep the scene's normal forward lighting, tonemapping and soft shadows.
+    contact = MeshInstance3D.new()
+    contact.name = "ContactShade"
+    var quad := QuadMesh.new()
+    quad.size = Vector2(2., 2.)
+    var shade := ShaderMaterial.new()
+    shade.shader = load("res://assets/shaders/contact.gdshader")
+    shade.render_priority = -100
+    quad.material = shade
+    contact.mesh = quad
+    contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    contact.position.z = -1.
+    contact.extra_cull_margin = 2.
+    camera.add_child(contact)
+
+func setup(camera: Camera3D) -> void:
+    _scaling_mode = get_viewport().scaling_3d_mode
+    var world:=WorldEnvironment.new()
+    add_child(world)
+    world.environment=env
+    env.background_mode=Environment.BG_SKY
+    env.sky=Sky.new()
+    env.sky.radiance_size=Sky.RADIANCE_SIZE_128
+    atmosphere.shader=preload("res://assets/shaders/sky.gdshader")
+    env.sky.sky_material=atmosphere
+    env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+    env.tonemap_mode=Environment.TONE_MAPPER_ACES
+    env.tonemap_white=5.
+    if not compatibility and OS.get_environment("PUFFIN_DOZEN") == "1":
+        _setup_contact(camera)
+    env.ssao_enabled=not compatibility and not contact
+    env.ssao_radius=.70
+    env.ssao_power=1.32
+    env.ssao_light_affect=.34
+    env.ssao_detail=.55
+    env.glow_enabled=true
+    env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
+    env.adjustment_enabled=true
+    if compatibility:
+        env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
+    env.fog_enabled=true
+    env.fog_mode=Environment.FOG_MODE_DEPTH
+    env.fog_sky_affect=.04
+    env.fog_light_energy=.89
+    add_child(daylight)
+    daylight.name="Sun"
+    daylight.shadow_enabled=true
+    daylight.shadow_blur=1.22
+    daylight.shadow_bias=.042
+    daylight.shadow_normal_bias=1.18
+    daylight.light_angular_distance=.53
+    daylight.directional_shadow_blend_splits=true
+    daylight.directional_shadow_split_1=.24
+    daylight.directional_shadow_split_2=.426
+    daylight.directional_shadow_split_3=.676
+    add_child(bounce)
+    bounce.name="Edge"
+    bounce.rotation_degrees=Vector3(-31.,146.,0.)
+    bounce.light_specular=.41
+    add_child(lamps)
+    for i in 2:
+        var glow=OmniLight3D.new()
+        glow.omni_range=9.
+        glow.position=Vector3(-2.8+i*5.6,3.5,0.)
+        glow.light_specular=.52
+        lamps.add_child(glow)
+    camera.attributes=lens
+    var overlay=CanvasLayer.new()
+    overlay.layer=1
+    add_child(overlay)
+    edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    edge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    vignette.shader=preload("res://assets/shaders/lens.gdshader")
+    edge.material=vignette
+    overlay.add_child(edge)
+    configure()
+    _read_desktop_budget()
+    Config.watch(self, ["desktop.background"], _read_desktop_budget)
+    apply(0.,false)
+
+func configure() -> void:
+    var scale := Config.number("world.lighting","ultra_render_scale",1.,.5,1.)
+    var msaa: Viewport.MSAA = {
+        2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X,
+    }.get(Config.integer("world.lighting","ultra_msaa",8), Viewport.MSAA_8X)
+    var shadow_samples := Config.integer("world.lighting","ultra_shadow_samples",32)
+    var render_budget_changed := scale != _ultra_scale or msaa != _ultra_msaa or shadow_samples != _ultra_shadow_samples
+    _ultra_scale = scale
+    _ultra_msaa = msaa
+    _ultra_shadow_samples = shadow_samples
+    if quality == 3 and render_budget_changed:
+        get_viewport().msaa_3d = _ultra_msaa
+        resize_world()
+        _apply_ultra_shadow_filter()
+    env.glow_bloom=Config.number("world.lighting","glow_bloom",.018,0.,1.)
+    if compatibility:
+        env.adjustment_contrast=Config.number("world.lighting","compatibility_contrast",.92,.2,3.)
+        env.adjustment_saturation=Config.number("world.lighting","compatibility_saturation",.90,0.,3.)
+    else:
+        env.adjustment_contrast=Config.number("world.lighting","contrast",1.033,.2,3.)
+        env.adjustment_saturation=Config.number("world.lighting","saturation",1.055,0.,3.)
+    env.fog_depth_curve=Config.number("world.lighting","fog_curve",1.28,.1,4.)
+    _focus_transition=Config.number("world.lighting","focus_transition",8.,.1,40.)
+    _focus_amount=Config.number("world.lighting","focus_amount",.049,0.,.5)
+    _cinematic_focus_amount=Config.number("world.lighting","cinematic_focus_amount",.20,0.,MAX_CINEMATIC_FOCUS)
+    _last_focus_distance=-1.
+    var lamp_color:=Config.color("world.lighting","room_lamp_color",Color("ffbb76"))
+    var lamp_energy:=Config.number("world.lighting","room_lamp_energy",.88,0.,5.)
+    for lamp:OmniLight3D in lamps.get_children():
+        lamp.light_color=lamp_color
+        lamp.light_energy=lamp_energy
+    _shadow_reach()
+    _apply_look()
+
+func _shadow_reach() -> void:
+    if quality==0:
+        daylight.directional_shadow_max_distance=Config.number("world.lighting","light_shadow_distance",20.,5.,90.)
+    elif quality==1 and compact_gpu():
+        daylight.directional_shadow_max_distance=Config.number("world.lighting","balanced_compact_shadow_distance",24.,5.,90.)
+    else:
+        daylight.directional_shadow_max_distance=Config.number("world.lighting","shadow_distance",41.,5.,90.)
+
+# Change the budget only when opening or leaving the flat desktop. Repeated
+# focus and tile changes must not reallocate render targets.
+func _read_desktop_budget() -> void:
+    var limit := Config.number("desktop.background", "render_percent", 100., 50., 100.) * .01
+    if is_equal_approx(limit, _desktop_render_limit): return
+    _desktop_render_limit = limit
+    if _desktop: resize_world()
+
+
+func set_desktop(showing: bool) -> void:
+    if _desktop == showing: return
+    _desktop = showing
+    if _desktop_render_limit < 1. or (quality == 0 and compact_gpu()):
+        resize_world()
+
+
+# Scale only the world. Godot still draws the HUD, native app textures and
+# pointer on the full-resolution canvas. LOD selection uses output pixels,
+# so increase its tolerance as the internal pixel grid becomes coarser.
+func resize_world() -> void:
+    if not can_process(): return # Work Focus owns the render targets.
+    var vp := get_viewport()
+    var size := get_window().size
+    if size.x<=0 or size.y<=0: return
+    var budget := 0
+    var compact := compact_gpu()
+    if compact and quality == 0:
+        if _desktop and size.x*size.y > 1920*1080:
+            budget = DESKTOP_PIXELS if integrated_scene() else 960*540
+        else:
+            budget = LIGHT_PIXELS if integrated_scene() else 1152*648
+    elif quality == 0:
+        budget = 1920*1080
+    elif quality == 1 and compact:
+        budget = BALANCED_PIXELS if integrated_scene() else 1440*810
+    var scale := clampf(sqrt(float(budget)/(size.x*size.y)),.1,1.) if budget else 1.
+    var scaler := _scaling_mode
+    if quality == 3 and cinematic_supported and (_ultra_scale < 1. or (_desktop and _desktop_render_limit < 1.)):
+        scale = _ultra_scale
+        scaler = Viewport.SCALING_3D_MODE_FSR
+    scale = maxf(.1, scale * _render_percent * .01)
+    if _desktop: scale = minf(scale, _desktop_render_limit)
+    if vp.scaling_3d_mode != scaler: vp.scaling_3d_mode = scaler
+    if not is_equal_approx(vp.scaling_3d_scale,scale): vp.scaling_3d_scale = scale
+    var detail := 1.
+    if quality == 0: detail = (5.5 if compact else 2.)/scale
+    elif quality == 1 and compact: detail = 4./scale
+    elif quality == 3: detail = _ultra_detail
+    vp.mesh_lod_threshold = detail
+    if _circular_bokeh: _set_cinematic_bokeh_quality()
+
+
+func set_quality(value:int, cinematic_enabled := true, render_percent := 100) -> void:
+    if _render_percent != render_percent:
+        _render_percent = render_percent
+        if quality == value: resize_world()
+    var enhanced := value == 3 and cinematic_enabled and cinematic_supported
+    if quality == value and cinematic == enhanced: return
+    cinematic = enhanced
+    if quality != value: _set_quality(value)
+    _apply_look()
+
+
+func _set_quality(value:int) -> void:
+    quality=value
+    resize_world()
+    var vp=get_viewport()
+    var compact := value <= 1 and integrated_scene()
+    var lighting := "render_mode vertex_lighting;" if compact else _pixel_lighting
+    if _scenery_lighting.code != lighting: _scenery_lighting.code = lighting
+    var reduced := value == 0 or (value == 1 and compact_gpu())
+    # Screen-space AA lets Forward+ finish tone mapping before the 4K
+    # upscale. Spend the saved multisample bandwidth on a finer scene.
+    vp.msaa_3d = Viewport.MSAA_DISABLED if compact else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,_ultra_msaa][value]
+    if compact and value == 1:
+        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+    elif reduced and not compatibility:
+        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+    else:
+        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+    var ultra := value == 3
+    env.ssao_enabled=value>0 and not compatibility and not contact
+    env.ssao_radius=.52 if ultra else .70
+    if contact:
+        contact.visible=value>0
+        var shade := contact.mesh.material as ShaderMaterial
+        shade.set_shader_parameter("radius",.46 if ultra else .70)
+    env.glow_enabled=value>0
+    # The angular filter collapses to a texel at contact and searches two
+    # overlapping cascades. Spend those samples on one smooth PCF disk,
+    # with the nearest quarter of the atlas covering the first six metres.
+    var high_pcf := value==2 and OS.get_name()=="Linux" and \
+        RenderingServer.get_current_rendering_method()=="forward_plus" and \
+        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+    var filtered_sun := ultra or high_pcf
+    daylight.directional_shadow_blend_splits=not filtered_sun
+    daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
+    daylight.directional_shadow_split_1=.148 if ultra else .24
+    daylight.directional_shadow_split_2=.338 if ultra else .426
+    daylight.directional_shadow_split_3=.61 if ultra else .676
+    daylight.shadow_normal_bias=.94 if ultra else 1.18
+    edge.visible = not reduced
+    if reduced:
+        # One short, 16-bit shadow map instead of drawing every caster in
+        # multiple cascades and filtering a 4096px atlas at desktop size.
+        RenderingServer.directional_shadow_atlas_set_size(2048,true)
+        var filtering := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if value==0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
+        if compact: filtering = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+        RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
+        daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+    else:
+        RenderingServer.directional_shadow_atlas_set_size(4096,false)
+        if not ultra:
+            RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+        daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    _shadow_reach()
+    if ultra:
+        _apply_ultra_shadow_filter()
+    else:
+        _shadow_blur=2.35 if high_pcf else (1.22 if compact or value>=2 else 1.)
+
+
+func _apply_ultra_shadow_filter() -> void:
+    var dense := _ultra_shadow_samples != 16 and not compact_gpu() and not compatibility and not contact
+    var filter := RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if dense else RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+    RenderingServer.directional_soft_shadow_filter_set_quality(filter)
+    # Godot multiplies the disk radius by four at 32 taps and three at 16 taps.
+    _shadow_blur = .72 if dense else .96
+
+
+func _apply_look() -> void:
+    var skylight := quality == 3 and not compatibility
+    env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY if skylight else Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_sky_contribution=.34 if cinematic else (.18 if skylight else 1.)
+    atmosphere.set_shader_parameter("cinematic",cinematic)
+    var intensity := Config.number("world.lighting","glow_intensity",.46,0.,2.)
+    env.glow_intensity=minf(2.,intensity*(1.32 if cinematic else 1.))
+    env.ssao_intensity=2.24 if cinematic else 2.
+    if contact:
+        var shade := contact.mesh.material as ShaderMaterial
+        shade.set_shader_parameter("strength",1.45 if cinematic else (1.22 if quality == 3 else 1.))
+    # Widen the existing shadow filter and reinforce contact shading using its existing samples.
+    daylight.shadow_blur=_shadow_blur*(1.42 if cinematic else 1.)
+
+
+func _set_circular_bokeh(enabled:bool) -> void:
+    if _circular_bokeh == enabled: return
+    _circular_bokeh = enabled
+    const CAMERA := "rendering/camera/depth_of_field/depth_of_field_"
+    if enabled:
+        # Godot gathers circular bokeh in a single half-resolution pass.
+        RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
+        _set_cinematic_bokeh_quality()
+    else:
+        RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(ProjectSettings.get_setting(CAMERA+"bokeh_shape"))
+        RenderingServer.camera_attributes_set_dof_blur_quality(ProjectSettings.get_setting(CAMERA+"bokeh_quality"),
+            ProjectSettings.get_setting(CAMERA+"use_jitter"))
+
+
+func _set_cinematic_bokeh_quality() -> void:
+    var size := get_window().size
+    # Use a sparser disk at large desktop sizes to bound the number of samples.
+    var filter := RenderingServer.DOF_BLUR_QUALITY_MEDIUM
+    if size.x*size.y>CINEMATIC_MEDIUM_PIXELS: filter=RenderingServer.DOF_BLUR_QUALITY_LOW
+    RenderingServer.camera_attributes_set_dof_blur_quality(filter,false)
+
+
+func _exit_tree() -> void:
+    _set_circular_bokeh(false)
+
+func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
+    # Tighten screen-space LOD error only on close inspection. The normal
+    # walking camera and the island overview keep their geometry budget.
+    if quality==3 and can_process():
+        var detail := lerpf(.70,1.,smoothstep(5.,10.,distance))
+        if not is_equal_approx(detail,_ultra_detail):
+            _ultra_detail=detail
+            get_viewport().mesh_lod_threshold=detail
+    if compatibility: return
+    var enabled := blur and quality>=2 and not room
+    # The camera already tracks the player or inspection target. Keep that
+    # plane clear and ease out the shallow focus toward the island overview.
+    var emphasis := 0.
+    if enabled and cinematic and allow_cinematic and _cinematic_focus_amount>0.:
+        emphasis=1.-smoothstep(12.,24.,distance)
+    var closeup := emphasis>0.
+    _set_circular_bokeh(closeup)
+    if lens.dof_blur_far_enabled!=enabled: lens.dof_blur_far_enabled=enabled
+    if lens.dof_blur_near_enabled!=closeup: lens.dof_blur_near_enabled=closeup
+    if not enabled: return
+    if is_equal_approx(_last_focus_distance,distance) and is_equal_approx(_last_focus_emphasis,emphasis): return
+    _last_focus_distance=distance
+    _last_focus_emphasis=emphasis
+    var sharp_band := 1.25+.10*distance
+    lens.dof_blur_far_distance=distance+lerpf(6.8,sharp_band,emphasis)
+    lens.dof_blur_far_transition=lerpf(_focus_transition,5.8,emphasis)
+    var amount := _focus_amount
+    if closeup:
+        amount=lerpf(minf(amount,MAX_CINEMATIC_FOCUS),_cinematic_focus_amount,emphasis)
+        lens.dof_blur_near_distance=maxf(.12,distance-lerpf(5.,sharp_band,emphasis))
+        lens.dof_blur_near_transition=minf(4.,.85*lens.dof_blur_near_distance)
+    lens.dof_blur_amount=amount
+
+func apply(value:float,inside:bool):
+    evening=value
+    room=inside
+    lamps.visible=room
+    atmosphere.set_shader_parameter("evening",value)
+    atmosphere.set_shader_parameter("interior",inside)
+    env.sky.sky_material=atmosphere
+    var sweet=sin(value*PI)
+    var ambient_day:=Config.color("world.lighting","ambient_day_color",Color("c9e3ff"))
+    var ambient_night:=Config.color("world.lighting","ambient_night_color",Color("8089d6"))
+    env.ambient_light_color=ambient_day.lerp(ambient_night,value)
+    var ambient_energy:=Config.number("world.lighting","ambient_day_energy",.58,0.,5.)
+    env.ambient_light_energy=ambient_energy if room else lerpf(ambient_energy,Config.number("world.lighting","ambient_night_energy",.39,0.,5.),value)
+    env.fog_depth_begin=Config.number("world.lighting","fog_start",16.,0.,100.)
+    env.fog_depth_end=Config.number("world.lighting","fog_end",104.,env.fog_depth_begin+1.,170.)
+    env.fog_density=Config.number("world.lighting","fog_density",.87,0.,1.)
+    var fog_day:=Config.color("world.lighting","fog_day_color",Color("d2f5ff"))
+    var fog_sunset:=Config.color("world.lighting","fog_sunset_color",Color("f9c595"))
+    var fog_night:=Config.color("world.lighting","fog_night_color",Color("556eac"))
+    env.fog_light_color=fog_day.lerp(fog_sunset,sweet*.64).lerp(fog_night,value*value)
+    var exposure:=Config.number("world.lighting","exposure",.82,.05,3.)
+    env.tonemap_exposure=exposure+value*Config.number("world.lighting","night_exposure_boost",.125,0.,2.)
+    var sun_day:=Config.color("world.lighting","sun_day_color",Color("fff0ce"))
+    var sun_sunset:=Config.color("world.lighting","sun_sunset_color",Color("ffbb6e"))
+    var sun_night:=Config.color("world.lighting","sun_night_color",Color("b4caff"))
+    daylight.light_color=sun_day.lerp(sun_sunset,sweet*.84).lerp(sun_night,value*value)
+    var sun_energy:=Config.number("world.lighting","room_sun_energy",1.07,0.,5.) if room else Config.number("world.lighting","sun_energy",1.3,0.,5.)
+    daylight.light_energy=sun_energy*(1.-value*Config.number("world.lighting","sun_night_dimming",.832,0.,1.))
+    if compatibility:
+        env.ambient_light_energy *= 1.30
+        env.tonemap_exposure *= 1.12
+        daylight.light_energy *= .80
+    daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*16.,-36.-value*26.,0.)
+    atmosphere.set_shader_parameter("key_direction",daylight.basis.z)
+    atmosphere.set_shader_parameter("key_color",daylight.light_color)
+    bounce.light_energy=.116 if room else .142-value*.052
+    bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
+    var vignette_amount:=Config.number("world.lighting","room_vignette",.113,0.,.5) if room else Config.number("world.lighting","outdoor_vignette",.085,0.,.5)
+    vignette.set_shader_parameter("amount",vignette_amount)

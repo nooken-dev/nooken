@@ -50,4 +50,4 @@ The limits are 8 MiB per file, 256 KiB per cell, 50,000 rows, 512 columns and 25
 
 ## Validation
 
-Run `cargo test --manifest-path bridge/Cargo.toml table::` for the parser, format and save tests. In an imported project with its native bridge installed, run `godot --path island --resolution 1000x654 --script res://qa/table_test.gd` for the graphical interaction suite. Append `-- --stress-table` to exercise 250,000 cells. The suite uses a scratch profile and an in-memory clipboard.
+Run `cargo test --manifest-path platform/bridge/Cargo.toml table::` for the parser, format and save tests. In an imported project with its native bridge installed, run `godot --path game --resolution 1000x654 --script res://qa/table_test.gd` for the graphical interaction suite. Append `-- --stress-table` to exercise 250,000 cells. The suite uses a scratch profile and an in-memory clipboard.

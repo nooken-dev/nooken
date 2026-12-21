@@ -1,0 +1,373 @@
+extends SceneTree
+## Exercise live meshes and articulation, independent of the island, files or network.
+## godot --headless --path island --script res://qa/people_test.gd
+
+const Actor := preload("res://world/people/actor.gd")
+const Visor := preload("res://plugins/bundled/visor/visor.gd")
+const DT := 1. / 60.
+const RAMP := Vector2(.16, -.224)
+const FACE := Vector3(.0, .342, -.01)
+const RADII := {
+	"player": Vector3(.368, .333, .351),
+	"otter": Vector3(.385, .347, .381),
+	"fox": Vector3(.407, .346, .36),
+	"red_panda": Vector3(.42, .337, .36),
+	"rabbit": Vector3(.389, .335, .36),
+	"puffin": Vector3(.421, .375, .367),
+	"owl": Vector3(.426, .354, .344),
+	"axolotl": Vector3(.447, .306, .351)
+}
+var actor := Actor.new()
+var vertices: Dictionary[StringName, PackedVector3Array] = {}
+var grade := Vector2.ZERO
+var failed := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, condition: String) -> void:
+	checks += 1
+	if not ok:
+		failed += 1
+		printerr("FAIL ", actor.kind, " ", condition)
+
+
+func run() -> void:
+	root.add_child(actor)
+	for kind in RADII:
+		actor.setup(kind)
+		actor._rng.seed = 123
+		actor._blink = 1.2
+		actor._age = .0
+		for id in ["FootL", "FootR", "HandL", "HandR", "Phone"]:
+			var mesh: MeshInstance3D = actor._part[id]
+			vertices[id] = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		actor.floor_height = altitude
+		grade = Vector2.ZERO
+		settle("")
+		actor.pose(.47, "", DT)
+		check(not actor.footfall, "no heel strike on takeoff")
+		for speed in [.86, 2.94, 5.45]:
+			gait(speed, 60, Vector2.ZERO, false)
+			gait(speed, 60, RAMP, true)
+		if kind == "player":
+			gait(5.45, 30, Vector2.ZERO, false)
+			gait(2.94, 144, -RAMP, false)
+		actor.floor_height = Callable()
+		actor.transform = Transform3D.IDENTITY
+		settle("")
+		portraits()
+		transitions()
+		interactions()
+		if kind == "player":
+			keyboard()
+		elif kind != "puffin":
+			field_notes()
+		high_rate()
+		if kind == "player":
+			courier()
+			visor()
+		else:
+			check(not actor.get_accessory(&"puffin.visor"), "visitors do not inherit player equipment")
+	print("People • ", checks, " checks, ", failed, " failures")
+	quit(1 if failed else 0)
+
+
+func courier() -> void:
+	var skin := actor._courier
+	var rig := skin.skeleton
+	var face := skin.face
+	var suit := skin.suit
+	var features := ["BlinkL", "BlinkR", "LiftL", "LiftR", "AimXPos", "AimXNeg",
+		"AimZPos", "AimZNeg", "Laugh", "Ooh", "Focus", "Worry"]
+	for i in features.size():
+		check(face.find_blend_shape_by_name(features[i]) == i, "facial control " + features[i])
+	check(suit.find_blend_shape_by_name("GripL") == 0 and suit.find_blend_shape_by_name("GripR") == 1,
+		"independent palm grips")
+	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
+		"draw the continuous skin without the contact hulls")
+	settle("")
+	for frame in 100:
+		actor.position.z += 5.46 * DT
+		actor.pose(5.46, "", DT)
+	check(suit.get_blend_shape_value(0) > .95 and suit.get_blend_shape_value(1) > .95,
+		"compress both palms while running")
+	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.RUN.rotation_track_interpolate(0, skin._run_at)) < .005,
+		"running arms follow the Blender action at the current footfall phase")
+	for key in ["HandL", "HandR", "CalfL", "CalfR", "Head", "FootL", "FootR"]:
+		var joint := rig.get_bone_global_pose(rig.find_bone(key))
+		check(rig.to_global(joint.origin).distance_to(actor._part[key].global_position) < .0001,
+			"skin follows the fitted joint " + key)
+	settle("wave")
+	check(suit.get_blend_shape_value(1) < .05 and face.get_blend_shape_value(Actor.Courier.LAUGH) > .4,
+		"open palm and smile during a greeting")
+	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.WAVE.rotation_track_interpolate(3, skin._wave_at)) < .005,
+		"greeting uses the mirrored arm track")
+	settle("phone")
+	check(suit.get_blend_shape_value(1) > .4 and suit.get_blend_shape_value(0) < .15,
+		"only the holding palm tightens around the phone")
+	actor.position = Vector3.ZERO
+	settle("")
+
+
+func visor() -> void:
+	var gear := Visor.new()
+	var head: Node3D = actor._part.Head
+	check(not actor.get_accessory(&"puffin.visor"), "headset starts off")
+	check(actor.attach_accessory(&"puffin.visor", &"Head", gear, true) and gear.mesh and gear.get_parent() == head,
+		"visor attached to the animated head")
+	for style in Actor.STYLE_NAMES.size():
+		actor.set_style(style)
+		for hat in Actor.HAT_NAMES.size():
+			actor.set_features(0, 0, hat)
+			gear.show()
+			var follows_head := true
+			for frame in 60:
+				actor.pose(3.6 if frame < 30 else 0., "" if frame < 30 else "phone", DT)
+				follows_head = follows_head and gear.is_visible_in_tree() and gear.global_transform.is_equal_approx(head.global_transform)
+			check(follows_head, "headset follows walking and phone poses")
+			gear.hide()
+			check(not gear.visible and actor.hat == hat and actor.style == style, "headset preserves headwear and clothing")
+	actor.detach_accessory(&"puffin.visor")
+	check(not actor.get_accessory(&"puffin.visor"), "unregistered headset leaves the head socket")
+
+
+func altitude(point: Vector2) -> float:
+	return point.dot(grade)
+
+
+func gait(speed: float, fps: int, slope: Vector2, turn: bool) -> void:
+	var dt := 1. / fps
+	actor.position = Vector3.ZERO
+	actor.rotation.y = .29
+	grade = slope
+	var normal := Vector3(-slope.x, 1., -slope.y)
+	var anchors := [Vector2.INF, Vector2.INF]
+	var steps := 0
+	var drift := .0
+	var lowest := 1.
+	var highest := .0
+	var clearance := .0
+	var angle := .0
+	var previous := Quaternion.IDENTITY
+	for frame in fps * 3:
+		if turn:
+			actor.rotation.y += 1.95 * dt
+		actor.position += actor.basis.z * speed * dt
+		actor.position.y = altitude(Vector2(actor.position.x, actor.position.z))
+		actor.pose(speed, "", dt)
+		if frame < fps:
+			continue
+		steps += int(actor.footfall)
+		var both := 1.
+		for i in 2:
+			var foot := actor._gait.feet[i]
+			var shoe := foot.shoe
+			var bottom := 1.
+			for v in shoe.global_transform * vertices[shoe.name]:
+				bottom = minf(bottom, normal.dot(v))
+			both = minf(both, bottom)
+			if foot.planted:
+				clearance = maxf(clearance, absf(bottom))
+			if foot.planted and is_zero_approx(foot.pitch):
+				var mark := Vector2(shoe.global_position.x, shoe.global_position.z)
+				if anchors[i].is_finite():
+					drift = maxf(drift, anchors[i].distance_to(mark))
+				anchors[i] = mark
+			else:
+				anchors[i] = Vector2.INF
+			if i == 0:
+				var next := foot.thigh.quaternion
+				if frame > fps:
+					angle = maxf(angle, previous.angle_to(next))
+				previous = next
+		lowest = minf(lowest, both)
+		highest = maxf(highest, both)
+	var label := "%.2f m/s %d Hz slope %s " % [speed, fps, slope]
+	check(lowest >= -.0001, label + "sole below terrain %f" % lowest)
+	check(highest <= (.09 if speed > 3. else .05), label + "air time %f" % highest)
+	check(clearance < .0001, label + "heel or toe contact %f" % clearance)
+	check(drift < (.006 if turn else .00025), label + "flat-foot drift %f" % drift)
+	check(angle < .75, label + "knee flips %f" % angle)
+	check(steps >= 4 and steps <= 12, label + "footstep cadence %d" % steps)
+
+
+func settle(action: String, seated := false) -> void:
+	for frame in 48:
+		actor.pose(.0, action, DT, seated)
+
+
+func face_gap(part: StringName) -> float:
+	var local := actor._part[&"Head"].global_transform.affine_inverse()
+	var relative := local * actor._part[part].global_transform
+	var result := 9.
+	var radius: Vector3 = RADII[actor.kind]
+	for v in relative * vertices[part]:
+		result = minf(result, ((v - FACE) / radius).length())
+	return result
+
+
+func portraits() -> void:
+	var head := actor._part[&"Head"]
+	actor.set_interest(Vector3(1.35, 1.28, 1.6))
+	settle("")
+	check(head.global_basis.z.normalized().x > .34, "turn to face a visitor")
+	actor.set_interest()
+	settle("")
+	check(absf(head.global_basis.z.normalized().x) < .21, "return gaze to horizon")
+	for pose in Actor.PHOTO_POSES:
+		var near := 9.
+		actor._age = .0
+		actor.set_interest(Vector3(.65, .34, .91))
+		settle(pose)
+		for frame in 110:
+			if frame == 51:
+				actor.set_interest(Vector3(.0, 3., 4.))
+			actor.pose(.0, pose, DT)
+			near = minf(near, minf(face_gap(&"HandL"), face_gap(&"HandR")))
+		check(near > .999, "%s hand intersects face %f" % [pose, near])
+		match pose:
+			"wave": check(actor._palms[1].y > .73 and actor._palms[0].y < .58, "one hand raised")
+			"joy": check(actor._palms[0].y > .76 and actor._palms[1].y > .76, "both arms raised")
+			"thinking": check(actor._palms[1].y > .79 and actor._palms[0].y > .54, "chin and chest")
+			"sleepy":
+				var closed: bool = head.get_blend_shape_value(Actor.Courier.BLINK_R) > .95 if actor.kind == "player" else actor._part[&"LashR"].visible
+				check(closed and actor._palms[0].distance_to(actor._palms[1]) < .19, "eyes closed and palms together")
+	actor.set_interest()
+	settle("")
+
+
+func transitions() -> void:
+	# Switching expression mid-greeting should start from rest without
+	# throwing a hand across the character's face or dropping a handset.
+	settle("wave")
+	var peak := .0
+	var gap := 9.
+	for next in ["thinking", "joy", "phone", "wave", "sleepy", ""]:
+		for frame in 41:
+			var prior := actor._palms[1]
+			actor.pose(.0, next, DT)
+			peak = maxf(peak, prior.distance_to(actor._palms[1]))
+			gap = minf(gap, face_gap(&"HandR"))
+			if actor.phone_socket.visible:
+				gap = minf(gap, face_gap(&"Phone"))
+	check(peak < .163, "transition impulse %f" % peak)
+	check(gap > .997, "face clearance in transition %f" % gap)
+
+
+func interactions() -> void:
+	for beat in ["pickup", "place", "tap", "stow"]:
+		actor.gesture(beat, Vector3(.13, .29, .73))
+		var reach := .0
+		var retreat := .0
+		for frame in 84:
+			actor.pose(.0, "", DT)
+			reach = maxf(reach, actor._palms[1].z)
+			retreat = minf(retreat, actor._palms[1].z)
+		check(retreat < -.063 if beat == "stow" else reach > .26, "%s reach %.3f to %.3f" % [beat, retreat, reach])
+		check(actor._gesture.is_empty() and absf(actor._palms[1].z) < .08, beat + " releases arm")
+	actor.show_phone_model(false)
+	settle("phone")
+	check(actor.phone_socket.visible and not actor._part[&"Phone"].visible, "external handset mount")
+	check(face_gap(&"Phone") > 1.12, "handset clear of chin")
+	actor.show_phone_model(true)
+	for size in [Vector3(.09, .023, .045), Vector3(.22, .18, .11), Vector3(.49, .49, .49)]:
+		actor.held_size = size
+		actor.gesture("pickup")
+		actor.pose(.0, "carry", DT)
+		check(actor.hand_socket.visible and not actor.phone_socket.visible, "carry replaces phone")
+		settle("carry")
+		actor.gesture("wave")
+		var gap := .0
+		for frame in 53:
+			actor.pose(2.94, "carry", DT)
+			var box := actor.hand_socket.global_transform.affine_inverse()
+			for point in actor._palms:
+				var palm := box * actor._model.global_transform * point
+				var half := actor.held_size * .5
+				gap = maxf(gap, palm.distance_to(palm.clamp(-half, half)))
+		check(gap <= .079, "grip on %s while walking %f" % [size, gap])
+	settle("")
+	settle("")
+
+
+func keyboard() -> void:
+	var ankle: Vector3 = actor._part[&"FootL"].global_position
+	actor.pose(.0, "sit", DT, true)
+	check(actor._part[&"FootL"].global_position.distance_to(ankle) < .04, "enter the seated pose without snapping the ankle")
+	settle("sit", true)
+	check(actor._part[&"FootL"].global_position.z > .16, "ankle ahead of seat after settling")
+	settle("phone", true)
+	check(actor.phone_socket.visible and actor._part[&"FootR"].global_position.z > .16, "seated phone")
+	var target := Vector3(.0, .751, .48)
+	actor.set_interest(target)
+	settle("work", true)
+	for part in [&"HandL", &"HandR"]:
+		var closest := 1.
+		var lifted := .0
+		for frame in 124:
+			actor.pose(.0, "work", DT, true)
+			var key := 1.
+			for p in actor._part[part].global_transform * vertices[part]:
+				if p.z > .331:
+					key = minf(key, p.y)
+			closest = minf(closest, key)
+			lifted = maxf(lifted, key)
+		check(closest > .771 and closest < .787, "%s key contact %.3f" % [part, closest])
+		check(lifted > .797 and lifted < .823, "%s key release %.3f" % [part, lifted])
+	actor.set_interest()
+	settle("")
+	check(actor._part[&"FootL"].global_position.z < .03, "stand again")
+
+
+func field_notes() -> void:
+	var book := actor._part[&"Notebook"]
+	var pen := actor._part[&"Pencil"]
+	var rest := pen.transform
+	check(not book.visible and pen.visible, "pencil tucked away")
+	actor.set_interest(Vector3(.36, .33, 1.2))
+	settle("work")
+	check(book.visible and pen.visible, "open notebook")
+	var minimum := Vector3.INF
+	var maximum := -Vector3.INF
+	var error := .0
+	for frame in 425:
+		actor.pose(.86, "work", DT)
+		var tip := book.global_transform.affine_inverse() * pen.global_position
+		minimum = minimum.min(tip)
+		maximum = maximum.max(tip)
+		var grip := pen.global_transform * (Actor._BARREL * .472)
+		var paw := actor._model.global_transform * actor._palms[1]
+		error = maxf(error, paw.distance_to(grip))
+	check(maximum.x - minimum.x > .092 and maximum.y - minimum.y > .087, "write several lines")
+	check(absf(maximum.z + .024) < .001 and minimum.z < -.058, "lift nib between rows")
+	check(error < .003, "keep pencil in paw %f" % error)
+	actor.set_interest()
+	settle("")
+	check(not book.visible and pen.visible and pen.transform.is_equal_approx(rest), "return pencil to ear")
+
+
+func high_rate() -> void:
+	# Simulate an uncapped display. Reusing scale from the last animation
+	# frame originally accumulated enough drift to invalidate arm rotations.
+	var actions := ["phone", "work", "carry", "wave", "joy", "thinking", "sleepy", "sit", ""]
+	actor._age = 1.
+	var worst := .0
+	for action in actions:
+		for frame in 1300:
+			if frame % 240 == 25:
+				actor.gesture("tap")
+			actor.pose(2.94 if frame > 800 else .0, action, .001)
+			for key in [&"ArmL", &"ArmR"]:
+				var joint := actor._part[key].basis
+				if not joint.is_finite():
+					check(false, "non-finite joint in " + action)
+					return
+				worst = maxf(worst, absf(joint.determinant() - 1.))
+				if worst > .000002:
+					check(false, "arm drift %.9f in %s" % [worst, action])
+					return
+	check(true, "unit rotation at 1000 Hz")

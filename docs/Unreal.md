@@ -1,40 +1,40 @@
 # Puffin Bay in Unreal Engine 5.9
 
-Use [UnrealWayland.cmd](../UnrealWayland.cmd) to run the Linux game and its desktop together inside PuffinBay WSL2. After setup, launch it without arguments and press **F8** to open apps. The [Windows renderer](../Unreal.cmd) and [original Godot game](../Play.cmd) remain available.
+Use [scripts/launch/windows/UnrealWayland.cmd](../scripts/launch/windows/UnrealWayland.cmd) to run the Linux game and its desktop together inside PuffinBay WSL2. After setup, launch it without arguments and press **F8** to open apps. The [Windows renderer](../scripts/launch/windows/Unreal.cmd) and [original Godot game](../scripts/launch/windows/Play.cmd) remain available.
 
 ## Run with Wayland
 
-The Unreal clients use the same [wlroots compositor](../linux/compositor/README.md), [app registry](../linux/bridge/src/desktop/registry.rs) and [session profiles](../linux/bridge/src/session.rs) as the Linux Godot game. Each launched app gets a private display. The game receives the app's submitted buffers, dispatches input to its Wayland seat and handles new top-level windows. Save documents before quitting. Exiting the game disconnects the session.
+The Unreal clients use the same [wlroots compositor](../platform/linux/compositor/README.md), [app registry](../platform/linux/bridge/src/desktop/registry.rs) and [session profiles](../platform/linux/bridge/src/session.rs) as the Linux Godot game. Each launched app gets a private display. The game receives the app's submitted buffers, dispatches input to its Wayland seat and handles new top-level windows. Save documents before quitting. Exiting the game disconnects the session.
 
-Prepare the PuffinBay distribution using the [Linux prerequisites](Linux.md#build-on-linux), including the installed apps, a populated Cargo cache, wlroots 0.20.3, rsync and the Linux Godot executable for asset import. The configured account is `puffin`. On WSLg, install the dependencies listed in [build-dzn.sh](../linux/build-dzn.sh) and `wayland-utils` for display refresh detection.
+Prepare the PuffinBay distribution using the [Linux prerequisites](Linux.md#build-on-linux), including the installed apps, a populated Cargo cache, wlroots 0.20.3, rsync and the Linux Godot executable for asset import. The configured account is `puffin`. On WSLg, install the dependencies listed in [build-dzn.sh](../platform/linux/build-dzn.sh) and `wayland-utils` for display refresh detection.
 
 Extract Epic's `Linux_Unreal_Engine_5.9.0.zip` into `~/.local/opt/UnrealEngine-5.9.0` in WSL, or set `UE_5_9_ROOT` in the Linux shell. Fab and Bridge are optional. The directory must contain `Engine/Binaries/Linux/UnrealEditor`. The following commands import assets with Linux Godot, build the Rust shared library, compile the Unreal module inside WSL and run the game. The Linux renderer receives buffers directly from wlroots in the same process.
 
 ```powershell
-.\UnrealWayland.cmd --setup
-.\UnrealWayland.cmd --package
-.\UnrealWayland.cmd --verify
-.\UnrealWayland.cmd --test-wayland
-.\UnrealWayland.cmd
+.\scripts/launch/windows/UnrealWayland.cmd --setup
+.\scripts/launch/windows/UnrealWayland.cmd --package
+.\scripts/launch/windows/UnrealWayland.cmd --verify
+.\scripts/launch/windows/UnrealWayland.cmd --test-wayland
+.\scripts/launch/windows/UnrealWayland.cmd
 ```
 
-The [setup tool](../unreal/Tools/SetupWayland.mjs) streams tracked sources and assets into `~/.cache/puffin/unreal/source` on ext4. Imports, compilation, packaging and gameplay run on the Linux filesystem. Keep edits in the checkout. Running `--setup` again replaces this snapshot while preserving build directories and saves. Follow it with `--package` for a Linux Development build or `--build` for the editor module alone. The launcher uses the latest local package when it is newer than the editor module. Use `--editor` to run the editor game. Linux saves live under `$XDG_DATA_HOME/puffin-bay/island-unreal` or `~/.local/share/puffin-bay/island-unreal` by default.
+The [setup tool](../experiments/unreal/Tools/SetupWayland.mjs) streams tracked sources and assets into `~/.cache/puffin/unreal/source` on ext4. Imports, compilation, packaging and gameplay run on the Linux filesystem. Keep edits in the checkout. Running `--setup` again replaces this snapshot while preserving build directories and saves. Follow it with `--package` for a Linux Development build or `--build` for the editor module alone. The launcher uses the latest local package when it is newer than the editor module. Use `--editor` to run the editor game. Linux saves live under `$XDG_DATA_HOME/puffin-bay/island-unreal` or `~/.local/share/puffin-bay/island-unreal` by default.
 
-On WSLg the [Linux launcher](../unreal/RunLinux.sh) selects Vulkan SM5 and builds a [private Mesa Dozen driver](../unreal/Tools/BuildDozen.sh) under `~/.cache/puffin/unreal/driver`. System Mesa and Godot keep their own drivers. The [Unreal patch](../linux/dzn-wsl-unreal.patch) exposes host query reset to Vulkan 1.1 clients and fixes alignment for device-address buffers. Dozen is experimental. The launcher disables speculative pipeline creation, GPU crash markers and dynamic global uniform buffers on this path. Dozen supports 1× and 4× MSAA here. Light and Balanced use 1×, High and Ultra use 4×. The compositor follows the current display mode reported by `wayland-info`, up to 240 Hz, with a 60 Hz fallback. Set `PUFFIN_APP_HZ` in Linux to override it.
+On WSLg the [Linux launcher](../experiments/unreal/RunLinux.sh) selects Vulkan SM5 and builds a [private Mesa Dozen driver](../experiments/unreal/Tools/BuildDozen.sh) under `~/.cache/puffin/unreal/driver`. System Mesa and Godot keep their own drivers. The [Unreal patch](../platform/linux/dzn-wsl-unreal.patch) exposes host query reset to Vulkan 1.1 clients and fixes alignment for device-address buffers. Dozen is experimental. The launcher disables speculative pipeline creation, GPU crash markers and dynamic global uniform buffers on this path. Dozen supports 1× and 4× MSAA here. Light and Balanced use 1×, High and Ultra use 4×. The compositor follows the current display mode reported by `wayland-info`, up to 240 Hz, with a 60 Hz fallback. Set `PUFFIN_APP_HZ` in Linux to override it.
 
 On Wayland displays above 60 Hz, normal play and `--editor` use the detected refresh rate as the FPS limit, up to 240 Hz. The launcher disables Unreal 5.9's extra 60 Hz Vulkan CPU wait and preserves your VSync setting. The measurement modes keep their own timing settings.
 
 Drag the green **Puffin Bay** title bar to move the WSLg game window. Its controls minimize, maximize, restore and close the game. **F11** hides the bar in fullscreen and brings it back in windowed mode. The game reads the pointer position from the Linux viewport so clicks work even when WSL exposes no physical mouse device.
 
-Run `.\UnrealWayland.cmd --test-window` from Windows to check the full input path through WSLg. This test opens an isolated game profile and moves the Windows pointer. Leave the game in front and the mouse still until it finishes. It clicks the app grid, checks the rendered launcher, drags the game window and exercises all title bar controls before closing its test window.
+Run `.\scripts/launch/windows/UnrealWayland.cmd --test-window` from Windows to check the full input path through WSLg. This test opens an isolated game profile and moves the Windows pointer. Leave the game in front and the mouse still until it finishes. It clicks the app grid, checks the rendered launcher, drags the game window and exercises all title bar controls before closing its test window.
 
 Keep the game in focus for `--test-wayland`. The test launches Mousepad and Galculator, types and clicks, resizes the windows, exercises title bars and the dock, moves a live window into the headset and resumes the unsaved editor. It uses temporary client profiles and checks the captured images for blank frames. Logs and PNGs go to the per-run directory printed by the launcher.
 
-To test the Linux library alone after setup, run `python3 ~/.cache/puffin/unreal/source/linux/bridge/test_unreal.py` in the distribution. It checks two private app sockets, input, full and partial frames, resize, suspension, resume and teardown with temporary user data.
+To test the Linux library alone after setup, run `python3 ~/.cache/puffin/unreal/source/tests/linux/test_unreal.py` in the distribution. It checks two private app sockets, input, full and partial frames, resize, suspension, resume and teardown with temporary user data.
 
 ### Windows renderer with Linux apps
 
-Run `.\Unreal.cmd -SetupWayland` followed by `.\Unreal.cmd` from Windows. This renderer prefers the most recent verified Windows Development package, loads its own cooked assets and exchanges changed BGRA rectangles with the WSL backend over a private stdin/stdout connection. It receives full buffers on resize or rebind. There is no TCP listener or Windows window capture for Linux apps. Use `-WindowsApps` to select Windows capture explicitly. The renderers use separate island profiles.
+Run `.\scripts/launch/windows/Unreal.cmd -SetupWayland` followed by `.\scripts/launch/windows/Unreal.cmd` from Windows. This renderer prefers the most recent verified Windows Development package, loads its own cooked assets and exchanges changed BGRA rectangles with the WSL backend over a private stdin/stdout connection. It receives full buffers on resize or rebind. There is no TCP listener or Windows window capture for Linux apps. Use `-WindowsApps` to select Windows capture explicitly. The renderers use separate island profiles.
 
 ## Choose your Windows island before first play
 
@@ -43,38 +43,38 @@ The Windows renderer saves its island in `%APPDATA%\GameOS\Puffin Bay Unreal`. V
 To start from your existing Windows island, close both games and run the following **before starting the Unreal version for the first time**.
 
 ```powershell
-.\Unreal.cmd -CopyIsland
+.\scripts/launch/windows/Unreal.cmd -CopyIsland
 ```
 
-The [copy tool](../unreal/Tools/CopyIsland.ps1) reads the closed Godot profile under `%APPDATA%\GameOS\Puffin Bay`. It copies the island index, previous revision, managed objects and versions, patterns, journal, and selected gameplay and audio settings, including the watch band, headset, tutorial hints and radio positions. It refuses an existing destination, a locked source or links inside copied folders. The original and the copy then evolve independently. The copy includes private managed files. Browser data, accounts, device connections, project folders, conversations, and files outside the managed store stay behind. Reconnect work corners as needed. The original backup and restore commands target the Godot profile.
+The [copy tool](../experiments/unreal/Tools/CopyIsland.ps1) reads the closed Godot profile under `%APPDATA%\GameOS\Puffin Bay`. It copies the island index, previous revision, managed objects and versions, patterns, journal, and selected gameplay and audio settings, including the watch band, headset, tutorial hints and radio positions. It refuses an existing destination, a locked source or links inside copied folders. The original and the copy then evolve independently. The copy includes private managed files. Browser data, accounts, device connections, project folders, conversations, and files outside the managed store stay behind. Reconnect work corners as needed. The original backup and restore commands target the Godot profile.
 
 ## Build from a checkout
 
 Use Windows x64 with the [Windows development prerequisites](../README.md), Visual Studio 2022 C++ tools, Windows SDK and Unreal Engine 5.9. Set `UE_5_9_ROOT` when Unreal is outside its usual Epic Games or registered installation directories. Run from the repository root.
 
 ```powershell
-.\Setup.cmd
-.\Unreal.cmd -Build -Package -Verify -MediaTest
+.\scripts/launch/windows/Setup.cmd
+.\scripts/launch/windows/Unreal.cmd -Build -Package -Verify -MediaTest
 ```
 
-Setup prepares the Godot tools, game assets, Workbench and local video runtime. The Unreal build compiles the shared [Rust services](../bridge/src/unreal.rs) without the Godot feature, [exports the original art](../unreal/Tools/Bake.gd) using headless Godot, compiles Unreal C++, generates materials, cooks content, and verifies the packaged game. The package runs independently of Godot and the Unreal editor. WebView2 and the libmpv runtime from Setup are needed for the corresponding apps.
+Setup prepares the Godot tools, game assets and local video runtime. The Unreal build bundles [Workbench](../experiments/workbench/README.md), compiles the shared [Rust services](../platform/bridge/src/unreal.rs) without the Godot feature, [exports the original art](../experiments/unreal/Tools/Bake.gd) using headless Godot, compiles Unreal C++, generates materials, cooks content, and verifies the packaged game. The package runs independently of Godot and the Unreal editor. WebView2 and the libmpv runtime from Setup are needed for the corresponding apps.
 
-The interface uses the [Godot app illustrations](../island/badges) and the [line icons](../island/ui/ink.gd). The exporter packs them and the record covers into a shared texture. The two [Nunito faces](../unreal/Content/Interface) are static weights 700 and 900 from the [original variable font](../island/art/fonts/Nunito.ttf), distributed with its [license](../unreal/Content/Interface/Nunito-OFL.txt).
+The interface uses the [Godot app illustrations](../game/assets/badges) and the [line icons](../game/ui/ink.gd). The exporter packs them and the record covers into a shared texture. The two [Nunito faces](../experiments/unreal/Content/Interface) are static weights 700 and 900 from the [original variable font](../game/assets/art/fonts/Nunito.ttf), distributed with its [license](../experiments/unreal/Content/Interface/Nunito-OFL.txt).
 
-The launcher prints the location of `Package\Windows\PuffinBay.exe` under `unreal\Saved\Runs`. Keep the Windows directory together. Builds, generated content, profiles and captures are local. A new checkout needs its own build.
+The launcher prints the location of `Package\Windows\PuffinBay.exe` under `experiments\unreal\Saved\Runs`. Keep the Windows directory together. Builds, generated content, profiles and captures are local. A new checkout needs its own build.
 
 | Command | Purpose |
 | --- | --- |
-| `.\Unreal.cmd` | Play a verified package or prepare and run the editor game target |
-| `.\Unreal.cmd -BuildOnly` | Refresh the bridge, content and editor module before opening [PuffinBay.uproject](../unreal/PuffinBay.uproject) |
-| `.\Unreal.cmd -EditorGame` | Play the editor game target directly |
-| `.\Unreal.cmd -Verify -MediaTest` | Run offline integration checks on the editor game target and decode a bundled movie |
-| `.\Unreal.cmd -Build -Offline -Package -Verify -MediaTest` | Rebuild and retest from previously cached dependencies |
-| `.\Unreal.cmd -ResetWindows` | Reset the play window layout |
-| `.\Unreal.cmd -DX11` | Select the Direct3D 11 fallback |
-| `.\Unreal.cmd -SystemScheduling` | Leave the CPU choice entirely to Windows for this launch |
+| `.\scripts/launch/windows/Unreal.cmd` | Play a verified package or prepare and run the editor game target |
+| `.\scripts/launch/windows/Unreal.cmd -BuildOnly` | Refresh the bridge, content and editor module before opening [PuffinBay.uproject](../experiments/unreal/PuffinBay.uproject) |
+| `.\scripts/launch/windows/Unreal.cmd -EditorGame` | Play the editor game target directly |
+| `.\scripts/launch/windows/Unreal.cmd -Verify -MediaTest` | Run offline integration checks on the editor game target and decode a bundled movie |
+| `.\scripts/launch/windows/Unreal.cmd -Build -Offline -Package -Verify -MediaTest` | Rebuild and retest from previously cached dependencies |
+| `.\scripts/launch/windows/Unreal.cmd -ResetWindows` | Reset the play window layout |
+| `.\scripts/launch/windows/Unreal.cmd -DX11` | Select the Direct3D 11 fallback |
+| `.\scripts/launch/windows/Unreal.cmd -SystemScheduling` | Leave the CPU choice entirely to Windows for this launch |
 
-On a Ryzen 9 9950X3D with all 32 logical processors available, the launcher starts the packaged game on one hardware thread per core on the first eight physical cores. This reduced time spent waiting between the game, rendering and graphics driver threads on the test machine. The option affects this process tree only. Other CPU models keep Windows defaults. Launch through `Unreal.cmd` to use the measured settings.
+On a Ryzen 9 9950X3D with all 32 logical processors available, the launcher starts the packaged game on one hardware thread per core on the first eight physical cores. This reduced time spent waiting between the game, rendering and graphics driver threads on the test machine. The option affects this process tree only. Other CPU models keep Windows defaults. Launch through `scripts/launch/windows/Unreal.cmd` to use the measured settings.
 
 ## Controls
 
@@ -116,21 +116,21 @@ The desktop remembers layout preferences per computer. Live connections last for
 
 ## What has been exercised
 
-The [island checks](../unreal/Source/PuffinBay/BayChecks.cpp) run in the Unreal renderer with fresh saves. They check catalogue models, shoreline, collision, invalid placements, pockets, storage, archive, undo, redo, room travel, save revisions, camera, audio decoding, quick slots, lamps and the menu sequence. Builder checks cover furnished houses, sets, layouts, wall pieces and tile strokes. Studio checks cover patterns, clothing and PNG exports.
+The [island checks](../experiments/unreal/Source/PuffinBay/BayChecks.cpp) run in the Unreal renderer with fresh saves. They check catalogue models, shoreline, collision, invalid placements, pockets, storage, archive, undo, redo, room travel, save revisions, camera, audio decoding, quick slots, lamps and the menu sequence. Builder checks cover furnished houses, sets, layouts, wall pieces and tile strokes. Studio checks cover patterns, clothing and PNG exports.
 
-[Workspace checks](../unreal/Source/PuffinBay/BayWorkspaceChecks.cpp) exercise managed files, spreadsheet changes, version recovery, browser state, simulated Pip questions, OBJ previews and miniatures, storage routing, the file tray, ZIP round trips and photo printing. The offline tests include synthetic panes. The [Wayland test](../unreal/Source/PuffinBay/BayWaylandTest.cpp) sends controller events into the live Unreal launcher, clicks real Linux applications, checks rendered text in a screenshot, exercises the title bar and dock, and returns to an unsaved document from the headset. It uses temporary client profiles. The offscreen run uses Unreal benchmark mode for viewport focus and does not move the host pointer. Run these checks against the Windows Development package after building it.
+[Workspace checks](../experiments/unreal/Source/PuffinBay/BayWorkspaceChecks.cpp) exercise managed files, spreadsheet changes, version recovery, browser state, simulated Pip questions, OBJ previews and miniatures, storage routing, the file tray, ZIP round trips and photo printing. The offline tests include synthetic panes. The [Wayland test](../experiments/unreal/Source/PuffinBay/BayWaylandTest.cpp) sends controller events into the live Unreal launcher, clicks real Linux applications, checks rendered text in a screenshot, exercises the title bar and dock, and returns to an unsaved document from the headset. It uses temporary client profiles. The offscreen run uses Unreal benchmark mode for viewport focus and does not move the host pointer. Run these checks against the Windows Development package after building it.
 
 ```powershell
-$stamp = Get-Content .\unreal\Saved\VerifiedWindows.txt -First 1
-$game = ".\unreal\Saved\Runs\$stamp\Package\Windows\PuffinBay.exe"
-.\Unreal.cmd -TestWayland -PackagedGame $game
-.\unreal\Tools\TestWindowHandle.ps1 -PackagedGame $game
+$stamp = Get-Content .\experiments\unreal\Saved\VerifiedWindows.txt -First 1
+$game = ".\experiments\unreal\Saved\Runs\$stamp\Package\Windows\PuffinBay.exe"
+.\scripts/launch/windows/Unreal.cmd -TestWayland -PackagedGame $game
+.\experiments\unreal\Tools\TestWindowHandle.ps1 -PackagedGame $game
 ```
 
 The HWND check uses an unissued selection token to exercise the real Windows ownership guard without enumerating personal windows. A separate opt-in Windows test starts two isolated processes and checks capture, resizing, input isolation and restoration on disconnect.
 
 ```powershell
-cargo test --manifest-path bridge/Cargo.toml --lib --no-default-features --locked two_window_launch -- --ignored
+cargo test --manifest-path platform/bridge/Cargo.toml --lib --no-default-features --locked two_window_launch -- --ignored
 ```
 
 Media verification checks a silent movie frame, GPU upload, pause and release. To review the rendered menus, pass `-BayGallery` alongside `-BayVerify` and `-BayCapture="<absolute path to a PNG>"` to the Development executable. Use `-BayPanel=Windows` to render a three-pane desktop with sample images at the end. The test writes one PNG per menu beside the requested capture and checks that the main buttons receive clicks at their centers.
@@ -144,8 +144,8 @@ The island MCP interface remains in the original game. Some browser and editor l
 Run these separately after packaging. Keep the game in the foreground. The walk measures a 6.95-second route at 1600 × 960, High quality, full resolution and 4× MSAA. The desktop test requires `gtk3-demo` and measures five seconds of maximized Fishbowl animation after the window tests. It counts new Wayland buffers received by the game thread. Both tests disable sound and VSync. Normal play honors the saved VSync setting.
 
 ```powershell
-.\UnrealWayland.cmd --measure
-.\UnrealWayland.cmd --measure-wayland
+.\scripts/launch/windows/UnrealWayland.cmd --measure
+.\scripts/launch/windows/UnrealWayland.cmd --measure-wayland
 ```
 
 On Dozen the first frame submits the island's draw states even for objects outside the camera view. This prepares materials that would otherwise compile on the first camera turn. The game restores frustum culling immediately after that frame. A single Vulkan RHI thread submits work to the WSL graphics queue. Unreal keeps its intermediate backbuffer for screenshots.
@@ -169,20 +169,20 @@ The single longest walk frame across all runs was 11.522 ms in Godot and 14.481 
 Use the full Development package for measurements. With a verified package and the Godot build from Setup, run the following commands from PowerShell.
 
 ```powershell
-$run = Get-Content .\unreal\Saved\VerifiedWindows.txt -TotalCount 1
-$game = ".\unreal\Saved\Runs\$run\Package\Windows\PuffinBay.exe"
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\unreal\Tools\Compare.ps1 -Rounds 3 -PackagedGame $game -RequireParity
+$run = Get-Content .\experiments\unreal\Saved\VerifiedWindows.txt -TotalCount 1
+$game = ".\experiments\unreal\Saved\Runs\$run\Package\Windows\PuffinBay.exe"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\experiments\unreal\Tools\Compare.ps1 -Rounds 3 -PackagedGame $game -RequireParity
 ```
 
-The [comparison](../unreal/Tools/Compare.ps1) alternates the Godot Windows release and Unreal Development build. It checks the GPU, actual client size, walk distance and diagnostic results. Each measured walk lasts about 6.95 seconds and covers roughly 17.8 metres, including running and camera turns. Unreal waits for warm-up and drains the GPU at both ends. The results directory under `unreal\Saved\Comparisons` contains every run, the medians, captures and log paths.
+The [comparison](../experiments/unreal/Tools/Compare.ps1) alternates the Godot Windows release and Unreal Development build. It checks the GPU, actual client size, walk distance and diagnostic results. Each measured walk lasts about 6.95 seconds and covers roughly 17.8 metres, including running and camera turns. Unreal waits for warm-up and drains the GPU at both ends. The results directory under `experiments\unreal\Saved\Comparisons` contains every run, the medians, captures and log paths.
 
-To check migration, [TestCopyIsland.ps1](../unreal/Tools/TestCopyIsland.ps1) exercises the lock and no-overwrite rules. [TestPlay.ps1](../unreal/Tools/TestPlay.ps1) reuses a Godot diagnostic save from a completed comparison, copies its managed island into an isolated AppData directory, then opens and closes the packaged Unreal game twice with normal gameplay enabled.
+To check migration, [TestCopyIsland.ps1](../experiments/unreal/Tools/TestCopyIsland.ps1) exercises the lock and no-overwrite rules. [TestPlay.ps1](../experiments/unreal/Tools/TestPlay.ps1) reuses a Godot diagnostic save from a completed comparison, copies its managed island into an isolated AppData directory, then opens and closes the packaged Unreal game twice with normal gameplay enabled.
 
 ```powershell
-$comparison = Get-ChildItem .\unreal\Saved\Comparisons -Directory | Sort-Object Name | Select-Object -Last 1
+$comparison = Get-ChildItem .\experiments\unreal\Saved\Comparisons -Directory | Sort-Object Name | Select-Object -Last 1
 $log = Join-Path $comparison.FullName '1600x960-clear-1.log'
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\unreal\Tools\TestCopyIsland.ps1
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\unreal\Tools\TestPlay.ps1 -GodotLog $log -PackagedGame $game
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\experiments\unreal\Tools\TestCopyIsland.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\experiments\unreal\Tools\TestPlay.ps1 -GodotLog $log -PackagedGame $game
 ```
 
 The pass condition uses the median of three runs for each metric in each scenario. Unreal must meet or exceed Godot's average FPS and match or reduce median, 95th and 99th percentile frame times. Comparing these frame times helps catch intermittent slow frames.
