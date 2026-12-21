@@ -879,23 +879,23 @@ split = "Super+J"
 layout = "Super+L"
 # Previous layout.
 layout_prev = "Super+Alt+L"
-# Next window.
+# Next window in dock order.
 next = "Alt+Tab"
-# Previous window.
+# Previous window in dock order.
 prev = "Alt+Shift+Tab"
-# Next window · alternate.
+# Next window in dock order · alternate.
 cycle = "Ctrl+F8"
-# Previous window · alternate.
+# Previous window in dock order · alternate.
 reverse = "Ctrl+Shift+F8"
 # Move window.
 drag = "Super+Left drag"
 # Resize window.
 size = "Super+Right drag"
-# Focus window left.
+# Previous window in dock order in the desktop view.
 focus_left = "Super+Left"
 # Swap or move left.
 swap_left = "Super+Shift+Left"
-# Focus window right.
+# Next window in dock order in the desktop view.
 focus_right = "Super+Right"
 # Swap or move right.
 swap_right = "Super+Shift+Right"

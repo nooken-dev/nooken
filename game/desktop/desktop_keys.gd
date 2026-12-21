@@ -276,7 +276,7 @@ func _native(event: InputEventKey, physical: int) -> bool:
     if not palette.visible:
         match id:
             "cycle","reverse","next","prev":
-                if space.pages.members(): desk.cycle_app(-1 if code & KEY_MASK_SHIFT else 1)
+                if space.pages.members(): desk.cycle_app(-1 if id in ["reverse","prev"] else 1)
                 return true
             "select_all","copy","cut","paste":
                 if desk.mode == desk.Mode.USE: _edit_key(key)
@@ -367,6 +367,8 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
             if not space.showing:
                 if not shift: _focus_from_world(DIR[key])
                 elif desk.mode==desk.Mode.USE and desk.wearing_visor(): desk.spatial.nudge(desk.selected,DIR[key])
+            elif not shift and key in [KEY_LEFT,KEY_RIGHT]:
+                if page.members(): desk.cycle_app(-1 if key==KEY_LEFT else 1)
             else:
                 space.tiles.direction(DIR[key],shift)
         return true

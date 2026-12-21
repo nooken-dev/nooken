@@ -999,7 +999,7 @@ frame.onload = () => {
     get('[data-save-app-key]').click()
     check(get(calcPin+' .app-shortcut-badge').textContent==='⌃Z','The HUD shows a compact combination badge')
     doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))
-    check(doc.body.dataset.view==='desktop' && get('[data-window-task]').dataset.dock==='calculator',
+    check(doc.body.dataset.view==='desktop' && get('[data-window-task][aria-current=true]').dataset.dock==='calculator',
       'The reassigned combination launches Calculator from the island')
     bay.go('hud',true)
     contextmenu(get(calcPin))
@@ -1038,7 +1038,24 @@ frame.onload = () => {
     check(originalChrome,'Windows includes the first Chrome instance')
     originalChrome.click()
     check(get('.desktop-sample-window').getAttribute('aria-label')===openedChrome[0],'Selecting a window brings that instance forward')
-    for(let i=0; i<openedChrome.length; i++) get('[data-desktop-window="closed"]').click()
+    const dockTitles=()=>[...doc.querySelectorAll('[data-window-task] .dock-label')].map(label=>label.textContent)
+    const dockOrder=dockTitles()
+    let dockIndex=dockOrder.indexOf(openedChrome[0])
+    check(dockIndex>=0&&openedChrome.every(title=>dockOrder.includes(title)),'All Chrome instances have separate dock entries')
+    for(const direction of [1,-1]){
+      for(let i=0;i<dockOrder.length;i++){
+        doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:direction>0?'ArrowRight':'ArrowLeft',
+          metaKey:true,bubbles:true,cancelable:true}))
+        dockIndex=(dockIndex+direction+dockOrder.length)%dockOrder.length
+        check(get('[data-window-task][aria-current=true] .dock-label').textContent===dockOrder[dockIndex] &&
+              dockTitles().join()===dockOrder.join(),'The arrow shortcut cycles in stable dock order')
+      }
+    }
+    for(const title of openedChrome){
+      const button=[...doc.querySelectorAll('[data-window-task]')].find(task=>task.querySelector('.dock-label')?.textContent===title)
+      if(!button.hasAttribute('aria-current'))button.click()
+      get('[data-desktop-window="closed"]').click()
+    }
     for(let i=0;i<6;i++){
       bay.go('launcher',true)
       input('#launcher-query','firefox')
@@ -1086,7 +1103,8 @@ frame.onload = () => {
     check(doc.body.dataset.view==='app_key_shortcut','The dock can edit a running app’s shortcut')
     input('#app-shortcut-letter','J')
     get('[data-save-app-key]').click()
-    check(get(task+' kbd').textContent==='J','The running app shows the new letter on its dock icon')
+    check(!doc.querySelector(task+' kbd')&&get(task).getAttribute('aria-label').includes('J'),
+      'The dock keeps the shortcut in the app label without drawing a badge')
     contextmenu(get(task))
     windowActions()[4].click()
     get('[data-remove-app-key]').click()

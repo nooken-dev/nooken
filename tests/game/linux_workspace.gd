@@ -160,7 +160,7 @@ func _app_reports(token: String) -> void:
     var reply: Dictionary = bridge._call_tool(tool,{"status":"needs_input","_client":token})
     await pause(.54)
     check(reply=={"sent":true} and feeds.active==1 and crew.by_visitor[visitor].seeking,"A minimized T3 requests attention without stealing keyboard focus")
-    check(desk.workspace.dock._tasks[0].has_node("NeedsInput"),"The minimized T3 app also signals its question on the shelf")
+    check(desk.workspace.dock._tasks[0].tooltip_text.contains("Needs your input"),"The minimized T3 app describes its pending question on the shelf")
     game.open("quick_find",{"filter":"Chats","query":"waiting"})
     await pause(.29)
     check(game.modules.quick_find.results.any(func(hit):return hit.get("token")==token and hit.tag=="Needs input"),"Find can locate the waiting window even on a different screen")

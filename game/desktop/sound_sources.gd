@@ -10,7 +10,6 @@ var space
 var game
 var sources := {}
 var _next := 0
-var _marks := {}
 var _button: Button
 var _playing := 0
 var _kept := {}
@@ -83,9 +82,6 @@ func poll(now: int) -> void:
         if item.playing and not item.muted: _playing += 1
     dock.refresh()
     _update_button()
-    for token: String in _marks.keys():
-        if not is_instance_valid(_marks[token]): _marks.erase(token)
-        else: _mark_state(_marks[token],token)
     if _open():
         if sources: _populate()
         else: dock.dismiss()
@@ -120,19 +116,6 @@ func _wave(target: Button) -> void:
         var x := center.x+(i-2)*4.5
         var span := 1.6+(5.-absf(i-2))*(1.+.6*sin(t+i*2.4)) if active else 1.3
         target.draw_line(Vector2(x,center.y-span),Vector2(x,center.y+span),ink,2.65,true)
-
-func mark(badge: TextureRect, token: String, shortcut := false) -> void:
-    var speaker := U.panel(badge,U.GOLD,U.R_CHIP)
-    speaker.name = "AudioBadge"
-    U.anchor(speaker,Control.PRESET_BOTTOM_LEFT if shortcut else Control.PRESET_BOTTOM_RIGHT,
-        Vector2(16,16),Vector2(-4 if shortcut else 4,4))
-    U.anchor(U.glyph(speaker,"volume",U.ICON_XS,U.GOLD_INK),Control.PRESET_CENTER,Vector2(12,12))
-    _marks[token] = speaker
-    _mark_state(speaker,token)
-
-func _mark_state(speaker: Control, token: String) -> void:
-    var item: Dictionary = sources.get(token,{})
-    speaker.visible = item.get("playing",false) and not item.get("muted",false)
 
 func _status(item: Dictionary) -> String:
     if not item.playing: return "Paused"
