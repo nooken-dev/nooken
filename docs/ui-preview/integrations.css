@@ -275,8 +275,21 @@ body.cinematic[data-home-connection] main{justify-content:center;align-items:cen
 }
 .bay-hit.hermes-visitor img{height:100%;width:100%;object-fit:contain;pointer-events:none}
 .bay-hit.hermes-visitor:is(.hermes-setup,.hermes-attention){margin-left:-6%;margin-top:1%}
+.bay-hit.hermes-visitor .hermes-status{position:absolute;left:50%;bottom:100%;translate:-50% 0;
+  display:flex;align-items:center;gap:var(--icon-gap);max-width:calc(100vw - 2 * var(--tooltip-inset));width:max-content;
+  padding:var(--tooltip-pad) var(--tooltip-inset);border-radius:var(--card-corner);background:var(--face);color:var(--sea);
+  font-size:var(--tooltip-type);text-align:left}
+.hermes-status small{display:block;color:var(--ink);font-size:inherit}
+.hermes-visitor:is(.hermes-setup,.hermes-attention) .hermes-status{border:var(--outline) solid var(--card-outline)}
+.hermes-visitor:is(:hover,:focus-visible) .hermes-status,.hermes-helper.departing .hermes-status{visibility:hidden}
 @media (prefers-reduced-motion:no-preference){
-  .bay-hit.hermes-visitor{transition:margin .6s ease}
-  .bay-hit.hermes-helper{animation:hermes-arrive .85s ease both}
+  .bay-hit.hermes-visitor:not(.still){transition:margin .6s ease}
+  .bay-hit.hermes-helper:not(.still) img{animation:hermes-spell 1.12s ease-out both}
+  .bay-hit.hermes-helper.departing{pointer-events:none;animation:hermes-spell 1.12s ease-in reverse both}
 }
-@keyframes hermes-arrive{from{translate:30% 10%;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes hermes-spell{
+  0%{scale:.08;rotate:110deg;translate:0 -35%;opacity:0;filter:brightness(1.65) drop-shadow(0 0 var(--icon-gap) var(--gold))}
+  45%{opacity:1}
+  70%{scale:1.06;rotate:-8deg;translate:0 0;filter:brightness(1.25) drop-shadow(0 0 var(--icon-gap) var(--gold))}
+  100%{scale:1;rotate:0;opacity:1;filter:brightness(1)}
+}

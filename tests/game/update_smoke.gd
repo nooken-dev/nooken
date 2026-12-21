@@ -64,7 +64,7 @@ func _verify() -> void:
                 print("Moon and return to Island verified.")
             if OS.get_environment("PUFFIN_QA_REQUIRE_HERMES") == "1":
                 var hermes = app.plugins.plugin("puffin.hermes")
-                if not hermes or not app.stage.interactive_character("@hermes"):
+                if not hermes or not app.stage.visitors.has("hermes"):
                     push_error("The Hermes plugin or its visitor is missing.")
                     quit(1)
                     return

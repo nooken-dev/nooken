@@ -8,6 +8,7 @@ const MAX_EVENTS := 96
 const MAX_BYTES := 2048
 const EXPIRES_SECONDS := 900
 const CHILD_VISIBLE_SECONDS := 3.
+const PHASES := {"started": "thinking", "thinking": "thinking", "tool_started": "working", "tool": "working"}
 
 var activity := "idle"
 var children: Dictionary[String, Dictionary] = {}
@@ -56,13 +57,19 @@ func _scan(notify := true) -> void:
         var file := FileAccess.open(_directory.path_join(name), FileAccess.READ)
         if not file or file.get_length() > MAX_BYTES: continue
         var event: Variant = JSON.parse_string(file.get_as_text())
-        if event is Dictionary and event.get("version") == 1: _apply(event, now, notify)
+        if event is Dictionary and event.get("version") == 1:
+            _apply(event, now, notify)
+            # Keep real short tool calls visible when their start, finish and
+            # next model request all land in the same poll.
+            if notify: _refresh(now)
     _seen = latest
     _refresh(now)
 
 
 func _refresh(now: float) -> void:
-    for times: Dictionary in [_sessions, _questions, _child_sessions]:
+    for id: String in _sessions.keys():
+        if now - _sessions[id].time > EXPIRES_SECONDS: _sessions.erase(id)
+    for times: Dictionary in [_questions, _child_sessions]:
         for id: String in times.keys():
             if now - times[id] > EXPIRES_SECONDS: times.erase(id)
     for session: String in _prompts.keys():
@@ -77,8 +84,14 @@ func _refresh(now: float) -> void:
             _children_dirty = true
     var next := "idle"
     if _prompts or _questions: next = "attention"
+    elif _sessions:
+        next = "thinking"
+        for session: Dictionary in _sessions.values():
+            if session.phase == "working":
+                next = "working"
+                break
     elif now < _speaking_until: next = "speaking"
-    elif _sessions or children: next = "working"
+    elif children: next = "working"
     if next != activity:
         activity = next
         changed.emit(activity)
@@ -92,23 +105,30 @@ func _apply(event: Dictionary, now: float, notify: bool) -> void:
     var time: Variant = event.get("time")
     if not _identifier(session): return
     if not (time is float or time is int) or time > now + 5. or now - time > EXPIRES_SECONDS: return
-    if event.get("kind") in ["child_started", "child_finished"]:
+    var kind := str(event.get("kind", ""))
+    if kind in ["child_started", "child_finished"]:
         _child(event, now, notify)
         return
     if _child_sessions.has(session):
         _child_sessions[session] = time
-        if children.has(session): children[session].time = time
-        if event.get("kind") not in ["waiting", "resumed"]: return
+        if children.has(session):
+            var child := children[session]
+            child.time = time
+            if not child.done and PHASES.has(kind) and child.phase != PHASES[kind]:
+                child.phase = PHASES[kind]
+                _children_dirty = true
+        if kind not in ["waiting", "resumed"]: return
     var message := ""
-    match event.get("kind"):
+    match kind:
         "started":
             _questions.erase(session)
-            _sessions[session] = time
+            _sessions[session] = {"time": time, "phase": "thinking"}
             var waiting: Dictionary = _prompts.get(session, {})
             waiting.erase("")
             if waiting.is_empty(): _prompts.erase(session)
-        "tool":
-            if _sessions.has(session): _sessions[session] = time
+        "thinking", "tool_started", "tool":
+            if kind != "tool" or _sessions.has(session):
+                _sessions[session] = {"time": time, "phase": PHASES[kind]}
         "waiting":
             var id: Variant = event.get("request", "")
             if id != "" and not _identifier(id): return
@@ -118,7 +138,8 @@ func _apply(event: Dictionary, now: float, notify: bool) -> void:
         "resumed":
             var id: Variant = event.get("request", "")
             var waiting: Dictionary = _prompts.get(session, {})
-            if waiting.erase(id) and not _child_sessions.has(session): _sessions[session] = time
+            if waiting.erase(id) and not _child_sessions.has(session):
+                _sessions[session] = {"time": time, "phase": "working"}
             if waiting.is_empty(): _prompts.erase(session)
         "reply":
             _sessions.erase(session)
@@ -140,7 +161,7 @@ func _child(event: Dictionary, now: float, notify: bool) -> void:
     _child_sessions[id] = event.time
     _sessions.erase(id)
     if event.kind == "child_started":
-        children[id] = {"time": event.time, "done": false, "until": now + CHILD_VISIBLE_SECONDS if notify else 0.}
+        children[id] = {"time": event.time, "done": false, "phase": "idle", "until": now + CHILD_VISIBLE_SECONDS if notify else 0.}
         _children_dirty = true
     elif children.has(id):
         _prompts.erase(id)

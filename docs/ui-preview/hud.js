@@ -30,10 +30,17 @@ const officePoints=()=>values.officeFloor===1?[
 let hermesActivity='idle',hermesSampleTimer
 const hermesLabel=activity=>activity==='setup'?'Set up Hermes':activity==='attention'?'Respond to Hermes':'Open Hermes dashboard'
 const hermesPortrait=activity=>gameData.hermes.portraits[activity==='setup'?'attention':activity]
-const hermesHelpers=()=>hermesActivity==='working'&&values.hermesPlugin?[[66,60],[56,65]].map(([x,y])=>
-  `<button class="bay-hit hermes-visitor hermes-helper" data-act="openHermesDashboard"
+const hermesStatus={idle:['Ready','agent'],thinking:['Thinking','agent'],working:['Using a tool','work'],speaking:['Writing a reply','edit'],setup:['Set up Hermes','help'],attention:['Respond to Hermes','help']}
+const hermesHasHelpers=activity=>['thinking','working'].includes(activity)
+const hermesMotion=()=>values.motion?' still':''
+const hermesBadge=(activity,helper=false)=>{
+  const [label,symbol]=hermesStatus[activity]
+  return `<span class="hermes-status" aria-hidden="true">${icon(symbol)}<span><b>${helper?'Subagent · Hermes':'Hermes'}</b><small>${label}</small></span></span>`
+}
+const hermesHelpers=()=>hermesHasHelpers(hermesActivity)&&values.hermesPlugin?[[72,54],[50,69]].map(([x,y])=>
+  `<button class="bay-hit hermes-visitor hermes-helper${hermesMotion()}" data-act="openHermesDashboard"
     aria-label="Open Hermes dashboard · Subagent" style="left:${x}%;top:${y}%;width:7.5%;height:18%">
-    <img src="${hermesPortrait('working')}" alt=""><span class="world-action" aria-hidden="true"><kbd>E</kbd>Open Hermes dashboard · Subagent</span></button>`).join(''):''
+    <img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity,true)}<span class="world-action" aria-hidden="true"><kbd>E</kbd>Open Hermes dashboard · Subagent</span></button>`).join(''):''
 function showHermesActivity(activity){
   hermesActivity=activity
   const visitor=world.querySelector('.hermes-visitor:not(.hermes-helper)')
@@ -44,7 +51,20 @@ function showHermesActivity(activity){
   visitor.setAttribute('aria-label',label)
   visitor.querySelector('.world-action').lastChild.textContent=label
   visitor.querySelector('img').src=hermesPortrait(activity)
-  world.querySelector('.hermes-helpers').innerHTML=hermesHelpers()
+  visitor.querySelector('.hermes-status').outerHTML=hermesBadge(activity)
+  const helpers=world.querySelector('.hermes-helpers')
+  if(hermesHasHelpers(activity)){
+    if(!helpers.querySelector('button:not(.departing)'))helpers.innerHTML=hermesHelpers()
+    else helpers.querySelectorAll('button').forEach(child=>{
+      child.querySelector('img').src=hermesPortrait(activity)
+      child.querySelector('.hermes-status').outerHTML=hermesBadge(activity,true)
+    })
+  }else helpers.querySelectorAll('button:not(.departing)').forEach(child=>{
+    if(values.motion||matchMedia('(prefers-reduced-motion:reduce)').matches){child.remove();return}
+    child.disabled=true
+    child.classList.add('departing')
+    child.addEventListener('animationend',()=>child.remove(),{once:true})
+  })
 }
 commands.openHermesDashboard=()=>toast('The official Hermes Webapp opens in Puffin Bay’s hosted browser.')
 function showHermesVisitor(){
@@ -57,19 +77,21 @@ function showHermesVisitor(){
 commands.hermesSetup=()=>{
   if(!showHermesVisitor())return
   showHermesActivity('setup')
-  toast('Hermes needs your help getting set up. Click her or press E.')
 }
 commands.hermesActivity=()=>{
   if(!showHermesVisitor())return
-  showHermesActivity('working')
+  showHermesActivity('thinking')
   hermesSampleTimer=setTimeout(()=>{
-    showHermesActivity('attention')
-    toast('Hermes needs your attention in her dashboard.')
+    showHermesActivity('working')
     hermesSampleTimer=setTimeout(()=>{
-      showHermesActivity('speaking')
-      toast('Hermes · The morning ferry is on time.')
-      hermesSampleTimer=setTimeout(()=>showHermesActivity('idle'),1500)
-    },2300)
+      showHermesActivity('attention')
+      toast('Hermes needs your attention in her dashboard.')
+      hermesSampleTimer=setTimeout(()=>{
+        showHermesActivity('speaking')
+        toast('Hermes · The morning ferry is on time.')
+        hermesSampleTimer=setTimeout(()=>showHermesActivity('idle'),3600)
+      },2300)
+    },1800)
   },1400)
 }
 const islandPoints=()=>onMoon()?moonPoints():inOffice()?[
@@ -79,7 +101,7 @@ const hitTargets=()=>`<div class="hit-map">${islandPoints().filter(p=>routeAvail
   const hermes=id==='hermes', setup=hermes&&hermesActivity==='setup'
   const attention=hermes&&hermesActivity==='attention'
   if(hermes)label=hermesLabel(hermesActivity)
-  return `<button class="bay-hit${hermes?' hermes-visitor':''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
+  return `<button class="bay-hit${hermes?' hermes-visitor'+hermesMotion():''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity)}`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
 }).join('')}<div class="hermes-helpers">${hermesHelpers()}</div>${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')

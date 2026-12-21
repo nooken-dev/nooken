@@ -292,7 +292,13 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	set_style(outfit)
 	if is_instance_valid(watch):
 		watch_walls(watch)
+	_prepare_appearance()
 	pose(.0, "", .0)
+
+
+## Mount an alternate mesh on the standing rig before the first pose.
+func _prepare_appearance() -> void:
+	pass
 
 
 ## Enable visual wall clearance after attaching to a stage. The player and
@@ -488,6 +494,10 @@ func set_assignment(activity: String) -> void:
 ## World-space attention. Passing no point eases back to the horizon.
 func head_center() -> Vector3:
 	return _part[&"Head"].to_global(Vector3(.0, .32, .0))
+
+
+func head_radius() -> float:
+	return .48 if kind == "axolotl" else .342
 
 
 func pick_height() -> float:
@@ -1032,7 +1042,7 @@ func _arm(i: int, breath: float) -> void:
 		if _thinking + _sleepy > .0001 and amount > .001:
 			target = _at_cheek(target / amount) * amount
 	if _field and _field.amount[i] > .0:
-		target = target.lerp(_field.palms[i], _field.amount[i])
+		target = target.lerp(_field_palm(i), _field.amount[i])
 		amount = lerpf(amount, 1., _field.amount[i])
 	# On keys, solve to the wrist with a fixed palm orientation. This
 	# keeps the palm on the letter row and the watch above the caps.
@@ -1062,6 +1072,14 @@ func _arm(i: int, breath: float) -> void:
 	_palms[i] = _part[&"Body"].transform * upper.transform * lower.transform * hand.transform * Vector3(.0, -.042, .006)
 
 
+func _field_palm(i: int) -> Vector3:
+	return _field.palms[i]
+
+
+func _arm_spread(upper: Node3D) -> float:
+	return signf(upper.position.x) * (1.78 if _desk.view else 1.451) * _work if _work > .001 else .0
+
+
 func _solve_arm(upper: Node3D, lower: Node3D, hand: Node3D, target: Vector3, amount: float, grip: float) -> void:
 	# The sleeve and cuff overlap each rigid segment. Spend that allowance at
 	# full extension while keeping the palm and watch their original shape.
@@ -1082,8 +1100,8 @@ func _solve_arm(upper: Node3D, lower: Node3D, hand: Node3D, target: Vector3, amo
 	var shoulder := atan2(-Vector2(direction.x, direction.z).length(), -direction.y) - atan2(b * sin(elbow), a + b * cos(elbow))
 	var bias := atan2(lower.position.z, -lower.position.y)
 	var reach := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, shoulder + bias)
-	if _work > .001:
-		var spread := signf(upper.position.x) * (1.78 if _desk.view else 1.451) * _work
+	var spread := _arm_spread(upper)
+	if not is_zero_approx(spread):
 		reach = Basis(direction.normalized(), spread) * reach
 	var start := upper.basis.get_rotation_quaternion()
 	var finish := reach.get_rotation_quaternion()

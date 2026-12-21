@@ -24,9 +24,6 @@ var _pending := ""
 var _pending_route := 0
 var _deadline := 0
 var _route_order := 0
-var _visitor_paths := {}
-var _visitor_path := {}
-var _visitor_turn := true
 var _ground_turn := 0
 var app_revision := 0
 var _seen := {}
@@ -74,6 +71,28 @@ func _allocate(identity: String) -> Runner:
     worker.job = -_next
     workers[identity] = worker
     return worker
+
+## A plugin supplies a character and the destination for the stock talk action.
+## Crew owns its movement, props, spell and status for its lifetime.
+func add_guest(id: String, actor, title: String, area: String, home: Vector2, dashboard: Callable, helper := false) -> Runner:
+    var work := _allocate("guest:"+id)
+    work.name = id
+    work.source = title
+    work.model = ""
+    work.subagent = helper
+    work.work_area = area
+    work.home = home
+    work.open_external = dashboard
+    var guest: Dictionary = world.add_visitor(id,"",home,0,actor)
+    guest.actor.hide()
+    _bind_visitor(work)
+    return work
+
+func remove_guest(id: String, immediate := false) -> void:
+    var work: Runner = by_visitor.get(id)
+    if not work or not work.open_external.is_valid(): return
+    if immediate: _release(work.identity)
+    else: _dismiss(work)
 
 func _on_turn(key: String) -> void:
     var identity := "pip:"+key
@@ -223,12 +242,15 @@ func _appoint(work: Runner) -> void:
         var helper: Dictionary = world.add_visitor(work.name,work.model,db.player,work.outfit)
         if work.model=="puffin": helper.actor.equip_notebook()
         helper.actor.visible = false
+    _bind_visitor(work)
+    _dress(work,world.visitors[work.name].actor)
+
+func _bind_visitor(work: Runner) -> void:
     by_visitor[work.name] = work
     work.badge = Tag.new()
     work.badge.setup(_labels,work.name,_talk)
     work.badge.context_requested.connect(options)
     var guest: Dictionary = world.visitors[work.name]
-    _dress(work,guest.actor)
     guest.work = work
     guest.timer = 0.
     guest.vel = Vector2.ZERO
@@ -294,7 +316,7 @@ func _park(work: Runner, guest: Dictionary) -> void:
     guest.place_in = 0.
     work.badge.hide()
 
-func _place(work: Runner, guest: Dictionary, dt: float, island: bool) -> bool:
+func _place(work: Runner, guest: Dictionary, dt: float, island: bool, space: Attention = null) -> bool:
     if work.entry!=Runner.Entry.LOCAL and (work.follows_player() or (work.live=="question" and not work.aside)):
         _park(work,guest)
         if island and work.entry!=Runner.Entry.LATER and work.wants_entry():
@@ -310,7 +332,7 @@ func _place(work: Runner, guest: Dictionary, dt: float, island: bool) -> bool:
         return false
     work.props.clear(world)
     work.reset_route()
-    guest.parked = not work.enter(world,guest,work.tint)
+    guest.parked = not work.enter(world,guest,work.tint,space)
     if guest.parked:
         guest.actor.visible = false
         guest.place_in = 1.3
@@ -326,36 +348,7 @@ func _place(work: Runner, guest: Dictionary, dt: float, island: bool) -> bool:
         work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
     return true
 
-# The player has a dedicated planner. Couriers and other visitors take turns
-# using the other one. Ignore stale paths across jobs, builds and rooms.
-func request_visitor_path(id: String, from: Vector2, to: Vector2, radius: float, done: Callable) -> void:
-    _visitor_paths[id] = {"area": db.area, "revision": db.revision, "from": from, "to": to, "radius": radius, "done": done}
-
-func cancel_visitor_path(id: String) -> void:
-    _visitor_paths.erase(id)
-
-func _deliver_visitor_path(request: Dictionary, points: PackedVector2Array) -> void:
-    if request.done.is_valid():
-        request.done.call(points if request.area == db.area and request.revision == db.revision else PackedVector2Array())
-
-func _next_visitor_path() -> bool:
-    if not _visitor_paths: return false
-    var id: String = _visitor_paths.keys().front()
-    var request: Dictionary = _visitor_paths[id]
-    _visitor_paths.erase(id)
-    if not request.done.is_valid(): return false
-    if request.area != db.area or request.revision != db.revision:
-        _deliver_visitor_path(request, PackedVector2Array())
-        return false
-    var coast: PackedVector2Array = world.footpath._shore if db.outdoors(db.area) else PackedVector2Array()
-    var points = db.native.worker_path(request.area, request.from, request.to, request.radius, coast)
-    if points == null:
-        _visitor_path = request
-        _deadline = Time.get_ticks_msec() + 2200
-    else: _deliver_visitor_path(request, points)
-    _visitor_turn = false
-    return true
-
+# The player has a dedicated planner. Couriers share the other one.
 func _routes(order: Array) -> void:
     if _pending:
         var work: Runner = workers.get(_pending)
@@ -364,12 +357,6 @@ func _routes(order: Array) -> void:
             if result==null and Time.get_ticks_msec()<_deadline: return
             work.received(result if result is PackedVector2Array else PackedVector2Array())
         _pending = ""
-    if _visitor_path:
-        var points = db.native.poll_worker_path()
-        if points == null and Time.get_ticks_msec() < _deadline: return
-        _deliver_visitor_path(_visitor_path, points if points != null else PackedVector2Array())
-        _visitor_path = {}
-    if _visitor_turn and _next_visitor_path(): return
     for i in order.size():
         var idx := (_route_order+i)%order.size()
         var worker: Runner = workers[order[idx]]
@@ -388,9 +375,7 @@ func _routes(order: Array) -> void:
             _deadline = Time.get_ticks_msec()+2200
         else: worker.received(path)
         _route_order = (idx+1)%order.size()
-        _visitor_turn = true
         return
-    _next_visitor_path()
 
 func _foreground() -> String:
     if app.mode or app.busy: return ""
@@ -474,6 +459,10 @@ func advance(dt: float, animate := true) -> void:
     var step := minf(dt,.066)
     for identity: String in workers.keys():
         var work: Runner = workers[identity]
+        # A plugin dashboard can stay open while its visitors arrive and leave
+        # in the visible part of the island.
+        var beside_app: bool = attention and attention.visible and work.open_external.is_valid()
+        var can_visit: bool = island or beside_app
         if work.snooze_until and now>=work.snooze_until: _aside(work,false)
         if not work.aside and work.reported_until and now>=work.reported_until:
             if work.follow_player:
@@ -483,7 +472,7 @@ func advance(dt: float, animate := true) -> void:
                 work.push("ready")
                 app_revision += 1
             else: _dismiss(work)
-        if work.dismissed and (not work.name or (work.is_helper() and not island)):
+        if work.dismissed and (not work.name or (work.is_helper() and not can_visit)):
             _release(identity)
             continue
         if work.token and not work.is_helper():
@@ -495,7 +484,7 @@ func advance(dt: float, animate := true) -> void:
         if animate and not work.token and work.live=="question":
             work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         if work.dismissed or (work.reviewed and not work.aside and not work.follow_player):
-            if not island and not work.passage: continue
+            if not can_visit and not work.passage: continue
             work.departure_delay += step
             if work.dismissed or work.departure_delay>=.38:
                 _depart(identity,work,step)
@@ -508,10 +497,10 @@ func advance(dt: float, animate := true) -> void:
         # A question can bring a new visitor into view beside an app.
         # Other arrivals still wait for the player to return to the island.
         var calling: bool = attention and not app.get_viewport().disable_3d and work.wants_attention()
-        if not (island or calling) and (not work.name or work.area!=db.area): continue
+        if not (can_visit or calling) and (not work.name or work.area!=db.area): continue
         if not work.name: _appoint(work)
         var guest: Dictionary = world.visitors[work.name]
-        if _place(work,guest,dt,island and not app.carry.dragging):
+        if _place(work,guest,dt,island and not app.carry.dragging,attention if beside_app and not island else null):
             _arrive(work,step)
             if work.passage and not work.selectable():
                 guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
@@ -533,10 +522,11 @@ func advance(dt: float, animate := true) -> void:
     if animate: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
-    if work.session: return work.source
+    if work.session or work.open_external.is_valid(): return work.source
     return work.source+"   ·   "+db.projects.get(work.project,{}).get("name","Personal")
 
 func _chat_title(work: Runner) -> String:
+    if work.open_external.is_valid(): return work.source
     if work.token: return work.chat_title
     return db.projects.get(work.project,{}).get("chats",{}).get(work.chat,{}).get("name","")
 
@@ -545,7 +535,7 @@ func _face(actor) -> Rect2:
     var camera: Camera3D = world.camera
     if camera.is_position_behind(head): return Rect2()
     var center := camera.unproject_position(head)
-    var width := .48 if actor.kind=="axolotl" else .342
+    var width: float = actor.head_radius()
     var radius := center.distance_to(camera.unproject_position(head+camera.global_basis.x*width))
     var extent := Vector2(radius,radius*.9)
     var face := Rect2(center-extent,extent*2.)
@@ -640,6 +630,7 @@ func _talk(name_: String) -> void:
 func options(name_: String, at: Vector2) -> bool:
     var work: Runner = by_visitor.get(name_)
     if not work or not work.selectable() or app.mode or app.busy or app.monitors.is_focused(): return false
+    if work.open_external.is_valid(): return open(name_)
     app.open("worker_menu",{"visitor":name_,"job":work.job,"at":at})
     return true
 
@@ -711,6 +702,7 @@ func _has_chat(work: Runner) -> bool:
     return db.projects.get(work.project,{}).get("chats",{}).has(work.chat)
 
 func _can_open(work: Runner) -> bool:
+    if work.open_external.is_valid(): return true
     if not work.is_helper(): return true
     if not work.token: return _has_chat(work)
     if not app.feeds.nested or not work.parent_session or work.parent_session==work.session: return false
@@ -749,6 +741,9 @@ func open(name_: String) -> bool:
     if not worker: return false
     _parent_open = {}
     if worker.dismissed: return true
+    if worker.open_external.is_valid():
+        worker.open_external.call()
+        return true
     if worker.is_helper():
         _open_parent(worker)
         return true

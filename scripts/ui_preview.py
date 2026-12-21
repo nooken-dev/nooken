@@ -701,7 +701,7 @@ def game_data(stock):
             **json.loads(source(ROOT / "plugins/hermes/manifest.json")),
             "enabled": game_settings["plugins"]["hermes_enabled"],
             "portraits": {state: asset(SOURCE / f"assets/hermes-{state}.webp")
-                          for state in ("idle", "working", "attention", "speaking")},
+                          for state in ("idle", "thinking", "working", "attention", "speaking")},
         },
         "rack": {side: asset(SOURCE / f"assets/rack-{side}.webp") for side in ("front", "back")},
         "landscapes": landscapes,

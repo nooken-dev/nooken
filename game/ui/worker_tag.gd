@@ -105,7 +105,7 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
     var confirmation := str(work.confirmation.get("request",""))
     var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.aside,chat_title]
-    key.append_array([work.model_id,work.harness,work.palette,helper,can_open])
+    key.append_array([work.model_id,work.harness,work.palette,helper,can_open,work.interaction_label])
     _job = work.job
     if _last == key: return
     _last = key
@@ -123,8 +123,12 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
         _action.text = "Done · Question" if work.prompt else Work.label(work.live)
         glyph = Work.glyph(work.live)
     elif attention and can_open:
-        _action.text = "Review permission" if work.confirmation.get("native",false) else "Review request"
-        glyph = "file"
+        if work.interaction_label:
+            _action.text = work.interaction_label
+            glyph = "help"
+        else:
+            _action.text = "Review permission" if work.confirmation.get("native",false) else "Review request"
+            glyph = "file"
     elif work.aside:
         _action.text = "Snoozed · %d min"%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")
         glyph = "moon" if minutes else "pin"
@@ -143,12 +147,14 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     accessibility_name = title
     if can_open:
         accessibility_name = ("Open parent conversation for " if helper else "Talk to ")+title
+        if work.interaction_label: accessibility_name = work.interaction_label
     if chat_title: accessibility_name += "   ·   "+chat_title
     accessibility_name += "   ·   "+Work.label(work.status())
     if attention and can_open and not finished: accessibility_name += "   ·   "+_action.text
     if following: accessibility_name += "   ·   Following"
     var identity := Appearance.details(work)
-    tooltip_text = accessibility_name+(("\n"+identity) if identity else "")+"\nRight-click for options"
+    tooltip_text = accessibility_name+(("\n"+identity) if identity else "")
+    if not work.open_external.is_valid(): tooltip_text += "\nRight-click for options"
     var surface := &"worker_tag.request_background" if attention else (&"worker_tag.completed" if work.live=="done" else U.WHITE)
     var edge := &"worker_tag.request_border" if attention else U.CLEAR
     var resting := U.plate(surface,U.R_GROUP,0,0,0,edge,U.FOCUS if attention else 0)
