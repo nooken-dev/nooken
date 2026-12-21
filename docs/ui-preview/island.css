@@ -99,8 +99,10 @@ body[data-view=projects] #book{width:min(calc(var(--book-width) + 330px),100%)}
 #book:not([hidden]) .rail button{will-change:transform}
 #book:not([hidden]){will-change:transform,opacity}
 .bay-page .bay-entry>.sym:first-child,.screen-links .sym:first-child{color:var(--sea)}
-.plugin-title{display:flex;align-items:center;gap:12px;--art:48px}
+.plugin-title{display:flex;align-items:center;gap:var(--library-gap);--art:var(--badge-size)}
 .plugin-title>.row{flex:1;min-width:0}
+.plugin-title>.row h3{color:var(--ink);font-size:var(--settings-lead)}
+.plugin-title>.sym{width:var(--art);height:var(--art);flex:none}
 .plugin-title>.sym,.plugin-row>.sym:first-child{color:var(--sea)}
 .plugin-row .sink-tag{flex:none}
 @media(max-width:540px){

@@ -2,6 +2,8 @@ extends "res://qa/ui_test.gd"
 ## Real save, island, geometry, camera and native collision sweeps. The tests
 ## inject game events only and drive stage.walk() at multiple frame rates.
 
+const StarChime := preload("res://plugins/star_chime.gd")
+
 var stage
 var path
 var land := ""
@@ -33,6 +35,7 @@ func exercise():
     var sound = stage.sound
     stage.sound = null
     game.set_process(false)
+    _gestures()
     await _draw_walk()
     await _trail_limit()
     await _yard()
@@ -266,6 +269,73 @@ func _draw_walk() -> void:
             "Follow a dense loop all the way around at %d FPS" % roundi(1./dt))
 
 
+func _pointer_button(at: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
+    var event := InputEventMouseButton.new()
+    event.button_index = button
+    event.pressed = pressed
+    event.position = at
+    event.global_position = at
+    root.push_input(event, true)
+
+
+func _trace(points: PackedVector2Array, release := true) -> void:
+    _pointer_button(points[0], true)
+    for i in range(1, points.size() - 1):
+        var event := InputEventMouseMotion.new()
+        event.position = points[i]
+        event.global_position = points[i]
+        event.button_mask = MOUSE_BUTTON_MASK_LEFT
+        root.push_input(event, true)
+    if release: _pointer_button(points[-1], false)
+
+
+func _gestures() -> void:
+    stage.arrive(land, Vector2(0, 8.2), 0.)
+    var start := _screen(Vector2(0, 6.7))
+    var center := start + Vector2(0, 68)
+    var star := PackedVector2Array()
+    for i in 6:
+        star.append(center + Vector2.UP.rotated(i * TAU * 2. / 5.) * 68.)
+    star[-1] = star[0]
+    var outline := PackedVector2Array()
+    var circle := PackedVector2Array()
+    for i in 11:
+        outline.append(center + Vector2.UP.rotated(i * TAU / 10.) * (68. if i % 2 == 0 else 32.))
+        circle.append(center + Vector2.UP.rotated(i * TAU / 10.) * 68.)
+    check(StarChime.is_star(outline), "Recognize an outlined five-point star")
+    check(not StarChime.is_star(circle), "A closed ring is not a star")
+    var strokes: Array[PackedVector2Array] = []
+    var capture_stroke := func(points: PackedVector2Array): strokes.append(points)
+    path.walking_path_drawn.connect(capture_stroke)
+    _pointer_button(start, true)
+    _pointer_button(start, false)
+    check(strokes.is_empty(), "A click walks without sending a gesture")
+    var chime: AudioStream = game.sound._FX.star_chime
+    _trace(star)
+    check(strokes.size() == 1 and strokes[0][0] == Vector2.ZERO and strokes[0][-1] == Vector2.ZERO
+        and strokes[0][1] == (star[1] - star[0]).round(), "Release sends ordered pointer samples relative to the press")
+    check(game.sound._voices.any(func(voice): return voice.stream == chime and voice.playing),
+        "A drawn star plays the built-in chime")
+    for voice in game.sound._voices:
+        if voice.stream == chime: voice.stop()
+    check(game.plugins.set_enabled(StarChime.ID, false).is_empty(), "Disable Star Chime")
+    star.reverse()
+    _trace(star)
+    check(strokes.size() == 2 and StarChime.is_star(strokes[-1])
+        and not game.sound._voices.any(func(voice): return voice.stream == chime and voice.playing),
+        "A reverse star still sends a stroke with Star Chime disabled")
+    _trace(star, false)
+    _pointer_button(star[-2], true, MOUSE_BUTTON_RIGHT)
+    _pointer_button(star[-2], false, MOUSE_BUTTON_RIGHT)
+    _pointer_button(star[-1], false)
+    _trace(star, false)
+    game.open("phone")
+    _pointer_button(star[-1], false)
+    game.close_all()
+    check(strokes.size() == 2, "Orbiting and opening the phone cancel the gesture")
+    path.walking_path_drawn.disconnect(capture_stroke)
+
+
 func _distance_ahead() -> float:
     var at: Vector2 = db.player
     var metres := 0.
@@ -279,20 +349,23 @@ func _distance_ahead() -> float:
 
 
 func _trail_limit() -> void:
-    const LIMIT := 40.
+    const LIMIT := 160.
     var start := Vector2(0,8)
     var left := Vector2(-2,7)
     var right := Vector2(2,7)
+    var completed: Array[int] = []
+    var sample_count := func(points: PackedVector2Array): completed.append(points.size())
+    path.walking_path_drawn.connect(sample_count)
     for samples: int in [1, 24]:
         stage.arrive(land,start,0.)
         path.press(_screen(left))
-        for i in 12:
+        for i in 42:
             for j in range(1,samples+1):
                 var t := float(j)/samples
                 path.drag(_screen(left.lerp(right,t if i%2==0 else 1.-t)))
-            if i == 7:
-                check(path.held and _distance_ahead() > 34.,
-                    "Still drawing after eight four-metre swipes")
+            if i == 37:
+                check(path.held and _distance_ahead() > 150.,
+                    "Still drawing after 150 metres of swipes")
         var end: Vector2 = path.target
         var distance := _distance_ahead()
         check(distance >= LIMIT-path.SPACING and distance <= LIMIT+.001,
@@ -305,11 +378,30 @@ func _trail_limit() -> void:
         path.release(_screen(right))
         check(path.target.distance_to(end)<.02 and _distance_ahead()<=LIMIT+.02,
             "Release cannot queue a hidden tail past the compass")
-        for i in 1000:
+        for i in 4800:
             if not path.active: break
             stage.walk(1./60.,Vector2.ZERO,true)
         check(not path.active and db.player.distance_to(end)<.025,"Stop at the clipped end of the stroke")
+    check(completed.size() == 2 and completed.all(func(count: int): return count <= 256),
+        "Each capped drag sends a single bounded stroke")
+    path.walking_path_drawn.disconnect(sample_count)
 
+    # Exercise a lower limit using the same live configuration loader as the game.
+    var override := GameConfig.active().profile_patch
+    var file := FileAccess.open(override, FileAccess.WRITE)
+    check(file != null, "Write a walking limit in the isolated profile")
+    if not file: return
+    file.store_string("[world.walking_guide]\nmax_trail_metres = 40.0\n")
+    file.close()
+    await create_timer(.8).timeout
+    await _shorter_trail_limit()
+    DirAccess.remove_absolute(override)
+
+
+func _shorter_trail_limit() -> void:
+    const LIMIT := 40.
+    var start := Vector2(0,8)
+    var right := Vector2(2,7)
     # From the pier, the other side of the island is over 40 metres away.
     var pier := Vector2(0.,27.)
     stage.arrive(land,pier,0.)

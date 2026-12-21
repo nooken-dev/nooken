@@ -521,7 +521,7 @@ func _input(event:InputEvent):
                 stage.footpath.release(Vector2.INF if blocks_pointer() else event.position)
                 consume()
                 return
-            if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:stage.footpath.release()
+            if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:stage.footpath.release(Vector2.INF,false)
     if initialized and stage.flight.active:
         if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
             stage.flight.finish()

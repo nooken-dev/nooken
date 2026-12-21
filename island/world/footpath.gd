@@ -5,6 +5,7 @@ extends Node3D
 signal blocked(message: String)
 signal route_started(destination: Vector2)
 signal route_ended(arrived: bool)
+signal walking_path_drawn(points: PackedVector2Array)
 
 const Config := preload("res://config/game_config.gd")
 const Bay := preload("res://scenery/bay.gd")
@@ -13,7 +14,9 @@ const Trail := preload("res://world/walk_trail.gd")
 const CLOSE := .013
 const DRAG_PIXELS := 8.
 const SPACING := .19
-const MAX_TRAIL_METRES := 40.
+const MAX_TRAIL_METRES := 160.
+const MAX_STROKE_POINTS := 256
+const STROKE_SPACING_PIXELS := 2.
 
 var active := false
 var target := Vector2.ZERO
@@ -36,6 +39,8 @@ var _leg_start := Vector2.ZERO
 var _stroke_left := MAX_TRAIL_METRES
 var _down := Vector2.ZERO
 var _mouse := Vector2.ZERO
+var _stroke_points := PackedVector2Array()
+var _sample_spacing := STROKE_SPACING_PIXELS
 var _tip := Vector2.ZERO
 var _queue: Array[Vector2] = []
 var _origin := Vector2.ZERO
@@ -173,8 +178,11 @@ func drag(mouse: Vector2) -> void:
         _drawing = true
         _dirty = true
         _leg_start = _db.player
-        _stroke_left = MAX_TRAIL_METRES
+        _stroke_left = Config.number("world.walking_guide", "max_trail_metres", MAX_TRAIL_METRES, 1., MAX_TRAIL_METRES)
+        _stroke_points.append(Vector2.ZERO)
+        _sample_spacing = STROKE_SPACING_PIXELS
     _mouse = mouse
+    _sample_stroke()
     var room := _limit_stroke()
     if not held: return
     var at := ground(mouse)
@@ -185,7 +193,7 @@ func drag(mouse: Vector2) -> void:
         # Commit the last fraction of a sample just like a mouse release.
         _tip = target.move_toward(at,room)
         _append(_tip)
-        held = false
+        _end_drag(true)
     else:
         _tip = at
         if distance >= SPACING: _append(_tip)
@@ -208,7 +216,6 @@ func _limit_stroke() -> float:
         var point := _route[_step+i] if i < planned else _queue[i-planned]
         var length := last.distance_to(point)
         if length >= room - .0001:
-            held = false
             target = last.move_toward(point,room)
             _tip = target
             if _pending_since >= 0 and i <= planned:
@@ -222,6 +229,7 @@ func _limit_stroke() -> float:
             else:
                 _queue.resize(i-planned+1)
                 _queue[-1] = target
+            _end_drag(true)
             return 0.
         room = maxf(0.,room-length)
         last = point
@@ -233,11 +241,38 @@ func _append(at: Vector2) -> void:
     target = at
 
 
-func release(mouse := Vector2.INF) -> void:
+# Sample in canvas pixels relative to the press. Replanning and camera
+# motion can change the walking route while the pointer is stationary.
+func _sample_stroke(final := false) -> void:
+    var point := (_mouse - _down).round()
+    var distance := _stroke_points[-1].distance_to(point)
+    if distance == 0. or (not final and distance < _sample_spacing): return
+    if _stroke_points.size() == MAX_STROKE_POINTS:
+        var reduced := PackedVector2Array()
+        for i in range(0, _stroke_points.size(), 2):
+            reduced.append(_stroke_points[i])
+        _stroke_points = reduced
+        _sample_spacing *= 2.
+    _stroke_points.append(point)
+
+
+func _end_drag(completed: bool) -> void:
+    if not held: return
+    held = false
+    if completed and _drawing:
+        _sample_stroke(true)
+        var points := _stroke_points
+        _stroke_points = PackedVector2Array()
+        walking_path_drawn.emit(points)
+    else:
+        _stroke_points.clear()
+
+
+func release(mouse := Vector2.INF, completed := true) -> void:
     if not held: return
     if mouse.is_finite(): drag(mouse)
     if _drawing and target.distance_to(_tip) > CLOSE: _append(_tip)
-    held = false
+    _end_drag(completed)
 
 
 func approaching() -> bool:
@@ -460,6 +495,7 @@ func _poll() -> void:
 func _stop() -> void:
     held = false
     _drawing = false
+    _stroke_points.clear()
     _queue.clear()
     _pending_since = -1
     _dirty = false

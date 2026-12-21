@@ -10,6 +10,7 @@ const FileViewers := preload("res://plugins/file_viewers.gd")
 const Meetings := preload("res://plugins/meetings/meetings.gd")
 const HomeAssistant := preload("res://plugins/home_assistant/home_assistant.gd")
 const WorkCorners := preload("res://plugins/work_corners/work_corners.gd")
+const StarChime := preload("res://plugins/star_chime.gd")
 const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
@@ -78,6 +79,8 @@ func setup(controller) -> void:
         "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", true)}
     _records[WorkCorners.ID] = {"manifest": WorkCorners.MANIFEST, "bundled": true, "error": "",
         "script": WorkCorners, "badge": "work", "default_enabled": U.Config.flag("plugins", "work_corners_enabled", true)}
+    _records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
+        "script": StarChime, "badge": "spark", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)
@@ -90,6 +93,7 @@ func setup(controller) -> void:
     _app.started.connect(_on_started)
     _app.item_used.connect(_on_item_used)
     _app.stage.area_changed.connect(_on_area_changed)
+    _app.stage.footpath.walking_path_drawn.connect(_on_walking_path_drawn)
     set_process(false)
     for id: String in _records:
         if _enabled(id):
@@ -486,6 +490,15 @@ func _on_item_used(kind: String) -> void:
     _notify_event("item_used", {"kind": kind})
 
 
+func _on_walking_path_drawn(points: PackedVector2Array) -> void:
+    if not _running or _stopping: return
+    var samples: Array[Array] = []
+    for point: Vector2 in points:
+        samples.append([int(point.x), int(point.y)])
+    _notify_event("walking_path_drawn", {"points": samples})
+    call_hook(&"walking_path_drawn", [points])
+
+
 func _on_area_changed(previous: String, current: String) -> void:
     _content.area_changed(previous, current)
     # Room IDs can contain player data. Plugins receive the location type.
@@ -508,9 +521,10 @@ func _sync_timer() -> void:
 
 
 func _enqueue(id: String, event: String, data: Dictionary, receive := Callable()) -> bool:
-    for job: Dictionary in _jobs:
-        if not receive.is_valid() and job.plugin == id and job.event == event and job.data == data:
-            return event != "command"
+    if event != "walking_path_drawn" and not receive.is_valid():
+        for job: Dictionary in _jobs:
+            if job.plugin == id and job.event == event and job.data == data:
+                return event != "command"
     if _jobs.size() >= MAX_QUEUED and event != "enabled": return false
     _jobs.append({"plugin": id, "event": event, "data": data, "generation": _active[id].generation, "receive": receive})
     set_process(true)
@@ -572,6 +586,8 @@ func _receive(reply: String) -> void:
         if not notice.is_empty(): _app.toast(notice, "help")
     if "hud" in permissions and output.get("status") is String:
         _set_status(id, output.status.substr(0, 80).replace("\n", " ").replace("\r", " "))
+    if "sound_effects" in permissions and output.get("sound") is String and output.sound == "star_chime":
+        _app.sound.cue("star_chime")
 
 
 func _fault(id: String, error: String) -> void:
