@@ -14,7 +14,7 @@ const SCREENS := ["tv", "computer", "photo", "frame", "wall_frame", "hub", "prin
 const PARTS := {
 	"case": ["Lid"], "disc": ["Record"], "fan": ["Rotor"], "hub": ["Indicator"],
 	"printer": ["Carriage", "Bed", "Rails", "Glass", "Dock0", "Dock1", "Dock2", "Dock3",
-		"Tube0", "Tube1", "Tube2", "Tube3"],
+		"Tube0", "Tube1", "Tube2", "Tube3", "Spool0", "Spool1", "Spool2", "Spool3"],
 }
 const SLOP := .003
 const U1_SCALE := 1.36 / 1.46
@@ -47,7 +47,7 @@ func _initialize() -> void:
 				_roofs(obj)
 			"printer":
 				_print_travel(obj)
-				_spool_caps(obj.get_node("Craft"))
+				_printer_faces(obj.get_node("Craft"))
 			"keyboard":
 				_caps(obj)
 			"case":
@@ -82,10 +82,15 @@ func _dimensions(kind: String, obj: Node3D, dims: Array) -> void:
 		_check(m.mesh.get_surface_count() == 1, kind + " has unbatched surfaces")
 		if m.name != &"Screen":
 			var valid := true
+			var winding := false
+			var reel := kind == "printer" and m.name.begins_with("Spool")
 			for uv: Vector2 in data[Mesh.ARRAY_TEX_UV]:
-				if not uv.is_finite() or uv.x < 0. or uv.y < 0. or uv.x >= 21. or uv.y >= 20.:
+				if reel and uv.y >= 20. and uv.y < 21. and uv.x >= 0. and uv.x < 1.:
+					winding = true
+				elif not uv.is_finite() or uv.x < 0. or uv.y < 0. or uv.x >= 21. or uv.y >= 20.:
 					valid = false
-			_check(valid and data[Mesh.ARRAY_COLOR] != null, "Invalid material data on " + kind)
+			_check(valid and (not reel or winding) and data[Mesh.ARRAY_COLOR] != null,
+				"Invalid material data on %s/%s" % [kind, m.name])
 	var centre := Vector3(0.,dims[2]*.5,0.)
 	var extent := Vector3(dims[0],dims[2],dims[1])*.5
 	if kind == "printer":
@@ -200,28 +205,38 @@ func _print_travel(obj: Node3D) -> void:
 				_check(head_box.position.y > plate_top, "Head strikes build plate")
 				_check(absf(head_box.position.y - .668 * U1_SCALE) < .001, "Printer nozzle height changed")
 
-func _spool_caps(body: MeshInstance3D) -> void:
+func _printer_faces(body: MeshInstance3D) -> void:
 	var data := body.mesh.surface_get_arrays(0)
 	var points := body.transform * (data[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	var probes := [
+		[Vector3(.065, 2., .440 * U1_SCALE), Vector3.DOWN, 2. - .894 * U1_SCALE, "top rim"],
+	]
 	for side in [-1., 1.]:
+		var inward := Vector3(-side, 0., 0.)
+		probes.append([Vector3(side, .563 * U1_SCALE, .4285 * U1_SCALE),
+			inward, 1. - .411 * U1_SCALE, "front and side seam"])
 		for spool in 2:
 			for offset in [Vector2(.003, .005), Vector2(.014, -.007), Vector2(.028, .010)]:
 				var origin := Vector3(side, (.232 + spool*.410 + offset.x) * U1_SCALE,
 					(.014 + spool*.054 + offset.y) * U1_SCALE)
-				var depth := 0.
-				var hits := 0
-				for i in range(0, indices.size(), 3):
-					var hit: Variant = Geometry3D.ray_intersects_triangle(origin, Vector3(-side, 0., 0.),
-						points[indices[i]], points[indices[i+1]], points[indices[i+2]])
-					if hit == null: continue
-					var surface: float = hit.x * side
-					if surface > depth + .00002:
-						depth = surface
-						hits = 1
-					elif absf(surface - depth) < .00002:
-						hits += 1
-				_check(depth > .58 * U1_SCALE and hits == 1, "Spool hub has overlapping front faces")
+				probes.append([origin, inward, 1. - .58 * U1_SCALE, "spool holder"])
+	for probe: Array in probes:
+		var origin: Vector3 = probe[0]
+		var direction: Vector3 = probe[1]
+		var nearest := INF
+		var hits := 0
+		for i in range(0, indices.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(origin, direction,
+				points[indices[i]], points[indices[i+1]], points[indices[i+2]])
+			if hit == null: continue
+			var depth: float = (hit - origin).dot(direction)
+			if depth < nearest - .00002:
+				nearest = depth
+				hits = 1
+			elif absf(depth - nearest) < .00002:
+				hits += 1
+		_check(nearest < probe[2] and hits == 1, "Printer must have one exposed face at the %s" % probe[3])
 
 func _caps(obj: Node3D) -> void:
 	Kit.set_style(obj,0)

@@ -12,6 +12,8 @@ const MODEL_SCALE := 1.36 / 1.46
 const BED_TRAVEL := .540 * MODEL_SCALE
 const BED_CEILING := .655 * MODEL_SCALE
 const SHEET_HEIGHT := .007 * MODEL_SCALE
+const FILAMENT_BANDS := [&"printer_filament_band_1", &"printer_filament_band_2",
+    &"printer_filament_band_3", &"printer_filament_band_4"]
 const MINT=&"plugins.puffin.snapmaker.display_ready"
 const AMBER=&"plugins.puffin.snapmaker.display_paused"
 const CORAL=&"plugins.puffin.snapmaker.display_error"
@@ -27,6 +29,7 @@ static func reset(node: Node3D) -> void:
         var assembly: Node3D = node.get_node(["Carriage","Rails","Bed"][index])
         assembly.position = rest[index]
     _carry_tool(node, node.get_node("Carriage") as MeshInstance3D, -1)
+    _spools(node)
     var part := node.get_node_or_null("Bed/Print")
     if part: part.free()
     node.get_node("Screen").material_override = null
@@ -61,7 +64,8 @@ static func _print(bed:Node3D,s:Reading,room:float)->MeshInstance3D:
         part.name="Print"
         part.mesh=relief
         part.set_meta("image_path",s.image_path)
-        part.position.y = SHEET_HEIGHT + .0006
+        # Clear the lettering just above the PEI surface.
+        part.position.y = SHEET_HEIGHT + .0027 * MODEL_SCALE
         bed.add_child(part)
         var finish:=ShaderMaterial.new()
         finish.shader=PRINT
@@ -77,6 +81,18 @@ static func _print(bed:Node3D,s:Reading,room:float)->MeshInstance3D:
     part.material_override.set_shader_parameter("filament",s.reel(s.active_tool))
     part.material_override.set_shader_parameter("complete",fraction)
     return part
+
+static func _spools(node: Node3D, reading: Reading = null) -> void:
+    for index in 4:
+        var reel := node.get_node("Spool%d" % index) as MeshInstance3D
+        var spool: Reading.Spool = reading.spools[index] if reading else null
+        reel.visible = spool == null or not spool.empty
+        # Slicer estimates do not identify the filament physically on the reel.
+        var shades := spool.colours if spool and not spool.from_file else PackedColorArray()
+        reel.set_instance_shader_parameter(&"printer_filament_bands", shades.size())
+        for band in shades.size():
+            var shade := shades[band].srgb_to_linear()
+            reel.set_instance_shader_parameter(FILAMENT_BANDS[band], Vector3(shade.r, shade.g, shade.b))
 
 static func _carry_tool(node: Node3D, carriage: MeshInstance3D, active: int) -> MeshInstance3D:
     var parked: MeshInstance3D
@@ -123,6 +139,7 @@ static func printer(node:Node3D,s:Reading,animate:bool):
     var rest: Array = node.get_meta("printer_rest")
     var head: Vector3 = rest[0]
     var room:=BED_TRAVEL
+    _spools(node, s)
     match s.state:
         "printing":_display(node,2,MINT,s.progress,s.preview)
         "paused":_display(node,3,AMBER,s.progress,s.preview)
