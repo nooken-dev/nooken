@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Install the official x86-64 Linux desktop from the pinned Nightly release.
-# https://github.com/pingdotgg/t3code/releases/tag/v0.1.17-nightly.20261215.6275
+# https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261221.6559
 # No root, package scripts, system links, or setuid helper are required.
 set -euo pipefail
 umask 077
 
-version=0.1.17-nightly.20261215.6275
-sha256=30e3a667cc0477272d23aba0ed609a7eb6815f6e0d76d980566f7fa0912931ba
+version=0.1.18-nightly.20261221.6559
+sha256=df9b72a0d50914aa0fb982f1c424f01f5410975200359b0a404c0d359fcae0a0
 name="T3-Code-$version-amd64.deb"
 url="https://github.com/pingdotgg/t3code/releases/download/v$version/$name"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/t3-code"
@@ -19,9 +19,13 @@ if [[ $(uname -sm) != 'Linux x86_64' || $EUID == 0 ]]; then
     echo 'Run as your regular user on x86-64 Linux.' >&2
     exit 1
 fi
-for tool in curl dpkg-deb sha256sum tar xdg-open; do
+tools=(curl sha256sum tar xdg-open)
+if ! command -v dpkg-deb >/dev/null; then
+    tools+=(bsdtar xz)
+fi
+for tool in "${tools[@]}"; do
     if ! command -v "$tool" >/dev/null; then
-        echo "Missing $tool. Install curl, dpkg, tar and xdg-utils first." >&2
+        echo "Install $tool before running this installer." >&2
         exit 1
     fi
 done
@@ -51,7 +55,11 @@ if [[ ! -e $app ]]; then
     fi
     # Extract only the application tree, leaving desktop entries and privileged helpers out.
     mkdir "$stage/app"
-    dpkg-deb --fsys-tarfile "$cache/$name" |
+    if command -v dpkg-deb >/dev/null; then
+        dpkg-deb --fsys-tarfile "$cache/$name"
+    else
+        bsdtar -xOf "$cache/$name" data.tar.xz | xz -dc
+    fi |
         tar -xf - --no-same-owner --no-same-permissions --exclude='*/chrome-sandbox' \
             --strip-components=3 -C "$stage/app" './opt/T3 Code (Nightly)'
     if [[ ! -x $stage/app/t3code || -n $(find "$stage/app" -type f -perm /6000 -print -quit) ]]; then
