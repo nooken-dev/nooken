@@ -88,7 +88,10 @@ export PATH="$HOME/.local/bin:$PATH" GDK_BACKEND=wayland
 unset DISPLAY ELECTRON_RUN_AS_NODE
 # Chromium submits software-rasterized SHM buffers to the private display.
 # Its normal unprivileged user namespace sandbox stays enabled.
-exec "$here/t3code" --ozone-platform=wayland --disable-gpu "$@"
+# Each app gets a private session bus, where activating the host keyring
+# hangs until D-Bus gives up after 25 seconds. T3 then falls back to the
+# basic store anyway, so select it up front and open without the wait.
+exec "$here/t3code" --ozone-platform=wayland --disable-gpu --password-store=basic "$@"
 LAUNCH
 chmod 755 "$stage/launch"
 mv -T -- "$stage/launch" "$app/launch"
