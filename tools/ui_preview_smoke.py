@@ -66,7 +66,8 @@ frame.onload = () => {
     }
     function hudOverflow() {
       const values = win.eval('values')
-      Object.assign(values,{topDirection:1,bottomDirection:1,iconSize:160,corner:1})
+      const motion = {motion:values.motion,hudStyle:values.hudStyle}
+      Object.assign(values,{topDirection:1,bottomDirection:1,iconSize:160,corner:1,motion:false,hudStyle:0})
       bay.go('hud_shortcuts',true)
       input('[data-filter=hud]','album')
       get('[data-act="addHud:bottom:album"]').click()
@@ -85,17 +86,32 @@ frame.onload = () => {
                 rail.offsetTop>=0 && rail.offsetTop+rail.offsetHeight<=height, 'The rail fits without a scrollbar')
           more.click()
           const panel = get('.hud-overflow[open]')
+          const tiles = [...panel.querySelectorAll('[data-go]')]
           check(panel.offsetLeft>=0 && panel.offsetLeft+panel.offsetWidth<=width && panel.offsetTop>=0 &&
-                panel.offsetTop+panel.offsetHeight<=height && panel.querySelectorAll('[data-go]').length===rail.querySelectorAll('[data-go]').length,
-                'More opens the entire corner in a bounded list')
-          check(panel.querySelector('[data-go]')===doc.activeElement,'More focuses the first shortcut')
+                panel.offsetTop+panel.offsetHeight<=height && tiles.length===rail.querySelectorAll('[data-go]').length &&
+                tiles.every(tile=>!tile.textContent.trim()&&tile.getAttribute('aria-label'))&&tiles[0].offsetTop===tiles[1].offsetTop,
+                'More opens the entire corner in a bounded icon grid with named controls')
+          check(tiles[0]===doc.activeElement,'More focuses the first shortcut')
+          const opening = panel.getAnimations()
+          check(opening.some(animation=>animation.transitionProperty==='opacity'),'More fades in')
+          for(const animation of opening)animation.finish()
+          panel.getBoundingClientRect()
           keydown(doc.activeElement,'Escape')
-          check(!doc.querySelector('.hud-overflow') && more===doc.activeElement,'Escape returns focus to More')
+          check(!panel.open && panel.isConnected && panel.getAnimations().some(animation=>animation.transitionProperty==='opacity') &&
+                more===doc.activeElement,'Escape restores focus while the grid fades out')
           more.click()
-          get('.hud-overflow [data-go=album]').click()
-          check(bay.currentView()==='album' && !doc.querySelector('.hud-overflow'),'More uses the game shortcut routes')
+          get('.hud-overflow[open] [data-go=album]').click()
+          check(bay.currentView()==='album' && !doc.querySelector('.hud-overflow[open]'),'More uses the game shortcut routes')
         }
       }
+      values.motion = true
+      bay.go('hud',true)
+      get('.hud-corner.bottom [data-more-hud]').click()
+      const panel = get('.hud-overflow[open]')
+      check(!panel.getAnimations().length,'Reduce motion opens the icon grid instantly')
+      keydown(doc.activeElement,'Escape')
+      check(!panel.isConnected,'Reduce motion closes the icon grid instantly')
+      Object.assign(values,motion)
       appearance(false)
       bay.go('hud_shortcuts',true)
       get('[data-act=restoreHud]').click()

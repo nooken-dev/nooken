@@ -3,9 +3,10 @@ extends Control
 signal dismiss_requested
 
 const U := preload("res://ui/paint.gd")
+const Motion := preload("res://ui/hud_motion.gd")
 
 var _panel: PanelContainer
-var _rows: GridContainer
+var _grid: GridContainer
 var _pager: HBoxContainer
 var _previous: Button
 var _next: Button
@@ -17,49 +18,52 @@ var _room: Rect2
 var _anchor: Rect2
 var _top := true
 var _right := true
+var _entry: Tween
 
 
-func open_at(anchor: Button, corner: String, alignment: String, ids: Array, build: Callable) -> void:
+func open_at(anchor: Button, corner: String, alignment: String, ids: Array, build: Callable, animation: Variant) -> void:
     U.fill(self)
     _top = corner == "top"
     _right = alignment != "left"
     var inset := U.px(U.MD)
     _room = Rect2(Vector2.ZERO,size).grow(-inset)
     _anchor = Rect2(anchor.global_position - global_position,anchor.size)
-    var title := "%s HUD shortcuts" % corner.capitalize()
     _panel = U.sheet(self,U.PAPER,U.R_FRAME,U.MD,U.MD)
-    _panel.name = "HudOverflowList"
-    _panel.accessibility_name = title
+    _panel.name = "HudOverflowGrid"
+    _panel.accessibility_name = "%s HUD shortcuts" % corner.capitalize()
     var body := U.col(_panel,U.SM)
-    var heading := U.txt(body,title,U.BODY,U.INK,U.HEAVY)
-    _rows = U.grid(body,1,U.XS)
-    var gap := _rows.get_theme_constant("h_separation")
-    var padding := _panel.get_theme_stylebox("panel").get_minimum_size()
-    var width := minf(U.px(U.PICKER),_room.size.x - padding.x)
-    var row_height := 0.
+    _grid = U.grid(body,1,U.SM)
+    _grid.size_flags_horizontal = U.MID
+    var gap := Vector2(_grid.get_theme_constant("h_separation"),_grid.get_theme_constant("v_separation"))
+    var tile := Vector2.ZERO
     for id: String in ids:
-        var button: Button = build.call(_rows,id,width)
-        button.custom_minimum_size.x = width
-        row_height = maxf(row_height,button.get_combined_minimum_size().y)
+        var button: Button = build.call(_grid,id)
+        tile = tile.max(button.get_combined_minimum_size())
         _buttons.append(button)
 
-    var row_gap := _rows.get_theme_constant("v_separation")
-    var separation := body.get_theme_constant("separation")
-    var available := _room.size - padding - Vector2(0.,heading.get_combined_minimum_size().y + separation)
-    var max_columns := maxi(1,floori((available.x + gap) / (width + gap)))
-    var rows := maxi(1,floori((available.y + row_gap) / (row_height + row_gap)))
-    _rows.columns = clampi(ceili(ids.size() / float(rows)),1,max_columns)
-    _per_page = rows * _rows.columns
+    var available := _room.size - _panel.get_theme_stylebox("panel").get_minimum_size()
+    var cell := tile + gap
+    var max_columns := maxi(1,floori((minf(available.x,U.px(U.LIMIT)) + gap.x) / cell.x))
+    var rows := maxi(1,floori((available.y + gap.y) / cell.y))
+    _grid.columns = clampi(maxi(ceili(sqrt(ids.size())),ceili(ids.size() / float(rows))),1,max_columns)
+    _per_page = rows * _grid.columns
     if ids.size() > _per_page:
         _pager = U.row(body,U.SM,BoxContainer.ALIGNMENT_CENTER)
         _previous = U.round_btn(_pager,"left","Previous page",_show_page.bind(-1),U.TOOL)
         _page_text = U.txt(_pager,"",U.SMALL,U.INK,U.STRONG)
         _next = U.round_btn(_pager,"right","Next page",_show_page.bind(1),U.TOOL)
-        available.y -= _pager.get_combined_minimum_size().y + separation
-        rows = maxi(1,floori((available.y + row_gap) / (row_height + row_gap)))
-        _per_page = rows * _rows.columns
+        available.y -= _pager.get_combined_minimum_size().y + body.get_theme_constant("separation")
+        rows = maxi(1,floori((available.y + gap.y) / cell.y))
+        _per_page = rows * _grid.columns
     _show_page(0)
-    U.pop(_panel,Vector2.ZERO)
+    _entry = Motion.open_window(self,animation,_panel)
+
+
+func dismiss(owner_layer: CanvasLayer, animation: Variant) -> void:
+    if _entry and _entry.is_valid(): _entry.kill()
+    Motion.close_window(owner_layer,self,_panel,animation)
+    get_parent().remove_child(self)
+    queue_free()
 
 
 func _show_page(step: int) -> void:
@@ -86,8 +90,8 @@ func _show_page(step: int) -> void:
         button.focus_next = after
         button.focus_neighbor_left = before
         button.focus_neighbor_right = after
-        button.focus_neighbor_top = button.get_path_to(focus[posmod(i - _rows.columns,focus.size())])
-        button.focus_neighbor_bottom = button.get_path_to(focus[(i + _rows.columns) % focus.size()])
+        button.focus_neighbor_top = button.get_path_to(focus[posmod(i - _grid.columns,focus.size())])
+        button.focus_neighbor_bottom = button.get_path_to(focus[(i + _grid.columns) % focus.size()])
     focus[0].grab_focus()
 
     var gap := U.px(U.SM)

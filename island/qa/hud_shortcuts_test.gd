@@ -207,27 +207,44 @@ func check_overflow() -> void:
         "An overfull vertical HUD shows a full More button and has no scrollbar")
     if more:
         await click(more)
-        var list := control("HudOverflowList")
-        var camera := control("HudOverflow_camera")
-        var album := control("HudOverflow_album")
-        check(list != null and camera != null and album != null and camera.is_visible_in_tree()
-            and album.is_visible_in_tree() and root.get_visible_rect().encloses(list.get_global_rect()),
-            "More opens a fully bounded list of visible and overflowed shortcuts")
+        var grid := control("HudOverflowGrid")
+        var camera := control("HudOverflow_camera") as Button
+        var radio := control("HudOverflow_tuner") as Button
+        var album := control("HudOverflow_album") as Button
+        check(grid != null and camera != null and radio != null and album != null and camera.is_visible_in_tree()
+            and album.is_visible_in_tree() and root.get_visible_rect().encloses(grid.get_global_rect())
+            and camera.text.is_empty() and album.text.is_empty() and not album.accessibility_name.is_empty()
+            and is_equal_approx(camera.position.y,radio.position.y),
+            "More opens a bounded icon grid with accessible names for all shortcuts")
+        if not grid: return
+        var entrance := grid.get_parent() as Control
+        check(entrance.modulate.a < 1.,"The icon grid fades in on open")
         await keyboard(KEY_TAB)
-        check(list != null and list.is_ancestor_of(root.gui_get_focus_owner()),"Tab stays inside the shortcut list")
+        check(grid.is_ancestor_of(root.gui_get_focus_owner()),"Tab stays inside the shortcut grid")
+        await create_timer(.25).timeout
         await keyboard(KEY_ESCAPE)
-        check(not game.mode and more.has_focus() and not control("HudOverflowList"),
+        check(not game.mode and more.has_focus() and not control("HudOverflowGrid"),
             "Escape dismisses More and restores focus to its button")
+        check(is_instance_valid(grid) and grid.get_parent().mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED,
+            "The closing grid fades out with input disabled")
         await keyboard(KEY_ENTER)
         await hit(Vector2(2.,root.get_visible_rect().size.y * .5),MOUSE_BUTTON_LEFT)
-        check(not control("HudOverflowList") and not game.stage.footpath.active,"Clicking outside dismisses More without walking")
+        check(not control("HudOverflowGrid") and not game.stage.footpath.active,"Clicking outside dismisses More without walking")
         await keyboard(KEY_ENTER)
         if control("HudOverflow_album"):
             await click(control("HudOverflow_album"))
-            check(game.mode == "album" and not control("HudOverflowList"),"Selecting a shortcut closes More and opens its page")
+            check(game.mode == "album" and not control("HudOverflowGrid"),"Selecting a shortcut closes More and opens its page")
             game.close_all()
             await create_timer(.3).timeout
         else: check(false,"Enter reopens More from its focused shortcut")
+        var saved_motion := U.reduced_motion
+        U.reduced_motion = true
+        await press("HudMore_bottom")
+        grid = control("HudOverflowGrid")
+        check(grid != null and grid.get_parent().modulate.a == 1.,"Reduce motion opens the icon grid instantly")
+        await keyboard(KEY_ESCAPE)
+        check(not is_instance_valid(grid),"Reduce motion closes the icon grid instantly")
+        U.reduced_motion = saved_motion
     if "--capture-overflow" in OS.get_cmdline_user_args():
         shortcuts.appearance.top_direction = "vertical"
         var mode := "dark" if U.Palette.dark else "light"

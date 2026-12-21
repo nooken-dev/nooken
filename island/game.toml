@@ -159,7 +159,7 @@ tailscale_pendant = false
 agent_characters = []
 
 [preferences.hud_animation]
-# Animation for the HUD, app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".
+# Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".
 # Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change.
 # Instant also skips the VR window transition.
 # Applies to the next transition or window opening.
@@ -214,7 +214,7 @@ bottom_wayland = ["system_panel", "launcher", "camera", "tuner", "codex", "t3"]
 icon_size_percent = 100
 # Draw a circular button behind user-supplied app artwork. Applies immediately.
 custom_icon_circles = false
-# Corner layout. Choose "horizontal", "vertical", or "both". Stacks follow the outer edge, below Settings at the top right or upward from the bottom. If the HUD runs out of space, More opens the corner's shortcuts.
+# Corner layout. Choose "horizontal", "vertical", or "both". Stacks follow the outer edge, below Settings at the top right or upward from the bottom. If the HUD runs out of space, More opens a grid of the corner's shortcuts.
 top_direction = "both"
 bottom_direction = "both"
 
