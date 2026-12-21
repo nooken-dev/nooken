@@ -1,5 +1,6 @@
 {
   "house": {
+    "locations": ["island"],
     "name": "Seashell cottage",
     "placement": {"allow": ["dry"]},
     "section": "Homes",
@@ -12,6 +13,7 @@
     "room": true
   },
   "shop": {
+    "locations": ["island"],
     "name": "Studio house",
     "placement": {"allow": ["dry"]},
     "section": "Homes",
@@ -68,6 +70,7 @@
     "segment": true
   },
   "roof": {
+    "locations": ["island"],
     "name": "Tiled roof",
     "placement": {"allow": ["dry"]},
     "section": "Homes",
@@ -90,6 +93,7 @@
     "paint": true
   },
   "path": {
+    "locations": ["island"],
     "name": "Garden path",
     "section": "Garden",
     "size": [
@@ -100,6 +104,7 @@
     "paint": true
   },
   "fence": {
+    "locations": ["island"],
     "name": "Picket fence",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -111,6 +116,7 @@
     "segment": true
   },
   "gate": {
+    "locations": ["island"],
     "name": "Garden gate",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -122,6 +128,7 @@
     "segment": true
   },
   "pear_tree": {
+    "locations": ["island"],
     "name": "Pear tree",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -137,6 +144,7 @@
     "yard": true
   },
   "fir": {
+    "locations": ["island"],
     "name": "Evergreen",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -152,6 +160,7 @@
     "yard": true
   },
   "bush": {
+    "locations": ["island"],
     "name": "Hydrangea",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -166,6 +175,7 @@
     ]
   },
   "flowers": {
+    "locations": ["island"],
     "name": "Daisies",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -177,6 +187,7 @@
     "walk": true
   },
   "rock": {
+    "locations": ["island"],
     "name": "River stone",
     "placement": {"allow": ["dry", "water"], "exclude": ["crossing"]},
     "section": "Garden",
@@ -191,6 +202,7 @@
     ]
   },
   "lamp": {
+    "locations": ["island"],
     "name": "Harbour light",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -205,6 +217,7 @@
     ]
   },
   "mailbox": {
+    "locations": ["island"],
     "name": "Post box",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -610,6 +623,7 @@
     "small": true
   },
   "koi_pond": {
+    "locations": ["island"],
     "name": "Koi pond",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -625,6 +639,7 @@
     "yard": true
   },
   "cherry_tree": {
+    "locations": ["island"],
     "name": "Cherry tree",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -640,6 +655,7 @@
     "yard": true
   },
   "rose_arch": {
+    "locations": ["island"],
     "name": "Rose arch",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -652,6 +668,7 @@
     "yard": true
   },
   "garden_bench": {
+    "locations": ["island"],
     "name": "Garden bench",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -663,6 +680,7 @@
     "seat": true
   },
   "parasol": {
+    "locations": ["island"],
     "name": "Parasol",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -678,6 +696,7 @@
     "yard": true
   },
   "hedge": {
+    "locations": ["island"],
     "name": "Tea hedge",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -694,6 +713,7 @@
     "yard": true
   },
   "tulips": {
+    "locations": ["island"],
     "name": "Tulips",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -705,6 +725,7 @@
     "walk": true
   },
   "sunflowers": {
+    "locations": ["island"],
     "name": "Sunflowers",
     "placement": {"allow": ["soil"]},
     "section": "Garden",
@@ -716,6 +737,7 @@
     "walk": true
   },
   "stepping_stones": {
+    "locations": ["island"],
     "name": "River steps",
     "placement": {"allow": ["dry", "water"], "exclude": ["crossing"]},
     "section": "Garden",
@@ -728,6 +750,7 @@
     "under": true
   },
   "picnic": {
+    "locations": ["island"],
     "name": "Picnic",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -742,6 +765,7 @@
     ]
   },
   "stone_lantern": {
+    "locations": ["island"],
     "name": "Stone lantern",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -756,6 +780,7 @@
     ]
   },
   "windmill": {
+    "locations": ["island"],
     "name": "Windmill",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -1011,6 +1036,7 @@
     ]
   },
   "water": {
+    "locations": ["island"],
     "name": "Stream",
     "section": "Garden",
     "size": [
@@ -1022,6 +1048,7 @@
     "yard": true
   },
   "meadow": {
+    "locations": ["island"],
     "name": "Meadow",
     "section": "Garden",
     "size": [
@@ -1045,6 +1072,7 @@
     "under": true
   },
   "garden_flag": {
+    "locations": ["island"],
     "name": "Garden standard",
     "placement": {"allow": ["dry"]},
     "section": "Garden",
@@ -1089,6 +1117,7 @@
     "size": [1.23, 0.76, 1.36]
   },
   "christmas_tree": {
+    "locations": ["island"],
     "name": "Starry spruce",
     "placement": {"allow": ["dry"]},
     "section": "Christmas",
@@ -1103,6 +1132,7 @@
     ]
   },
   "gingerbread_house": {
+    "locations": ["island"],
     "name": "Candy cottage",
     "placement": {"allow": ["dry"]},
     "section": "Christmas",
@@ -1115,6 +1145,7 @@
     "room": true
   },
   "winter_chalet": {
+    "locations": ["island"],
     "name": "Alpine lodge",
     "placement": {"allow": ["dry"]},
     "section": "Christmas",
@@ -1127,6 +1158,7 @@
     "room": true
   },
   "reindeer": {
+    "locations": ["island"],
     "name": "Bell reindeer",
     "placement": {"allow": ["dry"]},
     "section": "Christmas",
@@ -1202,6 +1234,7 @@
     ]
   },
   "snowman": {
+    "locations": ["island"],
     "name": "Snowman",
     "placement": {"allow": ["dry"]},
     "section": "Christmas",
@@ -1216,6 +1249,7 @@
     ]
   },
   "winter_lantern": {
+    "locations": ["island"],
     "name": "Noel lantern",
     "placement": {"allow": ["dry"]},
     "section": "Christmas",
@@ -1350,6 +1384,7 @@
     ]
   },
   "new_year_stars": {
+    "locations": ["island"],
     "name": "New Year stars",
     "placement": {"allow": ["dry"]},
     "section": "Christmas",
@@ -1359,5 +1394,158 @@
       1.03
     ],
     "yard": true
+  },
+  "office_elevator": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Lift",
+    "search": "elevator lobby floor",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [3, 1.7, 3.2]
+  },
+  "office_reception": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Reception counter",
+    "search": "welcome front desk lobby",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [3.6, 1.3, 1.18]
+  },
+  "office_desk": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Pod desk",
+    "search": "workstation workbench",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [2.4, 1.2, 0.82],
+    "surface": true
+  },
+  "office_chair": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Task chair",
+    "search": "swivel seat",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [0.8, 0.8, 1.12],
+    "seat": true
+  },
+  "office_conference": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Conference table",
+    "search": "boardroom meeting",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [4, 1.8, 0.79],
+    "surface": true
+  },
+  "office_kitchen": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Kitchenette",
+    "search": "break room kitchen pantry",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [3.6, 0.85, 2.34]
+  },
+  "office_coffee": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Espresso bar",
+    "search": "coffee machine",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [1.3, 0.8, 1.49]
+  },
+  "office_cooler": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Water cooler",
+    "search": "drinks dispenser",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [0.64, 0.6, 1.38]
+  },
+  "office_toilet": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Toilet",
+    "search": "restroom bathroom wc",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [0.78, 1.05, 1.02]
+  },
+  "office_sink": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Sink & mirror",
+    "search": "basin washroom restroom bathroom",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [1.25, 0.65, 2.05]
+  },
+  "office_cabinet": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Filing cabinet",
+    "search": "files drawer storage",
+    "storage_fixture": "cabinet",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [1, 0.62, 1.53],
+    "capacity": 36,
+    "accept": ["small"]
+  },
+  "office_plant": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Indoor palm",
+    "search": "plant foliage",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [0.85, 0.85, 1.62]
+  },
+  "office_copier": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Copier",
+    "search": "photocopier printer scanner",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [1.2, 0.88, 1.25]
+  },
+  "office_divider": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Glass partition",
+    "search": "divider panel wall",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [2, 0.16, 2.55],
+    "segment": true,
+    "stroke": "wall"
+  },
+  "office_whiteboard": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Rolling whiteboard",
+    "search": "meeting board",
+    "placement": {"allow": ["dry"]},
+    "section": "Office",
+    "size": [1.8, 0.62, 1.83]
+  },
+  "office_supplies": {
+    "plugin": "puffin.office",
+    "locations": ["office"],
+    "name": "Desk organizer",
+    "search": "supplies stationery pens",
+    "placement": {"allow": ["dry", "tabletop"]},
+    "section": "Office",
+    "size": [0.52, 0.35, 0.34],
+    "small": true
   }
 }

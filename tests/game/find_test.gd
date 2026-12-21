@@ -29,6 +29,7 @@ func top()->Dictionary:
 
 func exercise():
     await boot()
+    prepare_pockets() # Leave space for the project marker alongside the starter items.
     searcher=game.modules.quick_find
     suffix="_small" if root.size.x<1200 else ""
     FileAccess.open(db.project().path.path_join("tidal.ts"),FileAccess.WRITE).store_string("export const water = 'Tide tables'\n")

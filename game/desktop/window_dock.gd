@@ -46,7 +46,6 @@ var _previewing := false
 var _auto_hide := false
 var _hide_at := 0
 var _pointer := Vector2.INF
-var _island_button: Button
 var _scroll: ScrollContainer
 var _groups: HBoxContainer
 var _reserved := 0.
@@ -64,6 +63,7 @@ func setup(manager) -> void:
     apply_config()
     audio.setup(self)
     space.desk.app.service.agent_changed.connect(_progress)
+    space.desk.app.locations.changed.connect(_locations_changed)
     _unread = space.desk.app.service.update_count()
     name = "WindowDock"
     hide()
@@ -135,6 +135,11 @@ func menu_has_focus() -> bool:
     return is_instance_valid(menu) and focused != null and menu.is_ancestor_of(focused)
 
 func close_focused_menu() -> void:
+    if menu and menu.name == "LocationMenu":
+        var trigger := bar.find_child(menu.get_meta("anchor"),true,false) as Button
+        dismiss()
+        if trigger: trigger.grab_focus()
+        return
     dismiss()
     _focus_switcher()
 
@@ -305,12 +310,12 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     # menu is open. Keep the menu when its actions still apply.
     if is_instance_valid(menu):
         var keep: bool = menu.has_meta("task_slot") \
+            or menu.name == "LocationMenu" \
             or (menu.name == "SoundMenu" and not audio.sources.is_empty()) \
             or (menu.name == "RenameWorkspace" and menu.get_meta("owner", "") == space.computer) \
             or (menu.name == "WindowLauncher" and menu.get_meta("owner", "") == space.launch_owner())
         if not keep: dismiss()
     _tasks.clear()
-    _island_button = null
     var scroll_at := _scroll.scroll_horizontal if _scroll else 0
     _scroll = null
     U.clear(bar)
@@ -403,28 +408,91 @@ func _add_item(row: Control, key: String, count: int) -> Button:
             if _running + _unread: _pip_button(row)
         "focus":
             if desk.app.work_focus.active:
-                _tool(row, "ExitFocus", "moon", "", "Resume the island    " + space.keys.prefix_hint("focus", "P"),
+                _tool(row, "ExitFocus", "moon", "", "Resume the game    " + space.keys.prefix_hint("focus", "P"),
                     space.set_focus.bind(false), U.ACTIVE, U.ACTIVE_INK)
         "layout":
             var hint: String = "Window layout    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
             return _tool(row, "WindowOptions", space.layout_name, "", hint, _options)
         "island":
-            _island_button = U.button(row,"",desk.leave,U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
-            _island_button.name = "ReturnIsland"
-            var surface := U.plate(U.RIBBON,U.R_CONTROL)
-            U.bevel(_island_button,surface,U.RIBBON_EDGE,U.RULE)
-            _island_button.add_theme_stylebox_override("disabled",surface)
-            var group := U.row(_island_button,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
-            U.fill(group)
-            var cell := U.control_size(item_size)
-            U.texture(group,desk.app.ui.badge("dock_island"),cell).name = "IslandArt"
-            var label := U.txt(group,"Island",U.LEAD,U.INK,U.HEAVY)
-            _island_button.set_meta("island_label",label)
-            _island_button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
-            return _island_button
+            return _location_button(row)
         _:
             desk.app.plugins.call_hook(&"dock_item",[key,row,self,count > 3 or size.x < 1680.])
     return null
+
+func _locations_changed() -> void:
+    if is_instance_valid(menu) and menu.name == "LocationMenu": dismiss()
+    _last = ""
+    if space.desk.app.initialized: refresh()
+
+func _location_badge(place: Dictionary) -> Texture2D:
+    return space.desk.app.ui.badge("dock_island" if place.id == "island" else place.icon)
+
+func _location_button(row: Control) -> Button:
+    var current: Dictionary = space.desk.app.locations.current_entry()
+    var can_choose: bool = space.desk.app.locations.options().size() > 1
+    var hint: String = "Choose location · " + current.name
+    var arrow := "down" if edge == "top" else "up"
+    # In an app the badge still returns in one click. While walking the
+    # whole badge opens the picker, including its compact icon-only version.
+    var action: Callable = space.desk.leave if space.showing else _location_menu
+    var button := U.button(row,"",action,U.RIBBON,U.KEYCAP,"",item_size,0,U.R_CONTROL)
+    button.name = "ReturnIsland"
+    button.disabled = not space.showing and not can_choose
+    if button.disabled: button.add_theme_stylebox_override("disabled",U.plate(U.RIBBON,U.R_CONTROL))
+    U.bevel(button,button.get_theme_stylebox("disabled" if button.disabled else "normal"),U.RIBBON_EDGE,U.RULE)
+    var group := U.row(button,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(group)
+    var art := U.texture(group,null,U.control_size(item_size))
+    U.bind_icon(art,_location_badge.bind(current))
+    art.name = current.id.capitalize() + "Art"
+    var ink := &"desktop.dock_disabled_text" if button.disabled else U.KEYCAP
+    button.set_meta("location_label",U.txt(group,current.name,U.LEAD,ink,U.HEAVY))
+    if can_choose:
+        if space.showing:
+            var picker := U.button(row,"",_location_menu,U.CLEAR,U.INK,arrow,item_size,0,U.R_SMALL)
+            picker.name = "LocationPicker"
+            picker.tooltip_text = hint
+            picker.accessibility_name = hint
+            U.min_width(picker,U.MINI)
+            U.icon_width(picker,U.ICON_MD)
+        else:
+            U.glyph(group,arrow,U.ICON_MD,U.KEYCAP)
+    button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
+    if space.showing: hint = "Return to " + current.name + "    " + space.keys.hint("back","Esc")
+    if button.disabled: hint = "You are on the island"
+    button.tooltip_text = hint
+    button.accessibility_name = hint
+    return button
+
+func _location_menu() -> void:
+    var locations = space.desk.app.locations
+    var places: Array = locations.options()
+    if places.size() < 2 or not _menu("LocationMenu"): return
+    menu.accessibility_name = "Choose location"
+    var list := U.col(menu,U.GAP)
+    U.min_width(list,U.PICKER)
+    var selected: Button
+    for place: Dictionary in places:
+        var button := U.button(list,place.name,_choose_location.bind(place.id))
+        button.name = "Location" + place.id.capitalize()
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        var active: bool = place.id == locations.current()
+        U.set_choice(button,active)
+        U.bind_icon(button,_location_badge.bind(place))
+        U.icon_width(button,U.ICON_LG)
+        if active: selected = button
+    _position_menu(bar.find_child("LocationPicker" if space.showing else "ReturnIsland",true,false))
+    var first := list.get_child(0) as Button
+    var last := list.get_child(-1) as Button
+    first.focus_previous = first.get_path_to(last)
+    first.focus_neighbor_top = first.focus_previous
+    last.focus_next = last.get_path_to(first)
+    last.focus_neighbor_bottom = last.focus_next
+    if selected: selected.grab_focus()
+
+func _choose_location(id: String) -> void:
+    dismiss()
+    space.desk.app.locations.choose(id)
 
 func _pip_button(row: Control) -> void:
     var needs_attention := _unread > 0 or _questions > 0
@@ -445,20 +513,16 @@ func _tool(row: Control, key: String, icon: String, title: String, hint: String,
     return button
 
 func _compact_tool(button: Button, cell: float) -> void:
-    if button.has_meta("island_label"):
-        button.get_meta("island_label").hide()
-        button.custom_minimum_size.x = cell
+    if button.has_meta("location_label"):
+        var label: Label = button.get_meta("location_label")
+        label.hide()
+        button.custom_minimum_size.x = maxf(cell,label.get_parent().get_combined_minimum_size().x)
     else:
         button.text = ""
         button.expand_icon = true
         button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _sync_selection(rebuilt: bool) -> void:
-    if _island_button and (rebuilt or _island_button.disabled == space.showing):
-        _island_button.disabled = not space.showing
-        U.font_color(_island_button.get_meta("island_label"),U.INK if space.showing else &"desktop.dock_disabled_text")
-        _island_button.tooltip_text = ("Return to the island    " + space.keys.hint("back", "Esc")) if space.showing else "You are on the island"
-        _island_button.accessibility_name = _island_button.tooltip_text
     var selected: int = space.desk.selected if space.showing and space.desk.mode == space.desk.Mode.USE else -1
     var changed := selected != _active_task
     if not changed and not rebuilt: return
@@ -647,7 +711,9 @@ func _task_menu(event: InputEvent, id: int) -> void:
             keys.hint("maximize",""),_window_action.bind(space.zoom.bind(id)))
         _option(list,"MinimizeApp","minus","Minimize",keys.hint("minimize",""),_window_action.bind(space.minimize.bind(id)))
         if space.desk.spatial_available():
-            _option(list,"ShowInWorld","island","View on the island","",_window_action.bind(space.desk.show_in_world.bind(id)))
+            var place: Dictionary = space.desk.app.locations.current_entry()
+            var label: String = "View on the island" if place.id == "island" else "View in " + place.name
+            _option(list,"ShowInWorld",place.icon,label,"",_window_action.bind(space.desk.show_in_world.bind(id)))
     _option(list,"CloseApp","close","Close app",keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
     var kind: String = space.feeds.info(id).kind
     if Apps.available(kind):
@@ -706,7 +772,7 @@ func _computers() -> void:
     space.desk.app.plugins.call_hook(&"dock_computers", [list])
     var quiet: bool = space.desk.app.work_focus.active
     var focus := _option(list,"WorkFocus","moon","Focus mode",space.keys.prefix_hint("focus","P"),_focus,quiet)
-    focus.tooltip_text = "Resume the island and game audio" if quiet else "Pause the island and mute game audio"
+    focus.tooltip_text = "Resume the game and audio" if quiet else "Pause the game and mute its audio"
     _option(list,"KeyboardShortcuts","keyboard","Keyboard shortcuts",space.keys.prefix_hint("keys","K","/"),space.palette.open)
     _option(list,"CustomizeDock","sliders","Customize dock","",space.desk.app.open.bind("dock_settings"))
     _option(list,"WindowSettings","settings","Window layout",space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))

@@ -190,8 +190,8 @@ func reset(redraw:=true):
     if redraw:refresh.emit()
 
 func reuse(layout:Dictionary):
-    if layout.get("yard",false) and not db.outdoors(db.area):
-        app.toast("This layout needs an outdoor space.","home")
+    if not layouts.available(layout):
+        app.toast("Some pieces in this layout aren’t available here.","home")
         return
     reset(false)
     kind="layout"
@@ -259,7 +259,7 @@ func restore(data:Dictionary):
     elif selected_tool in ["place","room","brush"] and (db.catalog.has(desired) or desired in SETS or desired=="room"):
         choose(desired)
     for id in data.get("selected",[]):
-        if db.objects.has(id) and not selected.has(id):
+        if db.item_available(id) and not selected.has(id):
             var item:Dictionary=db.objects[id]
             if (item.area==db.area and not item.holder) or (only_place and item.holder):selected.append(id)
     if selected_tool=="move" and selected:moving()
@@ -302,6 +302,9 @@ func choose(which:String):
     if which=="project_home" and not db.outdoors(db.area):
         app.toast("Step outside to build a project home.","home")
         return
+    if which not in SETS and which not in ["select","erase","lift","paint","scrub","room"] and not db.build_kind_enabled(which):
+        app.toast("This piece isn’t available here.","build")
+        return
     reset(false)
     seed=db.native.uid()
     kind=which
@@ -327,6 +330,11 @@ func choose(which:String):
 func moving():
     if not selected:return
     selected=marquee.normalized(selected)
+    for id in selected:
+        if not db.item_available(id) or (db.catalog[db.objects[id].kind].get("yard",false) and not db.outdoors(db.area)):
+            reset()
+            app.toast("This selection can’t be placed here.","build")
+            return
     _unghost()
     base.clear()
     for id in selected:

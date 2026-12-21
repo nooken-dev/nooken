@@ -254,7 +254,7 @@ const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
 const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','board','style','media','desktop']
-const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island',divider:'Divider',splitter:'Splitter'}
+const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',windows:'Open windows from apps without their own dock position.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',pip_activity:'Appears during Pip activity or when replies are waiting.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
 const shortcutName=id=>widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',projects:'Work corners',media:'Now playing'})[id]||name(id)
 const dockName=id=>id==='projects'&&!routeAvailable(id)?'Workspaces':dockNames[id]||shortcutName(id)
@@ -794,6 +794,8 @@ const plugins=[
   {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',ico:'spark',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
+  {id:'office_settings',key:'officePlugin',label:gameData.office.name,ico:gameData.office.badge,
+    summary:gameData.office.description,version:gameData.office.version},
   {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,ico:'spark',
     summary:gameData.starChime.description,version:gameData.starChime.version},
   samplePlugin,breakwaterPlugin

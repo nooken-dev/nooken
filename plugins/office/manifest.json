@@ -1,0 +1,9 @@
+{
+  "id": "puffin.office",
+  "name": "Office",
+  "version": "1.0.0",
+  "build_api": 1,
+  "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",
+  "permissions": [],
+  "badge": "work"
+}

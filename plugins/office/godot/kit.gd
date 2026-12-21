@@ -1,0 +1,99 @@
+extends RefCounted
+## Geometry is shared between the room, Builder ghosts and all six finishes.
+## A lift has its own sliding leaves and a pair of illuminated floor indicators.
+const Craft := preload("res://plugins/external/office/furniture.gd")
+const Host := preload("res://features/objects/kit.gd")
+const IDS := [
+    "office_elevator", "office_reception", "office_desk", "office_chair",
+    "office_conference", "office_kitchen", "office_coffee", "office_cooler",
+    "office_toilet", "office_sink", "office_cabinet", "office_plant",
+    "office_copier", "office_divider", "office_whiteboard", "office_supplies",
+]
+const COLUMNS := 8
+const ROWS := 2
+static var _meshes := {}
+static var _materials := {}
+static var _glass: StandardMaterial3D
+static var _portraits: Texture2D
+
+
+static func material(style: int) -> ShaderMaterial:
+    style = posmod(style, Host.DYES.size())
+    if not _materials.has(style):
+        var colors := PackedColorArray()
+        var swatches: PackedStringArray = Host.DYES[style].split(" ").slice(0, 15)
+        swatches.append_array(PackedStringArray(Craft.EXTRA_DYES))
+        for value: String in swatches:
+            colors.append(Color(value).srgb_to_linear())
+        var paint := ShaderMaterial.new()
+        paint.shader = Host.GLAZE
+        paint.set_shader_parameter("dyes", colors)
+        _materials[style] = paint
+    return _materials[style]
+
+
+static func make(kind: String, style := 0) -> Node3D:
+    var root := Node3D.new()
+    if kind not in IDS:
+        push_error("Unknown office furnishing " + kind)
+        return root
+    root.name = kind.to_pascal_case()
+    if not _meshes.has(kind):
+        var craft := Craft.new()
+        craft.call(kind)
+        var parts := {"Craft": craft.finish()}
+        if kind == "office_elevator":
+            parts.Left = Craft.new().door(-1)
+            parts.Right = Craft.new().door(1)
+            parts.First = Craft.new().indicator(1)
+            parts.Second = Craft.new().indicator(2)
+        elif kind == "office_divider":
+            var glass := BoxMesh.new()
+            glass.size = Vector3(1.88, 2.31, .016)
+            parts.Glass = glass
+        _meshes[kind] = parts
+    for key: String in _meshes[kind]:
+        var part := MeshInstance3D.new()
+        root.add_child(part)
+        part.name = key
+        part.mesh = _meshes[kind][key]
+        if key == "Glass":
+            if not _glass:
+                _glass = StandardMaterial3D.new()
+                _glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+                _glass.albedo_color = Color("92dce938")
+                _glass.roughness = .17
+            part.material_override = _glass
+            part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            part.position.y = 1.31
+        else:
+            part.material_override = material(style)
+    if kind == "office_elevator":
+        set_floor(root, 1)
+        set_open(root, 0.)
+    return root
+
+
+static func set_floor(node: Node3D, level: int) -> void:
+    node.get_node("First").visible = level == 1
+    node.get_node("Second").visible = level == 2
+
+
+static func set_open(node: Node3D, amount: float) -> void:
+    var offset := lerpf(.375, 1.12, clampf(amount, 0., 1.))
+    node.get_node("Left").position.x = -offset
+    node.get_node("Right").position.x = offset
+
+
+static func icon(kind: String, style := 0) -> Texture2D:
+    var slot := IDS.find(kind)
+    if slot == -1: return null
+    if not _portraits:
+        _portraits = load("res://plugins/external/office/miniatures.png")
+    var cell := float(_portraits.get_width()) / COLUMNS
+    var portrait := AtlasTexture.new()
+    portrait.atlas = _portraits
+    var row := floori(float(slot) / COLUMNS) + posmod(style, Host.DYES.size()) * ROWS
+    portrait.region = Rect2(Vector2(slot % COLUMNS, row) * cell, Vector2.ONE * cell)
+    portrait.filter_clip = true
+    return portrait

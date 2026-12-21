@@ -8,6 +8,7 @@ const SURFACES := {
     "chair": [Vector3(0., .509, .25)],
     "garden_bench": [Vector3(-.43, .501, -.01), Vector3(.43, .501, -.01)],
     "desk_chair": [Vector3(0., .503, .02)],
+    "office_chair": [Vector3(0., .49, .02)],
 }
 
 var moving := false

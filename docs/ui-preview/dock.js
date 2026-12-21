@@ -77,6 +77,15 @@ function toggleWorkFocus(){
 }
 commands.toggleWorkFocus=toggleWorkFocus
 
+const dockPlaces=()=>[{id:'island',name:'Island',art:'dock_island'},
+  ...(values.officePlugin?[{id:'office',name:gameData.office.name,art:gameData.office.badge}]:[])]
+const spatialAction=()=>values.location==='island'?'View on the island':'View in '+gameData.office.name
+commands.chooseLocation=id=>{
+  if(!dockPlaces().some(place=>place.id===id))return
+  switchLocation(id)
+  go('hud')
+}
+
 function changeDeskWindow(action){
   const sample=deskWindow()
   if(action==='visit'){go('hud');return}
@@ -110,19 +119,32 @@ function restoreSampleApp(id){
 
 function dockButton(id,title='',art='',kind=''){
   const menu=['projects','window_settings'].includes(id)
-  const current=id==='hud'&&view==='hud'
   const label={projects:'Desktop options · '+desktopTitle(),
     window_settings:'Window layout · '+layouts[deskLayout()]+' · '+desktopKeyLabel('layout'),
     launcher:'Launcher · '+desktopKeyLabel('launcher'),
-    focus_mode:'Resume the island · '+desktopKeyLabel('focus'),
-    hud:current?'You are on the island':'Return to the island · '+desktopKeyLabel('back'),
+    focus_mode:'Resume the game · '+desktopKeyLabel('focus'),
     system_panel:'Open the system tray and controls'}[id]||dockName(id)
   const action=menu?'aria-haspopup="'+(id==='projects'?'dialog':'listbox')+'" aria-expanded="false"':id==='focus_mode'?'data-act="toggleWorkFocus"':'data-go="'+id+'"'
-  return `<button class="dock-control ${kind}" data-dock="${id}" ${action} aria-label="${esc(label)}" data-tooltip="${esc(label)}"
-    ${current?'aria-current="location" aria-disabled="true" tabindex="-1"':''}>
+  return `<button class="dock-control ${kind}" data-dock="${id}" ${action} aria-label="${esc(label)}" data-tooltip="${esc(label)}">
     ${art||glyph(dockSymbols[id]||shortcutIcon(id))}
     ${title?'<span class="dock-label">'+esc(title)+'</span>':''}
     </button>`
+}
+
+function locationButtons(walking){
+  const places=dockPlaces(),place=places.find(p=>p.id===values.location)||places[0]
+  const canChoose=places.length>1
+  const hint='Choose location · '+place.name
+  const title=walking?(canChoose?hint:'You are on the island'):'Return to '+place.name+' · '+desktopKeyLabel('back')
+  const menu='aria-haspopup="listbox" aria-expanded="false"'
+  const action=walking?'aria-current="location" '+(canChoose?menu:'aria-disabled="true" tabindex="-1"'):'data-go="hud"'
+  const arrow=icon(values.dockposition?'up':'down')
+  const main=`<button type="button" class="dock-control dock-island" data-dock="hud"
+    ${action} aria-label="${esc(title)}" data-tooltip="${esc(title)}">
+    ${badge(place.art)}<span class="dock-label">${esc(place.name)}</span>${walking&&canChoose?arrow:''}</button>`
+  if(walking||!canChoose)return [main]
+  return [main,`<button type="button" class="dock-control" data-dock="location" ${menu}
+    aria-label="${esc(hint)}" data-tooltip="${esc(hint)}">${arrow}</button>`]
 }
 
 function workspaceStrip(island,windows){
@@ -181,7 +203,7 @@ function appDock(editing=false,island=view==='hud'){
     if(id==='divider')return ['<i class="dock-rule" aria-hidden="true"></i>']
     if(id==='splitter')return [null]
     if(id==='projects')return windows.length?[workspaceStrip(island,windows)]:[]
-    if(id==='hud')return [dockButton(id,'Island',badge('dock_island'),'dock-island')]
+    if(id==='hud')return locationButtons(island)
     if(id==='window_settings')return [dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))]
     if(id==='launcher')return windows.length?[]:[dockButton(id,'',icon('plus'),'dock-new')]
     if(!available(id))return []
@@ -207,7 +229,11 @@ function appDock(editing=false,island=view==='hud'){
 
 function dockMenu(trigger){
   const id=trigger.dataset.dock
-  if(id==='projects'){
+  if(id==='hud'||id==='location'){
+    const places=dockPlaces()
+    openOptions(trigger,'Choose location',places.map(p=>p.name),places.findIndex(p=>p.id===values.location),
+      i=>commands.chooseLocation(places[i].id),places.map(p=>badge(p.art)))
+  }else if(id==='projects'){
     const links=[['Rename workspace',()=>renameWorkspace(trigger),'edit',''],
       ['Focus mode',toggleWorkFocus,'moon',desktopKeyLabel('focus')],
       ['Keyboard shortcuts',()=>go('keys'),'keyboard',desktopKeyLabel('keys')],
@@ -239,7 +265,7 @@ function dockMenu(trigger){
           if(action[3])buttons[index].insertAdjacentHTML('beforeend','<small>'+esc(action[3])+'</small>')
         })
         const focus=buttons[profiles.length+1]
-        focus.dataset.tooltip=view==='desktop'&&workFocus?'Resume the island and game audio':'Pause the island and mute game audio'
+        focus.dataset.tooltip=view==='desktop'&&workFocus?'Resume the game and audio':'Pause the game and mute its audio'
         if(view==='desktop'&&workFocus)focus.setAttribute('aria-current','true')
         for(const button of menu.querySelectorAll('button')){
           button.tabIndex=0
@@ -295,7 +321,7 @@ function dockWindowMenu(button){
   const {state}=sample,maximized=state==='maximized',id=sampleApp(sample)
   const items=state==='minimized'?[['Restore','up','raise','']]:[
     [maximized?'Restore layout':'Maximize',maximized?'collapse':'full',maximized?'open':'maximized',desktopKeyLabel('maximize')],
-    ['Minimize','minus','minimized',desktopKeyLabel('minimize')],['View on the island','island','visit','']]
+    ['Minimize','minus','minimized',desktopKeyLabel('minimize')],[spatialAction(),values.location==='island'?'island':'work','visit','']]
   items.push(['Close app','close','closed',desktopKeyLabel('close')])
   items.push(['App keyboard shortcut','keyboard','shortcut',appKey(id)])
   openOptions(button,'Window actions',items.map(([label])=>label),-1,
@@ -420,7 +446,7 @@ function fitDock(){
 function desktopWindowMarkup(){
   if(!visibleDeskWindow())return ''
   const sample=deskWindow(),frame=sample.state==='maximized'?'maximized':layouts[deskLayout()].toLowerCase()
-  const controls=[['visit','visor','View on the island'],['minimized','minus','Minimize'],
+  const controls=[['visit','visor',spatialAction()],['minimized','minus','Minimize'],
     [sample.state==='maximized'?'open':'maximized',sample.state==='maximized'?'collapse':'full',sample.state==='maximized'?'Restore layout':'Maximize'],['closed','close','Close app']]
   const header=controls.map(([action,symbol,label])=>round(`data-desktop-window="${action}"`,label,symbol)).join('')
   const app=screens.get(launcherRoutes[deskTask()]||deskTask())

@@ -171,7 +171,7 @@ document.fonts.ready.then(()=>{
   if(body.dataset.view==='storage')setupStorageLabels()
 })
 function storageResults(side){
-  const state=sideState(side),items=storageItems(side)
+  const state=sideState(side),items=storageItems(side).filter(compatiblePiece)
   const tokens=state.query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const filtered=items.filter(id=>tokens.every(word=>(pocketTitle(id)+' '+itemTitle(inventoryKind(id))).toLowerCase().includes(word)))
   const pages=Math.max(1,Math.ceil(filtered.length/storagePageSize))
@@ -192,7 +192,7 @@ function storageResults(side){
       const problem=inside?(allPocketItems().length>=values.pocket_slots?'Pockets are full. Free a slot first.':''):
         full&&!swap?pocketTitle(inventoryBox)+' is full.':''
       const tip=problem||(swap?'Move this item here and return the current item to Pockets.':label)
-      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="item:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · View details')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
+      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="item:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · View details\nDrag to place')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
         ${gameAction(label,op+':'+id,'','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
     }).join(''):`<div class="storage-empty">${hint(empty)}${emptyAction}</div>`}
 }
@@ -461,7 +461,7 @@ commands.layoutsBuilder=()=>{
 }
 commands.placeLayout=id=>{
   const plan=savedLayouts.get(id)
-  if(!plan)return
+  if(!plan||!compatiblePiece(id))return
   clearBuild()
   Object.assign(builderState,{plan,mode:'place',piece:id,group:'Sets',open:true,planFinish:null})
   if(view==='builder')redraw()
@@ -476,7 +476,7 @@ function layoutPieces(plan,x,y,angle,finish){
 const fallbackLayout=()=>({name:'Oak workbench set',icon:'desk',pieces:[{id:'desk',x:0,y:0,angle:0,finish:0}],yard:false,omitted:0})
 group('Build','build')
 register('my_layouts','Your layouts','grid',()=>{
-  const list=[...savedLayouts].map(([id,layout])=>`<div class="layout-entry">${pocketArt(layout.icon)}<div><strong>${esc(layout.name)}</strong>${hint(layout.pieces.length+' pieces'+(layout.yard?'   ·   Outdoors':''))}</div>
+  const list=[...savedLayouts].filter(([id])=>compatiblePiece(id)).map(([id,layout])=>`<div class="layout-entry">${pocketArt(layout.icon)}<div><strong>${esc(layout.name)}</strong>${hint(layout.pieces.length+' pieces'+(layout.yard?'   ·   Outdoors':''))}</div>
     ${gameIcon('Rename layout','renameLayout:'+id,'edit')}${gameIcon('Forget this layout','askForgetLayout:'+id,'trash')}${act('Place','placeLayout:'+id,'build','primary')}</div>`).join('')
   const empty=`<div class="layout-empty">${artTile('toolbox')}<h3>Start with your favorite pieces</h3>${hint('Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.')}</div>`
   return `<div class="gameplay-panel layout-library">${hint('Choose a set to place. Each copy can be edited independently.')}

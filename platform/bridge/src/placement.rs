@@ -270,6 +270,103 @@ mod tests {
     }
 
     #[test]
+    fn office_location_tags_follow_supports_containers_and_parcels() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut world = Layout::default();
+
+        let setup = json!({"put":[
+            {"id":"table","kind":"desk","area":"@office"},
+            {"id":"pens","kind":"office_supplies","on":"table","y":0.86},
+            {"id":"chest","kind":"case","area":"@office_annex"},
+            {"id":"spare","kind":"office_supplies","holder":"chest"},
+            {"id":"house","kind":"house","x":-8},
+            {"id":"island_table","kind":"desk"},
+            {"id":"parcel","kind":"office_chair","packed":true,"holder":"bag"}
+        ]});
+
+        edit(&mut world, root, setup, true).unwrap();
+
+        let before = world.state();
+
+        for invalid in [
+            json!({"id":"tall","kind":"christmas_tree","area":"@office","x":5}),
+            json!({"id":"tree","kind":"fir","area":"@office_annex","packed":true,"x":5}),
+            json!({"id":"home","kind":"house","area":"@office","x":8}),
+            json!({"id":"chair","kind":"office_chair","area":"house"}),
+            json!({"id":"parcel","kind":"office_chair","packed":true,"x":5}),
+            json!({"id":"pens","kind":"office_supplies","area":"@office","on":"island_table","y":0.86}),
+            json!({"id":"table","kind":"desk","x":6}),
+            json!({"id":"chest","kind":"case","x":6}),
+        ] {
+            for commit in [false, true] {
+
+                let error = edit(&mut world, root, json!({"put":[invalid]}), commit).unwrap_err();
+
+                assert!(error.contains("location"), "{invalid}: {error}");
+
+                assert_eq!(world.state(), before);
+
+            }
+        }
+
+        for brush in ["meadow", "path", "water"] {
+
+            let paint = json!({"tiles":{"@office:1:2":{"kind":brush,"style":0}}});
+
+            assert!(edit(&mut world, root, paint, true).is_err());
+
+        }
+
+        let unpack = json!({"put":[{"id":"parcel","kind":"office_chair","area":"@office","x":3}]});
+
+        edit(&mut world, root, unpack, true).unwrap();
+
+        assert_eq!(world.read(root).unwrap()["objects"]["parcel"]["area"], "@office");
+    }
+
+    #[test]
+    fn stored_groups_must_have_a_shared_destination_including_packed_contents() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut world = Layout::default();
+
+        let stored = json!({"put":[
+            {"id":"box","kind":"case","holder":"bag","packed":true,"group":"set"},
+            {"id":"pens","kind":"office_supplies","holder":"box","packed":true},
+            {"id":"seat","kind":"chair","holder":"bag","slot":1,"packed":true,"group":"set"}
+        ]});
+
+        edit(&mut world, root, stored, true).unwrap();
+
+        let incompatible = json!({"put":[{"id":"pine","kind":"fir","holder":"bag","slot":2,"packed":true,"group":"set"}]});
+
+        let mut place = json!({"put":[
+            {"id":"box","kind":"case","packed":true,"group":"set"},
+            {"id":"seat","kind":"chair","x":2,"group":"set"}
+        ]});
+
+        for commit in [false, true] {
+
+            assert!(edit(&mut world, root, place.clone(), commit).unwrap_err().contains("location"));
+            assert!(
+                edit(&mut world, root, incompatible.clone(), commit)
+                    .unwrap_err()
+                    .contains("location")
+            );
+
+        }
+
+        for object in place["put"].as_array_mut().unwrap() {
+            object["area"] = json!("@office");
+        }
+
+        edit(&mut world, root, place, true).unwrap();
+
+        assert_eq!(world.read(root).unwrap()["objects"]["pens"]["holder"], "box");
+    }
+
+    #[test]
     fn wet_ground_checks_the_rotated_footprint_and_exclusions_override_water() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();

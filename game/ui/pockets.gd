@@ -55,6 +55,10 @@ func _inventory_window(title:String,node_name:String,wide:=false)->VBoxContainer
     frame.get_parent().name=node_name
     return frame
 
+# A queued focus request can outlive a popup when another page replaces it.
+func _focus_if_open(control,hide_focus:=false):
+    if is_instance_valid(control) and control.is_visible_in_tree():control.grab_focus(hide_focus)
+
 func _focus_popup(frame:Control):
     var controls:=frame.find_children("*","Control",true,false).filter(func(control):
         return control.focus_mode==Control.FOCUS_ALL and (not control is BaseButton or not control.disabled))
@@ -62,7 +66,7 @@ func _focus_popup(frame:Control):
     var last:Control=controls.back()
     first.focus_previous=first.get_path_to(last)
     last.focus_next=last.get_path_to(first)
-    frame.find_child("WindowClose",true,false).grab_focus.call_deferred(true)
+    _focus_if_open.call_deferred(frame.find_child("WindowClose",true,false),true)
 
 func opens_storage(id:String)->bool:
     var item:Dictionary=db.objects[id]
@@ -99,7 +103,7 @@ func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.N
     tile.tooltip_text=db.title(o.id)+"   ·   "+db.location(o.id)
     if app.mode in ["bag","storage"] and app.carry.portable(o.id):
         tile.set_meta("carry_id",o.id)
-        tile.tooltip_text+="\nDrag onto the island"
+        tile.tooltip_text+="\nDrag to place"
     var contents=U.col(tile,U.XXS,BoxContainer.ALIGNMENT_CENTER)
     U.fill(contents,U.SNUG)
     var filename:String=db.title(o.id)
@@ -161,7 +165,7 @@ func _replace_console():
 func pocket_slots(params:Dictionary):
     var id:String=params.get("id","")
     var choosing:=not id.is_empty()
-    if choosing and db.objects.get(id,{}).get("holder")!="bag":
+    if choosing and (db.objects.get(id,{}).get("holder")!="bag" or not db.item_available(id)):
         app.back.call_deferred()
         return
     var help:String="Choose where to put "+db.title(id)+". Occupied slots swap places." if choosing else "Choose how many slots to show. Using an item leaves its slot empty."
@@ -193,16 +197,18 @@ func _slot_controls(panel:Control,count:int,id:String):
     row.alignment=FlowContainer.ALIGNMENT_CENTER
     for i in count:
         var current:String=bar[i] if i<bar.size() else ""
+        var reserved:bool=current!="" and not db.item_available(current)
         var on:bool=choosing and id==current
         var circle=U.button(row,"",_move_slot.bind(id,i) if choosing else Callable(),U.FACE,U.PINE,"",U.ACTION,0,U.R_FRAME)
         U.min_width(circle,U.ACTION)
         U.style_shortcut(circle,on,U.R_FRAME)
         circle.name="ChoosePocket%d"%(i+1)
-        circle.tooltip_text=db.title(current) if current else "Empty slot"
+        circle.disabled=reserved
+        circle.tooltip_text="Reserved in another location" if reserved else (db.title(current) if current else "Empty slot")
         circle.accessibility_name="Slot %d, %s"%[i+1,circle.tooltip_text]
         if not choosing:circle.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        var picture := U.texture(circle,U.Art.item(db,db.objects[current]),0) if current else U.glyph(circle,"plus",0,U.PINE)
-        U.fill(picture,U.SNUG if current else U.MD)
+        var picture := U.texture(circle,U.Art.item(db,db.objects[current]),0) if current and not reserved else U.glyph(circle,"lock" if reserved else "plus",0,U.PINE)
+        U.fill(picture,U.SNUG if current and not reserved else U.MD)
         U.anchor(U.key(circle,str(i+1),U.FRAME_RIM,U.KEYCAP),Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(U.px(U.XS),U.px(U.XS)))
     if choosing:
         U.gap(panel)
@@ -286,7 +292,9 @@ func search(params:Dictionary):
     search_bar=U.input(frame,"Try photo, desk, USB or a file name",params.get("query",""))
     var row=Layout.flow(frame,U.SNUG)
     category=params.get("category","")
+    if category=="Homes" and not db.kind_available("house"):category=""
     for k in ["","Files","Computers","Devices","Homes","Storage"]:
+        if k=="Homes" and not db.kind_available("house"):continue
         var on:bool=category==k
         var chip=U.button(row,k if k else "All",_category.bind(k),U.FACE,U.INK,"",U.TOOL)
         U.set_choice(chip,on,false)
@@ -297,7 +305,7 @@ func search(params:Dictionary):
     search_bar.text_changed.connect(_filter)
     search_bar.text_submitted.connect(_first.bind(true))
     _filter(search_bar.text)
-    search_bar.grab_focus.call_deferred()
+    _focus_if_open.call_deferred(search_bar)
     search_bar.caret_column=search_bar.text.length()
 
 func _quick_search():
@@ -326,7 +334,15 @@ func _filter(text:String):
     if app.mode=="bag" and not locker and not needle:
         for i in ui.quick.size():
             var id:String=ui.quick[i]
-            if id:
+            if id and not db.item_available(id):
+                var locked=U.button(grid,"",Callable(),U.FACE,U.SOFT,"lock",U.NORMAL,0,U.R_CONTROL)
+                U.style_shortcut(locked,false,U.R_CONTROL)
+                locked.disabled=true
+                locked.tooltip_text="Reserved in another location"
+                locked.accessibility_name="Pocket %d   ·   "%(i+1)+locked.tooltip_text
+                U.stretch(locked)
+                _slot_badge(locked,str(i+1))
+            elif id:
                 _filtered.append(db.objects[id])
                 _tile(grid,db.objects[id],app.open.bind("item",{"id":id}),str(i+1))
             else:
@@ -339,6 +355,7 @@ func _filter(text:String):
                 _slot_badge(empty,str(i+1))
         return
     for o:Dictionary in entries:
+        if not db.item_available(o.id):continue
         if searching:
             var spec:Dictionary=db.catalog[o.kind]
             match category:
@@ -407,7 +424,7 @@ func visit(id:String):
 
 func storage(params:Dictionary):
     holder=params.get("id","")
-    if not db.objects.has(holder):app.back.call_deferred();return
+    if not db.item_available(holder):app.back.call_deferred();return
     var o:Dictionary=db.objects[holder]
     if o.kind=="case" or o.kind in Props.Interiors.DRAWERS:app.stage.open_case(holder)
     var contents:Array=db.inside(holder)
@@ -451,7 +468,7 @@ func storage(params:Dictionary):
     item_buttons.clear()
     var eligible:Array=[]
     for obj in db.inside("bag"):
-        if db.accepts(holder,obj):eligible.append(obj)
+        if db.accepts(holder,obj) and db.item_available(obj.id):eligible.append(obj)
     panes=[StoragePane.new(),StoragePane.new()]
     panes[0].render(self,split,contents,true)
     panes[1].render(self,split,eligible,false)
@@ -528,7 +545,7 @@ func _stash(id:String,holder:String):
 
 func send_to(params:Dictionary):
     var id:String=params.id
-    if not db.objects.has(id):app.back.call_deferred();return
+    if not db.item_available(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
     var frame=_inventory_window("Send to…","SendToWindow")
     U.wrap(U.txt(frame,"Choose where to move "+db.title(id)+".",U.SMALL,U.SOFT,U.REGULAR))
@@ -538,6 +555,7 @@ func send_to(params:Dictionary):
     var destinations:Array=[]
     for target in db.objects.values():
         if not db.accepts(target.id,o) or target.id==o.holder:continue
+        if not db.item_available(target.id):continue
         if db.stored(target.id) and target.kind in ["tv","wall_cinema","radio","computer","frame","wall_frame"]:continue
         if params.get("device","")=="tv":
             if target.kind not in db.TELEVISIONS:continue
@@ -580,7 +598,7 @@ func _item_action(id:String,parent:Control,label:String,action:Callable,bg:Varia
 
 func item(params:Dictionary):
     var id:String=params.get("id","")
-    if not db.objects.has(id):app.back.call_deferred();return
+    if not db.item_available(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
     var spec:Dictionary=db.spec(id)
     var file:bool=spec.get("file",false)
@@ -688,7 +706,7 @@ func item(params:Dictionary):
         _item_action(id,buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.FOG,U.INK,"agent")
     if o.kind=="link" and o.holder:U.button(buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",U.LARGE)
     var action: Dictionary = app.plugins.object_action(id)
-    if action:
+    if action.get("label",""):
         _item_action(id,buttons,action.label,app.open.bind(action.page,{"id":id}),U.MINT,U.PINE,action.icon)
     if app.modules.devices.handles(id):_item_action(id,buttons,"Device settings",app.open.bind("device_detail",{"id":id}),U.MINT,U.PINE,"wifi")
     var can_carry=not spec.get("segment",false) and not spec.get("room",false) and not spec.get("roof",false) and not spec.get("wall",false)
@@ -725,6 +743,7 @@ func item(params:Dictionary):
 
 func rename_item(params:Dictionary):
     var id:String=params.id
+    if not db.item_available(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
     var link:bool=o.kind=="link"
     var shell=_menu("Edit link" if link else "Rename item","Use a label you’ll recognize in the world.",true)
@@ -756,11 +775,11 @@ func rename_item(params:Dictionary):
     U.button(actions,"Save",submit,U.ACTIVE,U.ACTIVE_INK,"check")
     edit.text_submitted.connect(func(_s):submit.call())
     edit.select_all()
-    edit.grab_focus.call_deferred()
+    _focus_if_open.call_deferred(edit)
 
 func customize(params:Dictionary):
     var id:String=params.id
-    if not db.objects.has(id):app.back.call_deferred();return
+    if not db.item_available(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
     var room:bool=db.spec(id).get("room",false)
     var keys:bool=o.kind=="keyboard"

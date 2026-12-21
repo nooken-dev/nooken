@@ -68,11 +68,12 @@ func my_layouts(_p:Dictionary):
     var box=ui.window("Your layouts",804,677,"Choose a set to place. Each copy can be edited independently.")
     var list=U.col(U.scroll(box,302),U.SM)
     U.stretch(list)
-    if not db.journal.layouts:
+    var layouts:Array=db.journal.layouts.filter(app.builder.layouts.available)
+    if not layouts:
         U.texture(list,U.Art.icon("toolbox",2),156)
         U.txt(list,"Start with your favorite pieces",U.HEADING,U.DARK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
         U.wrap(U.txt(list,"Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.",U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
-    for plan in db.journal.layouts:
+    for plan in layouts:
         var line=U.row(U.sheet(list,U.WHITE,U.R_CONTROL,U.MD,U.SNUG),U.SM)
         U.texture(line,U.Art.icon(plan.icon,int(plan.style)),83,74)
         var text=U.col(line,U.HAIR)
@@ -81,7 +82,7 @@ func my_layouts(_p:Dictionary):
         U.trim(U.txt(text,"%d pieces"%plan.pieces.size()+("  ·  Outdoors" if plan.yard else ""),U.SMALL,U.SOFT,U.REGULAR))
         U.round_btn(line,"edit","Rename layout",app.open.bind("name_layout",{"plan":plan}),U.TOOL)
         U.round_btn(line,"trash","Forget this layout",app.open.bind("remove_layout",{"plan":plan}),U.TOOL)
-        U.button(line,"Place",_use.bind(plan),U.PINE,U.WHITE,"build").disabled=plan.yard and not db.outdoors(db.area)
+        U.button(line,"Place",_use.bind(plan),U.PINE,U.WHITE,"build")
     var end=U.row(box)
     U.button(end,"Builder",app.open.bind("build",{"restore":context}),U.MINT,U.PINE,"build")
     U.gap(end)

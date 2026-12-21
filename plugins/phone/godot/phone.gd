@@ -134,7 +134,7 @@ func _select(tab: String):
 
 func _build_tabs() -> void:
     for tab: String in TABS:
-        var title: String = TABS[tab]
+        var title: String = app.locations.current_entry().name if tab == "island" else TABS[tab]
         var button := U.button(_tabs, title, _select.bind(tab), U.FACE, U.INK, "", U.ACTION, U.XS, U.R_SMALL, U.SMALL)
         button.name = "Phone" + tab.capitalize()
         button.clip_text = true

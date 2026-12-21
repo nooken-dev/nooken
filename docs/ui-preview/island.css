@@ -6,6 +6,9 @@ body.cinematic{
 }
 body.cinematic #brand[hidden],body.closed #dock,body.closed #hints,#world-hud[hidden],#resume[hidden],#book[hidden] {display:none}
 body.cinematic .badge,.miniature{display:inline-block;height:var(--art,32px);width:var(--art,32px);flex:none;vertical-align:middle;object-fit:contain}
+body[data-location=office] #scene{background-image:url("@@OFFICE_RECEPTION@@");background-position:center;background-size:cover}
+body[data-location=office][data-floor="2"] #scene{background-image:url("@@OFFICE_STUDIO@@")}
+span.miniature.office-miniature{background-image:url("@@OFFICE_MINIS@@");background-size:800% 1200%}
 span.miniature{background-image:url("@@MINIS@@");background-size:1200% 1100%;background-repeat:no-repeat}
 body[data-view=index] #heading{color:var(--sea);opacity:1}
 body:not(.guide) #heading .sym{flex:none}
@@ -508,7 +511,7 @@ body[data-view=camera] #scene{transform:scale(var(--camera-magnification));trans
 
 /* Island chart and the landscape cards share the booklet's choice controls. */
 .region-nav,.region-heading,.region-footer{display:flex;align-items:center;gap:10px;min-width:0}
-.region-nav .chunk:first-child{flex:1}
+.region-nav [data-act=browseIslands]{flex:1}
 .region-directory,.region-map{display:grid;gap:14px}
 .region-directory input{width:100%}
 .region-results{display:grid;gap:10px;overflow-y:auto;max-height:min(440px,44vh);padding:8px 6px}

@@ -114,8 +114,21 @@ func _preview(parent:Control,key:String):
     return map
 
 func islands(params:Dictionary):
-    var root=ui.window("Your islands",1190,824,"Pick a building to go inside, choose a landmark or drop a pin.")
+    var entry:Dictionary=app.locations.current_entry()
+    var directory:bool=entry.has("provider")
+    var title:String=entry.name+" directory" if directory else "Your islands"
+    var root=ui.window(title,1190,824,"" if directory else "Pick a building to go inside, choose a landmark or drop a pin.")
     var nav=U.row(root,U.MD)
+    var locations:Array=app.locations.options()
+    if locations.size()>1:
+        for place:Dictionary in locations:
+            var choice:=U.button(nav,place.name,app.locations.choose.bind(place.id),U.FACE,U.INK,place.icon)
+            choice.name="Travel"+place.id.capitalize()
+            U.set_choice(choice,place.id==app.locations.current(),false)
+    if directory:
+        finder=null
+        entry.provider.draw_directory(root)
+        return
     browse=U.button(nav,"Find island",_browse,U.FACE,U.INK,"find",U.ACTION)
     browse.name="BrowseIslands"
     U.stretch(browse)
@@ -137,8 +150,9 @@ func islands(params:Dictionary):
     var current:String=db.region_of(db.area)
     var keys:Array=_ordered()
     keys.sort_custom(func(a,b):return db.title(a).naturalnocasecmp_to(db.title(b))<0)
-    keys.erase(current)
-    keys.push_front(current)
+    if current in keys:
+        keys.erase(current)
+        keys.push_front(current)
     counts.clear()
     for k in keys:counts[k]=[0,0]
     for o:Dictionary in db.objects.values():

@@ -6,7 +6,7 @@ const Build := preload("res://runtime/build.gd")
 const Homes := preload("res://runtime/project_home.gd")
 const STARTER_HOME := "agent_starter_home"
 const STARTER_PLOT := Vector2(-4.14,.32)
-const SECTIONS := ["Homes", "Garden", "Studio", "Storage", "Media", "Homeware", "Christmas"]
+const SECTIONS := ["Homes", "Garden", "Studio", "Storage", "Media", "Homeware", "Christmas", "Office"]
 const PLANS := ["study", "workshop", "media"]
 const PAGE := ["offset", "limit"]
 const POSE := ["x", "y", "z", "yaw", "style", "on", "preview"]
@@ -134,14 +134,14 @@ static func _public(db, kind: String) -> bool:
 static func placed(db, token) -> Dictionary:
     if not token is String or token.length() != 24: return {}
     for obj: Dictionary in db.objects.values():
-        if not obj.holder and _public(db, obj.kind) and _token(db, obj.id) == token:
+        if not obj.holder and _public(db, obj.kind) and _token(db, obj.id) == token and db.item_available(obj.id):
             return obj
     return {}
 
 
 static func area_id(db, token) -> String:
     if token == null: return db.area
-    for where in ["bay"] + db.islands.keys():
+    for where in ["bay"] + db.islands.keys() + db.location_areas.keys():
         if token == _token(db, where): return where
     var obj := placed(db, token)
     return obj.id if obj and db.spec(obj.id).get("room", false) else ""
@@ -151,6 +151,7 @@ static func _find(db, token) -> Dictionary:
     if not token: return {}
     for o: Dictionary in db.objects.values():
         if not _public(db, o.kind) or _token(db, o.id) != token: continue
+        if not db.item_available(o.id): continue
         var root: String = db.outermost(o.id)
         if root == "bag" or db.objects.get(root, {}).get("area") == db.area:
             return o
@@ -226,7 +227,7 @@ static func _catalog(db, args: Dictionary) -> Dictionary:
     var outside: bool = db.outdoors(db.area)
     for kind: String in db.catalog:
         var spec: Dictionary = db.catalog[kind]
-        if not _offered(db, kind) or (spec.get("yard", false) and not outside): continue
+        if not _offered(db, kind): continue
         if args.has("section") and args.section != spec.section: continue
         var row := {"kind":kind, "name":spec.name, "section":spec.section, "size":spec.size}
         for flag in ["small", "surface", "shelves", "wall", "segment", "roof", "room", "paint", "seat"]:
@@ -273,12 +274,13 @@ static func _objects(db, args: Dictionary) -> Dictionary:
         for key: String in db.tiles:
             if not key.begins_with(area + ":"): continue
             var tile: Dictionary = db.tiles[key]
+            if not db.kind_available(tile.kind): continue
             if args.has("kind") and args.kind != tile.kind: continue
             var coords := key.split(":")
             rows.append({"kind":tile.kind, "style":int(tile.style), "x":int(coords[1]), "z":int(coords[2])})
         return _page(rows, args)
     for o: Dictionary in db.objects.values():
-        if o.holder or db.objects.get(o.on, o).area != area or not _public(db, o.kind): continue
+        if o.holder or db.objects.get(o.on, o).area != area or not _public(db, o.kind) or not db.item_available(o.id): continue
         if args.has("kind") and args.kind != o.kind: continue
         rows.append(o)
     var result := _item_page(db, rows, args)
@@ -295,7 +297,7 @@ static func _inventory(db, args: Dictionary) -> Dictionary:
         holder = container.id
     var rows := []
     for o: Dictionary in db.inside(holder):
-        if _public(db, o.kind): rows.append(o)
+        if _public(db, o.kind) and db.item_available(o.id): rows.append(o)
     return _item_page(db, rows, args)
 
 
@@ -413,7 +415,7 @@ static func _position(db, item: Dictionary, args: Dictionary, area := "", suppor
         return "Choose a placed tabletop, shelf or wall."
     var at := Vector2(args.x, args.z)
     # New rooms in a batch have no persisted dimensions until the patch lands.
-    var size: Vector2 = db.dimensions(area) if db.outdoors(area) or db.objects.has(area) else Vector2(6, 5)
+    var size: Vector2 = db.dimensions(area) if db.area_available(area) else Vector2(6, 5)
     if at.abs().x > size.x or at.abs().y > size.y: return "Choose a point inside the area."
     var y := 2.64 if spec.get("roof", false) else 0.
     if spec.get("wall", false):
@@ -645,6 +647,7 @@ static func _paint(game, args: Dictionary) -> Dictionary:
     if not args.has_all(["kind", "x", "z"]) or args.kind not in ["floor", "path", "meadow", "water"]:
         return INVALID
     var db = game.db
+    if not db.kind_available(args.kind): return INVALID
     var tiles := {}
     for x in range(int(args.x), int(args.x) + int(args.get("width", 1))):
         for z in range(int(args.z), int(args.z) + int(args.get("depth", 1))):

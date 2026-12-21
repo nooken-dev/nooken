@@ -27,6 +27,7 @@ var build_ui=preload("res://ui/catalog.gd").new()
 var service=preload("res://runtime/services.gd").new()
 var sound=preload("res://audio/sound.gd").new()
 var plugins := preload("res://plugins/host/manager.gd").new()
+var locations := preload("res://runtime/locations.gd").new()
 var catalog:Dictionary
 var pages:Dictionary={}
 var modules:Dictionary={}
@@ -112,6 +113,7 @@ func _boot():
     U.apply_theme(U.theme_mode(db.settings))
     get_window().theme = U.theme()
     catalog=db.catalog
+    locations.setup(self)
     windows.setup(get_window(),db.settings,not qa_path.is_empty())
     set_vsync(db.vsync_enabled())
     await _loading("Building the island…",.45)
@@ -172,6 +174,7 @@ func _boot():
     install("quick_find","res://ui/quick_find.gd")
     install("crew","res://world/crew.gd")
     work_focus.setup(self)
+    locations.restore()
     plugins.changed.connect(_sync_corner_controls)
     _sync_corner_controls()
     # Resolve saved app IDs before a shortcut or corner can open a profile.
@@ -451,7 +454,8 @@ func _process(dt:float):
     if power_time>_clock_seconds:
         power_time=0.
         if wall_clock_mode=="Local time":stage.lighting(daylight())
-    var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not (feeds.nested and monitors.workspace.palette.visible) and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
+    var menu_open:bool=feeds.nested and (monitors.workspace.palette.visible or monitors.workspace.dock.menu_has_focus())
+    var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not menu_open and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
     if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
@@ -1058,11 +1062,12 @@ func hotkey(index:int):
     if index<0 or index>=ui.quick.size():return
     var id:String=ui.quick[index]
     if not id:import_files("bag",false,index);return
+    if not db.item_available(id):return
     if db.hand==id:open("item",{"id":id})
     else:equip(id)
 
 func equip(id:String):
-    if id and (not db.objects.has(id) or db.objects[id].holder!="bag"):return
+    if id and (not db.item_available(id) or db.objects[id].holder!="bag"):return
     stage.stand()
     db.hand=id
     stage._hold(true)
@@ -1073,7 +1078,7 @@ func equip(id:String):
     db.remember()
 
 func label_for(id:String) -> String:
-    if id=="@exit":return "Step outside"
+    if id=="@exit":return "Return to Island" if db.location_areas.has(db.area) else "Step outside"
     if id.begins_with("@") and modules.crew.by_visitor.has(id.substr(1)):
         return "Talk to "+modules.crew.by_visitor[id.substr(1)].source
     if id=="@otter":return "Pip · Codex"
@@ -1297,7 +1302,7 @@ func use(id:String,seat_slot:=0):
         if modules.crew.open(id.substr(1)):return
         open("codex" if id=="@otter" else "help")
         return
-    if not db.objects.has(id):return
+    if not db.item_available(id):return
     if db.objects[id].get("packed",false) and not db.objects[id].holder:
         open("build",{"id":id,"only":true})
         return
@@ -1315,7 +1320,8 @@ func use(id:String,seat_slot:=0):
         return
     var action := plugins.object_action(id)
     if action.get("world_label",""):
-        open(action.page,{"id":id})
+        if action.has("use"):action.use.call()
+        else:open(action.page,{"id":id})
         return
     if db.spec(id).get("room",false):
         enter_room(id)
@@ -1384,6 +1390,9 @@ func use(id:String,seat_slot:=0):
         _:open("item",{"id":id})
 
 func enter_room(where:String,landing:Dictionary={}):
+    if db.location_areas.has(db.area) and where==db.area:
+        locations.choose("island")
+        return
     if busy or where==db.area:return
     var leaving:bool=db.outdoors(where)
     var house:String=db.area if leaving else where
@@ -1492,7 +1501,7 @@ func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
             # follow a project's sorter when one is configured.
             if landing=="bag" and not db.spec(target).get("capacity",0):
                 spot=preload("res://runtime/landing.gd").aim(stage,point,target)
-    if db.objects.has(target) and db.spec(target).get("capacity",0)>0:
+    if db.item_available(target) and db.spec(target).get("capacity",0)>0:
         if db.objects[target].kind=="computer":
             var drive:Array=db.inside(target)
             landing=drive.front().id if drive else "bag"

@@ -7,11 +7,20 @@ const points=[
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
 ]
-const floorFile=()=>storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
+const floorFile=()=>inOffice()||storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
   `<button class="bay-hit bay-floor-file" data-act="openDefaultFile:floor_notes" data-inspect-item="floor_notes"
     aria-label="${esc('Open '+pocketTitle('floor_notes'))}" style="left:68%;top:70%">
     ${pocketArt('floor_notes')}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc('Open '+pocketTitle('floor_notes'))}</span></button>`
-const hitTargets=()=>`<div class="hit-map">${points.filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)).map(([x,y,w,h,id,label,item])=>`<button class="bay-hit" ${item==='basket'?'data-act="openStorage:basket"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
+const officePoints=()=>values.officeFloor===1?[
+  [26,13,15,20,'computer','Use desk'],[74,13,15,20,'computer','Use desk'],
+  [50,35,24,18,'islands','Office directory'],[50,59,8,20,'style','Change outfit'],
+  [10,65,17,36,'islands','Elevator to 2 · Studio','',2],[90,65,17,36,'islands','Elevator to 2 · Studio','',2]
+]:[
+  [42,29,16,20,'computer','Use desk'],[50,59,8,20,'style','Change outfit'],
+  [77,32,16,21,'storage','Open shelf'],[82,68,20,21,'islands','Office directory'],
+  [58,96,18,8,'islands','Elevator to 1 · Reception','',1]
+]
+const hitTargets=()=>`<div class="hit-map">${(inOffice()?officePoints():points).filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)).map(([x,y,w,h,id,label,item,floor])=>`<button class="bay-hit" ${floor?`data-act="officeFloor:${floor}"`:item==='basket'?'data-act="openStorage:basket"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`).join('')}${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')
   if(!target)return
@@ -324,6 +333,7 @@ function fitHudShortcuts(){
 }
 function pocketsRow(){
   return `<div class="inventory-row" role="group" aria-label="Pockets" style="--count:${values.pocket_slots}">${pockets.slice(0,values.pocket_slots).map((id,i)=>{
+    if(id&&!compatiblePiece(id))return reservedPocket()
     const label=id?pocketTitle(id):`Import a file into pocket ${i+1}`
     const shortcut=(i+1)%10
     const tip=id?`${label}   ·   ${shortcut}\nDrag to place or store`:label
@@ -331,7 +341,7 @@ function pocketsRow(){
   }).join('')}</div>`
 }
 function equip(i){
-  if(i>=values.pocket_slots)return
+  if(i>=values.pocket_slots||pockets[i]&&!compatiblePiece(pockets[i]))return
   if(!pockets[i]){commands.pocketImport(i);return}
   if(held===i){go('item');return}
   held=i;selectedItem=pockets[i]
@@ -653,7 +663,7 @@ function buildPlacement(){
   const findPlot=home?actions(gameAction(homePlot?'Next plot':'Find plot','buildFindPlot','location','','Find clear ground and leave room for the front door'),gameAction('Build here','buildAtCenter','check','primary','Build at the center of the view. Click on the ground to place elsewhere.')):''
   return `<aside class="builder-panel placement-panel" ${home?'data-home-plan':''}><h3>${esc(name)}</h3>
     ${['place','move','room'].includes(mode)?buildAdjust('Rotation',angle+'°','buildAngle:-90','buildAngle:90','Rotate left','Rotate   R · Shift + R for 15°',['left','rotate']):''}
-    ${room?buildAdjust('Width','W '+width+' m','buildSize:width:-2','buildSize:width:2')+buildAdjust('Depth','D '+depth+' m','buildSize:depth:-2','buildSize:depth:2')+act(roof?'Roof included':'Open top','buildRoomRoof','home'):''}
+    ${room?buildAdjust('Width','W '+width+' m','buildSize:width:-2','buildSize:width:2')+buildAdjust('Depth','D '+depth+' m','buildSize:depth:-2','buildSize:depth:2')+(inOffice()?'':act(roof?'Roof included':'Open top','buildRoomRoof','home')):''}
     ${!room&&['usb','link','photo','paper','lamp_desk','printer','frame','tuner'].includes(piece)?buildAdjust('Height',lift.toFixed(2)+' m','buildLift:-5','buildLift:5','Lower   [','Raise   ]',['down','up']):''}
     ${brushMode?act([1,3,5][brush]+' × '+[1,3,5][brush]+' brush','buildBrush','paint'):''}
     ${planOptions}${plan?hint(plan.pieces.length+' pieces')+act('Original finishes','originalFinishes','paint'):''}${mode==='scrub'?'':finishSwatches('Finish',plan?planFinish:finish,'buildFinish',home||room,true)}
@@ -663,7 +673,7 @@ function buildTray(){
   const {group,open,query,only,piece}=builderState
   if(only)return `<div class="builder-tray" data-collapsed>${buildArt(piece)}<h3>${esc(buildTitle(piece))}</h3>${hint('Aim at a surface to set it down')}${act('Cancel','buildDone','','cancel')}</div>`
   const tabs=group==='Find'?gameIcon('Back to categories','builderGroup:'+builderState.formerGroup,'back')+search('Find something to build…','buildTray',query)+hint('Enter to place    ·    Right-click to pin'):
-    buildGroups().map(id=>gameAction(id,'builderGroup:'+id,'',id===group?'primary':'','',`aria-pressed="${id===group}"`)).join('')+
+    buildGroups().map(id=>gameAction(groupTitle(id),'builderGroup:'+id,'',id===group?'primary':'','',`aria-pressed="${id===group}"`)).join('')+
     gameIcon('Open build catalog','openBuildCatalog','build')+gameIcon('Search everything    Ctrl + F','builderGroup:Find','find')
   return `<div class="builder-tray" ${open?'':'data-collapsed'}><div class="builder-tabs">${tabs}
     ${gameIcon('Pinned pieces    ·    Right-click a piece to pin it','builderGroup:Pins','pin',`aria-pressed="${group==='Pins'}"`)}
@@ -686,7 +696,7 @@ function buildSample(){
     ${piece?`<div class="build-preview" ${issue?'data-blocked':''} style="--turn:${angle}deg;--target-x:${x}%;--target-y:${y}%">${buildArt(piece)}</div>`:''}
     <header class="builder-head">${badge('build')}<h2>Builder</h2>
     ${only?'':gameIcon('Undo   Ctrl + Z','buildHistory:undo','undo',undo.length?'':'disabled')+gameIcon('Redo   Ctrl + Y','buildHistory:redo','redo',redo.length?'':'disabled')}
-    ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','','Toggle roof cutaway   H')}
+    ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${inOffice()?'':gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','','Toggle roof cutaway   H')}
     ${only?'':round(`data-go="islands" ${tooltipAttr('Visit or create an island')}`,'Visit or create an island','location')}</header>
     <div class="builder-done">${act('Done','buildDone','check','primary')}</div>
     ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes.map(([id,symbol,label])=>gameIcon(label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}

@@ -21,6 +21,12 @@ var native
 var root: String
 var catalog: Dictionary
 var active_plugins: Dictionary = {}
+# Areas supplied by active first-party locations. The native save retains their
+# objects when an extension is unavailable, just like a disabled collection.
+var location_areas: Dictionary = {}
+var _restricted_items := {}
+var _checked_area := ""
+var _checked_revision := -1
 # Bundled Builder collections can close without invalidating saved catalog IDs.
 var build_collections: Dictionary = {}
 var objects: Dictionary
@@ -116,12 +122,16 @@ func setup(folder: String) -> String:
         if problem: return "Couldn’t organize your pockets. "+problem
     _deliver_debug_console()
     var saved: Array = settings.get("where",[])
-    if saved.size()==4 and (outdoors(saved[0]) or (objects.has(saved[0]) and spec(saved[0]).get("room",false))):
+    # Location plugins register after the stage is ready. Start from a safe
+    # island position in case the last destination is no longer installed.
+    if saved.size()==4 and not area_available(saved[0]):
+        saved=settings.get("location_returns",{}).get("island",[])
+    if saved.size()==4 and area_available(saved[0]):
         area = saved[0]
         player = Vector2(saved[1],saved[2])
         heading = saved[3]
     hand = settings.get("hand","")
-    if not objects.has(hand) or objects[hand].holder!="bag": hand=""
+    if not objects.has(hand) or objects[hand].holder!="bag" or not item_available(hand): hand=""
     return ""
 
 func _deliver_debug_console() -> void:
@@ -240,9 +250,39 @@ func item_spec(o:Dictionary) -> Dictionary:
     if not desc.get("resizable",false):return desc
     return desc.merged({"size":preload("res://plugins/host/items.gd").size(o,desc)},true)
 
-func build_kind_enabled(kind:String) -> bool:
+func build_kind_enabled(kind:String,place:="") -> bool:
+    return kind_available(kind,place) and (outdoors(place if place else area) or not catalog[kind].get("yard",false))
+
+func kind_available(kind:String,place:="") -> bool:
     var spec:Dictionary=catalog.get(kind,{})
-    return not spec.is_empty() and (not spec.has("plugin") or active_plugins.has(spec.plugin))
+    if spec.is_empty() or (spec.has("plugin") and not active_plugins.has(spec.plugin)):return false
+    return not spec.has("locations") or location_of(place if place else area) in spec.locations
+
+func item_available(id:String) -> bool:
+    if not objects.has(id):return false
+    # Keep occupied slots stable. An incompatible item also reserves its
+    # container and any packed group, even if the outer prop is portable.
+    if _checked_area!=area or _checked_revision!=revision:
+        _checked_area=area
+        _checked_revision=revision
+        _restricted_items.clear()
+        var here:=location_of(area)
+        var groups:={}
+        for item:Dictionary in objects.values():
+            var desc:Dictionary=catalog[item.kind]
+            if desc.has("locations") and here not in desc.locations:
+                var key:String=item.id
+                while objects.has(key) and not _restricted_items.has(key):
+                    _restricted_items[key]=true
+                    var parent_item:Dictionary=objects[key]
+                    if parent_item.group:groups[parent_item.group]=true
+                    key=parent_item.holder if parent_item.holder else parent_item.on
+        if groups:
+            for item:Dictionary in objects.values():
+                if groups.has(item.group):_restricted_items[item.id]=true
+    var outer:=outermost(id)
+    if _restricted_items.has(id) or _restricted_items.has(outer):return false
+    return outer in ["bag",LOCKER] or (objects.has(outer) and area_available(objects[outer].area))
 
 func lookup_item(id:String)->Dictionary:
     # A board, device key or download can follow an item into the archive.
@@ -253,6 +293,7 @@ func title(id: String) -> String:
     if id=="bag":return "Pockets"
     if id==LOCKER:return "Locker"
     if id=="bay":return "Puffin Bay"
+    if location_areas.has(id):return location_areas[id].name
     if islands.has(id):return islands[id].name
     var item:Dictionary=lookup_item(id)
     if not item:return ""
@@ -557,7 +598,7 @@ func location(id: String) -> String:
             places.append(title(id))
             continue
         var zone:=title(o.area)
-        if not outdoors(o.area) and region_of(o.area)!="bay":zone+=" · "+title(region_of(o.area))
+        if o.area!=region_of(o.area) and region_of(o.area)!="bay":zone+=" · "+title(region_of(o.area))
         if places.is_empty():return "%s  (%s, %s)"%[zone,snappedf(o.x,0.1),snappedf(o.z,0.1)]
         places.append(zone)
         return " · ".join(places)
@@ -580,14 +621,21 @@ func world_transform(o: Dictionary) -> Transform3D:
 func outdoors(place:String)->bool:
     return place=="bay" or islands.has(place)
 
+func area_available(place:String)->bool:
+    return outdoors(place) or location_areas.has(place) or (objects.has(place) and spec(place).get("room",false))
+
+func location_of(place:String)->String:
+    return location_areas.get(place,{}).get("location","island")
+
 func region_of(place:String)->String:
-    return place if outdoors(place) else objects.get(place,{}).get("area","bay")
+    return place if outdoors(place) or location_areas.has(place) else objects.get(place,{}).get("area","bay")
 
 func region_style()->String:
     return islands.get(region_of(area),{}).get("style","bay")
 
 func dimensions(place: String) -> Vector2:
     if outdoors(place):return Vector2(19,15)
+    if location_areas.has(place):return location_areas[place].size
     return [Vector2(4,4),Vector2(6,5),Vector2(8,6)][clampi(int(objects[place].get("size",1)),0,2)]
 
 func _opposite(patch: Dictionary) -> Dictionary:

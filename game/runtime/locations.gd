@@ -1,0 +1,112 @@
+extends RefCounted
+## The dock and Travel share the same destinations. The island owns its
+## regions and houses. Each active extension supplies its own interior areas.
+signal changed
+
+const ISLAND := {"id":"island", "name":"Island", "icon":"island"}
+var _app
+var _places := {"island":ISLAND}
+var _saved: Array
+
+
+func setup(app) -> void:
+    _app = app
+    _saved = app.db.settings.get("where", [])
+    app.stage.area_changed.connect(_arrived)
+
+
+func options() -> Array:
+    return _places.values()
+
+
+func current() -> String:
+    return _app.db.location_of(_app.db.area)
+
+
+func current_entry() -> Dictionary:
+    return _places.get(current(), ISLAND)
+
+
+func register(provider: Node, entry: Dictionary, areas: Dictionary) -> void:
+    _places[entry.id] = entry.merged({"provider":provider})
+    for area: String in areas:
+        _app.db.location_areas[area] = areas[area].merged({"provider":provider, "location":entry.id})
+    changed.emit()
+
+
+func remove(id: String) -> void:
+    if current() == id and not _app.busy:
+        # Disabling a location in Settings keeps the plugin list open.
+        # At shutdown the game has already saved the player's actual floor.
+        _return_to_island()
+    var areas: Dictionary = _app.db.location_areas
+    for area: String in areas.keys():
+        if areas[area].location == id: areas.erase(area)
+    _places.erase(id)
+    changed.emit()
+
+
+func restore() -> void:
+    var db = _app.db
+    if not _valid(_saved) or not db.location_areas.has(_saved[0]): return
+    var id: String = db.location_of(_saved[0])
+    var problem: String = _places[id].provider.prepare()
+    if problem:
+        db.warning = problem
+        return
+    var hand: String = db.settings.get("hand", "")
+    if db.objects.get(hand, {}).get("holder", "") == "bag": db.hand = hand
+    _app.stage.arrive(_saved[0], Vector2(_saved[1], _saved[2]), _saved[3], false)
+
+
+func _valid(saved: Array) -> bool:
+    return saved.size() == 4 and saved[0] is String and _app.db.area_available(saved[0]) \
+        and saved.slice(1).all(func(n): return (n is float or n is int) and is_finite(n))
+
+
+func _return_to_island() -> void:
+    var saved: Array = _app.db.settings.get("location_returns", {}).get("island", [])
+    if _valid(saved) and _app.db.location_of(saved[0]) == "island":
+        _app.stage.arrive(saved[0], Vector2(saved[1], saved[2]), saved[3])
+    else:
+        _app.stage.home()
+
+
+func choose(id: String, floor_id := "") -> void:
+    if _app.busy or not _places.has(id): return
+    var entry: Dictionary = _places[id]
+    if floor_id and _app.db.location_areas.get(floor_id, {}).get("location") != id: return
+    if current() != id and entry.has("provider"):
+        var problem: String = entry.provider.prepare()
+        if problem:
+            _app.toast(problem, "help")
+            return
+    if _app.mode: _app.close_all()
+    _app.monitors.leave()
+    if id == current() and not floor_id: return
+    _app.carry.cancel()
+    _app.stage.footpath.cancel()
+    _app.busy = true
+    var fade: Control = _app.ui.fade
+    await fade.create_tween().tween_property(fade, "modulate:a", 1., .23).finished
+    if floor_id:
+        _app.stage.arrive(floor_id, entry.spawn, PI)
+    elif id == "island":
+        _return_to_island()
+    else:
+        var saved: Array = _app.db.settings.get("location_returns", {}).get(id, [])
+        if _valid(saved) and _app.db.location_of(saved[0]) == id:
+            _app.stage.arrive(saved[0], Vector2(saved[1], saved[2]), saved[3])
+        else:
+            _app.stage.arrive(entry.area, entry.spawn, PI)
+    await fade.create_tween().tween_property(fade, "modulate:a", 0., .26).finished
+    _app.busy = false
+    _app.toast(_app.db.title(_app.db.area), entry.icon)
+
+
+func _arrived(previous: String, _area: String) -> void:
+    if current() == _app.db.location_of(previous): return
+    _app.focus_id = ""
+    _app.mouse_id = ""
+    _app.ui.refresh_bar()
+    changed.emit()

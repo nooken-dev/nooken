@@ -91,7 +91,7 @@ func _find_tool() -> Array:
 func search_desks() -> Dictionary:
     var first_desk := {}
     for o in db.objects.values():
-        if o.kind=="computer" and o.has("project") and not db.stored(o.id):
+        if o.kind=="computer" and o.has("project") and not db.stored(o.id) and db.item_available(o.id):
             if not first_desk.has(o.project) or o.area==db.area:first_desk[o.project]=o.id
     return first_desk
 
@@ -105,7 +105,7 @@ func index_corner(index, key: String, name: String, desk: String, offset: int) -
     if workspaces and desk:
         var desk_sessions=workspaces.sessions
         var owner:String=desk_sessions.preferred(key)
-        if desk_sessions.linked(owner) and not db.stored(desk_sessions.desk_id(owner)):
+        if desk_sessions.linked(owner) and not db.stored(desk_sessions.desk_id(owner)) and db.item_available(desk_sessions.desk_id(owner)):
             desk=desk_sessions.desk_id(owner)
     index.add({"type":"corner","tag":status,"title":name,"detail":verb+" "+label,"key":key,
         "symbol":"desk","visit":desk,"action":verb}, "project workspace "+db.projects[key].path.get_file(),30+offset)
@@ -131,7 +131,7 @@ func _accent(key:String)->int:
 func _bound(key:String):
     var result:=[]
     for item in db.objects.values():
-        if item.kind=="computer" and item.get("project","")==key and not db.stored(item.id):
+        if item.kind=="computer" and item.get("project","")==key and not db.stored(item.id) and db.item_available(item.id):
             result.append(item.id)
     result.sort_custom(func(a,b):
         var left:Dictionary=db.objects[db.outermost(a)]
@@ -575,9 +575,11 @@ func _details(key:String,bind:String):
         U.stretch(button)
     build_btn=U.button(travel,"Build workstation",build_corner.bind(key),U.MINT,U.PINE,"build",U.LARGE)
     U.stretch(build_btn)
-    house_btn=U.button(travel,"Build home",build_home.bind(key),U.MINT,U.PINE,"home", U.ACTION)
-    house_btn.tooltip_text="Build a furnished project home on this island"
-    var label:String="Assign to this computer" if bind else ("Return to island" if key==db.active else "Switch to this corner")
+    house_btn=null
+    if db.kind_available("house"):
+        house_btn=U.button(travel,"Build home",build_home.bind(key),U.MINT,U.PINE,"home", U.ACTION)
+        house_btn.tooltip_text="Build a furnished project home on this island"
+    var label:String="Assign to this computer" if bind else ("Return to "+db.location_of(db.area) if key==db.active else "Switch to this corner")
     var actions=U.row(column,U.SM)
     var last=last_view(key)
     var can_resume:bool=not bind and not last.is_empty() and last.get("page")!="linux_set"
@@ -617,7 +619,7 @@ func build_corner(key:String):
     switch_to(key,"build",{"kind":"station"})
 
 func build_home(key:String):
-    if not db.projects.has(key):return
+    if not db.projects.has(key) or not db.kind_available("house"):return
     switch_to(key)
     if db.active!=key:return
     if not db.outdoors(db.area):app.stage.go_to(db.area)

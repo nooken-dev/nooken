@@ -236,6 +236,7 @@ func prepare_travel() -> Node3D:
     for id in nodes:here[db.objects[id].kind]=true
     var samples := {}
     for obj:Dictionary in db.objects.values():
+        if not db.area_available(obj.area) or not db.item_available(obj.id):continue
         if obj.holder or here.has(obj.kind) or samples.has(obj.kind):continue
         samples[obj.kind]=int(obj.style)
     if db.outdoors(db.area):
@@ -372,6 +373,9 @@ func _foundation(size:Vector3) -> MeshInstance3D:
     return outside
 
 func _interior():
+    if db.location_areas.has(db.area):
+        db.location_areas[db.area].provider.build_interior(self)
+        return
     var ext:Vector2=db.dimensions(db.area)
     var obj:Dictionary=db.objects[db.area]
     var style:=int(obj.get("wall_style",obj.style))
@@ -464,6 +468,8 @@ func _add(o:Dictionary) -> void:
     if o.kind not in Props.OUTDOOR and not o.on and not spec.get("wall",false) and not spec.get("segment",false) and not spec.get("roof",false) and not spec.get("under",false):
         Props.shade(obj,dim[0]+.11,dim[1]+.1,.006)
     Props.update_model(db,obj,o)
+    if db.location_areas.has(db.area):
+        db.location_areas[db.area].provider.decorate(obj,o)
     # A closed gate acts as one panel, including the gaps between slats.
     # Opening rebuilds this box with live geometry for the moving leaves.
     if o.kind in ["arch","rose_arch"] or (o.kind in ["gate","door"] and o.open):
@@ -1234,12 +1240,16 @@ func free_spot(where:String,at:Vector2)->Vector2:
     return Vector2(0,16.5) if db.outdoors(where) else Vector2(0,size.y-.82)
 
 func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
+    if not db.area_available(where):return
     screen_view.clear()
     footpath.cancel()
     stand(true)
     var previous: String = db.area
     var same := where == previous
+    if db.location_of(previous)!=db.location_of(where):
+        db.settings.get_or_add("location_returns",{})[db.location_of(previous)]=[previous,db.player.x,db.player.y,db.heading]
     db.area=where
+    if db.hand and not db.item_available(db.hand):db.hand=""
     db.player=free_spot(where,at)
     db.heading=facing
     velocity=Vector2.ZERO
@@ -1261,6 +1271,7 @@ func destination(id:String,inside:=false)->Dictionary:
     var anchor_id:String=db.outermost(id)
     if not db.objects.has(anchor_id):return {}
     var anchor:Dictionary=db.objects[anchor_id]
+    if not db.area_available(anchor.area):return {}
     if inside and db.spec(id).get("room",false) and not anchor.holder:
         return {"area":id,"spot":entrance(id),"yaw":0.,"id":id,"inside":true}
     var spot=Vector2(anchor.x,anchor.z)+Vector2(0.,db.spec(anchor_id).size[1]*.5+.85).rotated(-anchor.yaw)

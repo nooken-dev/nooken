@@ -17,7 +17,7 @@ func _init():
 func rebuild(db, extra:Dictionary={}) -> void:
     var map: Dictionary={}
     var outdoors: bool = db.outdoors(db.area)
-    if not outdoors:
+    if not outdoors and not db.location_areas.has(db.area):
         var extents=Vector2i(db.dimensions(db.area))
         var base={"kind":"floor","style":db.objects[db.area].get("floor_style",0)}
         for x in range(-extents.x,extents.x):

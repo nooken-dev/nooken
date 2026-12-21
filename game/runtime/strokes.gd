@@ -16,8 +16,13 @@ func setup(controller):
     db=controller.db
     stage=controller.stage
 
+# An add-on partition can share wall drawing and door swaps without
+# becoming a solid mounting surface for pictures and shelves.
+func _stroke(kind:String)->String:
+    return db.catalog.get(kind,{}).get("stroke",kind)
+
 func accepts(kind:String)->bool:
-    return kind=="roof" or kind in LINE
+    return kind=="roof" or _stroke(kind) in LINE
 
 func clear():
     active=false
@@ -44,6 +49,8 @@ func _hide(id:String):
         stage.carried_by_builder[id]=true
 
 func _compatible(k:String,prior:String)->bool:
+    k=_stroke(k)
+    prior=_stroke(prior)
     if k in HOUSE:return prior in HOUSE
     if k in GARDEN:return prior in GARDEN
     return k=="roof" and prior=="roof"
@@ -118,7 +125,7 @@ func candidate(b,p:Vector2,mouse:Variant)->Dictionary:
         var old:String=db.objects[swapped[0]].kind
         instruction="Change finish" if old==k else "Replace "+db.catalog[old].name+" with "+db.catalog[k].name
     elif roof:instruction="Drag to fill a roof   ·   H to see roofs"
-    elif k in LINE:instruction="Click once or drag a line   ·   R to turn   ·   Alt to ignore existing pieces"
+    elif _stroke(k) in LINE:instruction="Click once or drag a line   ·   R to turn   ·   Alt to ignore existing pieces"
     else:instruction="Place on the ground or click an existing panel   ·   R to turn"
     return {"put":pieces}
 

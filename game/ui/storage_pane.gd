@@ -118,8 +118,11 @@ func _item_row(item:Dictionary):
     details.tooltip_text=title+" · View details"
     if app.carry.portable(id):
         details.set_meta("carry_id",id)
-        details.tooltip_text+="\nDrag onto the island"
-    details.gui_input.connect(owner._inspect_button.bind(details,id))
+        details.tooltip_text+="\nDrag to place"
+    details.gui_input.connect(func(event:InputEvent):
+        if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
+            details.accept_event()
+            app.open("item",{"id":id}))
     var preview:=U.row(details,U.SNUG)
     U.fill(preview,U.SNUG)
     U.texture(preview,U.Art.item(db,item),U.ICON_LG)

@@ -8,6 +8,14 @@ func setup(data):
     db=data
     if not db.journal.has("layouts"):db.journal.layouts=[]
 
+# A saved set may predate the current location or plugin selection. Its
+# icon can be a shared item even when a mounted or grouped piece is not.
+func available(plan:Dictionary)->bool:
+    if not plan.get("pieces",[]):return false
+    for part:Dictionary in plan.pieces:
+        if not db.build_kind_enabled(part.kind):return false
+    return true
+
 func _copyable(o:Dictionary)->bool:
     return not o.holder and not db.file_or_link(o)
 
@@ -62,8 +70,10 @@ func from_selection(picks:Array)->Dictionary:
         if spec.get("segment",false) or spec.get("roof",false):rigid=true
         skipped+=db.inside(entry.id).size()
         props.append(part)
-    return {"name":db.catalog[icon].name+" set","icon":icon,"style":props[0].style,"pieces":props,
+    var plan:={"name":db.catalog[icon].name+" set","icon":icon,"style":props[0].style,"pieces":props,
         "yard":yard,"structure":rigid,"roots":roots.size(),"omitted":skipped}
+    if not available(plan):return {"error":"Some of these pieces aren’t available here."}
+    return plan
 
 func create(plan:Dictionary,seed:String,origin:Vector2,turn:float,dye:int=-1)->Dictionary:
     var objects:=[]

@@ -1,0 +1,200 @@
+extends "res://qa/ui_test.gd"
+## Click the actual location controls, walk to a door and a lift, customize a
+## desk and reopen the same isolated profile. No player or hardware services.
+const U := preload("res://ui/paint.gd")
+const OFFICE := "puffin.office"
+const DESK := "office_pc_1_desk"
+const DOOR := "office_door_boardroom"
+var _capture := false
+
+
+func _settled() -> void:
+    await wait_for_walk()
+    var until := Time.get_ticks_msec() + 6000
+    while game.busy and Time.get_ticks_msec() < until: await process_frame
+    check(not game.busy, "The transition finishes")
+    await create_timer(.25).timeout
+
+
+func _press(parent: Node, key: String) -> bool:
+    var button := parent.find_child(key, true, false) as Button
+    if not button or not button.is_visible_in_tree() or button.disabled:
+        check(false, "Missing location control " + key)
+        return false
+    var ancestor := button.get_parent()
+    while ancestor:
+        if ancestor is ScrollContainer: ancestor.ensure_control_visible(button)
+        ancestor = ancestor.get_parent()
+    await process_frame
+    button = parent.find_child(key, true, false) as Button
+    if not button or not button.is_visible_in_tree() or button.disabled:
+        check(false, "Location control unavailable after layout " + key)
+        return false
+    await click(button)
+    await create_timer(.28).timeout
+    return true
+
+
+func _choose(destination: String) -> void:
+    if game.feeds.nested:
+        var dock = game.monitors.workspace.dock
+        if not await _press(dock, "ReturnIsland"): return
+        if not await _press(dock, "Location" + destination): return
+    else:
+        await keyboard(KEY_T)
+        await create_timer(.4).timeout
+        if not await _press(game.ui.overlay, "Travel" + destination): return
+    await _settled()
+    check(game.locations.current() == destination.to_lower(), "Arrive via the location selector · " + destination)
+
+
+func _screens() -> void:
+    if not _capture: return
+    var original := U.theme_mode(db.settings)
+    var size := root.size
+    for pixels in [Vector2i(1920, 1080), Vector2i(1000, 654)]:
+        root.size = pixels
+        await create_timer(.4).timeout
+        for appearance in ["light","dark"]:
+            U.apply_theme(appearance)
+            for page in ["islands", "build_catalog", "build"]:
+                game.open(page)
+                await capture("office-%s-%s-%d" % [page, appearance, pixels.x])
+                game.close_all()
+                await create_timer(.25).timeout
+    U.apply_theme(original)
+    root.size = size
+    await create_timer(.4).timeout
+
+
+func _scene(tag: String) -> void:
+    if not _capture: return
+    var layers := []
+    for canvas: CanvasLayer in game.find_children("*", "CanvasLayer", true, false):
+        if canvas.visible:
+            layers.append(canvas)
+            canvas.hide()
+    await create_timer(.35).timeout
+    await RenderingServer.frame_post_draw
+    var image := root.get_texture().get_image()
+    image.save_webp(OUT + "office-" + tag + ".webp", true, .91)
+    for canvas: CanvasLayer in layers: canvas.show()
+
+
+func _door() -> void:
+    var stage = game.stage
+    stage.arrive(db.area, Vector2(9, -.3), PI)
+    await create_timer(.22).timeout
+    var threshold := Vector2(9, -4)
+    check(not db.native.can_stand(db.area, threshold, stage.RADIUS), "The closed door blocks passage")
+    var at: Vector2 = stage.camera.unproject_position(stage.boxes[DOOR].center)
+    check(stage.nodes[DOOR].has_node("RoomSign") and stage.pick(at) == DOOR and game.label_for(DOOR) == "Open",
+        "Pick the signed boardroom door")
+    await hit(at)
+    await _settled()
+    check(db.objects[DOOR].open and db.native.can_stand(db.area, threshold, stage.RADIUS), "Click, walk up and open the door")
+    stage.footpath.go(Vector2(9, -5.1))
+    await wait_for_walk()
+    check(db.player.y < -4.5, "Walk through the opening")
+    game.use_world(DOOR)
+    await _settled()
+    check(not db.objects[DOOR].open and not db.native.can_stand(db.area, threshold, stage.RADIUS),
+        "The same door closes and blocks the walk path again")
+    game.use_world(DOOR)
+    await _settled()
+    check(game.label_for(DOOR) == "Close", "Open from the other side")
+
+
+func exercise() -> void:
+    _capture = DisplayServer.get_name() != "headless" and "--capture-office" in OS.get_cmdline_user_args()
+    var path := profile_root().path_join("office-%d" % Time.get_ticks_usec())
+    await boot(path)
+    game.force_input = true
+    var places: Array = game.locations.options()
+    check(places.map(func(p): return p.id) == ["island", "office"] and db.area == "bay", "Island is first and selected")
+    check(not db.objects.has(DESK), "Enabling the plugin alone does not change the island")
+    # Compare the durable representations, including native float precision.
+    var saved := path.path_join("island.json")
+    var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saved))
+    var start: Vector2 = db.player
+    await _choose("Office")
+    if db.area != "@office":
+        check(false, "Office opens at reception")
+        await done()
+        return
+    var stage = game.stage
+    check(stage.nodes.has("office_reception") and not stage.bay.visible and stage.room_shell.has_node("OfficeSlab"),
+        "The furnished office replaces the island scenery")
+    for kind in ["office_toilet", "office_sink", "office_elevator", "office_chair", "office_desk", "office_copier"]:
+        check(stage.nodes.keys().any(func(id): return db.objects[id].kind == kind), "Rendered " + kind)
+    check(not stage.nodes.keys().any(func(id): return db.catalog[db.objects[id].kind].get("yard", false)),
+        "No outdoor-only assets in the office")
+    await _scene("reception")
+    await _screens()
+    await _door()
+    stage.arrive(db.area, Vector2(0, 2.5), PI)
+    await _scene("workstations")
+    game.use_world("office_pc_1_seat")
+    await _settled()
+    check(stage.sit == "office_pc_1_seat", "Approach and sit in the task chair")
+    stage.stand(true)
+    game.use_world("office_pc_1")
+    check(game.mode == "computer" and game.args.id == "office_pc_1", "Open a real work computer")
+    game.close_all()
+    await keyboard(KEY_B)
+    await create_timer(.32).timeout
+    var desk: Dictionary = db.objects[DESK].duplicate(true)
+    desk.style = 5
+    check(game.builder.commit({"put":[desk]}) and db.objects[DESK].style == 5, "Repaint the desk in Builder")
+    game.builder.history(true)
+    check(db.objects[DESK].style != 5, "Undo in the current location")
+    game.builder.history(false)
+    game.close_all()
+    stage.arrive(db.area, Vector2(0., 9.), PI)
+    game.use_world("office_lift_west")
+    await _settled()
+    check(db.area == "@office_annex" and stage.nodes.has("office_annex_gallery") and not stage.nodes.has(DESK),
+        "A working elevator takes the player upstairs")
+    if db.area != "@office_annex":
+        await done()
+        return
+    var landing: Vector2 = db.player
+    check(landing.distance_to(Vector2(-4, 9.18)) < .12, "Arrive outside the matching elevator")
+    check(is_equal_approx(stage.nodes.office_annex_lift_west.get_node("Left").position.x, -.375), "Cab doors close after arrival")
+    await _scene("studio")
+    var count: int = db.objects.size()
+    await game.shutdown()
+    game.queue_free()
+    db = null
+    await process_frame
+    await boot(path)
+    game.force_input = true
+    check(db.area == "@office_annex" and db.player.distance_to(landing) < .1, "Restart on the saved floor")
+    check(db.objects.size() == count and db.objects[DOOR].open and db.objects[DESK].style == 5,
+        "Restore door state and edits without reseeding")
+    game.use_world("office_annex_lift_west")
+    await _settled()
+    check(db.area == "@office", "Ride back down")
+    await keyboard(KEY_T)
+    await create_timer(.38).timeout
+    if await _press(game.ui.overlay, "TravelIsland"): await _settled()
+    check(db.area == "bay" and db.player.distance_to(start) < .12 and game.stage.bay.visible, "Travel restores the island position")
+    var restored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saved))
+    check(original.objects.keys().all(func(id): return restored.objects.get(id) == original.objects[id]),
+        "Every original island object is intact")
+    check(restored.tiles == original.tiles and restored.islands == original.islands, "Saved terrain and islands are unchanged")
+    await _choose("Office")
+    check(db.objects.size() == count and db.objects[DOOR].open, "Revisiting does not reset the office")
+    await keyboard(KEY_T)
+    await create_timer(.38).timeout
+    if await _press(game.ui.overlay, "OfficeLobby2"): await _settled()
+    check(db.area == "@office_annex" and db.player.distance_to(Vector2(0, 9)) < .12,
+        "The office directory reaches the studio lobby")
+    await keyboard(KEY_T)
+    await create_timer(.38).timeout
+    if await _press(game.ui.overlay, "OfficeLobby1"): await _settled()
+    check(db.area == "@office", "The office directory returns to reception")
+    game.use_world("@exit")
+    await _settled()
+    check(db.area == "bay", "The lobby exit returns to Island")
+    await done()
