@@ -5,10 +5,10 @@ const U := preload("res://ui/paint.gd")
 const Card := preload("res://ui/tutorial_card.gd")
 const Windows := preload("res://ui/tutorial_windows.gd")
 enum Step { WALK, ORBIT, ZOOM, POCKETS, PHONE, CORNERS, VISOR, DONE, BUILD, APPS, SETTINGS,
-    BROWSER, CALCULATOR, TILED, NIRI, SWITCH, RETURN }
+    BROWSER, CALCULATOR, TILED, NIRI, SWITCH, RETURN, KEYS, FILE, PARCEL }
 const WINDOWS := {Step.BROWSER:"browser", Step.CALCULATOR:"calculator", Step.TILED:"tiled",
     Step.NIRI:"niri", Step.SWITCH:"switch", Step.RETURN:"return"}
-const LESSONS := [Step.WALK, Step.ORBIT, Step.ZOOM, Step.POCKETS, Step.PHONE,
+const LESSONS := [Step.WALK, Step.ORBIT, Step.KEYS, Step.ZOOM, Step.POCKETS, Step.FILE, Step.PARCEL, Step.PHONE,
     Step.BUILD, Step.CORNERS, Step.APPS, Step.BROWSER, Step.CALCULATOR, Step.TILED,
     Step.NIRI, Step.SWITCH, Step.RETURN, Step.SETTINGS, Step.VISOR]
 const ACTIONS := {Step.POCKETS:"bag", Step.PHONE:"phone", Step.BUILD:"build",
@@ -24,10 +24,21 @@ var point := Vector2.INF
 var _app
 var _card := Card.new()
 var _windows: Windows
-var _start := Vector2.ZERO
-var _orbit := 0.
-var _pitch := 0.
-var _zoom := 0.
+# Targets describe the lesson. Camera sensitivity and the player's bindings still
+# determine how much physical travel or time it takes to reach them.
+const MOUSE_TURN := PI / 4.
+const KEY_TURN := PI / 6.
+const PIN_RADIUS := .32
+var _turn := 0.
+var _second := false
+var _was_turning := false
+var _achieved := false
+var _zoom_start := 0.
+var _zoom_direction := -1
+var _notches := 0
+var _sample: Dictionary = {}
+var _sample_point := Vector2.INF
+var _placed := false
 var _visor := false
 var _opened := false
 var _age := 0.
@@ -44,7 +55,7 @@ func setup(app, first: int) -> void:
     U.fill(self)
     U.watch_draw(self)
     add_child(_card)
-    _card.setup(_skip, _action, _skip_windows)
+    _card.setup(_skip, _action, _skip_windows, _pass_lesson)
     if app.feeds.nested: _windows = Windows.new(app)
     app.screen_change.connect(_screen_changed)
     # Live apps belong to a session. A new launch needs a browser again.
@@ -55,7 +66,12 @@ func active() -> bool:
     return step != Step.DONE
 
 
+func practicing(lesson: int) -> bool:
+    return step == lesson and not _achieved and visible
+
+
 func _available(lesson: int) -> bool:
+    if lesson == Step.KEYS: return _left_key() != "" or _right_key() != ""
     if lesson in WINDOWS: return _windows != null
     if lesson == Step.CORNERS: return _app.work_corners() != null
     if lesson == Step.VISOR: return _app.monitors.spatial_available()
@@ -63,6 +79,7 @@ func _available(lesson: int) -> bool:
 
 
 func _command() -> String:
+    if step == Step.PARCEL and _sample: return "build"
     if step == Step.APPS and not _app.feeds.nested: return "launcher"
     return ACTIONS.get(step,"")
 
@@ -73,6 +90,7 @@ func shortcuts(corner: String) -> Array:
 
 
 func _enter(next: int) -> void:
+    _clear_sample()
     step = next
     _age = 0.
     _opened = false
@@ -80,10 +98,25 @@ func _enter(next: int) -> void:
     _target = null
     point = Vector2.INF
     _look_again = 0.
-    _start = _app.db.player
-    _orbit = _app.stage.orbit
-    _pitch = _app.stage.pitch
-    _zoom = _app.stage.zoom
+    _turn = 0.
+    _achieved = false
+    _placed = false
+    _second = step == Step.KEYS and not _left_key()
+    _was_turning = false
+    _notches = 0
+    if step == Step.ZOOM:
+        _zoom_start = _app.stage.zoom
+        # The wheel multiplies distance. Start in the direction with more
+        # room for two real scrolls, even on a zoomed-in replay.
+        var origin: float = _app.stage.clamp_zoom(_zoom_start)
+        _zoom_direction = -1 if origin / _app.stage.clamp_zoom(0.) >= _app.stage.clamp_zoom(INF) / origin else 1
+    if step == Step.WALK:
+        var saved: Array = _app.db.settings.get("tutorial_destination",[])
+        if saved.size() == 3 and saved[0] == _app.db.area:
+            var at := Vector2(saved[1],saved[2])
+            if _app.db.native.can_stand(_app.db.area,at,_app.stage.RADIUS): _ground = at
+    else:
+        _app.db.settings.erase("tutorial_destination")
     _visor = _app.monitors.wearing_visor()
     if not _available(step):
         _advance()
@@ -124,6 +157,8 @@ func _skip_windows() -> void:
 
 
 func _finish() -> void:
+    _clear_sample()
+    _app.db.settings.erase("tutorial_destination")
     step = Step.DONE
     hide()
     set_process(false)
@@ -131,20 +166,60 @@ func _finish() -> void:
     if _app.feeds.nested: _app.monitors.workspace.refresh_dock()
 
 
+func _pass_lesson() -> void:
+    if _app.mode: _app.close_all()
+    _advance()
+
+
 func _action() -> void:
-    if _app.mode:
+    if _achieved or step == Step.VISOR and not _app.mode:
+        _advance()
+    elif _app.mode:
         _app.close_all()
     elif step in WINDOWS:
         _windows.act()
-    elif step in [Step.WALK,Step.ORBIT,Step.ZOOM,Step.VISOR]:
-        _advance()
-    else:
+    elif step == Step.WALK:
+        if _ground.is_finite(): _app.stage.footpath.go(_ground,true)
+    elif step in [Step.PARCEL,Step.FILE] and not _sample:
+        return
+    elif _command():
         _app.open(_command())
+
+
+func _succeed(words: String, button := "Continue") -> void:
+    _achieved = true
+    _card.progress(1.,"Done",words)
+    _card.action_label(button)
+    _card.skip_step.hide()
+    _card._key.hide()
+    _target = null
+    point = Vector2.INF
+    queue_redraw()
+
+
+func _clear_sample() -> void:
+    if _sample:
+        _app.builder._unghost()
+        _app.builder.ghosts.hide()
+    _sample = {}
+    _sample_point = Vector2.INF
 
 
 func _screen_changed(_previous: String, page: String) -> void:
     if not active(): return
     if page.is_empty() and _opened:
+        _opened = false
+        if step in [Step.BUILD,Step.PARCEL]:
+            _explain()
+            if _placed:
+                if step == Step.PARCEL:
+                    _show_sample()
+                    _succeed("The chair fits here. Click Put away to clear the practice chair.","Put away")
+                else:
+                    _succeed("You placed a plant. Open Builder any time to add trees, furniture and more.")
+            elif _sample:
+                _show_sample()
+            return
         _advance()
         return
     if page and (page == _command() or (step == Step.APPS and page == "quick_find")):
@@ -159,10 +234,11 @@ func _explain() -> void:
     var lessons := LESSONS.filter(_available)
     var title := ""
     var instruction := ""
-    var button := "Next step"
+    var button := ""
     var key := ""
     var art := _command()
     var panel: bool = not _app.mode.is_empty()
+    _card.skip_step.visible = step in [Step.ORBIT,Step.KEYS,Step.ZOOM,Step.FILE,Step.PARCEL,Step.BUILD]
     _card.skip_windows.visible = step in WINDOWS and step != Step.RETURN and not panel
     if not panel and step in WINDOWS:
         var item: Array = Windows.LESSONS[WINDOWS[step]]
@@ -177,16 +253,16 @@ func _explain() -> void:
         match _app.mode:
             "bag":
                 title = "Carry items and files"
-                instruction = "Your pockets hold furniture, photos and real files. Close Pockets to keep exploring."
+                instruction = "Use Import files to copy files into Pockets. Close Pockets to try dragging a sample onto the island."
             "phone":
                 title = "Your island tools"
                 instruction = "The Island tab holds Build, Camera and Travel. Close the phone to try building."
             "build":
                 var outdoors: bool = _app.db.outdoors(_app.db.area)
-                title = "Plant some flowers" if outdoors else "Place a plant"
-                instruction = "Move the preview to an open spot and left-click once to place it. It stays on your island."
-                button = "Leave Builder"
-                art = "flowers" if outdoors else "floor_plant"
+                title = "Place the chair" if step == Step.PARCEL else ("Plant some flowers" if outdoors else "Place a plant")
+                instruction = "Move the preview over open ground. When the base turns mint, left-click to place it."
+                button = "Try again"
+                art = "practice_chair" if step == Step.PARCEL else ("flowers" if outdoors else "floor_plant")
             "projects":
                 title = "A desk for each project"
                 instruction = "Each corner keeps its files and apps together. Close this window to find your apps."
@@ -205,19 +281,36 @@ func _explain() -> void:
         match step:
             Step.WALK:
                 title = "Welcome to Puffin Bay"
-                instruction = "Left-click the golden pin to walk there. You can walk on any open ground."
+                instruction = "Left-click the golden pin. Walk into its ring to finish this step."
                 art = "walk"
+                button = "Walk to pin"
             Step.ORBIT:
-                title = "Turn the camera"
-                instruction = "Hold the right mouse button, drag sideways, then release."
-                var left: String = _app.ui.key_hint("orbit_left","Q")
-                var right: String = _app.ui.key_hint("orbit_right","R")
-                if left and right: instruction += " Or hold %s or %s." % [left,right]
+                title = "Turn with the mouse"
+                instruction = "Hold the right mouse button and drag sideways through 45°. Then release."
                 art = "orbit"
+            Step.KEYS:
+                title = "Turn with the keyboard"
+                instruction = _key_prompt()
+                art = "keys"
+                _card.turn_keys(_left_key(),_right_key(),_second)
             Step.ZOOM:
-                title = "Take a closer look"
-                instruction = "Scroll the mouse wheel up or down over the island to zoom."
+                title = "Zoom in and out"
+                instruction = _zoom_prompt()
                 art = "zoom"
+            Step.FILE:
+                title = "Drop a practice file"
+                instruction = "Hold the left mouse button on Pip.txt. Drag it to open ground and release when the base turns mint."
+                art = "paper"
+            Step.PARCEL:
+                if _sample:
+                    title = "Unpack the chair"
+                    instruction = "Furniture lands in a box. Click the box on the island to open Builder and try placing the chair."
+                    art = "practice_chair"
+                    button = "Unpack chair"
+                else:
+                    title = "Drop a piece of furniture"
+                    instruction = "Drag the chair onto open ground and release. It lands in a box. This practice chair is temporary."
+                    art = "chair"
             Step.POCKETS:
                 title = "Look in your pockets"
                 instruction = "Open the highlighted bag to see what you brought to the island."
@@ -230,7 +323,7 @@ func _explain() -> void:
                 button = "Open phone"
             Step.BUILD:
                 title = "Build on your island"
-                instruction = "Open Builder to try placing a plant. You can also build homes and furnish them."
+                instruction = "Open Builder to place a real plant. It will stay on your island. Choose Skip step to leave the island as it is."
                 key = _app.ui.key_hint("build","B")
                 button = "Open Builder"
             Step.CORNERS:
@@ -263,9 +356,14 @@ func _explain() -> void:
                 key = _app.ui.key_hint("visor","V")
     var side: bool = panel and _app.mode != "build"
     var picture: Texture2D
-    if art in ["flowers","floor_plant"]: picture = U.Art.icon(art)
-    elif not side and art not in ["walk","orbit","zoom"]: picture = _app.ui.badge(art)
+    if art == "practice_chair": picture = U.Art.icon("chair")
+    elif art in ["flowers","floor_plant"]: picture = U.Art.icon(art)
+    elif not side and art not in ["walk","orbit","keys","zoom","paper","chair"]: picture = _app.ui.badge(art)
     _card.present(lessons.find(step)+1, lessons.size(), title, instruction, button, key, art, picture, side)
+    if not panel and step in [Step.ORBIT,Step.KEYS,Step.ZOOM]: _camera_progress()
+    if step == Step.FILE and _sample:
+        _card.sample.hide()
+        _succeed("Your file landed. Drag a file from an app and release at “Copy here” to leave the original in place.","Put away")
 
 
 # The launcher layer is above the desktop. Let the card receive its own
@@ -283,22 +381,37 @@ func gui_input_only(event: InputEvent) -> bool:
 # Intercept before the desktop and plugin dispatchers. Focused apps, system
 # locking, text fields and Escape inside a panel retain their normal controls.
 func blocks_shortcut(event: InputEvent) -> bool:
+    if _app.carry.source and step in [Step.FILE,Step.PARCEL]:
+        return event is InputEventKey and event.pressed and event.keycode not in [KEY_ESCAPE,KEY_R]
     if _resting(): return false
     if event is InputEventMouseButton:
         if not event.pressed: return false
         if step in WINDOWS and _app.monitors.is_focused(): return false
-        if not _app.mode and _card._strip.visible and _card._strip.get_global_rect().has_point(event.position):
-            if step == Step.WALK and event.button_index == MOUSE_BUTTON_LEFT and _ground.is_finite():
-                _app.stage.footpath.go(_ground)
+        var on_strip := _card._strip.visible and _card._strip.get_global_rect().has_point(event.position)
+        if _achieved:
+            return not _card.get_global_rect().has_point(event.position)
+        if not _app.mode and event.button_index == MOUSE_BUTTON_LEFT:
+            if step == Step.WALK and _ground.is_finite() and (on_strip or _over_pin(event.position)):
+                _app.stage.footpath.go(_ground,true)
+                return true
+            if step in [Step.FILE,Step.PARCEL]:
+                if _sample:
+                    if step == Step.PARCEL and _sample_point.distance_to(event.position) < U.px(U.LARGE):
+                        _action()
+                        return true
+                elif _card.sample.get_global_rect().has_point(event.position):
+                    var item: Dictionary = _app.db.create("paper" if step == Step.FILE else "chair")
+                    item.name = "Pip.txt" if step == Step.FILE else "Chair"
+                    _app.carry.practice(item,event.position,_drop_sample)
+                    return true
+        if not _app.mode and step == Step.ZOOM and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            _wheel(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+            return true
+        if not _app.mode and on_strip:
             if step == Step.ORBIT and event.button_index == MOUSE_BUTTON_RIGHT:
                 _app.moving_view = true
                 _app.view_start = event.position
                 _app.drag_total = 0.
-            if step == Step.ZOOM and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-                _app.stage.dolly(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
-            return true
-        if step == Step.WALK and event.button_index == MOUSE_BUTTON_LEFT and _over_pin(event.position):
-            _app.stage.footpath.go(_ground)
             return true
         if _app.mode and _app.mode != "build": return false
         if event.button_index == MOUSE_BUTTON_RIGHT: return step != Step.ORBIT
@@ -310,6 +423,7 @@ func blocks_shortcut(event: InputEvent) -> bool:
     var bindings = _app.monitors.workspace.keys.bindings if _app.feeds.nested else null
     var id: String = bindings.lookup(event) if bindings else (KEYS.get(code,"") if plain else "")
     if id == "lock": return false
+    if _achieved: return code not in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]
     if step in WINDOWS and not _app.mode:
         if plain and code == KEY_ESCAPE:
             if step == Step.RETURN: _windows.leave()
@@ -352,12 +466,20 @@ func _process(delta: float) -> void:
         _advance()
         return
     visible = not _resting()
-    if not visible: return
+    if not visible or _achieved: return
     _age += delta
     point = Vector2.INF
     _target = null
     var stage = _app.stage
     if _app.mode:
+        if _app.mode == "build" and _app.args.get("tutorial_piece",false):
+            var build = _app.builder
+            if not build.ghosts.visible or not build.patch:
+                _card._instruction.text = _card._words
+            elif build.reason:
+                _card._instruction.text = build.reason + " Move the preview to another spot."
+            else:
+                _card._instruction.text = "This spot fits. Left-click to place the practice chair." if step == Step.PARCEL else "This spot fits. Left-click to keep the plant here."
         if CLOSE.has(_app.mode) or _app.mode in ["bag","projects"]:
             _target = _app.ui.overlay.find_child(CLOSE.get(_app.mode,"WindowClose"),true,false)
     elif step in WINDOWS:
@@ -369,17 +491,22 @@ func _process(delta: float) -> void:
     else:
         match step:
             Step.WALK:
-                if _app.db.player.distance_to(_start) > .65 and not stage.footpath.active:
-                    _advance()
-                else: _walk_target(delta)
+                _walk_target(delta)
             Step.ORBIT:
-                var turn := absf(angle_difference(_orbit,stage.orbit))
-                var tilted := absf(stage.pitch-_pitch)
-                var ready := turn >= .1 or tilted >= 4.
-                _card.drag_hint(_app.moving_view, ready, get_local_mouse_position().x-_app.view_start.x)
-                if ready and not _app.moving_view: _advance()
-            Step.ZOOM:
-                if not is_equal_approx(_zoom,stage.zoom): _advance()
+                if not _app.moving_view and absf(_turn) >= MOUSE_TURN:
+                    _card.drag_hint(INF)
+                    _succeed("You turned the camera with a right drag. Next, try the keys.")
+                elif not _app.moving_view and is_finite(_card._drag):
+                    _card.drag_hint(INF)
+                    _camera_progress()
+            Step.KEYS,Step.ZOOM:
+                pass
+            Step.FILE,Step.PARCEL:
+                if _sample:
+                    _sample_point = stage.camera.unproject_position(_app.builder.supports[0].global_position + Vector3.UP*.15)
+                    point = _sample_point
+                else:
+                    _target = _card.sample
             Step.PHONE: _target = _app.ui.phone_btn
             Step.CORNERS: _target = _app.ui.corner_btn
             Step.SETTINGS: _target = _app.ui.settings_btn
@@ -392,21 +519,165 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 
+func _left_key() -> String:
+    return _app.ui.key_hint("orbit_left","Q")
+
+
+func _right_key() -> String:
+    return _app.ui.key_hint("orbit_right","R")
+
+
+func _key_prompt() -> String:
+    var key := _right_key() if _second else _left_key()
+    var direction := "right" if _second else "left"
+    return "Hold %s to turn %s through 30°. Release when the bar fills." % [key,direction]
+
+
+func _zoom_prompt() -> String:
+    var direction := "up" if _zoom_direction < 0 else "down"
+    if _second: return "Now scroll %s to return to your starting view." % direction
+    return "Scroll %s twice over the island. Then you’ll scroll back." % direction
+
+
+func _camera_progress() -> void:
+    if step == Step.ZOOM:
+        _card.progress(_notches/4.,"%d / 4" % _notches,_zoom_prompt())
+        return
+    var goal := MOUSE_TURN if step == Step.ORBIT else KEY_TURN
+    var fraction := minf(1.,absf(_turn)/goal)
+    var prompt := _card._words
+    if step == Step.KEYS:
+        var key := _right_key() if _second else _left_key()
+        prompt = "Release %s." % key if fraction >= 1. else _key_prompt()
+    elif fraction >= 1.: prompt = "That’s it! Release the right mouse button."
+    elif absf(_turn) > 0.: prompt = "Keep dragging sideways with the right mouse button until the bar fills."
+    _card.progress(fraction,"%d° / %d°" % [floori(fraction*roundf(rad_to_deg(goal))),roundi(rad_to_deg(goal))],prompt)
+
+
+func mouse_turn(angle: float) -> void:
+    if step != Step.ORBIT or _achieved or _app.mode: return
+    # Count only the yaw actually produced by the right drag. A tilt or
+    # oscillating over the same few pixels cannot fill the bar.
+    _turn += angle
+    _card.drag_hint(clampf(-_turn/MOUSE_TURN,-1.,1.))
+    _camera_progress()
+
+
+func keyboard_turn(angle: float) -> void:
+    if step != Step.KEYS or _achieved or not visible: return
+    _card.press_key(-1 if not angle else (0 if angle > 0. else 1))
+    if angle:
+        if (angle < 0.) != _second:
+            _card._cue.text = "Try the gold key. " + _key_prompt()
+            return
+        _turn += absf(angle)
+        _was_turning = true
+    elif _was_turning:
+        _was_turning = false
+        if _turn >= KEY_TURN:
+            if _second or not _right_key():
+                _card.finish_keys()
+                _succeed("You can now turn the camera with the keyboard.")
+                return
+            _second = true
+            _turn = 0.
+            _card.turn_keys(_left_key(),_right_key(),true)
+    elif _card._cue.text.begins_with("Try the gold key."):
+        _card._cue.text = _key_prompt()
+        return
+    else:
+        return
+    _camera_progress()
+
+
+func _wheel(direction: int) -> void:
+    if direction != _zoom_direction: return
+    var before: float = _app.stage.zoom
+    _app.stage.dolly(direction)
+    var zoom: float = _app.stage.zoom
+    if is_equal_approx(before,zoom): return
+    _notches += 1
+    if _second:
+        if (zoom-_app.stage.clamp_zoom(_zoom_start))*direction >= -.0001:
+            _app.stage.zoom = _zoom_start
+            _succeed("You zoomed in and out. Scroll either way to adjust your view.")
+            return
+    elif _notches >= 2 or is_equal_approx(zoom,_app.stage.clamp_zoom(zoom * (2. if direction > 0 else .5))):
+        _second = true
+        _zoom_direction *= -1
+        _notches = 2
+    _camera_progress()
+
+
+func _drop_sample(item: Dictionary) -> void:
+    _sample = item
+    _show_sample()
+    _explain()
+
+
+func _show_sample() -> void:
+    _app.builder._set_ghost([_sample],true,true)
+    _app.builder.ghosts.show()
+
+
+func placed(item: Dictionary) -> void:
+    _placed = true
+    if step == Step.PARCEL: _sample = item.duplicate(true)
+
+
 func _walk_target(delta: float) -> void:
     var stage = _app.stage
     _look_again -= delta
-    if _look_again <= 0.:
+    if not _ground.is_finite() and _look_again <= 0.:
         _look_again = .32
-        if not _ground.is_finite() or not _open_ground(_ground):
-            _ground = Vector2.INF
-            for offset: Vector2 in WALK_SPOTS:
-                var candidate: Vector2 = _app.db.player + offset.rotated(-stage.yaw)
-                if _open_ground(candidate):
-                    _ground = candidate
-                    break
-            _card.walk_hint(_ground.is_finite())
-    if _ground.is_finite():
-        point = stage.camera.unproject_position(Vector3(_ground.x,stage.altitude(_ground),_ground.y))
+        _ground = _choose_destination()
+        if _ground.is_finite():
+            _app.db.settings.tutorial_destination = [_app.db.area,_ground.x,_ground.y]
+            _app.db.remember()
+        _card.skip_step.visible = not _ground.is_finite()
+        _card._action.visible = _ground.is_finite()
+        _card._cue.text = _card._words if _ground.is_finite() else "Walk into a clear area to find a spot for the pin."
+    if not _ground.is_finite(): return
+    var distance: float = _app.db.player.distance_to(_ground)
+    if distance <= PIN_RADIUS and not stage.footpath.active:
+        _succeed("You reached the pin. You can also walk with the movement keys.")
+        return
+    # Only the screen cue can move. The destination remains a world coordinate,
+    # even when the camera loses sight of it or the player walks behind a tree.
+    var goal := Vector3(_ground.x,stage.altitude(_ground),_ground.y)
+    var pixel: Vector2 = stage.camera.unproject_position(goal)
+    if stage.camera.is_position_behind(goal): pixel = size - pixel
+    var inset := U.px(U.TILE_SM)
+    point = pixel.clamp(Vector2(inset,U.px(U.TILE_LG)),Vector2(size.x-inset,_card.position.y-inset))
+    var clipped: bool = not point.is_equal_approx(pixel) or stage.camera.is_position_behind(goal)
+    _card._cue.text = "The pin is out of view. Click it to walk back to the same spot." if clipped else _card._words
+
+
+func _choose_destination() -> Vector2:
+    var start: Vector2 = _app.db.player
+    for offset: Vector2 in WALK_SPOTS:
+        var candidate := start + offset.rotated(-_app.stage.yaw)
+        if _open_ground(candidate): return candidate
+    # On replay the player may be beside a wall or looking through furniture.
+    # Search all sides before settling for a reachable spot outside the view.
+    var fallback := Vector2.INF
+    for radius: float in [2.,1.25,3.2,.85]:
+        for i in 16:
+            var at := start + Vector2.from_angle(i*TAU/16.) * radius
+            if _open_ground(at): return at
+            if not fallback.is_finite() and _clear_walk(start,at): fallback = at
+    return fallback
+
+
+func _clear_walk(start: Vector2, at: Vector2) -> bool:
+    var stage = _app.stage
+    var outdoors: bool = _app.db.outdoors(_app.db.area)
+    var steps := ceili(start.distance_to(at)/stage.RADIUS)
+    for n in range(steps,0,-1):
+        var spot := start.lerp(at,float(n)/steps)
+        if outdoors and not stage.bay.can_walk(spot): return false
+        if not _app.db.native.can_stand(_app.db.area,spot,stage.RADIUS): return false
+    return true
 
 
 func _open_ground(at: Vector2) -> bool:
@@ -418,7 +689,7 @@ func _open_ground(at: Vector2) -> bool:
     var pixel := camera.unproject_position(world)
     var bounds := Rect2(Vector2.ZERO,size).grow(-U.px(U.TILE_SM))
     return bounds.has_point(pixel) and pixel.y>U.px(U.TILE_LG) and not _card.get_rect().grow(U.px(U.HERO)).has_point(pixel) \
-        and not stage.pick(pixel) and _app.db.native.can_stand(_app.db.area,at,stage.RADIUS)
+        and not stage.pick(pixel) and _clear_walk(_app.db.player,at)
 
 
 func _over_pin(at: Vector2) -> bool:
@@ -429,15 +700,20 @@ func _over_pin(at: Vector2) -> bool:
 func _draw() -> void:
     if not active() or not point.is_finite(): return
     var pulse := 0.5 if U.reduced_motion else .5 + sin(_age*4.)*.5
-    if is_instance_valid(_target):
+    if step == Step.PARCEL and _sample:
+        draw_set_transform(point-Vector2(0.,U.px(U.LARGE)+pulse*U.px(U.GAP)))
+        draw_texture_rect(_card.artwork.arrow_down,Rect2(-20,-22,40,44),false)
+    elif is_instance_valid(_target):
         var rect := _target.get_global_rect()
         var margin := U.px(U.SM) + pulse * U.px(U.XS)
         draw_style_box(_outline,rect.grow(margin))
         var side := Vector2.LEFT if point.x > size.x*.5 else Vector2.RIGHT
+        if _target == _card.sample: return
         if _app.mode: side = Vector2.RIGHT
         var offset := side * (rect.size.x*.5 + margin + U.px(U.XXL) + pulse*U.px(U.SM))
-        draw_set_transform(point+offset,(-side).angle())
-        draw_texture_rect(_card.artwork.arrow,Rect2(-22,-20,44,40),false)
+        draw_set_transform(point+offset)
+        var arrow := _card.artwork.arrow_left if side == Vector2.RIGHT else _card.artwork.arrow_right
+        draw_texture_rect(arrow,Rect2(-22,-20,44,40),false)
     elif step == Step.WALK:
         var at: Vector2 = _app.db.player
         var feet: Vector2 = _app.stage.camera.unproject_position(Vector3(at.x,_app.stage.altitude(at),at.y))

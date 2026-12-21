@@ -831,8 +831,15 @@ func down(mouse:Vector2,centered:=false,modifiers:=0):
                 app.toast(reason,"help")
                 return
             var transaction=Homes.new().furnish(db,patch.put[0],home_plan) if kind=="project_home" else patch
+            # The practice parcel uses the normal validated placement preview
+            # without inserting temporary furniture into the player's save.
+            if app.args.get("practice_chair",false) and app.ui.teaching():
+                app.ui.tutorial.placed(patch.put[0])
+                app.close_all()
+                return
             if not commit(transaction):return
             if app.args.get("tutorial_piece",false):
+                app.ui.tutorial.placed(transaction.put[0])
                 app.close_all()
             elif kind in SETS or kind=="layout":
                 app.toast((plan.name if plan else SETS[kind])+" built for "+db.project().name,"work")

@@ -30,6 +30,7 @@ var revision:=-1
 var last_pose:=Transform3D()
 var last_point:=Vector2.INF
 var last_angle:=0.
+var _practice_drop: Callable
 
 func setup(controller):
     app=controller
@@ -58,7 +59,21 @@ func _arm(id:String,at:Vector2,control:Button)->bool:
     return true
 
 func _current()->bool:
+    if _practice_drop.is_valid():return area==db.area and not app.mode and ui.teaching()
     return area==db.area and db.objects.get(source,{})==origin and app.mode in MODES
+
+# Use the real drag, grid, placement validation and preview for a sample from
+# the tutorial tray. It has no storage slot, file or persistent object.
+func practice(item:Dictionary,at:Vector2,dropped:Callable):
+    if source:return
+    source=item.id
+    origin=item
+    origin.holder="bag"
+    area=db.area
+    from_menu=false
+    pressed=at
+    pointer=at
+    _practice_drop=dropped
 
 func input(e:InputEvent)->bool:
     if source and not _current():cancel()
@@ -95,6 +110,10 @@ func input(e:InputEvent)->bool:
     return false
 
 func _click(at:Vector2):
+    if _practice_drop.is_valid():
+        cancel()
+        app.toast("Keep holding the left mouse button and drag onto open ground.","help")
+        return
     var id:=source
     var tile:=button
     var close:=at.distance_to(pressed)<TRAVEL
@@ -111,7 +130,7 @@ func _begin():
     if origin.holder=="bag":app.builder.set_carry_grid(true)
     # A drag previews the destination. Distant objects stay in the
     # scene until the courier actually reaches them.
-    var local:bool=db.stored(source) or db.native.in_reach(area,db.player,source,Vector2.ZERO)
+    var local:bool=_practice_drop.is_valid() or db.stored(source) or db.native.in_reach(area,db.player,source,Vector2.ZERO)
     if local:app.sound.cue("pickup")
     var basis:Basis=db.world_transform(origin).basis
     angle=basis.get_euler().y if not origin.holder else stage.orbit
@@ -133,7 +152,7 @@ func _begin():
     portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
     U.texture(portrait,U.Art.item(db,origin),U.ICON_HERO)
     var copy:=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
-    U.trim(U.txt(copy,db.title(source),U.CAPTION,&"carry.item_title"),218.)
+    U.trim(U.txt(copy,origin.name if _practice_drop.is_valid() else db.title(source),U.CAPTION,&"carry.item_title"),218.)
     caption=U.trim(U.txt(copy,"",U.BODY,U.WHITE,U.HEAVY),246.)
     hint=U.trim(U.txt(copy,"",U.CAPTION,U.SUN),246.)
     revision=-1
@@ -141,6 +160,7 @@ func _begin():
     follow()
 
 func cancel():
+    _practice_drop=Callable()
     if dragging:
         if is_instance_valid(card):card.queue_free()
         if is_instance_valid(receiver):receiver.queue_free()
@@ -202,6 +222,10 @@ func _into(target:String)->Dictionary:
 
 func _aim(p:Vector2)->Dictionary:
     if not Rect2(Vector2.ZERO,ui.screen.size).has_point(p):return {"error":"Outside the island view"}
+    if _practice_drop.is_valid():
+        if ui.tutorial._card.get_global_rect().has_point(p) or stage.pick(p,"drop"):
+            return {"error":"Move to open ground"}
+        return _ground_plan(p)
     if ui.pocket_rect(7.).has_point(p):return _into("bag")
     var slot:=_quick_at(p)
     if slot!=-1:
@@ -229,10 +253,13 @@ func _aim(p:Vector2)->Dictionary:
         elif db.accepts(id,origin):return _into(id)
         elif item.get("packed",false) or item.kind not in ["rug","crest_rug","snowflake_rug","stepping_stones"]:
             return {"error":"Doesn’t fit here","note":db.title(id)}
+    return _ground_plan(p,id if table else "")
+
+func _ground_plan(p:Vector2,id:="")->Dictionary:
     var next:=origin.duplicate(true)
     next.merge({"on":"","area":area,"x":0.,"y":0.,"z":0.,"yaw":angle,"holder":"","slot":0},true)
     var title:="Place on ground" if db.outdoors(area) else "Place on floor"
-    if table:
+    if id:
         var desk:Dictionary=db.objects[id]
         next.on=id
         var problem:=Top.locate(stage,p,db.spec(source),db.world_transform(desk),db.spec(id).size,desk.yaw,angle,next)
@@ -248,7 +275,8 @@ func _aim(p:Vector2)->Dictionary:
             next.packed=true
         if next.get("packed",false):
             title="Drop packed item"
-    return {"kind":"place","target":next.on,"title":title,"note":"R rotates   ·   Esc cancels","patch":{"put":[next]}}
+    var note:="Release to drop   ·   Esc cancels" if _practice_drop.is_valid() else "R rotates   ·   Esc cancels"
+    return {"kind":"place","target":next.on,"title":title,"note":note,"patch":{"put":[next]}}
 
 func _validate(plan:Dictionary):
     var patch:Dictionary=plan.get("patch",{})
@@ -340,9 +368,14 @@ func _release(at:Vector2):
         cancel()
         app.toast("Drop cancelled. The destination changed.","help")
         return
+    var practice_drop:=_practice_drop
     cancel()
     if plan.has("error"):
         app.toast(plan.error,"help")
+        return
+    if practice_drop.is_valid():
+        practice_drop.call(plan.patch.put[0])
+        app.sound.cue("drop")
         return
     var into:String=plan.target
     var point:=Vector2.INF

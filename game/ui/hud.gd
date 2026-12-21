@@ -593,6 +593,7 @@ func start_tutorial() -> void:
 
 func replay_tutorial() -> void:
     app.close_all()
+    db.settings.erase("tutorial_destination")
     db.settings.tutorial_step = Tutorial.Step.WALK
     db.remember()
     start_tutorial()

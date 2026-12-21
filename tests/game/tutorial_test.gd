@@ -16,6 +16,7 @@ func exercise() -> void:
     var profile := test_root.path_join("tutorial-skip" if pass_name in ["skip","skipped"] else "tutorial-journey")
     await boot(profile)
     tour = game.ui.tutorial
+    game.force_input = true
     match pass_name:
         "first": await _first_launch()
         "resume": await _lessons()
@@ -49,6 +50,20 @@ func _first_launch() -> void:
     await _capture("walk")
     await _walk()
     await _capture("orbit")
+    _check_arrows()
+
+
+func _check_arrows() -> void:
+    var art := tour._card.artwork
+    var bevel := Tour.U.color(&"tutorial.enamel_edge").to_html(false)
+    for arrow: Texture2D in [art.arrow_left,art.arrow_right,art.arrow_up,art.arrow_down]:
+        var pixels := arrow.get_image()
+        # Check the lower edge of the shaft, or the tip for the down arrow.
+        var at := Vector2(.5,.88)
+        if arrow == art.arrow_left: at = Vector2(.75,.62)
+        if arrow == art.arrow_right: at = Vector2(.25,.62)
+        var p := Vector2i(Vector2(pixels.get_size())*at)
+        check(pixels.get_pixelv(p).to_html(false)==bevel,"The amber edge stays below the arrow face")
 
 
 func _capture(lesson: String) -> void:
@@ -84,9 +99,21 @@ func _replay() -> void:
     await _wait_step(Tour.Step.WALK,"Replay starts on the saved island")
     check(game.mode.is_empty() and db.revision==before,"Replay leaves the island and its placed items intact")
     await click(tour._card._action)
-    await _wait_step(Tour.Step.ORBIT,"Next step bypasses a gesture")
+    await _wait_done("Walk to pin sends the player to the actual goal")
+    await _next(Tour.Step.ORBIT)
     await _orbit(tour._card._strip.get_global_rect().get_center())
-    await _wait_step(Tour.Step.ZOOM,"Dragging directly on the illustration also turns the camera")
+    await _wait_done("Dragging directly on the illustration also turns the camera")
+    var original: float = game.stage.zoom
+    var near_limit: float = game.stage.clamp_zoom(0.) * 1.02
+    game.stage.zoom = near_limit
+    tour._enter(Tour.Step.ZOOM)
+    tour._wheel(1)
+    check(tour._notches==1 and not tour._second,"A close replay starts by zooming out and still needs two scrolls")
+    tour._wheel(1)
+    tour._wheel(-1)
+    tour._wheel(-1)
+    check(tour._achieved and game.stage.zoom==near_limit,"The return scroll restores the exact starting distance")
+    game.stage.zoom = original
     await click(tour._card._skip)
     await keyboard(KEY_B)
     check(game.mode=="build" and not game.args.has("tutorial_piece"),"Finishing restores regular shortcuts and the full Builder")
@@ -121,14 +148,41 @@ func _lessons() -> void:
     check("right mouse button" in tour._card._cue.text and "release" in tour._card._cue.text,
         "The second step explicitly explains the button, drag and release")
     await _blocked_shortcuts()
-    await _orbit()
-    await _wait_step(Tour.Step.ZOOM,"Right dragging rotates the camera and advances the tutorial")
+    await _orbit(Vector2.INF,Vector2(18,0))
+    await _orbit(Vector2.INF,Vector2(0,34))
+    await _hold(KEY_Q)
+    check(not tour._achieved and tour.step == Tour.Step.ORBIT and tour._card._meter.value < .25,
+        "A small drag, pitch or keyboard turn cannot satisfy the mouse lesson")
+    await _orbit(Vector2.INF,Vector2(160,-34))
+    await _wait_done("A substantial right drag followed by release meets the goal")
+    check(tour.step == Tour.Step.ORBIT,"The success cue waits for Continue")
+    await _next(Tour.Step.KEYS)
+    await _capture("keys")
+    await _hold(KEY_R)
+    check(not tour._second and not tour._achieved and tour._card._held_key==-1,"The second key springs back without completing the first turn")
+    await _hold(KEY_Q)
+    check(tour._second and not tour._achieved and tour._card._active_key==1 and "R" in tour._card._cue.text,"Q turns left and prompts R")
+    await _capture("keys-right")
+    await _hold(KEY_R)
+    await _wait_done("R turns the other way")
+    check(tour._card._active_key==-1 and tour._card._held_key==-1,"The demonstration stops once both keys are released")
+    await _next(Tour.Step.ZOOM)
     await _capture("zoom")
-    await hit(root.get_visible_rect().get_center(),MOUSE_BUTTON_WHEEL_UP)
-    await _wait_step(Tour.Step.POCKETS,"Using the wheel zooms the island and reveals pockets")
+    var center := root.get_visible_rect().get_center()
+    await hit(center,MOUSE_BUTTON_WHEEL_UP)
+    check(not tour._achieved and tour._notches==1,"One scroll cannot finish zoom")
+    await hit(center,MOUSE_BUTTON_WHEEL_UP)
+    await hit(center,MOUSE_BUTTON_WHEEL_DOWN)
+    await hit(center,MOUSE_BUTTON_WHEEL_DOWN)
+    await _wait_done("The wheel zooms in and returns to the starting view")
+    await _next(Tour.Step.POCKETS)
     check(game.ui.pocket_btn.visible and not game.ui.phone_btn.visible,"Only the bag appears for the pocket lesson")
     await _capture("pockets")
-    await _panel("bag",Tour.Step.PHONE)
+    check(tour._card._key is PanelContainer and tour._card._key.get_child(0).text==game.ui.key_hint("bag","I"),
+        "Shortcuts beside buttons use the standard compact key label")
+    await _panel("bag",Tour.Step.FILE)
+    await _drops()
+    if tour.step != Tour.Step.PHONE: return
     check(game.ui.phone_btn.visible and not game.ui.corner_btn.visible,"The phone arrives before work corners")
     await keyboard(KEY_TAB)
     await _pause(.27)
@@ -141,10 +195,15 @@ func _lessons() -> void:
     await _pause(.4)
     check(game.mode=="build" and game.builder.kind=="flowers","Builder opens with the first plant ready to place")
     await _capture("build")
+    await keyboard(KEY_ESCAPE)
+    await _pause(.3)
+    check(tour.step==Tour.Step.BUILD and not tour._achieved and not game.mode,"Closing Builder is a retry, never a placement")
+    await keyboard(KEY_B)
+    await _pause(.52)
     var planted: String = game.builder.seed
-    var ground: Vector2 = db.player + Vector2(-1.5,-1.5)
-    await hit(game.stage.camera.unproject_position(Vector3(ground.x,0,ground.y)))
-    await _wait_step(Tour.Step.CORNERS,"One placement returns to the island")
+    await hit(_open_pixel("flowers"))
+    await _wait_done("A valid placement returns to the island")
+    await _next(Tour.Step.CORNERS)
     check(db.objects.has(planted) and db.objects[planted].kind=="flowers","The planted flowers are real island furniture")
     await _panel("projects",Tour.Step.APPS)
     var apps := "app_library" if game.feeds.nested else "quick_find"
@@ -197,6 +256,7 @@ func _windows() -> void:
     await _wait_step(Tour.Step.SWITCH,"The layout shortcut cycles to Niri")
     check(space.layout_name=="niri","Niri uses horizontal columns")
     await _capture("niri")
+    check(tour._card._key.get_child(0).text==tour._windows.hint(),"Window switching uses one compact shortcut label")
     await keyboard(KEY_F8,true)
     await _wait_step(Tour.Step.RETURN,"The switching shortcut moves focus")
     check(game.monitors.selected==browser,"The browser gets keyboard focus again")
@@ -212,23 +272,128 @@ func _walk() -> void:
     var valid: bool = at.is_finite() and tour._ground.is_finite() and not game.stage.pick(at)
     check(valid,"The marker points to clickable ground")
     if not valid: return
-    await hit(at-Vector2(0,62))
-    await _wait_step(Tour.Step.ORBIT,"Clicking the marker walks there and advances the lesson")
-    check(db.player.distance_to(start) > .82,"The character actually walked")
+    var goal := tour._ground
+    var away: Vector2 = db.player + Vector2(-1.,-.45)
+    game.stage.footpath.go(away,true)
+    await wait_for_walk()
+    await _pause(.4)
+    check(db.player.distance_to(start)>.65 and tour.step==Tour.Step.WALK and not tour._achieved,
+        "Walking the wrong way does not pass")
+    check(tour._ground==goal,"Walking away keeps the original destination")
+    var saved: Array = db.settings.tutorial_destination
+    check(Vector2(saved[1],saved[2])==goal,"The original pin survives a save")
+    await hit(tour.point-Vector2(0,62))
+    await _wait_done("Clicking the pin walks all the way to the destination")
+    check(db.player.distance_to(goal)<=Tour.PIN_RADIUS,"Only arriving in the ring passes")
+    await _next(Tour.Step.ORBIT)
 
 
-func _orbit(start := Vector2.INF) -> void:
+func _next(expected: int) -> void:
+    if not tour._achieved: return
+    await click(tour._card._action)
+    await _wait_step(expected,"Continue starts lesson "+str(expected))
+
+
+func _wait_done(description: String) -> void:
+    var deadline := Time.get_ticks_msec()+7200
+    while not tour._achieved and Time.get_ticks_msec()<deadline: await process_frame
+    await _pause(.2)
+    check(tour._achieved and tour._card._action.visible,description)
+
+
+func _hold(key: Key) -> void:
+    for down in [true,false]:
+        var event := InputEventKey.new()
+        event.keycode = key
+        event.physical_keycode = key
+        event.pressed = down
+        Input.parse_input_event(event)
+        await _pause(.44 if down else .16)
+        if down and tour.step==Tour.Step.KEYS:
+            check(tour._card._held_key==(0 if key==KEY_Q else 1) and not tour._achieved,"The illustrated key remains down until physical release")
+            if key==KEY_Q: await _capture("held-key")
+
+
+func _open_pixel(kind: String) -> Vector2:
+    var stage = game.stage
+    for offset in [Vector2(1.6,-1.2),Vector2(-1.4,-1.3),Vector2(-2.,.1),Vector2(1.5,.25),Vector2(0,-2.8)]:
+        var at: Vector2 = db.player+offset.rotated(-stage.yaw)
+        var pixel: Vector2 = stage.camera.unproject_position(Vector3(at.x,0.,at.y))
+        if not root.get_visible_rect().grow(-70.).has_point(pixel) or tour._card.get_global_rect().grow(48.).has_point(pixel) or stage.pick(pixel,"drop"): continue
+        if game.mode == "build":
+            game.builder.motion(pixel)
+            if game.builder.reason or not game.builder.patch: continue
+        elif db.change({"put":[db.create(kind,"",at)]},false,true): continue
+        return pixel
+    check(false,"A clear practice spot is available")
+    return root.get_visible_rect().get_center()
+
+
+func _drag_item(at: Vector2) -> void:
+    var start: Vector2 = tour._card.sample.get_global_rect().get_center()
+    for down in [true,false]:
+        var button := InputEventMouseButton.new()
+        button.pressed = down
+        button.button_index = MOUSE_BUTTON_LEFT
+        button.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+        button.position = start if down else at
+        button.global_position = button.position
+        root.push_input(button,true)
+        if down:
+            var motion := InputEventMouseMotion.new()
+            motion.position = at
+            motion.global_position = at
+            motion.relative = at-start
+            motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+            root.push_input(motion,true)
+            await _pause(.22)
+            check(game.carry.dragging and game.builder.lines.visible,"Dragging a sample reveals the placement grid")
+        await _pause(.35)
+
+
+func _drops() -> void:
+    var before = db.revision
+    await _capture("file")
+    check(tour._card.sample.get_global_rect().end.x<=tour._card._cue.get_global_rect().position.x,
+        "The draggable tile leaves room for the instructions")
+    await click(tour._card.sample)
+    check(not game.carry.source and not tour._achieved,"A click cannot count as a drop")
+    await _drag_item(tour._card._title.get_global_rect().get_center())
+    check(not tour._achieved and not tour._sample and not game.builder.lines.visible,"An invalid drop invites a retry")
+    await _drag_item(_open_pixel("paper"))
+    await _wait_done("Pip.txt lands on valid open ground")
+    if not tour._achieved: return
+    await _next(Tour.Step.PARCEL)
+    await _drag_item(_open_pixel("chair"))
+    check(tour._sample.get("packed",false) and not tour._achieved,"A furniture drop makes a box, not a finished chair")
+    if not tour._sample: return
+    await _capture("parcel")
+    await hit(tour._sample_point)
+    await _pause(.48)
+    check(game.mode=="build" and game.builder.kind=="chair","Clicking the practice box opens Builder")
+    await keyboard(KEY_ESCAPE)
+    await _pause(.36)
+    check(not game.mode and not tour._achieved and tour._sample.get("packed",false),"Cancelling restores the practice box")
+    await click(tour._card._action)
+    await _pause(.5)
+    await hit(_open_pixel("chair"))
+    await _wait_done("Place a full-size practice chair")
+    await _next(Tour.Step.PHONE)
+    check(db.revision==before and not game.builder.ghosts.visible,"Sample drops leave the save and personal files alone")
+
+
+func _orbit(start := Vector2.INF, movement := Vector2(152,0)) -> void:
     if not start.is_finite(): start = root.get_visible_rect().get_center()
     for down in [true,false]:
         var button := InputEventMouseButton.new()
         button.button_index = MOUSE_BUTTON_RIGHT
         button.pressed = down
-        button.position = start if down else start + Vector2(94,0)
+        button.position = start if down else start + movement
         button.global_position = button.position
         root.push_input(button,true)
         if down:
             var motion := InputEventMouseMotion.new()
-            motion.relative = Vector2(94,0)
+            motion.relative = movement
             motion.position = start + motion.relative
             motion.global_position = motion.position
             motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
@@ -236,7 +401,7 @@ func _orbit(start := Vector2.INF) -> void:
         # A timer can send the drag after _process, just before the current draw.
         await process_frame
         await RenderingServer.frame_post_draw
-        if down:
+        if down and movement.x>130:
             check(tour.step==Tour.Step.ORBIT and "Release" in tour._card._cue.text,
                 "The guide acknowledges the drag before release · "+tour._card._cue.text)
 
