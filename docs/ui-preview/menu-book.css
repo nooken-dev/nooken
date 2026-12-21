@@ -15,7 +15,7 @@
   box-shadow:inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade);
 }
 #book[data-native-book] .head{padding-block:0 var(--book-row-gap)}
-#book[data-native-book] #heading{font-size:var(--title-size);min-height:calc(var(--action) + var(--button-outline));padding-right:var(--book-edge)}
+#book[data-native-book] #heading{font-size:var(--title-size);min-height:calc(var(--action) + var(--rule));padding-right:var(--book-edge)}
 #book[data-native-book] #close{margin-right:0}
 #book[data-native-book] #content{padding-top:var(--book-row-gap);scrollbar-gutter:stable}
 @supports selector(::-webkit-scrollbar){
@@ -51,7 +51,7 @@
 }
 #book[data-native-book] .rail button{
   width:var(--book-tab);
-  border-width:var(--selected-outline);
+  border-width:var(--button-tile-outline);
   border-radius:var(--control-corner) 0 0 var(--control-corner);
   padding-right:var(--book-edge);
 }

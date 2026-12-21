@@ -40,7 +40,7 @@ body[data-view=settings] .settings-resources h2{margin:0;color:var(--sea);font-w
 body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .settings-resources .bay-meter{height:var(--icon-gap);border-radius:var(--meter-corner)}
 .settings-resources .bay-meter i{background:var(--slider-fill)}
-#content .entry.settings-link{min-height:var(--library-row);border:var(--button-outline) solid var(--card-outline);background:var(--face);box-shadow:none;padding:var(--library-gap) var(--dialog-gap);gap:var(--library-gap)}
+#content .entry.settings-link{min-height:var(--library-row);border:var(--rule) solid var(--card-outline);background:var(--face);box-shadow:none;padding:var(--library-gap) var(--dialog-gap);gap:var(--library-gap)}
 #content .settings-link:hover{background:var(--hover-fill)}
 .settings-link>.sym:first-child{width:var(--toast-icon)}
 .settings-link>.sym:last-child{width:var(--library-tool-icon)}

@@ -46,7 +46,7 @@ func check_hud_faces() -> void:
     for button: Button in [phone, game.ui.corner_btn, game.ui.settings_btn]:
         var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
         var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
-        check(normal.shadow_size > 0 and normal.border_width_top == U.px(U.RULE)
+        check(normal.shadow_size > 0 and normal.border_width_top == U.px(U.BUTTON_TILE_OUTLINE)
             and hover.bg_color != normal.bg_color and hover.border_width_top == normal.border_width_top,
             "%s keeps its raised rim on hover" % button.name)
 
@@ -176,6 +176,18 @@ func customize() -> void:
     check_hud_faces()
     check_centered_icon(game.ui.phone_btn)
     check_centered_icon(control("HudT3"))
+    var devices := control("Hud_devices")
+    if devices:
+        var monitor := devices.get_node("ShortcutIcon") as TextureRect
+        check(monitor.texture == U.glyph_texture("desktop",U.INK) and monitor.size.x <= U.px(U.ICON_LG),
+            "Devices uses the compact monitor glyph in the HUD")
+        check_centered_icon(devices)
+    var tray := control("HudSystemTray")
+    if tray:
+        var sliders := tray.get_node("ShortcutIcon") as TextureRect
+        check(sliders.texture == U.glyph_texture("sliders",U.INK) and sliders.size.x <= U.px(U.ICON_LG),
+            "System tray uses the compact sliders glyph in the HUD")
+        check_centered_icon(tray)
     var camera := control("Hud_camera")
     game.ui.refresh_bar()
     await process_frame

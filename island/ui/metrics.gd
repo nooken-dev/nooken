@@ -78,6 +78,10 @@ const BADGE := &"icon_badge"
 const EMBLEM := &"icon_emblem"
 
 const RULE := &"line_rule"
+const BUTTON_OUTLINE := &"line_button"
+const BUTTON_TILE_OUTLINE := &"line_button_tile"
+const BUTTON_BEVEL := &"line_button_bevel"
+const BUTTON_LINES := [BUTTON_OUTLINE, BUTTON_TILE_OUTLINE, BUTTON_BEVEL]
 const FOCUS := &"line_focus"
 const SELECT := &"line_select"
 const RIM := &"line_rim"
@@ -172,6 +176,9 @@ const RULES := {
     BADGE: [56, 48, 64, "icon"],
     EMBLEM: [64, 56, 80, "icon"],
     RULE: [1, 1, 2, ""],
+    BUTTON_OUTLINE: [2, 1, 4, ""],
+    BUTTON_TILE_OUTLINE: [3, 1, 5, ""],
+    BUTTON_BEVEL: [3, 0, 5, ""],
     FOCUS: [2, 1, 4, ""],
     SELECT: [3, 2, 5, ""],
     RIM: [4, 3, 6, ""],
@@ -201,8 +208,14 @@ static var _effective_theme_metrics: Dictionary = {}
 
 
 static func set_theme_metrics(id: String, metrics: Dictionary) -> void:
-    if metrics.is_empty(): _theme_metrics.erase(id)
-    else: _theme_metrics[id] = metrics
+    if metrics.is_empty():
+        _theme_metrics.erase(id)
+        return
+    var values := metrics.duplicate()
+    if values.has(RULE):
+        for token: StringName in BUTTON_LINES:
+            if not values.has(token): values[token] = values[RULE]
+    _theme_metrics[id] = values
 
 
 static func refresh_theme_metrics() -> void:
@@ -212,10 +225,18 @@ static func refresh_theme_metrics() -> void:
 
 
 static func metric(token: StringName) -> int:
-    if _effective_theme_metrics.has(token) and Config.local_value(METRICS, token) == null:
+    var local_key := _local_metric_key(token)
+    if _effective_theme_metrics.has(token) and Config.local_value(METRICS, local_key) == null:
         return _effective_theme_metrics[token]
-    var rule: Array = RULES[token]
-    return Config.integer(METRICS, token, rule[0], rule[1], rule[2])
+    var rule: Array = RULES[local_key]
+    return Config.integer(METRICS, local_key, rule[0], rule[1], rule[2])
+
+
+static func _local_metric_key(token: StringName) -> StringName:
+    # Earlier profiles used one rule for both the dividers and raised buttons.
+    if token in BUTTON_LINES and Config.local_value(METRICS, token) == null and Config.local_value(METRICS, RULE) != null:
+        return RULE
+    return token
 
 
 static func scale_for(kind: String) -> float:
@@ -234,7 +255,7 @@ static func px(token: StringName) -> int:
 
 static func part_metric(part: String, state: String, field: String, fallback: Variant) -> Variant:
     var value: Variant = Interface.component(part, state, field)
-    if value == null or (fallback is StringName and Config.local_value(METRICS, fallback) != null):
+    if value == null or (fallback is StringName and Config.local_value(METRICS, _local_metric_key(fallback)) != null):
         return fallback
     if value is int or value is float: return int(value)
     var token := StringName(value)

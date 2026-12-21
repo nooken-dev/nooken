@@ -297,7 +297,7 @@ func _host_theme(folder: String, config: String) -> void:
         and focus_ring.border_width_top == 3 and navigation.bg_color == Color("423564"),
         "Removing the local patch returns to the approved theme")
     _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
-        and action.get_theme_font_size("font_size") == 14 and native_state.border_width_left == 1,
+        and action.get_theme_font_size("font_size") == 14 and native_state.border_width_left == U.px(U.BUTTON_OUTLINE),
         "Removing an active host theme restores stock styling and forgets approval")
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled and plugins.remove_plugin(id).is_empty(),
         "Reinstalling the same archive requires fresh approval")

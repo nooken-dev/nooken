@@ -111,7 +111,9 @@ function tileButton(id,keyHint='',css='',labelled=false){
     system_panel:'System tray and controls',build:'Arrange and build',codex:'Pip chat',t3:'T3 Code'}
   const hotkey=keyHint||({launcher:'Super + Space',codex:'Ctrl + J',t3:'Ctrl + T'})[id]
   const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+editShortcutTip)
-  return `<button class="hud-key ${css}" data-go="${id}" aria-label="${esc(titles[id]||label)}" ${tooltipAttr(tip)}>${badge(shortcutIcon(id))}${labelled?`<span>${esc(label)}</span>`:keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
+  const key=shortcutIcon(id)
+  const control=gameData.hudControlSymbols[key]?' data-control-symbol':''
+  return `<button class="hud-key ${css}" data-go="${id}"${control} aria-label="${esc(titles[id]||label)}" ${tooltipAttr(tip)}>${hudShortcutArt(key)}${labelled?`<span>${esc(label)}</span>`:keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
 }
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
 function fitHudSpacing(){
@@ -122,6 +124,8 @@ function fitHudSpacing(){
   const automatic=Math.min(hud('bottom_shortcut_margin'),Math.round(innerWidth*.02))
   const below=world.querySelector('.app-dock.below')
   const setPx=(key,n)=>body.style.setProperty('--'+key,n+'px')
+  const symbolScale=Math.max(.8,Math.min(innerWidth/1920,1))*values.iconSize/100*appliedStock('ui.sizing.icon_scale')
+  setPx('hud-control-icon',Math.round(paintMetric('ICON_LG')*symbolScale))
   for(const [group,edges] of [['phone',['top','left']],['top_shortcut',['top','right']],
     ['widget',['left','bottom']],['bottom_shortcut',['right','bottom']],['quickbar',['bottom']]]){
     for(const edge of edges){

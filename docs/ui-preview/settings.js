@@ -381,7 +381,7 @@ function hudCatalog(corner){
     const label=shortcutName(id),moving=other.includes(id),disabled=pins.length>=hudCapacity[corner]
     const action=`${moving?'Move':'Add'} ${label} to ${hudCornerTitles()[values.corner].toLowerCase()}`
     const tip=disabled?'Remove a shortcut to make room.':action
-    return `<button class="choice" data-act="addHud:${corner}:${id}" ${tooltipAttr(tip)} aria-label="${esc(action)}" ${disabled?'disabled':''}>${badge(shortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
+    return `<button class="choice" data-act="addHud:${corner}:${id}" ${tooltipAttr(tip)} aria-label="${esc(action)}" ${disabled?'disabled':''}>${hudShortcutArt(shortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
   }).join('')
   return {pager,items:tiles?`<div class="bay-tiles">${tiles}</div>`:hint('No matches')}
 }
@@ -390,7 +390,7 @@ function hudPins(corner){
   const items=pins.map((id,index)=>{
     if(!available(id))return ''
     const label=shortcutName(id)
-    return `<div class="short-row editor-item" ${id===hudEditorFocus?`data-hud-selected="${esc(id)}"`:''}>${badge(shortcutIcon(id))}<b title="${esc(label)}">${esc(label)}</b>
+    return `<div class="short-row editor-item" ${id===hudEditorFocus?`data-hud-selected="${esc(id)}"`:''}>${hudShortcutArt(shortcutIcon(id))}<b title="${esc(label)}">${esc(label)}</b>
       ${editorAction(`moveHud:${corner}:${index}:-1`,'Move '+label+' earlier','up',index===0)}
       ${editorAction(`moveHud:${corner}:${index}:1`,'Move '+label+' later','down',index+1===pins.length)}
       ${editorAction(`removeHud:${corner}:${index}`,'Remove '+label,'close')}</div>`
@@ -536,7 +536,7 @@ const staggeredHud=style=>style===1||style===2
 const hudTimingDisabled=key=>values.hudStyle===4||key==='staggerMs'&&!staggeredHud(values.hudStyle)
 const hudTimingNotice=()=>values.hudStyle===4?'Instant transitions skip the timing controls.':
   !staggeredHud(values.hudStyle)?'Choose Center first or Edges first to adjust the stagger.':''
-const hudSample=(icons,side)=>`<div class="hud-sample-row" data-side="${side}">${icons.map(id=>`<span>${badge(id)}</span>`).join('')}</div>`
+const hudSample=(icons,side)=>`<div class="hud-sample-row" data-side="${side}">${icons.map(id=>`<span>${hudShortcutArt(id)}</span>`).join('')}</div>`
 const hudSampleBadges={devices:'devices',codex:'agent',app_library:'all_apps'}
 const samplePins=(corner,count)=>lists[corner].filter(available).slice(0,count).map(id=>hudSampleBadges[id]||shortcutIcon(id))
 register('hud_animation','HUD animation','play',()=>{

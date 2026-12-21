@@ -4,6 +4,7 @@ const Config=U.Config
 const Art=U.Art
 const Ink=U.Ink
 const Apps=preload("res://desktop/linux_apps.gd")
+const ShortcutCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 # Use the same illustrations as the desk in the offline guide. Locally
 # supplied artwork takes precedence and other installed apps keep their icons.
 const APP_BADGES := {
@@ -169,6 +170,12 @@ func badge(id:String,center_glyph:=false)->Texture2D:
     var path="res://badges/"+id+".svg"
     return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
 
+
+func shortcut_texture(icon: String) -> Texture2D:
+    var symbol: String = ShortcutCatalog.CONTROL_SYMBOLS.get(icon, "")
+    return U.glyph_texture(symbol,U.INK) if symbol else badge(icon,true)
+
+
 func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &"hud.shortcut_hover") -> void:
     var face: Variant = U.FACE if bg == U.PAPER else bg
     if c.text.is_empty():
@@ -207,9 +214,9 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     else:
         _style_shortcut(b,U.FACE,radius)
     var pic=U.texture(b,null,0)
-    U.bind_appearance(pic,^"texture",badge.bind(app_id,true))
+    U.bind_appearance(pic,^"texture",shortcut_texture.bind(app_id))
     pic.name="ShortcutIcon"
-    _size_shortcut(b,top,compact,bare)
+    _size_shortcut(b,top,compact,bare,ShortcutCatalog.CONTROL_SYMBOLS.has(app_id))
     if key_text and not bare:
         _hotkey(b,key_text)
     return b
@@ -230,14 +237,15 @@ func _hotkey(button: Button, words: String) -> void:
     place.call()
 
 
-func _size_shortcut(button: Button, top := true, compact := false, bare := false) -> void:
+func _size_shortcut(button: Button, top := true, compact := false, bare := false, control_symbol := false) -> void:
     var side := roundi(U.control_size(shortcut_side(top,compact)))
     var artwork: int
     if not top: artwork = Config.integer("ui.hud","bottom_shortcut_icon_size_px",50,20,80)
     elif compact: artwork = Config.integer("ui.hud","compact_shortcut_icon_size_px",40,20,62)
     else: artwork = Config.integer("ui.hud","large_shortcut_icon_size_px",50,24,80)
     var scale := clampf(play.size.x / 1920.,.8,1.)
-    var icon_size := side if bare else mini(side - U.px(U.SM),roundi(artwork * scale * shortcuts.icon_scale() * U.scale_for("icon")))
+    var icon_width: float = U.px(U.ICON_LG) if control_symbol else artwork * U.scale_for("icon")
+    var icon_size := side if bare else mini(side - U.px(U.SM),roundi(icon_width * scale * shortcuts.icon_scale()))
     button.custom_minimum_size = Vector2.ONE * side
     var picture: TextureRect = button.get_node("ShortcutIcon")
     picture.custom_minimum_size = Vector2.ONE * icon_size

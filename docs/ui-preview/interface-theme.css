@@ -29,7 +29,7 @@ body[data-interface-theme]{
 [data-interface-theme] .choice-list .entry:focus-visible{outline:var(--outline) solid var(--ring);outline-offset:calc(-1 * var(--outline))}
 [data-control-bevels="false"]{--button-bevel:0px;--button-depth:0px}
 [data-control-bevels="false"] :is(.switch:before,.sink-text,kbd,.choice){box-shadow:none}
-[data-control-shadows="false"]{--button-shadow:none;--active-shadow:none;--hud-shadow:none;--shortcut-depth:0px}
+[data-control-shadows="false"]{--button-shadow:0 0 transparent;--active-shadow:none;--hud-shadow:none;--shortcut-depth:0px}
 [data-control-shadows="false"] :is(.floating,#hints,.hud-key,.hud-pill,.flyout){box-shadow:none}
 
 /* The component values come from the same interface manifest as Paint. */

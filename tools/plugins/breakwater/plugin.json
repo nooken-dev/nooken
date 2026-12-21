@@ -1,7 +1,7 @@
 {
   "id": "example.breakwater",
   "name": "Breakwater",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "api": 1,
   "description": "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances.",
   "permissions": ["host_theme"],
@@ -362,6 +362,8 @@
       "radius_group": 0,
       "radius_dialog": 0,
       "radius_frame": 0,
+      "line_button": 1,
+      "line_button_tile": 1,
       "line_focus": 3,
       "line_select": 2,
       "book_width": 806,

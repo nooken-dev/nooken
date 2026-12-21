@@ -377,7 +377,7 @@ func _label_button(slot: Control, icon: String, title: String, action: Callable,
     var bare: bool = Apps.uses_native_icon(icon) and Apps.custom_icon(icon) != null and not appearance.custom_icon_circles
     var button := U.button(slot,title,action,U.CLEAR if bare else U.FACE,U.INK,"",U.TOOL)
     button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-    U.bind_appearance(button,^"icon",ui.badge.bind(icon,true))
+    U.bind_appearance(button,^"icon",ui.shortcut_texture.bind(icon))
     U.bind_appearance(button,^"theme_override_constants/icon_max_width",func(): return roundi(U.px(U.ICON_MD) * icon_scale()))
     U.bind_appearance(button,^"custom_minimum_size:y",func(): return maxf(U.px(U.DENSE),U.px(U.TOOL) * icon_scale()))
     if button.get_combined_minimum_size().x > width:

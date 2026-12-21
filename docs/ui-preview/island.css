@@ -231,7 +231,7 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
 .hud-home,.reference-row{left:var(--phone-left)}
 .hud-home{top:var(--phone-top);gap:var(--phone-gap)}
 .hud-left{left:var(--widget-left);bottom:var(--widget-bottom)}
-.hud-key,.hud-pill,body:is(.closed,[data-shortcut-island]) #resume{--paint-fill:var(--button-face);border:var(--button-outline) solid var(--control-outline);background:var(--paint-fill);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
+.hud-key,.hud-pill,body:is(.closed,[data-shortcut-island]) #resume{--paint-fill:var(--button-face);border:var(--button-tile-outline) solid var(--control-outline);background:var(--paint-fill);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
 body:is(.closed,[data-shortcut-island]) #resume{left:auto;top:var(--top-shortcut-top);right:var(--top-shortcut-right);transform:none;min-height:var(--key-size);gap:10px;white-space:nowrap;font:1000 18px var(--body);padding:0 17px 3px}
 body:is(.closed,[data-shortcut-island]) #resume kbd,.hud-pill kbd,.hud-key kbd{color:var(--key);background:var(--rim);border:2px solid var(--paper);box-shadow:0 2px 0 #17323838;border-radius:9px;padding:1px 6px;font:1000 14px/1.35 var(--body)}
 body:is(.closed,[data-shortcut-island]) #resume kbd{border:0;padding:3px 7px}
@@ -239,6 +239,7 @@ body.closed #resume:hover{transform:translateY(-2px);background:var(--hover-fill
 body.closed #resume:active{transform:translateY(1px);box-shadow:none}
 .hud-key{--size:var(--key-size);width:var(--size);height:var(--size);min-height:0;flex:none;--art:calc(.76 * var(--size));padding:0 0 3px}
 .hud-key .sym{width:52%;height:52%}
+.hud-key[data-control-symbol]>.sym{width:min(var(--hud-control-icon),52%);height:min(var(--hud-control-icon),52%)}
 .hud-key kbd{position:absolute;bottom:-9px;right:-6px;min-width:27px;min-height:26px}
 .hud-corner.top kbd{right:max(-6px,0px - var(--top-shortcut-right))}
 .hud-corner.bottom kbd{right:max(-6px,0px - var(--bottom-shortcut-right));bottom:max(-9px,0px - var(--bottom-shortcut-bottom))}
