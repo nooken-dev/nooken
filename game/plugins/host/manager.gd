@@ -65,12 +65,12 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
     records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
         "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
     records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
-        "script": HomeAssistant, "badge": "home",
+        "script": HomeAssistant, "badge": "home_assistant",
         "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", true)}
     records[WorkCorners.ID] = {"manifest": WorkCorners.MANIFEST, "bundled": true, "error": "",
         "script": WorkCorners, "badge": "work", "default_enabled": U.Config.flag("plugins", "work_corners_enabled", true)}
     records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
-        "script": StarChime, "badge": "spark", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", true)}
+        "script": StarChime, "badge": "star_chime", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", true)}
     return records
 
 

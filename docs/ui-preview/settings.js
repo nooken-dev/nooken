@@ -779,7 +779,7 @@ const plugins=[
     pages:['device_detail','device_preview','printer_camera','model','toolpath'],
     summary:'See live print status in the HUD, inspect mesh files, and preview G-code toolpaths.',reading:'Pair a printer',
     access:'Read print status from paired Moonraker addresses, Show a status line on the island HUD',options:()=>printerPluginOptions()},
-  {id:'tailscale_settings',key:'tailscalePlugin',label:'Tailscale',startup:'tailscale',ico:'tailscale_app',device:'tailscale',
+  {id:'tailscale_settings',key:'tailscalePlugin',label:'Tailscale',startup:'tailscale',ico:'link',art:'tailscale',device:'tailscale',
     summary:'Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.',reading:'Connected',
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
     options:()=>card('Private network',set('pendant','Wear pendant','See your Tailscale connection while you play.'))+
@@ -787,21 +787,21 @@ const plugins=[
   {id:'meetings_settings',key:'meetingsPlugin',label:'Meetings',startup:'meetings',ico:'camera',pages:['meetings','meeting','meeting_sources'],
     summary:'Draw on whiteboards, present slides and let connected agents prepare meeting rooms.',
     options:()=>card('Recordings',actions(to('meeting_sources','Recording sources','settings'),to('meetings','Open meetings','eye')))},
-  {id:'home_assistant_settings',key:'homePlugin',label:'Home Assistant',startup:'home_assistant',ico:'home',device:'home_assistant',summary:'Control paired lights and fans and link them to island props.',reading:'Smart home devices',
+  {id:'home_assistant_settings',key:'homePlugin',label:'Home Assistant',startup:'home_assistant',ico:'home',art:'home_assistant',device:'home_assistant',summary:'Control paired lights and fans and link them to island props.',reading:'Smart home devices',
     access:'Read and control lights and fans on your paired Home Assistant server',
     options:()=>card('Connection',hint('Pair a server, update your token or manage your linked props.'),actions(to('home_assistant','Open Home Assistant','home')))},
   {id:'work_corners_settings',key:'workCornersPlugin',label:'Work Corners',startup:'work_corners',ico:'work',
     pages:['projects','corner_form','corner_sites','corner_settings','corner_desks','corner_preset'],
     summary:'Organize project folders, saved desks, app sets and shortcuts into work corners.',
     options:()=>rows(to('projects','Open Work Corners','work'))},
-  {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',startup:'christmas',ico:'spark',
+  {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',startup:'christmas',ico:'spark',art:'christmas',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
   {id:'office_settings',key:'officePlugin',label:gameData.office.name,startup:'office',ico:gameData.office.badge,
     summary:gameData.office.description,version:gameData.office.version},
-  {id:'moon_settings',key:'moonPlugin',label:gameData.moon.name,startup:'moon',ico:gameData.moon.badge,
+  {id:'moon_settings',key:'moonPlugin',label:gameData.moon.name,startup:'moon',ico:'moon',art:gameData.moon.badge,
     summary:gameData.moon.description,version:gameData.moon.version},
-  {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,startup:'star_chime',ico:'spark',
+  {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,startup:'star_chime',ico:'spark',art:'star_chime',
     summary:gameData.starChime.description,version:gameData.starChime.version},
   samplePlugin,breakwaterPlugin
 ]
@@ -811,15 +811,7 @@ const pluginForRoute=id=>plugins.find(p=>p.pages?.includes(id))
 const routeAvailable=id=>{const plugin=pluginForRoute(id);return !plugin||values[plugin.key]}
 const available=id=>{const plugin=pluginForDevice(id);return routeAvailable(id)&&(!plugin||values[plugin.key])}
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
-const {names:pluginBadgeNames,columns:pluginBadgeColumns}=gameData.pluginBadges
-body.style.setProperty('--plugin-badge-grid',`${100*pluginBadgeColumns}%`)
-function pluginBadge(plugin){
-  const slot=pluginBadgeNames.indexOf(plugin.startup)
-  if(slot<0)return badge(plugin.ico)
-  const step=100/(pluginBadgeColumns-1)
-  const x=slot%pluginBadgeColumns*step,y=Math.floor(slot/pluginBadgeColumns)*step
-  return `<span class="badge plugin-badge" data-plugin-badge="${esc(plugin.startup)}" aria-hidden="true" style="background-position:${x}% ${y}%"></span>`
-}
+const pluginBadge=p=>badge(p.art||p.ico)
 const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
     ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')

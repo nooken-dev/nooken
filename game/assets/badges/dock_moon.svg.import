@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bo8mdicd6f36k"
-path="res://.godot/imported/dock_moon.svg-ce19c9b48d4f5c54853b61f81511dde8.ctex"
+path="res://.godot/imported/dock_moon.svg-19fa394b44c26bdfa7b0b85e0a9cb6a5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://plugins/external/moon/dock_moon.svg"
-dest_files=["res://.godot/imported/dock_moon.svg-ce19c9b48d4f5c54853b61f81511dde8.ctex"]
+source_file="res://assets/badges/dock_moon.svg"
+dest_files=["res://.godot/imported/dock_moon.svg-19fa394b44c26bdfa7b0b85e0a9cb6a5.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdcvk2sox2kws"
-path="res://.godot/imported/plugin_badges.webp-ce5565fd764e91a098a82f7129346eef.ctex"
+uid="uid://qbfojak6lwgp"
+path="res://.godot/imported/christmas.svg-0e9ae082b23cae22878cdda3ba8aef8c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/plugin_badges.webp"
-dest_files=["res://.godot/imported/plugin_badges.webp-ce5565fd764e91a098a82f7129346eef.ctex"]
+source_file="res://assets/badges/christmas.svg"
+dest_files=["res://.godot/imported/christmas.svg-0e9ae082b23cae22878cdda3ba8aef8c.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,3 +41,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

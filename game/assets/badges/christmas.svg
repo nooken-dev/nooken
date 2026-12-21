@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
+  stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="cranberry" x1="18%" y1="0%" x2="82%" y2="100%">
+      <stop stop-color="#ffd6dd" data-stop-role="rose_light"/>
+      <stop offset=".52" stop-color="#ff8aad" data-stop-role="rose_face"/>
+      <stop offset="1" stop-color="#e04679" data-stop-role="rose_base"/>
+    </linearGradient>
+    <linearGradient id="evergreen" x1="20%" y1="0%" x2="81%" y2="100%">
+      <stop stop-color="#a8ef51" data-stop-role="moss_face"/>
+      <stop offset=".63" stop-color="#2aa562" data-stop-role="moss_base"/>
+      <stop offset="1" stop-color="#115269" data-stop-role="lagoon_edge"/>
+    </linearGradient>
+    <linearGradient id="star" x1="10%" y1="0%" x2="85%" y2="100%">
+      <stop stop-color="#fff898" data-stop-role="sunlight"/>
+      <stop offset=".55" stop-color="#ffda43" data-stop-role="gold"/>
+      <stop offset="1" stop-color="#ff9925" data-stop-role="amber"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="92" height="90" rx="27" fill="#bf3349" data-fill-role="ember_base"/>
+  <rect x="2" y="2" width="92" height="88" rx="27" fill="url(#cranberry)"/>
+  <rect x="4.2" y="4.5" width="87.6" height="83" rx="24" fill="none"
+    stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.6" stroke-opacity=".48"/>
+  <path d="M10 21Q16 8 31 8M36 8H40" fill="none"
+    stroke="#fffef6" data-stroke-role="highlight" stroke-width="3" stroke-opacity=".82"/>
+  <ellipse cx="49" cy="80" rx="31" ry="5" fill="#bf3349" data-fill-role="ember_base" fill-opacity=".29"/>
+  <path d="M43 69H54V79Q48 83 43 79Z" fill="#e5823a" data-fill-role="wood_face"
+    stroke="#883b29" data-stroke-role="wood_base" stroke-width="2"/>
+  <path d="M48 22Q40 37 31 44Q35 47 39 46Q31 56 25 60Q28 64 34 63Q26 71 21 73
+    Q28 79 39 75Q48 81 57 75Q68 79 75 73Q70 71 62 63Q68 64 71 60
+    Q65 56 57 46Q61 47 65 44Q56 37 48 22Z" fill="url(#evergreen)"
+    stroke="#115269" data-stroke-role="lagoon_edge" stroke-width="2.4"/>
+  <path d="M35 43Q39 44 44 40M32 59Q38 60 42 56M28 72Q35 73 41 68M49 70Q56 76 64 73"
+    fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="3" stroke-opacity=".85"/>
+  <g fill="#ffda43" data-fill-role="gold" stroke="#883b29" data-stroke-role="wood_base" stroke-width="1.1">
+    <circle cx="53" cy="39" r="3.5"/>
+    <circle cx="43" cy="53" r="3.6"/>
+    <circle cx="61" cy="63" r="3.8"/>
+  </g>
+  <circle cx="48" cy="66" r="3.5" fill="#ff8aad" data-fill-role="rose_face"
+    stroke="#bf3349" data-stroke-role="ember_base" stroke-width="1.1"/>
+  <path d="M48 13L51.3 20L59 20.8L53.5 26.3L54.7 34L48 30.3L41.3 34L42.5 26.3
+    L37 20.8L44.7 20Z" fill="url(#star)" stroke="#883b29" data-stroke-role="wood_base" stroke-width="1.8"/>
+  <path d="M43 22L46 22L48 17M72 29Q73 34 78 35Q73 36 72 41Q71 36 66 35Q71 34 72 29Z"
+    fill="#fffef6" data-fill-role="highlight"/>
+  <circle cx="20" cy="53" r="2" fill="#fffef6" data-fill-role="highlight"/>
+</svg>

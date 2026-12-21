@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
+  stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="dusk" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop stop-color="#e9d4ff" data-stop-role="lilac"/>
+      <stop offset=".52" stop-color="#b391ff" data-stop-role="plum_face"/>
+      <stop offset="1" stop-color="#754ac6" data-stop-role="plum_base"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="15%" y1="0%" x2="88%" y2="100%">
+      <stop stop-color="#fff898" data-stop-role="sunlight"/>
+      <stop offset=".5" stop-color="#ffda43" data-stop-role="gold"/>
+      <stop offset="1" stop-color="#ff9925" data-stop-role="amber"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="92" height="90" rx="27" fill="#394478" data-fill-role="slate_base"/>
+  <rect x="2" y="2" width="92" height="88" rx="27" fill="url(#dusk)"/>
+  <rect x="4.2" y="4.5" width="87.6" height="83" rx="24" fill="none"
+    stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.6" stroke-opacity=".5"/>
+  <path d="M10 21Q16 8 31 8M36 8H40" fill="none"
+    stroke="#fffef6" data-stroke-role="highlight" stroke-width="3" stroke-opacity=".82"/>
+  <ellipse cx="49" cy="83" rx="28" ry="4.3" fill="#394478" data-fill-role="slate_base" fill-opacity=".25"/>
+  <path d="M47 23V17Q47 13 51 13Q55 13 55 17" fill="none"
+    stroke="#394478" data-stroke-role="slate_base" stroke-width="2.8"/>
+  <path d="M32 54L31 69M47 57V68M63 53L66 65" fill="none"
+    stroke="#394478" data-stroke-role="slate_base" stroke-width="2.2"/>
+  <g fill="url(#brass)" stroke="#883b29" data-stroke-role="wood_base" stroke-width="1.6">
+    <rect x="27.5" y="66" width="7" height="14.5" rx="3"/>
+    <rect x="43.5" y="67" width="8" height="18" rx="3.3"/>
+    <rect x="62.5" y="63" width="7" height="13" rx="3" transform="rotate(-12 66 66)"/>
+  </g>
+  <path d="M48 24L56 37L70 39Q73 40 71 43L61 53L63 67Q63.5 70 60 68L47 61L34 68
+    Q31 70 31.5 66L34 53L23 43Q21 40 24.5 39L39 37Z" fill="#883b29"
+    data-fill-role="wood_base" stroke="#883b29" data-stroke-role="wood_base" stroke-width="2"/>
+  <path d="M47 20Q48 18 49 20L56 34L71 36Q74 36.5 71.7 39L61 49L63.8 63
+    Q64.4 66 61.5 64.4L48 57L34.5 64.4Q31.6 66 32.2 63L35 49L24.3 39
+    Q22 36.5 25 36L40 34Z" fill="url(#brass)"
+    stroke="#883b29" data-stroke-role="wood_base" stroke-width="2"/>
+  <path d="M29 39L41 37L47 26M37 60L48 54" fill="none"
+    stroke="#fffef6" data-stroke-role="highlight" stroke-opacity=".88" stroke-width="2"/>
+  <path d="M74 54Q81 51 81 45M74 61Q85 57 86 48" fill="none"
+    stroke="#fffef6" data-stroke-role="highlight" stroke-width="2.1"/>
+  <path d="M20 55Q21 59 25 60Q21 61 20 65Q19 61 15 60Q19 59 20 55Z"
+    fill="#fffef6" data-fill-role="highlight"/>
+</svg>

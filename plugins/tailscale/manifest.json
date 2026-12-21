@@ -5,5 +5,5 @@
   "build_api": 1,
   "description": "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.",
   "permissions": [],
-  "badge": "tailscale_app"
+  "badge": "tailscale"
 }
