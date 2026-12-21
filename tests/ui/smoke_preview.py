@@ -1762,6 +1762,9 @@ frame.onload = () => {
           'Hermes setup opens the official Webapp in the hosted browser')
     bay.go('guide-plugins',true)
     get('[data-act=hermesActivity]').click()
+    check(doc.querySelectorAll('.hermes-helper').length===2 &&
+          get('.hermes-helper').getAttribute('aria-label')==='Open Hermes dashboard · Subagent',
+          'Delegated Hermes subagents have their own island visitors and dashboard action')
     bay.go('hermes_settings',true)
     get('[data-key=hermesPlugin]').click()
     bay.go('hud',true)

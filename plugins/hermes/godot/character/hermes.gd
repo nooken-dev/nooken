@@ -60,10 +60,11 @@ func _process(delta: float) -> void:
 
 
 func _apply_pose() -> void:
-	var work := _pose.x
-	var talk := _pose.y
 	var walk := 0.0 if _reduced else _walking
-	var wave := _pose.z * (1.0 - walk)
+	var stationary := 1.0 - walk
+	var work := _pose.x * stationary
+	var talk := _pose.y * stationary
+	var wave := _pose.z * stationary
 	var breath := sin(_time * 2.3)
 	var syllable := sin(_time * 13.0 + sin(_time * 7.0))
 	var tap := sin(_time * 8.0)
@@ -73,19 +74,21 @@ func _apply_pose() -> void:
 	_body.rotation.z = .055 * walk * step
 	_head.position.y = .664 + .3 * bob
 	_head.rotation = Vector3(
-		-.06 + .41 * work - .09 * wave + .075 * talk * sin(_time * 6.5),
+		-.02 + .37 * work - .025 * wave + .075 * talk * sin(_time * 6.5),
 		.095 * sin(_time * 1.25) + .07 * work * tap,
-		.034 * breath + .14 * wave + .08 * talk * sin(_time * 4.0))
+		.022 * breath + .045 * wave + .08 * talk * sin(_time * 4.0))
 	var blink := smoothstep(.0, .091, absf(fmod(_time, 3.9) - 3.5))
 	_eye_l.scale.y = (.09 + .91 * blink) * (1.0 - .18 * work)
 	_eye_r.scale.y = _eye_l.scale.y
-	_mouth.scale.y = .47 + talk * (.85 + .56 * syllable) + wave * .61
+	_mouth.scale.y = .18 + talk * (.78 + .54 * syllable)
 
-	# Turn the shoulders forward to cradle the tablet, or out to wave.
+	# Swing out from below the bob and let the hand swing forward in the wave.
+	var swing := sin(_time * 7.2)
 	_left.rotation = Vector3(-1.23 * work - .35 * talk + .28 * walk * step, 0, .19 * (1.0 - work) + .04 * breath)
+	_right.position = Vector3(-.169 - .022 * wave, .263 - .049 * wave, .066 * wave)
 	_right.rotation = Vector3(
-		(-1.25 + .14 * tap) * work - (.78 + .24 * sin(_time * 5.0)) * talk + .55 * wave - .28 * walk * step,
-		.87 * wave, -.19 * (1.0 - work) - .04 * breath - .52 * talk - (1.92 + .23 * tap) * wave)
+		(-1.25 + .14 * tap) * work - (.78 + .24 * sin(_time * 5.0)) * talk - (.55 + .17 * swing) * wave - .28 * walk * step,
+		-.2 * swing * wave, -.19 * (1.0 - work) - .04 * breath - .52 * talk - (.79 + .13 * swing) * wave)
 	_slate.visible = work > .01
 	_slate.scale = Vector3.ONE * maxf(.01, work)
 	_slate.rotation.x = -.47
