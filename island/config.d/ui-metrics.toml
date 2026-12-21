@@ -1,6 +1,7 @@
 # Shared game and plugin metrics. Override individual keys under [ui.metrics] in game.local.toml.
 # Whole canvas pixels before [ui.sizing] scaling, except for unitless font weights.
 # Values clamp to the ranges below. Fractions and wrong types fall back to stock.
+# Approved host theme ZIPs accept these same keys and bounds. Local values take priority.
 # Saving updates bound controls and drawings within about a second. One-time measurements
 # (including rich text runs and initial window layout) refresh when rebuilt or reopened.
 [ui.metrics]

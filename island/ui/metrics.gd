@@ -193,9 +193,6 @@ const RULES := {
     BOOK_WIDE_WIDTH: [990, 720, 1280, "control"],
 }
 
-# Theme ZIPs use the same bounds as local TOML for these presentation metrics.
-const HOST_THEME_METRICS := [CAPTION, SMALL, BODY, SM, GAP, MD, LG, RULE]
-
 static var _theme_metrics: Dictionary = {}
 static var _effective_theme_metrics: Dictionary = {}
 

@@ -4613,7 +4613,7 @@
         ],
         "assertions": [
           {
-            "target": "text:Access · Change game and add-on colors, type sizes, and spacing",
+            "target": "text:Access · Change game and add-on colors, typography, and layout",
             "expect": {
               "fully_visible": true
             }
@@ -4681,7 +4681,7 @@
         ],
         "assertions": [
           {
-            "target": "text:Access · Change game and add-on colors, type sizes, and spacing",
+            "target": "text:Access · Change game and add-on colors, typography, and layout",
             "expect": {
               "fully_visible": true
             }

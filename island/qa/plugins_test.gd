@@ -224,18 +224,25 @@ func _host_theme(folder: String, config: String) -> void:
     if not action or not done: return
     var addon_state: StyleBoxFlat = action.get_theme_stylebox("normal")
     var native_state: StyleBoxFlat = done.get_theme_stylebox("normal")
+    var focus_ring: StyleBoxFlat = done.get_theme_stylebox("focus")
+    var category := U.category(_app.ui.play, "Theme QA", "settings", func(): pass)
+    U.set_category(category, true)
+    category.hide()
+    var navigation: StyleBoxFlat = category.get_theme_stylebox("normal")
     var prior_appearance := U.Palette.dark
     var deadline := Time.get_ticks_msec() + 6000
     while U.px(U.CAPTION) != 14 and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
 
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled
-        and _entry(id).permissions == ["Change game and add-on colors, type sizes, and spacing"],
+        and _entry(id).permissions == ["Change game and add-on colors, typography, and layout"],
         "Install Harbor Paint without granting the separate host theme permission")
     for mode: String in ["light", "dark"]:
         U.apply_theme(mode)
         var stock_native := native_state.bg_color
         var stock_addon := addon_state.bg_color
+        var stock_focus := focus_ring.border_color
+        var stock_navigation := navigation.bg_color
         _check(action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10,
             "Installed but disabled host theme leaves stock Paint metrics in " + mode)
         action.grab_focus()
@@ -253,24 +260,32 @@ func _host_theme(folder: String, config: String) -> void:
             and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 15
             and addon_state.content_margin_left == 11,
             "Apply type, insets and outlines through normal Paint presets in " + mode)
+        _check(focus_ring.border_color == Color("dec6ff" if dark else "834cde")
+            and focus_ring.border_width_top == 3 and native_state.corner_radius_top_left == 8
+            and navigation.bg_color == Color("423564" if dark else "e6d9f9"),
+            "Apply keyboard focus, corners and scoped navigation through Paint in " + mode)
         _check(action.get_theme_stylebox("pressed").bg_color == Color("62a7a9"),
             "Retain the add-on author’s explicit color in " + mode)
         _check(plugins.set_enabled(id, false).is_empty() and native_state.bg_color == stock_native
-            and addon_state.bg_color == stock_addon and action.get_theme_font_size("font_size") == 14,
+            and addon_state.bg_color == stock_addon and action.get_theme_font_size("font_size") == 14
+            and focus_ring.border_color == stock_focus and focus_ring.border_width_top == 2
+            and native_state.corner_radius_top_left == 12 and navigation.bg_color == stock_navigation,
             "Disabling the host theme restores both controls in " + mode)
 
     _check(plugins.set_enabled(id, true).is_empty(), "Re-enable the data-only ZIP")
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
-    patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nspace_gap = 10\n" +
+    patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nspace_gap = 10\nline_focus = 2\n" +
         "\n[ui.palette.shared]\nactive = \"#c7ace8\"\n" +
+        "\n[ui.palette.shared.settings]\nnavigation = \"#d4c1ef\"\n" +
         "\n[ui.colors]\nselected_surface_dark = \"#47546d\"\n")
     patch.close()
     deadline = Time.get_ticks_msec() + 6000
     while addon_state.bg_color != Color("47546d") and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
     _check(native_state.bg_color == Color("c7ace8") and addon_state.bg_color == Color("47546d")
-        and action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10,
+        and action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10
+        and focus_ring.border_width_top == 2 and navigation.bg_color == Color("d4c1ef"),
         "Explicit local roles, referenced variables and stock-valued metrics override the theme")
     patch = FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original)
@@ -278,13 +293,15 @@ func _host_theme(folder: String, config: String) -> void:
     deadline = Time.get_ticks_msec() + 6000
     while action.get_theme_font_size("font_size") != 15 and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
-    _check(native_state.bg_color == Color("483870") and addon_state.bg_color == Color("3b3653"),
+    _check(native_state.bg_color == Color("483870") and addon_state.bg_color == Color("3b3653")
+        and focus_ring.border_width_top == 3 and navigation.bg_color == Color("423564"),
         "Removing the local patch returns to the approved theme")
     _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
         and action.get_theme_font_size("font_size") == 14 and native_state.border_width_left == 1,
         "Removing an active host theme restores stock styling and forgets approval")
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled and plugins.remove_plugin(id).is_empty(),
         "Reinstalling the same archive requires fresh approval")
+    category.queue_free()
     U.apply_theme("dark" if prior_appearance else "light")
     _reject_host_themes(folder, sample)
 
@@ -302,7 +319,10 @@ func _reject_host_themes(folder: String, sample: String) -> void:
         "out-of-bounds insets": {"host_theme": {"metrics": {"space_gap": 15}}},
         "fractional type sizes": {"host_theme": {"metrics": {"font_caption": 15.5}}},
         "transparent host colors": {"host_theme": {"colors": {"shared": {"active": "#ffffff00"}}}},
+        "undefined roles": {"host_theme": {"colors": {"shared": {"missing_qa_role": "#012345"}}}},
+        "numeric palette parameters": {"host_theme": {"colors": {"shared": {"button_hover_blend": "#012345"}}}},
         "plugin namespace roles": {"host_theme": {"colors": {"dark": {"plugins.example.qa.mint": "#012345"}}}},
+        "plugin default roles": {"host_theme": {"colors": {"dark": {"plugin_defaults.puffin.snapmaker.white": "#012345"}}}},
     }
     var path := folder.path_join("invalid-theme.zip")
     for label: String in rejected:

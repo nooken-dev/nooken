@@ -278,6 +278,11 @@ static func color_value(section: String, key: String, bundled := false, variable
     return resolve_color(_color_setting(section, key, bundled), variables)
 
 
+static func has_bundled_color(section: String, key: String) -> bool:
+    var value: Variant = _color_setting(section, key, true)
+    return value is String and (value.begins_with("$") or Color.html_is_valid(value))
+
+
 static func local_color_value(section: String, key: String, variables: PackedStringArray) -> Variant:
     var local: Variant = local_value(section, key)
     if local != null: return resolve_color(local, variables)
