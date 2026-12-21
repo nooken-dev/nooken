@@ -16,6 +16,32 @@ const LOBBY := [-16, -1, 1, 16]
 static var _meshes := {}
 
 
+static func warm_graphics(rack: Node3D, light) -> void:
+    # A first visit can arrive mid-transfer without any Office furnishings
+    # in the save. Render one isolated sample under the loading curtain.
+    var viewport := SubViewport.new()
+    viewport.size = Vector2i(96,64)
+    viewport.own_world_3d = true
+    viewport.msaa_3d = rack.get_viewport().msaa_3d
+    viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+    rack.add_child(viewport)
+    var shell := Node3D.new()
+    viewport.add_child(shell)
+    var camera := Camera3D.new()
+    shell.add_child(camera)
+    camera.position = Vector3(0.,5.,11.)
+    camera.look_at(Vector3.ZERO)
+    var view := Outlook.new()
+    shell.add_child(view)
+    view.warm_graphics(camera, light)
+    shell.add_child(_deck(0,false))
+    _walls(shell,0,view)
+    for i in Kit.IDS.size():
+        var piece := Kit.make(Kit.IDS[i])
+        shell.add_child(piece)
+        piece.position = Vector3(i % 4 * 3. - 4.5, 0., floorf(i / 4.) * 3. - 7.)
+
+
 static func build(stage, app) -> Outlook:
     var shell: Node3D = stage.room_shell
     var upstairs: bool = stage.db.area == "@office_annex"
@@ -25,12 +51,16 @@ static func build(stage, app) -> Outlook:
     var view := Outlook.new()
     deck.add_child(view)
     view.setup(stage, app, upstairs)
+    _walls(shell,style,view)
+    return view
+
+
+static func _walls(shell: Node3D, style: int, view: Outlook) -> void:
     _facade(shell, Vector2.DOWN, NORTH, style, view)
     _facade(shell, Vector2.RIGHT, SIDES, style, view)
     _facade(shell, Vector2.LEFT, SIDES, style, view)
     _facade(shell, Vector2.UP, LOBBY, style, view)
     view.fit_glazing()
-    return view
 
 
 static func _deck(style: int, upstairs: bool) -> MeshInstance3D:

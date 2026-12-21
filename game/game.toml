@@ -105,9 +105,11 @@ frame_limit = 0
 # 3D resolution as a percentage of the preset’s render budget per axis, 50 to 100.
 # Applies immediately to the island. Desktop surfaces and the HUD keep their native resolution.
 render_percent = 100
-# Blur distant scenery at High and Ultra, including the Moon and the view beyond Office windows. Applies immediately.
+# Blur distant scenery at High and Ultra, including lunar terrain and the Office skyline.
+# The Moon's stars, Earth, comet and visor remain sharp. Applies immediately.
 focus = true
-# Add softer lighting and bokeh for close-ups, the Moon and the Office skyline at Ultra in Forward+. Applies immediately.
+# Add softer lighting and bokeh at Ultra in Forward+. On the Moon, light the terrain
+# with a lower, warmer sun and a cool rim light. Applies immediately.
 # Distance blur still controls whether the lens blurs the scene.
 cinematic = true
 # VSync in the regular renderer. Use "on", "off" or "auto" for the platform default.
@@ -124,7 +126,7 @@ glove_cursor = false
 # Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately.
 # Update Watch meters instantly and stop the printer widget’s spool animation.
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
-# Use a short fade for Moon travel, hide kicked-up dust and pause comets and tracking dishes.
+# Use a short fade for Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"
@@ -470,7 +472,7 @@ trail_half_width = 0.145
 character_gesture_speed = 1.0
 # Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds.
 footstep_cadence = 1.0
-# Speed multiplier for the next map or Moon travel animation, 0.5–3.
+# Speed multiplier for the next map trip, Moon rocket or indoor transfer, 0.5–3.
 travel_speed = 1.0
 # Duration in seconds for the next door, gate or elevator door animation, 0.05–3.
 door_seconds = 0.32
@@ -563,11 +565,13 @@ ultra_msaa = 8
 ultra_shadow_samples = 32
 # Distance in metres over which the optional outdoor depth-of-field blur ramps in, 0.1–40.
 focus_transition = 8.0
-# Strength of the optional outdoor depth-of-field blur, 0–0.5.
+# Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon the
+# standard disk radius is 57 times this strength in render pixels, capped at 6 px.
 focus_amount = 0.049
 # Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius).
 # The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger.
-# The Moon caps close-up blur at 42% to keep nearby craters and the outpost legible.
+# The lunar lens keeps the sky and glass sharp. Its cinematic disk radius is 29 times
+# this strength in render pixels, capped at 6 px. Applies on save.
 # Zero uses standard distance blur. Applies on save.
 cinematic_focus_amount = 0.20
 # Strength of the screen-edge vignette outdoors, 0–0.5.

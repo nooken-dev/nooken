@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 
 uniform float elapsed = 0.;
+uniform mat3 comet_axes;
+uniform vec4 comet;   // position and tangent on the sky at the start of the pass
+uniform vec4 passage; // projection, seconds, opacity, colour variation
 uniform bool porthole = false;
 uniform float port_yaw = 0.0;
 uniform sampler2D land : filter_linear_mipmap, repeat_enable;
@@ -75,19 +78,46 @@ vec3 earth(vec3 bg, vec3 ray) {
     return mix(day,bg,smoothstep(.985,1.01,r));
 }
 
-vec3 meteor(vec3 d, vec3 origin, float phase) {
-    vec3 across = normalize(cross(origin, vec3(0.,1.,0.)));
-    vec3 up = cross(across,origin);
-    vec2 p = vec2(dot(d,across),dot(d,up));
-    float t = mod(phase,9.5);
-    vec2 a = vec2(-.62,.26)+vec2(.97,-.36)*t;
-    vec2 v = p-a;
-    vec2 local = vec2(dot(v,vec2(.938,-.348)),dot(v,vec2(.348,.938)));
-    float tail = smoothstep(-.31,0.,local.x)*(1.-smoothstep(-.002,.004,local.x));
-    float streak = tail*exp(-abs(local.y)/(.0016+.011*abs(local.x)));
-    float core = 1./(1.+42000.*dot(v,v));
-    return vec3(.54,.85,1.)*(streak*2.+core*3.3)*smoothstep(.0,.18,t)*
-        (1.-smoothstep(1.1,1.44,t))*step(.52,dot(origin,d));
+vec3 flyby(vec3 d) {
+    vec3 ray = comet_axes*d;
+    if (ray.z >= -.05) return vec3(0.);
+    vec2 v = ray.xy*(passage.x/-ray.z)-comet.xy;
+    float x = -dot(v,comet.zw);
+    float y = dot(v,vec2(-comet.w,comet.z));
+    if (x<-.12 || x>.8 || abs(y)>.18) return vec3(0.);
+
+    float t = passage.y;
+    float r = length(v);
+    float back = max(0.,x);
+    vec3 ion = mix(vec3(.10,.61,1.4),vec3(.18,1.17,1.11),passage.w);
+    vec3 gold = mix(vec3(1.6,.69,.27),vec3(.97,.48,1.3),passage.w);
+    // A narrow ion spine with a branching current and a separate,
+    // spreading dust fan that curls away from the direction of travel.
+    float flow = back*24.-t*3.5;
+    float ripple = .006*back*(sin(flow)+.65*sin(flow*2.7+.8));
+    float axis = y+ripple;
+    float width = .0022+.022*back;
+    float wake = smoothstep(-.008,.012,x)*(1.-smoothstep(.06,.75,back));
+    float stream = exp(-abs(axis)/width);
+    float split = exp(-abs(abs(axis)-.033*back)/(.001+.005*back));
+    vec3 light = ion*wake*(stream*1.6+split*(.34+.21*sin(flow)));
+    float bend = y+.30*back*back;
+    float cloud = exp(-abs(bend)/(.004+.055*back));
+    float f = noise(vec2(flow*.83,bend*162.));
+    float strand = .52+.46*cos(bend*472.+f*5.+back*5.);
+    light += gold*cloud*(.4+f*.83+strand*.6)*wake*(1.-smoothstep(.12,.57,back));
+    // Frozen grains break away in small groups, dimming as they fall behind.
+    vec2 field = vec2(x*49.-t*3.,bend*133.);
+    vec3 key = random_cell(floor(field));
+    vec2 local = (fract(field)-.17-.66*key.xy)*vec2(2.7,1.);
+    light += gold*exp(-dot(local,local)*44.)*wake*step(.66,key.z)*cloud*3.4;
+    float pulse = 1.+.08*sin(9.*t)+.05*sin(14.*t);
+    vec2 glint = abs(v);
+    float spikes = exp(-min(glint.x,glint.y)*1200.-r*74.);
+    light += ion*exp(-r*46.)*1.4+vec3(.65,1.,1.)*spikes*2.;
+    light += vec3(2.8,3.6,3.9)*(exp(-r*155.)+1.-smoothstep(.003,.007,r))*pulse;
+    float fade = 1.-smoothstep(.12,.18,abs(y));
+    return light*passage.z*fade;
 }
 
 vec3 starscape(vec3 d, vec2 p) {
@@ -106,8 +136,6 @@ void fragment() {
     // in the Milky Way or pinching the stars together over either pole.
     vec3 sky = mix(starscape(d,d.xy*12./max(.5,1.-d.z)),
                    starscape(d,d.xy*12./max(.5,1.+d.z)+21.),smoothstep(-.35,.35,d.z));
-    sky += meteor(d,normalize(vec3(0.,.08,-1.)),elapsed)
-        + meteor(d,normalize(vec3(1.,-.04,.24)),elapsed+4.1)
-        + meteor(d,normalize(vec3(-.5,.12,1.)),elapsed+7.6);
+    if (passage.z>0.) sky += flyby(d);
     ALBEDO = earth(sky,d);
 }

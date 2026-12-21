@@ -38,15 +38,28 @@ var _clouds_visible := false
 var _next_cloud_step := 0
 
 
+func warm_graphics(camera: Camera3D, light) -> void:
+    set_process(false)
+    _prepare_view(light.cinematic_supported, false)
+    camera.environment = _environment(light)
+    _district.show()
+
+
 func setup(stage, app, upstairs: bool) -> void:
     name = "OfficeView"
     _stage = stage
     _app = app
     stage.light.exterior_depth = _exterior_depth
     _previous = stage.camera.environment
+    _prepare_view(stage.light.cinematic_supported, upstairs)
+    stage.light.applied.connect(_relight)
+    Config.watch(self,["world.weather"],_refresh)
+
+
+func _prepare_view(shafts: bool, upstairs: bool) -> void:
     glass.shader = preload("res://plugins/external/office/window.gdshader")
     _cloth.shader = preload("res://plugins/external/office/curtain.gdshader")
-    if stage.light.cinematic_supported:
+    if shafts:
         _shafts.shader = preload("res://plugins/external/office/sunshafts.gdshader")
     _city.shader = preload("res://plugins/external/office/skyline.gdshader")
     _fall.shader = preload("res://plugins/external/office/precipitation.gdshader")
@@ -91,8 +104,6 @@ func setup(stage, app, upstairs: bool) -> void:
             lamp.light_specular = .36
             _lamps.append(lamp)
             add_child(lamp)
-    stage.light.applied.connect(_relight)
-    Config.watch(self,["world.weather"],_refresh)
 
 
 func cast_facade(mesh: Mesh, pose: Transform3D) -> void:
@@ -105,6 +116,7 @@ func cast_facade(mesh: Mesh, pose: Transform3D) -> void:
 
 
 func _exit_tree() -> void:
+    if not _stage: return
     if is_instance_valid(_stage.camera):
         _stage.camera.environment = _previous
     if is_instance_valid(_stage.light) and is_instance_valid(_stage.light.daylight):
@@ -266,6 +278,16 @@ func _sun_direction(darkness: float) -> Vector3:
     return Vector3(sin(azimuth),tan(deg_to_rad(altitude)),-cos(azimuth)).normalized()
 
 
+func _environment(light) -> Environment:
+    var environment := light.env.duplicate() as Environment
+    environment.sky = _skybox
+    environment.adjustment_color_correction = _tone
+    if not light.compatibility:
+        environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+        environment.tonemap_exposure *= 1.28
+    return environment
+
+
 func _relight() -> void:
     var light = _stage.light
     _weather = _stage.weather.mode
@@ -277,12 +299,7 @@ func _relight() -> void:
     var sun := light.daylight as DirectionalLight3D
     var direction := _sun_direction(night)
     sun.basis = Basis.looking_at(-direction)
-    var environment := light.env.duplicate() as Environment
-    environment.sky = _skybox
-    environment.adjustment_color_correction = _tone
-    if not light.compatibility:
-        environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-        environment.tonemap_exposure *= 1.28
+    var environment := _environment(light)
     environment.ambient_light_color = environment.ambient_light_color.lerp(Color("fff1d8"),.49-.21*night)
     environment.ambient_light_energy *= 1.39
     # The district and sky share their own aerial perspective. Applying

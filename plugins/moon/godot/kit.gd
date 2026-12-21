@@ -76,6 +76,10 @@ static func rocket(style := 0) -> Node3D:
     return _assembly("rocket", style)
 
 
+static func relay_pad() -> Node3D:
+    return _assembly("relay_pad", 0)
+
+
 static func set_open(model: Node3D, amount: float) -> void:
     model.get_node("Hatch").rotation.y = -1.96 * clampf(amount, 0., 1.)
 

@@ -30,6 +30,8 @@ func _trip(to: String, record := false) -> void:
     if not button:
         check(false,"Find Travel destination "+to)
         return
+    var from: String = game.locations.current()
+    var relay := from=="office" or to=="office"
     var frames := PackedFloat64Array()
     var slowest := 0.
     var phase := 0.
@@ -38,16 +40,33 @@ func _trip(to: String, record := false) -> void:
     var start := Time.get_ticks_usec()
     var previous := start
     var sample := 0
-    var samples := [.32,.82,1.15,1.54,1.97]
+    var samples := [.31,.56,.72,.96,1.21] if relay else [.32,.82,1.15,1.54,1.97]
     var stage = game.stage
     var animated := stage.travel_director != null
+    if animated:
+        var plugin = game.plugins.plugin(ID)
+        check(stage.travel_director == (plugin._relay if relay else plugin._trip),
+            "Office uses the relay and the open island uses the rocket (%s to %s)"%[from,to])
+        check(not relay or not is_instance_valid(plugin._trip) or not plugin._trip.visible,
+            "Keep the rocket out of the Office transfer")
+    var footage := from+"-"+to if relay else to
     while game.busy and Time.get_ticks_msec()<deadline:
         if _film:
             await RenderingServer.frame_post_draw
-            root.get_texture().get_image().save_jpg(OUT+"moon-%s-%03d.jpg"%[to,sample],.96)
+            root.get_texture().get_image().save_jpg(OUT+"moon-%s-%03d.jpg"%[footage,sample],.96)
             sample += 1
-        elif not _bench and record and stage.travel_director and sample<samples.size() and stage.travel_director.elapsed>=samples[sample]:
-            await _shot("trip"+str(sample))
+        elif _render and not _bench and record and stage.travel_director and sample<samples.size() and stage.travel_director.elapsed>=samples[sample]:
+            var tag := (footage if relay else "trip")+str(sample)
+            await _shot(tag)
+            if sample==2 and not relay:
+                var image := Image.load_from_file(OUT+"moon-"+tag+".webp")
+                image.resize(96,54,Image.INTERPOLATE_BILINEAR)
+                var red := 0
+                for y in range(14,40):
+                    for x in range(27,70):
+                        var px := image.get_pixel(x,y)
+                        if px.r>.62 and px.g<.33 and px.b<.36: red += 1
+                check(red>8,"The warm-up rig leaves the real red rocket visible in space")
             sample += 1
         await process_frame
         if _bench:
@@ -63,6 +82,7 @@ func _trip(to: String, record := false) -> void:
         print("MOON draw pipeline compilations during flight ",int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))-compilations)
         print("MOON flight to %s %.2fs p95 %.2f ms max %.2f ms at %.2fs" % [to,(previous-start)*.000001,frames[int(.95*frames.size())],slowest,phase])
     check(not game.busy and game.locations.current()==to,"Travel to "+to)
+    if to!="moon": check(stage.camera.attributes==stage.light.lens,"Restore the destination camera lens")
     check(animated == (not U.reduced_motion),"Flight respects reduced motion")
     check(not stage.travel_director and stage.player.visible and stage.player.scale.is_equal_approx(Vector3.ONE),
         "Restore the avatar and the camera")
@@ -102,7 +122,16 @@ func exercise() -> void:
     var stage = game.stage
     check(db.area=="bay" and not db.objects.has("moon_home"),"No buildings until the first visit")
     check(game.locations.options().any(func(e):return e.id=="moon"),"Moon is installed")
+    if _film and "--office" in args:
+        await game.locations.choose("office")
+        await _trip("moon")
+        await _trip("office")
+        await done()
+        return
     await _trip("moon",true)
+    if not _film and game.plugins.plugin("puffin.office"):
+        await _trip("office",true)
+        await _trip("moon",true)
     if _bench:
         await _trip("island")
         await _trip("moon")
@@ -148,13 +177,20 @@ func exercise() -> void:
         stage.apply_graphics()
         await create_timer(.34).timeout
         check(stage.light.cinematic and stage.light.lens.dof_blur_far_enabled,"Cinematic distance blur on the Moon")
+        var optics: MeshInstance3D = stage.surface.get_node("Firmament/LunarFocus")
+        var sun: Color = stage.light.daylight.light_color
+        check(optics.visible and stage.camera.attributes==null and optics.material_override.get_shader_parameter("cinematic"),
+            "Use the lunar disk before transparent glass instead of defocusing the entire image")
         await _shot("cinematic",true)
         db.settings.focus=false
         stage.apply_graphics()
-        check(not stage.light.lens.dof_blur_far_enabled,"Distance blur can be disabled")
+        check(not stage.light.lens.dof_blur_far_enabled and not optics.visible and sun==stage.light.daylight.light_color,
+            "Disabling blur preserves the Cinematic light")
         db.settings.merge({"focus":true,"cinematic":false},true)
         stage.apply_graphics()
-        check(stage.light.lens.dof_blur_far_enabled,"Ultra preserves distance blur without Cinematic")
+        check(stage.light.lens.dof_blur_far_enabled and optics.visible and not optics.material_override.get_shader_parameter("cinematic")
+            and sun!=stage.light.daylight.light_color,"Ultra keeps standard blur while Cinematic changes the sunlight and aperture")
+        _check_comets()
         db.settings.cinematic=true
         stage.apply_graphics()
         if not _quick: await _performance()
@@ -168,6 +204,26 @@ func exercise() -> void:
     await _build()
     await _house(path)
     await done()
+
+
+func _check_comets() -> void:
+    var stage = game.stage
+    var sky: MeshInstance3D = stage.surface.get_node("Firmament")
+    var pass_by = stage.surface._heavens.get_script().new()
+    pass_by.advance(sky,stage.camera,1.5)
+    var first: Vector4 = sky.material_override.get_shader_parameter("comet")
+    var axes: Basis = sky.material_override.get_shader_parameter("comet_axes")
+    stage.orbit += .38
+    stage.snap_view()
+    pass_by.advance(sky,stage.camera,2.)
+    check(pass_by._duration>=6. and axes==sky.material_override.get_shader_parameter("comet_axes"),
+        "The slow comet stays anchored to the sky while the view turns")
+    stage.orbit -= .38
+    stage.snap_view()
+    pass_by.advance(sky,stage.camera,10.)
+    pass_by.advance(sky,stage.camera,.7-pass_by._age)
+    var second: Vector4 = sky.material_override.get_shader_parameter("comet")
+    check(first.z*second.z<0. and not is_equal_approx(first.w,second.w),"Successive comets vary direction and slope")
 
 
 func _screens() -> void:

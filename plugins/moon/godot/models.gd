@@ -258,6 +258,17 @@ func moon_crate() -> void:
         panel(Vector3(.57*side,.388,0), Vector3(.059,.07,.316), STEEL)
 
 
+func relay_pad() -> void:
+    spin(Vector3.ZERO,[.79,-.112, .86,-.068, .86,-.026, .81,0.],PETROL,48)
+    spin(Vector3.ZERO,[.83,-.04, .83,-.01, .77,.012, .72,.012, .69,-.004],SHELL,48,Basis.IDENTITY,1.,false)
+    spin(Vector3.ZERO,[.66,-.01, .65,.014, .59,.014, .58,-.01],ICE,48,Basis.IDENTITY,1.,false)
+    for i in 16:
+        var angle := Basis(Vector3.UP,TAU*i/16.)
+        var tip := angle.z*.77+Vector3.UP*.013
+        rod(tip-angle.x*.067,tip+angle.x*.067,.018,TRIM,6)
+        if i%4 == 0: orb(angle.z*.818,.047,WARM,8)
+
+
 func moon_beacon() -> void:
     spin(Vector3.ZERO, [.299,-.028, .29,.094, .206,.185], PETROL, 12)
     spin(Vector3.ZERO, [.18,.12, .115,.542, .115,.77], SHELL, 12)
