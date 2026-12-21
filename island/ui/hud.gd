@@ -323,7 +323,8 @@ func widget_space() -> Rect2:
     return Rect2(Vector2(edge,y),Vector2(maxf(1.,x_limit-edge),maxf(1.,y_limit-y)))
 
 
-func shortcut_space(top: bool, above_pockets := false) -> Rect2:
+# The second band reaches the corner beyond Settings or the numbered pockets.
+func shortcut_space(top: bool, second_band := false) -> Rect2:
     var margin := shortcut_margin(top)
     var left := EDGE_MARGIN
     var edge := margin.y
@@ -331,13 +332,16 @@ func shortcut_space(top: bool, above_pockets := false) -> Rect2:
     var gap := U.px(U.MD)
     var safe_height := play.size.y * .5
     if top:
-        if _left.visible: left = maxf(left,_left.get_rect().end.x + gap)
-        if settings_btn.visible: right = settings_btn.position.x - shortcuts.top_gap()
+        if second_band:
+            if settings_btn.visible: edge = maxf(edge,settings_btn.get_rect().end.y + shortcuts.top_gap())
+        else:
+            if _left.visible: left = maxf(left,_left.get_rect().end.x + gap)
+            if settings_btn.visible: right = settings_btn.position.x - shortcuts.top_gap()
         if _dock_top: safe_height -= dock_clearance()
         safe_height -= U.px(U.DENSE)
     else:
         if quickbar.visible:
-            if above_pockets or _stack_above_pockets(margin.x):
+            if second_band or _stack_above_pockets(margin.x):
                 edge = maxf(edge,play.size.y - quickbar.position.y + gap)
                 if _held.visible: left = maxf(left,_held.get_rect().end.x + gap)
             else: left = maxf(left,quickbar.get_rect().end.x + gap)
@@ -535,6 +539,7 @@ func _open_held() -> void:
     if db.hand and db.objects.has(db.hand): app.open("item",{"id":db.hand})
 
 func set_play_visible(on: bool, animate := false) -> void:
+    if not on: shortcuts.close_overflow(false)
     if animate and _play_target == on: return
     _play_target = on
     var reversing := _play_tween != null

@@ -69,9 +69,8 @@
 @media(max-width:460px){.dock-pages{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .short :is(.dock-task,.dock-shortcut) .dock-label,.compact .dock-label,.compact .dock-work .sym:last-of-type{display:none}
 .app-dock.short :is(.dock-task,.dock-shortcut),.app-dock.compact :is(.dock-work,.dock-island){min-width:var(--cell);padding:0}
-body:has(.app-dock.own-row) :is(.hud-home,.reference-row,.hud-corner.top,#resume){margin-top:max(0px,var(--dock-clearance) + var(--library-tight) - min(var(--phone-top),var(--top-shortcut-top)))}
-body:has(.app-dock.above) .fps-chip{margin-top:var(--dock-clearance)}
-body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left,.hud-corner.bottom){margin-bottom:var(--dock-clearance)}
+body:has(.app-dock.own-row) :is(.hud-home,.reference-row,#resume){margin-top:max(0px,var(--dock-clearance) + var(--library-tight) - min(var(--phone-top),var(--top-shortcut-top)))}
+body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left){margin-bottom:var(--dock-clearance)}
 .app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) var(--dock-hide-delay)}
 .app-dock.auto-hide::before{content:"";position:absolute;inset:calc(-1 * var(--outline));pointer-events:auto;z-index:-1}
 .app-dock.auto-hide.above::before{top:calc(-1 * (var(--outline) + var(--edge-space)))}

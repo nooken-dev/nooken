@@ -528,6 +528,11 @@ func _input(event:InputEvent):
         return
     if not initialized or busy:return
     if _choosing_file():return
+    if event is InputEventKey and ui.shortcuts.overflow_open():
+        if event.is_action_pressed("ui_cancel"):
+            ui.shortcuts.close_overflow()
+            consume()
+        return
     if event is InputEventKey and modules.debug_console.route_key(event):return
     var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     if feeds.nested:

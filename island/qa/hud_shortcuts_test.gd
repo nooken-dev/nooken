@@ -144,7 +144,11 @@ func check_orientation_and_size() -> void:
     await create_timer(.3).timeout
     var top := control("ToggleVisor").get_global_rect().get_center()
     var pocket: Vector2 = game.ui.pocket_btn.get_global_rect().get_center()
-    check(is_equal_approx(top.x,pocket.x) and top.y > pocket.y,"Vertical Devices extend down from the top corner")
+    var settings: Rect2 = game.ui.settings_btn.get_global_rect()
+    var first_pin: Rect2 = game.ui.pocket_btn.get_global_rect()
+    check(is_equal_approx(top.x,pocket.x) and top.y > pocket.y
+        and is_equal_approx(first_pin.end.x,settings.end.x) and first_pin.position.y >= settings.end.y,
+        "Vertical Devices extend down from the outer edge below Settings")
 
     game.open("hud_shortcuts",{"corner":"bottom"})
     await create_timer(.26).timeout
@@ -178,6 +182,68 @@ func check_orientation_and_size() -> void:
     check(slider.value == 100 and game.ui.shortcuts.appearance.bottom_direction == "both"
         and game.ui.shortcuts.appearance.top_direction == "both","Restore defaults resets size and directions")
     await press("HudDone")
+
+func check_overflow() -> void:
+    var shortcuts = game.ui.shortcuts
+    var saved_pins: Dictionary = shortcuts.pins.duplicate(true)
+    var saved_appearance: Dictionary = shortcuts.appearance.duplicate()
+    shortcuts.pins.top = ["bag","visor","devices","islands","album","build"]
+    shortcuts.rebuild()
+    await process_frame
+    var wrap := control("Hud_album")
+    var settings: Rect2 = game.ui.settings_btn.get_global_rect()
+    check(wrap != null and is_equal_approx(wrap.get_global_rect().end.x,settings.end.x)
+        and wrap.get_global_rect().position.y >= settings.end.y,"Wrapped top shortcuts use the screen edge below Settings")
+    shortcuts.pins.top = saved_pins.top
+    var pins: Array = ["camera","tuner","codex","t3","islands","help","build","style","album","media","connections"]
+    shortcuts.pins.bottom = pins.filter(func(id): return shortcuts.actions.has(id))
+    shortcuts.appearance.bottom_direction = "vertical"
+    shortcuts.appearance.icon_size_percent = 160
+    shortcuts.rebuild()
+    await process_frame
+    var rail := control("HudBottom")
+    var more := control("HudMore_bottom") as Button
+    check(not rail is ScrollContainer and more != null and rail.get_global_rect().encloses(more.get_global_rect()),
+        "An overfull vertical HUD shows a full More button and has no scrollbar")
+    if more:
+        await click(more)
+        var list := control("HudOverflowList")
+        var camera := control("HudOverflow_camera")
+        var album := control("HudOverflow_album")
+        check(list != null and camera != null and album != null and camera.is_visible_in_tree()
+            and album.is_visible_in_tree() and root.get_visible_rect().encloses(list.get_global_rect()),
+            "More opens a fully bounded list of visible and overflowed shortcuts")
+        await keyboard(KEY_TAB)
+        check(list != null and list.is_ancestor_of(root.gui_get_focus_owner()),"Tab stays inside the shortcut list")
+        await keyboard(KEY_ESCAPE)
+        check(not game.mode and more.has_focus() and not control("HudOverflowList"),
+            "Escape dismisses More and restores focus to its button")
+        await keyboard(KEY_ENTER)
+        await hit(Vector2(2.,root.get_visible_rect().size.y * .5),MOUSE_BUTTON_LEFT)
+        check(not control("HudOverflowList") and not game.stage.footpath.active,"Clicking outside dismisses More without walking")
+        await keyboard(KEY_ENTER)
+        if control("HudOverflow_album"):
+            await click(control("HudOverflow_album"))
+            check(game.mode == "album" and not control("HudOverflowList"),"Selecting a shortcut closes More and opens its page")
+            game.close_all()
+            await create_timer(.3).timeout
+        else: check(false,"Enter reopens More from its focused shortcut")
+    if "--capture-overflow" in OS.get_cmdline_user_args():
+        shortcuts.appearance.top_direction = "vertical"
+        var mode := "dark" if U.Palette.dark else "light"
+        for theme: String in ["light","dark"]:
+            U.apply_theme(theme)
+            shortcuts.rebuild()
+            await capture("hud-vertical-%s-%d" % [theme,root.size.x])
+            await press("HudMore_bottom")
+            await capture("hud-overflow-%s-%d" % [theme,root.size.x])
+            await keyboard(KEY_ESCAPE)
+        U.apply_theme(mode)
+    shortcuts.pins = saved_pins
+    shortcuts.appearance = saved_appearance
+    shortcuts.rebuild()
+    await process_frame
+    check(not control("HudMore_bottom"),"The More button disappears when every shortcut fits")
 
 func exercise() -> void:
     var folder := OS.get_environment("PUFFIN_WORKSPACE_QA")
@@ -225,6 +291,7 @@ func customize() -> void:
         and game.ui.corner_btn.get_global_rect().position.x > game.ui.phone_btn.get_global_rect().end.x,
         "The phone and work selector share the top left without overlap")
     await check_orientation_and_size()
+    await check_overflow()
     if game.feeds.nested: await check_custom_icon()
     await hit(control("ToggleVisor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout

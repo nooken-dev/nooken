@@ -234,7 +234,7 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
 .hud-home{top:var(--phone-top);gap:var(--phone-gap)}
 .hud-left{left:var(--widget-left);bottom:var(--widget-bottom)}
 .hud-key,.hud-pill,body:is(.closed,[data-shortcut-island]) #resume{--paint-fill:var(--button-face);border:var(--button-tile-outline) solid var(--hud-shortcut-outline);background:var(--paint-fill);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
-body:is(.closed,[data-shortcut-island]) #resume{left:auto;top:var(--top-shortcut-top);right:var(--top-shortcut-right);transform:none;min-height:var(--key-size);gap:10px;white-space:nowrap;font:1000 18px var(--body);padding:0 17px 3px}
+body:is(.closed,[data-shortcut-island]) #resume{left:auto;top:var(--top-shortcut-top);right:var(--top-shortcut-right);transform:none;min-height:var(--settings-shortcut-size,var(--key-size));gap:10px;white-space:nowrap;font:1000 18px var(--body);padding:0 17px 3px}
 body:is(.closed,[data-shortcut-island]) #resume kbd,.hud-pill kbd,.hud-key kbd{color:var(--key);background:var(--rim);border:var(--outline) solid var(--hud-keycap-outline);box-shadow:var(--button-shadow);border-radius:9px;padding:1px 6px;font:1000 14px/1.35 var(--body)}
 body:is(.closed,[data-shortcut-island]) #resume kbd{border:0;padding:3px 7px}
 body:is(.closed,[data-shortcut-island]) #resume:hover{background:var(--hud-shortcut-hover);border-color:var(--hud-shortcut-hover-outline)}
@@ -258,15 +258,29 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
 .reference-row .hud-pill:hover,.held-slot .hud-pill:hover{color:var(--active)}
 :is(.hud-key,.hud-pill):enabled:active{background:color-mix(in srgb,var(--paint-fill),var(--pressed-tint) var(--pressed-blend));box-shadow:none}
 .reference-row .sym{width:20px}
-.hud-corner{justify-content:flex-end;max-width:32vw;flex-wrap:wrap;z-index:2}
-:is(.hud-corner .hud-key,.widget-restore){--size:clamp(44px,calc(var(--zoom) * var(--key-size)),90px)}
-.hud-corner.top{top:var(--top-shortcut-top);right:calc(var(--top-shortcut-right) + var(--top-shortcut-gap) + 196px);gap:var(--top-shortcut-gap)}
-body[data-pinned-settings] .hud-corner.top{right:var(--top-shortcut-right)}
-.hud-corner.bottom{right:var(--bottom-shortcut-right);bottom:var(--bottom-shortcut-bottom);gap:var(--bottom-shortcut-gap);align-content:flex-end}
-.hud-corner.dir-1{flex-direction:column;max-height:36vh}
-.hud-corner.bottom.dir-1{flex-direction:column-reverse}
-.hud-corner.dir-0{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:5px 7px 12px}
-.inventory-row,.held-slot,.fps-chip,.camera-controls,.camera-head{left:50%;transform:translateX(-50%)}
+.hud-corner{display:block;z-index:2;pointer-events:none}
+.hud-corner[hidden],.hud-corner .hud-key[hidden],.hud-overflow .hud-key[hidden],.hud-overflow footer[hidden]{display:none}
+.hud-corner .hud-key{position:absolute;--size:var(--shortcut-size);pointer-events:auto}
+.hud-corner.top :is([data-go=launcher],[data-go=help],[data-go=system_panel]){--size:var(--shortcut-compact-size)}
+.widget-restore{--size:var(--bottom-shortcut-size,var(--key-size))}
+.hud-corner.top{gap:var(--top-shortcut-gap)}
+.hud-corner.bottom{gap:var(--bottom-shortcut-gap)}
+.hud-overflow[open]{position:fixed;inset:auto;display:grid;gap:var(--icon-gap);margin:0;width:max-content;max-width:none;max-height:none;
+  padding:var(--menu-gap);overflow:visible;background:var(--paper);color:var(--ink);border:var(--button-outline) solid var(--rim);
+  border-radius:var(--frame-corner);box-shadow:var(--button-shadow);animation:hud-overflow-show var(--hover-time) var(--expo) both}
+.hud-overflow::backdrop{background:transparent}
+.hud-overflow h2{font-size:var(--button-size);margin:0}
+.hud-overflow-list{display:grid;grid-template-columns:repeat(var(--hud-overflow-columns,1),var(--hud-overflow-width,var(--picker-width)));gap:var(--picker-gap)}
+.hud-overflow-list .hud-key,[data-hud-labels="true"] .hud-corner .hud-key{
+  width:max-content;max-width:var(--picker-width);min-height:var(--tool-height);height:auto;justify-content:flex-start;
+  border-radius:var(--small-corner);padding:0 var(--menu-gap);gap:var(--icon-gap);font-size:var(--library-name);text-align:start;white-space:nowrap}
+.hud-overflow-list .hud-key{width:100%;min-height:var(--hud-overflow-row-height,var(--tool-height));border-width:var(--button-outline)}
+:is(.hud-overflow-list,[data-hud-labels="true"] .hud-corner) .hud-key :is(.sym,.badge){width:var(--hud-overflow-icon,var(--tool-icon));height:var(--hud-overflow-icon,var(--tool-icon));flex:none}
+:is(.hud-overflow-list,[data-hud-labels="true"] .hud-corner) .hud-key span:not(.badge){overflow:hidden;text-overflow:ellipsis}
+.hud-overflow footer{display:flex;align-items:center;justify-content:center;gap:var(--icon-gap)}
+.reduce .hud-overflow{animation:none}
+@keyframes hud-overflow-show{from{opacity:0}to{opacity:1}}
+.inventory-row,.held-slot,.camera-controls,.camera-head{left:50%;transform:translateX(-50%)}
 .inventory-row{bottom:var(--quickbar-bottom);gap:var(--quickbar-gap);justify-content:center}
 .inventory-row .hud-key{--size:var(--pocket-size);--art:calc(.77 * var(--size));border-radius:50%}
 .inventory-row .hud-key:not([aria-pressed=true]){border-color:var(--hud-pocket-outline)}
@@ -302,8 +316,7 @@ body[data-pinned-settings] .hud-corner.top{right:var(--top-shortcut-right)}
 .pocket-drop-card small{color:var(--carry-hint)}
 .pocket-drop[data-blocked] strong{color:var(--carry-unavailable)}
 .held-slot{bottom:calc(var(--quickbar-bottom) + var(--pocket-size) + 24px)}
-.fps-chip.hud-pill{position:absolute;top:var(--gutter)}
-#world-hud button.fps-chip{translate:-50% 0;transform:none}
+.fps-chip.hud-pill{position:absolute;top:var(--top-shortcut-top);right:var(--top-shortcut-right)}
 body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-left,.inventory-row,#resume){animation:hud-show var(--return-time,220ms) var(--expo) both}
 @keyframes hud-show{from{opacity:0;translate:0 8px}}
 .camera-mask{position:absolute;inset:11% 8% 16%;pointer-events:none}
@@ -352,32 +365,18 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 /* The three HUD groups have separate bounds. Smaller windows move the pocket strip to its own row. */
 body:is(.closed,[data-shortcut-island]) #resume{width:196px}
 :is(.hud-corner .hud-key,.widget-restore){--art:calc(.72 * var(--size))}
-.hud-corner.dir-2{max-height:38vh}
-.hud-corner.dir-2:has(.hud-key:nth-child(7)){overflow:auto;scrollbar-width:thin;padding:4px 10px 14px}
-.hud-corner.dir-1:has(.hud-key:nth-child(5)){max-width:24vw;overflow:auto;scrollbar-width:thin;padding:5px 9px 12px}
-.hud-corner.bottom.dir-2{flex-wrap:wrap-reverse}
-.hud-corner.top.dir-2{max-width:min(42vw,calc(100vw - 650px))}
-.hud-corner.bottom.dir-2{max-width:min(6 * var(--key-size) * var(--zoom) + 5 * var(--bottom-shortcut-gap),28vw - var(--bottom-shortcut-right) - 12px)}
 .bay-page:has([data-key="wildlife"]) .scene-live{aspect-ratio:auto;height:clamp(145px,16vh,190px);background-position:center 52%}
 .bay-page .entry .badge{--art:38px}
-.hud-corner.dir-1.top{align-content:flex-start}
-.hud-corner.dir-1.bottom{align-content:flex-end}
 body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1120px){
-  .hud-corner.top.dir-2{max-width:38vw}
-  :is(.hud-corner .hud-key,.widget-restore){--size:clamp(44px,calc(var(--zoom) * var(--key-size)),58px);border-radius:17px}
-  .hud-corner.top{right:calc(var(--top-shortcut-right) + var(--key-size) + var(--top-shortcut-gap))}
-  body:is(.closed,[data-shortcut-island]) #resume{width:var(--key-size);padding-inline:0;border-radius:17px}
+  :is(.hud-corner .hud-key,.widget-restore){border-radius:17px}
+  body:is(.closed,[data-shortcut-island]) #resume{width:var(--settings-shortcut-size,var(--key-size));padding-inline:0;border-radius:17px}
   body:is(.closed,[data-shortcut-island]) #resume :is(kbd,span){display:none}
   .hud-key kbd{font-size:13px;min-height:22px;min-width:23px;padding:0 4px}
   .hud-home .location{font-size:20px;min-height:50px}
-  .hud-corner.bottom.dir-0{max-width:26vw}
 }
 @media(max-width:940px){
   .hud-left{bottom:max(var(--widget-bottom),var(--quickbar-bottom) + var(--pocket-size) + 12px)}
-  .hud-corner.bottom{bottom:max(var(--bottom-shortcut-bottom),var(--quickbar-bottom) + var(--pocket-size) + 12px)}
-  .hud-corner.bottom.dir-2{max-width:46vw}
-  .hud-corner.bottom.dir-0{max-width:50vw}
   .held-slot{bottom:calc(var(--quickbar-bottom) + 169px)}
 }
 @media(max-width:850px),(max-height:600px){
@@ -410,11 +409,7 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .hud-home .location{font-size:18px;min-height:46px;gap:6px;padding:0 9px 3px}
   .hud-home .location .sym{width:18px}
   .reference-row{top:calc(var(--phone-top) + 68px)}
-  .hud-corner.top{top:calc(var(--top-shortcut-top) + var(--key-size) + var(--top-shortcut-gap));right:var(--top-shortcut-right)}
-  .hud-corner.top.dir-2{max-width:48vw}
-  .hud-corner.bottom.dir-2{max-width:44vw}
-  .hud-corner.bottom.dir-0{max-width:43vw}
-  :is(.hud-corner .hud-key,.widget-restore){--size:clamp(44px,11.4vw,50px);border-radius:15px}
+  :is(.hud-corner .hud-key,.widget-restore){border-radius:15px}
   #world-hud .hud-key kbd{display:none}
   .hud-pill{padding-inline:9px;gap:5px}
   .reference-row{gap:6px}
@@ -424,14 +419,13 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .hud-key.home-phone{border-radius:16px}
   .held-slot{bottom:calc(var(--quickbar-bottom) + 207px)}
   .held-slot .hud-pill{min-height:40px}
-  .fps-chip.hud-pill{top:145px;font-size:13px}
+  .fps-chip.hud-pill{font-size:13px}
   .camera-head,.camera-controls{gap:6px}
   .camera-head .chunk,.camera-controls .chunk{font-size:14px;padding-inline:9px;gap:4px}
 }
 @media(max-width:515px){
   .reference-row .hud-pill:first-child{font-size:13px;padding-inline:7px}
   .reference-row .sym{width:17px}
-  .hud-corner.bottom.dir-2{max-width:38vw}
   .hud-home .location .sym:first-child{display:none}
   .hud-home .location span{max-width:41vw}
   .camera-head .chunk .sym,.camera-controls .chunk .sym{display:none}
@@ -464,7 +458,6 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .cinematic:not(.closed) main{padding-top:60px;padding-bottom:61px}
   .cinematic #hints,.cinematic #dock{bottom:6px}
   .cinematic #book{height:100%}
-  .hud-corner.bottom.dir-2{max-width:48vw}
   .held-slot{bottom:calc(var(--quickbar-bottom) + 145px)}
 }
 

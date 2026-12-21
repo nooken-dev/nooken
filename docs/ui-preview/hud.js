@@ -41,11 +41,11 @@ const tooltipAttr=label=>`data-tooltip="${esc(label)}"`
 const editShortcutTip='Right-click to edit HUD shortcuts'
 function openHudContext(event){
   if(event.defaultPrevented||view!=='hud'||guide||!closed||modal.open||flyout)return
-  const shortcut=event.target.closest('.hud-corner [data-go]')
+  const shortcut=event.target.closest('.hud-corner [data-go],.hud-corner [data-more-hud],.hud-overflow [data-go]')
   const card=event.target.closest('.hud-left [data-widget]')
   if(!shortcut&&!card)return
   event.preventDefault()
-  values.corner=card?2:shortcut.closest('.hud-corner').classList.contains('top')?0:1
+  values.corner=card?2:shortcut.closest('[data-hud-corner]').dataset.hudCorner==='top'?0:1
   hudEditorFocus=shortcut?.dataset.go||''
   go('hud_shortcuts')
 }
@@ -53,7 +53,7 @@ document.addEventListener('contextmenu',openHudContext)
 
 const notice=$('#notice')
 const toastControls=['#book .sheet','#book .rail','#brand','#resume','#dock','#hints','dialog[open]',
-  '.flyout:popover-open','#sink-tip','.hud-home','.reference-row','.hud-corner','.widget-column',
+  '.flyout:popover-open','.hud-overflow[open]','#sink-tip','.hud-home','.reference-row','.hud-corner','.widget-column',
   '.app-dock','.held-slot button','.inventory-row','.inventory-row kbd','#control-tooltip:popover-open','.world-action','.addon-status',
   '.fps-chip','.camera-head','.camera-controls','.build-bar','.pocket-drop-card','.launcher-app-background'].join(',')
 let toastFrame,toastTimer,toastAnimation
@@ -126,6 +126,11 @@ function tileButton(id,keyHint='',css='',labelled=false){
   return `<button class="hud-key ${css}" data-go="${id}"${control} aria-label="${esc(titles[id]||label)}" ${tooltipAttr(tip)}>${hudShortcutArt(key)}${labelled?`<span>${esc(label)}</span>`:keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
 }
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
+function shortcutTileSize(kind){
+  const canvas=nativeCanvasScale()||1
+  const scale=bound(innerWidth/canvas/1920,.8,1)*values.iconSize/100*appliedStock('ui.sizing.control_scale')
+  return Math.round(appliedStock('ui.hud.'+kind+'_shortcut_size_px')*scale)*canvas
+}
 function fitHudSpacing(){
   const hud=key=>appliedStock('ui.hud.'+key+'_px')
   const scale=appliedStock('ui.sizing.spacing_scale')
@@ -136,6 +141,8 @@ function fitHudSpacing(){
   const setPx=(key,n)=>body.style.setProperty('--'+key,n+'px')
   const symbolScale=Math.max(.8,Math.min(innerWidth/1920,1))*values.iconSize/100*appliedStock('ui.sizing.icon_scale')
   setPx('hud-control-icon',Math.round(paintMetric('ICON_LG')*symbolScale))
+  setPx('bottom-shortcut-size',shortcutTileSize('bottom'))
+  setPx('settings-shortcut-size',shortcutTileSize('large'))
   for(const [group,edges] of [['phone',['top','left']],['top_shortcut',['top','right']],
     ['widget',['left','bottom']],['bottom_shortcut',['right','bottom']],['quickbar',['bottom']]]){
     for(const edge of edges){
@@ -160,32 +167,134 @@ function fitHudSpacing(){
   setPx('pocket-size',Math.min(hud('quickbar_slot_size'),Math.max(56,Math.round(innerWidth*.0415)),
     Math.floor((width+separation)/count)-separation))
 }
-function fitInterfaceHud(){
+function fitShortcutTiles(sizes, corner, direction, alignment, bounds, edge, gap){
+  const top=corner==='top', placed=[]
+  function line(area, vertical, align, limit){
+    const start=placed.length
+    let width=0,height=0,end=start
+    for(const [w,h] of sizes.slice(start,start+limit)){
+      const space=end===start?0:gap
+      const nextWidth=vertical?Math.max(width,w):width+space+w
+      const nextHeight=vertical?height+space+h:Math.max(height,h)
+      if(nextWidth>area.right-area.left||nextHeight>area.bottom-area.top)break
+      width=nextWidth;height=nextHeight;end++
+    }
+    if(end===start)return null
+    const x=align==='right'?area.right-width:align==='center'?(area.left+area.right-width)/2:area.left
+    const y=top?area.top:area.bottom-height
+    let cursor=vertical?(top?y:y+height):x
+    for(const [w,h] of sizes.slice(start,end)){
+      placed.push(vertical?[align==='right'?x+width-w:x,top?cursor:cursor-h,w,h]:[cursor,y+(height-h)/2,w,h])
+      cursor+=vertical?(h+gap)*(top?1:-1):w+gap
+    }
+    return {left:x,top:y,right:x+width,bottom:y+height}
+  }
+  const columns={...edge}
+  if(direction!==1){
+    const row=line(bounds,false,alignment,direction===2?(top?4:6):sizes.length)
+    if(direction===0||placed.length===sizes.length)return placed
+    if(row){
+      if(top)columns.top=Math.max(columns.top,row.bottom+gap)
+      else columns.bottom=Math.min(columns.bottom,row.top-gap)
+    }
+  }
+  const start=placed.length
+  const align=alignment==='right'?'right':'left'
+  while(placed.length<sizes.length){
+    const column=line(columns,true,align,sizes.length)
+    if(!column||direction===1)break
+    if(align==='right')columns.right=column.left-gap
+    else columns.left=column.right+gap
+  }
+  if(alignment==='center'&&placed.length>start){
+    const right=Math.max(...placed.slice(start).map(([x,,w])=>x+w))
+    for(const tile of placed.slice(start))tile[0]+=(edge.right-right)/2
+  }
+  return placed
+}
+
+function fitHudShortcuts(){
+  const rails=world.querySelectorAll('.hud-corner')
+  if(!rails.length)return
   const layout=activeInterface()?.layout.hud
-  if(!layout)return
+  const spacing=key=>parseFloat(token(key))||0
   const gap=paintMetric('MD')
-  const inset=name=>parseFloat(token(name))||0
-  const visible=selector=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length)
-  const top=world.querySelector('.hud-corner.top')
-  if(top&&layout.top_anchor==='top_left'){
-    const left=inset('top-shortcut-right')
-    const below=visible('.hud-home,.reference-row,#resume,.app-dock.above')
-    const y=Math.max(inset('top-shortcut-top'),...below.map(el=>el.offsetTop+el.offsetHeight+gap))
-    top.style.top=y+'px'
-    top.style.maxWidth=Math.max(0,innerWidth-2*left)+'px'
+  const settings=$('#resume')
+  const phone=world.querySelector('.hud-home')
+  const pockets=world.querySelector('.inventory-row')
+  const heldChip=world.querySelector('.held-slot')
+  const widgets=world.querySelector('.widget-column')
+  const dock=world.querySelector('.app-dock')
+  const shelfLeft=(innerWidth-pockets.offsetWidth)/2
+  const shelfRight=shelfLeft+pockets.offsetWidth
+  const dockHeight=dock?.offsetHeight?spacing('dock-clearance'):0
+  const dockTop=dock?.classList.contains('above')?dockHeight:0
+  const dockBottom=dock?.classList.contains('below')?dockHeight:0
+  const dockShift=dock?.classList.contains('own-row')?Math.max(0,dockTop+spacing('library-tight')-
+    Math.min(spacing('phone-top'),spacing('top-shortcut-top'))):0
+  const rightOf=el=>el.offsetLeft+el.offsetWidth
+  const bottomOf=el=>el.offsetTop+el.offsetHeight
+  const shown=el=>el?.offsetHeight>0
+  let fpsY=shown(settings)?bottomOf(settings)+gap:spacing('top-shortcut-top')+dockShift
+  for(const rail of rails){
+    const corner=rail.dataset.hudCorner,top=corner==='top'
+    const alignment=(layout?.[corner+'_anchor']||corner+'_right').split('_')[1]
+    const direction=layout?.labels&&values[corner+'Direction']===2?0:values[corner+'Direction']
+    const buttons=[...rail.querySelectorAll('[data-go]')],more=rail.querySelector('[data-more-hud]')
+    rail.hidden=!buttons.length
+    if(rail.hidden)continue
+    const measure=button=>{button.hidden=false;return [button.offsetWidth,button.offsetHeight]}
+    const sizes=buttons.map(measure),moreSize=measure(more)
+    const inset=spacing(corner+'-shortcut-right'),right=innerWidth-inset
+    const separation=spacing(corner+'-shortcut-gap')
+    let bounds,edge
+    if(top){
+      const y=spacing('top-shortcut-top')+dockShift
+      const bottom=innerHeight/2-paintMetric('DENSE')-Math.max(0,dockTop-dockShift)
+      const afterSettings=shown(settings)?Math.max(y,bottomOf(settings)+separation):y
+      bounds={left:rightOf(phone)+gap,right:shown(settings)?settings.offsetLeft-separation:right,top:y,bottom}
+      edge={left:inset,right,top:afterSettings,bottom}
+      if(alignment==='left'){
+        const yStart=Math.max(y,bottomOf(phone)+gap,shown(settings)?bottomOf(settings)+gap:y)
+        if(bottom-yStart>=paintMetric('ROW_SM'))bounds=edge={left:inset,right,top:yStart,bottom}
+        else edge=bounds
+      }else if(innerWidth<gameData.menu.minimumWindow[0]&&bounds.right-bounds.left<sizes[0][0]&&direction!==1){
+        bounds=edge
+      }
+    }else{
+      const y=innerHeight-spacing('bottom-shortcut-bottom')-dockBottom
+      const stack=alignment!=='right'||shelfLeft<inset+paintMetric('PICKER')+gap
+      const needsAbove=direction===0&&sizes.reduce((sum,[w])=>sum+w+separation,-separation)>right-shelfRight-gap
+      const above=stack||needsAbove||sizes[0][0]>right-shelfRight-gap
+      const left=Math.max(inset,shown(widgets)?rightOf(widgets)+gap:0,above?0:shelfRight+gap)
+      const bottom=above?Math.min(y,pockets.offsetTop-gap,shown(heldChip)?heldChip.offsetTop-gap:y):y
+      bounds=edge={left,right,top:innerHeight/2,bottom}
+    }
+    const insetX=layout?.labels?spacing('icon-gap'):0,insetY=layout?.labels?spacing('picker-gap'):0
+    const padded=area=>({left:area.left+insetX,right:area.right-insetX,top:area.top+insetY,bottom:area.bottom-insetY})
+    function place(tiles){return fitShortcutTiles(tiles,corner,direction,alignment,padded(bounds),padded(edge),separation)}
+    let tiles=place(sizes), count=tiles.length
+    more.hidden=count===sizes.length
+    if(!more.hidden){
+      tiles=place([...sizes.slice(0,count),moreSize])
+      while(tiles.length<=count&&count>0)tiles=place([...sizes.slice(0,--count),moreSize])
+      if(!tiles.length){
+        const [w,h]=moreSize
+        tiles=[[bound(edge.right-w,0,innerWidth-w),bound(top?edge.top:edge.bottom-h,0,innerHeight-h),w,h]]
+      }
+    }
+    for(const [i,button] of buttons.entries())button.hidden=i>=count
+    const x=Math.min(...tiles.map(([left])=>left))-insetX,y=Math.min(...tiles.map(([,top])=>top))-insetY
+    const endX=Math.max(...tiles.map(([left,,w])=>left+w))+insetX,endY=Math.max(...tiles.map(([,top,,h])=>top+h))+insetY
+    Object.assign(rail.style,{left:x+'px',top:y+'px',width:(endX-x)+'px',height:(endY-y)+'px'})
+    for(const [i,button] of [...buttons.slice(0,count),...(!more.hidden?[more]:[])].entries()){
+      button.style.left=(tiles[i][0]-x)+'px'
+      button.style.top=(tiles[i][1]-y)+'px'
+    }
+    if(top&&alignment==='right')fpsY=Math.max(fpsY,endY+gap)
   }
-  const bottom=world.querySelector('.hud-corner.bottom')
-  if(bottom&&layout.bottom_anchor==='bottom_center'){
-    const edge=inset('bottom-shortcut-right')
-    const pockets=visible('.inventory-row,.held-slot:has(button),.app-dock.below')
-    const y=Math.min(innerHeight-inset('bottom-shortcut-bottom'),...pockets.map(el=>el.getBoundingClientRect().top-gap))
-    const widgets=world.querySelector('.widget-column.hud-left')
-    const right=innerWidth-edge
-    const left=Math.min(right-paintMetric('NORMAL'),Math.max(edge,(widgets?.getBoundingClientRect().right||0)+gap))
-    bottom.style.bottom=Math.max(0,innerHeight-y)+'px'
-    bottom.style.maxWidth=Math.max(0,right-left)+'px'
-    bottom.style.left=bound((innerWidth-bottom.offsetWidth)/2,left,right-bottom.offsetWidth)+'px'
-  }
+  const fps=world.querySelector('.fps-chip')
+  if(fps)fps.style.top=fpsY+'px'
 }
 function pocketsRow(){
   return `<div class="inventory-row" role="group" aria-label="Pockets" style="--count:${values.pocket_slots}">${pockets.slice(0,values.pocket_slots).map((id,i)=>{
@@ -204,6 +313,7 @@ function equip(i){
   if(strip)strip.outerHTML=pocketsRow()
   const heldChip=world.querySelector('.held-slot')
   if(heldChip)heldChip.innerHTML=inHand()
+  fitHudShortcuts()
 }
 commands.equip=i=>equip(+i)
 const inHand=()=>held<0||!pockets[held]?'':`<button class="hud-pill" data-go="item" ${tooltipAttr(`Open ${pocketTitle(pockets[held])}    ${(held+1)%10}\nPlace item    X`)}>${icon('pointer')}${esc(pocketTitle(pockets[held]))}<kbd>${(held+1)%10}</kbd></button>`
@@ -218,6 +328,7 @@ function beginPocketDrop(){
     fitHudSpacing()
     fitDock()
     sizeWidgetColumn()
+    fitHudShortcuts()
   }
   world.querySelector('.pocket-grid').hidden=false
   world.insertAdjacentHTML('beforeend',`<div class="pocket-drop" data-blocked>
@@ -300,7 +411,97 @@ const hotKeys={bag:'I',camera:'C',build:'B',phone:'Tab',projects:'M',watch:'H',v
 function corner(k){
   const buttons=lists[k].filter(available)
   const labelled=activeInterface()?.layout.hud?.labels
-  return `<div class="hud-corner ${k} dir-${values[k+'Direction']}" style="--keys:${buttons.length};--zoom:${values.iconSize/100}">${buttons.map(id=>tileButton(id,hotKeys[id],'',labelled)).join('')}</div>`
+  const title=`Show all ${k} HUD shortcuts`
+  return `<div class="hud-corner ${k}" data-hud-corner="${k}" style="--shortcut-size:${shortcutTileSize(k==='top'?'large':'bottom')}px;--shortcut-compact-size:${shortcutTileSize('compact')}px">
+    ${buttons.map(id=>tileButton(id,hotKeys[id],'',labelled)).join('')}
+    <button class="hud-key" data-more-hud data-control-symbol data-act="openHudOverflow:${k}" aria-label="${title}"
+      aria-haspopup="dialog" aria-expanded="false" ${tooltipAttr(title+'\n'+editShortcutTip)} hidden>${glyph('more')}</button></div>`
+}
+
+let hudOverflow=null
+function closeHudOverflow(restoreFocus=true){
+  if(!hudOverflow)return
+  const {panel,trigger}=hudOverflow
+  hudOverflow=null
+  trigger.setAttribute('aria-expanded','false')
+  panel.close()
+  panel.remove()
+  if(restoreFocus)trigger.focus({preventScroll:true})
+}
+commands.openHudOverflow=corner=>{
+  closeHudOverflow(false)
+  const rail=world.querySelector(`[data-hud-corner="${corner}"]`)
+  const trigger=rail.querySelector('[data-more-hud]')
+  const panel=document.createElement('dialog')
+  panel.className='hud-overflow'
+  panel.dataset.hudCorner=corner
+  const title=corner[0].toUpperCase()+corner.slice(1)+' HUD shortcuts'
+  panel.setAttribute('aria-label',title)
+  panel.innerHTML=`<h2>${title}</h2><div class="hud-overflow-list">${[...rail.querySelectorAll('[data-go]')].map(button=>tileButton(button.dataset.go,'','',true)).join('')}</div>
+    <footer>${round('data-act="hudOverflowPage:-1"','Previous page','left')}<span></span>${round('data-act="hudOverflowPage:1"','Next page','right')}</footer>`
+  world.append(panel)
+  panel.addEventListener('click',event=>{
+    if(event.target===panel){
+      const bounds=panel.getBoundingClientRect()
+      if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeHudOverflow()
+    }
+  })
+  panel.showModal()
+  trigger.setAttribute('aria-expanded','true')
+  const grid=panel.querySelector('.hud-overflow-list'), footer=panel.querySelector('footer')
+  const buttons=[...grid.querySelectorAll('button')]
+  const previous=footer.firstElementChild, next=footer.lastElementChild
+  const canvas=nativeCanvasScale()||1
+  const controls=appliedStock('ui.sizing.control_scale')*canvas
+  const zoom=values.iconSize/100
+  grid.style.setProperty('--hud-overflow-row-height',Math.max(paintMetric('DENSE'),paintMetric('TOOL')*zoom)*controls+'px')
+  grid.style.setProperty('--hud-overflow-icon',paintMetric('ICON_MD')*zoom*appliedStock('ui.sizing.icon_scale')*canvas+'px')
+  const style=getComputedStyle(panel), heading=panel.querySelector('h2')
+  const inset=paintMetric('MD')*canvas, gap=parseFloat(getComputedStyle(grid).gap)
+  const padX=parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)+parseFloat(style.borderLeftWidth)+parseFloat(style.borderRightWidth)
+  const padY=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth)
+  const width=Math.max(1,Math.min(paintMetric('PICKER')*canvas,innerWidth-2*inset-padX))
+  grid.style.setProperty('--hud-overflow-width',width+'px')
+  const rowHeight=Math.max(...buttons.map(button=>button.offsetHeight))
+  let height=innerHeight-2*inset-padY-heading.offsetHeight-parseFloat(style.gap)
+  let rows=Math.max(1,Math.floor((height+gap)/(rowHeight+gap)))
+  const columns=bound(Math.ceil(buttons.length/rows),1,Math.max(1,Math.floor((innerWidth-2*inset-padX+gap)/(width+gap))))
+  if(buttons.length>rows*columns){
+    height-=footer.offsetHeight+parseFloat(style.gap)
+    rows=Math.max(1,Math.floor((height+gap)/(rowHeight+gap)))
+  }
+  grid.style.setProperty('--hud-overflow-columns',columns)
+  hudOverflow={panel,trigger,buttons,footer,previous,next,inset,columns,perPage:rows*columns,page:0}
+  commands.hudOverflowPage(0)
+}
+commands.hudOverflowPage=step=>{
+  const {panel,trigger,buttons,footer,previous,next,inset,perPage}=hudOverflow
+  const pages=Math.ceil(buttons.length/perPage)
+  const page=hudOverflow.page=bound(hudOverflow.page+Number(step),0,pages-1)
+  const start=page*perPage
+  for(const [i,button] of buttons.entries())button.hidden=i<start||i>=start+perPage
+  footer.hidden=pages===1
+  previous.disabled=page===0
+  next.disabled=page+1===pages
+  footer.querySelector('span').textContent=`${page+1} / ${pages}`
+  const anchor=trigger.getBoundingClientRect(), corner=panel.dataset.hudCorner
+  const left=activeInterface()?.layout.hud?.[corner+'_anchor']==='top_left'
+  const gap=paintMetric('SM')
+  panel.style.left=bound(left?anchor.right+gap:anchor.left-gap-panel.offsetWidth,inset,Math.max(inset,innerWidth-inset-panel.offsetWidth))+'px'
+  panel.style.top=bound(corner==='top'?anchor.top:anchor.bottom-panel.offsetHeight,inset,Math.max(inset,innerHeight-inset-panel.offsetHeight))+'px'
+  buttons[start].focus({preventScroll:true})
+}
+function hudOverflowKey(key,pad){
+  if(key==='Escape'){closeHudOverflow();return true}
+  if(key==='Enter'&&pad){document.activeElement.click();return true}
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(key))return false
+  const {panel,columns}=hudOverflow
+  const buttons=[...panel.querySelectorAll('button:not([hidden],:disabled)')]
+  const current=buttons.indexOf(document.activeElement)
+  const step={ArrowUp:-columns,ArrowDown:columns,ArrowLeft:-1,ArrowRight:1}[key]
+  const index=key==='Home'?0:key==='End'?buttons.length-1:(current+step+buttons.length)%buttons.length
+  buttons[index].focus({preventScroll:true})
+  return true
 }
 
 function islandHUD(showReference=true){
@@ -529,5 +730,5 @@ if(!guide&&startAt){
   closed=fieldModes.includes(view)
 }
 beginMenu()
-return {go,manual,category,back,layout,changed,turn,stepCategory,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,currentView:()=>guide?'guide':view,puffinArt:()=>artTile('puffin'),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
+return {go,manual,category,back,layout,changed,turn,stepCategory,key,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,hudOverflowOpen:()=>!!hudOverflow,hudOverflowKey,currentView:()=>guide?'guide':view,puffinArt:()=>artTile('puffin'),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
 })()

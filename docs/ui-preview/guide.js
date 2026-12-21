@@ -241,7 +241,7 @@ function attentionExample(){
   return text('Agent attention','Workers walk into view and repeat a cue while it fits. Use New request to alternate between knocking and releasing a fairy. The fairy calls “Hey, listen!” as it flies out of the bottle. Try rain for an umbrella, or leave sky open for a wave and SOS. Moving the window brings the worker straight down before another walk.',sample)
 }
 function hud(){
-  return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
+  return text('Island shortcuts',`The top column starts at the outer edge below Settings. The bottom column grows upward. When a corner runs out of room, More opens all its shortcuts. Use Tab or the arrow keys in the list, Enter to open a shortcut, and Esc or a click outside to dismiss it. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
     art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
     text('Edit shortcuts','Right-click a shortcut to open its corner. The editor widens to show pinned shortcuts beside the catalog and stacks the two sections on narrow screens. Icon size and Icon circles apply to both corners. Use search to add or move a shortcut, and the arrow buttons to change its order.')+
     text('Hover and focus','In stock Dark appearance, a shortcut lightens under the pointer and keeps its navy rim. Reach it with the keyboard to see the focus outline.')+
