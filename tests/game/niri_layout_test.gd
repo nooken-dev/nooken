@@ -36,8 +36,10 @@ func run_desks():
         duplicate.find_children("*","PanelContainer",true,false).is_empty(),
         "A duplicate app keeps a plain icon in the dock")
     await chord(KEY_LEFT,prefix)
-    check(feeds.active == last and work.encloses(space.views[last].bounds),
-        "Left wraps to the last dock window from the same app")
+    check(feeds.active == last,"Left wraps to the last dock window from the same app")
+    await pause(.3)
+    check(space.room().encloses(space.views[last].bounds),
+        "Cycling reveals the focused column after scrolling")
     await chord(KEY_RIGHT,prefix)
     check(feeds.active == first,"Right wraps back to the first dock window")
     space.set_dock_app_titles("show")
