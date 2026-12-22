@@ -622,7 +622,7 @@ commands.restoreMotion=()=>{
   refreshHudMotion()
 }
 group('Connections','wifi')
-const nativeExamples={bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users'}
+const nativeExamples={wifi:'online',bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users'}
 let connectionPrompt=null,computerPrompt=null
 const connectionTitles={wifi:'Wi-Fi',bluetooth:'Bluetooth'}
 const sampleNetworks={
@@ -656,6 +656,7 @@ commands.nativeExample=(part,example)=>{
     return
   }
   if(part==='bluetooth'){values.bluetooth=true;go('bluetooth');return}
+  if(part==='wifi'){values.wifi=true;go('connections');if(example==='signin')toast('This Wi-Fi needs you to sign in.','wifi');return}
   if(part==='power'&&example==='ac')Object.assign(values,{power:0,brightness:100})
   if(part==='sound'&&example==='single')Object.assign(values,{output:0,input:0,systemVolume:50,micVolume:100})
   values.systemTab={tray:0,sound:1,power:2,accounts:4}[part]
@@ -664,10 +665,13 @@ commands.nativeExample=(part,example)=>{
 const connectedItem=(item,kind,index)=>{
   const wifi=kind==='wifi',known=wifi?item.saved:item.paired
   const action=item.connected?'Disconnect':wifi||item.paired?'Connect':'Pair'
-  const info=wifi?[item.saved?'Saved':'',item.secure?'WPA2':'Open',item.signal?`${item.signal}% signal`:''].filter(Boolean).join(' · '):item.id
+  // A connected network can be waiting on its sign-in page (hotel, café or office Wi-Fi).
+  const signin=wifi&&item.connected&&nativeExamples.wifi==='signin'
+  const info=wifi?[signin?'Sign-in needed':'',item.saved?'Saved':'',item.secure?'WPA2':'Open',item.signal?`${item.signal}% signal`:''].filter(Boolean).join(' · '):item.id
+  const open=signin?act('Sign in','openWifiSignIn','launch','primary'):''
   const connect=wifi&&!item.signal&&!item.connected?'':act(action,`confirmConnection:${kind}:${action.toLowerCase()}:${index}`,'',item.connected?'':'primary')
   const forget=known?editorAction(`confirmConnection:${kind}:forget:${index}`,'Forget '+item.name,'trash'):''
-  return nativeLabel(item.name,info,glyph(item.connected?'check':kind),nativeActions(connect,forget),item.connected?'native-row current':'native-row')
+  return nativeLabel(item.name,info,glyph(item.connected?'check':kind),nativeActions(open,connect,forget),item.connected?'native-row current':'native-row')
 }
 function connectionsPage(kind){
   const title=connectionTitles[kind],wifi=kind==='wifi',powered=values[kind]
@@ -699,6 +703,7 @@ commands.connectionTab=kind=>{
   content.querySelector(`[data-act="connectionTab:${kind}"]`).focus({preventScroll:true})
 }
 commands.powerConnection=kind=>{values[kind]=true;redraw()}
+commands.openWifiSignIn=()=>toast('http://neverssl.com opens in your browser. Sign in there.','launch')
 commands.scanConnection=kind=>toast(`Scanned ${connectionTitles[kind]}`)
 function settingsConfirmation(title,copy,action,label,danger=false,extra='',disabled=false){
   const submit=button(label,`data-act="${action}" ${disabled?'disabled':''}`,'',danger?'danger':'primary')

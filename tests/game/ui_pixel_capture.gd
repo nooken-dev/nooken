@@ -271,6 +271,8 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         args = {"id":item.id}
     if args.get("sample_home", false) and not _host.prepare_home():
         return _error(id, "The Home Assistant sample is unavailable.")
+    if native.get("wifi_signin", false):
+        game.ui.wifi_signin.observe("portal", "sample-wifi")
     if args.get("sample_printer", false):
         var printer_issue := _printer.prepare(game)
         if printer_issue: return _error(id, printer_issue)
@@ -355,6 +357,7 @@ func _reset_case() -> String:
         workspace.dock.dismiss()
         if game.work_focus.active or game.monitors.is_focused(): game.monitors.leave()
     game.close_all()
+    game.ui.wifi_signin.observe("none", "")
     _pip.reset()
     game.service.skipped_files.clear()
     if db.hand: game.equip("")

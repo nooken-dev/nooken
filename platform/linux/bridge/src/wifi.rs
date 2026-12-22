@@ -2,6 +2,8 @@
 //! Each reply contains available, powered, networks and an optional message.
 //! A row's opaque id is resolved against a fresh snapshot before any action.
 //! Only saved rows can be forgotten, including rows with `in_range` = false.
+//! The `connectivity` action only reads the system's internet check. It never
+//! opens, fills in or stores anything for a network's sign-in page.
 #[path = "wifi/network.rs"]
 mod network;
 
@@ -29,11 +31,14 @@ const DISABLED: &str = "Wi-Fi is turned off.";
 const REFRESH: &str = "This Wi-Fi network changed. Scan again and select it.";
 /// Client used to query and operate the network manager.
 const NMCLI: &str = "/usr/bin/nmcli";
+const NM_DEVICES: &[&str] = &["-t", "-f", "DEVICE,TYPE,STATE,CON-UUID", "device", "status"];
 /// A bounded system command supplied by the bridge or a test transport.
 type Command<'transport> = &'transport dyn Fn(&str, &[&str], Option<&[u8]>, Duration) -> Result<String, String>;
 
 /// A request from the game's Wi-Fi controls.
 enum Request<'request> {
+    /// Read the system's internet check without touching the radio.
+    Connectivity,
     /// Read the current radio and network state.
     Status,
     /// Request a new scan, then read the radio and network state.
@@ -130,6 +135,7 @@ impl<'request> Request<'request> {
         };
 
         match arguments["action"].as_str() {
+            Some("connectivity") => Ok(Self::Connectivity),
             Some("status") => Ok(Self::Status),
             Some("scan") => Ok(Self::Scan),
 
@@ -166,7 +172,47 @@ pub(crate) fn run(arguments: &Value) -> Result<Value, String> {
 /// # Errors
 /// Propagates validation and operating system errors from the requested action.
 fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
-    dispatch(Request::parse(arguments)?, command)
+    match Request::parse(arguments)? {
+        Request::Connectivity => Ok(connectivity(command)),
+        request => dispatch(request, command),
+    }
+}
+
+/// Reads the cached internet check for the Wi-Fi profile used by Connectivity.
+fn connectivity(command: Command<'_>) -> Value {
+    let Ok(devices) = command(NMCLI, NM_DEVICES, None, SHORT) else {
+        return json!({"connectivity": "unknown"});
+    };
+    let Some((device, profile)) = network_manager_device(&devices).filter(|(_, profile)| !profile.is_empty() && *profile != "--") else {
+        return json!({"connectivity": "none", "profile": ""});
+    };
+    let result = |state| json!({"connectivity": state, "profile": profile});
+    let fields = ["-g", "GENERAL.IP4-CONNECTIVITY,GENERAL.IP6-CONNECTIVITY,GENERAL.CON-UUID", "device", "show", device];
+    let Ok(reply) = command(NMCLI, &fields, None, SHORT) else {
+        return result("unknown");
+    };
+    let mut lines = reply.lines();
+    let mut state = [None; 2];
+    for value in &mut state {
+        *value = lines.next().and_then(|line| line.split_whitespace().next());
+    }
+    // The active profile can change between the adapter lookup and this read.
+    if lines.next() != Some(profile) {
+        return result("unknown");
+    }
+    // NetworkManager reports the numeric NMConnectivityState before its label.
+    // A usable IP family takes precedence over a captive or limited one.
+    result(if state.contains(&Some("4")) {
+        "full"
+    } else if state.contains(&Some("2")) {
+        "portal"
+    } else if state.contains(&Some("3")) {
+        "limited"
+    } else if state == [Some("1"); 2] {
+        "none"
+    } else {
+        "unknown"
+    })
 }
 
 /// Resolves the active adapter, snapshots its networks, and applies the requested operation if available.
@@ -176,7 +222,7 @@ fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
 fn dispatch(request: Request<'_>, command: Command<'_>) -> Result<Value, String> {
     // NetworkManager can itself be using iwd. Prefer its managed Wi-Fi
     // interface, leaving standalone iwd in control of unmanaged interfaces.
-    let manager = command(NMCLI, &["-t", "-f", "DEVICE,TYPE,STATE,CON-UUID", "device", "status"], None, SHORT);
+    let manager = command(NMCLI, NM_DEVICES, None, SHORT);
 
     let mut adapter = if let Some((device, active_profile)) = manager.as_deref().ok().and_then(network_manager_device) {
         Adapter::NetworkManager { device, active_profile }
@@ -994,6 +1040,36 @@ mod tests {
         for bad in [json!({"action":"shell"}), json!({"action":"power","enabled":"false"})] {
             assert!(execute(&bad, &|_, _, _, _| panic!("invalid request reached a radio")).is_err());
         }
+    }
+
+    #[test]
+    fn connectivity_reads_the_active_wifi_profile() {
+        let devices = "eth0:ethernet:connected:wired\nwlan0:wifi:connected:hotel\n";
+        for (properties, state) in [
+            ("2 (portal)\n0 (unknown)\nhotel\n", "portal"),
+            ("2 (portal)\n4 (full)\nhotel\n", "full"),
+            ("3 (limited)\n0 (unknown)\nhotel\n", "limited"),
+            ("1 (none)\n1 (none)\nhotel\n", "none"),
+            ("2 (portal)\n0 (unknown)\nnew-profile\n", "unknown"),
+        ] {
+            let result = connectivity(&|program, args, input, _| {
+                assert_eq!(program, NMCLI);
+                assert!(input.is_none());
+                if args == NM_DEVICES {
+                    return Ok(devices.into());
+                }
+                assert_eq!(args, ["-g", "GENERAL.IP4-CONNECTIVITY,GENERAL.IP6-CONNECTIVITY,GENERAL.CON-UUID", "device", "show", "wlan0"]);
+                Ok(properties.into())
+            });
+            assert_eq!(result, json!({"connectivity": state, "profile": "hotel"}));
+        }
+
+        let wired = connectivity(&|_, args, _, _| {
+            assert_eq!(args, NM_DEVICES);
+            Ok("eth0:ethernet:connected:wired\nwlan0:wifi:disconnected:\n".into())
+        });
+        assert_eq!(wired, json!({"connectivity": "none", "profile": ""}));
+        assert_eq!(connectivity(&|_, _, _, _| Err("missing".into())), json!({"connectivity": "unknown"}));
     }
 
     #[test]
