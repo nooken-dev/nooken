@@ -45,12 +45,13 @@ def missing():
 
 
 @contextmanager
-def bus(env, address=None):
+def bus(env, address=None, config=None):
     reader, writer = socket.socketpair()
     with reader, writer:
         reader.settimeout(3)
         fd = writer.fileno()
-        command = ["dbus-daemon", "--session", "--nofork", "--nopidfile", f"--print-address={fd}"]
+        mode = f"--config-file={config}" if config else "--session"
+        command = ["dbus-daemon", mode, "--nofork", "--nopidfile", f"--print-address={fd}"]
         if address:
             command.append(f"--address={address}")
         with subprocess.Popen(command, env=env, pass_fds=(fd,), stdin=subprocess.DEVNULL,
@@ -98,11 +99,15 @@ class Relay(unittest.TestCase):
             sleep(0.2)
         self.fail("The test keyring did not start")
 
-    def app_bus(self, keyring=True):
+    def app_bus(self, keyring=True, qa=False):
         """One app launch: a fresh private bus with the supervisor's relay."""
         address = self.stack.enter_context(bus(self.env))
         source = "\n".join((PORTAL / name).read_text() for name in ("secret_service.py",))
-        env = dict(self.env, PUFFIN_APP_KEYRING="1" if keyring else "0")
+        env = dict(self.env)
+        if keyring is not None:
+            env["PUFFIN_APP_KEYRING"] = "1" if keyring else "0"
+        if qa:
+            env["PUFFIN_QA_PROFILES"] = str(self.runtime / "qa")
         relay = subprocess.Popen([sys.executable, "-I", "-B", "-c", RELAY.format(source=source), address],
                                  env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.stack.callback(lambda: (relay.stdin.close(), relay.wait(timeout=3), relay.stdout.close()))
@@ -158,14 +163,33 @@ class Relay(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertLess(took, 3)
 
+    def test_session_bus_without_a_provider_fails_fast(self):
+        config = self.runtime / "bus.conf"
+        config.write_text("""<busconfig>
+          <type>session</type>
+          <listen>unix:tmpdir=/tmp</listen>
+          <policy context="default">
+            <allow own="*"/>
+            <allow send_destination="*"/>
+            <allow receive_sender="*"/>
+          </policy>
+        </busconfig>""")
+        self.stack.enter_context(bus(self.env, f"unix:path={self.runtime / 'bus'}", config))
+        address, _, _ = self.app_bus()
+        code, _, took = self.tool(address, "lookup", "puffin", "relay")
+        self.assertNotEqual(code, 0)
+        self.assertLess(took, 3)
+
     def test_disposable_profiles_never_reach_the_player_keyring(self):
         player = self.start_player_keyring()
         self.tool(player, "store", "--label=Private", "puffin", "private", secret="player-only")
-        address, state, _ = self.app_bus(keyring=False)
-        self.assertEqual(state, "failing fast")
-        code, value, took = self.tool(address, "lookup", "puffin", "private")
-        self.assertNotEqual(value, "player-only")
-        self.assertLess(took, 3)
+        for keyring, qa in ((False, False), (None, False), (True, True)):
+            with self.subTest(keyring=keyring, qa=qa):
+                address, state, _ = self.app_bus(keyring=keyring, qa=qa)
+                self.assertEqual(state, "failing fast")
+                code, value, took = self.tool(address, "lookup", "puffin", "private")
+                self.assertNotEqual(value, "player-only")
+                self.assertLess(took, 3)
 
 
 if __name__ == "__main__":

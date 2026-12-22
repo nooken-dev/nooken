@@ -489,14 +489,14 @@ impl Launch {
     fn set_profile(&self, command: &mut Command, data: &Path, qa: Option<&Path>) -> std::io::Result<()> {
         let directory = |path: &Path| fs::DirBuilder::new().mode(0o700).recursive(true).create(path);
 
+        // Only a player profile can opt in to the desktop keyring.
+        command.env("PUFFIN_APP_KEYRING", if qa.is_some() { "0" } else { "1" });
+
         if let Some(base) = qa {
 
             if !base.is_absolute() {
                 return Err(std::io::Error::other("Expected an absolute QA directory."));
             }
-
-            // Disposable profiles must never read or write the player's keyring.
-            command.env("PUFFIN_APP_KEYRING", "0");
 
             if self.kind == "nautilus" {
 
@@ -1415,7 +1415,7 @@ mod tests {
             scoped(kind, "", 0).set_profile(&mut player, &data, None).unwrap();
             scoped(kind, "", 0).set_profile(&mut qa, &data, Some(dir.path())).unwrap();
 
-            assert_eq!(env(&player, "PUFFIN_APP_KEYRING"), None, "{kind}");
+            assert_eq!(env(&player, "PUFFIN_APP_KEYRING"), Some(PathBuf::from("1")), "{kind}");
             assert_eq!(env(&qa, "PUFFIN_APP_KEYRING"), Some(PathBuf::from("0")), "{kind}");
 
         }

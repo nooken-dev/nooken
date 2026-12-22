@@ -12,11 +12,13 @@ apps fall back to their own storage.
 SECRETS = "org.freedesktop.secrets"
 BUS = ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus")
 UNAVAILABLE = "org.freedesktop.DBus.Error.ServiceUnknown"
+STARTUP_GRACE_US = 2_000_000
 
 
 def host_keyring_address(environ):
     # Only the player's own session bus. Never follow a forwarded address.
-    if environ.pop("PUFFIN_APP_KEYRING", "1") != "1":
+    if environ.pop("PUFFIN_APP_KEYRING", "0") != "1" or any(
+            environ.get(key) for key in ("PUFFIN_QA_PROFILES", "PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA")):
         return None
     runtime = environ.get("XDG_RUNTIME_DIR", "")
     if not os.path.isabs(runtime):
@@ -28,7 +30,7 @@ def host_keyring_address(environ):
         return None
     if not stat.S_ISSOCK(metadata.st_mode) or metadata.st_uid != os.getuid():
         return None
-    return "unix:path=" + path
+    return "unix:path=" + Gio.dbus_address_escape_value(path)
 
 
 class SecretService:
@@ -39,6 +41,7 @@ class SecretService:
         self.app = Gio.DBusConnection.new_for_address_sync(address, connect, None, None)
         self.app.set_exit_on_close(False)
         self.unique = self.app.get_unique_name()
+        self.startup_deadline = GLib.get_monotonic_time() + STARTUP_GRACE_US
         if host_address:
             try:
                 self.host = Gio.DBusConnection.new_for_address_sync(host_address, connect, None, None)
@@ -51,9 +54,13 @@ class SecretService:
                 self.host = None
         self.filter = self.app.add_filter(self.incoming)
         # DO_NOT_QUEUE: never wait behind an activated daemon.
-        owned = self.app.call_sync(
-            *BUS, "RequestName", GLib.Variant("(su)", (SECRETS, 4)), GLib.VariantType.new("(u)"),
-            Gio.DBusCallFlags.NO_AUTO_START, 2000, None).unpack()[0]
+        try:
+            owned = self.app.call_sync(
+                *BUS, "RequestName", GLib.Variant("(su)", (SECRETS, 4)), GLib.VariantType.new("(u)"),
+                Gio.DBusCallFlags.NO_AUTO_START, 2000, None).unpack()[0]
+        except GLib.Error:
+            self.close()
+            raise
         if owned != 1:
             self.close()
             raise RuntimeError("The app bus already has a Secret Service")
@@ -72,11 +79,14 @@ class SecretService:
 
     def relay(self, call):
         quiet = bool(call.get_flags() & Gio.DBusMessageFlags.NO_REPLY_EXPECTED)
-        if not self.relaying:
+        if self.relaying and self.owner is None and GLib.get_monotonic_time() < self.startup_deadline:
+            GLib.timeout_add(40, self.relay, call)
+            return False
+        if not self.relaying or self.owner is None:
             if not quiet:
                 self.fail(call, UNAVAILABLE, "No keyring is running for this player")
             return False
-        out = Gio.DBusMessage.new_method_call(SECRETS, call.get_path(), call.get_interface(), call.get_member())
+        out = Gio.DBusMessage.new_method_call(self.owner, call.get_path(), call.get_interface(), call.get_member())
         body = call.get_body()
         if body is not None:
             out.set_body(body)
@@ -131,6 +141,8 @@ class SecretService:
                                              Gio.DBusSignalFlags.NONE, self.signal)
 
     def vanished(self, *_):
+        if self.owner is not None:
+            self.startup_deadline = GLib.get_monotonic_time() + STARTUP_GRACE_US
         self.unsubscribe()
 
     def unsubscribe(self):
