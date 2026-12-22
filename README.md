@@ -139,6 +139,7 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 | Connect lights and fans | [Home Assistant](docs/SmartHome.md) |
 | Recover work, check archive contents and understand exclusions | [Backups](docs/Backups.md) |
 | Install, manage, or write add-ons | [Plugins](docs/Plugins.md) |
+| Design and publish a plugin interface | [Browser UI guide](docs/ui-preview.html#guide-plugins) and [publishing checklist](docs/ui-preview/README.md#publish-a-ui-plugin-guide) |
 
 ## Build and verify from source
 

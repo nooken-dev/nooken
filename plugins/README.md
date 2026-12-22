@@ -1,4 +1,6 @@
-# Puffin Bay plugins
+# Puffin Bay plugin sources
+
+See the [plugin manual](../docs/Plugins.md) for installation, permissions and the ZIP format. Follow the [UI guide publishing checklist](../docs/ui-preview/README.md#publish-a-ui-plugin-guide) when building a new UI plugin.
 
 | Source | What it provides |
 | --- | --- |
@@ -32,13 +34,11 @@ Each command writes one `puffin-<name>-<version>-source.zip` to `target/plugins/
 PUFFIN_PLUGIN_SOURCE="$HOME/puffin-plugins" PUFFIN_EXTERNAL_PLUGINS=christmas bash scripts/launch/linux.sh
 ```
 
-The build stages selected scripts and assets in the Godot project. Local Linux development and Windows `Setup.cmd --dev` include available extensions by default. Packaged Windows and macOS builds take the same selection variables. The [plugin guide](../docs/Plugins.md) covers the in-game ZIP format and permission review.
+The build stages selected scripts and assets in the Godot project. Local Linux development and Windows `Setup.cmd --dev` include available extensions by default. Packaged Windows and macOS builds take the same selection variables.
 
 ## Neutral UI
 
-Install [neutral-theme.zip](../game/assets/art/samples/addons/neutral-theme.zip) from **Settings → Integrations → Plugins → Install from ZIP**. Open **Neutral UI settings** and enable it. To try the theme first, select **Preview Neutral UI** in the [offline UI guide](../docs/ui-preview.html#guide-plugins). Use a game build that includes Neutral UI's Paint weight range.
-
-Rebuild the bundled archive after changing the theme source.
+See the [interface recipes](../docs/Plugins.md#interface-recipes) for installation and the interactive preview. Rebuild the bundled archive after changing the source.
 
 ```sh
 python3 plugins/breakwater/package.py --source plugins/neutral-theme --output game/assets/art/samples/addons/neutral-theme.zip

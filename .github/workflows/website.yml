@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "docs/ui-preview/assets/printer-camera.webp"
+      - "docs/ui-preview/assets/printer-portrait.webp"
       - ".github/workflows/website.yml"
       - "scripts/ui-runtime-export/**"
       - "scripts/ui_runtime_export.py"
