@@ -106,7 +106,8 @@ function navigation(){
       actions(act('Try item details','item:trunk','cube'),act('Try file details','item:floor_notes','file')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
     text('Native Linux desktop','The examples use sample devices and files. In WSL, Windows manages host devices and its settings are available on the host computer.',
-      actions(to('connections','Wi-Fi','wifi'),act('No Bluetooth devices','nativeExample:bluetooth:empty','bluetooth'),
+      actions(to('connections','Wi-Fi','wifi'),act('Wi-Fi sign-in','nativeExample:wifi:signin','wifi'),
+        act('No Bluetooth devices','nativeExample:bluetooth:empty','bluetooth'),
         act('Bluetooth pairing code','nativeExample:bluetooth:pairing','lock'),
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),

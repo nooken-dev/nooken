@@ -70,6 +70,8 @@ var corner:Label
 var quickbar:HBoxContainer
 var status_text:Label
 var task_bar:Button
+## Asks the player to sign in on hotel, café and office Wi-Fi.
+var wifi_signin := preload("res://ui/wifi_signin.gd").new()
 var info:PanelContainer
 var info_text:Label
 var instruction:PanelContainer
@@ -513,6 +515,7 @@ func arrange_hud() -> void:
     # A centred dock can share the edge with corner controls when their bounds allow it.
     play_motion.reserve_edges(Vector2(top,0.))
     if _pockets_top: _position_quickbar()
+    wifi_signin.place()
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
@@ -579,6 +582,8 @@ func _hud():
     U.texture(task_row,Art.icon("otter"),U.ICON_XL)
     status_text=U.trim(U.txt(task_row,"Codex",U.BODY,U.PAPER))
     U.glyph(task_row,"right",U.ICON_SM,U.MINT)
+    add_child(wifi_signin)
+    wifi_signin.setup(app,play_top)
     quickbar=U.row(play_bottom,U.MD,BoxContainer.ALIGNMENT_CENTER)
     quickbar.name = "HudPockets"
     _held = U.button(play_bottom,"",_open_held,U.RIBBON,U.KEYCAP,"",U.ACTION,0,U.R_CONTROL)
