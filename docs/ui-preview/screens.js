@@ -505,7 +505,7 @@ function installPreview(){
     `<div class="install-options" role="group" aria-label="How Puffin Bay opens">
     ${portable?installOption('alongside','Try without installing','Play for this session. The trial clears its saves when you quit.','play'):
       installOption('alongside','Alongside your desktop','Play as an app in your current Linux desktop.','desktop')}
-    ${portable?installOption('dedicated','Install for this account','Keep your island saves and add Puffin Bay to your app menu.','save'):
+    ${portable?installOption('dedicated','Install for this account','Keep your island saves and add Puffin Bay to your app menu.','download'):
       installOption('dedicated','Boot into Puffin Bay','Start this PC at the Puffin Bay lock screen.','power')}
     </div>`+
     installFooter(act('Continue','installContinue','right','primary')):
