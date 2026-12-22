@@ -482,7 +482,7 @@ trail_half_width = 0.145
 character_gesture_speed = 1.0
 # Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds.
 footstep_cadence = 1.0
-# Speed multiplier for the next map trip, harbor ferry, Moon rocket or indoor transfer, 0.5–3.
+# Speed multiplier for the next map trip, Office spell, Moon rocket or indoor transfer, 0.5–3.
 travel_speed = 1.0
 # Duration in seconds for the next door, gate or elevator door animation, 0.05–3.
 door_seconds = 0.32

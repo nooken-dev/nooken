@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 uniform float phase = 0.;
 uniform float seed_angle = 0.;
 uniform vec2 extent = vec2(.5, 1.);
+uniform vec3 cool_tint = vec3(.16,.91,1.);
 varying float strength;
 varying float gold;
 varying float ribbon;
@@ -77,7 +78,7 @@ void fragment() {
         float star = 1. - smoothstep(.034,.092, p.x*p.y + d*.064);
         shape = star * (1. - smoothstep(.09,1.,d)) + .4*exp(-d*d*5.);
     }
-    vec3 hue = mix(vec3(.16,.91,1.), vec3(1.,.55,.09),gold);
+    vec3 hue = mix(cool_tint, vec3(1.,.55,.09),gold);
     ALBEDO = mix(hue,vec3(1.,.97,.76),shape*.52) * (1.6 + shape);
     ALPHA = clamp(strength * shape,0.,1.);
 }
