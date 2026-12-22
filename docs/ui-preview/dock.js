@@ -151,20 +151,19 @@ function dockButton(id,title='',art='',kind=''){
     </button>`
 }
 
-function locationButtons(walking){
+function locationButton(walking){
   const places=dockPlaces(),place=places.find(p=>p.id===values.location)||places[0]
   const canChoose=places.length>1
   const hint='Choose location · '+place.name
   const title=walking?(canChoose?hint:'You are on the island'):'Return to '+place.name+' · '+desktopKeyLabel('back')
   const menu='aria-haspopup="listbox" aria-expanded="false"'
   const action=walking?'aria-current="location" '+(canChoose?menu:'aria-disabled="true" tabindex="-1"'):'data-go="hud"'
-  const arrow=icon(values.dockposition?'up':'down')
-  const main=`<button type="button" class="dock-control dock-island" data-dock="hud"
-    ${action} aria-label="${esc(title)}" data-tooltip="${esc(title)}">
-    ${badge(place.art)}<span class="dock-label">${esc(place.name)}</span>${walking&&canChoose?arrow:''}</button>`
-  if(walking||!canChoose)return [main]
-  return [main,`<button type="button" class="dock-control" data-dock="location" ${menu}
-    aria-label="${esc(hint)}" data-tooltip="${esc(hint)}">${arrow}</button>`]
+  const contextHint=!walking&&canChoose?'Right-click or press Shift + F10 to choose a location':''
+  const tooltip=contextHint?title+'\n'+contextHint:title
+  return `<button type="button" class="dock-control dock-island" data-dock="hud" ${canChoose?'data-location-menu':''}
+    ${action} aria-label="${esc(title)}" data-tooltip="${esc(tooltip)}"
+    ${contextHint?`aria-description="${esc(contextHint)}"`:''}>
+    ${badge(place.art)}<span class="dock-label">${esc(place.name)}</span></button>`
 }
 
 function workspaceStrip(island,windows){
@@ -223,7 +222,7 @@ function appDock(editing=false,island=view==='hud'){
     if(id==='divider')return ['<i class="dock-rule" aria-hidden="true"></i>']
     if(id==='splitter')return [null]
     if(id==='projects')return windows.length?[workspaceStrip(island,windows)]:[]
-    if(id==='hud')return locationButtons(island)
+    if(id==='hud')return [locationButton(island)]
     if(id==='window_settings')return [dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))]
     if(id==='launcher')return windows.length?[]:[dockButton(id,'',icon('plus'),'dock-new')]
     if(!available(id))return []
@@ -249,7 +248,7 @@ function appDock(editing=false,island=view==='hud'){
 
 function dockMenu(trigger){
   const id=trigger.dataset.dock
-  if(id==='hud'||id==='location'){
+  if(id==='hud'){
     const places=dockPlaces()
     openOptions(trigger,'Choose location',places.map(p=>p.name),places.findIndex(p=>p.id===values.location),
       i=>commands.chooseLocation(places[i].id),places.map(p=>badge(p.art)))
@@ -383,18 +382,16 @@ world.addEventListener('click',event=>{
   const windowControl=event.target.closest('[data-desktop-window]')
   if(windowControl)changeDeskWindow(windowControl.dataset.desktopWindow)
 })
-world.addEventListener('contextmenu',event=>{
-  const task=event.target.closest('[data-window-task]')
-  if(!task)return
+function dockContextMenu(event){
+  if(event.type==='keydown'&&!(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'))return
+  const control=event.target.closest('[data-window-task],[data-location-menu]')
+  if(!control)return
   event.preventDefault()
-  dockWindowMenu(task)
-})
-world.addEventListener('keydown',event=>{
-  const task=event.target.closest('[data-window-task]')
-  if(!task||!(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'))return
-  event.preventDefault()
-  dockWindowMenu(task)
-})
+  if(control.hasAttribute('data-location-menu'))dockMenu(control)
+  else dockWindowMenu(control)
+}
+world.addEventListener('contextmenu',dockContextMenu)
+world.addEventListener('keydown',dockContextMenu)
 world.addEventListener('pointermove',event=>{
   const dock=world.querySelector('.app-dock.auto-hide')
   if(!dock)return

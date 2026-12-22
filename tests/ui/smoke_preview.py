@@ -1323,6 +1323,7 @@ frame.onload = async () => {
     get('[data-dock=hud]').click()
     check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
     const locations=()=>get('#option-list:popover-open[aria-label="Choose location"]')
+    check(!get('[data-dock=hud]').querySelector('.sym'),'The walking dock location badge uses its artwork and name')
     get('[data-dock=hud]').click()
     check([...locations().querySelectorAll('[role=option]')].map(el=>el.textContent.trim()).join()==='Island,Office,Moon' &&
           doc.activeElement===locations().firstElementChild && doc.activeElement.matches('[aria-selected=true]'),
@@ -1359,11 +1360,17 @@ frame.onload = async () => {
     check(get('[data-build-piece=room]') && !doc.querySelector('[data-build-piece=house],[data-build-piece=project_home]'),
           'Indoor room construction excludes houses')
     bay.go('desktop',true)
-    get('[data-dock=location]').click()
+    const appLocation=get('[data-dock=hud]')
+    check(!appLocation.querySelector('.sym')&&!doc.querySelector('[data-dock=location]'),
+          'App view has a single location badge')
+    contextmenu(appLocation)
     check(doc.body.dataset.view==='desktop' && doc.activeElement===locations().children[1],
-          'The app-view arrow opens the picker without leaving the desktop')
+          'Right-clicking the badge opens the picker in the desktop')
     keydown(doc.activeElement,'Escape')
-    check(doc.activeElement===get('[data-dock=location]'),'Escape returns focus to the location arrow')
+    check(doc.activeElement===appLocation,'Escape returns focus to the location badge')
+    keydown(appLocation,'F10',true)
+    check(doc.activeElement===locations().children[1],'Shift + F10 opens the picker from the badge')
+    keydown(doc.activeElement,'Escape')
     get('[data-dock=hud]').click()
     check(doc.body.dataset.view==='hud' && get('[data-dock=hud] .dock-label').textContent==='Office',
           'The desktop badge returns to the chosen location')
@@ -1949,7 +1956,29 @@ frame.onload = async () => {
     get('[data-act="previewShareSource:window"]').click()
     check(get('[data-act=previewShareConfirm]').disabled && doc.activeElement===get('[data-act=previewShareCancel]'),
           'Sharing starts with Cancel focused and requires explicit consent')
+    const shareList=get('.share-list')
+    const windowChoices=[...shareList.querySelectorAll('.share-choice')]
+    check(windowChoices.length===3 && shareList.scrollHeight===shareList.clientHeight,
+          'The share picker shows all three windows without scrolling')
+    keydown(doc.activeElement,'ArrowDown')
+    keydown(doc.activeElement,'ArrowDown')
+    check(doc.activeElement===windowChoices[1] && windowChoices[1].querySelector('strong').textContent==='Meeting notes.txt',
+          'Arrow keys reach another window by its title')
+    windowChoices[1].click()
+    const pickerWidth=frame.width,pickerHeight=frame.height
+    frame.width=390
+    frame.height=380
+    await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)))
+    windowChoices[2].focus()
+    const lastChoice=windowChoices[2].getBoundingClientRect(), scrollBounds=shareList.getBoundingClientRect()
+    check(shareList.scrollHeight>shareList.clientHeight && lastChoice.top>=scrollBounds.top-1 &&
+          lastChoice.bottom<=scrollBounds.bottom+1 && get('[data-act=previewShareConfirm]').getBoundingClientRect().bottom<=380,
+          'A short screen scrolls the focused window into view while Share stays visible')
+    frame.width=pickerWidth
+    frame.height=pickerHeight
     get('[data-act="previewShareSelect:window"]').click()
+    check(windowChoices[1].getAttribute('aria-pressed')==='false' && windowChoices[0].getAttribute('aria-pressed')==='true',
+          'Choosing a different window moves the selection')
     get('[data-act=previewShareConfirm]').click()
     check(get('.sharing-indicator').textContent.includes('Sharing Chrome'), 'Approved sharing shows a persistent indicator')
     const sharingWidth=frame.width,sharingHeight=frame.height
