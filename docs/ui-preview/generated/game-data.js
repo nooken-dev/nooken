@@ -3352,6 +3352,20 @@ const gameData = {
       "game.toml"
     ],
     [
+      "ui.wifi_signin",
+      "poll_seconds",
+      "10.0",
+      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Puffin reads the system's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
+      "game.toml"
+    ],
+    [
+      "ui.wifi_signin",
+      "signin_url",
+      "\"http://neverssl.com\"",
+      "Page opened by \"Open sign-in page\". Must start with http:// so the network can redirect it to its sign-in page; anything else falls back to the default.",
+      "game.toml"
+    ],
+    [
       "ui.loading",
       "message_width_px",
       "280",

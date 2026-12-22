@@ -2,6 +2,8 @@
 //! Each reply contains available, powered, networks and an optional message.
 //! A row's opaque id is resolved against a fresh snapshot before any action.
 //! Only saved rows can be forgotten, including rows with `in_range` = false.
+//! The `connectivity` action only reads the system's internet check. It never
+//! opens, fills in or stores anything for a network's sign-in page.
 #[path = "wifi/network.rs"]
 mod network;
 
@@ -34,6 +36,8 @@ type Command<'transport> = &'transport dyn Fn(&str, &[&str], Option<&[u8]>, Dura
 
 /// A request from the game's Wi-Fi controls.
 enum Request<'request> {
+    /// Read the system's internet check without touching the radio.
+    Connectivity,
     /// Read the current radio and network state.
     Status,
     /// Request a new scan, then read the radio and network state.
@@ -130,6 +134,7 @@ impl<'request> Request<'request> {
         };
 
         match arguments["action"].as_str() {
+            Some("connectivity") => Ok(Self::Connectivity),
             Some("status") => Ok(Self::Status),
             Some("scan") => Ok(Self::Scan),
 
@@ -166,7 +171,26 @@ pub(crate) fn run(arguments: &Value) -> Result<Value, String> {
 /// # Errors
 /// Propagates validation and operating system errors from the requested action.
 fn execute(arguments: &Value, command: Command<'_>) -> Result<Value, String> {
-    dispatch(Request::parse(arguments)?, command)
+    match Request::parse(arguments)? {
+        Request::Connectivity => Ok(json!({"connectivity": connectivity(command)})),
+        request => dispatch(request, command),
+    }
+}
+
+/// Reads `NetworkManager`'s cached internet check: `full`, `limited`, `portal`, `none` or `unknown`.
+///
+/// `portal` means the network answered the check with a sign-in page. Without
+/// `NetworkManager`, or with an unreadable reply, the state is `unknown`.
+fn connectivity(command: Command<'_>) -> &'static str {
+    let reply = command(NMCLI, &["-t", "-f", "CONNECTIVITY", "general", "status"], None, SHORT).unwrap_or_default();
+
+    match reply.trim() {
+        "full" => "full",
+        "limited" => "limited",
+        "portal" => "portal",
+        "none" => "none",
+        _ => "unknown",
+    }
 }
 
 /// Resolves the active adapter, snapshots its networks, and applies the requested operation if available.
@@ -994,6 +1018,30 @@ mod tests {
         for bad in [json!({"action":"shell"}), json!({"action":"power","enabled":"false"})] {
             assert!(execute(&bad, &|_, _, _, _| panic!("invalid request reached a radio")).is_err());
         }
+    }
+
+    #[test]
+    fn connectivity_reads_only_the_internet_check() {
+        let query = json!({"action":"connectivity"});
+
+        for (reply, state) in [("portal\n", "portal"), ("full\n", "full"), ("limited\n", "limited"), ("none\n", "none"), ("odd\n", "unknown")] {
+            let result = execute(&query, &|program, args, input, _| {
+
+                assert_eq!(program, NMCLI);
+                assert_eq!(args, ["-t", "-f", "CONNECTIVITY", "general", "status"]);
+                assert!(input.is_none());
+
+                Ok(reply.into())
+
+            })
+            .unwrap();
+
+            assert_eq!(result, json!({"connectivity": state}));
+        }
+
+        let missing = execute(&query, &|_, _, _, _| Err("missing".into())).unwrap();
+
+        assert_eq!(missing, json!({"connectivity":"unknown"}));
     }
 
     #[test]
