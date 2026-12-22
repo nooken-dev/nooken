@@ -648,6 +648,13 @@ commands.nativeExample=(part,example)=>{
   if(!Object.hasOwn(nativeExamples,part))return
   nativeExamples[part]=example
   connectionPrompt=computerPrompt=null
+  if(part==='bluetooth'&&example==='pairing'){
+    nativeExamples.bluetooth='devices'
+    values.bluetooth=true
+    connectionPrompt={mode:'code',index:2,origin:'confirmConnection:bluetooth:pair:2'}
+    go('bluetooth')
+    return
+  }
   if(part==='bluetooth'){values.bluetooth=true;go('bluetooth');return}
   if(part==='power'&&example==='ac')Object.assign(values,{power:0,brightness:100})
   if(part==='sound'&&example==='single')Object.assign(values,{output:0,input:0,systemVolume:50,micVolume:100})
@@ -700,12 +707,19 @@ function settingsConfirmation(title,copy,action,label,danger=false,extra='',disa
 const actionCancel=()=>action('Cancel','cancel','','cancel')
 function connectionConfirmation(kind){
   const {mode,index}=connectionPrompt
+  // BlueZ asks the game to confirm a numeric comparison code during pairing.
+  if(mode==='code'){
+    const item=sampleNetworks.bluetooth[index]
+    return nativeEmpty(kind,'Pair with '+item.name,'Pair only if your accessory shows the same code.',
+      '<strong class="native-code" aria-label="Pairing code 0 1 2 3 4 5">012345</strong>'+nativeActions(act('Cancel','cancelNativeSettings'),
+        button('Pair',`data-act="applyConnection:bluetooth:code:${index}"`,'','primary')))
+  }
   const wifi=kind==='wifi',item=sampleNetworks[kind][index],label=connectionTitles[kind]
   const key=wifi&&mode==='connect'&&item.secure&&!item.saved
   const detail={power:`Turning off ${label} disconnects all active connections.`,
     disconnect:wifi?'Disconnect this computer from the network?':'Disconnect this accessory? It will stay paired.',
     forget:wifi?'Remove this saved network and its password from this computer?':'Remove the pairing? You’ll need to pair again to reconnect.',
-    pair:`Check that ${item?.id} belongs to your accessory before pairing.`,
+    pair:'Put this accessory in pairing mode. If it shows a code, you’ll check it here.',
     connect:!wifi?'Connect to this paired accessory?':key?'Enter the Wi-Fi password. Your system manages saved passwords.':
       item?.saved?'Join this network using your saved settings?':'Join this network without a password?'}
   const extra=key?`<div class="row native-password"><input class="sink-text" id="preview-network-password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" autocomplete="off">${editorAction('revealNetworkPassword','Show or hide password','eye')}</div>`:''
@@ -734,6 +748,11 @@ commands.revealNetworkPassword=()=>{
 }
 commands.applyConnection=(kind,mode,index)=>{
   const items=sampleNetworks[kind],item=items[index]
+  if(kind==='bluetooth'&&mode==='pair'){
+    connectionPrompt={mode:'code',index,origin:`confirmConnection:bluetooth:pair:${index}`}
+    render(false,'[data-act=cancelNativeSettings]')
+    return
+  }
   if(mode==='power'){
     values[kind]=false
     for(const entry of items)entry.connected=false

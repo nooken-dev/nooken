@@ -180,7 +180,7 @@ METRICS = {
     "workspace-inset": "XXS", "workspace-corner": "R_CHIP", "dock-group-gap": "GAP",
     "dock-task-width": "WIDE",
     "collection-tile-height": "NORMAL", "badge-size": "BADGE",
-    "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING",
+    "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING", "library-display": "DISPLAY",
     "library-body": "BODY", "library-caption": "CAPTION", "library-name": "SMALL", "library-status": "MICRO",
     "library-tool-icon": "ICON_MD", "library-small-icon": "ICON_SM",
     "device-pad": "XXL", "device-gap": "MD", "device-small-gap": "XS", "phone-radio-height": "ROW_MD",
