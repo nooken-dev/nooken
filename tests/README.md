@@ -22,6 +22,8 @@ With Moon staged, run `res://qa/moon_test.gd`. It checks rocket travel, two-way 
 
 With Office staged, run `res://qa/office_test.gd` and `res://qa/location_catalog_test.gd` in the same isolated setup. They exercise location controls, both floors, walking, doors, elevators, customization, reloads and asset compatibility. A rendered Office run with `-- --capture-office` also writes both floor backgrounds and light and dark screen captures under the build’s `target/godot/`. The two lobby captures supply `docs/ui-preview/assets/office-{reception,studio}.webp`.
 
+With Office and Moon staged, run `res://qa/travel_profile.gd` in a rendered window. It clicks each of the six directed Travel routes on a fresh profile, then repeats the circuit twice. `TRAVEL_PROFILE` JSON lines contain the intervals between completed draws, time to arrival and draw-pipeline counts. Use the same renderer, resolution, quality, frame cap and VSync setting for both builds.
+
 With Hermes staged, run `res://qa/hermes_test.gd` for the visitor, official dashboard action, and local event handling. Add `-- --capture-hermes` to a rendered run for island captures. Run `python3 -m unittest tests.plugins.test_hermes_observer` to check the companion Hermes event writer.
 
 On Linux, run `PUFFIN_TEST_PROJECT="$qa/build/island" GODOT=/path/to/godot python3 -B tests/linux/mcp/test_authoring.py` against the prepared project. It boots an isolated island and exercises live asset import, placement, a malformed update, saved footprints across reopen, and ZIP replacement and permission review through MCP.

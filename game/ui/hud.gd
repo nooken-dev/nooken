@@ -735,8 +735,14 @@ func _clock():
     date.text="%s  ·  %s %d"%[weekdays[now.weekday],months[now.month-1],now.day]
     clock_changed.emit()
 
-func _on_items(_ids,_keys):
-    refresh_bar()
+func _on_items(ids, _keys):
+    if quick.size() != db.pocket_slots or ids.any(func(id):
+        return id in quick or db.objects.get(id, {}).get("holder") == "bag"):
+        refresh_bar()
+    else:
+        # An edit inside a pocket container or packed group can still
+        # change whether that slot is available in this location.
+        refresh_location_pockets()
 
 func refresh_location_pockets() -> void:
     # A flight changes only the reservation state. Keep existing controls
