@@ -24,6 +24,7 @@ body[data-interface-theme="breakwater"]{
   --launch-rail-corner:0px;
   --toast-corner:0px;
   --workspace-corner:0px;
+  --library-display:34px;
   --printer-card-corner:0px;
   --watch-track-corner:0px;
   --watch-value-wide:34px;

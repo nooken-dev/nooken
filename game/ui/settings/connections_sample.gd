@@ -28,7 +28,8 @@ func reset() -> void:
     _generation += 1
 
 
-func request(kind: String, args: Dictionary, reply: Callable) -> void:
+func request(kind: String, args: Dictionary, reply: Callable, _progress := Callable()) -> void:
+    # Sample accessories pair without a code, so no prompt is ever shown.
     _complete.call_deferred(kind, args, reply, _generation)
 
 
@@ -52,6 +53,8 @@ func _operate(kind: String, args: Dictionary) -> Dictionary:
             radio.powered = enabled
             if not enabled:
                 for entry: Dictionary in entries: entry.connected = false
+        "answer":
+            return {"ok":true}
         "connect", "pair", "disconnect", "forget":
             if not radio.powered: return {"error":"The sample radio is off."}
             var problem := _change_entry(kind, entries, args)
