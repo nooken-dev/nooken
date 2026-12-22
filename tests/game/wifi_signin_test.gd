@@ -57,6 +57,7 @@ func exercise() -> void:
     await capture("wifi-signin-notice")
     await click(game.ui.find_child("WifiSignIn", true, false))
     check(opened == [PROBE], "Open a plain-http page so the network can redirect to its sign-in page")
+    check(not notice().get_global_rect().intersects(game.ui._dock_bounds), "The notice sits clear of the top dock")
     await report("unknown")
     check(notice().visible, "A failed check keeps the notice")
     await report("limited")

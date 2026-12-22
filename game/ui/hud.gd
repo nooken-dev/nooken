@@ -475,6 +475,7 @@ func arrange_hud() -> void:
     # A centred dock can share the edge with corner controls when their bounds allow it.
     play_motion.reserve_edges(Vector2(top,0.))
     if _pockets_top: _position_quickbar()
+    wifi_signin.place()
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)

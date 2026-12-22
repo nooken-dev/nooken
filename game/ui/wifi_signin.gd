@@ -104,9 +104,18 @@ func _build(parent: Control) -> void:
 func _refresh() -> void:
     if not is_instance_valid(_notice): return
     _notice.visible = needed and not _hidden
-    if _notice.visible: _place.call_deferred()
+    if _notice.visible: place.call_deferred()
 
 
-func _place() -> void:
+## Centres the notice under a top dock and any top pockets. The HUD calls
+## this again whenever those move.
+func place() -> void:
     if not is_instance_valid(_notice) or not _notice.visible: return
-    U.anchor(_notice, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, U.px(U.XL)))
+    var hud := get_parent()
+    var top := U.px(U.XL)
+    if hud.has_method("dock_clearance") and not hud.bottom_dock_visible():
+        top += hud.dock_clearance()
+    if hud.has_method("pockets_on_top") and hud.pockets_on_top():
+        var pockets: Rect2 = hud.pockets_rect()
+        if pockets.has_area(): top = maxf(top, pockets.end.y + U.px(U.MD))
+    U.anchor(_notice, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, top))
