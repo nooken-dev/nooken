@@ -1323,6 +1323,7 @@ frame.onload = async () => {
     get('[data-dock=hud]').click()
     check(get('[data-dock=hud]').getAttribute('aria-current') === 'location', 'Return to island')
     const locations=()=>get('#option-list:popover-open[aria-label="Choose location"]')
+    check(!get('[data-dock=hud]').querySelector('.sym'),'The walking dock location badge uses its artwork and name')
     get('[data-dock=hud]').click()
     check([...locations().querySelectorAll('[role=option]')].map(el=>el.textContent.trim()).join()==='Island,Office,Moon' &&
           doc.activeElement===locations().firstElementChild && doc.activeElement.matches('[aria-selected=true]'),
@@ -1359,11 +1360,17 @@ frame.onload = async () => {
     check(get('[data-build-piece=room]') && !doc.querySelector('[data-build-piece=house],[data-build-piece=project_home]'),
           'Indoor room construction excludes houses')
     bay.go('desktop',true)
-    get('[data-dock=location]').click()
+    const appLocation=get('[data-dock=hud]')
+    check(!appLocation.querySelector('.sym')&&!doc.querySelector('[data-dock=location]'),
+          'App view has a single location badge')
+    contextmenu(appLocation)
     check(doc.body.dataset.view==='desktop' && doc.activeElement===locations().children[1],
-          'The app-view arrow opens the picker without leaving the desktop')
+          'Right-clicking the badge opens the picker in the desktop')
     keydown(doc.activeElement,'Escape')
-    check(doc.activeElement===get('[data-dock=location]'),'Escape returns focus to the location arrow')
+    check(doc.activeElement===appLocation,'Escape returns focus to the location badge')
+    keydown(appLocation,'F10',true)
+    check(doc.activeElement===locations().children[1],'Shift + F10 opens the picker from the badge')
+    keydown(doc.activeElement,'Escape')
     get('[data-dock=hud]').click()
     check(doc.body.dataset.view==='hud' && get('[data-dock=hud] .dock-label').textContent==='Office',
           'The desktop badge returns to the chosen location')

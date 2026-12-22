@@ -30,8 +30,6 @@
 .dock-task .dock-label{max-width:calc(var(--dock-task-width) - var(--art) - var(--icon-gap) - 2 * var(--library-tight))}
 .dock-island{padding-inline:var(--dock-group-gap)}
 .dock-island .dock-label{font-size:var(--settings-lead)}
-.app-dock [data-dock=location]{min-width:var(--workspace-label-size)}
-.app-dock :is(.dock-island,[data-dock=location])>.sym{width:var(--tool-icon);height:var(--tool-icon)}
 .dock-workspaces{display:flex;align-items:center;gap:var(--workspace-inset)}
 .app-dock .workspace-chip{
   display:block;min-width:var(--workspace-label-size);height:var(--workspace-label-size);
