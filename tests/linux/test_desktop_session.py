@@ -67,8 +67,8 @@ class Relaunch(unittest.TestCase):
 
     def test_a_long_run_resets_the_quick_failure_count(self):
         # Without the reset, the third exit would end the session.
-        status, runs, log = self.play((0, KILLED), (0, KILLED), (1.2, KILLED), (0, KILLED), (0, 0))
-        self.assertEqual((status, runs), (0, 5), log)
+        status, runs, log = self.play((0, KILLED), (0, KILLED), (1.2, KILLED), (0, KILLED), (0, KILLED), (0, 0))
+        self.assertEqual((status, runs), (0, 6), log)
 
     def test_quitting_ends_the_session(self):
         self.assertEqual(self.play((0, 0))[:2], (0, 1))

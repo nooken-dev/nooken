@@ -36,8 +36,11 @@ case "${1:-}" in
       started=$SECONDS
       if "$HOME/.local/bin/puffin-bay" --fullscreen; then exit 0; else status=$?; fi
       ran=$((SECONDS - started))
-      if (( ran >= window )); then failures=0; fi
-      failures=$((failures + 1))
+      if (( ran >= window )); then
+        failures=0
+      else
+        failures=$((failures + 1))
+      fi
       printf 'Puffin Bay exited with status %s after %s s (quick failure %s of 3).\n' \
         "$status" "$ran" "$failures" >&2
       if (( failures >= 3 )); then exit "$status"; fi
