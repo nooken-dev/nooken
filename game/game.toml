@@ -15,8 +15,8 @@
 override_saved_preferences = false
 
 [game.session]
-# Show desktop and plugin setup on the first native Linux Wayland launch (true or false).
-# An explicit installer mode skips the desktop choice. Existing islands skip setup. Applies at startup.
+# Offer a trial or installation in the portable player and desktop setup in supported native Linux builds.
+# Existing permanent islands skip setup. Applies at startup (true or false).
 install_prompt_enabled = true
 # Seconds between automatic island saves, from 1 to 600. Saves that come due on a flight wait for landing.
 autosave_seconds = 18.0
@@ -26,19 +26,19 @@ lock_fade_seconds = 0.24
 # Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser.
 # Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin
 # stays on the same spot across restarts. Temporary practice drops restart with their lesson.
-# New saves in the Linux player start with a desk and open ground for the agent's first house.
+# First-time players practice on a separate island before opening their furnished village.
 tutorial_enabled = true
 # Let connected local agents use the game tools over the private local MCP inbox.
 # Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.
 agent_tools_enabled = true
 
 [plugins]
-# Show the Phone and its camera, album and Cove Radio on profiles without a saved choice.
+# Offer the Phone and its camera, album and Cove Radio. Off by default.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-phone_enabled = true
-  # Show the Hermes visitor if the extension is included and the profile has no saved choice (true or false).
+phone_enabled = false
+  # Show the Hermes visitor if the extension is included. Off by default.
   # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-  hermes_enabled = true
+  hermes_enabled = false
 # Offer the Office location and its indoor Builder collection (true or false, default true).
 # Read at startup if no choice is saved. Changing this in Plugins takes effect immediately.
 # Switching it off returns you to Island and keeps both furnished floors in the save.
@@ -53,28 +53,28 @@ watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 visor_enabled = true
-# If the Christmas extension is included, show its Builder collection and animate its decorations (true or false).
+# If the Christmas extension is included, show its Builder collection and animate its decorations. Off by default.
 # Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
-christmas_enabled = true
-# Default when the Snapmaker U1 extension is included and the profile has no saved Plugins choice.
+christmas_enabled = false
+# Offer Snapmaker U1 when the extension is included. Off by default.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-snapmaker_enabled = true
-# Default when the Tailscale extension is included and the profile has no saved Plugins choice.
+snapmaker_enabled = false
+# Offer Tailscale when the extension is included. Off by default.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-tailscale_enabled = true
-# Default for the bundled Meetings plugin on profiles without a saved Plugins choice (true or false).
+tailscale_enabled = false
+# Offer the bundled Meetings plugin. Off by default.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-meetings_enabled = true
-# Show the bundled Home Assistant plugin on profiles without a saved Plugins choice (true or false).
+meetings_enabled = false
+# Offer the bundled Home Assistant plugin. Off by default.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-home_assistant_enabled = true
-# Show bundled Work Corners on profiles without a saved Plugins choice (true or false).
+home_assistant_enabled = false
+# Offer bundled Work Corners. Off by default.
 # Disabling it hides project and corner controls. Physical computers keep their own app profiles either way.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-work_corners_enabled = true
-# Play a twinkling chime for a star drawn in one walking drag (true or false).
+work_corners_enabled = false
+# Play a twinkling chime for a star drawn in one walking drag. Off by default.
 # Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
-star_chime_enabled = true
+star_chime_enabled = false
 
 [plugins.hermes]
   # HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background.
@@ -128,8 +128,8 @@ glove_cursor = false
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
 # Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.
 reduced_motion = false
-# Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
-app_theme = "dark"
+# Appearance of Puffin Bay and supported hosted apps. Use "light" (default), "dark" or "system".
+app_theme = "light"
 
 [preferences.world]
 # Island light. "saved" uses the island's saved choice or Day on a fresh island.
@@ -246,11 +246,12 @@ snap = 1
 # Plugin shortcuts appear while their plugins are enabled. Edit HUD to add paired devices.
 top = ["bag", "visor", "devices"]
 # Bottom-right shortcuts on the standard desktop. Supports up to 24 action IDs.
-bottom = ["camera", "tuner", "codex", "t3"]
+bottom = ["browser", "codex", "t3"]
 # Bottom-right shortcuts on macOS. Supports up to 24 action IDs.
-bottom_macos = ["camera", "tuner", "codex", "app_library"]
+bottom_macos = ["browser", "codex", "app_library"]
 # Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped.
-bottom_wayland = ["system_panel", "launcher", "camera", "tuner", "codex", "t3"]
+# "selected_agent" follows the provider chosen in agent setup and appears once a provider is connected.
+bottom_wayland = ["browser", "selected_agent", "system_panel", "launcher"]
 # Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately in the HUD and More grid.
 icon_size_percent = 100
 # Draw a circular button behind user-supplied app artwork. Applies immediately.

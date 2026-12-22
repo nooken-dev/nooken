@@ -239,7 +239,7 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   fi
   export PUFFIN_FIREFOX_PROFILE="$PUFFIN_QA_PROFILES/firefox"
   mkdir -p "$PUFFIN_FIREFOX_PROFILE"
-  for pass in first resume completed legacy skip skipped; do
+  for pass in onboarding first resume completed legacy skip skipped; do
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial "$pass" 9>&-
   done

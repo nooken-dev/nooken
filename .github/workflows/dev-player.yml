@@ -84,7 +84,7 @@ jobs:
           cargo test --locked --manifest-path platform/linux/mcp/Cargo.toml
           bash scripts/launch/linux.sh --prepare
           qa=$(mktemp -d)
-          printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n' > "$qa/smoke.toml"
+          printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n[plugins]\nsnapmaker_enabled = true\nhermes_enabled = true\n' > "$qa/smoke.toml"
           XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
             PUFFIN_GAME_CONFIG="$qa/smoke.toml" PUFFIN_PLAYER_PREPARED=1 PUFFIN_QA_REQUIRE_SNAPMAKER=1 PUFFIN_QA_REQUIRE_OFFICE=1 PUFFIN_QA_REQUIRE_MOON=1 PUFFIN_QA_REQUIRE_HERMES=1 \
             timeout 150 bash scripts/launch/linux.sh --update-smoke

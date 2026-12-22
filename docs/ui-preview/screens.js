@@ -456,14 +456,16 @@ register('worker_menu','Agent menu','agent',null,'follow settle snooze archive')
 register('worker_helper','Helper agent menu','agent',null,'parent conversation')
 register('worker_failed','Failed agent menu','agent',null,'archive failed task')
 group('Startup','power')
-register('install_choice','Linux setup','power',null,'first run dedicated alongside desktop lock boot')
-let installStep='choose', installMode='alongside', installMessage='', installPlugins={}
+register('install_choice','First launch','play',null,'first run trial portable install')
+register('desktop_setup','Linux desktop setup','power',null,'dedicated alongside desktop lock boot')
+register('tour_plugins','Choose plugins','group',null,'first run tutorial plugins')
+let installStep='portable', installMode='alongside', installMessage='', installPlugins={}
 const installPluginEntries=()=>plugins.filter(plugin=>plugin.startup).sort((a,b)=>a.label.localeCompare(b.label))
 const installCommand='bash platform/linux/install.sh --mode dedicated'
 const installCopyMessage='Run this command in a Linux terminal.'
 function showInstallStep(step){
   if(step==='plugins'&&!Object.keys(installPlugins).length){
-    installPlugins=Object.fromEntries(installPluginEntries().map(p=>[p.startup,gameData.setupPluginDefaults[p.startup]??true]))
+    installPlugins=Object.fromEntries(installPluginEntries().map(p=>[p.startup,gameData.setupPluginDefaults[p.startup]??false]))
   }
   installStep=step
   installMessage=''
@@ -478,7 +480,7 @@ function installHeader(title, subtitle){
 }
 function installOption(mode,label,summary,symbol){
   const selected=mode===installMode
-  return `<button type="button" class="choice install-option" data-act="installMode:${mode}" data-install-mode="${mode}"
+  return `<button type="button" class="choice install-option" data-act="installMode:${mode}" data-install-mode="${mode}" tabindex="${selected?0:-1}"
       aria-pressed="${selected}" aria-label="${esc(label)}" aria-describedby="install-${mode}-summary" ${selected?'data-install-focus':''}>
     <span class="install-option-title">${icon(symbol)}${esc(label)}</span>
     <span id="install-${mode}-summary" class="install-summary">${esc(summary)}</span>
@@ -497,20 +499,23 @@ function installPluginList(){
 function installFooter(...buttons){return `<footer class="install-actions">${buttons.join('')}</footer>`}
 function installPreview(){
   const focus='data-install-focus'
-  const form=installStep==='choose'?
+  const portable=installStep==='portable'
+  const form=portable||installStep==='choose'?
     installHeader('Welcome to Puffin Bay','Choose how the game opens on this PC.')+
     `<div class="install-options" role="group" aria-label="How Puffin Bay opens">
-    ${installOption('alongside','Alongside your desktop','Play as an app in your current Linux desktop.','desktop')}
-    ${installOption('dedicated','Boot into Puffin Bay','Start this PC at the Puffin Bay lock screen.','power')}
+    ${portable?installOption('alongside','Try without installing','Play for this session. The trial clears its saves when you quit.','play'):
+      installOption('alongside','Alongside your desktop','Play as an app in your current Linux desktop.','desktop')}
+    ${portable?installOption('dedicated','Install for this account','Keep your island saves and add Puffin Bay to your app menu.','save'):
+      installOption('dedicated','Boot into Puffin Bay','Start this PC at the Puffin Bay lock screen.','power')}
     </div>`+
     installFooter(act('Continue','installContinue','right','primary')):
     installStep==='plugins'?
       installHeader('Choose plugins','You can change these later in Settings → Integrations → Plugins.')+
       installPluginList()+
-      installFooter(act('Back','installBack','back'),act('Continue','installPluginContinue','right','primary')):
+      installFooter(act('Enter island','installPluginContinue','right','primary')):
     installStep==='ready'?
       installHeader('Ready for the next boot','Puffin Bay will open when this PC restarts.')+
-      installFooter(button('Continue to the island',`data-act="finishInstall" ${focus}`,'play','primary')):
+      installFooter(button('Continue to the island',`data-act="beginSampleTour" ${focus}`,'play','primary')):
     installHeader('Boot into Puffin Bay','Setup opens a Linux terminal for administrator approval.')+
     `<div class="install-note">${icon('lock')}<div><strong>At the next boot</strong>
       <p>Puffin Bay opens at its lock screen. Unlock with your Linux account password.</p></div></div>
@@ -526,21 +531,22 @@ function installPreview(){
     <svg class="setup-puffin" viewBox="-4 0 118 66" aria-hidden="true">${$('#puff').innerHTML}</svg>${form}
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
 }
-commands.installMode=mode=>{installMode=mode;showInstallStep('choose')}
-commands.installContinue=()=>showInstallStep('plugins')
-commands.installBack=()=>showInstallStep(installStep==='dedicated'?'plugins':'choose')
+commands.installMode=mode=>{installMode=mode;showInstallStep(installStep)}
+commands.beginSampleTour=()=>go('tutorial')
+commands.installContinue=()=>installStep==='choose'&&installMode==='dedicated'?showInstallStep('dedicated'):commands.beginSampleTour()
+commands.installBack=()=>showInstallStep('choose')
 commands.installPluginToggle=id=>{
   installPlugins[id]=!installPlugins[id]
   const control=world.querySelector('[data-act="installPluginToggle:'+id+'"]')
   control.setAttribute('aria-checked',installPlugins[id])
   control.textContent=installPlugins[id]?'On':'Off'
 }
-commands.installPluginContinue=()=>installMode==='dedicated'?showInstallStep('dedicated'):commands.finishInstall()
-commands.installReady=()=>showInstallStep('ready')
-commands.finishInstall=()=>{
+commands.installPluginContinue=()=>{
   for(const p of installPluginEntries())values[p.key]=installPlugins[p.startup]
-  go('loading',true)
+  history.length=0
+  go('hud',true)
 }
+commands.installReady=()=>showInstallStep('ready')
 commands.installTerminal=()=>{
   installStep='terminal'
   installMessage='Finish setup in the terminal, then return here.'

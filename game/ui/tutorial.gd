@@ -6,18 +6,23 @@ const Card := preload("res://ui/tutorial_card.gd")
 const Windows := preload("res://ui/tutorial_windows.gd")
 const Agents := preload("res://ui/tutorial_agents.gd")
 const WorldTools := preload("res://desktop/agent_world.gd")
+const IslandInput := preload("res://runtime/island_input.gd")
+const InstallChoice := preload("res://ui/install_choice.gd")
+const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 enum Step { WALK, ORBIT, ZOOM, POCKETS, PHONE, CORNERS, VISOR, DONE, BUILD, APPS, SETTINGS,
-    BROWSER, CALCULATOR, TILED, NIRI, SWITCH, RETURN, KEYS, FILE, PARCEL, AGENT_SETUP, AGENT_BUILD }
+    BROWSER, CALCULATOR, TILED, NIRI, SWITCH, RETURN, KEYS, FILE, PARCEL, AGENT_SETUP, AGENT_BUILD, PLUGINS }
 const WINDOWS := {Step.BROWSER:"browser", Step.CALCULATOR:"calculator", Step.TILED:"tiled",
     Step.NIRI:"niri", Step.SWITCH:"switch", Step.RETURN:"return"}
-const LESSONS := [Step.WALK, Step.ORBIT, Step.KEYS, Step.ZOOM, Step.POCKETS, Step.FILE, Step.PARCEL, Step.PHONE,
-    Step.BUILD, Step.CORNERS, Step.APPS, Step.BROWSER, Step.CALCULATOR, Step.TILED,
-    Step.NIRI, Step.SWITCH, Step.RETURN, Step.SETTINGS, Step.AGENT_SETUP, Step.AGENT_BUILD, Step.VISOR]
+const LESSONS := [Step.WALK, Step.ORBIT, Step.KEYS, Step.ZOOM, Step.POCKETS, Step.FILE, Step.PARCEL, Step.BUILD,
+    Step.APPS, Step.BROWSER, Step.CALCULATOR, Step.TILED, Step.NIRI, Step.SWITCH, Step.RETURN,
+    Step.SETTINGS, Step.VISOR, Step.AGENT_SETUP, Step.PLUGINS]
+const LEGACY_STEPS := {Step.PHONE:Step.BUILD, Step.CORNERS:Step.APPS}
+const MOUSE_STEPS := [Step.ORBIT, Step.FILE, Step.PARCEL, Step.BUILD]
 const AGENT_STEPS := [Step.AGENT_SETUP,Step.AGENT_BUILD]
-const ACTIONS := {Step.POCKETS:"bag", Step.PHONE:"phone", Step.BUILD:"build",
-    Step.CORNERS:"projects", Step.APPS:"app_library", Step.SETTINGS:"settings", Step.VISOR:"visor"}
-const KEYS := {KEY_I:"bag", KEY_TAB:"phone", KEY_B:"build", KEY_M:"projects", KEY_V:"visor"}
-const CLOSE := {"phone":"PhoneClose", "settings":"CloseOptions", "app_library":"CloseLibrary",
+const ACTIONS := {Step.POCKETS:"bag", Step.BUILD:"build", Step.APPS:"app_library",
+    Step.SETTINGS:"settings", Step.VISOR:"visor"}
+const KEYS := {KEY_I:"bag", KEY_B:"build", KEY_V:"visor"}
+const CLOSE := {"settings":"CloseOptions", "app_library":"CloseLibrary",
     "quick_find":"DismissPalette"}
 const WALK_SPOTS := [Vector2(1.9,-1.5), Vector2(-1.9,-1.5), Vector2(2.9,.15),
     Vector2(0,-2.8), Vector2(-2.3,1.2), Vector2(1.2,1.6)]
@@ -28,6 +33,8 @@ var _app
 var _card := Card.new()
 var _windows: Windows
 var _agents: Agents
+var _mouse_route := false
+var _picker: InstallChoice
 # Targets describe the lesson. Camera sensitivity and the player's bindings still
 # determine how much physical travel or time it takes to reach them.
 const MOUSE_TURN := PI / 4.
@@ -62,10 +69,11 @@ func setup(app, first: int) -> void:
     _card.setup(_skip, _action, _skip_windows, _pass_lesson)
     if app.feeds.nested: _windows = Windows.new(app)
     _agents = Agents.new(app)
+    _mouse_route = IslandInput.has_mouse() and not app.db.settings.get("tutorial_keyboard", false)
     _card.agent_controls(Agents.PROVIDERS,_select_agent,_check_agent,_copy_agent_request)
     app.screen_change.connect(_screen_changed)
     # Live apps belong to a session. A new launch needs a browser again.
-    _enter(Step.BROWSER if first in WINDOWS else first)
+    _enter(Step.BROWSER if first in WINDOWS else LEGACY_STEPS.get(first, first))
 
 
 func active() -> bool:
@@ -76,13 +84,19 @@ func practicing(lesson: int) -> bool:
     return step == lesson and not _achieved and visible
 
 
+func use_keyboard() -> void:
+    if not _mouse_route: return
+    _mouse_route = false
+    _app.db.settings.tutorial_keyboard = true
+    _explain()
+
+
 func _available(lesson: int) -> bool:
     if lesson == Step.KEYS: return _left_key() != "" or _right_key() != ""
     if lesson in WINDOWS: return _windows != null
-    if lesson == Step.PHONE: return _app.pages.has("phone")
-    if lesson == Step.CORNERS: return _app.work_corners() != null
+    if lesson in MOUSE_STEPS: return _mouse_route
     if lesson == Step.VISOR: return _app.monitors.spatial_available()
-    if lesson in AGENT_STEPS: return _agents.available()
+    if lesson == Step.AGENT_BUILD: return _agents.available()
     return true
 
 
@@ -114,8 +128,7 @@ func _enter(next: int) -> void:
     _notches = 0
     if step == Step.ZOOM:
         _zoom_start = _app.stage.zoom
-        # The wheel multiplies distance. Start in the direction with more
-        # room for two real scrolls, even on a zoomed-in replay.
+        # Start in the direction with room to zoom twice on a zoomed-in replay.
         var origin: float = _app.stage.clamp_zoom(_zoom_start)
         _zoom_direction = -1 if origin / _app.stage.clamp_zoom(0.) >= _app.stage.clamp_zoom(INF) / origin else 1
     if step == Step.WALK:
@@ -129,7 +142,11 @@ func _enter(next: int) -> void:
     if not _available(step):
         _advance()
         return
-    if step in AGENT_STEPS and _agents.provider.is_empty():
+    if step == Step.PLUGINS:
+        _card.hide()
+        _choose_plugins.call_deferred()
+        return
+    if step in AGENT_STEPS and _agents.available() and _agents.provider.is_empty():
         _agents.select(_app.db.settings.get("tutorial_agent",""))
     if step in AGENT_STEPS: _agents.message = ""
     if step in WINDOWS: _windows.enter(WINDOWS[step])
@@ -137,6 +154,10 @@ func _enter(next: int) -> void:
 
 
 func _advance() -> void:
+    if step == Step.AGENT_BUILD:
+        _enter(Step.PLUGINS)
+        _save_step()
+        return
     var index := LESSONS.find(step) + 1
     while index < LESSONS.size() and not _available(LESSONS[index]):
         index += 1
@@ -157,8 +178,10 @@ func _save_step() -> void:
 
 func _skip() -> void:
     if step in WINDOWS: _windows.leave()
-    _finish()
+    _opened = false
     if _app.mode: _app.close_all()
+    _enter(Step.AGENT_SETUP if step not in AGENT_STEPS else Step.PLUGINS)
+    _save_step()
 
 
 func _skip_windows() -> void:
@@ -171,6 +194,7 @@ func _finish() -> void:
     _agents.stop()
     _clear_sample()
     _app.db.settings.erase("tutorial_destination")
+    _app.db.settings.erase("tutorial_keyboard")
     step = Step.DONE
     hide()
     set_process(false)
@@ -182,7 +206,6 @@ func _pass_lesson() -> void:
     if _app.mode: _app.close_all()
     if step in AGENT_STEPS:
         _agents.stop()
-        step = Step.AGENT_BUILD
     _advance()
 
 
@@ -194,8 +217,11 @@ func _action() -> void:
     elif step in WINDOWS:
         _windows.act()
     elif step == Step.AGENT_SETUP:
-        if _agents.status == "ready":
+        if not _agents.available():
+            _advance()
+        elif _agents.status == "ready":
             _app.db.settings.tutorial_agent = _agents.provider
+            _app.ui.shortcuts.refresh_plugins()
             _advance()
         elif _agents.status in ["missing","install_failed"]:
             _agents.install()
@@ -227,6 +253,41 @@ func _succeed(words: String, button := "Continue") -> void:
     _target = null
     point = Vector2.INF
     queue_redraw()
+    _card._action.grab_focus()
+
+
+func _choose_plugins() -> void:
+    if is_instance_valid(_picker): return
+    _picker = InstallChoice.new()
+    _picker.appearance = U.theme_mode(_app.db.settings)
+    _picker.confirm_plugins = _apply_plugins
+    _picker.current_plugins = _app.plugins.list_plugins()
+    _picker.finished.connect(_plugins_finished)
+    add_child(_picker)
+
+
+func _apply_plugins(choices: Dictionary) -> String:
+    if _app.onboarding_destination:
+        var next := choices.duplicate()
+        next.onboarding = true
+        next.tutorial_agent = _app.db.settings.get("tutorial_agent", "")
+        if _app.db.settings.has("app_theme"): next.app_theme = _app.db.settings.app_theme
+        if not StartupChoices.save(_app.onboarding_destination, next):
+            return "Couldn’t save your choices. Check that your island folder is writable."
+    else:
+        for entry in _app.plugins.list_plugins():
+            if not choices.has(entry.id) or choices[entry.id] == entry.enabled: continue
+            var problem: String = _app.plugins.set_enabled(entry.id, choices[entry.id])
+            if problem: return entry.name + " · " + problem
+    return ""
+
+
+func _plugins_finished() -> void:
+    _picker.hide()
+    _picker.queue_free()
+    _finish()
+    if _app.onboarding_destination: _app.reload_session("main")
+    else: _app.toast("The island is yours. Replay the tour in Settings → Controls.","check")
 
 
 func _clear_sample() -> void:
@@ -264,12 +325,14 @@ func _screen_changed(_previous: String, page: String) -> void:
 
 func _explain() -> void:
     var lessons := LESSONS.filter(_available)
+    if step == Step.AGENT_BUILD: lessons.insert(lessons.find(Step.PLUGINS), Step.AGENT_BUILD)
     var title := ""
     var instruction := ""
     var button := ""
     var key := ""
     var art := _command()
     var panel: bool = not _app.mode.is_empty()
+    _card._skip.visible = step not in AGENT_STEPS
     _card.skip_step.text = "Skip step"
     _card.skip_step.accessibility_name = _card.skip_step.text
     _card.skip_step.visible = step in [Step.ORBIT,Step.KEYS,Step.ZOOM,Step.FILE,Step.PARCEL,Step.BUILD] or step in AGENT_STEPS
@@ -287,19 +350,13 @@ func _explain() -> void:
         match _app.mode:
             "bag":
                 title = "Carry items and files"
-                instruction = "Use Import files to copy files into Pockets. Close Pockets to try dragging a sample onto the island."
-            "phone":
-                title = "Your island tools"
-                instruction = "The Island tab holds Build, Camera and Travel. Close the phone to try building."
+                instruction = "Use Import files to copy files into Pockets. Press Esc or choose Continue to return to the island."
             "build":
                 var outdoors: bool = _app.db.outdoors(_app.db.area)
                 title = "Place the chair" if step == Step.PARCEL else ("Plant some flowers" if outdoors else "Place a plant")
                 instruction = "Move the preview over open ground. When the base turns mint, left-click to place it."
                 button = "Try again"
                 art = "practice_chair" if step == Step.PARCEL else ("flowers" if outdoors else "floor_plant")
-            "projects":
-                title = "A desk for each project"
-                instruction = "Each corner keeps its files and apps together. Close this window to find your apps."
             "app_library", "quick_find":
                 title = "Your real apps"
                 instruction = "Search here to open an app inside the game. Close All apps to try working in two windows." if _windows else "Search for an app or file. Press Esc to return to your island."
@@ -315,8 +372,9 @@ func _explain() -> void:
         match step:
             Step.WALK:
                 title = "Welcome to Puffin Bay"
-                instruction = "Left-click the golden pin. Walk into its ring to finish this step."
-                art = "walk"
+                instruction = "Use WASD or the arrow keys to walk into the golden ring."
+                if _mouse_route: instruction += " You can also click the pin."
+                art = "walk" if _mouse_route else ""
                 button = "Walk to pin"
             Step.ORBIT:
                 title = "Turn with the mouse"
@@ -330,7 +388,7 @@ func _explain() -> void:
             Step.ZOOM:
                 title = "Zoom in and out"
                 instruction = _zoom_prompt()
-                art = "zoom"
+                art = "zoom" if _mouse_route else ""
             Step.FILE:
                 title = "Drop a practice file"
                 instruction = "Hold the left mouse button on Pip.txt. Drag it to open ground and release when the base turns mint."
@@ -350,22 +408,11 @@ func _explain() -> void:
                 instruction = "Open the highlighted bag to see what you brought to the island."
                 key = _app.ui.key_hint("bag","I")
                 button = "Open Pockets"
-            Step.PHONE:
-                title = "Take out your phone"
-                instruction = "Open the phone at the top left to find your island tools."
-                key = _app.ui.key_hint("phone","Tab")
-                button = "Open phone"
             Step.BUILD:
-                title = "Build on your island"
-                instruction = "Open Builder to place a real plant. It will stay on your island. Choose Skip step to leave the island as it is."
+                title = "Try Builder"
+                instruction = "Open Builder and place a plant on a patch of open ground."
                 key = _app.ui.key_hint("build","B")
                 button = "Open Builder"
-            Step.CORNERS:
-                title = "Meet your work corners"
-                instruction = "Open the project at the top left to see how you can switch between workspaces."
-                key = _app.ui.key_hint("projects","M")
-                button = "Work corners"
-                art = "work"
             Step.APPS:
                 title = "Use your computer here"
                 instruction = "Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too."
@@ -392,15 +439,15 @@ func _explain() -> void:
                 art = "house"
             Step.VISOR:
                 title = "Try virtual screens"
-                instruction = "Click the headset to see app windows around you, or finish the tour without wearing it."
-                if _visor: instruction = "Click the headset to take it off, or finish the tour to keep wearing it."
-                button = "Finish"
+                instruction = "Use the headset shortcut to see app windows around you, or choose Continue."
+                if _visor: instruction = "Use the headset shortcut to take it off, or choose Continue."
+                button = "Continue"
                 key = _app.ui.key_hint("visor","V")
     var side: bool = panel and _app.mode != "build"
     var picture: Texture2D
     if art == "practice_chair": picture = U.Art.icon("chair")
     elif art in ["flowers","floor_plant","house"]: picture = U.Art.icon(art)
-    elif not side and art not in ["walk","orbit","keys","zoom","paper","chair"]: picture = _app.ui.badge(art)
+    elif art and not side and art not in ["walk","orbit","keys","zoom","paper","chair"]: picture = _app.ui.badge(art)
     _card.present(lessons.find(step)+1, lessons.size(), title, instruction, button, key, art, picture, side)
     if not panel and step in AGENT_STEPS: _agent_card()
     if not panel and step in [Step.ORBIT,Step.KEYS,Step.ZOOM]: _camera_progress()
@@ -412,13 +459,12 @@ func _explain() -> void:
 # The launcher layer is above the desktop. Let the card receive its own
 # clicks and keyboard traversal before a hosted window grabs the event.
 func gui_input_only(event: InputEvent) -> bool:
+    if step == Step.PLUGINS: return true
     if event is InputEventMouse and visible and _app.monitors.is_focused():
         return _card.get_global_rect().has_point(event.position) and not _app.monitors._held
     if not event is InputEventKey or event.keycode != KEY_TAB or _resting(): return false
     if event.alt_pressed or event.ctrl_pressed or event.meta_pressed: return false
-    if event.shift_pressed or step != Step.PHONE: return true
-    var bindings = _app.monitors.workspace.keys.bindings if _app.feeds.nested else null
-    return bindings != null and bindings.lookup(event) != "phone"
+    return true
 
 
 # Intercept before the desktop and plugin dispatchers. Focused apps, system
@@ -466,25 +512,34 @@ func blocks_shortcut(event: InputEvent) -> bool:
     var bindings = _app.monitors.workspace.keys.bindings if _app.feeds.nested else null
     var id: String = bindings.lookup(event) if bindings else (KEYS.get(code,"") if plain else "")
     if id == "lock": return false
-    if _achieved: return code not in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]
+    var accept := plain and code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]
+    var focus := get_viewport().gui_get_focus_owner()
+    if accept and not focus and _card._action.visible and not _app.mode and not event.echo:
+        _action()
+        return true
+    if _achieved: return not accept
+    if step == Step.ZOOM and not _app.mode:
+        var zoom := IslandInput.zoom_direction(event)
+        if zoom:
+            _wheel(zoom)
+            return true
     if step in WINDOWS and not _app.mode:
         if plain and code == KEY_ESCAPE:
             if step == Step.RETURN: _windows.leave()
             else: _skip_windows()
             return true
         if _windows.allows(event,id): return false
-        if plain and code in [KEY_ENTER,KEY_KP_ENTER] and get_viewport().gui_get_focus_owner(): return false
+        if accept and focus: return false
         if _app.monitors.app_has_keyboard() and not event.meta_pressed and not event.alt_pressed and not event.ctrl_pressed:
             return false
         return true
-    if plain and code in [KEY_ENTER,KEY_KP_ENTER] and get_viewport().gui_get_focus_owner(): return false
+    if accept and focus: return false
     if _app.mode:
         if plain and code == KEY_ESCAPE: return false
         if _app.mode == "build": return true
-        var focus := get_viewport().gui_get_focus_owner()
         if focus is LineEdit or focus is TextEdit:
             return event.meta_pressed or event.alt_pressed or (event.ctrl_pressed and code not in [KEY_A,KEY_C,KEY_X,KEY_V,KEY_Z,KEY_Y])
-        if id == _app.mode and id in ["bag","phone"]: return false
+        if id == _app.mode and id == "bag": return false
         return not plain or code not in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER,KEY_KP_ENTER]
     if plain and code == KEY_ESCAPE:
         if step == Step.SETTINGS: _app.open("settings")
@@ -505,6 +560,7 @@ func _resting() -> bool:
 
 
 func _process(delta: float) -> void:
+    if step == Step.PLUGINS: return
     if not _available(step):
         _advance()
         return
@@ -552,8 +608,6 @@ func _process(delta: float) -> void:
                     point = _sample_point
                 else:
                     _target = _card.sample
-            Step.PHONE: _target = _app.ui.phone_btn
-            Step.CORNERS: _target = _app.ui.corner_btn
             Step.SETTINGS: _target = _app.ui.settings_btn
             Step.AGENT_SETUP: pass
             Step.AGENT_BUILD:
@@ -573,7 +627,7 @@ func _exit_tree() -> void:
 
 
 func _select_agent(provider: String) -> void:
-    if step != Step.AGENT_SETUP: return
+    if step != Step.AGENT_SETUP or not _agents.available(): return
     _agents.select(provider)
     _agent_card()
 
@@ -603,6 +657,11 @@ func _agent_card() -> void:
     var notice := _agents.message
     var action := ""
     if setup_page:
+        if not _agents.available():
+            _card.action_label("Continue")
+            _card.show_agent(true,"","unsupported","Agent setup is available in the full Linux player with local agent tools enabled.","")
+            _card.skip_step.hide()
+            return
         match state:
             "checking":
                 notice = "Checking %s…" % name_
@@ -656,9 +715,12 @@ func _key_prompt() -> String:
 
 
 func _zoom_prompt() -> String:
+    var zoom := "Zoom in" if _zoom_direction < 0 else "Zoom out"
+    var key := "+ or =" if _zoom_direction < 0 else "−"
     var direction := "up" if _zoom_direction < 0 else "down"
-    if _second: return "Now scroll %s to return to your starting view." % direction
-    return "Scroll %s twice over the island. Then you’ll scroll back." % direction
+    var control := "press %s or scroll %s with two fingers" % [key, direction]
+    if _second: return "%s to return to your starting view. Press %s or scroll %s." % [zoom, key, direction]
+    return "%s twice. Each time, %s." % [zoom, control]
 
 
 func _camera_progress() -> void:
@@ -722,7 +784,7 @@ func _wheel(direction: int) -> void:
     if _second:
         if (zoom-_app.stage.clamp_zoom(_zoom_start))*direction >= -.0001:
             _app.stage.zoom = _zoom_start
-            _succeed("You zoomed in and out. Scroll either way to adjust your view.")
+            _succeed("Use + and − or two-finger scrolling to adjust your view.")
             return
     elif _notches >= 2 or is_equal_approx(zoom,_app.stage.clamp_zoom(zoom * (2. if direction > 0 else .5))):
         _second = true
@@ -758,11 +820,11 @@ func _walk_target(delta: float) -> void:
             _app.db.remember()
         _card.skip_step.visible = not _ground.is_finite()
         _card._action.visible = _ground.is_finite()
-        _card._cue.text = _card._words if _ground.is_finite() else "Walk into a clear area to find a spot for the pin."
+        _walk_hint(_card._words if _ground.is_finite() else "Walk into a clear area to find a spot for the pin.")
     if not _ground.is_finite(): return
     var distance: float = _app.db.player.distance_to(_ground)
     if distance <= PIN_RADIUS and not stage.footpath.active:
-        _succeed("You reached the pin. You can also walk with the movement keys.")
+        _succeed("You reached the pin.")
         return
     # Only the screen cue can move. The destination remains a world coordinate,
     # even when the camera loses sight of it or the player walks behind a tree.
@@ -772,7 +834,12 @@ func _walk_target(delta: float) -> void:
     var inset := U.px(U.TILE_SM)
     point = pixel.clamp(Vector2(inset,U.px(U.TILE_LG)),Vector2(size.x-inset,_card.position.y-inset))
     var clipped: bool = not point.is_equal_approx(pixel) or stage.camera.is_position_behind(goal)
-    _card._cue.text = "The pin is out of view. Click it to walk back to the same spot." if clipped else _card._words
+    _walk_hint("Follow the marker at the edge of the screen back to the ring." if clipped else _card._words)
+
+
+func _walk_hint(words: String) -> void:
+    if _card._strip.visible: _card._cue.text = words
+    else: _card._instruction.text = words
 
 
 func _choose_destination() -> Vector2:

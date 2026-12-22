@@ -42,6 +42,17 @@ func _run() -> void:
     var profile := folder.path_join("Island")
     await _boot(profile)
     var plugins = _app.plugins
+    var defaults: Array = plugins.list_plugins().filter(func(entry): return entry.enabled).map(func(entry): return entry.id)
+    defaults.sort()
+    var expected := ["puffin.visor", "puffin.watch"]
+    for id in ["puffin.moon", "puffin.office"]:
+        if not _entry(id).is_empty(): expected.append(id)
+    expected.sort()
+    _check(defaults == expected, "Fresh profiles enable only Puffin Watch, VR Headset and the included Moon and Office plugins")
+    for id in ["puffin.phone", MEETINGS, HOME_ASSISTANT, WORK_CORNERS, "puffin.star_chime"]:
+        _check(plugins.set_enabled(id, true).is_empty(), "Opt in to " + id + " for lifecycle coverage")
+    if not _entry("puffin.snapmaker").is_empty():
+        _check(plugins.set_enabled("puffin.snapmaker", true).is_empty(), "Enable Snapmaker for the printer fixture")
     await _meeting_lifecycle()
     await _home_assistant_lifecycle()
     await _work_corners_lifecycle()
@@ -72,8 +83,9 @@ func _run() -> void:
     _app.back()
     _app.db.settings.tutorial_step = _app.ui.Tutorial.Step.VISOR
     _app.ui.start_tutorial()
-    _check(not _app.ui.teaching() and _app.db.settings.tutorial_step == _app.ui.Tutorial.Step.DONE,
-        "The tutorial skips headset practice when the plugin is disabled")
+    _check(_app.ui.tutorial.step == _app.ui.Tutorial.Step.AGENT_SETUP,
+        "The tutorial skips the disabled headset and reaches agent setup")
+    _app.ui.tutorial._finish()
 
     var path := folder.path_join("plugin.zip")
     _check(_package(path, "1.0.0"), "Create a ZIP with code, a PNG, and embedded GLB models")
@@ -367,7 +379,7 @@ func _character_import_validation(folder: String) -> void:
 func _phone_lifecycle() -> void:
     var plugins = _app.plugins
     var phone = plugins.plugin("puffin.phone")
-    _check(phone != null, "Phone starts enabled on existing profiles without a choice")
+    _check(phone != null, "Phone remains available after explicit opt-in")
     if not phone: return
     _app.close_all()
     _app.open("settings", {"category": "integrations"})

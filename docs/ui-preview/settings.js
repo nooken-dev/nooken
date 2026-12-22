@@ -255,13 +255,14 @@ const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
-const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','board','style','media','desktop']
+const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','home_assistant','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',windows:'Open windows from apps without their own dock position.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',pip_activity:'Appears during Pip activity or when replies are waiting.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
-const shortcutName=id=>widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',projects:'Work corners',media:'Now playing'})[id]||name(id)
+const shortcutName=id=>id==='selected_agent'?gameData.tourProviders[chosenIslandAgent]?.[0]:
+  widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',projects:'Work corners',media:'Now playing'})[id]||name(id)
 const dockName=id=>id==='projects'&&!routeAvailable(id)?'Workspaces':dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
-const hudShortcutIcon=id=>({islands:'location',media:'note'})[id]||shortcutIcon(id)
+const hudShortcutIcon=id=>({islands:'location',media:'note',selected_agent:'selected_agent'})[id]||shortcutIcon(id)
 const directions=['Horizontal','Vertical','Both']
 const storedDirection=key=>directions.findIndex(value=>value.toLowerCase()===gameData.shortcuts[key+'_direction'])
 Object.assign(values,{dockposition:Number(gameData.dock.position==='bottom'),dockvisibility:['reserved','overlay','auto_hide'].indexOf(gameData.dock.visibility),corner:0,
@@ -790,8 +791,6 @@ const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.k
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
 values.helloPlugin=true
-values.starChimePlugin=gameData.starChime.enabled
-values.phonePlugin=gameData.phonePlugin.enabled
 register('phone_defaults','Phone, camera & radio defaults','sliders',()=>stockPage(),'opening tab notice history camera radio station')
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',startup:'watch',ico:'watch',device:'watch',
@@ -841,10 +840,15 @@ const plugins=[
   samplePlugin,...interfacePlugins,robotPlugin
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
+for(const plugin of plugins)if(plugin.startup)values[plugin.key]=gameData.setupPluginDefaults[plugin.startup]??false
 const pluginForDevice=id=>plugins.find(p=>p.device===id)
 const pluginForRoute=id=>plugins.find(p=>p.pages?.includes(id))
 const routeAvailable=id=>{const plugin=pluginForRoute(id);return !plugin||values[plugin.key]}
-const available=id=>{const plugin=pluginForDevice(id);return routeAvailable(id)&&(!plugin||values[plugin.key])}
+const available=id=>{
+  if(id==='selected_agent')return Boolean(chosenIslandAgent)
+  const plugin=pluginForDevice(id)
+  return routeAvailable(id)&&(!plugin||values[plugin.key])
+}
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
 const pluginBadge=p=>badge(p.art||p.ico)
 const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">

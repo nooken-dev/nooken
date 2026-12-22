@@ -6,7 +6,8 @@ const world=$('#world-hud'),book=$('#book'),heading=$('#heading')
 body.classList.add('cinematic')
 const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
 let view='settings',section='',photo=0,held=-1,selectedItem='usb',root='settings',rootAt=0
-const fieldModes=['hud','camera','desktop','stats','install_choice','loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
+const setupViews=['install_choice','desktop_setup','tour_plugins']
+const fieldModes=['hud','camera','desktop','stats',...setupViews,'loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
 const assistantSettings=['models','claude_profile']
 const cats=Object.keys(nativeTabs)
 const defaults={
@@ -27,7 +28,8 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').repl
 const lineIcons={travel:'location',game:'island',style:'shirt',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',keypad:'keyboard',editor:'file',codex:'agent',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
-const hudShortcutArt=key=>gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
+const hudShortcutArt=key=>key==='selected_agent'?'<img src="'+gameData.tourProviderIcons[chosenIslandAgent]+'" alt="">':
+  gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
 const inOffice=()=>values.location==='office'
 const onMoon=()=>values.location==='moon'
@@ -151,10 +153,15 @@ function snapshot(){
 function go(id,replace=false,keyboardActivation=false){
   if(!id)return
   id=routeAliases[id]||id
+  if(id==='selected_agent'){commands.openSampleIslandAgent();return}
   if(id==='hud'&&returnToTutorial())return
   if(id==='tutorial'&&!replace){resetTutorial();history.length=0;replace=true}
   if(id!==view)connectionPrompt=computerPrompt=null
-  if(id==='install_choice'&&id!==view){installStep='choose';installMode='alongside';installMessage='';installPlugins={}}
+  if(setupViews.includes(id)&&id!==view){
+    installStep={install_choice:'portable',desktop_setup:'choose',tour_plugins:'plugins'}[id]
+    installMode='alongside';installMessage='';installPlugins={}
+    if(id==='tour_plugins')installPlugins=Object.fromEntries(installPluginEntries().map(p=>[p.startup,values[p.key]??false]))
+  }
   if(!routeAvailable(id))id=pluginForRoute(id).id
   const active=document.activeElement
   const keyboard=active?.matches(':focus-visible')||active===heading
@@ -228,8 +235,8 @@ function back(keyboard=false){
     delete values.deviceName;delete values.deviceHost
   }
   if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
-  if(view==='install_choice'){
-    if(installStep==='dedicated'||installStep==='plugins')commands.installBack()
+  if(setupViews.includes(view)){
+    if(installStep==='dedicated')commands.installBack()
     return
   }
   if(view==='builder'&&builderBack())return
@@ -507,7 +514,7 @@ function layout(){
   syncPerformance()
   fitEditHud(previous)
   placeWorkerMenu()
-  if(id==='install_choice'&&id!==previous)focusInstall()
+  if(setupViews.includes(id)&&id!==previous)focusInstall()
   if(id==='loading')playLaunchPreview()
   if(id==='loading_failed')world.querySelector('.launch-sample button').focus({preventScroll:true})
   previewPage()
@@ -602,7 +609,7 @@ function changed(key,b){
   }
 }
 function key(k){
-  if(view==='install_choice'){
+  if(setupViews.includes(view)){
     const focused=document.activeElement.dataset.installMode
     if(focused&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k)){
       commands.installMode(focused==='alongside'?'dedicated':'alongside')

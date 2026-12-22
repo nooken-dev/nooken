@@ -77,8 +77,8 @@ static func watch_appearance(owner: Node) -> void:
 
 
 static func theme_mode(settings: Dictionary) -> String:
-    var mode: Variant = Config.preferred(settings,"preferences.display","app_theme","dark",Palette.MODES)
-    return mode if mode in Palette.MODES else "dark"
+    var mode: Variant = Config.preferred(settings,"preferences.display","app_theme","light",Palette.MODES)
+    return mode if mode in Palette.MODES else "light"
 
 
 static func apply_theme(mode: String) -> void:

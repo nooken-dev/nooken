@@ -1,0 +1,113 @@
+set -euo pipefail
+umask 077
+
+revision=BUILD_REVISION
+player_sha=PLAYER_SHA256
+runtime_sha=RUNTIME_SHA256
+
+. /etc/os-release
+if [[ ${ID:-} != fedora || ${VERSION_ID:-} != 45 || $(uname -m) != x86_64 ]]; then
+    echo 'This Puffin Bay build requires Fedora 45 on x86-64.' >&2
+    exit 1
+fi
+for tool in bwrap dbus-run-session glib-compile-schemas realpath sha256sum tar unzip; do
+    if ! command -v "$tool" >/dev/null; then
+        printf 'Required Fedora command missing: %s\n' "$tool" >&2
+        exit 1
+    fi
+done
+
+desktop_runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+wayland=${WAYLAND_DISPLAY:-wayland-0}
+if [[ $wayland != /* ]]; then
+    wayland="$desktop_runtime/$wayland"
+fi
+if [[ ! -S $wayland ]]; then
+    echo 'Open Puffin Bay from your Wayland desktop.' >&2
+    exit 1
+fi
+
+session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
+host_data=$(realpath -m -- "${XDG_DATA_HOME:-$HOME/.local/share}")
+installed="$host_data/puffin-bay-portable/Puffin-Bay.run"
+profile="$session"
+normal_launch=false
+try_player=false
+if [[ $0 == "$installed" ]]; then
+    profile="${installed%/*}/profile"
+elif (($# == 0)); then
+    try_player=true
+fi
+if (($# == 0)); then
+    normal_launch=true
+    set -- --fullscreen
+fi
+player_process=
+cleanup() {
+    if [[ -n $player_process ]]; then
+        kill -TERM "$player_process" 2>/dev/null || true
+        wait "$player_process" 2>/dev/null || true
+    fi
+    rm -rf -- "$session"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+printf 'Preparing Puffin Bay %.8s for this session.\n' "$revision"
+mkdir -- "$session"/{config,player,project,run,runtime,tmp}
+mkdir -p -- "$profile"/{cache,config,data,home,state}
+(
+    cd -- "$session"
+    "$0" --emit-payload player > player.zip
+    "$0" --emit-payload runtime > runtime.tar.gz
+    printf '%s  %s\n' "$player_sha" player.zip "$runtime_sha" runtime.tar.gz | sha256sum --check --status
+    unzip -q player.zip -d player
+    tar -xzf runtime.tar.gz -C runtime
+    [[ $(<player/.revision) == "$revision" ]]
+    rm -- player.zip runtime.tar.gz
+)
+install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
+schemas="$session/runtime/usr/share/glib-2.0/schemas"
+cp -a --update=none -- /usr/share/glib-2.0/schemas/. "$schemas/"
+glib-compile-schemas "$schemas"
+mkdir -p -- "$profile/config/xdg-desktop-portal"
+printf '[preferred]\ndefault=gtk\n' > "$profile/config/xdg-desktop-portal/portals.conf"
+printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/portable.toml"
+
+(
+    export WAYLAND_DISPLAY="$wayland" XDG_RUNTIME_DIR="$session/run"
+    export HOME="$profile/home" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config"
+    export XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" TMPDIR="$session/tmp"
+    export XDG_SESSION_TYPE=wayland PIPEWIRE_RUNTIME_DIR="$desktop_runtime"
+    if [[ -z ${PULSE_SERVER:-} && -S "$desktop_runtime/pulse/native" ]]; then
+        export PULSE_SERVER="unix:$desktop_runtime/pulse/native"
+    fi
+    unset DISPLAY XAUTHORITY WAYLAND_SOCKET
+    unset PUFFIN_GAME_CONFIG_SOURCE PUFFIN_UPDATE_SCRIPT PUFFIN_PLAYER_HOME
+    unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL
+    if $try_player; then export PUFFIN_PORTABLE_TRIAL=1; fi
+    export PUFFIN_GAME_CONFIG="$session/config/portable.toml"
+    export PUFFIN_PLAYER_BUILD="$session/player/build" PUFFIN_PLAYER_PREPARED=1
+    export PUFFIN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
+    export PUFFIN_SOURCE_PROJECT="$session/project"
+
+    writable=(--bind "$session" "$session")
+    if [[ $profile != "$session" ]]; then writable+=(--bind "$profile" "$profile"); fi
+    exec bwrap --die-with-parent --unshare-pid --ro-bind / / --dev-bind /dev /dev --proc /proc \
+        "${writable[@]}" --bind "$session/tmp" /tmp \
+        --overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr \
+        dbus-run-session -- bash "$session/player/linux/run.sh" "$@"
+) &
+player_process=$!
+status=0
+wait "$player_process" || status=$?
+player_process=
+if $normal_launch && $try_player && [[ $status == 24 ]]; then
+    bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data"
+    cleanup
+    trap - EXIT
+    exec "$installed"
+fi
+exit "$status"

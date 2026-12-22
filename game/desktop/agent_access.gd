@@ -38,7 +38,7 @@ func present(_params: Dictionary) -> void:
         var label: String = TutorialAgents.PROVIDERS[provider][0]
         U.txt(details,label,U.LEAD,U.DARK,U.HEAVY)
         U.wrap(U.txt(details,"Open a conversation with access to Puffin Bay’s tools.",U.SMALL,U.INK,U.REGULAR))
-        U.button(connected,"Open "+label,_open_agent.bind(launcher,provider),U.FACE,U.INK,"terminal",U.TOOL).name = "OpenTutorialAgent"
+        U.button(connected,"Open "+label,launcher.open_saved,U.FACE,U.INK,"terminal",U.TOOL).name = "OpenTutorialAgent"
         U.gap(body,0,U.SNUG)
     var row := U.row(body,U.GAP)
     U.txt(row,"Panel controls",U.LEAD,U.DARK,U.HEAVY)
@@ -57,13 +57,6 @@ func present(_params: Dictionary) -> void:
     var footer := U.row(root,U.GAP)
     U.trim(U.txt(footer,"Permissions turn off when you quit.",U.SMALL,U.SOFT,U.REGULAR))
     U.button(footer,"Done",app.back,U.FOG,U.PINE,"", U.TOOL)
-
-func _open_agent(launcher: TutorialAgents, provider: String) -> void:
-    if not launcher.available(): return
-    launcher.provider = provider
-    app.close_all()
-    if not launcher.open_agent(false,false):
-        app.toast(launcher.message,"help")
 
 func _toggle() -> void:
     enabled = not enabled

@@ -241,7 +241,7 @@ function tileButton(id,keyHint='',css='',labelled=false){
   const hotkey=app?appKey(id):keyHint||({launcher:'Super + Space',codex:'Ctrl + J'})[id]
   const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+(app?appShortcutHelp:editShortcutTip))
   const key=hudShortcutIcon(id)
-  const control=gameData.hudControlSymbols[key]||!badges[key]?' data-control-symbol':''
+  const control=key!=='selected_agent'&&(gameData.hudControlSymbols[key]||!badges[key])?' data-control-symbol':''
   const art=hudShortcutArt(key)
   return `<button class="hud-key ${css}" data-go="${id}"${control}${app?' data-app-shortcut':''}
     aria-label="${esc((titles[id]||label)+(app?appKeyTip(id):''))}" ${tooltipAttr(tip)}>${art}
@@ -850,50 +850,48 @@ commands.placeHeld=()=>{
 }
 const tourWindowKeys={browser:'browser',calculator:'calculator',tiled:'layout',niri:'layout',switch:'next',return:'back'}
 const tutorialLessons=[
-  ['walk','Welcome to Puffin Bay','Left-click the golden pin. Walk into its ring to finish this step.','Walk to pin'],
+  ['walk','Welcome to Puffin Bay','Use WASD or the arrow keys to walk into the golden ring.','Walk to pin'],
   ['orbit','Turn with the mouse','Hold the right mouse button and drag sideways through 45°. Then release.'],
   ['keys','Turn with the keyboard',''],
   ['zoom','Zoom in and out',''],
   ['bag','Look in your pockets','Open the highlighted bag to see what you brought to the island.','Open Pockets','bag'],
   ['file','Drop a practice file','Hold the left mouse button on Pip.txt. Drag it to open ground and release when the base turns mint.'],
   ['parcel','Drop a piece of furniture','Drag the chair onto open ground and release. It lands in a box. This practice chair is temporary.'],
-  ['phone','Take out your phone','Open the phone at the top left to find your island tools.','Open phone','phone'],
-  ['build','Build on your island','Open Builder to place a real plant. It will stay on your island. Choose Skip step to leave the island as it is.','Open Builder','build'],
-  ['projects','Meet your work corners','Open the project at the top left to see how you can switch between workspaces.','Work corners','work'],
+  ['build','Try Builder','Open Builder and place a plant on a patch of open ground.','Open Builder','build'],
   ['app_library','Use your computer here','Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too.','All apps','all_apps'],
   ...Object.entries(gameData.tourWindows).map(([id,item])=>[id,...item]),
   ['settings','Open Settings','Press Esc on the island or click the gear to find your controls and preferences.','Open Settings','settings'],
-  ['agent_setup','Connect an agent','An agent can help you explore, build, change settings and work with apps. Pick the one you want to use.','','agent'],
-  ['agent_build','Build your starter village','Open your agent, paste the prompt and send it. Return to the island to see what it builds.','','house'],
-  ['visor','Try virtual screens','Click the headset to see app windows around you, or finish the tour without wearing it.','Finish','visor']
+  ['visor','Try virtual screens','Use the headset shortcut to see app windows around you, or choose Continue.','Continue','visor'],
+  ['agent_setup','Connect an agent','An agent can help you explore, build, change settings and work with apps. Pick the one you want to use.','','agent']
 ]
 const tutorialPanels={
-  bag:['Carry items and files','Use Import files to copy files into Pockets. Close Pockets to try dragging a sample onto the island.'],
-  phone:['Your island tools','The Island tab holds Build, Camera and Travel. Close the phone to try building.'],
-  projects:['A desk for each project','Each corner keeps its files and apps together. Close this window to find your apps.'],
+  bag:['Carry items and files','Use Import files to copy files into Pockets. Press Esc or choose Continue to return to the island.'],
   app_library:['Your real apps','Search here to open an app inside the game. Close All apps to try working in two windows.'],
   settings:['Make it yours','Change the look, sound and controls here. Find Replay tutorial under Controls. Close Settings to continue.']
 }
-const tourSequence=()=>tutorialLessons.filter(([id])=>['projects','phone'].includes(id)?routeAvailable(id):id==='keys'?tourKeys().length:id!=='visor'||values.visorPlugin)
+const tourSequence=()=>tutorialLessons.filter(([id])=>{
+  if(['orbit','file','parcel','build'].includes(id))return tourMouse
+  if(id==='keys')return tourKeys().length
+  return id!=='visor'||values.visorPlugin
+})
 let tutorialStep=0,tutorialBuilding=false,tourDrag=null,tourLayout='dwindle',tourFocus=1
 const tourId=()=>tourSequence()[tutorialStep]?.[0]
 const tourPanel=()=>history.at(-1)?.view==='tutorial'
 const tourKeys=()=>['orbit_left','orbit_right'].filter(k=>desktopBinding(k)!=='off')
 let tourSuccess='',tourTurn=0,tourKey=0,tourHold=null,tourZoom=0,tourDrop=null
-let tourAgent='',tourAgentSession='',tourAgentMessage='',tourVillage=false
+let tourAgent='',tourAgentSession='',tourMouse=false
 let chosenIslandAgent=''
 const signedTourAgents=new Set()
 const installedTourAgents=new Set(['codex','opencode'])
 let installingTourAgent=''
 const tourAgentName=()=>gameData.tourProviders[tourAgent]?.[0]||''
-const tourAgentRequest=()=>tourAgent==='t3'?gameData.tourT3Request:gameData.tourRequest
 function resetPractice(){
   if(tutorialBuilding)clearBuild()
   tutorialBuilding=false;tourDrag=null;tourSuccess='';tourTurn=0;tourKey=0;tourHold=null;tourZoom=0;tourDrop=null
 }
 function resetTutorial(){
   resetPractice();tutorialStep=0;tourLayout='dwindle';tourFocus=1
-  tourAgent='';tourAgentSession='';tourAgentMessage='';tourVillage=false;signedTourAgents.clear()
+  tourAgent='';tourAgentSession='';tourMouse=false;signedTourAgents.clear()
   installingTourAgent=''
 }
 function tourDone(words){
@@ -902,19 +900,24 @@ function tourDone(words){
 function advanceTutorial(){
   resetPractice()
   tutorialStep++
-  if(!tourId()){commands.skipTutorial();toast('The island is yours. Replay the tour in Settings → Controls.');return}
+  if(!tourId()){history.length=0;go('tour_plugins',true);return}
   if(view==='tutorial')redraw()
   else go('tutorial',true)
 }
-commands.skipTutorial=()=>{resetTutorial();history.length=0;go('hud')}
+commands.skipTutorial=()=>{
+  resetPractice()
+  tutorialStep=tourSequence().findIndex(([id])=>id==='agent_setup')
+  history.length=0
+  if(view==='tutorial')redraw()
+  else go('tutorial',true)
+}
 commands.passLesson=advanceTutorial
 commands.skipWindows=()=>{tutorialStep=tourSequence().findIndex(([id])=>id==='settings');redraw()}
 commands.chooseTourAgent=id=>{
   if(installingTourAgent||!Object.hasOwn(gameData.tourProviders,id))return
-  tourAgent=id;tourAgentMessage='';redraw()
+  tourAgent=id;redraw()
 }
 commands.skipTourAgents=()=>{
-  tutorialStep=tourSequence().findIndex(([id])=>id==='agent_build')
   tourAgentSession=''
   advanceTutorial()
 }
@@ -923,15 +926,8 @@ commands.confirmSampleAgent=()=>{
   if(tourAgentSession!=='signin')return
   signedTourAgents.add(tourAgent);commands.returnFromTourAgent()
 }
-commands.copyTourRequest=()=>{
-  tourAgentMessage='Prompt copied in the preview.';redraw()
-}
-commands.buildSampleVillage=()=>{
-  if(tourAgentSession!=='chat'||!signedTourAgents.has(tourAgent))return
-  tourVillage=true;tourAgentSession=''
-  tourDone('Your furnished cottage is ready. It stays on the island after the tour.')
-}
 commands.tutorialTarget=()=>{
+  if(tourId()==='walk')tourMouse=true
   if(tourId()==='visor')values.visor=!values.visor
   commands.tutorialAction()
 }
@@ -951,15 +947,14 @@ commands.tutorialAction=()=>{
       },650)
       return
     }
-    if(signedTourAgents.has(tourAgent)){chosenIslandAgent=tourAgent;tourAgentMessage='';advanceTutorial()}
+    if(signedTourAgents.has(tourAgent)){chosenIslandAgent=tourAgent;advanceTutorial()}
     else{tourAgentSession='signin';redraw()}
     return
   }
-  if(id==='agent_build'){
-    if(signedTourAgents.has(tourAgent)){tourAgentSession='chat';redraw()}
+  if(id==='walk'){
+    tourDone('You reached the pin.')
     return
   }
-  if(id==='walk'){tourDone('You reached the pin. You can also walk with the movement keys.');return}
   if(tutorialBuilding){clearBuild();tutorialBuilding=false;redraw();return}
   if(id==='build'||id==='parcel'&&tourDrop){
     clearBuild();Object.assign(builderState,{piece:id==='parcel'?'chair':'flowers',mode:'place'})
@@ -993,9 +988,25 @@ function tutorialKey(e){
   }else if(!e.repeat){
     if(key==='Tab'&&!e.altKey&&!e.ctrlKey&&!e.metaKey||key==='Enter'&&e.target.matches('button'))return true
     if(key==='Escape'&&tourAgentSession){commands.returnFromTourAgent();e.preventDefault();return true}
-    if(tourSuccess){e.preventDefault();return true}
+    if(tourSuccess){
+      if(key==='Enter'||key===' ')advanceTutorial()
+      e.preventDefault()
+      return true
+    }
+    if(!e.ctrlKey&&!e.altKey&&!e.metaKey){
+      if(id==='walk'&&['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){
+        tourDone('You reached the pin.')
+        e.preventDefault()
+        return true
+      }
+      if(id==='zoom'&&['+','=','-'].includes(key)){
+        tourZoomBy(key==='-'?1:-1)
+        e.preventDefault()
+        return true
+      }
+    }
     if(key==='Escape'&&tourDrag){tourDrag=null;redraw()}
-    else if(id==='phone'&&matches(id)||id==='settings'&&key==='Escape')commands.tutorialAction()
+    else if(id==='settings'&&key==='Escape')commands.tutorialAction()
     else if(key==='Escape'&&tutorialBuilding)commands.tutorialAction()
     else if(key==='Escape'&&id in tourWindowKeys)commands.skipWindows()
     else if(id==='keys'&&!tourHold&&tourKeys().some(matches)){
@@ -1079,42 +1090,35 @@ function tourAgentPanel(id){
     return `<div class="tour-agent-extra"><div class="tour-provider-picks">${choices}</div>${status?`<p role="status">${esc(status)}</p>`:''}
       ${installingTourAgent?'<div class="tour-install-progress" role="progressbar" aria-label="Agent installation progress"></div>':''}</div>`
   }
-  if(id==='agent_build'&&!tourSuccess){
-    return `<div class="tour-agent-extra"><blockquote>${esc(tourAgentRequest())}</blockquote>
-      <p role="status">${esc(tourAgentMessage||'Waiting for your agent to place the cottage.')}</p>
-      ${act('Copy prompt','copyTourRequest','copy')}</div>`
-  }
   return ''
 }
 function tourAgentWindow(){
-  const signin=tourAgentSession==='signin'
   const t3=tourAgent==='t3'
   return `<section class="tour-agent-window chunk" role="dialog" aria-label="${esc(tourAgentName())}">
     <h2>${esc(tourAgentName())}</h2>
-    <p>${signin?(t3?'Choose a provider in T3 Code, sign in, and send the copied connection message. This offline preview uses a sample account.':'Your provider displays its own sign-in prompt here. This offline preview uses a sample account.'):esc(tourAgentRequest())}</p>
+    <p>${t3?'Choose a provider in T3 Code, sign in, and send the copied connection message. This offline preview uses a sample account.':'Your provider displays its own sign-in prompt here. This offline preview uses a sample account.'}</p>
     ${act('Return to island','returnFromTourAgent')}
-    ${signin?act(t3?'Send sample connection message':'Finish sample sign-in','confirmSampleAgent','','primary'):act('Run sample build','buildSampleVillage','','primary')}
+    ${act(t3?'Send sample connection message':'Finish sample sign-in','confirmSampleAgent','','primary')}
     </section>`
 }
 function tutorialHUD(panel=false){
   const lessons=tourSequence()
   let [id,title,words,action='',art]=lessons[tutorialStep]
   const exercise=['file','parcel'].includes(id)
-  const gesture=['walk','orbit','keys','zoom'].includes(id)
-  const practice=gesture||exercise||id==='build'
-  const agentStep=['agent_setup','agent_build'].includes(id)
+  const gesture=id==='keys'||id==='orbit'||tourMouse&&['walk','zoom'].includes(id)
+  const practice=gesture||exercise||['build','zoom'].includes(id)
+  const agentStep=id==='agent_setup'
   let key=gesture||exercise?'':id==='settings'?'Esc':desktopKeyLabel(tourWindowKeys[id]||id)
   if(panel){[title,words]=tutorialPanels[id]||['Back to the tour','Return to the island to pick up where you left off.'];action='Continue';key=''}
   if(id==='keys'){
     const binding=tourKeys()[tourKey]
     words='Hold '+desktopKeyLabel(binding)+' to turn '+(binding==='orbit_left'?'left':'right')+' through 30°. Release when the bar fills.'
   }
-  if(id==='zoom')words=tourZoom<2?'Scroll up twice over the island. Then you’ll scroll back.':'Now scroll down to return to your starting view.'
+  if(id==='zoom')words=tourZoom<2?'Zoom in twice. Each time, press + or = or scroll up with two fingers.':'Zoom out to return to your starting view. Press − or scroll down.'
   if(id==='agent_setup'&&tourAgent&&!installingTourAgent){
     action=signedTourAgents.has(tourAgent)?'Continue':
       (installedTourAgents.has(tourAgent)?(tourAgent==='t3'?'Open ':'Sign in to '):'Install ')+tourAgentName()
   }
-  if(id==='agent_build')action='Open '+tourAgentName()
   if(id==='parcel'&&tourDrop){
     title='Unpack the chair';words='Furniture lands in a box. Click the box on the island to open Builder and try placing the chair.'
     action='Unpack chair';art='chair'
@@ -1127,7 +1131,7 @@ function tutorialHUD(panel=false){
   if(tourSuccess){words=tourSuccess;action=exercise?'Put away':'Continue';key=''}
   if(id==='switch'&&desktopBinding('cycle')!=='off')words+=` You can also use ${desktopKeyLabel('cycle')}.`
   if(id==='tiled'&&tourLayout!=='dwindle'||id==='niri'&&tourLayout!=='tiled')title+=' · '+tourLayout[0].toUpperCase()+tourLayout.slice(1)
-  if(id==='visor'&&values.visor)words='Click the headset to take it off, or finish the tour to keep wearing it.'
+  if(id==='visor'&&values.visor)words='Use the headset shortcut to take it off, or choose Continue.'
   const desktop=id in tourWindowKeys&&id!=='return'
   const picture=['flowers','chair','house'].includes(art)?artTile(art):art?badge(art.replace(/^app_/,'')):''
   const roles=['current_dot','complete_dot','pending_dot','pointer','hint_background','key_hint','ground_outline','ground_fill','target_border']
@@ -1139,8 +1143,8 @@ function tutorialHUD(panel=false){
     target=`<${tag} class="tour-drop" style="left:${tourDrop.x}%;top:${tourDrop.y}%"${tag==='button'?' data-act="tutorialAction" aria-label="Unpack chair"':''}>${tag==='button'?tourArrow('down')+glyph('cube'):buildArt(id==='file'?'paper':'chair')}</${tag}>`
   }
   if(tutorialBuilding)target=`<div class="build-stage with-grid"><button class="builder-ground" aria-label="Place flowers"></button><div class="build-preview" style="--turn:0deg;--target-x:59%;--target-y:59%">${buildArt(art)}</div></div>`
-  else if(!panel&&!gesture&&!exercise&&!agentStep&&!tourSuccess&&!tourWindowKeys[id]){
-    const direction=['phone','projects','settings'].includes(id)?'left':'right'
+  else if(id!=='walk'&&!panel&&!gesture&&!exercise&&!agentStep&&!tourSuccess&&!tourWindowKeys[id]&&action){
+    const direction=id==='settings'?'left':'right'
     target=`<button class="tutorial-target chunk" data-act="tutorialTarget" aria-label="${esc(action)}">${picture}<span>${esc(id==='settings'?'Settings':action)}</span>${tourArrow(direction)}</button>`
   }
   const tile=exercise&&!tourDrop
@@ -1148,18 +1152,18 @@ function tutorialHUD(panel=false){
     gesture?tourGesture(id):tile?`<button class="tour-sample chunk" type="button">${buildArt(id==='file'?'paper':'chair')}${id==='file'?'Pip.txt':'Chair'}</button>`:panel?'':picture
   const amount=id==='zoom'?tourZoom:Math.floor(Math.min(Math.abs(tourTurn),id==='keys'?30:45)),goal=id==='zoom'?4:id==='keys'?30:45
   const unit=id==='zoom'?'':'°'
-  const status=tourSuccess||gesture&&id!=='walk'?`<div class="tour-meter"><i style="--done:${tourSuccess?100:amount/goal*100}%"></i><b>${tourSuccess?'Done':amount+unit+' / '+goal+unit}</b></div>`:''
+  const status=tourSuccess||id==='zoom'||gesture&&id!=='walk'?`<div class="tour-meter"><i style="--done:${tourSuccess?100:amount/goal*100}%"></i><b>${tourSuccess?'Done':amount+unit+' / '+goal+unit}</b></div>`:''
   if(tourAgentSession)return `<div class="tutorial-demo" data-lesson="${id}">${tourAgentWindow()}</div>`
   return `<div class="tutorial-demo" data-lesson="${id}" style="${paints}">
-    ${tourDesktop(id)}${target}${tourVillage?`<div class="tour-built-home">${buildArt('house')}</div>`:''}
+    ${tourDesktop(id)}${target}
     <section class="tour-card ${panel?'side':gesture||tile||id==='file'||desktop||agentStep?'wide':''}" aria-live="polite">
       <svg class="tour-puffin" viewBox="-4 0 118 66" aria-hidden="true">${$('#puff').innerHTML}</svg>
-      <header><strong>${esc(title)}</strong><span>${tutorialStep+1} of ${lessons.length}</span></header>
-      <div class="tutorial-dots">${lessons.map((_,i)=>`<i data-dot="${i===tutorialStep?'current':i<tutorialStep?'complete':'pending'}"></i>`).join('')}</div>
+      <header><strong>${esc(title)}</strong><span>${tutorialStep+1} of ${lessons.length+1}</span></header>
+      <div class="tutorial-dots">${[...lessons,'plugins'].map((_,i)=>`<i data-dot="${i===tutorialStep?'current':i<tutorialStep?'complete':'pending'}"></i>`).join('')}</div>
       <div class="tour-lesson ${gesture||tile||id==='file'?'inset':''}">${diagram}<span class="tour-cue">${esc(words)}</span></div>
       ${tourAgentPanel(id)}
       ${status}
-      <footer>${act('Skip tutorial','skipTutorial')}${practice&&!tourSuccess&&id!=='walk'?act('Skip step','passLesson'):''}${agentStep&&!tourSuccess?act(id==='agent_setup'?'Set up later':'Skip build','skipTourAgents'):''}${desktop?act('Skip windows','skipWindows'):''}<i></i>${key&&key!=='Unassigned'&&!agentStep?`<kbd>${esc(key)}</kbd>`:''}${action?act(action,'tutorialAction','','primary'):''}</footer>
+      <footer>${agentStep?act('Set up later','skipTourAgents'):act('Skip tutorial','skipTutorial')}${practice&&!tourSuccess&&id!=='walk'?act('Skip step','passLesson'):''}${desktop?act('Skip windows','skipWindows'):''}<i></i>${key&&key!=='Unassigned'&&!agentStep?`<kbd>${esc(key)}</kbd>`:''}${action?act(action,'tutorialAction','','primary'):''}</footer>
     </section></div>`
 }
 register('tutorial','Island tutorial','help',null,'first launch onboarding walking orbit zoom build apps browser windows niri tiled')
@@ -1241,13 +1245,16 @@ world.addEventListener('pointerup',e=>{
   redraw()
 })
 world.addEventListener('lostpointercapture',()=>{if(tourDrag){tourDrag=null;redraw()}})
+function tourZoomBy(direction){
+  if(direction!==(tourZoom<2?-1:1))return
+  if(++tourZoom===4)tourDone('Use + and − or two-finger scrolling to adjust your view.')
+  else redraw()
+}
 world.addEventListener('wheel',e=>{
   if(view!=='tutorial')return
   if(tourId()==='zoom'&&!tourSuccess){
     e.preventDefault()
-    if(Math.sign(e.deltaY)!==(tourZoom<2?-1:1))return
-    if(++tourZoom===4)tourDone('You zoomed in and out. Scroll either way to adjust your view.')
-    else redraw()
+    tourZoomBy(Math.sign(e.deltaY))
   }
   if(tourLayout==='niri'&&e.shiftKey)world.querySelector('.tour-desktop')?.scrollBy(e.deltaY,0)
 },{passive:false})
@@ -1268,7 +1275,7 @@ const worldView=()=>{
   if(view==='wire')return wireWorld()
   if(view==='tutorial')return tutorialHUD()
   if(view==='desktop'||view==='stats')return desktopHUD()
-  if(view==='install_choice')return installPreview()
+  if(setupViews.includes(view))return installPreview()
   if(view==='loading'||view==='loading_failed')return launchPreview(view==='loading_failed')
   return islandHUD()
 }

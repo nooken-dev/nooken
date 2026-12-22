@@ -379,7 +379,7 @@ func _hud() -> void:
     var settings := _find("HudSettings")
     var clock := _find("IslandClock")
     var quick: Control = game.ui.quickbar
-    var targets := [phone,corner,settings,clock,quick,game.ui.shortcuts.button_for("camera"),game.ui.pocket_btn]
+    var targets := [phone,corner,settings,clock,quick,game.ui.shortcuts.button_for("browser"),game.ui.pocket_btn]
     var issues := []
     for i in targets.size():
         var item: Control = targets[i]
@@ -845,6 +845,8 @@ func exercise() -> void:
     OS.set_environment("PUFFIN_GAME_CONFIG",path.path_join("game.local.toml"))
     root.size = DESKTOP
     await boot(path)
+    for id in ["puffin.phone","puffin.work_corners"]:
+        check(game.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for UI reference coverage")
     game.force_input = true
     for size in [DESKTOP,SMALL]:
         root.size = size

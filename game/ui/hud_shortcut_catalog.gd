@@ -1,6 +1,7 @@
 extends RefCounted
 ## Shortcut IDs can be saved. Device addresses stay in the device directory.
 const Apps := preload("res://desktop/linux_apps.gd")
+const Agents := preload("res://ui/tutorial_agents.gd")
 const DEFAULT_TOP := ["bag", "visor", "devices"]
 const CONTROL_SYMBOLS := {"devices":"desktop", "settings":"settings", "sliders":"sliders", "more":"more"}
 const PAIRED_DEVICE := "paired_device_"
@@ -13,7 +14,8 @@ static func entries(app) -> Dictionary:
         "codex":["Pip chat" if app.feeds.nested else "Codex","agent"], "t3":["T3 Code","t3"],
         "album":[], "style":["Outfits","style"],
         "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
-        "islands":["Islands","location"], "media":["Now playing","note"]
+        "islands":["Islands","location"], "media":["Now playing","note"],
+        "browser":["Browser","browser"]
     }
     var contributed := {}
     for provided in app.plugins.call_hook(&"hud_actions"):
@@ -26,10 +28,13 @@ static func entries(app) -> Dictionary:
     if app.feeds.nested:
         actions.t3[1] = "app_t3"
         actions.app_library = ["All apps","all_apps"]
+        var provider: String = app.db.settings.get("tutorial_agent","")
+        if Agents.PROVIDERS.has(provider) and Agents.new(app).available():
+            var entry: Array = Agents.PROVIDERS[provider]
+            actions.selected_agent = [entry[0],"agent_apps/" + entry[2]]
         for entry: Array in Apps.entries():
             if entry[0] != "t3": actions["app_" + entry[0]] = [entry[1],entry[2]]
     else:
-        actions.browser = ["Browser","browser"]
         actions.search = ["Locate","find"]
         if OS.get_name() == "macOS":
             actions.app_library = ["Mac apps","all_apps"]

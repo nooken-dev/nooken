@@ -38,6 +38,9 @@ func _exercise() -> void:
     app.qa_path = folder.path_join("save")
     root.add_child(app)
     await app.started
+    for id in ["puffin.phone", "puffin.work_corners", "puffin.tailscale", "puffin.home_assistant"]:
+        if app.plugins.list_plugins().any(func(entry): return entry.id == id):
+            _check(app.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for palette coverage")
     var defaults := Config.bundled_values()
     if not defaults.get("ui",{}).has("palette"):
         printerr("FAIL Parse the complete palette from bundled fragments")

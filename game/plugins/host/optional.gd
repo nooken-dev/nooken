@@ -56,7 +56,7 @@ static func definition(name: String) -> Dictionary:
     if is_local and not _has_lifecycle(entry):
         push_error("Local extension %s needs a Node script with activate(app, host) and deactivate()." % name)
         return {}
-    var default_enabled := is_local or GameConfig.flag("plugins", name + "_enabled", true)
+    var default_enabled := GameConfig.flag("plugins", name + "_enabled", name in ["moon", "office"])
     return {"manifest": manifest, "script": entry, "bundled": true, "error": "",
         "badge": manifest.badge, "default_enabled": default_enabled}
 

@@ -114,8 +114,8 @@ function navigation(){
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
         to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
-    text('First launch on Linux','Choose a desktop mode, then choose which plugins to enable on the first island. Use Tab to reach each switch. Dedicated setup opens a terminal and takes effect at the next boot.',
-      actions(to('install_choice','Try Linux setup','power')))+
+    text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. After choosing plugins, enter the furnished village.',
+      actions(to('install_choice','First launch','play'),to('tutorial','Island tutorial','help'),to('tour_plugins','Choose plugins','group'),to('desktop_setup','Linux desktop setup','power')))+
     text('Linux lock screen','Choose a locker in Computer settings → Power. Enter your Linux account password to unlock. The game fades its audio and pauses until you return.',
       actions(act('Preview Puffin Bay lock screen','previewPuffinLock','lock')))+
     text('Settings backups','Create a sample backup while the island is open, or try the import and restore confirmation.',

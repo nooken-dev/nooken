@@ -27,6 +27,11 @@ frame.onload = async () => {
   try {
     check(!errors.length, 'The preview failed during startup')
     const bay = win.eval('bay')
+    const stockPlugins = win.eval('plugins.filter(p=>p.startup && values[p.key]).map(p=>p.startup).sort()')
+    check(JSON.stringify(stockPlugins) === JSON.stringify(['moon','office','visor','watch']),
+          'Only the four requested plugins start enabled')
+    // Route and control coverage needs these opt-in features.
+    win.eval("Object.assign(values,{phonePlugin:true,workCornersPlugin:true,printerPlugin:true,homePlugin:true,tailscalePlugin:true,meetingsPlugin:true,hermesPlugin:true})")
     const offlineAsset = url => Boolean(url) && ['file:', 'data:'].includes(new URL(url, doc.baseURI).protocol)
     const fonts = await doc.fonts.load('700 18px Bay')
     check(fonts.length && fonts.every(font => font.status === 'loaded'), 'The preview loads its local body font')
@@ -118,7 +123,6 @@ frame.onload = async () => {
           cue.dataset.direction===directions[i]&&win.getComputedStyle(cue).rotate==='none'),
           'Upright arrow artwork for '+directions.join(' and '))
       }
-      keydown(doc.body,'w')
       field().click()
       check(step()==='walk'&&!completed(),'Walking elsewhere keeps the same pin')
       get('.tour-destination').click()
@@ -153,8 +157,7 @@ frame.onload = async () => {
       wheel(-120);wheel(120);wheel(120)
       check(completed(),'Zoom out to the original view')
       advance()
-      for (const id of ['bag','file','parcel','phone','build','projects','app_library']) {
-        if (id==='projects' && step()!==id) continue
+      for (const id of ['bag','file','parcel','build','app_library']) {
         check(step()===id,'Expected lesson '+id)
         if(id==='file'||id==='parcel'){
           const sample=get('.tour-sample'),box=sample.getBoundingClientRect(),area=field().getBoundingClientRect()
@@ -193,6 +196,7 @@ frame.onload = async () => {
       keydown(doc.body,'Escape')
       check(doc.body.dataset.view==='settings' && get('#content [data-go=tutorial]'),'Esc opens Controls with a replay action')
       keydown(doc.body,'Escape')
+      if(step()==='visor')advance()
       check(step()==='agent_setup'&&!doc.querySelector('[data-act=tutorialAction]'),
             'The agent lesson waits for a provider')
       const providers = [...doc.querySelectorAll('.tour-provider-picks button')]
@@ -221,20 +225,24 @@ frame.onload = async () => {
       check(get('.tour-agent-window').textContent.includes('connection message'),'T3 Code waits for the agent’s connection')
       get('[data-act=confirmSampleAgent]').click()
       advance()
-      check(step()==='agent_build'&&get('.tour-agent-extra blockquote').textContent.includes('--tutorial-build preview'),
-            'The connected T3 Code agent receives a copyable build prompt')
-      get('[data-act=copyTourRequest]').click()
-      check(!completed(),'Copying the prompt does not complete the lesson')
-      advance()
-      get('[data-act=buildSampleVillage]').click()
-      check(completed()&&get('.tour-built-home'),'The saved cottage completes the example')
-      advance()
-      check(step()==='visor'||doc.body.dataset.view==='hud','The tutorial continues after the build')
-      bay.go('hud',true)
+      check(doc.body.dataset.view==='tour_plugins','The connected T3 Code agent leads to plugin choices')
+      get('[data-act=installPluginContinue]').click()
+      check(doc.body.dataset.view==='hud'&&get('.hud-key[data-go=selected_agent] img')&&
+            get('.hud-key[data-go=browser]'),'The village HUD pins Browser and the selected T3 Code agent')
       bay.go('controls',true)
       get('#content [data-go=tutorial]').click()
+      keydown(doc.body,'ArrowUp')
+      check(completed(),'Arrow keys reach the practice pin')
+      keydown(doc.body,'Enter')
+      check(step()==='keys','Keyboard walking bypasses the mouse lesson')
+      get('[data-act=passLesson]').click()
+      for(const key of ['=','=','-','-'])keydown(doc.body,key)
+      check(completed(),'The zoom lesson can be completed with the keyboard')
       get('[data-act=skipTutorial]').click()
-      check(doc.body.dataset.view==='hud' && !doc.body.hasAttribute('data-touring'),'Skip returns to the whole island')
+      check(step()==='agent_setup','Skipping the tutorial still offers agent setup')
+      get('[data-act=skipTourAgents]').click()
+      get('[data-act=installPluginContinue]').click()
+      check(doc.body.dataset.view==='hud' && !doc.body.hasAttribute('data-touring'),'Plugin setup returns to the village')
     }
     function hudOverflow() {
       const values = win.eval('values')
@@ -721,7 +729,11 @@ frame.onload = async () => {
         keydown(get('[data-install-mode=alongside]'),'ArrowRight')
         check(get('[data-install-mode=dedicated]').getAttribute('aria-pressed')==='true' &&
               doc.activeElement===get('[data-install-mode=dedicated]'), 'Arrow keys select a startup mode')
+        get('[data-install-mode=alongside]').click()
         get('[data-act=installContinue]').click()
+        check(doc.body.dataset.view==='tutorial','The temporary trial starts the tour')
+        get('[data-act=skipTutorial]').click()
+        get('[data-act=skipTourAgents]').click()
         const switchSelector='[data-act="installPluginToggle:watch"]'
         const setupList=get('.install-plugin-list')
         check(get('.install-panel h1').textContent==='Choose plugins' &&
@@ -737,15 +749,15 @@ frame.onload = async () => {
         get(switchSelector).click()
         check(get(switchSelector).getAttribute('aria-checked')==='false' &&
               doc.activeElement===get(switchSelector), 'The plugin switch updates without moving focus')
-        keydown(get('[data-act=installBack]'),'Escape')
-        check(doc.activeElement===get('[data-install-mode=dedicated]'), 'Escape returns to the selected startup choice')
-        get('[data-act=installContinue]').click()
-        check(get(switchSelector).getAttribute('aria-checked')==='false', 'Returning from the mode screen keeps plugin choices')
         get('[data-act=installPluginContinue]').click()
+        check(doc.body.dataset.view === 'hud', 'Confirmed plugin choices open the village')
+        bay.go('desktop_setup', true)
+        get('[data-install-mode=dedicated]').click()
+        get('[data-act=installContinue]').click()
         check(doc.activeElement===get('[data-act=installBack]'), 'Dedicated setup focuses Back')
         keydown(get('[data-act=installBack]'),'Escape')
-        check(get(switchSelector).getAttribute('aria-checked')==='false', 'Going back from dedicated setup keeps plugin choices')
-        get('[data-act=installPluginContinue]').click()
+        check(doc.activeElement===get('[data-install-mode=dedicated]'), 'Escape returns to the selected desktop mode')
+        get('[data-act=installContinue]').click()
         get('[data-act=installCopy]').click()
         check(get('.install-panel [role=status]').textContent.includes('Linux terminal') &&
               get('.install-panel [aria-label="Setup command"]').value.endsWith(' --mode dedicated'),
@@ -753,17 +765,15 @@ frame.onload = async () => {
         get('[data-act=installTerminal]').click()
         get('[data-act=installReady]').click()
         check(get('.install-panel h1').textContent === 'Ready for the next boot', 'Dedicated setup shows next-boot confirmation')
-        get('[data-act=finishInstall]').click()
-        check(doc.body.dataset.view === 'loading', 'Dedicated setup continues to the normal loading screen')
+        get('[data-act=beginSampleTour]').click()
+        check(doc.body.dataset.view === 'tutorial', 'Dedicated setup continues to the tutorial')
         bay.go('watch_settings', true)
         check(get('.plugin-title img[data-badge=watch]').src===watchArt,
               'Plugin details use the same badge as setup')
         check(get('[data-key=watchPlugin]').getAttribute('aria-checked')==='false', 'The island uses the confirmed plugin choice')
-        bay.go('install_choice', true)
-        get('[data-install-mode=alongside]').click()
-        get('[data-act=installContinue]').click()
+        bay.go('tour_plugins', true)
+        get(switchSelector).click()
         get('[data-act=installPluginContinue]').click()
-        check(doc.body.dataset.view === 'loading', 'Alongside applies plugin defaults before loading')
         bay.go('hud', true)
         contextmenu(get('.bay-hit[data-go=storage]'))
         const storage=get('[data-inventory-window] .sheet')
@@ -1166,6 +1176,8 @@ frame.onload = async () => {
         check(!doc.querySelector('.library-app kbd'), 'Removing the shortcut clears its badge')
       }
     }
+    bay.go('hud',true)
+    win.eval("lists.bottom.push('camera')")
     bay.go('hud',true)
     const cameraCap=()=>get('.hud-corner [data-go=camera] kbd')
     const capAppearance=cap=>{

@@ -5,6 +5,7 @@ const Config := U.Config
 const Apps := preload("res://desktop/linux_apps.gd")
 const Catalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Overflow := preload("res://ui/hud_overflow.gd")
+const Agents := preload("res://ui/tutorial_agents.gd")
 const PREFERENCES := "preferences.hud_shortcuts"
 const DIRECTIONS := {"horizontal":"Horizontal", "vertical":"Vertical", "both":"Both"}
 const ICON_SIZE_LIMITS := Vector2i(60,160)
@@ -66,10 +67,9 @@ func defaults() -> Dictionary:
 
 
 func _default_pins() -> Dictionary:
-    var bottom := ["camera","tuner","codex","app_library" if OS.get_name() == "macOS" else "t3"]
+    var bottom := ["browser","codex","app_library" if OS.get_name() == "macOS" else "t3"]
     if app.feeds.nested:
-        bottom.push_front("launcher")
-        if app.modules.options.system.supported(): bottom.push_front("system_panel")
+        bottom = ["browser","selected_agent","system_panel","launcher"]
     return {"top":Catalog.DEFAULT_TOP, "bottom":bottom}
 
 
@@ -496,6 +496,9 @@ func _activate(id: String) -> void:
     if id == "mac_claude": app.open("claude")
     elif id == "mac_claude_chat": app.open("claude_chats")
     elif id == "codex": app.open("pip_chat")
+    elif id == "selected_agent":
+        var launcher := Agents.new(app)
+        launcher.open_saved()
     elif id.begins_with("app_") and id != "app_library":
         app.open("linux_app",{"kind":id.trim_prefix("app_")})
     else: app.open(id)

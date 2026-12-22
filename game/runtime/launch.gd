@@ -6,6 +6,7 @@ const Logs := preload("res://ui/debug_console/logs.gd")
 const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Windows := preload("res://runtime/window_layout.gd")
+const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const GAME := "res://runtime/island.gd"
 const RESOURCES := [
     "res://world/people/player.glb","res://world/people/kitt_portal.glb","res://world/people/otter.glb",
@@ -32,13 +33,26 @@ func _launch() -> void:
     config.use_profile(Platform.session_folder(qa_path,session_profile))
     if not config.is_inside_tree(): tree.root.add_child(config)
     get_window().min_size = Windows.configured_minimum()
-    if qa_path.is_empty() and session_profile.is_empty() and not Platform.diagnostic_profile(qa_path) \
-            and InstallChoice.should_offer(Platform.profile()):
-        var choice := InstallChoice.new()
-        choice.profile = Platform.profile()
-        add_child(choice)
-        await choice.finished
-        choice.queue_free()
+    var destination := ""
+    var profile := Platform.profile()
+    var normal_launch := qa_path.is_empty() and session_profile.is_empty() and not Platform.diagnostic_profile(qa_path)
+    if normal_launch and DisplayServer.get_name() != "headless":
+        var host_profile := Platform.host_path(profile)
+        var onboarding: bool = not profile.is_empty() and not FileAccess.file_exists(host_profile.path_join("island.json")) \
+            and not FileAccess.file_exists(host_profile.path_join("island.last.json")) \
+            and not StartupChoices.read(profile).get("onboarding", false)
+        var trial: bool = onboarding and OS.get_environment("PUFFIN_PORTABLE_TRIAL") == "1" \
+            and Config.flag("game.session", "install_prompt_enabled", true)
+        if trial or InstallChoice.should_offer(profile):
+            var choice := InstallChoice.new()
+            choice.portable = trial
+            add_child(choice)
+            await choice.finished
+            choice.hide()
+            choice.queue_free()
+        if onboarding and Config.flag("game.session", "tutorial_enabled", true):
+            destination = profile
+            session_profile = profile.path_join("Tutorial")
     var screen: Screen
     var assets: Array[Resource] = []
     if DisplayServer.get_name() != "headless":
@@ -57,6 +71,7 @@ func _launch() -> void:
     game.game_config = config
     game.qa_path = qa_path
     game.session_profile = session_profile
+    game.onboarding_destination = destination
     if screen:
         remove_child(screen)
         game.add_child(screen)

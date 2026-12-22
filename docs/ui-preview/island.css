@@ -405,7 +405,7 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 @media(max-width:500px){
   .install-plugin-row{--plugin-icon:var(--library-badge);gap:var(--icon-gap)}
 }
-body[data-view=install_choice] :is(#brand,#resume,#dock){display:none}
+body:is([data-view=install_choice],[data-view=desktop_setup],[data-view=tour_plugins]) :is(#brand,#resume,#dock){display:none}
 .launch-sample{
   --launch-font-height:calc(1em * (var(--body-font-ascent) + var(--body-font-descent)));
   /* Godot Label adds this spacing between lines. */

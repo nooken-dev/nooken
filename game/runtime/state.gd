@@ -15,6 +15,7 @@ const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
 # The parcel mesh and native placement use the same physical dimensions in metres.
 const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
 const Config := preload("res://config/game_config.gd")
+const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const SharedObjects := preload("res://features/objects/shared_objects.gd")
 var shared_objects := SharedObjects.new()
 var pocket_slots := 6
@@ -62,7 +63,7 @@ var debug_console_delivery := ""
 var undo_stack: Array = []
 var redo_stack: Array = []
 
-func setup(folder: String) -> String:
+func setup(folder: String, practice := false) -> String:
     if preload("res://desktop/platform.gd").hosted():
         native = load("res://desktop/presenter.gd").new()
     elif ClassDB.class_exists("IslandBridge"):
@@ -108,14 +109,7 @@ func setup(folder: String) -> String:
     if revision == 0:
         pocket_slots = Config.integer("game.new_island","pocket_slots",6,4,MAX_POCKETS)
         var recipes := preload("res://runtime/seed.gd")
-        var seed: Dictionary
-        if (Config.flag("game.session","tutorial_enabled",true) and not folder.is_empty()
-                and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland"
-                and FileAccess.file_exists(OS.get_environment("PUFFIN_AGENT_TUTORIAL"))
-                and (folder == OS.get_user_data_dir() or "--test-tutorial" in OS.get_cmdline_user_args())):
-            seed = recipes.landing(self)
-        else:
-            seed = recipes.make(self)
+        var seed: Dictionary = recipes.landing(self) if practice else recipes.make(self)
         seed.pocket_slots = pocket_slots
         var problem: String = change(seed,false)
         if problem: return "Couldn’t place the first furniture. "+problem
@@ -129,6 +123,14 @@ func setup(folder: String) -> String:
     else:
         var problem := _migrate_pockets()
         if problem: return "Couldn’t organize your pockets. "+problem
+    var onboarding := StartupChoices.read(folder)
+    if onboarding.get("onboarding", false):
+        settings.tutorial_step = 7 # Tutorial.Step.DONE
+        if onboarding.get("tutorial_agent", ""):
+            settings.tutorial_agent = onboarding.tutorial_agent
+        if onboarding.get("app_theme") in ["dark", "light", "system"]:
+            settings.app_theme = onboarding.app_theme
+        if not persist("settings", settings): return "Couldn’t save your completed tutorial."
     _deliver_debug_console()
     var saved: Array = settings.get("where",[])
     # Location plugins register after the stage is ready. Start from a safe

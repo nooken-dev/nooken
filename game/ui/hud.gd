@@ -170,6 +170,7 @@ func _sample_interface() -> void:
     viewport.oversampling_override = 2.0 if scale < 2.0 else 0.0
 
 func badge(id: String, glyph_paint: Variant = U.PINE) -> Texture2D:
+    if id.begins_with("agent_apps/"): return load("res://assets/badges/" + id)
     if Apps.uses_native_icon(id):
         var custom := Apps.custom_icon(id)
         if custom: return custom
@@ -723,7 +724,7 @@ func teaching() -> bool:
 
 func start_tutorial() -> void:
     var step := int(db.settings.get("tutorial_step", Tutorial.Step.DONE))
-    if step not in Tutorial.LESSONS: return
+    if step not in Tutorial.LESSONS and step not in Tutorial.LEGACY_STEPS and step != Tutorial.Step.AGENT_BUILD: return
     if is_instance_valid(tutorial):
         tutorial.get_parent().remove_child(tutorial)
         tutorial.queue_free()
@@ -737,6 +738,7 @@ func start_tutorial() -> void:
 func replay_tutorial() -> void:
     app.close_all()
     db.settings.erase("tutorial_destination")
+    db.settings.erase("tutorial_keyboard")
     db.settings.tutorial_step = Tutorial.Step.WALK
     db.remember()
     start_tutorial()
@@ -746,8 +748,8 @@ func replay_tutorial() -> void:
 func reveal_hud() -> void:
     var step: int = tutorial.step if teaching() else Tutorial.Step.DONE
     _reveal(quickbar, step == Tutorial.Step.DONE)
-    if is_instance_valid(phone_btn): _reveal(phone_btn, step in [Tutorial.Step.PHONE, Tutorial.Step.DONE])
-    _reveal(corner_btn, app.work_corners() != null and step in [Tutorial.Step.CORNERS, Tutorial.Step.DONE])
+    if is_instance_valid(phone_btn): _reveal(phone_btn, step == Tutorial.Step.DONE)
+    _reveal(corner_btn, app.work_corners() != null and step == Tutorial.Step.DONE)
     var show_widgets := widgets_unlocked()
     widgets.show_card("clock", show_widgets)
     app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])

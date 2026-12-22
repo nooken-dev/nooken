@@ -9,8 +9,7 @@ static func make(db) -> Dictionary:
     scene._plant()
     return {"put":scene.items,"tiles":scene.tiles}
 
-# Keep the working desk, a few landmarks and an open lawn. The first agent
-# lesson can furnish a house here without clearing the player's own builds.
+# Keep the working desk, a few landmarks and an open lawn for practice.
 static func landing(db) -> Dictionary:
     var scene := new()
     scene.db = db
