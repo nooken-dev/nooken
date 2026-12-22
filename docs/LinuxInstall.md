@@ -50,4 +50,4 @@ bash platform/linux/install.sh --restore-desktop
 sudo reboot
 ```
 
-If the game exits with an error, the session starts it again. A forced restart, or a crash after at least a minute of play, never ends the session. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u puffin-bay-greeter.service`. Game launch output is in `~/.cache/puffin/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.ubuntu.com/manpages/noble/man5/greetd.5.html)
+If the game exits with an error, the session starts it again. A run of at least a minute resets the retry count. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u puffin-bay-greeter.service`. Game launch output is in `~/.cache/puffin/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.ubuntu.com/manpages/noble/man5/greetd.5.html)
