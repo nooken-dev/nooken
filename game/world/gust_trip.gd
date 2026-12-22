@@ -4,6 +4,7 @@ extends Node3D
 signal finished(landed: bool)
 const Config = preload("res://config/game_config.gd")
 const Courier = preload("res://world/people/courier.gd")
+const PlayableModel := preload("res://world/people/playable_model.gd")
 const Effects = preload("res://world/gust_effects.gd")
 var active := false
 var duration := 0.
@@ -26,6 +27,9 @@ var _wind := Effects.new()
 var _actor: Node3D
 var _skeleton: Skeleton3D
 var _animation: AnimationPlayer
+var _suit: MeshInstance3D
+var _scene: PackedScene
+var _playable: PlayableModel
 var _fittings: Array[MeshInstance3D] = []
 var _face: MeshInstance3D
 var _surprise: int
@@ -43,10 +47,10 @@ func prepare(player) -> void:
     _animation = _actor.get_node("AnimationPlayer")
     _animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _skeleton = _actor.get_node("Kitt/Skeleton3D")
-    var courier: MeshInstance3D = _skeleton.get_node("Courier")
-    courier.material_override = player._courier.material
-    courier.custom_aabb = AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.))
-    courier.lod_bias = 3.
+    _suit = _skeleton.get_node("Courier")
+    _suit.material_override = player._courier.material
+    _suit.custom_aabb = AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.))
+    _suit.lod_bias = 3.
     _surprise = _skeleton.find_bone("Surprised")
     _worry = _skeleton.find_bone("Worry")
     _face = _attach(player, "Head", ["Head","HatPost","HatBow","HatSprout","HatStraw","Locks","LocksFree","Daisy"])
@@ -85,6 +89,21 @@ func _primed() -> void:
     if active: return
     _animation.stop()
     hide()
+
+
+func _show_character(scene: PackedScene) -> void:
+    if _scene == scene: return
+    if _playable:
+        _playable.free()
+        _playable = null
+    _scene = scene
+    _suit.visible = scene == null
+    for item in _fittings:
+        item.get_parent().visible = scene == null
+    if scene:
+        _playable = PlayableModel.new()
+        _actor.add_child(_playable)
+        _playable.setup(scene, _skeleton)
 
 
 func start(game, target: Dictionary) -> void:
@@ -171,6 +190,8 @@ func advance(dt: float) -> void:
     _actor.position = anchor
     _actor.rotation.y = lerp_angle(_heading,orbit,smoothstep(.0,.167,t)) if not _exit else orbit
     _animation.seek(t*_clip_length,true)
+    _show_character(_world.player.playable_scene)
+    if _playable: _playable.travel(t)
     # The original action keys these expression joints to reveal each mouth.
     # Drive the painted lips, tongue and brows on the new face in sync.
     var shock := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_surprise).x)
@@ -226,6 +247,7 @@ func finish() -> void:
     hide()
     _wind.reset()
     _animation.stop()
+    _show_character(null)
     _world.player.visible = _was_visible
     if not _landed and _available():
         _world.land(_target)
