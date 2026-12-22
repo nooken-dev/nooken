@@ -1264,11 +1264,3 @@ const worldView=()=>{
   if(view==='loading'||view==='loading_failed')return launchPreview(view==='loading_failed')
   return islandHUD()
 }
-if(!guide&&startAt){
-  if(cats.includes(startAt))cat=cats.indexOf(startAt)
-  else if(screens.has(startAt))view=startAt==='confirm_quit'?'system_panel':startAt
-  closed=fieldModes.includes(view)
-}
-beginMenu()
-return {go,manual,category,back,layout,changed,turn,stepCategory,key,tutorialKey,workCornerShortcut,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,hudOverflowOpen:()=>!!hudOverflow,hudOverflowKey,currentView:()=>guide?'guide':view,puffinArt:()=>artTile('puffin'),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
-})()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the standalone game UI preview in an isolated, offline Chromium process."""
+"""Run the game UI preview in an isolated, offline Chromium process."""
 import argparse
 import html
 import json
@@ -22,13 +22,20 @@ function finish(report) {
   result.textContent = JSON.stringify(report)
   document.body.replaceChildren(result)
 }
-frame.onload = () => {
+frame.onload = async () => {
   const win = frame.contentWindow, doc = frame.contentDocument
   const errors = win.previewErrors || []
   const check = (ok, message) => { if (!ok) throw Error(message) }
   try {
     check(!errors.length, 'The preview failed during startup')
     const bay = win.eval('bay')
+    const offlineAsset = url => Boolean(url) && ['file:', 'data:'].includes(new URL(url, doc.baseURI).protocol)
+    const fonts = await doc.fonts.load('700 18px Bay')
+    check(fonts.length && fonts.every(font => font.status === 'loaded'), 'The preview loads its local body font')
+    const gameBadge = new win.Image()
+    gameBadge.src = win.eval('gameData.badges.game')
+    await gameBadge.decode()
+    check(gameBadge.naturalWidth > 0, 'The preview loads the game badge')
     const get = selector => {
       const el = doc.querySelector(selector)
       check(el, 'Missing ' + selector)
@@ -191,7 +198,7 @@ frame.onload = () => {
       check(step()==='agent_setup'&&!doc.querySelector('[data-act=tutorialAction]'),
             'The agent lesson waits for a provider')
       const providers = [...doc.querySelectorAll('.tour-provider-picks button')]
-      check(providers.length===7 && providers.every(p=>p.querySelector('img[src^="data:"]')&&p.getAttribute('aria-label')),
+      check(providers.length===7 && providers.every(p=>offlineAsset(p.querySelector('img')?.src)&&p.getAttribute('aria-label')),
             'Seven named application icons are available offline')
       get('[data-act="chooseTourAgent:copilot"]').click()
       check(get('[data-act=tutorialAction]').textContent.includes('Install GitHub Copilot'),
@@ -486,7 +493,7 @@ frame.onload = () => {
       Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Puffin Bay').click()
       check(get('[data-pick=lockProvider]').textContent.trim()==='Puffin Bay', 'Power selects the Puffin Bay locker')
       get('[data-act="previewSession:lock"]').click()
-      check(get('dialog[open] .native-lock-preview img').src.startsWith('data:image/png') &&
+      check(offlineAsset(get('dialog[open] .native-lock-preview img').src) &&
             get('dialog[open] .native-lock-field').getAttribute('aria-label')==='Password field' &&
             !get('dialog[open] .native-lock-preview').textContent.trim() &&
             !doc.querySelector('dialog[open] input'), 'The offline lock preview shows only the illustration and blank password field')
@@ -804,7 +811,7 @@ frame.onload = () => {
           const field = get('#launcher-query')
           const list=get('#launcher-results')
           check(field===doc.activeElement && list.children.length>7 && list.scrollHeight>list.clientHeight, 'Focused scrollable Launcher '+note)
-          check(!get('.launcher-head').querySelector('img:not([src^="data:"])'), 'Bundled launcher artwork '+note)
+          check([...get('.launcher-head').querySelectorAll('img')].every(image=>offlineAsset(image.src)), 'Offline launcher artwork '+note)
           check(win.getComputedStyle(field).outlineStyle==='none' &&
                 win.getComputedStyle(field).borderColor!==win.getComputedStyle(field).backgroundColor,
                 'One visible search border '+note)
@@ -1475,7 +1482,7 @@ frame.onload = () => {
     check(get('.region-footer strong').textContent === 'Seaside Studio', 'Select a landmark')
     press('newRegion')
     const views = [...doc.querySelectorAll('.region-landscapes img')]
-    check(views.length === 5 && views.every(image=>image.src.startsWith('data:image/')), 'Landscape previews')
+    check(views.length === 5 && views.every(image=>offlineAsset(image.src)), 'Landscape previews')
     input(field,'  PuFfin BaY  ')
     press('saveRegion')
     check(get(field).getAttribute('aria-invalid') === 'true', 'Reject duplicate island names')
@@ -1495,7 +1502,7 @@ frame.onload = () => {
     const station = '[data-act="station:1"]'
     get(station).click()
     check(get(station).getAttribute('aria-pressed') === 'true' &&
-          get('.radio-tracks [aria-pressed=true] .record-thumb').style.backgroundImage.includes('data:image'),
+          offlineAsset(get('.radio-tracks [aria-pressed=true] .record-thumb').style.backgroundImage.slice(5,-2)),
           'Cove Radio selects a station and shows its track cover')
     bay.go('projects',true)
     get('[data-act="cornerForm:new"]').click()
@@ -1594,7 +1601,7 @@ frame.onload = () => {
               Math.abs(book.offsetTop+book.offsetHeight/2-height/2)<1, 'The physical printer opens centered at '+width)
         get('#content [aria-label="View printer camera"]').click()
         const frame=get('.printer-camera-frame'), image=frame.querySelector('img')
-        check(image.src.startsWith('data:image/') && parseFloat(win.getComputedStyle(image).borderRadius)>0,
+        check(offlineAsset(image.src) && parseFloat(win.getComputedStyle(image).borderRadius)>0,
               'The camera frame contains an offline picture with rounded corners')
         get('#device-back').click()
         check(doc.body.dataset.view==='device_detail', 'Camera Back restores the physical printer panel')
@@ -1971,21 +1978,22 @@ window.setTimeout = (callback, delay, ...args) => {
   return realTimeout(callback, delay, ...args)
 }
 </scr`+`ipt>`
-frame.srcdoc = PREVIEW_SOURCE.replace('<head>', '<head>' + previewSetup)
+frame.srcdoc = PREVIEW_SOURCE.replace('<head>', '<head><base href="' + PREVIEW_URL + '">' + previewSetup)
 </script>"""
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", default=find_browser(), help="Path to a Chrome, Chromium or Edge executable")
-    parser.add_argument("--preview", type=Path, default=PREVIEW, help="Path to the standalone HTML to test")
+    parser.add_argument("--preview", type=Path, default=PREVIEW, help="Path to the preview HTML to test")
     args = parser.parse_args()
     if not args.browser:
         parser.error("Install Chrome or Chromium, or specify its path with --browser")
     with tempfile.TemporaryDirectory(prefix="puffin-ui-") as folder:
         page = Path(folder) / "smoke.html"
         source = script_json(args.preview.read_text(encoding="utf8"))
-        page.write_text(HARNESS.replace("PREVIEW_SOURCE", source), encoding="utf8")
+        preview_url = script_json(args.preview.resolve().as_uri())
+        page.write_text(HARNESS.replace("PREVIEW_URL", preview_url).replace("PREVIEW_SOURCE", source), encoding="utf8")
         result = subprocess.run([
             args.browser, "--headless", "--no-first-run", "--disable-background-networking",
             "--disable-component-update", "--disable-extensions", "--host-resolver-rules=MAP * ~NOTFOUND",

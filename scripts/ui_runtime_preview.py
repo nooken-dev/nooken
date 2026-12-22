@@ -12,8 +12,9 @@ import shutil
 from tempfile import NamedTemporaryFile
 
 if __package__:
-    from . import ui_preview
+    from . import ui_guide, ui_preview
 else:
+    import ui_guide
     import ui_preview
 
 
@@ -133,7 +134,12 @@ def write_preview(output, guide, shell, notices):
         "document": runtime_document(engine_script.read_text(encoding="utf-8")),
         "assets": {name: {**asset, "id": key} for key, (name, asset) in enumerate(assets.items())},
     }
-    original = guide.read_text(encoding="utf-8")
+    if guide.resolve() == ui_preview.PREVIEW:
+        original = ui_preview.render(ui_guide.stock(), standalone=True)[ui_preview.PREVIEW]
+    else:
+        original = guide.read_text(encoding="utf-8")
+        if '<script defer src=' in original:
+            raise ValueError("Export the custom guide with scripts/ui_guide.py --standalone before bundling.")
     head, marker, tail = original.rpartition("</body>")
     if not marker or 'id="live-game-open"' in original:
         raise ValueError("Select the generated HTML guide before adding a game export.")
@@ -183,7 +189,8 @@ def write_preview(output, guide, shell, notices):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", type=Path, required=True, help="HTML shell from the Godot Web export")
-    parser.add_argument("--guide", type=Path, default=ui_preview.PREVIEW)
+    parser.add_argument("--guide", type=Path, default=ui_preview.PREVIEW,
+                        help="Optional custom standalone guide HTML (defaults to the checkout's guide)")
     parser.add_argument("--notices", type=Path, required=True, help="Directory with the Godot license and copyright notices")
     parser.add_argument("--output", type=Path, required=True, help="Standalone HTML file to write")
     args = parser.parse_args()

@@ -1,4 +1,4 @@
-"""Contract checks for the standalone UI, run with python3 -m unittest tests.ui.test_ui_preview."""
+"""Contract checks for the UI preview, run with python3 -m unittest tests.ui.test_ui_preview."""
 import json
 import tempfile
 import tomllib
@@ -86,27 +86,36 @@ app.pages[dynamic_id] = _plugin
             self.assertEqual(json.loads(rows[0][2]), "</script>")
             self.assertNotIn("<", ui_preview.script_json(rows))
 
-    def test_preview_embeds_game_data_and_assets(self):
-        html = ui_preview.render(self.stock)
+    def test_standalone_export_embeds_game_data_and_assets(self):
+        html = ui_preview.render(self.stock, standalone=True)[ui_preview.PREVIEW]
         for mode in ("dark", "light"):
             self.assertIn(ui_preview.theme_variables(self.stock, mode), html)
         self.assertIn(ui_preview.sizes_and_motion(self.stock), html)
-        self.assertIn(ui_preview.asset(ui_preview.ISLAND / "assets/badges/game.svg"), html)
-        self.assertNotRegex(html, r"@@[A-Z_]+@@|/\* BAY_[A-Z_]+ \*/")
-        self.assertNotRegex(html, r"""(?:src=|url\()["']?https?://""")
+        self.assertIn(ui_preview.embedded_asset(ui_preview.ISLAND / "assets/badges/game.svg"), html)
+        self.assertNotRegex(html, r"@@[A-Z_]+@@|<!-- BAY_[A-Z_]+ -->")
+        self.assertNotRegex(html, r'<script[^>]+src=|<link rel="stylesheet"')
+        self.assertNotRegex(html, r"""(?:src=|url\()["']?(?:https?://|\.\./|ui-preview/)""")
         self.assertGreaterEqual(html.count("data:font/ttf;base64,"), 2)
         self.assertGreaterEqual(html.count("data:image/webp;base64,"), 3)
         self.assertGreaterEqual(html.count("data:image/jpeg;base64,"), 5)
 
-    def test_guide_is_part_of_the_single_offline_preview(self):
-        docs = ui_preview.PREVIEW.parent
-        self.assertEqual(list(docs.glob("ui-*.html")), [ui_preview.PREVIEW])
-        html = ui_preview.source(ui_preview.PREVIEW)
-        self.assertIn(ui_preview.source(ui_preview.SOURCE / "guide.js"), html)
-        self.assertIn(ui_preview.source(ui_preview.SOURCE / "guide.css"), html)
+    def test_checkout_preview_links_sources_and_generated_data(self):
+        path = ui_preview.PREVIEW
+        outputs = ui_preview.render(self.stock)
+        html = outputs[path]
+        self.assertIn('<script defer src="ui-preview/guide.js"></script>', html)
+        self.assertIn('<link rel="stylesheet" href="ui-preview/guide.css">', html)
+        for asset, expected in outputs.items():
+            self.assertEqual(ui_preview.source(asset), expected)
+        data = outputs[ui_preview.GENERATED / "game-data.js"]
+        self.assertIn('"game": "../game/assets/badges/game.svg"', data)
+        self.assertIn('"workMovie": "ui-preview/assets/tour.webm"', data)
+        self.assertNotRegex(data, r"data:[^;]+;base64,")
+        self.assertIn("data:image/jpeg;base64,", outputs[ui_preview.GENERATED / "sample-photos.js"])
+        self.assertIn('<template id="sink-template">', html)
+        self.assertNotRegex(html, r"<style>|<script>|data:.*;base64,|@@[A-Z_]+@@|<!-- BAY_[A-Z_]+ -->")
         self.assertNotIn("<iframe", html)
         self.assertNotIn("<select", ui_preview.source(ui_preview.SOURCE / "guide.js"))
-        self.assertNotIn('src="../../game/', html)
 
 
 if __name__ == "__main__":

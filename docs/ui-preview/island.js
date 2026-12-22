@@ -1,7 +1,6 @@
 // The mock is a local, in-memory session. Only stock configuration and artwork
 // are bundled. No game bridge, account, machine or network APIs are connected.
-const bay=(()=>{
-const gameData=/* BAY_DATA */
+gameData.album = gameData.album.map(([label, key, location]) => [label, samplePhotos[key], location])
 const {badges,tiles,config,tracks,outfits,catalog}=gameData
 const world=$('#world-hud'),book=$('#book'),heading=$('#heading')
 body.classList.add('cinematic')

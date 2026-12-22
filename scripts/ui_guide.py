@@ -136,17 +136,26 @@ def violations():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail on drift without editing the guide")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="fail on drift without editing the guide")
+    mode.add_argument("--standalone", type=Path, metavar="HTML", help="export one self-contained HTML file")
     args = parser.parse_args()
+    if args.standalone and args.standalone.resolve() == ui_preview.PREVIEW:
+        parser.error("Export to a different path from the checkout's preview entry point.")
     data = stock()
     errors = list(violations())
-    preview = ui_preview.render(data)
-    path = ui_preview.PREVIEW
-    if not path.exists() or path.read_text(encoding="utf8") != preview:
-        if args.check:
-            errors.append(f"Outdated {path.relative_to(ROOT)}. Update docs/ui-preview and run python3 scripts/ui_guide.py")
-        else:
-            path.write_text(preview, encoding="utf8", newline="\n")
+    if args.standalone:
+        preview = ui_preview.render(data, standalone=True)[ui_preview.PREVIEW]
+        outputs = {args.standalone: preview}
+    else:
+        outputs = ui_preview.render(data)
+    for path, content in outputs.items():
+        if not path.exists() or path.read_text(encoding="utf8") != content:
+            if args.check:
+                errors.append(f"Outdated {path.relative_to(ROOT)}. Run python3 scripts/ui_guide.py")
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf8", newline="\n")
     for error in errors:
         print(error, file=sys.stderr)
     print(f"UI guide · {len(data['metrics'])} metrics · {len(data['buttons'])} button sizes · "
