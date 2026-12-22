@@ -131,7 +131,16 @@ func exercise() -> void:
     check(ui.quick_slot(0).global_position.y > ui.quick_slot(1).global_position.y,
         "A held top pocket drops toward the island")
     _clear("a held item and a bottom dock")
-    await capture("pockets-dock-bottom-held")
+    var original_size := root.size
+    for viewport: Vector2i in [Vector2i(1920, 1080), Vector2i(1000, 654)]:
+        root.size = viewport
+        for appearance: String in ["light", "dark"]:
+            U.apply_theme(appearance)
+            await _settle()
+            _clear("%s pockets at %s" % [appearance, viewport])
+            await capture("pockets-%d-%s" % [viewport.x, appearance])
+    root.size = original_size
+    U.apply_theme(U.theme_mode(db.settings))
     game.equip("")
     await _settle()
 

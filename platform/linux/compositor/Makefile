@@ -16,6 +16,13 @@ ifeq ($(XWAYLAND),1)
 PKGS += xau
 CPPFLAGS += -DPB_X11
 endif
+# GPU buffers need wlroots' GLES2 renderer and GBM allocator. Without them
+# every display offers wl_shm only, as before.
+GPU ?= $(shell test "$$(pkg-config --variable=have_gles2_renderer wlroots-0.20)" = true && test "$$(pkg-config --variable=have_gbm_allocator wlroots-0.20)" = true && pkg-config --exists egl glesv2 gbm && echo 1 || echo 0)
+ifeq ($(GPU),1)
+PKGS += egl glesv2 gbm
+CPPFLAGS += -DPB_GPU
+endif
 CFLAGS ?= -O2 -g
 CFLAGS += -std=c11 -Wall -Wextra -Wpedantic -Werror=implicit-function-declaration -fPIC
 CPPFLAGS += -DWLR_USE_UNSTABLE -I$(OUT) $(shell pkg-config --cflags $(PKGS))
@@ -39,8 +46,8 @@ $(OUT)/puffin-share: puffin_share.c
 	mkdir -p $(OUT)
 	$(CC) $(filter-out -std=c11 -Wpedantic,$(CFLAGS)) -std=gnu11 -o $@ $< $(shell pkg-config --cflags --libs libpipewire-0.3)
 
-$(OUT)/libpuffin_wayland.so: Makefile with-wlroots.sh compositor.c private_views.c private_views.h puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h private_cursor.c private_cursor.h private_clipboard.c private_clipboard.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs $(WLR_LDFLAGS) -o $@ compositor.c private_views.c flat_shm.c private_x11.c private_cursor.c private_clipboard.c $(OUT)/presentation-time.c $(LDLIBS)
+$(OUT)/libpuffin_wayland.so: Makefile with-wlroots.sh compositor.c private_views.c private_views.h puffin_wayland.h flat_shm.c flat_shm.h gpu_frames.c private_x11.c private_x11.h private_cursor.c private_cursor.h private_clipboard.c private_clipboard.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs $(WLR_LDFLAGS) -o $@ compositor.c private_views.c flat_shm.c gpu_frames.c private_x11.c private_cursor.c private_clipboard.c $(OUT)/presentation-time.c $(LDLIBS)
 	nm -D --undefined-only $@ | grep -q ' U wl_proxy_create_wrapper'
 
 $(OUT)/presentation-time.h: $(PRESENTATION)

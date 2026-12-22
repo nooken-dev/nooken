@@ -32,3 +32,9 @@ PUFFIN_PLUGIN_SOURCE="$HOME/puffin-plugins" PUFFIN_EXTERNAL_PLUGINS=christmas ba
 ```
 
 The build stages selected scripts and assets in the Godot project. Local Linux development and Windows `Setup.cmd --dev` include available extensions by default. Packaged Windows and macOS builds take the same selection variables. The [plugin guide](../docs/Plugins.md) covers the in-game ZIP format and permission review.
+
+## Local build extensions
+
+A Linux build can include your own extension that uses the same internal Godot interfaces. Put it in `~/.local/share/puffin-bay/extensions/<name>/` with a `manifest.json` and a `godot/plugin.gd`, following the first-party layout. The folder name uses lowercase letters, digits and underscores and must differ from the first-party names. The manifest ID is `local.<name>`, with `build_api` set to `1`, a `name`, `description`, `version` and a `badge` from `game/assets/badges`. The Node script implements `activate(app, host)` and `deactivate()`. Scripts load from `res://plugins/external/<name>/`.
+
+The next `scripts/launch/linux.sh` build or **Build on this device** update stages it, and it appears in **Settings → Integrations → Plugins** like a first-party extension. Local extensions start enabled and each has its own saved choice. Set `PUFFIN_LOCAL_PLUGINS` to use another folder. Core-only builds (`PUFFIN_EXTERNAL_PLUGINS=none`) leave local extensions out, and QA builds include them only when `PUFFIN_LOCAL_PLUGINS` is set. Local extensions run with the game's full access, so install only code you trust.

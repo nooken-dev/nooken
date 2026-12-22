@@ -16,12 +16,10 @@ static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> S
     var nodes: Array = data.get("nodes", [])
     var accessors: Array = data.get("accessors", [])
     var views: Array = data.get("bufferViews", [])
-    var animations: Variant = data.get("animations")
-    if not animations is Array or animations.is_empty() or animations.size() > Clips.ALLOWED.size():
+    var animations: Variant = data.get("animations", [])
+    if not animations is Array or animations.size() > Clips.ALLOWED.size():
         return "List one animation for each named character clip."
     var names := {}
-    var tracks := 0
-    var keys := 0
     for clip: Variant in animations:
         if not clip is Dictionary or not clip.get("name") is String:
             return "Each character animation needs an exact clip name."
@@ -29,6 +27,12 @@ static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> S
         if name not in Clips.ALLOWED or names.has(name):
             return "Unknown or repeated character clip: %s." % name
         names[name] = true
+    var missing := Clips.missing_message(names.keys())
+    if missing: return missing
+    var tracks := 0
+    var keys := 0
+    for clip: Dictionary in animations:
+        var name: String = clip.name
         var channels: Variant = clip.get("channels")
         var samplers: Variant = clip.get("samplers")
         if not channels is Array or channels.is_empty() or not samplers is Array or samplers.is_empty() \
@@ -73,10 +77,6 @@ static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> S
             return "Each sampler in %s needs a track." % name
         if duration <= 0.:
             return "%s needs a nonzero duration." % name
-    var missing := PackedStringArray()
-    for name: StringName in Clips.REQUIRED:
-        if not names.has(name): missing.append(String(name))
-    if not missing.is_empty(): return "Missing character clips: %s." % ", ".join(missing)
     for node: Dictionary in nodes:
         var name: Variant = node.get("name", "")
         if not name is String or name.length() > 80: return "Use character node names up to 80 characters."

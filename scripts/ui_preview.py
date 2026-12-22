@@ -737,7 +737,7 @@ def game_data(stock):
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
         "inventoryKinds": {key: {field: spec[field] for field in (
-            "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "under", "placement", "size", "locations", "search"
+            "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "shelves", "under", "placement", "size", "locations", "search"
         ) if field in spec}
                            for key, spec in catalog.items()},
         "widgetDefaults": preferences["hud_widgets"], "phoneTab": stock["phone"]["opening_tab"],
