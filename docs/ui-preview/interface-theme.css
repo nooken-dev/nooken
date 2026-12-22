@@ -1,7 +1,5 @@
 .interface-ink{display:none}
 [data-interface-theme] .sym{stroke-width:var(--interface-icon-stroke,revert-layer)}
-[data-interface-theme] .sym:has(>.interface-ink)>path:first-child{display:none}
-[data-interface-theme] .interface-ink{display:block}
 [data-icon-corners="square"] .sym{stroke-linejoin:miter;stroke-linecap:butt}
 
 body[data-interface-theme]{
@@ -161,3 +159,81 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   pointer-events:none;
 }
 [data-window-title="center"] .sample-window>div>b{flex:1;text-align:center}
+
+[data-interface-theme="neutral-theme"]{
+  --book-edge:var(--device-gap);
+  --button-focus:var(--part-button-focus-border);
+}
+[data-interface-theme="neutral-theme"] :is(.bay-card,.block,.sink-panel){
+  border-width:var(--part-card-border-width);
+  border-radius:var(--part-card-radius);
+  border-color:var(--part-card-normal-border);
+  box-shadow:none;
+}
+[data-interface-theme="neutral-theme"] .bay-card .row+.row{border-top-style:solid;border-top-width:var(--part-card-border-width)}
+[data-interface-theme="neutral-theme"] :is(#book>.sheet,dialog){
+  border-radius:var(--part-dialog-radius);
+  border-color:var(--part-dialog-normal-border);
+}
+[data-interface-theme="neutral-theme"] :is(.chunk,.round,.field,.choice,.switch):focus-visible{
+  outline-color:var(--part-button-focus-border);
+  outline-width:var(--part-button-focus-border-width);
+}
+[data-interface-theme="neutral-theme"] .chunk.primary:enabled{
+  --action-fill:var(--part-button-primary-normal-fill);
+  --paint-hover:var(--part-button-primary-hover-fill);
+  --paint-press:var(--part-button-primary-pressed-fill);
+}
+[data-interface-theme="neutral-theme"] .chunk.cancel:enabled{
+  --action-fill:var(--part-button-cancel-normal-fill);
+  --paint-hover:var(--part-button-cancel-hover-fill);
+  --paint-press:var(--part-button-cancel-pressed-fill);
+  color:var(--part-button-cancel-normal-ink);
+  border-color:var(--part-button-cancel-normal-border);
+}
+[data-interface-theme="neutral-theme"] .chunk.danger:enabled{
+  --action-fill:var(--part-button-danger-normal-fill);
+  --paint-hover:var(--part-button-danger-hover-fill);
+  --paint-press:var(--part-button-danger-pressed-fill);
+  color:var(--part-button-danger-normal-ink);
+  border-color:var(--part-button-danger-normal-border);
+}
+[data-interface-theme="neutral-theme"] :is(.field,.sink-picker):not(#heading){
+  background:var(--part-dropdown-normal-fill);
+  border:var(--part-dropdown-border-width) solid var(--part-dropdown-normal-border);
+}
+[data-interface-theme="neutral-theme"] .sink-text{border-color:var(--part-field-normal-border)}
+[data-interface-theme="neutral-theme"] .switch{border-radius:var(--part-toggle-radius)}
+[data-interface-theme="neutral-theme"] .switch[aria-checked=true]:enabled{
+  --paint-fill:var(--part-toggle-on-normal-fill);
+  border-color:var(--part-toggle-on-normal-border);
+  color:var(--part-toggle-on-normal-ink);
+}
+[data-interface-theme="neutral-theme"] .switch[aria-checked=true]::before{background:var(--part-toggle-thumb-on-normal-fill)}
+[data-interface-theme="neutral-theme"] #book :is(#heading,#close){background:transparent;border-color:transparent}
+[data-interface-theme="neutral-theme"] #book :is(#heading,#close):hover{background:var(--hover-fill)}
+[data-interface-theme="neutral-theme"] #book[data-leading-rail] .rail{
+  background:var(--face);
+  border:var(--part-card-border-width) solid var(--part-card-normal-border);
+  border-radius:var(--part-card-radius);
+  gap:calc(2 * var(--button-outline));
+}
+[data-interface-theme="neutral-theme"] #book[data-leading-rail] .rail button{
+  min-height:var(--large);
+  padding-inline:var(--library-gap);
+}
+[data-interface-theme="neutral-theme"] #book[data-leading-rail] .rail button[aria-current]::before{
+  content:"";
+  position:absolute;
+  inset-inline-start:0;
+  width:var(--outline);
+  height:var(--tool-icon);
+  border-radius:var(--small-corner);
+  background:var(--ink);
+}
+[data-interface-theme="neutral-theme"] .choice .mark{border-color:var(--face);background:var(--rim)}
+[data-interface-theme="neutral-theme"] [role=tooltip]{
+  background:var(--part-tooltip-normal-fill);
+  color:var(--part-tooltip-normal-ink);
+  border:0;
+}

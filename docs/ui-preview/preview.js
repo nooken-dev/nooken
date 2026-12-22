@@ -1,9 +1,10 @@
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),body=document.body,content=$('#content'),modal=$('dialog')
 function icon(k){
   const symbol=Object.hasOwn(paths,k)?k:'help'
-  const alternate=interfaceTheme?.icons[k]??interfaceTheme?.icons[symbol]
+  const alternates=Object.entries(interfaceThemes).flatMap(([id,theme])=>
+    theme.icons[k]?[`<path class="interface-ink" data-ink-theme="${id}" d="${theme.icons[k]}"/>`]:[])
   return '<svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(strokeWidths[k]??defaultStroke)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
-    '<path d="'+paths[symbol]+'"/>'+(alternate?'<path class="interface-ink" d="'+alternate+'"/>':'')+'</svg>'
+    '<path class="stock-ink" d="'+paths[symbol]+'"/>'+alternates.join('')+'</svg>'
 }
 all('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i))
 const mark='<span class="mark">'+icon('check')+'</span>'
@@ -38,7 +39,8 @@ for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = st
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,radio:35,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
-const activeInterface=()=>values.breakwaterPlugin?interfaceTheme:null
+const activeInterfaceId=()=>values.breakwaterPlugin?'breakwater':values.neutralUiPlugin?'neutral-theme':null
+const activeInterface=()=>interfaceThemes[activeInterfaceId()]??null
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
 let cat=0,guide=guideChapter(startAt)>=0,page=Math.max(0,guideChapter(startAt)),detail='',closed=false,savedScroll=0
@@ -83,7 +85,7 @@ const systemDark=matchMedia('(prefers-color-scheme: dark)')
 function syncInterface(){
   const layout=activeInterface()?.layout
   const menu={...layout?.menu,...layout?.pages[bay.currentView()]},chrome=layout?.window
-  const attrs={interfaceTheme:layout&&'breakwater',menuAnchor:menu.anchor,menuAlign:menu.align,
+  const attrs={interfaceTheme:activeInterfaceId(),menuAnchor:menu.anchor,menuAlign:menu.align,
     menuNavigation:menu.navigation,menuChrome:menu.chrome,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
     hudBottom:layout?.hud?.bottom_anchor,hudLabels:layout?.hud?.labels,pocketShape:layout?.hud?.pocket_shape,
     controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,

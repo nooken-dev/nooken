@@ -85,7 +85,7 @@ const gameData = {
       "REGULAR": [
         "weight_regular",
         700,
-        500,
+        400,
         750,
         "",
         "Running copy and editable text"
@@ -93,7 +93,7 @@ const gameData = {
       "STRONG": [
         "weight_strong",
         800,
-        700,
+        500,
         850,
         "",
         "Labels and actions"
@@ -101,7 +101,7 @@ const gameData = {
       "HEAVY": [
         "weight_heavy",
         900,
-        800,
+        600,
         950,
         "",
         "Titles and emphasis"
@@ -19574,21 +19574,21 @@ const gameData = {
       "ui.metrics",
       "weight_regular",
       "700",
-      "Running copy and editable text (500 to 750).",
+      "Running copy and editable text (400 to 750).",
       "config.d/ui-metrics.toml"
     ],
     [
       "ui.metrics",
       "weight_strong",
       "800",
-      "Labels and actions (700 to 850).",
+      "Labels and actions (500 to 850).",
       "config.d/ui-metrics.toml"
     ],
     [
       "ui.metrics",
       "weight_heavy",
       "900",
-      "Titles and emphasis (800 to 950).",
+      "Titles and emphasis (600 to 950).",
       "config.d/ui-metrics.toml"
     ],
     [
