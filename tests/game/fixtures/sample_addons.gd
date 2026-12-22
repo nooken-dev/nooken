@@ -18,7 +18,7 @@ const ARCHIVES := {
     BREAKWATER: {"path": "res://assets/art/samples/addons/breakwater.zip", "title": "Breakwater", "button": "InstallBreakwaterZip",
         "digest": "5151660f889737b1b8ba3aef894906ccf03820ef8449ac0e674f36a9bf8b74eb"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
-        "digest": "92f0713883d8ac9a696b795a563e7920dbe3ec3263b6c72b6e1cb48b27ec2944"},
+        "digest": "11d8f51c3dde609737c687edee941997516e24364fa3b5d2baaae487eacef845"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"

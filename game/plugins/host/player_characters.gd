@@ -40,7 +40,7 @@ func resolve(id: String) -> Dictionary:
         if _active_key == key:
             return {"id": id, "name": entry.name, "model": _app.stage.player.playable_scene, "key": key}
         if _cached_key != key:
-            var decoded := Assets.model(_app.plugins.asset_bytes(entry.plugin, entry.asset))
+            var decoded := Assets.model(_app.plugins.asset_bytes(entry.plugin, entry.asset), true)
             if decoded.has("error"): return decoded
             _cached_model = Visual.pack(decoded.scene, decoded.bounds)
             _cached_key = key

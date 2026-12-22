@@ -116,15 +116,7 @@ To make your own character, copy the [sample manifest and model](../plugins/harb
 }
 ```
 
-Use the [same static GLB format and limits](#models-and-wearables). Model upright in metres with **+Y up** and **+Z forward**. The game centers the model over the player's feet and scales it down if it exceeds 1.6 m tall or a 0.5 m horizontal radius. Puffin Bay handles movement, interactions, held objects, equipment, and travel. A single mesh moves with the torso. To articulate your character, name a mesh node or a group of meshes after one of these joints.
-
-| Part | Node names | Rest pivots above the ground |
-| --- | --- | --- |
-| Head | `Head` | 0.861 m high, 0.010 m forward |
-| Arms | `ArmL`, `ArmR`, `ForearmL`, `ForearmR`, `HandL`, `HandR` | 0.166 m either side. Shoulder 0.731 m high, elbow 0.568 m, hand 0.451 m. |
-| Legs | `ThighL`, `ThighR`, `CalfL`, `CalfR`, `FootL`, `FootR` | 0.098 m either side. Hip 0.437 m high, knee 0.260 m, ankle 0.104 m. |
-
-Use each joint name at most once. `L` is negative X and `R` is positive X. Place rigid mesh pieces near the sample’s pivots to line up with the host’s joints during running, sitting, and gestures. The host also uses these joints for equipment. Kitt’s outfit, headwear, hair, and skin options are available when Kitt is selected. A character can use original shapes and materials without shipping scripts, animation tracks, or a Wasm module.
+Bake your character’s animation clips into the GLB. The game selects them by name for movement, interactions, poses, and travel. See the [playable character animation guide](CharacterAnimations.md) for the required names, attachment markers, export limits, and a reproducible example. Static playable models can also use the host rig. Kitt’s outfit, headwear, hair, and skin options are available when Kitt is selected.
 
 ### File viewers
 

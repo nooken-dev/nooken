@@ -165,6 +165,7 @@ var _knockout_bounds := AABB()
 var _rig: Node3D
 var _part: Dictionary[StringName, Node3D] = {}
 var _accessories: Dictionary[StringName, Node3D] = {}
+var _accessory_sockets: Dictionary[StringName, StringName] = {}
 var _accessory_clearance: Dictionary[StringName, bool] = {}
 static var _resident_fabrics: Dictionary[String, ShaderMaterial] = {}
 var _paint: ShaderMaterial
@@ -209,6 +210,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_courier_draw_settings.clear()
 		_part.clear()
 		_accessories.clear()
+		_accessory_sockets.clear()
 		_accessory_clearance.clear()
 	else:
 		hand_socket.name = "HandSocket"
@@ -312,6 +314,7 @@ func _prepare_appearance() -> void:
 func set_playable_model(scene: PackedScene) -> void:
 	if not _courier or playable_scene == scene: return
 	if _playable:
+		_mount_character_equipment(false)
 		_playable.free()
 		_playable = null
 	playable_scene = scene
@@ -329,12 +332,42 @@ func set_playable_model(scene: PackedScene) -> void:
 		_playable = PlayableModel.new()
 		_model.add_child(_playable)
 		_playable.setup(scene, _courier.skeleton)
+		_mount_character_equipment(true)
 	else:
 		for part: MeshInstance3D in _courier_draw_settings:
 			var settings: Vector2i = _courier_draw_settings[part]
 			part.layers = settings.x
 			part.cast_shadow = settings.y
 		_courier_draw_settings.clear()
+
+
+func _accessory_joint(socket: StringName) -> Node3D:
+	var custom := _playable.animation.socket(socket) if _playable and _playable.animation else null
+	return custom if custom else _part.get(socket)
+
+
+func _mount_character_equipment(use_model: bool) -> void:
+	for id: StringName in _accessory_sockets:
+		var item := get_accessory(id)
+		if not item: continue
+		var socket: StringName = _accessory_sockets[id]
+		var joint: Node3D = _accessory_joint(socket) if use_model else _part[socket]
+		if item.get_parent() != joint:
+			item.reparent(joint, false)
+
+
+func _animate_character(action: String, dt: float) -> void:
+	if not _playable.animation:
+		_playable.pose()
+		return
+	_playable.animation.follow(self, action, dt)
+	var held := _playable.animation.socket(&"Carry")
+	if held and hand_socket.visible:
+		hand_socket.global_transform = held.global_transform.orthonormalized().scaled_local(hand_socket.scale)
+	var handset := _playable.animation.socket(&"Phone")
+	if handset and phone_socket.visible:
+		phone_socket.global_transform = handset.global_transform.orthonormalized()
+		_part[&"Phone"].global_transform = phone_socket.global_transform
 
 
 ## Enable visual wall clearance after attaching to a stage. The player and
@@ -383,11 +416,12 @@ func set_features(hair_index: int, skin_index: int, hat_index: int) -> void:
 
 
 func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
-	var joint: Node3D = _part.get(socket)
-	if not joint or not accessory or accessory.get_parent() or get_accessory(id): return false
-	joint.add_child(accessory)
+	if not _part.has(socket) or not accessory or accessory.get_parent() or get_accessory(id): return false
+	_accessory_joint(socket).add_child(accessory)
 	_accessories[id] = accessory
+	_accessory_sockets[id] = socket
 	if include_clearance:
+		var joint: Node3D = _part[socket]
 		var head: Node3D = _part.get(&"Head")
 		var follows_head := head != null and (joint == head or head.is_ancestor_of(joint))
 		_accessory_clearance[id] = follows_head
@@ -403,6 +437,7 @@ func get_accessory(id: StringName) -> Node3D:
 func detach_accessory(id: StringName) -> void:
 	var accessory := get_accessory(id)
 	_accessories.erase(id)
+	_accessory_sockets.erase(id)
 	if _accessory_clearance.erase(id) and _walls: _walls.set_attachment(id, null, false)
 	if not accessory: return
 	var parent := accessory.get_parent()
@@ -761,7 +796,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_walls.finish(self, dt)
 	if _courier:
 		_courier.pose(self)
-		if _playable: _playable.pose()
+		if _playable: _animate_character(action, pose_dt)
 	if _knockout > .0:
 		_lie_down()
 
