@@ -45,6 +45,13 @@
 #error "This backend requires wlroots 0.20.x development headers"
 #endif
 
+#ifndef PB_GPU
+#define PB_HAVE_GPU 0
+#else
+#define PB_HAVE_GPU 1
+#endif
+#define PB_COPIES 4
+
 struct window {
     struct server *server;
     struct wlr_xdg_toplevel *toplevel;
@@ -82,6 +89,18 @@ struct server {
 #endif
     struct wlr_renderer *renderer;
     struct wlr_allocator *allocator;
+    // With a GPU renderer, the scene is read back into these SHM copies.
+    // One can be the current frame and two can be lent to the host.
+    // The next image waits for its GPU fence in pending. pb_poll publishes
+    // it without blocking once the GPU is done.
+    bool gpu, pbo_reads, sync_reads;
+    unsigned int pbo;
+    size_t pbo_size;
+    void *fence;
+    struct wlr_buffer *pending;
+    pixman_box32_t pending_box, pending_damage;
+    struct wlr_buffer *copies[PB_COPIES];
+    pixman_region32_t stale[PB_COPIES];
     struct wlr_output *output;
     struct wlr_scene *scene;
     struct wlr_scene_output *scene_output;
@@ -120,5 +139,10 @@ void view_release_frame(struct server *view);
 struct server *view_assign(struct window *win, bool popup);
 void view_collect(struct server *root, bool all);
 void view_start_drag(struct wl_listener *listener, void *data);
+bool gpu_frames_start(struct server *root);
+bool gpu_frames_begin(struct server *view, struct wlr_buffer *frame,
+                      const pixman_box32_t *damage);
+bool gpu_frames_complete(struct server *view, bool wait);
+void gpu_frames_finish(struct server *view);
 
 #endif

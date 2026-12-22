@@ -74,19 +74,32 @@ static void presented(struct wl_listener *listener, void *data) {
     // paint. Keep the last complete frame until the new geometry is ready.
     if (!s->painting || !(commit->state->committed & WLR_OUTPUT_STATE_BUFFER) ||
         !commit->state->buffer) return;
-    view_release_frame(s);
-    s->front = wlr_buffer_lock(commit->state->buffer);
-    s->serial++;
+    struct wlr_buffer *buffer = commit->state->buffer;
     // Damage is relative to the immediately preceding scene commit, not to
     // this particular swapchain image. The host falls back to full damage
     // whenever presentation skipped a serial, switched modes or resized.
-    s->damage = (pixman_box32_t){0, 0, s->front->width, s->front->height};
+    pixman_box32_t damage = {0, 0, buffer->width, buffer->height};
     if (commit->state->committed & WLR_OUTPUT_STATE_DAMAGE) {
         const pixman_box32_t *box = pixman_region32_extents(&commit->state->damage);
-        if (box->x1 >= 0 && box->y1 >= 0 && box->x2 <= s->front->width &&
-            box->y2 <= s->front->height && box->x1 < box->x2 && box->y1 < box->y2)
-            s->damage = *box;
+        if (box->x1 >= 0 && box->y1 >= 0 && box->x2 <= buffer->width &&
+            box->y2 <= buffer->height && box->x1 < box->x2 && box->y1 < box->y2)
+            damage = *box;
     }
+    // A GPU image is not CPU-addressable. Read its damage back to SHM.
+    // The next poll publishes it, once the GPU has finished, unless a key
+    // press is waiting for its echo.
+    if (s->root->gpu) {
+        if (!gpu_frames_begin(s, buffer, &damage) ||
+            (s->sync_reads && !gpu_frames_complete(s, true))) {
+            fprintf(stderr, "puffin: GPU frame readback failed\n");
+            s->failed = true;
+        }
+        return;
+    }
+    view_release_frame(s);
+    s->front = wlr_buffer_lock(buffer);
+    s->serial++;
+    s->damage = damage;
 }
 
 static void frame(struct wl_listener *listener, void *data) {
@@ -659,6 +672,7 @@ void view_stop_output(struct server *s) {
     if (s->presented.link.prev) wl_list_remove(&s->presented.link);
     if (s->scene) wlr_scene_node_destroy(&s->scene->tree.node);
     if (s->output) wlr_output_destroy(s->output);
+    gpu_frames_finish(s);
 }
 
 static void *create_display(int width, int height, uint32_t render_format) {
@@ -678,9 +692,13 @@ static void *create_display(int width, int height, uint32_t render_format) {
     struct wlr_backend *backend = wlr_headless_backend_create(wl_display_get_event_loop(s->display));
     if (!backend) goto fail;
     s->backend = backend;
-    s->renderer = wlr_pixman_renderer_create();
+    // A render node adds linux-dmabuf and wl_drm for GPU clients. Without
+    // one, or with PUFFIN_RENDER_NODE=none, clients get wl_shm only.
+    if (!gpu_frames_start(s)) {
+        s->renderer = wlr_pixman_renderer_create();
+        if (s->renderer) s->allocator = wlr_allocator_autocreate(backend, s->renderer);
+    }
     if (!s->renderer || !wlr_renderer_init_wl_display(s->renderer, s->display)) goto fail;
-    s->allocator = wlr_allocator_autocreate(backend, s->renderer);
     s->compositor = wlr_compositor_create(s->display, 5, s->renderer);
     if (!s->allocator || !s->compositor ||
         !wlr_subcompositor_create(s->display) || !wlr_data_device_manager_create(s->display) ||
@@ -714,6 +732,11 @@ void *pb_create(int width, int height) {
 
 void *pb_create_bgra(int width, int height) {
     return create_display(width, height, DRM_FORMAT_ARGB8888);
+}
+
+int pb_gpu(void *server) {
+    const struct server *s = server;
+    return s && s->root->gpu;
 }
 
 const char *pb_socket(void *server) {
@@ -754,6 +777,9 @@ static void collect_key_reply(struct server *s, struct wl_event_loop *loop) {
     uint64_t until = s->typing_until_ns;
     s->typing_until_ns = 0;
     if (!until || s->covered || !s->focused) return;
+    // This dispatch may already have committed the reply. Publish it now.
+    s->sync_reads = true;
+    if (!gpu_frames_complete(s, true)) s->failed = true;
     for (int i = 0; i < 8 && s->main && !s->failed && s->typing_serial == s->serial; ++i) {
         uint64_t now = monotonic_ns();
         if (now + 1000000ULL > until) break;
@@ -770,11 +796,13 @@ static void collect_key_reply(struct server *s, struct wl_event_loop *loop) {
             break;
         }
     }
+    s->sync_reads = false;
 }
 
 static int dispatch(struct server *s, bool covered) {
     if (!s || s->failed) return -1;
     s->covered = covered;
+    if (!gpu_frames_complete(s, false)) s->failed = true;
     flat_shm_poll(&s->flat);
     uint64_t previous = s->last_frame_ns;
     struct wl_event_loop *loop = wl_display_get_event_loop(s->display);
@@ -826,6 +854,7 @@ int pb_damage(void *server, unsigned long long serial, int bounds[4]) {
 const unsigned char *pb_frame(void *server, int *width, int *height,
                               unsigned long long *serial) {
     struct server *s = server;
+    if (s && !s->failed && !gpu_frames_complete(s, false)) s->failed = true;
     if (!s || s->failed || !s->front || !width || !height || !serial) return NULL;
     if (!s->pixels) {
         void *pixels;
