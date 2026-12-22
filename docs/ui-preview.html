@@ -35545,6 +35545,16 @@ const gameData={
   },
   "display_rack": {
    "surface": true,
+   "shelves": {
+    "levels": [
+     0.3,
+     1.02,
+     1.74
+    ],
+    "width": 1.96,
+    "depth": 0.62,
+    "thickness": 0.08
+   },
    "placement": {
     "allow": [
      "dry"
@@ -40829,13 +40839,33 @@ function placeOnIsland(event){
   }
   else if(builderState.mode==='select'&&builderState.selection){builderState.selection=null;redraw()}
 }
+let packedTabletopSerial=0
 commands.builderRemove=(record=true)=>{
-  const i=builderState.paint.indexOf(builderState.selection)
-  if(i<0)return
-  if(record&&inventoryBoxes.get(builderState.selection.id)?.length){toast('Empty the container before removing it.');return}
+  const selected=builderState.selection
+  if(!builderState.paint.includes(selected))return
+  if(record&&inventoryBoxes.get(selected.id)?.length){toast('Empty the container before removing it.');return}
+  const spec=inventorySpec(selected.id)
+  const tabletop=record&&spec.surface&&!spec.capacity&&!spec.shelves
+    ?builderState.paint.filter(piece=>piece.on===selected.id):[]
   if(record)rememberBuild()
-  builderState.paint.splice(i,1)
+  builderState.paint=builderState.paint.filter(piece=>piece!==selected&&!tabletop.includes(piece))
+  let overflow=0
+  for(const piece of tabletop){
+    let id=piece.id
+    if(storedIn(id)){
+      id='packed-tabletop-'+ ++packedTabletopSerial
+      inventoryRecords.set(id,{kind:inventoryKind(piece.id),name:pocketTitle(piece.id)})
+    }
+    const slot=pockets.slice(0,values.pocket_slots).indexOf(null)
+    if(slot<0){
+      lockerItems.push(id)
+      overflow++
+    }else pockets[slot]=id
+  }
   clearBuild();redraw()
+  if(overflow&&overflow===tabletop.length)toast('Pockets are full. Moved tabletop items to Pockets → Locker.','bag')
+  else if(overflow)toast('Moved tabletop items to Pockets and Locker.','bag')
+  else if(tabletop.length)toast('Moved tabletop items to your pockets.','bag')
 }
 world.addEventListener('click',e=>{
   const item=e.target.closest('[data-act^="builderSelect:"]')
