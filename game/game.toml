@@ -469,6 +469,7 @@ trail_half_width = 0.145
 
 [world.animation]
 # Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3.
+# Includes authored idle and pose loops. Walk and run clips follow footstep cadence.
 character_gesture_speed = 1.0
 # Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds.
 footstep_cadence = 1.0

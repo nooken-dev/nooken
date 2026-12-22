@@ -191,7 +191,7 @@ func advance(dt: float) -> void:
     _actor.rotation.y = lerp_angle(_heading,orbit,smoothstep(.0,.167,t)) if not _exit else orbit
     _animation.seek(t*_clip_length,true)
     _show_character(_world.player.playable_scene)
-    if _playable: _playable.pose()
+    if _playable: _playable.travel(t)
     # The original action keys these expression joints to reveal each mouth.
     # Drive the painted lips, tongue and brows on the new face in sync.
     var shock := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_surprise).x)

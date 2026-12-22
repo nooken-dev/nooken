@@ -1,7 +1,7 @@
 extends Node3D
-## A ZIP character supplies rigid artwork. The player's standing and travel
-## rigs supply the motion, so the artwork never owns movement or attachments.
+## A ZIP character can play its own clips or bind rigid artwork to the host rig.
 
+const CharacterAnimation := preload("res://world/people/character_animation.gd")
 const JOINTS := [&"Head", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR",
     &"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR"]
 const MAX_HEIGHT := 1.6
@@ -14,6 +14,7 @@ class Part:
 
 var _skeleton: Skeleton3D
 var _parts: Array[Part] = []
+var animation: CharacterAnimation
 
 
 static func pack(scene: Node3D, bounds: AABB) -> PackedScene:
@@ -23,8 +24,8 @@ static func pack(scene: Node3D, bounds: AABB) -> PackedScene:
     var root := Node3D.new()
     root.name = "CharacterArt"
     root.add_child(scene)
-    scene.transform = Transform3D(Basis.from_scale(Vector3.ONE * factor),
-        -Vector3(center.x, bounds.position.y, center.z) * factor) * scene.transform
+    root.transform = Transform3D(Basis.from_scale(Vector3.ONE * factor),
+        -Vector3(center.x, bounds.position.y, center.z) * factor)
     scene.owner = root
     for child: Node in scene.find_children("*", "", true, false):
         child.owner = root
@@ -38,6 +39,11 @@ func setup(artwork: PackedScene, skeleton: Skeleton3D) -> void:
     _skeleton = skeleton
     var art := artwork.instantiate() as Node3D
     add_child(art)
+    var mixers := art.find_children("*", "AnimationPlayer", true, false)
+    if not mixers.is_empty():
+        animation = CharacterAnimation.new()
+        animation.setup(art, mixers[0])
+        return
     var from_world := skeleton.global_transform.affine_inverse()
     # The unbound artwork rides with the torso. Bind each named part directly
     # so a parent's squash or stretch never compounds on a separately posed joint.
@@ -61,3 +67,8 @@ func pose() -> void:
     var to_world := _skeleton.global_transform
     for part in _parts:
         part.node.global_transform = to_world * _skeleton.get_bone_global_pose(part.bone) * part.offset
+
+
+func travel(progress: float) -> void:
+    if animation: animation.sample(&"travel", progress)
+    else: pose()
