@@ -6,6 +6,7 @@ import { guideIds, guides } from '../src/lib/guides'
 import { pluginCommand } from '../src/lib/commands'
 import { tour, type Slide } from '../src/lib/media'
 import { sampleIds } from '../src/lib/samples'
+import { GET as guideImage } from '../src/pages/media/[id].webp'
 
 describe('static addresses', () => {
   it('keeps language and nested destinations under a configured base', () => {
@@ -36,7 +37,12 @@ describe('static addresses', () => {
 
 function checkMedia(slide: Slide) {
   expect(slide.caption.trim()).toBeTruthy()
-  if (slide.type !== 'description') expect(existsSync(`public/media/${slide.image}.webp`)).toBe(true)
+  if (slide.type === 'description') return
+  if (!existsSync(`public/media/${slide.image}.webp`)) {
+    const response = guideImage({ params: { id: slide.image } })
+    expect(response.ok).toBe(true)
+    expect(response.headers.get('Content-Type')).toBe('image/webp')
+  }
   if (slide.type === 'video') expect(existsSync(`public/media/${slide.video}.mp4`)).toBe(true)
 }
 

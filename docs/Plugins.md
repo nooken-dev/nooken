@@ -2,7 +2,7 @@
 
 Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, place models and characters, and preview playable characters. Choose an enabled playable character from **Phone → Island → Outfits**.
 
-Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale are optional first-party extensions that can be included when building the game. The [plugin source and packaging guide](../plugins/README.md) explains how to select or build each package.
+Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
 **Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Puffin Bay opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose and the phone’s **Updates** reflect Hermes activity.
 
@@ -149,6 +149,8 @@ The [Plugins chapter of the UI guide](ui-preview.html#guide-plugins) covers size
 
 The host uses the `COMPACT` recipe for a contribution button and `CAPTION` for its label and HUD status. To customize both, change `font_caption` under `[ui.metrics]` in the player's local patch. The [metric catalog](../game/config.d/ui-metrics.toml) lists the supported values. Bound controls update in place. Built-in plugins should call [Paint](../game/ui/paint.gd) with named tokens and use scoped roles with a shared fallback.
 
+Release every new UI plugin with a [published browser guide](ui-preview/README.md#publish-a-ui-plugin-guide).
+
 ### Plugin colors
 
 A package can declare `colors` with `shared`, `light`, and `dark` tables. Each role accepts a hex color or a reference to a game color variable such as `"$dialog_surface"`. The game uses these roles in plugin views. For ZIP add-ons, the file preview uses `paper` for the window, `white` for the content, and `ink` and `soft` for text. The Add-ons page and HUD also use scoped roles, including `fog`, `mint`, and `pine`. Roles without a declared color inherit the corresponding game role.
@@ -191,11 +193,11 @@ Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use t
 
 Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
 
-#New and replacement theme ZIPs must keep dialog text and button labels at 3:1 contrast or higher in both appearances. The installer checks supplied roles together with the bundled colors for roles the theme leaves alone. It reports which text fails and in which appearance.
+New and replacement theme ZIPs must keep dialog text and button labels at 3:1 contrast or higher in both appearances. The installer checks supplied roles together with the bundled colors for roles the theme leaves alone. It reports which text fails and in which appearance.
 
 ## Interface recipes
 
-[Neutral UI](../game/assets/art/samples/addons/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Install and enable Neutral UI through Plugins or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](../plugins/neutral-theme/)
+[Neutral UI](../game/assets/art/samples/addons/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Install and enable Neutral UI through Plugins on a game build that includes its Paint weight range, or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](../plugins/neutral-theme/)
 
 [Breakwater](../game/assets/art/samples/addons/breakwater.zip) is an optional interface with two palettes, a new typeface and symbol set, labeled navigation, and a compact HUD. Open **Settings → Integrations → Plugins → Install from ZIP** to install it. Review the permission and enable the package. Disable or remove it in Plugins to return to the underlying appearance. In the standalone **Game UI**, choose **Breakwater ZIP** from the sample picker.
 

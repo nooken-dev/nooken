@@ -85,7 +85,13 @@ The builder reads stock TOML, Paint metrics and curves, Ink paths, choice labels
 
 The check detects missing routes, mismatched settings pages, an outdated preview and changed game UI sources. It cannot infer the appearance of a custom-drawn widget. Review those changes side by side with the game before updating the generated file.
 
-To share the guide outside the checkout, export a portable copy with all of its dependencies.
+## Publish a UI plugin guide
+
+1. Add a dedicated chapter in [guide.js](guide.js), register its route in [preview.js](preview.js), and link it from the [Plugins chapter](../ui-preview.html#guide-plugins). Keep its examples in these preview sources and link to the shared Paint and navigation chapters for common rules.
+2. Demonstrate the plugin's entry points, layout, settings, keyboard actions and focus, and applicable states such as empty, loading, error and disabled. Use sample data, and show the named Paint roles and metrics where they define the interface. Check the chapter in both appearances at desktop and compact widths.
+3. Run the [preview checks](#keep-game-and-preview-together). Publish the browser guide alongside the matching plugin release. Link directly to the chapter from the release notes and from the plugin's README or source index. Open the published link in a browser to verify the guide and its examples.
+
+For a separate plugin package, publish a self-contained HTML export alongside its ZIP. Generate it from the same preview sources and use that export when sharing the preview outside the checkout.
 
 ```sh
 python3 scripts/ui_guide.py --standalone target/ui-preview-standalone.html

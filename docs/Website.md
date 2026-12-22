@@ -1,16 +1,6 @@
-# Puffin Bay website
+# Puffin Bay website trials and deployment
 
-The Astro site lives in [website/](../website/). Use Node.js 24 or newer.
-
-```sh
-cd website
-npm ci
-npm run dev
-```
-
-Run `npm run check`, `npm test`, and `npm run build` from the same directory. Astro writes the deployable files to `website/dist`. Use `npm run preview` to serve that build. Set `PUBLIC_SITE_BASE` to the mount path if the site is served below the domain root. Use the corresponding base for production previews.
-
-Set `PUBLIC_X_URL` and `PUBLIC_DISCORD_URL` to the project’s community URLs before publishing those links. `PUBLIC_GITHUB_URL` defaults to the Puffin Bay repository. GitHub Actions reads the same names from repository variables.
+For the local Astro build, environment variables and preview commands, follow the [website setup](../website/README.md).
 
 The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same nickname. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
 
