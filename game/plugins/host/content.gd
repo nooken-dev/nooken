@@ -5,7 +5,8 @@ const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
-    "characters": ["Character", "person"], "wearables": ["Wearable", "shirt"]}
+    "characters": ["Character", "person"], "playable_characters": ["Playable character", "person"],
+    "wearables": ["Wearable", "shirt"]}
 const MAX_PLACED := 12
 const MAX_ICONS := 96
 const MAX_MODEL_HEIGHT := 2.4
@@ -123,6 +124,8 @@ func _contribution(parent: Control, plugin: String, group: String, item: Diction
     var action := "Run"
     if group == "wearables":
         action = "Take off" if _wearing(key) else "Wear"
+    elif group == "playable_characters":
+        action = "Preview"
     elif group != "commands":
         action = "Remove" if _placed.has(key) else "Place nearby"
     var button := U.button(row, action, _perform.bind(plugin, group, item), palette + "mint", palette + "pine", "", U.COMPACT)
@@ -147,6 +150,9 @@ func _icon(plugin: String, path: String) -> Texture2D:
 
 func _perform(plugin: String, group: String, item: Dictionary) -> void:
     var key := _key(plugin, item.id)
+    if group == "playable_characters":
+        _app.open("style", {"character": key})
+        return
     var error: String
     match group:
         "commands": error = _manager.run_command(plugin, item.id)

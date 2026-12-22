@@ -94,6 +94,7 @@ func setup(controller) -> void:
     hud_animation.setup(self)
     dock_editor.setup(self)
     app.screen_change.connect(_changing_page)
+    app.plugins.changed.connect(wardrobe.refresh_characters, CONNECT_DEFERRED)
     app.tick.connect(_tick)
     app.applied_settings.connect(_refresh_preferences)
     DisplayServer.set_system_theme_change_callback(_refresh_system_theme)
@@ -844,7 +845,7 @@ func _chapter(index: int) -> void:
 
 
 func style(_args: Dictionary) -> void:
-    var body := _page("Kitt’s outfits","Choose a look for the bay’s courier.","style")
+    var body := _page("Outfits","Choose a character or customize Kitt’s outfit.","style")
     wardrobe.draw(app, body)
 
 

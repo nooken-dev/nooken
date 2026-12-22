@@ -397,14 +397,20 @@ func _toasts() -> void:
         await create_timer(.2).timeout
         var toast: Control = hud.toast_node
         var scene := "%s in %s appearance" % [root.size,appearance]
-        check(toast.is_visible_in_tree() and root.get_visible_rect().encloses(toast.get_global_rect()) and
-            toast.get_global_rect().end.y < hud.quickbar.get_global_rect().position.y and
-            (not workspace or not toast.get_global_rect().intersects(workspace.dock.bar.get_global_rect())),
+        var pocket_bounds: Rect2 = hud.quickbar.get_global_rect()
+        var toast_bounds := toast.get_global_rect()
+        var clears_pockets: bool = toast_bounds.position.y > pocket_bounds.end.y if hud.pockets_on_top() else \
+            toast_bounds.end.y < pocket_bounds.position.y
+        check(toast.is_visible_in_tree() and root.get_visible_rect().encloses(toast_bounds) and clears_pockets and
+            (not workspace or not toast_bounds.intersects(workspace.dock.bar.get_global_rect())),
             "Toast clears the pockets and dock at " + scene)
         game.equip("pocket_usb")
         await create_timer(.15).timeout
-        check(toast.is_visible_in_tree() and toast.get_global_rect().end.y < held.get_global_rect().position.y,
-            "A visible toast follows the held item at " + scene)
+        toast_bounds = toast.get_global_rect()
+        var held_bounds := held.get_global_rect()
+        var clears_held: bool = toast_bounds.position.y > held_bounds.end.y if hud.pockets_on_top() else \
+            toast_bounds.end.y < held_bounds.position.y
+        check(toast.is_visible_in_tree() and clears_held, "A visible toast clears the held item at " + scene)
         await _snap("toast-pockets-"+appearance)
         game.equip("")
         game.open("settings")
