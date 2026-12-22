@@ -801,7 +801,7 @@ const gameData = {
     "show_fps": false,
     "cursor": 0,
     "motion": false,
-    "theme": 0,
+    "theme": 1,
     "time": 0,
     "weather": 0,
     "wildlife": true,
@@ -961,19 +961,19 @@ const gameData = {
     "claudeFolder": "/sample/North pier survey"
   },
   "setupPluginDefaults": {
-    "phone": true,
-    "hermes": true,
+    "phone": false,
+    "hermes": false,
     "office": true,
     "moon": true,
     "watch": true,
     "visor": true,
-    "christmas": true,
-    "snapmaker": true,
-    "tailscale": true,
-    "meetings": true,
-    "home_assistant": true,
-    "work_corners": true,
-    "star_chime": true
+    "christmas": false,
+    "snapmaker": false,
+    "tailscale": false,
+    "meetings": false,
+    "home_assistant": false,
+    "work_corners": false,
+    "star_chime": false
   },
   "launchStages": [
     [
@@ -2317,7 +2317,7 @@ const gameData = {
     ],
     "permissions": [],
     "badge": "agent",
-    "enabled": true,
+    "enabled": false,
     "portraits": {
       "idle": "ui-preview/assets/hermes-idle.webp",
       "thinking": "ui-preview/assets/hermes-thinking.webp",
@@ -2555,7 +2555,7 @@ const gameData = {
       "game.session",
       "install_prompt_enabled",
       "true",
-      "Show desktop and plugin setup on the first native Linux Wayland launch (true or false). An explicit installer mode skips the desktop choice. Existing islands skip setup. Applies at startup.",
+      "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false).",
       "game.toml"
     ],
     [
@@ -2576,7 +2576,7 @@ const gameData = {
       "game.session",
       "tutorial_enabled",
       "true",
-      "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. New saves in the Linux player start with a desk and open ground for the agent's first house.",
+      "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village.",
       "game.toml"
     ],
     [
@@ -2589,15 +2589,15 @@ const gameData = {
     [
       "plugins",
       "phone_enabled",
-      "true",
-      "Show the Phone and its camera, album and Cove Radio on profiles without a saved choice. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Offer the Phone and its camera, album and Cove Radio. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
       "plugins",
       "hermes_enabled",
-      "true",
-      "Show the Hermes visitor if the extension is included and the profile has no saved choice (true or false). Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Show the Hermes visitor if the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
@@ -2631,50 +2631,50 @@ const gameData = {
     [
       "plugins",
       "christmas_enabled",
-      "true",
-      "If the Christmas extension is included, show its Builder collection and animate its decorations (true or false). Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "If the Christmas extension is included, show its Builder collection and animate its decorations. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
       "plugins",
       "snapmaker_enabled",
-      "true",
-      "Default when the Snapmaker U1 extension is included and the profile has no saved Plugins choice. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Offer Snapmaker U1 when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
       "plugins",
       "tailscale_enabled",
-      "true",
-      "Default when the Tailscale extension is included and the profile has no saved Plugins choice. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
       "plugins",
       "meetings_enabled",
-      "true",
-      "Default for the bundled Meetings plugin on profiles without a saved Plugins choice (true or false). Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Offer the bundled Meetings plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
       "plugins",
       "home_assistant_enabled",
-      "true",
-      "Show the bundled Home Assistant plugin on profiles without a saved Plugins choice (true or false). Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
       "plugins",
       "work_corners_enabled",
-      "true",
-      "Show bundled Work Corners on profiles without a saved Plugins choice (true or false). Disabling it hides project and corner controls. Physical computers keep their own app profiles either way. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Offer bundled Work Corners. Off by default. Disabling it hides project and corner controls. Physical computers keep their own app profiles either way. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
       "plugins",
       "star_chime_enabled",
-      "true",
-      "Play a twinkling chime for a star drawn in one walking drag (true or false). Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.",
+      "false",
+      "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
@@ -2778,8 +2778,8 @@ const gameData = {
     [
       "preferences.display",
       "app_theme",
-      "\"dark\"",
-      "Appearance of Puffin Bay and supported hosted apps. Use \"dark\", \"light\" or \"system\".",
+      "\"light\"",
+      "Appearance of Puffin Bay and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
       "game.toml"
     ],
     [
@@ -3016,22 +3016,22 @@ const gameData = {
     [
       "preferences.hud_shortcuts",
       "bottom",
-      "[\"camera\",\"tuner\",\"codex\",\"t3\"]",
+      "[\"browser\",\"codex\",\"t3\"]",
       "Bottom-right shortcuts on the standard desktop. Supports up to 24 action IDs.",
       "game.toml"
     ],
     [
       "preferences.hud_shortcuts",
       "bottom_macos",
-      "[\"camera\",\"tuner\",\"codex\",\"app_library\"]",
+      "[\"browser\",\"codex\",\"app_library\"]",
       "Bottom-right shortcuts on macOS. Supports up to 24 action IDs.",
       "game.toml"
     ],
     [
       "preferences.hud_shortcuts",
       "bottom_wayland",
-      "[\"system_panel\",\"launcher\",\"camera\",\"tuner\",\"codex\",\"t3\"]",
-      "Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped.",
+      "[\"browser\",\"selected_agent\",\"system_panel\",\"launcher\"]",
+      "Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped. \"selected_agent\" follows the provider chosen in agent setup and appears once a provider is connected.",
       "game.toml"
     ],
     [
@@ -25079,7 +25079,11 @@ const gameData = {
         ],
         [
           "Right drag",
-          "Turn and tilt the camera. Scroll to zoom."
+          "Turn and tilt the camera."
+        ],
+        [
+          "+ / −",
+          "Zoom the island camera. Two-finger scrolling also works."
         ],
         [
           "Middle click",
@@ -29257,24 +29261,20 @@ const gameData = {
       "devices"
     ],
     "bottom": [
-      "camera",
-      "tuner",
+      "browser",
       "codex",
       "t3"
     ],
     "bottom_macos": [
-      "camera",
-      "tuner",
+      "browser",
       "codex",
       "app_library"
     ],
     "bottom_wayland": [
+      "browser",
+      "selected_agent",
       "system_panel",
-      "launcher",
-      "camera",
-      "tuner",
-      "codex",
-      "t3"
+      "launcher"
     ],
     "icon_size_percent": 100,
     "custom_icon_circles": false,
@@ -29310,9 +29310,9 @@ const gameData = {
       "audio.radio"
     ],
     "badge": "phone",
-    "enabled": true
+    "enabled": false
   },
-  "workCornersEnabled": true,
+  "workCornersEnabled": false,
   "moon": {
     "id": "puffin.moon",
     "name": "Moon",
@@ -29387,7 +29387,7 @@ const gameData = {
     "version": "1.0.0",
     "description": "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime.",
     "permissions": [],
-    "enabled": true
+    "enabled": false
   },
   "presets": {
     "Browse": [

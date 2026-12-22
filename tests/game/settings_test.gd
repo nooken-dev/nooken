@@ -68,6 +68,7 @@ func exercise() -> void:
     _patch = profile.path_join("settings-qa.toml")
     OS.set_environment("PUFFIN_GAME_CONFIG",_patch)
     await boot(profile)
+    check(game.plugins.set_enabled("puffin.phone",true).is_empty(),"Enable Phone for the separate radio volume checks")
     game.open("settings")
     await create_timer(.45).timeout
     _layout("Environment")

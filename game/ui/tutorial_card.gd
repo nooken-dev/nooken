@@ -204,7 +204,7 @@ func agent_controls(providers: Dictionary, select: Callable, check: Callable, co
 
 func show_agent(setup_page: bool, provider: String, status: String, words: String, request: String) -> void:
     _extras.show()
-    _agent_choices.visible = setup_page
+    _agent_choices.visible = setup_page and status != "unsupported"
     var working := status in ["downloading","installing"]
     for id: String in _providers:
         var tile: Button = _providers[id]

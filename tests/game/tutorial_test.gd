@@ -1,6 +1,8 @@
 extends "res://qa/ui_test.gd"
 ## Use a disposable save and the real viewport, controls and shortcuts.
 const Tour := preload("res://ui/tutorial.gd")
+const Launch := preload("res://runtime/launch.gd")
+const Platform := preload("res://desktop/platform.gd")
 var tour: Tour
 
 
@@ -9,14 +11,21 @@ func exercise() -> void:
     var test_root := OS.get_environment("PUFFIN_QA_PROFILES")
     var pass_name := args[-1] if not args.is_empty() else ""
     if DisplayServer.get_name()=="headless" or "--test-tutorial" not in args or not test_root.is_absolute_path() \
-            or pass_name not in ["first","resume","completed","legacy","skip","skipped","agents"]:
+            or pass_name not in ["onboarding","first","resume","completed","legacy","skip","skipped","agents"]:
         printerr("Run the tutorial suite with scripts/launch/linux.sh --test-tutorial")
         quit(2)
+        return
+    if pass_name == "onboarding":
+        await _onboarding(test_root)
         return
     var profile := test_root.path_join("tutorial-skip" if pass_name in ["skip","skipped"] else "tutorial-journey")
     if pass_name == "agents": profile = test_root.path_join("tutorial-agent-journey")
     await boot(profile)
     tour = game.ui.tutorial
+    if tour:
+        # Keep the mouse exercises deterministic on hosts with only a touchpad.
+        tour._mouse_route = true
+        if pass_name == "resume": tour._enter(Tour.Step.ORBIT)
     game.force_input = true
     match pass_name:
         "first": await _first_launch()
@@ -30,12 +39,105 @@ func exercise() -> void:
             check(tour and tour.step==Tour.Step.WALK,"A different fresh island gets its own tutorial")
             if tour:
                 await click(tour._card._skip)
-                await _wait_step(Tour.Step.DONE,"Skip tutorial works before the first action")
+                await _finish_setup()
                 check(not tour.visible and _full_hud() and not game.monitors.wearing_visor(),
                     "Skipping reveals the normal HUD without changing the player's equipment")
         "skipped": check(not tour and _full_hud(),"Skipping persists across relaunch")
         "agents": await _agent_lessons()
     await done()
+
+
+func _onboarding(test_root: String) -> void:
+    var profile := Platform.profile()
+    if not profile.begins_with(test_root + "/") or FileAccess.file_exists(profile.path_join("island.json")):
+        printerr("Onboarding requires a fresh disposable normal-launch profile")
+        quit(2)
+        return
+    OS.set_environment("PUFFIN_PORTABLE_TRIAL", "1")
+    var launch := Launch.new()
+    root.add_child(launch)
+    var choice: Control
+    await _agent_check(func(): return is_instance_valid(launch.find_child("TryWithoutInstalling",true,false)),
+        "The portable startup choice appears before the island")
+    choice = launch.find_child("TryWithoutInstalling",true,false)
+    if not choice:
+        quit(1)
+        return
+    check(not FileAccess.file_exists(profile.path_join("Tutorial/island.json")), "The choice appears before creating a practice save")
+    await keyboard(KEY_RIGHT)
+    check(root.gui_get_focus_owner().name == "InstallForAccount", "Arrow keys select per-user installation")
+    await keyboard(KEY_LEFT)
+    await keyboard(KEY_TAB)
+    check(root.gui_get_focus_owner().name == "ContinueStartup", "Tab reaches Continue")
+    if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-startup")
+    await keyboard(KEY_ENTER)
+    await _agent_check(func(): return is_instance_valid(current_scene) and current_scene.initialized,
+        "The trial opens the practice island")
+    if not is_instance_valid(current_scene) or not current_scene.initialized:
+        quit(1)
+        return
+    game = current_scene
+    db = game.db
+    tour = game.ui.tutorial
+    game.force_input = true
+    check(db.root == profile.path_join("Tutorial") and not db.objects.has("cottage"),
+        "Practice uses its own sparse island")
+    check(Tour.U.theme_mode(db.settings) == "light", "A new island defaults to Light")
+    var original: Vector2 = db.player
+    await _hold(KEY_UP)
+    check(db.player.distance_to(original) > .1 and not tour._mouse_route, "Arrow keys walk on the keyboard route")
+    tour._enter(Tour.Step.ZOOM)
+    var initial_zoom: float = game.stage.zoom
+    var first := KEY_EQUAL if tour._zoom_direction < 0 else KEY_MINUS
+    var second := KEY_MINUS if first == KEY_EQUAL else KEY_PLUS
+    for key: Key in [first, first, second, second]: await keyboard(key)
+    check(tour._achieved and is_equal_approx(game.stage.zoom, initial_zoom), "The keyboard completes both directions of zoom")
+    var practice_desk: Dictionary = db.objects.shore.duplicate(true)
+    practice_desk.name = "Practice desk"
+    check(db.change({"put":[practice_desk]}).is_empty(), "Change an item on the practice island")
+    await click(tour._card._skip)
+    await _wait_step(Tour.Step.AGENT_SETUP, "Skip tutorial still opens agent setup")
+    await click(tour._card._action)
+    await _wait_step(Tour.Step.PLUGINS, "Agent setup leads to plugin choices")
+    if not is_instance_valid(tour._picker):
+        await done()
+        return
+    var picker := tour._picker
+    var enabled: Array = picker._plugin_choices.keys().filter(func(id): return picker._plugin_choices[id])
+    enabled.sort()
+    check(enabled == ["puffin.moon","puffin.office","puffin.visor","puffin.watch"],
+        "The chooser enables exactly the four requested plugins")
+    if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-plugins")
+    var star := picker.find_child("SetupPlugin_" + "puffin.star_chime".validate_node_name(),true,false) as Button
+    if is_instance_valid(star): star.pressed.emit()
+    await click(picker.find_child("ApplyPluginChoices",true,false))
+    await _agent_check(func(): return is_instance_valid(current_scene) and current_scene != game and current_scene.initialized,
+        "Applying the choices loads the permanent village")
+    if not is_instance_valid(current_scene) or current_scene == game or not current_scene.initialized:
+        quit(1)
+        return
+    game = current_scene
+    db = game.db
+    check(db.root == profile and db.objects.has("cottage") and db.objects.has("printshop")
+        and db.objects.shore.name != "Practice desk" and db.objects.get("rest",{}).get("area","") == "cottage",
+        "The permanent island has a furnished village and preserves the separate practice save")
+    check(FileAccess.file_exists(profile.path_join("Tutorial/island.json")) and not game.ui.teaching()
+        and game.plugins.plugin("puffin.star_chime") != null and not game.pages.has("phone") and not game.work_corners(),
+        "The game saves the plugin selection and opens the normal island HUD")
+    check(game.ui.shortcuts.pins.bottom.has("browser") and not game.ui.shortcuts.pins.bottom.has("camera"),
+        "The default HUD pins Browser")
+    if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-village")
+    await done()
+
+
+func _finish_setup() -> void:
+    await _wait_step(Tour.Step.AGENT_SETUP,"Skipping the tour opens agent setup")
+    if tour._card.skip_step.visible: await click(tour._card.skip_step)
+    else: await click(tour._card._action)
+    await _wait_step(Tour.Step.PLUGINS,"Finishing agent setup opens plugin choices")
+    if is_instance_valid(tour._picker):
+        await click(tour._picker.find_child("ApplyPluginChoices",true,false))
+    await _wait_step(Tour.Step.DONE,"Applying plugin choices completes the tutorial")
 
 func _agent_lessons() -> void:
     var fixture := OS.get_environment("PUFFIN_AGENT_TEST_FIXTURE")
@@ -69,7 +171,16 @@ func _agent_lessons() -> void:
     await _agent_check(func(): return tour._agents.status=="ready","The provider's status unlocks Continue")
     if tour._agents.status!="ready": return
     await click(tour._card._action)
-    await _wait_step(Tour.Step.AGENT_BUILD,"A signed-in provider opens the starter village lesson")
+    await _wait_step(Tour.Step.PLUGINS,"A signed-in provider opens the plugin chooser")
+    check(db.settings.tutorial_agent == "codex" and game.ui.shortcuts.actions.selected_agent[0] == "Codex",
+        "The connected provider becomes the agent shortcut")
+    await click(tour._picker.find_child("ApplyPluginChoices",true,false))
+    await _wait_step(Tour.Step.DONE,"The private fixture completes the new tour")
+    check(game.ui.shortcuts.pins.bottom.has("selected_agent"),"The chosen agent is on the default HUD")
+    game.ui.replay_tutorial()
+    tour = game.ui.tutorial
+    tour._enter(Tour.Step.AGENT_BUILD)
+    await _pause(.3)
     await _capture("agent-request")
     await click(tour._card._action)
     await _agent_check(func(): return FileAccess.file_exists(fixture.path_join("previewed")),
@@ -90,7 +201,8 @@ func _agent_lessons() -> void:
     var result: Dictionary = bridge._call_tool("puffin_build_starter_village",{})
     check(result.get("already_built",false) and db.revision==before+1,"Retrying the agent request keeps one house")
     await _capture("agent-built")
-    await click(tour._card._skip)
+    await _next(Tour.Step.PLUGINS)
+    await click(tour._picker.find_child("ApplyPluginChoices",true,false))
     game.open("agent_access")
     await _pause(.25)
     var reopen = game.ui.overlay.find_child("OpenTutorialAgent",true,false)
@@ -151,7 +263,7 @@ func _first_launch() -> void:
         return
     check(tour.step==Tour.Step.WALK and tour.visible and tour._card._skip.is_visible_in_tree(),
         "A fresh island opens with a visible marker and Skip tutorial")
-    check(not game.ui.phone_btn.visible and not game.ui.corner_btn.visible and not game.ui.quickbar.visible
+    check(not is_instance_valid(game.ui.phone_btn) and not game.ui.corner_btn.visible and not game.ui.quickbar.visible
         and not game.ui.clock.visible and not is_instance_valid(game.ui.shortcuts.button_for("visor")),
         "The island starts without the advanced HUD")
     check(db.objects.size()<180 and db.objects.has("shore"),"The new island has a clear lawn and a working desk")
@@ -218,6 +330,7 @@ func _replay() -> void:
         check(false,"Replay creates a tutorial")
         return
     await _wait_step(Tour.Step.WALK,"Replay starts on the saved island")
+    tour._mouse_route = true
     check(game.mode.is_empty() and db.revision==before,"Replay leaves the island and its placed items intact")
     await click(tour._card._action)
     await _wait_done("Walk to pin sends the player to the actual goal")
@@ -236,18 +349,20 @@ func _replay() -> void:
     check(tour._achieved and game.stage.zoom==near_limit,"The return scroll restores the exact starting distance")
     game.stage.zoom = original
     await click(tour._card._skip)
+    await _finish_setup()
     await keyboard(KEY_B)
     check(game.mode=="build" and not game.args.has("tutorial_piece"),"Finishing restores regular shortcuts and the full Builder")
     game.close_all()
     game.ui.replay_tutorial()
     tour = game.ui.tutorial
+    tour._mouse_route = true
     tour._enter(Tour.Step.BUILD)
     await _pause(.3)
     await click(tour._card._action)
     await _pause(.3)
     check(game.mode=="build" and game.args.get("tutorial_piece",false),"The Build lesson offers a practice placement")
     await click(tour._card._skip)
-    await _wait_step(Tour.Step.DONE,"Skipping while placing ends the tour")
+    await _finish_setup()
     check(game.mode.is_empty() and not game.stage.editing and db.revision==before,
         "Skipping closes the practice tool without planting anything")
     if game.feeds.nested:
@@ -260,6 +375,7 @@ func _replay() -> void:
         check(not game.monitors.is_focused() and game.monitors.workspace.pages.members().is_empty(),
             "Skipping window practice launches no apps")
         await click(tour._card._skip)
+        await _finish_setup()
 
 
 func _lessons() -> void:
@@ -297,21 +413,13 @@ func _lessons() -> void:
     await hit(center,MOUSE_BUTTON_WHEEL_DOWN)
     await _wait_done("The wheel zooms in and returns to the starting view")
     await _next(Tour.Step.POCKETS)
-    check(game.ui.pocket_btn.visible and not game.ui.phone_btn.visible,"Only the bag appears for the pocket lesson")
+    check(game.ui.pocket_btn.visible and not is_instance_valid(game.ui.phone_btn),"Only the bag appears for the pocket lesson")
     await _capture("pockets")
     check(tour._card._key is PanelContainer and tour._card._key.get_child(0).text==game.ui.key_hint("bag","I"),
         "Shortcuts beside buttons use the standard compact key label")
     await _panel("bag",Tour.Step.FILE)
     await _drops()
-    if tour.step != Tour.Step.PHONE: return
-    check(game.ui.phone_btn.visible and not game.ui.corner_btn.visible,"The phone arrives before work corners")
-    await keyboard(KEY_TAB)
-    await _pause(.27)
-    check(game.mode=="phone" and is_instance_valid(tour._target) and tour._target.name=="PhoneClose",
-        "The real Tab binding opens the phone and points at its close button")
-    await _capture("phone")
-    await keyboard(KEY_ESCAPE)
-    await _wait_step(Tour.Step.BUILD,"Escape closes the phone and introduces Builder")
+    if tour.step != Tour.Step.BUILD: return
     await keyboard(KEY_B)
     await _pause(.4)
     check(game.mode=="build" and game.builder.kind=="flowers","Builder opens with the first plant ready to place")
@@ -324,9 +432,8 @@ func _lessons() -> void:
     var planted: String = game.builder.seed
     await hit(_open_pixel("flowers"))
     await _wait_done("A valid placement returns to the island")
-    await _next(Tour.Step.CORNERS)
+    await _next(Tour.Step.APPS)
     check(db.objects.has(planted) and db.objects[planted].kind=="flowers","The planted flowers are real island furniture")
-    await _panel("projects",Tour.Step.APPS)
     var apps := "app_library" if game.feeds.nested else "quick_find"
     await _panel(apps,Tour.Step.BROWSER if game.feeds.nested else Tour.Step.SETTINGS,"CloseLibrary" if game.feeds.nested else "DismissPalette")
     if game.feeds.nested:
@@ -340,7 +447,7 @@ func _lessons() -> void:
     await keyboard(KEY_ESCAPE)
     await _wait_step(Tour.Step.VISOR,"Closing Settings introduces the optional headset")
     await keyboard(KEY_V)
-    await _wait_step(Tour.Step.DONE,"The headset shortcut completes the tutorial")
+    await _finish_setup()
     check(game.monitors.wearing_visor() and not tour.visible and _full_hud(),"Completion reveals the full HUD")
 
 
@@ -499,7 +606,7 @@ func _drops() -> void:
     await _pause(.5)
     await hit(_open_pixel("chair"))
     await _wait_done("Place a full-size practice chair")
-    await _next(Tour.Step.PHONE)
+    await _next(Tour.Step.BUILD)
     check(db.revision==before and not game.builder.ghosts.visible,"Sample drops leave the save and personal files alone")
 
 
@@ -542,7 +649,7 @@ func _panel(page: String, next: int, close_name := "WindowClose") -> void:
 
 
 func _full_hud() -> bool:
-    return (game.ui.phone_btn.visible and game.ui.corner_btn.visible and game.ui.quickbar.visible
+    return (game.ui.quickbar.visible
         and game.ui.shortcuts._top.visible and game.ui.shortcuts._bottom.visible)
 
 

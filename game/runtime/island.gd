@@ -11,6 +11,7 @@ const LaunchScreen := preload("res://ui/launch_screen.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Config := preload("res://config/game_config.gd")
 const MenuBook := preload("res://ui/menu_book.gd")
+const IslandInput := preload("res://runtime/island_input.gd")
 const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window",
     "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3",
     "claude", "claude_chats", "pip_chat", "codex", "chats", "reader"]
@@ -47,6 +48,7 @@ var _keyboard_orbit_rate:=1.92
 var orbit_drag_threshold:=5.
 var qa_path:=""
 var session_profile:=""
+var onboarding_destination := ""
 var focus_id:=""
 var mouse_id:=""
 var _resting_cursor:=Vector2.INF
@@ -76,7 +78,7 @@ signal item_used(kind:String)
 func _ready():
     preload("res://ui/debug_console/logs.gd").start()
     if not game_config: game_config = Config.new()
-    game_config.use_profile(Platform.session_folder(qa_path,session_profile))
+    game_config.use_profile(onboarding_destination if onboarding_destination else Platform.session_folder(qa_path,session_profile))
     if not game_config.is_inside_tree(): add_child(game_config)
     _configure_gameplay()
     Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
@@ -99,9 +101,11 @@ func _boot():
         qa_path=temp.path_join("PuffinBayChecks").path_join(str(Time.get_unix_time_from_system())+"-"+str(randi()))
         print("Diagnostic profile ",qa_path)
     var directory := Platform.session_folder(qa_path,session_profile)
-    game_config.use_profile(directory)
-    var problem:String=db.setup(directory)
-    if problem and session_profile:
+    var practice := not onboarding_destination.is_empty()
+    game_config.use_profile(onboarding_destination if practice else directory)
+    var test_practice := not qa_path.is_empty() and "--test-tutorial" in OS.get_cmdline_user_args()
+    var problem:String=db.setup(directory, practice or test_practice)
+    if problem and session_profile and not practice:
         push_error(problem)
         session_profile = ""
         game_config.use_profile(_main_profile())
@@ -482,6 +486,7 @@ func _process(dt:float):
             turn = float(_held_stock_key("orbit_left",KEY_Q))-float(_held_stock_key("orbit_right",KEY_R))
         if ui.teaching():
             if not ui.tutorial.practicing(ui.Tutorial.Step.WALK): move = Vector2.ZERO
+            elif move != Vector2.ZERO: ui.tutorial.use_keyboard()
             if not ui.tutorial.practicing(ui.Tutorial.Step.KEYS): turn = 0.
         if not stage.editing:
             var angle: float = dt * _keyboard_orbit_rate * turn
@@ -845,6 +850,12 @@ func _held_stock_key(id: String, key: Key) -> bool:
 func _unhandled_input(event:InputEvent):
     if not initialized or busy or _choosing_file() or monitors.is_focused() or mode not in ["","build","camera","wire"]:return
     if work_focus.active or (feeds.nested and monitors.workspace.palette.visible):return
+    var zoom := IslandInput.zoom_direction(event)
+    var focus := get_viewport().gui_get_focus_owner()
+    if zoom and not (focus is LineEdit or focus is TextEdit):
+        stage.dolly(zoom)
+        consume()
+        return
     if event is InputEventMouseButton and event.pressed:
         match event.button_index:
             MOUSE_BUTTON_RIGHT:

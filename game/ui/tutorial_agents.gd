@@ -163,3 +163,11 @@ func open_agent(signin: bool, copy_prompt := true) -> bool:
         return true
     message = "Couldn’t open Terminal. Try again."
     return false
+
+
+func open_saved() -> void:
+    var saved: String = _app.db.settings.get("tutorial_agent", "")
+    if not available() or not PROVIDERS.has(saved): return
+    provider = saved
+    _app.close_all()
+    if not open_agent(false, false): _app.toast(message, "help")

@@ -413,6 +413,12 @@ func check_desktop():
 func run(game):
     app=game
     var db=app.db
+    for id in ["puffin.phone", "puffin.work_corners"]:
+        var problem: String = app.plugins.set_enabled(id, true)
+        verify(problem.is_empty(),"Enable " + id + " for the isolated diagnostic")
+        if problem:
+            get_tree().quit(1)
+            return
     var start=Time.get_ticks_msec()
     while app.service.first_install and Time.get_ticks_msec()-start<18000:
         await get_tree().create_timer(.1).timeout

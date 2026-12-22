@@ -1475,6 +1475,38 @@
       }
     },
     {
+      "id": "tutorial-first-launch",
+      "category": "Onboarding",
+      "native": {
+        "page": "", "setup": "portable",
+        "assertions": [{"target": "TryWithoutInstalling", "expect": {"visible": true}}, {"target": "InstallForAccount", "expect": {"visible": true}}]
+      },
+      "web": {"route": "install_choice", "expect": {"visible": ["[aria-label='Try without installing']", "[aria-label='Install for this account']"]}}
+    },
+    {
+      "id": "tutorial-plugin-choices",
+      "category": "Onboarding",
+      "native": {
+        "page": "", "setup": "plugins",
+        "assertions": [{"target": "ApplyPluginChoices", "expect": {"visible": true}}]
+      },
+      "web": {"route": "tour_plugins", "expect": {"visible": ["[data-act='installPluginContinue']", "[data-act='installPluginToggle:watch'][aria-checked=true]"]}}
+    },
+    {
+      "id": "tutorial-skip-agent-setup",
+      "category": "Onboarding",
+      "native": {
+        "page": "", "tutorial": "walk",
+        "steps": [{"action": "click", "target": "SkipTutorial"}],
+        "assertions": [{"target": "LessonTitle", "expect": {"text": "Connect an agent"}}]
+      },
+      "web": {
+        "route": "tutorial",
+        "steps": [{"action": "click", "target": "[data-act='skipTutorial']"}],
+        "expect": {"visible": ["[data-lesson='agent_setup']"]}
+      }
+    },
+    {
       "id": "tutorial-walk",
       "category": "Onboarding",
       "native": {
@@ -1492,6 +1524,7 @@
       "native": {
         "page": "",
         "tutorial": "orbit",
+        "mouse": true,
         "assertions": [
           {"target": "SkipTutorial", "expect": {"visible": true}}
         ]
@@ -1499,6 +1532,7 @@
       "web": {
         "route": "tutorial",
         "steps": [
+          {"action": "click", "target": ".tour-destination"},
           {"action": "click", "target": "[data-act='tutorialAction']"}
         ],
         "expect": {"visible": ["[data-lesson='orbit']"]}
@@ -1517,8 +1551,9 @@
       "web": {
         "route": "tutorial",
         "steps": [
-          {"action": "click", "target": "[data-act='tutorialAction']"},
-          {"action": "click", "target": "[data-act='tutorialAction']"}
+          {"action": "key", "value": "ArrowUp"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "[data-act='passLesson']"}
         ],
         "expect": {"visible": ["[data-lesson='zoom']"]}
       }
@@ -1536,9 +1571,10 @@
       "web": {
         "route": "tutorial",
         "steps": [
-          {"action": "click", "target": "[data-act='tutorialAction']"},
-          {"action": "click", "target": "[data-act='tutorialAction']"},
-          {"action": "click", "target": "[data-act='tutorialAction']"}
+          {"action": "key", "value": "ArrowUp"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "[data-act='passLesson']"},
+          {"action": "click", "target": "[data-act='passLesson']"}
         ],
         "expect": {"visible": ["[data-lesson='bag']"]}
       }

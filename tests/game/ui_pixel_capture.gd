@@ -9,6 +9,7 @@ const PipSample := preload("res://ui/pip_sample.gd")
 const AddonSample := preload("res://qa/fixtures/sample_addons.gd")
 const PrinterSample := preload("res://qa/fixtures/printer_capture_sample.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
+const InstallChoice := preload("res://ui/install_choice.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
 const HudWidth := preload("res://qa/ui_pixel_hud_width.gd")
 const DEFAULT_SETTLE_MS := 360
@@ -35,6 +36,7 @@ var _pip := PipSample.new()
 var _addons: AddonSample
 var _printer := PrinterSample.new()
 var _settings: Dictionary
+var _setup: InstallChoice
 var _notices: Array[Dictionary]
 var _unread_notices: int
 var _update
@@ -115,6 +117,9 @@ func exercise() -> void:
     _report.graphics_device = RenderingServer.get_video_adapter_name()
 
     await boot(profile, _host.prepare_apps)
+    for id in ["puffin.phone", "puffin.work_corners", "puffin.meetings", "puffin.home_assistant", "puffin.snapmaker", "puffin.tailscale"]:
+        if game.plugins.list_plugins().any(func(entry): return entry.id == id):
+            game.plugins.set_enabled(id,true)
     game.world_rendering.sample_fps = int(sample_fps)
     _report.sample_fps = game.world_rendering.sample_fps
     game.force_input = true
@@ -291,6 +296,15 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         db.settings.tutorial_step = Tutorial.Step[lesson.to_upper()]
         game.ui.start_tutorial()
         if not game.ui.teaching(): return _error(id, "The tutorial lesson is unavailable.")
+        if native.get("mouse", false):
+            game.ui.tutorial._mouse_route = true
+            game.ui.tutorial._enter(Tutorial.Step[lesson.to_upper()])
+    if native.get("setup", ""):
+        _setup = InstallChoice.new()
+        _setup.appearance = _appearance
+        _setup.portable = native.setup == "portable"
+        if native.setup == "plugins": _setup.confirm_plugins = func(_choices): return ""
+        game.add_child(_setup)
     if args.has("sample_pip"):
         if not await _pip.open(page, args.sample_pip):
             return _error(id, "Could not open the Pip sample.")
@@ -341,6 +355,10 @@ func _capture_case(entry: Dictionary) -> Dictionary:
 
 
 func _reset_case() -> String:
+    if is_instance_valid(_setup):
+        game.remove_child(_setup)
+        _setup.queue_free()
+        _setup = null
     _hud_width.reset()
     if _held:
         # Cancel a pending button activation by releasing outside its target.

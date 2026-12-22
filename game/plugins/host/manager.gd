@@ -65,14 +65,14 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
         if record.is_empty(): continue
         records[record.manifest.id] = record
     records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
-        "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
+        "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", false)}
     records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
         "script": HomeAssistant, "badge": "home_assistant",
-        "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", true)}
+        "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", false)}
     records[WorkCorners.ID] = {"manifest": WorkCorners.MANIFEST, "bundled": true, "error": "",
-        "script": WorkCorners, "badge": "work", "default_enabled": U.Config.flag("plugins", "work_corners_enabled", true)}
+        "script": WorkCorners, "badge": "work", "default_enabled": U.Config.flag("plugins", "work_corners_enabled", false)}
     records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
-        "script": StarChime, "badge": "star_chime", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", true)}
+        "script": StarChime, "badge": "star_chime", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", false)}
     return records
 
 
