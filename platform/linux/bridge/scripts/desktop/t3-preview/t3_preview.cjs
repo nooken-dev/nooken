@@ -1,6 +1,7 @@
 // Entry point for one managed Electron main process. The pinned T3 builds
 // identify which guest is controlled by an agent, a viewer or a recording.
 const { createHash } = require('node:crypto')
+const { patchCredentialStorage } = require('./t3_keyring.cjs')
 const {
   existsSync,
   lstatSync,
@@ -343,6 +344,13 @@ function start() {
       if (url !== main) return result
       hook.deregister()
       if (!desktopDigests.has(createHash('sha256').update(result.source).digest('hex'))) return result
+      let source = result.source
+      try {
+        source = patchCredentialStorage(source, join(__dirname, 't3_keyring.cjs'))
+      } catch {
+        console.error('Puffin Bay could not adapt the pinned T3 credential store')
+      }
+      if (!socketPath) return { ...result, source }
       const anchor = 'return DesktopBrowserHost.of({'
       const mainWindow = 'yield* previewManager.setMainWindow(window);'
       const signal = 'const { threadId, tabId, phase, x, y } = command.value;'
@@ -350,7 +358,7 @@ function start() {
       const helper = `require(${JSON.stringify(__filename)})`
       const call = `const puffin = ${helper}; puffin.observe(${host});`
       const relay = 'if (agentTurns.has(threadId)) puffin.pointer(tab, phase, x, y);'
-      const source = result.source
+      source = source
         .replace(mainWindow, () => `${mainWindow}${helper}.selection(window.webContents);`)
         .replace(signal, () => signal + relay)
       return { ...result, source: source.replace(anchor, () => call + anchor) }

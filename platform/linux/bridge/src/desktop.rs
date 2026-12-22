@@ -529,11 +529,10 @@ impl Client {
                 let command = if portal || supervise_browser {
 
                     #[cfg(feature = "godot")]
-                    if launch.kind == "t3"
-                        && std::env::var_os("PUFFIN_T3_EVENTS").is_none_or(|s| s != "0")
-                        && std::env::var_os("PUFFIN_T3_PREVIEW").is_none_or(|s| s != "0")
-                    {
-                        preview = t3_preview::Preview::prepare(&home).ok();
+                    if launch.kind == "t3" {
+                        let stream_previews = std::env::var_os("PUFFIN_T3_EVENTS").is_none_or(|s| s != "0")
+                            && std::env::var_os("PUFFIN_T3_PREVIEW").is_none_or(|s| s != "0");
+                        preview = t3_preview::Preview::prepare(&home, stream_previews).ok();
                     }
 
                     #[cfg(feature = "godot")]
