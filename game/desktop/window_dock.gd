@@ -202,9 +202,14 @@ func _reserve_hud_space() -> void:
     # Retain the shelf's footprint during a flight. Releasing it forces
     # every pinned shortcut to be built again on the landing frame.
     var reserved: bool = _shown or space.desk.app.stage.travel_director != null
-    var bounds := Rect2(bar.resting,bar.size) if reserved and not _previewing else Rect2()
+    var bounds := resting_rect() if reserved else Rect2()
     # An auto-hidden dock still owns its edge, so Auto pockets don't jump while it slides.
     space.desk.app.ui.reserve_dock(bounds,top,_has_items)
+
+
+func resting_rect() -> Rect2:
+    return Rect2(bar.resting,bar.size) if not _previewing else Rect2()
+
 
 func _pose_shelf(phase: float) -> void:
     bar.phase = phase
@@ -430,7 +435,7 @@ func _locations_changed() -> void:
     # controls. Replace just its location while the ship is in transit.
     if space.desk.app.stage.travel_director and not space.showing:
         var old := bar.find_child("ReturnIsland",true,false) as Button
-        if old and not bar.find_child("LocationPicker",true,false):
+        if old:
             var row := old.get_parent() as Control
             var index := old.get_index()
             var compact: bool = not old.get_meta("location_label").visible
@@ -456,9 +461,8 @@ func _location_button(row: Control) -> Button:
     var current: Dictionary = space.desk.app.locations.current_entry()
     var can_choose: bool = space.desk.app.locations.options().size() > 1
     var hint: String = "Choose location · " + current.name
-    var arrow := "down" if edge == "top" else "up"
-    # In an app the badge still returns in one click. While walking the
-    # whole badge opens the picker, including its compact icon-only version.
+    # Follow the dock's context menu gesture to offer travel in app views
+    # while keeping the badge's one-click return.
     var action: Callable = space.desk.leave if space.showing else _location_menu
     var ribbon: StringName = current.get("ribbon",U.RIBBON)
     var button := U.button(row,"",action,ribbon,U.KEYCAP,"",item_size,0,U.R_CONTROL)
@@ -474,21 +478,29 @@ func _location_button(row: Control) -> Button:
     var ink := &"desktop.dock_disabled_text" if button.disabled else U.KEYCAP
     button.set_meta("location_label",U.txt(group,current.name,U.LEAD,ink,U.HEAVY))
     if can_choose:
-        if space.showing:
-            var picker := U.button(row,"",_location_menu,U.CLEAR,U.INK,arrow,item_size,0,U.R_SMALL)
-            picker.name = "LocationPicker"
-            picker.tooltip_text = hint
-            picker.accessibility_name = hint
-            U.min_width(picker,U.MINI)
-            U.icon_width(picker,U.ICON_MD)
-        else:
-            U.glyph(group,arrow,U.ICON_MD,U.KEYCAP)
+        button.gui_input.connect(_location_context.bind(button))
     button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
     if space.showing: hint = "Return to " + current.name + "    " + space.keys.hint("back","Esc")
     if button.disabled: hint = "You are on the island"
     button.tooltip_text = hint
     button.accessibility_name = hint
+    if space.showing and can_choose:
+        button.accessibility_description = "Right-click or press Shift + F10 to choose a location"
+        button.tooltip_text += "\n" + button.accessibility_description
     return button
+
+func _location_context(event: InputEvent, button: Button) -> void:
+    if not space.app_keys.context_event(event): return
+    button.accept_event()
+    _location_menu()
+
+func location_context_key(event: InputEventKey) -> bool:
+    if not space.app_keys.context_event(event): return false
+    var badge := get_viewport().gui_get_focus_owner() as Button
+    if not badge or badge.name != &"ReturnIsland" or not bar.is_ancestor_of(badge): return false
+    if space.desk.app.locations.options().size() < 2: return false
+    _location_menu()
+    return true
 
 func _location_menu() -> void:
     var locations = space.desk.app.locations
@@ -509,7 +521,7 @@ func _location_menu() -> void:
         U.bind_icon(button,_location_badge.bind(place))
         U.icon_width(button,U.ICON_FEATURE)
         if active: selected = button
-    _position_menu(bar.find_child("LocationPicker" if space.showing else "ReturnIsland",true,false))
+    _position_menu(bar.find_child("ReturnIsland",true,false))
     var first := list.get_child(0) as Button
     var last := list.get_child(-1) as Button
     first.focus_previous = first.get_path_to(last)

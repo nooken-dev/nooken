@@ -883,6 +883,22 @@
       "web": {"route": "connections"}
     },
     {
+      "id": "connections-wifi-signin",
+      "category": "Computer settings",
+      "native": {
+        "page": "connections",
+        "args": {"radio": "wifi"},
+        "wifi_signin": true,
+        "isolate_profile": true,
+        "assertions": [{"target": "NetworkSignIn", "expect": {"visible": true, "text": "Sign in"}}]
+      },
+      "web": {
+        "route": "guide-navigation",
+        "steps": [{"action": "click", "target": "[data-act='nativeExample:wifi:signin']"}],
+        "expect": {"view": "connections", "visible": ["[data-act='openWifiSignIn']"]}
+      }
+    },
+    {
       "id": "connections-bluetooth",
       "category": "Computer settings",
       "native": {

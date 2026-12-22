@@ -20,6 +20,11 @@ var _prompt := ""
 var _target := {}
 var _password: LineEdit
 var _windows := false
+# BlueZ's request while a pairing job runs: confirm a code, type a PIN or
+# passkey, or show a code to type on the accessory. Never saved or navigated.
+var _pairing := {}
+var _pairing_name := ""
+var _code: LineEdit
 
 
 func setup(controller) -> void:
@@ -57,6 +62,8 @@ func draw(args: Dictionary) -> void:
 
 
 func leave() -> void:
+    # A device must not wait on a page the player closed.
+    if _pairing: _answer(false)
     _clear_prompt()
     _body = null
     _snapshot = {}
@@ -80,9 +87,45 @@ func _send(action: String, params := {}) -> void:
     _problem = ""
     params.action = action
     var reply := _received.bind(_radio)
+    if action == "pair":
+        _pairing_name = _name(_target)
+        reply = _paired.bind(_radio)
     _clear_prompt()
     _render()
-    request.call(_radio, params, reply)
+    if action == "pair": request.call(_radio, params, reply, _pairing_request)
+    else: request.call(_radio, params, reply)
+
+
+## The agent asks for a code while the pair job is still running.
+func _pairing_request(data: Dictionary) -> void:
+    var prompt: Variant = data.get("prompt")
+    _pairing = prompt if prompt is Dictionary and prompt.get("kind") in ["confirm", "pin", "passkey", "display"] else {}
+    if is_instance_valid(_body) and _radio == "bluetooth": _render()
+
+
+func _paired(result: Dictionary, kind: String) -> void:
+    _pairing = {}
+    _received(result, kind)
+
+
+## Answer only the request on screen. The job reports the pairing result.
+func _answer(accept: bool) -> void:
+    if _pairing.is_empty() or not request.is_valid(): return
+    var params := {"action":"answer", "request":_pairing.request, "accept":accept}
+    if accept and _pairing.kind in ["pin", "passkey"]:
+        if not is_instance_valid(_code) or _code.text.is_empty(): return
+        params.code = _code.text
+    _pairing = {}
+    if is_instance_valid(_code): _code.clear()
+    _code = null
+    request.call("bluetooth", params, _answered)
+    if is_instance_valid(_body): _render()
+
+
+func _answered(result: Dictionary) -> void:
+    if not result.has("error") or not is_instance_valid(_body): return
+    _problem = result.error
+    _render()
 
 
 func _received(result: Dictionary, kind: String) -> void:
@@ -116,6 +159,8 @@ func _render() -> void:
                 U.MINT, U.PINE, "launch").name = "HostSettings"
     elif not request.is_valid():
         _empty(card, "Wireless controls unavailable", "Use the network settings on your computer.")
+    elif _pairing and _radio == "bluetooth":
+        _pairing_dialog(card)
     elif _prompt:
         _confirmation(card)
     else:
@@ -191,6 +236,9 @@ func _overview(card: Control) -> void:
     var list := U.col(U.scroll(card), U.SM)
     U.stretch(list)
     var groups := ["Connected", "Available networks", "Saved · out of range"] if wifi else ["Connected", "Paired", "Nearby"]
+    # Devices that sent their own name come before unnamed ones in each group.
+    var named := entries.filter(func(item: Dictionary) -> bool: return item.get("named", true))
+    entries = named + entries.filter(func(item: Dictionary) -> bool: return not item.get("named", true))
     for group in 3:
         var first := true
         for item: Dictionary in entries:
@@ -265,6 +313,9 @@ func _clear_prompt() -> void:
 
 
 func cancel_prompt() -> bool:
+    if _pairing:
+        _answer(false)
+        return true
     if not _prompt: return false
     _clear_prompt()
     _render()
@@ -287,7 +338,7 @@ func _confirmation(card: Control) -> void:
         "power": hint = "Turning off %s disconnects all active connections." % TITLES[_radio]
         "disconnect": hint = "Disconnect this computer from the network?" if wifi else "Disconnect this accessory? It will stay paired."
         "forget": hint = "Remove this saved network and its password from this computer?" if wifi else "Remove the pairing? You’ll need to pair again to reconnect."
-        "pair": hint = "Check that %s belongs to your accessory before pairing." % _target.id
+        "pair": hint = "Put this accessory in pairing mode. If it shows a code, you’ll check it here."
         "connect":
             if not wifi: hint = "Connect to this paired accessory?"
             elif external: hint = "Set up this network in your system settings first."
@@ -311,6 +362,56 @@ func _confirmation(card: Control) -> void:
         if is_instance_valid(_password):
             accept.disabled = true
             _password.text_changed.connect(func(value): accept.disabled = value.is_empty())
+    U.gap(card)
+
+
+func _pairing_dialog(card: Control) -> void:
+    var kind: String = _pairing.kind
+    var code: String = str(_pairing.get("code", ""))
+    var device := _pairing_name if _pairing_name else str(_pairing.get("id", "this accessory"))
+    U.gap(card)
+    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock" if kind in ["pin", "passkey"] else "bluetooth",
+        U.ICON_FEATURE, U.PINE)
+    var title := U.trim(U.txt(card, "Pair with " + device, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    title.name = "PairingTitle"
+    title.tooltip_text = device
+    var hint := ""
+    match kind:
+        "confirm": hint = "Pair only if your accessory shows the same code."
+        "pin": hint = "Enter the PIN from the accessory or its manual. Many headsets use 0000."
+        "passkey": hint = "Enter the 6-digit code shown on the accessory."
+        "display": hint = "Type this code on the accessory, then press Enter on it."
+    U.wrap(U.txt(card, hint, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)).name = "PairingHint"
+    if code:
+        var digits := U.txt(card, code, U.DISPLAY, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+        digits.name = "PairingCode"
+        digits.accessibility_name = "Pairing code " + " ".join(code.split(""))
+    if kind in ["pin", "passkey"]:
+        var field_row := U.row(U.pad(card, U.GUTTER, U.XS), U.SM)
+        _code = U.input(field_row, "PIN" if kind == "pin" else "6-digit code")
+        _code.name = "PairingEntry"
+        _code.accessibility_name = "Pairing PIN" if kind == "pin" else "Pairing code"
+        _code.max_length = 16 if kind == "pin" else 6
+        if kind == "passkey": _code.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+        _code.text_submitted.connect(func(_text): _answer(true))
+        _code.grab_focus.call_deferred()
+    var buttons := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
+    U.button(buttons, "Cancel", _answer.bind(false)).name = "DeclinePairing"
+    if kind != "display":
+        var accept := U.button(buttons, "Pair", _answer.bind(true), U.PINE, U.WHITE)
+        accept.name = "ConfirmPairing"
+        accept.accessibility_name = "Pair with " + device
+        if is_instance_valid(_code):
+            accept.disabled = true
+            _code.text_changed.connect(func(value: String):
+                if kind == "passkey":
+                    var digits := ""
+                    for character in value:
+                        if character >= "0" and character <= "9": digits += character
+                    if digits != value:
+                        _code.text = digits
+                        _code.caret_column = digits.length()
+                accept.disabled = _code.text.is_empty())
     U.gap(card)
 
 

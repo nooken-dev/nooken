@@ -21,8 +21,10 @@ var request: Callable
 var opener: Callable
 ## True while the current network is waiting for the player to sign in.
 var needed := false
+var _profile := ""
 var _hidden := false
 var _pending := false
+var _check_again := false
 var _wait := 0.
 var _notice: PanelContainer
 
@@ -43,7 +45,10 @@ func _process(delta: float) -> void:
 
 ## Reads the system's internet check now, for example right after joining.
 func check() -> void:
-    if _pending or not request.is_valid(): return
+    if not request.is_valid(): return
+    if _pending:
+        _check_again = true
+        return
     _pending = true
     _wait = Config.number(SECTION, "poll_seconds", 10., 2., 300.)
     request.call("wifi", {"action":"connectivity"}, _received)
@@ -51,16 +56,20 @@ func check() -> void:
 
 func _received(result: Dictionary) -> void:
     _pending = false
-    observe(str(result.get("connectivity", "unknown")))
+    observe(str(result.get("connectivity", "unknown")), str(result.get("profile", _profile)))
+    if _check_again:
+        _check_again = false
+        check()
 
 
-## Applies one connectivity state: `portal` asks the player to sign in, and
-## any other known state clears the notice. A failed read (`unknown`) keeps
-## the last state, so one slow check does not flash the notice.
-func observe(state: String) -> void:
-    if state not in ["full", "limited", "portal", "none"]: return
+## A portal state asks the player to sign in. A failed read keeps the notice
+## while the same Wi-Fi profile is active.
+func observe(state: String, profile: String) -> void:
+    var switched := profile != _profile
+    if not switched and state not in ["full", "limited", "portal", "none"]: return
+    _profile = profile
     var portal := state == "portal"
-    if portal == needed: return
+    if portal == needed and not switched: return
     needed = portal
     _hidden = false
     _refresh()

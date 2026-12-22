@@ -807,6 +807,7 @@ const gameData = {
     "wildlife": true,
     "directional": true,
     "pockets": 0,
+    "sharing": 0,
     "volume": 100,
     "radio": 42,
     "typing": 66,
@@ -1931,6 +1932,20 @@ const gameData = {
       ],
       "hint": "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
     },
+    "sharing": {
+      "label": "Sharing banner position",
+      "choices": [
+        "Auto",
+        "Top",
+        "Bottom"
+      ],
+      "tips": [
+        "Use the edge opposite the dock.",
+        "Keep the banner near the top.",
+        "Keep the banner near the bottom."
+      ],
+      "hint": "Choose where Stop sharing appears. Auto uses the edge opposite the dock."
+    },
     "time": [
       "Day",
       "Sunset",
@@ -2396,6 +2411,11 @@ const gameData = {
       "Snow"
     ],
     "preferences.hud.pockets_position": [
+      "auto",
+      "top",
+      "bottom"
+    ],
+    "preferences.hud.sharing_position": [
       "auto",
       "top",
       "bottom"
@@ -2904,6 +2924,13 @@ const gameData = {
       "game.toml"
     ],
     [
+      "preferences.hud",
+      "sharing_position",
+      "\"auto\"",
+      "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Settings › Desktop & HUD changes it. Applies immediately, including during a share.",
+      "game.toml"
+    ],
+    [
       "preferences.hud_animation",
       "style",
       "\"slide\"",
@@ -3355,7 +3382,7 @@ const gameData = {
       "ui.wifi_signin",
       "poll_seconds",
       "10.0",
-      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Puffin reads the system's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
+      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Puffin reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
       "game.toml"
     ],
     [

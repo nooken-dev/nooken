@@ -123,6 +123,9 @@ func handle(event: InputEvent) -> bool:
         return false
     if event.echo and _claimed.has(physical) and physical >= KEY_A and physical <= KEY_Z:
         return true
+    # The dock can hold GUI focus while the hosted app still owns the keyboard seat.
+    if space.dock.location_context_key(event):
+        return _swallow(event,physical)
     if game.mode == space.app_keys.PAGE and space.app_keys.record(event):
         return _swallow(event,physical)
     if not event.echo and _launch_assigned(event):

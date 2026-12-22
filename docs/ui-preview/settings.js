@@ -5,7 +5,7 @@ const terms={
   appearance:'light dark theme color motion',
   graphics:'resolution render vsync battery fps ultra cinematic effects',
   audio:'music volume mute directional sound',
-  desktop_hud:'window layout dock animation widgets',
+  desktop_hud:'window layout dock animation widgets screen sharing banner',
   controls:'mouse pointer glove keyboard replay tutorial',
   connectivity:'wifi bluetooth network',
   integrations:'plugins devices agents home',
@@ -79,6 +79,7 @@ const settingsPages={
     set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
     rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.')),
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
+    block(preferenceChoices('sharing',gameData.settingChoices.sharing.tips)+hint(gameData.settingChoices.sharing.hint))+
     settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.')))+
     block(preferenceChoices('pockets',gameData.settingChoices.pockets.tips)+hint(gameData.settingChoices.pockets.hint)),
   controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+
@@ -647,6 +648,13 @@ commands.nativeExample=(part,example)=>{
   if(!Object.hasOwn(nativeExamples,part))return
   nativeExamples[part]=example
   connectionPrompt=computerPrompt=null
+  if(part==='bluetooth'&&example==='pairing'){
+    nativeExamples.bluetooth='devices'
+    values.bluetooth=true
+    connectionPrompt={mode:'code',index:2,origin:'confirmConnection:bluetooth:pair:2'}
+    go('bluetooth')
+    return
+  }
   if(part==='bluetooth'){values.bluetooth=true;go('bluetooth');return}
   if(part==='wifi'){values.wifi=true;go('connections');if(example==='signin')toast('This Wi-Fi needs you to sign in.','wifi');return}
   if(part==='power'&&example==='ac')Object.assign(values,{power:0,brightness:100})
@@ -704,12 +712,19 @@ function settingsConfirmation(title,copy,action,label,danger=false,extra='',disa
 const actionCancel=()=>action('Cancel','cancel','','cancel')
 function connectionConfirmation(kind){
   const {mode,index}=connectionPrompt
+  // BlueZ asks the game to confirm a numeric comparison code during pairing.
+  if(mode==='code'){
+    const item=sampleNetworks.bluetooth[index]
+    return nativeEmpty(kind,'Pair with '+item.name,'Pair only if your accessory shows the same code.',
+      '<strong class="native-code" aria-label="Pairing code 0 1 2 3 4 5">012345</strong>'+nativeActions(act('Cancel','cancelNativeSettings'),
+        button('Pair',`data-act="applyConnection:bluetooth:code:${index}"`,'','primary')))
+  }
   const wifi=kind==='wifi',item=sampleNetworks[kind][index],label=connectionTitles[kind]
   const key=wifi&&mode==='connect'&&item.secure&&!item.saved
   const detail={power:`Turning off ${label} disconnects all active connections.`,
     disconnect:wifi?'Disconnect this computer from the network?':'Disconnect this accessory? It will stay paired.',
     forget:wifi?'Remove this saved network and its password from this computer?':'Remove the pairing? You’ll need to pair again to reconnect.',
-    pair:`Check that ${item?.id} belongs to your accessory before pairing.`,
+    pair:'Put this accessory in pairing mode. If it shows a code, you’ll check it here.',
     connect:!wifi?'Connect to this paired accessory?':key?'Enter the Wi-Fi password. Your system manages saved passwords.':
       item?.saved?'Join this network using your saved settings?':'Join this network without a password?'}
   const extra=key?`<div class="row native-password"><input class="sink-text" id="preview-network-password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" autocomplete="off">${editorAction('revealNetworkPassword','Show or hide password','eye')}</div>`:''
@@ -738,6 +753,11 @@ commands.revealNetworkPassword=()=>{
 }
 commands.applyConnection=(kind,mode,index)=>{
   const items=sampleNetworks[kind],item=items[index]
+  if(kind==='bluetooth'&&mode==='pair'){
+    connectionPrompt={mode:'code',index,origin:`confirmConnection:bluetooth:pair:${index}`}
+    render(false,'[data-act=cancelNativeSettings]')
+    return
+  }
   if(mode==='power'){
     values[kind]=false
     for(const entry of items)entry.connected=false

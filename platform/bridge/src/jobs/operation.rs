@@ -171,7 +171,7 @@ impl Operation {
             #[cfg(all(target_os = "linux", feature = "godot"))]
             Self::Wifi => crate::wireless::wifi::run(arguments),
             #[cfg(all(target_os = "linux", feature = "godot"))]
-            Self::Bluetooth => crate::wireless::bluetooth::run(arguments),
+            Self::Bluetooth => crate::wireless::bluetooth::run(arguments, context),
             #[cfg(all(target_os = "linux", feature = "godot"))]
             Self::Tailscale => crate::tailscale::run(context, arguments),
             Self::PluginFilePreview => crate::files::plugin_preview(root, arguments),

@@ -23,12 +23,12 @@ func radios(kind: String, _args: Dictionary, reply: Callable) -> void:
 
 
 ## Answers the outstanding internet check with one NetworkManager state.
-func report(state: String) -> void:
-    signin.check()
+func report(state: String, profile := "hotel") -> void:
+    if not answer_to.is_valid(): signin.check()
     await process_frame
     var reply := answer_to
     answer_to = Callable()
-    if reply.is_valid(): reply.call({"connectivity":state})
+    if reply.is_valid(): reply.call({"connectivity":state, "profile":profile})
     else: check(false, "Pending internet check for " + state)
     await RenderingServer.frame_post_draw
 
@@ -65,6 +65,9 @@ func exercise() -> void:
     await report("portal")
     await click(game.ui.find_child("WifiSignInHide", true, false))
     check(signin.needed and not notice().visible, "The player can hide the notice")
+    await report("portal", "cafe")
+    check(notice().visible, "A different captive Wi-Fi profile shows its own notice")
+    await report("portal")
 
     # Settings › Connectivity marks the network and offers the same button.
     var page = game.modules.options.connections
