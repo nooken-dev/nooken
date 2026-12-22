@@ -589,6 +589,9 @@ func _reject_host_themes(folder: String, sample: String) -> void:
     archive.close()
     var rejected := {
         "the legacy plugin-only permission": {"permissions": ["theme_overrides"]},
+        "unreadable menu text": {"host_theme": {"colors": {"shared": {"ink": "#fafafa", "paper": "#ffffff"}}}},
+        "light text matching the bundled dialog background": {"host_theme": {"colors": {"light": {"ink": "#fff7de"}}}},
+        "a dark dialog background matching its bundled text": {"host_theme": {"colors": {"dark": {"paper": "#ffffff"}}}},
         "arbitrary settings": {"host_theme": {"metrics": {"font_scale": 1}}},
         "out-of-bounds insets": {"host_theme": {"metrics": {"space_gap": 15}}},
         "fractional type sizes": {"host_theme": {"metrics": {"font_caption": 15.5}}},
@@ -609,8 +612,11 @@ func _reject_host_themes(folder: String, sample: String) -> void:
         zip.write_file(JSON.stringify(manifest).to_utf8_buffer())
         zip.close_file()
         zip.close()
-        _check(not _app.plugins.install_package(path).is_empty() and _entry(SampleAddons.PAINT).is_empty(),
-            "Reject a host theme with " + label)
+        var problem: String = _app.plugins.install_package(path)
+        var readability := label in ["unreadable menu text", "light text matching the bundled dialog background",
+            "a dark dialog background matching its bundled text"]
+        _check(not problem.is_empty() and (not readability or "too little contrast" in problem)
+            and _entry(SampleAddons.PAINT).is_empty(), "Reject a host theme with " + label + " " + problem)
 
 
 func _file_viewers(folder: String, config: String) -> void:

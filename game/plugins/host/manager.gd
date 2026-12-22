@@ -188,7 +188,9 @@ func _read_package(path: String) -> Dictionary:
     var bytes := Package.bytes_at(path)
     var data := Package.read(bytes, _archive, true)
     if data.has("error"): return data
-    var problem := Assets.validate(data.manifest, data.files, true)
+    var problem := U.Palette.host_theme_contrast_error(data.manifest.host_theme.get("colors", {}))
+    if problem: return {"error": problem}
+    problem = Assets.validate(data.manifest, data.files, true)
     if problem: return {"error": problem}
     data.bytes = bytes
     data.digest = _digest(bytes)
