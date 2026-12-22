@@ -21,4 +21,4 @@ here=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
 exec /bin/bash "$here/../../platform/linux/mcp/launch.sh" "$@"
 SH
 chmod +x "$release/linux/run.sh" "$release/linux/mcp/launch.sh"
-cp "$release/platform/linux/mcp/skills/puffin-bay/SKILL.md" "$release/linux/mcp/skills/puffin-bay/"
+cp -R "$release/platform/linux/mcp/skills/puffin-bay/." "$release/linux/mcp/skills/puffin-bay/"
