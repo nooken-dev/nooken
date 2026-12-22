@@ -23,7 +23,10 @@ work=${BASH_SOURCE[0]%/*}
    -f $app/.puffin-sha256 && $(<"$app/.puffin-sha256") == "$release" &&
    $(sha256sum -- "$resolved") == "$wrapper "* &&
    -f $app/resources/app.asar && -x $app/t3code &&
-   -f $work/t3_preview.cjs && -S ${PUFFIN_T3_PREVIEW_SOCKET:-} ]] || ordinary_launch "$@"
+   -f $work/t3_preview.cjs && -f $work/t3_keyring.cjs ]] || ordinary_launch "$@"
+if [[ ! -S ${PUFFIN_T3_PREVIEW_SOCKET:-} ]]; then
+    unset PUFFIN_T3_PREVIEW_SOCKET
+fi
 
 # Electron resolves resources beside its executable. A hard link gives this
 # launch a separate entry point without copying or writing the executable.
