@@ -1,0 +1,14 @@
+{
+  "id": "example.harbor-robot",
+  "name": "Harbor Robot",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "Play as a small harbor maintenance robot.",
+  "playable_characters": [
+    {
+      "id": "robot",
+      "name": "Harbor Robot",
+      "asset": "harbor-robot.glb"
+    }
+  ]
+}

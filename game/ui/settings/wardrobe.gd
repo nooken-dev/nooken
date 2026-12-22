@@ -1,10 +1,11 @@
 extends RefCounted
 ## One separately lit player in a transparent 3D viewport. Edits stay local
-## until Wear it is pressed. The island actor keeps its pose and attachments.
+## until the player applies them. The island actor keeps its pose and attachments.
 const U = preload("res://ui/paint.gd")
 const Layout = preload("res://ui/menu_layout.gd")
 const Config = preload("res://config/game_config.gd")
 const Actor = preload("res://world/people/actor.gd")
+const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const NAMES := {
     "outfit": Actor.STYLE_NAMES, "hat": Actor.HAT_NAMES,
     "hair": Actor.HAIR_NAMES, "skin": Actor.SKIN_NAMES
@@ -35,6 +36,12 @@ var _zoom := false
 var _zoom_button: Button
 var _preview_action := ""
 var _preview_seconds := 0.
+var _character_picker: OptionButton
+var _character_row: VBoxContainer
+var _portrait_card: Control
+var _style_choices: Control
+var _match_button: Button
+var _wear: Button
 
 
 func draw(controller, parent: Control) -> void:
@@ -45,8 +52,14 @@ func draw(controller, parent: Control) -> void:
         var initial := {}
         for key in NAMES:
             initial[key] = posmod(int(Config.preferred(app.db.settings,"preferences.appearance",key,0)), NAMES[key].size())
+        initial.character = app.args.get("character", app.plugins.player_characters.current)
         app.args.look = initial
     draft = app.args.look
+    _character_row = U.col(parent, U.XS)
+    U.txt(_character_row, "Character", U.BODY, U.INK, U.HEAVY)
+    _character_picker = U.dropdown(_character_row, "Character")
+    _character_picker.name = "PlayerCharacter"
+    _character_picker.item_selected.connect(_pick_character)
     var body := BoxContainer.new()
     U.attach(parent, body)
     U.separation(body, U.MD)
@@ -56,9 +69,9 @@ func draw(controller, parent: Control) -> void:
     body.resized.connect(fit)
     U.watch_palette(body, fit)
     _portrait(body)
-    var paper := U.sheet(body, U.FACE, U.R_GROUP, U.MD, U.MD)
-    U.stretch(paper, true)
-    var sections := U.col(paper, U.MD)
+    _style_choices = U.sheet(body, U.FACE, U.R_GROUP, U.MD, U.MD)
+    U.stretch(_style_choices, true)
+    var sections := U.col(_style_choices, U.MD)
     for key in NAMES:
         var group := U.col(sections, U.XS)
         group.size_flags_vertical = U.H
@@ -75,12 +88,61 @@ func draw(controller, parent: Control) -> void:
     app.plugins.call_hook(&"wardrobe_controls", [self, wearables, draft])
     wearables.visible = wearables.get_child_count() > 0
     var bottom := Layout.flow(parent)
-    var reset := U.button(bottom, "Match outfit", _match, U.FACE, U.INK, "undo")
-    reset.tooltip_text = "Use this outfit’s original hat, hair and skin tone"
-    reset.name = "Match"
+    _match_button = U.button(bottom, "Match outfit", _match, U.FACE, U.INK, "undo")
+    _match_button.tooltip_text = "Use this outfit’s original hat, hair and skin tone"
+    _match_button.name = "Match"
     U.button(bottom, "Cancel", app.back, U.CANCEL_FILL, U.ACTIVE_INK).name = "DiscardLook"
-    U.stretch(U.button(bottom, "Wear it", _apply, U.ACTIVE, U.ACTIVE_INK, "check")).name = "Wear"
+    _wear = U.button(bottom, "Wear it", _apply, U.ACTIVE, U.ACTIVE_INK, "check")
+    U.stretch(_wear).name = "Wear"
+    refresh_characters(app.args.has("character"))
     refresh_preview()
+
+
+func refresh_characters(show_error := false) -> void:
+    if not is_instance_valid(_character_picker) or not _character_picker.is_inside_tree() or app.mode != "style":
+        return
+    var roster = app.plugins.player_characters
+    var entries: Array[Dictionary] = roster.available()
+    _character_row.visible = not entries.is_empty()
+    _character_picker.clear()
+    _character_picker.add_item("Kitt")
+    _character_picker.set_item_metadata(0, "")
+    for entry: Dictionary in entries:
+        var index := _character_picker.item_count
+        _character_picker.add_item(entry.name if entry.name == entry.package else "%s · %s" % [entry.name, entry.package])
+        _character_picker.set_item_metadata(index, entry.id)
+        _character_picker.set_item_tooltip(index, entry.id)
+    var choice: Dictionary = roster.resolve(draft.character)
+    if choice.has("error"):
+        if show_error: app.toast(choice.error, "help")
+        choice = roster.resolve(roster.current)
+    _preview_character(choice)
+
+
+func _pick_character(index: int) -> void:
+    var roster = app.plugins.player_characters
+    var choice: Dictionary = roster.resolve(_character_picker.get_item_metadata(index))
+    if choice.has("error"):
+        app.toast(choice.error, "help")
+        choice = roster.resolve(draft.character)
+        if choice.has("error"): choice = roster.resolve(roster.current)
+    _preview_character(choice)
+
+
+func _preview_character(choice: Dictionary) -> void:
+    draft.character = choice.id
+    for index in _character_picker.item_count:
+        if _character_picker.get_item_metadata(index) == choice.id:
+            _character_picker.select(index)
+            break
+    model.set_playable_model(choice.model)
+    var kitt: bool = choice.id.is_empty()
+    _portrait_card.size_flags_horizontal = Control.SIZE_FILL if kitt else U.H
+    _portrait_card.size_flags_vertical = _portrait_card.size_flags_horizontal
+    _style_choices.visible = kitt
+    _match_button.visible = kitt
+    _wear.text = "Wear it" if kitt else "Play as character"
+    _wear.accessibility_name = _wear.text if kitt else "Play as " + choice.name
 
 
 func style_accessory(button: Button) -> void:
@@ -95,6 +157,7 @@ func style_accessory(button: Button) -> void:
 
 func _portrait(parent: Control) -> void:
     var card := U.sheet(parent, CARD_BG, U.R_GROUP, 0, 0)
+    _portrait_card = card
     U.min_width(card, U.PICKER)
     var stack := U.col(card, 0)
     var window := U.layer(stack)
@@ -261,14 +324,31 @@ func refresh_preview() -> void:
 
 
 func _apply() -> void:
-    for key in NAMES:
-        app.db.settings[key] = draft[key]
+    var roster = app.plugins.player_characters
+    var choice: Dictionary = roster.resolve(draft.character)
+    if choice.has("error"):
+        app.toast(choice.error, "help")
+        refresh_characters()
+        return
+    var previous: Dictionary = app.db.settings.duplicate()
+    if choice.id.is_empty():
+        for key in NAMES:
+            app.db.settings[key] = draft[key]
+    if roster.current != choice.id:
+        if choice.id.is_empty(): app.db.settings.erase(PlayerCharacters.PREFERENCE)
+        else: app.db.settings[PlayerCharacters.PREFERENCE] = choice.id
+        if not app.db.remember():
+            app.db.settings = previous
+            app.toast("Couldn’t save the character choice.", "help")
+            return
+        roster.sync()
     app.stage.features(true)
     app.plugins.call_hook(&"wardrobe_apply",[draft])
     app.db.remember()
     app.close_all()
     app.sound.cue("success")
-    app.toast("Wearing " + NAMES.outfit[app.stage.player.style], "check")
+    var message: String = "Wearing " + NAMES.outfit[app.stage.player.style] if choice.id.is_empty() else "Playing as " + choice.name
+    app.toast(message, "check")
 
 
 # Each sticker remembers the last painted SVG so palette edits can rebuild its texture.

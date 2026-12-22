@@ -6,7 +6,7 @@ const InterfaceSpec := preload("res://ui/interface_spec.gd")
 
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
-const GROUPS := ["commands", "models", "characters", "wearables", "viewers"]
+const GROUPS := ["commands", "models", "characters", "playable_characters", "wearables", "viewers"]
 const EVENTS := ["area_entered", "item_used", "interval", "walking_path_drawn"]
 const SOCKETS := {"left_wrist": &"ForearmL", "right_wrist": &"ForearmR", "head": &"Head"}
 const PERMISSIONS := {

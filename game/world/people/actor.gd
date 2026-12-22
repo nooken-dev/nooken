@@ -29,6 +29,8 @@ const _UNIFORMS := [
 	["3373be", "83daf3", "213960", "f699c2", "d96c99", "983966", "ff9caa"]
 ]
 const Courier = preload("res://world/people/courier.gd")
+const PlayableModel := preload("res://world/people/playable_model.gd")
+const _COURIER_ART := [&"Head", &"Locks", &"LocksFree", &"Daisy", &"FootL", &"FootR"] + _HATS
 const _FABRIC := preload("res://world/people/fabric.gdshader")
 const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
@@ -169,6 +171,9 @@ var _paint: ShaderMaterial
 var _wearable: Node3D
 var _rabbit_sweater: ArrayMesh
 var _courier: Courier
+var playable_scene: PackedScene
+var _playable: PlayableModel
+var _courier_draw_settings: Dictionary[MeshInstance3D, Vector2i] = {}
 var _show_device := true
 var _rng := RandomNumberGenerator.new()
 var _age := 0.0
@@ -199,6 +204,9 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if _model:
 		remove_child(_model)
 		_model.queue_free()
+		playable_scene = null
+		_playable = null
+		_courier_draw_settings.clear()
 		_part.clear()
 		_accessories.clear()
 		_accessory_clearance.clear()
@@ -299,6 +307,34 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 ## Mount an alternate mesh on the standing rig before the first pose.
 func _prepare_appearance() -> void:
 	pass
+
+
+func set_playable_model(scene: PackedScene) -> void:
+	if not _courier or playable_scene == scene: return
+	if _playable:
+		_playable.free()
+		_playable = null
+	playable_scene = scene
+	_courier.suit.visible = scene == null
+	if scene:
+		# The visible mesh parts also own pose targets and equipment sockets.
+		# Suppress their draw calls while keeping the node hierarchy visible.
+		if _courier_draw_settings.is_empty():
+			for key: StringName in _COURIER_ART:
+				var part := _part.get(key) as MeshInstance3D
+				if not part: continue
+				_courier_draw_settings[part] = Vector2i(part.layers, part.cast_shadow)
+				part.layers = 0
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_playable = PlayableModel.new()
+		_model.add_child(_playable)
+		_playable.setup(scene, _courier.skeleton)
+	else:
+		for part: MeshInstance3D in _courier_draw_settings:
+			var settings: Vector2i = _courier_draw_settings[part]
+			part.layers = settings.x
+			part.cast_shadow = settings.y
+		_courier_draw_settings.clear()
 
 
 ## Enable visual wall clearance after attaching to a stage. The player and
@@ -725,6 +761,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_walls.finish(self, dt)
 	if _courier:
 		_courier.pose(self)
+		if _playable: _playable.pose()
 	if _knockout > .0:
 		_lie_down()
 
