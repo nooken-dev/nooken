@@ -123,9 +123,9 @@ func _launcher_ranking() -> void:
     await process_frame
     check(finder.results and finder.results[0].get("page")=="tuner","Both routes show the most-used tool at the top")
     game.close_all()
-    game.open("quick_find",{"query":"camera","filter":"Tools"})
+    game.open("quick_find",{"query":"pockets","filter":"Tools"})
     await process_frame
-    check(finder.results and finder.results[0].get("page")=="camera","A clear tool name match wins over usage")
+    check(finder.results and finder.results[0].get("page")=="bag","A clear tool name match wins over usage")
     await keyboard(KEY_ESCAPE)
     var until := Time.get_ticks_msec()+3000
     while "settings" in db._preference_jobs and Time.get_ticks_msec()<until:
