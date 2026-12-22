@@ -1949,7 +1949,29 @@ frame.onload = async () => {
     get('[data-act="previewShareSource:window"]').click()
     check(get('[data-act=previewShareConfirm]').disabled && doc.activeElement===get('[data-act=previewShareCancel]'),
           'Sharing starts with Cancel focused and requires explicit consent')
+    const shareList=get('.share-list')
+    const windowChoices=[...shareList.querySelectorAll('.share-choice')]
+    check(windowChoices.length===3 && shareList.scrollHeight===shareList.clientHeight,
+          'The share picker shows all three windows without scrolling')
+    keydown(doc.activeElement,'ArrowDown')
+    keydown(doc.activeElement,'ArrowDown')
+    check(doc.activeElement===windowChoices[1] && windowChoices[1].querySelector('strong').textContent==='Meeting notes.txt',
+          'Arrow keys reach another window by its title')
+    windowChoices[1].click()
+    const pickerWidth=frame.width,pickerHeight=frame.height
+    frame.width=390
+    frame.height=380
+    await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)))
+    windowChoices[2].focus()
+    const lastChoice=windowChoices[2].getBoundingClientRect(), scrollBounds=shareList.getBoundingClientRect()
+    check(shareList.scrollHeight>shareList.clientHeight && lastChoice.top>=scrollBounds.top-1 &&
+          lastChoice.bottom<=scrollBounds.bottom+1 && get('[data-act=previewShareConfirm]').getBoundingClientRect().bottom<=380,
+          'A short screen scrolls the focused window into view while Share stays visible')
+    frame.width=pickerWidth
+    frame.height=pickerHeight
     get('[data-act="previewShareSelect:window"]').click()
+    check(windowChoices[1].getAttribute('aria-pressed')==='false' && windowChoices[0].getAttribute('aria-pressed')==='true',
+          'Choosing a different window moves the selection')
     get('[data-act=previewShareConfirm]').click()
     check(get('.sharing-indicator').textContent.includes('Sharing Chrome'), 'Approved sharing shows a persistent indicator')
     const sharingWidth=frame.width,sharingHeight=frame.height
