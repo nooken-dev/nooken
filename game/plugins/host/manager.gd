@@ -7,6 +7,7 @@ const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
+const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const Meetings := preload("res://plugins/bundled/meetings/meetings.gd")
 const HomeAssistant := preload("res://plugins/bundled/home_assistant/home_assistant.gd")
 const WorkCorners := preload("res://plugins/bundled/work_corners/work_corners.gd")
@@ -26,6 +27,7 @@ const STATUS_LIMIT := 4
 const INTERVAL_SECONDS := 2.0
 
 var _app
+var player_characters := PlayerCharacters.new()
 var _archive: RefCounted
 var _runner: RefCounted
 var _content := Content.new()
@@ -102,6 +104,7 @@ func setup(controller) -> void:
     for id: String in _records:
         if _enabled(id):
             _records[id].error = _activate(id)
+    player_characters.setup(_app)
 
 
 func plugins_directory() -> String:
@@ -551,6 +554,7 @@ func _deactivate(id: String) -> void:
         instance.queue_free()
     else:
         _content.forget(id)
+        player_characters.forget(id)
         _jobs = _jobs.filter(func(job: Dictionary): return job.plugin != id)
         _clear_status(id)
         var manifest: Dictionary = _records[id].manifest

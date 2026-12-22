@@ -242,11 +242,11 @@ func poll_preferences() -> void:
             _queued_preferences.erase(group)
             persist(group, data, true)
 
-func remember(background := false) -> void:
+func remember(background := false) -> bool:
     settings.where=[area,player.x,player.y,heading]
     settings.hand=hand
     settings.corner=active
-    persist("settings", settings, background)
+    return persist("settings", settings, background)
 
 func spec(id: String) -> Dictionary:
     if id=="bag":return {"capacity":pocket_slots}

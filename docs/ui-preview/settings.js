@@ -753,6 +753,9 @@ const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',
 const breakwaterPlugin={id:'breakwater_settings',key:'breakwaterPlugin',label:interfaceTheme.name,ico:'paint',
   summary:interfaceTheme.description,access:'Change shared colors and metrics, Replace the game interface layout, fonts, and icons',
   version:interfaceTheme.version,archive:'breakwater.zip'}
+const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
+  summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip'}
+const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
 values.helloPlugin=true
@@ -804,7 +807,7 @@ const plugins=[
     summary:gameData.moon.description,version:gameData.moon.version},
   {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,startup:'star_chime',ico:'spark',art:'star_chime',
     summary:gameData.starChime.description,version:gameData.starChime.version},
-  samplePlugin,breakwaterPlugin
+  samplePlugin,breakwaterPlugin,robotPlugin
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
 const pluginForDevice=id=>plugins.find(p=>p.device===id)
@@ -832,7 +835,8 @@ for(const p of plugins){
 }
 commands.chooseSampleZip=()=>openDialog('Choose a Puffin Bay plugin package',
   card('',sub(samplePlugin.archive,'Sample package',act('Install','installSamplePlugin','plus','primary')),
-    sub(breakwaterPlugin.archive,'Interface theme',button('Install',`data-act="installSamplePlugin:${breakwaterPlugin.id}" aria-label="Install Breakwater"`,'plus','primary'))),
+    sub(breakwaterPlugin.archive,'Interface theme',button('Install',`data-act="installSamplePlugin:${breakwaterPlugin.id}" aria-label="Install Breakwater"`,'plus','primary')),
+    sub(robotPlugin.archive,'Playable character',button('Install',`data-act="installSamplePlugin:${robotPlugin.id}" aria-label="Install Harbor Robot"`,'plus','primary'))),
   '[data-act=installSamplePlugin]')
 commands.installSamplePlugin=(id=samplePlugin.id)=>{
   const plugin=pluginForPage(id)

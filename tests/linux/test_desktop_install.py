@@ -62,6 +62,17 @@ class BootSetup(unittest.TestCase):
         self.assertFalse(self.state.exists())
         self.assertTrue(all(call[0] in {"get-default", "set-default", "daemon-reload"} for call in self.calls))
 
+    def test_player_can_reach_the_session_under_a_strict_umask(self):
+        previous = os.umask(0o077)
+        try:
+            desktop.configure("visitor", "omarchy", True)
+        finally:
+            os.umask(previous)
+        for folder in (self.config.parent, self.config):
+            self.assertEqual(stat.S_IMODE(folder.stat().st_mode), 0o755, folder)
+        self.assertEqual(stat.S_IMODE((self.config / "session").stat().st_mode), 0o755)
+        self.assertEqual(stat.S_IMODE(self.state.stat().st_mode), 0o600)
+
     def test_arch_and_omarchy_keep_the_original_target_across_retries(self):
         self.current = "multi-user.target"
         desktop.configure("visitor", "arch", False)
