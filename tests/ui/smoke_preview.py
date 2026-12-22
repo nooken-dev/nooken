@@ -1325,6 +1325,15 @@ frame.onload = async () => {
     keydown(doc.activeElement,'ArrowDown')
     keydown(doc.activeElement,'Enter')
     check(get('[data-dock=hud] .dock-label').textContent==='Office','The dock shows the selected location')
+    if(!win.eval('values.motion')){
+      check(get('.location-flight').dataset.transport==='ferry','Island to Office takes the harbor ferry')
+      bay.go('islands',true)
+      get('[data-act="chooseLocation:island"]').click()
+      check(get('.location-flight').dataset.transport==='ferry' && doc.body.dataset.location==='island',
+            'The ferry returns from Office to Island')
+      bay.go('islands',true)
+      get('[data-act="chooseLocation:office"]').click()
+    }else check(!doc.querySelector('.location-flight'),'Reduced motion skips the ferry clip')
     check(officeArt.every((value,i)=>value===placeArt(get('[data-dock=hud]'))[i]),
           'Choosing Office carries its artwork and paint into the dock')
     check(doc.body.dataset.location==='office' && doc.body.dataset.floor==='1', 'The first visit starts at reception')
@@ -1351,11 +1360,11 @@ frame.onload = async () => {
     bay.go('islands',true)
     get('[data-act="chooseLocation:moon"]').click()
     if(!win.eval('values.motion')){
-      check(get('.lunar-flight').dataset.transport==='relay','Office to Moon uses the teleport pad')
+      check(get('.location-flight').dataset.transport==='relay','Office to Moon uses the teleport pad')
       check(get('#scene .lunar-sky').loop,'The landing site plays the recorded comet passes')
       bay.go('islands',true)
       get('[data-act="chooseLocation:office"]').click()
-      check(get('.lunar-flight').dataset.transport==='relay','Moon to Office uses the teleport pad')
+      check(get('.location-flight').dataset.transport==='relay','Moon to Office uses the teleport pad')
       check(!doc.querySelector('.lunar-sky'),'Returning to the Office stops the sky animation')
       bay.go('islands',true)
       get('[data-act="chooseLocation:moon"]').click()

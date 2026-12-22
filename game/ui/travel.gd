@@ -310,7 +310,11 @@ func _depart(target:Dictionary,build:bool,from_map:=false):
     if db.area!=target.area:_remember_landing()
     var destination:String=db.location_of(target.area)
     var provider=app.locations.current_entry().get("provider")
-    if way==Route.FLIGHT and (app.locations.flight_provider(destination) or (provider and provider.has_method("travel"))):
+    # Moon uses a fade for long moves within the same location. A service
+    # with an explicit route, such as the ferry, only runs between endpoints.
+    var local_fade:bool=destination==app.locations.current() and provider \
+        and provider.has_method("travel") and not provider.has_method("can_travel")
+    if way==Route.FLIGHT and (app.locations.flight_provider(destination) or local_fade):
         app.busy=true
         await app.locations.transition(destination,app.stage.land.bind(target))
         app.busy=false

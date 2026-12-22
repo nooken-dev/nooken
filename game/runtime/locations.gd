@@ -95,10 +95,12 @@ func choose(id: String, floor_id := "") -> void:
 
 
 func flight_provider(id: String):
-    if id == current(): return null
-    for destination in [id, current()]:
-        var provider = _places.get(destination, {}).get("provider")
-        if provider and provider.has_method("travel"): return provider
+    var origin := current()
+    if id == origin: return null
+    for endpoint in [id, origin]:
+        var provider = _places.get(endpoint, {}).get("provider")
+        if not provider or not provider.has_method("travel"): continue
+        if not provider.has_method("can_travel") or provider.can_travel(origin, id): return provider
     return null
 
 

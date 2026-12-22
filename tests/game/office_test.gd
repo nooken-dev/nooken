@@ -93,6 +93,38 @@ func _scene(tag: String) -> void:
     for canvas: CanvasLayer in layers: canvas.show()
 
 
+func _crossing(previous: String, area: String) -> void:
+    var origin: String = db.location_of(previous)
+    var destination: String = db.location_of(area)
+    if origin == destination or "moon" in [origin, destination]: return
+    var director = game.stage.travel_director
+    if U.reduced_motion:
+        check(not director and is_equal_approx(game.ui.fade.modulate.a, 1.), "Reduced motion covers the harbor crossing with a fade")
+    else:
+        var ferry = game.plugins.plugin(OFFICE)._ferry
+        check(director == ferry and ferry.visible and is_equal_approx(ferry.modulate.a, 1.),
+            "The ferry covers the handoff from %s to %s" % [origin, destination])
+
+
+func _film_ferry() -> void:
+    DirAccess.make_dir_recursive_absolute(OUT)
+    for destination: String in ["office", "island"]:
+        var origin: String = game.locations.current()
+        game.locations.choose(destination)
+        var frame := 0
+        while game.busy and frame < 180:
+            await RenderingServer.frame_post_draw
+            if not game.busy: break
+            var path := OUT + "ferry-%s-%s-%03d.jpg" % [origin, destination, frame]
+            var error := root.get_texture().get_image().save_jpg(path, .94)
+            if error != OK:
+                check(false, "Record " + path)
+                break
+            frame += 1
+            await process_frame
+        check(frame > 0 and game.locations.current() == destination and not game.busy, "Record the ferry to " + destination)
+
+
 func _door() -> void:
     var stage = game.stage
     stage.arrive(db.area, Vector2(9, -.3), PI)
@@ -122,6 +154,11 @@ func exercise() -> void:
     var path := profile_root().path_join("office-%d" % Time.get_ticks_usec())
     await boot(path)
     game.force_input = true
+    game.stage.area_changed.connect(_crossing)
+    if DisplayServer.get_name() != "headless" and "--film-ferry" in OS.get_cmdline_user_args():
+        await _film_ferry()
+        await done()
+        return
     var places: Array = game.locations.options()
     var expected := ["island", "office"]
     if game.plugins.plugin("puffin.moon"): expected.append("moon")
@@ -186,6 +223,7 @@ func exercise() -> void:
     await process_frame
     await boot(path)
     game.force_input = true
+    game.stage.area_changed.connect(_crossing)
     check(db.area == "@office_annex" and db.player.distance_to(landing) < .1, "Restart on the saved floor")
     check(db.objects.size() == count and db.objects[DOOR].open and db.objects[DESK].style == 5,
         "Restore door state and edits without reseeding")
@@ -214,4 +252,8 @@ func exercise() -> void:
     game.use_world("@exit")
     await _settled()
     check(db.area == "bay", "The lobby exit returns to Island")
+    check(not game.stage.travel_director and not game.plugins.plugin(OFFICE)._ferry.visible, "Release the ferry overlay after arrival")
+    db.settings.reduced_motion = true
+    game.apply_settings()
+    await _choose("Office")
     await done()
