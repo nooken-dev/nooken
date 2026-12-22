@@ -280,6 +280,8 @@ function pluginGuide(){
     hint('To use the game’s live controls, open Game UI and choose Settings → Integrations → Plugins → Install from ZIP. Select Breakwater, review its permissions, then enable it in Plugins.')
   return breakwater+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
+    text('Playable characters','Install and enable a character ZIP in Plugins. In Phone → Island → Outfits, open Character to preview it and choose Play as character. Outfits uses Kitt while a package is unavailable and restores the saved character when the package is enabled again.',
+      actions(act('Try Harbor Robot','tryHarborRobot','person')))+
     text('Hermes Agent','The plugin starts Hermes in the background. Hermes shares the other island agents’ walk, work poses, and status bubbles. Each delegated subagent appears and leaves with the same spell. Hermes walks over for setup or a reply and can signal you beside an open app. Click her or press E when Set up Hermes or Respond to Hermes appears to open the official Hermes Webapp in the hosted browser.',
       actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Puffin Bay MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
@@ -308,6 +310,11 @@ pine = "$focus_accent_dark"</pre>`,
       hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host. A role ending in _pressed also applies while the pointer stays over the pressed button.'))+
     text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
       actions(to('config','Stock settings','list'),to('agents','Agent characters','agent')))
+}
+commands.tryHarborRobot=()=>{
+  installedSamples.add(robotPlugin.id)
+  values[robotPlugin.key]=true
+  commands.previewHarborRobot()
 }
 
 // Build the search index on first use. Palette keys can have different sources

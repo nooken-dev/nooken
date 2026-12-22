@@ -237,15 +237,22 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .region-scale{bottom:var(--gap);left:var(--gap);border-bottom:var(--outline) solid var(--paper);width:calc(var(--action) * 1.1);font-size:var(--library-caption);font-weight:var(--button-weight)}
 .region-player{width:var(--icon-gap);height:var(--icon-gap);background:var(--sea);border:var(--outline) solid var(--paper);border-radius:50%;transform:translate(-50%,-50%)}
 .wardrobe-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr);gap:var(--menu-gap);align-items:stretch}
+.bay-page:has(.wardrobe-body[data-playable]){display:flex;flex-direction:column;min-height:100%}
+.wardrobe-body[data-playable]{flex:1;grid-template-columns:minmax(0,1fr)}
 .wardrobe-portrait{display:flex;flex-direction:column;min-width:0;border-radius:var(--card-corner);background:var(--portrait-backdrop,var(--hover-fill));overflow:hidden}
 .portrait-stage{position:relative;display:grid;place-items:center;min-height:var(--device-tall-tile);flex:1;background:var(--portrait-backdrop);overflow:hidden;cursor:grab}
 .portrait-stage:active{cursor:grabbing}
 .portrait-stage>.wardrobe-art{position:absolute;inset:0;width:100%;height:100%;padding:var(--icon-gap)}
 .portrait-stage>img{position:relative;width:80%;height:80%;object-fit:contain;transform:scale(var(--portrait-zoom)) rotateY(var(--portrait-turn));transition:transform var(--page-time) var(--quint)}
+.wardrobe-body[data-playable] .portrait-stage>img{position:absolute;inset:0;margin:auto;width:100%;height:100%}
 .portrait-stage>.round{position:absolute;top:var(--icon-gap);right:var(--icon-gap)}
 .portrait-actions{display:flex;justify-content:center;align-items:center;gap:var(--icon-gap);padding:var(--icon-gap);font-size:var(--library-caption)}
+.wardrobe-body[data-playable] .portrait-actions{justify-content:space-between}
 .portrait-actions>.round{width:var(--compact);min-height:var(--compact)}
 .wardrobe-choices{display:grid;gap:var(--menu-gap);min-width:0;margin:0}
+.wardrobe-character{display:grid;align-content:start;gap:var(--icon-gap);min-width:0;margin-bottom:var(--menu-gap)}
+.wardrobe-character .field{width:100%;min-width:0}
+.wardrobe-footer [data-act=wearLook]{flex:1}
 .look-choices{min-width:0}
 .look-choices header{display:flex;justify-content:space-between;align-items:baseline;gap:var(--icon-gap);margin-bottom:var(--icon-gap)}
 .look-choices header>span{color:var(--sea);font-size:var(--library-caption)}
