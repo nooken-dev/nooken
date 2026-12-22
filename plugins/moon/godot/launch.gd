@@ -6,6 +6,11 @@ const Kit := preload("res://plugins/external/moon/kit.gd")
 const Engines := preload("res://plugins/external/moon/engines.gd")
 const TRANSFER := 1.17
 const DURATION := 2.52
+const SKY_REVEAL := .78
+const SKY_CLEAR := 1.56
+const ORBIT_START := .92
+const ORBIT_END := 1.42
+const OUTBOUND_EXTENSION := .86
 var elapsed := 0.
 var _stage
 var _arrival: Callable
@@ -19,6 +24,7 @@ var _lens: Transform3D
 var _zoom: float
 var _ignited := false
 var _landed := false
+var _outbound := false
 var _bystanders: Array[Node3D] = []
 static var _field: ImageTexture
 
@@ -38,6 +44,8 @@ func warm_graphics() -> void:
     _stars.position = Vector3(13.,0.,0.)
     _stars.scale = Vector3.ONE*6.
     _stars.material_override.set_shader_parameter("cover",1.)
+    _stars.material_override.set_shader_parameter("outbound",true)
+    _stars.material_override.set_shader_parameter("crossing",.5)
     show()
 
 
@@ -63,6 +71,7 @@ static func backdrop() -> MeshInstance3D:
     var paint := ShaderMaterial.new()
     paint.shader = preload("res://plugins/external/moon/transit.gdshader")
     paint.set_shader_parameter("field",noise_field())
+    paint.set_shader_parameter("land",preload("res://plugins/external/moon/earth.svg"))
     paint.render_priority = -64
     stars.material_override = paint
     return stars
@@ -72,6 +81,8 @@ func start(app, land: Callable) -> void:
     elapsed = 0.
     _ignited = false
     _landed = false
+    _outbound = app.locations.current() == "island"
+    _stars.material_override.set_shader_parameter("outbound",_outbound)
     show()
     _stage = app.stage
     _stage.stand(true)
@@ -139,16 +150,22 @@ func _restore() -> void:
 
 func advance(delta: float) -> void:
     elapsed += minf(delta,.075)*_rate
-    if not _ignited and elapsed>=.57:
+    var extra := OUTBOUND_EXTENSION if _outbound else 0.
+    # Extend the space shot between launch and descent. The scene switches
+    # while the backdrop is opaque in either direction.
+    var orbit_span := ORBIT_END - ORBIT_START + extra
+    var time := elapsed - clampf(elapsed-ORBIT_START,0.,orbit_span)*extra/orbit_span
+    var crossing := clampf(inverse_lerp(SKY_REVEAL,SKY_CLEAR+extra,elapsed),0.,1.) if _outbound else 0.
+    if not _ignited and time>=.57:
         _ignited = true
         _stage.sound.cue("attention_thunder")
-        _stage.sound.gust(1.52 / _rate)
-    if _arrival.is_valid() and elapsed>=TRANSFER:
+        _stage.sound.gust((1.52+extra) / _rate)
+    if _arrival.is_valid() and time>=TRANSFER:
         _restore()
         _arrival.call()
         _arrival = Callable()
         _setup_shot()
-    if elapsed>=DURATION:
+    if elapsed>=DURATION+extra:
         _restore()
         _stage.travel_director = null
         _stage.snap_view()
@@ -156,43 +173,45 @@ func advance(delta: float) -> void:
         _stage = null
         finished.emit()
         return
-    if not _landed and elapsed>=1.68:
+    if not _landed and time>=1.68:
         _landed = true
         _stage.sound.cue("drop")
-    var leaving := elapsed<TRANSFER
-    var cover := smoothstep(.78,1.02,elapsed)*(1.-smoothstep(1.34,1.56,elapsed))
-    var cruise := smoothstep(.72,1.085,elapsed)*(1.-smoothstep(1.27,1.64,elapsed))
-    var bank := cruise*1.07
-    var board := smoothstep(.13,.51,elapsed)*(1.-smoothstep(1.78,2.16,elapsed))
-    var opening := smoothstep(.012,.19,elapsed)*(1.-smoothstep(.43,.58,elapsed))
-    opening += smoothstep(1.63,1.79,elapsed)*(1.-smoothstep(2.11,2.26,elapsed))
+    var leaving := time<TRANSFER
+    var cover := smoothstep(SKY_REVEAL,1.02,time)*(1.-smoothstep(1.34,SKY_CLEAR,time))
+    var cruise := smoothstep(.72,1.085,time)*(1.-smoothstep(1.27,1.64,time))
+    var approach := smoothstep(.30,.89,crossing)
+    var bank := cruise*(1.07-.22*approach)
+    var board := smoothstep(.13,.51,time)*(1.-smoothstep(1.78,2.16,time))
+    var opening := smoothstep(.012,.19,time)*(1.-smoothstep(.43,.58,time))
+    opening += smoothstep(1.63,1.79,time)*(1.-smoothstep(2.11,2.26,time))
     Kit.set_open(_ship, opening)
-    var lift := maxf(0.,elapsed-.59) if leaving else maxf(0.,1.69-elapsed)
-    var clear := maxf(0.,elapsed-2.19)
+    var lift := maxf(0.,time-.59) if leaving else maxf(0.,1.69-time)
+    var clear := maxf(0.,time-2.19)
     var height := lift*lift*42.+clear*clear*124.+16.*cruise
-    if leaving: height += 1.2*(1.-smoothstep(.0,.16,elapsed))
-    var shake := .03*sin(elapsed*111.)*smoothstep(.45,.57,elapsed)*(1.-smoothstep(.62,.84,elapsed))
+    if leaving: height += 1.2*(1.-smoothstep(.0,.16,time))
+    var shake := .03*sin(time*111.)*smoothstep(.45,.57,time)*(1.-smoothstep(.62,.84,time))
     _ship.transform = _base.translated(Vector3(shake,height,0.))
-    if elapsed<.15: _ship.scale = Vector3.ONE*lerpf(.03,1.,smoothstep(.0,.15,elapsed))
-    var burst := elapsed-(.56 if leaving else 1.54)
-    var power := smoothstep(.5,.63,elapsed)*(1.-smoothstep(1.6,1.75,elapsed)) + smoothstep(2.16,2.24,elapsed)
+    if time<.15: _ship.scale = Vector3.ONE*lerpf(.03,1.,smoothstep(.0,.15,time))
+    var burst := time-(.56 if leaving else 1.54)
+    var power := smoothstep(.5,.63,time)*(1.-smoothstep(1.6,1.75,time)) + smoothstep(2.16,2.24,time)
     _fx.fire(burst,height,power,elapsed)
     var pilot = _stage.player
     pilot.visible = board<.985
     if pilot.visible:
         var p := _pilot.origin.lerp(_base*Vector3(0.,1.,.79),board)
         p.y += .42*sin(board*PI)
-        var turn := smoothstep(.0,.22,elapsed) if leaving else smoothstep(2.04,2.31,elapsed)
+        var turn := smoothstep(.0,.22,time) if leaving else smoothstep(2.04,2.31,time)
         var yaw := _base.basis.get_euler().y
         var start := _pilot.basis.get_euler().y
         pilot.transform = Transform3D(Basis(Vector3.UP,lerp_angle(start,yaw+PI,turn) if leaving else lerp_angle(yaw,start,turn)),p)
         pilot.scale = Vector3.ONE*(1.-.49*board)
         pilot.pose(2.8*sin(board*PI),"",delta)
     var camera: Camera3D = _stage.camera
-    var track := smoothstep(.0,.32,elapsed) if leaving else 1.-smoothstep(2.03,DURATION,elapsed)
+    var track := smoothstep(.0,.32,time) if leaving else 1.-smoothstep(2.03,DURATION,time)
     var centre := _base.origin + Vector3.UP*(2.48 + height - 3.1*clear - 1.25*cruise)
-    var arm := Vector3(.31,.21-.24*cruise,1.).normalized()
-    var range_m := 10.3 + 6.4*cruise
+    if _outbound: centre += _base.basis.x*(1.-2.*crossing)*.82*cruise
+    var arm := Vector3(.31 + .38*approach*cruise,.21-.24*cruise,1.).normalized()
+    var range_m := 10.3 + (6.4-2.1*approach)*cruise
     var eye := centre + _base.basis*arm*range_m
     var shot := Transform3D(Basis.looking_at(centre-eye)*Basis(Vector3.BACK,bank),eye)
     camera.transform = _lens.interpolate_with(shot,track)
@@ -207,6 +226,7 @@ func advance(delta: float) -> void:
         _stars.material_override.set_shader_parameter("cover",cover)
         _stars.material_override.set_shader_parameter("progress",elapsed-TRANSFER)
         _stars.material_override.set_shader_parameter("bank",bank)
+        _stars.material_override.set_shader_parameter("crossing",crossing)
     _stage._occlusion(delta)
     for guest: Dictionary in _stage.interactive_characters.values():
         if guest.actor.visible and guest.actor.position.distance_to(_base.origin)<3.3:
