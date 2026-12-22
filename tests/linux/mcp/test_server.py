@@ -1,44 +1,21 @@
 """Run the stdio server against a headless Godot fixture on an isolated island."""
 
-import importlib.util
 import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
 
 
 HERE = Path(__file__).resolve().parent
-SERVER = HERE.parents[2] / "platform/linux/mcp/server.py"
+SERVER = HERE.parents[2] / "platform/linux/mcp/launch.sh"
 GODOT = os.environ.get("GODOT", "godot")
-RUNTIME = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"
+RUNTIME = Path(os.environ.get("PUFFIN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
 
 
 class TestBridge(unittest.TestCase):
-    def test_restricted_environment(self):
-        spec = importlib.util.spec_from_file_location("adapter", SERVER)
-        server = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(server)
-        with patch.dict(os.environ, {}, clear=True), patch.object(server, "private", return_value=False) as check:
-            self.assertIsNone(server.active_session())
-            check.assert_called_once_with(Path(f"/run/user/{os.getuid()}"))
-            check.reset_mock()
-            os.environ["XDG_RUNTIME_DIR"] = "/tmp/custom"
-            self.assertIsNone(server.active_session())
-            check.assert_called_once_with(Path("/tmp/custom"))
-            check.reset_mock()
-            os.environ["XDG_RUNTIME_DIR"] = "relative"
-            self.assertIsNone(server.active_session())
-            check.assert_not_called()
-        with tempfile.TemporaryDirectory() as root, patch.object(server, "active_session", return_value=Path(root)):
-            result = server.submit("puffin_open_app", {"app": "chrome", "url": "https://example.org/" + "鳥" * 840})
-            self.assertIn("too large", result["error"])
-            self.assertEqual(list(Path(root).iterdir()), [])
-
     def test_session(self):
         with tempfile.TemporaryDirectory() as temp:
             settings = Path(temp) / "agent-tools.toml"
@@ -46,8 +23,9 @@ class TestBridge(unittest.TestCase):
             env = dict(os.environ, PUFFIN_GAME_CONFIG=str(settings), PUFFIN_MCP_TEST_ROOT=temp,
                        XDG_RUNTIME_DIR=temp, PUFFIN_CLIENT_TOKEN="b"*32,
                        XDG_DATA_HOME=temp, XDG_CONFIG_HOME=temp)
+            env.setdefault("PUFFIN_MCP_BINARY", str(RUNTIME / "bin/puffin-bay-mcp"))
             env.pop("PUFFIN_MCP_WEATHER_TEST", None)
-            with subprocess.Popen([sys.executable, str(SERVER)], env=env,
+            with subprocess.Popen([str(SERVER)], env=env,
                                   text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as rpc:
                 def call(method, params=None):
                     body = {"id": 11, "method": method, "jsonrpc": "2.0", "params": params or {}}
@@ -108,6 +86,8 @@ class TestBridge(unittest.TestCase):
                             time.sleep(.05)
                         folder = next(Path(temp).glob("puffin-mcp-*"))
                         metrics = tool("puffin_debug_metrics")
+                        oversized = tool("puffin_open_app", app="chrome", url="https://example.org/" + "鳥" * 840)
+                        self.assertIn("too large", oversized["error"])
                         self.assertEqual(metrics["display_driver"], "headless")
                         self.assertGreaterEqual(metrics["save_revision"], 0)
                         self.assertIn("error", tool("puffin_debug_metrics", raw=True))

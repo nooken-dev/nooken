@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 import unittest
@@ -22,7 +21,8 @@ class TestMeeting(unittest.TestCase):
             (root / "agent-tools.toml").write_text("[game.session]\nagent_tools_enabled = true\n")
             env = dict(HOME=tmp, PATH="/usr/bin:/bin", LANG="C.UTF-8", PUFFIN_QA_PROFILES=tmp,
                        XDG_DATA_HOME=tmp, XDG_RUNTIME_DIR=tmp, XDG_CONFIG_HOME=tmp, XDG_CACHE_HOME=tmp,
-                       PUFFIN_GAME_CONFIG=str(root / "agent-tools.toml"))
+                       PUFFIN_GAME_CONFIG=str(root / "agent-tools.toml"),
+                       PUFFIN_MCP_BINARY=str(RUNTIME / "bin/puffin-bay-mcp"))
             (root / "brief.md").write_text("# Shorten the crossing")
             (root / "scope.pdf").write_bytes(report())
             for name, count in [("concept.png", 1), ("demo.mp4", 24)]:
@@ -55,7 +55,7 @@ class TestMeeting(unittest.TestCase):
             self.assertIn("issues 0", replay.stdout)
 
     def exercise_client(self, env):
-        with subprocess.Popen([sys.executable, "-I", "-B", str(SERVER)], env=env,
+        with subprocess.Popen([str(SERVER)], env=env,
                               text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as rpc:
             def request(method, params=None):
                 rpc.stdin.write(json.dumps({"jsonrpc":"2.0", "id":1, "method":method, "params":params or {}}) + "\n")

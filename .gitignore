@@ -5,6 +5,7 @@
 **/node_modules/
 /platform/bridge/target/
 /platform/linux/bridge/target/
+/platform/linux/mcp/target/
 /platform/linux/presenter/target/
 /game/.godot/
 /game/.mono/

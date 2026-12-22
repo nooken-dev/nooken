@@ -6,14 +6,13 @@ import os
 from pathlib import Path
 import struct
 import subprocess
-import sys
 import tempfile
 import time
 import unittest
 import zipfile
 
 
-SERVER = Path(__file__).resolve().parents[3] / "platform/linux/mcp/server.py"
+SERVER = Path(__file__).resolve().parents[3] / "platform/linux/mcp/launch.sh"
 KIND = "shared.harbor.bench"
 PLUGIN = "example.authoring"
 
@@ -67,13 +66,14 @@ class TestAuthoring(unittest.TestCase):
         env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime), XDG_DATA_HOME=str(root / "data"),
                    XDG_CONFIG_HOME=str(root / "config"), XDG_STATE_HOME=str(root / "state"),
                    PUFFIN_GAME_CONFIG=str(config), PUFFIN_BUILD_REVISION="authoring-qa")
+        env.setdefault("PUFFIN_MCP_BINARY", str(Path(project) / "bin/puffin-bay-mcp"))
         self.game_env = env
         self.log = root / "game.log"
         with self.log.open("w") as log, subprocess.Popen(
             [os.environ.get("GODOT", "godot"), "--headless", "--path", project, "--audio-driver", "Dummy"],
             env=env, stdout=log, stderr=subprocess.STDOUT,
         ) as self.process, subprocess.Popen(
-            [sys.executable, "-I", "-B", SERVER], env=env, text=True,
+            [SERVER], env=env, text=True,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         ) as self.rpc:
             try:
@@ -168,7 +168,7 @@ class TestAuthoring(unittest.TestCase):
         stage()
         manifest["id"] = PLUGIN + ".terminal"
         stage()
-        terminal = [sys.executable, "-I", "-B", SERVER, "--install-plugin", folder / filename]
+        terminal = [SERVER, "--install-plugin", folder / filename]
         installed = json.loads(subprocess.check_output(terminal, env=self.game_env, text=True))
         self.assertTrue(installed["installed"])
         self.assertFalse(installed["active"])

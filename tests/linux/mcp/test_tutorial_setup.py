@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 
-SOURCE = Path(__file__).resolve().parents[3] / "platform/linux/mcp/tutorial_setup.py"
+SOURCE = Path(__file__).resolve().parents[3] / "platform/linux/agents/tutorial_setup.py"
 SPEC = importlib.util.spec_from_file_location("tutorial_setup", SOURCE)
 setup = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(setup)
@@ -63,7 +63,7 @@ for method, response in [
     def test_chat_configs_connect_the_bundled_game_server(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
-            launcher = str(SOURCE.with_name("launch.sh"))
+            launcher = str(SOURCE.parents[1] / "mcp/launch.sh")
             codex = setup.chat_args("codex", work)
             self.assertIn('mcp_servers.puffin_lesson.command="/bin/bash"', codex)
             self.assertIn("mcp_servers.puffin_lesson.args=" + json.dumps([launcher]), codex)

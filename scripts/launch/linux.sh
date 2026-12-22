@@ -5,7 +5,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo"
 export PUFFIN_INSTALLER="$repo/platform/linux/install.sh"
-export PUFFIN_AGENT_TUTORIAL="$repo/platform/linux/mcp/tutorial_setup.py"
+export PUFFIN_AGENT_TUTORIAL="$repo/platform/linux/agents/tutorial_setup.py"
 export PUFFIN_MCP_COMMAND="$repo/platform/linux/mcp/launch.sh"
 host=0
 if [[ ${1:-} == --high-refresh ]]; then
@@ -95,6 +95,8 @@ if [[ $prepared != 1 ]]; then
   mkdir -p "$game/bin"
   cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-lock" "$game/bin/puffin-lock"
+  cargo build --locked --manifest-path platform/linux/mcp/Cargo.toml --bins "${build_flags[@]}"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-bay-mcp" "$CARGO_TARGET_DIR/$profile/puffin-meeting-reader" "$game/bin/"
   if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
   if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
   cargo build --locked --manifest-path platform/linux/bridge/Cargo.toml "${build_flags[@]}"
@@ -105,6 +107,11 @@ export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
 [[ -s $PUFFIN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
   echo "Puffin Bay's Linux libraries are missing." >&2; exit 1;
 }
+[[ -x "$game/bin/puffin-bay-mcp" && -x "$game/bin/puffin-meeting-reader" ]] || {
+  echo "Puffin Bay's Linux agent tools are missing." >&2; exit 1;
+}
+export PUFFIN_MCP_BINARY="$(realpath -- "$game/bin/puffin-bay-mcp")"
+export PUFFIN_MEETING_READER="$(realpath -- "$game/bin/puffin-meeting-reader")"
 export PUFFIN_LOCK_PROGRAM="$game/bin/puffin-lock"
 if (( !private_build )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $PUFFIN_LOCK_PROGRAM && ${1:-} != --prepare &&
   ${1:-} != --test-* && ${1:-} != --walk ]]; then

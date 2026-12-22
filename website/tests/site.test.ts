@@ -66,7 +66,7 @@ describe('content and the source repository', () => {
     expect(samples).toEqual(sampleIds)
     for (const id of sampleIds) {
       expect(pluginCommand(id)).toBe(`~/.local/bin/puffin-bay-mcp --install-plugin './${id}.zip'`)
-      expect(pluginCommand(id, true)).toBe(`python3 -I -B platform/linux/mcp/server.py --install-plugin './${id}.zip'`)
+      expect(pluginCommand(id, true)).toBe(`bash platform/linux/mcp/launch.sh --install-plugin './${id}.zip'`)
     }
     expect(plugin('office', 'en').command).toBe('PUFFIN_EXTERNAL_PLUGINS=office bash scripts/launch/linux.sh')
     expect(plugin('phone', 'en').kind).toBe('bundled')
