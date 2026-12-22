@@ -35,7 +35,20 @@ func managed_by_windows() -> bool:
     return _windows
 
 
+## The HUD's Wi-Fi sign-in watcher, when the island has one.
+func _signin():
+    var hud = app.get("ui")
+    return hud.wifi_signin if hud and "wifi_signin" in hud else null
+
+
+func _signin_changed(_needed: bool) -> void:
+    if is_instance_valid(_body) and _radio == "wifi" and not _prompt: _render()
+
+
 func draw(args: Dictionary) -> void:
+    var signin = _signin()
+    if signin and not signin.changed.is_connected(_signin_changed):
+        signin.changed.connect(_signin_changed)
     var box: VBoxContainer = app.modules.options._page("Connections",
         "Wi-Fi and Bluetooth on this computer", "settings", 820, 664)
     _body = U.col(box, U.MD)
@@ -74,6 +87,8 @@ func _send(action: String, params := {}) -> void:
 
 func _received(result: Dictionary, kind: String) -> void:
     _task.erase(kind)
+    # A join can land on a sign-in page. Check now rather than at the next poll.
+    if kind == "wifi" and not result.has("error") and _signin(): _signin().check()
     if not is_instance_valid(_body) or _radio != kind: return
     if result.has("error"):
         _problem = result.error
@@ -201,6 +216,9 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
     var label := U.trim(U.txt(text, _name(item), U.BODY, U.DARK, U.HEAVY))
     label.tooltip_text = _name(item)
     var details := PackedStringArray()
+    var signin = _signin()
+    var sign_in: bool = wifi and online and signin and signin.needed
+    if sign_in: details.append("Sign-in needed")
     if wifi:
         if known: details.append("Saved")
         if item.get("secure",false): details.append(item.get("security", "Secured"))
@@ -209,7 +227,11 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
             details.append("%d%% signal" % int(item.signal))
     else:
         details.append(item.id)
-    U.trim(U.txt(text, "  ·  ".join(details), U.CAPTION, U.SOFT, U.REGULAR))
+    U.trim(U.txt(text, "  ·  ".join(details), U.CAPTION, BRICK if sign_in else U.SOFT, U.REGULAR)).name = "NetworkDetails"
+    if sign_in:
+        var open := U.button(row, "Sign in", signin.sign_in, U.PINE, U.WHITE, "launch", U.TOOL)
+        open.name = "NetworkSignIn"
+        open.accessibility_name = "Open the sign-in page for %s in your browser" % _name(item)
     if online or not wifi or item.get("in_range",true):
         var action := "disconnect" if online else ("connect" if wifi or known else "pair")
         var button := U.button(row, action.capitalize(), _choose.bind(action, item),

@@ -376,6 +376,17 @@ backdrop_opacity = 0.22
 # Applies on save. Open Tailscale or use Refresh to check immediately.
 poll_seconds = 8.0
 
+[ui.wifi_signin]
+# Hotel, café and office Wi-Fi that shows a sign-in page before the internet works.
+# Linux with NetworkManager only. Puffin reads the system's internet check and never
+# types or stores sign-in details.
+# Seconds between internet checks (2–300). Applies at the next check.
+# Joining a network in Settings › Connectivity also checks immediately.
+poll_seconds = 10.0
+# Page opened by "Open sign-in page". Must start with http:// so the network can
+# redirect it to its sign-in page; anything else falls back to the default.
+signin_url = "http://neverssl.com"
+
 [ui.loading]
 # Minimum width reserved for status messages, in UI pixels (160–550).
 message_width_px = 280
