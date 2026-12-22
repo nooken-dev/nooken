@@ -73,7 +73,7 @@ python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
 
 Open `report.html` in the output directory to inspect the paired captures and highlighted differences. The default command fails if pixels differ or a required capture is missing or invalid. Use `--report-only` to investigate differences while retaining capture process failures. Check the viewport’s `sway.log` and each side’s `run.log` for capture failures. Repeat in a fresh output directory with `--case 'settings*'` to select cases or `--viewport 1000x654` to debug one size. Use `--baseline` with an earlier run made with matching inputs and render settings to inspect before-and-after evidence.
 
-To sweep hover states, use the native index for the desired size and appearance. The generator replays the source case and adds a hover for each enabled, fully visible button with a unique name.
+To sweep hover states, use the native index for the desired size and appearance. The generated cases replay the source actions, then hover each enabled, fully visible button with a unique name.
 
 ```bash
 python3 scripts/ui_hover_cases.py --manifest "$qa/ui-pixels/cases.json" \
@@ -81,4 +81,13 @@ python3 scripts/ui_hover_cases.py --manifest "$qa/ui-pixels/cases.json" \
   --case 'settings*' --out "$qa/settings-hover"
 ```
 
-Inspect `1000x654/dark/coverage.json` under the hover output for skipped controls. Build the [bundled Godot Web preview](scripts/ui-runtime-export/README.md) for this sweep. Repeat the audit with `--cases "$qa/settings-hover/1000x654/dark/cases.json" --viewport 1000x654 --live-web --preview /path/to/bundled/ui-preview.html` and a fresh `--out`. See the [pixel audit guide](docs/ui-preview/README.md#capture-game-and-guide-pixels-together) for report and capture details.
+Inspect `1000x654/dark/coverage.json` under the hover output for skipped controls. Build the [bundled Godot Web preview](scripts/ui-runtime-export/README.md) for this sweep and pass its HTML path to `--preview`.
+
+```bash
+python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
+  --compositor-library "$qa/build/compositor/libpuffin_wayland.so" \
+  --cases "$qa/settings-hover/1000x654/dark/cases.json" --viewport 1000x654 \
+  --live-web --preview /path/to/bundled/ui-preview.html --out "$qa/ui-pixels-hover"
+```
+
+See the [pixel audit guide](docs/ui-preview/README.md#capture-game-and-guide-pixels-together) for report and capture details.
