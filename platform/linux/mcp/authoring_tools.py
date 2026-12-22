@@ -14,6 +14,8 @@ INSTRUCTIONS = (
     "It creates a Builder collection or adds and updates selected models in it. "
     "Verify with puffin_shared_objects and puffin_build_catalog, "
     "then preview and place with puffin_build if requested. No game restart is needed. "
+    "For a playable character, follow the playable_character_guide from puffin_authoring "
+    "and package the animated GLB under playable_characters. "
     "For new behavior, use the documented plugin API. Build a ZIP, stage it in the "
     "directory from puffin_authoring, inspect and install it with puffin_install_plugin, "
     "then check puffin_plugins. Plugin permissions still use the game's review."
@@ -37,7 +39,7 @@ def tools(tool):
     return [
         tool("puffin_authoring", "Discover where to publish new assets or install plugins for this game. "
              "Returns absolute directories in the game's environment, the collection manifest example, "
-             "plugin API version, and the local authoring guide.", {}, [], True),
+             "plugin API version, and local guides for authoring and playable character animation.", {}, [], True),
         tool("puffin_import_collection", "Import new GLB models into a named Builder collection now. "
              "Provide absolute local GLB paths and optional PNG icon paths. The game validates and saves "
              "the collection without restarting. Existing IDs get updated and omitted objects stay in "

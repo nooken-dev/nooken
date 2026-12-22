@@ -7,6 +7,7 @@ const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
+const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const Meetings := preload("res://plugins/bundled/meetings/meetings.gd")
 const HomeAssistant := preload("res://plugins/bundled/home_assistant/home_assistant.gd")
 const WorkCorners := preload("res://plugins/bundled/work_corners/work_corners.gd")
@@ -26,6 +27,7 @@ const STATUS_LIMIT := 4
 const INTERVAL_SECONDS := 2.0
 
 var _app
+var player_characters := PlayerCharacters.new()
 var _archive: RefCounted
 var _runner: RefCounted
 var _content := Content.new()
@@ -102,6 +104,7 @@ func setup(controller) -> void:
     for id: String in _records:
         if _enabled(id):
             _records[id].error = _activate(id)
+    player_characters.setup(_app)
 
 
 func plugins_directory() -> String:
@@ -185,7 +188,7 @@ func _read_package(path: String) -> Dictionary:
     var bytes := Package.bytes_at(path)
     var data := Package.read(bytes, _archive, true)
     if data.has("error"): return data
-    var problem := Assets.validate(data.manifest, data.files)
+    var problem := Assets.validate(data.manifest, data.files, true)
     if problem: return {"error": problem}
     data.bytes = bytes
     data.digest = _digest(bytes)
@@ -507,6 +510,7 @@ func _activate(id: String) -> String:
     if data.has("error"): return data.error
     if data.manifest.id != id or _digest(bytes) != _records[id].digest:
         return "The package changed on disk. Reinstall it to review the new version."
+    # Packages installed before animated clips were required can still use the host rig.
     var problem := Assets.validate(data.manifest, data.files)
     if not problem.is_empty(): return problem
     if data.manifest.wasm and not _open_runner():
@@ -551,6 +555,7 @@ func _deactivate(id: String) -> void:
         instance.queue_free()
     else:
         _content.forget(id)
+        player_characters.forget(id)
         _jobs = _jobs.filter(func(job: Dictionary): return job.plugin != id)
         _clear_status(id)
         var manifest: Dictionary = _records[id].manifest

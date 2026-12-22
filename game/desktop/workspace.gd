@@ -218,7 +218,14 @@ func browser(owner: String) -> String:
     var fallback := Config.text("desktop.layout", "default_browser", "firefox", ["firefox", "chrome"])
     var scope := sessions.app_owner("chrome",owner)
     var preferred: String = desk.app.db.settings.get("desk_browsers",{}).get(scope,fallback)
-    return "chrome" if preferred == "chrome" and Apps.available("chrome") else "firefox"
+    return browser_for(preferred, Apps.available("chrome"), Apps.available("firefox"))
+
+# Links go to the chosen browser when it is installed, otherwise to the other
+# one, so an app's sign-in link never lands on a browser that isn't there.
+static func browser_for(preferred: String, chrome: bool, firefox: bool) -> String:
+    if preferred == "chrome" and chrome: return "chrome"
+    if preferred == "firefox" and firefox: return "firefox"
+    return "chrome" if chrome else "firefox"
 
 func set_browser(owner: String, kind: String) -> void:
     if kind not in ["chrome","firefox"] or not Apps.available(kind): return

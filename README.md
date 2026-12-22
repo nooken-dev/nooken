@@ -47,6 +47,8 @@ Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter
 
 Ask an agent to design a sofa, a bicycle, or a character figure and add it to your Builder. Local agents can import or extend 3D collections through MCP and install or update ZIP add-ons while you play. The [agent authoring guide](platform/linux/mcp/README.md#author-assets-and-plugins) covers formats, placement, and plugin permissions.
 
+Install a character ZIP, then switch characters in **Phone → Island → Outfits**. The [playable character guide](docs/Plugins.md#playable-characters) includes a ready-to-install robot and the manifest for making your own.
+
 ## Game configuration
 
 Open the [interactive game preview](docs/ui-preview.html) locally in a browser to explore the menus, HUD, widgets and settings with sample data. Its artwork and fonts are embedded. Choose [UI guide](docs/ui-preview.html#guide) in the same preview to explore the [kitchen sink](docs/ui-preview.html#kitchen-sink) and [look up Paint variables](docs/ui-preview.html#guide-variables). Override individual [metrics](game/config.d/ui-metrics.toml) in `[ui.metrics]` or change a family multiplier in `[ui.sizing]`. Saving updates open bound controls. Reopen views that measure content only on creation.

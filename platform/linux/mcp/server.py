@@ -304,6 +304,8 @@ def handle(req):
                     payload = submit(name, args)
                     if name == "puffin_authoring" and "error" not in payload:
                         payload["guide"] = str(HERE / "README.md")
+                        payload["playable_character_guide"] = str(
+                            HERE / "skills/puffin-bay/references/playable-character-clips.md")
                     if (name == "puffin_open_app" and args.get("new_window")
                             and payload.get("app") in ("chrome", "firefox") and payload.get("id")):
                         report({"status": "web", "browser": payload["id"]})

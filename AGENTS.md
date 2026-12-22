@@ -2,6 +2,8 @@
 
 Keep production Godot code under `game/`, first-party optional extensions under `plugins/`, native integrations under `platform/`, and automated QA under `tests/`. [The repository layout](README.md#repository-layout) and [test guide](tests/README.md) list the entry points.
 
+Follow the clip names, attachment markers, and export limits when authoring a playable character ZIP. [Animation guide](docs/CharacterAnimations.md) · [Harbor Robot source](plugins/harbor-robot/)
+
 Check [game/game.toml](game/game.toml) and the relevant [configuration fragments](game/config.d/) as part of every game change. When adding, changing, or removing a tunable setting, update its TOML entry and comment in the same change. Keep defaults, units, supported values, and when changes take effect in sync with the game. Use the shared [GameConfig loader](game/config/game_config.gd) for new tunables and verify them through the game's normal entry points.
 
 Before changing a game or plugin screen, open the [interactive game preview](docs/ui-preview.html) and read its [UI guide](docs/ui-preview.html#guide). Maintain one offline HTML file for the game screens, component examples and Paint reference. Keep the game and HTML in sync in every UI change. Update the matching [preview sources](docs/ui-preview/) alongside the game for screen layout, navigation, copy, interaction states and motion. Include new routes, keyboard actions, plugin settings and responsive behavior. The preview uses sample data and must stay usable offline.

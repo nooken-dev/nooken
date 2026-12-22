@@ -1,6 +1,6 @@
 ---
 name: puffin-bay
-description: Use Puffin Bay MCP to build on the island, create live 3D asset collections, install or update game plugins, organize work corners, and prepare meetings.
+description: Use Puffin Bay MCP to build on the island, create live 3D assets and playable characters, install or update game plugins, organize work corners, and prepare meetings.
 ---
 
 # Puffin Bay
@@ -19,6 +19,12 @@ Use the configured `puffin-bay` MCP server. The installed Linux command is `~/.l
 1. Call `puffin_authoring` for the local guide. Make original geometry with Blender or another exporter. Export a self-contained static GLB 2.0 in metres, Y up, with core materials or embedded PNGs.
 2. Call `puffin_import_collection` with a stable lowercase `collection` ID, display `name`, and an `objects` array. Each object has an `id`, `name`, and absolute `glb_path` on the Linux host running MCP. Add `icon_path` for a PNG and `"type":"character"` for a static character figure. To add another piece, send it under the same collection ID. To update a piece, reuse its object ID.
 3. Read `puffin_build_catalog` with the returned section. If asked to place the asset, check `puffin_area` and `puffin_objects`, preview the new kind using `puffin_build`, commit a clear placement, and verify its ID in `puffin_objects`. The game stays open throughout.
+
+## Create a playable character
+
+1. Build one rig and bake the full animation set into the character GLB. Read the clip-by-clip guide for the exact names, action poses, contact timing, loop seams, and attachment markers. [Playable character clips](references/playable-character-clips.md)
+2. Reference the GLB under `playable_characters` in `plugin.json`. Inspect the ZIP with `puffin_install_plugin` before installing. Use the reported clip names to fix the GLB if validation fails.
+3. Enable the package, then use **Phone → Island → Outfits → Character** to preview and pick **Play as character**. Exercise the character in game to check motion and attachment alignment.
 
 ## Create or update functionality
 
