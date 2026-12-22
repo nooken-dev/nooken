@@ -37,6 +37,7 @@ static func warm_graphics(rack: Node3D, light, furnishings: Dictionary) -> void:
     view.warm_graphics(camera, light)
     shell.add_child(_deck(0,false))
     _walls(shell,0,view)
+    view.fit_glazing()
     for i in Kit.IDS.size():
         var piece := Kit.make(Kit.IDS[i])
         shell.add_child(piece)
@@ -50,15 +51,14 @@ static func warm_graphics(rack: Node3D, light, furnishings: Dictionary) -> void:
         index += 1
 
 
-static func build(stage, app) -> Outlook:
-    var shell: Node3D = stage.room_shell
-    var upstairs: bool = stage.db.area == "@office_annex"
+static func build(shell: Node3D, upstairs: bool, shafts: bool) -> Outlook:
     var style := 2 if upstairs else 0
     var deck := _deck(style, upstairs)
     shell.add_child(deck)
     var view := Outlook.new()
+    view.name = "OfficeView"
     deck.add_child(view)
-    view.setup(stage, app, upstairs)
+    view.prepare_view(shafts, upstairs)
     _walls(shell,style,view)
     return view
 
@@ -68,7 +68,6 @@ static func _walls(shell: Node3D, style: int, view: Outlook) -> void:
     _facade(shell, Vector2.RIGHT, SIDES, style, view)
     _facade(shell, Vector2.LEFT, SIDES, style, view)
     _facade(shell, Vector2.UP, LOBBY, style, view)
-    view.fit_glazing()
 
 
 static func _deck(style: int, upstairs: bool) -> MeshInstance3D:

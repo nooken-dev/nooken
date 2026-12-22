@@ -129,7 +129,20 @@ func exercise():
     b.reuse(desks)
     check(not b.kind and not b.plan, "Reject office furniture through direct build shortcuts")
     game.close_all()
-    await game.locations.choose("office")
+    game.locations.choose("office")
+    var stage = game.stage
+    var incoming = stage._arrival_models
+    check(incoming and not incoming.root.is_visible_in_tree() and db.area == "bay" and stage.nodes.has("cottage"),
+        "Prepare the Office while the Island remains visible and interactive geometry stays local")
+    var renamed: Dictionary = db.objects.office_door_tide.duplicate(true)
+    renamed.name = "Tide workspace"
+    check(not db.change({"put":[renamed]}) and not stage._arrival_models, "An edit invalidates prepared furnishings")
+    var deadline := Time.get_ticks_msec() + 5000
+    while game.busy and Time.get_ticks_msec() < deadline: await process_frame
+    var door: Node3D = stage.nodes.get(renamed.id)
+    var sign := door.get_node_or_null("RoomSign") if door else null
+    var lettering := sign.get_child(0) as Label3D if sign else null
+    check(not game.busy and lettering and lettering.text == renamed.name, "The arriving Office shows the committed edit")
     check(not _locked(7) and not _locked(8) and db.item_available("travel") and db.parent("pens") == "travel",
         "Travel restores the packed group and nested contents")
     check(not game.plugins.set_enabled(OFFICE, false) and game.locations.current() == "island" and _locked(7),

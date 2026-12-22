@@ -64,9 +64,14 @@ func _valid(saved: Array) -> bool:
         and saved.slice(1).all(func(n): return (n is float or n is int) and is_finite(n))
 
 
+func _saved_return(id: String) -> Array:
+    var saved: Array = _app.db.settings.get("location_returns", {}).get(id, [])
+    return saved if _valid(saved) and _app.db.location_of(saved[0]) == id else []
+
+
 func _return_to_island() -> void:
-    var saved: Array = _app.db.settings.get("location_returns", {}).get("island", [])
-    if _valid(saved) and _app.db.location_of(saved[0]) == "island":
+    var saved := _saved_return("island")
+    if saved:
         _app.stage.arrive(saved[0], Vector2(saved[1], saved[2]), saved[3])
     else:
         _app.stage.home()
@@ -89,7 +94,11 @@ func choose(id: String, floor_id := "") -> void:
     _app.carry.cancel()
     _app.stage.footpath.cancel()
     _app.busy = true
+    var saved := _saved_return(id)
+    var target: String = floor_id if floor_id else (saved[0] if saved else entry.get("area", "bay"))
+    _app.stage.prepare_arrival(target)
     await transition(id, _arrive.bind(entry, floor_id))
+    _app.stage.cancel_arrival()
     _app.busy = false
     _app.toast(_app.db.title(_app.db.area), entry.icon)
 
@@ -141,8 +150,8 @@ func _arrive(entry: Dictionary, floor_id: String) -> void:
     elif id == "island":
         _return_to_island()
     else:
-        var saved: Array = _app.db.settings.get("location_returns", {}).get(id, [])
-        if _valid(saved) and _app.db.location_of(saved[0]) == id:
+        var saved := _saved_return(id)
+        if saved:
             _app.stage.arrive(saved[0], Vector2(saved[1], saved[2]), saved[3])
         else:
             _app.stage.arrive(entry.area, entry.spawn, PI)

@@ -15,6 +15,7 @@ const SNAPSHOT_CAMERA := "photo.camera"
 const MIN_ORBIT_ZOOM := 1.
 const MAX_ORBIT_ZOOM := 80.
 const PROP_QUERY_CELL := 4.
+const FURNISHING_WORK_US := 1400
 const ORBIT_ZOOM_DEFAULTS := {
     WALKING_CAMERA: Vector2(3.31,21.),
     BUILDER_CAMERA: Vector2(3.4,43.),
@@ -26,6 +27,14 @@ class PropQueryBin:
     var pick_ids: Array[String] = []
     var nearby_bounds: Rect2
     var nearby_ids: Array[String] = []
+
+class ArrivalModels:
+    var area: String
+    var root := Node3D.new()
+    var pending: Array
+    var ready: Dictionary[String, Node3D] = {}
+    var prepare_shell: Callable
+    var shell: Node3D
 
 var db
 var footpath:=preload("res://world/footpath.gd").new()
@@ -41,6 +50,8 @@ var ground:=preload("res://world/floor.gd").new()
 var camera:=Camera3D.new()
 var player:=Actor.new()
 var table:=Node3D.new()
+var _arrival_models: ArrivalModels
+var _retired_tables: Array[Node3D] = []
 # Optional location projection. Saves, walking and interaction distances stay
 # in map metres. Render geometry and rays meet in the surface's local frame.
 var surface
@@ -328,6 +339,78 @@ func lighting(value:float):
     ground.material.set_shader_parameter("evening",night)
     if sound:sound.set_night(night)
 
+func prepare_arrival(where: String) -> void:
+    cancel_arrival()
+    if where == db.area: return
+    # Furnish the destination a few models per frame during the departure.
+    # These models stay hidden and out of the active room's picking index.
+    var incoming := ArrivalModels.new()
+    incoming.area = where
+    incoming.pending = db.objects.values().filter(func(o): return _prop_in_area(o, where))
+    incoming.pending.reverse()
+    incoming.root.hide()
+    incoming.root.process_mode = Node.PROCESS_MODE_DISABLED
+    add_child(incoming.root)
+    var provider = db.location_areas.get(where, {}).get("provider")
+    if provider and provider.has_method("prepare_interior"):
+        incoming.prepare_shell = provider.prepare_interior.bind(where, light)
+    _arrival_models = incoming
+
+func cancel_arrival() -> void:
+    if not _arrival_models: return
+    _retire_table(_arrival_models.root)
+    if _arrival_models.shell: _retire_table(_arrival_models.shell)
+    _arrival_models = null
+
+func _retire_table(outgoing: Node3D) -> void:
+    outgoing.hide()
+    outgoing.process_mode = Node.PROCESS_MODE_DISABLED
+    _retired_tables.append(outgoing)
+
+func _furnishing_work() -> void:
+    var until := Time.get_ticks_usec() + FURNISHING_WORK_US
+    var incoming := _arrival_models
+    if incoming:
+        while _arrival_models == incoming and incoming.pending and Time.get_ticks_usec() < until:
+            var item: Dictionary = incoming.pending.pop_back()
+            var model := _make_prop(item, db.spec(item.id).size)
+            incoming.root.add_child(model)
+            incoming.ready[item.id] = model
+        if _arrival_models == incoming and not incoming.shell and incoming.prepare_shell.is_valid() and Time.get_ticks_usec() < until:
+            var shell := Node3D.new()
+            shell.hide()
+            shell.process_mode = Node.PROCESS_MODE_DISABLED
+            incoming.shell = shell
+            add_child(shell)
+            incoming.prepare_shell.call(shell)
+    while _retired_tables and Time.get_ticks_usec() < until:
+        var outgoing := _retired_tables.front() as Node3D
+        if outgoing.get_child_count():
+            outgoing.get_child(-1).free()
+        else:
+            _retired_tables.pop_front()
+            outgoing.free()
+
+func _arrival_table() -> Dictionary:
+    if not _arrival_models or _arrival_models.area != db.area:
+        cancel_arrival()
+        for child in table.get_children(): child.free()
+        return {}
+    var shown := table.visible
+    _retire_table(table)
+    table = _arrival_models.root
+    table.process_mode = Node.PROCESS_MODE_INHERIT
+    table.visible = shown
+    if _arrival_models.shell:
+        var shell_visible := room_shell.visible
+        room_shell.free()
+        room_shell = _arrival_models.shell
+        room_shell.process_mode = Node.PROCESS_MODE_INHERIT
+        room_shell.visible = shell_visible
+    var prepared := _arrival_models.ready
+    _arrival_models = null
+    return prepared
+
 func rebuild():
     stand(true)
     vanish.clear()
@@ -339,7 +422,8 @@ func rebuild():
         # A room edit can rebuild the scene without changing areas.
         if entry.has("work"): entry.work.props.leave_island_seat()
         entry.actor.visible=(entry.work.area==db.area and not entry.get("parked",false)) if entry.has("work") else outside
-    for child in table.get_children():child.free()
+    for child in room_shell.get_children():child.free()
+    var prepared := _arrival_table()
     nodes.clear()
     boxes.clear()
     _prop_queries_dirty=true
@@ -352,11 +436,10 @@ func rebuild():
     table.transform=Transform3D.IDENTITY
     ground.transform=Transform3D.IDENTITY
     footpath.transform=Transform3D.IDENTITY
-    for child in room_shell.get_children():child.free()
     if not outside:_interior()
     ground.surface=surface
     ground.rebuild(db)
-    for o:Dictionary in db.objects.values():_add(o)
+    for o:Dictionary in db.objects.values():_add(o,prepared.get(o.id))
     _connect_roofs()
     lighting(night)
     _hold(true)
@@ -462,14 +545,21 @@ func _hold(force:=false):
     player.hand_socket.add_child(hands)
     if _masked_actors.has(player):_masked_actors[player]=-1.
 
-func _add(o:Dictionary) -> void:
-    if o.holder or (db.objects[o.on].area if o.on else o.area)!=db.area:return
+func _prop_in_area(o: Dictionary, where: String) -> bool:
+    return not o.holder and (db.objects[o.on].area if o.on else o.area) == where
+
+func _make_prop(o: Dictionary, dim: Array) -> Node3D:
+    return Props.parcel(dim) if o.get("packed", false) else Props.make_item(db, o)
+
+func _add(o:Dictionary, obj:Node3D=null) -> void:
+    if not _prop_in_area(o,db.area):return
     var packed:bool=o.get("packed",false)
     var spec:Dictionary=db.spec(o.id)
     var dim:Array=spec.size
-    var obj:=Props.parcel(dim) if packed else Props.make_item(db,o)
+    var ready := obj != null
+    if not ready:obj=_make_prop(o,dim)
     nodes[o.id]=obj
-    table.add_child(obj)
+    if not ready:table.add_child(obj)
     obj.name="Prop_"+o.id
     obj.transform=db.world_transform(o)
     obj.position.y+=.011
@@ -522,6 +612,8 @@ func _add(o:Dictionary) -> void:
     if screen_source.has(o.id):Props.screen(obj,screen_source[o.id],true)
 
 func _update(ids:Array,tile_keys:Array):
+    # A committed edit can change a prepared model or its containing room.
+    cancel_arrival()
     if db.area in ids:rebuild();return
     var refresh:={}
     var roofing:=false
@@ -919,6 +1011,7 @@ func _occlusion(dt:float):
 
 func tick(dt:float,move:Vector2,running:bool):
     clock+=dt
+    if _arrival_models or _retired_tables: _furnishing_work()
     if travel_director:
         travel_director.advance(dt)
         return

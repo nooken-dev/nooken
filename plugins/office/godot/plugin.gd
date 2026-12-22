@@ -86,8 +86,16 @@ func prepare() -> String:
     return ""
 
 
+func prepare_interior(shell: Node3D, area: String, light) -> void:
+    Interior.build(shell, area == "@office_annex", light.cinematic_supported)
+
+
 func build_interior(stage) -> void:
-    _view = Interior.build(stage, _app)
+    var shell: Node3D = stage.room_shell
+    _view = shell.get_node_or_null("OfficeSlab/OfficeView")
+    if not _view:
+        _view = Interior.build(shell, _app.db.area == "@office_annex", stage.light.cinematic_supported)
+    _view.setup(stage, _app)
     _view.set_curtains(_curtains_open(_app.db.area), false)
 
 
