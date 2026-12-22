@@ -23,6 +23,16 @@ const CLEAR := &"clear"
 const GHOST := &"ghost"
 const SHORTCUT_HOVER := &"shortcut_hover"
 
+const MIN_HOST_CONTRAST := 3.
+const HOST_TEXT_PAIRS := [
+    ["ink", "paper", "Dialog text"],
+    ["heading", "paper", "Dialog headings"],
+    ["pine", "paper", "Dialog links"],
+    ["ink", "button_face", "Button text"],
+    ["active_ink", "active", "Selected button text"],
+    ["button_disabled_text", "button_disabled_background", "Disabled button text"],
+]
+
 static var dark := false
 static var _plugin_defaults: Dictionary = {}
 static var _plugin_overrides: Dictionary = {}
@@ -81,6 +91,48 @@ static func is_host_theme_role(role: String, allow_future := false) -> bool:
     if not allow_future or role.length() > 120: return false
     var identifier := RegEx.create_from_string("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_-]*)*$")
     return identifier.search(role) != null
+
+
+## Check a package against the bundled Paint palette in each appearance.
+static func host_theme_contrast_error(colors: Dictionary) -> String:
+    if colors.is_empty(): return ""
+    for mode: String in ["light", "dark"]:
+        var variables := PackedStringArray(["ui.colors." + mode, "ui.colors"])
+        var paper: Variant = _bundled_host_color(["paper_surface", "paper"], mode, variables)
+        if not paper is Color: continue
+        for pair: Array in HOST_TEXT_PAIRS:
+            var text_keys := [pair[0] + "_text", pair[0]]
+            var surface_keys := [pair[1] + "_surface", pair[1]]
+            var text: Variant = _package_color(colors, text_keys, mode, variables)
+            var surface: Variant = _package_color(colors, surface_keys, mode, variables)
+            if text == null and surface == null: continue
+            if text == null: text = _bundled_host_color(text_keys, mode, variables)
+            if surface == null: surface = _bundled_host_color(surface_keys, mode, variables)
+            if not text is Color or not surface is Color: continue
+            var background := Color(paper, 1.).blend(surface)
+            if _contrast(background.blend(text), background) < MIN_HOST_CONTRAST:
+                return "%s has too little contrast in %s appearance. Use at least %d:1 against its background." % [
+                    pair[2], mode, int(MIN_HOST_CONTRAST)]
+    return ""
+
+
+static func _bundled_host_color(keys: Array, mode: String, variables: PackedStringArray) -> Variant:
+    for key: String in keys:
+        for layer: String in [mode, "shared"]:
+            var color: Variant = Config.bundled_color_value("ui.palette." + layer, key, variables)
+            if color is Color: return color
+    return null
+
+
+static func _contrast(a: Color, b: Color) -> float:
+    var first := _luminance(a)
+    var second := _luminance(b)
+    return (maxf(first, second) + .05) / (minf(first, second) + .05)
+
+
+static func _luminance(color: Color) -> float:
+    var linear := color.srgb_to_linear()
+    return .2126 * linear.r + .7152 * linear.g + .0722 * linear.b
 
 
 static func color_value(group: String, key: String, usage := "") -> Variant:

@@ -290,7 +290,12 @@ static func local_color_value(section: String, key: String, variables: PackedStr
     return resolve_color(_value(section, key), variables, true)
 
 
-static func resolve_color(value: Variant, variables: PackedStringArray, require_local_variable := false) -> Variant:
+static func bundled_color_value(section: String, key: String, variables: PackedStringArray) -> Variant:
+    return resolve_color(_color_setting(section, key, true), variables, false, true)
+
+
+static func resolve_color(value: Variant, variables: PackedStringArray, require_local_variable := false,
+        bundled_only := false) -> Variant:
     if not value is String: return null
     if not value.begins_with("$"):
         return Color.html(value) if not require_local_variable and Color.html_is_valid(value) else null
@@ -302,7 +307,7 @@ static func resolve_color(value: Variant, variables: PackedStringArray, require_
         if visited.has(name): return null
         visited[name] = true
         value = null
-        for use_defaults: bool in [false, true]:
+        for use_defaults: bool in ([true] if bundled_only else [false, true]):
             for table in variables:
                 var hex: Variant = _color_setting(table, name, use_defaults)
                 if not hex is String: continue
