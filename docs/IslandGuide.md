@@ -16,7 +16,7 @@ House windows look out over a miniature of the region. The light, weather and an
 
 ## Visit the Office
 
-Choose **Island → Office** in the dock or press **T** and choose **Office**. Island comes first and is the starting location for new players. While an app is open, use the arrow beside the location to switch, or click the badge to return to the current place. If Office is missing, check **Settings → Integrations → Plugins**.
+Choose **Island → Office** in the dock or press **T** and choose **Office**. A ferry crosses the harbor in both directions. **Reduced motion** uses a short fade. Island comes first and is the starting location for new players. While an app is open, use the arrow beside the location to switch, or click the badge to return to the current place. If Office is missing, check **Settings → Integrations → Plugins**.
 
 Start at reception. Click a door to walk over and open it, then click it again to close it. The reception floor has open desks, private offices, a boardroom, kitchen, copy centre and washrooms. Click either lift beside the lobby compass to visit the studio, with a project gallery, maker lab, screening room, library and lounge. Press **T** for the floor directory or to return to Island.
 

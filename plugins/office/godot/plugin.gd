@@ -5,6 +5,7 @@ const ID := "puffin.office"
 const Kit := preload("res://plugins/external/office/kit.gd")
 const Layout := preload("res://plugins/external/office/layout.gd")
 const Interior := preload("res://plugins/external/office/interior.gd")
+const Ferry := preload("res://plugins/external/office/ferry.gd")
 const Items := preload("res://plugins/host/items.gd")
 const Config := preload("res://config/game_config.gd")
 const U := preload("res://ui/paint.gd")
@@ -19,6 +20,7 @@ const FLOORS := {
 }
 var _app
 var _view: Node3D
+var _ferry: Ferry
 
 
 func activate(app, manager) -> void:
@@ -30,11 +32,16 @@ func activate(app, manager) -> void:
     app.locations.register(self, {"id":"office", "name":"Office", "icon":"work",
         "badge":"dock_office", "ribbon":&"desktop.dock_office", "edge":&"desktop.dock_office_edge",
         "area":"@office", "spawn":LOBBY}, FLOORS)
+    _ferry = Ferry.new()
+    app.ui.screen.add_child(_ferry)
+    U.fill(_ferry)
+    manager.own(ID, _ferry)
     manager.add_hook(ID, &"object_action", _action)
     manager.add_hook(ID, &"warm_graphics", _warm_graphics)
 
 
 func _warm_graphics(rack: Node3D) -> void:
+    _ferry.warm_graphics()
     var db = _app.db
     if db.area in FLOORS: return
     # Shared furnishings can load imported meshes or generate geometry on
@@ -48,7 +55,18 @@ func _warm_graphics(rack: Node3D) -> void:
     Interior.warm_graphics(rack, _app.stage.light, furnishings)
 
 
+func can_travel(origin: String, destination: String) -> bool:
+    return (origin == "island" and destination == "office") or (origin == "office" and destination == "island")
+
+
+func travel(land: Callable, destination: String) -> void:
+    _ferry.start(_app.stage, land, destination == "office")
+    if _app.feeds.nested: _app.monitors.workspace.refresh_dock()
+    await _ferry.finished
+
+
 func deactivate() -> void:
+    if _app.is_processing(): _ferry.finish()
     _app.db.build_collections.erase("Office")
     _app.locations.remove("office")
 

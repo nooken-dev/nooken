@@ -85,18 +85,20 @@ commands.chooseLocation=id=>{
   if(!dockPlaces().some(place=>place.id===id))return
   const flight=onMoon()!==(id==='moon')
   const relay=inOffice()||id==='office'
+  const ferry=(values.location==='island'&&id==='office')||(inOffice()&&id==='island')
   switchLocation(id)
   go('hud')
-  document.querySelector('.lunar-flight')?.remove()
-  if(!flight||values.motion)return
+  document.querySelector('.location-flight')?.remove()
+  if((!flight&&!ferry)||values.motion)return
   const clip=document.createElement('video')
-  clip.className='lunar-flight'
+  clip.className='location-flight'
   clip.muted=true
   clip.playsInline=true
   clip.setAttribute('aria-hidden','true')
-  clip.dataset.transport=relay?'relay':'rocket'
-  clip.src=relay?(onMoon()?gameData.moon.fromOffice:gameData.moon.toOffice)
-                :(onMoon()?gameData.moon.outbound:gameData.moon.returning)
+  clip.dataset.transport=ferry?'ferry':relay?'relay':'rocket'
+  if(ferry)clip.src=id==='office'?gameData.office.fromIsland:gameData.office.toIsland
+  else clip.src=relay?(onMoon()?gameData.moon.fromOffice:gameData.moon.toOffice)
+                     :(onMoon()?gameData.moon.outbound:gameData.moon.returning)
   clip.playbackRate=gameplayStock('world.animation.travel_speed')
   clip.onended=clip.onerror=()=>clip.remove()
   body.append(clip)

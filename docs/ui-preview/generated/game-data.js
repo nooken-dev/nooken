@@ -2753,7 +2753,7 @@ const gameData = {
       "preferences.display",
       "reduced_motion",
       "false",
-      "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.",
+      "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.",
       "game.toml"
     ],
     [
@@ -3677,7 +3677,7 @@ const gameData = {
       "world.animation",
       "travel_speed",
       "1.0",
-      "Speed multiplier for the next map trip, Moon rocket or indoor transfer, 0.5–3.",
+      "Speed multiplier for the next map trip, harbor ferry, Moon rocket or indoor transfer, 0.5–3.",
       "game.toml"
     ],
     [
@@ -29308,6 +29308,8 @@ const gameData = {
     "permissions": [],
     "badge": "work",
     "enabled": true,
+    "fromIsland": "ui-preview/assets/island-office.webm",
+    "toIsland": "ui-preview/assets/office-island.webm",
     "directory": {
       "@office": [
         "1 · Reception",

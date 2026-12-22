@@ -804,6 +804,8 @@ def game_data(stock, asset, cursors):
         "office": {
             **json.loads(source(ROOT / "plugins/office/manifest.json")),
             "enabled": game_settings["plugins"]["office_enabled"],
+            "fromIsland": asset(SOURCE / "assets/island-office.webm"),
+            "toIsland": asset(SOURCE / "assets/office-island.webm"),
             "directory": gd_literal(source(ROOT / "plugins/office/godot/plugin.gd"), "DIRECTORY"),
             "kinds": gd_literal(source(ROOT / "plugins/office/godot/kit.gd"), "IDS"),
         },

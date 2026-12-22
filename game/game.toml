@@ -126,7 +126,7 @@ glove_cursor = false
 # Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately.
 # Update Watch meters instantly and stop the printer widget’s spool animation.
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
-# Use a short fade for Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.
+# Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"
@@ -482,7 +482,7 @@ trail_half_width = 0.145
 character_gesture_speed = 1.0
 # Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds.
 footstep_cadence = 1.0
-# Speed multiplier for the next map trip, Moon rocket or indoor transfer, 0.5–3.
+# Speed multiplier for the next map trip, harbor ferry, Moon rocket or indoor transfer, 0.5–3.
 travel_speed = 1.0
 # Duration in seconds for the next door, gate or elevator door animation, 0.05–3.
 door_seconds = 0.32
