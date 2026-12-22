@@ -130,6 +130,8 @@ pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
             "\n",
             include_str!("../../scripts/desktop/portal/chrome_tabs.py"),
             "\n",
+            include_str!("../../scripts/desktop/portal/secret_service.py"),
+            "\n",
             include_str!("../../scripts/desktop/portal/app_portal.py")
         ),
         "--private-bus",

@@ -489,6 +489,9 @@ impl Launch {
     fn set_profile(&self, command: &mut Command, data: &Path, qa: Option<&Path>) -> std::io::Result<()> {
         let directory = |path: &Path| fs::DirBuilder::new().mode(0o700).recursive(true).create(path);
 
+        // Only a player profile can opt in to the desktop keyring.
+        command.env("PUFFIN_APP_KEYRING", if qa.is_some() { "0" } else { "1" });
+
         if let Some(base) = qa {
 
             if !base.is_absolute() {
@@ -1397,5 +1400,24 @@ mod tests {
 
         assert!(env(&cmd, "HOME").unwrap().starts_with(base));
         assert!(env(&cmd, "T3CODE_HOME").unwrap().starts_with(&data));
+    }
+
+    #[test]
+    fn only_the_player_profile_reaches_the_keyring() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+
+        for kind in ["t3", "chrome", "terminal"] {
+
+            let mut player = Command::new("dummy");
+            let mut qa = Command::new("dummy");
+
+            scoped(kind, "", 0).set_profile(&mut player, &data, None).unwrap();
+            scoped(kind, "", 0).set_profile(&mut qa, &data, Some(dir.path())).unwrap();
+
+            assert_eq!(env(&player, "PUFFIN_APP_KEYRING"), Some(PathBuf::from("1")), "{kind}");
+            assert_eq!(env(&qa, "PUFFIN_APP_KEYRING"), Some(PathBuf::from("0")), "{kind}");
+
+        }
     }
 }
