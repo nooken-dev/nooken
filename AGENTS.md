@@ -16,10 +16,69 @@ Pass named [metrics](game/config.d/ui-metrics.toml) such as `U.BODY`, `U.ACTION`
 
 Define game-drawn UI colors in the palette fragments. Use `[ui.palette.shared]` for common role defaults and `[ui.palette.light]` or `[ui.palette.dark]` for appearance-specific values. Reuse colors through `"$name"` references and name variables for their purpose in [ui-colors.toml](game/config.d/ui-colors.toml). Use Paint roles for surfaces, text and borders across normal, hover, pressed, selected, disabled and keyboard focus states.
 
-Regenerate [the preview](docs/ui-preview.html) with `python3 scripts/ui_guide.py` and run `python3 scripts/ui_guide.py --check` (Python 3.11+) before committing UI work. The check detects stale generated data, unrepresented routes and styling violations. Compare affected game screens with the preview at 1920 × 1080 and at narrow widths in both appearances. Run the [UI navigation test](tests/game/ui_reference_test.gd), exercise live overrides with the [palette test](tests/game/ui_palette_test.gd) and check installed add-ons with the [plugin test](tests/game/plugins_test.gd). Use isolated QA profiles.
+Regenerate [the preview](docs/ui-preview.html) with `python3 scripts/ui_guide.py` and run `python3 scripts/ui_guide.py --check` (Python 3.11+) before committing UI work. The check detects stale generated data, unrepresented routes and styling violations. Compare affected screens with the [UI pixel audit](#ui-pixel-audit). Run the [UI navigation test](tests/game/ui_reference_test.gd), exercise live overrides with the [palette test](tests/game/ui_palette_test.gd) and check installed add-ons with the [plugin test](tests/game/plugins_test.gd). Use isolated QA profiles.
 
 The owner currently wants completed project changes committed and pushed directly to `origin/main` at `https://github.com/milewski/puffin-bay.git`. Follow newer instructions from the owner if this workflow changes. Keep machine-local saves, credentials, QA profiles and build outputs out of version control.
 
 Every pull request must include a video recording in its description demonstrating the feature or change it introduces.
 
 After each completed game change, update Puffin Bay on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. Ask the owner before closing or restarting a running local game. If the local game is closed, launch the updated version. Restart the dedicated Razer game after updating it. Preserve the island saves and verify the running revisions.
+
+## Game tests
+
+Run from the repository root with a disposable QA profile. The launchers stage [the Godot suites](tests/game/) at `res://qa/`.
+
+On Windows, use Node.js and the development setup. Pass suite names to run a selection or omit them to run the default set. The runner creates isolated profiles and writes logs and results under `target/godot/checks/`.
+
+```powershell
+.\scripts\launch\windows\Setup.cmd --dev
+node tests/run-windows.mjs ui_reference settings ui_palette plugins
+```
+
+On Linux, install the [build prerequisites](docs/Linux.md#build-on-linux). In Bash, set `GODOT` to the absolute path of the Linux Godot 4.8 executable. Prepare a fresh QA project and run a headless-capable suite such as `plugins_test.gd`.
+
+```bash
+export GODOT=/path/to/godot-4.8
+qa=$(mktemp -d)
+mkdir -p "$qa/profiles"
+export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1 PUFFIN_QA_PROFILES="$qa/profiles"
+export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
+bash scripts/launch/linux.sh --prepare
+"$GODOT" --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
+```
+
+Run the navigation and control test in a rendered Wayland session to exercise layout, hover, keyboard focus and transitions. The capture flag saves PNGs under the QA build’s `target/godot/`.
+
+```bash
+mkdir -p "$qa/build/target/godot"
+PUFFIN_COMPOSITOR_LIBRARY="$qa/build/compositor/libpuffin_wayland.so" \
+  "$GODOT" --path "$qa/build/island" --display-driver wayland --audio-driver Dummy \
+  --script res://qa/ui_reference_test.gd -- --capture-reference
+```
+
+See the [test guide](tests/README.md) for additional suites, required plugins and rendered capture options. For PuffinBay WSL, follow the [WSLg renderer setup](docs/Linux.md#wslg-graphics).
+
+## UI pixel audit
+
+The [pixel audit](scripts/ui_pixels.py) captures the game and the offline preview in light and dark at 1920 × 1080 and 1000 × 654 by default. Cover affected screens and control states in both appearances and sizes. Keep routes, input actions and state assertions in the [case manifest](scripts/ui_pixels_cases.json). Record why any case runs on only one side.
+
+Use the prepared Linux QA project and its compositor library. Install Sway, `swaymsg`, `dbus-run-session`, Chrome or Chromium, and Pillow for Python 3.11 or newer. The runner creates a private scale-1 Wayland output with Sway’s GLES2 renderer and launches Godot Forward+ with Vulkan. Use a native Linux host if WSL’s DRM device cannot start Sway’s output. Regenerate the offline preview from the same checkout before capture. The runner creates disposable game profiles and browser contexts.
+
+```bash
+python3 scripts/ui_guide.py
+python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
+  --compositor-library "$qa/build/compositor/libpuffin_wayland.so" \
+  --out "$qa/ui-pixels"
+```
+
+Open `report.html` in the output directory to inspect the paired captures and highlighted differences. The default command fails if pixels differ or a required capture is missing or invalid. Use `--report-only` to investigate differences while retaining capture process failures. Check the viewport’s `sway.log` and each side’s `run.log` for capture failures. Repeat in a fresh output directory with `--case 'settings*'` to select cases or `--viewport 1000x654` to debug one size. Use `--baseline` with an earlier run made with matching inputs and render settings to inspect before-and-after evidence.
+
+To sweep hover states, use the native index for the desired size and appearance. The generator replays the source case and adds a hover for each enabled, fully visible button with a unique name.
+
+```bash
+python3 scripts/ui_hover_cases.py --manifest "$qa/ui-pixels/cases.json" \
+  --index "$qa/ui-pixels/1000x654/dark/native/results.json" \
+  --case 'settings*' --out "$qa/settings-hover"
+```
+
+Inspect `1000x654/dark/coverage.json` under the hover output for skipped controls. Build the [bundled Godot Web preview](scripts/ui-runtime-export/README.md) for this sweep. Repeat the audit with `--cases "$qa/settings-hover/1000x654/dark/cases.json" --viewport 1000x654 --live-web --preview /path/to/bundled/ui-preview.html` and a fresh `--out`. See the [pixel audit guide](docs/ui-preview/README.md#capture-game-and-guide-pixels-together) for report and capture details.
