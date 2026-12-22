@@ -1,43 +1,12 @@
 # Playable character animations
 
-A [playable character ZIP](Plugins.md#playable-characters) can embed its entire animation set in the character GLB. Puffin Bay selects clips when the player walks, interacts with objects, changes poses, or travels. The game owns position, heading, collisions, interaction timing, and the camera. Use the [Harbor Robot model](../plugins/harbor-robot/harbor-robot.glb) as a reference. Its [builder](../plugins/harbor-robot/build.py) shows how to name and bake every clip and package the result without an editor.
+A playable character ZIP embeds its animation set in the character GLB. Puffin Bay selects clips when the player walks, interacts with objects, changes poses, or travels. The game owns position, heading, collisions, interaction timing, and the camera. The Harbor Robot builder shows how to name and bake every clip and package the result without an editor. [ZIP format](Plugins.md#playable-characters) · [Harbor Robot model](../plugins/harbor-robot/harbor-robot.glb) · [Builder source](../plugins/harbor-robot/build.py)
 
 ## Required clips
 
-Use these exact lowercase names in the GLB animation list. Each clip needs a transform track and a positive duration. Animated characters supply the entire required set. [Runtime clip list](../game/world/people/character_clips.gd)
+Use the exact lowercase names in the clip-by-clip authoring guide. It explains each action's starting pose, timing, contacts, and finish, including how to assemble gait cycles, one-shots, and the five optional seated loops. Give the same guide to an authoring agent. Installed agents can find it through `puffin_authoring`. [Clip-by-clip authoring guide](../platform/linux/mcp/skills/puffin-bay/references/playable-character-clips.md) · [Runtime clip list](../game/world/people/character_clips.gd)
 
-| Clip | Playback | What to animate |
-| --- | --- | --- |
-| `idle` | Loop | Standing at rest. |
-| `walk` | Gait cycle | One left and one right walking step. |
-| `run` | Gait cycle | One left and one right running step. |
-| `carry` | Loop | Standing with an object held in front. |
-| `carry_walk` | Gait cycle | Two walking steps while holding an object. |
-| `carry_run` | Gait cycle | Two running steps while holding an object. |
-| `sit_down` | One shot | Standing to seated, timed to the chair transition. |
-| `sit` | Loop | Resting on a seat with hands clear of the furniture. |
-| `stand_up` | One shot | Seated to standing, timed to the chair transition. |
-| `work` | Loop | Seated work at a desk, such as typing. |
-| `phone` | Loop | Hold and use the handset. |
-| `inspect_wrist` | Loop | Raise the left wrist to read the watch. |
-| `pickup` | One shot | Reach down and lift an object. |
-| `stow` | One shot | Put an item away in Pockets. |
-| `tap` | One shot | Reach out to press a nearby control. |
-| `place` | One shot | Set an object down. |
-| `move` | One shot | Shift a piece of furniture. |
-| `hang` | One shot | Reach up to hang a wall piece. |
-| `build` | One shot | Assemble a Builder piece. |
-| `message` | One shot | React to a delivered notification. |
-| `greet` | One shot | Greet a nearby resident or visitor. |
-| `wave` | Loop | The Wave pose used by the camera and Outfits. |
-| `joy` | Loop | The Joy camera pose. |
-| `thinking` | Loop | The Thinking camera pose. |
-| `sleepy` | Loop | The Sleepy camera pose. |
-| `travel` | One shot | Lift off at the start of map travel and return to standing at the end. The game handles the departure, arrival, and camera. |
-
-`phone_sit`, `wave_sit`, `joy_sit`, `thinking_sit`, and `sleepy_sit` are optional seated loops. Puffin Bay uses the character’s `sit` clip if a seated variant is absent.
-
-Keep the gait loops in place with the left foot landing near the start and the right foot landing around the midpoint. Puffin Bay samples the clip with its footstep cadence. For one-shot clips, pose the beginning and end so the game can return naturally to the next action. The host maps the clip’s full duration to the action’s timing. Keep the character’s horizontal position centered through each clip. You can animate vertical lift in `travel` and `joy`.
+Every new or replacement playable character ZIP requires all 26 named clips in each playable GLB. Each clip must decode with a transform track and a positive duration. Settings and agent inspection identify the GLB and list missing required clips before installation. If a seated variant is absent, Puffin Bay uses the model’s `sit` clip for that action.
 
 ## Model and attachment markers
 
@@ -60,9 +29,9 @@ When a marker is absent, the game uses its standard attachment point. Preview th
 - Use the playable contribution’s `asset` path to reference the GLB and include it in the ZIP. Install from **Settings → Integrations → Plugins** to get validation messages for missing or invalid clips. [Harbor Robot manifest](../plugins/harbor-robot/plugin.json) · [Installable ZIP](../game/assets/art/samples/addons/harbor-robot.zip)
 - To regenerate the sample from source, run `python3 plugins/harbor-robot/build.py`. It writes the GLB and the sample ZIP. Change the manifest ID before publishing your own character.
 
-## Static character references
+## Previously installed static characters
 
-A GLB with no animation clips uses the host rig. A single mesh moves with the torso. For articulated rigid artwork, use the names below on mesh nodes or groups. `L` is negative X, `R` is positive X, and the rest pivots line up with the host rig.
+Previously installed static playable characters still use the host rig. A single mesh moves with the torso, and articulated artwork binds to the parts below. Use the `characters` contribution for new static figures in Builder. `L` is negative X, `R` is positive X, and the rest pivots line up with the host rig.
 
 | Part | Node names | Rest pivots in metres |
 | --- | --- | --- |

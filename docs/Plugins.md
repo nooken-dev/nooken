@@ -88,7 +88,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `commands` | A `wasm` module on the package | Choose **Run** to send the command ID to the module. |
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
 | `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
-| `playable_characters` | `asset` pointing to a GLB | Preview in **Add-ons** or **Outfits**, then choose **Play as character**. |
+| `playable_characters` | `asset` pointing to a GLB with all 26 required clips | Preview in **Add-ons** or **Outfits**, then choose **Play as character**. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
@@ -116,7 +116,7 @@ To make your own character, copy the [sample manifest and model](../plugins/harb
 }
 ```
 
-Bake your character’s animation clips into the GLB. The game selects them by name for movement, interactions, poses, and travel. See the [playable character animation guide](CharacterAnimations.md) for the required names, attachment markers, export limits, and a reproducible example. Static playable models can also use the host rig. Kitt’s outfit, headwear, hair, and skin options are available when Kitt is selected.
+Bake your character’s animation clips into the GLB. The game selects them by name for movement, interactions, poses, and travel. Both ZIP installation and agent inspection check every playable GLB and list missing required clips. A rejected update keeps the installed version. Use a separate static GLB for any Builder figure, prop, or wearable. Kitt’s outfit, headwear, hair, and skin options are available when Kitt is selected. [Animation and export guide](CharacterAnimations.md)
 
 ### File viewers
 
