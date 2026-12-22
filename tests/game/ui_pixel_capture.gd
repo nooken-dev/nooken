@@ -369,6 +369,7 @@ func _reset_case() -> String:
         if game.ui.teaching(): tutorial._finish()
         tutorial.get_parent().remove_child(tutorial)
         tutorial.queue_free()
+        game.ui.tutorial = null
     if game.feeds.nested:
         var workspace = game.monitors.workspace
         workspace.palette.dismiss(false)
