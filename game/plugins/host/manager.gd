@@ -188,7 +188,7 @@ func _read_package(path: String) -> Dictionary:
     var bytes := Package.bytes_at(path)
     var data := Package.read(bytes, _archive, true)
     if data.has("error"): return data
-    var problem := Assets.validate(data.manifest, data.files)
+    var problem := Assets.validate(data.manifest, data.files, true)
     if problem: return {"error": problem}
     data.bytes = bytes
     data.digest = _digest(bytes)
@@ -510,6 +510,7 @@ func _activate(id: String) -> String:
     if data.has("error"): return data.error
     if data.manifest.id != id or _digest(bytes) != _records[id].digest:
         return "The package changed on disk. Reinstall it to review the new version."
+    # Packages installed before animated clips were required can still use the host rig.
     var problem := Assets.validate(data.manifest, data.files)
     if not problem.is_empty(): return problem
     if data.manifest.wasm and not _open_runner():

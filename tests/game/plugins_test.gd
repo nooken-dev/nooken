@@ -12,6 +12,7 @@ const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const ROBOT := SampleAddons.ROBOT + ":robot"
+const LEGACY_CHARACTER := "example.qa-legacy-character"
 const Clips := preload("res://world/people/character_clips.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
@@ -118,6 +119,7 @@ func _run() -> void:
     _check(not placements or not is_instance_valid(placements) or placements.get_child_count() == 0, "Unloading removes world contributions")
     _check(plugins.set_enabled(ID, true).is_empty(), "Approve the updated version")
     await _playable_characters(folder)
+    _character_import_validation(folder)
     await _phone_lifecycle()
     await _app.shutdown()
     _app.queue_free()
@@ -127,6 +129,10 @@ func _run() -> void:
     plugins = _app.plugins
     _check(plugins.player_characters.current == ROBOT and _app.stage.player.playable_scene != null,
         "Reopening the island restores the approved playable character")
+    var legacy: Dictionary = plugins.player_characters.resolve(LEGACY_CHARACTER + ":figure")
+    _check(_entry(LEGACY_CHARACTER).get("active", false) and legacy.get("model") != null,
+        "An already installed static character keeps its playable model across restart")
+    _check(plugins.remove_plugin(LEGACY_CHARACTER).is_empty(), "Remove the legacy test package")
     _check(plugins.remove_plugin(SampleAddons.ROBOT).is_empty() and _app.stage.player.playable_scene == null
         and plugins.player_characters.available().is_empty(), "Removing the selected character returns the player to Kitt")
     _check(plugins.plugin("puffin.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
@@ -288,11 +294,13 @@ func _playable_characters(folder: String) -> void:
     _check(roster.current == ROBOT, "Select an installed character directly from Outfits")
     player.detach_accessory(&"qa_equipment")
     var update := folder.path_join("character-update.zip")
-    _check(_character_update(source, update, true, "run") and "Missing character clips: run" in plugins.install_package(update)
-        and roster.current == ROBOT, "An incomplete animation set is rejected before replacing the approved model")
+    _check(_character_update(source, update, true, ["run", "travel"]), "Build an update missing two required clips")
+    var missing: String = plugins.install_package(update)
+    _check("run, travel" in missing and roster.current == ROBOT and _entry(plugin).version == "1.1.0",
+        "List both missing clips and keep the approved character during a rejected update")
     _check(_character_update(source, update, false) and not plugins.install_package(update).is_empty() and roster.current == ROBOT,
         "A character update with a missing asset leaves the current character in play")
-    _check(_character_update(source, update, true, "phone_sit") and plugins.install_package(update).is_empty()
+    _check(_character_update(source, update, true, ["phone_sit"]) and plugins.install_package(update).is_empty()
         and roster.current.is_empty() and not _entry(plugin).active, "A valid replacement waits for fresh approval")
     _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT
         and roster.available()[0].name == "Harbor Robot II", "Approval restores the stable character ID from the new package")
@@ -301,24 +309,57 @@ func _playable_characters(folder: String) -> void:
         "An omitted seated variant uses the same model’s seated clip")
 
 
-func _character_update(source: String, output: String, valid: bool, remove_clip := "") -> bool:
+func _character_update(source: String, output: String, valid: bool, remove_clips: Array = []) -> bool:
     var archive := ZIPReader.new()
     if archive.open(source) != OK: return false
     var manifest: Dictionary = JSON.parse_string(archive.read_file("plugin.json").get_string_from_utf8())
     var model := archive.read_file(manifest.playable_characters[0].asset)
     archive.close()
-    if remove_clip:
+    if not remove_clips.is_empty():
         var size := model.decode_u32(12)
         var json: Dictionary = JSON.parse_string(model.slice(20, 20 + size).get_string_from_utf8())
-        json.animations = json.animations.filter(func(clip: Dictionary): return clip.name != remove_clip)
+        json.animations = json.animations.filter(func(clip: Dictionary): return clip.name not in remove_clips)
         model = _binary_model(json, model.slice(28 + size))
-        if remove_clip == "run":
+        if "run" in remove_clips:
             _check(Assets.model(model).has("error"), "Static models and wearables reject embedded character animations")
     manifest.version = "1.2.0"
     manifest.playable_characters[0].name = "Harbor Robot II"
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}
     if valid: files[manifest.playable_characters[0].asset] = model
     return _zip(output, files)
+
+
+func _character_import_validation(folder: String) -> void:
+    var manifest := {"api": 1, "id": LEGACY_CHARACTER, "name": "QA legacy character", "version": "1.0.0",
+        "playable_characters": [{"id": "figure", "name": "QA figure", "asset": "figure.glb"}]}
+    var model := _glb(.3)
+    var archive := folder.path_join("missing-clips.zip")
+    var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "figure.glb": model}
+    _check(_zip(archive, files), "Build a playable ZIP with no animation table")
+    var plugins = _app.plugins
+    var required := ", ".join(PackedStringArray(Clips.REQUIRED))
+    _app.open("plugins")
+    _app.modules.options.plugin_settings._install(archive)
+    var feedback := _app.ui.find_child("PluginFeedback", true, false) as Label
+    _check(feedback and feedback.is_visible_in_tree() and "figure.glb" in feedback.text
+        and required in feedback.text and _entry(LEGACY_CHARACTER).is_empty(),
+        "The ZIP installer lists all missing clips and leaves the package uninstalled")
+
+    var size := model.decode_u32(12)
+    var json: Dictionary = JSON.parse_string(model.slice(20, 20 + size).get_string_from_utf8())
+    json.animations = []
+    var incoming: String = plugins.plugin_uploads_directory().path_join("empty-clips.zip")
+    _check(_zip(incoming, files.merged({"figure.glb": _binary_model(json, model.slice(28 + size))}, true)),
+        "Build a playable ZIP with an empty animation table")
+    var inspection: Dictionary = plugins.agent_install_package("empty-clips.zip", "", "", false)
+    _check(required in inspection.get("error", "") and not inspection.has("digest"),
+        "Agent inspection lists all required clips when the archive has no animations")
+
+    # Simulate a package approved on a version that admitted static characters.
+    var destination: String = plugins.plugins_directory().path_join("plugin-" + LEGACY_CHARACTER + ".zip")
+    _check(DirAccess.copy_absolute(archive, destination) == OK, "Restore a previously installed static ZIP fixture")
+    _app.db.settings.get_or_add("plugins", {})[LEGACY_CHARACTER] = FileAccess.get_sha256(destination)
+    _app.db.remember()
 
 
 func _phone_lifecycle() -> void:
