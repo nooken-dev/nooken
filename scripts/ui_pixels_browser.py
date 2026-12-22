@@ -136,7 +136,7 @@ def chromium(executable, viewport, response_timeout=30, env=None, browser_args=(
     with tempfile.TemporaryDirectory(prefix="puffin-ui-pixels-") as directory:
         profile = Path(directory) / "profile"
         port_file = profile / "DevToolsActivePort"
-        with (Path(directory) / "chromium.log").open("w+b") as log:
+        with tempfile.TemporaryFile() as log:
             process = subprocess.Popen([
                 executable, "--headless=new", "--no-first-run", "--no-default-browser-check",
                 "--disable-background-networking", "--disable-component-update", "--disable-extensions",
@@ -757,7 +757,7 @@ def main():
     parser.add_argument("--viewport", type=viewport_size, required=True, help="Viewport in CSS and device pixels (WxH)")
     parser.add_argument("--appearance", choices=("light", "dark"), required=True)
     parser.add_argument("--browser", default=find_browser(), help="Path to a Chrome, Chromium or Edge executable")
-    parser.add_argument("--preview", type=Path, default=PREVIEW, help="Path to the standalone HTML")
+    parser.add_argument("--preview", type=Path, default=PREVIEW, help="Path to the preview HTML")
     args = parser.parse_args()
     if not args.browser:
         parser.error("Install Chromium or specify its executable with --browser")
@@ -770,10 +770,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     try:
         preview = args.preview.read_bytes()
-        with chromium(args.browser, args.viewport) as (cdp, directory):
-            snapshot = directory / "ui-preview.html"
-            snapshot.write_bytes(preview)
-            options = (snapshot.as_uri(), args.viewport, args.appearance, matte, round(clock.timestamp() * 1000))
+        with chromium(args.browser, args.viewport) as (cdp, _):
+            options = (args.preview.resolve().as_uri(), args.viewport, args.appearance, matte, round(clock.timestamp() * 1000))
             with open_preview(cdp, *options) as page:
                 inventory = page.evaluate(REGISTRY)
             aliases = inventory["aliases"]

@@ -191,7 +191,7 @@ content.addEventListener('wheel',e=>{
     return base+' '+n
   }
   const landscape=style=>`<img class="landscape" src="${landscapes[style]}" alt="" draggable="false">`
-  function points(island){
+  function regionLandmarks(island){
     if(island===islands[0])return [['house','Seaside Studio',40,39],['shop','Harbor Landing',63,43],['computer','Garden desk',32,63],['printer','Printer',60,64]]
     if(!island.starter)return []
     return [island.starter===1?['computer','Outdoor studio',48,43]:['house','Garden cottage',48,43]]
@@ -216,7 +216,7 @@ content.addEventListener('wheel',e=>{
         </svg>
         ${trees.map(([x,y],i)=>`<span style="left:${x}%;top:${y}%">${artTile(i%3?regionStyles[style][2]:'bush')}</span>`).join('')}
       </button>
-      ${points(island).map(([id,label,x,y],i)=>`<button type="button" class="region-point" data-act="landmark:${i}" style="left:${x}%;top:${y}%" aria-label="${esc(label)}" ${tooltipAttr(label)}>${artTile(id)}</button>`).join('')}
+      ${regionLandmarks(island).map(([id,label,x,y],i)=>`<button type="button" class="region-point" data-act="landmark:${i}" style="left:${x}%;top:${y}%" aria-label="${esc(label)}" ${tooltipAttr(label)}>${artTile(id)}</button>`).join('')}
       ${player?`<span class="region-player" style="left:${player.x}%;top:${player.y}%" aria-hidden="true"></span>`:''}
       <span class="region-pin" style="left:${pin.x}%;top:${pin.y}%" aria-hidden="true">${icon('location')}</span>
       <span class="region-compass" aria-hidden="true"><i></i>N</span><span class="region-scale" aria-hidden="true">5 m</span>
@@ -306,7 +306,7 @@ content.addEventListener('wheel',e=>{
     redraw()
   }
   commands.landmark=index=>{
-    const [id,title,x,y]=points(islands[selectedIsland])[index]
+    const [id,title,x,y]=regionLandmarks(islands[selectedIsland])[index]
     pin={x,y,title,id}
     redraw()
   }
@@ -993,7 +993,7 @@ document.addEventListener('keydown',event=>{
     event.preventDefault();event.stopPropagation();action?.()
   }
 },true)
-register('organize','Organize files','folder',workOrganize)
+register('organize','Organize files','folder',()=>workOrganize())
 const archiveEntries=new Map([
   ['archive-log','Harbor maintenance log.txt','paper','trunk','Travel chest · Puffin Bay','2026-12-18',3298],
   ['archive-audio','Pier ambience.ogg','disc','shelf','Studio shelf · Seaside Studio','2026-12-17',2519824],
@@ -1741,7 +1741,7 @@ content.addEventListener('contextmenu',e=>{
   commands.item(gameData.album[i][3]||albumId(i))
 })
 commands.photo=i=>{photo=Number(i);workPhotoZoom=1;go('photo')}
-register('photo','Photo viewer','photos',workPhoto)
+register('photo','Photo viewer','photos',()=>workPhoto())
 const stations=gameData.radioStations.map(([name])=>name)
 const stationIds=gameData.radioStations.map(([,order])=>order.map(id=>tracks.findIndex(([key])=>key===id)))
 let radioPosition=0
@@ -1866,5 +1866,5 @@ setInterval(()=>{
   slider.parentElement.style.setProperty('--fraction',radioPosition/Number(slider.max))
   content.querySelector('[data-radio-time]').textContent=radioClock(radioPosition)
 },1000)
-register('media','Media','play',workMedia)
-register('cinema','Cinema','desktop',workCinema)
+register('media','Media','play',()=>workMedia())
+register('cinema','Cinema','desktop',()=>workCinema())

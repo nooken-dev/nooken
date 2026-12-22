@@ -12,9 +12,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Check game screens and generated HTML
+      - name: Check game screens and generated preview files
         run: python3 scripts/ui_guide.py --check
       - name: Verify preview generation and route coverage
         run: python3 -m unittest tests.ui.test_ui_preview
-      - name: Exercise the standalone preview in Chrome
+      - name: Exercise the offline preview in Chrome
         run: python3 -m tests.ui.smoke_preview

@@ -1057,7 +1057,7 @@ commands.calc=n=>{
 }
 register('screens','Displays','desktop',()=>miniChoices('monitor',['Island','Display 2','Display 3'])+preview(values.monitor,'Display '+(values.monitor+1))+
   groupRow('screenMode','Display mode',['Island','Desktop','Mirror'])+pick('screenSize','Resolution',['1920 × 1080','2560 × 1440','3840 × 2160'])+set('mainDisplay','Make primary display')+links('window_settings','graphics'))
-register('app_library','All apps','all_apps',appLibraryPage,'installed Linux apps grid list')
+register('app_library','All apps','all_apps',()=>appLibraryPage(),'installed Linux apps grid list')
 register('app_key_shortcut','App keyboard shortcut','keyboard',()=>`<section class="app-key-editor" aria-label="App keyboard shortcut">
   <header>${shortcutApp.art?badge(shortcutApp.art):glyph('grid')}<div><h2>App keyboard shortcut</h2><p>${esc(shortcutApp.title)}</p></div>
     ${round('data-act="back"','Cancel · Esc','close')}</header>
@@ -1106,7 +1106,7 @@ commands.removePreviewShortcut=id=>{
   if(index>=0)previewAppShortcuts.splice(index,1)
   redraw()
 }
-register('launcher','Launcher','launcher',launcherPage,'quick find search installed apps windows chats and files')
+register('launcher','Launcher','launcher',()=>launcherPage(),'quick find search installed apps windows chats and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
 const debugArea='Puffin Bay'
 const debugSampleSave=()=>({revision:8,removable:144,previousClear:0,diagnostics:false})
