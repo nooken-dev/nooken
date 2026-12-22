@@ -95,7 +95,7 @@ func _open(game, owner: Dictionary, types: int) -> void:
     game.monitors.workspace.keys.reset()
 
     var center := U.center(_shade)
-    U.fill(center)
+    U.fill(center,U.XL)
     var frame := U.sheet(center,U.PAPER,U.R_GROUP,U.XL,U.XL)
     frame.custom_minimum_size.x = 506
     frame.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -109,25 +109,45 @@ func _open(game, owner: Dictionary, types: int) -> void:
     if types & SCREEN:
         _choice(body,-1,"Entire Puffin Bay screen","Includes notifications and every app you switch to.")
     if types & WINDOW:
-        var slots: Array[int] = []
-        for slot: int in game.feeds.clients:
-            if _window(slot): slots.append(slot)
-        U.txt(body,"One app window",U.SMALL,U.PINE,U.HEAVY)
-        if slots.is_empty():
-            U.txt(body,"No other windows are open.",U.SMALL,U.SOFT,U.REGULAR)
-        else:
-            var list := U.col(U.scroll(body,mini(3,slots.size()) * 68 - 6),U.SNUG)
-            U.stretch(list)
-            for slot in slots:
-                var info := _window(slot)
-                var caption := Apps.caption(info).strip_escapes().strip_edges().left(140)
-                _choice(list,slot,Apps.name_of(info),caption if caption else "Only this window",info)
+        _window_choices(body,frame,center)
     var actions := U.row(body,U.GAP,BoxContainer.ALIGNMENT_END)
     _register(U.button(actions,"Cancel",shutdown,U.FOG,U.INK,"",U.TOOL),"CancelShare")
     _confirm = U.button(actions,"Share",_approve,U.PINE,U.WHITE,"check",U.TOOL)
     _register(_confirm,"ConfirmShare")
     _confirm.disabled = true
     _buttons[0].grab_focus()
+
+
+func _window_choices(body: VBoxContainer, frame: PanelContainer, center: CenterContainer) -> void:
+    var windows := {}
+    for slot: int in _game.feeds.clients:
+        var info := _window(slot)
+        if not info.is_empty(): windows[slot] = info
+    var group := U.col(body,U.SM)
+    U.txt(group,"App windows",U.SMALL,U.PINE,U.HEAVY)
+    if windows.is_empty():
+        U.txt(group,"No other windows are open.",U.SMALL,U.SOFT,U.REGULAR)
+        return
+
+    var scroll := U.scroll(group)
+    scroll.name = "ShareWindowList"
+    var gutter := U.pad(scroll,U.XS,0)
+    U.stretch(gutter)
+    var list := U.col(gutter,U.SNUG)
+    for slot: int in windows:
+        var info: Dictionary = windows[slot]
+        var caption := Apps.caption(info).strip_escapes().strip_edges().left(140)
+        _choice(list,slot,Apps.name_of(info),caption,info)
+
+    var fit := func():
+        # Grow with the measured rows and keep the consent actions in view.
+        var chrome := frame.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y
+        var available := maxf(0.,floorf(center.size.y - chrome))
+        scroll.custom_minimum_size.y = minf(ceilf(gutter.get_combined_minimum_size().y),available)
+    center.resized.connect(fit,CONNECT_DEFERRED)
+    frame.minimum_size_changed.connect(fit,CONNECT_DEFERRED)
+    gutter.minimum_size_changed.connect(fit,CONNECT_DEFERRED)
+    fit.call_deferred()
 
 
 func _register(button: Button, id: String) -> void:
@@ -143,7 +163,13 @@ func _choice(parent: Control, slot: int, title: String, detail: String, info := 
     button.set_meta("slot",slot)
     button.set_meta("token",info.get("token",""))
     button.set_meta("label",title)
-    button.accessibility_name = title + ". " + detail
+    var headline := title
+    var subtitle := detail
+    if slot >= 0 and detail:
+        headline = detail
+        subtitle = title
+    button.accessibility_name = headline + (". " + subtitle if subtitle else "")
+    if slot >= 0: button.tooltip_text = button.accessibility_name
     button.toggle_mode = true
     button.add_theme_stylebox_override("pressed",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.PINE,U.FOCUS))
     button.add_theme_stylebox_override("hover_pressed",button.get_theme_stylebox("pressed"))
@@ -152,8 +178,8 @@ func _choice(parent: Control, slot: int, title: String, detail: String, info := 
     else: U.texture(row,_game.ui.badge(Apps.choice(info.kind)[2]),U.ICON_LG)
     var words := U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(words)
-    U.trim(U.txt(words,title,U.SMALL,U.INK,U.HEAVY))
-    U.trim(U.txt(words,detail,U.CAPTION,U.SOFT,U.REGULAR))
+    U.trim(U.txt(words,headline,U.SMALL,U.INK,U.HEAVY))
+    if subtitle: U.trim(U.txt(words,subtitle,U.CAPTION,U.SOFT,U.REGULAR))
     var check := U.glyph(row,"check",U.ICON_MD,U.PINE)
     check.visible = false
     button.toggled.connect(check.set_visible)
