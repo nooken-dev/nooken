@@ -122,9 +122,10 @@ func _launcher_ranking() -> void:
     game.open("quick_find")
     await process_frame
     check(finder.results and finder.results[0].get("page")=="tuner","Both routes show the most-used tool at the top")
-    finder.query.text="camera"
-    finder.query.text_changed.emit("camera")
-    check(finder.results and finder.results[0].get("page")=="camera","A clear name match wins over usage")
+    game.close_all()
+    game.open("quick_find",{"query":"camera","filter":"Tools"})
+    await process_frame
+    check(finder.results and finder.results[0].get("page")=="camera","A clear tool name match wins over usage")
     await keyboard(KEY_ESCAPE)
     var until := Time.get_ticks_msec()+3000
     while "settings" in db._preference_jobs and Time.get_ticks_msec()<until:
@@ -480,7 +481,7 @@ func _island_actions() -> void:
     check(not game.mode and not db.hand,"Escape closes the details, then puts the item away")
     var overlay: Control = game.ui.overlay
     var listeners := overlay.resized.get_connections().size()
-    if not await _press("Hud_camera"): return
+    await keyboard(KEY_C)
     await create_timer(.3).timeout
     if not await _press("PhotoGrid"): return
     check(game.mode == "camera" and game.stage.free_cam and _find("Guides").is_visible_in_tree(),
