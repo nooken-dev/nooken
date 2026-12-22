@@ -455,7 +455,7 @@ func _arrange_navigation(mode: String) -> void:
             if not _side:
                 _side = U.pad(_content,0,0)
                 _side.name = "MenuSidebar"
-                var surface := U.sheet(_side,U.WHITE,U.R_SMALL,0,0)
+                var surface := U.sheet(_side,U.WHITE,U.R_CARD,0,0)
                 U.min_width(surface,U.BOOK_NAV_WIDTH)
                 var view := U.scroll(surface)
                 view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE

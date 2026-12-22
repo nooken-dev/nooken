@@ -750,9 +750,15 @@ const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',
   summary:'Say hello from the phone and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
   version:'1.0.0',archive:'island-addon.zip',options:()=>actions(to('plugin_content','Plugin content','folder'))}
-const breakwaterPlugin={id:'breakwater_settings',key:'breakwaterPlugin',label:interfaceTheme.name,ico:'paint',
-  summary:interfaceTheme.description,access:'Change shared colors and metrics, Replace the game interface layout, fonts, and icons',
-  version:interfaceTheme.version,archive:'breakwater.zip'}
+function interfacePlugin(themeId,id,key){
+  const theme=interfaceThemes[themeId]
+  return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
+    access:'Change game and add-on colors, typography, and layout, Replace the game interface layout, fonts, and icons',
+    archive:themeId+'.zip'}
+}
+const breakwaterPlugin=interfacePlugin('breakwater','breakwater_settings','breakwaterPlugin')
+const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
+const interfacePlugins=[breakwaterPlugin,neutralUiPlugin]
 const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
   summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip'}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
@@ -807,7 +813,7 @@ const plugins=[
     summary:gameData.moon.description,version:gameData.moon.version},
   {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,startup:'star_chime',ico:'spark',art:'star_chime',
     summary:gameData.starChime.description,version:gameData.starChime.version},
-  samplePlugin,breakwaterPlugin,robotPlugin
+  samplePlugin,...interfacePlugins,robotPlugin
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
 const pluginForDevice=id=>plugins.find(p=>p.device===id)
@@ -825,9 +831,10 @@ group('Plugin settings','group')
 for(const p of plugins){
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
-    card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p===breakwaterPlugin?'Enable Breakwater':'Enable plugin',p.summary)}</div>`,
+    card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+(p.version||'1.0.0'))+hint(p.access?'Access · '+p.access:''))+
-    (p===breakwaterPlugin?hint(values[p.key]?'This interface is in use.':'Enable this plugin to use its interface.'):
+    (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
+      'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
     (p.archive?(removingSamplePlugin===p.id?card('Remove '+p.label+'?',actions(act('Cancel','cancelSamplePluginRemoval','','cancel'),act('Remove plugin','removeSamplePlugin','trash','danger'))):
       actions(act('Remove plugin','askSamplePluginRemoval','trash','danger'))):''),
@@ -835,7 +842,8 @@ for(const p of plugins){
 }
 commands.chooseSampleZip=()=>openDialog('Choose a Puffin Bay plugin package',
   card('',sub(samplePlugin.archive,'Sample package',act('Install','installSamplePlugin','plus','primary')),
-    sub(breakwaterPlugin.archive,'Interface theme',button('Install',`data-act="installSamplePlugin:${breakwaterPlugin.id}" aria-label="Install Breakwater"`,'plus','primary')),
+    ...interfacePlugins.map(plugin=>sub(plugin.archive,'Interface theme',
+      button('Install',`data-act="installSamplePlugin:${plugin.id}" aria-label="Install ${esc(plugin.label)}"`,'plus','primary'))),
     sub(robotPlugin.archive,'Playable character',button('Install',`data-act="installSamplePlugin:${robotPlugin.id}" aria-label="Install Harbor Robot"`,'plus','primary'))),
   '[data-act=installSamplePlugin]')
 commands.installSamplePlugin=(id=samplePlugin.id)=>{
@@ -861,10 +869,13 @@ commands.removeSamplePlugin=()=>{
   back()
   toast('Plugin removed.')
 }
-commands.toggleBreakwater=()=>{
-  installedSamples.add(breakwaterPlugin.id)
-  values.breakwaterPlugin=!values.breakwaterPlugin
-  render(false,'[data-act=toggleBreakwater]')
+commands.previewInterface=id=>{
+  const selected=interfacePlugins.find(plugin=>plugin.themeId===id)
+  if(!selected)return
+  const enable=activeInterfaceId()!==id
+  installedSamples.add(selected.id)
+  for(const plugin of interfacePlugins)values[plugin.key]=enable&&plugin===selected
+  render(false,`[data-act="previewInterface:${id}"]`)
 }
 commands.seasonal=()=>{values.buildSection=sections.indexOf('Christmas');go('build')}
 group('Connections','wifi')

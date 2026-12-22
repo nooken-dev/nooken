@@ -8,7 +8,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 
 SOURCE = Path(__file__).resolve().parent
-ARCHIVE = SOURCE.parents[2] / "game/assets/art/samples/addons/breakwater.zip"
+ARCHIVE = SOURCE.parents[1] / "game/assets/art/samples/addons/breakwater.zip"
 
 
 def inputs(root: Path) -> list[str]:

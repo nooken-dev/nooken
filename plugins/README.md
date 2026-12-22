@@ -9,6 +9,7 @@
 | [Moon](moon/) | Rocket flights, a walkable globe, a furnished habitat and eight lunar Builder pieces |
 | [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
 | [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
+| [Neutral UI](neutral-theme/) | Installable shadcn/ui-inspired game theme with Geist and light and dark appearances |
 | [Breakwater](breakwater/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 | [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
 
@@ -32,6 +33,16 @@ PUFFIN_PLUGIN_SOURCE="$HOME/puffin-plugins" PUFFIN_EXTERNAL_PLUGINS=christmas ba
 ```
 
 The build stages selected scripts and assets in the Godot project. Local Linux development and Windows `Setup.cmd --dev` include available extensions by default. Packaged Windows and macOS builds take the same selection variables. The [plugin guide](../docs/Plugins.md) covers the in-game ZIP format and permission review.
+
+## Neutral UI
+
+Install [neutral-theme.zip](../game/assets/art/samples/addons/neutral-theme.zip) from **Settings → Integrations → Plugins → Install from ZIP**. Open **Neutral UI settings** and enable it. To try the theme first, select **Preview Neutral UI** in the [offline UI guide](../docs/ui-preview.html#guide-plugins). Use a game build that includes Neutral UI's Paint weight range.
+
+Rebuild the bundled archive after changing the theme source.
+
+```sh
+python3 plugins/breakwater/package.py --source plugins/neutral-theme --output game/assets/art/samples/addons/neutral-theme.zip
+```
 
 ## Local build extensions
 

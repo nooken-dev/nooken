@@ -45,7 +45,7 @@ function materials(){
     ['active-ink','Selected ink'],['button-face','Button face'],['button-lip','Button bevel'],['ring','Focus'],['red','Error text'],
     ['cancel-fill','Cancel fill'],['danger-fill','Danger fill'],['control-outline','Control outline'],['quiet-outline','Managed outline'],
     ['hover-fill','Hover'],['fold-press','Accordion press'],['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
-  return actions(to('kitchen','Kitchen sink','build','primary'),find('Variables'),to('guide-plugins','Try Breakwater','paint'))+
+  return actions(to('kitchen','Kitchen sink','build','primary'),find('Variables'),to('guide-plugins','Try a theme','paint'))+
     text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
       `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
     inspector()+
@@ -274,11 +274,12 @@ function hud(){
       actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
 function pluginGuide(){
-  const breakwater=text('Breakwater','Try the interface package on the same sample island. Open Settings to see the labeled sidebar or the category picker at narrow widths. On the island, open the phone or right-click a shortcut to try Edit HUD.',
-    actions(button('Preview Breakwater',`data-act="toggleBreakwater" aria-pressed="${!!activeInterface()}"`,'paint',activeInterface()?'primary':''),
+  const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist, or Breakwater for a coastal chart-station look. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
+    actions(...interfacePlugins.map(({themeId,label})=>button('Preview '+label,
+      `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
       to('settings','Settings','settings'),to('hud','Island HUD','island')))+
-    hint('To use the game’s live controls, open Game UI and choose Settings → Integrations → Plugins → Install from ZIP. Select Breakwater, review its permissions, then enable it in Plugins. The installer checks dialog and button contrast in both appearances and identifies any text that falls below 3:1.')
-  return breakwater+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
+    hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
+  return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
     text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. In Phone → Island → Outfits, open Character to preview it and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Outfits restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
@@ -290,7 +291,7 @@ function pluginGuide(){
       actions(to('phone_settings','Phone settings','phone')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. With Star Chime enabled, draw a five-point star in one stroke and release to hear it. Add-ons can request access to the completed pointer stroke and play a sound effect.',
       actions(to('star_chime_settings','Star Chime settings','spark')))+
-    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Breakwater also supplies fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its recipe change the border. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
+    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Neutral UI and Breakwater also supply fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 

@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Run the game UI preview in an isolated, offline Chromium process."""
 import argparse
-import html
 import json
-import re
-import subprocess
 import tempfile
+import time
 from pathlib import Path
 
-from scripts.ui_pixels_browser import find_browser
+from scripts.ui_pixels_browser import Page, chromium, find_browser
 from scripts.ui_preview import PREVIEW, script_json
 
 
@@ -303,7 +301,7 @@ frame.onload = async () => {
       check(get('.hud-corner.bottom [data-more-hud]').hidden,'A fitting rail omits More')
     }
     function breakwaterPackage() {
-      const theme = win.eval('interfaceTheme')
+      const theme = win.eval('interfaceThemes.breakwater')
       const enable = '#content [data-key=breakwaterPlugin]'
       const style = key => win.getComputedStyle(doc.body).getPropertyValue(key).trim()
       bay.go('plugins', true)
@@ -349,6 +347,51 @@ frame.onload = async () => {
       get('[data-act=removeSamplePlugin]').click()
       bay.go('plugins', true)
       check(!doc.querySelector('#content [data-go=breakwater_settings]'), 'Removing Breakwater clears its installed entry')
+    }
+    function neutralUiPackage() {
+      const style = (node,key) => win.getComputedStyle(node).getPropertyValue(key).trim()
+      const enable = '#content [data-key=neutralUiPlugin]'
+      bay.go('plugins',true)
+      get('[data-act=chooseSampleZip]').click()
+      get('dialog[open] [data-act="installSamplePlugin:neutral_ui_settings"]').click()
+      get('#content [data-go=neutral_ui_settings]').click()
+      check(!doc.body.dataset.interfaceTheme && get(enable).getAttribute('aria-checked') === 'false', 'Neutral UI installs disabled')
+      get(enable).click()
+      const variants = [ 'environment','appearance','graphics','audio','desktop_hud','controls','connectivity','integrations','agents','system' ]
+      for (const [width,height] of [[1920,1080],[1000,654],[390,844]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        for (const dark of [false,true]) {
+          appearance(dark)
+          for (const route of [...variants,'phone','build','bag','plugins','launcher']) {
+            bay.go(route,true)
+            const book = get('#book')
+            const bounds = book.getBoundingClientRect()
+            check(doc.body.dataset.interfaceTheme === 'neutral-theme' && style(doc.body,'font-family').includes('NeutralTheme'),
+                  `Neutral UI applies Geist to ${route}`)
+            if (bounds.width) check(bounds.left >= -1 && bounds.right <= width + 1, `Neutral UI fits ${route} at ${width}`)
+          }
+          bay.go('environment',true)
+          check(style(doc.body,'--paper') === (dark?'#0a0a0a':'#ffffff'), 'Neutral UI uses shadcn Neutral backgrounds')
+          check(style(doc.body,'--part-button-focus-border-width') === '3px' && style(doc.body,'--part-field-radius') === '8px',
+                'Neutral UI uses the manifest focus ring and derived control radius')
+          check(get('[data-key=time] [data-ink-theme=neutral-theme]').getClientRects().length > 0, 'The active theme supplies the Environment icon')
+          get('#heading').click()
+          check(doc.querySelectorAll('#option-list [role=option]').length === variants.length, 'The picker contains all Settings destinations')
+          keydown(doc.activeElement,'Escape')
+        }
+      }
+      bay.go('neutral_ui_settings',true)
+      get(enable).click()
+      check(!doc.body.dataset.interfaceTheme,'Disabling Neutral UI restores stock presentation')
+      get('[data-act=askSamplePluginRemoval]').click()
+      get('[data-act=removeSamplePlugin]').click()
+      bay.go('guide-plugins',true)
+      get('[data-act="previewInterface:neutral-theme"]').click()
+      check(doc.body.dataset.interfaceTheme === 'neutral-theme','The guide can apply Neutral UI directly')
+      get('[data-act="previewInterface:neutral-theme"]').click()
+      check(!doc.body.dataset.interfaceTheme,'The guide can return to stock presentation')
     }
     const tabs = new Map(Object.entries(win.eval('nativeTabs')))
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
@@ -1945,6 +1988,7 @@ frame.onload = async () => {
     tutorial()
     hudOverflow()
     breakwaterPackage()
+    neutralUiPackage()
     placementTags()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {
@@ -1994,16 +2038,20 @@ def main():
         source = script_json(args.preview.read_text(encoding="utf8"))
         preview_url = script_json(args.preview.resolve().as_uri())
         page.write_text(HARNESS.replace("PREVIEW_URL", preview_url).replace("PREVIEW_SOURCE", source), encoding="utf8")
-        result = subprocess.run([
-            args.browser, "--headless", "--no-first-run", "--disable-background-networking",
-            "--disable-component-update", "--disable-extensions", "--host-resolver-rules=MAP * ~NOTFOUND",
-            f"--user-data-dir={folder}/profile", "--dump-dom", page.as_uri()
-        ], capture_output=True, timeout=90, encoding="utf8", errors="replace",
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        marker = re.search(r"<body><pre>(.*?)</pre></body>", result.stdout)
-        if result.returncode or not marker:
-            raise SystemExit("Could not run the HTML smoke test.\n" + result.stderr[-900:])
-        report = json.loads(html.unescape(marker[1]))
+        with chromium(args.browser, (1920, 1080), response_timeout=90,
+                      browser_args=("--disable-gpu",)) as (cdp, _):
+            target = cdp.call("Target.createTarget", url=page.as_uri())["targetId"]
+            session = cdp.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
+            browser_page = Page(cdp, session)
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline:
+                marker = browser_page.evaluate("document.querySelector('body > pre')?.textContent")
+                if marker:
+                    break
+                time.sleep(0.1)
+            else:
+                raise SystemExit("Timed out waiting for the offline preview smoke report.")
+        report = json.loads(marker)
         if report["errors"]:
             raise SystemExit("\n".join(report["errors"]))
         print(f"UI preview passed {report['screens']} screens at {len(report['sizes'])} viewport sizes "

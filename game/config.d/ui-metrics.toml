@@ -29,11 +29,11 @@ font_clock = 44
 # Weight
 # Neutral system text and technical readouts (300 to 500).
 weight_text = 400
-# Running copy and editable text (500 to 750).
+# Running copy and editable text (400 to 750).
 weight_regular = 700
-# Labels and actions (700 to 850).
+# Labels and actions (500 to 850).
 weight_strong = 800
-# Titles and emphasis (800 to 950).
+# Titles and emphasis (600 to 950).
 weight_heavy = 900
 
 # Space
