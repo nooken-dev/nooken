@@ -276,7 +276,9 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
         "nautilus" => ("Files", &["--new-window"], 1060, 710),
         "pdf" => ("Document Viewer", &[], 960, 760),
         "default_app" => ("Default app", &["-I", "-B", "-c", catalog::SCRIPT, "--open"], 960, 660),
-        "t3" => ("puffin-t3", &[], 1240, 810),
+        // Electron picks no keyring for an unknown desktop such as PuffinBay.
+        // T3 saves its sign-in only in the system keyring.
+        "t3" => ("puffin-t3", &["--password-store=gnome-libsecret"], 1240, 810),
         "firefox" => ("puffin-firefox", &[], 1220, 790),
         "chrome" => (
             "google-chrome-stable",
@@ -2050,6 +2052,8 @@ mod tests {
     fn launch_allowlist() {
         assert_eq!(application("calculator").unwrap().0, "galculator");
         assert_eq!(application("t3").unwrap().0, "puffin-t3");
+        // T3 keeps its sign-in only when Electron uses the system keyring.
+        assert_eq!(application("t3").unwrap().1, ["--password-store=gnome-libsecret"]);
         assert_eq!(application("firefox").unwrap().0, "puffin-firefox");
 
         for kind in ["opencode", "codex"] {
