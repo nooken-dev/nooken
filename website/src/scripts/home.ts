@@ -16,6 +16,7 @@ const WIDE: Record<string, Shot> = {
   hero: { pos: [16, 21, 46], target: [-9, -1, 4], night: 0 },
   desk: { pos: [9.8, 3.4, 8.6], target: [3.2, .9, 1.2], night: 0 },
   screen: { pos: [3.4, 1.7, 3.7], target: [4.15, 1.2, 1.05], night: .05 },
+  apps: { pos: [3.92, 1.36, 1.95], target: [4.15, 1.2, 1.05], night: .05 },
   pip: { pos: [-.4, 2.1, 10.8], target: [-2.4, .7, 4], night: .15 },
   dusk: { pos: [-9, 3.6, 37], target: [3.5, .8, 22], night: .5 },
   night: { pos: [-26, 18, 34], target: [5, -2, 2], night: 1 },
@@ -25,6 +26,7 @@ const NARROW: Record<string, Shot> = {
   hero: { pos: [20, 30, 62], target: [-1, 10, 4], night: 0 },
   desk: { pos: [8.6, 4.6, 10.2], target: [4.1, .3, 1.3], night: 0 },
   screen: { pos: [3.7, 1.9, 4.6], target: [4.0, .9, 1.0], night: .05 },
+  apps: { pos: [3.92, 1.36, 1.95], target: [4.15, 1.2, 1.05], night: .05 },
   pip: { pos: [-3.1, 4.2, 10.5], target: [-3.1, -1.2, 3.4], night: .15 },
   dusk: { pos: [-7, 5, 40], target: [2.5, -.6, 22], night: .5 },
   night: { pos: [-30, 26, 44], target: [0, 4, 2], night: 1 },
@@ -121,6 +123,24 @@ if (story && stage && canvas && webgl()) {
     })
   })
 } else still()
+
+// ---------- Into the computer: the game's real desktop, then back out ----------
+// As the camera reaches the monitor, the screen opens to fill the page with real
+// captures of the desktop manager, steps through them, then shrinks back into the world.
+const desktop = $('[data-desktop]')
+const apps = $('[data-chapter=apps]')
+if (desktop && apps) {
+  const frames = $$('img', desktop)
+  gsap.set(frames.slice(1), { autoAlpha: 0 })
+  const dive = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: { trigger: apps, start: 'top 60%', end: 'bottom 40%', scrub: reduced() ? true : .6 },
+  })
+  dive.fromTo(desktop, { autoAlpha: 0, scale: .16, borderRadius: 48 }, { autoAlpha: 1, scale: 1, borderRadius: 0, duration: 1, ease: 'power2.in' })
+  frames.slice(1).forEach(frame => dive.to(frame, { autoAlpha: 1, duration: .5 }, '+=.6'))
+  dive.to({}, { duration: .6 })
+    .to(desktop, { autoAlpha: 0, scale: .16, borderRadius: 48, duration: 1, ease: 'power2.out' })
+}
 
 // ---------- Keys: press one on the keyboard ----------
 const tiles = new Map($$('[data-key]').map(tile => [tile.dataset.key!, tile]))

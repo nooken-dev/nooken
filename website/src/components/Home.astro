@@ -13,7 +13,7 @@ const names = guideNames(locale)
 const items = pluginIds.map(id => plugin(id, locale))
 const platforms = [['mac', 'apple'], ['windows', 'windows'], ['web', 'globe']] as const
 // Each chapter is one camera shot over the live island; see src/scripts/home.ts.
-const chapters = ['desk', 'screen', 'pip', 'dusk'].map((id, i) => ({ id, title: w.story.chapters[i][0], text: w.story.chapters[i][1] }))
+const chapters = ['desk', 'screen', 'apps', 'pip', 'dusk'].map((id, i) => ({ id, title: w.story.chapters[i][0], text: w.story.chapters[i][1] }))
 ---
 <section class="story" data-story aria-label="Puffin Bay">
   <div class="stage" data-stage>
@@ -21,7 +21,12 @@ const chapters = ['desk', 'screen', 'pip', 'dusk'].map((id, i) => ({ id, title: 
       <source media="(max-width: 760px)" srcset={url('media/island-tall.webp')} width="780" height="1688" />
       <img class="poster" src={url('media/island-wide.webp')} width="2400" height="1500" alt={w.story.caption} fetchpriority="high" />
     </picture>
-    <canvas data-island aria-label={w.story.caption} role="img" data-models={url('')} data-screen={url('media/app-library.webp')}></canvas>
+    <canvas data-island aria-label={w.story.caption} role="img" data-models={url('')} data-screen={url('media/desk-apps.webp')}></canvas>
+    <div class="desktop" data-desktop aria-hidden="true">
+      {['desk-apps', 'desk-launcher', 'desk-find'].map((file, i) => (
+        <img src={url('media/' + file + '.webp')} width="1600" height="960" alt={w.story.desktop[i]} loading="lazy" />
+      ))}
+    </div>
     <p class="loading" data-loading>{w.story.loading}<span></span></p>
     <p class="hint" data-hint hidden>{w.story.hint}</p>
     <p class="tip" data-tip hidden aria-hidden="true"></p>
