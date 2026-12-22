@@ -28,6 +28,7 @@ if [[ ! -S $wayland ]]; then
 fi
 
 session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
+choice_file="$session/launch-choice"
 host_data=$(realpath -m -- "${XDG_DATA_HOME:-$HOME/.local/share}")
 installed="$host_data/puffin-bay-portable/Puffin-Bay.run"
 profile="$session"
@@ -86,8 +87,10 @@ printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/porta
     fi
     unset DISPLAY XAUTHORITY WAYLAND_SOCKET
     unset PUFFIN_GAME_CONFIG_SOURCE PUFFIN_UPDATE_SCRIPT PUFFIN_PLAYER_HOME
-    unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL
-    if $try_player; then export PUFFIN_PORTABLE_TRIAL=1; fi
+    unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL PUFFIN_PORTABLE_CHOICE_FILE
+    if $try_player; then
+        export PUFFIN_PORTABLE_TRIAL=1 PUFFIN_PORTABLE_CHOICE_FILE="$choice_file"
+    fi
     export PUFFIN_GAME_CONFIG="$session/config/portable.toml"
     export PUFFIN_PLAYER_BUILD="$session/player/build" PUFFIN_PLAYER_PREPARED=1
     export PUFFIN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
@@ -101,10 +104,27 @@ printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/porta
         dbus-run-session -- bash "$session/player/linux/run.sh" "$@"
 ) &
 player_process=$!
+choice=
+if $try_player; then
+    # Confirm before the game opens a save. A stuck desktop portal may keep
+    # the sandbox alive after the first-run window has closed.
+    while kill -0 "$player_process" 2>/dev/null; do
+        if [[ -f $choice_file ]]; then
+            choice=$(<"$choice_file")
+            if [[ $choice == install ]]; then
+                kill -TERM "$player_process" 2>/dev/null || true
+                break
+            elif [[ $choice == trial ]]; then
+                break
+            fi
+        fi
+        sleep .15
+    done
+fi
 status=0
 wait "$player_process" || status=$?
 player_process=
-if $normal_launch && $try_player && [[ $status == 24 ]]; then
+if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == install ]]; then
     bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data"
     cleanup
     trap - EXIT
