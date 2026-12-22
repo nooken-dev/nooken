@@ -1,5 +1,5 @@
 ---
-import Layout from '../components/Layout.astro'
+import Base from '../components/Base.astro'
 import Home from '../components/Home.astro'
 import Guides from '../components/Guides.astro'
 import Legal from '../components/Legal.astro'
@@ -7,7 +7,7 @@ import Play from '../components/Play.astro'
 import Marketplace from '../components/Marketplace.astro'
 import Plugin from '../components/Plugin.astro'
 import { labels, locales, pathFor, type Locale } from '../lib/site'
-import { guideIds, guideNames, type GuideId } from '../lib/guides'
+import { guideIds, guideNames, creatorIds, type GuideId } from '../lib/guides'
 import { plugin, pluginIds, type PluginId } from '../lib/catalog'
 
 export function getStaticPaths() {
@@ -27,12 +27,15 @@ const c = labels(locale)
 const [page, id] = route.split('/')
 const guide = page === 'guides' && id ? id as GuideId : undefined
 const item = page === 'marketplace' && id ? plugin(id as PluginId, locale) : undefined
-const title = guide ? guideNames(locale)[guide] : item?.name ?? c[page as 'marketplace' | 'guides' | 'play' | 'terms' | 'privacy']
+const title = guide ? guideNames(locale)[guide] : item?.name ?? (page === 'guides' ? c.docs : c[page as 'marketplace' | 'play' | 'terms' | 'privacy'])
+// The bar takes the colour of the field below it, so the top of each page reads as one panel.
+const bar = !page ? 'var(--sun)' : page === 'marketplace' ? 'var(--peach)' : page === 'play' ? 'var(--sun)'
+  : page === 'guides' ? (guide && (creatorIds as readonly string[]).includes(guide) ? 'var(--peach)' : 'var(--sea)') : 'var(--paper)'
 ---
-<Layout {locale} {route} {title}>
+<Base {locale} {route} {title} {bar}>
   {!page && <Home {locale} />}
   {page === 'guides' && <Guides {locale} id={guide} />}
   {page === 'marketplace' && (item ? <Plugin {locale} {item} /> : <Marketplace {locale} />)}
   {page === 'play' && <Play {locale} />}
   {(page === 'privacy' || page === 'terms') && <Legal {locale} page={page} />}
-</Layout>
+</Base>

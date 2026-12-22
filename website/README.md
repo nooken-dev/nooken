@@ -16,13 +16,21 @@ npm run build
 npm run preview
 ```
 
-Astro renders English at the root, Simplified Chinese under `zh/` and Portuguese under `pt/`. The language links retain the current route. The site has no application server. Demo nicknames and drafts stay in local storage, separated by base path and nickname.
+Astro renders English at the root, Simplified Chinese under `zh/` and Portuguese under `pt/`. The language links retain the current route. The site has no application server. Demo GitHub usernames, drafts and the light or dark choice stay in local storage, separated by base path and username. The demo sign-in never contacts GitHub.
+
+The site follows the system light or dark appearance until a visitor picks one with the header button. Dark mode shows the island at night. Colors live as `light-dark()` tokens at the top of [site.css](src/styles/site.css); each section owns one flat field color.
+
+Motion uses [GSAP](https://gsap.com) with ScrollTrigger and SplitText: shared entrances and button feedback in [chrome.ts](src/scripts/chrome.ts), the home page timeline, light dial and key wall in [home.ts](src/scripts/home.ts), and plugin slides in [slides.ts](src/scripts/slides.ts). Every move sits inside `gsap.matchMedia()` so reduced-motion visitors get the content without travel, and nothing is hidden in markup, so the pages read fully without JavaScript.
+
+Agents can read [`/llms.txt`](https://llmstxt.org), `/llms-full.txt`, `/marketplace.md` and every guide as Markdown at `/guides/<id>.md` (also under `zh/` and `pt/`). They are generated from the same data as the HTML pages in [markdown.ts](src/lib/markdown.ts). Set `PUBLIC_SITE_URL` to an absolute origin such as `https://example.com` to make the llms.txt links absolute.
 
 ## Build configuration
 
+Every outside address the site uses is listed in [.env.example](.env.example), with placeholders marked `PLACEHOLDER`. Copy it to `.env` to set them.
+
 - Set `PUBLIC_SITE_BASE` to a path such as `/puffin-bay/` when serving from a subdirectory. The default is `/`.
 - `PUBLIC_GITHUB_URL`, `PUBLIC_X_URL` and `PUBLIC_DISCORD_URL` accept HTTPS destinations for the footer. GitHub defaults to the repository. Empty X and Discord entries show an unavailable message.
-- Set `PUBLIC_PUFFIN_TRIALS=1` only after staging the actual trial outputs. The default build links to the guides and the Web trial information page. The website pipeline and trial export are documented in [the website guide](../docs/Website.md).
+- Set `PUBLIC_PUFFIN_TRIALS=1` only after staging the actual trial outputs, or set `PUBLIC_TRIAL_DOWNLOAD_BASE` to the HTTPS host that serves the same `trial/` paths. The default build links to the guides and the Web trial information page. The website pipeline and trial export are documented in [the website guide](../docs/Website.md).
 
 The website workflow reads the footer URLs from repository variables. Serve the static build in `dist/` using the same base path configured for production.
 

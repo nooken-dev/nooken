@@ -1,0 +1,117 @@
+---
+import { labels, href, url, languages, locales, social, translate, type Locale } from '../lib/site'
+import { guideIds, type GuideId } from '../lib/guides'
+import { guidePath } from '../lib/markdown'
+import { landing } from '../lib/landing'
+import Icon from './Icon.astro'
+import '../styles/site.css'
+
+interface Props { locale: Locale; route: string; title?: string; bar?: string }
+const { locale, route, title, bar = 'var(--paper)' } = Astro.props
+const c = labels(locale)
+const t = translate(locale)
+const home = href(locale)
+const words = landing(locale)
+const guide = route.startsWith('guides/') ? route.slice(7) as GuideId : undefined
+const description = t('Puffin Bay is a cozy 3D island game that is also your Linux desktop. Build desks by the sea and open real apps on them.', 'Puffin Bay 是一款温馨的 3D 海岛游戏，也是你的 Linux 桌面。在海边搭书桌，在桌上打开真实的应用。', 'Puffin Bay é um jogo 3D de ilha que também é seu desktop Linux. Monte mesas à beira-mar e abra aplicativos reais nelas.')
+const nav: [string, string][] = [
+  [c.docs, href(locale, 'guides')],
+  [c.marketplace, href(locale, 'marketplace')],
+  [c.try, home + '#try'],
+]
+const current = (dest: string) => dest !== home + '#try' && href(locale, route).startsWith(dest) ? 'page' : undefined
+---
+<!doctype html>
+<html lang={locale === 'zh' ? 'zh-Hans' : locale} data-home={route === '' ? '' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title ? title + ' · Puffin Bay' : 'Puffin Bay · ' + t('Work on an island', '在海岛上工作', 'Trabalhe numa ilha')}</title>
+    <link rel="icon" href={url('puffin.svg')} type="image/svg+xml" />
+    <link rel="preload" href={url('fonts/LilitaOne-Regular.ttf')} as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href={url('fonts/Nunito.ttf')} as="font" type="font/ttf" crossorigin />
+    {locales.map(lang => <link rel="alternate" hreflang={lang === 'zh' ? 'zh-Hans' : lang} href={href(lang, route)} />)}
+    {guide && guideIds.includes(guide) && <link rel="alternate" type="text/markdown" href={guidePath(guide, locale)} />}
+    <link rel="help" type="text/plain" href={url('llms.txt')} />
+    <meta name="theme-color" content="#ffd24a" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12303c" media="(prefers-color-scheme: dark)" />
+    <style is:inline set:html={`
+      @font-face { font-family: Lilita; font-weight: 400; font-display: swap; src: url("${url('fonts/LilitaOne-Regular.ttf')}") format("truetype") }
+      @font-face { font-family: Nunito; font-weight: 200 1000; font-display: swap; src: url("${url('fonts/Nunito.ttf')}") format("truetype") }
+    `}></style>
+    <script is:inline>
+      (() => {
+        // Apply the saved or system appearance before first paint. Dark is the island at night.
+        const root = document.documentElement
+        let saved = null
+        try { saved = localStorage.getItem('puffin-bay:theme') } catch {}
+        const system = matchMedia('(prefers-color-scheme: dark)')
+        const apply = theme => { root.dataset.theme = theme }
+        apply(saved === 'dark' || saved === 'light' ? saved : system.matches ? 'dark' : 'light')
+        system.addEventListener('change', event => { if (!saved) { apply(event.matches ? 'dark' : 'light'); document.dispatchEvent(new CustomEvent('puffin:theme')) } })
+        window.puffinTheme = theme => {
+          saved = theme
+          try { localStorage.setItem('puffin-bay:theme', theme) } catch {}
+          apply(theme)
+          document.dispatchEvent(new CustomEvent('puffin:theme'))
+        }
+        root.classList.add('js')
+      })()
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#content">{c.skip}</a>
+    <header class="bar frame" style={`background:${bar}`}>
+      <a class="wordmark" href={home} aria-label="Puffin Bay"><img src={url('puffin.svg')} width="56" height="43" alt="" />puffin bay</a>
+      <nav aria-label={c.menu}>
+        {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
+      </nav>
+      <a class="btn" href={href(locale, 'guides/linux')}>{c.linux}</a>
+      <button type="button" class="toggle" data-theme-toggle data-dark={c.toDark} data-light={c.toLight} aria-label={c.toDark}>
+        <span class="when-light"><Icon name="moon" /></span><span class="when-dark"><Icon name="sun" /></span>
+      </button>
+      <details class="menu">
+        <summary aria-label={c.menu}><Icon name="menu" /></summary>
+        <nav aria-label={c.menu}>
+          {nav.map(([label, dest]) => <a href={dest}>{label}</a>)}
+          <a href={href(locale, 'guides/linux')}>{c.linux}</a>
+          <div class="langs">{locales.map(lang => <a data-language lang={lang} hreflang={lang} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}</div>
+        </nav>
+      </details>
+    </header>
+    <main id="content" tabindex="-1"><slot /></main>
+    <footer class="close frame">
+      <div class="top">
+        <div class="invite" data-rise>
+          <h2>{words.footer.lines.map(line => <span>{line}</span>)}</h2>
+          <a class="btn" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
+        </div>
+        <div class="cols">
+          <div>
+            <b>{c.links}</b>
+            {Object.entries(social).map(([label, dest]) => dest
+              ? <a href={dest} rel="noopener">{label} ↗</a>
+              : <span>{label} <small>({c.unavailable})</small></span>)}
+            <a href={url('llms.txt')} type="text/plain">{c.agentDocs}</a>
+          </div>
+          <nav aria-label={c.language}>
+            <b>{c.language}</b>
+            {locales.map(lang => <a data-language lang={lang} hreflang={lang} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{lang === locale ? '● ' : ''}{languages[lang]}</a>)}
+          </nav>
+        </div>
+      </div>
+      <div class="legal">
+        <span>© 2026 Puffin Bay · {c.credits}</span>
+        <nav aria-label={c.legal}>
+          <a href={href(locale, 'privacy')}>{c.privacy}</a>
+          <a href={href(locale, 'terms')}>{c.terms}</a>
+        </nav>
+      </div>
+      <span class="name" aria-hidden="true" data-name>puffin bay</span>
+    </footer>
+    <script>
+      import '../scripts/chrome'
+    </script>
+  </body>
+</html>

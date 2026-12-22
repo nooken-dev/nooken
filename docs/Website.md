@@ -2,7 +2,7 @@
 
 For the local Astro build, environment variables and preview commands, follow the [website setup](../website/README.md).
 
-The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same nickname. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
+The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same demo GitHub username. The demo sign-in never contacts GitHub. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
 
 ## Build the three trials
 

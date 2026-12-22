@@ -1,34 +1,36 @@
 ---
-import { artifacts, href, labels, translate, trials, url, type Locale } from '../lib/site'
+import { artifacts, href, labels, translate, trialFile, trials, url, type Locale } from '../lib/site'
+import { landing } from '../lib/landing'
 import Icon from './Icon.astro'
-import '../styles/reading.css'
 interface Props { locale: Locale }
 const { locale } = Astro.props
 const c = labels(locale)
 const t = translate(locale)
+const w = landing(locale)
 ---
-<div class:list={['wrap', trials ? 'play-session' : 'play-grid']}>
-  <div class="reading">
-    <h1>{c.play}</h1>
-    <p>{c.trialSummary}</p>
-    <p>{t('Use a desktop browser with WebGL 2, WebAssembly, a mouse and a keyboard. The first download is large and may take a few minutes. Click inside the game, walk with WASD and open Pockets with I.',
-      '请使用支持 WebGL 2 和 WebAssembly 的桌面浏览器，并准备鼠标与键盘。首次下载的文件较大，可能需要几分钟。点击游戏区域，使用 WASD 行走，按 I 打开口袋。',
-      'Use um navegador de computador com WebGL 2, WebAssembly, mouse e teclado. O primeiro download é grande e pode levar alguns minutos. Clique no jogo, ande com WASD e abra os bolsos com I.')}</p>
-    {trials ? (
-      <a class="button" href={url(artifacts.web)} target="_blank" rel="noopener">
-        {t('Launch in a new tab', '在新标签页启动', 'Abrir em nova aba')}<Icon name="diagonal" />
-      </a>
-    ) : (
-      <p class="note">{t('This site build doesn’t include the Web trial. The Web guide explains how to build it.', '本站当前版本不含网页体验包。请参阅网页指南了解构建方式。', 'O site atual não inclui a demonstração web. O guia web explica como compilá-la.')}</p>
-    )}
-    <div class="flex flex-wrap items-center gap-5">
-      <a class="back" href={href(locale) + '#try'}><Icon name="left" />{c.try}</a>
-      <a class="back" href={href(locale, 'guides/web')}>Web · {c.guide}<Icon name="right" /></a>
-    </div>
+<header class="page-head sun field frame split" data-rise>
+  <h1>{c.play}</h1>
+  <div>
+    <p class="lead">{w.try.sentence}</p>
+    <p class="mt-4">{w.try.note}</p>
+    <p class="mt-4">{t('Use a desktop browser with WebGL 2, WebAssembly, a mouse and a keyboard. The first download is large. Click inside the game, walk with WASD and open Pockets with I.',
+      '请使用支持 WebGL 2 和 WebAssembly 的桌面浏览器，并准备鼠标与键盘。首次下载较大。点击游戏区域，用 WASD 行走，按 I 打开口袋。',
+      'Use um navegador de computador com WebGL 2, WebAssembly, mouse e teclado. O primeiro download é grande. Clique no jogo, ande com WASD e abra os bolsos com I.')}</p>
   </div>
+</header>
+<div class="play-frame frame">
   {trials ? (
-    <iframe id="trial-game" src={url(artifacts.web)} title={c.play} allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <>
+      <iframe id="trial-game" src={trialFile(artifacts.web)} title={c.play} allow="autoplay; fullscreen" allowfullscreen></iframe>
+      <p class="mt-4"><a class="link" href={trialFile(artifacts.web)} target="_blank" rel="noopener">{t('Open in a new tab', '在新标签页打开', 'Abrir em nova aba')}<Icon name="out" /></a></p>
+    </>
   ) : (
-    <img src={url('media/arrival.webp')} alt={t('The player by a desk outside Shell Cottage.', '玩家站在贝壳小屋外的书桌旁。', 'A pessoa jogadora junto à mesa do lado de fora da Casa da Concha.')} width="2560" height="1440" />
+    <>
+      <div class="still" data-rise><img src={url('media/arrival.webp')} width="2560" height="1440" alt={w.hero.photo} /></div>
+      <p class="mt-8" data-rise>
+        <span>{t('The Web trial is not hosted on this site yet.', '本站暂未提供网页体验版。', 'A demo web ainda não está hospedada neste site.')}</span>
+        <a class="link" href={href(locale, 'guides/web')}> Web · {c.guide}<Icon name="right" /></a>
+      </p>
+    </>
   )}
 </div>

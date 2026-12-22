@@ -4,12 +4,16 @@ interface Props { locale: Locale; code: string }
 const { locale, code } = Astro.props
 const c = labels(locale)
 ---
-<div class="command" data-copy>
+<div class="code" data-copy>
   <pre tabindex="0"><code>{code}</code></pre>
   <button type="button" hidden data-done={c.copied} data-manual={c.manual} aria-live="polite">{c.copy}</button>
 </div>
-
 <script>
+  import { gsap } from 'gsap'
   import { setupCopy } from '../lib/clipboard'
-  document.querySelectorAll<HTMLElement>('[data-copy]').forEach(setupCopy)
+  document.querySelectorAll<HTMLElement>('[data-copy]').forEach(box => {
+    setupCopy(box)
+    const button = box.querySelector('button')!
+    button.addEventListener('click', () => gsap.fromTo(button, { scale: 0.85 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' }))
+  })
 </script>

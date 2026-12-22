@@ -1,74 +1,79 @@
 ---
-import { labels, href, url, type Locale } from '../lib/site'
+import { labels, href, url, translate, type Locale } from '../lib/site'
 import { kinds, marketText, plugin, pluginIds } from '../lib/catalog'
-import Drafts from './Drafts.astro'
+import Publish from './Publish.astro'
 import Icon from './Icon.astro'
-import '../styles/market.css'
 interface Props { locale: Locale }
 const { locale } = Astro.props
 const c = labels(locale)
 const m = marketText(locale)
+const t = translate(locale)
 const items = pluginIds.map(id => plugin(id, locale))
 ---
-<div class="market" data-marketplace>
-  <div class="wrap">
-    <div class="shop-top">
-      <h1>{c.marketplace}</h1>
-      <a class="button" href="#submit" hidden data-submit>{m.submit}<Icon name="down" /></a>
-    </div>
-    <p>{m.intro}</p>
+<div data-marketplace>
+  <header class="page-head peach field frame" data-rise>
+    <h1>{c.marketplace}</h1>
+    <p class="lead">{t('Plugins for the island: places, characters, looks and devices. Each one shows how it installs, and every listing links to its open-source GitHub repository.',
+      '为小岛准备的插件：地点、角色、外观和设备。每个插件都写明安装方式，并链接到它的开源 GitHub 仓库。',
+      'Plugins para a ilha: lugares, personagens, visuais e dispositivos. Cada um mostra como instalar e leva ao seu repositório aberto no GitHub.')}</p>
     <noscript><p>{m.noJs}</p></noscript>
-    <div class="catalog">
-      <div data-filters hidden>
-        <label>{m.search}<input type="search" /></label>
-        <div class="filters" role="group" aria-label={m.type}>
-          {(['all', ...kinds] as const).map(kind => (
-            <button data-filter={kind} aria-pressed={kind === 'all'}>
-              {m[kind]} <b>{items.filter(item => kind === 'all' || item.kind === kind).length}</b>
-            </button>
-          ))}
-        </div>
-        <a class="back" href={href(locale, 'guides/plugins')}>{c.plugins}<Icon name="right" /></a>
+    <div class="market-tools" data-filters hidden>
+      <label class="sr" for="plugin-search">{m.search}</label>
+      <input id="plugin-search" type="search" placeholder={m.search} autocomplete="off" />
+      <div class="chips" role="group" aria-label={m.type}>
+        {(['all', ...kinds] as const).map(kind => (
+          <button type="button" data-filter={kind} aria-pressed={kind === 'all' ? 'true' : 'false'}>
+            {m[kind]}<b>{items.filter(item => kind === 'all' || item.kind === kind).length}</b>
+          </button>
+        ))}
       </div>
-      <div class="sheet">
-        <p data-empty hidden role="status">{m.empty}</p>
-        <div data-local-listings></div>
-        <template data-local-listing>
-          <a class="listing [overflow-wrap:anywhere]" data-kind="source">
-            <div class="sample-name" aria-hidden="true">{c.github}</div>
-            <div><strong data-local-name></strong><p data-local-description></p></div>
-            <span>{m.demo}<small>{c.github}</small></span>
-            <Icon name="diagonal" />
-          </a>
-        </template>
-        {items.map(item => {
-          const first = item.slides[0]
-          return (
-            <a class="listing" data-kind={item.kind} href={href(locale, 'marketplace/' + item.id)}>
-              {first.type !== 'description'
-                ? <img alt="" src={url('media/' + first.image + '.webp')} width="120" height="80" />
-                : first.colors ? <div class="swatch" aria-hidden="true">{first.colors.slice(0,6).map(color => <i style={{backgroundColor:color}} />)}</div>
-                : <div class="sample-name" aria-hidden="true">{item.name}</div>}
-              <div><strong>{item.name}</strong><p>{item.intro}</p></div>
-              <span>{m[item.kind]}<small>v{item.version}</small></span>
-              <Icon name="right" />
-            </a>
-          )
-        })}
-      </div>
+      <a class="btn quiet" href="#submit" hidden data-submit>{m.submit}<Icon name="down" /></a>
     </div>
-    <Drafts {locale} />
+  </header>
+  <div class="catalog frame">
+    <p data-empty hidden role="status">{m.empty}</p>
+    <div data-local-listings></div>
+    <template data-local-listing>
+      <a class="listing" data-kind="source">
+        <span class="thumb word" aria-hidden="true">GitHub</span>
+        <span><strong data-local-name></strong><p data-local-description></p></span>
+        <span class="meta">{m.demo}<small>GitHub</small></span>
+        <Icon name="out" />
+      </a>
+    </template>
+    {items.map(item => {
+      const first = item.slides[0]
+      return (
+        <a class="listing" data-kind={item.kind} href={href(locale, 'marketplace/' + item.id)}>
+          {first.type !== 'description'
+            ? <span class="thumb"><img alt="" src={url('media/' + first.image + '.webp')} width="180" height="180" loading="lazy" /></span>
+            : first.colors ? <span class="thumb swatch" aria-hidden="true">{first.colors.slice(0, 9).map(color => <i style={{ backgroundColor: color }} />)}</span>
+            : <span class="thumb word" aria-hidden="true">{item.name}</span>}
+          <span><strong>{item.name}</strong><p>{item.intro}</p></span>
+          <span class="meta">{m[item.kind]}<small>v{item.version}</small></span>
+          <Icon name="right" />
+        </a>
+      )
+    })}
   </div>
+  <Publish {locale} />
 </div>
 <script>
+  import { gsap } from 'gsap'
   import { setupDrafts } from '../lib/drafts'
   import { setupFilter } from '../lib/filter'
+  import { reduced } from '../scripts/chrome'
 
   for (const market of document.querySelectorAll<HTMLElement>('[data-marketplace]')) {
     const refresh = setupFilter(market)
     const form = market.querySelector<HTMLElement>('[data-drafts]')!
     const listings = market.querySelector<HTMLElement>('[data-local-listings]')!
     const template = market.querySelector<HTMLTemplateElement>('[data-local-listing]')!
+    // Re-run the cascade whenever the filter or the search changes the visible rows.
+    const cascade = () => { if (!reduced()) gsap.fromTo(market.querySelectorAll('.listing:not([hidden])'), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.45, ease: 'power3.out', overwrite: true }) }
+    market.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', cascade))
+    market.querySelector('input[type=search]')!.addEventListener('input', cascade)
+    cascade()
 
     setupDrafts(form, drafts => {
       listings.replaceChildren(...drafts.map(draft => {

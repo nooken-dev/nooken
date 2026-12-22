@@ -1,128 +1,131 @@
 ---
-import { labels, href, translate, trialUrl, trials, url, type Locale } from '../lib/site'
-import { tour } from '../lib/media'
+import { labels, href, url, trialUrl, trials, type Locale } from '../lib/site'
+import { landing, lights } from '../lib/landing'
+import { marketText, plugin, pluginIds } from '../lib/catalog'
+import { creatorIds, guideNames, playerIds } from '../lib/guides'
 import Icon from './Icon.astro'
-import Slide from './Slide.astro'
-import Controls from './Controls.astro'
-import Lightbox from './Lightbox.astro'
-import '../styles/home.css'
 interface Props { locale: Locale }
 const { locale } = Astro.props
-const t = translate(locale)
 const c = labels(locale)
-const light = [
-  { key:'day', icon:'sun', name:t('Day', '白天', 'Dia') },
-  { key:'sunset', icon:'sunset', name:t('Sunset', '黄昏', 'Pôr do sol') },
-  { key:'night', icon:'moon', name:t('Night', '夜晚', 'Noite') },
-] as const
-const extras = [
-  [c.marketplace, 'marketplace', t('Add an office, a radio or a new look.', '添个办公室、收音机，或试试新外观。', 'Adicione um escritório, um rádio ou um novo visual.')],
-  [c.plugins, 'guides/plugins', t('Package your first command in a ZIP.', '把第一个命令打包成 ZIP。', 'Empacote seu primeiro comando em ZIP.')],
-  [c.assets, 'guides/assets', t('Bring your own furniture into Builder.', '把自己的家具模型放进建造菜单。', 'Crie móveis para o construtor.')],
-  [c.agents, 'guides/agents', t('Use local tools to work on the island.', '用本地工具协助小岛工作。', 'Use ferramentas locais para trabalhar na ilha.')],
-]
-const platforms = ['mac', 'windows', 'web'] as const
+const w = landing(locale)
+const m = marketText(locale)
+const names = guideNames(locale)
+const items = pluginIds.map(id => plugin(id, locale))
+const platforms = [['mac', 'apple'], ['windows', 'windows'], ['web', 'globe']] as const
+const lightIcon = { day: 'sun', sunset: 'sunset', night: 'moon' } as const
 ---
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div class="welcome">
-      <h1>{t('Your island', '你的海岛', 'Sua mesa')} <br />{t('desktop.', '工作桌', 'na ilha.')}</h1>
-      <p>{t('Landside is a third-person game where your Linux apps run at desks you build by the sea.',
-        'Landside 是一款第三人称游戏。亲手在海边搭张书桌，坐下来使用真正的 Linux 应用。',
-        'Landside é um jogo em terceira pessoa em que seus aplicativos Linux rodam nas mesas que você monta à beira-mar.')}</p>
-      <a class="button hero-button" href="#try">{c.try}<Icon name="down" /></a>
+<section class="hero frame" aria-labelledby="hero-title">
+  <h1 id="hero-title" data-hero-title>{w.hero.lines.map(line => <span>{line}</span>)}</h1>
+  <div class="hero-art">
+    <div class="arch" data-arch>
+      <img class="day-only" src={url('media/arrival.webp')} width="2560" height="1440" alt={w.hero.photo} fetchpriority="high" />
+      <img class="night-only" src={url('media/night.webp')} width="2560" height="1440" alt={w.hero.night} />
     </div>
-    <div class="postcard">
-      <div class="portal">
-        {light.map(({key, name}, i) => (
-          <img data-scene={key} hidden={i !== 0} src={url('media/' + key + '.webp')} width="2560" height="1440"
-            fetchpriority={i === 0 ? 'high' : 'low'} alt={name + ' · ' + t('A desk beside the turquoise cottage on Landside.', 'Landside 蓝绿色小屋旁的书桌。', 'Uma mesa ao lado da casa turquesa em Landside.')} />
-        ))}
-      </div>
-      <div class="sun-dial" role="group" aria-label={t('Island light', '小岛光照', 'Luz da ilha')} hidden>
-        {light.map(({key, name, icon}, i) => (
-          <button data-light={key} aria-pressed={i === 0}><Icon name={icon} />{name}</button>
-        ))}
-      </div>
-    </div>
+  </div>
+  <div></div>
+  <div class="band" data-band>
+    <p>{w.hero.sentence}</p>
+    <a class="btn" href="#try">{c.try}<Icon name="down" /></a>
   </div>
 </section>
 
-<section id="tour" class="tour block-space" data-gallery>
-  <div class="wrap flex items-end justify-between gap-4">
-    <h2>{c.tour}</h2>
-    <Controls {locale} />
+<section class="light field" data-light="day" data-light-section aria-labelledby="light-title">
+  <div class="frame">
+    <h2 id="light-title">{w.light.lead} <span class="word" data-light-word aria-live="polite">{w.light.words.day}</span></h2>
+    <p>{w.light.sentence}</p>
   </div>
-  <div class="wrap thumbs" hidden>
-    {tour(locale).map(({title,media}, index) => media.type !== 'description' && (
-      <button data-pick={index} aria-label={title} aria-pressed={index === 0}>
-        <img loading="lazy" width="200" height="120" src={url('media/' + media.image + '.webp')} alt="" />
-        {media.type === 'video' && <span><Icon name="play" /></span>}
+  <figure class="shot" data-shot>
+    {lights.map((light, i) => (
+      <img data-scene={light} src={url('media/' + light + '.webp')} width="2560" height="1440" loading="lazy" alt={w.light.captions[light]} style={i ? 'opacity:0' : undefined} />
+    ))}
+    <figcaption data-caption>{w.light.captions.day}</figcaption>
+  </figure>
+  <div class="dial" role="group" aria-label={w.light.label} data-ui>
+    <span class="thumb" data-thumb aria-hidden="true"></span>
+    {lights.map((light, i) => (
+      <button type="button" data-pick={light} aria-pressed={i === 0 ? 'true' : 'false'} data-word={w.light.words[light]} data-caption={w.light.captions[light]}>
+        <Icon name={lightIcon[light]} />{w.light.names[light]}
       </button>
     ))}
   </div>
-  <div class="wrap track" data-track role="region" aria-label={c.tour} tabindex="0">
-    {tour(locale).map(({title,media,text}) => (
-      <figure>
-        <Slide {locale} slide={media} />
-        <figcaption><h3>{title}</h3><p>{text}</p></figcaption>
+</section>
+
+<section class="steps field frame" aria-labelledby="step-1">
+  <ol>
+    {w.steps.map(([line, text], i) => (
+      <li style={`--i:${i}`} data-step>
+        {i === 0 ? <h2 id="step-1">{line}</h2> : <h3>{line}</h3>}
+        <p>{text}</p>
+      </li>
+    ))}
+    <li class="clip" aria-hidden="true" data-clip>
+      <video muted loop playsinline preload="none" poster={url('media/pip-reading.webp')} data-autoplay>
+        <source src={url('media/pip.mp4')} type="video/mp4" />
+      </video>
+    </li>
+  </ol>
+</section>
+
+<section class="keys field" aria-labelledby="keys-title">
+  <div class="wall" data-wall>
+    <div class="tile title">
+      <h2 id="keys-title">{w.keys.title}</h2>
+      <p>{w.keys.hint}</p>
+    </div>
+    {w.keys.tiles.slice(0, 15).map(tile => tile.image ? (
+      <figure class="tile photo">
+        {tile.video
+          ? <video muted loop playsinline preload="none" poster={url('media/' + tile.image + '.webp')} aria-label={tile.alt} data-autoplay><source src={url('media/' + tile.video + '.mp4')} type="video/mp4" /></video>
+          : <img src={url('media/' + tile.image + '.webp')} loading="lazy" width="640" height="640" alt={tile.alt} />}
+        <figcaption class="cap">{tile.label}</figcaption>
       </figure>
+    ) : (
+      <div class="tile" data-key={tile.key!.toLowerCase()}>
+        <span class:list={['k', tile.key!.length > 2 && 'long']}>{tile.key}</span>
+        <span class="cap">{tile.label}</span>
+      </div>
     ))}
   </div>
 </section>
-<Lightbox {locale} />
 
-<section id="try" class="try block-space">
-  <div class="wrap try-grid">
-    <div>
-      <h2>{c.try}</h2>
-      <p>{c.trialSummary}</p>
-      <a class="button" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
+<section class="try frame" id="try" aria-labelledby="try-title">
+  <h2 id="try-title" data-try-title>{w.try.lines.map(line => <span>{line}</span>)}</h2>
+  <div class="foot">
+    <div data-rise>
+      <p class="taste">{w.try.sentence}</p>
+      <p>{w.try.note}</p>
+      {!trials && <p>{w.try.offline}</p>}
     </div>
-    <div class="pass">
-      {!trials && <p>{c.offline}</p>}
-      {platforms.map(platform => (
-        <a href={trialUrl(locale, platform)} download={trials && platform !== 'web'}>
-          <span>{c.platform[platform]}</span>
-          <Icon name={trials && platform !== 'web' ? 'download' : 'right'} />
+    <div class="buttons pass" data-stagger>
+      {platforms.map(([platform, icon]) => (
+        <a class="btn" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
+          {c.platform[platform]}<Icon name={icon} />
         </a>
       ))}
     </div>
   </div>
 </section>
 
-<section class="more block-space">
-  <div class="wrap">
-    <h2>{t('Make it yours', '打造自己的小岛', 'Do seu jeito')}</h2>
-    {extras.map(([label, route, text]) => (
-      <a href={href(locale, route)}>
-        <strong>{label}</strong><span>{text}</span><Icon name="diagonal" />
-      </a>
-    ))}
-  </div>
+<section class="lineup field frame" aria-label={c.marketplace + ' · ' + c.docs}>
+  <section aria-labelledby="lineup-plugins">
+    <h2 id="lineup-plugins">{w.lineup.plugins}</h2>
+    <ul data-stagger>
+      {items.map(item => (
+        <li><a href={href(locale, 'marketplace/' + item.id)}><b>{item.name}</b><span>{m[item.kind]}</span><i></i><em>v{item.version}</em></a></li>
+      ))}
+    </ul>
+    <a class="btn quiet more" href={href(locale, 'marketplace')}>{w.lineup.all}<Icon name="right" /></a>
+  </section>
+  <section aria-labelledby="lineup-guides">
+    <h2 id="lineup-guides">{w.lineup.guides}</h2>
+    <ul data-stagger>
+      {[...playerIds, ...creatorIds].map(id => (
+        <li><a href={href(locale, 'guides/' + id)}><b>{names[id]}</b><span>{(playerIds as readonly string[]).includes(id) ? c.players : c.creators}</span><i></i><em>→</em></a></li>
+      ))}
+    </ul>
+  </section>
 </section>
+
 <script>
-  const scenes = document.querySelectorAll<HTMLImageElement>('[data-scene]')
-  const dial = document.querySelector<HTMLElement>('.sun-dial')
-  if (dial) {
-    dial.hidden = false
-    for (const button of dial.querySelectorAll<HTMLButtonElement>('button')) {
-      button.addEventListener('click', () => {
-        const light = button.dataset.light!
-        document.documentElement.dataset.light = light
-        for (const opt of dial.querySelectorAll('button')) opt.setAttribute('aria-pressed', String(opt === button))
-        for (const image of scenes) image.hidden = image.dataset.scene !== light
-      })
-    }
-  }
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-    const reveal = new IntersectionObserver(entries => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue
-        target.classList.add('arrive')
-        reveal.unobserve(target)
-      }
-    })
-    document.querySelectorAll('.thumbs button, .block-space h2, .block-space figure, .try-grid > *, .more a, footer .wordmark').forEach(el => reveal.observe(el))
-  }
+  import '../scripts/home'
 </script>
