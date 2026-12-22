@@ -213,6 +213,8 @@ impl Drop for Jobs {
 
         #[cfg(all(target_os = "linux", feature = "godot"))]
         crate::system::status_tray::shutdown();
+        #[cfg(all(target_os = "linux", feature = "godot"))]
+        crate::wireless::bluetooth::shutdown();
     }
 }
 
