@@ -19,7 +19,8 @@ import unittest
 LINUX = Path(__file__).resolve().parents[2] / "platform/linux"
 SCRIPT = LINUX / "bridge/scripts/desktop/portal/app_portal.py"
 SOURCE = "\n".join(SCRIPT.with_name(name).read_text()
-                   for name in ("appearance.py", "screencast.py", "chrome_tabs.py", "app_portal.py"))
+                   for name in ("appearance.py", "screencast.py", "chrome_tabs.py",
+                                "secret_service.py", "app_portal.py"))
 SHARE_HELPER = Path(os.environ.get("PUFFIN_SHARE_HELPER",
                                    LINUX / "compositor/build/puffin-share")).resolve()
 NAME = "org.freedesktop.portal.Desktop"
