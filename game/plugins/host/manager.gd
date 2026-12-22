@@ -60,7 +60,7 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
-    for name: String in ["phone"] + Optional.NAMES:
+    for name: String in ["phone"] + Optional.names():
         var record := Optional.definition(name)
         if record.is_empty(): continue
         records[record.manifest.id] = record

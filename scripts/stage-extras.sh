@@ -23,6 +23,19 @@ case "$selection" in
     done
     ;;
 esac
+# Trusted local extensions use `local.<name>` IDs. Core-only builds skip them, and QA
+# builds include them only when PUFFIN_LOCAL_PLUGINS names the folder explicitly.
+local_source=${PUFFIN_LOCAL_PLUGINS:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/extensions}
+local_names=()
+if [[ "$selection" != none && ( "$qa" != 1 || -n "${PUFFIN_LOCAL_PLUGINS:-}" ) && -d "$local_source" ]]; then
+  for folder in "$local_source"/*/; do
+    [[ -d "$folder" ]] || continue
+    name=$(basename -- "$folder")
+    [[ "$name" =~ ^[a-z][a-z0-9_]*$ && ! -L "${folder%/}" ]] || { echo "Skipping local extension folder: $name" >&2; continue; }
+    [[ " phone ${known[*]} " != *" $name "* ]] || { echo "Local extension $name uses a first-party name" >&2; exit 2; }
+    if [[ -f "$folder/manifest.json" && -f "$folder/godot/plugin.gd" ]]; then local_names+=("$name"); fi
+  done
+fi
 for name in "${selected[@]}"; do
   test -f "$source/$name/godot/plugin.gd" && test -f "$source/$name/manifest.json" || {
     echo "Missing external plugin $name under $source" >&2
@@ -46,6 +59,17 @@ for name in phone "${known[@]}"; do
     rm -rf -- "$external/$name"
   fi
 done
+for name in "${local_names[@]}"; do
+  [[ ! -L "$external/$name" ]] || { echo "Unexpected plugin link: $name" >&2; exit 1; }
+  mkdir -p "$external/$name"
+  changes=$(rsync -rti --delete "$local_source/$name/godot/" "$local_source/$name/manifest.json" "$external/$name/")
+  if [[ -n "$changes" ]]; then changed=1; fi
+done
+for folder in "$external"/*/; do
+  [[ -d "$folder" ]] || continue
+  name=$(basename -- "$folder")
+  if [[ " phone ${known[*]} ${local_names[*]} " != *" $name "* ]]; then rm -rf -- "${folder%/}"; changed=1; fi
+done
 if [[ "$qa" == 1 ]]; then
   mkdir -p "$project/qa"
   rsync -rt --delete "$repo/tests/game/" "$project/qa/"
@@ -55,7 +79,7 @@ fi
 
 # A removed overlay has no source timestamp for the import check to notice.
 stamp="$project/.puffin-extras"
-signature="$qa:${selected[*]}"
+signature="$qa:${selected[*]}:${local_names[*]}"
 if [[ "$changed" == 1 || ! -f "$stamp" || "$(cat "$stamp")" != "$signature" ]]; then
   printf '%s\n' "$signature" > "$stamp"
 fi
