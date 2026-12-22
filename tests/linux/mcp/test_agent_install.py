@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 
-SOURCE = Path(__file__).resolve().parents[3] / "platform/linux/mcp/agent_install.py"
+SOURCE = Path(__file__).resolve().parents[3] / "platform/linux/agents/agent_install.py"
 SPEC = importlib.util.spec_from_file_location("agent_install", SOURCE)
 installer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(installer)

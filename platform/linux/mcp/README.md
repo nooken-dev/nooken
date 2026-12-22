@@ -4,7 +4,7 @@ Start the Linux game with `bash scripts/launch/linux.sh` and ask a connected age
 
 ## Connect a client
 
-Use a local stdio server named `puffin-bay`. The managed Linux player installs `~/.local/bin/puffin-bay-mcp`. The command and the bundled skill follow the game revision. The player publishes the skill in `~/.agents/skills`, Codex, Claude and OpenCode skill locations. Existing files at those destinations stay in place.
+Use a local stdio server named `puffin-bay`. The managed Linux player installs `~/.local/bin/puffin-bay-mcp`, which runs the Rust server shipped with that game revision. The player publishes the matching skill in `~/.agents/skills`, Codex, Claude and OpenCode skill locations. Existing files at those destinations stay in place.
 
 ```sh
 ~/.local/bin/puffin-bay-mcp
@@ -28,7 +28,7 @@ Set `WSL_UTF8=1` in that server's environment. The Windows client only carries t
 
 A client can list tools while the game is offline. Start a new chat or reconnect clients that have cached an older list. Live calls require exactly one enabled game under the same user and runtime directory. The server checks `/run/user/<uid>` if the client leaves `XDG_RUNTIME_DIR` unset. An explicit invalid directory fails closed. The game tools follow `game.session.agent_tools_enabled` in [game.toml](../../../game/game.toml) and are on by default. To disable all tools, set that key to `false`; saving the file applies within about a second while the game is running.
 
-For development against an uncommitted checkout, run `/usr/bin/python3 -I -B platform/linux/mcp/server.py` from that checkout.
+To run the adapter from a source checkout, prepare the player with `bash scripts/launch/linux.sh --prepare`, then run `bash platform/linux/mcp/launch.sh` from the checkout.
 
 The game connects its managed OpenCode launcher to the release's local MCP server. To use an external OpenCode client, add a local `puffin-bay` MCP entry with `"type":"local"` and `"command":["/home/puffin/.local/bin/puffin-bay-mcp"]`, using your installed path. On Windows, the command array can use the WSL invocation above.
 
@@ -268,6 +268,7 @@ The bridge omits native window titles and pixels, credential fields, private mes
 ## Verify
 
 ```sh
+cargo test --locked --manifest-path platform/linux/mcp/Cargo.toml
 PUFFIN_STAGE_QA=1 bash scripts/launch/linux.sh --prepare
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -v -s tests/linux/mcp
 bash scripts/launch/linux.sh --test-controls

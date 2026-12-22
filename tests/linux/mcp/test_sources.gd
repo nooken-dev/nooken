@@ -7,10 +7,18 @@ class AccessHooks extends RefCounted:
         share.controls(args[0])
         return []
 
+class IslandLocation extends RefCounted:
+    func current() -> String:
+        return "island"
+    func current_entry() -> Dictionary:
+        return preload("res://runtime/locations.gd").ISLAND
+
 var share := preload("res://plugins/bundled/meetings/source_access.gd").new()
 var plugins := AccessHooks.new()
 var access := preload("res://desktop/agent_access.gd").new()
 var db := preload("res://runtime/state.gd").new()
+var locations := IslandLocation.new()
+var feeds := {"nested":false}
 var modules := {"agent_access":access}
 var pages := {}
 var trail := []

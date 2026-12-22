@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-RUNTIME = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"
+RUNTIME = Path(os.environ.get("PUFFIN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
 
 
 class TestWorld(unittest.TestCase):

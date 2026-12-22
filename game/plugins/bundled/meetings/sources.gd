@@ -6,7 +6,7 @@ const READ := "puffin_read_source"
 const OFF := {"error":"Ask the player to share one labelled container in Settings > Integrations > Agent access > Meeting sources."}
 const STALE := {"error":"That file is no longer shared. Check puffin_meeting_sources again."}
 const PENDING := {"pending":true,"retry_after_ms":150}
-const READER := "res://plugins/bundled/meetings/sources_reader.py"
+const READER := "res://bin/puffin-meeting-reader"
 const World := preload("res://desktop/agent_world.gd")
 
 static func _format(item: Dictionary) -> String:
@@ -155,16 +155,18 @@ static func _read(access, root: String, item: Dictionary, format: String, view: 
         var previous = worker.wait_to_finish()
         if key==access.source_request: return previous
     access.source_request = key
-    if worker.start(_decode.bind(ProjectSettings.globalize_path(READER),JSON.stringify(params)))!=OK:
+    if worker.start(_decode.bind(JSON.stringify(params)))!=OK:
         return {"error":"Could not start the meeting reader."}
     return PENDING
 
-static func _decode(script: String, params: String) -> Dictionary:
+static func _decode(params: String) -> Dictionary:
     var output := []
+    var reader := OS.get_environment("PUFFIN_MEETING_READER")
+    if not reader.is_absolute_path(): reader = ProjectSettings.globalize_path(READER)
     # OS.execute may interpret quotes on Linux. Keep every player-controlled
     # string, including the filename, out of shell syntax.
     var payload := Marshalls.utf8_to_base64(params)
-    if OS.get_name()=="Linux" and OS.execute("/usr/bin/python3",["-I","-B",script,payload],output)==0 and output:
+    if OS.get_name()=="Linux" and OS.execute(reader,[payload],output)==0 and output:
         var value = JSON.parse_string(output[0])
         if value is Dictionary and value: return value
     return {"error":"The island reader could not open this file."}

@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import time
 
 
@@ -100,7 +99,8 @@ def exercise(client, runtime):
     assert call("window", action="fullscreen", window=handle)["fullscreen"]
     assert not call("window", action="restore", window=handle)["fullscreen"]
     assert call("window", action="move_workspace", window=handle, workspace=1, follow=False)["workspace"] == 1
-    assert call("workspace")["panel"] == "launcher"
+    empty = call("workspace")
+    assert (empty["workspace"], empty["panel"]) == (3, "walk"), empty
     assert call("set_workspace", workspace=1, focus_mode=False, layout="tiled")["workspace"] == 1
     assert not call("workspace")["focus_mode"]
     call("set_lighting", lighting="night")
@@ -188,8 +188,8 @@ def main():
             or runtime.is_symlink() or runtime.stat().st_uid != os.getuid()
             or len(list(runtime.glob("puffin-mcp-*"))) != 1):
         raise RuntimeError("Start via scripts/launch/linux.sh --test-controls with a disposable game")
-    path = Path(__file__).resolve().parents[3] / "platform/linux/mcp/server.py"
-    with subprocess.Popen([sys.executable, "-I", "-B", str(path)], text=True,
+    path = Path(__file__).resolve().parents[3] / "platform/linux/mcp/launch.sh"
+    with subprocess.Popen([str(path)], text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE) as client:
         try:
             exercise(client, runtime)

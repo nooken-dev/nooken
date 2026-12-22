@@ -230,7 +230,7 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
          t('From the repository root, use the development adapter as your client’s stdio command. For isolated tests see the agent handbook.',
            '在仓库根目录下使用开发适配器作为客户端的 stdio 命令。隔离测试详见智能体手册。',
            'Na raiz do projeto, use o adaptador de desenvolvimento como comando stdio do cliente. Para testes isolados, consulte o manual do agente.'),
-         '/usr/bin/python3 -I -B platform/linux/mcp/server.py'],
+         'bash platform/linux/mcp/launch.sh'],
       ],
       sources: ['platform/linux/mcp/README.md', 'game/game.toml', 'docs/WorkingAgents.md'],
     },

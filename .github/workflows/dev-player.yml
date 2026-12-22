@@ -69,7 +69,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cache/puffin/wlroots-0.20.3-*
-          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/compositor/with-wlroots.sh') }}
+          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/mcp/Cargo.lock', 'platform/linux/compositor/with-wlroots.sh') }}
       - name: Provision the packaged Godot runtime
         run: |
           asset=Godot_v4.8-stable_linux.x86_64
@@ -80,6 +80,8 @@ jobs:
           install -Dm755 "$RUNNER_TEMP/$asset" build/engine/godot
       - name: Build and boot-test the Linux player
         run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"
+          cargo test --locked --manifest-path platform/linux/mcp/Cargo.toml
           bash scripts/launch/linux.sh --prepare
           qa=$(mktemp -d)
           printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n' > "$qa/smoke.toml"

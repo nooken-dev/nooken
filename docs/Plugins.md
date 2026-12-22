@@ -54,7 +54,7 @@ With a single Linux or PuffinBay WSL island running and game agent tools enabled
 ~/.local/bin/puffin-bay-mcp --install-plugin ./harbor-notes.zip
 ```
 
-Open **Settings → Integrations → Plugins** to review and enable the add-on. A source checkout also supports `python3 -I -B platform/linux/mcp/server.py --install-plugin /path/to/plugin.zip` from the repository root. Use the game’s ZIP installer to replace an installed version.
+Open **Settings → Integrations → Plugins** to review and enable the add-on. In a prepared source checkout, run `bash platform/linux/mcp/launch.sh --install-plugin /path/to/plugin.zip` from the repository root. Use the game’s ZIP installer to replace an installed version.
 
 ## Package format
 
