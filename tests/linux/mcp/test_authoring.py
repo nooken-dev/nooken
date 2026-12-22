@@ -100,6 +100,9 @@ class TestAuthoring(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="puffin-authoring-qa-") as temp:
             root = Path(temp)
             with self.game(root, project) as info:
+                clip_guide = Path(info["playable_character_guide"]).read_text(encoding="utf-8")
+                self.assertIn("`carry_walk`", clip_guide)
+                self.assertIn("`travel`", clip_guide)
                 directory = Path(info["shared_objects"]["directory"])
                 staging = directory / ".work"
                 folder = directory / "harbor"
