@@ -109,8 +109,12 @@ impl Drop for Directory {
 
 pub(super) struct Preview {
     dir: Directory,
+    stream: Option<PreviewStream>,
+}
+
+struct PreviewStream {
     stop: UnixStream,
-    worker: Option<JoinHandle<()>>,
+    worker: JoinHandle<()>,
     latest: Arc<Mutex<Option<Arc<Frame>>>>,
 }
 
@@ -123,6 +127,7 @@ impl Preview {
     // Selection feedback is independent of the browser guest stream. A
     // request alone is never evidence of the conversation being displayed.
     pub(super) fn selected(&self) -> Option<String> {
+        self.stream.as_ref()?;
         let f = fs::OpenOptions::new()
             .read(true)
             .custom_flags((rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK).bits() as i32)
@@ -141,7 +146,7 @@ impl Preview {
     }
 
     pub(super) fn select(&self, thread: &str) -> bool {
-        if !Self::valid_thread(thread) {
+        if self.stream.is_none() || !Self::valid_thread(thread) {
             return false;
         }
 
@@ -163,7 +168,7 @@ impl Preview {
         sent
     }
 
-    pub(super) fn prepare(home: &Path) -> io::Result<Self> {
+    pub(super) fn prepare(home: &Path, stream_previews: bool) -> io::Result<Self> {
         let base = home.join(".cache/puffin");
 
         fs::create_dir_all(&base)?;
@@ -183,6 +188,16 @@ impl Preview {
             include_str!("../../scripts/desktop/t3-preview/t3_preview.cjs"),
         )?;
 
+        fs::write(
+            dir.0.join("t3_keyring.cjs"),
+            include_str!("../../scripts/desktop/t3-preview/t3_keyring.cjs"),
+        )?;
+        // The credential adapter also runs when the player turns off previews.
+        let stream = stream_previews.then(|| Self::start_stream(&dir)).transpose()?;
+        Ok(Self { dir, stream })
+    }
+
+    fn start_stream(dir: &Directory) -> io::Result<PreviewStream> {
         let listener = UnixListener::bind(dir.0.join("sock"))?;
         let (stop, cancel) = UnixStream::pair()?;
         let latest = Arc::new(Mutex::new(None));
@@ -217,25 +232,23 @@ impl Preview {
 
         })?;
 
-        Ok(Self {
-            dir,
-            stop,
-            worker: Some(worker),
-            latest,
-        })
+        Ok(PreviewStream { stop, worker, latest })
     }
 
     pub(super) fn command(&self, binary: &Path) -> Result<Command, String> {
         let mut cmd = super::files::app_command(Path::new("/bin/bash"))?;
 
-        cmd.arg(self.dir.0.join("t3_preview.sh"))
-            .arg(binary)
-            .env("PUFFIN_T3_PREVIEW_SOCKET", self.dir.0.join("sock"));
+        cmd.arg(self.dir.0.join("t3_preview.sh")).arg(binary);
+        if self.stream.is_some() {
+            cmd.env("PUFFIN_T3_PREVIEW_SOCKET", self.dir.0.join("sock"));
+        } else {
+            cmd.env_remove("PUFFIN_T3_PREVIEW_SOCKET");
+        }
         Ok(cmd)
     }
 
     fn current(&self) -> Option<Arc<Frame>> {
-        let mut latest = self.latest.lock().ok()?;
+        let mut latest = self.stream.as_ref()?.latest.lock().ok()?;
 
         if latest.as_ref()?.received.elapsed() > Duration::from_millis(900) {
             *latest = None;
@@ -247,10 +260,9 @@ impl Preview {
 
 impl Drop for Preview {
     fn drop(&mut self) {
-        let _ = self.stop.shutdown(Shutdown::Both);
-
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
+        if let Some(stream) = self.stream.take() {
+            let _ = stream.stop.shutdown(Shutdown::Both);
+            let _ = stream.worker.join();
         }
     }
 }
@@ -283,9 +295,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn credential_adapter_can_run_without_a_preview_stream() {
+        let home = tempfile::tempdir().unwrap();
+        let preview = Preview::prepare(home.path(), false).unwrap();
+        let command = preview.command(Path::new("/opt/t3/launch")).unwrap();
+
+        assert!(preview.dir.0.join("t3_keyring.cjs").is_file());
+        assert!(!preview.dir.0.join("sock").exists());
+        assert!(!preview.select("qa"));
+        assert!(command.get_envs().any(|(key, value)| {
+            key == "PUFFIN_T3_PREVIEW_SOCKET" && value.is_none()
+        }));
+    }
+
+    #[test]
     fn navigation_is_not_acknowledgement() {
         let home = tempfile::tempdir().unwrap();
-        let preview = Preview::prepare(home.path()).unwrap();
+        let preview = Preview::prepare(home.path(), true).unwrap();
         let file = preview.dir.0.join("selected");
 
         assert!(!preview.select("../thread"));
@@ -348,9 +374,9 @@ mod tests {
     fn cancellation_and_disconnect() {
         let home = tempfile::tempdir().unwrap();
 
-        drop(Preview::prepare(home.path()).unwrap());
+        drop(Preview::prepare(home.path(), true).unwrap());
 
-        let preview = Preview::prepare(home.path()).unwrap();
+        let preview = Preview::prepare(home.path(), true).unwrap();
         let path = preview.dir.0.clone();
         let mut stream = UnixStream::connect(path.join("sock")).unwrap();
 
@@ -380,7 +406,7 @@ mod tests {
 
         assert!(!path.exists());
 
-        let preview = Preview::prepare(home.path()).unwrap();
+        let preview = Preview::prepare(home.path(), true).unwrap();
         let mut stream = UnixStream::connect(preview.dir.0.join("sock")).unwrap();
 
         stream.write_all(&[1, 0]).unwrap();
