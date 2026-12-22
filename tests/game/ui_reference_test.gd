@@ -140,6 +140,17 @@ func _launcher_ranking() -> void:
         check(is_equal_approx(after.get("tool:tuner",0.),radio.weight*.5),"Older use contributes half after the configured time")
 
 
+func _check_app_badge(result: Control, layout: String) -> void:
+    if not result:
+        check(false,"Missing app result in " + layout)
+        return
+    var badge := result.find_child("AppShortcutBadge",true,false) as Control
+    var icons := result.find_children("*","TextureRect",true,false)
+    check(badge and icons.size() == 1 and result.get_global_rect().encloses(badge.get_global_rect())
+        and icons[0].get_global_rect().end.x < badge.get_global_rect().position.x,
+        "The shortcut fits beside the app icon in " + layout)
+
+
 func _app_library() -> void:
     if not game.feeds.nested: return
     var overlay: Control = game.ui.overlay
@@ -169,22 +180,28 @@ func _app_library() -> void:
             break
         check(game.args.kind == kind and field.has_focus(),"Shortcut editor opens for the right-clicked app")
         await _snap("app-shortcut-"+appearance)
-        field.text = "J"
+        var shortcut_key := "J" if appearance == "light" else "Super + Ctrl + Alt + Shift + W"
+        field.text = shortcut_key
         field.text_changed.emit(field.text)
         await keyboard(KEY_ENTER)
         await create_timer(.3).timeout
         var returned := _find("App_"+kind)
         var badge := returned.find_child("AppShortcutBadge",true,false) if returned else null
-        check(game.mode == "app_library" and badge and badge.get_child(0).text == "J",
-            "Saving a letter returns to All apps and adds the badge immediately")
-        check(db.settings.get("app_key_shortcuts",{}).get(kind) == "J","The launch letter is stored by app ID")
+        check(game.mode == "app_library" and badge and badge.get_child(0).text == ("J" if appearance == "light" else "⊞⌃⌥⇧W"),
+            "Saving a shortcut returns to All apps and adds the badge immediately")
+        _check_app_badge(returned,"Grid")
+        check(db.settings.get("app_key_shortcuts",{}).get(kind) == shortcut_key,"The launch shortcut is stored by app ID")
         grid = _find("InstalledApps") as GridContainer
         overlay.size = Vector2(390,580)
         await process_frame
         await process_frame
         check(grid.columns >= 1 and grid.columns < wide_columns and overlay.get_global_rect().encloses(_find("AppLibrary").get_global_rect()),
             "App tiles reflow within the narrow canvas in " + appearance)
+        _check_app_badge(library._cards.front(),"narrow Grid")
         await _snap("app-grid-narrow-"+appearance)
+        if not await _press("LibraryList"): break
+        _check_app_badge(library._cards.front(),"narrow List")
+        if not await _press("LibraryGrid"): break
         var narrow_card: Button = library._cards.front()
         await hit(narrow_card.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
         await create_timer(.3).timeout
@@ -325,6 +342,10 @@ func _app_shortcut_conflicts() -> void:
     chord.keycode = KEY_D
     chord.meta_pressed = true
     check(keys.app_for(chord) == "calculator","A typed Super combination resolves to the assigned app")
+    game.open("launcher",{"query":"Calculator"})
+    await create_timer(.3).timeout
+    _check_app_badge(game.modules.quick_find.buttons.front().get_parent(),"Launcher search")
+    game.close_all()
     var desktop_keys = game.monitors.workspace.keys
     if desktop_keys.alternate():
         chord.meta_pressed = false

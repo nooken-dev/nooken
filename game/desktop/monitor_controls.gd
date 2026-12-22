@@ -297,7 +297,7 @@ func populate_shortcuts() -> void:
         U.fill(slot)
         var art := U.texture(slot, _icon(choice[2]), U.ICON_LG)
         art.size_flags_horizontal = U.MID
-        if nested: desk.workspace.app_keys.bind_icon(art,tile,choice[0],keys.get(choice[0],""))
+        if nested: desk.workspace.app_keys.bind_button(art,tile,choice[0],keys.get(choice[0],""))
         U.txt(slot, "Claude" if choice[0]=="claude" else ("Chats" if choice[0]=="claude_chat" else choice[1]), U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _claude_options() -> void:

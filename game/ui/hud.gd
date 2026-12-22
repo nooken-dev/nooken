@@ -231,12 +231,13 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
         _hotkey(b,key_text)
     return b
 
-func _hotkey(button: Button, words: String, icon: Control = null) -> PanelContainer:
-    var cap := U.key(icon if icon else button,words,U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
+func _hotkey(button: Button, words: String, host: Control = null) -> PanelContainer:
+    var cap := U.key(host if host else button,words,U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
     cap.name = "Hotkey"
+    if host is Container: return cap
     var place := func():
         var overhang := Vector2(U.px(U.SNUG),U.px(U.SM))
-        if icon:
+        if host:
             overhang = Vector2.ZERO
         elif is_instance_valid(quickbar) and quickbar.is_ancestor_of(button):
             # Top pockets hang their keycaps toward the island, away from the screen edge.

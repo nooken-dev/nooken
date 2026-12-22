@@ -129,11 +129,19 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 .library-app b{max-width:100%}
 .library-app small{min-height:1.15em;font-size:var(--library-status);color:var(--soft);white-space:nowrap}
 .library-app .sym{width:var(--art);height:var(--art)}
+#library-results[data-layout=grid] .library-app{
+  --art:var(--library-badge);grid-template-columns:minmax(0,1fr) var(--art) 1fr;column-gap:0
+}
+#library-results[data-layout=grid] .library-app>:first-child{grid-area:1/2}
+#library-results[data-layout=grid] .library-app :is(b,small){grid-column:1/-1}
+#library-results[data-layout=grid] .app-shortcut-badge{
+  grid-area:1/3;place-self:start end;margin-inline:var(--library-tight)
+}
 #library-results[data-layout=list] .library-app{
-  min-height:var(--library-row);grid-template-columns:var(--art) minmax(0,1fr) auto;gap:var(--library-gap);
+  min-height:var(--library-row);grid-template-columns:var(--art) minmax(0,1fr);grid-auto-flow:column;gap:var(--library-gap);
   align-items:center;justify-items:start;text-align:left;padding-inline:var(--library-gap)
 }
-#library-results[data-layout=list] .library-app small{justify-self:end}
+#library-results[data-layout=list] .library-app small:empty{display:none}
 .library-app[aria-selected=true],.library-views .chunk[aria-pressed=true]{
   --paint-fill:var(--active);background:var(--paint-fill);color:var(--active-ink);border-color:var(--active-outline);box-shadow:var(--active-shadow)
 }
@@ -150,9 +158,10 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 .library-empty b{color:var(--ink);font-size:var(--library-body)}
 .library-empty .sym{width:var(--library-art);height:var(--library-art);color:var(--sea)}
 .app-key-art{position:relative;display:inline-flex;flex:none}
-.app-key-art kbd.app-shortcut-badge{
-  position:absolute;inset:auto 0 0 auto;pointer-events:none
+:is(.library-app,.launcher-result) .app-shortcut-badge{
+  flex:none;min-width:max-content;white-space:nowrap;padding-inline:var(--icon-gap);pointer-events:none
 }
+.app-key-art kbd.app-shortcut-badge{position:absolute;inset:auto 0 0 auto;pointer-events:none}
 body[data-view=app_key_shortcut] main{padding:var(--launcher-inset);background:var(--scene-shade)}
 body[data-view=app_key_shortcut] :is(#brand,#dock){display:none}
 body[data-view=app_key_shortcut] #book{display:flex;width:min(var(--book-width),100%);height:auto;max-height:100%;zoom:var(--native-canvas-scale,1)}

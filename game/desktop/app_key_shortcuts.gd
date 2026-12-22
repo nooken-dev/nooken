@@ -160,16 +160,16 @@ static func context_event(event: InputEvent) -> bool:
     return event is InputEventKey and event.pressed and not event.echo and (
         event.keycode == KEY_MENU or (event.keycode == KEY_F10 and event.get_modifiers_mask() == KEY_MASK_SHIFT))
 
-func decorate(art: Control, button: Button, key: String) -> void:
+func decorate(host: Control, button: Button, key: String) -> void:
     if not key: return
     var compact := key.replace("Super + ","⊞").replace("Ctrl + ","⌃").replace("Alt + ","⌥").replace("Shift + ","⇧")
-    app.ui._hotkey(button,compact,art).name = "AppShortcutBadge"
+    app.ui._hotkey(button,compact,host).name = "AppShortcutBadge"
     button.accessibility_description = (button.accessibility_description + " · " if button.accessibility_description else "") + "Launch shortcut " + key
 
-func bind_icon(art: TextureRect, button: Button, kind: String, key: String) -> void:
+func bind_button(host: Control, button: Button, kind: String, key: String) -> void:
     if not Apps.available(kind): return
     button.set_meta("app_id",kind)
-    decorate(art,button,key)
+    decorate(host,button,key)
     button.tooltip_text += ("    " + key if key else "") + "\nRight-click or Shift + F10 for keyboard shortcut"
     button.gui_input.connect(func(event: InputEvent):
         if not context_event(event): return

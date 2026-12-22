@@ -274,9 +274,7 @@ func _append(more:Button=null):
         if r.type=="command":
             U.glyph(row,r.symbol,U.ICON_LG,U.PINE)
         else:
-            var art := U.texture(row,_symbol(r),U.ICON_LG)
-            if _shortcut_app(r):
-                space.app_keys.bind_icon(art,btn,r.kind,keys.get(r.kind,""))
+            U.texture(row,_symbol(r),U.ICON_LG)
         var labels:=U.col(row,U.XXS)
         U.stretch(labels)
         labels.size_flags_vertical=U.MID
@@ -289,6 +287,8 @@ func _append(more:Button=null):
         btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
         if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=&"quick_find.append_paint"
         U.badge(row,r.tag.left(25),badge,U.INK,U.CAPTION)
+        if _shortcut_app(r):
+            space.app_keys.bind_button(row,btn,r.kind,keys.get(r.kind,""))
         if r.type=="window":
             U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),U.COMPACT,U.FOG,U.PINE).name="NameHit"+str(n)
         var travel_label: String = app.modules.travel.label(r.get("visit",""))

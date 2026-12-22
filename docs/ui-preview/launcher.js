@@ -323,7 +323,8 @@ function setupLauncher(text='',category='All',selection=0){
       const editable=app&&!app.startsWith('tool:'),image=art?badge(art):glyph(symbol||'grid')
       const shortcut=editable?appKeyTip(app):''
       return `<div class="launcher-result"><button id="launch-${i}" role="option" tabindex="-1" data-tooltip="${esc(label+'\n'+detail+shortcut+(editable?'\n'+appShortcutHelp:''))}" aria-label="${esc((action||'Open')+' '+label+' · '+detail+' · '+tag+shortcut)}" aria-posinset="${i+1}" aria-setsize="${results.length}">
-        ${editable?appIconWithKey(image,app):image}<span class="launcher-copy"><b>${esc(label)}</b><em>${esc(detail)}</em></span><small data-launcher-tag="${esc(tag)}">${esc(tag)}</small></button>
+        ${image}<span class="launcher-copy"><b>${esc(label)}</b><em>${esc(detail)}</em></span>
+        <small data-launcher-tag="${esc(tag)}">${esc(tag)}</small>${editable?appKeycap(app):''}</button>
         ${open?`<button class="round launcher-result-action" data-go="window_name" data-launcher-name="${i}" aria-label="Name ${esc(label)}">${icon('edit')}</button>`:''}
         ${visit?`<button class="round launcher-result-action" data-go="hud" aria-label="Visit ${esc(label)}">${icon('location')}</button>`:''}</div>`
     }).join('')
@@ -497,8 +498,8 @@ function setupAppLibrary(text='',selection=0){
     list.innerHTML=results.slice(first,first+page).map(([id,title,art],i)=>{
       const label=title+(id===running?' · 1 open':'')+appKeyTip(id)
       return `<button class="chunk library-app" id="library-app-${i+first}" data-index="${i+first}" role="option"
-        aria-label="${esc(label)}" data-tooltip="${esc(label+'\n'+appShortcutHelp)}">${appIconWithKey(art?badge(art):glyph('grid'),id)}<b>${esc(title)}</b>
-        <small>${id===running?'1 open':''}</small></button>`
+        aria-label="${esc(label)}" data-tooltip="${esc(label+'\n'+appShortcutHelp)}">${art?badge(art):glyph('grid')}<b>${esc(title)}</b>
+        <small>${id===running?'1 open':''}</small>${appKeycap(id)}</button>`
     }).join('')||`<div class="library-empty">${icon('find')}<b>${refresh.disabled?'Checking for apps…':'No matching apps'}</b><span>Try a different name or keyword.</span></div>`
     scroll.scrollTop=0
     mark(true)

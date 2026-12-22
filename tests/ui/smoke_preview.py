@@ -1137,17 +1137,27 @@ frame.onload = async () => {
         const editor=get('.app-key-editor').getBoundingClientRect()
         check(editor.left>=0&&editor.right<=width&&editor.top>=0&&editor.bottom<=height,
           'App key editor fits at '+width+(dark?' dark':' light'))
-        input('#app-shortcut-letter','J')
+        const shortcut=width===1920?'J':'Super + Ctrl + Alt + Shift + W'
+        const keycap=width===1920?'J':'⊞⌃⌥⇧W'
+        input('#app-shortcut-letter',shortcut)
         get('[data-save-app-key]').click()
-        check(get('#library-query').value==='firefox' && get('.library-app kbd').textContent==='J',
-          'Saving keeps the search and puts the badge on the icon')
+        check(get('#library-query').value==='firefox' && get('.library-app kbd').textContent===keycap,
+          'Saving keeps the search and shows the shortcut')
+        for(const layout of ['grid','list']){
+          get('[data-library-view='+layout+']').click()
+          const card=get('.library-app').getBoundingClientRect()
+          const art=get('.library-app .badge').getBoundingClientRect()
+          const cap=get('.library-app kbd').getBoundingClientRect()
+          check(art.right<cap.left && cap.right<=card.right && cap.top>=card.top && cap.bottom<=card.bottom,
+            'The shortcut fits beside the app icon in '+layout+' at '+width)
+        }
         input('#library-query','google chrome')
         get('#library-query').dispatchEvent(new win.KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}))
-        input('#app-shortcut-letter','J')
+        input('#app-shortcut-letter',shortcut)
         check(get('[data-save-app-key]').textContent.includes('Replace shortcut') && get('#app-shortcut-status').textContent.includes('Firefox'),
-          'A duplicate letter names the assigned app')
+          'A duplicate shortcut names the assigned app')
         get('[data-save-app-key]').click()
-        check(get('.library-app kbd').textContent==='J','Replace moves the badge to Chrome')
+        check(get('.library-app kbd').textContent===keycap,'Replace moves the badge to Chrome')
         input('#library-query','firefox')
         check(!doc.querySelector('.library-app kbd'),'Firefox loses the replaced shortcut')
         input('#library-query','google chrome')
