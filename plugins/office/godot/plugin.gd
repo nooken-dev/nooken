@@ -35,8 +35,17 @@ func activate(app, manager) -> void:
 
 
 func _warm_graphics(rack: Node3D) -> void:
-    if _app.db.area not in FLOORS:
-        Interior.warm_graphics(rack, _app.stage.light)
+    var db = _app.db
+    if db.area in FLOORS: return
+    # Shared furnishings can load imported meshes or generate geometry on
+    # their first use. Warm the stock floors without committing a layout.
+    var furnishings := {}
+    if not db.settings.get("office_furnished", false):
+        for area: String in FLOORS:
+            for item: Dictionary in Layout.seed(db, area).put:
+                if item.kind not in Kit.IDS:
+                    furnishings.get_or_add(item.kind, item.style)
+    Interior.warm_graphics(rack, _app.stage.light, furnishings)
 
 
 func deactivate() -> void:

@@ -59,12 +59,18 @@ func exercise():
     game.hotkey(tree_slot)
     check(db.hand == "red_pear", "Hold the tree before travel")
     ui.pinned = ["fir", "office_chair", "desk"]
+    game.open("islands")
     await game.locations.choose("office")
     check(game.locations.current() == "office", "Enter the office")
     if failures:
         await done()
         return
     check(not db.hand and _locked(tree_slot) and not game.carry.portable("red_pear"), "Travel reserves the occupied pocket without exposing its item")
+    game.open("islands")
+    var pocket_button: Button = game.ui.quick_slot(tree_slot)
+    await game.locations.choose("office")
+    check(not game.mode and game.ui.quick_slot(tree_slot) == pocket_button,
+        "Dismissing Travel at the current location keeps the pocket controls")
     game.hotkey(tree_slot)
     check(not db.hand and not game._choosing_file(), "The reserved shortcut cannot hold or import")
     game.open("bag")

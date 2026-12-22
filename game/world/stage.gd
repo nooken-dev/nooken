@@ -1344,7 +1344,7 @@ func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
         reset_walking_view()
     plan_center=db.player
     snap_view()
-    db.remember()
+    db.remember(true)
     if not same: area_changed.emit(previous, where)
 
 func entrance(id:String)->Vector2:

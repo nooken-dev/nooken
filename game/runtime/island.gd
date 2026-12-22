@@ -982,7 +982,7 @@ func open(page:String,params:Dictionary={},remember:=true):
         if trail.size()>24:trail.pop_front()
     _navigate(page,params)
 
-func _navigate(page:String,params:Dictionary):
+func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
     carry.cancel()
     stage.footpath.cancel()
     moving_view=false
@@ -1000,7 +1000,7 @@ func _navigate(page:String,params:Dictionary):
     sync_world_render()
     screen_change.emit(was,mode)
     ui.wipe()
-    ui.refresh_bar()
+    if refresh_pockets:ui.refresh_bar()
     stage.player_action="phone" if pages.has("phone") and mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","keypad","sound_detail","connections"] else ""
     if was!=mode and mode!="":
         match mode:
@@ -1073,9 +1073,9 @@ func redraw():
         U.clear(ui.overlay)
         pages[mode].call(args)
 
-func close_all():
+func close_all(refresh_pockets:=true):
     trail.clear()
-    _navigate("",{})
+    _navigate("",{},refresh_pockets)
 
 # Keep focus sessions and media quiet. The phone retains agent status
 # even if several downloads and replies arrive within the same second.

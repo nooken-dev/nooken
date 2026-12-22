@@ -4,6 +4,7 @@ extends RefCounted
 
 const Solids := preload("res://plugins/external/office/solids.gd")
 const Kit := preload("res://plugins/external/office/kit.gd")
+const Props := preload("res://world/props.gd")
 const FLOOR_SHADER := preload("res://plugins/external/office/floor.gdshader")
 const Outlook := preload("res://plugins/external/office/outlook.gd")
 const LETTERS := preload("res://assets/art/fonts/LilitaOne-Regular.ttf")
@@ -16,7 +17,7 @@ const LOBBY := [-16, -1, 1, 16]
 static var _meshes := {}
 
 
-static func warm_graphics(rack: Node3D, light) -> void:
+static func warm_graphics(rack: Node3D, light, furnishings: Dictionary) -> void:
     # A first visit can arrive mid-transfer without any Office furnishings
     # in the save. Render one isolated sample under the loading curtain.
     var viewport := SubViewport.new()
@@ -40,6 +41,13 @@ static func warm_graphics(rack: Node3D, light) -> void:
         var piece := Kit.make(Kit.IDS[i])
         shell.add_child(piece)
         piece.position = Vector3(i % 4 * 3. - 4.5, 0., floorf(i / 4.) * 3. - 7.)
+    var index := 0
+    for kind: String in furnishings:
+        var piece := Props.make(kind, furnishings[kind])
+        shell.add_child(piece)
+        piece.scale = Vector3.ONE * .13
+        piece.position = Vector3(index % 8 - 3.5, .05, floorf(index / 8.) - 3.)
+        index += 1
 
 
 static func build(stage, app) -> Outlook:

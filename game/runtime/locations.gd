@@ -81,7 +81,9 @@ func choose(id: String, floor_id := "") -> void:
         if problem:
             _app.toast(problem, "help")
             return
-    if _app.mode: _app.close_all()
+    # Location arrival refreshes reservations. Keep the existing pocket
+    # buttons and textures when dismissing the menu before travel.
+    if _app.mode: _app.close_all(false)
     _app.monitors.leave()
     if id == current() and not floor_id: return
     _app.carry.cancel()
