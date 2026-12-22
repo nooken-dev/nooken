@@ -232,7 +232,7 @@ function anchorScale(button) {
 function placeNear(panel, button) {
   const box = button.getBoundingClientRect()
   const edge = button.closest('.app-dock')?.getBoundingClientRect() || box
-  const locationPicker = button.matches('.dock-island,[data-dock=location]')
+  const locationPicker = button.matches('.dock-island')
   const scale = anchorScale(button)
   panel.style.zoom = scale
   const width = panel.offsetWidth * scale, height = panel.offsetHeight * scale

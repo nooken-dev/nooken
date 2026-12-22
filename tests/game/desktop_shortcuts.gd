@@ -315,6 +315,16 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(space.fullscreen_id<0 and b.visible and space.dock.visible and feeds.active==web,"The desktop return chord leaves fullscreen before leaving the workspace")
     await chord(KEY_F,SUPER|ALT)
     check(a.bounds==space.room() and not b.visible and space.dock.visible,"Super+Alt+F maximizes with the dock")
+    if game.locations.options().size() > 1:
+        var badge := space.dock.bar.find_child("ReturnIsland",true,false) as Button
+        if not badge:
+            check(false,"The dock shows a location badge over the live app")
+            return
+        badge.grab_focus()
+        await chord(KEY_F10,SHIFT)
+        check(feeds.active==web and space.showing and space.dock.menu_has_focus(),
+            "Shift + F10 on the location badge opens destinations over the live app")
+        await keyboard(KEY_ESCAPE)
     if not await tap_named(space.dock,"ReturnIsland"): return
     check(not space.showing and not space.dock.active_workspace_button().accessibility_name.contains(", active"),
         "Returning to the island clears the workspace highlight")
