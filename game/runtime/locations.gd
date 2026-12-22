@@ -105,7 +105,7 @@ func flight_provider(id: String):
 
 
 # The host owns the save and arrival. A location can animate both sides of
-# the change and call the supplied landing once the old scene is concealed.
+# the change and call the supplied landing at its handoff.
 func transition(id: String, land: Callable) -> void:
     var provider = flight_provider(id)
     if provider and not GameConfig.preferred(_app.db.settings, "preferences.display", "reduced_motion", false):
@@ -114,15 +114,18 @@ func transition(id: String, land: Callable) -> void:
         var hud: Control = _app.ui.play
         hud.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
         hud.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-        hud.modulate.a = 0.
         var notices: Control = _app.ui.notices
         var opacity := notices.modulate.a
-        notices.modulate.a = 0.
+        var keep_hud: bool = provider.get_meta(&"keep_travel_hud", false)
+        if not keep_hud:
+            hud.modulate.a = 0.
+            notices.modulate.a = 0.
         await provider.travel(land, id)
-        notices.modulate.a = opacity
+        if not keep_hud:
+            notices.modulate.a = opacity
+            hud.create_tween().tween_property(hud,"modulate:a",1.,.16)
         hud.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
         hud.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
-        hud.create_tween().tween_property(hud,"modulate:a",1.,.16)
         if _app.feeds.nested: _app.monitors.workspace.refresh_dock()
         return
     var fade: Control = _app.ui.fade

@@ -6,6 +6,7 @@ const OFFICE := "puffin.office"
 const DESK := "office_pc_1_desk"
 const DOOR := "office_door_boardroom"
 var _capture := false
+var _saw_lift := false
 
 
 func _settled() -> void:
@@ -79,13 +80,18 @@ func _screens() -> void:
     await create_timer(.4).timeout
 
 
-func _scene(tag: String) -> void:
-    if not _capture: return
-    var layers := []
+func _hide_ui() -> Array[CanvasLayer]:
+    var layers: Array[CanvasLayer] = []
     for canvas: CanvasLayer in game.find_children("*", "CanvasLayer", true, false):
         if canvas.visible:
             layers.append(canvas)
             canvas.hide()
+    return layers
+
+
+func _scene(tag: String) -> void:
+    if not _capture: return
+    var layers := _hide_ui()
     await create_timer(.35).timeout
     await RenderingServer.frame_post_draw
     var image := root.get_texture().get_image()
@@ -99,30 +105,40 @@ func _crossing(previous: String, area: String) -> void:
     if origin == destination or "moon" in [origin, destination]: return
     var director = game.stage.travel_director
     if U.reduced_motion:
-        check(not director and is_equal_approx(game.ui.fade.modulate.a, 1.), "Reduced motion covers the harbor crossing with a fade")
+        check(not director and is_equal_approx(game.ui.fade.modulate.a, 1.), "Reduced motion uses a fade for the Office trip")
     else:
-        var ferry = game.plugins.plugin(OFFICE)._ferry
-        check(director == ferry and ferry.visible and is_equal_approx(ferry.modulate.a, 1.),
-            "The ferry covers the handoff from %s to %s" % [origin, destination])
+        var spell = game.plugins.plugin(OFFICE)._teleport
+        check(director == spell and spell.visible and not game.stage.player.visible
+            and is_zero_approx(game.ui.fade.modulate.a) and is_equal_approx(game.ui.play.modulate.a, 1.),
+            "The avatar travels from %s to %s in the live view" % [origin, destination])
 
 
-func _film_ferry() -> void:
+func _watch_departure(_dt: float) -> void:
+    var stage = game.stage
+    if stage.travel_director and stage.player.visible:
+        _saw_lift = _saw_lift or stage.player.position.y > stage.altitude(db.player) + .20
+
+
+func _film_teleport() -> void:
     DirAccess.make_dir_recursive_absolute(OUT)
+    var layers := _hide_ui()
     for destination: String in ["office", "island"]:
+        await create_timer(1.3).timeout
         var origin: String = game.locations.current()
         game.locations.choose(destination)
         var frame := 0
         while game.busy and frame < 180:
             await RenderingServer.frame_post_draw
             if not game.busy: break
-            var path := OUT + "ferry-%s-%s-%03d.jpg" % [origin, destination, frame]
+            var path := OUT + "teleport-%s-%s-%03d.jpg" % [origin, destination, frame]
             var error := root.get_texture().get_image().save_jpg(path, .94)
             if error != OK:
                 check(false, "Record " + path)
                 break
             frame += 1
             await process_frame
-        check(frame > 0 and game.locations.current() == destination and not game.busy, "Record the ferry to " + destination)
+        check(frame > 0 and game.locations.current() == destination and not game.busy, "Record the spell to " + destination)
+    for canvas in layers: canvas.show()
 
 
 func _door() -> void:
@@ -155,8 +171,8 @@ func exercise() -> void:
     await boot(path)
     game.force_input = true
     game.stage.area_changed.connect(_crossing)
-    if DisplayServer.get_name() != "headless" and "--film-ferry" in OS.get_cmdline_user_args():
-        await _film_ferry()
+    if DisplayServer.get_name() != "headless" and "--film-teleport" in OS.get_cmdline_user_args():
+        await _film_teleport()
         await done()
         return
     var places: Array = game.locations.options()
@@ -168,7 +184,12 @@ func exercise() -> void:
     var saved := path.path_join("island.json")
     var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saved))
     var start: Vector2 = db.player
+    var avatar: Node3D = game.stage.player
+    game.tick.connect(_watch_departure)
     await _choose("Office")
+    game.tick.disconnect(_watch_departure)
+    check(_saw_lift and game.stage.player == avatar and avatar.visible and avatar.scale.is_equal_approx(Vector3.ONE),
+        "The same avatar lifts off and returns to its standing scale")
     if db.area != "@office":
         check(false, "Office opens at reception")
         await done()
@@ -191,7 +212,10 @@ func exercise() -> void:
     game.use_world("office_pc_1_seat")
     await _settled()
     check(stage.sit == "office_pc_1_seat", "Approach and sit in the task chair")
-    stage.stand(true)
+    game.locations.choose("island")
+    check(stage.sit.is_empty() and is_zero_approx(stage.player._sit), "The avatar stands as the spell starts from a chair")
+    await _settled()
+    await _choose("Office")
     game.use_world("office_pc_1")
     check(game.mode == "computer" and game.args.id == "office_pc_1", "Open a real work computer")
     game.close_all()
@@ -252,7 +276,9 @@ func exercise() -> void:
     game.use_world("@exit")
     await _settled()
     check(db.area == "bay", "The lobby exit returns to Island")
-    check(not game.stage.travel_director and not game.plugins.plugin(OFFICE)._ferry.visible, "Release the ferry overlay after arrival")
+    check(not game.stage.travel_director and not game.plugins.plugin(OFFICE)._teleport.visible
+        and game.stage.player.visible and game.stage.player.scale.is_equal_approx(Vector3.ONE),
+        "Clear the spell and restore the avatar after arrival")
     db.settings.reduced_motion = true
     game.apply_settings()
     await _choose("Office")

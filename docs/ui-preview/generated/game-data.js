@@ -3677,7 +3677,7 @@ const gameData = {
       "world.animation",
       "travel_speed",
       "1.0",
-      "Speed multiplier for the next map trip, harbor ferry, Moon rocket or indoor transfer, 0.5–3.",
+      "Speed multiplier for the next map trip, Office spell, Moon rocket or indoor transfer, 0.5–3.",
       "game.toml"
     ],
     [
@@ -29308,8 +29308,8 @@ const gameData = {
     "permissions": [],
     "badge": "work",
     "enabled": true,
-    "fromIsland": "ui-preview/assets/island-office.webm",
-    "toIsland": "ui-preview/assets/office-island.webm",
+    "fromIsland": "ui-preview/assets/island-office-teleport.webm",
+    "toIsland": "ui-preview/assets/office-island-teleport.webm",
     "directory": {
       "@office": [
         "1 · Reception",

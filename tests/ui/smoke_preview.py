@@ -1326,14 +1326,14 @@ frame.onload = async () => {
     keydown(doc.activeElement,'Enter')
     check(get('[data-dock=hud] .dock-label').textContent==='Office','The dock shows the selected location')
     if(!win.eval('values.motion')){
-      check(get('.location-flight').dataset.transport==='ferry','Island to Office takes the harbor ferry')
+      check(get('.location-flight').dataset.transport==='teleport','The avatar teleports from Island to Office')
       bay.go('islands',true)
       get('[data-act="chooseLocation:island"]').click()
-      check(get('.location-flight').dataset.transport==='ferry' && doc.body.dataset.location==='island',
-            'The ferry returns from Office to Island')
+      check(get('.location-flight').dataset.transport==='teleport' && doc.body.dataset.location==='island',
+            'The avatar teleports back from Office to Island')
       bay.go('islands',true)
       get('[data-act="chooseLocation:office"]').click()
-    }else check(!doc.querySelector('.location-flight'),'Reduced motion skips the ferry clip')
+    }else check(!doc.querySelector('.location-flight'),'Reduced motion skips the teleport clip')
     check(officeArt.every((value,i)=>value===placeArt(get('[data-dock=hud]'))[i]),
           'Choosing Office carries its artwork and paint into the dock')
     check(doc.body.dataset.location==='office' && doc.body.dataset.floor==='1', 'The first visit starts at reception')

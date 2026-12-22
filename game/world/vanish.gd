@@ -28,7 +28,7 @@ func _weave() -> ArrayMesh:
     _threads.custom_aabb = AABB(Vector3(-5,-3,-5),Vector3(10,12,10))
     return _threads
 
-func _sparks(parent: Node3D) -> ShaderMaterial:
+func wisps(parent: Node3D) -> ShaderMaterial:
     var mesh := MeshInstance3D.new()
     mesh.mesh = _weave()
     mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -42,7 +42,7 @@ func warmup(rack: Node3D, sample: Node3D):
     var edge := ShaderMaterial.new()
     edge.shader = EDGE
     _enchant(sample,edge)
-    _sparks(rack)
+    wisps(rack)
 
 # A visiting courier keeps its live rig, window and route. Scrub the same
 # spell in either direction so a follow-up can interrupt a departure.
@@ -95,7 +95,7 @@ func visit(actor, resident: bool, leaving: bool) -> Visit:
     spell.height = actor.pick_height()
     spell.pivot = Node3D.new()
     actor.add_child(spell.pivot)
-    spell.glow = _sparks(spell.pivot)
+    spell.glow = wisps(spell.pivot)
     spell.glow.set_shader_parameter("extent",Vector2(.58,spell.height))
     spell.glow.set_shader_parameter("seed_angle",fposmod(float(actor.get_instance_id()),TAU))
     spell.edge = ShaderMaterial.new()
@@ -133,7 +133,7 @@ func take(id: String, prop: Node3D, data: Dictionary, lens: Camera3D) -> bool:
         edge = ShaderMaterial.new()
         edge.shader = EDGE
         _enchant(prop,edge)
-        sparks = _sparks(pivot)
+        sparks = wisps(pivot)
         sparks.set_shader_parameter("extent",Vector2(width,height))
         sparks.set_shader_parameter("seed_angle",fposmod(float(id.hash()),TAU))
     # The pulse ripples from the camera across a large selection.
