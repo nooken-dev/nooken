@@ -807,6 +807,7 @@ const gameData = {
     "wildlife": true,
     "directional": true,
     "pockets": 0,
+    "sharing": 0,
     "volume": 100,
     "radio": 42,
     "typing": 66,
@@ -1931,6 +1932,20 @@ const gameData = {
       ],
       "hint": "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
     },
+    "sharing": {
+      "label": "Sharing banner position",
+      "choices": [
+        "Auto",
+        "Top",
+        "Bottom"
+      ],
+      "tips": [
+        "Use the edge opposite the dock.",
+        "Keep the banner near the top.",
+        "Keep the banner near the bottom."
+      ],
+      "hint": "Choose where Stop sharing appears. Auto uses the edge opposite the dock."
+    },
     "time": [
       "Day",
       "Sunset",
@@ -2396,6 +2411,11 @@ const gameData = {
       "Snow"
     ],
     "preferences.hud.pockets_position": [
+      "auto",
+      "top",
+      "bottom"
+    ],
+    "preferences.hud.sharing_position": [
       "auto",
       "top",
       "bottom"
@@ -2901,6 +2921,13 @@ const gameData = {
       "pockets_position",
       "\"auto\"",
       "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Settings › Desktop & HUD changes it. Applies immediately.",
+      "game.toml"
+    ],
+    [
+      "preferences.hud",
+      "sharing_position",
+      "\"auto\"",
+      "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Settings › Desktop & HUD changes it. Applies immediately, including during a share.",
       "game.toml"
     ],
     [

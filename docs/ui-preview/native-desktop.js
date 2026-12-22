@@ -4,7 +4,7 @@ const shareSources={
   game:['Entire Puffin Bay screen','Includes notifications and every app you switch to.','laptop'],
   window:['Chrome','Puffin share source','chrome'],
 }
-let shareChoice='',sharedSource=''
+let shareChoice='',sharedSource='',sharingFrame
 const shareNotice=document.createElement('div')
 document.body.append(shareNotice)
 const shareChoiceMarkup=kind=>{
@@ -37,11 +37,29 @@ commands.previewShareConfirm=()=>{
   redraw()
 }
 function syncSharingIndicator(){
-  if(!sharedSource){shareNotice.replaceChildren();return}
+  if(!sharedSource){cancelAnimationFrame(sharingFrame);shareNotice.replaceChildren();return}
   if(shareNotice.firstElementChild?.dataset.source===sharedSource)return
-  const label=sharedSource==='game'?'Puffin Bay screen':shareSources[sharedSource][0]
+  cancelAnimationFrame(sharingFrame)
+  const label=sharedSource==='game'?'Puffin Bay':shareSources[sharedSource][0]
   shareNotice.innerHTML=`<div class="sharing-indicator" data-source="${sharedSource}">${glyph('laptop')}<span role="status">Sharing ${esc(label)}</span>
     ${act('Stop sharing','previewShareStop','stop','danger')}</div>`
+  placeSharingIndicator()
+}
+function placeSharingIndicator(){
+  const indicator=shareNotice.firstElementChild
+  const scale=nativeCanvasScale()||1
+  const size=indicator.getBoundingClientRect(),gap=paintMetric('SM')*scale
+  const top=values.sharing===1||(values.sharing===0&&values.dockposition===1)
+  const x=innerWidth/2-size.width/2,y=top?gap:innerHeight-size.height-gap
+  const dock=world.querySelector('.app-dock')
+  // Use the dock's resting layout, independent of its reveal animation.
+  const rect=dock?.getBoundingClientRect()
+  const shelf=rect?.width&&rect.height?[new DOMRect(rect.x,dock.offsetTop,rect.width,rect.height)]:[]
+  const occupied=[...shelf,...visibleOverlayRects('.hud-home,.hud-corner,.widget-column,.inventory-row,.held-slot,#resume,#book .sheet,#book .rail')]
+  const [left,edge]=clearOverlayPosition(x,y,size,occupied,gap)??clearOverlayPosition(x,y,size,shelf,gap)??[x,y]
+  indicator.style.left=left/scale+'px'
+  indicator.style.top=edge/scale+'px'
+  sharingFrame=requestAnimationFrame(placeSharingIndicator)
 }
 commands.previewShareStop=()=>{sharedSource='';redraw()}
 modal.addEventListener('keydown',event=>{

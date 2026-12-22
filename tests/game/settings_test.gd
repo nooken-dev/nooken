@@ -152,6 +152,11 @@ func exercise() -> void:
     await _press("pockets_position0")
     check(db.settings.get("pockets_position") == "auto" and game.ui.pockets_on_top() == (game.ui.quickbar.get_parent() == game.ui.play_top),
         "Auto returns the pockets to the edge opposite the dock")
+    if OS.get_name() == "Linux":
+        check(_control("sharing_position0").accessibility_name == "Auto, selected","Sharing starts with Auto selected")
+        await _press("sharing_position2")
+        check(game.ui.sharing_position() == "bottom" and _control("sharing_position2").accessibility_name == "Bottom, selected",
+            "Desktop & HUD saves the selected sharing banner edge")
     for id in ["OpenWindowSettings","OpenDockSettings"]:
         await _press(id)
         await create_timer(.3).timeout
@@ -211,6 +216,8 @@ func exercise() -> void:
         "The frame limit, 3D scale and VSync survive a fresh profile load")
     check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.81) and not U.Palette.dark,
         "The master level and appearance survive a fresh profile load")
+    if OS.get_name() == "Linux":
+        check(game.ui.sharing_position() == "bottom","Sharing banner position survives a fresh profile load")
     var rules := Rules.active(db.settings)
     check(rules.size() == 1 and rules[0].model == "gpt-6.3-astra" and rules[0].characters == ["fox","owl"],
         "The saved character pool survives a fresh profile load")
@@ -264,7 +271,7 @@ func _character_rules() -> void:
 
 func _managed_preferences() -> void:
     var file := FileAccess.open(_patch, FileAccess.WRITE)
-    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
+    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
     file.close()
     for i in 120:
         if not _control("master").editable: break
@@ -274,6 +281,11 @@ func _managed_preferences() -> void:
     await _page("graphics")
     check(_control("FrameLimit").disabled and Engine.max_fps == 45 and _control("render_percent").value == 80,
         "Managed graphics values update live")
+    if OS.get_name() == "Linux":
+        await _page("desktop")
+        var sharing := _control("sharing_position1") as Button
+        check(sharing.disabled and sharing.accessibility_name == "Top, selected" and sharing.tooltip_text.contains("configuration"),
+            "A managed sharing position updates live and explains the disabled choice")
     await _page("agents")
     var rules := Rules.active(db.settings)
     check(_control("AddCharacterRule").disabled and _control("EditCharacterRule0").disabled
