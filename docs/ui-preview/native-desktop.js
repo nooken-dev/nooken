@@ -2,14 +2,18 @@ group('Hosted desktop','desktop')
 
 const shareSources={
   game:['Entire Puffin Bay screen','Includes notifications and every app you switch to.','laptop'],
-  window:['Chrome','Puffin share source','chrome'],
+  window:['Chrome','Puffin share source','browser'],
+  notes:['Mousepad','Meeting notes.txt','editor'],
+  terminal:['Terminal','Project shell','terminal'],
 }
-let shareChoice='',sharedSource=''
+const shareWindows=['window','notes','terminal']
+let shareChoice='',sharedSource='',sharingFrame
 const shareNotice=document.createElement('div')
 document.body.append(shareNotice)
 const shareChoiceMarkup=kind=>{
-  const [title,detail,symbol]=shareSources[kind]
-  return `<button class="chunk share-choice" data-act="previewShareSelect:${kind}" aria-pressed="false">
+  const [app,caption,symbol]=shareSources[kind]
+  const [title,detail]=kind==='game'?[app,caption]:[caption,app]
+  return `<button class="chunk share-choice" data-act="previewShareSelect:${kind}" aria-pressed="false" title="${esc(title)}. ${esc(detail)}">
     ${kind==='game'?glyph(symbol):badge(symbol)}<span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span>${glyph('check')}</button>`
 }
 register('share_picker','Screen sharing','laptop',()=>hint('Preview a browser’s sharing request for one app window or the entire Puffin Bay screen.')+
@@ -18,11 +22,12 @@ register('share_picker','Screen sharing','laptop',()=>hint('Preview a browser’
 commands.previewShareSource=kind=>{
   shareChoice=sharedSource=''
   go('desktop')
-  const options=kind==='game'?shareChoiceMarkup(kind):`<h3>One app window</h3>${kind==='window'?shareChoiceMarkup(kind):hint('No other windows are open.')}`
+  const windows=kind==='window'?`<div class="share-list" role="group" aria-label="App windows">${shareWindows.map(shareChoiceMarkup).join('')}</div>`:
+    hint('No other windows are open.')
+  const options=kind==='game'?shareChoiceMarkup(kind):`<section class="share-windows"><h3>App windows</h3>${windows}</section>`
   openDialog(glyph('laptop')+'Choose what to share',hint('Chrome 2 can only see what you choose in Puffin Bay. Your computer’s desktop stays private.')+
     options+nativeActions(act('Cancel','previewShareCancel'),button('Share','data-act="previewShareConfirm" disabled','check','primary')),
     '[data-act=previewShareCancel]','share-picker')
-  modal.style.zoom=nativeCanvasScale()||1
 }
 commands.previewShareCancel=()=>modal.close()
 commands.previewShareSelect=kind=>{
@@ -37,17 +42,35 @@ commands.previewShareConfirm=()=>{
   redraw()
 }
 function syncSharingIndicator(){
-  if(!sharedSource){shareNotice.replaceChildren();return}
+  if(!sharedSource){cancelAnimationFrame(sharingFrame);shareNotice.replaceChildren();return}
   if(shareNotice.firstElementChild?.dataset.source===sharedSource)return
-  const label=sharedSource==='game'?'Puffin Bay screen':shareSources[sharedSource][0]
+  cancelAnimationFrame(sharingFrame)
+  const label=sharedSource==='game'?'Puffin Bay':shareSources[sharedSource][0]
   shareNotice.innerHTML=`<div class="sharing-indicator" data-source="${sharedSource}">${glyph('laptop')}<span role="status">Sharing ${esc(label)}</span>
     ${act('Stop sharing','previewShareStop','stop','danger')}</div>`
+  placeSharingIndicator()
+}
+function placeSharingIndicator(){
+  const indicator=shareNotice.firstElementChild
+  const scale=nativeCanvasScale()||1
+  const size=indicator.getBoundingClientRect(),gap=paintMetric('SM')*scale
+  const top=values.sharing===1||(values.sharing===0&&values.dockposition===1)
+  const x=innerWidth/2-size.width/2,y=top?gap:innerHeight-size.height-gap
+  const dock=world.querySelector('.app-dock')
+  // Use the dock's resting layout, independent of its reveal animation.
+  const rect=dock?.getBoundingClientRect()
+  const shelf=rect?.width&&rect.height?[new DOMRect(rect.x,dock.offsetTop,rect.width,rect.height)]:[]
+  const occupied=[...shelf,...visibleOverlayRects('.hud-home,.hud-corner,.widget-column,.inventory-row,.held-slot,#resume,#book .sheet,#book .rail')]
+  const [left,edge]=clearOverlayPosition(x,y,size,occupied,gap)??clearOverlayPosition(x,y,size,shelf,gap)??[x,y]
+  indicator.style.left=left/scale+'px'
+  indicator.style.top=edge/scale+'px'
+  sharingFrame=requestAnimationFrame(placeSharingIndicator)
 }
 commands.previewShareStop=()=>{sharedSource='';redraw()}
 modal.addEventListener('keydown',event=>{
-  if(!modal.classList.contains('share-picker')||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return
+  if(!modal.classList.contains('share-picker')||!['Home','End'].includes(event.key))return
   event.preventDefault()
-  cycleFocus(modal.querySelectorAll('button:not([disabled])'),({ArrowUp:'ArrowLeft',ArrowDown:'ArrowRight'})[event.key]||event.key)
+  cycleFocus(modal.querySelectorAll('.share-choice,.native-actions button:not([disabled])'),event.key)
 })
 
 const fileCases={

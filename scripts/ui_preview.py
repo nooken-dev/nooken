@@ -180,7 +180,7 @@ METRICS = {
     "workspace-inset": "XXS", "workspace-corner": "R_CHIP", "dock-group-gap": "GAP",
     "dock-task-width": "WIDE",
     "collection-tile-height": "NORMAL", "badge-size": "BADGE",
-    "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING",
+    "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING", "library-display": "DISPLAY",
     "library-body": "BODY", "library-caption": "CAPTION", "library-name": "SMALL", "library-status": "MICRO",
     "library-tool-icon": "ICON_MD", "library-small-icon": "ICON_SM",
     "device-pad": "XXL", "device-gap": "MD", "device-small-gap": "XS", "phone-radio-height": "ROW_MD",
@@ -635,6 +635,7 @@ def game_data(stock, asset, cursors):
         weather=["Clear", "Rain", "Snow"].index(world["weather"]), wildlife=world["wildlife"],
         directional=sound["directional"],
         pockets=["auto", "top", "bottom"].index(preferences["hud"]["pockets_position"]),
+        sharing=["auto", "top", "bottom"].index(preferences["hud"]["sharing_position"]),
     )
     for preview, game in (("volume", "master"), ("radio", "music"), ("typing", "key_level"),
                           ("effects", "effects"), ("ambience", "ambience"), ("footsteps", "footsteps")):
@@ -643,7 +644,7 @@ def game_data(stock, asset, cursors):
     setting_choices = {
         key: gd_literal(settings_view, name)
         for key, name in (("theme", "COLOR_THEME"), ("quality", "GRAPHICS_QUALITY"), ("cursor", "MOUSE_POINTER"),
-                          ("pockets", "POCKETS_POSITION"))
+                          ("pockets", "POCKETS_POSITION"), ("sharing", "SHARING_POSITION"))
     }
     options = source(ISLAND / "ui/options.gd")
     setting_choices["quality"]["details"] = gd_literal(options, "DETAIL")

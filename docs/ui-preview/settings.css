@@ -85,6 +85,7 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .native-avatar{min-width:var(--picker-height);min-height:var(--picker-height);padding:0;background:var(--face);font-size:var(--library-heading)}
 .native-message{display:flex;flex:1;min-height:min-content;align-items:center;justify-content:center;flex-direction:column;gap:var(--library-gap);text-align:center}
 .native-message p{font-size:var(--library-body);line-height:1.25}
+.native-message .native-code{font-size:var(--library-display);letter-spacing:.08em;font-variant-numeric:tabular-nums}
 .native-message .native-actions{justify-content:center}
 .native-password{width:min(100%,var(--settings-lane-height));margin-inline:auto}
 .native-password .sink-text{flex:1;min-width:0}

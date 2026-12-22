@@ -14,12 +14,28 @@ const AUDIO := {"available":true, "powered":true, "devices":[
 var page
 var waiting := {}
 var sent := {}
+var prompts := Callable()
+var answers := []
 
 
-func transport(kind: String, args: Dictionary, reply: Callable) -> void:
+func transport(kind: String, args: Dictionary, reply: Callable, progress := Callable()) -> void:
+    # Answers to a pairing prompt run beside the pending pair job.
+    if args.get("action") == "answer":
+        answers.append(args)
+        reply.call({"ok":true})
+        return
     check(not waiting.has(kind), "A single pending request for " + kind)
+    check(progress.is_valid() == (args.get("action") == "pair"), "Only pairing listens for prompts")
     waiting[kind] = reply
+    prompts = progress
     sent = args
+
+
+## The agent shows a prompt while the pair job is still running.
+func prompt(request: Dictionary) -> void:
+    if prompts.is_valid(): prompts.call({"prompt":request})
+    else: check(false, "Pairing has no prompt listener")
+    await RenderingServer.frame_post_draw
 
 
 func finish(kind: String, result: Dictionary) -> void:
@@ -110,6 +126,7 @@ func exercise() -> void:
         var index := 2 if id == "Pair" else (1 if id == "Connect" else 0)
         check(sent == {"action":id.to_lower(), "id":AUDIO.devices[index].id}, id + " the selected accessory")
         await finish("bluetooth", AUDIO)
+    await pairing()
     await press("ScanRadio")
     await press("CloseOptions")
     await finish("bluetooth", AUDIO)
@@ -153,3 +170,63 @@ func exercise() -> void:
     check("Bluetooth" in control("HostSettings").text and waiting.is_empty(), "WSLg delegates Bluetooth to the host")
     game.close_all()
     await done()
+
+
+## Codes appear only while a pair job runs, and every answer names its request.
+func pairing() -> void:
+    var speaker: Dictionary = AUDIO.devices[2]
+    var nameless := AUDIO.duplicate(true)
+    nameless.devices.append({"id":"45:01:51:9B:18:AD", "name":"Unnamed device", "named":false, "nearby":true})
+    nameless.devices.append({"id":"46:01:51:9B:18:AD", "name":"Tide speaker", "named":true, "nearby":true})
+    await press("ScanRadio")
+    await finish("bluetooth", nameless)
+    var rows := control("OptionsPage").find_children("Pair", "Button", true, false)
+    check(rows.size() == 3 and rows[2].accessibility_name == "Pair Unnamed device",
+        "Unnamed devices follow named ones and never show an address as the name")
+    await press("Pair")
+    var hint := control("OptionsPage").find_children("*", "Label", true, false).filter(
+        func(label: Label) -> bool: return "pairing mode" in label.text)
+    check(hint.size() == 1, "Ask for pairing mode before pairing")
+    await press("ConfirmConnection")
+    check(control("PairingCode") == null, "No code before BlueZ asks")
+    await prompt({"request":4, "kind":"confirm", "code":"012345", "id":speaker.id})
+    await capture("bluetooth-pairing-code")
+    check(control("PairingCode").text == "012345" and control("PairingTitle").text == "Pair with " + speaker.name,
+        "Show the code BlueZ wants confirmed")
+    await press("ConfirmPairing")
+    check(answers == [{"action":"answer", "request":4, "accept":true}] and control("PairingCode") == null,
+        "Confirm answers only the request on screen")
+    await prompt({"request":5, "kind":"passkey", "id":speaker.id})
+    var entry := control("PairingEntry") as LineEdit
+    check(entry and not entry.secret and control("ConfirmPairing").disabled, "Ask for a typed passkey")
+    if entry:
+        entry.text = "12ab34"
+        entry.text_changed.emit(entry.text)
+        await process_frame
+        check(entry.text == "1234" and not control("ConfirmPairing").disabled, "Passkeys take digits only")
+    await press("ConfirmPairing")
+    check(answers[-1] == {"action":"answer", "request":5, "accept":true, "code":"1234"}, "Send the typed passkey")
+    await prompt({"request":6, "kind":"pin", "id":speaker.id})
+    await capture("bluetooth-pairing-pin")
+    await keyboard(KEY_ESCAPE)
+    check(answers[-1] == {"action":"answer", "request":6, "accept":false} and game.mode == "connections",
+        "Escape declines the prompt and stays on the page")
+    await prompt({"request":7, "kind":"display", "code":"654321", "id":speaker.id})
+    check(control("PairingCode").text == "654321" and not control("ConfirmPairing") and control("DeclinePairing"),
+        "Show a code to type on the accessory with only Cancel")
+    await prompt({"request":-1, "kind":"unexpected", "id":speaker.id})
+    check(control("PairingCode") == null and control("RadioTitle") != null, "Ignore unknown requests")
+    await finish("bluetooth", {"error":"Pairing cancelled. The device was not paired."})
+    check(control("ConnectionError") != null and "system" not in control("ConnectionError").text,
+        "Report the outcome without sending players elsewhere")
+    await press("Pair")
+    await press("ConfirmConnection")
+    await prompt({"request":8, "kind":"confirm", "code":"000111", "id":speaker.id})
+    var count := answers.size()
+    game.close_all()
+    check(answers.size() == count + 1 and answers[-1].accept == false, "Closing the page declines an open prompt")
+    await finish("bluetooth", AUDIO)
+    game.open("connections")
+    await finish("bluetooth", AUDIO)
+    check(control("PairingCode") == null and control("RadioTitle").text == "Bluetooth is on",
+        "A finished pairing leaves no prompt behind")

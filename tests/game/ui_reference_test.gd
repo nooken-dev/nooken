@@ -528,6 +528,10 @@ func _workspaces() -> void:
         check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1.,"The top dock shares the HUD shortcut centerline")
         await _snap("workspace-strip-"+appearance)
         if game.locations.options().size() > 1:
+            var badge := dock.bar.find_child("ReturnIsland",true,false) as Button
+            var label := badge.get_meta("location_label") as Label if badge else null
+            check(label and label.get_parent().get_child_count()==2 and not dock.bar.find_child("LocationPicker",true,false),
+                "The dock location badge contains just its artwork and label")
             if not await _dock_press(dock,"ReturnIsland"): return
             var island := dock.find_child("LocationIsland",true,false) as Button
             var office := dock.find_child("LocationOffice",true,false) as Button
@@ -566,6 +570,19 @@ func _workspaces() -> void:
         await keyboard(KEY_5,false,false,true)
         await create_timer(.3).timeout
         check(absf(dock.size.y-dock.bar.get_rect().end.y-dock._app_margin)<=1.,"App views move the bottom dock to its configured inset")
+        if game.locations.options().size() > 1:
+            var badge := dock.bar.find_child("ReturnIsland",true,false) as Button
+            check(badge and not dock.bar.find_child("LocationPicker",true,false),
+                "The app view has one location badge")
+            if not badge: return
+            await hit(badge.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+            await create_timer(.3).timeout
+            check(space.showing and dock.menu_has_focus() and dock.menu.get_meta("anchor")==badge.name
+                and dock.menu.get_global_rect().end.y <= dock.bar.get_global_rect().position.y,
+                "Right-click opens locations above the bottom dock in app view")
+            await _snap("location-menu-bottom-app-"+appearance)
+            await keyboard(KEY_ESCAPE)
+            check(not dock.menu and badge.has_focus(),"Escape restores focus to the app view location badge")
         space.set_dock_position("top")
         await create_timer(.3).timeout
         check(absf(dock.bar.position.y-dock._app_margin)<=1.,"App views move the top dock to its configured inset")
@@ -573,8 +590,15 @@ func _workspaces() -> void:
             not dock.bar.find_child("WorkspaceStrip",true,false),
             "Opening an empty workspace by its shortcut leaves the strip hidden")
         if game.locations.options().size() > 1:
-            if not await _dock_press(dock,"LocationPicker"): return
-            check(space.showing and dock.menu_has_focus(),"The location arrow keeps the desktop open until a choice is made")
+            var badge := dock.bar.find_child("ReturnIsland",true,false) as Button
+            if not badge: return
+            badge.grab_focus()
+            await keyboard(KEY_F10,false,true)
+            await create_timer(.3).timeout
+            check(space.showing and dock.menu_has_focus() and dock.menu.get_meta("anchor")==badge.name
+                and dock.menu.get_global_rect().position.y >= dock.bar.get_global_rect().end.y,
+                "Shift + F10 opens locations below the top dock in app view")
+            await _snap("location-menu-top-app-"+appearance)
             await keyboard(KEY_ESCAPE)
         if not await _dock_press(dock,"ReturnIsland"): return
         check(not space.showing and game.ui.play.visible,"The island button leaves an empty desktop")

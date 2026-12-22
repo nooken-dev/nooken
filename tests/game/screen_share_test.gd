@@ -72,6 +72,14 @@ func _open_picker(window: bool) -> bool:
 func _share(window: bool) -> bool:
     var label := "window" if window else "game"
     if not await _open_picker(window): return false
+    if window:
+        var picker: Node = game.share_picker
+        var list := picker.find_child("ShareWindowList",true,false) as ScrollContainer
+        var row := picker.find_child("ShareWindow"+str(source),true,false) as Button
+        check(list and row and list.get_global_rect().encloses(row.get_global_rect())
+            and not list.get_v_scroll_bar().visible,"A single shareable window fits without a scrollbar")
+        check(row and row.accessibility_name == "Puffin share source. Chrome",
+            "The window caption identifies the share choice before its app name")
     await shot("share-picker-" + label)
     if not await tap_named(game.share_picker,"ShareWindow"+str(source) if window else "ShareScreen"): return false
     if not await tap_named(game.share_picker,"ConfirmShare"): return false
@@ -80,11 +88,19 @@ func _share(window: bool) -> bool:
         return false
     # Chrome first previews the approved stream, then requests it again via
     # the portal's restore token after the user clicks Chrome's Share button.
+    var preview: int = game.share_picker.get_instance_id()
     await pause(1.3)
     await shot("share-preview-" + label)
     await _chrome_click(241,580)
-    await pause(1.)
-    if not is_instance_valid(game.share_picker) or not game.share_picker.sharing:
+    var restored := false
+    var deadline := Time.get_ticks_msec() + 6000
+    while Time.get_ticks_msec() < deadline:
+        var picker: Node = game.share_picker
+        if is_instance_valid(picker) and picker.sharing and picker.get_instance_id() != preview:
+            restored = true
+            break
+        await pause(.12)
+    if not restored:
         check(false,"Chrome restored the approved source after preview")
         await shot("share-handoff-" + label)
         return false
@@ -99,6 +115,7 @@ func _share(window: bool) -> bool:
         check(false,"Sharing stays active until stopped")
         return false
     if window:
+        await _check_indicator()
         if not await tap_named(game.share_picker,"StopSharing"): return false
         if not await _expect(caller,"ended " + label): return false
     else:
@@ -107,6 +124,39 @@ func _share(window: bool) -> bool:
     await pause(.7)
     check(not is_instance_valid(game.share_picker),"Stopping " + label + " releases the stream")
     return received
+
+
+func _check_indicator() -> void:
+    var picker: Node = game.share_picker
+    var banner := picker.find_child("SharingIndicator",true,false) as Control
+    var center := root.get_visible_rect().get_center().y
+    var dock: Rect2 = space.dock.resting_rect()
+    check(banner.get_global_rect().get_center().y > center and not banner.get_global_rect().intersects(dock),
+        "Auto keeps the sharing banner opposite the top dock")
+    game.ui.set_sharing_position("top")
+    await pause(.15)
+    check(banner.get_global_rect().get_center().y < center and not banner.get_global_rect().intersects(dock),
+        "Top moves the active banner without covering the dock")
+    var motion := InputEventMouseMotion.new()
+    motion.position = dock.get_center()
+    check(not picker.routes_pointer(motion),"Sharing leaves the dock able to receive pointer input")
+    game.open("settings",{"category":"desktop"})
+    await pause(.35)
+    var page := game.ui.overlay.find_child("OptionsPage",true,false) as Control
+    check(page and not banner.get_global_rect().intersects(page.get_global_rect()),
+        "The active sharing banner clears Desktop & HUD settings")
+    game.back()
+    desk.focus_screen(caller)
+    await pause(.25)
+    game.ui.set_sharing_position("auto")
+    space.set_dock_position("bottom")
+    await pause(.3)
+    dock = space.dock.resting_rect()
+    check(banner.get_global_rect().get_center().y < center and not banner.get_global_rect().intersects(dock),
+        "Auto follows a dock moved to the bottom during the same share")
+    space.set_dock_position("top")
+    await pause(.3)
+
 
 func _game_marker() -> CanvasLayer:
     # Different from both browser windows. Sample the actual composited

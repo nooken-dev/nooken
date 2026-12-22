@@ -27,6 +27,12 @@ const POCKETS_POSITION := {
     "tips": ["Use the edge opposite the dock.", "Keep the pockets at the top.", "Keep the pockets at the bottom."],
     "hint": "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom.",
 }
+const SHARING_POSITION := {
+    "label": "Sharing banner position",
+    "choices": ["Auto", "Top", "Bottom"],
+    "tips": ["Use the edge opposite the dock.", "Keep the banner near the top.", "Keep the banner near the bottom."],
+    "hint": "Choose where Stop sharing appears. Auto uses the edge opposite the dock.",
+}
 const LIMITS := [0,30,60,90,120,144,165,240]
 
 var options
@@ -310,6 +316,10 @@ func _desktop() -> void:
             app.open.bind("stock_settings",{"sections":["desktop.layout","desktop.windows"],"title":"Window layout"}))
         _link(tools,"OpenDockSettings","Customize dock","Set the defaults for the hosted desktop dock.","sliders",
             app.open.bind("stock_settings",{"sections":["desktop.dock"],"title":"Customize dock"}))
+    if OS.get_name() == "Linux":
+        var sharing := _group(SHARING_POSITION.label)
+        options._choices(sharing,"sharing_position",SHARING_POSITION.choices,options.sharing_index(),options._pick_sharing_position)
+        _hint(sharing,SHARING_POSITION.hint)
     _rule()
     tools = _group("Island")
     _link(tools,"EditHud","Edit HUD","Arrange shortcuts and widgets on the island.","grid",_open_hud_editor)

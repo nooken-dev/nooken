@@ -32,6 +32,7 @@ func _trip(to: String, record := false) -> void:
         return
     var from: String = game.locations.current()
     var relay := from=="office" or to=="office"
+    var outbound := from=="island" and to=="moon"
     var frames := PackedFloat64Array()
     var slowest := 0.
     var phase := 0.
@@ -41,8 +42,12 @@ func _trip(to: String, record := false) -> void:
     var previous := start
     var sample := 0
     var samples := [.31,.56,.72,.96,1.21] if relay else [.32,.82,1.15,1.54,1.97]
+    if outbound: samples = [.32,.82,1.57,2.11,2.82]
     var stage = game.stage
     var animated := stage.travel_director != null
+    var orbit: ShaderMaterial
+    var first_crossing := -1.
+    var last_crossing := 0.
     if animated:
         var plugin = game.plugins.plugin(ID)
         check(stage.travel_director == (plugin._relay if relay else plugin._trip),
@@ -54,8 +59,17 @@ func _trip(to: String, record := false) -> void:
             check(pad._screen.is_visible_in_tree() and pad._field.is_visible_in_tree()
                 and pad._sparks.multimesh.instance_count>0 and pad._sparks.is_visible_in_tree(),
                 "The transfer draws the refractive lens, column and ice particles together")
+        else:
+            orbit = plugin._trip._stars.material_override
+            check(orbit.get_shader_parameter("outbound")==outbound,
+                "The outbound rocket uses the orbital view and the return uses its own backdrop")
     var footage := from+"-"+to if relay else to
     while game.busy and Time.get_ticks_msec()<deadline:
+        var cover: Variant = orbit.get_shader_parameter("cover") if outbound and orbit else null
+        if cover is float and cover>.94:
+            var crossing: float = orbit.get_shader_parameter("crossing")
+            if first_crossing<0.: first_crossing = crossing
+            last_crossing = crossing
         if _film:
             await RenderingServer.frame_post_draw
             root.get_texture().get_image().save_jpg(OUT+"moon-%s-%03d.jpg"%[footage,sample],.96)
@@ -87,6 +101,9 @@ func _trip(to: String, record := false) -> void:
         print("MOON draw pipeline compilations during flight ",int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))-compilations)
         print("MOON flight to %s %.2fs p95 %.2f ms max %.2f ms at %.2fs" % [to,(previous-start)*.000001,frames[int(.95*frames.size())],slowest,phase])
     check(not game.busy and game.locations.current()==to,"Travel to "+to)
+    if outbound and animated:
+        check(first_crossing>=0. and last_crossing-first_crossing>.25,
+            "The orbital view advances from Earth departure toward lunar approach")
     if relay and animated:
         var pad = game.plugins.plugin(ID)._relay
         check(not pad._screen.is_visible_in_tree() and not pad._sparks.is_visible_in_tree(),
