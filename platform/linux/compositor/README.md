@@ -11,9 +11,13 @@ On Ubuntu 24.04 x86-64, install the development packages and build locally.
 
 ```sh
 sudo apt install build-essential pkg-config git meson ninja-build bison libffi-dev libexpat1-dev \
-  libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev xkb-data
+  libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev xkb-data \
+  libegl-dev libgles-dev libgbm-dev
 make -C platform/linux/compositor
 ```
+
+The EGL, GLES and GBM headers enable [GPU buffers](#gpu-buffers). Without
+them the build still succeeds and every display offers shared memory only.
 
 The default output is `platform/linux/compositor/build/libpuffin_wayland.so`. Use
 `OUT=/absolute/directory` with make to choose another output directory.
@@ -60,7 +64,7 @@ Wayland, a process with the same user's filesystem access is trusted.
 
 wlroots associates X11 windows with Wayland surfaces. The existing scene
 tree composites the app and its popups, and the same seat sends input.
-Xwayland uses shared memory. Apps requiring accelerated GLX, a filesystem
+On a Pixman display Xwayland uses shared memory. Apps requiring accelerated GLX, a filesystem
 X socket or a separate network namespace may need additional support.
 The game respects fixed window sizes. Multiple independent application
 instances still require the application to support separate processes.
@@ -70,6 +74,38 @@ removes its authority file, even when cancelled during startup. Set
 `PUFFIN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics. With wlroots 0.20.3,
 rapid GTK window destruction can produce XCB BadWindow (code 3) messages
 while the window manager handles pending property updates.
+
+## GPU buffers
+
+Vulkan and EGL clients need `linux-dmabuf` to present a Wayland surface.
+Telegram's Qt RHI, Electron and games otherwise run without ever mapping
+a window. When the build has wlroots' GLES2 renderer and GBM allocator,
+each display opens a render node, composites its scene there and offers
+`linux-dmabuf` v4 and `wl_drm`. [gpu_frames.c](gpu_frames.c) selects an
+Intel (`i915`, `xe`) node first, then AMD, then NVIDIA, so a hybrid
+laptop's discrete GPU can stay asleep. Virtual and WSL nodes are skipped.
+Set `PUFFIN_RENDER_NODE=/dev/dri/renderD129` to pick a node, or
+`PUFFIN_RENDER_NODE=none` for Pixman. Any other failure also falls back
+to Pixman, so WSLg and virtual machines keep the original path.
+
+The GPU copies only the damaged rows into a pixel buffer object and signals
+a fence. The next `pb_poll` or `pb_frame` copies them into a packed memfd
+image without waiting. `pb_frame`, `pb_damage`, `pb_present` and cursor
+images keep their CPU contract. A printable key waits for its own readback,
+so the typing deadline below still applies. A driver without OpenGL ES 3
+reads back synchronously. `pb_gpu()` reports the mode. The Linux bridge sets
+`PUFFIN_APP_GPU=1` and leaves `LIBGL_ALWAYS_SOFTWARE` unset for children of
+a GPU display. The T3 launcher then drops `--disable-gpu`.
+
+EGL and the drivers keep some descriptors open for the life of the process
+after the first GPU display. Leak checks count from a warmed-up display.
+`wp_linux_drm_syncobj_v1` (explicit sync) is not offered, because wlroots'
+GLES2 renderer has no timeline support. Clients use implicit sync.
+
+```sh
+/usr/bin/python3 tests/linux/compositor/test_gpu_buffers.py --require-gpu
+PUFFIN_RENDER_NODE=none /usr/bin/python3 tests/linux/compositor/test_wayland.py
+```
 
 ## Keyboard and texture updates
 
@@ -311,8 +347,9 @@ sessions, a local page and a desktop file picker portal fixture.
   schedules frames. Clients producing no damage can stay idle. The game
   and [WSL development renderer](../../../docs/HighRefresh.md) supply the
   display rate as described [above](#visible-and-covered-displays).
-* GTK clients supply Wayland shared-memory buffers. Pixman composites the
-  scene into a BGRA8 or RGBA8 shared-memory swapchain. The host holds the submitted
+* GTK clients supply Wayland shared-memory buffers. Pixman, or the GPU on a
+  [GPU display](#gpu-buffers), composites the scene into a BGRA8 or RGBA8
+  shared-memory image. The host holds the submitted
   buffer until its successor is ready. `pb_frame` borrows the pixels, with a
   serial so the engine can skip unchanged frames. For normal textures Rust
   copies new pixels to a reusable Godot RGBA byte array, which the engine uploads. This path uses
@@ -336,8 +373,8 @@ sessions, a local page and a desktop file picker portal fixture.
   The host does not read the tab payload or export it to other displays.
 * The game chooses the active seat. Surface hit testing uses the scene tree.
   Mouse buttons use Linux `BTN_*` codes, keys use evdev codes, and XKB tracks
-  modifiers. Participating displays share one selection. Native IME and
-  hardware DMA-BUF clients remain outside this backend.
+  modifiers. Participating displays share one selection. Native IME
+  remains outside this backend. DMA-BUF clients need a GPU display.
 * `pb_close` asks the active top-level window to close and allows save
   dialogs to appear. For legacy X11 clients without `WM_DELETE_WINDOW`,
   wlroots disconnects the client. Save work in those apps before closing
