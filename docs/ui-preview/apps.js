@@ -486,9 +486,12 @@ const addonAction=(label,command,item)=>button(label,`data-act="${command}" aria
 register('plugin_content','Plugin content','group',()=>hint('Commands and items from enabled plugins.')+
   (samplePluginActive()?card('Island add-on',sub('Say hello','Command',addonAction('Run','runSamplePlugin','Say hello')),
     sub('Wharf marker','Model',addonAction(values.sampleMarker?'Remove':'Place nearby','placeSampleMarker','Wharf marker')),
-    sub('Sailor cap','Wearable',addonAction(values.sampleCap?'Take off':'Wear','wearSampleCap','Sailor cap')))
-    :card('No add-on commands or items',hint('Install and enable an add-on in Plugins to use it here.')))+
+    sub('Sailor cap','Wearable',addonAction(values.sampleCap?'Take off':'Wear','wearSampleCap','Sailor cap'))):'')+
+  (robotActive()?card(robotPlugin.label,sub(robotPlugin.label,'Playable character',
+    addonAction('Preview','previewHarborRobot',robotPlugin.label))):'')+
+  (samplePluginActive()||robotActive()?'':card('No add-on commands or items',hint('Install and enable an add-on in Plugins to use it here.')))+
   actions(to('plugins','Manage plugins','group'),act('Done','back','check','primary')))
+commands.previewHarborRobot=()=>{go('style');values.lookCharacter=1;redraw()}
 commands.runSamplePlugin=()=>toast('Hello from the island')
 commands.placeSampleMarker=()=>{values.sampleMarker=!values.sampleMarker;redraw()}
 commands.wearSampleCap=()=>{values.sampleCap=!values.sampleCap;redraw()}

@@ -107,7 +107,11 @@ commands.notices=()=>{
 }
 const lookLabels={outfit:'Outfit',hat:'Headwear',hair:'Hair',skin:'Skin tone'}
 let lookDraft=null,portraitTurn=0,portraitZoom=false
-function resetLook(){lookDraft={outfit:values.style,hat:values.hat,hair:values.hair,skin:values.skin,watch:values.watch,pendant:values.pendant,visor:values.visor};portraitTurn=0;portraitZoom=false}
+function resetLook(){
+  lookDraft={outfit:values.style,hat:values.hat,hair:values.hair,skin:values.skin,watch:values.watch,pendant:values.pendant,visor:values.visor}
+  values.lookCharacter=robotActive()?values.playerCharacter||0:0
+  portraitTurn=0;portraitZoom=false
+}
 function wardrobeArt([viewBox,path,palette]){
   let i=0
   const art=path.replaceAll('%s',()=>gameplayColor(palette[i++]))
@@ -126,22 +130,33 @@ function lookChoices(key,names){
 }
 register('style','Outfits','style',()=>{
   if(!lookDraft)resetLook()
+  const robot=robotActive()&&values.lookCharacter===1
+  const portrait=robot?gameData.harborRobot.portrait:outfits[lookDraft.outfit]
+  const name=robot?robotPlugin.label:gameData.wardrobe.outfit[lookDraft.outfit]
+  const picker=robotActive()?`<div class="wardrobe-character"><strong>Character</strong>${pickField('lookCharacter','Character',['Kitt',robotPlugin.label])}</div>`:''
   const accessories=[values.watchPlugin?['watch','Watch','clock']:null,values.visorPlugin?['visor','VR headset','eye']:null,values.tailscalePlugin?['pendant','Pendant','link']:null].filter(Boolean)
-  return hint('Choose a look for the bay’s courier.')+`<div class="wardrobe-body"><div class="wardrobe-portrait"><div class="portrait-stage" style="--portrait-backdrop:${gameplayColor('wardrobe.portrait_card')};--portrait-turn:${portraitTurn}deg;--portrait-zoom:${portraitZoom?1.6:1}">
-    ${wardrobeArt(gameData.wardrobeArt.backdrop)}<img src="${outfits[lookDraft.outfit]}" alt="${gameData.wardrobe.outfit[lookDraft.outfit]}" draggable="false">${gameIcon(portraitZoom?'View outfit':'Look closer','portraitZoom',portraitZoom?'minus':'find')}</div>
+  return hint('Choose a character or customize Kitt’s outfit.')+picker+`<div class="wardrobe-body" ${robot?'data-playable':''}><div class="wardrobe-portrait"><div class="portrait-stage" style="--portrait-backdrop:${gameplayColor('wardrobe.portrait_card')};--portrait-turn:${portraitTurn}deg;--portrait-zoom:${portraitZoom?1.6:1}">
+    ${wardrobeArt(gameData.wardrobeArt.backdrop)}<img src="${portrait}" alt="${esc(name)}" draggable="false">${gameIcon(portraitZoom?'View outfit':'Look closer','portraitZoom',portraitZoom?'minus':'find')}</div>
     <div class="portrait-actions">${gameIcon('Turn left','portraitTurn:-1','left')}<span>Drag to turn</span>${gameIcon('Turn right','portraitTurn:1','right')}</div></div>
-    <div class="bay-card wardrobe-choices">${Object.entries(gameData.wardrobe).map(([key,names])=>lookChoices(key,names)).join('')}</div></div>`+
+    ${robot?'':`<div class="bay-card wardrobe-choices">${Object.entries(gameData.wardrobe).map(([key,names])=>lookChoices(key,names)).join('')}</div>`}</div>`+
     actions(...accessories.map(([key,label,symbol])=>gameAction(label,'lookAccessory:'+key,symbol,lookDraft[key]?'primary':'','',`aria-pressed="${!!lookDraft[key]}"`)))+
-    actions(gameAction('Match outfit','matchLook','undo','','Use this outfit’s original hat, hair and skin tone'),act('Cancel','back','','cancel'),act('Wear it','wearLook','check','primary'))
+    `<div class="actions wardrobe-footer">
+      ${robot?'':gameAction('Match outfit','matchLook','undo','','Use this outfit’s original hat, hair and skin tone')}
+      ${act('Cancel','back','','cancel')}
+      ${robot?button('Play as character',`data-act="wearLook" aria-label="Play as ${esc(name)}"`,'check','primary'):act('Wear it','wearLook','check','primary')}
+    </div>`
 },'hair skin hat outfits')
-screens.get('style').title='Kitt’s outfits'
 commands.look=(key,i)=>{lookDraft[key]=Number(i);redraw()}
 commands.lookAccessory=key=>{lookDraft[key]=!lookDraft[key];redraw()}
 commands.matchLook=()=>{for(const key of ['hat','hair','skin'])lookDraft[key]=0;redraw()}
 commands.wearLook=()=>{
-  for(const [key,value] of Object.entries(lookDraft))values[key==='outfit'?'style':key]=value
+  const robot=robotActive()&&values.lookCharacter===1
+  if(robotActive())values.playerCharacter=values.lookCharacter
+  for(const [key,value] of Object.entries(lookDraft)){
+    if(!robot||!(key in lookLabels))values[key==='outfit'?'style':key]=value
+  }
   go('hud')
-  toast('Wearing '+gameData.wardrobe.outfit[values.style])
+  toast(robot?'Playing as '+robotPlugin.label:'Wearing '+gameData.wardrobe.outfit[values.style])
 }
 commands.portraitTurn=dir=>{portraitTurn+=Number(dir)*90;redraw()}
 commands.portraitZoom=()=>{portraitZoom=!portraitZoom;redraw()}

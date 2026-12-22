@@ -61,6 +61,14 @@ func release() -> void:
 		looking = false
 
 
+func clip() -> StringName:
+	return StringName(_kind) if not _face_only and _time < _length else &""
+
+
+func progress() -> float:
+	return _time / _length if _length > 0. else 0.
+
+
 func _beat(t: float, start: float, peak: float, end: float) -> float:
 	return smoothstep(start, peak, t) * (1. - smoothstep(peak, end, t))
 
