@@ -227,12 +227,28 @@ func _select_mode(mode: Mode) -> void:
 
 func _continue_mode() -> void:
     if portable:
-        if _mode == Mode.DEDICATED: get_tree().quit(INSTALL_PORTABLE)
-        else: finished.emit()
+        var path := OS.get_environment("PUFFIN_PORTABLE_CHOICE_FILE")
+        if _mode == Mode.DEDICATED:
+            if not _portable_choice(path, "install"):
+                _message("Couldn’t contact the portable installer. You can still try the game for this session.")
+                return
+            get_tree().quit(INSTALL_PORTABLE)
+        else:
+            _portable_choice(path, "trial")
+            finished.emit()
     elif _mode == Mode.DEDICATED:
         _show(Step.DEDICATED)
     else:
         _alongside()
+
+
+func _portable_choice(path: String, value: String) -> bool:
+    if not path.is_absolute_path(): return false
+    var request := FileAccess.open(path, FileAccess.WRITE)
+    if not request: return false
+    request.store_line(value)
+    request.flush()
+    return request.get_error() == OK
 
 
 func _show_plugins(parent: Control) -> Button:
