@@ -24,7 +24,7 @@ const EXCLUDED_KEYS := ["uri", "extensions", "extensionsUsed", "extensionsRequir
     "cameras", "camera", "sparse", "targets", "weights"]
 
 
-static func validate(manifest: Dictionary, files: Dictionary) -> String:
+static func validate(manifest: Dictionary, files: Dictionary, installing := false) -> String:
     var icons := {}
     var models := {}
     if not manifest.icon.is_empty(): icons[manifest.icon] = true
@@ -32,13 +32,24 @@ static func validate(manifest: Dictionary, files: Dictionary) -> String:
         for entry: Dictionary in manifest[group]:
             if not entry.icon.is_empty(): icons[entry.icon] = true
             if entry.has("asset"):
-                models[entry.asset] = group == "playable_characters" and models.get(entry.asset, true)
+                var playable := group == "playable_characters"
+                var path: String = entry.asset
+                if installing and models.has(path) and models[path] != playable:
+                    return "Use separate GLBs for playable characters and static assets. Both entries reference %s." % path
+                models[path] = playable and models.get(path, true)
     for path: String in icons:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:
             return "%s needs a PNG icon up to %d by %d pixels." % [path, ICON_EDGE, ICON_EDGE]
     for path: String in models:
-        var problem := _check_glb(files.get(path, PackedByteArray()), models[path])
+        var bytes: PackedByteArray = files.get(path, PackedByteArray())
+        var problem: String
+        if installing and models[path]:
+            var decoded := model(bytes, true, true)
+            problem = decoded.get("error", "")
+            if decoded.has("scene"): decoded.scene.free()
+        else:
+            problem = _check_glb(bytes, models[path])
         if not problem.is_empty(): return "%s · %s" % [path, problem]
     return ""
 
@@ -50,14 +61,14 @@ static func icon(bytes: PackedByteArray) -> Texture2D:
     return ImageTexture.create_from_image(image)
 
 
-static func model(bytes: PackedByteArray, playable := false) -> Dictionary:
-    var problem := _check_glb(bytes, playable)
+static func model(bytes: PackedByteArray, playable := false, require_clips := false) -> Dictionary:
+    var problem := _check_glb(bytes, playable, require_clips)
     if not problem.is_empty(): return {"error": problem}
     var document := GLTFDocument.new()
     var state := GLTFState.new()
     if document.append_from_buffer(bytes, "", state) != OK:
         return {"error": "Couldn’t import the GLB model."}
-    var animated := playable and not state.get_animations().is_empty()
+    var animated := playable and (require_clips or not state.get_animations().is_empty())
     var scene := document.generate_scene(state, 30., false, not animated)
     if not scene is Node3D:
         if scene: scene.free()
@@ -102,7 +113,7 @@ static func _png_pixels(bytes: PackedByteArray, start: int, length: int, edge: i
     return 0
 
 
-static func _check_glb(bytes: PackedByteArray, playable: bool) -> String:
+static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := false) -> String:
     if bytes.size() < 28 or bytes.size() > MAX_GLB or bytes.decode_u32(0) != 0x46546c67 \
             or bytes.decode_u32(4) != 2 or bytes.decode_u32(8) != bytes.size():
         return "Choose a binary glTF 2.0 model up to 8 MiB."
@@ -118,7 +129,7 @@ static func _check_glb(bytes: PackedByteArray, playable: bool) -> String:
     var data: Variant = JSON.parse_string(json.get_string_from_utf8())
     if not data is Dictionary or not data.get("asset") is Dictionary or data.asset.get("version") != "2.0":
         return "The GLB needs a valid glTF 2.0 description."
-    var animated: bool = playable and data.has("animations")
+    var animated: bool = playable and (require_clips or data.has("animations"))
     if not _plain_data(data, animated):
         return "Use a self-contained GLB. Remove extensions, custom properties, and unsupported geometry."
     for key: String in TABLE_LIMITS:

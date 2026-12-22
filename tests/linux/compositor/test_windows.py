@@ -150,6 +150,9 @@ def client(lib, display, runtime, x11):
 
 def exercise(lib, runtime, x11):
     os.environ.update(XDG_RUNTIME_DIR=runtime, XKB_DEFAULT_LAYOUT="us")
+    # EGL and the GPU drivers keep process-wide descriptors after the first
+    # GPU display. Count from there, so only per-display leaks fail.
+    lib.pb_destroy(lib.pb_create(320, 200))
     fd_count = len(os.listdir("/proc/self/fd"))
     display = lib.pb_create(560, 360)
     assert display

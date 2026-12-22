@@ -19,6 +19,10 @@ void *pb_create(int width, int height);
  * Consumers must opt in. Existing RGBA callers remain unchanged. */
 void *pb_create_bgra(int width, int height);
 const char *pb_socket(void *server);
+/* 1 when clients can submit GPU (linux-dmabuf) buffers. The scene is then
+ * composited on a render node and read back, so pb_frame() is unchanged.
+ * 0 means wl_shm only: no usable render node or PUFFIN_RENDER_NODE=none. */
+int pb_gpu(void *server);
 
 /* Opt into individual windows before launching a client. The original
  * display doubles as window 1. Additional windows share the same seat

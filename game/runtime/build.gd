@@ -947,7 +947,9 @@ func can_pack()->bool:
             if spec.get(field,false):return false
     return true
 
-func _pack(roots:Array,include_roots:bool)->Array:
+# A locker slot lets Remove send what does not fit in Pockets to the
+# Locker. The Pocket tool passes none, so a full bar still refuses it.
+func _pack(roots:Array,include_roots:bool,locker:=-1)->Array:
     var pack=roots.duplicate() if include_roots else []
     for child:Dictionary in db.objects.values():
         if child.on in roots and not child.id in pack:pack.append(child.id)
@@ -957,9 +959,18 @@ func _pack(roots:Array,include_roots:bool)->Array:
     for id in pack:
         if not db.objects.has(id):continue
         while n<slots.size() and slots[n]:n+=1
+        if locker>=0 and n>=slots.size():
+            items.append(db.at_slot(db.objects[id],db.LOCKER,locker))
+            locker+=1
+            continue
         items.append(db.at_slot(db.objects[id],"bag",n))
         n+=1
     return items
+
+func _locker_end()->int:
+    var slot:=0
+    for item:Dictionary in db.inside(db.LOCKER):slot=maxi(slot,int(item.slot)+1)
+    return slot
 
 func _finish_removal():
     # A Delete can arrive in the middle of a drag or a marquee. Retire
@@ -989,10 +1000,8 @@ func despawn(id:String):
     if not item or item.holder or db.objects.get(item.on,item).area!=db.area or db.file_or_link(item):return
     _remove([id],true)
 
-func _store_room_contents(rooms:Dictionary)->Array:
+func _store_room_contents(rooms:Dictionary,slot:int)->Array:
     if not rooms:return []
-    var slot:=0
-    for item:Dictionary in db.inside(db.LOCKER):slot=maxi(slot,int(item.slot)+1)
     var stored:=[]
     for item:Dictionary in db.objects.values():
         # Keep files and other stored items in their containers. Use the
@@ -1020,8 +1029,12 @@ func _remove(ids:Array,direct:bool)->bool:
     if rooms:
         for key:String in db.tiles:
             if rooms.has(key.get_slice(":",0)):flooring[key]=null
-    var accessories:=_pack(tables,false) if tables else []
-    var stored:=_store_room_contents(rooms)
+    # Remove always succeeds. Tabletop items fill free pockets first and
+    # the rest go to the Locker, after anything already stored there.
+    var locker:=_locker_end()
+    var accessories:=_pack(tables,false,locker) if tables else []
+    var overflow:=accessories.filter(func(item):return item.holder==db.LOCKER).size()
+    var stored:=_store_room_contents(rooms,locker+overflow)
     var title:String=db.title(ids[0]) if direct else ""
     var edit:={"remove":ids.duplicate(),"put":accessories+stored,"tiles":flooring,"spill":true}
     if not commit(edit,{"direct":true,"despawn":true} if direct else {}):return false
@@ -1031,6 +1044,8 @@ func _remove(ids:Array,direct:bool)->bool:
         var contents:="   ·   Contents moved to Locker" if stored else ""
         app.toast("Despawned "+title+contents+"   ·   Ctrl + Z to undo","check")
     elif stored:app.toast("Room contents moved to Pockets → Locker.","bag")
+    elif overflow==accessories.size() and overflow:app.toast("Pockets are full. Moved tabletop items to Pockets → Locker.","bag")
+    elif overflow:app.toast("Moved tabletop items to Pockets and Locker.","bag")
     elif accessories:app.toast("Moved tabletop items to your pockets.","bag")
     return true
 
