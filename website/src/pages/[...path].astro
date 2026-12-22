@@ -29,7 +29,7 @@ const guide = page === 'guides' && id ? id as GuideId : undefined
 const item = page === 'marketplace' && id ? plugin(id as PluginId, locale) : undefined
 const title = guide ? guideNames(locale)[guide] : item?.name ?? (page === 'guides' ? c.docs : c[page as 'marketplace' | 'play' | 'terms' | 'privacy'])
 // The bar takes the colour of the field below it, so the top of each page reads as one panel.
-const bar = !page ? 'var(--sun)' : page === 'marketplace' ? 'var(--peach)' : page === 'play' ? 'var(--sun)'
+const bar = !page ? 'transparent' : page === 'marketplace' ? 'var(--peach)' : page === 'play' ? 'var(--sun)'
   : page === 'guides' ? (guide && (creatorIds as readonly string[]).includes(guide) ? 'var(--peach)' : 'var(--sea)') : 'var(--paper)'
 ---
 <Base {locale} {route} {title} {bar}>

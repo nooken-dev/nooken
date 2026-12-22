@@ -1,58 +1,126 @@
-// Landing page motion and the one live thing: the island light dial.
+// Home page: the live 3D island flown by scroll, plus the key wall.
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import { reduced } from './chrome'
+import type { Island, Shot } from './island/scene'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 
 const $ = <T extends Element = HTMLElement>(selector: string, scope: ParentNode = document) => scope.querySelector<T>(selector)
 const $$ = <T extends Element = HTMLElement>(selector: string, scope: ParentNode = document) => Array.from(scope.querySelectorAll<T>(selector))
 
-// ---------- The light dial ----------
-const section = $('[data-light-section]')!
-const dial = $('.dial', section)!
-const thumb = $('[data-thumb]', dial)!
-const word = $('[data-light-word]', section)!
-const caption = $('[data-caption]', section)!
-const buttons = $$<HTMLButtonElement>('[data-pick]', dial)
-const scenes = $$<HTMLImageElement>('[data-scene]', section)
+// ---------- Camera shots, one per chapter ----------
+// World units are metres on the game's starter island (game/runtime/seed.gd).
+const WIDE: Record<string, Shot> = {
+  hero: { pos: [16, 21, 46], target: [-9, -1, 4], night: 0 },
+  desk: { pos: [9.8, 3.4, 8.6], target: [3.2, .9, 1.2], night: 0 },
+  screen: { pos: [3.4, 1.7, 3.7], target: [4.15, 1.2, 1.05], night: .05 },
+  pip: { pos: [-.4, 2.1, 10.8], target: [-2.4, .7, 4], night: .15 },
+  dusk: { pos: [-9, 3.6, 37], target: [3.5, .8, 22], night: .5 },
+  night: { pos: [-26, 18, 34], target: [5, -2, 2], night: 1 },
+}
+// On a phone the cards sit at the bottom, so the subject sits higher and further back.
+const NARROW: Record<string, Shot> = {
+  hero: { pos: [20, 30, 62], target: [-1, 10, 4], night: 0 },
+  desk: { pos: [8.6, 4.6, 10.2], target: [4.1, .3, 1.3], night: 0 },
+  screen: { pos: [3.7, 1.9, 4.6], target: [4.0, .9, 1.0], night: .05 },
+  pip: { pos: [-3.1, 4.2, 10.5], target: [-3.1, -1.2, 3.4], night: .15 },
+  dusk: { pos: [-7, 5, 40], target: [2.5, -.6, 22], night: .5 },
+  night: { pos: [-30, 26, 44], target: [0, 4, 2], night: 1 },
+}
 
-function place(button: HTMLButtonElement, instant = false) {
-  gsap.to(thumb, { x: button.offsetLeft - thumb.offsetLeft, width: button.offsetWidth, duration: instant || reduced() ? 0 : 0.55, ease: 'back.out(1.4)' })
+const story = $('[data-story]')
+const stage = story && $('[data-stage]', story)
+const canvas = stage && $<HTMLCanvasElement>('[data-island]', stage)
+
+function webgl() {
+  try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false }
 }
-function pick(button: HTMLButtonElement) {
-  const light = button.dataset.pick!
-  if (section.dataset.light === light) return
-  section.dataset.light = light
-  for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
-  place(button)
-  caption.textContent = button.dataset.caption!
-  for (const image of scenes) {
-    if (image.dataset.scene === light) image.loading = 'eager'
-    gsap.to(image, { opacity: image.dataset.scene === light ? 1 : 0, duration: reduced() ? 0 : 0.7, ease: 'power2.inOut' })
-  }
-  if (reduced()) { word.textContent = button.dataset.word!; return }
-  gsap.timeline()
-    .to(word, { yPercent: -60, autoAlpha: 0, duration: 0.22, ease: 'power2.in' })
-    .call(() => { word.textContent = button.dataset.word! })
-    .fromTo(word, { yPercent: 70, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.5, ease: 'back.out(2)' })
-  gsap.fromTo(button, { scale: 0.9 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' })
+
+function flat(s: Shot) {
+  return { px: s.pos[0], py: s.pos[1], pz: s.pos[2], tx: s.target[0], ty: s.target[1], tz: s.target[2], night: s.night }
 }
-for (const button of buttons) button.addEventListener('click', () => pick(button))
-dial.addEventListener('keydown', event => {
-  const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
-  if (index < 0 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
-  event.preventDefault()
-  const next = buttons[(index + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length]
-  next.focus()
-  pick(next)
-})
-const settle = () => place(buttons.find(button => button.getAttribute('aria-pressed') === 'true')!, true)
-gsap.set(thumb, { width: buttons[0].offsetWidth })
-settle()
-window.addEventListener('resize', settle)
-document.fonts?.ready.then(settle)
+
+// Without WebGL the poster, a still of the same first shot, stays in place.
+const still = () => stage?.querySelector('[data-loading]')?.remove()
+
+if (story && stage && canvas && webgl()) {
+  import('./island/scene').then(({ createIsland }) => {
+    let island: Island
+    try { island = createIsland(canvas, canvas.dataset.models!, canvas.dataset.screen!) } catch { still(); return }
+    const narrow = matchMedia('(max-width: 760px)')
+    const shots = () => narrow.matches ? NARROW : WIDE
+    const order = $$('[data-chapter]', story).map(el => el.dataset.chapter!)
+    const cam = flat(shots()[order[0]])
+    const apply = () => island.set({ pos: [cam.px, cam.py, cam.pz], target: [cam.tx, cam.ty, cam.tz], night: cam.night })
+    apply()
+
+    island.ready.catch(still)
+    island.ready.then(() => {
+      stage.classList.add('live')
+      if (matchMedia('(pointer: fine)').matches) $('[data-hint]', stage)!.hidden = false
+    })
+
+    // Scroll flies the camera from shot to shot. Each chapter holds briefly at its shot.
+    let flight: gsap.core.Timeline | undefined
+    const build = () => {
+      flight?.scrollTrigger?.kill(); flight?.kill()
+      Object.assign(cam, flat(shots()[order[0]])); apply()
+      flight = gsap.timeline({
+        defaults: { ease: 'sine.inOut', duration: 1 },
+        onUpdate: apply,
+        scrollTrigger: { trigger: story, start: 'top top', end: 'bottom bottom', scrub: reduced() ? true : .9 },
+      })
+      flight.to({}, { duration: .25 })
+      order.slice(1).forEach(id => flight!.to(cam, { ...flat(shots()[id]) }).to({}, { duration: .35 }))
+    }
+    build()
+    narrow.addEventListener('change', () => { island.resize(); build(); ScrollTrigger.refresh() })
+    window.addEventListener('resize', () => island.resize())
+
+    // Look around: drag to turn the camera, which settles back when let go.
+    // With a mouse the view also leans gently toward the pointer.
+    const hint = $('[data-hint]', stage)!
+    let drag: { x: number; y: number; lx: number; ly: number } | null = null
+    const view = { x: 0, y: 0 }
+    const fine = matchMedia('(pointer: fine)').matches
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') return
+      gsap.killTweensOf(view)
+      drag = { x: e.clientX, y: e.clientY, lx: view.x, ly: view.y }
+      canvas.setPointerCapture(e.pointerId)
+      canvas.classList.add('dragging')
+      hint.classList.add('gone')
+    })
+    canvas.addEventListener('pointermove', e => {
+      if (drag) {
+        view.x = gsap.utils.clamp(-2.2, 2.2, drag.lx - (e.clientX - drag.x) / 260)
+        view.y = gsap.utils.clamp(-1, 1, drag.ly + (e.clientY - drag.y) / 300)
+        island.look(view.x, view.y)
+      } else if (fine && !reduced() && view.x === 0 && view.y === 0) {
+        island.look(((e.clientX / innerWidth) - .5) * .3, ((e.clientY / innerHeight) - .5) * -.2)
+      }
+    })
+    const release = () => {
+      if (!drag) return
+      drag = null
+      canvas.classList.remove('dragging')
+      gsap.to(view, { x: 0, y: 0, duration: 1.6, delay: 1.2, ease: 'power3.inOut', onUpdate: () => island.look(view.x, view.y) })
+    }
+    canvas.addEventListener('pointerup', release)
+    canvas.addEventListener('pointercancel', release)
+
+    // Name things under the pointer.
+    const tip = $('[data-tip]', stage)!
+    island.onHover((label, x, y) => {
+      tip.hidden = !label || !!drag
+      if (!label) return
+      tip.textContent = label
+      tip.style.transform = `translate(${x + 18}px, ${y + 14}px)`
+    })
+  })
+} else still()
 
 // ---------- Keys: press one on the keyboard ----------
 const tiles = new Map($$('[data-key]').map(tile => [tile.dataset.key!, tile]))
@@ -84,55 +152,23 @@ for (const video of $$<HTMLVideoElement>('video[data-autoplay]')) {
 }
 
 // ---------- Motion ----------
-const mm = gsap.matchMedia()
-mm.add({ motion: '(prefers-reduced-motion: no-preference)', wide: '(min-width: 1025px)' }, context => {
-  const { motion, wide } = context.conditions as { motion: boolean; wide: boolean }
-  if (!motion) return
-
-  // Hero: the headline rises out of its lines, then the photograph opens like a shutter.
-  const title = $('[data-hero-title]')!
-  const arch = $('[data-arch]')!
-  const intro = gsap.timeline({ defaults: { ease: 'power4.out' } })
-  SplitText.create(title, {
+gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+  // The headline rises letter by letter, then the rest of the card follows.
+  SplitText.create('[data-chapter=hero] h1', {
     type: 'lines, chars',
     mask: 'lines',
     autoSplit: true,
-    // Returned on its own so a re-split (resize, fonts) restarts it rather than leaving the letters hidden.
-    onSplit: self => gsap.from(self.chars, { yPercent: 110, rotate: 6, stagger: 0.025, duration: 0.9, ease: 'power4.out' }),
+    onSplit: self => gsap.from(self.chars, { yPercent: 110, rotate: 6, stagger: .025, duration: .9, ease: 'power4.out', delay: .1 }),
   })
-  intro
-    .fromTo(arch, { clipPath: 'inset(100% 0% 0% 0% round 999px 999px 0 0)' }, { clipPath: 'inset(0% 0% 0% 0% round 999px 999px 0 0)', duration: 1.1, ease: 'expo.inOut' }, 0.15)
-    .from($$('img', arch), { scale: 1.12, duration: 1.4, ease: 'power3.out' }, 0.15)
-    .from('[data-band]', { yPercent: 100, duration: 0.8 }, 0.45)
-    .from('[data-band] > *', { y: 20, autoAlpha: 0, stagger: 0.08, duration: 0.6 }, 0.7)
-
-  // The photograph drifts and turns as the hero scrolls away.
-  gsap.to(arch, { yPercent: wide ? 18 : 8, rotate: 9, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.5 } })
-  gsap.to(title, { yPercent: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.5 } })
-
-  // The light section: the dial slides in from the right edge, the frame tilts in.
-  gsap.from(dial, { xPercent: 30, rotate: -4, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'top 30%', scrub: 0.6 } })
-  gsap.from('[data-shot]', { yPercent: 25, rotate: -9, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'top 25%', scrub: 0.6 } })
-  gsap.from($$('h2, p', $('.frame', section)!), { y: 32, autoAlpha: 0, stagger: 0.08, scrollTrigger: { trigger: section, start: 'top 70%' } })
-
-  // Steps walk down the staircase as the page scrolls.
-  for (const step of $$('[data-step]')) {
-    gsap.from(step.children, { x: wide ? -90 : 0, y: wide ? 0 : 24, autoAlpha: 0, stagger: 0.08, ease: 'power3.out', scrollTrigger: { trigger: step, start: 'top 88%', end: 'top 55%', scrub: 0.7 } })
+  gsap.from('[data-chapter=hero] .card > :not(h1)', { y: 24, autoAlpha: 0, stagger: .08, duration: .7, delay: .5, ease: 'power3.out' })
+  // Each chapter card slides in as its shot arrives.
+  for (const card of $$('[data-chapter]:not([data-chapter=hero]) .card')) {
+    gsap.from(card, { y: 60, rotate: card.closest('.right') ? 2 : -2, autoAlpha: 0, duration: .8, ease: 'back.out(1.4)', scrollTrigger: { trigger: card, start: 'top 85%' } })
   }
-  gsap.from('[data-clip]', { scale: 0.75, rotate: 8, autoAlpha: 0, duration: 0.9, ease: 'back.out(1.6)', scrollTrigger: { trigger: '[data-clip]', start: 'top 90%' } })
-
   // The wall of keys pops in tile by tile.
   ScrollTrigger.batch('.tile', {
     start: 'top 92%',
     once: true,
     onEnter: batch => gsap.from(batch, { scale: 0.86, autoAlpha: 0, rotate: () => gsap.utils.random(-5, 5), stagger: { each: 0.03, from: 'random' }, duration: 0.55, ease: 'back.out(1.8)' }),
-  })
-
-  // The invitation to try rises word by word.
-  SplitText.create('[data-try-title]', {
-    type: 'words',
-    mask: 'words',
-    autoSplit: true,
-    onSplit: self => gsap.from(self.words, { yPercent: 110, stagger: 0.07, duration: 0.9, ease: 'power4.out', scrollTrigger: { trigger: '#try', start: 'top 70%' } }),
   })
 })

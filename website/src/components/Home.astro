@@ -1,6 +1,6 @@
 ---
 import { labels, href, url, trialUrl, trials, type Locale } from '../lib/site'
-import { landing, lights } from '../lib/landing'
+import { landing } from '../lib/landing'
 import { marketText, plugin, pluginIds } from '../lib/catalog'
 import { creatorIds, guideNames, playerIds } from '../lib/guides'
 import Icon from './Icon.astro'
@@ -12,58 +12,52 @@ const m = marketText(locale)
 const names = guideNames(locale)
 const items = pluginIds.map(id => plugin(id, locale))
 const platforms = [['mac', 'apple'], ['windows', 'windows'], ['web', 'globe']] as const
-const lightIcon = { day: 'sun', sunset: 'sunset', night: 'moon' } as const
+// Each chapter is one camera shot over the live island; see src/scripts/home.ts.
+const chapters = ['desk', 'screen', 'pip', 'dusk'].map((id, i) => ({ id, title: w.story.chapters[i][0], text: w.story.chapters[i][1] }))
 ---
-<section class="hero frame" aria-labelledby="hero-title">
-  <h1 id="hero-title" data-hero-title>{w.hero.lines.map(line => <span>{line}</span>)}</h1>
-  <div class="hero-art">
-    <div class="arch" data-arch>
-      <img class="day-only" src={url('media/arrival.webp')} width="2560" height="1440" alt={w.hero.photo} fetchpriority="high" />
-      <img class="night-only" src={url('media/night.webp')} width="2560" height="1440" alt={w.hero.night} />
+<section class="story" data-story aria-label="Puffin Bay">
+  <div class="stage" data-stage>
+    <picture>
+      <source media="(max-width: 760px)" srcset={url('media/island-tall.webp')} width="780" height="1688" />
+      <img class="poster" src={url('media/island-wide.webp')} width="2400" height="1500" alt={w.story.caption} fetchpriority="high" />
+    </picture>
+    <canvas data-island aria-label={w.story.caption} role="img" data-models={url('')} data-screen={url('media/app-library.webp')}></canvas>
+    <p class="loading" data-loading>{w.story.loading}<span></span></p>
+    <p class="hint" data-hint hidden>{w.story.hint}</p>
+    <p class="tip" data-tip hidden aria-hidden="true"></p>
+  </div>
+  <div class="chapter hero-card" data-chapter="hero">
+    <div class="card">
+      <h1>{w.hero.lines.map(line => <span>{line}</span>)}</h1>
+      <p>{w.hero.sentence}</p>
+      <div class="actions">
+        <a class="btn" href="#try">{c.try}<Icon name="down" /></a>
+        <a class="btn quiet" href={href(locale, 'guides/linux')}>{c.linux}</a>
+      </div>
     </div>
   </div>
-  <div></div>
-  <div class="band" data-band>
-    <p>{w.hero.sentence}</p>
-    <a class="btn" href="#try">{c.try}<Icon name="down" /></a>
+  {chapters.map((chapter, i) => (
+    <div class:list={['chapter', i % 2 && 'right']} data-chapter={chapter.id}>
+      <div class="card">
+        <h2>{chapter.title}</h2>
+        <p>{chapter.text}</p>
+      </div>
+    </div>
+  ))}
+  <div class="chapter try-card" data-chapter="night" id="try">
+    <div class="card night">
+      <h2>{w.try.lines.map(line => <span>{line}</span>)}</h2>
+      <p class="taste">{w.try.sentence}</p>
+      <div class="buttons pass">
+        {platforms.map(([platform, icon]) => (
+          <a class="btn" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
+            {c.platform[platform]}<Icon name={icon} />
+          </a>
+        ))}
+      </div>
+      <p class="note">{w.try.note}{!trials && <> {w.try.offline}</>}</p>
+    </div>
   </div>
-</section>
-
-<section class="light field" data-light="day" data-light-section aria-labelledby="light-title">
-  <div class="frame">
-    <h2 id="light-title">{w.light.lead} <span class="word" data-light-word aria-live="polite">{w.light.words.day}</span></h2>
-    <p>{w.light.sentence}</p>
-  </div>
-  <figure class="shot" data-shot>
-    {lights.map((light, i) => (
-      <img data-scene={light} src={url('media/' + light + '.webp')} width="2560" height="1440" loading="lazy" alt={w.light.captions[light]} style={i ? 'opacity:0' : undefined} />
-    ))}
-    <figcaption data-caption>{w.light.captions.day}</figcaption>
-  </figure>
-  <div class="dial" role="group" aria-label={w.light.label} data-ui>
-    <span class="thumb" data-thumb aria-hidden="true"></span>
-    {lights.map((light, i) => (
-      <button type="button" data-pick={light} aria-pressed={i === 0 ? 'true' : 'false'} data-word={w.light.words[light]} data-caption={w.light.captions[light]}>
-        <Icon name={lightIcon[light]} />{w.light.names[light]}
-      </button>
-    ))}
-  </div>
-</section>
-
-<section class="steps field frame" aria-labelledby="step-1">
-  <ol>
-    {w.steps.map(([line, text], i) => (
-      <li style={`--i:${i}`} data-step>
-        {i === 0 ? <h2 id="step-1">{line}</h2> : <h3>{line}</h3>}
-        <p>{text}</p>
-      </li>
-    ))}
-    <li class="clip" aria-hidden="true" data-clip>
-      <video muted loop playsinline preload="none" poster={url('media/pip-reading.webp')} data-autoplay>
-        <source src={url('media/pip.mp4')} type="video/mp4" />
-      </video>
-    </li>
-  </ol>
 </section>
 
 <section class="keys field" aria-labelledby="keys-title">
@@ -85,24 +79,6 @@ const lightIcon = { day: 'sun', sunset: 'sunset', night: 'moon' } as const
         <span class="cap">{tile.label}</span>
       </div>
     ))}
-  </div>
-</section>
-
-<section class="try frame" id="try" aria-labelledby="try-title">
-  <h2 id="try-title" data-try-title>{w.try.lines.map(line => <span>{line}</span>)}</h2>
-  <div class="foot">
-    <div data-rise>
-      <p class="taste">{w.try.sentence}</p>
-      <p>{w.try.note}</p>
-      {!trials && <p>{w.try.offline}</p>}
-    </div>
-    <div class="buttons pass" data-stagger>
-      {platforms.map(([platform, icon]) => (
-        <a class="btn" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
-          {c.platform[platform]}<Icon name={icon} />
-        </a>
-      ))}
-    </div>
   </div>
 </section>
 

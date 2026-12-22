@@ -5,18 +5,17 @@ import { translate, type Locale } from './site'
 export const lights = ['day', 'sunset', 'night'] as const
 export type Light = typeof lights[number]
 
-export interface Key { key: string; label: string; media?: never }
 export interface Tile { key?: string; label: string; image?: string; video?: string; alt?: string }
 
 export function landing(locale: Locale) {
   const t = translate(locale)
   return {
     hero: {
-      lines: [t('work on', '在海岛上', 'trabalhe'), t('an island.', '工作。', 'numa ilha.')],
+      lines: [t('build', '搭建', 'construa'), t('your world.', '你的世界。', 'seu mundo.')],
       sentence: t(
-        'Puffin Bay is a cozy 3D game that is also your Linux desktop. Real apps open at desks you build by the sea.',
-        'Puffin Bay 是一款温馨的 3D 游戏，同时也是你的 Linux 桌面。在海边亲手搭起书桌，真实的应用就在桌上打开。',
-        'Puffin Bay é um jogo 3D aconchegante que também é seu desktop Linux. Aplicativos de verdade abrem nas mesas que você monta à beira-mar.'),
+        'Trade the flat terminal and the AI chat window for a 3D world you build yourself. Every app you already use still runs inside it.',
+        '告别扁平的终端和 AI 聊天窗口，换成一个由你亲手搭建的 3D 世界。你现在用的每一个应用，照样在里面运行。',
+        'Troque o terminal sem graça e a janela de chat de IA por um mundo 3D construído por você. Todos os apps que você já usa continuam rodando lá dentro.'),
       photo: t('Your character beside a desk and computer outside the turquoise cottage.', '你的角色站在蓝绿色小屋外的书桌和电脑旁。', 'Seu personagem ao lado de uma mesa com computador diante da casa turquesa.'),
       night: t('The same desk at night, with the cottage windows lit.', '夜晚的同一张书桌，小屋的窗户亮着灯。', 'A mesma mesa à noite, com as janelas da casa acesas.'),
     },
@@ -34,6 +33,21 @@ export function landing(locale: Locale) {
         sunset: t('Sunset on the island, captured in the game.', '游戏中实拍：小岛的黄昏。', 'Pôr do sol na ilha, capturado no jogo.'),
         night: t('Night on the island, captured in the game.', '游戏中实拍：小岛的夜晚。', 'Noite na ilha, capturada no jogo.'),
       } as Record<Light, string>,
+    },
+    story: {
+      chapters: [
+        [t('build the place you work.', '搭建你工作的地方。', 'construa onde você trabalha.'),
+         t('Lay paths, raise a cottage, put your desk by the water. Press B and the whole island is yours to shape.', '铺小路、盖小屋，把书桌放在水边。按 B，整座小岛任你塑造。', 'Abra caminhos, levante uma casa, ponha sua mesa perto da água. Pressione B e a ilha inteira é sua para moldar.')],
+        [t('every app comes with you.', '所有应用随你而来。', 'todos os apps vêm junto.'),
+         t('Your browser, editor and terminal open on screens inside the world on Linux. Nothing to switch, nothing to relearn.', '在 Linux 上，浏览器、编辑器和终端都在世界里的屏幕上打开。无需切换，无需重学。', 'No Linux, navegador, editor e terminal abrem em telas dentro do mundo. Nada para trocar, nada para reaprender.')],
+        [t('your AI walks beside you.', 'AI 就在你身边。', 'sua IA anda ao seu lado.'),
+         t('Not a chat box. Press Ctrl + J and Pip the otter takes the task, carries the work to a desk and comes to find you when a decision is due.', '不再是聊天框。按 Ctrl + J，水獭 Pip 接下任务，把工作搬到桌上，需要你做决定时会来找你。', 'Nada de caixa de chat. Pressione Ctrl + J e a lontra Pip pega a tarefa, leva o trabalho até uma mesa e vem te chamar quando precisa de uma decisão.')],
+        [t('it keeps your hours.', '它与你同作息。', 'ela segue seu horário.'),
+         t('The sun sets, the lamps come on and your work keeps running. This is how using a computer should feel.', '太阳落山，灯火亮起，你的工作照常进行。使用电脑本该是这种感觉。', 'O sol se põe, as luzes acendem e seu trabalho continua. É assim que usar um computador deveria ser.')],
+      ] as [string, string][],
+      hint: t('Drag to look around. Scroll to fly.', '拖动环顾四周，滚动即可飞行。', 'Arraste para olhar em volta. Role para voar.'),
+      loading: t('Loading the island', '正在载入小岛', 'Carregando a ilha'),
+      caption: t('The starter island, rendered live from the game’s own 3D models.', '初始小岛，由游戏自己的 3D 模型实时渲染。', 'A ilha inicial, renderizada ao vivo com os modelos 3D do próprio jogo.'),
     },
     steps: [
       [t('first, build a desk.', '先搭一张书桌。', 'primeiro, monte a mesa.'),
