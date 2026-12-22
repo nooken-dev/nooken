@@ -40,23 +40,22 @@ var _next_cloud_step := 0
 
 func warm_graphics(camera: Camera3D, light) -> void:
     set_process(false)
-    _prepare_view(light.cinematic_supported, false)
+    prepare_view(light.cinematic_supported, false)
     camera.environment = _environment(light)
     _district.show()
 
 
-func setup(stage, app, upstairs: bool) -> void:
-    name = "OfficeView"
+func setup(stage, app) -> void:
     _stage = stage
     _app = app
     stage.light.exterior_depth = _exterior_depth
     _previous = stage.camera.environment
-    _prepare_view(stage.light.cinematic_supported, upstairs)
     stage.light.applied.connect(_relight)
     Config.watch(self,["world.weather"],_refresh)
+    fit_glazing()
 
 
-func _prepare_view(shafts: bool, upstairs: bool) -> void:
+func prepare_view(shafts: bool, upstairs: bool) -> void:
     glass.shader = preload("res://plugins/external/office/window.gdshader")
     _cloth.shader = preload("res://plugins/external/office/curtain.gdshader")
     if shafts:
