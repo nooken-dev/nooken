@@ -57,8 +57,11 @@ def frame(server):
 def exercise(root):
     displays, clients, envs, endpoints = [], [], [], []
     initial_children = children()
-    initial_fds = len(os.listdir("/proc/self/fd"))
     os.environ.update(XDG_RUNTIME_DIR=root, XKB_DEFAULT_LAYOUT="us")
+    # EGL and the GPU drivers keep process-wide descriptors after the first
+    # GPU display. Count from there, so only per-display leaks fail.
+    lib.pb_destroy(lib.pb_create(320, 200))
+    initial_fds = len(os.listdir("/proc/self/fd"))
 
     def wait(predicate, reason):
         deadline = time.monotonic() + 6

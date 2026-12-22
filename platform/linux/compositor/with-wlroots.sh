@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Select a compatible system wlroots or build the headless Pixman stack
-# privately. Only the build command sees these paths. Godot and its child
+# Select a compatible system wlroots or build the headless stack privately.
+# Only the build command sees these paths. Godot and its child
 # applications keep the host's normal Wayland client, GPU and audio drivers.
 set -euo pipefail
 if (( !$# )); then
@@ -15,10 +15,20 @@ x11=disabled
 if pkg-config --exists xwayland xau xcb xcb-composite xcb-ewmh xcb-icccm xcb-render xcb-res 'xcb-xfixes >= 1.15'; then
     x11=enabled
 fi
+# GPU buffers (linux-dmabuf) need Mesa's EGL, GLES and GBM headers. On
+# Ubuntu: libegl-dev libgles-dev libgbm-dev. Without them displays use Pixman only.
+gpu=pixman
+renderers='[]'
+allocators='[]'
+if pkg-config --exists egl glesv2 'gbm >= 21.1'; then
+    gpu=gles2
+    renderers=gles2
+    allocators=gbm
+fi
 # Changing a pin or a build flag invalidates the cached SDK. Do not replace
 # the system packages used by Sway, WSLg or other desktop applications.
 key=$(sha256sum "${BASH_SOURCE[0]}" | cut -c1-12)
-prefix="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wlroots-0.20.3-$x11-$key"
+prefix="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wlroots-0.20.3-$x11-$gpu-$key"
 export PATH="$prefix/bin:$PATH"
 export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$prefix/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 
@@ -63,8 +73,8 @@ bootstrap() (
     # Section GC drops wlroots' unused Wayland client backend. It would
     # otherwise require newer client functions than Ubuntu 24.04 provides.
     build wlroots "$upstream/wlroots/wlroots.git" 0.20.3 4748d7d6088bf598e8f0858f128b9d2c99f3f6e0 \
-        '-Dc_args=-ffunction-sections -fdata-sections' -Dexamples=false -Dbackends=[] -Drenderers=[] \
-        -Dallocators=[] -Dsession=disabled -Dcolor-management=disabled -Dxwayland="$x11" -Dxcb-errors=disabled
+        '-Dc_args=-ffunction-sections -fdata-sections' -Dexamples=false -Dbackends=[] -Drenderers="$renderers" \
+        -Dallocators="$allocators" -Dsession=disabled -Dcolor-management=disabled -Dxwayland="$x11" -Dxcb-errors=disabled
     pkg-config --exact-version=0.20.3 wlroots-0.20
     touch "$prefix/ready"
 )

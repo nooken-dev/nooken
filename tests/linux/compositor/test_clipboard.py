@@ -321,8 +321,12 @@ if __name__ == "__main__":
     opts = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="pb-clip-") as runtime:
         os.environ.update(XDG_RUNTIME_DIR=runtime, XKB_DEFAULT_LAYOUT="us")
+        lib = library(opts.library)
+        # EGL and the GPU drivers keep process-wide descriptors after the first
+        # GPU display. Count from there, so only per-display leaks fail.
+        lib.pb_destroy(lib.pb_create(320, 200))
         count = len(os.listdir("/proc/self/fd"))
-        session = Session(library(opts.library), runtime)
+        session = Session(lib, runtime)
         try:
             exercise(session, opts)
         finally:
