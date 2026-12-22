@@ -27,8 +27,7 @@ var EDGE_MARGIN: float:
     get: return minf(Config.integer("ui.hud","bottom_shortcut_margin_px",38,0,64),roundf(play.size.x * .02))
 const CORNER_SURFACE := &"hud.corner_background"
 const PREFERENCES := "preferences.hud"
-# Auto places the numbered pockets on the edge opposite the dock.
-const POCKET_EDGES := ["auto", "top", "bottom"]
+const EDGE_POSITIONS := ["auto", "top", "bottom"]
 var app
 var db
 var screen:Control
@@ -306,8 +305,8 @@ func bottom_dock_visible() -> bool:
 
 func pockets_position() -> String:
     var saved: Variant = db.settings.get("pockets_position")
-    return Config.preferred({"pockets_position": saved if saved in POCKET_EDGES else null},
-        PREFERENCES,"pockets_position","auto",POCKET_EDGES)
+    return Config.preferred({"pockets_position": saved if saved in EDGE_POSITIONS else null},
+        PREFERENCES,"pockets_position","auto",EDGE_POSITIONS)
 
 
 func pockets_on_top() -> bool:
@@ -318,10 +317,51 @@ func pockets_on_top() -> bool:
 
 
 func set_pockets_position(edge: String) -> void:
-    if edge not in POCKET_EDGES or Config.prefers_file(PREFERENCES,"pockets_position"): return
+    if edge not in EDGE_POSITIONS or Config.prefers_file(PREFERENCES,"pockets_position"): return
     db.settings.pockets_position = edge
     db.remember()
     refresh_bar()
+
+
+func sharing_position() -> String:
+    var saved: Variant = db.settings.get("sharing_position")
+    return Config.preferred({"sharing_position": saved if saved in EDGE_POSITIONS else null},
+        PREFERENCES,"sharing_position","auto",EDGE_POSITIONS)
+
+
+func set_sharing_position(edge: String) -> void:
+    if edge not in EDGE_POSITIONS or Config.prefers_file(PREFERENCES,"sharing_position"): return
+    db.settings.sharing_position = edge
+    db.remember()
+
+
+func sharing_indicator_position(extent: Vector2) -> Vector2:
+    var gap := U.px(U.SM)
+    var bounds := notices.get_global_rect().grow(-gap)
+    var last := (bounds.end - extent).max(bounds.position)
+    var preference := sharing_position()
+    var top := preference == "top" or (preference == "auto" and not _dock_top)
+    var origin := Vector2(bounds.get_center().x - extent.x * .5,bounds.position.y if top else last.y)
+    origin = origin.clamp(bounds.position,last)
+    # Reserve the dock's resting footprint even while it is auto-hidden.
+    var dock := _dock_bounds
+    if not dock.has_area() and _dock_docked:
+        dock = app.monitors.workspace.dock.resting_rect()
+    var occupied: Array[Rect2] = []
+    if dock.has_area(): occupied.append(dock)
+    for band in [play_top,play_bottom]:
+        for control: Control in band.get_children():
+            if not control.is_visible_in_tree(): continue
+            var box := control.get_global_rect()
+            if box.has_area(): occupied.append(box)
+    if is_instance_valid(_window_panel) and _window_panel.is_visible_in_tree():
+        occupied.append(_window_panel.get_global_rect())
+    var spot := _clear_overlay_position(origin,bounds.position,last,extent,occupied,gap)
+    if spot.is_finite(): return spot
+    # Keep Stop sharing reachable even when the HUD fills the available space.
+    if dock.has_area():
+        spot = _clear_overlay_position(origin,bounds.position,last,extent,[dock],gap)
+    return spot if spot.is_finite() else origin
 
 
 # The pocket row and held-item chip in play coordinates at rest.
@@ -989,7 +1029,7 @@ func _place_toast() -> void:
     for layer in [app.monitors.controls,app.monitors.spatial,app.feeds.stats,app.file_picker,app.share_picker]:
         if is_instance_valid(layer): _toast_occupied(layer,occupied)
 
-    var spot := _toast_position(origin,bounds.position,last,extent,occupied,gap)
+    var spot := _clear_overlay_position(origin,bounds.position,last,extent,occupied,gap)
     if spot.is_finite(): toast_node.global_position = spot
     toast_node.visible = spot.is_finite()
 
@@ -1015,7 +1055,7 @@ func _toast_occupied(node: Node, occupied: Array[Rect2], covered := Rect2()) -> 
         _toast_occupied(child,occupied,covered)
 
 
-func _toast_position(origin: Vector2, first: Vector2, last: Vector2, extent: Vector2,
+func _clear_overlay_position(origin: Vector2, first: Vector2, last: Vector2, extent: Vector2,
         occupied: Array[Rect2], gap: float) -> Vector2:
     var preferred := Rect2(origin,extent)
     var edges_x: Array[float] = [origin.x]

@@ -194,6 +194,10 @@ agent_characters = []
 # "auto" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom.
 # An auto-hidden dock still counts as being at its edge. Settings › Desktop & HUD changes it. Applies immediately.
 pockets_position = "auto"
+# Preferred edge for the screen sharing banner. Use "auto" (default), "top" or "bottom".
+# Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls.
+# Settings › Desktop & HUD changes it. Applies immediately, including during a share.
+sharing_position = "auto"
 
 [preferences.hud_animation]
 # Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".

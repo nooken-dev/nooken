@@ -5,7 +5,7 @@ const terms={
   appearance:'light dark theme color motion',
   graphics:'resolution render vsync battery fps ultra cinematic effects',
   audio:'music volume mute directional sound',
-  desktop_hud:'window layout dock animation widgets',
+  desktop_hud:'window layout dock animation widgets screen sharing banner',
   controls:'mouse pointer glove keyboard replay tutorial',
   connectivity:'wifi bluetooth network',
   integrations:'plugins devices agents home',
@@ -79,6 +79,7 @@ const settingsPages={
     set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
     rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.')),
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
+    block(preferenceChoices('sharing',gameData.settingChoices.sharing.tips)+hint(gameData.settingChoices.sharing.hint))+
     settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.')))+
     block(preferenceChoices('pockets',gameData.settingChoices.pockets.tips)+hint(gameData.settingChoices.pockets.hint)),
   controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+

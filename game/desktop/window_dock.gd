@@ -202,9 +202,14 @@ func _reserve_hud_space() -> void:
     # Retain the shelf's footprint during a flight. Releasing it forces
     # every pinned shortcut to be built again on the landing frame.
     var reserved: bool = _shown or space.desk.app.stage.travel_director != null
-    var bounds := Rect2(bar.resting,bar.size) if reserved and not _previewing else Rect2()
+    var bounds := resting_rect() if reserved else Rect2()
     # An auto-hidden dock still owns its edge, so Auto pockets don't jump while it slides.
     space.desk.app.ui.reserve_dock(bounds,top,_has_items)
+
+
+func resting_rect() -> Rect2:
+    return Rect2(bar.resting,bar.size) if not _previewing else Rect2()
+
 
 func _pose_shelf(phase: float) -> void:
     bar.phase = phase

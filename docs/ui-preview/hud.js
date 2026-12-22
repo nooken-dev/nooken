@@ -164,7 +164,7 @@ const notice=$('#notice')
 const toastControls=['#book .sheet','#book .rail','#brand','#resume','#dock','#hints','dialog[open]',
   '.flyout:popover-open','.hud-overflow[open]','#sink-tip','.hud-home','.reference-row','.hud-corner','.widget-column',
   '.app-dock','.held-slot button','.inventory-row','.inventory-row kbd','#control-tooltip:popover-open','.world-action','.addon-status',
-  '.fps-chip','.camera-head','.camera-controls','.build-bar','.pocket-drop-card','.launcher-app-background'].join(',')
+  '.fps-chip','.camera-head','.camera-controls','.build-bar','.pocket-drop-card','.launcher-app-background','.sharing-indicator'].join(',')
 let toastFrame,toastTimer,toastAnimation
 function dismissToast(){
   clearTimeout(toastTimer)
@@ -172,19 +172,17 @@ function dismissToast(){
   toastAnimation?.cancel()
   notice.hidden=true
 }
-function placeToast(){
-  const gap=parseFloat(token('toast-clearance'))
-  const {width,height}=notice.getBoundingClientRect()
+function visibleOverlayRects(selector){
+  return Array.from(document.querySelectorAll(selector),el=>
+    getComputedStyle(el).visibility==='visible'?el.getBoundingClientRect():null)
+    .filter(rect=>rect?.width&&rect.height)
+}
+function clearOverlayPosition(x,y,{width,height},rects,gap){
   const right=innerWidth-gap-width,bottom=innerHeight-gap-height
-  if(right<gap||bottom<gap)return false
-  const pockets=world.querySelector('.held-slot button,.inventory-row')
-  const shelf=pockets?.getBoundingClientRect()
-  const x=innerWidth/2-width/2,y=shelf?.height&&!pocketsOnTop()?shelf.top-height-gap:bottom
+  if(right<gap||bottom<gap)return
   const origin=[bound(x,gap,right),bound(y,gap,bottom)]
   const xs=[origin[0]],ys=[origin[1]],obstacles=[]
-  for(const el of document.querySelectorAll(toastControls)){
-    const rect=el.getBoundingClientRect()
-    if(!rect.width||!rect.height||getComputedStyle(el).visibility!=='visible')continue
+  for(const rect of rects){
     const box={left:rect.left-gap,right:rect.right+gap,top:rect.top-gap,bottom:rect.bottom+gap}
     obstacles.push(box)
     for(const edge of [box.left-width,box.right])if(edge>=gap&&edge<=right)xs.push(edge)
@@ -197,6 +195,16 @@ function placeToast(){
     best=[left,top]
     distance=score
   }
+  return best
+}
+function placeToast(){
+  const gap=parseFloat(token('toast-clearance'))
+  const size=notice.getBoundingClientRect()
+  const pockets=world.querySelector('.held-slot button,.inventory-row')
+  const shelf=pockets?.getBoundingClientRect()
+  const x=innerWidth/2-size.width/2
+  const y=(shelf?.height&&!pocketsOnTop()?shelf.top:innerHeight)-size.height-gap
+  const best=clearOverlayPosition(x,y,size,visibleOverlayRects(toastControls),gap)
   if(!best)return false
   notice.style.left=best[0]+'px'
   notice.style.top=best[1]+'px'

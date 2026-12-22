@@ -231,7 +231,8 @@ func _approve() -> void:
 func _show_stream(screen: bool, label: String) -> void:
     sharing = true
     _indicator = U.sheet(self,U.NIGHT,U.R_CARD,U.SNUG,U.XS)
-    _indicator.mouse_filter = Control.MOUSE_FILTER_STOP
+    _indicator.name = "SharingIndicator"
+    _indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var row := U.row(_indicator,U.SM)
     U.gap(row,U.XXS)
     U.glyph(row,"laptop",U.ICON_MD,U.MINT)
@@ -239,13 +240,19 @@ func _show_stream(screen: bool, label: String) -> void:
     _stop = U.button(row,"Stop sharing",shutdown,&"desktop.sharing_stop",U.WHITE,"stop",U.DENSE)
     _stop.name = "StopSharing"
     _stop.focus_mode = Control.FOCUS_NONE
-    U.anchor(_indicator,Control.PRESET_CENTER_TOP,Vector2.ZERO,Vector2(0,6))
+    _place_indicator()
     if screen: RenderingServer.frame_post_draw.connect(_capture)
+
+
+func _place_indicator() -> void:
+    var extent := _indicator.get_combined_minimum_size()
+    _indicator.size = extent
+    _indicator.position = _game.ui.sharing_indicator_position(extent)
 
 
 func routes_pointer(event: InputEvent) -> bool:
     if not sharing or not event is InputEventMouse or _game.monitors._held: return false
-    if not _stop.button_pressed and not _indicator.get_global_rect().has_point(event.position): return false
+    if not _stop.button_pressed and not _stop.get_global_rect().has_point(event.position): return false
     _game.feeds.cursor.leave()
     return true
 
@@ -269,6 +276,8 @@ func _process(_delta: float) -> void:
         var info: Dictionary = _game.feeds.info(_owner.slot)
         if info.get("token") != _owner.token or info.get("state") in ["closed","error"]:
             shutdown()
+        else:
+            _place_indicator()
 
 
 func _dismiss() -> void:

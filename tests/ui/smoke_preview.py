@@ -1952,10 +1952,41 @@ frame.onload = async () => {
     get('[data-act="previewShareSelect:window"]').click()
     get('[data-act=previewShareConfirm]').click()
     check(get('.sharing-indicator').textContent.includes('Sharing Chrome'), 'Approved sharing shows a persistent indicator')
+    const sharingWidth=frame.width,sharingHeight=frame.height
+    const {theme:sharingTheme,dockposition:sharingDock,motion:sharingMotion}=values
+    async function sharingLayout(top,width,height){
+      await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)))
+      const banner=get('.sharing-indicator').getBoundingClientRect()
+      check(banner.left>=0 && banner.right<=width && banner.top>=0 && banner.bottom<=height &&
+        (top?banner.top<height/2:banner.bottom>height/2) &&
+        !intersects(banner,get('.app-dock').getBoundingClientRect()) &&
+        !intersects(banner,get('.inventory-row').getBoundingClientRect()),
+        'Sharing fits on its chosen edge clear of the dock and pockets at '+width)
+    }
+    values.motion=true
+    values.sharing=0
+    for (const [width,height] of [[1920,1080],[1000,654],[390,844]]) {
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      for(const theme of [0,1])for(const dock of [0,1]){
+        values.theme=theme
+        values.dockposition=dock
+        bay.go('hud',true)
+        await sharingLayout(dock===1,width,height)
+      }
+    }
+    values.dockposition=0
+    bay.go('desktop_hud',true)
+    get('[data-key=sharing][data-val="1"]').click()
+    check(values.sharing===1,'Desktop & HUD updates the banner position during a share')
     bay.go('hud',true)
-    check(get('.sharing-indicator').textContent.includes('Sharing Chrome'), 'The sharing indicator stays visible when returning to the island')
+    await sharingLayout(true,390,844)
     get('[data-act=previewShareStop]').click()
     check(!doc.querySelector('.sharing-indicator'), 'Stop sharing clears the indicator')
+    frame.width=sharingWidth
+    frame.height=sharingHeight
+    Object.assign(values,{theme:sharingTheme,dockposition:sharingDock,motion:sharingMotion,sharing:0})
     bay.go('corner_form',true)
     const projectFolder=get('[data-store=projectPath]')
     get('[data-act="previewFileMode:folder:stay"]').click()

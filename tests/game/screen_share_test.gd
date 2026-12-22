@@ -99,6 +99,7 @@ func _share(window: bool) -> bool:
         check(false,"Sharing stays active until stopped")
         return false
     if window:
+        await _check_indicator()
         if not await tap_named(game.share_picker,"StopSharing"): return false
         if not await _expect(caller,"ended " + label): return false
     else:
@@ -107,6 +108,39 @@ func _share(window: bool) -> bool:
     await pause(.7)
     check(not is_instance_valid(game.share_picker),"Stopping " + label + " releases the stream")
     return received
+
+
+func _check_indicator() -> void:
+    var picker: Node = game.share_picker
+    var banner := picker.find_child("SharingIndicator",true,false) as Control
+    var center := root.get_visible_rect().get_center().y
+    var dock: Rect2 = space.dock.resting_rect()
+    check(banner.get_global_rect().get_center().y > center and not banner.get_global_rect().intersects(dock),
+        "Auto keeps the sharing banner opposite the top dock")
+    game.ui.set_sharing_position("top")
+    await pause(.15)
+    check(banner.get_global_rect().get_center().y < center and not banner.get_global_rect().intersects(dock),
+        "Top moves the active banner without covering the dock")
+    var motion := InputEventMouseMotion.new()
+    motion.position = dock.get_center()
+    check(not picker.routes_pointer(motion),"Sharing leaves the dock able to receive pointer input")
+    game.open("settings",{"category":"desktop"})
+    await pause(.35)
+    var page := game.ui.overlay.find_child("OptionsPage",true,false) as Control
+    check(page and not banner.get_global_rect().intersects(page.get_global_rect()),
+        "The active sharing banner clears Desktop & HUD settings")
+    game.back()
+    desk.focus_screen(caller)
+    await pause(.25)
+    game.ui.set_sharing_position("auto")
+    space.set_dock_position("bottom")
+    await pause(.3)
+    dock = space.dock.resting_rect()
+    check(banner.get_global_rect().get_center().y < center and not banner.get_global_rect().intersects(dock),
+        "Auto follows a dock moved to the bottom during the same share")
+    space.set_dock_position("top")
+    await pause(.3)
+
 
 func _game_marker() -> CanvasLayer:
     # Different from both browser windows. Sample the actual composited

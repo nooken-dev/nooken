@@ -15,11 +15,14 @@ dialog.share-picker::backdrop{background:var(--sharing-shade)}
 .share-choice>.sym:last-child{visibility:hidden}
 .share-choice[aria-pressed=true]{--action-fill:var(--native-tint);border-color:var(--sea)}
 .share-choice[aria-pressed=true]>.sym:last-child{visibility:visible}
-.sharing-indicator{position:fixed;z-index:12;top:var(--library-tight);left:50%;transform:translateX(-50%);display:flex;
+.sharing-indicator{position:fixed;z-index:12;display:flex;zoom:var(--native-canvas-scale,1);
+  max-width:calc(100% - 2 * var(--library-pad));pointer-events:none;
   align-items:center;gap:var(--icon-gap);padding:var(--library-tight) var(--library-pad);background:var(--sharing-indicator);
   color:var(--toast-ink);border-radius:var(--card-corner);font-size:var(--library-caption);white-space:nowrap}
-.sharing-indicator>.sym{width:var(--library-tool-icon);color:var(--native-tint)}
-.sharing-indicator>.chunk{--action-fill:var(--sharing-stop);min-height:var(--integration-compact);font-size:var(--library-caption)}
+.sharing-indicator>.sym{width:var(--library-tool-icon);flex:none}
+.sharing-indicator>[role=status]{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sharing-indicator>.chunk{--action-fill:var(--sharing-stop);--active-ink:var(--toast-ink);min-height:var(--integration-compact);
+  font-size:var(--library-caption);flex:none;pointer-events:auto}
 
 dialog.native-file-picker{width:clamp(min(640px,96vw),76vw,1800px);height:clamp(min(420px,92dvh),79dvh,1200px);max-height:96dvh;
   padding:0;overflow:hidden;border:var(--outline) solid var(--sea);border-radius:var(--small-corner);background:var(--paper)}
