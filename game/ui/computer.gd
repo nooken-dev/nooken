@@ -31,7 +31,7 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
             tile.name = "Desk"+entry[1]
             tile.tooltip_text = "Open or resume "+title+" on "+app.monitors.workspace.title(owner)
             if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+space.sessions.folder(owner)
-            space.app_keys.bind_icon(tile.get_node("TileContent/AppArt"),tile,item[0],keys.get(item[0],""))
+            space.app_keys.bind_button(tile.get_node("TileContent/AppArt"),tile,item[0],keys.get(item[0],""))
         return
     if OS.get_name()=="macOS":
         var claude:=Layout.app_tile(row,"Claude",ui.badge("claude"),app.open_project.bind(key,"claude"),compact)

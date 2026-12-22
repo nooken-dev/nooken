@@ -31,7 +31,7 @@ The development repository is private. The updater uses `gh auth login` credenti
 
 The managed player installs the Puffin Bay MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../platform/linux/mcp/README.md#connect-a-client) to refresh its tool list.
 
-Right-click an installed app in **All apps**, the **Launcher** or the island HUD to edit its keyboard shortcut. You can also press **Shift + F10** on a selected app or choose **App keyboard shortcut** from its dock menu. Type or record a letter from **A** to **Z** with optional Ctrl, Alt, Shift or Super. If a game action already uses it, **Replace shortcut** gives the key to the app until it is removed or changed. The keycap appears at the lower right of the icon and works on the island and desktop. On WSLg, **Ctrl + left Alt** can stand in for Super when Windows owns the combination.
+Right-click an installed app in **All apps**, the **Launcher** or the island HUD to edit its keyboard shortcut. You can also press **Shift + F10** on a selected app or choose **App keyboard shortcut** from its dock menu. Type or record a letter from **A** to **Z** with optional Ctrl, Alt, Shift or Super. If a game action already uses it, **Replace shortcut** gives the key to the app until it is removed or changed. The shortcut works on the island and desktop. Its keycap appears at the top right of grid tiles, at the right end of list and search results, and at the lower right of HUD buttons. On WSLg, **Ctrl + left Alt** can stand in for Super when Windows owns the combination.
 
 ## Wi-Fi and Bluetooth
 

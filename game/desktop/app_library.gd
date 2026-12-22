@@ -257,12 +257,23 @@ func _app_button(entry: Array, index: int, key: String) -> Button:
     var content: BoxContainer = U.row(button,U.MD) if list else U.col(button,U.XS,BoxContainer.ALIGNMENT_CENTER)
     content.name = "Content"
     U.fill(content,U.MD if list else U.SNUG)
-    var art := U.texture(content,app.ui.badge(entry[2]),U.ICON_XL)
-    art.size_flags_horizontal = U.MID
-    space.app_keys.bind_icon(art,button,kind,key)
+    var shortcut_slot := content
+    var icon: Texture2D = app.ui.badge(entry[2])
+    if key and not list:
+        # Equal flexible sides center the icon until a wide chord needs more room.
+        var header := U.row(content,0)
+        U.gap(header)
+        U.texture(header,icon,U.ICON_FEATURE)
+        shortcut_slot = U.row(U.stretch(U.pad(header,U.XS,0)),0,BoxContainer.ALIGNMENT_END)
+        shortcut_slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+    else:
+        U.texture(content,icon,U.ICON_XL if list else U.ICON_FEATURE).size_flags_horizontal = U.MID
     var align := HORIZONTAL_ALIGNMENT_LEFT if list else HORIZONTAL_ALIGNMENT_CENTER
     U.trim(U.txt(content,title,U.SMALL,U.INK,U.HEAVY,align)).name = "Caption"
-    U.txt(content,opened,U.MICRO,U.SOFT,U.STRONG,align).name = "Status"
+    var status := U.txt(content,opened,U.MICRO,U.SOFT,U.STRONG,align)
+    status.name = "Status"
+    status.visible = not list or not opened.is_empty()
+    space.app_keys.bind_button(shortcut_slot,button,kind,key)
     button.focus_entered.connect(func():
         _selected = index
         _highlight())
