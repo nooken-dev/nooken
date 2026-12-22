@@ -18,8 +18,8 @@ func press_pad(keys: Array) -> void:
 
 
 func run_desks():
-    space.launch("chrome","shore")
-    var web := await ready_slot("chrome","shore")
+    space.launch("chrome",computer_profile("shore"))
+    var web := await ready_slot("chrome",computer_profile("shore"))
     if web < 0: return
     check(await title_has(web,"Island · dark · "+SOURCE),"Chrome starts with the island’s dark preference")
     if not await tap_named(space,"ReturnIsland"): return
@@ -28,8 +28,8 @@ func run_desks():
     if not await tap_named(game.ui,"CloseOptions"): return
     if not await tap_named(space,"Window"+str(web)): return
     check(await title_has(web,"Island · light"),"An existing Chrome page follows the Settings control")
-    space.launch("editor","shore")
-    var ed := await ready_slot("editor","shore")
+    space.launch("editor",computer_profile("shore"))
+    var ed := await ready_slot("editor",computer_profile("shore"))
     if ed < 0: return
     space.open_view(web)
     await pause(.3)
@@ -45,8 +45,8 @@ func run_desks():
     await chord(KEY_A,CTRL)
     await chord(KEY_C,CTRL)
     await pause(.25)
-    space.launch("firefox","shore")
-    var second := await ready_slot("firefox","shore")
+    space.launch("firefox",computer_profile("shore"))
+    var second := await ready_slot("firefox",computer_profile("shore"))
     if second < 0: return
     check(await title_has(second,"Island · light"),"A new browser uses the saved light theme")
     await field(second)

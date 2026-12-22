@@ -424,16 +424,21 @@ function layout(){
   const pairBook=printerPairBook()
   const itemDetails=id==='item'
   const inventoryWindow=['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
-  const deviceWindow=itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
+  const computerWindow=['computer','computer_transfer'].includes(id)
+  const deviceWindow=computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','model','toolpath','meeting','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
   body.toggleAttribute('data-inventory-window',inventoryWindow)
-  if(itemDetails||inventoryWindow){
-    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(id==='storage'?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),paintMetric('BOOK_HEIGHT')]
+  body.toggleAttribute('data-computer-window',computerWindow)
+  $('#computer-footer')?.remove()
+  if(id==='computer')content.insertAdjacentHTML('afterend',`<footer id="computer-footer">${computerFooter()}</footer>`)
+  if(itemDetails||inventoryWindow||computerWindow){
+    const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):paintMetric('BOOK_HEIGHT')
+    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(id==='storage'?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)
-    if(previous!==id)$('#close').focus({preventScroll:true})
+    if(previous!==id&&!computerWindow)$('#close').focus({preventScroll:true})
   }
   body.toggleAttribute('data-home-connection',homeConnection)
   body.toggleAttribute('data-meeting-full',id==='meeting'&&meetingFull)
@@ -460,11 +465,12 @@ function layout(){
     const title=id==='device_detail'?record?.label||'3D printer':id==='device_edit'&&deviceTask==='printer'?'Pair printer':
       id==='route'?deliveryTitle():
       id==='meeting'?(meetingSharing?'Share on the TV':meetingKind==='presentation'?'Island design review':meetingMaterials[meetingKind]):
-      (itemDetails||inventoryWindow)&&typeof selected().title==='function'?selected().title():selected().name
+      (itemDetails||inventoryWindow||computerWindow)&&typeof selected().title==='function'?selected().title():selected().name
     const subtitle={device_detail:printerSubtitle,device_edit:printerSubtitle,device_link:record?.label,printer_camera:record?.label,
       model:'Seashell.obj',toolpath:'Buoy stand.gcode',meeting:meetingSharing?'This room only · Sharing stops when you leave':'',
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,
-      machine:'Connect each kind of delivery to a place on your island.',route:'A full destination leaves deliveries in the tray.'}[id]
+      machine:'Connect each kind of delivery to a place on your island.',route:'A full destination leaves deliveries in the tray.',
+      computer:locationName(),computer_transfer:desks[values.selectedDesk]}[id]
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')

@@ -133,6 +133,15 @@ func suspend(id: int, hidden: bool) -> Dictionary:
 func close_app(id:int)->Dictionary:
     return _call("close",id)
 
+func close_computers(owners: Array) -> Dictionary:
+    return _call("close_computers",-1,JSON.stringify(owners))
+
+func copy_computer(source: String, destination: String, copy: String) -> Dictionary:
+    return _call("copy_computer",-1,JSON.stringify([source,destination,copy]))
+
+func copy_computer_status() -> Dictionary:
+    return _call("copy_computer_status")
+
 func launch_status()->Dictionary:
     return _call("launch_status")
 

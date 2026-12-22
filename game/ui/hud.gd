@@ -17,7 +17,7 @@ const Book := preload("res://ui/menu_book.gd")
 # A sheet keeps its dimensions when drilling into an island or Settings page.
 # Project and file browsers have dedicated side-by-side work areas.
 const MENU_PAGES := ["app_shortcuts","corner_settings","corner_desks","corner_preset",
-    "corner_sites","computer","islands","region_form","route","my_layouts","meeting_sources","meetings","chats",
+    "corner_sites","islands","region_form","route","my_layouts","meeting_sources","meetings","chats",
     "claude_profile","models","codex_tasks","pip_activity"]
 const WIDE_PAGES := ["projects","machine","archive","organize"]
 const Motion := preload("res://ui/hud_motion.gd")

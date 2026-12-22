@@ -42,6 +42,8 @@ mod pixels;
 mod registry;
 #[path = "session.rs"]
 mod session;
+#[path = "desktop/profiles.rs"]
+mod profiles;
 #[path = "desktop/share.rs"]
 mod share;
 #[path = "desktop/t3_events.rs"]
@@ -557,6 +559,13 @@ impl Client {
         };
 
         let mut client = Self::display(api, launch, exe, w, h)?;
+        if client.launch.scoped() {
+            let data = profiles::data_home(profiles::qa_folder().as_deref())
+                .map_err(|_| "Couldn’t find the app profile folder.")?;
+            let lock = profiles::hold(&data, &client.launch.computer)
+                .map_err(|_| "This computer’s profile is being copied. Try again shortly.")?;
+            *client.app().profile_lock.borrow_mut() = Some(lock);
+        }
 
         if let Some(windows) = &client.api.windows {
             // SAFETY: this is a fresh display. The dedicated picker does not
@@ -723,8 +732,7 @@ impl Client {
             let binary = crate::claude::binary(&home, &path).ok_or("Install Claude Code for this Linux user, then launch it again.")?;
 
             command.arg(binary);
-            // Keep HOME, CLAUDE_CONFIG_DIR, login, plugins and all config sources.
-            // Only this terminal receives our additional activity hooks.
+            // Add activity hooks to this invocation's own config sources.
             client.claude = crate::claude::Observer::start();
 
             if let Some(observer) = &client.claude {
@@ -1173,6 +1181,7 @@ pub(crate) struct Desktop {
     share: Option<share::Share>,
     handoff: Option<share::Handoff>,
     clients: BTreeMap<String, Client>,
+    profile_copy: Option<profiles::CopyJob>,
     #[cfg(feature = "godot")]
     audio: audio::Monitor,
     slots: BTreeMap<i64, String>,

@@ -10,10 +10,13 @@ const Platform=preload("res://desktop/platform.gd")
 var app
 var ui
 var db
+var _copying := false
+var _parking := false
 
 func setup(controller):
     app=controller;ui=app.ui;db=app.db
     app.pages["computer"]=computer
+    if app.feeds.nested: app.pages["computer_transfer"] = transfer
 
 func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     var row:=Layout.tiles(parent,4 if app.feeds.nested else 3,U.TILE_MD,U.MD)
@@ -27,7 +30,8 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
             var item := Apps.choice(entry[0])
             var title: String = "Claude" if item[0]=="claude" else item[1]
             var params := {"kind":item[0],"owner":owner}
-            var tile := Layout.app_tile(row,title,ui.badge(item[2]),app.open_project.bind(key,"linux_app",params),compact)
+            var open_app: Callable = app.open.bind("linux_app",params) if computer_id else app.open_project.bind(key,"linux_app",params)
+            var tile := Layout.app_tile(row,title,ui.badge(item[2]),open_app,compact)
             tile.name = "Desk"+entry[1]
             tile.tooltip_text = "Open or resume "+title+" on "+app.monitors.workspace.title(owner)
             if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+space.sessions.folder(owner)
@@ -67,11 +71,17 @@ func computer(params:Dictionary):
         app.back()
         return
     if not corners: key=db.active
-    var owner:String=app.monitors.workspace.sessions.for_desk(id) if app.feeds.nested else id
-    if app.feeds.nested:app.monitors.workspace.select_computer(owner)
-    var machine_name := "Desktop"
-    if corners: machine_name = app.monitors.workspace.title(owner) if app.feeds.nested else db.title(id)
-    var root=ui.window(machine_name,736,752 if app.feeds.nested else 812,db.location(id),true)
+    var space = app.monitors.workspace
+    var owner: String = space.sessions.for_desk(id) if app.feeds.nested else id
+    if app.feeds.nested and not space.select_computer(owner):
+        app.toast("Couldn’t open this computer’s profile.","help")
+        app.back()
+        return
+    var heading: String = space.title(owner) if app.feeds.nested else db.title(id)
+    var window: VBoxContainer = ui.window(heading,U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT),db.location(id))
+    window.name = "ComputerDesktop"
+    var root := U.col(U.scroll(window),U.MD)
+    U.stretch(root)
     var finish: StringName = corners.card_color(key) if corners else U.FOG
     var card=U.sheet(root,finish,U.R_GROUP,U.MD,U.MD)
     var row=U.row(card,U.LG)
@@ -86,7 +96,7 @@ func computer(params:Dictionary):
         U.trim(U.txt(label,db.project().name,U.HEADING,U.DARK,U.HEAVY))
         U.trim(U.txt(label,db.project_path_label(db.project().path),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=db.project().path
     else:
-        U.trim(U.txt(label,"Desktop",U.HEADING,U.DARK,U.HEAVY))
+        U.trim(U.txt(label,"Apps",U.HEADING,U.DARK,U.HEAVY))
     var nested: bool = app.feeds.nested
     var open_apps: Callable = app.open.bind("app_library", {"computer":id}) if nested else app.open_desktop
     var apps_label := "Apps and windows" if Platform.trial() else ("All apps" if nested else "PC apps")
@@ -123,17 +133,28 @@ func computer(params:Dictionary):
     if chair and app.stage.nodes.has(chair):U.stretch(U.button(nav,"Stand" if app.stage.sit==chair else "Take a seat",_sit.bind(chair),U.MINT,U.PINE,"laptop",U.LARGE))
     U.gap(root)
     if app.feeds.nested:
-        var space = app.monitors.workspace
+        space.window_session.capture()
         var open: Array = space.windows_at(owner)
+        var saved: Array = space.sessions.saved_windows(owner)
         var details := U.row(root,U.GAP)
-        var message := "%d open window%s" % [open.size(),"" if open.size()==1 else "s"]
-        if corners and not open: message = "This computer’s own app profiles"
+        var count := open.size() if open else saved.size()
+        var message := "%d %s window%s" % [count,"open" if open else "saved","" if count == 1 else "s"]
+        if not count: message = "Your apps and settings stay on this computer."
         U.stretch(U.txt(details,message,U.SMALL,U.SOFT))
         U.button(details,"Pip chat",app.open_project.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name="DeskPip"
         if corners: corners.workspaces.desk_set_action(details,key,owner)
-        var actions:=U.row(root,U.SM)
-        U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG,U.INK,"home",U.LARGE))
-        U.stretch(U.button(actions,"Resume windows" if open else "Choose an app",space.switch_to.bind(owner),U.PINE,U.WHITE,"split",U.LARGE))
+        var profile_actions := U.row(window,U.SM)
+        U.stretch(U.button(profile_actions,"Copy profile…",app.open.bind("computer_transfer",{"id":id}),U.FOG,U.INK,"copy",U.LARGE)).name = "CopyComputerProfile"
+        if open:
+            var park := U.button(profile_actions,"Save and close apps",_park.bind(owner),U.FOG,U.INK,"check",U.LARGE)
+            U.stretch(park)
+            park.name = "SaveComputerWindows"
+            park.disabled = _parking or _copying
+        var resume := U.button(profile_actions,"Resume windows" if count else "Choose an app",
+            space.window_session.resume.bind(owner) if count else open_apps,U.PINE,U.WHITE,"split",U.LARGE)
+        resume.name = "ResumeComputerWindows"
+        resume.disabled = _parking
+        U.stretch(resume)
         return
     U.txt(root,"External apps" if Platform.trial() else "Open on Windows",U.SMALL,U.SOFT)
     var external=U.row(root,U.SM)
@@ -145,6 +166,75 @@ func computer(params:Dictionary):
     var returning:bool=corners != null and not corners.last_view(key).is_empty()
     U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG if returning else U.PINE,U.INK if returning else U.WHITE,"home",U.LARGE))
     if returning: corners._resume_action(actions,key)
+
+func transfer(params: Dictionary) -> void:
+    var space = app.monitors.workspace
+    var sessions = space.sessions
+    var source: String = sessions.for_desk(params.id)
+    if not source:
+        app.back()
+        return
+    var height := U.px(U.EDIT_PAGE) + U.px(U.ROW_LG)
+    var window: VBoxContainer = ui.window("Copy computer profile",U.px(U.BOOK_WIDTH),height,sessions.title(source))
+    var body := U.col(U.scroll(window),U.MD)
+    U.stretch(body)
+    U.wrap(U.txt(body,"Copy browser profiles, app settings, and saved windows to another computer.",U.BODY,U.INK,U.REGULAR))
+    var destinations: Array[String] = []
+    for owner: String in sessions.desks():
+        if owner != source and sessions.linked(owner): destinations.append(owner)
+    destinations.sort_custom(func(a, b): return sessions.title(a).naturalnocasecmp_to(sessions.title(b)) < 0)
+    if destinations.is_empty():
+        U.wrap(U.txt(body,"Place another computer on your island to copy this profile.",U.BODY,U.SOFT,U.REGULAR))
+        return
+    var choices := U.dropdown(body,"Destination computer")
+    U.stretch(choices)
+    choices.name = "ComputerProfileDestination"
+    choices.add_item("Choose a destination…")
+    for destination: String in destinations:
+        choices.add_item(sessions.title(destination) + "  ·  " + sessions.description(destination))
+    choices.disabled = _copying
+    var hint := U.wrap(U.txt(body,"This replaces the selected computer’s active profile. Close its apps before copying.",U.BODY,U.SOFT,U.REGULAR))
+    var footer := U.row(body,U.SM)
+    U.button(footer,"Cancel",app.back,U.FOG,U.INK,"back",U.LARGE).disabled = _copying
+    var copy := U.button(footer,"Copying…" if _copying else "Copy profile",func():
+        _copy(source,destinations[choices.selected-1]),U.PINE,U.WHITE,"copy",U.LARGE)
+    copy.name = "ConfirmComputerProfileCopy"
+    copy.disabled = true
+    choices.item_selected.connect(func(index: int):
+        copy.disabled = index == 0
+        if index > 0:
+            hint.text = "Replace the active profile on %s. Close apps on both computers before copying." % sessions.title(destinations[index-1]))
+
+func _park(owner: String) -> void:
+    if _parking or _copying: return
+    _parking = true
+    app.redraw()
+    var saved: bool = await app.monitors.workspace.window_session.park([owner])
+    _parking = false
+    if app.mode == "computer": app.redraw()
+    app.toast("Windows saved for next time." if saved else "Finish closing the apps and save any unsaved work.","desktop")
+
+func _copy(source: String, destination: String) -> void:
+    if _copying: return
+    var space = app.monitors.workspace
+    if space.windows_at(source) or space.windows_at(destination):
+        app.toast("Close apps on both computers before copying.","desktop")
+        return
+    var sessions = space.sessions
+    var copied: String = sessions.new_owner()
+    var result: Dictionary = app.feeds.copy_computer(source,destination,copied)
+    _copying = result.get("pending",false)
+    app.redraw()
+    while result.get("pending",false):
+        await get_tree().create_timer(.12).timeout
+        result = app.feeds.copy_computer_status()
+    _copying = false
+    if result.get("copied",false) and sessions.copy_profile(source,destination,copied):
+        if app.mode == "computer_transfer": app.back()
+        app.toast("Profile copied to " + sessions.title(copied) + ".","desktop")
+        return
+    if app.mode == "computer_transfer": app.redraw()
+    app.toast(result.get("error","Couldn’t save the copied profile."),"help")
 
 func _desktop_choice(parent:Control,id:String,current:String):
     var strip:=U.row(parent,U.SNUG)

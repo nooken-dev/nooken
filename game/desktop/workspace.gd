@@ -22,6 +22,7 @@ var dock := Dock.new()
 var _shared_sessions := Sessions.new()
 var sessions: Sessions = _shared_sessions
 var places := preload("res://desktop/window_places.gd").new()
+var window_session := preload("res://desktop/window_session.gd").new()
 var native_windows := preload("res://desktop/native_windows.gd").new()
 var _starting: Dictionary[String,int] = {}
 var views := {}
@@ -93,6 +94,7 @@ func setup(controller) -> void:
     dock.setup(self)
     sessions.setup(desk.app.db)
     places.setup(self)
+    window_session.space = self
     desk.app.db.corner_changed.connect(_on_corner)
     _read_layout()
     Config.watch(self, ["desktop.layout", "desktop.dock", "ui.sizing", "profile"], _refresh_config)
@@ -206,12 +208,15 @@ func title(owner: String) -> String:
     return sessions.title(owner)
 
 func launch_owner() -> String:
-    if not sessions.has_corners(): return ""
     if desk.app.mode == "quick_find" and desk.app.args.has("owner"):
-        return desk.app.args.owner
+        var owner: String = desk.app.args.owner
+        return owner if sessions.available(owner) else ""
     if desk.app.mode == "computer":
         return sessions.for_desk(desk.app.args.id)
     if showing or desk.is_focused(): return computer
+    for index in range(desk.app.trail.size()-1,-1,-1):
+        var previous: Array = desk.app.trail[index]
+        if previous[0] == "computer": return sessions.for_desk(previous[1].id)
     return sessions.portable(desk.app.db.active)
 
 func browser(owner: String) -> String:
@@ -336,7 +341,6 @@ func _free(preferred := -1) -> int:
     return free
 
 func pick(owner: String) -> void:
-    if not sessions.has_corners(): owner = ""
     var active := ids(owner)
     var slot: int = desk.selected if desk.selected in active else _front.get(owner,-1)
     if slot not in active: slot = active.front() if active else _free()
@@ -344,7 +348,6 @@ func pick(owner: String) -> void:
 
 func switch_to(owner: String) -> void:
     dock.dismiss()
-    if not sessions.has_corners(): owner = ""
     var choices := ids(owner)
     if not choices:
         var running := windows_at(owner)
@@ -357,7 +360,6 @@ func switch_to(owner: String) -> void:
     desk.focus_screen(last if last in choices else choices[0])
 
 func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
-    if not sessions.has_corners(): owner = ""
     var kind := browser(owner)
     var target := {}
     if links:
@@ -414,7 +416,6 @@ func _launch_default_path(path: String, owner: String, background: bool, folder:
     return select_computer(owner) and attach(reply.token,slot)
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
-    if not sessions.has_corners(): owner = ""
     if kind in Apps.GAME_VIEWS and not target.get("external",false):
         var corner:String=sessions.corner(owner)
         var page:="claude_chats" if kind=="claude_chat" else "claude"
@@ -427,6 +428,9 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         return launch(browser(owner),owner,false,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
     if not Apps.available(kind) or not sessions.available(owner):
         _warn("This app or computer is unavailable. Refresh All apps and try again.")
+        return false
+    if not sessions.persist_identities():
+        _warn("Couldn’t save this computer’s profile.")
         return false
     var shared := not sessions.scoped(owner)
     var session_owner := sessions.app_owner(kind,owner)
@@ -490,6 +494,8 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     var instance := maxi(exact,0)
     if fresh:
         while used.has(instance): instance += 1
+    if browser_app and not shared and not args.has("url") and not args.has("target"):
+        args.restore_session = not fresh and window_session.saved_app(owner,kind,instance)
     # Keep the usual shared T3 profile in slot zero. Additional T3 instances
     # use the same numbered profiles as scoped desks so Electron can start them.
     if kind == "t3" and instance > 0: args.shared = false
@@ -499,7 +505,13 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         return false
     if target.get("background",false):
         if reused: return true
-        return not desk.bind_window(slot,reply.token,false).has("error")
+        var bound: Dictionary = desk.bind_window(slot,reply.token,false)
+        if bound.has("error"):
+            _warn(bound.error)
+            return false
+        if target.has("workspace"): pages.place(slot,int(target.workspace),owner)
+        if target.get("minimized",false): minimize(slot)
+        return true
     return select_computer(owner) and attach(reply.token,slot)
 
 func attach(token: String, preferred := -1, solo := false) -> bool:
@@ -751,6 +763,7 @@ func poll() -> void:
         signature += str(id) + str(info.get("token","")) + str(hidden(id)) + str(info.get("title",""))
     if signature != _membership:
         _membership = signature
+        window_session.capture()
         dock.refresh()
 
 func update_view(id: int, screen, info: Dictionary) -> void:

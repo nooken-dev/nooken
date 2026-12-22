@@ -722,13 +722,72 @@ commands.editorMenu=key=>{
 }
 
 const workPier=()=>gameData.album.find(([name])=>name==='South pier.jpg')?.[1]||gameData.album[0][1]
+const previewComputerProfiles=new Map()
+let computerDestination=0
+const previewComputerProfile=()=>previewComputerProfiles.get(values.selectedDesk)||{apps:[],parked:false}
+commands.computerApp=(id,page)=>{
+  const profile=previewComputerProfile()
+  profile.apps=[id,...profile.apps.filter(app=>app!==id)]
+  profile.parked=false
+  previewComputerProfiles.set(values.selectedDesk,profile)
+  if(page)go(page)
+  else showDemo(screens.get(id)?.name||id)
+}
+commands.computerPark=()=>{
+  previewComputerProfile().parked=true
+  redraw()
+  toast('Windows saved for next time.')
+}
+commands.computerResume=()=>{
+  const profile=previewComputerProfile()
+  profile.parked=false
+  go('desktop')
+}
+commands.computerTransfer=()=>{computerDestination=0;go('computer_transfer')}
+const previewComputerDestinations=()=>desks.map((_,i)=>i).filter(i=>i!==values.selectedDesk)
+commands.computerDestination=()=>{
+  const choices=['Choose a destination…',...previewComputerDestinations().map(i=>desks[i])]
+  openOptions(content.querySelector('[data-act=computerDestination]'),'Destination computer',choices,computerDestination,i=>{
+    computerDestination=i
+    redraw()
+    content.querySelector('[data-act=computerDestination]')?.focus({preventScroll:true})
+  })
+}
+commands.computerCopy=()=>{
+  if(!computerDestination)return
+  const to=previewComputerDestinations()[computerDestination-1]
+  const source=previewComputerProfile(),destination=previewComputerProfiles.get(to)
+  if(source.apps.length&&!source.parked||destination?.apps.length&&!destination.parked){
+    toast('Close apps on both computers before copying.')
+    return
+  }
+  previewComputerProfiles.set(to,{apps:[...source.apps],parked:true})
+  back()
+  toast('Profile copied to '+desks[to]+'.')
+}
 function workComputer(){
-  return `<section class="work-book app-computer">${card('',sub(desks[values.selectedDesk],appPath,
-    to('app_library','All apps','grid','primary')+appLink('pin','Research board','board')+appLink('work','Assign a different corner','projects')))}
-    ${deskApps()}${card('',sub('USB port','Insert a drive from your pockets',to('bag','Insert','right')))}
-    ${appBar(to('drawer','Project files','folder'),to('keypad','Desk keys','keyboard'))}${appSpacer}
-    ${appBar('<small>This computer’s own app profiles</small>',appSpacer,to('codex','Pip chat','agent'))}
-    ${appBar(to('hud','Back to island','home'),to('desktop','Choose an app','split','primary'))}</section>`
+  const {apps,parked}=previewComputerProfile()
+  const count=apps.length
+  const status=count?`${count} ${parked?'saved':'open'} window${count===1?'':'s'}`:'Your apps and settings stay on this computer.'
+  return `<section class="work-book app-computer">${card('',sub('Apps','',
+    to('app_library','All apps','grid','primary')+appLink('pin','Research board','board')))}
+    ${deskApps(true)}${card('',sub('USB port','Insert a drive from your pockets',to('bag','Insert','right')))}
+    ${appBar(to('drawer','Project files','folder'),to('customize','Keycaps','paint'))}${appSpacer}
+    ${appBar(`<small>${esc(status)}</small>`,appSpacer,to('codex','Pip chat','agent'))}</section>`
+}
+function computerFooter(){
+  const {apps,parked}=previewComputerProfile()
+  return appBar(act('Copy profile…','computerTransfer','copy'),apps.length&&!parked?act('Save and close apps','computerPark','check'):'',
+    apps.length?act('Resume windows','computerResume','split','primary'):to('app_library','Choose an app','split','primary'))
+}
+function workComputerTransfer(){
+  const choices=previewComputerDestinations(),destination=desks[choices[computerDestination-1]]
+  return hint('Copy browser profiles, app settings, and saved windows to another computer.')+
+    (choices.length?`<button class="field" data-act="computerDestination" aria-label="Destination computer" aria-haspopup="listbox">${esc(destination||'Choose a destination…')}${icon('down')}</button>`+
+      hint(destination?`Replace the active profile on ${destination}. Close apps on both computers before copying.`:
+        'This replaces the selected computer’s active profile. Close its apps before copying.')+
+      actions(act('Cancel','back','back'),`<button class="chunk primary" data-act="computerCopy" ${destination?'':'disabled'}>${icon('copy')}Copy profile</button>`):
+      hint('Place another computer on your island to copy this profile.'))
 }
 let workPhotoZoom=1,cropRatio=0,cropZoom=1,cropPoint=[.5,.5]
 function workPhoto(){

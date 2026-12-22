@@ -23,12 +23,12 @@ In **Edit work corner**, use **Browse** next to **Project folder** to choose a d
 | Scope | What it remembers |
 | --- | --- |
 | Corner | Folder, note, color, research board, Pip conversations, drafts, model and effort, desk keys, selected computer, app set, last work surface and optional radio preferences |
-| Physical computer in a corner | Its own app profiles and running windows, recent app slots, custom window names, manual placements, layout and main split ratio |
+| Physical computer | Its own app profiles and saved windows, recent app slots, custom window names, manual placements, layout and main split ratio |
 | Numbered workspace | Current group of windows and split tree on this computer. These last for the session. |
 | Portable and Personal apps | Shared app profiles across islands and corners. Chrome and Firefox each keep their own sign-ins, tabs and site data. The corner still supplies the project folder for tools such as Terminal. |
 | Linux account | File permissions, CLI logins, installed tools and the machine’s resources. Two corners linked to overlapping folders can change the same files. |
 
-A computer can move or change its name without losing its profiles. Assigning it to another corner leaves the original profiles under **Saved desk**. Reassign it back or select the saved profile on the original card to get back to that work. The computer selector shows location and a number when names collide.
+A computer keeps its profiles when it moves, changes name or joins another corner. Use **Copy profile…** from its desktop to copy those profiles to another physical computer. The computer selector shows location and a number when names collide.
 
 ### Choose what opens together
 

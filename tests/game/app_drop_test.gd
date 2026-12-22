@@ -65,10 +65,10 @@ func run_desks():
         video.store_buffer(sample)
         video.close()
     var kind := "t3"
-    if not space.launch(kind,"shore"):
+    if not space.launch(kind,computer_profile("shore")):
         check(false,"Launch drag source")
         return
-    var slot := await ready_slot(kind,"shore")
+    var slot := await ready_slot(kind,computer_profile("shore"))
     if slot < 0: return
     var view = space.views[slot]
     space.set_layout("floating")
@@ -137,10 +137,10 @@ func _browser_drops(dest: Vector2, landing: Vector2) -> void:
         });
         </script>""" % [LINK,PICTURE,PASSAGE,LINK])
     page.close()
-    if not space.launch("chrome","shore"):
+    if not space.launch("chrome",computer_profile("shore")):
         check(false,"Launch hosted Chrome with the disposable drop page")
         return
-    var chrome := await ready_slot("chrome",space.sessions.app_owner("chrome","shore"))
+    var chrome := await ready_slot("chrome",space.sessions.app_owner("chrome",computer_profile("shore")))
     if chrome < 0: return
     var view = space.views[chrome]
     view.place_floating(Vector2(35,92),Vector2i(640,370))

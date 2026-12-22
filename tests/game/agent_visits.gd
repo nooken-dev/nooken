@@ -27,14 +27,14 @@ func run_desks():
         return
     crew = game.modules.crew
     game.force_input = true
-    if not space.launch("opencode","shore"):
+    if not space.launch("opencode",computer_profile("shore")):
         check(false,"Launch OpenCode")
         return
-    var first := await ready_slot("opencode","shore")
-    if first<0 or not space.launch("opencode","shore",true):
+    var first := await ready_slot("opencode",computer_profile("shore"))
+    if first<0 or not space.launch("opencode",computer_profile("shore"),true):
         check(false,"Launch a second OpenCode")
         return
-    var second := await ready_slot("opencode","shore")
+    var second := await ready_slot("opencode",computer_profile("shore"))
     if second<0: return
     var a: Dictionary = feeds.info(first)
     var b: Dictionary = feeds.info(second)

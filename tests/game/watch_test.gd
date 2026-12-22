@@ -152,8 +152,8 @@ func run_desks():
     check(db.prefs("settings").get("app_theme") == "light","App theme persists independently of graphics and time")
     if not await tap_named(game.ui,"app_theme0"): return
     if not await tap_named(game.ui,"CloseOptions"): return
-    space.launch("editor","shore")
-    var ed := await ready_slot("editor","shore")
+    space.launch("editor",computer_profile("shore"))
+    var ed := await ready_slot("editor",computer_profile("shore"))
     if ed < 0: return
     await keyboard(KEY_H)
     await pause(.25)

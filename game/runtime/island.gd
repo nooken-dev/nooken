@@ -919,9 +919,9 @@ func open(page:String,params:Dictionary={},remember:=true):
         if params.has("owner"): owner = params.owner
         elif params.has("computer"): owner = space.sessions.for_desk(params.computer)
         elif mode=="computer": owner = space.sessions.for_desk(args.id)
-        elif mode=="board" and db.projects.has(modules.board.project):
+        elif not space.sessions.scoped(owner) and mode=="board" and db.projects.has(modules.board.project):
             owner = space.sessions.portable(modules.board.project)
-        elif mode in ["codex","chats","drawer","codex_tasks","review_patch","message_content","keypad"] or params.has("relative"):
+        elif not space.sessions.scoped(owner) and (mode in ["codex","chats","drawer","codex_tasks","review_patch","message_content","keypad"] or params.has("relative")):
             owner = space.sessions.portable(db.active)
         if page=="app_library":
             params = params.duplicate()
@@ -1666,6 +1666,14 @@ func shutdown():
     if is_instance_valid(share_picker):share_picker.shutdown()
     carry.cancel()
     busy=true
+    if feeds.nested:
+        var space = monitors.workspace
+        var owners: Array = space.all_windows().map(func(info): return info.get("computer", ""))
+        owners = owners.filter(space.sessions.scoped)
+        var scoped: Array = []
+        for owner: String in owners:
+            if owner not in scoped: scoped.append(owner)
+        if scoped: await space.window_session.park(scoped)
     save()
     set_process(false)
     if mode=="codex" or modules.prompt.desk.active():modules.prompt.save_draft()

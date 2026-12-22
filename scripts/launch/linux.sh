@@ -521,6 +521,10 @@ if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --wal
   esac
 fi
 user_args=(--desktop-lab)
+if [[ ${suite:-} == --test-profiles && ${1:-} == --computer-only ]]; then
+  user_args+=("$1")
+  shift
+fi
 if [[ ${suite:-} == --test-t3-crew && ${1:-} == --startup-only ]]; then
   user_args+=("$1")
   shift

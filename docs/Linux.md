@@ -18,6 +18,12 @@ To recreate the shortcut on this PC, run [install-start-menu.ps1](../scripts/lau
 
 On a configured Linux desktop, run `bash scripts/launch/linux.sh` inside the repository. [Live agent controls](../platform/linux/mcp/README.md) are on by default and follow `game.session.agent_tools_enabled` in [game.toml](../game/game.toml). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
+## Computer profiles
+
+Open an island computer to get its own desktop window. Its apps, browser profiles, and window layout follow that physical computer, including when Work Corners is disabled or you assign a different corner. Apps stay open when you return to the island. **Resume windows** brings back the live windows or reopens the saved apps after a restart. Browser tabs and other document state are restored by the apps that saved them.
+
+To transfer a profile, use **Save and close apps** on each computer that has open windows. Open **Copy profile…** on the source, choose a destination and confirm. The destination receives an independent copy of the source’s browser profiles, app settings and saved windows. Project folders and files stay where they were. Some apps use the Linux login’s system services and may ask you to sign in again.
+
 ## Game updates
 
 Start the x86-64 Linux player with `bash scripts/launch/play.sh`. Open **Settings → System → Game updates** to see the running `hash/dev` version and check GitHub `main`.
@@ -174,17 +180,17 @@ Window titles take 28 to 32 physical pixels, even when the island UI scales up. 
 
 Use **Settings → Desktop & HUD → Window layout → Window appearance → Corner radius** to shape the Puffin Bay frame. Hosted Wayland apps such as Chrome draw square corners when they honor the compositor's edge hints. An app can still draw its own shapes inside that frame.
 
-**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Live bindings, client processes, workspace membership, minimization and tile order belong to this play session. Island objects, headset choice, work corners, saved files, profile data, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. A client may choose a different size. Use Quick find to reopen a **Recent** profile. Each app controls whether it reopens documents and tabs.
+**Save work before quitting Puffin Bay.** Quitting closes the hosted clients. A physical computer remembers the app profiles that were open, their workspaces, and whether they were minimized. Island objects, headset choice, work corners, saved files, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. Use **Resume windows** on the computer or reopen a single **Recent** profile in Quick find.
 
 ### What a computer owns
 
-The computer and corner together determine a stable app profile. Moving or renaming a computer keeps its apps. If you reassign it, the old project retains its original profiles under **Saved desk**. Choose them in **M** or assign the computer back. A new project without a computer gets its own **Portable** profile.
+The physical computer determines the app profile. Moving, renaming or assigning it to another corner keeps its apps. A project without a computer can use its **Portable** desktop. Previously saved desk profiles remain available from their original corner.
 
 Firefox, Chrome, T3 Code, Mousepad and Calculator use separate app data for each computer and numbered instance. You may need to sign in to new profiles. The original Personal Firefox and T3 profiles stay in place. T3 manages its own projects and conversations. On supported T3 Nightly versions, the local workspace can open while the system keyring is busy. Puffin Bay preserves the saved connection catalog if the keyring does not respond. The game does not import Windows conversations or open a project inside T3 on your behalf.
 
 Player apps use your desktop keyring through their private session buses. The app's supervisor passes `org.freedesktop.secrets` requests to the keyring on your session bus so T3 Code, the GitHub CLI and other libsecret clients can keep their sign-ins across game restarts. T3 starts with `--password-store=gnome-libsecret` to select the keyring on the PuffinBay desktop. If a keyring cannot start within two seconds, the supervisor reports it as unavailable. Disposable QA profiles use only their isolated services.
 
-Terminal, Codex CLI, Claude Code and OpenCode are separate processes started in the selected project directory. A missing folder produces an error. In Personal, they start in a separate Personal directory. Credentials and OS permissions are shared. Pip uses the corner’s folder, chat, model and effort and requests read-only access by default. Its job queue blocks concurrent work in the same thread and overlapping folder access involving an edit. These checks do not constrain independent terminals or T3 sessions.
+Terminal, Codex CLI, Claude Code and OpenCode start in the selected project directory, or in the Personal directory outside a work corner. Their shell and CLI settings stay with the physical computer. The Linux account supplies OS permissions and system services. Pip uses the corner’s folder, chat, model and effort and requests read-only access by default. Its job queue blocks concurrent work in the same thread and overlapping folder access involving an edit. Independent terminals and T3 sessions manage their own work.
 
 **F8 → Claude → Open Claude** opens [in-game Claude chat](WorkingAgents.md#open-an-existing-claude-profile) using the Linux user's installed Claude Code profile. **Chat history** lists local sessions and includes a link to claude.ai. **Open in Terminal** runs the interactive CLI. In WSL, install and configure the CLI inside the Linux distribution.
 

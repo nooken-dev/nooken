@@ -895,7 +895,6 @@ const gameData = {
       "chats",
       "claude_profile",
       "codex_tasks",
-      "computer",
       "corner_desks",
       "corner_preset",
       "corner_settings",
@@ -2668,7 +2667,7 @@ const gameData = {
       "plugins",
       "work_corners_enabled",
       "true",
-      "Show bundled Work Corners on profiles without a saved Plugins choice (true or false). Disabling it uses one shared desktop profile on every island and computer. Saved desk profiles return when enabled. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
+      "Show bundled Work Corners on profiles without a saved Plugins choice (true or false). Disabling it hides project and corner controls. Physical computers keep their own app profiles either way. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
@@ -29441,6 +29440,7 @@ const gameData = {
     "chat_preview": "chat files",
     "codex_files": "chat files",
     "computer": "computer",
+    "computer_transfer": "computer",
     "chats": "conversations",
     "claude_profile": "conversations",
     "models": "conversations",

@@ -132,7 +132,7 @@ func run_desks():
     game.open("computer",{"id":"shore"})
     await pause(.35)
     if not await tap_named(game.ui,"DeskBrowser"): return
-    var web := await ready_slot("firefox","shore")
+    var web := await ready_slot("firefox",computer_profile("shore"))
     if web < 0: return
     check(await title_has(web,"Puffin ready"),"Firefox opens the local cursor page")
     var a = space.views[web]
@@ -159,8 +159,8 @@ func run_desks():
     var content: Rect2 = a.display_rect
     check(a._header == 0 and content.position == bounds.position + Vector2.ONE * a._border and not space._hovered_title.visible,
         "Disabling the title bar leaves the border and restores the app's space")
-    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":"shore"}) == "T3 Code (Nightly)", "One T3 Code title")
-    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":"shore","instance":1}) == "T3 Code 2 (Nightly)", "Numbered T3 Code title keeps its instance")
+    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore")}) == "T3 Code (Nightly)", "One T3 Code title")
+    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore"),"instance":1}) == "T3 Code 2 (Nightly)", "Numbered T3 Code title keeps its instance")
     # Firefox can use native shape requests or submit its own cursor images.
     await verify_shape(a,.25,9,"Firefox text",true)
     var caret := Vector2i(pointer.shape,bitmap_hash())
@@ -186,8 +186,8 @@ func run_desks():
     await hit(point(a,.94))
     await pause(.22)
     check(pointer.hotspot == Vector2i(8,9),"Hotspot changes without further mouse motion")
-    check(space.launch("chrome","shore"),"Launch Chrome beside Firefox")
-    var chrome := await ready_slot("chrome","shore")
+    check(space.launch("chrome",computer_profile("shore")),"Launch Chrome beside Firefox")
+    var chrome := await ready_slot("chrome",computer_profile("shore"))
     if chrome < 0: return
     check(await title_has(chrome,"Puffin ready"),"Chrome opens the local cursor page")
     game.windows.fullscreen(true)

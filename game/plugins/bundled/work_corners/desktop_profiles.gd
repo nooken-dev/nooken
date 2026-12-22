@@ -1,21 +1,12 @@
 extends "res://desktop/app_sessions.gd"
 ## Physical desks own profiles. Portable desks retain project folders and use the shared browser data.
 var studio
-var records: Dictionary
 var selected: Dictionary
 
 func setup_for(plugin) -> void:
     studio = plugin
     setup(studio.db)
-    records = db.settings.get("desk_sessions",{})
-    selected = db.settings.get("corner_desks",{})
-    db.settings.desk_sessions = records
-    db.settings.corner_desks = selected
-    # Reserve the original object IDs before a desk can be reassigned. Existing
-    # installations keep their Firefox and T3 profiles, including Personal ("").
-    for obj: Dictionary in db.objects.values():
-        if obj.kind == "computer" and db.projects.has(obj.get("project","")):
-            for_desk(obj.id)
+    selected = db.settings.get_or_add("corner_desks",{})
     var browsers: Dictionary = db.settings.get("desk_browsers",{})
     if not browsers.has(""):
         var previous := {}
@@ -28,18 +19,17 @@ func has_corners() -> bool:
     return true
 
 func available(owner: String) -> bool:
-    return owner.is_empty() or db.projects.has(corner(owner))
-
-func saved_owners() -> Array:
-    return [""] + records.keys().filter(available)
+    return super.available(owner) or db.projects.has(corner(owner))
 
 func desks() -> Array[String]:
     var owners: Array[String] = [""]
     for key: String in db.projects: owners.append_array(choices(key))
+    for owner: String in super.desks():
+        if owner not in owners: owners.append(owner)
     return owners
 
 func select(owner: String) -> bool:
-    if not available(owner): return false
+    if not super.select(owner): return false
     var key := corner(owner)
     var changed: bool = key != "" and key != db.active
     if changed:
@@ -50,28 +40,12 @@ func select(owner: String) -> bool:
     if choose(owner) or changed: db.remember()
     return true
 
-func _ensure(key: String, id: String) -> String:
-    var owner := id
-    if not id or (records.has(id) and records[id].corner != key):
-        # Object IDs and project keys need not be valid paths. The Rust launcher
-        # hashes this identity, leaving the original app directory untouched.
-        owner = "@desk:" + JSON.stringify([key,id])
-    if not records.has(owner):
-        records[owner] = {"corner":key,"id":id,"recent":[]}
-    return owner
-
-func for_desk(id: String) -> String:
-    var obj: Dictionary = db.objects.get(id,{})
-    if obj.get("kind") != "computer": return ""
-    var key: String = obj.get("project","")
-    if not db.projects.has(key): key = db.active
-    return _ensure(key,id)
-
 func portable(key: String) -> String:
-    return _ensure(key,"") if db.projects.has(key) else ""
-
-func scoped(owner: String) -> bool:
-    return not desk_id(owner).is_empty()
+    if not db.projects.has(key): return ""
+    var owner := "@desk:" + JSON.stringify([key,""])
+    if not records.has(owner):
+        records[owner] = {"corner":key,"id":"","recent":[]}
+    return owner
 
 func app_owner(kind: String, owner: String) -> String:
     return "" if kind in SINGLE_INSTANCE_APPS and not scoped(owner) else owner
@@ -87,15 +61,10 @@ func previous_chrome(owner: String) -> String:
     return candidates[0] if candidates.size() == 1 else ""
 
 func corner(owner: String) -> String:
+    if linked(owner):
+        var key: String = db.objects[desk_id(owner)].get("project", "")
+        if db.projects.has(key): return key
     return records.get(owner,{}).get("corner","")
-
-func desk_id(owner: String) -> String:
-    return records.get(owner,{}).get("id","")
-
-func linked(owner: String) -> bool:
-    var id := desk_id(owner)
-    var item: Dictionary = db.objects.get(id,{})
-    return id != "" and item.get("kind") == "computer" and item.get("project","") == corner(owner)
 
 func choices(key: String) -> Array[String]:
     var items: Array[String] = []
@@ -106,7 +75,7 @@ func choices(key: String) -> Array[String]:
         var local_a: bool = db.objects[desk_id(a)].area == db.area
         var local_b: bool = db.objects[desk_id(b)].area == db.area
         if local_a != local_b: return local_a
-        return a < b)
+        return desk_id(a) < desk_id(b))
     for owner: String in records:
         if corner(owner) == key and owner not in items and (recent(owner) or selected.get(key) == owner):
             items.append(owner)
@@ -138,13 +107,7 @@ func title(owner: String) -> String:
             if corner(name) == key and desk_id(name) and not linked(name): previous.append(name)
         previous.sort()
         return label + "  ·  Saved desk " + str(previous.find(owner)+1)
-    label = db.title(id)
-    var matches: Array[String] = []
-    for obj: Dictionary in db.objects.values():
-        if obj.kind == "computer" and db.title(obj.id) == label: matches.append(obj.id)
-    if matches.size() < 2: return label
-    matches.sort()
-    return "Desk %d  ·  %s" % [matches.find(id)+1,label]
+    return super.title(owner)
 
 func location(owner: String) -> String:
     if not owner: return "Outside work corners"
@@ -160,16 +123,9 @@ func description(owner: String) -> String:
     if name.begins_with(label) or name.ends_with("  ·  "+label): return location(owner)
     return label + "  ·  " + location(owner)
 
-func recent(owner: String) -> Array:
-    if not owner: return db.settings.get("personal_apps",[])
-    return records.get(owner,{}).get("recent",[])
-
-func save_recent(owner: String, list: Array) -> void:
-    if owner: records[owner].recent = list
-    else: super.save_recent(owner,list)
-
 func folder(owner: String) -> String:
-    if owner: return db.projects.get(corner(owner),{}).get("path","")
+    var key := corner(owner)
+    if db.projects.has(key): return db.projects[key].path
     return super.folder(owner)
 
 func owns(info: Dictionary, key: String) -> bool:

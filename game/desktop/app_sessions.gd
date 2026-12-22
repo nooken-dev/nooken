@@ -1,21 +1,45 @@
 extends RefCounted
-## Default desktop profile. The empty owner is the existing shared app data.
+## Physical computer profiles and the shared desktop outside computers.
 const Apps = preload("res://desktop/linux_apps.gd")
 const SINGLE_INSTANCE_APPS := ["chrome","firefox","t3"]
 const DESKTOP := "@desktop"
 var db
+var records: Dictionary
+var physical: Dictionary
+var _unwritten := false
 
 func setup(database) -> void:
     db = database
+    records = db.settings.get_or_add("desk_sessions", {})
+    physical = db.settings.get_or_add("computer_profiles", {})
 
 func has_corners() -> bool:
     return false
 
 func available(owner: String) -> bool:
-    return owner.is_empty()
+    return owner.is_empty() or linked(owner)
 
-func for_desk(_id: String) -> String:
-    return ""
+func for_desk(id: String) -> String:
+    var item: Dictionary = db.objects.get(id, {})
+    if item.get("kind") != "computer": return ""
+    if physical.has(id): return physical[id]
+    var corner_key: String = item.get("project", "")
+    var previous := "@desk:" + JSON.stringify([corner_key,id])
+    var owner := previous if records.has(previous) else id
+    if records.get(owner, {}).get("id") != id:
+        owner = new_owner()
+        records[owner] = {"corner":corner_key, "id":id, "recent":[]}
+    physical[id] = owner
+    _unwritten = true
+    return owner
+
+func new_owner() -> String:
+    return "@computer:" + db.native.uid()
+
+func persist_identities() -> bool:
+    if not _unwritten: return true
+    _unwritten = not db.remember()
+    return not _unwritten
 
 func portable(_key: String) -> String:
     return ""
@@ -24,46 +48,60 @@ func preferred(_key: String) -> String:
     return ""
 
 func select(owner: String) -> bool:
-    return available(owner)
+    return available(owner) and persist_identities()
 
 func corner(_owner: String) -> String:
     return ""
 
-func desk_id(_owner: String) -> String:
-    return ""
+func desk_id(owner: String) -> String:
+    return records.get(owner, {}).get("id", "")
 
-func linked(_owner: String) -> bool:
-    return false
+func linked(owner: String) -> bool:
+    var id := desk_id(owner)
+    return id != "" and db.objects.get(id, {}).get("kind") == "computer" and for_desk(id) == owner
 
 func saved_owners() -> Array:
-    return [""]
+    return [""] + records.keys().filter(available)
 
 func desks() -> Array[String]:
-    return [""]
+    var owners: Array[String] = [""]
+    for item: Dictionary in db.objects.values():
+        if item.kind == "computer": owners.append(for_desk(item.id))
+    return owners
 
-func scoped(_owner: String) -> bool:
-    return false
+func scoped(owner: String) -> bool:
+    return not desk_id(owner).is_empty()
 
-func app_owner(_kind: String, _owner: String) -> String:
-    return ""
+func app_owner(_kind: String, owner: String) -> String:
+    return owner
 
 func on_desktop(info: Dictionary, owner: String) -> bool:
-    return available(owner) and available(info.get("computer",""))
+    return available(owner) and info.get("computer", "") == owner
 
 func previous_chrome(_owner: String) -> String:
     return ""
 
-func title(_owner: String) -> String:
-    return "Desktop"
+func title(owner: String) -> String:
+    if not owner: return "Desktop"
+    if not linked(owner): return "Other computer"
+    var id := desk_id(owner)
+    var label: String = db.title(id)
+    var matches: Array[String] = []
+    for item: Dictionary in db.objects.values():
+        if item.kind == "computer" and db.title(item.id) == label: matches.append(item.id)
+    if matches.size() < 2: return label
+    matches.sort()
+    return "Desk %d  ·  %s" % [matches.find(id)+1,label]
 
-func description(_owner: String) -> String:
-    return ""
+func description(owner: String) -> String:
+    return db.location(desk_id(owner)) if linked(owner) else ""
 
 func recent(owner: String) -> Array:
-    return db.settings.get("personal_apps",[]) if available(owner) else []
+    return records.get(owner, {}).get("recent", []) if owner else db.settings.get("personal_apps", [])
 
-func save_recent(_owner: String, list: Array) -> void:
-    db.settings.personal_apps = list
+func save_recent(owner: String, list: Array) -> void:
+    if owner: records[owner].recent = list
+    else: db.settings.personal_apps = list
 
 func remember(info: Dictionary, primary := true) -> bool:
     if not Apps.valid(info): return false
@@ -83,8 +121,40 @@ func remember(info: Dictionary, primary := true) -> bool:
     save_recent(owner,list)
     return true
 
-func folder(owner: String) -> String:
-    return "" if owner else shared_folder(db)
+func folder(_owner: String) -> String:
+    return shared_folder(db)
+
+func saved_windows(owner: String) -> Array:
+    return records.get(owner, {}).get("open_windows", [])
+
+func copy_profile(source: String, destination: String, copied: String) -> bool:
+    if not linked(source) or not linked(destination): return false
+    var id := desk_id(destination)
+    var settings: Dictionary = db.settings.duplicate(true)
+    var original: Dictionary = records[source]
+    settings.desk_sessions[copied] = {"id":id, "corner":db.objects[id].get("project", ""),
+        "recent":original.get("recent", []).duplicate(true), "open_windows":saved_windows(source).duplicate(true)}
+    settings.computer_profiles[id] = copied
+    for key in ["desk_browsers", "window_layouts", "desktop_workspaces", "desk_launcher_views"]:
+        var entries: Dictionary = settings.get_or_add(key, {})
+        if entries.has(source): entries[copied] = entries[source]
+    for key in ["window_places", "app_labels"]:
+        var entries: Dictionary = settings.get_or_add(key, {})
+        for encoded: String in entries.keys():
+            var identity = JSON.parse_string(encoded)
+            if identity is Array and identity.size() == 3 and identity[0] == source:
+                var copied_key := profile_id({"computer":copied, "kind":identity[1], "instance":identity[2]})
+                entries[copied_key] = entries[encoded]
+    var selected: Dictionary = settings.get("corner_desks", {})
+    for key: String in selected:
+        if selected[key] == destination: selected[key] = copied
+    if not db.persist("settings", settings): return false
+    # Both session providers retain references to these dictionaries.
+    for key: String in settings:
+        if settings[key] is Dictionary and db.settings.get(key) is Dictionary:
+            db.settings[key].merge(settings[key], true)
+        else: db.settings[key] = settings[key]
+    return true
 
 static func shared_folder(database) -> String:
     var path: String = database.root.path_join("Personal")

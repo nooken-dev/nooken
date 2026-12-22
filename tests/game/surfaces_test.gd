@@ -90,8 +90,8 @@ func files(id: int) -> bool:
 
 
 func run_desks():
-    space.launch("chrome","shore")
-    var browser := await ready_slot("chrome","shore")
+    space.launch("chrome",computer_profile("shore"))
+    var browser := await ready_slot("chrome",computer_profile("shore"))
     if browser < 0: return
     var base: Dictionary = feeds.info(browser).duplicate()
     check(await title_has(browser,"Island ·"),"Local fixture in Chrome")
@@ -137,7 +137,7 @@ func run_desks():
     check(await title_has(tear,"· 7",2.),"Label a tab for the return trip")
     await drive(child.point_for(Vector2(353,24)),original.point_for(Vector2(302,24)),35,"drag-between")
     var transferred := await title_has(browser,"· 7",2.) and await title_has(tear,"· 2",2.)
-    check(transferred and space.ids("shore").size()==2,"Drop a held tab on another window in the same profile")
+    check(transferred and space.ids(computer_profile("shore")).size()==2,"Drop a held tab on another window in the same profile")
     if not transferred:
         describe()
         await shot("drop-error")
@@ -182,8 +182,8 @@ func run_desks():
     await chord(KEY_W,CTRL)
     await wait_closed(later,tear)
     space.set_layout("dwindle")
-    space.launch("editor","shore")
-    var ed := await ready_slot("editor","shore")
+    space.launch("editor",computer_profile("shore"))
+    var ed := await ready_slot("editor",computer_profile("shore"))
     if ed < 0: return
     await keyboard(KEY_P)
     await pause(.4)

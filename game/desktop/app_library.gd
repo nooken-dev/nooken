@@ -85,9 +85,9 @@ func _reply(reply: Dictionary) -> void:
 func present(params: Dictionary) -> void:
     _owner = params.get("owner",space.computer)
     _extra = params.get("new",false)
-    if not space.sessions.has_corners(): _owner = ""
     _slot = int(params.get("slot",-1))
-    var saved: Variant = app.db.settings.get("launcher_view")
+    var saved: Variant = app.db.settings.get("desk_launcher_views",{}).get(_owner) if space.sessions.scoped(_owner) \
+        else app.db.settings.get("launcher_view")
     _view = saved if saved in VIEWS else U.Config.text("desktop.launcher", "default_view", "grid", VIEWS)
     _live.clear()
     for info: Dictionary in space.windows_at(_owner):
@@ -163,7 +163,12 @@ func present(params: Dictionary) -> void:
     app.ui.set_window_panel(sheet)
 
 func _choose_view(view: String) -> void:
-    if app.db.settings.get("launcher_view") != view:
+    if space.sessions.scoped(_owner):
+        var views: Dictionary = app.db.settings.get_or_add("desk_launcher_views",{})
+        if views.get(_owner) != view:
+            views[_owner] = view
+            app.db.remember()
+    elif app.db.settings.get("launcher_view") != view:
         app.db.settings.launcher_view = view
         app.db.remember()
     if view == _view: return
