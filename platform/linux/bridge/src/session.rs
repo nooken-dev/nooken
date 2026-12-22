@@ -495,6 +495,9 @@ impl Launch {
                 return Err(std::io::Error::other("Expected an absolute QA directory."));
             }
 
+            // Disposable profiles must never read or write the player's keyring.
+            command.env("PUFFIN_APP_KEYRING", "0");
+
             if self.kind == "nautilus" {
 
                 let home = base.join("home");
@@ -1397,5 +1400,24 @@ mod tests {
 
         assert!(env(&cmd, "HOME").unwrap().starts_with(base));
         assert!(env(&cmd, "T3CODE_HOME").unwrap().starts_with(&data));
+    }
+
+    #[test]
+    fn only_the_player_profile_reaches_the_keyring() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+
+        for kind in ["t3", "chrome", "terminal"] {
+
+            let mut player = Command::new("dummy");
+            let mut qa = Command::new("dummy");
+
+            scoped(kind, "", 0).set_profile(&mut player, &data, None).unwrap();
+            scoped(kind, "", 0).set_profile(&mut qa, &data, Some(dir.path())).unwrap();
+
+            assert_eq!(env(&player, "PUFFIN_APP_KEYRING"), None, "{kind}");
+            assert_eq!(env(&qa, "PUFFIN_APP_KEYRING"), Some(PathBuf::from("0")), "{kind}");
+
+        }
     }
 }

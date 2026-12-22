@@ -27,12 +27,22 @@ case "${1:-}" in
     hook='/etc/puffin-bay/desktop/session lock'
     swayidle -w lock "$hook" before-sleep "$hook" timeout 600 "$hook" &
     idle=$!
-    for attempt in 1 2 3; do
+    # A forced restart or a crash after real use relaunches the game. Only
+    # three quick failures in a row end the session at the text login, which
+    # would close every app and ask for the password again.
+    window=${PUFFIN_RESTART_WINDOW:-60}
+    failures=0
+    while true; do
+      started=$SECONDS
       if "$HOME/.local/bin/puffin-bay" --fullscreen; then exit 0; else status=$?; fi
-      printf 'Puffin Bay exited with status %s on attempt %s.\n' "$status" "$attempt" >&2
-      if (( attempt < 3 )); then sleep 2; fi
+      ran=$((SECONDS - started))
+      if (( ran >= window )); then failures=0; fi
+      failures=$((failures + 1))
+      printf 'Puffin Bay exited with status %s after %s s (quick failure %s of 3).\n' \
+        "$status" "$ran" "$failures" >&2
+      if (( failures >= 3 )); then exit "$status"; fi
+      sleep 2
     done
-    exit "$status"
     ;;
   ''|boot)
     export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
