@@ -10,6 +10,7 @@
 | [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
 | [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
 | [Breakwater](breakwater/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
+| [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
 
 Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include Hermes Agent, Office, Moon, and Snapmaker U1. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
 

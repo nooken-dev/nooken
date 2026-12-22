@@ -7,6 +7,7 @@ const NOTES := "example.harbor-notes"
 const COLORS := "example.harbor-colors"
 const PAINT := "example.harbor-paint"
 const BREAKWATER := "example.breakwater"
+const ROBOT := "example.harbor-robot"
 const ARCHIVES := {
     NOTES: {"path": "res://assets/art/samples/addons/harbor-notes.zip", "title": "Harbor Notes", "button": "InstallHarborNotesZip",
         "digest": "7fa42625ccbae84b82ca6a5cf6600ad12df999b92326d67c104f24d68b900177"},
@@ -16,6 +17,8 @@ const ARCHIVES := {
         "digest": "5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15"},
     BREAKWATER: {"path": "res://assets/art/samples/addons/breakwater.zip", "title": "Breakwater", "button": "InstallBreakwaterZip",
         "digest": "5151660f889737b1b8ba3aef894906ccf03820ef8449ac0e674f36a9bf8b74eb"},
+    ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
+        "digest": "11d8f51c3dde609737c687edee941997516e24364fa3b5d2baaae487eacef845"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"
@@ -68,7 +71,7 @@ func detach() -> void:
 
 func reset() -> String:
     _pick = Callable()
-    for id: String in [BREAKWATER, PAINT, COLORS, NOTES]:
+    for id: String in ARCHIVES:
         if _manager.installed_package_digest(id) != ARCHIVES[id].digest: continue
         var issue: String = _manager.remove_plugin(id)
         if issue: return issue
@@ -78,6 +81,9 @@ func reset() -> String:
 func prepare(state: String) -> String:
     # Both capture drivers require an explicit case argument to seed approvals.
     if state == "clean": return ""
+    if state == "character":
+        var problem: String = _manager.install_package(ARCHIVES[ROBOT].path)
+        return problem if problem else _manager.set_enabled(ROBOT, true)
     if state not in ["enabled", "theme"]: return "Unknown sample add-on state."
     var issue: String = _manager.install_package(ARCHIVES[NOTES].path)
     if issue: return issue

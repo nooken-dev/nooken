@@ -1,6 +1,6 @@
 # Puffin Bay plugins
 
-Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
+Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, place models and characters, and preview playable characters. Choose an enabled playable character from **Phone → Island → Outfits**.
 
 Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale are optional first-party extensions that can be included when building the game. The [plugin source and packaging guide](../plugins/README.md) explains how to select or build each package.
 
@@ -88,6 +88,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `commands` | A `wasm` module on the package | Choose **Run** to send the command ID to the module. |
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
 | `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
+| `playable_characters` | `asset` pointing to a GLB | Preview in **Add-ons** or **Outfits**, then choose **Play as character**. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
@@ -96,6 +97,26 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 Export a self-contained binary glTF 2.0 (`.glb`) with one scene, static triangle meshes, core glTF materials, and embedded PNG textures. Turn off Blender custom properties, animations, skins, morph targets, cameras, and glTF extensions. Keep each GLB at most 8 MiB, with at most 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles including mesh instances. Embedded textures may be up to 1,024 pixels per edge and 2,097,152 pixels total per GLB.
 
 The game scales down placed models to fit within 2.4 m in height and 0.66 m in horizontal radius. A wearable keeps its authored origin. Place that origin at the attachment point when modeling and keep the geometry within 0.34 m for a wrist or 0.62 m for the head. Placed and worn add-on models are temporary displays. They go away when their plugin is disabled or the play session ends.
+
+### Playable characters
+
+Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Phone → Island → Outfits**, choose **Harbor Robot**, and select **Play as character**. The choice is saved per island profile. You can switch back to Kitt in Outfits. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
+
+To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
+
+```json
+{
+  "id": "yourname.shore-crew",
+  "name": "Shore Crew",
+  "version": "1.0.0",
+  "api": 1,
+  "playable_characters": [
+    {"id": "moss", "name": "Moss", "asset": "moss.glb"}
+  ]
+}
+```
+
+Bake your character’s animation clips into the GLB. The game selects them by name for movement, interactions, poses, and travel. See the [playable character animation guide](CharacterAnimations.md) for the required names, attachment markers, export limits, and a reproducible example. Static playable models can also use the host rig. Kitt’s outfit, headwear, hair, and skin options are available when Kitt is selected.
 
 ### File viewers
 
