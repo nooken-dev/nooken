@@ -433,6 +433,7 @@ func _audit_stock(app, folder: String) -> void:
 
 func _open_page(app, page: String) -> bool:
     if page in WORKSPACE_PAGES and not app.feeds.nested: return false
+    if page == "tailscale" and not app.pages.has(page): return false
     app.open(page,{"key":app.db.active} if page.begins_with("corner_") else {})
     return true
 
