@@ -11,6 +11,9 @@ const WORK_CORNERS := "puffin.work_corners"
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
+const ROBOT := SampleAddons.ROBOT + ":robot"
+const Clips := preload("res://world/people/character_clips.gd")
+const Assets := preload("res://plugins/host/assets.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
@@ -114,6 +117,7 @@ func _run() -> void:
     _check(_app.stage.player.get_accessory(&"example.qa:wrist") == null, "Unloading removes the wearable")
     _check(not placements or not is_instance_valid(placements) or placements.get_child_count() == 0, "Unloading removes world contributions")
     _check(plugins.set_enabled(ID, true).is_empty(), "Approve the updated version")
+    await _playable_characters(folder)
     await _phone_lifecycle()
     await _app.shutdown()
     _app.queue_free()
@@ -121,6 +125,10 @@ func _run() -> void:
     await process_frame
     await _boot(profile)
     plugins = _app.plugins
+    _check(plugins.player_characters.current == ROBOT and _app.stage.player.playable_scene != null,
+        "Reopening the island restores the approved playable character")
+    _check(plugins.remove_plugin(SampleAddons.ROBOT).is_empty() and _app.stage.player.playable_scene == null
+        and plugins.player_characters.available().is_empty(), "Removing the selected character returns the player to Kitt")
     _check(plugins.plugin("puffin.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
     await _status()
     _app.open("settings",{"category":"integrations"})
@@ -153,6 +161,164 @@ func _run() -> void:
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
     await _finish()
+
+
+func _playable_characters(folder: String) -> void:
+    var plugin := SampleAddons.ROBOT
+    var source: String = SampleAddons.ARCHIVES[plugin].path
+    var plugins = _app.plugins
+    var roster = plugins.player_characters
+    var stage = _app.stage
+    var player = stage.player
+    var installed: String = plugins.install_package(source)
+    _check(installed.is_empty(), "Install a data-only playable character ZIP. " + installed)
+    if installed: return
+    _check(roster.available().is_empty() and _entry(plugin).permissions.is_empty(),
+        "The character needs approval and no code permissions")
+    _app.open("style")
+    var picker := _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
+    _check(picker and not picker.is_visible_in_tree(), "Disabled characters stay out of Outfits")
+    _app.open("plugins")
+    _toggle(plugin)
+    _app.open("phone", {"phone_tab": "island"})
+    _press(_app.ui, "PhoneAddons")
+    var action := "AddonAction_" + ROBOT.validate_node_name()
+    _press(_app.ui, action)
+    var wardrobe = _app.modules.options.wardrobe
+    _check(_app.mode == "style" and wardrobe.model.playable_scene != null and player.playable_scene == null,
+        "Preview the ZIP character from the phone without changing the player")
+    _press(_app.ui, "DiscardLook")
+    _check(_app.mode == "plugin_content" and roster.current.is_empty(), "Cancel returns to the add-ons list")
+    _press(_app.ui, action)
+    _press(_app.ui, "Wear")
+    _check(roster.current == ROBOT and player.playable_scene != null and _app.stage.player == player,
+        "Play as the model on the same player actor")
+    if not player.playable_scene: return
+    _check(not player._courier.suit.visible and player._part.Head.layers == 0,
+        "The model replaces Kitt’s visible artwork")
+    var motion: AnimationPlayer = player._playable.animation.player if player._playable.animation else null
+    _check(motion != null and Clips.REQUIRED.all(func(clip: StringName): return motion.has_animation(clip)),
+        "The installed model supplies every required player animation")
+    if not motion: return
+    var skeletons: Array = player._playable.find_children("*", "Skeleton3D", true, false)
+    var skeleton := skeletons[0] as Skeleton3D if skeletons.size() == 1 else null
+    var head := skeleton.find_bone("Head") if skeleton else -1
+    var rest := skeleton.get_bone_pose_rotation(head) if head >= 0 else Quaternion.IDENTITY
+    var attachment := Node3D.new()
+    var socket: StringName = &"ForearmL"
+    _check(player.attach_accessory(&"qa_equipment", socket, attachment) and attachment.get_parent().name == &"LeftWristSocket",
+        "Equipment follows the model’s authored wrist marker")
+    player.pose(0., "inspect_wrist", .06)
+    _check(motion.current_animation == &"inspect_wrist", "The watch selects the authored wrist clip")
+    _check(head >= 0 and not skeleton.get_bone_pose_rotation(head).is_equal_approx(rest),
+        "The embedded wrist clip animates a skinned head joint")
+    player.pose(0., "phone", .06)
+    var marker: Node3D = player._playable.animation.socket(&"Phone")
+    _check(motion.current_animation == &"phone" and marker and player.phone_socket.global_position.is_equal_approx(marker.global_position),
+        "The animated handset holds to the exported phone marker")
+    player.pose(0., "", .06, true, .5)
+    _check(motion.current_animation == &"sit_down" and is_equal_approx(motion.current_animation_position,
+        motion.get_animation(&"sit_down").length * .5), "The seat transition samples the authored clip at the chair progress")
+    player.pose(0., "work", .06, true, 1.)
+    _check(motion.current_animation == &"work", "Seated work plays the authored desk loop")
+    player.pose(0., "phone", .06, true, 1.)
+    _check(motion.current_animation == &"phone_sit", "Using the phone while seated selects the authored variant")
+    player.pose(0., "", .06, false, .5)
+    _check(motion.current_animation == &"stand_up", "Leaving a chair plays the authored stand transition")
+    player.gesture("pickup")
+    player.pose(0., "", .09, false, 0.)
+    _check(motion.current_animation == &"pickup", "Picking up an item selects the authored pickup clip")
+    player.gesture("build")
+    player.pose(0., "", .09, false, 0.)
+    _check(motion.current_animation == &"build", "Builder gestures select the authored construction clip")
+    player.pose(0., "carry", .08, false, 0.)
+    marker = player._playable.animation.socket(&"Carry")
+    _check(motion.current_animation == &"carry" and marker and player.hand_socket.global_position.is_equal_approx(marker.global_position),
+        "A held object follows the authored carry marker")
+    stage.home()
+    var start: Vector2 = _app.db.player
+    var shoe := player._playable.find_child("FootL", true, false) as Node3D
+    var pose: Transform3D = player.global_transform.affine_inverse() * shoe.global_transform if shoe else Transform3D.IDENTITY
+    for _step in 21:
+        stage.walk(.025, Vector2.RIGHT, false)
+    _check(_app.db.player.distance_to(start) > .25, "Walk the installed character with the normal player controller")
+    _check(shoe and not pose.is_equal_approx(player.global_transform.affine_inverse() * shoe.global_transform),
+        "The player gait moves the model’s authored foot")
+    _check(motion.current_animation == &"walk", "Controller walking plays the GLB’s walk cycle")
+    for _step in 33:
+        stage.walk(.025, Vector2.RIGHT, true)
+    _check(motion.current_animation == &"run", "Controller sprinting plays the GLB’s run cycle")
+    stage.flight.start(_app, {"area": "cottage", "spot": Vector2.ZERO, "yaw": 0.})
+    stage.flight.advance(stage.flight.duration * .18)
+    _check(stage.flight._playable != null and not stage.flight._suit.visible
+        and stage.flight._playable.animation.player.current_animation == &"travel",
+        "Map travel plays the character’s embedded travel clip")
+    stage.flight.finish()
+    _check(_app.db.area == "cottage" and player.playable_scene != null and player.is_visible_in_tree(),
+        "Travel lands the same character inside a room")
+    _app.open("style")
+    _check(plugins.set_enabled(plugin, false).is_empty() and player.playable_scene == null
+        and _app.db.settings.get("player_character") == ROBOT, "Disabling the ZIP falls back to Kitt while keeping the choice")
+    await process_frame
+    await process_frame
+    picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
+    _check(picker and not picker.is_visible_in_tree() and wardrobe.model.playable_scene == null,
+        "An open Outfits view stops previewing the disabled character")
+    _app.back()
+    _check(player._courier.suit.visible and player._part.Head.layers != 0
+        and player.get_accessory(&"qa_equipment") == attachment and attachment.get_parent().name == &"ForearmL",
+        "Fallback restores Kitt and moves equipment back to the host socket")
+    _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT,
+        "Re-enabling restores the saved character")
+    _app.open("style")
+    picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
+    if not picker:
+        _check(false, "Outfits shows the character picker")
+        return
+    picker.select(0)
+    picker.item_selected.emit(0)
+    _press(_app.ui, "Wear")
+    _check(roster.current.is_empty() and player.playable_scene == null and not _app.db.settings.has("player_character"),
+        "Pick Kitt directly from Outfits")
+    _app.open("style")
+    picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
+    picker.select(1)
+    picker.item_selected.emit(1)
+    _press(_app.ui, "Wear")
+    _check(roster.current == ROBOT, "Select an installed character directly from Outfits")
+    player.detach_accessory(&"qa_equipment")
+    var update := folder.path_join("character-update.zip")
+    _check(_character_update(source, update, true, "run") and "Missing character clips: run" in plugins.install_package(update)
+        and roster.current == ROBOT, "An incomplete animation set is rejected before replacing the approved model")
+    _check(_character_update(source, update, false) and not plugins.install_package(update).is_empty() and roster.current == ROBOT,
+        "A character update with a missing asset leaves the current character in play")
+    _check(_character_update(source, update, true, "phone_sit") and plugins.install_package(update).is_empty()
+        and roster.current.is_empty() and not _entry(plugin).active, "A valid replacement waits for fresh approval")
+    _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT
+        and roster.available()[0].name == "Harbor Robot II", "Approval restores the stable character ID from the new package")
+    player.pose(0., "phone", .06, true, 1.)
+    _check(player._playable.animation.player.current_animation == &"sit",
+        "An omitted seated variant uses the same model’s seated clip")
+
+
+func _character_update(source: String, output: String, valid: bool, remove_clip := "") -> bool:
+    var archive := ZIPReader.new()
+    if archive.open(source) != OK: return false
+    var manifest: Dictionary = JSON.parse_string(archive.read_file("plugin.json").get_string_from_utf8())
+    var model := archive.read_file(manifest.playable_characters[0].asset)
+    archive.close()
+    if remove_clip:
+        var size := model.decode_u32(12)
+        var json: Dictionary = JSON.parse_string(model.slice(20, 20 + size).get_string_from_utf8())
+        json.animations = json.animations.filter(func(clip: Dictionary): return clip.name != remove_clip)
+        model = _binary_model(json, model.slice(28 + size))
+        if remove_clip == "run":
+            _check(Assets.model(model).has("error"), "Static models and wearables reject embedded character animations")
+    manifest.version = "1.2.0"
+    manifest.playable_characters[0].name = "Harbor Robot II"
+    var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}
+    if valid: files[manifest.playable_characters[0].asset] = model
+    return _zip(output, files)
 
 
 func _phone_lifecycle() -> void:
@@ -827,8 +993,6 @@ func _action(contribution: String) -> String:
 
 
 func _package(path: String, version: String, api := 1) -> bool:
-    var zip := ZIPPacker.new()
-    if zip.open(path) != OK: return false
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
     var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api,
@@ -844,6 +1008,12 @@ func _package(path: String, version: String, api := 1) -> bool:
         "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "icon.png": icon.save_png_to_buffer(),
         "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09)}
+    return _zip(path, files)
+
+
+func _zip(path: String, files: Dictionary) -> bool:
+    var zip := ZIPPacker.new()
+    if zip.open(path) != OK: return false
     for name: String in files:
         if zip.start_file(name) != OK or zip.write_file(files[name]) != OK or zip.close_file() != OK:
             zip.close()
@@ -859,21 +1029,25 @@ func _glb(size: float) -> PackedByteArray:
         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": triangles.size(), "target": 34962}],
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
             "min": [-size, 0., 0.], "max": [size, size, 0.]}]}
+    return _binary_model(description, triangles)
+
+
+func _binary_model(description: Dictionary, payload: PackedByteArray) -> PackedByteArray:
     var json := JSON.stringify(description).to_utf8_buffer()
     while json.size() % 4: json.append(32)
     var glb := PackedByteArray()
     glb.resize(20)
     glb.encode_u32(0, 0x46546c67)
     glb.encode_u32(4, 2)
-    glb.encode_u32(8, 28 + json.size() + triangles.size())
+    glb.encode_u32(8, 28 + json.size() + payload.size())
     glb.encode_u32(12, json.size())
     glb.encode_u32(16, 0x4e4f534a)
     glb.append_array(json)
     var bin_header := glb.size()
     glb.resize(bin_header + 8)
-    glb.encode_u32(bin_header, triangles.size())
+    glb.encode_u32(bin_header, payload.size())
     glb.encode_u32(bin_header + 4, 0x004e4942)
-    glb.append_array(triangles)
+    glb.append_array(payload)
     return glb
 
 

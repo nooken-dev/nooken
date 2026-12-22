@@ -728,6 +728,10 @@ def game_data(stock):
         )},
         "wardrobeArt": wardrobe_art(),
         "outfits": [asset(SOURCE / f"assets/look-{i}.webp") for i in range(4)],
+        "harborRobot": {
+            **json.loads(source(ROOT / "plugins/harbor-robot/plugin.json")),
+            "portrait": asset(SOURCE / "assets/harbor-robot.webp"),
+        },
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
         "inventoryKinds": {key: {field: spec[field] for field in (
