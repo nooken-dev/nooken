@@ -618,6 +618,14 @@ def launch(argv):
         pass  # An unavailable portal must not prevent the app opening.
     if portal is None:
         loop = None
+    # Claim the Secret Service before the app can ask for it.
+    keyring = None
+    host_keyring = host_keyring_address(os.environ)
+    if portal is not None:
+        try:
+            keyring = SecretService(address, host_keyring)
+        except Exception:
+            pass  # Apps fall back to their own storage.
 
     theme = os.environ.pop("PUFFIN_APP_THEME", "system")
     use_portal = bool(portal and enabled)
@@ -703,6 +711,8 @@ def launch(argv):
             child.wait()
         if alias:
             alias.cleanup()
+        if keyring:
+            keyring.close()
 
 
 def launch_with_bus(config, argv):
