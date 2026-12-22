@@ -191,7 +191,9 @@ Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use t
 
 Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
 
-### Interface recipes
+#New and replacement theme ZIPs must keep dialog text and button labels at 3:1 contrast or higher in both appearances. The installer checks supplied roles together with the bundled colors for roles the theme leaves alone. It reports which text fails and in which appearance.
+
+## Interface recipes
 
 [Breakwater](../game/assets/art/samples/addons/breakwater.zip) is an optional interface with two palettes, a new typeface and symbol set, labeled navigation, and a compact HUD. Open **Settings → Integrations → Plugins → Install from ZIP** to install it. Review the permission and enable the package. Disable or remove it in Plugins to return to the underlying appearance. In the standalone **Game UI**, choose **Breakwater ZIP** from the sample picker.
 
