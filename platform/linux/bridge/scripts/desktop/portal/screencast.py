@@ -1,5 +1,6 @@
 """Private, consent-scoped ScreenCast portal. Embedded before app_portal.py."""
 
+from dataclasses import dataclass
 import socket
 import time
 import uuid
@@ -53,6 +54,17 @@ context.objects = [
 """
 
 
+@dataclass
+class PendingCast:
+    owner: str
+    registration: int
+    watch: int
+    expires: float
+    types: int = 0
+    restore_token: str | None = None
+    offer: bool = False
+
+
 class ScreenCast:
     def __init__(self, portal, helper):
         self.portal = portal
@@ -65,6 +77,7 @@ class ScreenCast:
         self.runtime = self.core = self.stream = self.client = None
         self.watch = self.session_registration = None
         self.handoff = self.token = self.restore_id = None
+        self.pending = {}
 
     @staticmethod
     def property(_bus, _sender, _path, iface, name):
@@ -73,27 +86,26 @@ class ScreenCast:
         return GLib.Variant("u", {"version": 4, "AvailableSourceTypes": 3,
                                   "AvailableCursorModes": 1}[name])
 
-    def signal(self, path, interface, name, signature, args):
+    def signal(self, owner, path, interface, name, signature, args):
         try:
-            self.bus.emit_signal(self.owner, path, interface, name, GLib.Variant(signature, args))
+            self.bus.emit_signal(owner, path, interface, name, GLib.Variant(signature, args))
         except GLib.Error:
             self.portal.loop.quit()
 
-    def respond(self, path, code, **values):
-        self.signal(path, REQUEST, "Response", "(ua{sv})", (code, values))
+    def respond(self, owner, path, code, **values):
+        self.signal(owner, path, REQUEST, "Response", "(ua{sv})", (code, values))
 
     def called(self, _bus, sender, _path, _iface, method, parameters, invocation):
+        session = None
         try:
             if not self.portal.owns(sender):
                 raise PermissionError
             if parameters.get_size() > OUT_LIMIT:
                 raise ValueError
             *args, opts = parameters.unpack()
-            if method != "CreateSession" and (not self.session or sender != self.owner
-                                              or args[0] != self.session):
-                raise PermissionError
             if method == "OpenPipeWireRemote":
-                if self.phase != "ready":
+                session = args[0]
+                if session != self.session or sender != self.owner or self.phase != "ready":
                     raise PermissionError
                 fds = Gio.UnixFDList.new()
                 index = fds.append(self.client.fileno())
@@ -104,37 +116,47 @@ class ScreenCast:
                 return
             path = self.portal.object_path(sender, opts)
             if method == "CreateSession":
-                if self.session:
+                candidate = self.portal.object_path(sender, opts, session=True)
+                # Chromium can prepare more than one session before it calls
+                # Start. Only the started session may ask for or read pixels.
+                if candidate == self.session or candidate in self.pending or len(self.pending) >= 8:
                     invocation.return_dbus_error("org.freedesktop.portal.Error.Failed",
-                                                 "Another share is in progress")
+                                                 "Cannot create another share session")
                     return
-                session = self.portal.object_path(sender, opts, session=True)
-                self.session_registration = self.bus.register_object(
-                    session, self.xml.lookup_interface(SESSION), self.close, self.property)
-                self.owner, self.session, self.phase = sender, session, "created"
-                self.watch = Gio.bus_watch_name_on_connection(
+                registration = self.bus.register_object(
+                    candidate, self.xml.lookup_interface(SESSION), self.close, self.property)
+                watch = Gio.bus_watch_name_on_connection(
                     self.bus, sender, Gio.BusNameWatcherFlags.NONE, None, self.vanished)
-                self.deadline = time.monotonic() + 60
+                self.pending[candidate] = PendingCast(sender, registration, watch, time.monotonic() + 60)
                 invocation.return_value(GLib.Variant("(o)", (path,)))
                 # The portal ABI encodes session_handle as s, despite being an object path.
-                self.respond(path, 0, session_handle=GLib.Variant("s", session))
-            elif method == "SelectSources" and self.phase == "created":
+                self.respond(sender, path, 0, session_handle=GLib.Variant("s", candidate))
+                return
+            session = args[0]
+            pending = self.pending.get(session)
+            if not pending or sender != pending.owner:
+                raise PermissionError
+            if method == "SelectSources" and not pending.types:
                 types = opts.get("types", 1)
                 if type(types) is not int or not types & 3 or opts.get("cursor_mode", 1) != 1:
                     raise ValueError
-                self.resume = opts.get("restore_token")
-                self.offer = opts.get("persist_mode") == 1
-                self.types, self.phase = types & 3, "selected"
+                pending.restore_token = opts.get("restore_token")
+                pending.offer = opts.get("persist_mode") == 1
+                pending.types = types & 3
                 invocation.return_value(GLib.Variant("(o)", (path,)))
-                self.respond(path, 0)
-            elif method == "Start" and self.phase == "selected":
-                if self.portal.request or self.portal.outgoing:
+                self.respond(sender, path, 0)
+            elif method == "Start" and pending.types:
+                if self.session or self.portal.request or self.portal.outgoing:
                     invocation.return_value(GLib.Variant("(o)", (path,)))
-                    self.respond(path, 1)
-                    self.stop()
+                    self.respond(sender, path, 1)
+                    self.close_pending(session)
                     return
                 self.registration = self.bus.register_object(
                     path, self.portal.interfaces.lookup_interface(REQUEST), self.close)
+                self.pending.pop(session)
+                self.session, self.owner = session, sender
+                self.session_registration, self.watch = pending.registration, pending.watch
+                self.types, self.offer = pending.types, pending.offer
                 self.portal.sequence += 1
                 self.number, self.request, self.phase = self.portal.sequence, path, "choosing"
                 self.deadline = time.monotonic() + 1800
@@ -143,14 +165,13 @@ class ScreenCast:
                 # session when the user clicks Share. Only that exact caller's
                 # single-use token may request the same still-live source.
                 grant, self.handoff = self.handoff, None
-                if (grant and self.offer and grant["owner"] == sender
-                        and grant["token"] == self.resume and grant["kind"] & self.types
+                if (grant and pending.offer and grant["owner"] == sender
+                        and grant["token"] == pending.restore_token and grant["kind"] & pending.types
                         and time.monotonic() < grant["expires"]):
                     self.restore_id = grant["id"]
                     self.send(types=self.types, restore_id=self.restore_id)
                 else:
                     self.send(types=self.types)
-                self.resume = None
             else:
                 raise ValueError
         except PermissionError:
@@ -158,8 +179,10 @@ class ScreenCast:
         except (GLib.Error, OSError, ValueError, TypeError, OverflowError, RecursionError):
             invocation.return_dbus_error("org.freedesktop.portal.Error.InvalidArgument",
                                          "Invalid screen sharing request")
-            if self.session and sender == self.owner:
+            if session and session == self.session and sender == self.owner:
                 self.stop(2)
+            elif (pending := self.pending.get(session)) and sender == pending.owner:
+                self.close_pending(session)
 
     def send(self, **data):
         record = dict(id=self.number, mode="screencast", **data)
@@ -227,6 +250,9 @@ class ScreenCast:
         now = time.monotonic()
         if self.handoff and now >= self.handoff["expires"]:
             self.handoff = None
+        for path, pending in tuple(self.pending.items()):
+            if now >= pending.expires:
+                self.close_pending(path)
         if not self.session:
             return
         try:
@@ -287,12 +313,16 @@ class ScreenCast:
                 self.token = str(uuid.uuid4())
                 values["restore_token"] = GLib.Variant("s", self.token)
                 values["persist_mode"] = GLib.Variant("u", 1)
-            self.respond(self.request, 0, **values)
+            self.respond(self.owner, self.request, 0, **values)
             self.request = None
         except (GLib.Error, OSError, TypeError, ValueError, OverflowError):
             self.stop(2)
 
     def close(self, _bus, sender, path, _iface, _method, _args, invocation):
+        if (pending := self.pending.get(path)) and sender == pending.owner:
+            invocation.return_value(None)
+            self.close_pending(path)
+            return
         if not self.session or sender != self.owner or path not in (self.request, self.session):
             invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Wrong session")
             return
@@ -301,9 +331,20 @@ class ScreenCast:
             self.phase == "closing" and time.monotonic() < self.deadline)
         self.stop(handoff=path == self.session and can_resume)
 
+    def close_pending(self, path):
+        pending = self.pending.pop(path)
+        Gio.bus_unwatch_name(pending.watch)
+        self.bus.unregister_object(pending.registration)
+        self.signal(pending.owner, path, SESSION, "Closed", "(a{sv})", ({},))
+
     def vanished(self, _bus, sender):
         if self.session and sender == self.owner:
             self.stop()
+        for path, pending in tuple(self.pending.items()):
+            if sender == pending.owner:
+                self.close_pending(path)
+        if self.handoff and sender == self.handoff["owner"]:
+            self.handoff = None
 
     def stop(self, code=None, handoff=False):
         if not self.session:
@@ -312,11 +353,11 @@ class ScreenCast:
         if handoff and self.token:
             self.handoff = dict(id=self.number, owner=self.owner, kind=self.selection[0],
                                 token=self.token, expires=time.monotonic() + 2)
-        self.token = self.resume = self.restore_id = None
+        self.token = self.restore_id = None
         if self.request:
             self.bus.unregister_object(self.registration)
             if code is not None:
-                self.respond(self.request, code)
+                self.respond(self.owner, self.request, code)
         if self.number:
             if self.handoff:
                 self.send(cancelled=True, handoff=True)
@@ -325,7 +366,7 @@ class ScreenCast:
         if self.watch:
             Gio.bus_unwatch_name(self.watch)
         self.bus.unregister_object(self.session_registration)
-        self.signal(self.session, SESSION, "Closed", "(a{sv})", ({},))
+        self.signal(self.owner, self.session, SESSION, "Closed", "(a{sv})", ({},))
         self.session = self.request = self.number = None
         self.input = None
         if self.client:
