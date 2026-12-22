@@ -20,7 +20,7 @@ const PREFERENCES := {
     ],
     TYPE_STRING: [
         "app_theme", "default_window_layout", "dock_position", "dock_visibility", "launcher_view",
-        "lighting", "station", "weather",
+        "lighting", "pockets_position", "station", "weather",
     ],
     TYPE_ARRAY: ["agent_characters", "dock_items", "hud_widget_order", "watch_hud_metrics"],
     TYPE_DICTIONARY: [

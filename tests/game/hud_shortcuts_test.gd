@@ -628,8 +628,12 @@ func restore() -> void:
     var bounds := root.get_visible_rect()
     var top := control("HudTop").get_global_rect()
     var bottom := control("HudBottom").get_global_rect()
+    var pockets: Rect2 = game.ui.quickbar.get_global_rect()
     check(bounds.encloses(top) and bounds.encloses(bottom) and not top.intersects(bottom)
-        and not bottom.intersects(game.ui.quickbar.get_global_rect()), "Extra shortcuts fit without covering the inventory")
+        and not bottom.intersects(pockets) and not top.intersects(pockets), "Extra shortcuts fit without covering the inventory")
+    if game.feeds.nested:
+        check(game.ui.pockets_on_top() and game.ui.quickbar.get_parent() == game.ui.play_top
+            and pockets.end.y < bounds.get_center().y, "Auto pockets sit at the top while the dock is at the bottom")
     var shortcuts = game.ui.shortcuts
     var ordered: Array = shortcuts.pins.top
     var end_of_row: Rect2 = shortcuts.button_for(ordered[3]).get_global_rect()

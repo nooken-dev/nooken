@@ -1759,6 +1759,12 @@ frame.onload = () => {
         win.toast('package.json   ·   Puffin Bay   ·   Ctrl + Z')
         const placed = notice.getBoundingClientRect()
         const held = get('.held-slot button').getBoundingClientRect()
+        const pockets = get('.inventory-row').getBoundingClientRect()
+        const corners = [...doc.querySelectorAll('.hud-corner.top .hud-key:not([hidden]),.hud-home,.reference-row,#resume,.app-dock,.addon-status')]
+          .map(el=>el.getBoundingClientRect()).filter(box=>box.width&&box.height)
+        check(doc.body.dataset.pockets==='top' && pockets.bottom < height/2 && held.top >= pockets.bottom &&
+              !corners.some(box=>intersects(box,pockets)||intersects(box,held)),
+              'Auto pockets sit at the top clear of the dock and corners at '+width+' in appearance '+theme)
         check(win.getComputedStyle(notice).visibility==='visible' && placed.top >= 0 && placed.left >= 0 && placed.right <= width &&
               placed.bottom <= height && !intersects(placed,held) &&
               !intersects(placed,get('.app-dock').getBoundingClientRect()) &&
@@ -1779,6 +1785,12 @@ frame.onload = () => {
         }
       }
     }
+    const values=win.eval('values')
+    values.pockets=2
+    bay.go('hud',true)
+    check(doc.body.dataset.pockets==='bottom' && get('.inventory-row').getBoundingClientRect().top > frame.height/2,
+          'Bottom keeps the pockets at the bottom with a bottom dock')
+    values.pockets=0
     bay.go('hud',true)
     const shortcut = get('.hud-corner.top [data-go]')
     contextmenu(shortcut)
