@@ -85,13 +85,13 @@ func check_dock(web: int) -> bool:
     if not await tap_named(space,"Workspace%d" % space.pages.current()): return false
     if not await tap_named(space,"WindowSettings"): return false
     if not await tap_named(game.ui,"DefaultTiled"): return false
-    check(space.layout_for("shore") == "floating" and space.layout_for("cove") == "tiled",
+    check(space.layout_for(computer_profile("shore")) == "floating" and space.layout_for(computer_profile("cove")) == "tiled",
         "A new default applies only to desks without a saved layout")
     if not await tap_named(game.ui,"UseDefaultLayout"): return false
     check(space.follows_default and space.layout_name == "tiled","The current desk can rejoin the default")
     space.set_ratio(.5)
     if not await tap_named(game.ui,"DefaultDwindle"): return false
-    check(space.layout_name == "dwindle" and space.layout_for("shore") == "dwindle",
+    check(space.layout_name == "dwindle" and space.layout_for(computer_profile("shore")) == "dwindle",
         "Saving a split ratio preserves layout inheritance")
     if not await tap_named(game.ui,"DoneWindowSettings"): return false
     check(feeds.active == web and space.showing and game.work_focus.active,"Settings returns to the focused app")
@@ -294,7 +294,7 @@ func run_desks():
     await pause(.35)
     await shot("computer")
     if not await tap_named(game.ui, "DeskBrowser"): return
-    var web := await ready_slot("firefox","shore")
+    var web := await ready_slot("firefox",computer_profile("shore"))
     if web < 0: return
     var original: String = feeds.info(web).token
     check(await title_has(web,"Puffin ready"), "Computer opens its own Firefox")
@@ -304,7 +304,7 @@ func run_desks():
     await shot("new-window")
     await type_query("editor")
     await keyboard(KEY_ENTER,false,true)
-    var edit := await ready_slot("editor","shore")
+    var edit := await ready_slot("editor",computer_profile("shore"))
     if edit < 0: return
     check(web != edit and space.views[web].visible and space.views[edit].visible,"Opening a second app keeps Firefox visible")
     if not await choose_layout("TileWindows"): return
@@ -333,7 +333,7 @@ func run_desks():
     await drag(grip,grip + Vector2(75,0))
     await pause(.65)
     check(a.bounds.size.x > before.size.x and not a.bounds.intersects(b.bounds), "Split handle resizes both clients")
-    check(db.prefs("settings").window_layouts.shore.tiled, "Per-computer layout mode is persisted")
+    check(db.prefs("settings").window_layouts[computer_profile("shore")].tiled, "Per-computer layout mode is persisted")
     if not await window_action(web,"MaximizeApp"): return
     await pause(.6)
     check(a.visible and not b.visible and a.bounds.size.x > before.size.x,"Maximize isolates one tile")
@@ -381,23 +381,23 @@ func run_desks():
     game.open("computer",{"id":"cove"})
     await pause(.25)
     if not await tap_named(game.ui,"DeskBrowser"): return
-    var second := await ready_slot("firefox","cove")
+    var second := await ready_slot("firefox",computer_profile("cove"))
     if second < 0: return
     check(second != web and feeds.info(second).token != original and await title_has(second,"Puffin ready"), "Two computers in the same project have independent Firefox sessions")
     check(not a.visible and not b.visible and not space.find_child("Window"+str(web),true,false), "Other computer windows stay out of this workspace")
     await keyboard(KEY_F8,true)
     check(feeds.active == second,"Window cycling stays on this computer")
-    check(space.title("cove") != space.title("shore"),"Identical desk names are disambiguated")
+    check(space.title(computer_profile("cove")) != space.title(computer_profile("shore")),"Identical desk names are disambiguated")
     if not await tap_named(space, "Workspace%d" % space.pages.current()): return
     await shot("switch")
     var other: Button
     for node in space.dock.menu.find_children("*","Button",true,false):
-        if node.get_meta("computer","") == "shore": other = node
+        if node.get_meta("computer","") == computer_profile("shore"): other = node
     check(is_instance_valid(other), "Computer switcher lists the other desk")
     if other:
         await click(other)
         await pause(.4)
-        check(space.computer == "shore" and not space.views[second].visible, "One click on the switcher restores the other desktop")
+        check(space.computer == computer_profile("shore") and not space.views[second].visible, "One click on the switcher restores the other desktop")
     await leave_hosted_app()
     game.open("computer",{"id":"shore"})
     await pause(.25)
@@ -412,7 +412,7 @@ func run_desks():
     check(desk.controls.available.size() == 2, "F8 only shows this computer's apps")
     await shot("picker")
     if not await tap_named(desk.controls.root,"LaunchCalculator"): return
-    var calc := await ready_slot("calculator","shore")
+    var calc := await ready_slot("calculator",computer_profile("shore"))
     if calc < 0: return
     check(calc != web and calc != edit and a.visible and b.visible, "F8 adds a third app without replacing either existing window")
     var saved_size := root.size
@@ -441,7 +441,7 @@ func run_desks():
     await process_frame
     await type_query("firefox")
     await keyboard(KEY_ENTER,false,true)
-    var extra := await ready_slot("firefox","shore")
+    var extra := await ready_slot("firefox",computer_profile("shore"))
     if extra < 0: return
     check(extra != web and feeds.info(extra).instance == 1 and feeds.info(extra).token != original and await title_has(extra,"Puffin ready"),"New Firefox opens side by side with its own profile")
     await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
@@ -466,17 +466,17 @@ func full_desk(second:int, web:int, extra:int) -> void:
     space.set_tiled(true)
     var slots: Array[int]=[web,extra]
     for i in 8:
-        if not space.launch("calculator","shore",true):
+        if not space.launch("calculator",computer_profile("shore"),true):
             check(false,"Launch client "+str(i+3))
             return
-        var app:=await ready_slot("calculator","shore")
+        var app:=await ready_slot("calculator",computer_profile("shore"))
         if app<0:return
         slots.append(app)
         if slots.size() in [5,10]:
             await measure_tiles(web,slots.size())
             desk.focus_screen(app)
             await pause(.25)
-    check(space.all_windows().size()==10 and space.ids("shore").size()==10,"Ten real clients running on the same computer")
+    check(space.all_windows().size()==10 and space.ids(computer_profile("shore")).size()==10,"Ten real clients running on the same computer")
     var previous:=root.size
     for resolution in [Vector2i(1000,654),previous]:
         root.size=resolution
@@ -505,9 +505,9 @@ func full_desk(second:int, web:int, extra:int) -> void:
         check(accessible,"Ten dock targets remain accessible at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))
         if not await tap_named(space,"Window"+str(slots.back())):return
-        check(space.hidden(slots.back()) and space.ids("shore",false).size()==9,"Minimize a numbered app in the ten-window grid")
+        check(space.hidden(slots.back()) and space.ids(computer_profile("shore"),false).size()==9,"Minimize a numbered app in the ten-window grid")
         if not await tap_named(space,"Window"+str(slots.back())):return
-        check(feeds.active==slots.back() and space.ids("shore",false).size()==10,"Restore that exact app in the same grid")
+        check(feeds.active==slots.back() and space.ids(computer_profile("shore"),false).size()==10,"Restore that exact app in the same grid")
     await keyboard(KEY_F8,false,false,true)
     await pause(.38)
     check(desk.controls.available.size()==10 and root.get_visible_rect().encloses(desk.controls.search.get_global_rect()),"F8 finds all ten clients on this desk")
@@ -542,7 +542,7 @@ func measure_tiles(web:int,count:int) -> void:
     var frames:=0
     for surface in samples.back().monitors:
         if surface.monitor==web+1:frames=int(surface.presented)
-    check(frames>10 and space.ids("shore",false).size()==count and space.views[web].visible,"New browser frames are presented at %d clients"%count)
+    check(frames>10 and space.ids(computer_profile("shore"),false).size()==count and space.views[web].visible,"New browser frames are presented at %d clients"%count)
     feeds.toggle_stats()
     await keyboard(KEY_S)
     check(await title_has(web,"Puffin stopped",3.),"Stop the scrolling tile with the keyboard")

@@ -9,6 +9,9 @@ func _initialize():call_deferred("exercise")
 func profile_root(other:="")->String:
     var parent:=OS.get_environment("PUFFIN_QA_PROFILES")
     return parent if parent.is_absolute_path() else (other if other else OUT)
+
+func computer_profile(id: String) -> String:
+    return game.monitors.workspace.sessions.for_desk(id)
 func boot(dir:="",prepare := Callable()):
     game=App.new()
     game.qa_path=dir if dir else profile_root().path_join("ui-"+str(Time.get_ticks_usec())+str(randi()))

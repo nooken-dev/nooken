@@ -104,6 +104,8 @@ function navigation(){
       actions(find('Scrollbar thickness','Metrics','scroll_thumb')))+
     text('Item actions','Right-click an island object or point at it and press F to open its actions in a centered window. Tab moves between actions and Esc closes the window. On the Linux desktop, click a file or press E to open its default app inside Puffin Bay.',
       actions(act('Try item details','item:trunk','cube'),act('Try file details','item:floor_notes','file')))+
+    text('Computer desktops','Open a physical computer to see its own window. Apps keep running when you return to the island. Use Resume windows after returning or restarting. To copy browser profiles, app settings and saved windows, save and close apps on both computers, choose a destination, and confirm the copy. Use Tab to reach the actions and Esc to go back.',
+      actions(to('computer','Open a computer','desktop'),act('Choose a copy destination','computerTransfer','copy')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
     text('Native Linux desktop','The examples use sample devices and files. In WSL, Windows manages host devices and its settings are available on the host computer.',
       actions(to('connections','Wi-Fi','wifi'),act('Wi-Fi sign-in','nativeExample:wifi:signin','wifi'),

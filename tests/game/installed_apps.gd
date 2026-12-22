@@ -67,7 +67,7 @@ func launch_letter() -> bool:
     feeds.close_app(id)
     DirAccess.remove_absolute(desktops.path_join("letter-calculator.desktop"))
     await pause(.45)
-    game.open("app_library",{"owner":"shore"})
+    game.open("app_library",{"owner":computer_profile("shore")})
     return await finished_scan()
 
 func manual_shortcut() -> bool:
@@ -103,11 +103,11 @@ func manual_shortcut() -> bool:
         return false
     var kind: String = custom[0][0]
     game.close_all()
-    game.open("app_library",{"owner":"shore"})
+    game.open("app_library",{"owner":computer_profile("shore")})
     await pause(.3)
     await type_word("pocket")
     await keyboard(KEY_ENTER)
-    var id := await ready_slot(kind,"shore")
+    var id := await ready_slot(kind,computer_profile("shore"))
     if id<0:return false
     check(Apps.desktop_id(kind) and feeds.texture(id)!=null,"Chosen executable opens inside its own game display")
     feeds.close_app(id)
@@ -121,7 +121,7 @@ func manual_shortcut() -> bool:
     if not await finished_scan(): return false
     check(not Apps.available(kind) and FileAccess.file_exists("/usr/bin/galculator"),"Removing a private shortcut leaves the installed program intact")
     game.close_all()
-    game.open("app_library",{"owner":"shore"})
+    game.open("app_library",{"owner":computer_profile("shore")})
     await pause(.3)
     return true
 
@@ -153,7 +153,7 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
     var middle := Rect2i(Vector2i.ZERO, image.get_size()).get_center()
     check(picture.borderless and image.get_pixel(0, 0).a < .1 and image.get_pixelv(middle).a > .9,
         label + " has transparent rounded corners and no window frame")
-    check(not space.ids("shore").has(slot), label + " does not occupy a workspace tile")
+    check(not space.ids(computer_profile("shore")).has(slot), label + " does not occupy a workspace tile")
     await leave_hosted_app()
     await pause(.25)
     check(not space.showing and picture.visible, label + " stays visible on the island")
@@ -234,8 +234,8 @@ func run_desks():
     if not await finished_scan(): return
     if "--picture-only" in OS.get_cmdline_user_args():
         for kind in ["chrome", "firefox"]:
-            space.launch(kind, "shore")
-            var browser := await ready_slot(kind, "shore")
+            space.launch(kind, computer_profile("shore"))
+            var browser := await ready_slot(kind, computer_profile("shore"))
             if browser < 0: return
             check(await title_has(browser, "Puffin ready"), kind + " loads the local PiP fixture")
             await hit(desk.point_for(browser, Vector2(desk.screens[browser].pixels) * .5))
@@ -272,14 +272,14 @@ func run_desks():
     if icons_only: return
     if not await tap_named(game.ui,"OpenMonitors"):return
     if not await finished_scan():return
-    check(game.mode == "app_library" and library._owner == "shore","All apps belongs to the selected desk")
+    check(game.mode == "app_library" and library._owner == computer_profile("shore"),"All apps belongs to the selected desk")
     await shot("apps")
     if not await launch_letter(): return
     if not await manual_shortcut(): return
-    space.set_browser("shore","chrome")
-    check(space.browser("shore") == "chrome" and space.browser("") == "firefox","Browser preference stays with one desk")
+    space.set_browser(computer_profile("shore"),"chrome")
+    check(space.browser(computer_profile("shore")) == "chrome" and space.browser("") == "firefox","Browser preference stays with one desk")
     if not await tap_named(game.ui,"App_chrome"):return
-    var chrome := await ready_slot("chrome","shore")
+    var chrome := await ready_slot("chrome",computer_profile("shore"))
     if chrome < 0:return
     check(await title_has(chrome,"Puffin ready"),"Game opens native Chrome on the local page")
     await shot("chrome")
@@ -309,7 +309,7 @@ func run_desks():
         root.push_input(chord,true)
         await process_frame
     if not await finished_scan(): return
-    check(game.mode=="app_library" and library._owner=="shore" and not library._extra,"Ctrl + Alt + A opens this desk's launcher from Chrome")
+    check(game.mode=="app_library" and library._owner==computer_profile("shore") and not library._extra,"Ctrl + Alt + A opens this desk's launcher from Chrome")
     await keyboard(KEY_ESCAPE)
     await pause(.22)
     check(feeds.active==chrome and feeds.info(chrome).token==token,"Esc from All apps restores Chrome's keyboard focus")
@@ -322,7 +322,7 @@ func run_desks():
     await process_frame
     await type_query("firefox")
     await keyboard(KEY_ENTER,false,true)
-    var firefox := await ready_slot("firefox","shore")
+    var firefox := await ready_slot("firefox",computer_profile("shore"))
     if firefox < 0:return
     check(await title_has(firefox,"Puffin ready"),"Firefox is still a separate browser")
     await hit(desk.point_for(firefox, Vector2(desk.screens[firefox].pixels) * .5))
@@ -351,7 +351,7 @@ func run_desks():
         await shot("missing-new-apps")
         return
     if not await finished_scan():return
-    check(not library._extra and library._owner=="shore","Launcher opens All apps on the current computer")
+    check(not library._extra and library._owner==computer_profile("shore"),"Launcher opens All apps on the current computer")
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_ESCAPE)
     await pause(.2)
@@ -381,7 +381,7 @@ func run_desks():
     check(Apps.desktop_id(kind) and Apps.native_icon(kind)!=null,"Real launcher icon and opaque desktop ID")
     await shot("apps-search")
     await keyboard(KEY_ENTER)
-    var dynamic := await ready_slot(kind,"shore")
+    var dynamic := await ready_slot(kind,computer_profile("shore"))
     if dynamic<0:return
     check(feeds.active==dynamic and feeds.texture(dynamic) != null,"Native app discovered after startup renders inside the game")
     await keyboard(KEY_7)
@@ -406,7 +406,7 @@ func run_desks():
         return
     var reef: String = library._results[0][0]
     await keyboard(KEY_ENTER)
-    var x11 := await ready_slot(reef,"shore")
+    var x11 := await ready_slot(reef,computer_profile("shore"))
     if x11<0:return
     check(feeds.texture(x11)!=null and x11!=dynamic,"Legacy X11 and Wayland windows coexist")
     await keyboard(KEY_9)
@@ -419,8 +419,8 @@ func run_desks():
     DirAccess.remove_absolute(desktops.path_join("puffin-launcha.desktop"))
     await keyboard(KEY_F5)
     if not await finished_scan():return
-    check(not Apps.available(kind) and feeds.launch(kind,"shore").has("error"),"Refresh removes a deleted app and rejects a stale ID")
-    check(feeds.launch("xdg-"+"a".repeat(32),"shore").has("error"),"No forged app ID")
+    check(not Apps.available(kind) and feeds.launch(kind,computer_profile("shore")).has("error"),"Refresh removes a deleted app and rejects a stale ID")
+    check(feeds.launch("xdg-"+"a".repeat(32),computer_profile("shore")).has("error"),"No forged app ID")
     check(feeds.info(chrome).token==token and await title_has(chrome,"Puffin scrolled",2.),"The first browser session survived every switch")
     game.close_all()
     # Re-saving a layout must preserve installed-app references even when a

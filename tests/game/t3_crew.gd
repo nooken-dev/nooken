@@ -45,7 +45,7 @@ func check_startup(slot: int) -> void:
         "The island guide opens while the same T3 process keeps running")
     game.close_all()
     desk.focus_screen(slot)
-    var restored := await ready_slot("t3","shore")
+    var restored := await ready_slot("t3",computer_profile("shore"))
     var same_window: bool = restored == slot and feeds.info(slot).get("token")==token
     check(same_window,"The same T3 window can be restored after leaving startup")
 
@@ -54,10 +54,10 @@ func run_desks():
         check(false,"Use --test-t3-crew")
         return
     crew = game.modules.crew
-    if not space.launch("t3","shore"):
+    if not space.launch("t3",computer_profile("shore")):
         check(false,"Launch T3 Code")
         return
-    var slot := await ready_slot("t3","shore")
+    var slot := await ready_slot("t3",computer_profile("shore"))
     if slot<0: return
     token = feeds.info(slot).token
     if "--startup-only" in OS.get_cmdline_user_args():
@@ -84,7 +84,7 @@ func run_desks():
         return
     var worker = crew.by_visitor[identity]
     var actor = game.stage.visitors[identity].actor
-    check(worker.computer=="shore" and actor.kind=="rabbit","T3 owns the lilac rabbit on the right desk")
+    check(worker.computer==computer_profile("shore") and actor.kind=="rabbit","T3 owns the lilac rabbit on the right desk")
     check(worker.passage!=null,"The rabbit arrives through the visible swirl")
     if not await step("web_search","web"): return
     await pause(1.5)

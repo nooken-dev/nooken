@@ -678,10 +678,11 @@
         "page": "computer",
         "args": {"id": "shore"},
         "assertions": [
-          {"target": "OpenMonitors", "expect": {"text": "All apps", "fully_visible": true, "disabled": false}}
+          {"target": "OpenMonitors", "expect": {"text": "All apps", "fully_visible": true, "disabled": false}},
+          {"target": "CopyComputerProfile", "expect": {"fully_visible": true, "disabled": false}}
         ]
       },
-      "web": {"route": "computer", "expect": {"visible": [".app-computer [data-go='app_library']"]}}
+      "web": {"route": "computer", "expect": {"visible": [".app-computer [data-go='app_library']", "#computer-footer [data-act='computerTransfer']"]}}
     },
     {
       "id": "computer-all-apps-keyboard",
@@ -708,6 +709,20 @@
         ],
         "expect": {"view": "app_library"}
       }
+    },
+    {
+      "id": "computer-copy-profile",
+      "title": "Choose a destination computer",
+      "category": "Desktop",
+      "native": {
+        "page": "computer_transfer",
+        "args": {"id": "shore"},
+        "assertions": [
+          {"target": "ComputerProfileDestination", "expect": {"fully_visible": true, "disabled": false}},
+          {"target": "ConfirmComputerProfileCopy", "expect": {"fully_visible": true, "disabled": true}}
+        ]
+      },
+      "web": {"route": "computer_transfer", "expect": {"visible": ["[data-computer-window] [data-act='computerDestination']", "[data-act='computerCopy']:disabled"]}}
     },
     {
       "id": "all-apps",

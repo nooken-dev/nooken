@@ -573,6 +573,8 @@ class Input:
             modifiers |= flag
             self._key_event("rawKeyDown", mod, mod + "Left", vk, modifiers)
         text = key if len(key) == 1 and not modifiers & 7 else ""
+        if key == "Enter" and not modifiers & 7:
+            text = "\r"
         pressed = modifiers | MODIFIERS.get(key, (0, 0))[0]
         self._key_event("keyDown" if text else "rawKeyDown", key, code, number, pressed, text)
         self._key_event("keyUp", key, code, number, modifiers)

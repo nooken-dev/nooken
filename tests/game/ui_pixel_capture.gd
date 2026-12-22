@@ -667,7 +667,8 @@ func _assert_state(assertion: Variant) -> String:
         return "Assertions require an expect object."
     var target: Variant = assertion.get("target", "")
     if not target is String: return "Assertion target must be a string."
-    var matches := _matches(target, true) if target else []
+    var matches: Array[Control] = []
+    if target: matches = _matches(target, true)
     if matches.size() > 1: return "Assertion target %s matches %d controls." % [target, matches.size()]
     var state := _control_state(matches[0]) if not matches.is_empty() else {"visible": false}
     state.work_focus = game.work_focus.active

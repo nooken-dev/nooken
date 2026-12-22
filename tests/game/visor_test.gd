@@ -52,7 +52,7 @@ func run_desks() -> void:
     check(browser != null, "The desk offers its browser")
     if not browser: return
     browser.pressed.emit()
-    var slot := await ready_slot("firefox", "shore")
+    var slot := await ready_slot("firefox", computer_profile("shore"))
     if slot < 0: return
     var token: String = feeds.info(slot).token
     var owner: String = space.computer

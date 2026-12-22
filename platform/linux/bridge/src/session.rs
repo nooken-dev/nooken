@@ -1,6 +1,6 @@
 //! Linux app identity and launch settings. A Wayland socket isolates display
 //! traffic, while the profile determines which documents and cookies reopen.
-use super::{application, registry::installed_id};
+use super::{application, profiles, registry::installed_id};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde::Deserialize;
 
@@ -8,6 +8,7 @@ use std::{
     collections::HashSet,
     ffi::OsString,
     fs,
+    io::Write,
     os::unix::fs::{DirBuilderExt, MetadataExt},
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -34,6 +35,8 @@ pub(super) struct Launch {
     pub(super) shared: bool,
     #[serde(default)]
     pub(super) new_window: bool,
+    #[serde(default)]
+    restore_session: bool,
     #[serde(default, deserialize_with = "supplied")]
     previous_portable: Option<String>,
     #[serde(default)]
@@ -126,7 +129,7 @@ impl Launch {
             application(&request.kind)?;
         }
 
-        if (request.new_window && !request.browser())
+        if ((request.new_window || request.restore_session) && !request.browser())
             || request.previous_portable.as_ref().is_some_and(|owner| {
                 !request.shared
                     || request.kind != "chrome"
@@ -267,6 +270,10 @@ impl Launch {
         matches!(self.kind.as_str(), "firefox" | "chrome")
     }
 
+    pub(super) fn scoped(&self) -> bool {
+        !self.shared && !self.computer.is_empty()
+    }
+
     pub(super) fn browser_request(&self) -> Option<serde_json::Value> {
         if self.kind == "chrome"
             && let Some(path) = &self.target
@@ -352,11 +359,7 @@ impl Launch {
     }
 
     fn profile_dir(data: &Path, owner: &str, kind: &str, instance: u64) -> PathBuf {
-        let digest = blake3::hash(owner.as_bytes()).to_hex();
-
-        data.join("puffin-bay/sessions")
-            .join(&digest[..32])
-            .join(format!("{kind}-{instance}"))
+        profiles::folder(data, owner).join(format!("{kind}-{instance}"))
     }
 
     fn adopt_shared_chrome(&self, data: &Path, shared: &Path) -> std::io::Result<()> {
@@ -422,15 +425,8 @@ impl Launch {
             command.arg(target);
         }
 
-        let qa = std::env::var_os("PUFFIN_WORKSPACE_QA")
-            .filter(|p| !p.is_empty())
-            .or_else(|| std::env::var_os("PUFFIN_WAYLAND_QA").filter(|p| !p.is_empty()))
-            .map(PathBuf::from);
-        let data = qa
-            .as_ref()
-            .map(|p| p.join("data"))
-            .or_else(dirs::data_dir)
-            .ok_or_else(|| std::io::Error::other("No Linux data directory."))?;
+        let qa = profiles::qa_folder();
+        let data = profiles::data_home(qa.as_deref())?;
 
         self.set_profile(command, &data, qa.as_deref())?;
 
@@ -537,6 +533,34 @@ impl Launch {
             return Ok(());
         };
 
+        if self.scoped() {
+            let settings = if self.uses_terminal() {
+                profiles::folder(data, &self.computer).join("environment")
+            } else {
+                profile.clone()
+            };
+            directory(&settings.join("config"))?;
+            command.env("XDG_CONFIG_HOME", settings.join("config"))
+                .env("XDG_DATA_HOME", settings.join("data"))
+                .env("XDG_CACHE_HOME", settings.join("cache"))
+                .env("XDG_STATE_HOME", settings.join("state"))
+                .env("GSETTINGS_BACKEND", "keyfile");
+
+            // Shells and CLI apps on the desk share their dotfiles and login
+            // settings. The app's registered folder still sets its working directory.
+            if self.uses_terminal() || self.installed() || self.kind == "default_app" {
+                let home = settings.join("home");
+                directory(&home)?;
+                command.env("HOME", &home)
+                    .env("ZDOTDIR", &home)
+                    .env_remove("HISTFILE");
+            }
+            let cli_home = profiles::folder(data, &self.computer).join("environment/home");
+            command.env("CODEX_HOME", cli_home.join(".codex"))
+                .env("CLAUDE_CONFIG_DIR", cli_home.join(".claude"))
+                .env_remove("OPENCODE_CONFIG_DIR");
+        }
+
         if qa.is_none() && self.shared && self.kind == "chrome" {
 
             directory(profile.parent().expect("profile parent"))?;
@@ -564,6 +588,10 @@ impl Launch {
 
                 }
 
+                if self.restore_session && target.join("prefs.js").is_file() {
+                    let mut prefs = fs::OpenOptions::new().append(true).open(target.join("prefs.js"))?;
+                    writeln!(prefs, "\nuser_pref(\"browser.sessionstore.resume_session_once\", true);")?;
+                }
                 command.env("PUFFIN_FIREFOX_PROFILE", target);
 
             }
@@ -623,6 +651,7 @@ impl Launch {
 
                     option.push(profile.canonicalize()?.join("chrome"));
                     command.env_remove("CHROME_USER_DATA_DIR").arg(option);
+                    if self.restore_session { command.arg("--restore-last-session"); }
 
                     if let Some(base) = qa {
 
@@ -634,7 +663,7 @@ impl Launch {
 
                         let fixture = base.join("page.html");
 
-                        if self.url.is_none()
+                        if !self.restore_session && self.url.is_none()
                             && self.target.is_none()
                             && fixture.is_file()
                             && let Ok(url) = url::Url::from_file_path(fixture)
@@ -1176,7 +1205,7 @@ mod tests {
             assert_eq!(cmd.get_current_dir(), Some(folder.as_path()));
             assert_eq!(env(&cmd, "PWD").as_ref(), Some(&folder));
             assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_ref(), Some(&folder));
-            assert_eq!(env(&cmd, "HOME"), None);
+            assert!(env(&cmd, "HOME").unwrap().ends_with("environment/home"));
 
             let option = format!("--working-directory={}", folder.display());
             let mut expected = vec![option.as_str(), "--disable-server"];
@@ -1329,7 +1358,7 @@ mod tests {
 
             scoped(kind, "", 0).set_profile(&mut original, data.path(), None).unwrap();
 
-            assert!(original.get_envs().next().is_none());
+            assert_eq!(env(&original, key), None);
 
             let mut cmd = Command::new("dummy");
             let scoped = scoped(kind, "office", 1);
@@ -1346,10 +1375,27 @@ mod tests {
 
                 assert!(env(&cmd, "XDG_CONFIG_HOME").unwrap().starts_with(&profile));
 
-                assert_eq!(env(&cmd, "XDG_DATA_HOME"), None);
+                assert!(env(&cmd, "XDG_DATA_HOME").unwrap().starts_with(&profile));
 
             }
 
+        }
+    }
+
+    #[test]
+    fn terminal_preferences_are_shared_only_with_cli_apps_on_the_same_computer() {
+        let data = tempfile::tempdir().unwrap();
+        let configure = |kind, owner, instance| {
+            let mut command = Command::new("dummy");
+            scoped(kind, owner, instance).set_profile(&mut command, data.path(), None).unwrap();
+            command
+        };
+        let shell = configure("terminal", "shore", 0);
+        let codex = configure("codex", "shore", 2);
+        let other = configure("terminal", "cove", 0);
+        for key in ["HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"] {
+            assert_eq!(env(&shell, key), env(&codex, key), "{key}");
+            assert_ne!(env(&shell, key), env(&other, key), "{key}");
         }
     }
 

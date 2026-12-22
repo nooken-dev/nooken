@@ -103,6 +103,9 @@ impl<'argument> DesktopCommand<'argument> {
             },
 
             "launch" => SessionCommand::Launch(argument),
+            "close_computers" if slot == -1 => SessionCommand::CloseComputers(argument),
+            "copy_computer" if slot == -1 => SessionCommand::CopyComputer(argument),
+            "copy_computer_status" if slot == -1 => SessionCommand::CopyComputerStatus,
             "pump" => SessionCommand::Pump(PumpRequest::from_wire(slot, argument)),
             "list" => SessionCommand::List,
             "info" => SessionCommand::Info,
@@ -136,6 +139,9 @@ enum SessionCommand<'argument> {
     },
     /// Launch or reopen an application described by this request.
     Launch(&'argument str),
+    CloseComputers(&'argument str),
+    CopyComputer(&'argument str),
+    CopyComputerStatus,
     /// Process pending Wayland events with the supplied screen coverage.
     Pump(PumpRequest),
     /// List all live clients.
@@ -331,6 +337,7 @@ impl Desktop {
                 self.telemetry = None;
                 self.slots.clear();
                 self.clients.clear();
+                self.profile_copy = None;
 
                 #[cfg(feature = "godot")]
                 {
@@ -343,6 +350,9 @@ impl Desktop {
             SessionCommand::Blur => self.blur(),
             SessionCommand::Catalog { refresh, known_revision } => return Ok(self.registry.query(refresh, known_revision)),
             SessionCommand::Launch(argument) => return self.launch_client(argument),
+            SessionCommand::CloseComputers(argument) => return self.close_computers(argument),
+            SessionCommand::CopyComputer(argument) => return self.copy_computer(argument),
+            SessionCommand::CopyComputerStatus => return self.copy_computer_status(),
             SessionCommand::Pump(request) => return Ok(self.pump_desktop(&request)),
 
             SessionCommand::List => {

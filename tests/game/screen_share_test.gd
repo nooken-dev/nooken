@@ -29,10 +29,10 @@ func run_desks():
     await _share(false)
 
 func _launch_chrome(extra: bool) -> int:
-    if not space.launch("chrome","shore",extra):
+    if not space.launch("chrome",computer_profile("shore"),extra):
         check(false,"Open Chrome on the test desk")
         return -1
-    var slot := await ready_slot("chrome","shore")
+    var slot := await ready_slot("chrome",computer_profile("shore"))
     if slot < 0 or not await _expect(slot,"ready"): return -1
     return slot
 

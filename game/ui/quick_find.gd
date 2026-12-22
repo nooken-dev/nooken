@@ -82,7 +82,8 @@ func present(params:Dictionary):
         if window.always_on_top: cover_window(window)
     corner=params.get("corner","")
     var has_corners: bool = app.work_corners() != null
-    launch_desk=params.get("owner","") if has_corners else ""
+    launch_desk = params.get("owner", "")
+    if not app.feeds.nested or not app.monitors.workspace.sessions.available(launch_desk): launch_desk = ""
     if not has_corners or not db.projects.has(corner):corner=""
     if app.feeds.nested:app.modules.app_library.refresh()
     var choices: Array = Index.WORK_FILTERS if app.feeds.nested else Index.FILTERS

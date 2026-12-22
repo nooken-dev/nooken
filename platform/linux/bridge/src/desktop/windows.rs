@@ -70,6 +70,7 @@ pub(super) struct Application {
     pub(super) display: Server,
     nautilus: bool,
     pub(super) child: RefCell<Option<Child>>,
+    pub(super) profile_lock: RefCell<Option<std::fs::File>>,
     pub(super) portal: RefCell<Option<files::Pipe>>,
     pub(super) browser_requests: RefCell<std::collections::VecDeque<Value>>,
     #[cfg(feature = "godot")]
@@ -85,6 +86,7 @@ impl Application {
             display,
             nautilus,
             child: RefCell::default(),
+            profile_lock: RefCell::default(),
             portal: RefCell::default(),
             browser_requests: RefCell::default(),
             #[cfg(feature = "godot")]
@@ -129,8 +131,9 @@ impl Drop for Application {
         if let Some(mut child) = self.child.get_mut().take()
             && !matches!(child.try_wait(), Ok(Some(_)))
         {
-
+            let profile_lock = self.profile_lock.get_mut().take();
             let _ = std::thread::Builder::new().name("Wayland client exit".into()).spawn(move || {
+                let _profile_lock = profile_lock;
 
                 if private {
 

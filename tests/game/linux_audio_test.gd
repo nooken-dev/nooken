@@ -69,20 +69,21 @@ func _expect(label: String, ready: Callable) -> bool:
     if DisplayServer.get_name() != "headless": await shot("audio-unexpected-" + str(checks))
     return false
 
-func _launch(owner: String, key: Key) -> int:
+func _launch(id: String, key: Key) -> int:
+    var owner := computer_profile(id)
     if not space.launch("chrome",owner):
-        check(false,"Launch Chrome on " + owner)
+        check(false,"Launch Chrome on " + id)
         return -1
     var slot := await ready_slot("chrome",owner)
     if slot < 0: return -1
     if not await title_has(slot,"Puffin audio ready"):
-        check(false,"Load the local player on " + owner)
+        check(false,"Load the local player on " + id)
         return -1
     var token: String = feeds.info(slot).token
     check(not space.dock.audio.sources.has(token),"An idle browser has no playback entry")
     if key == KEY_A and not await _check_signal(slot,token): return -1
     await keyboard(key)
-    var playing := await title_has(slot,owner.capitalize() + " playing")
+    var playing := await title_has(slot,id.capitalize() + " playing")
     check(playing,"Audio advances on " + owner)
     if not playing: return -1
     if not await _expect("Chrome offers playback and mute controls on " + owner,func():
@@ -134,7 +135,7 @@ func _jump(token: String, label: String) -> bool:
     return await _expect("Jump restores the exact " + label + " Chrome window",func():
         var slot: int = space.slot_for(token)
         return slot >= 0 and feeds.active == slot and desk.selected == slot and space.showing \
-            and space.computer == "shore" and not space.hidden(slot) and feeds.texture(slot) \
+            and space.computer == computer_profile("shore") and not space.hidden(slot) and feeds.texture(slot) \
             and feeds.windows().size() == 2 and not is_instance_valid(space.dock.menu)
     )
 

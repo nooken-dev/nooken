@@ -587,14 +587,14 @@ document.addEventListener('keydown',event=>{
 })
 group('Workspace','work')
 const desks=['Seaside Studio','Garden nook','Harbor desk']
-function deskApps(){
+function deskApps(physical=false){
   const apps=[['chrome','browser','Chrome','browser'],['t3','t3','T3 Code','t3'],['editor','mousepad','Mousepad','editor'],
     ['terminal','terminal','Terminal','terminal'],['codex','codex','Codex CLI','codex'],
     ['opencode','opencode','OpenCode'],['claude','claude','Claude']]
   return `<div class="bay-tiles desk-apps">${apps.map(([id,art,label,page])=>
     `<button class="choice" data-desk-app="${id}" data-desk-art="${art}" data-desk-title="${label}"
       aria-label="${esc(label+appKeyTip(id))}" data-tooltip="${esc(label+'\n'+appShortcutHelp)}"
-      ${page?`data-go="${page}"`:`data-demo="${label}"`}>${appIconWithKey(badge(art),id)}<span>${label}</span></button>`
+      ${physical?`data-act="computerApp:${id}:${page||''}"`:page?`data-go="${page}"`:`data-demo="${label}"`}>${appIconWithKey(badge(art),id)}<span>${label}</span></button>`
   ).join('')}</div>`
 }
 const cornerSlots=[0,1,2,-1,-1,-1], awayCorners=new Map()
@@ -680,6 +680,8 @@ register('corner_preset','App set','grid',()=>title('Start with a preset')+
   pick('deskLayout','Window layout',['Use default',...layouts])+
   actions(act('Cancel','back','','cancel'),act('Save set','back','check','primary')))
 register('computer','Computer','desktop',workComputer)
+screens.get('computer').title=()=>desks[values.selectedDesk]
+register('computer_transfer','Copy computer profile','copy',workComputerTransfer)
 const cornerFinishes=['Harbour','Apricot','Ink','Wisteria','Tide','Sunflower']
 const deskDetails=desks.map((name,i)=>({cornerName:name,projectPath:'Projects / '+name,cornerColor:i,cornerSites:0,cornerNotes:''}))
 let editedDesk=-1
