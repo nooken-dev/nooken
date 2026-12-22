@@ -33,6 +33,22 @@ func wait_review_button(worker) -> bool:
         await process_frame
     return false
 
+func check_startup(slot: int) -> void:
+    # A hosted app can paint its splash before its main process accepts input.
+    # Exercise the host's return chord as soon as the first T3 buffer arrives.
+    var leaving := Time.get_ticks_msec()
+    await leave_hosted_app()
+    check(not desk.is_focused() and Time.get_ticks_msec()-leaving < 2000,
+        "The return shortcut leaves the T3 startup window without waiting for T3")
+    await keyboard(KEY_F1)
+    check(game.mode=="help" and feeds.info(slot).get("token")==token,
+        "The island guide opens while the same T3 process keeps running")
+    game.close_all()
+    desk.focus_screen(slot)
+    var restored := await ready_slot("t3","shore")
+    var same_window: bool = restored == slot and feeds.info(slot).get("token")==token
+    check(same_window,"The same T3 window can be restored after leaving startup")
+
 func run_desks():
     if not FileAccess.file_exists(output.path_join("t3-crew.fixture")) or OS.get_data_dir()!=output.path_join("data"):
         check(false,"Use --test-t3-crew")
@@ -44,6 +60,9 @@ func run_desks():
     var slot := await ready_slot("t3","shore")
     if slot<0: return
     token = feeds.info(slot).token
+    if "--startup-only" in OS.get_cmdline_user_args():
+        await check_startup(slot)
+        return
     var narrow := Vector2i(720,620)
     var resize: Dictionary = feeds.resize_client(slot,narrow)
     var view = space.views[slot]

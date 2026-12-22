@@ -30,6 +30,8 @@ Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../do
 
 Run `bash scripts/launch/linux.sh --test-launcher` to check repeated launches with Google Chrome and Mousepad, and switch back to a particular Chrome window. The suite uses disposable app and island profiles.
 
+Run `bash scripts/launch/linux.sh --test-t3-crew --startup-only` to check that you can return to the island as soon as T3 displays its startup window, then restore the same window. For a slow Linux launch, run `python3 tests/linux/t3_keyring_probe.py`. It times standard Secret Service pings on two private buses in a temporary home and runtime directory. A timeout returns status 1, and a machine without a provider reports a skip.
+
 ```sh
 python3 scripts/ui_guide.py --check
 python3 -m unittest tests.ui.test_ui_preview tests.linux.test_player_update
