@@ -149,6 +149,12 @@ func reserve_edges(insets: Vector2) -> void:
     _insets = insets
 
 
+# Resting offsets of the top and bottom bands. Controls placed against the
+# dock subtract them so a band shift doesn't move them twice.
+func edge_insets() -> Vector2:
+    return _insets
+
+
 func pose(progress: float) -> void:
     phase = progress
     var motion := _progress(phase, _spread * .5)

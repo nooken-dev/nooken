@@ -703,11 +703,17 @@ func _set_status(id: String, text: String) -> void:
         if not _status_stack:
             _status_stack = U.col(_app.ui.play_top, U.XS)
             _status_stack.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+            _app.ui.pockets_moved.connect(_place_status)
         var group := "plugins." + id + "."
         var panel := U.sheet(_status_stack, group + "paper", U.R_SMALL, U.GAP, U.XS)
         _status_labels[id] = U.txt(panel, "", U.CAPTION, group + "ink")
     _status_labels[id].text = text
-    U.anchor(_status_stack, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, 74))
+    _place_status()
+
+
+# Status lines share the top centre with pockets placed at the top and start below them.
+func _place_status() -> void:
+    U.anchor(_status_stack, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, _app.ui.below_top_pockets(74)))
 
 
 func _clear_status(id: String) -> void:

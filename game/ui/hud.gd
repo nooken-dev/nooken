@@ -26,6 +26,9 @@ const LAUNCHER_LAYER := 100 # Above desktop panels and below the app cursor.
 var EDGE_MARGIN: float:
     get: return minf(Config.integer("ui.hud","bottom_shortcut_margin_px",38,0,64),roundf(play.size.x * .02))
 const CORNER_SURFACE := &"hud.corner_background"
+const PREFERENCES := "preferences.hud"
+# Auto places the numbered pockets on the edge opposite the dock.
+const POCKET_EDGES := ["auto", "top", "bottom"]
 var app
 var db
 var screen:Control
@@ -41,6 +44,9 @@ var _play_target := true
 var _left: HBoxContainer
 var _dock_bounds := Rect2()
 var _dock_top := true
+var _dock_docked := false
+var _pockets_top := false
+var _instruction_top := 0.
 var action:Control
 var overlay:Control
 var _menu_overlay: Control
@@ -76,6 +82,7 @@ var phone_btn:Button
 signal clock_changed
 signal agent_status_changed(summary: String, count: int)
 signal notice_posted(message: String, icon: String)
+signal pockets_moved
 var corner_btn:Button
 var tutorial: Tutorial
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
@@ -149,6 +156,7 @@ func setup(controller):
     app.service.notice.connect(toast)
     app.service.agent_changed.connect(agent_status)
     Config.watch(self,["ui.hud","ui.sizing",U.METRICS],_refresh_hud_layout)
+    Config.watch(self,[PREFERENCES,"profile"],_queue_hud_layout)
     U.watch_palette(self,_restyle_pocket_shapes)
     _restyle_pocket_shapes()
     play.resized.connect(_queue_hud_layout)
@@ -231,7 +239,8 @@ func _hotkey(button: Button, words: String, icon: Control = null) -> PanelContai
         if icon:
             overhang = Vector2.ZERO
         elif is_instance_valid(quickbar) and quickbar.is_ancestor_of(button):
-            overhang.y = minf(overhang.y,hud_margin("quickbar_margin_bottom_px",true))
+            # Top pockets hang their keycaps toward the island, away from the screen edge.
+            if not _pockets_top: overhang.y = minf(overhang.y,hud_margin("quickbar_margin_bottom_px",true))
         elif play_bottom.is_ancestor_of(button):
             overhang = overhang.min(shortcut_margin(false))
         elif not _left.is_ancestor_of(button):
@@ -273,11 +282,15 @@ func _refresh_hud_layout() -> void:
     refresh_bar()
     if not shortcuts.pins.is_empty(): shortcuts.rebuild()
 
-func reserve_dock(bounds: Rect2, top: bool) -> void:
-    if _dock_bounds == bounds and _dock_top == top: return
+# Docked reports a dock with items at that edge, including an auto-hidden dock
+# between reveals. Auto pockets therefore stay put while the dock slides.
+func reserve_dock(bounds: Rect2, top: bool, docked := bounds.has_area()) -> void:
+    if _dock_bounds == bounds and _dock_top == top and _dock_docked == docked: return
     _dock_bounds = bounds
     _dock_top = top
-    _position_quickbar()
+    _dock_docked = docked
+    if pockets_on_top() != _pockets_top: refresh_bar()
+    else: _position_quickbar()
     widgets.reflow()
     shortcuts.relayout.call_deferred()
     arrange_hud()
@@ -288,6 +301,49 @@ func dock_clearance() -> float:
 
 func bottom_dock_visible() -> bool:
     return not _dock_top and _dock_bounds.has_area()
+
+
+func pockets_position() -> String:
+    var saved: Variant = db.settings.get("pockets_position")
+    return Config.preferred({"pockets_position": saved if saved in POCKET_EDGES else null},
+        PREFERENCES,"pockets_position","auto",POCKET_EDGES)
+
+
+func pockets_on_top() -> bool:
+    match pockets_position():
+        "top": return true
+        "bottom": return false
+    return not _dock_top and _dock_docked
+
+
+func set_pockets_position(edge: String) -> void:
+    if edge not in POCKET_EDGES or Config.prefers_file(PREFERENCES,"pockets_position"): return
+    db.settings.pockets_position = edge
+    db.remember()
+    refresh_bar()
+
+
+# The pocket row and held-item chip in play coordinates at rest.
+func pockets_rect() -> Rect2:
+    if not is_instance_valid(quickbar) or not quickbar.visible: return Rect2()
+    var bounds := quickbar.get_rect()
+    if _held.visible: bounds = bounds.merge(_held.get_rect())
+    if _pockets_top: bounds.position.y += play_motion.edge_insets().x
+    return bounds
+
+
+# Centre-top lines in the top band, such as plugin statuses, start at y or below top pockets.
+func below_top_pockets(y: float) -> float:
+    if not _pockets_top or not quickbar.visible: return y
+    var bounds := quickbar.get_rect()
+    if _held.visible: bounds = bounds.merge(_held.get_rect())
+    return maxf(y,bounds.end.y + U.px(U.MD))
+
+
+# Top pockets that reach the corner below Settings push that column down.
+func _pockets_reach_right(edge: float) -> bool:
+    return _pockets_top and is_instance_valid(quickbar) and quickbar.visible and (
+        quickbar.get_rect().end.x > edge - U.px(U.PICKER) - U.px(U.MD))
 
 
 func hud_gap(key: String, automatic: StringName) -> Variant:
@@ -319,15 +375,20 @@ func widget_space() -> Rect2:
     var gap := U.px(U.MD)
     var x_limit := play.size.x * .5 - gap
     var y_limit := play.size.y - hud_margin("widget_margin_bottom_px",true)
+    var y := _left.get_rect().end.y + U.px(U.XL)
+    if is_instance_valid(task_bar) and task_bar.visible: y = maxf(y,task_bar.get_rect().end.y + U.px(U.XL))
+    y += dock_clearance()
     if is_instance_valid(quickbar) and quickbar.visible:
-        if _stack_above_pockets(edge):
+        if _pockets_top:
+            # The column starts below top pockets that reach it, or stops short of their left edge.
+            var pockets := pockets_rect()
+            if _stack_above_pockets(edge): y = maxf(y,pockets.end.y + gap)
+            elif y < pockets.end.y + gap: x_limit = quickbar.position.x - gap
+        elif _stack_above_pockets(edge):
             y_limit = minf(y_limit,quickbar.position.y - gap)
             if is_instance_valid(_held) and _held.visible: y_limit = minf(y_limit,_held.position.y - gap)
         else:
             x_limit = quickbar.position.x - gap
-    var y := _left.get_rect().end.y + U.px(U.XL)
-    if is_instance_valid(task_bar) and task_bar.visible: y = maxf(y,task_bar.get_rect().end.y + U.px(U.XL))
-    y += dock_clearance()
     return Rect2(Vector2(edge,y),Vector2(maxf(1.,x_limit-edge),maxf(1.,y_limit-y)))
 
 
@@ -340,15 +401,21 @@ func shortcut_space(top: bool, second_band := false) -> Rect2:
     var gap := U.px(U.MD)
     var safe_height := play.size.y * .5
     if top:
+        var pockets := pockets_rect() if _pockets_top else Rect2()
         if second_band:
             if settings_btn.visible: edge = maxf(edge,settings_btn.get_rect().end.y + shortcuts.top_gap())
+            # The column below Settings passes beside top pockets, or below them when they reach the corner.
+            if pockets.has_area():
+                if _pockets_reach_right(right): edge = maxf(edge,pockets.end.y + gap)
+                else: left = maxf(left,pockets.end.x + gap)
         else:
             if _left.visible: left = maxf(left,_left.get_rect().end.x + gap)
             if settings_btn.visible: right = settings_btn.position.x - shortcuts.top_gap()
+            if pockets.has_area(): left = maxf(left,pockets.end.x + gap)
         if _dock_top: safe_height -= dock_clearance()
         safe_height -= U.px(U.DENSE)
     else:
-        if quickbar.visible:
+        if quickbar.visible and not _pockets_top:
             if second_band or (_stack_above_pockets(margin.x) and not bottom_dock_visible()):
                 edge = maxf(edge,play.size.y - quickbar.position.y + gap)
                 if _held.visible: left = maxf(left,_held.get_rect().end.x + gap)
@@ -376,14 +443,16 @@ func composed_shortcut_space(top: bool) -> Rect2:
         first = margin.y
         for control: Control in [_left,task_bar,settings_btn]:
             if control.visible: first = maxf(first,control.get_rect().end.y + gap)
+        if _pockets_top and quickbar.visible: first = maxf(first,pockets_rect().end.y + gap)
         last = half - U.px(U.DENSE) - (dock_clearance() if _dock_top else 0.)
         # A crowded top band can still use the space between the phone and Settings.
         if last - first < U.px(U.ROW_SM): return shortcut_space(true)
     else:
         first = half + (0. if _dock_top else dock_clearance())
         last = play.size.y - margin.y
-        for control: Control in [quickbar,_held]:
-            if control.visible: last = minf(last,control.get_rect().position.y - gap)
+        if not _pockets_top:
+            for control: Control in [quickbar,_held]:
+                if control.visible: last = minf(last,control.get_rect().position.y - gap)
         if widgets.visible: left = maxf(left,widgets.get_rect().end.x + gap)
         # Leave one row reachable with a large dock and pocket selection.
         first = minf(first,last - U.px(U.ROW_SM))
@@ -396,10 +465,13 @@ func arrange_hud() -> void:
         if _dock_top:
             var gap := U.px(U.SNUG)
             for child: Control in play_top.get_children():
+                # Top pockets move below the dock by themselves instead of shifting the whole band.
+                if child in [quickbar,_held]: continue
                 if not child.visible or not child.get_rect().grow(gap).intersects(_dock_bounds): continue
                 top = maxf(top, _dock_bounds.end.y + gap - child.position.y)
     # A centred dock can share the edge with corner controls when their bounds allow it.
     play_motion.reserve_edges(Vector2(top,0.))
+    if _pockets_top: _position_quickbar()
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
@@ -497,6 +569,7 @@ func _hud():
     caller.visible=false
     instruction=U.sheet(notices,U.DARK,U.R_CONTROL,U.MD,U.SM)
     U.anchor(instruction,Control.PRESET_CENTER_TOP,Vector2(0,42),Vector2(0,111))
+    _instruction_top = instruction.position.y
     instruction_text=U.txt(instruction,"",U.SMALL,U.WHITE)
     instruction.visible=false
     _clock()
@@ -527,10 +600,35 @@ func place_settings(pinned: bool) -> void:
 
 
 func _position_quickbar() -> void:
-    quickbar.position.y = play.size.y - hud_margin("quickbar_margin_bottom_px",true) - quickbar.size.y
-    if bottom_dock_visible() and quickbar.get_rect().grow(U.px(U.SNUG)).intersects(_dock_bounds):
-        quickbar.position.y = minf(quickbar.position.y,_dock_bounds.position.y-U.px(U.SNUG)-quickbar.size.y)
-    if _held.visible: _held.position.y = quickbar.position.y - U.px(U.XXL) - _held.size.y
+    if _pockets_top:
+        var inset := play_motion.edge_insets().x
+        var y := hud_margin("quickbar_margin_top_px")
+        var snug := U.px(U.SNUG)
+        if _dock_top and _dock_bounds.has_area() and Rect2(Vector2(quickbar.position.x,y),quickbar.size).grow(snug).intersects(_dock_bounds):
+            y = maxf(y,_dock_bounds.end.y + snug)
+        # On narrow windows the row moves below the phone, work corner, task bar or Settings it would touch.
+        for control: Control in [_left,task_bar,settings_btn]:
+            if not is_instance_valid(control) or not control.visible: continue
+            var bounds := control.get_rect()
+            bounds.position.y += inset
+            if Rect2(Vector2(quickbar.position.x,y),quickbar.size).grow(U.px(U.MD)).intersects(bounds):
+                y = bounds.end.y + U.px(U.MD)
+        quickbar.position.y = y - inset
+        if _held.visible: _held.position.y = quickbar.get_rect().end.y + U.px(U.XXL)
+    else:
+        quickbar.position.y = play.size.y - hud_margin("quickbar_margin_bottom_px",true) - quickbar.size.y
+        if bottom_dock_visible() and quickbar.get_rect().grow(U.px(U.SNUG)).intersects(_dock_bounds):
+            quickbar.position.y = minf(quickbar.position.y,_dock_bounds.position.y-U.px(U.SNUG)-quickbar.size.y)
+        if _held.visible: _held.position.y = quickbar.position.y - U.px(U.XXL) - _held.size.y
+    pockets_moved.emit()
+
+
+# The row and held item travel with the band at their edge during HUD transitions.
+func _place_pockets_band() -> void:
+    _pockets_top = pockets_on_top()
+    var band := play_top if _pockets_top else play_bottom
+    for control: Control in [quickbar,_held]:
+        if control.get_parent() != band: control.reparent(band,false)
 
 
 func _bar_moved() -> void:
@@ -658,6 +756,7 @@ func refresh_bar():
     corner_btn.custom_minimum_size.x=ceilf(clampf(label_width,U.px(U.MINI),max_title) + body.get_combined_minimum_size().x + 2 * U.px(U.LG))
     corner_btn.accessibility_name="Switch work corners    ·    "+corner.text
     corner_btn.tooltip_text=corner_btn.accessibility_name+"   M\nResume this corner   Ctrl + Space"
+    _place_pockets_band()
     U.clear(quickbar)
     quick=db.pocket_bar()
     var dense := quick.size() > 8
@@ -674,14 +773,15 @@ func refresh_bar():
     var dim := mini(side,floori(float(budget+gap)/slots)-gap)
     var extent := slots * dim + (slots - 1) * gap
     var radius: Variant = _pocket_radius(dim)
-    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim))
+    U.anchor(quickbar,Control.PRESET_CENTER_TOP if _pockets_top else Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim))
     for i in quick.size():
         var id:String=quick[i]
         # A reserved slot keeps its number and occupancy across travel.
         var reserved:bool=id!="" and not db.item_available(id)
         var picked:bool=not reserved and id!="" and id==db.hand
         var slot := play_motion.slot(quickbar)
-        slot.lift = U.px(U.MD) if picked else 0
+        # A held pocket rises toward the island from either edge.
+        slot.lift = (U.px(U.MD) if picked else 0) * (-1 if _pockets_top else 1)
         var dot=U.button(slot,"",app.hotkey.bind(i),U.FACE,U.INK,"",0,0,radius)
         dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size = Vector2.ONE * dim
@@ -714,7 +814,7 @@ func refresh_bar():
         var text_width := _held_title.get_theme_font("font").get_string_size(_held_title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,
             _held_title.get_theme_font_size("font_size")).x
         var width := minf(U.px(U.LIMIT),ceilf(text_width) + _held_title.get_parent().get_combined_minimum_size().x + 2 * U.px(U.MD))
-        U.anchor(_held,Control.PRESET_CENTER_BOTTOM,Vector2(width,U.px(U.ACTION)))
+        U.anchor(_held,Control.PRESET_CENTER_TOP if _pockets_top else Control.PRESET_CENTER_BOTTOM,Vector2(width,U.px(U.ACTION)))
     _position_quickbar()
     _bar_moved.call_deferred()
     U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
@@ -816,6 +916,12 @@ func tick(dt:float):
         instruction_text.text=transfer.left(62)
         instruction.reset_size()
         instruction.position.x=(screen.size.x-instruction.size.x)*.5
+        instruction.position.y=_instruction_top
+        var pockets := pockets_rect()
+        if _pockets_top and pockets.has_area():
+            # Keep the transfer notice below top pockets and the held item.
+            var below := play.get_global_rect().position.y + pockets.end.y + U.px(U.MD) - notices.get_global_rect().position.y
+            instruction.position.y = maxf(_instruction_top,below)
     instruction.visible=not transfer.is_empty()
 
 func toast(words:String,icon:="check"):
@@ -860,8 +966,9 @@ func _place_toast() -> void:
         toast_node.hide()
         return
     var origin := Vector2(bounds.get_center().x - extent.x * .5,last.y)
-    if quickbar.is_visible_in_tree(): origin.y = quickbar.get_global_rect().position.y - extent.y - gap
-    if _held.is_visible_in_tree(): origin.y = _held.get_global_rect().position.y - extent.y - gap
+    if not _pockets_top:
+        if quickbar.is_visible_in_tree(): origin.y = quickbar.get_global_rect().position.y - extent.y - gap
+        if _held.is_visible_in_tree(): origin.y = _held.get_global_rect().position.y - extent.y - gap
     origin = origin.clamp(bounds.position,last)
 
     var occupied: Array[Rect2] = app.monitors.island_window_rects()

@@ -145,6 +145,13 @@ func exercise() -> void:
     cap.item_selected.emit(limit)
     await _page("desktop")
     await _shot("desktop")
+    _layout("Desktop & HUD")
+    await _press("pockets_position1")
+    check(db.settings.get("pockets_position") == "top" and game.ui.quickbar.get_parent() == game.ui.play_top
+        and _control("pockets_position1").accessibility_name == "Top, selected","Pockets position moves the numbered pockets live")
+    await _press("pockets_position0")
+    check(db.settings.get("pockets_position") == "auto" and game.ui.pockets_on_top() == (game.ui.quickbar.get_parent() == game.ui.play_top),
+        "Auto returns the pockets to the edge opposite the dock")
     for id in ["OpenWindowSettings","OpenDockSettings"]:
         await _press(id)
         await create_timer(.3).timeout
