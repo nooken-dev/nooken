@@ -20,7 +20,7 @@ Regenerate [the preview](docs/ui-preview.html) with `python3 scripts/ui_guide.py
 
 The owner currently wants completed project changes committed and pushed directly to `origin/main` at `https://github.com/milewski/puffin-bay.git`. Follow newer instructions from the owner if this workflow changes. Keep machine-local saves, credentials, QA profiles and build outputs out of version control.
 
-Every pull request must include a video recording in its description demonstrating the feature or change it introduces.
+Every pull request must include a video recording attached directly to its GitHub description showing the change in action. Upload the video and any supporting screenshots with `gh pr edit <number> --attach <file>`. Keep local PR evidence files in ignored QA output or outside the checkout. Verify the attachments appear in the pull request before merging.
 
 After each completed game change, update Puffin Bay on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. Ask the owner before closing or restarting a running local game. If the local game is closed, launch the updated version. Restart the dedicated Razer game after updating it. Preserve the island saves and verify the running revisions.
 
