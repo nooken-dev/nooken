@@ -8,3 +8,11 @@ const SHOTS := [&"sit_down", &"stand_up", &"pickup", &"stow", &"tap", &"place", 
 const SEATED_LOOPS := [&"phone_sit", &"wave_sit", &"joy_sit", &"thinking_sit", &"sleepy_sit"]
 const REQUIRED := LOOPS + SHOTS
 const ALLOWED := REQUIRED + SEATED_LOOPS
+
+
+static func missing_message(present: Array) -> String:
+    var missing := PackedStringArray()
+    for name: StringName in REQUIRED:
+        if name not in present: missing.append(String(name))
+    if missing.is_empty(): return ""
+    return "The GLB is missing required animation clips (%s). Re-export the model with these clips." % ", ".join(missing)
