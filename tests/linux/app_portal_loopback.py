@@ -83,13 +83,17 @@ def screencast(scenario, conn, call, choose, wait, replies):
     def options(token):
         return {"handle_token": GLib.Variant("s", token)}
 
-    def begin(token, types=2, restore=None):
+    def create(token):
         opts = options("create")
         opts["session_handle_token"] = GLib.Variant("s", token)
         call(CAST, "CreateSession", GLib.Variant("(a{sv})", (opts,)))
         code, result = wait("create")
         session = result["session_handle"]
         assert code == 0 and session.endswith("/" + token)
+        return session
+
+    def begin(token, types=2, restore=None, *, start=True):
+        session = create(token)
         denied(SESSION, "Close", None, session)
         denied(CAST, "OpenPipeWireRemote", GLib.Variant("(oa{sv})", (session, {})), bus=conn)
         opts = dict(options("select"), types=GLib.Variant("u", types), persist_mode=GLib.Variant("u", 1))
@@ -97,6 +101,8 @@ def screencast(scenario, conn, call, choose, wait, replies):
             opts["restore_token"] = GLib.Variant("s", restore)
         call(CAST, "SelectSources", GLib.Variant("(oa{sv})", (session, opts)))
         assert wait("select") == (0, {})
+        if not start:
+            return session, None
         path, = call(CAST, "Start", GLib.Variant("(osa{sv})", (session, "", options(token))))
         return session, path
 
@@ -115,16 +121,23 @@ def screencast(scenario, conn, call, choose, wait, replies):
         return
 
     # Reproduce Chromium's preview -> Share -> fresh capture session.
+    kind = 1 if scenario == "cast_probe" else 2
     restore = None
     for token in ("preview", "capture", "replay"):
-        session, _ = begin(token, restore=restore)
+        if scenario == "cast_probe" and token == "capture":
+            # Chrome can close one restore session before calling Start on the next.
+            probe, _ = begin("probe", types=kind, restore=restore, start=False)
+            call(SESSION, "Close", None, probe)
+        if scenario == "cast_overlap" and token == "capture":
+            probe = create("probe")
+        session, _ = begin(token, types=kind, restore=restore)
         code, result = wait(token)
         if token == "replay" or (token == "capture" and scenario == "cast_revoke"):
             assert code == 1
             return
         assert code == 0
         (node, source), = result["streams"]
-        assert node > 0 and source == {"source_type": 2, "size": (640, 360)}
+        assert node > 0 and source == {"source_type": kind, "size": (640, 360)}
         args = GLib.Variant("(oa{sv})", (session, {}))
         denied(CAST, "OpenPipeWireRemote", args)
         handle, fds = conn.call_with_unix_fd_list_sync(
@@ -139,7 +152,7 @@ def screencast(scenario, conn, call, choose, wait, replies):
                 assert restore and result["persist_mode"] == 1
                 if scenario != "cast_revoke":
                     Path("preview").touch()
-                if scenario == "cast_stream":
+                if scenario in ("cast_stream", "cast_probe", "cast_overlap"):
                     deadline = time.monotonic() + 4
                     while not Path("close_preview").exists():
                         assert time.monotonic() < deadline
@@ -147,6 +160,10 @@ def screencast(scenario, conn, call, choose, wait, replies):
                 if scenario != "cast_abandon":
                     call(SESSION, "Close", None, session)
             else:
+                if scenario == "cast_overlap":
+                    call(SESSION, "Close", None, probe)
+                    begin("busy", types=kind)
+                    assert wait("busy") == (1, {})
                 assert "restore_token" not in result
                 Path("streaming").touch()
             assert select.select([remote], [], [], 4)[0]
@@ -623,6 +640,12 @@ class AppPortal(unittest.TestCase):
     def test_screencast_private_remote_and_handoff(self):
         self.run_screencast("cast_stream")
 
+    def test_screencast_restores_after_unused_chrome_session(self):
+        self.run_screencast("cast_probe")
+
+    def test_screencast_restores_with_overlapping_chrome_sessions(self):
+        self.run_screencast("cast_overlap")
+
     def test_screencast_revoke_during_handoff(self):
         self.run_screencast("cast_revoke")
 
@@ -638,6 +661,7 @@ class AppPortal(unittest.TestCase):
     def run_screencast(self, scenario):
         if not os.access("/usr/bin/pipewire", os.X_OK) or not os.access(SHARE_HELPER, os.X_OK):
             self.skipTest("Requires PipeWire and a built puffin-share")
+        kind = 1 if scenario == "cast_probe" else 2
         self.env["PUFFIN_SHARE_HELPER"] = str(SHARE_HELPER)
         addr = str(self.root / "frames")
         with socket.socket(socket.AF_UNIX) as server:
@@ -652,11 +676,11 @@ class AppPortal(unittest.TestCase):
                     self.write(1, "cancelled")
                     self.write(2, "cancelled")
                     break
-                request = dict(id=number, mode="screencast", types=2)
+                request = dict(id=number, mode="screencast", types=kind)
                 if number == 2:
                     request["restore_id"] = 1
                 self.assertEqual(self.read(), request)
-                self.write(number, "ok", source_type=2, width=640, height=360, socket=addr, secret="a" * 32)
+                self.write(number, "ok", source_type=kind, width=640, height=360, socket=addr, secret="a" * 32)
                 with server.accept()[0] as frames:
                     frames.settimeout(5)
                     self.assertEqual(frames.recv(32, socket.MSG_WAITALL), b"a" * 32)
@@ -680,7 +704,7 @@ class AppPortal(unittest.TestCase):
                         self.write(number, "cancelled")
                     self.assertEqual(self.read(), closed)
                     self.assertEqual(frames.recv(1), b"")
-            self.assertEqual(self.read(), dict(id=3, mode="screencast", types=2))
+            self.assertEqual(self.read(), dict(id=3, mode="screencast", types=kind))
             self.write(3, "cancelled")
             self.assertEqual(self.read(), dict(id=3, mode="screencast", cancelled=True))
             self.finished()
