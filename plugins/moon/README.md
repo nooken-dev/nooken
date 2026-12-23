@@ -6,7 +6,9 @@ This is a first-party Godot extension. Select `moon` with `PUFFIN_EXTERNAL_PLUGI
 
 The native bridge reads the plugin's `catalog.json` and `areas.json` at compile time so saves remain readable even with the Godot extension disabled. Rebuild the bridge when changing either file. The host supplies shared inventory, navigation, lighting, accessibility and profile storage.
 
-The rocket flies between open ground and the lunar surface. On the outbound flight, the camera follows the rocket's bank as Earth recedes and the cratered Moon grows ahead. An indoor stop, including either Office floor, uses a two-way teleport pad. Both follow the host travel speed and reduced motion settings. The Moon draws depth of field on the terrain and solid objects before drawing the helmet glass. The sky stays sharp.
+The rocket flies between open ground and the lunar surface. On the outbound flight, the camera follows the rocket's bank as Earth recedes and the cratered Moon grows ahead. An indoor stop, including either Office floor, uses a two-way teleport pad. Both follow the host travel speed and reduced motion settings.
+
+Ultra keeps the lunar surface sharp and supports Cinematic lighting. In High, Distance blur softens distant terrain and solid objects while keeping the sky and helmet glass sharp.
 
 Each comet emits grains along its curved path. The GPU uses their birth times to move them independently of the head. The teleport pad uses the same particle seeds for rising sparks and a radial burst. Its lens refracts the finished scene so glass and light move together. Both effects warm up under the loading curtain.
 

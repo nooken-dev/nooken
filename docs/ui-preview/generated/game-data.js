@@ -2569,14 +2569,14 @@ const gameData = {
       "preferences.display",
       "focus",
       "true",
-      "Blur distant scenery at High and Ultra, including lunar terrain and the Office skyline. The Moon's stars, Earth, comet and visor remain sharp. Applies immediately.",
+      "Blur distant scenery at High and Ultra, including the Office skyline. On the Moon, distance blur is available at High only. Applies immediately.",
       "game.toml"
     ],
     [
       "preferences.display",
       "cinematic",
       "true",
-      "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, light the terrain with a lower, warmer sun and a cool rim light. Applies immediately. Distance blur still controls whether the lens blurs the scene.",
+      "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately.",
       "game.toml"
     ],
     [
@@ -3836,14 +3836,14 @@ const gameData = {
       "world.lighting",
       "focus_amount",
       "0.049",
-      "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon the standard disk radius is 57 times this strength in render pixels, capped at 6 px.",
+      "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High, the blur radius is 57 times this strength in render pixels, capped at 6 px.",
       "game.toml"
     ],
     [
       "world.lighting",
       "cinematic_focus_amount",
       "0.2",
-      "Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius). The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger. The lunar lens keeps the sky and glass sharp. Its cinematic disk radius is 29 times this strength in render pixels, capped at 6 px. Applies on save. Zero uses standard distance blur. Applies on save.",
+      "Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius). The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger. Zero uses standard distance blur. Applies on save.",
       "game.toml"
     ],
     [
