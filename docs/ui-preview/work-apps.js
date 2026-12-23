@@ -685,6 +685,28 @@ function workMedia(){
       ${art==='tape'?to('cinema','Browse','find','primary'):to('storage','Open stereo','note','primary')}${appLink('eject','Open storage','storage')}</div>`).join(''))+
     to('drawer','Bring files','download'))
 }
+const conferenceWindows=['Calculator · Screen 1','Google Chrome · Screen 2']
+let conferenceWindow='', conferenceExampleEmpty=false
+function workConferenceTv(){
+  const status=conferenceWindow?'Sharing '+conferenceWindow:'Choose an open app window to show on this TV.'
+  const picture=conferenceWindow?workPier():gameData.conferenceIdle
+  return `<div class="gameplay-panel conference-tv-panel"><p aria-live="polite">${esc(status)}</p>
+    <div class="conference-tv-picture"><img src="${picture}" alt=""></div>
+    ${actions(to('conference_tv_sources','Share screen','desktop','primary'),conferenceWindow?act('Stop sharing','stopConferenceTv','stop'):'')}</div>`
+}
+function workConferenceTvSources(){
+  const rows=conferenceExampleEmpty?hint('Open an app on this workspace to share it here.'):
+    conferenceWindows.map((label,index)=>act(label,'projectConferenceTv:'+index,'desktop')).join('')
+  return `<div class="gameplay-panel conference-tv-panel"><p>Choose a window. Anyone looking at this TV can see it.</p>
+    <div class="gameplay-scroll conference-tv-sources">${rows}</div></div>`
+}
+commands.conferenceTvExample=example=>{conferenceExampleEmpty=example==='empty';conferenceWindow='';go('conference_tv')}
+commands.projectConferenceTv=index=>{
+  conferenceWindow=conferenceWindows[Number(index)]
+  if(history.at(-1)?.view==='conference_tv')back()
+  else go('conference_tv',true)
+}
+commands.stopConferenceTv=()=>{conferenceWindow='';redraw()}
 let cinemaKeepControls=true,cinemaRepeat=false,cinemaRate=1,cinemaVolume=.65,cinemaCaptions=false,cinemaTimer
 const movie=()=>content.querySelector('.work-movie')
 function workCinema(){

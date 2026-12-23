@@ -1597,6 +1597,23 @@ frame.onload = async () => {
     }
     get('[data-act="buildSection:Media"]').click()
     check(get('[data-build-piece=meeting_tv] .miniature'),'Media includes the stock Conference TV')
+    bay.go('conference_tv',true)
+    get('[data-go=conference_tv_sources]').click()
+    check(doc.body.dataset.view==='conference_tv_sources','Share screen opens the window picker')
+    keydown(doc.activeElement,'Escape')
+    check(doc.body.dataset.view==='conference_tv','Esc returns to the TV')
+    get('[data-go=conference_tv_sources]').click()
+    get('[data-act="projectConferenceTv:0"]').click()
+    check(doc.body.dataset.view==='conference_tv' && get('.conference-tv-panel p').textContent.includes('Sharing Calculator'),
+          'Choosing an app shares its window on the Conference TV')
+    get('[data-act=stopConferenceTv]').click()
+    check(!doc.querySelector('[data-act=stopConferenceTv]') && offlineAsset(get('.conference-tv-picture img').src),
+          'Stop sharing restores the TV artwork')
+    bay.go('guide-navigation',true)
+    get('[data-act="conferenceTvExample:empty"]').click()
+    get('[data-go=conference_tv_sources]').click()
+    check(get('.conference-tv-sources').textContent.includes('Open an app on this workspace'),
+          'The empty picker explains where to open a window')
     for (const [width,height] of [[1920,1080],[580,510]]) {
       frame.width = width
       frame.height = height

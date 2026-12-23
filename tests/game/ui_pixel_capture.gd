@@ -7,6 +7,7 @@ const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const Viewers := preload("res://qa/asset_viewer_sample.gd")
 const AddonSample := preload("res://qa/fixtures/sample_addons.gd")
 const PrinterSample := preload("res://qa/fixtures/printer_capture_sample.gd")
+const ConferenceTvSample := preload("res://qa/fixtures/conference_tv_sample.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const InstallChoice := preload("res://ui/install_choice.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
@@ -258,6 +259,10 @@ func _capture_case(entry: Dictionary) -> Dictionary:
 
     var reset_issue := _reset_case()
     if reset_issue: return _error(id, reset_issue)
+    if args.get("sample_conference_tv", false):
+        var tv_issue := ConferenceTvSample.place(game)
+        if tv_issue: return _error(id, tv_issue)
+        args = {"id":ConferenceTvSample.ID}
     if native.get("asset_viewer", false):
         if not Viewers.FILES.has(page) or not args.is_empty():
             return _error(id, "A bundled viewer case requires an empty Model Studio or Toolpath route.")

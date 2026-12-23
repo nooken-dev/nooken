@@ -8,6 +8,12 @@
 :is([data-inventory-window],[data-view=my_layouts]) #trail:has(.crumb[data-act=back]):not(:has(.crumb[data-act^="ancestor:"])){display:none}
 :is(.gameplay-pockets,.storage-screen,.layout-library)>p:first-child{font-size:var(--tooltip-type);font-weight:var(--reading-weight)}
 .gameplay-scroll{flex:1;min-height:var(--action);overflow:auto;scrollbar-color:var(--scroll-thumb) transparent;scrollbar-width:thin}
+.conference-tv-panel{gap:var(--dialog-gap)}
+.conference-tv-panel p{font-size:var(--tooltip-type)}
+.conference-tv-picture{flex:1;min-height:var(--action);display:grid;place-items:center;background:var(--work-video);border-radius:var(--control-corner);overflow:hidden}
+.conference-tv-picture img{width:100%;height:100%;object-fit:contain;min-height:0}
+.conference-tv-sources{display:grid;align-content:start;gap:var(--icon-gap)}
+.conference-tv-sources .chunk{justify-content:flex-start}
 .gameplay-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--icon-gap);padding:var(--outline)}
 .gameplay-grid [hidden],.builder-pieces [hidden]{display:none}
 .gameplay-tile{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;min-height:var(--library-tile);gap:var(--icon-gap);--art:var(--device-art-size);font-size:var(--device-caption);padding:var(--icon-gap);text-align:center}
