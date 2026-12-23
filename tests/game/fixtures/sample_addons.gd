@@ -7,6 +7,7 @@ const NOTES := "example.harbor-notes"
 const COLORS := "example.harbor-colors"
 const PAINT := "example.harbor-paint"
 const BREAKWATER := "example.breakwater"
+const GNOME_UI := "milewski.gnome-theme"
 const NEUTRAL_UI := "milewski.neutral-ui"
 const ROBOT := "example.harbor-robot"
 const ARCHIVES := {
@@ -18,6 +19,8 @@ const ARCHIVES := {
         "digest": "5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15"},
     BREAKWATER: {"path": "res://assets/art/samples/addons/breakwater.zip", "title": "Breakwater", "button": "InstallBreakwaterZip",
         "digest": "5151660f889737b1b8ba3aef894906ccf03820ef8449ac0e674f36a9bf8b74eb"},
+    GNOME_UI: {"path": "res://assets/art/samples/addons/gnome-theme.zip", "title": "GNOME UI", "button": "InstallGnomeUiZip",
+        "digest": "0730dfa917610fc24576941cda07d80bc0ab56b42d3f2c89b1f0d254734b6838"},
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "7ce86c8a463c81a80273443454b2bbc5ffabdc06eda1e23b4efdea7f34af26f1"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
@@ -87,6 +90,9 @@ func prepare(state: String) -> String:
     if state == "character":
         var problem: String = _manager.install_package(ARCHIVES[ROBOT].path)
         return problem if problem else _manager.set_enabled(ROBOT, true)
+    if state == "gnome":
+        var problem: String = _manager.install_package(ARCHIVES[GNOME_UI].path)
+        return problem if problem else _manager.set_enabled(GNOME_UI, true)
     if state not in ["enabled", "theme"]: return "Unknown sample add-on state."
     var issue: String = _manager.install_package(ARCHIVES[NOTES].path)
     if issue: return issue

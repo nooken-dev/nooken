@@ -50,6 +50,8 @@ body[data-interface-theme="breakwater"]{
   --soft:#495960;
   --seam:#c1ccc9;
   --slider-fill:#145b6b;
+  --slider-handle:#fdfdfb;
+  --slider-rim:#145b6b;
   --edge:#d6dcd8;
   --sea:#203d46;
   --tint:#dceae4;
@@ -254,8 +256,6 @@ body[data-interface-theme="breakwater"]{
   --disabled-ink:#59666a;
   --tooltip-ink:#f4f7f5;
   --pine-ink:#145b6b;
-  --slider-handle:#fdfdfb;
-  --slider-rim:#145b6b;
   --switch-idle:#fdfdfb;
   --switch-on-hover:#245564;
   --switch-off-hover:#e0eeed;
@@ -368,6 +368,8 @@ body[data-interface-theme="breakwater"].dark{
   --soft:#b5c1c4;
   --seam:#4d6067;
   --slider-fill:#99d0d8;
+  --slider-handle:#99d0d8;
+  --slider-rim:#10272d;
   --edge:#3b4b54;
   --sea:#cce5e6;
   --tint:#2c443f;
@@ -572,8 +574,6 @@ body[data-interface-theme="breakwater"].dark{
   --disabled-ink:#a8b6ba;
   --tooltip-ink:#f4f7f5;
   --pine-ink:#99d0d8;
-  --slider-handle:#99d0d8;
-  --slider-rim:#10272d;
   --switch-idle:#2a373f;
   --switch-on-hover:#e0f0ef;
   --switch-off-hover:#354952;

@@ -1,0 +1,45 @@
+# GNOME UI for Puffin Bay
+
+Download [gnome-theme.zip](../../game/assets/art/samples/addons/gnome-theme.zip).
+Use a Puffin Bay build with filled recipe icons and compact Paint switches.
+Open **Settings → Integrations → Plugins → Install from ZIP**. Open **GNOME UI**
+to review the permission and enable it. Choose **Light**, **Dark**, or **System**
+in **Appearance**. Disable GNOME UI from its plugin page to restore the underlying
+appearance. If another interface takes precedence, disable it in Plugins.
+
+Open the [GNOME UI chapter](../../docs/ui-preview.html#guide-gnome-ui) with a
+browser. The chapter links to the Settings sidebar, compact category picker,
+keyboard controls, and examples of hover, disabled and read-only states.
+
+## GNOME 51.2 sources
+
+| Reference | Values used in Paint |
+| --- | --- |
+| [Libadwaita 1.10.0 colors](https://gitlab.gnome.org/GNOME/libadwaita/-/blob/1.10.0/src/stylesheet/_colors.scss) and [accent source](https://gitlab.gnome.org/GNOME/libadwaita/-/blob/1.10.0/src/adw-accent-color.c) | Light and dark window, view, sidebar, card, and popover roles, blue accent and focus |
+| [Libadwaita widget styles](https://gitlab.gnome.org/GNOME/libadwaita/-/tree/1.10.0/src/stylesheet/widgets) | Button, entry, switch, selection, sidebar, header bar and menu states, 9 px control, 12 px card and 15 px popover corners |
+| [GNOME Settings 51.2 window definition](https://gitlab.gnome.org/GNOME/gnome-control-center/-/blob/51.2/shell/cc-window.blp) and [navigation split view](https://gitlab.gnome.org/GNOME/libadwaita/-/blob/1.10.0/src/adw-navigation-split-view.c) | 980 × 640 Settings target, 245 px sidebar at that width, compact single-pane navigation |
+| [Adwaita Fonts 51.0](https://download.gnome.org/sources/adwaita-fonts/51/) and [GNOME interface defaults](https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/51.0/schemas/org.gnome.desktop.interface.gschema.xml.in) | Unmodified Adwaita Sans, with 11 pt rendered at 15 whole pixels in Paint at 100% |
+| [Adwaita Icon Theme 51.0](https://download.gnome.org/sources/adwaita-icon-theme/51/) | Original 16-unit symbolic paths drawn with Paint foreground colors. Multi-path SVGs are combined into a single same-color path. |
+
+The recipe uses the GNOME Settings application and Libadwaita controls as its
+reference. Puffin Bay renders this recipe with Godot, with the game's menu
+content, canvas scaling, focus behavior and motion. GTK's text rasterization,
+window shadows, responsive breakpoints and GNOME Shell surfaces can differ
+in a pixel comparison.
+
+## Release 1.0.0
+
+The first release adds the Adwaita light and dark appearances, the GNOME font
+and symbols, and the GNOME Settings window dimensions. Try the
+[GNOME UI guide](../../docs/ui-preview.html#guide-gnome-ui) for installation,
+navigation and control states.
+
+Build the ZIP and its browser guide from the repository root.
+
+```sh
+python3 plugins/breakwater/package.py --source plugins/gnome-theme --output game/assets/art/samples/addons/gnome-theme.zip
+python3 scripts/ui_guide.py --standalone target/gnome-ui-guide.html
+```
+
+Publish the ZIP and standalone HTML together. The chapter opens at
+`gnome-ui-guide.html#guide-gnome-ui`. [Distribution notices](LICENSE.txt).

@@ -281,10 +281,10 @@ function hud(){
       actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
 function pluginGuide(){
-  const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist, or Breakwater for a coastal chart-station look. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
+  const interfaces=text('Interface themes','Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
     actions(...interfacePlugins.map(({themeId,label})=>button('Preview '+label,
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
-      to('settings','Settings','settings'),to('hud','Island HUD','island')))+
+      to('settings','Settings','settings'),to('hud','Island HUD','island'),to('guide-gnome-ui','GNOME UI guide','paint')))+
     hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
   return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
@@ -298,7 +298,7 @@ function pluginGuide(){
       actions(to('phone_settings','Phone settings','phone')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. With Star Chime enabled, draw a five-point star in one stroke and release to hear it. Add-ons can request access to the completed pointer stroke and play a sound effect.',
       actions(to('star_chime_settings','Star Chime settings','spark')))+
-    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Neutral UI and Breakwater also supply fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
+    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Interface recipes also supply fonts, symbols, layouts and individual Paint recipes. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 
@@ -318,6 +318,19 @@ pine = "$focus_accent_dark"</pre>`,
       hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host. A role ending in _pressed also applies while the pointer stays over the pressed button.'))+
     text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
       actions(to('config','Stock settings','list'),to('agents','Agent characters','agent')))
+}
+function gnomeUiGuide(){
+  const active=activeInterfaceId()==='gnome-theme'
+  const {metrics}=interfaceThemes['gnome-theme']
+  return text('Install GNOME UI','In Settings → Integrations → Plugins, choose Install from ZIP and open gnome-theme.zip. Open GNOME UI in the list to review the host theme permission and enable it. Disable the theme or remove its ZIP to restore the underlying appearance.',
+    actions(button('Preview GNOME UI',`data-act="previewInterface:gnome-theme" aria-pressed="${active}"`,'paint',active?'primary':''),
+      to('plugins','Plugins','group'),to('gnome_ui_settings','GNOME UI settings','settings')))+
+    text('Appearance','GNOME UI uses GNOME 51’s Adwaita Sans, Adwaita symbols and Libadwaita 1.10 light and dark palettes. Choose Light, Dark or System in Appearance.',
+      actions(to('appearance','Appearance settings','moon'),to('guide-type','Type & spacing','edit')))+
+    text('Settings navigation',`Settings has a ${metrics.book_wide_width} × ${metrics.book_height} canvas-pixel target with the categories on the left. Narrow the window to try the same destinations in the category picker. Use Tab to reach a category, the arrow keys to move, Enter to select and Esc to go back.`,
+      actions(to('settings','Open Settings','settings'),to('guide-navigation','Navigation','list')))+
+    text('Buttons, switches and popovers',`Hover or press the buttons and use Tab to see the 2 px keyboard ring. Switches measure ${metrics.width_toggle} × ${metrics.toggle_height} canvas pixels and retain their names and On or Off state for assistive technology. Open Frame rate limit for the dropdown. The kitchen sink shows disabled and read-only states.`,
+      actions(to('graphics','Display & graphics','desktop'),to('kitchen','Kitchen sink','build'),to('guide-buttons','Buttons & states','pointer')))
 }
 commands.tryHarborRobot=()=>{
   installedSamples.add(robotPlugin.id)
@@ -408,7 +421,7 @@ content.addEventListener('input',event=>{
 const pages={
   guide:materials,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
   'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
-  'guide-plugins':pluginGuide,'guide-variables':variableIndex
+  'guide-plugins':pluginGuide,'guide-gnome-ui':gnomeUiGuide,'guide-variables':variableIndex
 }
 return ()=>`<div class="bay-page guide-page">${pages[chapterIds[page]]()}
   <div class="row pagefoot"><button data-do="prev">${icon('left')}Previous</button>

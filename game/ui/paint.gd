@@ -751,9 +751,10 @@ static func layer(p:Node)->Control:
     attach(p,c)
     return fill(c)
 
-static func sheet(p:Node,color:Variant=PAPER,r:Variant=R_DIALOG,x:Variant=XL,y:Variant=LG,_depth:=0,themed:=true)->PanelContainer:
+static func sheet(p:Node,color:Variant=PAPER,r:Variant=R_DIALOG,x:Variant=XL,y:Variant=LG,
+        _depth:=0,themed:=true,component:="")->PanelContainer:
     var c=PanelContainer.new()
-    _frame(c,color,r,x,y,themed)
+    _frame(c,color,r,x,y,themed,component)
     attach(p,c)
     return c
 
@@ -779,7 +780,8 @@ static func raised_plate(paint: Variant, radius: Variant, x: Variant = 0, y: Var
     return face
 
 
-static func _frame(c: Control, paint: Variant, radius: Variant, x: Variant, y: Variant, themed: bool) -> void:
+static func _frame(c: Control, paint: Variant, radius: Variant, x: Variant, y: Variant, themed: bool,
+        component := "") -> void:
     var rim: Variant = CLEAR
     var line: Variant = 0
     var raised: bool = paint in [PAPER] and radius in [R_DIALOG,R_FRAME,R_GROUP]
@@ -790,7 +792,9 @@ static func _frame(c: Control, paint: Variant, radius: Variant, x: Variant, y: V
     elif cap:
         rim = KEYCAP
         line = FOCUS
-    var part := "dialog" if raised else ("card" if _card_fill(paint) and radius in [R_CARD,R_GROUP,R_DIALOG,R_CONTROL] else "")
+    var part := component
+    if not part:
+        part = "dialog" if raised else ("card" if _card_fill(paint) and radius in [R_CARD,R_GROUP,R_DIALOG,R_CONTROL] else "")
     var face := plate(paint,radius,x,y,0,rim,line,themed,part) as Surface
     if raised:
         _shadow(face,SNUG,FRAME_SHADOW,themed)
@@ -1249,6 +1253,8 @@ static func toggle(parent: Node, title: String, on: bool, action: Callable) -> B
     var c := button(parent,"",action,CLEAR,INK,"",ACTION,GAP,R_FRAME,SMALL)
     c.set_meta(&"setting_title",title)
     min_width(c,TOGGLE)
+    bind_appearance(c,^"custom_minimum_size:y",func(): return control_size(
+        ACTION if Interface.control("toggle_labels",true) else TOGGLE_HEIGHT))
     var thumb := panel(c,CLEAR,R_FRAME)
     thumb.name = "Thumb"
     thumb.draw.connect(_draw_lip.bind(thumb))
@@ -1256,7 +1262,8 @@ static func toggle(parent: Node, title: String, on: bool, action: Callable) -> B
     c.draw.connect(func():
         var style: Surface = thumb.get_theme_stylebox("panel") as Surface
         if style:
-            var stroke := px(RULE) if c.disabled else 0
+            var labeled: bool = Interface.control("toggle_labels",true)
+            var stroke := px(RULE) if c.disabled and labeled else 0
             if style.border_width_top != stroke: style.set_border_width_all(stroke))
     var position_thumb := _position_thumb.bind(c,thumb)
     c.resized.connect(position_thumb)
@@ -1266,8 +1273,9 @@ static func toggle(parent: Node, title: String, on: bool, action: Callable) -> B
 
 
 static func _position_thumb(c: Button, thumb: Panel) -> void:
-    var inset := px(SNUG)
-    var diameter := maxf(0.,minf(px(ICON_LG),c.size.y-2*inset))
+    var labeled: bool = Interface.control("toggle_labels",true)
+    var inset := px(SNUG if labeled else TOGGLE_INSET)
+    var diameter := maxf(0.,minf(px(ICON_LG if labeled else TOGGLE_THUMB),c.size.y-2*inset))
     var travel := maxf(0.,c.size.x-2*inset-diameter)
     thumb.size = Vector2.ONE * diameter
     thumb.position = Vector2(inset+travel*thumb.get_meta(&"progress",0.),(c.size.y-diameter)*.5).round()
@@ -1275,9 +1283,10 @@ static func _position_thumb(c: Button, thumb: Panel) -> void:
 
 static func set_toggle(c: Button, on: bool) -> void:
     var thumb := c.get_node("Thumb") as Panel
+    if c.get_meta(&"setting_on",not on) == on: return
+    c.set_meta(&"setting_on",on)
     var words := "On" if on else "Off"
-    if c.text == words: return
-    c.text = words
+    bind_appearance(c,^"text",func(): return words if Interface.control("toggle_labels",true) else "")
     c.alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_RIGHT
     c.accessibility_name = str(c.get_meta(&"setting_title")) + " · " + words
     var ink: Variant = background.bind(PAPER).unbind(1) if on else INK

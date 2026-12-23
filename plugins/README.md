@@ -12,6 +12,7 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 | [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
 | [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
 | [Neutral UI](neutral-theme/) | Installable shadcn/ui-inspired game theme with Geist and light and dark appearances |
+| [GNOME UI](gnome-theme/) | Installable GNOME 51 Adwaita theme with Adwaita Sans and symbolic icons. [UI guide](../docs/ui-preview.html#guide-gnome-ui) |
 | [Breakwater](breakwater/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 | [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
 

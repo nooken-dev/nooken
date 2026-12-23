@@ -783,8 +783,9 @@ function interfacePlugin(themeId,id,key){
     archive:themeId+'.zip'}
 }
 const breakwaterPlugin=interfacePlugin('breakwater','breakwater_settings','breakwaterPlugin')
+const gnomeUiPlugin=interfacePlugin('gnome-theme','gnome_ui_settings','gnomeUiPlugin')
 const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
-const interfacePlugins=[breakwaterPlugin,neutralUiPlugin]
+const interfacePlugins=[breakwaterPlugin,gnomeUiPlugin,neutralUiPlugin]
 const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
   summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip'}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
@@ -865,6 +866,7 @@ for(const p of plugins){
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
+    (p===gnomeUiPlugin?actions(to('guide-gnome-ui','GNOME UI guide','paint')):'')+
     (p.archive?(removingSamplePlugin===p.id?card('Remove '+p.label+'?',actions(act('Cancel','cancelSamplePluginRemoval','','cancel'),act('Remove plugin','removeSamplePlugin','trash','danger'))):
       actions(act('Remove plugin','askSamplePluginRemoval','trash','danger'))):''),
     'plugin configuration '+p.summary)

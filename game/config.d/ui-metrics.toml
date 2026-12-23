@@ -13,7 +13,7 @@ font_micro = 12
 font_caption = 14
 # Secondary labels and toolbars (14 to 18).
 font_small = 16
-# Reading text, inputs and actions (16 to 20).
+# Reading text, inputs and actions (15 to 20).
 font_body = 18
 # Emphasized values and subheads (18 to 22).
 font_lead = 20
@@ -89,17 +89,17 @@ button_mini = 28
 button_dense = 32
 # Compact actions (32 to 40).
 button_compact = 36
-# Toolbar controls (36 to 44).
+# Toolbar controls (34 to 44).
 button_tool = 40
-# Default actions (40 to 48).
+# Default actions (34 to 48).
 button_action = 44
-# Primary actions and fields (44 to 52).
+# Primary actions and fields (36 to 52).
 button_large = 48
 # Largest single-line action (48 to 56).
 button_hero = 56
 
 # Row
-# Two-line list items (56 to 72).
+# Two-line list items (50 to 72).
 row_sm = 64
 # List items with artwork (64 to 80).
 row_md = 72
@@ -117,8 +117,14 @@ row_tile_xl = 192
 # Width
 # Short action (64 to 96).
 width_short = 80
-# On and Off switches (80 to 120).
+# On and Off switches (46 to 120).
 width_toggle = 92
+# Track height for a theme with hidden switch labels (26 to 48).
+toggle_height = 44
+# Thumb diameter for a theme with hidden switch labels (20 to 32).
+toggle_thumb = 28
+# Thumb inset for a theme with hidden switch labels (3 to 8).
+toggle_inset = 6
 # Standard fixed action (96 to 144).
 width_normal = 120
 # Wide action (144 to 208).
@@ -135,7 +141,7 @@ icon_xs = 12
 icon_sm = 16
 # Compact actions (16 to 24).
 icon_md = 20
-# Standard symbols (20 to 28).
+# Standard symbols (16 to 28).
 icon_default = 24
 # Large actions (24 to 32).
 icon_lg = 28

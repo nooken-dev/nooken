@@ -172,11 +172,13 @@ static func svg(key: String, color: Color, solid := false) -> String:
     var stroke_width: float = Interface.control("icon_stroke", stock_width)
     var square: bool = Interface.control("icon_corners", "round") == "square"
     var path := Interface.icon(key)
+    var fill_only: bool = not path.is_empty() and Interface.control("icon_fill", false)
+    var grid: int = 24 if path.is_empty() else int(Interface.control("icon_grid", 24))
     if path.is_empty(): path = STROKES.get(key, STROKES.help)
     var hex := "#" + color.to_html(false)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24">' +
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 %d %d">' +
         '<path fill="%s" stroke="%s" fill-opacity="%f" stroke-opacity="%f" stroke-width="%s"' +
         ' stroke-linecap="%s" stroke-linejoin="%s" d="%s"/></svg>') % [
-            hex if solid else "none", hex, color.a, color.a, stroke_width,
+            grid, grid, hex if solid or fill_only else "none", "none" if fill_only else hex, color.a, color.a, stroke_width,
             "butt" if square else "round", "miter" if square else "round", path,
         ]

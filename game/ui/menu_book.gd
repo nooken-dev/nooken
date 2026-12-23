@@ -434,7 +434,7 @@ func _set_chrome(plain: bool) -> void:
     if plain == _plain: return
     _plain = plain
     if plain and not _plain_plate:
-        _plain_plate = U.plate(U.PAPER,U.R_GROUP,0,0,0,U.CARD_OUTLINE,U.RULE,true,"dialog")
+        _plain_plate = U.plate(U.PAPER,U.R_GROUP,0,0,0,U.CARD_OUTLINE,U.RULE,true,"dialog.menu")
     sheet.add_theme_stylebox_override("panel",_plain_plate if plain else _stock_plate)
     _ribbon.visible = not plain
     _puffin.visible = not plain
@@ -455,7 +455,7 @@ func _arrange_navigation(mode: String) -> void:
             if not _side:
                 _side = U.pad(_content,0,0)
                 _side.name = "MenuSidebar"
-                var surface := U.sheet(_side,U.WHITE,U.R_CARD,0,0)
+                var surface := U.sheet(_side,U.WHITE,U.R_CARD,0,0,0,true,"card.sidebar")
                 U.min_width(surface,U.BOOK_NAV_WIDTH)
                 var view := U.scroll(surface)
                 view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE

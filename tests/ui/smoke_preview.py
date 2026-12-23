@@ -401,6 +401,40 @@ frame.onload = async () => {
       get('[data-act="previewInterface:neutral-theme"]').click()
       check(!doc.body.dataset.interfaceTheme,'The guide can return to stock presentation')
     }
+    function gnomeUiPackage() {
+      const preview = '[data-act="previewInterface:gnome-theme"]'
+      bay.go('guide-gnome-ui',true)
+      check(get(preview).getAttribute('aria-pressed') === 'false', 'The GNOME UI chapter opens directly')
+      get(preview).click()
+      for (const [width,height] of [[1920,1080],[1000,654],[390,844]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        for (const dark of [false,true]) {
+          appearance(dark)
+          bay.go('graphics',true)
+          const body = win.getComputedStyle(doc.body)
+          const toggle = get('#content .switch')
+          const glyph = get('.head [data-ink-theme=gnome-theme]')
+          check(body.fontFamily.includes('GnomeThemeBody') &&
+                body.getPropertyValue('--paper').trim() === (dark?'#222226':'#fafafb'), 'GNOME UI uses Adwaita Sans and the Adwaita window palette')
+          check(win.getComputedStyle(glyph).stroke === 'none' &&
+                win.getComputedStyle(toggle).fontSize === '0px' && toggle.getAttribute('aria-label'),
+                'The preview draws filled Adwaita paths and hides only the visible switch label')
+          check(win.getComputedStyle(toggle).width === '46px' &&
+                win.getComputedStyle(toggle,'::before').width === '20px', 'The compact switch uses its recipe geometry')
+          get('#heading').click()
+          check(doc.querySelectorAll('#option-list [role=option]').length === Object.keys(win.eval('nativeTabs')).length,
+                'The category picker retains the full Settings directory')
+          keydown(doc.activeElement,'Escape')
+        }
+      }
+      bay.go('gnome_ui_settings',true)
+      get('#content [data-key=gnomeUiPlugin]').click()
+      check(!doc.body.dataset.interfaceTheme && !doc.body.dataset.toggleLabels, 'Disabling GNOME UI restores stock switches')
+      get('[data-act=askSamplePluginRemoval]').click()
+      get('[data-act=removeSamplePlugin]').click()
+    }
     const tabs = new Map(Object.entries(win.eval('nativeTabs')))
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
     const aliases = win.eval('routeAliases')
@@ -2080,6 +2114,7 @@ frame.onload = async () => {
     hudOverflow()
     breakwaterPackage()
     neutralUiPackage()
+    gnomeUiPackage()
     placementTags()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {

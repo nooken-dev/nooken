@@ -32,7 +32,7 @@ HUD_WIDTH_SAMPLE = Path("qa/ui_pixel_hud_width.gd")
 EXTERNAL_PLUGINS = ("christmas", "hermes", "office", "moon", "phone", "snapmaker", "tailscale")
 AUDIT_FIXTURES = ("sample_addons.gd", "printer_capture_sample.gd", "home_assistant_sample.gd", "tailscale_preview_service.gd")
 ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
-    "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "breakwater.zip", "neutral-theme.zip",
+    "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "breakwater.zip", "gnome-theme.zip", "neutral-theme.zip",
 ))
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_table_paste.gd", "offline_window_texture.gd")
 INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"

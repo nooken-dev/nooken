@@ -29,7 +29,7 @@ const gameData = {
       "BODY": [
         "font_body",
         18,
-        16,
+        15,
         20,
         "font",
         "Reading text, inputs and actions"
@@ -301,7 +301,7 @@ const gameData = {
       "TOOL": [
         "button_tool",
         40,
-        36,
+        34,
         44,
         "control",
         "Toolbar controls"
@@ -309,7 +309,7 @@ const gameData = {
       "ACTION": [
         "button_action",
         44,
-        40,
+        34,
         48,
         "control",
         "Default actions"
@@ -317,7 +317,7 @@ const gameData = {
       "LARGE": [
         "button_large",
         48,
-        44,
+        36,
         52,
         "control",
         "Primary actions and fields"
@@ -333,7 +333,7 @@ const gameData = {
       "ROW_SM": [
         "row_sm",
         64,
-        56,
+        50,
         72,
         "control",
         "Two-line list items"
@@ -397,10 +397,34 @@ const gameData = {
       "TOGGLE": [
         "width_toggle",
         92,
-        80,
+        46,
         120,
         "control",
         "On and Off switches"
+      ],
+      "TOGGLE_HEIGHT": [
+        "toggle_height",
+        44,
+        26,
+        48,
+        "control",
+        "Track height for a theme with hidden switch labels"
+      ],
+      "TOGGLE_THUMB": [
+        "toggle_thumb",
+        28,
+        20,
+        32,
+        "control",
+        "Thumb diameter for a theme with hidden switch labels"
+      ],
+      "TOGGLE_INSET": [
+        "toggle_inset",
+        6,
+        3,
+        8,
+        "control",
+        "Thumb inset for a theme with hidden switch labels"
       ],
       "NORMAL": [
         "width_normal",
@@ -461,7 +485,7 @@ const gameData = {
       "ICON": [
         "icon_default",
         24,
-        20,
+        16,
         28,
         "icon",
         "Standard symbols"
@@ -19024,7 +19048,7 @@ const gameData = {
       "ui.metrics",
       "font_body",
       "18",
-      "Reading text, inputs and actions (16 to 20).",
+      "Reading text, inputs and actions (15 to 20).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19262,21 +19286,21 @@ const gameData = {
       "ui.metrics",
       "button_tool",
       "40",
-      "Toolbar controls (36 to 44).",
+      "Toolbar controls (34 to 44).",
       "config.d/ui-metrics.toml"
     ],
     [
       "ui.metrics",
       "button_action",
       "44",
-      "Default actions (40 to 48).",
+      "Default actions (34 to 48).",
       "config.d/ui-metrics.toml"
     ],
     [
       "ui.metrics",
       "button_large",
       "48",
-      "Primary actions and fields (44 to 52).",
+      "Primary actions and fields (36 to 52).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19290,7 +19314,7 @@ const gameData = {
       "ui.metrics",
       "row_sm",
       "64",
-      "Row Two-line list items (56 to 72).",
+      "Row Two-line list items (50 to 72).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19346,7 +19370,28 @@ const gameData = {
       "ui.metrics",
       "width_toggle",
       "92",
-      "On and Off switches (80 to 120).",
+      "On and Off switches (46 to 120).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "toggle_height",
+      "44",
+      "Track height for a theme with hidden switch labels (26 to 48).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "toggle_thumb",
+      "28",
+      "Thumb diameter for a theme with hidden switch labels (20 to 32).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "toggle_inset",
+      "6",
+      "Thumb inset for a theme with hidden switch labels (3 to 8).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19402,7 +19447,7 @@ const gameData = {
       "ui.metrics",
       "icon_default",
       "24",
-      "Standard symbols (20 to 28).",
+      "Standard symbols (16 to 28).",
       "config.d/ui-metrics.toml"
     ],
     [

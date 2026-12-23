@@ -7,6 +7,8 @@
   --soft:#52635d;
   --seam:#ddcca4;
   --slider-fill:#126456;
+  --slider-handle:#ffda68;
+  --slider-rim:#273b3d;
   --edge:#ccad76;
   --sea:#126456;
   --tint:#deefe0;
@@ -211,8 +213,6 @@
   --disabled-ink:#52635d;
   --tooltip-ink:#fff9e4;
   --pine-ink:#126456;
-  --slider-handle:#ffda68;
-  --slider-rim:#273b3d;
   --switch-idle:#fffdf1;
   --switch-on-hover:#126456;
   --switch-off-hover:#eae0cc;
@@ -366,6 +366,9 @@
   --toggle-inset:6px;
   --toggle-thumb:28px;
   --toggle-type:16px;
+  --compact-switch-height:44px;
+  --compact-switch-thumb:28px;
+  --compact-switch-inset:6px;
   --picker-width:212px;
   --picker-height:40px;
   --picker-inset:12px;
@@ -508,6 +511,8 @@ body.dark{
   --soft:#b8c6d5;
   --seam:#394e60;
   --slider-fill:#a7d5f1;
+  --slider-handle:#f7d485;
+  --slider-rim:#1b3243;
   --edge:#0c1724;
   --sea:#a7d5f1;
   --tint:#2c455b;
@@ -712,8 +717,6 @@ body.dark{
   --disabled-ink:#b8c6d5;
   --tooltip-ink:#f8f1e5;
   --pine-ink:#a7d5f1;
-  --slider-handle:#f7d485;
-  --slider-rim:#1b3243;
   --switch-idle:#273d50;
   --switch-on-hover:#a7d5f1;
   --switch-off-hover:#2c455b;

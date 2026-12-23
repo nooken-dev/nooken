@@ -218,6 +218,126 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   border-radius:var(--part-card-radius);
   gap:calc(2 * var(--button-outline));
 }
+
+[data-toggle-labels="false"] .switch{
+  min-height:var(--compact-switch-height);
+  padding:0;
+  font-size:0;
+}
+[data-toggle-labels="false"] .switch::before{
+  left:calc(var(--compact-switch-inset) - var(--part-toggle-border-width, var(--button-outline)));
+  width:var(--compact-switch-thumb);
+}
+[data-toggle-labels="false"] .switch[aria-checked=true]::before{
+  transform:translateX(calc(var(--toggle-width) - 2 * var(--compact-switch-inset) - var(--compact-switch-thumb)));
+}
+
+[data-interface-theme="gnome-theme"] #book>.sheet{
+  background:var(--part-dialog-menu-normal-fill);
+  border-radius:var(--part-dialog-menu-radius);
+  border-color:var(--part-dialog-menu-normal-border);
+}
+[data-interface-theme="gnome-theme"] dialog{
+  background:var(--part-dialog-normal-fill);
+  border-radius:var(--part-dialog-radius);
+  border-color:var(--part-dialog-normal-border);
+}
+[data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail{
+  background:var(--part-card-sidebar-normal-fill);
+  border-radius:var(--part-card-sidebar-radius);
+  padding:var(--device-gap) var(--picker-gap);
+  gap:var(--outline);
+}
+[data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button{
+  min-height:var(--large);
+  padding:var(--part-navigation-padding-y) var(--part-navigation-padding-x);
+  color:var(--part-navigation-normal-ink);
+}
+[data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button:hover{background:var(--part-navigation-hover-fill)}
+[data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button:active{background:var(--part-navigation-pressed-fill)}
+[data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button[aria-current]:hover{background:var(--part-navigation-selected-hover-fill)}
+[data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button[aria-current]:active{background:var(--part-navigation-selected-pressed-fill)}
+[data-interface-theme="gnome-theme"] :is(.bay-card,.sink-panel){
+  background:var(--part-card-normal-fill);
+  border-width:var(--part-card-border-width);
+  border-radius:var(--part-card-radius);
+  box-shadow:none;
+}
+[data-interface-theme="gnome-theme"] :is(.chunk,.round,.field,.sink-picker,#close,#heading){
+  --paint-fill:var(--part-button-normal-fill);
+  --paint-hover:var(--part-button-hover-fill);
+  --paint-press:var(--part-button-pressed-fill);
+  color:var(--part-button-normal-ink);
+  border-width:var(--part-button-border-width);
+  box-shadow:none;
+}
+[data-interface-theme="gnome-theme"] .chunk.primary:enabled{
+  --action-fill:var(--part-button-primary-normal-fill);
+  --paint-hover:var(--part-button-primary-hover-fill);
+  --paint-press:var(--part-button-primary-pressed-fill);
+  color:var(--part-button-primary-normal-ink);
+}
+[data-interface-theme="gnome-theme"] .chunk.danger:enabled{
+  --action-fill:var(--part-button-danger-normal-fill);
+  --paint-hover:var(--part-button-danger-hover-fill);
+  --paint-press:var(--part-button-danger-pressed-fill);
+  color:var(--part-button-danger-normal-ink);
+}
+[data-interface-theme="gnome-theme"] :is(.chunk,.round,.field):is(:disabled,[aria-disabled=true]){
+  color:var(--part-button-disabled-ink);
+  background:var(--part-button-disabled-fill);
+}
+[data-interface-theme="gnome-theme"] :is(.chunk,.round,.field,.choice,.switch,.sink-text):focus-visible{
+  outline:var(--part-button-focus-border-width) solid var(--part-button-focus-border);
+}
+[data-interface-theme="gnome-theme"] .choice{
+  background:var(--part-choice-normal-fill);
+  color:var(--part-choice-normal-ink);
+  border-width:var(--part-choice-border-width);
+}
+[data-interface-theme="gnome-theme"] .choice[aria-pressed=true]{background:var(--part-choice-selected-normal-fill)}
+[data-interface-theme="gnome-theme"] .choice:enabled:hover{background:var(--part-choice-hover-fill)}
+[data-interface-theme="gnome-theme"] .choice[aria-pressed=true]:enabled:hover{background:var(--part-choice-selected-hover-fill)}
+[data-interface-theme="gnome-theme"] .choice:enabled:active{background:var(--part-choice-pressed-fill)}
+[data-interface-theme="gnome-theme"] .choice[aria-pressed=true]:enabled:active{background:var(--part-choice-selected-pressed-fill)}
+[data-interface-theme="gnome-theme"] .sink-text{
+  min-height:var(--action);
+  border-radius:var(--part-field-radius);
+  padding-inline:var(--part-field-padding-x);
+  background:var(--part-field-normal-fill);
+}
+[data-interface-theme="gnome-theme"] .sink-text[readonly]{background:var(--part-field-read-only-fill)}
+[data-interface-theme="gnome-theme"] .switch{
+  background:var(--part-toggle-normal-fill);
+  border:var(--part-toggle-border-width) solid transparent;
+  border-radius:var(--part-toggle-radius);
+}
+[data-interface-theme="gnome-theme"] .switch[aria-checked=true]{background:var(--part-toggle-on-normal-fill)}
+[data-interface-theme="gnome-theme"] .switch:enabled:hover{background:var(--part-toggle-hover-fill)}
+[data-interface-theme="gnome-theme"] .switch[aria-checked=true]:enabled:hover{background:var(--part-toggle-on-hover-fill)}
+[data-interface-theme="gnome-theme"] .switch:enabled:active{background:var(--part-toggle-pressed-fill)}
+[data-interface-theme="gnome-theme"] .switch[aria-checked=true]:enabled:active{background:var(--part-toggle-on-pressed-fill)}
+[data-interface-theme="gnome-theme"] .switch:disabled{background:var(--part-toggle-disabled-fill)}
+[data-interface-theme="gnome-theme"] .switch[aria-checked=true]:disabled{background:var(--part-toggle-on-disabled-fill)}
+[data-interface-theme="gnome-theme"] .switch::before{background:var(--part-toggle-thumb-normal-fill)}
+[data-interface-theme="gnome-theme"] .switch[aria-checked=true]::before{background:var(--part-toggle-thumb-on-normal-fill)}
+[data-interface-theme="gnome-theme"] #option-list{
+  background:var(--part-popup-normal-fill);
+  border-color:var(--part-popup-normal-border);
+  padding:var(--part-popup-padding-y) var(--part-popup-padding-x);
+}
+[data-interface-theme="gnome-theme"] #option-list .entry:hover{background:var(--part-popup-hover-fill)}
+[data-interface-theme="gnome-theme"] .range::before{
+  background:linear-gradient(90deg,var(--slider-fill) var(--split),var(--seam) var(--split));
+}
+[data-interface-theme="gnome-theme"] .range input::-webkit-slider-thumb{
+  background:var(--slider-handle);
+  border:var(--rule) solid var(--slider-rim);
+}
+[data-interface-theme="gnome-theme"] .range input::-moz-range-thumb{
+  background:var(--slider-handle);
+  border:var(--rule) solid var(--slider-rim);
+}
 [data-interface-theme="neutral-theme"] #book[data-leading-rail] .rail button{
   min-height:var(--large);
   padding-inline:var(--library-gap);

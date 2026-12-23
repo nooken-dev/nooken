@@ -100,6 +100,7 @@ func exercise() -> void:
     check(_entry(THEME).active and U.Interface.active_id() == THEME and db.settings.hud_shortcuts == saved_pins,
         "Reloading the profile restores approval and preserves saved shortcuts")
     await _restore_stock()
+    await _gnome_ui()
     await _optional_ids(folder)
     await done()
 
@@ -405,6 +406,68 @@ func _choice_art(name: String) -> Texture2D:
     var button := _find(name)
     var art := button.find_child("ChoiceArt", true, false) as TextureRect if button else null
     return art.texture if art else null
+
+
+func _gnome_ui() -> void:
+    var id := SampleAddons.GNOME_UI
+    var samples := SampleAddons.new()
+    check(samples.attach(game).is_empty(), "Connect the GNOME UI sample to Install from ZIP")
+    game.close_all()
+    game.open("settings", {"category": "integrations"})
+    for control: String in ["OpenPlugins", "InstallPlugin", "InstallGnomeUiZip", _plugin_button(id)]:
+        if not await _press(control):
+            samples.detach()
+            return
+    check(_entry(id).get("has_interface", false) and not _entry(id).get("enabled", true),
+        "GNOME UI installs with its appearance permission pending")
+    await _press("TogglePlugin")
+    check(U.Interface.active_id() == id and U.font().get_font_name() == "Adwaita Sans",
+        "Approval applies the original Adwaita Sans to existing Paint controls")
+    var close := U.Ink.svg("close", Color.WHITE)
+    var island := U.Ink.svg("island", Color.WHITE)
+    check(close.contains('viewBox="0 0 16 16"') and close.contains('stroke="none"')
+        and island.contains('viewBox="0 0 24 24"') and island.contains('stroke="#ffffff"'),
+        "Filled 16-unit symbols coexist with stock stroke fallback")
+    game.open("settings", {"category": "graphics"})
+    await _settle()
+    var toggle := _find("fps") as Button
+    var thumb := toggle.get_node_or_null("Thumb") as Control if toggle else null
+    check(toggle and thumb and toggle.text.is_empty() and toggle.accessibility_name == "Show frame rate · Off"
+        and toggle.size.is_equal_approx(Vector2(U.px(U.TOGGLE), U.px(U.TOGGLE_HEIGHT)))
+        and thumb.size.is_equal_approx(Vector2.ONE * U.px(U.TOGGLE_THUMB)),
+        "A compact switch keeps its accessible Off label and the Adwaita track and thumb sizes")
+    await _press("fps")
+    check(toggle and toggle.text.is_empty() and toggle.accessibility_name == "Show frame rate · On",
+        "The compact switch still commits and announces its changed value")
+    for appearance: String in ["light", "dark"]:
+        U.apply_theme(appearance)
+        await _settle()
+        var dropdown := _find("FrameLimit") as OptionButton
+        var normal := dropdown.get_theme_stylebox("normal") as StyleBoxFlat if dropdown else null
+        var hover := dropdown.get_theme_stylebox("hover") as StyleBoxFlat if dropdown else null
+        var sheet := _find("OptionsPage") as PanelContainer
+        var surface := sheet.get_theme_stylebox("panel") as StyleBoxFlat if sheet else null
+        check(surface and surface.bg_color == Color("fafafb" if appearance == "light" else "222226")
+            and sheet.size.is_equal_approx(Vector2(U.px(U.BOOK_WIDE_WIDTH), U.px(U.BOOK_HEIGHT))),
+            "Settings uses GNOME's window palette and default dimensions in " + appearance)
+        check(normal and hover and normal.corner_radius_top_left == 9 and normal.border_width_top == 0
+            and normal.bg_color == Color("00000614" if appearance == "light" else "ffffff1a")
+            and hover.bg_color == Color("0000061f" if appearance == "light" else "ffffff26"),
+            "Dropdown normal and hover fills use the Adwaita overlays in " + appearance)
+    var full: Vector2 = game.ui.overlay.size
+    game.ui.overlay.size = COMPACT
+    await _settle()
+    check(not _shown("MenuSidebar") and _shown("SettingsCategory")
+        and _picker_items(_find("SettingsCategory") as OptionButton).size() == Settings.CATEGORIES.size(),
+        "Compact GNOME UI Settings keeps the same destinations in its picker")
+    game.ui.overlay.size = full
+    check(game.plugins.set_enabled(id, false).is_empty() and _stock_interface(),
+        "Disabling GNOME UI restores stock typography and symbols")
+    await _settle()
+    toggle = _find("fps") as Button
+    check(toggle and toggle.text == "On", "Disabling GNOME UI restores visible switch text and retains its saved state")
+    check(game.plugins.remove_plugin(id).is_empty(), "Remove the GNOME UI package from the isolated profile")
+    samples.detach()
 
 
 func _optional_ids(folder: String) -> void:

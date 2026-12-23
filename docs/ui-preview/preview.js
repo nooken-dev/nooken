@@ -1,8 +1,11 @@
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),body=document.body,content=$('#content'),modal=$('dialog')
 function icon(k){
   const symbol=Object.hasOwn(paths,k)?k:'help'
-  const alternates=Object.entries(interfaceThemes).flatMap(([id,theme])=>
-    theme.icons[k]?[`<path class="interface-ink" data-ink-theme="${id}" d="${theme.icons[k]}"/>`]:[])
+  const alternates=Object.entries(interfaceThemes).flatMap(([id,theme])=>{
+    if(!theme.icons[k])return []
+    const {icon_grid=24,icon_fill=false}=theme.layout.controls??{}
+    return [`<path class="interface-ink" data-ink-theme="${id}" transform="scale(${24/icon_grid})"${icon_fill?' fill="currentColor" stroke="none"':''} d="${theme.icons[k]}"/>`]
+  })
   return '<svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(strokeWidths[k]??defaultStroke)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
     '<path class="stock-ink" d="'+paths[symbol]+'"/>'+alternates.join('')+'</svg>'
 }
@@ -25,6 +28,7 @@ const guidePages={
   'guide-symbols':['Symbols & lists','grid'],
   'guide-hud':['HUD & feedback','phone'],
   'guide-plugins':['Plugins','group'],
+  'guide-gnome-ui':['GNOME UI','paint'],
   'guide-variables':['Variables','find'],
   'kitchen-sink':['Kitchen sink','build']
 }
@@ -39,7 +43,7 @@ for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = st
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,radio:35,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
-const activeInterfaceId=()=>values.breakwaterPlugin?'breakwater':values.neutralUiPlugin?'neutral-theme':null
+const activeInterfaceId=()=>interfacePlugins.find(plugin=>values[plugin.key])?.themeId??null
 const activeInterface=()=>interfaceThemes[activeInterfaceId()]??null
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
@@ -89,6 +93,7 @@ function syncInterface(){
     menuNavigation:menu.navigation,menuChrome:menu.chrome,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
     hudBottom:layout?.hud?.bottom_anchor,hudLabels:layout?.hud?.labels,pocketShape:layout?.hud?.pocket_shape,
     controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,
+    toggleLabels:layout?.controls?.toggle_labels,
     windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow}
   for(const [key,value] of Object.entries(attrs)){
     if(value==null)delete body.dataset[key]
