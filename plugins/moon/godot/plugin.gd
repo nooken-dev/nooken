@@ -11,7 +11,7 @@ const Cabin := preload("res://plugins/external/moon/cabin.gd")
 const Launch := preload("res://plugins/external/moon/launch.gd")
 const Relay := preload("res://plugins/external/moon/relay.gd")
 const Rover := preload("res://plugins/external/moon/rover.gd")
-const GUIDE := "Walk around the Moon or orbit the camera to find Earth. Build and drive a Lunar rover within the marked belt around the equator."
+const GUIDE := "Walk or drive around the Moon, or orbit the camera to find Earth. Build within the marked belt around the equator."
 const ROVER_BOARD := "Drive Lunar rover"
 const ROVER_EXIT := "Get off rover"
 const ROVER_CONTROLS := "Drive with %s. Esc to get off."
@@ -113,12 +113,15 @@ func _object_action(id: String) -> Dictionary:
     if item.get("kind") != "moon_rover" or _app.db.area != "@moon" or not _app.stage.nodes.has(id): return {}
     if _app.stage.ride and _app.stage.ride.id == id:
         return {"world_label":L10n.text(ROVER_EXIT),"use":_app.stage.dismount}
-    return {"world_label":L10n.text(ROVER_BOARD),"use":_board_rover.bind(id)}
+    var globe = _app.stage.surface
+    return {"world_label":L10n.text(ROVER_BOARD),"use":_board_rover.bind(id),
+        "in_reach":globe and globe.rover_in_reach(id,_app.db.player)}
 
 
 func _board_rover(id: String) -> void:
     if _app.stage.ride or _app.busy: return
     _app.stage.ride = Rover.new(_app,id)
+    if absf(_app.db.player.x-_app.stage.ride.at.x)>4.: _app.stage.snap_view()
     _app.ui.shortcuts.rebuild()
     var keys := PackedStringArray()
     for binding in [["walk_forward","W"],["walk_left","A"],["walk_backward","S"],["walk_right","D"]]:

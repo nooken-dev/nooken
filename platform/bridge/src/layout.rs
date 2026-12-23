@@ -2,7 +2,7 @@
 //! metres. A support supplies a local frame (desk, wall), a holder hides an object
 //! in a numbered slot (pocket, drive, container or device).
 use crate::{plugins, save};
-use glam::{IVec2, Mat2, Vec2};
+use glam::{IVec2, Mat2, Mat3, Quat, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -276,6 +276,10 @@ impl Item {
         self.holder.is_empty() && self.on.is_empty() && !self.spatial_spec().roof
     }
 
+    fn lunar_rover(&self) -> bool {
+        self.kind == "moon_rover" && self.area == "@moon" && self.stand() && !self.packed
+    }
+
     fn limits(&self) -> (f32, f32) {
         match self.extra.get("size").and_then(Value::as_f64).unwrap_or(1.) as i32 {
             0 => (4., 4.),
@@ -414,6 +418,27 @@ impl Obb {
     }
 }
 
+// The Moon's longitude is measured in equatorial metres. Compare offroad
+// footprints on the same tangent plane so the seam and poles have no gaps.
+const LUNAR_RADIUS: f32 = 60. / std::f32::consts::PI;
+
+fn lunar_footprint(bounds: Obb, at: Vec2) -> Obb {
+    let axes = |p: Vec2| Mat3::from_rotation_z(-p.x / LUNAR_RADIUS) * Mat3::from_rotation_x(p.y / LUNAR_RADIUS);
+    let local = axes(at).transpose();
+    let frame = axes(bounds.center);
+    let normal = (local * frame.y_axis).normalize();
+    let tangent = Vec2::new(normal.x, normal.z);
+    let distance = tangent.length().atan2(normal.y) * LUNAR_RADIUS;
+    let right = local * (frame.x_axis * bounds.axes.x_axis.x + frame.z_axis * bounds.axes.x_axis.y);
+    let right = Quat::from_rotation_arc(normal, glam::Vec3::Y) * right;
+    let side = Vec2::new(right.x, right.z).try_normalize().unwrap_or(Vec2::X);
+    Obb {
+        center: tangent.try_normalize().unwrap_or(Vec2::X) * distance,
+        half: bounds.half,
+        axes: Mat2::from_cols(side, side.perp()),
+    }
+}
+
 const MAX_WALK_RADIUS: f32 = 0.7;
 
 struct WalkGrid(HashMap<IVec2, Vec<usize>>);
@@ -538,6 +563,7 @@ struct Patch {
     tiles: BTreeMap<String, Value>,
     player: Option<(String, f32, f32)>,
     revision: Option<f64>,
+    drive_rover: Option<String>,
 }
 
 #[path = "archive.rs"]
@@ -607,6 +633,19 @@ fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
 impl Land {
     fn build_limits(&self, area: &str) -> Option<Vec2> {
         SURFACES.get(area).map(|s| Vec2::from_array(s.build)).or_else(|| self.dimensions(area))
+    }
+
+    fn fits_build_area(&self, item: &Item, bounds: Obb) -> bool {
+        self.build_limits(&item.area)
+            .is_some_and(|limit| (item.at().abs() + bounds.span()).cmple(limit + Vec2::splat(0.015)).all())
+    }
+
+    fn parked_rover_blocks(&self, area: &str, at: Vec2, radius: f32) -> bool {
+        area == "@moon" && self.objects.values().filter(|item| item.lunar_rover()).any(|item| {
+            let bounds = item.bounds(false);
+            !self.fits_build_area(item, bounds)
+                && lunar_footprint(bounds, at).expel(Vec2::ZERO, radius).length_squared() > 0.000002
+        })
     }
 
     fn dimensions(&self, area: &str) -> Option<Vec2> {
@@ -888,7 +927,11 @@ impl Land {
 
             let b = o.bounds(true);
 
-            if !spec.wall && (o.at().abs() + b.span()).cmpgt(limits + Vec2::splat(0.015)).any() {
+            // A driven rover can be parked past the construction belt. Its
+            // center still uses the globe's canonical longitude and latitude.
+            let lunar_parking = o.lunar_rover() && self.dimensions(&o.area)
+                .is_some_and(|size| o.at().abs().cmple(size - Vec2::ONE + Vec2::splat(0.015)).all());
+            if !spec.wall && !lunar_parking && !self.fits_build_area(o, b) {
                 return Err("Keep the full footprint inside the build area.".into());
             }
 
@@ -959,7 +1002,14 @@ impl Land {
 
                     let margin = if spec.segment && ps.segment { -0.088 } else { 0. };
 
-                    if b.touches(a, margin) {
+                    let offroad = (o.lunar_rover() && !self.fits_build_area(o, b))
+                        || (p.lunar_rover() && !self.fits_build_area(p, a));
+                    let overlap = if offroad {
+                        Obb { center: Vec2::ZERO, ..b }.touches(lunar_footprint(a, b.center), margin)
+                    } else {
+                        b.touches(a, margin)
+                    };
+                    if overlap {
                         return Err(format!("Give {} and {} a little more space.", o.label(), p.label()));
                     }
 
@@ -1161,6 +1211,15 @@ impl Layout {
 
         for item in patch.put {
 
+            if item.lunar_rover() && !next.fits_build_area(&item, item.bounds(true))
+                && !next.objects.get(&item.id).is_some_and(|old| {
+                    old.lunar_rover()
+                        && (patch.drive_rover.as_deref() == Some(item.id.as_str()) || placement::same_pose(old, &item))
+                })
+            {
+                return Err("Keep the full footprint inside the build area.".into());
+            }
+
             if let Some(old) = next.objects.get(&item.id)
                 && old.kind != item.kind
             {
@@ -1207,8 +1266,8 @@ impl Layout {
                 return Err("Move closer to the middle of the room first.".into());
             }
 
-            if let Some(s) = blocks.get(&area)
-                && s.iter().any(|b| b.expel(p, 0.352).distance_squared(p) > 0.000002)
+            if next.parked_rover_blocks(&area, p, 0.352)
+                || blocks.get(&area).is_some_and(|s| s.iter().any(|b| b.expel(p, 0.352).distance_squared(p) > 0.000002))
             {
                 return Err("Step out of the way before placing this.".into());
             }
@@ -1263,7 +1322,8 @@ impl Layout {
 
         let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
 
-        !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| d >= 1e-10 || d.is_nan())
+        !self.data.parked_rover_blocks(area, p, r)
+            && !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| d >= 1e-10 || d.is_nan())
     }
 
     /// Sweep a circular body through oriented walls in small substeps. Every
@@ -1802,6 +1862,29 @@ mod tests {
             assert!(commit(&mut loaded, root, patch).is_err(), "{area} {kind}");
         }
         assert!(commit(&mut loaded, root, json!({"tiles":{"@moon:0:19":{"kind":"floor","style":2}}})).is_err());
+    }
+
+    #[test]
+    fn a_driven_rover_can_park_beyond_the_build_belt_and_reload() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut layout = Layout::default();
+        commit(&mut layout, root, json!({"put":[
+            {"id":"rover","kind":"moon_rover","area":"@moon","z":10},
+            {"id":"other","kind":"moon_rover","area":"@moon","x":8,"z":10}
+        ]})).unwrap();
+
+        let parked = json!({"id":"rover","kind":"moon_rover","area":"@moon","x":59.5,"z":21});
+        assert!(commit(&mut layout, root, json!({"put":[parked]})).is_err());
+        commit(&mut layout, root, json!({"drive_rover":"rover", "put":[parked]})).unwrap();
+
+        let other_side = json!({"id":"other","kind":"moon_rover","area":"@moon","x":-59.5,"z":21});
+        assert!(commit(&mut layout, root, json!({"drive_rover":"other", "put":[other_side]})).is_err());
+
+        let mut loaded = Layout::default();
+        assert_eq!(loaded.read(root).unwrap()["objects"]["rover"]["z"], 21.);
+        assert!(!loaded.can_stand("@moon", Vec2::new(-59.5, 21.), 0.366));
+        assert!(loaded.can_stand("@moon", Vec2::new(-59.5, 24.), 0.366));
     }
 
     #[test]

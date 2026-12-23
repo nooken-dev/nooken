@@ -128,7 +128,7 @@ impl<'a> Terrain<'a> {
     }
 }
 
-fn same_pose(a: &Item, b: &Item) -> bool {
+pub(super) fn same_pose(a: &Item, b: &Item) -> bool {
     a.area == b.area
         && a.holder == b.holder
         && a.on == b.on

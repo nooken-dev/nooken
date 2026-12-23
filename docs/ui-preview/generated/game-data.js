@@ -27855,7 +27855,7 @@ const gameData = {
     "permissions": [],
     "badge": "dock_moon",
     "enabled": true,
-    "guide": "Walk around the Moon or orbit the camera to find Earth. Build and drive a Lunar rover within the marked belt around the equator.",
+    "guide": "Walk or drive around the Moon, or orbit the camera to find Earth. Build within the marked belt around the equator.",
     "kinds": [
       "moon_habitat",
       "moon_greenhouse",
