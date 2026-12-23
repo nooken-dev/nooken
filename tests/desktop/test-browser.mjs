@@ -237,7 +237,6 @@ try{
         integrity:['integrity_test','integrity','integrity-again'],
         sites:['site_test','sites','sites-again'],
         seat:['island_view_test','seat','seat-again'],
-        dock:['chat_dock_test','dock','dock-again'],
         uploads:['upload_test','uploads'],
         downloads:['download_test','downloads','downloads-again'],
         tabs:['tabs_test','tabs','tabs-again'],

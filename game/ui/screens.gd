@@ -12,12 +12,7 @@ const WALLPAPERS={
     "browser":preload("res://features/activity/browser_bay.svg"),
     "wechat":preload("res://features/activity/wechat_bay.svg"),
 }
-var cards:=preload("res://features/activity/postcards.gd").new()
-var activity:Dictionary={}
 var screens:Dictionary={}
-var flying:Dictionary={}
-var frame:=0
-var post_time:=0.
 var shots:Dictionary={}
 var displayed:Dictionary={}
 var pending:=""
@@ -36,7 +31,6 @@ func setup(controller):
     db=controller.db
     app.tick.connect(_tick)
     db.changed.connect(_refresh)
-    app.service.agent_changed.connect(_on_agent)
     _update()
 
 func default_app(id:String)->String:
@@ -149,13 +143,6 @@ func _live_tick(dt:float):
     frames+=1
 
 func _tick(dt:float):
-    if flying and not get_viewport().disable_3d:
-        post_time+=dt
-        if post_time>=.25:
-            post_time=fmod(post_time,.25)
-            frame=(frame+1)%8
-            for id in flying:
-                if id!=linked and app.stage.nodes.has(id):_paint(id)
     if mirroring():
         if not app.work_focus.active:_live_tick(dt)
         return
@@ -184,21 +171,10 @@ func _refresh(ids:Array,_tiles:Array):
             _update()
             return
 
-func _on_agent(key:String):
-    var state:=""
-    if app.service.turns.has(key):state="busy"
-    elif app.service.unseen.has(key):state="new" if app.service.unseen[key].state=="Done" else "stopped"
-    if activity.get(key,"")==state:return
-    if state:activity[key]=state
-    else:activity.erase(key)
-    _update()
-
 func _paint(id:String):
     if id==linked and local_image:return
     var key:String=screens.get(id,"")
     var desired:Texture2D=shots.get(key)
-    if desired==null and activity.has(key):
-        desired=cards.picture(activity[key],int(db.objects[id].style),frame)
     if desired==null:desired=WALLPAPERS.get(default_app(id))
     if app.stage.screen_source.get(id)!=desired:app.stage.set_screen(id,desired)
 
@@ -206,17 +182,13 @@ func _update():
     var previous:=screens
     screens={}
     displayed.clear()
-    flying.clear()
     for o in db.objects.values():
         if o.kind!="computer":continue
         var key:String=o.get("project","")
         if shots.has(key):displayed[o.id]=key
-        elif activity.has(key):
-            if activity[key]=="busy":flying[o.id]=true
         elif not default_app(o.id):continue
         screens[o.id]=key
         _paint(o.id)
     for id in previous:
         if not screens.has(id):_paint(id)
-    if not activity:cards.clear()
 

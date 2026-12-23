@@ -212,7 +212,6 @@ func guide() -> void:
         await _guide_jump(i, chapters[i].also, "GuideAlternative")
         if chapters[i].has("extra"):
             await _guide_jump(i, chapters[i].extra, "GuideExtra")
-    check(game.service.running_id == 0, "Guide links leave Codex idle")
     check(db.objects.size() == original_count and db.projects.size() == original_projects, "Jump buttons open a view without automatically building or creating projects")
 
 
@@ -421,12 +420,10 @@ func exit_dialog() -> void:
     check(game.mode == "settings" and not game.quittable, "Cancel returns to the previous page")
     var work = game.service
     work.set_process(false)
-    work.turns[game.db.active] = {"id":30001,"task":{"state":"Reading"},"stopping":false}
     work.delivering = true
     await game.request_quit()
     await capture("quit-active")
-    check(game.mode == "confirm_quit" and opts._quit_state.size() == 2, "OS close warns about Codex and transfers")
-    work.turns.erase(game.db.active)
+    check(game.mode == "confirm_quit" and opts._quit_state.size() == 1, "OS close warns about active transfers")
     work.delivering = false
     work.set_process(true)
     var settled := await _stable_control("ApproveQuit")

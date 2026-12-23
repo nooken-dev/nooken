@@ -5,13 +5,8 @@ mod bookmarks;
 mod capture;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod claude;
-#[cfg(unix)]
-mod claude_history;
-#[cfg(unix)]
-mod claude_turn;
 #[cfg(feature = "godot")]
 mod clipboard_files;
-mod codex;
 #[cfg_attr(target_os = "linux", path = "../../linux/bridge/src/desktop.rs")]
 #[cfg_attr(target_os = "macos", path = "../../macos/desktop.rs")]
 mod desktop;
@@ -24,6 +19,7 @@ mod files;
 #[cfg(feature = "godot")]
 mod game_config;
 mod handoff;
+mod host_apps;
 mod jobs;
 mod layout;
 mod media;

@@ -19,61 +19,7 @@ if not (base.is_absolute() and base.name.startswith("workspace.")
         and program in ("cornerprobe", "cornerweb", "codex", "opencode")):
     raise SystemExit("Run through the Puffin Bay corner test launcher.")
 
-def worker():
-    """A deterministic offline peer for the actual Rust job queue and stdio."""
-    if os.getenv("CODEX_HOME") != str(base / "qa-codex") or not Path.cwd().is_relative_to(base):
-        raise SystemExit(2)
-    identity = ""
-    for line in sys.stdin:
-        request = json.loads(line)
-        method = request["method"]
-        params = request.get("params", {})
-        if method == "initialized":
-            continue
-        if method == "initialize":
-            reply = {}
-        elif method == "model/list":
-            reply = {"data": [{"model": "test-studio", "displayName": "Test model",
-                               "description": "Local test catalogue",
-                               "supportedReasoningEfforts": [{"reasoningEffort": "high"}]}],
-                     "nextCursor": None}
-        elif method in ("thread/start", "thread/resume"):
-            identity = {"test-paper": "paper", "test-studio": "studio"}[params["model"]]
-            thread_id = "local-" + identity
-            if params.get("threadId", thread_id) != thread_id:
-                raise SystemExit("Crossed thread")
-            settings = {"cwd": os.getcwd(), "requested": params["cwd"],
-                        "sandbox": params["sandbox"], "method": method}
-            reply = {"thread": {"id": thread_id}, "model": params["model"]}
-        elif method == "turn/start" and identity:
-            if params.get("threadId") != thread_id:
-                raise SystemExit("Wrong thread")
-            settings.update(model=params.get("model"), effort=params.get("effort"))
-            record = base / (identity + "-worker.json")
-            tmp = record.with_suffix(".tmp")
-            tmp.write_text(json.dumps(settings))
-            tmp.replace(record)
-            reply = {"turn": {"id": "run-" + identity}}
-        else:
-            raise SystemExit(2)
-        print(json.dumps({"id": request["id"], "result": reply}), flush=True)
-        if method == "turn/start":
-            deadline = time.monotonic() + 20
-            while not (base / (identity + ".release")).exists():
-                if time.monotonic() >= deadline:
-                    raise SystemExit("The game did not release the offline turn.")
-                time.sleep(0.03)
-            for name, body in (("item/completed", {"item": {"type": "agentMessage",
-                                                           "text": "Reviewed " + identity}}),
-                               ("turn/completed", {"turn": {"status": "completed"}})):
-                print(json.dumps({"method": name, "params": dict(body, threadId=thread_id)}),
-                      flush=True)
-            return
-
-
-if program == "codex" and sys.argv[1:] == ["app-server", "--stdio"]:
-    worker()
-elif program == "cornerweb":
+if program == "cornerweb":
     class Fixture(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass

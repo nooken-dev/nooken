@@ -204,7 +204,7 @@ function dialog(type, release){
   const busy=type==='quit_busy'
   const update=type==='update'
   if(type!=='quit'&&!busy&&!update)return
-  const warning=busy?'<div class="quit-warnings">'+icon('agent')+'<p>A Codex task is still running.</p>'+icon('computer')+
+  const warning=busy?'<div class="quit-warnings">'+icon('computer')+
     '<p>Save your Linux work. Closing this session disconnects Wayland apps.</p></div>':''
   const choices=action('Stay here','cancel','','cancel')+
     action(update?'Save and restart':busy?'Quit anyway':'Save and quit',update?'restart_game':'island','','danger')

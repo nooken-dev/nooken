@@ -66,7 +66,6 @@ func _init() -> void:
     _add("agent","T3 Code",WIN | SHIFT | KEY_A)
     _add("agent_enter","T3 Code · alternate",WIN | CTRL | KEY_ENTER)
     _add("default_agent","Default agent · T3 Code",WIN | CTRL | SHIFT | KEY_A)
-    _add("codex_tasks","Agent activity",WIN | CTRL | KEY_X)
     _add("select_all","Select all in app",WIN | KEY_A)
     _add("copy","Copy in app",WIN | KEY_C)
     _add("cut","Cut in app",WIN | KEY_X)
@@ -131,7 +130,7 @@ func _init() -> void:
         ["spatial_focus","Focus a screen in 3D",SHIFT | KEY_E],
         ["place","Place item",KEY_X], ["use","Use held item or interact",KEY_SPACE],
         ["home","Return home",KEY_HOME], ["projects","Work corners",KEY_M], ["islands","Islands",KEY_T],
-        ["t3","T3 Code on the island",CTRL | KEY_T], ["codex","Pip chat",CTRL | KEY_J],
+        ["t3","T3 Code on the island",CTRL | KEY_T],
         ["address","Browser address",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
         ["import","Import files",CTRL | KEY_O], ["search","Locate",CTRL | KEY_F],
         ["paste_note","Paste onto island or into storage",CTRL | KEY_V], ["resume","Resume project",CTRL | KEY_SPACE],

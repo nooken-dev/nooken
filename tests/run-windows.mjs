@@ -73,7 +73,7 @@ async function execute(name, file, args, cap=120000) {
 
 const website=new Set(['compare_test','reader_test','resume_test','web_test','workflow_test'])
 const headless=new Set(['people_test','seed_test','services_test','layout_window_test','desktop_geometry_test','spatial_gesture_test'])
-const skip=new Set(['t3_test','apps_test','codex_test','tabs_test','pip_test','download_test','upload_test','chat_dock_test','island_view_test','site_test','transfer_test','link_test','jump_test','profiles_test','integrity_test','web_photo_test','mix_test','window_media_test'])
+const skip=new Set(['t3_test','apps_test','tabs_test','pip_test','download_test','upload_test','island_view_test','site_test','transfer_test','link_test','jump_test','profiles_test','integrity_test','web_photo_test','mix_test','window_media_test'])
 const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
 const picked=name=>!single.length||single.includes(name)||single.includes(name.replace(/_test$/,''))
@@ -100,7 +100,7 @@ for (const name of nightly) {
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task])
     if(!await test(name,extra))continue
     if(name==='options_test')await test(name+'-again',['restore'])
-    if(['archive_test','chat_test','cinema_test','display_test','landing_test','home_test','project_home_test','islands_test','resume_test','source_test','radio_test'].includes(name))await test(name+'-again',['--restore'])
+    if(['archive_test','cinema_test','display_test','landing_test','home_test','project_home_test','islands_test','resume_test','source_test','radio_test'].includes(name))await test(name+'-again',['--restore'])
 }
 for(const [name,file,headless] of [['desks','scripts/people/desk_test.gd',true],['visitors','scripts/people/visitor_test.gd',true],['gestures','scripts/people/gestures/check.gd',true],['sound','scripts/audio/check.gd',true],['builder_probe','scripts/people/builder_probe/check.gd',true],['build_homes','scripts/build_homes/check.gd',false],['windows','scripts/views/check.gd',false],['rack_mesh','scripts/display_rack/check.gd',true],['cabinet','tests/game/archive_check.gd',false],['activity','scripts/activity/check.gd',false]]) {
     if(!picked(name))continue
@@ -108,7 +108,7 @@ for(const [name,file,headless] of [['desks','scripts/people/desk_test.gd',true],
         '--resolution',clear,...(headless?['--headless']:[]),'--script',join(root,file),'--log-file',join(report,name+'-godot.log')])
 }
 if(!flags.has('--no-browser')){
-    for(const variant of ['pip','ui','tabs','downloads','uploads','dock','seat','sites','transfer','links','jump','profiles','integrity','photo',...(flags.has('--web-audio')?['mix']:[]),...(flags.has('--native-windows')||single.includes('browser-windows')?['windows']:[])]){
+    for(const variant of ['pip','ui','tabs','downloads','uploads','seat','sites','transfer','links','jump','profiles','integrity','photo',...(flags.has('--web-audio')?['mix']:[]),...(flags.has('--native-windows')||single.includes('browser-windows')?['windows']:[])]){
         if(!picked('browser')&&!single.includes('browser-'+variant))continue
         await execute('browser-'+variant,process.execPath,['tests/desktop/test-browser.mjs','--'+variant,...(flags.has('--compact')?['--compact']:[])],206000)
     }

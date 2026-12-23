@@ -133,9 +133,7 @@ func run_desks():
     check(hits.any(func(r): return r.get("token") == token),"Search returns real Firefox windows by app name")
     game.close_all()
     await test_recovery(web,second,token)
-    web = space.slot_for(token)
-    await test_chats()
-    await test_pip_activity(web)
+    await test_island_shortcuts()
     await test_settings()
     await test_presets()
     await test_links_and_files(shell)
@@ -243,7 +241,7 @@ func test_recovery(web: int,second: int,token: String) -> void:
     check(not expected.is_equal_approx(before),"Place a real Firefox surface after changing rooms")
     await keyboard(KEY_V)
     await keyboard(KEY_J,true)
-    check(game.mode=="codex" and game.modules.prompt.key=="studio","Ctrl+J after switching targets the right Pip chat")
+    check(game.mode=="" and db.active=="studio","Ctrl+J leaves the island in the current project")
     game.close_all()
     await keyboard(KEY_L,true)
     await pause(.5)
@@ -299,27 +297,8 @@ func snap_right(id:int):
     await pause(.52)
     check(on_right(id),"Super-drag a floating window to the right to snap it")
 
-func test_chats() -> void:
-    game.open_project("studio","codex")
-    game.modules.prompt.field.text="Review the tide chart\nA private second line"
-    await keyboard(KEY_ESCAPE)
-    var first: String = db.project().chat
-    game.open_project("paper","codex")
-    game.modules.prompt.field.text="Review the tide chart\nA different body"
-    await find_shortcut()
-    var result := await seek("tide chart seaside","Chats")
-    check(result.get("chat")==first and result.get("key")=="studio","Same-named draft chats are disambiguated by corner")
-    if not result:return
-    check(not finder.index.find("private second line","All"),"Global search does not index message bodies")
-    await shot("chat-search")
-    await keyboard(KEY_ENTER)
-    await pause(.3)
-    check(game.mode=="codex" and db.active=="studio" and game.modules.prompt.field.text.ends_with("second line") and not game.service.turns,"Chat result restores the selected draft without starting a turn")
-    await keyboard(KEY_ESCAPE)
-    await keyboard(KEY_2,true,true)
-    await pause(.3)
-    check(game.mode=="codex" and db.active=="paper" and game.modules.prompt.field.text.ends_with("different body"),"Resume in another corner restores its own draft")
-    game.close_all()
+func test_island_shortcuts() -> void:
+    game.open_project("paper")
     await keyboard(KEY_TAB)
     await pause(.38)
     await shot("corner-phone")
@@ -329,91 +308,6 @@ func test_chats() -> void:
     check(space.computer==space.sessions.portable("paper") and feeds.info(desk.selected).get("computer","missing")=="","Browser shortcut opens the shared window in the active corner")
     if feeds.info(desk.selected).get("computer","missing")=="": await close_slot(desk.selected)
     await keyboard(KEY_ESCAPE)
-
-func _worker_report(key:String, effort:String) -> void:
-    var raw:=await fixture(key+"-worker.json")
-    var log_entry=JSON.parse_string(raw)
-    var path:String=db.projects[key].path
-    if preload("res://desktop/platform.gd").hosted():path=db.native._linux(path)
-    if not log_entry is Dictionary:
-        check(false,"No offline queue report for "+key)
-        return
-    check(log_entry.cwd==path and log_entry.requested==path and log_entry.sandbox=="read-only","Worker process and requested project match in "+key)
-    check(log_entry.model=="test-"+key and log_entry.effort==effort and log_entry.method=="thread/start","Model and effort follow "+key)
-
-func _release_worker(key:String) -> void:
-    var file=FileAccess.open(output.path_join(key+".release"),FileAccess.WRITE)
-    file.close()
-    var limit:=Time.get_ticks_msec()+4000
-    while Time.get_ticks_msec()<limit and game.service.turns.has(key):await pause(.08)
-    var log_entry:Dictionary=db.tasks.get(key,[{}]).back()
-    check(log_entry.get("response")=="Reviewed "+key and log_entry.get("thread")=="local-"+key,"The offline response lands in "+key+" only")
-
-# The test launcher installs a deterministic stdio peer in a private PATH.
-# Run the normal composer, Rust queue, separate worker processes and badges.
-func test_pip_activity(web: int) -> void:
-    if not FileAccess.file_exists(output.path_join("bin/codex")) or not DirAccess.dir_exists_absolute(output.path_join("qa-codex")):
-        check(false,"Missing offline worker harness")
-        return
-    var jobs=game.service
-    var original:Dictionary={}
-    for k in ["paper","studio"]:
-        var corner:Dictionary=db.projects[k]
-        original[k]={"chat":corner.chat,"model":corner.get("model",""),"effort":corner.get("effort","")}
-        corner.model="test-"+k
-        corner.effort="medium" if k=="studio" else "high"
-    var id:String=jobs.chats.create("paper","Review beach map")
-    game.open_project("paper","codex",{"chat":id})
-    game.modules.prompt.field.text="Review beach map"
-    await keyboard(KEY_ENTER,true)
-    await _worker_report("paper","high")
-    check("already working" in jobs.agent("Duplicate",false),"Reject a second concurrent turn in the same corner")
-    var other:String=jobs.chats.create("studio","Check tide table")
-    game.open_project("studio","codex",{"chat":other})
-    var own:String=db.projects.studio.path
-    db.projects.studio.path=db.projects.paper.path
-    var conflict:String=jobs.agent("Overlap fixture",true)
-    db.projects.studio.path=own
-    check("overlap" in conflict and not jobs.turns.has("studio"),"Overlapping project edits are blocked at the Rust worker queue")
-    game.modules.prompt.field.text="Check tide table"
-    await keyboard(KEY_ENTER,true)
-    await _worker_report("studio","medium")
-    check(jobs.turns.size()==2 and jobs.turn_id("paper")!=jobs.turn_id("studio"),"Two projects have independent running workers")
-    desk.focus_screen(web)
-    await pause(.25)
-    var badge=space.find_child("PipActivity",true,false)
-    check(badge and badge.is_visible_in_tree() and "2 running" in badge.tooltip_text,"Two background tasks are visible in the app dock")
-    var working:=await seek("beach map","Chats")
-    check(working.get("chat")==id and working.get("tag")=="Working","Working filters resolve the exact Pip thread in another project")
-    await _release_worker("paper")
-    await pause(.65)
-    check(game.mode=="quick_find" and finder.query.text=="beach map" and finder.results and finder.results[finder.selected].get("chat")==id and finder.results[finder.selected].tag=="New reply","Quick find updates the working chat in place while preserving selection and search")
-    await keyboard(KEY_ESCAPE)
-    await pause(.35)
-    badge=space.find_child("PipActivity",true,false)
-    check(feeds.active==web and badge and "1 new" in badge.tooltip_text and "1 running" in badge.tooltip_text,"A reply changes the dock badge without stealing focus")
-    await shot("pip-notice")
-    if not await tap_named(space,"PipActivity"):return
-    check(game.mode=="codex_tasks","The dock goes to Pip tasks")
-    await shot("pip-tasks")
-    await keyboard(KEY_ESCAPE)
-    await pause(.34)
-    check(feeds.active==web,"Dismiss the task list to resume the exact app")
-    var reply:=await seek("beach map","Chats")
-    check(reply.get("chat")==id and reply.get("tag")=="New reply","The completed chat is marked unread")
-    check(finder.index.find("unread","Chats").any(func(r):return r.get("chat")==id),"The word unread finds a new reply")
-    if reply:await keyboard(KEY_ENTER)
-    await pause(.4)
-    check(game.mode=="codex" and db.active=="paper" and db.project().chat==id and jobs.update_count()==0,"Open the reply to acknowledge it without losing other chats")
-    await _release_worker("studio")
-    check(db.active=="paper" and jobs.has_update("studio",other) and db.tasks.paper.back().chat==id,"The second response keeps its own unread thread")
-    # Leave the studio reply unread across the real process restart.
-    game.close_all()
-    for k in original:
-        jobs.chats.select(k,original[k].chat)
-        db.projects[k].model=original[k].model
-        db.projects[k].effort=original[k].effort
-    db.persist("projects",db.projects)
 
 func test_settings() -> void:
     # The selected card can differ from the active project. Settings must
@@ -445,20 +339,8 @@ func test_settings() -> void:
     keypad.changed()
     keypad.save()
     check(game.mode=="corner_settings" and db.prefs("projects").studio.desk_keys[0].label=="Studio key","Save desk keys and return to the same settings")
-    if not await tap_named(game.ui,"SettingsModel"):return
-    var history=game.modules.prompt.history
-    var until:=Time.get_ticks_msec()+6000
-    while history.waiting and Time.get_ticks_msec()<until:await pause(.1)
-    check(history._model_folder==db.projects.studio.path and history.model_cards.has("test-studio"),"Settings load the model catalogue for the inspected corner")
-    if not history.model_cards.has("test-studio"):return
-    await click(history.model_cards["test-studio"])
-    await pause(.2)
-    if not await tap_named(game.ui,"EffortHigh"):return
-    await click(history.choice)
-    await pause(.3)
-    var saved:Dictionary=db.prefs("projects")
-    check(game.mode=="corner_settings" and saved.studio.model=="test-studio" and saved.studio.effort=="high" and db.active=="paper" and space.computer==owner,"Save a model and effort without changing focus")
-    check(db.projects.paper==elsewhere and not game.service.turns and space.all_windows().size()==windows,"Settings leave the active project, workers and all client sessions intact")
+    check(not card.find_child("SettingsModel",true,false) and db.projects.paper==elsewhere \
+        and space.all_windows().size()==windows,"Settings preserve the other corner and its external apps")
     game.close_all()
     db.projects.studio=previous
     db.persist("projects",db.projects)
@@ -622,7 +504,7 @@ func test_links_and_files(shell: int) -> void:
         var agent := await ready_slot(role,space.sessions.portable("paper"))
         if agent<0:return
         await verify_directory(role,"paper")
-        var result:=await seek("field notes "+role,"Chats")
+        var result:=await seek("field notes "+role,"Agents")
         check(result.get("token")==feeds.info(agent).token,"Find "+role+" despite generic terminal title")
         await keyboard(KEY_ESCAPE)
         await pause(.38)
@@ -835,9 +717,6 @@ func test_many_windows(second: int):
 func restore_saved():
     check(db.active=="studio" and space.computer==computer_profile("shore") and not space.all_windows(),"Cold restart restores the right desk without silently starting processes")
     check(db.projects.studio.get("app_set",{}).get("apps")==["firefox","editor"] and space.tiled,"Preset and saved layout survive a process restart")
-    check(db.projects.studio.chats[db.projects.studio.chat].draft.ends_with("second line"),"Project draft survives a process restart")
-    var update:=await seek("Check tide table","Chats")
-    check(game.service.update_count()==1 and update.get("key")=="studio" and update.get("tag")=="New reply","Restart keeps the one unread response and leaves the acknowledged response read")
     var prior:=await seek("Ocean research","Windows")
     check(prior and finder.results.size()==2 and finder.results.all(func(r):return r.tag=="Recent"),"Restart restores the portable corner’s editor and calculator entries")
     var old:=await seek("Seaside Firefox 2","Windows")
@@ -866,11 +745,3 @@ func restore_saved():
     var direct:=await ready_slot("firefox",computer_profile("shore"))
     if direct<0:return
     check(feeds.info(direct).instance==1 and space.sessions.recent(computer_profile("shore")).filter(func(i):return i.kind=="firefox").size()==2,"A normal browser launch reopens the latest profile and avoids duplicate history")
-    var result:=await seek("field notes tide chart","Chats")
-    if result:await keyboard(KEY_ENTER)
-    await pause(.3)
-    check(game.mode=="codex" and db.active=="paper" and game.modules.prompt.field.text.ends_with("different body"),"Reopen the matching saved chat on another project")
-    update=await seek("Check tide table","Chats")
-    if update:await keyboard(KEY_ENTER)
-    await pause(.4)
-    check(game.mode=="codex" and db.active=="studio" and not game.service.update_count() and not db.prefs("tasks").studio.back().get("unread",false),"Opening that chat clears its unread badge on disk")

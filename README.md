@@ -29,7 +29,7 @@ Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch ins
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Try it in **Phone → Island → Outfits** or turn off the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
 
-**Work corners** · Press **M** to pick a project and its computer. Choose **Settings** to review what each desk shares and set Pip’s model and effort. Choose **Set up apps** to save a Dwindle, Tiled or Floating app set. **Ctrl + Alt + K** finds windows and Pip chats across projects, even from inside Firefox. See the [walkthrough](docs/Corners.md) and [what is isolated and tested](docs/CornerEvaluation.md).
+**Work corners** · Press **M** to pick a project and its computer. Choose **Settings** to review what each desk shares. Choose **Set up apps** to save a Dwindle, Tiled or Floating app set. **Ctrl + Alt + K** finds apps and windows across projects, even from inside Firefox. See the [walkthrough](docs/Corners.md) and [what is isolated and tested](docs/CornerEvaluation.md).
 
 **Working with several windows** · Select a computer on the island, open Firefox, then choose **New** in the dock to open another app. **Layout** offers **Dwindle** for splits, **Tiled** for a grid and **Floating** for free placement. Set the default layout and dock position in **Settings → Desktop & HUD → Window layout**. With the dock at the bottom, the numbered pockets move to the top. Change this with **Pockets position** in **Settings → Desktop & HUD**. Click the active app in the dock to minimize it, then click it again to restore it. See [window controls and session storage](docs/Linux.md#working-with-windows).
 
@@ -41,9 +41,7 @@ On Linux, **Super + Shift + F** opens [Files](docs/Linux.md#files-inside-the-gam
 
 ## Agents on the island
 
-Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter look for files, carry folders to a desk and work at a laptop as Codex reports progress. If Pip needs a decision, the otter comes to find you. Click the worker or press **E** nearby to open the right conversation. **Later** gives you a quiet minute.
-
-[Watch Pip find a ferry brief and ask about the paint](docs/evidence/desktop/pip-at-work.mp4) · [See which agents report live activity](docs/WorkingAgents.md)
+Open your configured agent from a computer or the **Launcher**. Send prompts, choose models and manage conversations inside your harness. On Linux, supported apps can show their activity through island characters. Click a character or press **E** nearby to return to its app. [Working agents](docs/WorkingAgents.md)
 
 Ask an agent to design a sofa, a bicycle, or a character figure and add it to your Builder. Local agents can import or extend 3D collections through MCP and install or update ZIP add-ons while you play. The [agent authoring guide](platform/linux/mcp/README.md#author-assets-and-plugins) covers formats, placement, and plugin permissions.
 
@@ -77,7 +75,7 @@ Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It 
 
 **To try real Windows apps on 3D monitors**, launch [scripts/launch/windows/Desktop.cmd](scripts/launch/windows/Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
-The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web, contacting other devices and sending Codex prompts depend on your connections and accounts.
+The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
 
 Puffin Bay remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\GameOS.exe -- --reset-windows` from this folder.
 
@@ -87,7 +85,7 @@ For Linux, follow the [two-project walkthrough](docs/Corners.md#try-two-projects
 
 1. **Make a desk.** Press **M → New corner**. Give it a name. Leave the folder blank for a private local project or link a folder on this computer. Keep shared [website sign-ins](docs/Browser.md#website-sign-ins) or use **Separate** for a different account. Choose **Build workstation** for just a desk, or **Build home** for a furnished study, workshop or media room. Preview a plot, rotate with **R**, then click the ground or choose **Build here**. Leave Builder with **B**.
 2. **Collect references.** Press **Ctrl + L**, visit a page and select a passage. The browser menu can pin it to the corner’s research board with its title and URL. Press **Ctrl + Shift + X** to [crop a picture](docs/Browser.md#take-a-page-photo) and keep it in a frame. **Ctrl + Shift + S** compares two pages. Personalize a new tab with this project’s shortcuts and an island photograph.
-3. **Write and test.** Press **Ctrl + K** from the island to open your installed text editor. Select files in **Project files** to put [source pins](docs/IslandGuide.md#leave-a-source-pin) on your desk. **Ctrl + Shift + J** opens Codex beside the browser. Review any attached passages before sending.
+3. **Write and test.** Press **Ctrl + K** from the island to open your installed text editor. Select files in **Project files** to put [source pins](docs/IslandGuide.md#leave-a-source-pin) on your desk.
 4. **Come back later.** Use **Ctrl + Shift + Q** to return to the island from the browser. **Ctrl + Space** resumes your last work view. Assign other projects to **Ctrl + 1–6** in Work corners. Add **Shift** to switch and resume work in one step.
 
 **Linked folders are live.** Your desktop editor saves changes directly to the linked folder. Source pins open the live files. Dropping a file on the island makes a separate managed copy. Try dropping a single picture onto a table or shelf. Dropping a folder offers to link it. Moving a prop changes its place in Puffin Bay.
@@ -108,7 +106,6 @@ For Linux, follow the [two-project walkthrough](docs/Corners.md#try-two-projects
 | Ctrl + V | [Preview clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a picture, editable note or web compass |
 | B · T · C | Build, visit another island or take an in-game photograph |
 | Alt + 0 · Alt + 1–9 | View and run the project’s programmable desk keys |
-| Ctrl + J | Prompt Pip using the installed Codex CLI |
 
 Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it or drag over open ground to select a group. **Shift + drag** adds objects to the selection, and **Shift + click** toggles the piece or group under the pointer. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
 
@@ -133,7 +130,7 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 | Move around, store, restore and display files | [Island guide](docs/IslandGuide.md) |
 | Switch projects, assign shortcuts, put away finished work | [Work corners](docs/Corners.md) |
 | Manage sites, favorites, tabs, uploads, downloads and PiP | [Browser](docs/Browser.md) |
-| Send tasks and connect project tools | [Codex and devices](docs/Connections.md) |
+| Send tasks and connect project tools | [Agents and devices](docs/Connections.md) |
 | Program desk shortcuts | [Desk keys](docs/Keypad.md) |
 | Watch local films, add captions or edit CSV data | [Playback](docs/Playback.md) and [Tables](docs/Tables.md) |
 | Connect lights and fans | [Home Assistant](docs/SmartHome.md) |
@@ -157,7 +154,7 @@ node tests/run-windows.mjs --public --compact
 - Setup installs pinned Godot 4.8 tools and libmpv under `%LOCALAPPDATA%\GameOSTools`, plus the Windows templates under the Godot configuration directory. It compiles the Rust GDExtension and backup helper, imports assets and checks a staged export before publishing to `dist`.
 - **--dev** stops at an editor-ready [project.godot](game/project.godot). The bridge uses godot-rust with the 4.7 API on the 4.8 runtime. **--refresh-art** re-renders inventory miniatures, home previews and furnished room plans from real meshes.
 - **--check** adds Rust tests, formatting, Clippy and native integration suites. **--verify-web** checks example.org from the exported game and includes public web tests with **--check**. The **--compact** and **--web-audio** options also work with **--check**. **--offline** uses previously installed tools and cached dependencies. Close the running build and editor before updating their DLLs.
-- **verify.mjs** uses disposable profiles and local browser fixtures. **--public** includes live public web pages. **--compact** selects 1000 × 654. **--web-audio** also plays a quiet local movie through WebView2 to check music ducking. Logs and JSON reports are in `target/godot/checks`. **--native-windows** adds a two-launch check with the real island, browser and movie windows. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in Codex tasks and physical device commands.
+- **verify.mjs** uses disposable profiles and local browser fixtures. **--public** includes live public web pages. **--compact** selects 1000 × 654. **--web-audio** also plays a quiet local movie through WebView2 to check music ducking. Logs and JSON reports are in `target/godot/checks`. **--native-windows** adds a two-launch check with the real island, browser and movie windows. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in agent sessions and physical device commands.
 - **node scripts/tour/record.mjs** records the [guided walkthrough](scripts/tour/README.md) with in-engine audio and a disposable character, project and island.
 - A packaged self-check is available by running `dist\GameOS.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
 

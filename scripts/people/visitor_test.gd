@@ -112,9 +112,6 @@ func spawn() -> void:
 	check(nearest > .97 and rendered > .91, "Separated on the path beside the mailbox")
 	check(db.player.distance_to(origin + direction * travel) < .005, "Unimpeded sprint and braking")
 	print("Closest spawn pass ", snappedf(nearest, .001), " m")
-	stage.actor_busy = true
-	stage.tick(.016, Vector2.ZERO, false)
-	check(pip._remote > .0, "Pip can keep working")
 
 
 func place(who: String, where: Vector2) -> void:
@@ -124,7 +121,6 @@ func place(who: String, where: Vector2) -> void:
 
 
 func parcel() -> void:
-	stage.actor_busy = false
 	stage.arrive(area, Vector2(-2., -3.), PI * .5)
 	place("otter", Vector2(0., -3.))
 	place("puffin", Vector2(9., 4.))

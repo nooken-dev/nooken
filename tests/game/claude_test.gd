@@ -18,7 +18,7 @@ func run_desks():
             if not await tap_named(desk.controls.root,"LaunchClaude"): return
             if not await tap_named(desk.controls.root,"ClaudeTerminal"): return
         else:
-            space.launch("claude",computer_profile("shore"),true,desk.selected,{"external":true,"resume":true})
+            space.launch("claude",computer_profile("shore"),true,desk.selected,{"resume":true})
         var slot := await ready_slot("claude",computer_profile("shore"))
         if slot < 0: return
         var info: Dictionary = feeds.info(slot)

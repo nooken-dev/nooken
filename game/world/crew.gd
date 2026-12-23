@@ -15,7 +15,6 @@ const Apps = preload("res://desktop/linux_apps.gd")
 var app
 var db
 var world
-var jobs
 var workers := {}
 var by_visitor := {}
 var observed_characters := {}
@@ -40,11 +39,9 @@ func setup(game) -> void:
     app = game
     world = game.stage
     db = game.db
-    jobs = game.service
     _area = db.area
     world.regenerated.connect(_room_changed)
     app.pages["worker_menu"] = _menu
-    jobs.work_changed.connect(_on_turn)
     app.feeds.agent_snapshot.connect(_native_events)
     app.screen_change.connect(func(_from,_to): _parent_open = {})
     _labels = Control.new()
@@ -52,10 +49,6 @@ func setup(game) -> void:
     game.ui.play_world.add_child(_labels)
     _labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _labels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-func for_corner(key: String) -> String:
-    var work = workers.get("pip:"+key)
-    return work.name if work else ""
 
 func for_app(token: String) -> String:
     var work := _representative(token)
@@ -94,105 +87,6 @@ func remove_guest(id: String, immediate := false) -> void:
     if immediate: _release(work.identity)
     else: _dismiss(work)
 
-func _on_turn(key: String) -> void:
-    var identity := "pip:"+key
-    var work: Runner = workers.get(identity)
-    var turn: Dictionary = jobs.turns.get(key,{})
-    _pip_helpers(key,turn)
-    if _archived.has(identity):
-        if not turn or turn.id==_archived[identity]: return
-        _archived.erase(identity)
-    if not turn:
-        if not work or work.dismissed: return
-        work.confirmation = {}
-        work.props.hide_page()
-        work.browser_token = ""
-        # The task service marks individual chats read. Opening another
-        # conversation in this project must not dismiss this one.
-        for outcome: Dictionary in jobs.updates(key):
-            if outcome.chat!=work.chat: continue
-            match outcome.state:
-                "Done": work.push("done",Activity.asks_for_reply(outcome))
-                "Failed": work.push("failed")
-                "Stopped":
-                    work.push("stopping")
-                    work.reviewed = true
-            return
-        if work.live!="failed" or not _has_chat(work): work.reviewed = true
-        return
-    if not work: work = _allocate(identity)
-    var provider: String = turn.task.get("provider","codex")
-    var claude := provider=="claude"
-    if work.name and work.chat_provider!=provider:
-        _release(identity)
-        work = _allocate(identity)
-    if work.job!=turn.id:
-        work.chat_provider = provider
-        if not work.name: work.model = "puffin" if claude else "otter"
-        work.source = "Claude Code" if claude else "Pip (Codex)"
-        if work.aside: work.set_aside(world,false)
-        if not work.name or work.area!=db.area: work.work_area = ""
-        work.filename = ""
-        work.source_id = ""
-        work.browser_token = ""
-        work.job = turn.id
-        work.project = key
-        work.chat = turn.task.chat
-        work.dismissed = false
-        work.live = ""
-        work.action = ""
-        work.quiet_until = 0
-        if app.feeds.nested:
-            var s = app.monitors.workspace.sessions
-            work.computer = s.preferred(key)
-            work.owner = s.desk_id(work.computer)
-    _identify(work,turn.task,provider)
-    var action := Activity.display(turn)
-    var step: Dictionary = turn.steps.back() if turn.get("steps",[]) else {}
-    var file: String = step.get("file","") if action=="read" else ""
-    var source := _agent_source(step.source) if action=="read" and step.has("source") else {}
-    var item: String = source.get("id","")
-    work.browser_token = browser_for(work.computer,step.browser) if action=="web" and step.has("browser") else ""
-    work.confirmation = Activity.confirmation(turn)
-    work.push(action,false,file,item)
-
-# Pip's delegated work is displayed inside the parent chat. It has its own
-# visitor and props, but never inherits the parent's answer controls.
-func _pip_helpers(key: String, turn: Dictionary) -> void:
-    var helpers: Dictionary = turn.get("subagents",{})
-    var prefix := "helper:"+key+":"
-    for work: Runner in workers.values():
-        if work.token or not work.is_helper() or work.project!=key or work.dismissed: continue
-        if not turn and work.live=="failed" and _has_chat(work): continue
-        var step: Dictionary = helpers.get(work.session,{}) if work.job==turn.get("id",0) else {}
-        if turn.get("stopping",false) or not Activity.helper_visible(step.get("activity","")):
-            _dismiss(work)
-    for identity: String in _archived.keys():
-        if identity.begins_with(prefix) and _archived[identity]!=turn.get("id",0):
-            _archived.erase(identity)
-    if not turn or turn.stopping: return
-    for id: String in helpers:
-        var step: Dictionary = helpers[id]
-        var action: String = step.get("activity","")
-        var identity := prefix+str(turn.id)+":"+id
-        if not Activity.helper_visible(action) or _archived.has(identity): continue
-        var work: Runner = workers.get(identity)
-        if not work:
-            work = _allocate(identity)
-            work.job = turn.id
-            work.project = key
-            work.chat = turn.task.chat
-            work.session = id
-            work.source = "Pip · Subagent "+id
-            if app.feeds.nested:
-                var s = app.monitors.workspace.sessions
-                work.computer = s.preferred(key)
-                work.owner = s.desk_id(work.computer)
-        _identify(work,step,turn.task.get("provider","codex"))
-        work.browser_token = browser_for(work.computer,step.browser) if action=="web" and step.has("browser") else ""
-        var source := _agent_source(step.source) if action=="read" and step.has("source") else {}
-        work.push(action,false,step.get("file",""),source.get("id",""))
-
 func _identify(work: Runner, record: Dictionary, fallback: String, role_changed := false) -> void:
     var model_id := Appearance.identifier(record.get("model",""))
     if not model_id or model_id.to_lower() in ["codex","claude","default"]: model_id = work.model_id
@@ -216,8 +110,8 @@ func _dress(work: Runner, actor) -> void:
 
 func _appoint(work: Runner) -> void:
     var parent: Runner
-    if work.is_helper() and (not work.token or work.parent_session):
-        parent = workers.get(_app_key(work.token,work.parent_session) if work.token else "pip:"+work.project)
+    if work.is_helper() and work.parent_session:
+        parent = workers.get(_app_key(work.token,work.parent_session))
     var visitors := by_visitor.values()
     var rule := CharacterRules.match_rule(CharacterRules.active(db.settings),CharacterRules.target(work))
     if rule:
@@ -227,21 +121,16 @@ func _appoint(work: Runner) -> void:
         var parent_animal := work.model
         if parent: parent_animal = parent.model if parent.name else Appearance.preferred_animal(parent)
         work.model = Appearance.animal(work,parent_animal,visitors)
-    var primary := work.model=="otter" and work.chat_provider=="codex" and not by_visitor.has("otter")
-    if primary:
-        work.name = "otter"
-    else:
-        _next += 1
-        work.name = "courier"+str(_next)
-        # Keep the window's base trim independent of the live wardrobe.
-        var free := [0,1,2,3] if work.token else [1,2,3]
-        for w: Runner in by_visitor.values():
-            if w.model==work.model: free.erase(w.outfit)
-        if free and not work.outfit in free: work.outfit = free.front()
-        if not work.token: work.tint = work.outfit
-        var helper: Dictionary = world.add_visitor(work.name,work.model,db.player,work.outfit)
-        if work.model=="puffin": helper.actor.equip_notebook()
-        helper.actor.visible = false
+    _next += 1
+    work.name = "courier"+str(_next)
+    # Keep the window's base trim independent of the live wardrobe.
+    var free := [0,1,2,3]
+    for w: Runner in by_visitor.values():
+        if w.model==work.model: free.erase(w.outfit)
+    if free and not work.outfit in free: work.outfit = free.front()
+    var helper: Dictionary = world.add_visitor(work.name,work.model,db.player,work.outfit)
+    if work.model=="puffin": helper.actor.equip_notebook()
+    helper.actor.visible = false
     _bind_visitor(work)
     _dress(work,world.visitors[work.name].actor)
 
@@ -481,8 +370,6 @@ func advance(dt: float, animate := true) -> void:
         if not animate and not work.passage:
             if work.name: work.land_balloon(world.visitors[work.name].actor)
             continue
-        if animate and not work.token and work.live=="question":
-            work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         if work.dismissed or (work.reviewed and not work.aside and not work.follow_player):
             if not can_visit and not work.passage: continue
             work.departure_delay += step
@@ -527,8 +414,7 @@ func _title(work: Runner) -> String:
 
 func _chat_title(work: Runner) -> String:
     if work.open_external.is_valid(): return work.source
-    if work.token: return work.chat_title
-    return db.projects.get(work.project,{}).get("chats",{}).get(work.chat,{}).get("name","")
+    return work.chat_title
 
 func _face(actor) -> Rect2:
     var head: Vector3 = actor.head_center()
@@ -573,7 +459,6 @@ func render() -> void:
             _occupied.append(Attention.Balloons.sweep_bounds(world.camera, visitor.actor.global_position + visitor.actor.attention_offset))
         if field and field.fairy and field.fairy.is_visible_in_tree():
             _occupied.append(Attention.Fairy.sweep_bounds(world.camera, visitor.actor.global_position, field.fairy.hand))
-    if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     _occupied.append_array(_window_rects)
     var target: String = app.interaction_target()
@@ -613,13 +498,6 @@ func _accept(name_: String, job: int, request: String, positive: bool) -> void:
         if not client or not Apps.running(client): return
         work.receipt.state = "accepted" if positive else "declined"
         _report(client,"think",work.session,true)
-    else:
-        var current := Activity.confirmation(jobs.turns.get(work.project,{}))
-        if current.is_empty() or current.request!=request or work.confirmation!=current: return
-        var problem: String = jobs.answer_turn(work.project,job,request,{current.id:current.label if positive else current.negative})
-        if problem:
-            app.toast(problem,"help")
-            return
     guest.actor._field.kit.clicked(positive)
     app.sound.cue("switch")
 
@@ -698,13 +576,9 @@ func _choose(params: Dictionary, action: String) -> void:
             if not work.token or work.live not in ["done","failed"]: _archived[work.identity] = work.job
             _dismiss(work)
 
-func _has_chat(work: Runner) -> bool:
-    return db.projects.get(work.project,{}).get("chats",{}).has(work.chat)
-
 func _can_open(work: Runner) -> bool:
     if work.open_external.is_valid(): return true
     if not work.is_helper(): return true
-    if not work.token: return _has_chat(work)
     if not app.feeds.nested or not work.parent_session or work.parent_session==work.session: return false
     if work.agent_kind in ["t3","opencode"]: return true
     var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
@@ -712,10 +586,6 @@ func _can_open(work: Runner) -> bool:
 
 func _open_parent(work: Runner) -> void:
     if not _can_open(work): return
-    if not work.token:
-        if work.aside: _aside(work,false)
-        app.modules.prompt.monitor.view_chat(work.project,work.chat)
-        return
     if not app.feeds.select_agent(work.token,work.parent_session):
         app.toast("Parent conversation unavailable.","agent")
         return
@@ -768,10 +638,6 @@ func open(name_: String) -> bool:
                 if not app.feeds.select_agent(worker.token,worker.session) and not worker.selected:
                     app.toast("Select this conversation in "+Apps.name_of(info)+".","agent")
             if worker.aside: _aside(worker,false)
-    elif _has_chat(worker):
-        if worker.aside: _aside(worker,false)
-        app.modules.prompt.monitor.view_chat(worker.project,worker.chat)
-    else: app.open("codex_tasks")
     return true
 
 # A web search is not a screen share. Only accept an exact, attached browser
@@ -891,8 +757,7 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
         work.tint = profile.tint
         work.outfit = posmod(int(info.get("instance",0))+maxi(0,int(session)-1),4)
     # Reports have no permanent connection. A crashed or disconnected
-    # reporter must not leave a worker waiting forever. Native jobs use
-    # their own lifetime and do not expire during long tasks.
+    # reporter must not leave a worker waiting forever.
     work.reported_until = Time.get_ticks_msec()+90000 if reported and action not in ["done","failed"] else 0
     if work.live!=action:
         work.quiet_until = 0

@@ -2,26 +2,11 @@ extends Node
 ## Dispatches bounded native jobs. The main thread owns all Godot resources.
 ## Imported bytes are copied on workers and exposed only after an atomic save.
 signal notice(text:String, glyph:String)
-signal agent_changed(project:String)
-# Sent once for the beginning and end of each visual action. Token bursts
-# can still refresh chat text without scheduling hundreds of gestures.
-signal work_changed(project:String)
-const Activity = preload("res://runtime/worker_activity.gd")
 signal inventory_changed
 signal arrived(holder:String,items:Array)
 signal landed(id:String)
 var db
 var callbacks:Dictionary={}
-var chats=preload("res://runtime/chats.gd").new()
-# Each work corner owns one independent stream, identified by the native job.
-# Keep references to the original task even when another corner opens.
-var turns:Dictionary={}
-# The HUD shows one badge per corner. Keep each unread conversation behind it.
-var unseen:Dictionary={}
-var _unread:Dictionary={}
-var running_id:int:
-    get:return turn_id(primary_task()) if turns else 0
-
 var deliveries:Array=[]
 # Only filenames and reasons, only for this run. Review or clear in Pockets.
 var skipped_files:Array=[]
@@ -33,22 +18,11 @@ var _welcome_started:=false
 const WELCOME_IDS=["gift_picture","gift_tape","gift_record","gift_snap","gift_letter","gift_table","gift_code"]
 var timers:=0.
 var auto_query:=true
-var persist_time:=0.
 var qa:=false
 
 func setup(database, isolated:bool):
     db=database
     qa=isolated
-    chats.setup(db)
-    for key in db.tasks:
-        var logs=db.tasks[key]
-        for entry in logs:
-            if entry.get("pending",false):
-                entry.pending=false
-                entry.state="Interrupted"
-                if not entry.response:entry.response="The game closed before this task returned."
-            if entry.get("unread",false) and db.projects.get(key,{}).get("chats",{}).has(entry.get("chat","")):
-                _remember_reply(key,entry)
     first_install=not db.settings.get("souvenirs",false)
     var known: Array=[]
     for o in db.objects.values():
@@ -86,9 +60,6 @@ func _process(delta:float):
             if not ongoing:callbacks.erase(id)
             var cb:Callable=cbs[1 if ongoing else 0]
             if cb.is_valid():cb.call(event.data)
-    if turns and Time.get_ticks_msec()*.001>persist_time:
-        db.persist("tasks",db.tasks)
-        persist_time=Time.get_ticks_msec()*.001+4.
     if not delivering and deliveries:_next()
 
 func _recover(data:Dictionary):
@@ -131,7 +102,7 @@ func _souvenirs():
                 out.store_buffer(FileAccess.get_file_as_bytes(res_path))
                 out.close()
         deliveries.append({"op":"import","params":{"path":file},"id":gift[0],"holder":gift[3],"quiet":true})
-    var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nPick a work corner from your phone to bring back its project files, browser tabs and Codex conversation. Drop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
+    var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nPick a work corner from your phone to bring back its project files and browser tabs. Drop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
     if not db.objects.has("gift_letter") and not db.archive.has("gift_letter"):
         deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":"bag","quiet":true})
     if not db.objects.has("gift_table") and not db.archive.has("gift_table"):
@@ -296,197 +267,4 @@ func export_item(id:String,path:String):
         if res.has("error"):notice.emit(res.error,"help")
         else:notice.emit("Exported "+res.path.get_file(),"check")
     )
-
-func turn_id(project:String)->int:
-    return int(turns[project].id) if turns.has(project) else 0
-
-func question_count()->int:
-    var count:=0
-    for turn:Dictionary in turns.values():
-        if turn.get("question",{}):count+=1
-    return count
-
-func primary_task()->String:
-    for corner:String in turns:
-        if turns[corner].get("question",{}):return corner
-    if turns.has(db.active):return db.active
-    if turns:return turns.keys().front()
-    return unseen.keys().back() if unseen else ""
-
-func summary(key:String)->String:
-    if turns.has(key):
-        if turns[key].get("question",{}):return "Needs input"
-        return "Stopping…" if turns[key].stopping else str(turns[key].task.state)
-    if unseen.has(key):return str(unseen[key].state)
-    return ""
-
-func status_title(key:String)->String:
-    if turns.size()>1:return "Codex  ·  %d active"%turns.size()
-    if turns.has(key):return "Codex  ·  "+summary(key).left(18)
-    if turns:return "Codex  ·  1 active"
-    return "Codex"
-
-func has_update(key:String,chat:String)->bool:
-    return _unread.get(key,{}).has(chat)
-
-func updates(key:String)->Array:
-    return _unread.get(key,{}).values()
-
-func update_count()->int:
-    var count:=0
-    for chats_in_corner:Dictionary in _unread.values():count+=chats_in_corner.size()
-    return count
-
-# Keep the marker on the existing task. Upgrading a save never turns older
-# history into notifications, and reading one chat leaves its siblings alone.
-func _remember_reply(key:String,task:Dictionary):
-    if not _unread.has(key):_unread[key]={}
-    var replies:Dictionary=_unread[key]
-    if replies.has(task.chat):replies[task.chat].erase("unread")
-    task.unread=true
-    replies[task.chat]=task
-    unseen[key]=task
-
-func mark_read(key:String,chat:String):
-    if not has_update(key,chat):return
-    var pending_chats:Dictionary=_unread[key]
-    pending_chats[chat].erase("unread")
-    pending_chats.erase(chat)
-    db.persist("tasks",db.tasks)
-    if pending_chats:
-        unseen[key]=pending_chats.values().back()
-    else:
-        _unread.erase(key)
-        unseen.erase(key)
-    work_changed.emit(key)
-    agent_changed.emit(key)
-
-func answer_turn(key:String,id:int,request_id:String,answers:Dictionary)->String:
-    var turn:Dictionary=turns.get(key,{})
-    if not id or turn_id(key)!=id or turn.stopping or not request_id or turn.get("question",{}).get("request","")!=request_id:
-        return "That question is no longer waiting."
-    if not turn.get("local_preview",false):
-        var result=JSON.parse_string(db.native.start("codex_answer",JSON.stringify({"id":id,"request":request_id,"answers":answers})))
-        if not result is Dictionary or not result.get("accepted",false):
-            return str(result.get("error","Couldn’t deliver the answer.")) if result is Dictionary else "The connection was interrupted."
-    Activity.clear_question(turn)
-    turn.task.state="Working"
-    turn.task.note="Answer sent"
-    Activity.update(turn,{"activity":"think"})
-    work_changed.emit(key)
-    agent_changed.emit(key)
-    return ""
-
-func stop_turn(key:String,id:int):
-    if not turns.has(key) or turns[key].id!=id or turns[key].stopping:return
-    turns[key].stopping=true
-    turns[key].erase("subagents")
-    Activity.clear_question(turns[key])
-    if turns[key].get("local_preview",false):
-        _agent_end.call_deferred({"error":"Task cancelled."},key,id)
-    else:cancel(id)
-    work_changed.emit(key)
-    agent_changed.emit(key)
-
-func agent(text:String,allow_write:bool,photos:Array=[],labels:Array=[],plain:="")->String:
-    var prompt:=text.strip_edges()
-    var provider:String=chats.provider(db.active)
-    if not prompt:return "Write a message first."
-    if turns.has(db.active):return "Another chat is already working in this corner."
-    if provider=="claude":
-        if not db.info.apps.get("claude",false):return "Install Claude Code for this user, then reopen Puffin Bay."
-    elif not db.info.apps.codex:return "Install and sign in to the Codex CLI on this computer."
-    var project:Dictionary=db.project()
-    var entry:Dictionary=chats.current(db.active)
-    var folder:String=entry.get("source_folder",project.path) if provider=="claude" else project.path
-    if not DirAccess.dir_exists_absolute(folder):return "This conversation’s folder is unavailable. Open a new chat or restore the folder."
-    var contents:={"prompt":prompt,"project":folder,"thread":entry.get("thread",""),"edit":allow_write,
-        "photos":photos,"fork":entry.get("fork","")}
-    if provider=="claude":
-        contents.external=folder!=project.path
-        if contents.external and allow_write:return "Open the original project to edit files."
-    else:
-        contents.model=project.get("model","")
-        contents.effort=project.get("effort","")
-    # Keep the compose box intact if the worker queue cannot accept a turn.
-    var result:Dictionary=JSON.parse_string(db.native.start(provider,JSON.stringify(contents)))
-    if result.has("error"):return result.error
-    _begin_turn(db.active,int(result.id),prompt,plain,allow_write,photos,labels)
-    return ""
-
-func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,photos:Array,labels:Array,local_preview:=false):
-    var chat:String=chats.on_start(key,prompt)
-    if not db.tasks.has(key):db.tasks[key]=[]
-    var provider:String=chats.provider(key)
-    var task:={"prompt":prompt,"plain":plain if plain else prompt,"response":"","state":"Connecting","note":"Starting "+provider.capitalize(),"edit":allow_write,"provider":provider,
-        "pending":true,"when":Time.get_unix_time_from_system(),"model":"","changed":[],"chat":chat,
-        "photos":photos.duplicate(),"labels":labels.duplicate(),"thread":db.projects[key].thread}
-    db.tasks[key].append(task)
-    turns[key]={"id":id,"task":task,"stopping":false,"activity":"start","serial":0,"steps":[]}
-    if local_preview and qa:turns[key].local_preview=true
-    else:callbacks[id]=[_agent_end.bind(key,id),_agent_step.bind(key,id)]
-    work_changed.emit(key)
-    db.persist("projects",db.projects)
-    db.persist("tasks",db.tasks)
-    agent_changed.emit(key)
-
-func _agent_step(data:Dictionary,project:String,id:int):
-    if turn_id(project)!=id:return
-    var turn:Dictionary=turns[project]
-    # The snapshot belongs only to the live world. It cannot change the
-    # parent chat, its request for input, or the task saved in history.
-    if data.has("subagents"):
-        if not turn.stopping and data.subagents is Dictionary:
-            turn.subagents=data.subagents
-            work_changed.emit(project)
-        return
-    var task:Dictionary=turn.task
-    var before:int=turn.get("serial",0)
-    var model:String=task.get("model","")
-    var ticket:String=turn.get("question",{}).get("request","")
-    Activity.update(turn,data)
-    var incoming:String=turn.get("question",{}).get("request","")
-    if data.has("thread"):
-        chats.on_thread(project,task,data.thread)
-        db.persist("projects",db.projects)
-    for key in ["model","state","note","response","mcp_servers","skills"]:
-        if data.has(key):task[key]=data[key]
-    if data.has("delta"):
-        if task.get("item","")!=data.item:
-            task.response=""
-            task.item=data.item
-        task.response+=data.delta
-    if incoming!=ticket or turn.get("serial",0)!=before or task.model!=model:
-        work_changed.emit(project)
-        if incoming and ticket!=incoming and not Activity.confirmation(turn):
-            var claude:bool=task.get("provider")=="claude"
-            notice.emit(("Claude" if claude else "Pip")+" needs your input   ·   "+db.projects[project].name,"claude" if claude else "agent")
-    agent_changed.emit(project)
-
-func _agent_end(data:Dictionary,project:String,id:int):
-    if turn_id(project)!=id:return
-    var turn:Dictionary=turns[project]
-    var task:Dictionary=turn.task
-    task.pending=false
-    if data.has("error"):
-        task.state="Stopped" if turn.stopping or data.error=="Task cancelled." else "Failed"
-        task.note=data.error
-    else:
-        task.state="Done"
-        task.response=data.response
-        task.changed=data.get("changed",[])
-        if data.get("diff",""):task.diff=data.diff
-        task.model=data.get("model",task.model)
-        task.note="Task finished"
-        if data.has("thread"):chats.on_thread(project,task,data.thread)
-    task.finished=Time.get_unix_time_from_system()
-    turns.erase(project)
-    _remember_reply(project,task)
-    work_changed.emit(project)
-    db.persist("projects",db.projects)
-    db.persist("tasks",db.tasks)
-    agent_changed.emit(project)
-    var provider:String=task.get("provider","codex")
-    notice.emit(provider.capitalize()+" · "+db.projects[project].name+" · "+task.state,"claude" if provider=="claude" else "agent")
-
 

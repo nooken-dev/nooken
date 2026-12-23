@@ -75,13 +75,14 @@ func examples():
     var data=FileAccess.open(last.path.path_join("notes.txt"),FileAccess.WRITE)
     data.store_string("Original project notes")
     data.close()
-    db.projects.studio.resume={"page":"codex"}
+    db.projects.studio.resume={"page":"browser"}
     db.profiles.sessions={"demo9":{"urls":["https://example.invalid/one","https://example.invalid/two"]}}
     check(db.persist("projects",db.projects) and db.persist("browser",db.profiles),"Create isolated project and tab fixtures")
 
 func exercise():
     storage_rules()
     await boot()
+    check(game.plugins.set_enabled("puffin.work_corners",true).is_empty(),"Enable Work Corners for the test")
     stamp=str(root.size.x)
     studio=game.work_corners()
     examples()
@@ -147,7 +148,7 @@ func exercise():
     check(db.active=="paper","Ctrl + 1 uses the reassigned project")
     await keyboard(KEY_2,true,true)
     await settle()
-    check(db.active=="studio" and game.mode=="codex" and not game.service.running_id,"Shift resumes the right surface without sending a prompt")
+    check(db.active=="studio" and game.mode=="browser","Shift resumes the right browser")
     game.close_all()
     game.open("projects",{"view":"demo9"})
     await settle()
@@ -241,7 +242,7 @@ func settings_scenes() -> void:
     check(keypad.editing and keypad.controls.cancel.text=="Back to settings" and not keypad.controls.cancel.expand_icon,"Keyboard settings keep the arrow and text separate")
     var layout = preload("res://features/keypad/layout.gd")
     var labels: Array = keypad.keys.slice(1,4).map(func(k):return k.label)
-    check(labels==["Firefox","Mousepad","Pip chat"] and keypad.keys[5].label=="Files","The default keys name the same destinations as the corner and phone")
+    check(labels==["Firefox","Mousepad","T3 Code"] and keypad.keys[5].label=="Files","The default keys name the same destinations as the corner and phone")
     var old: Array = keypad.keys.duplicate(true)
     old[2].label = "Studio editor"
     old[3].label = "Codex"
@@ -251,9 +252,9 @@ func settings_scenes() -> void:
     keypad.inspector.draw("actions")
     await scene("key-actions")
     var picker: Control = keypad.controls.inspector
-    var chat: Button = picker.find_child("Action_codex",true,false)
+    var t3: Button = picker.find_child("Action_t3",true,false)
     var web: Button = picker.find_child("Action_web",true,false)
-    check(chat and chat.text=="Pip chat" and "Pip" in chat.tooltip_text and not picker.find_child("Action_wechat",true,false),"The Linux action picker names Pip and hides unsupported apps")
+    check(t3 and t3.text=="T3 Code" and not picker.find_child("Action_codex",true,false) and not picker.find_child("Action_wechat",true,false),"The Linux action picker uses external T3 Code")
     if web:
         await click(web)
         await scene("key-web")

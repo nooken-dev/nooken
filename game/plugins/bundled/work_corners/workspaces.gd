@@ -67,7 +67,6 @@ func details(parent: Control, key: String) -> void:
     U.trim(U.txt(info,sessions.location(owner),U.CAPTION,U.PINE,U.REGULAR))
     U.glyph(label,"down",U.ICON_SM,U.DARK)
     var count := count_for(key)
-    var chat_count: int = db.projects[key].get("chats",{}).size()
     var browse := count > 0 or _has_recent(key)
     var caption := "%d window%s" % [count,"" if count == 1 else "s"] if count else ("Recent" if browse else "Apps")
     var windows := U.button(row,caption,
@@ -75,11 +74,6 @@ func details(parent: Control, key: String) -> void:
         U.MINT,U.PINE,"split",U.HERO,U.MD,U.R_CARD,U.SMALL)
     windows.name = "CornerWindows"
     windows.tooltip_text = "Find open, minimized and recent apps across this corner’s desks"
-    var chats := U.button(row,"%d chat%s" % [chat_count,"" if chat_count == 1 else "s"] if chat_count else "Pip chat",
-        studio.switch_to.bind(key,"chats" if chat_count else "codex"),U.FOG,U.PINE,"agent",U.HERO,U.MD,U.R_CARD,U.SMALL)
-    chats.name = "CornerChats"
-    chats.tooltip_text = "Pip chats with Codex in "+db.projects[key].name+"    Ctrl + J"
-
 func _setting(parent: Control, title: String, subtitle: String, icon: String, id: String, target: String, params: Dictionary) -> void:
     var button := U.button(parent,"",app.open.bind(target,params),U.WHITE,U.PINE,"",U.ROW_SM,0,U.R_CONTROL)
     button.name = "Settings" + id
@@ -110,11 +104,6 @@ func settings(params: Dictionary) -> void:
         group = _set_label(kinds)+"  ·  "+mode+"  ·  "+" + ".join(kinds.map(func(k):return Apps.choice(k)[1]))
     _setting(shared,"App set",group,"split","Preset","corner_preset",{"key":key})
     _setting(shared,"Desk keys","Customize the nine shortcuts on this corner’s keypads","grid","Keys","keypad",{"corner":key,"edit":true})
-    var model: String = project.get("model","")
-    var effort: String = project.get("effort","")
-    var agent := (model if model else "Codex default")+"  ·  "+(effort.capitalize()+" effort" if effort else "Default effort")
-    _setting(shared,"Pip model and effort",agent+"  ·  Applies to the next message","agent","Model","models",{"corner":key})
-    U.wrap(U.txt(shared,"Pip shares this folder and its chats across desks. One task can run in each corner. Edits need your permission for that message.",U.SMALL,U.SOFT,U.REGULAR))
     var desk := U.col(root,U.SNUG)
     U.txt(desk,"On this computer",U.LEAD,U.DARK,U.HEAVY)
     var mode_text: String = space.layout_for(owner).capitalize()
@@ -152,7 +141,7 @@ func desks(params: Dictionary) -> void:
         var count := _snapshot.filter(func(i): return space.belongs(i,owner)).size()
         U.badge(row,"%d open" % count,U.WHITE if selected else U.FOG,U.HEADING_INK)
         U.glyph(row,"check" if selected else "right",U.ICON,U.ACTIVE_INK if selected else U.HEADING_INK)
-    U.wrap(U.txt(root,"Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder, Pip chats and board follow the corner.",U.BODY,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(root,"Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder and board follow the corner.",U.BODY,U.SOFT,U.REGULAR))
     U.button(root,"Build another workstation",studio.build_corner.bind(key),U.MINT,U.PINE,"build",U.LARGE)
 
 func _choose_desk(key: String, owner: String) -> void:
@@ -215,8 +204,6 @@ func preset_bar(parent: Control, key: String) -> void:
         button.tooltip_text = " + ".join(kinds.map(func(kind): return Apps.choice(kind)[1]))
     U.button(row,"Files",studio.switch_to.bind(key,"drawer"),U.FOG,U.PINE,"folder", U.TOOL).name = "CornerFiles"
     U.button(row,"Board",studio.switch_to.bind(key,"board"),U.FOG,U.PINE,"pin", U.TOOL).name = "CornerBoard"
-    if db.projects[key].get("chats",{}):
-        U.button(row,"Pip chat",studio.switch_to.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name = "CornerPip"
 
 func preset(params: Dictionary) -> void:
     _preset_key = params.key

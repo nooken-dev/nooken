@@ -14,7 +14,7 @@ const MenuBook := preload("res://ui/menu_book.gd")
 const IslandInput := preload("res://runtime/island_input.gd")
 const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window",
     "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3",
-    "claude", "claude_chats", "pip_chat", "codex", "chats", "reader"]
+    "reader"]
 var game_config: Config
 var db=preload("res://runtime/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
@@ -173,7 +173,6 @@ func _boot():
     install("travel","res://ui/travel.gd")
     install("screens","res://ui/screens.gd")
     install("island_view","res://ui/island_view.gd")
-    install("prompt","res://ui/assistant.gd")
     install("t3","res://ui/t3_desk.gd")
     install("media","res://runtime/playback.gd")
     install("browser","res://ui/browser.gd")
@@ -700,23 +699,6 @@ func _input(event:InputEvent):
             corners.activate_index(key-KEY_1,true)
             consume()
             return
-        if mode=="browser":
-            var prompt=modules.prompt
-            if event.ctrl_pressed and event.shift_pressed and key==KEY_J:
-                prompt.desk.toggle()
-                consume()
-                return
-            if prompt.desk.active(mode) and get_viewport().gui_get_focus_owner()==prompt.field:
-                if key==KEY_ESCAPE:
-                    prompt.desk.close()
-                    consume()
-                elif event.ctrl_pressed and key in [KEY_ENTER,KEY_KP_ENTER]:
-                    prompt.send_prompt()
-                    consume()
-                elif event.ctrl_pressed and event.shift_pressed and key==KEY_Q:
-                    close_all()
-                    consume()
-                return
         if mode=="browser" and modules.browser.shortcut(event):
             consume()
             return
@@ -738,10 +720,6 @@ func _input(event:InputEvent):
             elif db.hand:equip("")
             elif stage.sit:stage.stand()
             else:open("settings")
-            consume()
-            return
-        if mode=="codex" and event.ctrl_pressed and key in [KEY_ENTER,KEY_KP_ENTER]:
-            modules.prompt.send_prompt()
             consume()
             return
         var paste_modifier:bool=event.ctrl_pressed if not event.meta_pressed else OS.get_name()=="macOS" and not event.ctrl_pressed
@@ -784,7 +762,6 @@ func _input(event:InputEvent):
                 match key:
                     KEY_L:open("browser",{"address":true})
                     KEY_K:open("editor")
-                    KEY_J:open("codex")
                     KEY_O:import_here()
                     KEY_F:open("search")
                     KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
@@ -901,10 +878,6 @@ func open(page:String,params:Dictionary={},remember:=true):
         elif page=="settings" and ui.tutorial.step==ui.Tutorial.Step.SETTINGS:
             params={"category":"controls"}
     if page=="launcher":page="quick_find"
-    if page in ["claude","claude_chats","pip_chat"]:
-        params=params.duplicate()
-        params.provider="codex" if page=="pip_chat" else "claude"
-        page="chats" if page=="claude_chats" else "codex"
     if OS.get_name()=="macOS":
         if page=="app_library":
             open_desktop()
@@ -935,7 +908,7 @@ func open(page:String,params:Dictionary={},remember:=true):
         elif mode=="computer": owner = space.sessions.for_desk(args.id)
         elif not space.sessions.scoped(owner) and mode=="board" and db.projects.has(modules.board.project):
             owner = space.sessions.portable(modules.board.project)
-        elif not space.sessions.scoped(owner) and (mode in ["codex","chats","drawer","codex_tasks","review_patch","message_content","keypad"] or params.has("relative")):
+        elif not space.sessions.scoped(owner) and (mode in ["drawer","keypad"] or params.has("relative")):
             owner = space.sessions.portable(db.active)
         if page=="app_library":
             params = params.duplicate()
@@ -986,7 +959,7 @@ func open(page:String,params:Dictionary={},remember:=true):
     elif mode and page!=mode:
         # The work apps link to one another. Keep one entry per surface so
         # a long editing session is still only a few Back presses from home.
-        if page in ["browser","t3","codex","projects","phone","computer"]:
+        if page in ["browser","t3","projects","phone","computer"]:
             for i in range(trail.size()-1,-1,-1):
                 if trail[i][0]==page:trail.remove_at(i)
         var previous := [mode,builder.suspended() if mode=="build" else args]
@@ -1015,7 +988,7 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
     screen_change.emit(was,mode)
     ui.wipe()
     if refresh_pockets:ui.refresh_bar()
-    stage.player_action="phone" if pages.has("phone") and mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","keypad","sound_detail","connections"] else ""
+    stage.player_action="phone" if pages.has("phone") and mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","style","album","islands","region_form","organize","archive","shelve","drawer","keypad","sound_detail","connections"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
@@ -1023,7 +996,7 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
             "storage":
                 if db.objects.get(params.get("id",""),{}).get("kind","") in ["case","basket","shelf","tea_table"]:sound.cue("latch")
             "reader":sound.cue("paper")
-            "browser","t3","cinema","media","codex","help","web_photo":pass
+            "browser","t3","cinema","media","help","web_photo":pass
             _:sound.cue("open" if was=="" else "page")
     match mode:
         "":
@@ -1133,7 +1106,7 @@ func label_for(id:String) -> String:
     if id.begins_with("@") and modules.crew.by_visitor.has(id.substr(1)):
         var worker = modules.crew.by_visitor[id.substr(1)]
         return worker.interaction_label if worker.interaction_label else "Talk to "+worker.source
-    if id=="@otter":return "Pip · Codex"
+    if id=="@otter":return "Pip"
     if id=="@puffin":return "Skipper · Island guide"
     if not db.objects.has(id):return ""
     var o:Dictionary=db.objects[id]
@@ -1358,7 +1331,7 @@ func use(id:String,seat_slot:=0):
         stage.player.gesture("greet",guest.actor.global_position+Vector3.UP*.95)
         sound.greet(guest.actor.kind)
         if modules.crew.open(id.substr(1)):return
-        open("codex" if id=="@otter" else "help")
+        open("help")
         return
     if not db.item_available(id):return
     if db.objects[id].get("packed",false) and not db.objects[id].holder:
@@ -1695,7 +1668,6 @@ func shutdown():
         if scoped: await space.window_session.park(scoped)
     save()
     set_process(false)
-    if mode=="codex" or modules.prompt.desk.active():modules.prompt.save_draft()
     plugins.shutdown()
     monitors.shutdown()
     feeds.shutdown()

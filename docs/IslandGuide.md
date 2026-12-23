@@ -58,8 +58,8 @@ Open the agent again from **Settings → Integrations → Agent access**. **Set 
 - **Ctrl + K** opens the installed text editor for this work corner.
 - **Ctrl + L** opens the [browser](Browser.md). **Ctrl + Shift + S** compares two tabs and **Ctrl + Shift + P** floats a page over the island. The focused site receives **Esc**. **Ctrl + Shift + Q** returns to the island from the browser.
 - **Ctrl + Space** resumes your corner’s latest view. **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to open several project pages together.
-- **Ctrl + Shift + J** puts Codex beside a website or the editor. The palm tree button can show a live island view while you work. Take a seat or mirror the page on a nearby desk.
-- **Ctrl + J** on the island opens [Codex](Connections.md). A Draft key leaves the message unsent. Check the corner, attachments and edit permission before choosing **Send** or pressing **Ctrl + Enter**.
+- Use the palm tree button to show the island beside a website. Take a seat or mirror the page on a nearby desk.
+- Open your agent from the **Launcher** or a computer and send prompts inside your configured app.
 
 ## Settings
 

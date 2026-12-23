@@ -57,7 +57,7 @@ function phoneNoticeRows(){
 }
 function phoneUpdates(){
   return `<div class="row"><strong>Recent updates</strong><button type="button" class="chunk" data-act="notices" ${recentNotices.length?'':'hidden'}>Clear</button></div>
-    ${to('codex_tasks','Codex · 1 active','agent','phone-tasks')}<ul class="phone-notices" aria-label="Recent updates">${phoneNoticeRows()}</ul>`
+    <ul class="phone-notices" aria-label="Recent updates">${phoneNoticeRows()}</ul>`
 }
 function refreshPhoneNotices(){
   const updates=content.querySelector('[data-set="phoneTab:2"]')
@@ -416,9 +416,9 @@ function workerMenu(id){
     `data-act="worker:${key}" data-tooltip="${esc(description)}"`,glyph,style)
   const details=failed?'Task failed':'Thinking'
   return `<button class="worker-shade" type="button" data-act="back" aria-label="Close agent menu" tabindex="-1"></button>
-    <section class="worker-menu" role="dialog" aria-label="${helper?'Helper':'Pip (Codex)'}">
-      <div class="worker-header">${icon('agent')}<div><strong>${helper?'Helper':'Pip (Codex)'}</strong>
-      <small>${details} · Personal</small>${helper?'<small>Helping Pip (Codex)</small>':''}</div>${round('data-act="back"','Close','close')}</div>
+    <section class="worker-menu" role="dialog" aria-label="${helper?'Helper':'T3 Code'}">
+      <div class="worker-header">${icon('agent')}<div><strong>${helper?'Helper':'T3 Code'}</strong>
+      <small>${details} · Personal</small>${helper?'<small>Helping T3 Code</small>':''}</div>${round('data-act="back"','Close','close')}</div>
       ${command(open,'open','launch',helper?'Return to the parent agent’s conversation.':'Return to this agent’s window.','worker-open')}
       ${command('Assign character…','character','shirt','Edit which characters arrive for this agent app and model.')}
       ${failed?'':command(workerState.following?'Stop following':'Follow me','follow',workerState.following?'close':'person',
@@ -449,7 +449,7 @@ commands.worker=key=>{
   if(key==='archive'&&view==='worker_menu')workerState.archived=true
   workerPointer=null
   go('hud')
-  if(key==='open')go('codex')
+  if(key==='open')openSampleWindow('t3','T3 Code')
   if(key==='character')go('character_rule')
 }
 register('worker_menu','Agent menu','agent',null,'follow settle snooze archive')
@@ -607,7 +607,7 @@ function pocketLocation(id){
 }
 const allPocketItems=()=>pockets.filter(Boolean)
 let lockerOpen=false,pocketCount=null,slotItem=''
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'message_content',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tuner:'tuner',tv:'cinema',book_divider:'storage',whiteboard:'board',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tuner:'tuner',tv:'cinema',book_divider:'storage',whiteboard:'board',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
 commands.openDefaultFile=id=>{
@@ -726,8 +726,7 @@ register('item','Item details','cube',()=>{
     <small>${esc(itemTitle(kind)+(size?' · '+size:''))}</small><small>${esc(pocketLocation(id))}</small>
     ${held>=0&&pockets[held]===id?'<small>In hand</small>':''}</div></div>`
   const integrations=file?act('Pin to research board',`pinIslandFile:${id}`,'pin')+
-    act('Use on a website',`islandFileTray:${id}`,'upload')+
-    (['paper','code','photo','sheet','mail'].includes(kind)?act('Attach to Codex',`attachIslandFile:${id}`,'agent'):''):''
+    act('Use on a website',`islandFileTray:${id}`,'upload'):''
   return `<div class="gameplay-panel item-details">${summary}
     <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inBag?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'),inBag?act('Store in Locker','pocketStore:'+id,'folder'):'')}
     ${kind==='computer'&&inventoryBoxes.has(id)?act('USB port','openStorage:'+id,'folder'):''}${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}${available('home_assistant')&&['lamp','lamp_desk','wall_light','fan'].includes(id)?act('Home Assistant','homeProp:'+id,'wifi'):''}</div>

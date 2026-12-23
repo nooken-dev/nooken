@@ -702,8 +702,6 @@ func item(params:Dictionary):
         _item_action(id,buttons,"Desk keys",app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"terminal")
     if file and o.has("asset") and app.pages.has("browser"):
         _item_action(id,buttons,"Use on a website",app.open.bind("browser",{"panel":"tray","tray_file":id}),U.FOG,U.INK,"upload")
-    if file and (o.kind=="photo" or o.get("text",false)):
-        _item_action(id,buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.FOG,U.INK,"agent")
     if o.kind=="link" and o.holder:U.button(buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",U.LARGE)
     var action: Dictionary = app.plugins.object_action(id)
     if action.get("label",""):

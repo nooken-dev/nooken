@@ -46,9 +46,9 @@ func exercise():
     browser._event({"cmd":"corner2","workspace":"paper","source":first_id+1})
     check(db.active=="studio","Ignore a delayed shortcut from a suspended deck")
     for i in 6:
-        game.open("codex")
+        game.open("settings")
         game.open("browser",{"paired":true})
-    check(game.trail.size()==1 and game.trail.back()[0]=="codex","The Back trail never loops")
+    check(game.trail.size()==1 and game.trail.back()[0]=="settings","The Back trail never loops")
     game.close_all()
     await keyboard(KEY_M)
     await capture("resume")

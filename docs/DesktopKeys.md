@@ -37,7 +37,7 @@ Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix d
 | Move through results | **Up / Down**, **Tab / Shift + Tab**, **Page Up / Down** or the wheel |
 | Return from the launcher | **Esc** |
 | Browse all installed apps | **Super + Alt + Space** or **Ctrl + Alt + A** |
-| Find windows, recent apps and chats across computers | **Ctrl + Alt + K** |
+| Find windows and recent apps across computers | **Ctrl + Alt + K** |
 | Search keyboard shortcuts | **Super + K** or **Ctrl + Alt + /** in WSLg |
 | Open a terminal | **Super + Enter** |
 | Open the selected computer's browser | **Super + Shift + B** or **Super + Shift + Enter** |

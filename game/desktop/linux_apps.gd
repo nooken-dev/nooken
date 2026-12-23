@@ -5,7 +5,7 @@ const SHORTCUTS := [
     ["firefox", "Firefox"], ["chrome", "Chrome"],
     ["nautilus", "Files"], ["t3", "T3 Code"],
     ["codex", "Codex CLI"], ["opencode", "OpenCode"],
-    ["claude", "Claude Code"], ["claude_chat", "Claude Chats"],
+    ["claude", "Claude Code"],
     ["calculator", "Calculator"], ["editor", "Mousepad"],
     ["terminal", "Terminal"], ["animation", "Fishbowl"]
 ]
@@ -20,12 +20,10 @@ const TERMS := {
     "t3":"t3code agent coding chat conversations prompts developer",
     "codex":"agent coding prompt terminal chat command line",
     "claude":"anthropic agent coding terminal cli resume threads history skills mcp",
-    "claude_chat":"anthropic claude.ai desktop previous threads conversations history recents",
     "opencode":"agent coding prompt terminal chat open code",
     "animation":"gtk demo"
 }
 const OPTIONAL := ["chrome","nautilus"]
-const GAME_VIEWS := ["claude","claude_chat"]
 # Key by the launch registry ID, never a window title or the order jobs arrive.
 const AGENTS := {
     "t3":{"model":"rabbit", "tint":1},
@@ -109,7 +107,6 @@ static func _icon_data(kind: String, rows: Dictionary, icons: Dictionary) -> Str
 
 static func native_icon(key: String) -> Texture2D:
     key = key.trim_prefix("app_")
-    if key=="claude_chat": key = "claude"
     if _textures.has(key): return _textures[key]
     var encoded := _icon_data(key,_installed,_shortcut_icons)
     if not encoded and key in ["codex","opencode","claude"]: return native_icon("terminal")
@@ -127,7 +124,7 @@ static func icon_fallback(key: String) -> String:
     key = key.trim_prefix("app_")
     if key == "nautilus": return "folder"
     if key in ["pdf","default_app"]: return "file"
-    if key in ["terminal","codex","opencode","claude","claude_chat"]: return "terminal"
+    if key in ["terminal","codex","opencode","claude"]: return "terminal"
     return "grid"
 
 static func file_manager() -> String:

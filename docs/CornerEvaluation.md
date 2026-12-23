@@ -2,7 +2,7 @@
 
 Linux and the high-refresh development build, evaluated 16 December 2026
 
-**Yes for switching projects, finding work and keeping multiple apps open.** A corner is a workspace around a project folder. Each computer inside it is a separate desktop for that project. Several desks can share files and Pip conversations while keeping different Firefox sessions and window layouts. A new corner can use its own Portable desktop immediately.
+**Yes for switching projects, finding work and keeping multiple apps open.** A corner is a workspace around a project folder. Each computer inside it is a separate desktop for that project. Several desks can share project files while keeping different Firefox sessions and window layouts. A new corner can use its own Portable desktop immediately.
 
 **Use separate folders for separate projects.** The Linux login still determines access to files and accounts. Corners help prevent accidental mix-ups. They do not sandbox an independent agent or give a project its own Linux user.
 
@@ -14,13 +14,13 @@ Linux and the high-refresh development build, evaluated 16 December 2026
 
 | Level | Follows you | How to change it |
 | --- | --- | --- |
-| Corner | Folder, name, color, board, notes, Pip chats and agent settings, drafts, desk keys, app set, preferred computer and last work surface | **M → Settings**. The folder is chosen at creation. Create another corner for a different folder. |
+| Corner | Folder, name, color, board, notes, desk keys, app set, preferred computer and last work surface | **M → Settings**. The folder is chosen at creation. Create another corner for a different folder. |
 | Computer within a corner | Its own app profiles and live windows, Dwindle, Tiled or Floating mode, split ratio, recent apps and window placements | Choose a computer on the card. Use the dock or drag a window. |
 | Numbered app on that computer | A name you choose, its own saved position and whatever that application persists in its profile | **Ctrl + Alt + K → Windows → pencil**. Use **New** to open another instance. |
 | Personal desktop | Existing Personal profiles, separate from the desks | **F8 → Personal apps**. **Back to corner** restores the project desktop. |
 | Linux account | Credentials for CLI tools, filesystem access, installed tools and machine resources | Outside the corner. Overlapping folder locations refer to the same underlying files. |
 
-**Settings** lets you check a different corner's configuration, change its app set, edit nine desk keys or choose its next Pip model and effort without switching the active project. Choosing a computer, opening a project app or visiting the desk changes the active context. The phone and island launch keys follow that selection. Using a physical keypad targets the computer it belongs to.
+**Settings** lets you check a different corner's configuration, change its app set, or edit nine desk keys without switching the active project. Choosing a computer, opening a project app or visiting the desk changes the active context. The phone and island launch keys follow that selection. Using a physical keypad targets the computer it belongs to.
 
 ![Settings showing what is shared between desks, which profiles are local and what uses the Linux account](evidence/desktop/corner-settings.png)
 
@@ -28,7 +28,7 @@ Linux and the high-refresh development build, evaluated 16 December 2026
 
 ## Can I find what I left open?
 
-Use **Ctrl + Alt + K** from the island, an app or Pip. There are also Find controls in the phone, work corners and dock.
+Use **Ctrl + Alt + K** from the island or an app. There are also Find controls in the phone, work corners and dock.
 
 | I need to find… | Shortest tested route |
 | --- | --- |
@@ -36,8 +36,8 @@ Use **Ctrl + Alt + K** from the island, an app or Pip. There are also Find contr
 | A minimized or covered app | Click its dock icon on that computer or search for `minimized`. |
 | An app I detached | Search `detached` and choose **Reattach**. The client keeps running without a physical display slot. |
 | Something I closed | Choose a **Recent** result under **Windows** and press **Reopen**. Saving the document or browser session remains the app’s responsibility. |
-| A running agent or unread answer | **Chats** shows Pip conversations, including Working, New reply and Draft, plus T3 Code, Codex CLI and OpenCode windows. The Pip activity button opens the task list. |
-| A particular conversation in T3 or an inactive browser tab | Find the app, then use its own history or tab search. The game indexes live window captions, saved names and Pip chat titles. It does not index third-party message bodies, private tab lists or shell output. |
+| A running agent | Choose **Agents** to find windows for T3 Code, Codex CLI, Claude Code and OpenCode. Open the app to read its replies. |
+| A particular conversation in T3 or an inactive browser tab | Find the app, then use its own history or tab search. The game indexes live window captions and saved names. It does not index third-party message bodies, private tab lists or shell output. |
 | The computer itself | Choose a location pin or press **Ctrl + Enter** on a linked result. **Enter** alone goes to the work. **Esc** cancels and returns focus. |
 | Project files | Choose **M → Files** or find the project folder under Files. The drawer lists items when opened. Searching the island does not crawl the disk. **Open in Mousepad** edits a supported text original. Copying to Pockets or USB makes a separate item. |
 
@@ -45,9 +45,7 @@ Use **Ctrl + Alt + K** from the island, an app or Pip. There are also Find contr
 
 ## What the isolation tests established
 
-- **Pip jobs** run in separate app-server processes. The selected project supplies the working directory, conversation, model and effort. One Pip turn can run per corner. The queue rejects the same live conversation twice. It resolves folder paths and blocks a conflicting turn if either turn requests edits and the paths are equal or one contains the other. Read-only work can overlap. Opening a different chat keeps the original task running.
-- **Pip replies** return to the originating chat even after you switch projects. Reading a different reply leaves other badges intact. Normal drafts and unread state survive a restart. Drafts over 128 KiB stay in memory until shortened. Attachments need to be selected again after quitting. Edit permission resets between messages.
-- **Native tools** start with the expected directory for Terminal, Codex CLI and OpenCode. If that project folder is missing, the launch fails. T3 Code has separate configuration and state directories for each profile and manages its own selected repository, conversations and agents. Check the project inside T3 before sending a prompt. Independent apps do not participate in Pip’s edit checks.
+- **Native tools** start with the expected directory for Terminal, Codex CLI and OpenCode. If that project folder is missing, the launch fails. T3 Code has separate configuration and state directories for each profile and manages its own selected repository, conversations and agents. Check the project inside T3 before sending a prompt.
 - **App profiles** are keyed by computer, corner and numbered instance. Tests used distinct Firefox storage values, independently typed text and separate T3 processes. The T3 check compared process IDs, opened settings and observed repaints. We did not log into private accounts to inspect conversations or cookies. A browser’s tabs share that profile. Mousepad and Calculator use separate application settings.
 - **Moving or reassigning a computer** preserves its old profiles. Reassigning leaves them in the original corner under Saved desk. The same computer receives separate profiles for the new project. Putting away a corner leaves its tasks and apps running. Opening one of its results brings it back.
 
@@ -55,7 +53,7 @@ Use **Ctrl + Alt + K** from the island, an app or Pip. There are also Find contr
 
 The first run against the old behaviour failed **7 of 15** checks. The corner shortcut opened Personal, two projects reused a profile, search could not be opened inside a client, numbered shortcuts resumed the wrong app, visiting a computer left the previous owner selected, Ctrl + Space launched the wrong browser, and search missed live Firefox windows.
 
-The expanded review found other problems. Some terminals inherited the game checkout, Linux lacked the project drawer, background chat navigation was blocked and the last answer could hide another reply. Detaching a display lost both the flat snap and VR location. Small tiles clipped the number that distinguished two identical app names. All have regression checks.
+The expanded review found other problems. Some terminals inherited the game checkout, and Linux lacked the project drawer. Detaching a display lost both the flat snap and VR location. Small tiles clipped the number that distinguished two identical app names. All have regression checks.
 
 ## How we evaluated usability
 
@@ -79,7 +77,7 @@ For daily use the highest-value next checks would be a new user's unassisted ret
 
 The [corner integration test](../tests/game/linux_corners.gd) drives Godot’s own viewport, the Rust bridge and private Wayland displays. It uses disposable game saves, browser and T3 profiles, a loopback web page, and files it creates itself. The test quits Godot and starts a new process on that save for the recovery pass. It does not type into the player's desktop apps.
 
-Firefox, Mousepad, Xfce Terminal, Calculator and T3 Code are real clients. For Pip the [offline fixture](../platform/linux/corner_probe.py) substitutes a deterministic stdio peer for the Codex app-server. It receives real model-list, thread and turn requests from the bridge. Short-lived CLI probes record the working directory, environment and argument count without submitting paid jobs. This tests routing, concurrency, permissions requested and reply handling. It does not verify provider availability, current authentication or enforcement by a live AI backend.
+Firefox, Mousepad, Xfce Terminal, Calculator and T3 Code are real clients. [CLI probes](../platform/linux/corner_probe.py) check the working directory, environment and arguments without sending a prompt.
 
 | Check | Observed result |
 | --- | --- |
@@ -91,7 +89,6 @@ Firefox, Mousepad, Xfce Terminal, Calculator and T3 Code are real clients. For P
 | [Wayland clients](../tests/game/linux_desktop.gd) | 31 checks with the high-refresh presenter and 34 in Linux Godot, covering typing, world placement, resize and animation |
 | [Corner and settings UI](../tests/game/corners_test.gd) | 62 checks at each of 1000 × 654 and 1600 × 960, including 252 corners, the full custom app set and preserved key names |
 | [Window geometry](../tests/game/desktop_geometry_test.gd) | 83 headless checks |
-| [Pip navigation](../tests/game/chat_switch_test.gd) | 31 headless checks including stale buttons, draft handling and late model responses |
 | [Project drawer](../tests/game/drawer_test.gd) | 126 checks including files, protected paths, collisions and receipts |
 | Chat and island regression checks | 17 chat checks, 45 task checks at each of two sizes, 178 reply checks and 44 island checks passed |
 | Rust Linux bridge | 95 passed, 4 opt-in tests skipped. Formatting and Clippy passed with warnings denied. |

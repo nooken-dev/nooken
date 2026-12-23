@@ -76,8 +76,6 @@ ROLES = {
         "active-hover": "highlight_hover_active", "press": "highlight_pressed", "idle-press": "highlight_pressed_idle",
     }.items()},
     "model-action": "pine", "model-action-ink": "white", "model-preset": "fog", "model-selectable": "mint",
-    "assistant-default-chip": "sea", "assistant-model-outline": "teal", "assistant-model-hover": "conversations.model_hover",
-    "assistant-model-selected-hover": "conversations.model_selected_hover",
     **{f"glaze-{glaze}{'-hover' if hover else ''}": f"plugin_defaults.puffin.snapmaker.glaze_{glaze}{'_hover' if hover else ''}"
        for glaze in ("lagoon", "papaya", "marigold", "periwinkle", "orchid", "porcelain") for hover in (False, True)},
     **{f"watch-{strap}-{part}": f"watch.straps.{strap}_{part}"
@@ -652,7 +650,6 @@ def game_data(stock, asset, cursors):
         raise ValueError("Each Graphics quality choice needs a detail")
     setting_choices["time"] = gd_literal(options, "LIGHTS")
     setting_choices["weather"] = gd_literal(options, "WEATHER")
-    pip_sample = source(ISLAND / "ui/pip_sample.gd")
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
         # Only Paint's named recipes and bounds need additional metadata.
@@ -671,9 +668,6 @@ def game_data(stock, asset, cursors):
             "windowSize": window_size,
             "minimumWindow": [window["minimum_width"], window["minimum_height"]],
         },
-        "assistantSample": {"models": gd_literal(pip_sample, "MODELS"),
-                            "chat": gd_literal(pip_sample, "CHAT_NAME"),
-                            "claudeFolder": gd_literal(pip_sample, "CLAUDE_FOLDER")},
         "setupPluginDefaults": {key.removesuffix("_enabled"): value for key, value in game_settings["plugins"].items()
                                 if key.endswith("_enabled") and isinstance(value, bool)},
         "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],

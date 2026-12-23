@@ -37,12 +37,6 @@ shortcut_hover_tint = "$default_tint"
 # Text color for archive sync.
 sync_text = "$danger_text"
 
-[ui.palette.shared.assistant]
-# Overlay color for assistant style.
-claude_tint = "#ffe7d8"
-# Overlay color for assistant text.
-text_paint = "$reply_label_tint"
-
 [ui.palette.shared.attention_knock]
 # Warm comic lettering, its outline, and the small marks on the glass.
 letters = "$selection_accent"
@@ -259,18 +253,6 @@ autumn_land = "#dab665"
 mist_water = "#7eacbd"
 # Land hue on the Misty Inlet map card.
 mist_land = "#85b298"
-
-[ui.palette.shared.chat_files]
-# Overlay color for chat files inspect attachment.
-inspect_attachment_paint = "$default_tint"
-
-[ui.palette.shared.conversations]
-# Line highlight for conversations review.
-review_line = "#315961"
-# Line highlight for conversations review.
-review_line_2 = "#1a5847"
-# Line highlight for conversations review.
-review_line_3 = "#703d44"
 
 [ui.palette.shared.debug_console]
 # Ordinary log message text.
@@ -598,22 +580,6 @@ append_paint = "#ffdfad"
 # Overlay color for reader style.
 top = "$toolbar_surface"
 
-[ui.palette.shared.reply]
-# Border for reply render.
-render_border = "#6ab7a2"
-# Overlay color for reply label.
-label_paint = "$reply_label_tint"
-# Comment text in assistant code examples.
-code_comment = "#a2c1bc"
-# String literals in assistant code examples.
-code_string = "#b8e7b7"
-# Keywords in assistant code examples.
-code_keyword = "#ffbb88"
-# Number and Boolean values in assistant code examples.
-code_value = "#8cded6"
-# Escaped characters in assistant code examples.
-code_escape = "$raised_surface"
-
 [ui.palette.shared.settings]
 # Bright switch thumb against both toggle tracks.
 switch_thumb = "$slider_handle"
@@ -683,16 +649,6 @@ caution = "#ffe8ca"
 brown = "#88442b"
 # Surface fill for table popup.
 popup_panel = "#102e387b"
-
-[ui.palette.shared.task_log]
-# Button fill or label for task log row.
-row_button_2 = "#ac4329"
-# Text color for task log display.
-display_text = "#a3412a"
-
-[ui.palette.shared.turn_details]
-# Button fill or label for turn details open.
-open_button = "#af4937"
 
 [ui.palette.shared.tutorial]
 # Fill inside the tutorial's outline around the highlighted control.

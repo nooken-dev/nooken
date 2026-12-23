@@ -11,7 +11,7 @@ static func entries(app) -> Dictionary:
     var actions := {
         "help":["Controls","help"], "bag":["Pockets","bag"],
         "build":["Build","build"], "camera":[], "tuner":[],
-        "codex":["Pip chat" if app.feeds.nested else "Codex","agent"], "t3":["T3 Code","t3"],
+        "t3":["T3 Code","t3"],
         "album":[], "style":["Outfits","style"],
         "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
         "islands":["Islands","location"], "media":["Now playing","note"],
@@ -39,7 +39,7 @@ static func entries(app) -> Dictionary:
         if OS.get_name() == "macOS":
             actions.app_library = ["Mac apps","all_apps"]
             actions.mac_claude = ["Claude Code","claude"]
-            actions.mac_claude_chat = ["Claude Chats","claude"]
+            actions.mac_claude_chat = ["Claude Desktop","claude"]
     actions.launcher = ["Launcher","launcher"]
     actions.merge(contributed)
     var links = app.modules.devices.links

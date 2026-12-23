@@ -1,5 +1,5 @@
 extends RefCounted
-## A disposable index of window metadata and Puffin's own chat titles.
+## A disposable index of running and saved desktop windows.
 ## The compositor is only consulted when the palette opens or is refreshed.
 const Apps = preload("res://desktop/linux_apps.gd")
 const Work = preload("res://runtime/worker_activity.gd")
@@ -43,13 +43,9 @@ static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
             index.add(item,"closed window windows profile session " + Apps.keywords(info),15 if owner == space.computer else 8)
     app.plugins.call_hook(&"desktop_find_entries", [index])
     for item in Apps.entries():
-        var window: bool = item[0] not in Apps.GAME_VIEWS
-        index.add({"type":"launcher","tag":"App" if window else "Tool","symbol":item[2],"title":Apps.display_name(item[0]),
-            "kind":item[0],"owner":launch_owner,"detail":space.title(launch_owner),"action":"New window" if window else "Open"},
+        index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),
+            "kind":item[0],"owner":launch_owner,"detail":space.title(launch_owner),"action":"New window"},
             Apps.keywords({"kind":item[0]})+" linux launch app",25)
-    for tool in [["Pip chat","agent","codex","codex assistant chats prompt conversations"],["Pip tasks","work","codex_tasks","codex activity jobs workers running agent tasks"]]:
-        index.add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":app.db.project().name if tool[2]=="codex" else "All conversations"},tool[3],24)
 
 static func _entry(info: Dictionary, space, status: String) -> Dictionary:
     var owner: String = info.computer
@@ -64,26 +60,3 @@ static func _entry(info: Dictionary, space, status: String) -> Dictionary:
         var id: String = space.sessions.desk_id(owner)
         if not space.desk.app.db.stored(id): result.visit = id
     return result
-
-static func chats(index, app, key: String, project: Dictionary, offset: int) -> void:
-    var conversations: Dictionary = project.get("chats",{})
-    var active: String = app.service.turns.get(key,{}).get("task",{}).get("chat","")
-    var order := conversations.keys()
-    order.sort_custom(func(a,b): return conversations[a].get("last",0) > conversations[b].get("last",0))
-    for id in order:
-        var chat: Dictionary = conversations[id]
-        var tag := "Pip chat"
-        var rank := 31 + offset
-        if id == active:
-            var question: bool = app.service.turns[key].has("question")
-            tag = "Needs input" if question else "Working"
-            rank = 99 if question else 89
-        elif app.service.has_update(key,id):
-            tag = "New reply"
-            rank = 81
-        elif app.service.chats.draft(key,id) or app.modules.prompt.files.has_items(key,id): tag = "Draft"
-        var title: String = chat.get("name","Conversation")
-        var activity := "running" if id == active else ("unread" if tag == "New reply" else "")
-        if tag=="Needs input": activity += " waiting question questions answer"
-        index.add({"type":"chat","key":key,"chat":id,"title":title,"tag":tag,"action":"View chat",
-            "detail":project.name+"   ·   Pip with Codex","symbol":"agent"},"conversation thread prompt chat chats agent agents workers task "+activity,rank)

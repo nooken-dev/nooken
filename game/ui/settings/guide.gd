@@ -65,8 +65,7 @@ const CHAPTERS := [
             ["Ctrl + Alt + K", "Find a tab, file, project, object or tool."],
             ["Ctrl + Shift + 1 – 6", "Switch corners from the island and resume the other workspace."],
             ["Ctrl + L", "Open the browser address bar."],
-            ["Ctrl + K", "Open your desktop text editor."],
-            ["Ctrl + J", "Open Codex from the island."]
+            ["Ctrl + K", "Open your desktop text editor."]
         ]
     },
     {
@@ -192,23 +191,6 @@ const CHAPTERS := [
         ]
     },
     {
-        "name": "Codex", "badge": "agent", "icon": "otter", "title": "Review before you send",
-        "tip": "Your corner sets the project. Opening a chat or using a Draft key leaves the message unsent until you choose Send.",
-        "action": ["Open Codex", "codex"],
-        "also": ["Work corners", "projects"],
-        "extra": ["T3 Code", "t3"],
-        "keys": [
-            ["Ctrl + T", "Use your installed T3 Code window at this desk."],
-            ["Ctrl + J", "Open Pip’s separate Codex conversations."],
-            ["Click Pip / E", "Meet a working otter to open its conversation."],
-            ["+ attachment", "Choose island files to include with your request."],
-            ["Read only", "Keep project edits off while you ask questions."],
-            ["Can edit project", "Allow real changes for one turn."],
-            ["Ctrl + Enter", "Send the message and attachments to Codex."],
-            ["Activity", "See recent steps. Answer now or choose Later."]
-        ]
-    },
-    {
         "name": "Pinboard", "badge": "board", "icon": "board", "title": "Gather your references",
         "tip": "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote.",
         "action": ["Research board", "board"],
@@ -289,10 +271,10 @@ const LINUX_TOPICS := {
     "PC apps": WORKSPACE,
     "Work": {
         "name":"Corners", "badge":"work", "icon":"computer", "title":"One corner for each project",
-        "tip":"A corner holds a folder, board and Pip chats. You can start without a desk. Each computer keeps separate app profiles and a layout.",
+        "tip":"A corner holds a folder and board. You can start without a desk. Each computer keeps separate app profiles and a layout.",
         "action":["Work corners","projects"], "also":["Launcher","quick_find"],
         "keys":[
-            ["M","Open Settings on a corner for keys and Pip preferences."],
+            ["M","Open Settings on a corner to customize its desk keys."],
             ["Computer","Pick a desk or use the portable profile."],
             ["Set up apps","Choose apps and a layout for this corner."],
             ["Open set","Start missing apps and reuse open ones."],
@@ -301,7 +283,7 @@ const LINUX_TOPICS := {
             ["Ctrl + Space","Resume the current corner from the island."],
             ["Put away","Tidy your list while apps keep running."],
             ["Build workstation","Add another computer to this project."],
-            ["Ctrl + Alt + K","Find a window or chat across all corners."]
+            ["Ctrl + Alt + K","Find an app window across all corners."]
         ]
     },
     "Browser": {
@@ -322,12 +304,12 @@ const LINUX_TOPICS := {
     },
     "Web tools": {
         "name":"Launcher","badge":"launcher","icon":"shelf","title":"Find work across your island",
-        "tip":"The Launcher suggests apps you use often. Search app names, windows, Pip chats and files across computers. Use the pencil to name a window.",
-        "action":["Launcher","quick_find"],"also":["Chats","quick_find",{"filter":"Chats"}],
+        "tip":"The Launcher suggests apps you use often. Search app names, windows and files across computers. Use the pencil to name a window.",
+        "action":["Launcher","quick_find"],"also":["Agents","quick_find",{"filter":"Agents"}],
         "keys":[
             ["Super + Space / Ctrl + Alt + K","Open from the island or a running app."],
             ["Windows","Find apps by desk, name or status."],
-            ["Chats","Find Pip chats and coding agent windows."],
+            ["Agents","Find coding agent apps and windows."],
             ["Recent","Reopen an app profile after it closed."],
             ["Detached","Reattach an app that has no screen."],
             ["Tab","Cycle filters. Add Shift to go back."],
@@ -351,21 +333,6 @@ const LINUX_TOPICS := {
             ["Ctrl + T","Open T3 Code from the island."],
             ["Terminal","Start a shell in this corner’s folder."],
             ["F8","Open Codex CLI, Claude Code or OpenCode on this desk."]
-        ]
-    },
-    "Codex": {
-        "name":"Pip chats","badge":"agent","icon":"otter","title":"Meet your working otters",
-        "tip":"Pip starts read-only. Each corner can run one Pip task at a time. A worker with a question comes to find you. Choose Later for a quiet minute.",
-        "action":["Pip chat","codex"],"also":["Pip tasks","codex_tasks"],
-        "keys":[
-            ["Ctrl + J","Open Pip in the current corner on the island."],
-            ["Chats","Pick a conversation or start a new one."],
-            ["Ctrl + Enter","Send the reviewed prompt and attachments."],
-            ["Click otter / E","Open the worker’s own chat or app."],
-            ["Activity","See Pip’s recent steps while work is running."],
-            ["Answer","Reply to a live question on the same task."],
-            ["Ctrl + Alt + K","Search for “waiting” across corners."],
-            ["Pip in the dock","Find running jobs and new replies."]
         ]
     }
 }
@@ -403,7 +370,7 @@ static func _topic(app, chapter: int) -> Dictionary:
             topic.keys = topic.keys.filter(func(entry): return entry[1] != "Open or put away your phone.")
         return topic
     var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
-        "F8":"screens","F9":"stats","Ctrl + Space":"resume","Ctrl + J":"codex"}
+        "F8":"screens","F9":"stats","Ctrl + Space":"resume"}
     if item.name == "Explore":
         ids.merge({"Tab":"phone"})
         topic.keys[2][1] = "Reset your view."

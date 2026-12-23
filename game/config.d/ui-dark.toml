@@ -187,20 +187,6 @@ sync_text_text = "$danger_text_on_dark"
 # Border color for archive sync.
 sync_text_border = "$danger_text_on_dark"
 
-[ui.palette.dark.assistant]
-# Surface fill for assistant prompt.
-prompt_panel = "$assistant_prompt_surface_dark"
-# Text color for assistant prompt.
-prompt_panel_text = "$assistant_prompt_surface"
-# Border color for assistant prompt.
-prompt_panel_border = "$outline_dark"
-# Accent color for assistant one.
-one_accent = "#363634"
-# Text color for assistant one.
-one_accent_text = "$assistant_accent"
-# Border color for assistant one.
-one_accent_border = "$outline_dark"
-
 [ui.palette.dark.board]
 # Background of the card list beside the board.
 pale = "$studio_detail_surface_dark"
@@ -288,20 +274,6 @@ tile_icon_border = "$catalog_icon_accent"
 selection_button_text = "$catalog_selection_outline"
 # Border color for catalog selection.
 selection_button_border = "$catalog_selection_outline"
-
-[ui.palette.dark.chat_files]
-# Surface fill for chat files contents.
-contents_panel = "$file_contents_dark"
-# Text color for chat files contents.
-contents_panel_text = "$file_contents_surface"
-# Border color for chat files contents.
-contents_panel_border = "$outline_dark"
-
-[ui.palette.dark.conversations]
-# Hover fill on an unselected model choice.
-model_hover = "#363a32"
-# Hover fill on the selected model choice.
-model_selected_hover = "#384c3c"
 
 [ui.palette.dark.debug_console]
 # Translucent panel around the island log.
@@ -398,8 +370,6 @@ banner_project_files = "$guide_media_surface"
 banner_transfers = "#293b3c"
 # Banner background on the guide's Desk Keys page.
 banner_desk_keys = "#383a33"
-# Banner background on the guide's Codex page.
-banner_codex = "$activity_surface_dark"
 # Banner background on the guide's Pinboard page.
 banner_pinboard = "$tray_notice_surface_dark"
 # Banner background on the guide's Workshop page.
@@ -433,8 +403,6 @@ quickbar_icon = "$text_primary_on_dark"
 shortcut_hover = "$action_hover_accent_dark"
 # Fill of the active headset shortcut on hover.
 shortcut_active_hover = "$selection_accent_dark"
-# Fill of the HUD task shelf on hover.
-shortcut_task_hover = "$book_caption_dark"
 # Hover rim of island shortcuts, matching their resting rim by default.
 shortcut_hover_border = "$menu_rim_dark"
 # HUD tooltips and notices use the menu rim behind pale lettering.
@@ -583,40 +551,6 @@ pull_screw = "#795839"
 # Background of the file extension tag.
 file_extension = "#384841"
 
-[ui.palette.dark.reply]
-# Surface fill for reply render.
-render_panel = "#293a39"
-# Text color for reply render.
-render_panel_text = "$reply_code_surface"
-# Border color for reply render.
-render_panel_border = "$outline_dark"
-# Surface fill for reply render.
-render_panel_2 = "$measurements_surface_dark"
-# Text color for reply render.
-render_panel_2_text = "$reply_card_surface"
-# Border color for reply render.
-render_panel_2_border = "$outline_dark"
-# Backdrop or fill for reply append.
-append_background = "$assistant_prompt_surface_dark"
-# Text color for reply append.
-append_background_text = "$reply_message_surface"
-# Border color for reply append.
-append_background_border = "$outline_dark"
-# Backdrop or fill for reply table.
-table_background = "#293838"
-# Text color for reply table.
-table_background_text = "$reply_table_surface"
-# Border color for reply table.
-table_background_border = "$outline_dark"
-# Backdrop or fill for reply table.
-table_background_2 = "#2b3837"
-# Text color for reply table.
-table_background_2_text = "$reply_table_alternate_surface"
-# Border color for reply table.
-table_background_2_border = "$outline_dark"
-# Selection background in assistant code examples.
-code_selection = "#559b8cb3"
-
 [ui.palette.dark.settings]
 # Active category background and leading marker.
 navigation = "$navigation_selection_dark"
@@ -744,18 +678,6 @@ axis_rule = "#4e6660"
 corner_surface = "#374e49"
 # Triangle indicating the table's select-all corner.
 corner_mark = "#76bba9"
-
-[ui.palette.dark.task_log]
-# Button fill or label for task log row.
-row_button = "$activity_surface_dark"
-# Text color for task log row.
-row_button_text = "$task_action_surface"
-# Border color for task log row.
-row_button_border = "$outline_dark"
-# Text color for task log row.
-row_button_2_text = "$task_action_outline"
-# Border color for task log row.
-row_button_2_border = "$task_action_outline"
 
 [ui.palette.dark.tutorial]
 # Completed and remaining segments in the tutorial progress bar.

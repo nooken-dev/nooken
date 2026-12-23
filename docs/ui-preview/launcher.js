@@ -1,7 +1,7 @@
 // Preview activity starts with sample uses and stays in memory.
 const launcherHistory=new Map([['t3',[4,Date.now()]],['chrome',[2,Date.now()]],['editor',[1,Date.now()]]])
 const launcherRoutes={grid:'app_library',focus:'focus_mode',files:'drawer',firefox:'browser',chrome:'browser',
-  nautilus:'drawer',claude:'codex',claude_chat:'chats',opencode:'t3'}
+  nautilus:'drawer'}
 const appKeyStore='puffin-bay.app-launch-letters'
 const replacedKeyStore='puffin-bay.replaced-app-shortcuts'
 const appLaunchShortcuts=new Map(),replacedAppActions=new Map()
@@ -147,17 +147,17 @@ function launcherEntries(){
   const installed=[...apps.map(([id,title])=>[id,id==='chrome'?'Google Chrome':title,badges[id],terms[id]]),
     ...previewAppShortcuts.map(({id,label,art,terms})=>[id,label,art,terms])]
   const catalog=installed.map(([id,label,art,keywords])=>{
-    const newWindow=!['claude','claude_chat'].includes(id)
-    return {id,label,art,terms:keywords,detail,tag:newWindow?'App':'Tool',rank:25,
-      app:id,newWindow,action:newWindow?'New window':'Open',
-      categories:['Tools',...(['firefox','chrome'].includes(id)?['Web']:[])]}
+    const categories=['Tools']
+    if(['firefox','chrome'].includes(id))categories.push('Web')
+    if(['t3','codex','opencode','claude'].includes(id))categories.push('Agents')
+    return {id,label,art,terms:keywords,detail,tag:'App',rank:25,
+      app:id,newWindow:true,action:'New window',categories}
   })
-  const toolsHere=tools.filter(([, ,id])=>routeAvailable(id)&&!['browser','codex'].includes(id)).map(([label,art,id,terms])=>
+  const toolsHere=tools.filter(([, ,id])=>routeAvailable(id)&&id!=='browser').map(([label,art,id,terms])=>
     ({id,label,art,terms,tag:'Tool',detail:'Puffin Bay',rank:24,app:'tool:'+id,categories:['Tools']}))
   const commands=actions.filter(([,id])=>id!=='files').map(([label,id,symbol,terms])=>
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))
   const contexts=[
-    {id:'codex',label:workChats[workChat].name,symbol:'agent',terms:'chat conversation pip',tag:'Pip chat',detail,categories:['Chats'],rank:31},
     {id:'reader',label:'Tide report.pdf',symbol:'file',terms:'island file document',tag:'Document',detail:'Pockets',categories:['Files','Island'],rank:22},
     {id:routeAvailable('corner_sites')?'corner_sites':'browser',label:'Harbor tides',symbol:'link',terms:'web bookmark favorite',tag:'Favorite',detail:'Saved sites',categories:['Web'],rank:10}
   ]
@@ -167,14 +167,14 @@ function launcherEntries(){
     if(!running)return []
     const minimized=window.state==='minimized'
     return [{...running,label:sampleName(window),appName:running.label,window,
-      categories:['Windows',...(running.categories.includes('Web')?['Web']:['Chats'])],open:true,
+      categories:['Windows',...running.categories.filter(id=>id!=='Tools')],open:true,
       action:minimized?'Restore':'Focus',tag:minimized?'Minimized':'Open',rank:62}]
   })
   return [...windows,...contexts,...catalog,...toolsHere,...commands]
 }
 
 function launcherPage(){
-  const label='Search apps, windows, chats and files'
+  const label='Search apps, windows and files'
   const filters=gameData.launcher.filters.filter(id=>id!=='Corners'||values.workCornersPlugin)
   return `<div class="launcher-head">
     ${badge('launcher')}<h2>Launcher</h2>

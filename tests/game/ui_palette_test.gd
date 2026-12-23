@@ -10,9 +10,9 @@ const PINK := Color("ff1493")
 const PAGES := [
     "phone", "settings", "stock_settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "camera", "style",
     "bag", "build", "islands", "region_form", "projects", "quick_find", "organize", "archive", "devices",
-    "album", "keypad", "board", "drawer", "models", "tuner", "confirm_quit", "connections",
+    "album", "keypad", "board", "drawer", "tuner", "confirm_quit", "connections",
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail", "home_assistant", "home_disconnect",
-    "corner_form", "corner_settings", "corner_desks", "corner_preset", "corner_sites", "codex", "chats", "codex_tasks"
+    "corner_form", "corner_settings", "corner_desks", "corner_preset", "corner_sites"
 ]
 const WORKSPACE_PAGES := ["app_library","window_settings","dock_settings","corner_settings","corner_desks","corner_preset"]
 const BUTTON_INK := {"normal":&"font_color", "hover":&"font_hover_color", "pressed":&"font_pressed_color",

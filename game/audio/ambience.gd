@@ -1,7 +1,7 @@
 extends Node
 ## Spatial ambience and its work-focus mix run even without a music source.
 const Config := preload("res://config/game_config.gd")
-const DESKS=["t3","browser","codex","chats","chat_preview","models","message_content","codex_tasks","codex_files","review_patch","board","reader","table","drawer","document_link","rename_chat"]
+const DESKS=["t3","browser","board","reader","table","drawer","document_link"]
 const SHEETS=["quick_find","projects","corner_form","corner_sites","confirm_quit","help","item","send_to","rename","search","organize","shelve","archive"]
 var app
 var db

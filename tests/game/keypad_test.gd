@@ -33,6 +33,7 @@ func run() -> void:
     game.qa_path = path
     root.add_child(game)
     await game.started
+    check(game.plugins.set_enabled("puffin.work_corners",true).is_empty(),"Enable Work Corners for the test")
     for i in 160:
         if not game.service.first_install:
             break
@@ -238,11 +239,10 @@ func scenarios() -> void:
         "Independent tint, engraving and platform app tiling")
     await capture("web")
     await hit(center(1))
-    await _choose("draft")
-    await type_area(inspector.fields.body, "Summarize the research notes. Hold changes for review.")
-    field(inspector.fields.label, "Brief")
+    await _choose("t3")
+    field(inspector.fields.label, "Work app")
     await click("Rose keycap")
-    await capture("draft")
+    await capture("work-app")
     await hit(center(2))
     await _choose("item")
     await click("Files")
@@ -274,7 +274,8 @@ func scenarios() -> void:
     await key(KEY_S, true)
     await capture("saved")
     check(not pad.editing and not pad.dirty() and _layout()[0].get("addresses") == base + "studio\n" + base + "research", "Ctrl+S commits all nine linked keys")
-    check(_layout()[1].get("body", "").begins_with("Summarize") and _layout()[2].get("target") == "gift_snap", "Draft and stable item identifier persisted")
+    check(_layout()[1].action == "t3" and _layout()[1].label == "Work app" and _layout()[2].get("target") == "gift_snap",
+        "The external app and stable item assignments persist")
     var restored := Layout.bank(db.prefs("projects").studio)
     check(restored == _layout(), "Layout survives round trip through the Rust store")
     check(caps.get_instance_custom_data(0).a == float(Layout.ICONS.find("bookmark")), "Saved stamp refreshed immediately on the tabletop")
@@ -297,7 +298,7 @@ func interruption() -> void:
     await settle()
     await click("Edit draft")
     await settle()
-    check(pad.editing and pad.keys[3].label == "Unfinished" and _layout()[3].label == Layout.default_label("codex"), "Reopen staged edits without mutating live keys")
+    check(pad.editing and pad.keys[3].label == "Unfinished" and _layout()[3].label == Layout.default_label("t3"), "Reopen staged edits without mutating live keys")
     await click("Cancel")
     await capture("cancel")
     await click("Keep editing")
@@ -305,7 +306,7 @@ func interruption() -> void:
     await click("Cancel")
     await click("Discard changes")
     await capture("revert")
-    check(not pad.editing and not pad.dirty() and pad.keys[3].label == Layout.default_label("codex"), "Discard restores the last saved keymap")
+    check(not pad.editing and not pad.dirty() and pad.keys[3].label == Layout.default_label("t3"), "Discard restores the last saved keymap")
 
 func behavior() -> void:
     var db = game.db
@@ -328,6 +329,8 @@ func behavior() -> void:
     game.close_all()
     var shelf := Layout.fresh("item")
     shelf.target = "bookcase"
+    if db.parent("gift_letter") != "bag":
+        check(not db.transfer("gift_letter","bag"),"Move the test letter into a pocket")
     game.equip("gift_letter")
     check(actions.run("studio", shelf) and game.mode == "storage", "Open a saved storage prop")
     check(db.objects.gift_letter.holder == "bag" and db.hand == "gift_letter", "Opening a saved shelf never transfers the held file")
@@ -374,19 +377,9 @@ func behavior() -> void:
         check(not actions.validate(web).is_empty(), "Reject unsafe or incomplete Web set " + str(address.length()))
     web.addresses = "https://example.invalid/new?q=a#ref\nhttp://[::1]:8030/local"
     check(not actions.validate(web), "Allow standard HTTP(S) and local IPv6 addresses")
-    var draft := Layout.fresh("draft")
-    draft.body = "x".repeat(4097)
-    check(not actions.validate(draft).is_empty(), "Bound prompt templates")
-    game.service.chats.keep_draft("studio", "An earlier thought.")
-    var expected := "An earlier thought.\n\nSummarize the research notes. Hold changes for review."
-    var before: int = game.service.running_id
-    await key(KEY_2, false, false, true)
-    await settle()
-    check(game.mode == "codex" and game.modules.prompt.field.text == expected, "Template preserves existing draft text")
-    check(game.service.chats.current("studio").get("draft") == expected and game.service.running_id == before, "No Codex turn was submitted")
-    game.close_all()
-    check(pad.trigger(1) and game.modules.prompt.field.text == expected, "Repeated tap does not duplicate an appended draft")
-    game.close_all()
+    var retired := Layout.bank({"desk_keys":[{},{"action":"draft"}, {}, {"action":"codex", "label":"Pip chat"}]})
+    check(retired[1] == Layout.fresh("browser") and retired[3] == Layout.fresh("t3"),
+        "Saved chat and prompt keys resolve to the current defaults")
     var apps: Dictionary = db.info.apps.duplicate(true)
     db.info.apps.t3 = true
     db.info.apps.editor = "Test editor"
@@ -396,10 +389,10 @@ func behavior() -> void:
     db.info.apps.t3 = false
     check(actions.run("studio", Layout.fresh("t3")) and calls.size() == 3 and calls.back() == ["t3","studio"], "The T3 picker remains accessible without an installation")
     db.info.apps = apps
-    db.projects.paper.resume = {"page": "codex"}
+    db.projects.paper.resume = {"page": "browser"}
     await key(KEY_6, false, false, true)
     await settle()
-    check(db.active == "paper" and game.mode == "codex", "Resume the chosen corner’s saved view")
+    check(db.active == "paper" and game.mode == "browser", "Resume the chosen corner’s saved view")
     game.close_all()
     game.use(desk_id)
     await settle()

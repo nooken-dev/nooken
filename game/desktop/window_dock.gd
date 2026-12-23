@@ -54,17 +54,12 @@ var _next_audio := 0
 var _captured := false
 var _last := ""
 var _tasks := {}
-var _running := 0
-var _unread := 0
-var _questions := 0
 
 func setup(manager) -> void:
     space = manager
     apply_config()
     audio.setup(self)
-    space.desk.app.service.agent_changed.connect(_progress)
     space.desk.app.locations.changed.connect(_locations_changed)
-    _unread = space.desk.app.service.update_count()
     name = "WindowDock"
     hide()
     U.fill(self)
@@ -113,14 +108,6 @@ func _process(_dt: float) -> void:
     if now<_next_audio or not space.desk.app.initialized: return
     _next_audio = now+74
     audio.poll(now)
-
-func _progress(_key: String) -> void:
-    var jobs = space.desk.app.service
-    if _running == jobs.turns.size() and _unread == jobs.update_count() and _questions == jobs.question_count(): return
-    _running = jobs.turns.size()
-    _unread = jobs.update_count()
-    _questions = jobs.question_count()
-    refresh()
 
 func dismiss() -> bool:
     if not is_instance_valid(menu): return false
@@ -271,7 +258,7 @@ func refresh() -> void:
     var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
     var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
         desk.app.work_focus.active,space.showing,current,pages.map(func(number: int) -> String: return space.pages.display_name(number)),
-        ids, space.sessions.has_corners(), _running, _unread, _questions,
+        ids, space.sessions.has_corners(),
         _previewing, audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
@@ -414,8 +401,6 @@ func _add_item(row: Control, key: String, count: int) -> Button:
         "system":
             if OS.get_name() in ["Linux", "Windows"]:
                 return _tool(row, "DockSystemTray", "sliders", "", "Open the system tray and controls", desk.app.open.bind("system_panel"))
-        "pip":
-            if _running + _unread: _pip_button(row)
         "focus":
             if desk.app.work_focus.active:
                 _tool(row, "ExitFocus", "moon", "", "Resume the game    " + space.keys.prefix_hint("focus", "P"),
@@ -533,15 +518,6 @@ func _location_menu() -> void:
 func _choose_location(id: String) -> void:
     dismiss()
     space.desk.app.locations.choose(id)
-
-func _pip_button(row: Control) -> void:
-    var needs_attention := _unread > 0 or _questions > 0
-    var pip := U.button(row, "?" if _questions else str(_running + _unread), space.desk.app.open.bind("codex_tasks"),
-        U.ACTIVE if needs_attention else U.CLEAR, U.ACTIVE_INK if needs_attention else U.INK, "agent", item_size, U.SM, U.R_SMALL, U.CAPTION)
-    pip.name = "PipActivity"
-    pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running, _unread]
-    if _questions: pip.tooltip_text += "   ·   Needs your input"
-    pip.accessibility_name = pip.tooltip_text
 
 func _tool(row: Control, key: String, icon: String, title: String, hint: String, action: Callable, bg := U.CLEAR, fg := U.INK) -> Button:
     var button := U.button(row, title, action, bg, fg, icon, item_size, U.SM if title else 0, U.R_SMALL, U.CAPTION)

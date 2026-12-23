@@ -1,4 +1,4 @@
-extends "res://qa/agent_world_test.gd"
+extends "res://qa/fixtures/worker_fixture.gd"
 ## Exercise the live collision solver and route queue with deterministic
 ## starting positions. Nothing moves an actor by hand after each start.
 var land := ""
@@ -25,8 +25,7 @@ func exercise() -> void:
         await done()
         return
     stage.arrive(land,Vector2(0,2.75),0.)
-    await launch("studio","Check the gate location")
-    worker = crew.for_corner("studio")
+    worker = await launch("studio")
     if not worker:
         check(false,"A worker can enter the new island")
         await done()
@@ -43,10 +42,9 @@ func exercise() -> void:
     await doorway()
     await replace_ground()
     await crowd()
-    streams.reply(1,{"error":"Task cancelled."},"failed")
-    flush()
+    close_worker(1)
     await advance(1.9)
-    check(crew.by_visitor.is_empty() and not stage.visitors.otter.has("work"),"Even a cancellation during a traversal cleans up")
+    check(crew.by_visitor.is_empty() and not stage.visitors.otter.has("work"),"Closing an app during traversal removes its visitor")
     print("ROUTES samples=",steps," outer bend=",max_side," closest pass=",smallest_gap)
     await done()
 
@@ -78,8 +76,7 @@ func catch_up(who: String, seconds: float) -> bool:
 
 func follow_preference():
     var runner = crew.by_visitor[worker]
-    streams.reply(1,{"activity":"think","state":"Working"})
-    flush()
+    report(1,"think")
     await advance(1.15)
     if not await worker_action(runner,"Follow"): return
     check(runner.follows_player() and not runner.seeking, "Following is independent of a question or tool action")
@@ -101,8 +98,7 @@ func follow_preference():
     check(runner.area=="bay" and stage.visitors[worker].actor.visible,"The same worker travels to another island")
     stage.arrive("annex",Vector2(0,3.),PI)
     if not await answer_door(worker,false): return
-    streams.reply(1,{"activity":"command","state":"Working"})
-    flush()
+    report(1,"command")
     await advance(2.7)
     check(not stage.visitors[worker].actor.visible and not door_button(), "Declining keeps the follower outside even when its activity changes")
     stage.arrive(land,Vector2(2.,5.),0.)
@@ -112,8 +108,7 @@ func follow_preference():
     await advance(1.85)
     check(runner.area=="annex" and runner.entry==runner.Entry.LOCAL and stage.visitors[worker].actor.visible,
         "Let in walks the same worker through the threshold")
-    streams.reply(1,{"response":"The gate is clear.","thread":"follow-turn"},"complete")
-    flush()
+    report(1,"done")
     await advance(.3)
     runner.reviewed = true
     await advance(1.84)
@@ -122,7 +117,7 @@ func follow_preference():
     if not await worker_action(runner,"StopFollowing"): return
     check(not runner.follows_player(),"Turn off following from the same menu")
     await advance(1.96)
-    check(not crew.for_corner("studio"),"Normal departure resumes after Stop following")
+    check(not crew.for_app(clients[0].token),"Normal departure resumes after Stop following")
 
 func start_at(who: String, point: Vector2) -> void:
     var v: Dictionary = stage.visitors[who]
@@ -149,15 +144,13 @@ func follow(seconds: float, watch_peer := false) -> bool:
 
 func read_at_rest():
     start_at("puffin",Vector2(5,2))
-    streams.reply(1,{"activity":"carry"})
-    flush()
+    report(1,"carry")
     await advance(.12)
     var runner = crew.by_visitor[worker]
     runner.elapsed = 1.2
     start_at(worker,db.player + Vector2.DOWN.rotated(-stage.yaw)*1.85)
-    streams.reply(1,{"activity":"read"})
-    flush()
-    await advance(.68)
+    report(1,"read")
+    await advance(1.1)
     var visitor = stage.visitors[worker].actor
     var view: Vector3 = visitor.global_basis.z
     var toward_viewer: Vector3 = stage.camera.global_basis.z
@@ -171,16 +164,14 @@ func work_walks() -> void:
     var runner = crew.by_visitor[worker]
     var start := Vector2(3.,3.6)
     start_at("puffin",Vector2(6.,5.))
-    await launch("paper","Find a place to work by the shore")
-    var second: String = crew.for_corner("paper")
+    var second := await launch("paper")
     check(not second.is_empty(),"A second worker joins the same island")
     if second.is_empty(): return
     var peer = crew.by_visitor[second]
     start_at(second,Vector2(4.61,3.6))
     start_at(worker,start)
-    streams.reply(1,{"activity":"think","state":"Thinking"})
-    streams.reply(2,{"activity":"think","state":"Thinking"})
-    flush()
+    report(1,"think")
+    report(2,"think")
 
     var deadline := Time.get_ticks_msec()+4500
     while Time.get_ticks_msec()<deadline and (runner.action!="think" or not runner.goal.is_finite() or not peer.goal.is_finite()):
@@ -200,13 +191,11 @@ func work_walks() -> void:
     check(safe,"A thinking worker uses continuous, collision-checked steps")
     check(runner._reached and position_of(worker).distance_to(start)>5.4,"The worker reaches a distinct part of the island")
     var stop := position_of(worker)
-    streams.reply(1,{"activity":"command","state":"Working"})
-    flush()
+    report(1,"command")
     await advance(2.5)
     check(runner.action=="command" and runner._reached and runner.pace==0. and position_of(worker).distance_to(stop)<.25,
         "An activity change keeps the worker resting at the stop")
-    streams.reply(2,{"error":"Task cancelled."},"failed")
-    flush()
+    close_worker(2)
     await advance(1.85)
 
 func outing_pattern(runner, pattern: int) -> void:
@@ -274,8 +263,7 @@ func wildlife_stop() -> void:
 func barrier():
     start_at("puffin",Vector2(5,2))
     start_at(worker,Vector2(0,-2.5))
-    streams.reply(1,ask("wall"))
-    flush()
+    ask_worker(1,"Check the wall?")
     var arrived := await follow(6.4)
     print("BEND ",position_of(worker)," lateral ",max_side)
     check(arrived and max_side>3.22,"Run around the outside of a six-metre wall to ask the player")

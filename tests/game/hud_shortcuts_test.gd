@@ -195,7 +195,7 @@ func check_overflow() -> void:
     check(wrap != null and is_equal_approx(wrap.get_global_rect().end.x,settings.end.x)
         and wrap.get_global_rect().position.y >= settings.end.y,"Wrapped top shortcuts use the screen edge below Settings")
     shortcuts.pins.top = saved_pins.top
-    var pins: Array = ["camera","tuner","codex","t3","islands","help","build","style","album","media","connections"]
+    var pins: Array = ["camera","tuner","browser","t3","islands","help","build","style","album","media","connections"]
     shortcuts.pins.bottom = pins.filter(func(id): return shortcuts.actions.has(id))
     shortcuts.appearance.bottom_direction = "vertical"
     shortcuts.appearance.icon_size_percent = 160

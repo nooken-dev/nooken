@@ -266,7 +266,7 @@ impl IslandBridge {
 
     #[func]
     fn setup_info(&self) -> GString {
-        answer(Ok(json!({"apps":codex::installed(),"studio":self.root.join("Studio")})))
+        answer(Ok(json!({"apps":host_apps::installed(),"studio":self.root.join("Studio")})))
     }
 
     #[func]
@@ -299,7 +299,7 @@ impl IslandBridge {
     fn launch(&self, app: GString, project: GString) -> GString {
         let args = json!({"project":project.to_string()});
 
-        answer(jobs::folder(&self.root, &args).and_then(|p| codex::launch(&app.to_string(), &p)))
+        answer(jobs::folder(&self.root, &args).and_then(|p| host_apps::launch(&app.to_string(), &p)))
     }
 
     #[func]

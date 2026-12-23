@@ -3,8 +3,6 @@ extends RefCounted
 const LEGACY := {
     "apricot_cream": "studio_action_surface",
     "assistant_blush": "assistant_accent",
-    "assistant_mint": "assistant_prompt_surface",
-    "assistant_panel_slate": "assistant_prompt_surface_dark",
     "badge_gold": "badge_accent",
     "black": "shadow_tint",
     "blue_slate": "secondary_dark",
@@ -97,8 +95,6 @@ const LEGACY := {
     "table_pale_mist": "reply_table_alternate_surface",
     "table_sage": "table_separator_surface",
     "tangerine": "warning_accent",
-    "task_blush": "task_action_surface",
-    "task_muted_coral": "task_action_outline",
     "toast_teal": "toast_surface",
     "toolbar_teal": "toolbar_surface",
     "transparent": "clear_fill",

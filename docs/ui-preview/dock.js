@@ -16,7 +16,7 @@ const workspaceName=number=>workspaceNames[desktopIndex()][number-1]||''
 const workspaceTitle=number=>workspaceName(number)||'Workspace '+number
 const workspaceDisplayName=number=>workspaceName(number)||String(number)
 const dockSymbols={projects:'desktop',launcher:'plus',system_panel:'sliders',
-  sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
+  sound_sources:'volume',stats:'clock',focus_mode:'moon'}
 let workFocus=true
 let nextDockWindow=1
 
@@ -240,7 +240,7 @@ function appDock(editing=false,island=view==='hud'){
   if(!values.showDock&&!editing)return ''
   const windows=deskOpenWindows(),tasks=dockWindowGroups(windows)
   const controls=lists.dock.flatMap(id=>{
-    if(island&&['sound_sources','pip_activity','stats'].includes(id))return []
+    if(island&&['sound_sources','stats'].includes(id))return []
     if(editing&&(id==='focus_mode'&&history.at(-1)?.view!=='desktop'||id==='stats'&&!(values.watch&&values.watchPlugin)))return []
     if(id==='focus_mode'&&(island||!workFocus))return []
     if(tasks.has(id))return tasks.get(id).map(sample=>dockTask(sample,windows.indexOf(sample),island))

@@ -3,7 +3,7 @@ extends Node
 ## a tool. It cannot send a message, export a file or operate an appliance.
 const U=preload("res://ui/paint.gd")
 const Index=preload("res://runtime/find_index.gd")
-const FROM=["","browser","editor","t3","phone","search","projects","computer","codex","chats","codex_tasks","board","drawer","bag","islands","tuner"]
+const FROM=["","browser","editor","t3","phone","search","projects","computer","board","drawer","bag","islands","tuner"]
 const CHUNK:=18
 const ROWS:=7
 var app
@@ -108,7 +108,7 @@ func present(params:Dictionary):
         U.round_btn(top,"keyboard","Keyboard shortcuts    "+keys.prefix_hint("keys","K","/"),_keys,U.COMPACT,U.FOG,U.PINE)
     U.round_btn(top,"close","Dismiss    Esc",app.back,U.COMPACT).name="DismissPalette"
     var search := U.row(box,U.SM)
-    query=U.input(search,"Search apps, windows, chats and files" if app.feeds.nested else "Search apps, tabs, chats and files",params.get("query",""),U.LARGE)
+    query=U.input(search,"Search apps, windows and files" if app.feeds.nested else "Search apps, tabs and files",params.get("query",""),U.LARGE)
     query.name="LauncherQuery"
     query.accessibility_name="Search"
     query.max_length=200
@@ -160,11 +160,10 @@ func present(params:Dictionary):
     query.caret_column=query.text.length()
     ui.set_window_panel(shell)
 
-# While open, watch only already-cached client metadata and task counts.
-# Rebuild when something visible changes. An arriving reply or a slow app
-# must not move the keyboard selection to another conversation.
+# While open, watch the cached client metadata.
+# Keep the keyboard selection stable while windows start or report activity.
 func _state()->Array:
-    var state:=[app.service.turns.size(),app.service.update_count(),app.service.question_count(),app.feeds._has_apps,app.modules.crew.app_revision]
+    var state:=[app.feeds._has_apps,app.modules.crew.app_revision]
     if app.feeds.nested:state.append(preload("res://desktop/linux_apps.gd").revision)
     for item:Dictionary in app.feeds.clients.values():
         state.append([item.get("token"),item.get("state"),item.get("title"),item.get("suspended")])
@@ -173,7 +172,6 @@ func _state()->Array:
 func _identity(item:Dictionary)->Array:
     if item.type=="window":return [item.type,item.owner,item.kind,item.instance,item.get("token","")]
     if item.type=="launcher":return [item.type,item.owner,item.kind]
-    if item.type=="chat":return [item.type,item.key,item.chat]
     return [item.type,item.get("key"),item.get("id"),item.get("card"),item.title]
 
 func _process(dt:float):
@@ -283,8 +281,7 @@ func _append(more:Button=null):
         U.trim(U.txt(labels,r.detail,U.CAPTION,U.SOFT,U.REGULAR))
         var badge:Variant=U.SEA if r.type in ["tab","star"] else &"desktop.launcher_tag"
         if r.type=="corner" or r.tag in ["Open","Working","Starting"]:badge=U.MINT
-        if r.tag in ["Detached","Minimized","New reply","Needs input"]:badge=U.SUN
-        if r.type=="chat" and r.tag=="Pip chat":badge=U.SEA
+        if r.tag in ["Detached","Minimized","Needs input"]:badge=U.SUN
         btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
         if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=&"quick_find.append_paint"
         U.badge(row,r.tag.left(25),badge,U.INK,U.CAPTION)
@@ -395,7 +392,7 @@ func _no_more():
     app.toast("That result changed. Please choose again.","find")
 
 func _can_open_new(item: Dictionary) -> bool:
-    return (item.type=="window" or (item.type=="launcher" and item.kind not in Index.Apps.GAME_VIEWS)) \
+    return item.type in ["window","launcher"] \
         and Index.Apps.available(item.kind)
 
 
@@ -441,10 +438,6 @@ func follow(go:bool,fresh:=false):
                     app.back()
         "personal":
             if corners: app.open("linux_apps",{"owner":""})
-        "chat":
-            if not db.projects[key].get("chats",{}).has(r.chat):_no_more();return
-            if r.tag=="Needs input": app.modules.prompt.monitor.view_chat(key,r.chat)
-            else: app.open_project(key,"codex",{"chat":r.chat})
         "corner":
             if corners: corners.resume(key)
         "card":
@@ -463,11 +456,7 @@ func follow(go:bool,fresh:=false):
                 for t in active.get("tabs",[]):
                     if int(t.id)==r.target.id:found=true;break
                 if not found:_no_more();return
-            var last:Dictionary=corners.last_view(key) if corners else db.projects[key].get("resume",{})
-            var opts={"find_tab":r.target}
-            if last.get("page","")=="browser":
-                opts.companion=last.get("companion",false)
-            app.open_project(key,"browser",opts)
+            app.open_project(key,"browser",{"find_tab":r.target})
         "star":
             if app.modules.browser.saved_index(r.url)<0:_no_more();return
             app.open_project(key,"browser",{"url":r.url})
