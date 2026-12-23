@@ -69,6 +69,7 @@ fi
 
 session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
 choice_file="$session/launch-choice"
+ready_file="$session/player-ready"
 profile="$session"
 normal_launch=false
 try_player=false
@@ -134,54 +135,64 @@ mkdir -p -- "$profile/config/xdg-desktop-portal"
 printf '[preferred]\ndefault=gtk\n' > "$profile/config/xdg-desktop-portal/portals.conf"
 printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/portable.toml"
 
-(
-    if [[ -n ${launch_lock:-} ]]; then exec {launch_lock}>&-; fi
-    export WAYLAND_DISPLAY="$wayland" XDG_RUNTIME_DIR="$session/run"
-    export HOME="$profile/home" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config"
-    export XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" TMPDIR="$session/tmp"
-    export XDG_SESSION_TYPE=wayland PIPEWIRE_RUNTIME_DIR="$desktop_runtime"
-    if [[ -z ${PULSE_SERVER:-} && -S "$desktop_runtime/pulse/native" ]]; then
-        export PULSE_SERVER="unix:$desktop_runtime/pulse/native"
-    fi
-    unset DISPLAY XAUTHORITY WAYLAND_SOCKET
-    unset PUFFIN_GAME_CONFIG_SOURCE PUFFIN_UPDATE_SCRIPT PUFFIN_PLAYER_HOME
-    unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL PUFFIN_PORTABLE_CHOICE_FILE
-    if $try_player; then
-        export PUFFIN_PORTABLE_TRIAL=1 PUFFIN_PORTABLE_CHOICE_FILE="$choice_file"
-    fi
-    export PUFFIN_GAME_CONFIG="$session/config/portable.toml"
-    export PUFFIN_PLAYER_BUILD="$session/player/build" PUFFIN_PLAYER_PREPARED=1
-    export PUFFIN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
-    export PUFFIN_SOURCE_PROJECT="$session/project"
-
-    writable=(--bind "$session" "$session")
-    if [[ $profile != "$session" ]]; then writable+=(--bind "$profile" "$profile"); fi
-    exec bwrap --die-with-parent --unshare-pid --ro-bind / / --dev-bind /dev /dev --proc /proc \
-        "${writable[@]}" --bind "$session/tmp" /tmp \
-        --overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr \
-        dbus-run-session -- bash "$session/player/linux/run.sh" "$@"
-) &
-player_process=$!
-choice=
-if $try_player; then
-    # Confirm before the game opens a save. A stuck desktop portal may keep
-    # the sandbox alive after the first-run window has closed.
-    while kill -0 "$player_process" 2>/dev/null; do
-        if [[ -f $choice_file ]]; then
-            choice=$(<"$choice_file")
-            if [[ $choice == install ]]; then
-                kill -TERM "$player_process" 2>/dev/null || true
-                break
-            elif [[ $choice == trial ]]; then
-                break
-            fi
+run_player() {
+    (
+        if [[ -n ${launch_lock:-} ]]; then exec {launch_lock}>&-; fi
+        export WAYLAND_DISPLAY="$wayland" XDG_RUNTIME_DIR="$session/run"
+        export HOME="$profile/home" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config"
+        export XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" TMPDIR="$session/tmp"
+        export XDG_SESSION_TYPE=wayland PIPEWIRE_RUNTIME_DIR="$desktop_runtime"
+        if [[ -z ${PULSE_SERVER:-} && -S "$desktop_runtime/pulse/native" ]]; then
+            export PULSE_SERVER="unix:$desktop_runtime/pulse/native"
         fi
-        sleep .15
-    done
+        unset DISPLAY XAUTHORITY WAYLAND_SOCKET
+        unset PUFFIN_GAME_CONFIG_SOURCE PUFFIN_UPDATE_SCRIPT PUFFIN_PLAYER_HOME
+        unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL PUFFIN_PORTABLE_CHOICE_FILE
+        if $try_player && [[ ! -f $choice_file ]]; then
+            export PUFFIN_PORTABLE_TRIAL=1 PUFFIN_PORTABLE_CHOICE_FILE="$choice_file"
+        fi
+        export PUFFIN_GAME_CONFIG="$session/config/portable.toml"
+        export PUFFIN_PLAYER_BUILD="$session/player/build" PUFFIN_PLAYER_PREPARED=1
+        export PUFFIN_PLAYER_READY="$ready_file"
+        export PUFFIN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
+        export PUFFIN_SOURCE_PROJECT="$session/project"
+
+        writable=(--bind "$session" "$session")
+        if [[ $profile != "$session" ]]; then writable+=(--bind "$profile" "$profile"); fi
+        exec bwrap --die-with-parent --unshare-pid --ro-bind / / --dev-bind /dev /dev --proc /proc \
+            "${writable[@]}" --bind "$session/tmp" /tmp \
+            --overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr \
+            dbus-run-session -- bash "$session/player/linux/run.sh" "$@"
+    ) &
+    player_process=$!
+    if $try_player; then
+        # Confirm before the game opens a save. A stuck desktop portal may keep
+        # the sandbox alive after the first-run window has closed.
+        while kill -0 "$player_process" 2>/dev/null; do
+            if [[ -f $choice_file ]]; then
+                choice=$(<"$choice_file")
+                if [[ $choice == install ]]; then
+                    kill -TERM "$player_process" 2>/dev/null || true
+                    break
+                elif [[ $choice == trial ]]; then
+                    break
+                fi
+            fi
+            sleep .15
+        done
+    fi
+    status=0
+    wait "$player_process" || status=$?
+    player_process=
+}
+
+choice=
+run_player "$@"
+if $normal_launch && [[ ${PUFFIN_RENDERER:-auto} == auto && $choice != install && ! -f $ready_file ]] \
+        && ((status == 134 || status == 139)); then
+    printf 'Vulkan stopped during startup. Retrying with OpenGL.\n' >&2
+    PUFFIN_RENDERER=gl run_player "$@"
 fi
-status=0
-wait "$player_process" || status=$?
-player_process=
 if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == install ]]; then
     # Run setup from a verified extraction that was never writable by the game.
     cleanup

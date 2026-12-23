@@ -8,6 +8,8 @@ Puffin Bay runs as a nested compositor inside a Wayland or WSLg login session. I
 
 Use the Linux player on a Wayland desktop or inside WSLg. For Omarchy, Arch or Ubuntu, follow the [installer and first-run guide](LinuxInstall.md) to choose alongside or dedicated boot. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
 
+The Fedora 45 portable executable starts fullscreen. If Vulkan crashes during startup, it retries once with OpenGL and keeps the trial or installation choice you already made.
+
 On the configured Windows PC, open **Start** and search for **Puffin Bay**. The shortcut opens the last committed Linux build with MCP enabled. To launch the same build from PowerShell, run
 
 ```powershell
