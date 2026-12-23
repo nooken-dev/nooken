@@ -1042,20 +1042,37 @@ void pb_button(void *server, int code, int down) {
 }
 
 static void scroll_axis(struct server *s, enum wl_pointer_axis orientation,
-                        double value) {
+                        double value, int source) {
     if (!isfinite(value) || value == 0 || fabs(value) > 10000.) return;
-    int32_t steps = (int32_t)round(value * WLR_POINTER_AXIS_DISCRETE_STEP / 15.);
+    // A wheel notch is 15 units and 120 high-resolution steps. Touchpad
+    // travel has no notches, so clients scroll it pixel for pixel.
+    int32_t steps = source == PB_SCROLL_FINGER ? 0
+        : (int32_t)round(value * WLR_POINTER_AXIS_DISCRETE_STEP / 15.);
     wlr_seat_pointer_notify_axis(s->seat, milliseconds(), orientation, value, steps,
-        WL_POINTER_AXIS_SOURCE_WHEEL, WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+        source == PB_SCROLL_FINGER ? WL_POINTER_AXIS_SOURCE_FINGER : WL_POINTER_AXIS_SOURCE_WHEEL,
+        WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+}
+
+void pb_scroll_from(void *server, double dx, double dy, int source) {
+    struct server *s = server;
+    if (!s || !s->focused) return;
+    if (source == PB_SCROLL_FINGER && dx == 0 && dy == 0) {
+        // A zero finger value is sent as axis_stop: the fingers lifted.
+        uint32_t now = milliseconds();
+        wlr_seat_pointer_notify_axis(s->seat, now, WL_POINTER_AXIS_VERTICAL_SCROLL, 0, 0,
+            WL_POINTER_AXIS_SOURCE_FINGER, WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+        wlr_seat_pointer_notify_axis(s->seat, now, WL_POINTER_AXIS_HORIZONTAL_SCROLL, 0, 0,
+            WL_POINTER_AXIS_SOURCE_FINGER, WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+    } else {
+        scroll_axis(s, WL_POINTER_AXIS_HORIZONTAL_SCROLL, dx, source);
+        scroll_axis(s, WL_POINTER_AXIS_VERTICAL_SCROLL, dy, source);
+    }
+    wlr_seat_pointer_notify_frame(s->seat);
+    wl_display_flush_clients(s->display);
 }
 
 void pb_scroll(void *server, double dx, double dy) {
-    struct server *s = server;
-    if (!s || !s->focused) return;
-    scroll_axis(s, WL_POINTER_AXIS_HORIZONTAL_SCROLL, dx);
-    scroll_axis(s, WL_POINTER_AXIS_VERTICAL_SCROLL, dy);
-    wlr_seat_pointer_notify_frame(s->seat);
-    wl_display_flush_clients(s->display);
+    pb_scroll_from(server, dx, dy, PB_SCROLL_WHEEL);
 }
 
 void pb_set_num_lock(void *server, int enabled) {

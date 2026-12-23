@@ -83,5 +83,8 @@ check-resize: $(OUT)/libpuffin_wayland.so $(OUT)/test_resize_client
 check-windows: check-resize
 	/usr/bin/python3 -B $(TESTS)/test_windows.py $(OUT)/libpuffin_wayland.so $(WINDOW_TEST_ARGS)
 
-.PHONY: all check-clipboard check-resize check-windows
+check-scroll: $(OUT)/libpuffin_wayland.so
+	/usr/bin/python3 -B $(TESTS)/test_scroll.py $(OUT)/libpuffin_wayland.so
+
+.PHONY: all check-clipboard check-resize check-scroll check-windows
 endif

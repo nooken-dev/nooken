@@ -709,7 +709,7 @@ func _handle(event: InputEvent) -> bool:
         if hit or _held: _app_input(event, hit, true)
         return true
     if panel_transition.visible and event is InputEventPanGesture:
-        if OS.get_name() == "macOS" and _keyboard and not _held:
+        if OS.get_name() in ["macOS", "Linux"] and _keyboard and not _held:
             var hit := panel_transition.client_hit(event.position)
             if hit: feeds.scroll(selected, event, hit.pixel, event.delta)
         return true
@@ -755,9 +755,9 @@ func _handle(event: InputEvent) -> bool:
                     controls.warning("This shortcut is unavailable inside the screen.")
             return true
         return false
-    # macOS reports two-finger scrolling and momentum as pan gestures.
-    # Never switch focus, move the camera or scroll through the title bar.
-    if event is InputEventPanGesture and OS.get_name() == "macOS":
+    # macOS and Linux Wayland report two-finger touchpad scrolling as pan
+    # gestures. Never switch focus, move the camera or scroll through the title bar.
+    if event is InputEventPanGesture and OS.get_name() in ["macOS", "Linux"]:
         if mode != Mode.USE or not _keyboard or _held or flat._drag or flat._button_down or controls.accepts(event):
             return false
         var target := ray_at(event.position)

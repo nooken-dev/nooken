@@ -123,6 +123,12 @@ int pb_drag_copy(void *server, const char *mime, int fd);
 void pb_drag_copy_finish(void *server);
 void pb_button(void *server, int linux_btn_code, int down);
 void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
+/* Scroll from a known source. A wheel sends 15 units per notch; a touchpad
+ * sends finger travel. A touchpad call with dx and dy both zero tells the
+ * client the fingers lifted, so it can glide (kinetic scrolling). */
+#define PB_SCROLL_WHEEL 0
+#define PB_SCROLL_FINGER 1
+void pb_scroll_from(void *server, double dx, double dy, int source);
 /* Match the host's keypad mode before delivering the physical key. */
 void pb_set_num_lock(void *server, int enabled);
 void pb_key(void *server, int evdev_code, int down);
