@@ -587,7 +587,7 @@ func _hud():
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,U.SM)
     _keycaps.interact=U.key(panel,"E",U.PAPER,U.INK)
-    info_text=U.txt(panel,L10n.text("Use"),U.SMALL,U.KEYCAP,U.HEAVY)
+    info_text=U.txt(panel,L10n.text("Use"),U.SMALL,&"hud.hint_text",U.HEAVY)
     info.visible=false
     caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",U.LARGE,0,U.R_GROUP)
     _style_shortcut(caller,U.PAPER,U.R_GROUP)

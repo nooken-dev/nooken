@@ -101,7 +101,7 @@ ROLES = {
     "carry-title": "carry.item_title", "carry-unavailable": "carry.unavailable",
     "builder-unavailable": "catalog.feedback_text", "builder-feedback-surface": "catalog.render_panel",
     "toast-surface": "hud.toast_background", "toast-ink": "white", "toast-icon-color": "sun",
-    "world-hint": "hud.hint_background",
+    "world-hint": "hud.hint_background", "world-hint-ink": "hud.hint_text",
     "work-wood": "project_drawer.shell_wood",
     "work-drawer-edge": "project_drawer.shell_base", "work-drawer-pull": "project_drawer.pull_inset",
     "work-drawer-deck": "project_drawer.surface", "work-board-wood": "board.wood", "work-board-trim": "board.trim",

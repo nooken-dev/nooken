@@ -181,6 +181,7 @@
   --toast-ink:#fffdf1;
   --toast-icon-color:#ffda68;
   --world-hint:#273b3d;
+  --world-hint-ink:#fff9e4;
   --work-wood:#ecaa63;
   --work-drawer-edge:#ac6036;
   --work-drawer-pull:#a06035;
@@ -688,6 +689,7 @@ body.dark{
   --toast-ink:#fffdf1;
   --toast-icon-color:#ffda68;
   --world-hint:#0f1b28;
+  --world-hint-ink:#f8f1e5;
   --work-wood:#6f4934;
   --work-drawer-edge:#493129;
   --work-drawer-pull:#493229;

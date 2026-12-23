@@ -287,6 +287,7 @@ body[data-interface-theme="gnome-theme"]{
   --toast-ink:#ffffff;
   --toast-icon-color:#e5a50a;
   --world-hint:#000000b3;
+  --world-hint-ink:#fff9e4;
   --work-wood:#ecaa63;
   --work-drawer-edge:#ac6036;
   --work-drawer-pull:#a06035;
@@ -762,6 +763,7 @@ body[data-interface-theme="gnome-theme"].dark{
   --toast-ink:#ffffff;
   --toast-icon-color:#cd9309;
   --world-hint:#000000b3;
+  --world-hint-ink:#f8f1e5;
   --work-wood:#6f4934;
   --work-drawer-edge:#493129;
   --work-drawer-pull:#493229;

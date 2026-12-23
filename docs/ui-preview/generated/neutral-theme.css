@@ -241,6 +241,7 @@ body[data-interface-theme="neutral-theme"]{
   --toast-ink:#0a0a0a;
   --toast-icon-color:#171717;
   --world-hint:#171717;
+  --world-hint-ink:#fff9e4;
   --work-wood:#ecaa63;
   --work-drawer-edge:#ac6036;
   --work-drawer-pull:#a06035;
@@ -672,6 +673,7 @@ body[data-interface-theme="neutral-theme"].dark{
   --toast-ink:#fafafa;
   --toast-icon-color:#e5e5e5;
   --world-hint:#171717;
+  --world-hint-ink:#f8f1e5;
   --work-wood:#6f4934;
   --work-drawer-edge:#493129;
   --work-drawer-pull:#493229;

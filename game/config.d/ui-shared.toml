@@ -369,6 +369,8 @@ outline = "#133743"
 transition_cover = "$heading"
 # Translucent background of the interaction hint over an island object.
 hint_background = "$world_hint_tint"
+# Light interaction text on the dark surface over the island.
+hint_text = "$keycap_legend"
 # Translucent background of HUD toasts.
 toast_background = "$toast_surface"
 # Tint behind game dialogs, before their individual opacity setting is applied.

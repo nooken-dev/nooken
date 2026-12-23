@@ -14485,6 +14485,13 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
+      "ui.palette.dark.hud",
+      "hint_text",
+      "\"$keycap_legend_dark\"",
+      "",
+      "config.d/ui-dark.toml"
+    ],
+    [
       "ui.palette.dark.island_view",
       "build_panel_text",
       "\"$build_outline\"",
@@ -20439,6 +20446,13 @@ const gameData = {
       "hint_background",
       "\"$world_hint_tint\"",
       "Translucent background of the interaction hint over an island object.",
+      "config.d/ui-shared.toml"
+    ],
+    [
+      "ui.palette.shared.hud",
+      "hint_text",
+      "\"$keycap_legend\"",
+      "Light interaction text on the dark surface over the island.",
       "config.d/ui-shared.toml"
     ],
     [
