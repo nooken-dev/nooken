@@ -41,7 +41,7 @@ export function zipInstructions(locale: Locale) {
 }
 
 export function pluginCommand(id: string, checkout = false) {
-  if (id === 'breakwater' || id.startsWith('harbor-')) {
+  if (id.startsWith('harbor-')) {
     const adapter = checkout ? 'bash platform/linux/mcp/launch.sh' : '~/.local/bin/puffin-bay-mcp'
     return `${adapter} --install-plugin './${id}.zip'`
   }

@@ -1,5 +1,3 @@
-#[cfg(any(windows, target_os = "linux"))]
-pub(crate) mod home_assistant;
 pub(crate) mod snapmaker;
 
 // Keep first-party save metadata available even in builds without the optional

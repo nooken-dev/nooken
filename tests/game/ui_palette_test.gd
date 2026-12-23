@@ -11,7 +11,7 @@ const PAGES := [
     "bag", "settings", "stock_settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "style",
     "build", "islands", "region_form", "computer", "quick_find", "organize", "archive", "devices",
     "keypad", "board", "drawer", "confirm_quit", "connections",
-    "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail", "home_assistant", "home_disconnect",
+    "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail",
 ]
 const WORKSPACE_PAGES := ["app_library","window_settings","dock_settings"]
 const BUTTON_INK := {"normal":&"font_color", "hover":&"font_hover_color", "pressed":&"font_pressed_color",
@@ -37,7 +37,7 @@ func _exercise() -> void:
     app.qa_path = folder.path_join("save")
     root.add_child(app)
     await app.started
-    for id in ["puffin.tailscale", "puffin.home_assistant"]:
+    for id in ["puffin.tailscale"]:
         if app.plugins.list_plugins().any(func(entry): return entry.id == id):
             _check(app.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for palette coverage")
     var defaults := Config.bundled_values()
@@ -403,12 +403,6 @@ func _audit_stock(app, folder: String) -> void:
         for page: String in [""] + PAGES:
             if page and not _open_page(app,page): continue
             await process_frame
-            if page == "home_assistant":
-                var home = app.plugins.plugin("puffin.home_assistant")
-                var deadline := Time.get_ticks_msec() + 2500
-                while not home.checked and Time.get_ticks_msec() < deadline:
-                    await process_frame
-                _check(home.checked,"Render the device setup form")
             _check(app.mode == page,"Open %s for the %s contrast audit" % [page,mode])
             for control: Control in app.ui.find_children("*","Control",true,false):
                 if control.is_visible_in_tree(): _contrast_control(control,mode+"/"+page)

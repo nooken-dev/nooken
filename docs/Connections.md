@@ -20,8 +20,6 @@ Select **Camera** in the printer panel, or use the camera icon on the widget. Th
 
 The pairing form can suggest addresses already configured in OrcaSlicer or Snapmaker Orca. Choose **Use saved printer from slicer** to fill in an address, review the device, then select **Pair** to request status. The game does not scan the network. A manual refresh checks only the selected printer. Previously paired devices, including printers imported in older builds, retain their saved refresh settings. The printer integration is read-only. It cannot start, pause or cancel a print. An inaccessible or authenticated endpoint may have no readings. Previously saved dashboards still open from Devices in the current corner’s browser.
 
-To operate supported real lights or fans, see the [Home Assistant guide](SmartHome.md). These controls require an explicit pairing and can affect hardware. Check the entity before using them.
-
 ## Put files to work
 
 In Builder, place a **Post sorter** and choose destinations for the file kinds you use. A receiving case or drive is a real prop. Moving it preserves the connection. Choose the sorter as a project’s inbox for downloads. Try a **Print shop** set for a ready-made photo workflow. The photo printer creates a processed image copy with the chosen crop and finish. It is separate from the networked 3D printer.

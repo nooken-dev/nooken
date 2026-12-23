@@ -720,12 +720,6 @@ func network_console():
     check(game.stage.nodes[object.id].get_node("Screen").material_override!=null,"Persistent link indicator on the console")
     await capture("dashboard")
     game.open("devices")
-    await click("Home Assistant")
-    check(game.mode=="devices" and devices.details.find_child("OpenHomeAssistant",true,false),
-        "Home Assistant exposes its own connection settings in the panel")
-    await click("Open Home Assistant")
-    check(game.mode=="home_assistant","Open optional Home Assistant integration")
-    game.back()
     await click("Weather station")
     await click("Open dashboard")
     # The native browser consumes its launch URL so back navigation cannot

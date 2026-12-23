@@ -921,9 +921,7 @@ const gameData = {
     "visor": true,
     "christmas": false,
     "snapmaker": false,
-    "tailscale": false,
-    "home_assistant": false,
-    "star_chime": false
+    "tailscale": false
   },
   "launchStages": [
     [
@@ -995,7 +993,6 @@ const gameData = {
     "game": "../game/assets/badges/game.svg",
     "gemini": "../game/assets/badges/gemini.svg",
     "help": "../game/assets/badges/help.svg",
-    "home_assistant": "../game/assets/badges/home_assistant.svg",
     "keypad": "../game/assets/badges/keypad.svg",
     "launcher": "../game/assets/badges/launcher.svg",
     "mousepad": "../game/assets/badges/mousepad.svg",
@@ -1004,7 +1001,6 @@ const gameData = {
     "radio": "../game/assets/badges/radio.svg",
     "settings": "../game/assets/badges/settings.svg",
     "snapmaker_u1": "../game/assets/badges/snapmaker_u1.svg",
-    "star_chime": "../game/assets/badges/star_chime.svg",
     "style": "../game/assets/badges/style.svg",
     "t3": "../game/assets/badges/t3.svg",
     "tailscale": "../game/assets/badges/tailscale.svg",
@@ -2525,20 +2521,6 @@ const gameData = {
       "tailscale_enabled",
       "false",
       "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins",
-      "home_assistant_enabled",
-      "false",
-      "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins",
-      "star_chime_enabled",
-      "false",
-      "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
@@ -11470,7 +11452,7 @@ const gameData = {
       "ui.colors",
       "device_warning_surface_dark",
       "\"#432d30\"",
-      "Background of Home Assistant warnings and secondary disconnect controls in Dark.",
+      "Background of the printer warning card in Dark.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -14999,34 +14981,6 @@ const gameData = {
       "switch_thumb",
       "\"$dialog_surface_dark\"",
       "",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.smarthome",
-      "warm",
-      "\"$tray_notice_surface_dark\"",
-      "Background of a light's summary card.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.smarthome",
-      "peach",
-      "\"$device_warning_surface_dark\"",
-      "Background of warnings and secondary disconnect controls.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.smarthome",
-      "brick_text",
-      "\"$danger_text_on_dark\"",
-      "Warning text and line icons, including on colored cards.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.smarthome",
-      "cool",
-      "\"$secondary_dark\"",
-      "Background of the introduction, fan summary and linked prop cards.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -21026,62 +20980,6 @@ const gameData = {
       "slider_disabled_fill",
       "\"$slider_handle\"",
       "Center of a disabled Settings slider knob.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "warm",
-      "\"#ffefd1\"",
-      "Background of a light's summary card.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "peach",
-      "\"#ffe1d6\"",
-      "Background of warnings and secondary disconnect controls.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "brick",
-      "\"#943f31\"",
-      "Warning label and icon color, also used as the destructive confirmation fill.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "cool",
-      "\"#ecf5f1\"",
-      "Background of the introduction, fan summary and linked prop cards.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "grabber",
-      "\"$primary\"",
-      "Slider knob outline.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "grabber_hover",
-      "\"$focus_accent\"",
-      "Slider knob outline on hover.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "grabber_disabled",
-      "\"#98aaa6\"",
-      "Disabled slider knob outline.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.smarthome",
-      "control_fill",
-      "\"#fffcf4\"",
-      "Fill of the Home Assistant slider knob.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -28006,14 +27904,6 @@ const gameData = {
       "office_supplies"
     ]
   },
-  "starChime": {
-    "id": "puffin.star_chime",
-    "name": "Star Chime",
-    "version": "1.0.0",
-    "description": "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime.",
-    "permissions": [],
-    "enabled": false
-  },
   "native": {
     "agent_access": "agent access",
     "app_key_shortcut": "app key shortcuts",
@@ -28021,10 +27911,6 @@ const gameData = {
     "app_shortcuts": "app shortcuts",
     "conference_tv": "conference tv",
     "conference_tv_sources": "conference tv",
-    "home_assistant": "home assistant",
-    "home_disconnect": "home assistant",
-    "home_link": "home assistant",
-    "home_reconnect": "home assistant",
     "watch": "watch",
     "plugin_content": "content",
     "plugin_file_viewer": "file viewers",

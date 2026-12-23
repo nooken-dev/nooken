@@ -108,8 +108,6 @@ func _onboarding(test_root: String) -> void:
     check(enabled == ["puffin.moon","puffin.office","puffin.visor","puffin.watch"],
         "The chooser enables exactly the four requested plugins")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-plugins")
-    var star := picker.find_child("SetupPlugin_" + "puffin.star_chime".validate_node_name(),true,false) as Button
-    if is_instance_valid(star): star.pressed.emit()
     await click(picker.find_child("ApplyPluginChoices",true,false))
     await _agent_check(func(): return is_instance_valid(current_scene) and current_scene != game and current_scene.initialized,
         "Applying the choices loads the permanent village")
@@ -122,7 +120,7 @@ func _onboarding(test_root: String) -> void:
         and db.objects.shore.name != "Practice desk" and db.objects.get("rest",{}).get("area","") == "cottage",
         "The permanent island has a furnished village and preserves the separate practice save")
     check(FileAccess.file_exists(profile.path_join("Tutorial/island.json")) and not game.ui.teaching()
-        and game.plugins.plugin("puffin.star_chime") != null and not game.pages.has("phone") and not game.pages.has("projects"),
+        and game.plugins.plugin("puffin.watch") != null and not game.pages.has("phone") and not game.pages.has("projects"),
         "The game saves the plugin selection and opens the normal island HUD")
     check(game.ui.shortcuts.pins.bottom.has("browser") and not game.ui.shortcuts.pins.bottom.has("camera"),
         "The default HUD pins Browser")

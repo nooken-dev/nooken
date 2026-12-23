@@ -122,19 +122,7 @@ func exercise():
     check(tool("objects", {"kind":"door"}).items[0].open, "Read the updated door state")
     var fan := tool("build", {"kind":"fan", "x":-4, "z":-4})
     check(tool("interact", {"id":fan.id, "action":"on"}).saved, "Turn on a local fan")
-    var local_fan: Dictionary = db.objects.values().filter(func(o): return o.kind == "fan" and o.area == land)[0]
-    var home = game.plugins.plugin("puffin.home_assistant")
-    home.site = "offline-test"
-    home.links[local_fan.id] = "fan.test"
-    check(home._save(), "Save an offline test pairing")
-    check(tool("interact", {"id":fan.id, "action":"off"}).has("error"), "Refuse linked switches")
-    check(tool("history", {"action":"undo"}).has("error"), "Refuse undo affecting a linked device")
-    check(not db.undo(true, land) and not db.undo(true, land) and not db.objects.has(local_fan.id),
-        "Player undo can remove the paired fan")
-    check(tool("history", {"action":"redo"}).has("error"), "Do not restore a removed Home Assistant pairing")
-    home.site = ""
-    home.links.clear()
-    check(home._save(), "Remove the offline test pairing")
+    check(tool("interact", {"id":fan.id, "action":"off"}).saved, "Turn off a local fan")
     for kind in ["station", "screening", "atelier", "project_home"]:
         var preview := tool("build", {"kind":kind, "x":10, "z":-6, "preview":true})
         check(preview.get("pieces", 0) > 1 and not preview.get("saved", true), "Preview " + kind)

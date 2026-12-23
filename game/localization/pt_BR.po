@@ -523,9 +523,6 @@ msgstr "%s precisa de uma única face TrueType ou OpenType até 1 MiB."
 msgid "%s needs a transform track."
 msgstr "%s precisa de uma trilha de transformação."
 
-msgid "%s or %s"
-msgstr "%s ou %s"
-
 msgid "%s rows  ×  %s columns"
 msgstr "%s linhas  ⁇  %s colunas"
 
@@ -892,6 +889,12 @@ msgstr "Aponte para a mesa."
 msgid "Alert light on the keypad case."
 msgstr "Alerta no teclado."
 
+msgid "Background of the printer warning card in Dark."
+msgstr "Fundo do cartão de aviso da impressora no tema escuro."
+
+msgid "This plugin has been retired."
+msgstr "Este plugin foi descontinuado."
+
 msgid "alex"
 msgstr "alex alex alex alex alexlex alex alex alex alexlex alex alex alexlex alex alex alex alex alex alex alex alexlex alex alex alex alex alex alexlex alex alex alex alex alex alex alex alex alex alexlex alex alexlex alex alex alexlex alexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlexlex"
 
@@ -924,9 +927,6 @@ msgstr "Todos os locais"
 
 msgid "all locations"
 msgstr "todos os locais"
-
-msgid "All matching props are linked. Unlink one first or place another %s."
-msgstr "Todos os adereços correspondentes estão ligados. Desvincular um primeiro ou colocar outro %s."
 
 msgid "All pieces"
 msgstr "Todas as peças"
@@ -1549,9 +1549,6 @@ msgstr "Fundo para links do painel salvos e a ação de localização."
 msgid "Background of a cell matching the search query."
 msgstr "Fundo de uma célula correspondente à consulta de pesquisa."
 
-msgid "Background of a light's summary card."
-msgstr "Fundo do cartão de resumo de uma luz."
-
 msgid "Background of a tray item that requests attention."
 msgstr "Fundo de um item da bandeja que pede atenção."
 
@@ -1572,9 +1569,6 @@ msgstr "Antecedentes de todas as outras mesas."
 
 msgid "Background of header cells in a frozen row."
 msgstr "Fundo de células de cabeçalho em uma fileira congelada."
-
-msgid "Background of Home Assistant warnings and secondary disconnect controls in Dark."
-msgstr "Antecedentes de avisos de Assistente de Casa e controles secundários de desconexão em Escuro."
 
 msgid "Background of inactive accounts and disconnected devices."
 msgstr "Fundo de contas inativas e dispositivos desconectados."
@@ -1615,9 +1609,6 @@ msgstr "Fundo da tag de extensão do arquivo."
 msgid "Background of the guide's chapter index."
 msgstr "Fundo do índice de capítulos do guia."
 
-msgid "Background of the introduction, fan summary and linked prop cards."
-msgstr "Antecedentes da introdução, resumo dos fãs e cartões de identificação."
-
 msgid "Background of the key number chip."
 msgstr "Fundo do chip de número chave."
 
@@ -1647,9 +1638,6 @@ msgstr "Fundo da barra de ferramentas do seletor de janelas na exibição do mon
 
 msgid "Background of toast notifications."
 msgstr "Antecedentes de notificações de brindes."
-
-msgid "Background of warnings and secondary disconnect controls."
-msgstr "Antecedentes de avisos e controles secundários de desconexão."
 
 msgid "Background sky in the wardrobe portrait illustration."
 msgstr "Céu de fundo na ilustração de retrato do guarda-roupa."
@@ -2049,9 +2037,6 @@ msgstr "Painel brilhante, entrada e cor de texto inversa."
 
 msgid "Bright switch thumb against both toggle tracks."
 msgstr "Brilhante interruptor de polegar contra ambas as faixas alternadas."
-
-msgid "Brightness"
-msgstr "Brilho"
 
 msgid "Brightness of a garden stone lantern at full night, 0–5."
 msgstr "Brilho de uma lanterna de pedra de jardim à noite, 0-5."
@@ -2563,9 +2548,6 @@ msgstr "Verifique a sua poupança"
 msgid "Checked "
 msgstr "Verificado "
 
-msgid "Checked at "
-msgstr "Verificado em "
-
 msgid "Checking %s…"
 msgstr "Verificando %s..."
 
@@ -2586,9 +2568,6 @@ msgstr "Verificando o perfil do navegador..."
 
 msgid "Checking the printer"
 msgstr "Verificando a impressora"
-
-msgid "Checking the saved connection…"
-msgstr "Verificando a conexão salva..."
 
 msgid "Checking this computer…"
 msgstr "Verificando este computador..."
@@ -2785,17 +2764,11 @@ msgstr "Escolha um espaço vazio."
 msgid "Choose an existing device."
 msgstr "Escolha um dispositivo existente."
 
-msgid "Choose an island fan"
-msgstr "Escolha um fã da ilha"
-
 msgid "Choose an island file or web bookmark."
 msgstr "Escolha um arquivo da ilha ou um marcador da web."
 
 msgid "Choose an island item."
 msgstr "Escolha um item de ilha."
-
-msgid "Choose an island lamp"
-msgstr "Escolha uma lâmpada de ilha"
 
 msgid "Choose an open window or launch an app."
 msgstr "Escolha uma janela aberta ou inicie um aplicativo."
@@ -2986,9 +2959,6 @@ msgstr "Limpar histórico de logs"
 
 msgid "Clear queue"
 msgstr "Limpar fila"
-
-msgid "Clear saved connection"
-msgstr "Limpar a conexão salva"
 
 msgid "Clear selection"
 msgstr "Limpar seleção"
@@ -4061,9 +4031,6 @@ msgstr "Não foi possível salvar o backup das configurações. Verifique as per
 msgid "Couldn’t save the window name."
 msgstr "Não consegui salvar o nome da janela."
 
-msgid "Couldn’t save these device links."
-msgstr "Não consegui salvar esses links do dispositivo."
-
 msgid "Couldn’t save this board. Your previous cards are intact."
 msgstr "Suas cartas anteriores estão intactas."
 
@@ -4619,9 +4586,6 @@ msgstr "Direção"
 msgid "Disabled"
 msgstr "Desativado"
 
-msgid "Disabled slider knob outline."
-msgstr "Botão deslizante desativado."
-
 msgid "Discard"
 msgstr "Descartar"
 
@@ -4643,14 +4607,8 @@ msgstr "Desconecte esse acessório, ele ficará emparelhado."
 msgid "Disconnect this computer from the network?"
 msgstr "Desconectar este computador da rede?"
 
-msgid "Disconnect this home?"
-msgstr "Desconectar esta casa?"
-
 msgid "Disconnected"
 msgstr "Desconectado"
-
-msgid "Disconnected from Home Assistant."
-msgstr "Desconectado do Home Assistant."
 
 msgid "Dismiss"
 msgstr "Descarte."
@@ -5495,9 +5453,6 @@ msgstr "Preencha o botão de confirmação para limpar uma área."
 msgid "Fill of the Espresso hair swatch."
 msgstr "Cheio da amostra de cabelo da Espresso."
 
-msgid "Fill of the Home Assistant slider knob."
-msgstr "Preencher o botão deslizante do Home Assistant."
-
 msgid "Fill of the Honey hair swatch."
 msgstr "Encha a amostra de cabelo de mel."
 
@@ -5596,9 +5551,6 @@ msgstr "Encontre um arquivo ou lugar"
 
 msgid "Find a file, drive or place"
 msgstr "Encontre um arquivo, unidade ou lugar"
-
-msgid "Find a light or fan"
-msgstr "Encontre uma luz ou ventilador"
 
 msgid "Find a note, link or file on the board."
 msgstr "Encontre uma nota, link ou arquivo no quadro."
@@ -6575,12 +6527,6 @@ msgstr "Cadeira Holly"
 msgid "Holly wreath"
 msgstr "Coroa de holly"
 
-msgid "Home Assistant"
-msgstr "Assistente de casa"
-
-msgid "Home Assistant connected."
-msgstr "Assistente de casa conectado."
-
 msgid "Home server"
 msgstr "Servidor principal"
 
@@ -6752,9 +6698,6 @@ msgstr "Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu 
 msgid "Hydrangea"
 msgstr "Hortênsia"
 
-msgid "I trust this private network. HTTP sends my token without encryption."
-msgstr "O HTTP envia meu token sem criptografia."
-
 msgid "Icon"
 msgstr "ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone  ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone"
 
@@ -6817,9 +6760,6 @@ msgstr "Em qualquer navegador, selecione a barra de endereços."
 
 msgid "In hand"
 msgstr "Na mão"
-
-msgid "In Home Assistant, go to your profile → Security → Long-lived access tokens. Your token is stored locally on this computer."
-msgstr "No Home Assistant, acesse seu perfil  ⁇  Segurança  ⁇  Tokens de acesso de longa duração. Seu token é armazenado localmente neste computador."
 
 msgid "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots."
 msgstr "Em Homes, o Quick Room te dá paredes e um telhado. O projeto home adiciona uma mesa, móveis e uma escolha de parcelas abertas."
@@ -7159,9 +7099,6 @@ msgstr "Mantenha os indicadores de lançamento do aplicativo parado e pule a rot
 
 msgid "Keep at least one window open."
 msgstr "Mantenha pelo menos uma janela aberta."
-
-msgid "Keep connected"
-msgstr "Mantenha-se conectado"
 
 msgid "Keep controls visible"
 msgstr "Mantenha os controles visíveis"
@@ -7676,9 +7613,6 @@ msgstr "Vincular um console de rede"
 msgid "Link a printer"
 msgstr "Vincular uma impressora"
 
-msgid "Link a prop"
-msgstr "Vincular um suporte"
-
 msgid "Link dashboard"
 msgstr "Painel de ligação"
 
@@ -7687,12 +7621,6 @@ msgstr "Objeto de ligação"
 
 msgid "Link printer"
 msgstr "Impressora de ligação"
-
-msgid "Link removed. Your real device hasn’t changed."
-msgstr "Link removido. Seu dispositivo real não mudou."
-
-msgid "Linked "
-msgstr "Ligado "
 
 msgid "Linked to "
 msgstr "Ligado a "
@@ -7865,9 +7793,6 @@ msgstr "Seleção de registro copiada"
 msgid "Logical Super modifier on native Linux. windows, alt, ctrl or ctrl_alt. A saved selection takes precedence."
 msgstr "Super modificador lógico em Linux. janelas, alt, ctrl ou ctrl_alt. Uma seleção salva tem precedência."
 
-msgid "Long-lived access token"
-msgstr "Token de acesso de longa duração"
-
 msgid "Longest edge"
 msgstr "A maior vantagem"
 
@@ -7882,9 +7807,6 @@ msgstr "Olhe nos seus bolsos."
 
 msgid "Looking for an adapter on this computer."
 msgstr "Procurando um adaptador neste computador."
-
-msgid "Looking for devices…"
-msgstr "⁇  procura de dispositivos..."
 
 msgid "Lounge"
 msgstr "Sala de estar"
@@ -8290,9 +8212,6 @@ msgstr "Canto perdido"
 
 msgid "Missing destination"
 msgstr "Destino perdido"
-
-msgid "Missing island prop"
-msgstr "Prop da ilha desaparecida"
 
 msgid "Mitten"
 msgstr "Luva"
@@ -8797,14 +8716,8 @@ msgstr "Ainda não há arquivos da ilha."
 msgid "No island link"
 msgstr "Sem ligação à ilha."
 
-msgid "No lights or fans found."
-msgstr "Nenhuma luz ou ventilador foi encontrado."
-
 msgid "No Linux app on this screen."
 msgstr "Nenhum aplicativo Linux nesta tela."
-
-msgid "No longer listed"
-msgstr "Não está mais listado"
 
 msgid "No match"
 msgstr "Sem correspondência."
@@ -9025,9 +8938,6 @@ msgstr "Ofereça Snapmaker U1 quando a extensão estiver incluída. Desativado p
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "Ofereça Tailscale quando a extensão estiver incluída. Desativado por padrão. Leia na inicialização da ilha. Configurações  ⁇  Integrações  ⁇  Plugins aplica alterações imediatamente."
 
-msgid "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Ofereça o plug-in Home Assistant incluído. Desativado por padrão. Leia na inicialização da ilha. Configurações  ⁇  Integrações  ⁇  Plugins aplica alterações imediatamente."
-
 msgid "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save."
 msgstr "Ofereça a localização do Office e sua coleção interna do Construtor (verdadeiro ou falso, padrão verdadeiro). Leia na inicialização se nenhuma escolha for salva. Alterando isso em Plugins entra em vigor imediatamente. Desativando-o retorna você para Ilha e mantém ambos os andares mobiliados na salvar."
 
@@ -9081,9 +8991,6 @@ msgstr "Nesta folha"
 
 msgid "On USB"
 msgstr "Em USB"
-
-msgid "On your island"
-msgstr "Na sua ilha"
 
 msgid "On · Synchronized with network time."
 msgstr "Em  ⁇  Sincronizado com o tempo de rede."
@@ -9775,9 +9682,6 @@ msgstr "Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai 
 msgid "Pair a printer to view its job and temperatures."
 msgstr "Emparelhe uma impressora para ver seu trabalho e temperaturas."
 
-msgid "Pair a server, update your token or manage your linked props."
-msgstr "Emparelhe um servidor, atualize seu token ou gerencie seus adereços vinculados."
-
 msgid "Pair and manage nearby devices."
 msgstr "Emparelhar e gerenciar dispositivos próximos."
 
@@ -9879,9 +9783,6 @@ msgstr "Cole até 8 MiB de cada vez."
 
 msgid "Paste with Ctrl + V on sites that accept files."
 msgstr "Cole com Ctrl + V em sites que aceitam arquivos."
-
-msgid "Paste your token here"
-msgstr "Cole seu token aqui."
 
 msgid "Patch paint on the Post Cap headwear sticker."
 msgstr "Pintura de remendo no adesivo de headwear Post Cap."
@@ -10084,9 +9985,6 @@ msgstr "Pip.txt"
 msgid "Place"
 msgstr "Colocar"
 
-msgid "Place a %s with Build to link it here."
-msgstr "Coloque um %s com Build para ligá-lo aqui."
-
 msgid "Place a held item or move a prop."
 msgstr "Coloque um item guardado ou mova um adereço."
 
@@ -10128,9 +10026,6 @@ msgstr "Plante algumas flores."
 
 msgid "Play"
 msgstr "Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Jogar Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play Play"
-
-msgid "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Toque um toque cintilante para uma estrela desenhada em um arrastar a pé. Desligado por padrão. Leia na inicialização da ilha se nenhuma escolha for salva. Configurações  ⁇  Integrações  ⁇  Plugins aplica alterações imediatamente."
 
 msgid "Play as "
 msgstr "Jogue como "
@@ -10759,14 +10654,8 @@ msgstr "Pronto para a próxima inicialização"
 msgid "Ready light on the keypad case."
 msgstr "Luz pronta no estojo do teclado."
 
-msgid "Real fan"
-msgstr "Fã de verdade"
-
 msgid "Real HTTPS navigation"
 msgstr "Navegação HTTPS real"
-
-msgid "Real light"
-msgstr "Luz de verdade"
 
 msgid "Reattach an app that has no screen."
 msgstr "Reattach um aplicativo que não tem tela."
@@ -10788,9 +10677,6 @@ msgstr "Balcão de recepção"
 
 msgid "Recess in the drawer handle."
 msgstr "Recesso na alça da gaveta."
-
-msgid "Reconnect Home Assistant"
-msgstr "Reconecte o Home Assistant"
 
 msgid "Record"
 msgstr "Gravar"
@@ -10872,12 +10758,6 @@ msgstr "Atualizar Tailscale"
 
 msgid "Refresh the tray after a change on disk."
 msgstr "Atualize a bandeja após uma alteração no disco."
-
-msgid "Refresh this device first."
-msgstr "Atualize este dispositivo primeiro."
-
-msgid "Refresh your Home Assistant devices first."
-msgstr "Atualize seus dispositivos Home Assistant primeiro."
 
 msgid "Refreshing devices…"
 msgstr "Dispositivos de atualização..."
@@ -11948,9 +11828,6 @@ msgstr "Veja todas as suas ilhas e escolha um destino."
 msgid "See and arrange live app screens on the island."
 msgstr "Veja e organize telas de aplicativos ao vivo na ilha."
 
-msgid "See its glow on a lamp."
-msgstr "Veja seu brilho em uma lâmpada."
-
 msgid "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
 msgstr "Veja o status de impressão ao vivo no HUD, inspecione arquivos de malha e visualize os caminhos de ferramentas do código G."
 
@@ -12166,9 +12043,6 @@ msgstr "set."
 
 msgid "September"
 msgstr "setembro"
-
-msgid "Server address"
-msgstr "Endereço do servidor"
 
 msgid "Set a Hermes HTTPS or loopback dashboard address in game.local.toml."
 msgstr "Defina um endereço de painel Hermes HTTPS ou loopback em game.local.toml."
@@ -12938,12 +12812,6 @@ msgstr "Sofá de trenó"
 msgid "Slicer "
 msgstr "Fatiador "
 
-msgid "Slider knob outline on hover."
-msgstr "Deslize o contorno da maçaneta no hover."
-
-msgid "Slider knob outline."
-msgstr "Deslize o contorno do botão."
-
 msgid "Slipper"
 msgstr "Chinelo"
 
@@ -13114,9 +12982,6 @@ msgstr "Mapa espacial e pontos turísticos"
 
 msgid "Special Camera shutter diameter (72 to 96)."
 msgstr "Diâmetro especial do obturador da câmera (72 a 96)."
-
-msgid "Speed"
-msgstr "velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade velocidade"
 
 msgid "Speed choices in menu and shortcut order. List up to 16 distinct multipliers from 0.25 to 3."
 msgstr "Escolhas de velocidade no menu e ordem de atalho. Liste até 16 multiplicadores distintos de 0,25 para 3."
@@ -14417,9 +14282,6 @@ msgstr "Esta impressora não conseguiu ligar a câmera local."
 msgid "This project is empty"
 msgstr "Este projeto está vazio."
 
-msgid "This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."
-msgstr "Isso remove o token salvo deste PC e desvincula seus acessórios da ilha."
-
 msgid "This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice."
 msgstr "Isso substitui qualquer senha existente. Confirme como administrador no Terminal e insira a nova senha duas vezes."
 
@@ -14753,9 +14615,6 @@ msgstr "tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra 
 msgid "Triangle indicating the table's select-all corner."
 msgstr "Triângulo indicando o canto seleto da mesa."
 
-msgid "Trust this private network"
-msgstr "Confie nesta rede privada"
-
 msgid "Try a different name or earlier location."
 msgstr "Tente um nome diferente ou um local anterior."
 
@@ -15029,9 +14888,6 @@ msgstr "Em seguida."
 msgid "Up next   %d"
 msgstr "Até o próximo %d"
 
-msgid "Update token"
-msgstr "Token de atualização"
-
 msgid "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 msgstr "Atualiza folhas abertas no save. Largura expandida para editores como Edit HUD (720 a 1280)."
 
@@ -15073,9 +14929,6 @@ msgstr "Use um link do painel sem detalhes de login ou tokens. Entre pelo navega
 
 msgid "Use a device, sit down or talk to a neighbour."
 msgstr "Use um dispositivo, sente-se ou fale com um vizinho."
-
-msgid "Use a fan to see it spin."
-msgstr "Use um ventilador para vê-lo girar."
 
 msgid "Use a folder inside the project, such as Gallery/Prints."
 msgstr "Use uma pasta dentro do projeto, como Galeria/Impressões."
@@ -15599,12 +15452,6 @@ msgstr "⁇  espera de uma nova imagem..."
 msgid "Waiting for a reading"
 msgstr "Esperando por uma leitura"
 
-msgid "Waiting for device…"
-msgstr "Esperando pelo dispositivo..."
-
-msgid "Waiting for Home Assistant…"
-msgstr "Esperando o Home Assistant..."
-
 msgid "Waiting for your agent to place the cottage."
 msgstr "Esperando seu agente colocar a casa."
 
@@ -15686,14 +15533,8 @@ msgstr "Lente branca quente da tocha, feixe e brilho."
 msgid "Warming graphics…"
 msgstr "Preparando os gráficos…"
 
-msgid "Warning label and icon color, also used as the destructive confirmation fill."
-msgstr "Etiqueta de aviso e cor do ícone, também usado como o preenchimento de confirmação destrutiva."
-
 msgid "Warning message text in the island log."
 msgstr "Mensagem de aviso no diário da ilha."
-
-msgid "Warning text and line icons, including on colored cards."
-msgstr "Texto de aviso e ícones de linha, inclusive em cartões coloridos."
 
 msgid "WASD / arrows"
 msgstr "WASD / setas"
@@ -16106,9 +15947,6 @@ msgstr "Você está na ilha."
 msgid "You can also insert a picture by hand."
 msgstr "Você também pode inserir uma foto à mão."
 
-msgid "You can also revoke this token in your Home Assistant profile under Security."
-msgstr "Você também pode revogar este token no seu perfil de Assistente de Casa em Segurança."
-
 msgid "You can change these later in Settings → Integrations → Plugins."
 msgstr "Você pode alterá-los posteriormente em Configurações  ⁇  Integrações  ⁇  Plugins."
 
@@ -16169,9 +16007,6 @@ msgstr "Seu rascunho de layout está aqui. Salve as chaves para aplicá-lo."
 msgid "Your layouts"
 msgstr "Seus layouts"
 
-msgid "Your lights and fans"
-msgstr "Suas luzes e ventiladores"
-
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "Suas substituições manuais mudaram. Recarregue antes de editar."
 
@@ -16186,9 +16021,6 @@ msgstr "Suas anotações."
 
 msgid "Your notes, citations and connections are in a separate Markdown file."
 msgstr "Suas anotações, citações e conexões estão em um arquivo Markdown separado."
-
-msgid "Your prop will follow this device. Linking won’t change anything in your home."
-msgstr "O seu adereço seguirá este dispositivo."
 
 msgid "Your real apps"
 msgstr "Seus aplicativos reais"
@@ -16274,9 +16106,6 @@ msgstr "Adicionar um link das abas abertas"
 msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 msgstr "Navegador usado quando não há uma escolha salva. A área de trabalho compartilhada e cada computador podem ter seu próprio navegador. Use \"firefox\" ou \"chrome\". Se o navegador escolhido não estiver instalado, os links abrem no outro. Salvar aplica a configuração na próxima abertura de um aplicativo ou link."
 
-msgid "Check paired devices or link them to lamps and fans around the island."
-msgstr "Consulte os dispositivos pareados ou vincule-os a lâmpadas e ventiladores na ilha."
-
 msgid "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
 msgstr "Escolha um aplicativo no computador e depois selecione uma janela. Suas abas, conversas e contas ficam no aplicativo do Windows."
 
@@ -16349,10 +16178,6 @@ msgstr "Experimente quatro sons para o teclado de atalhos."
 msgid "%s is on"
 msgstr "%s está ativado"
 
-msgctxt "example.breakwater"
-msgid "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
-msgstr "Uma estação de cartas náuticas para Puffin Bay, com tipografia legível, símbolos angulares e cores suaves nos dois temas."
-
 msgctxt "milewski.neutral-ui"
 msgid "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
 msgstr "Uma interface inspirada em shadcn/ui, com a fonte Geist, uma paleta neutra e estados de controle bem definidos nos temas claro e escuro."
@@ -16368,10 +16193,6 @@ msgstr "Espaço disponível na unidade em que sua ilha está salva."
 
 msgid "Balance performance and energy use."
 msgstr "Equilibre o desempenho e o consumo de energia."
-
-msgctxt "example.breakwater"
-msgid "Breakwater"
-msgstr "Quebra-mar"
 
 msgid "CPU"
 msgstr "CPU"
@@ -16390,9 +16211,6 @@ msgstr "Escolher entrada de áudio"
 
 msgid "Choose output"
 msgstr "Escolher saída de áudio"
-
-msgid "Control paired lights and fans and link them to island props."
-msgstr "Controle lâmpadas e ventiladores pareados e vincule-os a objetos da ilha."
 
 msgid "Custom locker"
 msgstr "Bloqueador de tela personalizado"
@@ -16466,9 +16284,6 @@ msgstr "Marcador do porto"
 msgid "Headset"
 msgstr "Óculos de realidade virtual"
 
-msgid "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
-msgstr "Mantenha o botão esquerdo do mouse pressionado em um espaço aberto e desenhe uma estrela de cinco pontas em um só traço. Solte para ouvir um toque."
-
 msgid "Island HUD"
 msgstr "HUD da ilha"
 
@@ -16502,9 +16317,6 @@ msgstr "Interface Neutra"
 
 msgid "Omarchy"
 msgstr "Omarchy"
-
-msgid "Open Home Assistant"
-msgstr "Abrir o Home Assistant"
 
 msgid "Open Puffin Watch"
 msgstr "Abrir o Puffin Watch"
@@ -16543,9 +16355,6 @@ msgstr "RAM livre"
 
 msgid "RAM usage"
 msgstr "Uso da RAM"
-
-msgid "Read and control lights and fans on your paired Home Assistant server"
-msgstr "Ler e controlar lâmpadas e ventiladores no servidor Home Assistant pareado"
 
 msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
 msgstr "Ler e controlar o cliente Tailscale local, usar o Taildrop e abrir sessões SSH"
@@ -16595,9 +16404,6 @@ msgstr "Desligar este computador? Os aplicativos abertos serão fechados."
 
 msgid "Sleep"
 msgstr "Suspender"
-
-msgid "Star Chime"
-msgstr "Sino Estelar"
 
 msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
 msgstr "Iniciar o aplicativo web local do Hermes, abrir seu painel e ler eventos de atividade locais"
@@ -16673,9 +16479,6 @@ msgstr "Parear uma impressora"
 
 msgid "Ready for Work Focus"
 msgstr "Pronto para o modo Foco no trabalho"
-
-msgid "Smart home devices"
-msgstr "Dispositivos de casa inteligente"
 
 msgid "Directional sound"
 msgstr "Som direcional"

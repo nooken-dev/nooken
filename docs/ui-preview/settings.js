@@ -263,7 +263,7 @@ const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
-const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','home_assistant','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
+const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={projects:'Workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',windows:'Open windows from apps without their own dock position.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
 const shortcutName=id=>id==='selected_agent'?gameData.tourProviders[chosenIslandAgent]?.[0]:
@@ -381,7 +381,7 @@ const hudCorners=['top','bottom','widgets']
 const hudCornerTitles=()=>[body.dataset.hudTop==='top_left'?'Top left':'Top right',
   body.dataset.hudBottom==='bottom_center'?'Bottom center':'Bottom right','Widgets']
 const hudCapacity={top:16,bottom:24},hudCatalogSize=9
-const hudDeviceIds=['devices','connections','tailscale','home_assistant','watch','printer_camera','visor']
+const hudDeviceIds=['devices','connections','tailscale','watch','printer_camera','visor']
 const hudManaged='Managed in the game configuration.'
 const iconCirclesHelp='Add a background to custom app icons.'
 let hudQuery='',hudPage=0,hudEditorFocus=''
@@ -790,9 +790,8 @@ function interfacePlugin(themeId,id,key){
     access:'Change game and add-on colors, typography, and layout, Replace the game interface layout, fonts, and icons',
     archive:themeId+'.zip'}
 }
-const breakwaterPlugin=interfacePlugin('breakwater','breakwater_settings','breakwaterPlugin')
 const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
-const interfacePlugins=[breakwaterPlugin,neutralUiPlugin]
+const interfacePlugins=[neutralUiPlugin]
 const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
   summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip'}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
@@ -820,9 +819,6 @@ const plugins=[
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
     options:()=>card('Private network',set('pendant','Wear pendant','See your Tailscale connection while you play.'))+
       card('This device',tailnetPreferences(true))+actions(to('tailscale','Open Tailscale','eye'))},
-  {id:'home_assistant_settings',key:'homePlugin',label:'Home Assistant',startup:'home_assistant',ico:'home',art:'home_assistant',device:'home_assistant',summary:'Control paired lights and fans and link them to island props.',reading:'Smart home devices',
-    access:'Read and control lights and fans on your paired Home Assistant server',
-    options:()=>card('Connection',hint('Pair a server, update your token or manage your linked props.'),actions(to('home_assistant','Open Home Assistant','home')))},
   {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',startup:'christmas',ico:'spark',art:'christmas',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
@@ -830,8 +826,6 @@ const plugins=[
     summary:gameData.office.description,version:gameData.office.version},
   {id:'moon_settings',key:'moonPlugin',label:gameData.moon.name,startup:'moon',ico:'moon',art:gameData.moon.badge,
     summary:gameData.moon.description,version:gameData.moon.version},
-  {id:'star_chime_settings',key:'starChimePlugin',label:gameData.starChime.name,startup:'star_chime',ico:'spark',art:'star_chime',
-    summary:gameData.starChime.description,version:gameData.starChime.version},
   samplePlugin,...interfacePlugins,robotPlugin
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)

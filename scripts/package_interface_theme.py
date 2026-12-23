@@ -1,14 +1,10 @@
-"""Build the Breakwater sample ZIP. Run with --check to verify the committed bytes."""
+"""Package an interface theme and verify sample ZIPs."""
 
 import argparse
 from io import BytesIO
 import json
 from pathlib import Path, PurePosixPath
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
-
-
-SOURCE = Path(__file__).resolve().parent
-ARCHIVE = SOURCE.parents[1] / "game/assets/art/samples/addons/breakwater.zip"
 
 
 def inputs(root: Path) -> list[str]:
@@ -28,7 +24,7 @@ def inputs(root: Path) -> list[str]:
     return files
 
 
-def build(root: Path = SOURCE) -> bytes:
+def build(root: Path) -> bytes:
     root = root.resolve()
     output = BytesIO()
     with ZipFile(output, "w") as archive:
@@ -50,11 +46,9 @@ def build(root: Path = SOURCE) -> bytes:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare with the sample ZIP")
-    parser.add_argument("--source", type=Path, default=SOURCE, help="folder with plugin.json and its assets")
-    parser.add_argument("--output", type=Path, default=ARCHIVE, help="ZIP to write or check")
+    parser.add_argument("--source", type=Path, required=True, help="folder with plugin.json and its assets")
+    parser.add_argument("--output", type=Path, required=True, help="ZIP to write or check")
     arguments = parser.parse_args()
-    if arguments.source.resolve() != SOURCE and arguments.output == ARCHIVE:
-        parser.error("Choose an explicit output path when packaging another theme.")
     try:
         data = build(arguments.source)
     except (OSError, TypeError, ValueError, KeyError) as problem:
