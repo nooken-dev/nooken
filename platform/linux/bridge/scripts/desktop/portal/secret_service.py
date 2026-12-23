@@ -142,7 +142,12 @@ class SecretService:
 
     def vanished(self, *_):
         if self.owner is not None:
+            # Give a keyring that restarts the same grace as one starting up.
             self.startup_deadline = GLib.get_monotonic_time() + STARTUP_GRACE_US
+        else:
+            # The watcher reports the name missing only after the player's bus
+            # has failed to start a keyring. Waiting longer cannot help.
+            self.startup_deadline = 0
         self.unsubscribe()
 
     def unsubscribe(self):

@@ -22,6 +22,7 @@ mode = sys.argv[1] if len(sys.argv) == 3 else ""
 # with the app's own profile (--deliver) or a disposable one (--isolate).
 opening = mode in ("--open", "--deliver", "--isolate")
 checking = mode == "--chrome-handler"
+relayed_keyring = os.environ.pop("PUFFIN_APP_KEYRING", "") == "1"
 regular = os.environ.copy()
 profile_data = regular.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
 LINK_LIMIT = 32 * 1024
@@ -149,6 +150,33 @@ def linux_program(name, search=search_path):
     return path
 
 
+def electron_app(program):
+    # Electron chooses the system keyring only on desktops it recognizes, and
+    # PuffinBay is not one of them. Detect its runtime beside the executable,
+    # or in the binary or app.asar a launcher script starts, so the bridge can
+    # ask for the keyring explicitly. Other programs never get the switch.
+    def runtime(path):
+        resources = os.path.join(os.path.dirname(path), "resources")
+        return any(os.path.isfile(os.path.join(resources, name))
+                   for name in ("app.asar", "default_app.asar", "app/package.json"))
+
+    try:
+        real = os.path.realpath(program)
+        with open(real, "rb") as source:
+            head = source.read(65536)
+    except OSError:
+        return False
+    if head.startswith(b"\x7fELF"):
+        return runtime(real)
+    if not head.startswith(b"#!"):
+        return False
+    for word in re.findall(rb"/[\w.+@/-]+", head):
+        path = os.fsdecode(word)
+        if os.path.isfile(path) and (path.endswith(".asar") or runtime(os.path.realpath(path))):
+            return True
+    return False
+
+
 def resolve_env(args):
     # Keep legitimate "env NAME=value app" launchers, but resolve the program
     # with the effective PATH. Never let env select the parent display.
@@ -239,7 +267,7 @@ def entry(app):
     invocation = command(app)
     if not invocation:
         return None
-    binary, args, _ = invocation
+    binary, args, program = invocation
     cwd = app.get_string("Path") or None
     if cwd and not (os.path.isabs(cwd) and os.path.isdir(cwd)):
         return None
@@ -258,7 +286,7 @@ def entry(app):
                 browser=browser,
                 terms=" ".join(filter(None, terms))[:512],
                 source=app.get_filename(), source_stamp=stamp(app.get_filename()),
-                binary=binary, args=args, cwd=cwd, runs=runs(app))
+                binary=binary, args=args, cwd=cwd, electron=electron_app(program), runs=runs(app))
 
 
 def files_entry(binary):
@@ -387,6 +415,9 @@ def open_default(value):
     if mode == "--deliver":
         # Same profile, display and bus as the app's open copy, which can then
         # take the link from this process. No copy outside the game shares them.
+        if relayed_keyring and electron_app(program) and not any(arg.startswith("--password-store") for arg in args):
+            # This can be the app's first copy, which must use the same keyring.
+            args.insert(args.index("--") if "--" in args else len(args), "--password-store=gnome-libsecret")
         signal.alarm(0)
         os.execve(binary, [binary, *args], regular)
 
@@ -488,7 +519,7 @@ try:
                     base = os.path.basename(path)
                     entries.append(dict(id="user-shortcut:"+link.name, name=label[:160],
                                         terms="shortcut portable " + base, binary=path, args=[],
-                                        source=link.path, cwd=None,
+                                        source=link.path, cwd=None, electron=electron_app(path),
                                         icon=icon_for(Gio.ThemedIcon.new(base))))
                 except (OSError, GLib.Error, ValueError):
                     continue
