@@ -33,6 +33,8 @@ var _settings_screen := ""
 var _held := 0
 var _pressed_keys := {}
 var _last_pixel := Vector2i.ZERO
+var _left_press_at := Vector2.ZERO
+var _last_app_pointer := Vector2.ZERO
 var _mac_hover := -1
 var _saved := {}
 var _spatial_equipment: Callable
@@ -761,7 +763,9 @@ func _handle(event: InputEvent) -> bool:
         return feeds.scroll(selected, event, target.pixel, event.delta)
     if not event is InputEventMouse:
         return false
-    if not _held and not spatial.busy() and controls.accepts(event):
+    if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT and feeds.nested:
+        take_client_window_move()
+    if not _held and not flat._drag and not spatial.busy() and controls.accepts(event):
         if workspace: workspace.hide_title()
         return false
     if mode == Mode.USE:
@@ -805,6 +809,22 @@ func _handle(event: InputEvent) -> bool:
         return true
     return false
 
+func take_client_window_move() -> void:
+    if (_held != MOUSE_BUTTON_MASK_LEFT or not app_has_keyboard()
+        or not flat.is_visible_in_tree() or flat.id != selected or flat._frameless or panel_transition.visible):
+        return
+    if not feeds._call("take_move", selected).get("requested", false):
+        return
+    # Hand the pressed pointer over to the same drag used by our title bar.
+    var release := InputEventMouseButton.new()
+    release.button_index = MOUSE_BUTTON_LEFT
+    if not feeds.pointer(selected, release, _last_pixel): return
+    feeds.cursor.leave()
+    _held = 0
+    lens.hold(false)
+    flat.begin_drag(_left_press_at * flat.density, Vector2.ZERO, MOUSE_BUTTON_LEFT)
+    flat._motion(_last_app_pointer * flat.density)
+
 func _app_input(event: InputEventMouse, hit := {}, projected := false) -> bool:
     var grabbed: bool = _held != 0 and flat.visible and feeds.nested
     if _held:
@@ -842,6 +862,7 @@ func _app_input(event: InputEventMouse, hit := {}, projected := false) -> bool:
                 return true
     if _keyboard:
         _last_pixel = hit.pixel
+        _last_app_pointer = event.position
         var sent := false
         var left_drag: bool = not projected and feeds.nested and _held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
         var copying := false
@@ -863,6 +884,7 @@ func _app_input(event: InputEventMouse, hit := {}, projected := false) -> bool:
         if sent and left_drag and not button: feeds.cursor.drag_motion(event.position,copying)
         if pressed and sent:
             _held |= bit
+            if bit == MOUSE_BUTTON_MASK_LEFT: _left_press_at = event.position
         elif button and not pressed:
             if left_drag and button.button_index == MOUSE_BUTTON_LEFT and workspace:
                 if grabbed and feeds.cursor._drag_revision and not copying:

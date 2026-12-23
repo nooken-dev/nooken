@@ -279,7 +279,7 @@ function hud(){
       actions(to('hud','Try the dock','location'),to('moon_settings','Moon settings','moon')))+
     text('Dock and windows','Workspaces appear in the dock when they have open apps. Bold text marks the active workspace and shows its saved name. Its apps stay in the dock when minimized. Super + Left and Super + Right cycle through them in dock order. Select the workspace again to open its options. In Customize dock, choose whether app titles always show. Use a Divider for a line between items or a Splitter to start a separate outlined group. Right-click a running window for its actions.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
-    text('Window appearance','App windows start with a 4 px accent border, 12 px rounded corners, and shadows off. The focused window gets the full accent. The top dock reserves space above the windows. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge.',
+    text('Window appearance','App windows start with a 4 px accent border, 12 px rounded corners, and shadows off. The focused window gets the full accent. The top dock reserves space above the windows. Choose Windows to compare apps inside the desktop outline. Try another layout or drag a floating window to an edge. In the game, when the title bar is hidden, drag a Wayland app from its own draggable area, such as the empty space beside Chrome’s tabs.',
       actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
 function pluginGuide(){

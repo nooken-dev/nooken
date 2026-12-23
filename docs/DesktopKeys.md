@@ -54,7 +54,7 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 
 ## Arrange windows
 
-Drag the title bar to move a floating app or swap tiled apps. Double-click it to maximize or restore. Set the title bar, border, corner radius, and shadow under `[desktop.windows]`. With the title bar off, hover the top edge to see the title. Right-click the app’s dock icon for window actions and the headset. [game.toml](../game/game.toml)
+Drag the title bar to move a floating app or swap tiled apps. Double-click it to maximize or restore. Set the title bar, border, corner radius, and shadow under `[desktop.windows]`. With Puffin Bay’s title bar off, drag a Wayland app’s own draggable area, such as the empty space beside Chrome’s tabs. Hover the top edge to see the window title. Right-click the app’s dock icon for window actions and the headset. [game.toml](../game/game.toml)
 
 | Action | Keys or gesture |
 | --- | --- |

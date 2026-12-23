@@ -138,8 +138,8 @@ func run_desks():
     var a = space.views[web]
     space.set_layout("floating")
     await pause(.6)
-    check(a._header > 0 and a._caption.visible and a._border == 2. and a._shadow.visible,
-        "The title bar, slim border and shadow are enabled by default")
+    check(a._header > 0 and a._caption.visible and a._border == 4. and not a._shadow.visible,
+        "The stock frame uses a title bar and a 4 px border with the shadow off")
     var origin: Vector2 = a.bounds.position
     var title := title_point(a)
     await hover(title)
@@ -190,11 +190,22 @@ func run_desks():
     var chrome := await ready_slot("chrome",computer_profile("shore"))
     if chrome < 0: return
     check(await title_has(chrome,"Puffin ready"),"Chrome opens the local cursor page")
+    var b = space.views[chrome]
+    var chrome_origin: Vector2 = b.bounds.position
+    var delta := Vector2(-44., -29.)
+    var offset: Vector2 = delta / b.density
+    var page := point(b, .25)
+    await drag(page, page + offset)
+    check(b.bounds.position == chrome_origin, "Dragging Chrome page content leaves the window in place")
+    var tab_strip: Vector2 = b.point_for(Vector2(b.source.position) + Vector2(b.source.size.x * .7, 17.))
+    await drag(tab_strip, tab_strip + offset)
+    check(b._header == 0. and b.bounds.position == chrome_origin + delta,
+        "Chrome moves from its empty tab strip with Puffin Bay's title bar hidden")
+    check(not b._drag and desk._held == 0, "Releasing the pointer ends the client-requested move")
     game.windows.fullscreen(true)
     await pause(.55)
     space.set_layout("tiled")
     await pause(.75)
-    var b = space.views[chrome]
     check(b._header == 0 and b.display_rect.size == b.content_area(b.bounds).size,
         "The app uses the available space inside the tile border")
     await shot("cursors")
@@ -228,7 +239,7 @@ func run_desks():
         check((feeds.direct.slot == chrome) == pointer._hardware, "Native cursor leaves direct delivery active and the sprite uses the viewport")
     await verify_shape(b,.25,9,"Fullscreen text")
     await verify_shape(b,.58,-1,"Fullscreen hidden")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.25)
     check(pointer.slot == -1 and not pointer.needs_canvas() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Leaving fullscreen releases the hidden pointer")
     await pause(.4)
@@ -237,9 +248,9 @@ func run_desks():
         "Turning off the border and shadow keeps the independently chosen corners")
     await verify_shape(b,.58,-1,"Hidden in a tile")
     if not await save_window_config(""): return
-    check(b._header > 0 and b._border == 2. and b._shadow.visible and b._radius == 0.,
+    check(b._header > 0 and b._border == 4. and not b._shadow.visible and b._radius == 12.,
         "Removing the patch restores the stock appearance while the window stays open")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.2)
     check(pointer.slot == -1 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not space.showing, "Leave restores the game pointer")
     game.open("settings",{"category":"controls"})

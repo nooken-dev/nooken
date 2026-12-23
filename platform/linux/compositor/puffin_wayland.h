@@ -84,6 +84,8 @@ const char *pb_title(void *server); /* borrowed until next poll */
 /* A display can be reused by a new toplevel in one poll. Zero means unmapped. */
 unsigned long long pb_window_generation(void *server);
 int pb_take_minimize(void *server); /* consume the app's request once */
+/* Consume a client move request tied to the view's current left-button grab. */
+int pb_take_move(void *server);
 void pb_terminal_grid(void *server);
 void pb_resize(void *server, int width, int height);
 void pb_focus(void *server, int active);

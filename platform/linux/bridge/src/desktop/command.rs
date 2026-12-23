@@ -201,6 +201,8 @@ enum ScreenCommand<'argument> {
     Resume,
     /// Direct input to the attached app.
     Focus,
+    /// Consume the focused app's interactive move request.
+    TakeMove,
     /// Copy text to the desktop clipboard through the focused app's seat.
     #[cfg(feature = "godot")]
     ClipboardText(&'argument str),
@@ -226,6 +228,7 @@ impl<'argument> ScreenCommand<'argument> {
             "suspend" => Self::Suspend,
             "resume" => Self::Resume,
             "focus" => Self::Focus,
+            "take_move" => Self::TakeMove,
             #[cfg(feature = "godot")]
             "clipboard_text" => Self::ClipboardText(argument),
             "resize" => Self::Resize(argument),
@@ -439,6 +442,13 @@ impl Desktop {
             ScreenCommand::ReplyToPortal(argument) => return self.portal_reply(slot, argument),
             ScreenCommand::StopSharing(argument) => return self.share_stop(slot, argument),
             ScreenCommand::Bind(token) => return self.bind_screen(screen, token),
+
+            ScreenCommand::TakeMove => {
+                let client = self.input(slot).ok_or(GONE)?;
+                // SAFETY: the focused client owns this live compositor view.
+                let requested = client.api.take_move.is_some_and(|take| unsafe { take(client.server) != 0 });
+                return Ok(json!({"requested": requested}));
+            }
 
             ScreenCommand::Suspend => {
 
