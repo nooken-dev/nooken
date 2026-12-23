@@ -663,9 +663,18 @@ function workCornerPage(){
 }
 register('projects','Work corners','work',workCornerPage)
 screens.get('projects').name='Work corners'
-register('corner_settings','Corner settings','settings',()=>card('Shared by every desk in this corner',
-  links(['drawer','Browse the project folder.','Project files'],'corner_sites','corner_preset'))+
-  card('On this computer',links('corner_desks','window_settings'),hint('Window names, positions and the current layout follow this desk.')))
+register('corner_settings','Corner settings','settings',()=>{
+  const corner=deskDetails[inspectedDesk]||deskDetails[values.selectedDesk]
+  const setting=(heading,description,symbol,action)=>`<button class="entry bay-entry" data-act="${action}">
+    ${icon(symbol)}<span><b>${esc(heading)}</b><small>${esc(description)}</small></span>${icon('right')}</button>`
+  return hint(corner.cornerName)+card('Shared by every desk in this corner',rows(
+    setting('Project and notes',corner.projectPath,'folder','cornerForm:edit'),
+    entry('corner_preset','Choose apps to open together','App set','split'),
+    setting('Desk keys','Customize the nine shortcuts on this corner’s keypads','grid','editWorkKeys')))+
+    card('On this computer',rows(entry('corner_desks','No physical computer needed · Choose computer',corner.cornerName+' · Portable','laptop')),
+      hint('This desktop uses the shared app profiles. Window names, positions and the current layout follow this desk.'))+
+    hint('All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files.')
+})
 register('corner_desks','Choose a computer','desktop',()=>hint('Choose where this corner opens its apps.')+
   miniChoices('selectedDesk',desks)+preview(values.selectedDesk%3,desks[values.selectedDesk])+
   actions(to('desktop','Open desk','desktop','primary'),to('build','Build another workstation','build')))

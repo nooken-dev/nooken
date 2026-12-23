@@ -525,7 +525,10 @@
           {"action": "click", "target": "[data-go='projects']"},
           {"action": "click", "target": "[data-go='corner_settings']"}
         ],
-        "expect": {"view": "corner_settings"}
+        "expect": {
+          "view": "corner_settings",
+          "visible": ["[data-act='cornerForm:edit']", "[data-go='corner_preset']", "[data-act='editWorkKeys']"]
+        }
       }
     },
     {
