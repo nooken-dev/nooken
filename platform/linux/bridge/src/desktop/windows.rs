@@ -72,7 +72,10 @@ pub(super) struct Application {
     pub(super) child: RefCell<Option<Child>>,
     pub(super) profile_lock: RefCell<Option<std::fs::File>>,
     pub(super) portal: RefCell<Option<files::Pipe>>,
-    pub(super) browser_requests: RefCell<std::collections::VecDeque<Value>>,
+    pub(super) requests: RefCell<std::collections::VecDeque<Value>>,
+    /// When this copy last sent the user to a web page, perhaps to sign in.
+    #[cfg(feature = "godot")]
+    pub(super) browsed: std::cell::Cell<Option<Instant>>,
     #[cfg(feature = "godot")]
     pub(super) links: std::cell::OnceCell<super::links::Inbox>,
     #[cfg(feature = "godot")]
@@ -88,7 +91,9 @@ impl Application {
             child: RefCell::default(),
             profile_lock: RefCell::default(),
             portal: RefCell::default(),
-            browser_requests: RefCell::default(),
+            requests: RefCell::default(),
+            #[cfg(feature = "godot")]
+            browsed: std::cell::Cell::default(),
             #[cfg(feature = "godot")]
             links: std::cell::OnceCell::new(),
             #[cfg(feature = "godot")]

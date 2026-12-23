@@ -555,15 +555,15 @@ impl Desktop {
 
         if let Some(token) = launch.select(live) {
 
-            if let Some(request) = launch.browser_request() {
+            if let Some(request) = launch.app_request() {
 
                 let app = self.clients.get(token).ok_or(GONE)?.app();
 
                 if app.portal.borrow().is_none() {
-                    return Err("The running browser cannot accept links.".into());
+                    return Err("The running app cannot accept links.".into());
                 }
 
-                app.browser_requests.borrow_mut().push_back(request);
+                app.requests.borrow_mut().push_back(request);
 
             }
 
@@ -575,6 +575,13 @@ impl Desktop {
         let api = Api::load_shared(&mut self.api)?;
         let token = uuid::Uuid::new_v4().simple().to_string();
         let client = Client::launch(api, launch, entry, &self.root, &token, self.app_theme)?;
+
+        // A new browser has its page or file on the command line already.
+        if client.launch.link.is_some()
+            && let Some(request) = client.launch.app_request()
+        {
+            client.app().requests.borrow_mut().push_back(request);
+        }
 
         let reply = json!({"started":true, "token":token,
             "computer":client.launch.computer, "instance":client.launch.instance});

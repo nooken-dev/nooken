@@ -210,6 +210,8 @@ Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + S
 
 When Chrome is the Linux default app for a file, clicking the island copy opens it in the current Puffin Bay Chrome profile with its tabs, extensions and sign-in.
 
+Links in an app’s own scheme, such as `t3code://` after a browser sign-in, go to the copy of that app that is open in Puffin Bay. With several copies open, the link goes to the one that last opened a web page, if that was in the past 15 minutes. Otherwise a copy on the computer the link came from is preferred, then the one you used last. If none is open, Puffin Bay starts the app with its usual profile. Puffin Bay does not pass these links to apps running outside the game.
+
 Open, save and folder requests show the Linux file picker inside Puffin Bay, using the same frame as other app windows. The Linux portal selects the picker. In sessions without a file picker portal, including a standard PuffinBay WSL installation, the game displays the standard GTK chooser. Press **Esc** or use the window’s close button to cancel. Managed Firefox and Chrome use the same chooser for uploads, downloads and **Ctrl + O**.
 
 Ubuntu 24.04 users can run `bash platform/linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip that app integration.
@@ -352,6 +354,8 @@ Disable VSync in Settings to use mailbox presentation on Dozen. The game can pro
 
 ```sh
 cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib
+PUFFIN_COMPOSITOR_LIBRARY=/path/to/libpuffin_wayland.so \
+  cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib -- --ignored --test-threads=1 link_tests
 bash scripts/launch/linux.sh --verify-island --measure
 bash scripts/launch/linux.sh --test-wayland
 bash scripts/launch/linux.sh --test-fullscreen
@@ -391,7 +395,9 @@ The **agent-visits** test opens two offline OpenCode terminals, replays their ac
 
 The **app-drop** test launches a disposable GTK drag source through the T3 slot. It checks cancellation, placement of a real MP4, file hashes, multiple selections and Undo. It requires GTK 3 and PyGObject.
 
-The **file-interactions** test opens an island document with a disposable GTK default app and checks the resulting window. It also launches Wayland and X11 apps from Terminal, opens files through both shell commands and the portal, and checks that a host-only association fails inside the game. It uses GTK 3, PyGObject, D-Bus, Xwayland and a supported terminal.
+The **file-interactions** test opens an island document with a disposable GTK default app and checks the resulting window. It also launches Wayland and X11 apps from Terminal, opens files through both shell commands and the portal, and checks that a host-only association fails inside the game. It follows a link in a test app’s own scheme with that app closed, then open. It uses GTK 3, PyGObject, D-Bus, Xwayland and a supported terminal.
+
+The **link_tests** use a small [single-instance app](../tests/game/fixtures/link_app.py) on private displays, with one, several or no copies open and another copy outside the game. They need GTK 3, PyGObject, D-Bus and the shared MIME database tools.
 
 The **focus** test checks radio, rain, the record player, TV picture-in-picture, agent notices, pause and resume, and shutdown while the island is frozen.
 
@@ -417,7 +423,7 @@ The optional live check `bash scripts/launch/linux.sh --test-workspace --agents`
 
 Each hosted app connects to its own [wlroots display](../platform/linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window gets a screen as it opens, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
-Puffin Bay gives each app session its own Wayland display and D-Bus session. Programs started from Terminal, Codex, Claude Code or OpenCode inherit that session. Their Wayland and X11 windows appear in the window list. In-game file opens and the hosted `xdg-open` and `gio open` commands follow the user's Linux file associations. Puffin Bay reports an error if the association requires a Windows app or cannot open a managed window. Hosted apps still have access to files in the real home directory. Save work before closing the game.
+Puffin Bay gives each app session its own Wayland display and D-Bus session. Programs started from Terminal, Codex, Claude Code or OpenCode inherit that session. Their Wayland and X11 windows appear in the window list. In-game file opens and the hosted `xdg-open` and `gio open` commands follow the user's Linux file associations. Documents open with a disposable profile, so they cannot join a window outside the game. Links in an app's own scheme use the profile of the open copy instead. Puffin Bay matches the handler to an app in its own launch registry and never writes the link to a log. Puffin Bay reports an error if the association requires a Windows app or cannot open a managed window. Hosted apps still have access to files in the real home directory. Save work before closing the game.
 
 Native Wayland clients are preferred. On compatible builds a private, on-demand [Xwayland server](../platform/linux/compositor/README.md#optional-x11-applications) also handles legacy X11 clients. Some apps need accelerated GLX, desktop portals, a system tray, a specific bus or a different sandbox setup. Single-instance programs may decline a new window. A client that unmaps its only surface has two seconds to remap before the game releases its display. Use the game’s minimize control to keep a window on the dock.
 
