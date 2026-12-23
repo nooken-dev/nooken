@@ -254,7 +254,7 @@ func swap(id: int, other: int) -> bool:
         if first < 0 or second < 0: return false
         space._order[first] = other
         space._order[second] = id
-    space.reflow()
+    space.reflow(false,true)
     return true
 
 
@@ -264,7 +264,7 @@ func direction(step: Vector2, move: bool) -> bool:
     if move and not is_tile(id):
         var view = _free_view(id)
         if not view: return false
-        return view.place_floating(view.bounds.position+step*64.,Vector2i.ZERO)
+        return view.place_floating(view.bounds.position+step*64.,Vector2i.ZERO,true)
     if space.layout_name == "niri" and frames.has(id):
         var neighbor := strip.neighbor(id,step)
         if neighbor < 0: return false

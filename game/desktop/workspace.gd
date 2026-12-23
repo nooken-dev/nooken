@@ -735,7 +735,7 @@ func update_view(id: int, screen, info: Dictionary) -> void:
         if view.needs_offset():
             view.offset_initial(native_windows.first_offset(view,info))
 
-func reflow(refresh_agent_size := false) -> void:
+func reflow(refresh_agent_size := false, animate := false) -> void:
     cancel_preview()
     tiles.hide_dividers()
     if not showing:
@@ -768,7 +768,7 @@ func reflow(refresh_agent_size := false) -> void:
         if zoomed == id:
             if compact_agent(id): target = _agent_frame()
             else: target = Rect2(Vector2.ZERO,Vector2(get_window().size)) if fullscreen_id == id else room()
-        _place_view(id,target,refresh_agent_size)
+        _place_view(id,target,refresh_agent_size,animate)
     if tiled:
         # Preserve the z order of separate floating windows over the tiles.
         for view in stack.get_children():
@@ -782,13 +782,13 @@ func _hide_view(id: int) -> void:
     views[id].hide_view()
 
 
-func _place_view(id: int, target: Rect2, refresh_agent_size: bool) -> void:
+func _place_view(id: int, target: Rect2, refresh_agent_size: bool, animate: bool) -> void:
     var view = _view(id)
     if id != _panel_view: view.centered = false
     view.highlight(id == desk.selected)
     if view.allocated != target:
         if feeds.cursor.slot == id: feeds.cursor.leave()
-        view.assign(target)
+        view.assign(target,animate)
     else:
         view.refit(false,refresh_agent_size and compact_agent(id))
 
@@ -916,16 +916,17 @@ func set_ratio(value: float) -> void:
     reflow()
 
 func toggle_fullscreen(id: int) -> void:
+    feeds.direct.stop()
     fullscreen_id = -1 if fullscreen_id == id else id
     zoomed = id if compact_agent(id) else fullscreen_id
-    reflow()
+    reflow(false,true)
 
 func zoom(id: int) -> void:
     var was_compact := compact_agent(id)
     _agent_view = -1
     if not showing or id != desk.selected: desk.focus_screen(id)
     zoomed = -1 if zoomed == id and not was_compact else id
-    reflow()
+    reflow(false,true)
 
 func _floating_frame(id: int) -> Rect2:
     if not _snaps.has(id): return Rect2()
@@ -934,6 +935,20 @@ func _floating_frame(id: int) -> Rect2:
 
 func unsnap(id: int) -> void:
     _snaps.erase(id)
+
+func can_restore_drag(id: int) -> bool:
+    return not tiles.is_tile(id) and (_snaps.has(id) or zoomed == id and not compact_agent(id))
+
+func restore_drag(id: int) -> void:
+    unsnap(id)
+    if fullscreen_id == id:
+        feeds.direct.stop()
+        fullscreen_id = -1
+    if zoomed == id:
+        zoomed = -1
+        _agent_view = -1
+    if _panel_view == id: _panel_view = -1
+    reflow()
 
 func window_rects() -> Array[Rect2]:
     var rects: Array[Rect2] = []
@@ -965,7 +980,7 @@ func hover_title(front: Dictionary, point: Vector2) -> void:
     var view = views[front.id]
     var frame: Rect2 = view.bounds
     var pixel: Vector2 = point * view.density
-    if view._header > 0. or not frame.has_point(pixel) or pixel.y >= frame.position.y + view._border + TITLE_HOVER_HEIGHT:
+    if view._settle_progress < 1. or view._header > 0. or not frame.has_point(pixel) or pixel.y >= frame.position.y + view._border + TITLE_HOVER_HEIGHT:
         hide_title()
         return
     var title: String = sessions.window_title(feeds.info(front.id))
@@ -1023,7 +1038,7 @@ func _snap_preview(point: Vector2) -> Rect2:
     var radius := maxf(distance * 2. / 3., distance * density().x)
     return Layout.snap(frame,point.clamp(frame.position,frame.end),radius,tile_gap())
 
-func drop_title(id: int, point: Vector2, locked: bool) -> void:
+func drop_title(id: int, point: Vector2, locked: bool, floating_origin: Vector2) -> void:
     cancel_preview()
     if locked:
         var other := _target(id,point)
@@ -1032,6 +1047,7 @@ func drop_title(id: int, point: Vector2, locked: bool) -> void:
     else:
         var frame := room()
         var snap := _snap_preview(point)
+        if snap.has_area(): views[id].remember_floating(floating_origin)
         if snap == frame:
             zoom(id)
         elif snap.has_area():
@@ -1039,11 +1055,7 @@ func drop_title(id: int, point: Vector2, locked: bool) -> void:
             if snap.size.x < frame.size.x: anchor.x = 0. if snap.position.x == frame.position.x else 1.
             if snap.size.y < frame.size.y: anchor.y = 0. if snap.position.y == frame.position.y else 1.
             _snaps[id] = anchor
-            views[id].assign(snap)
-            views[id].refit()
-        elif _snaps.has(id):
-            unsnap(id)
-            views[id].undock(point)
+            views[id].assign(snap,true)
 
 func split_input(event: InputEventMouse) -> bool:
     return tiles.pointer(event)

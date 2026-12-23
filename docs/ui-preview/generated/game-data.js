@@ -2989,7 +2989,7 @@ const gameData = {
       "ui.motion",
       "duration_scale",
       "1.0",
-      "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
+      "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
       "game.toml"
     ],
     [
@@ -5698,7 +5698,7 @@ const gameData = {
       "desktop.layout",
       "snap_windows",
       "true",
-      "Snap floating windows when dragged to the edge of the workspace.",
+      "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save.",
       "game.toml"
     ],
     [

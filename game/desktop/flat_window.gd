@@ -16,6 +16,7 @@ const BUTTON_RADIUS := U.R_CHIP
 const SPATIAL_GAP := 4.
 # Keep the chrome on the pointer while limiting app reflow and buffer allocation.
 const LIVE_RESIZE_INTERVAL_MS := 33
+const SETTLE_SECONDS := .24
 
 var desk
 var id := -1
@@ -97,6 +98,10 @@ var _selected := true
 var _grabbing_tile := false
 var _moved := false
 var _free_drag := Rect2()
+var _restore_on_drag := false
+var _settle: Tween
+var _settle_from := Rect2()
+var _settle_progress := 1.
 
 func _set_action_hint(button: Button, hint: String) -> void:
     button.tooltip_text = hint
@@ -311,6 +316,7 @@ func resizing() -> bool:
 
 func hide_view() -> void:
     cancel()
+    _finish_settle()
     # The client can change size while this view is hidden.
     if visible and _resize_ok and source.has_area() and not allocated.has_area() and pending_place.is_empty():
         var pixels := _requested if _requested != Vector2i.ZERO else _full
@@ -322,6 +328,7 @@ func clear() -> void:
     if id == -1:
         return
     cancel()
+    _finish_settle()
     hide()
     id = -1
     _texture = null
@@ -385,9 +392,9 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
     if _requested != Vector2i.ZERO and now > _waiting_until:
         var applied := _requested == _full
         _requested = Vector2i.ZERO
-        if _wayland_target != Vector2i.ZERO:
+        if _wayland_target != Vector2i.ZERO or not allocated.has_area():
             _wayland_target = Vector2i.ZERO
-            refit(_wayland_drag())
+            refit(_drag)
         if not applied: warn(L10n.text("The app kept its previous size."))
     if now < _warn_until:
         _status.present("", _warning, null, 0., _has_frame)
@@ -444,8 +451,8 @@ func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_s
         _border = clampf(roundf(_appearance.border_width_px), 0., maxf(0., limit))
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
-    if not fixed and _wayland_target != Vector2i.ZERO and resizing():
-        native = Vector2(_wayland_target - _wayland_inset).max(Vector2.ONE)
+    if not fixed and resizing():
+        native = Vector2(_requested - (_full - source.size)).max(Vector2.ONE)
     if live_drag: native = content_area(_preview).size.max(Vector2.ONE)
     var room := (available - _decoration_size()).max(Vector2.ONE)
     if actual_size:
@@ -462,7 +469,6 @@ func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_s
     if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else previous_position
     display_rect.size = extent
     size = frame + Vector2.ONE * _grip * 2.
-    scale = Vector2.ONE / density
     _place(bounds.position)
     var design_width := _title_design_width()
     var unit := minf(1., frame.x / design_width)
@@ -547,10 +553,16 @@ func highlight(active: bool) -> void:
 func _restore_position() -> Vector2:
     return _places.get(id,bounds.position) if centered else bounds.position
 
-func assign(frame: Rect2) -> void:
+func remember_floating(at: Vector2) -> void:
+    if not allocated.has_area():
+        _restore_float = {"at":at, "pixels":_requested if _requested != Vector2i.ZERO else _full}
+
+func assign(frame: Rect2, animate := false) -> void:
     if frame == allocated: return
-    if not allocated.has_area() and frame.has_area():
-        _restore_float = {"at":_restore_position(), "pixels":_full}
+    var first := presented_frame()
+    _finish_settle()
+    if not allocated.has_area() and frame.has_area() and _restore_float.is_empty():
+        remember_floating(_restore_position())
     allocated = frame
     _last_target = Vector2i.ZERO
     if not frame.has_area() and _restore_float:
@@ -558,6 +570,36 @@ func assign(frame: Rect2) -> void:
         if _restore_float.pixels != Vector2i.ZERO: _send_size(_restore_float.pixels)
         _restore_float.clear()
     refit()
+    if animate: settle_from(first)
+
+func presented_frame() -> Rect2:
+    if _settle_progress >= 1.: return bounds
+    var start := _settle_from.position
+    if _drag and _edge == Vector2.ZERO: start += bounds.position - _from.position
+    return Rect2(start.lerp(bounds.position,_settle_progress),_settle_from.size.lerp(bounds.size,_settle_progress))
+
+func settle_from(first: Rect2) -> void:
+    var duration := U.seconds(SETTLE_SECONDS)
+    if U.reduced_motion or duration <= 0. or not visible or not _has_frame or not first.has_area() or first == bounds: return
+    _finish_settle()
+    _settle_from = first
+    _settle_frame(0.)
+    _settle = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+    _settle.tween_method(_settle_frame,0.,1.,duration)
+
+func _settle_frame(progress: float) -> void:
+    _settle_progress = progress
+    _present_frame()
+
+func _finish_settle() -> void:
+    if _settle: _settle.kill()
+    if _settle_progress < 1.: _settle_frame(1.)
+
+func _present_frame() -> void:
+    # Keep the client's configure and saved geometry at the destination.
+    var frame := presented_frame()
+    scale = Vector2.ONE / density if _settle_progress >= 1. else (frame.size / bounds.size) / density
+    position = frame.position / density - Vector2.ONE * _grip * scale
 
 # Moving an allocated tile only changes its screen position. Its native
 # buffer and the requested size stay the same throughout a scroll.
@@ -565,13 +607,6 @@ func move_frame(at: Vector2) -> void:
     allocated.position = at
     _place(at)
 
-
-func undock(at: Vector2) -> void:
-    if _restore_float:
-        var width := float(_restore_float.pixels.x)
-        var fraction := (_start.x - _from.position.x) / maxf(1.,_from.size.x)
-        _restore_float.at = at - Vector2(width*fraction,_start.y-_from.position.y)
-    assign(Rect2())
 
 func needs_offset() -> bool:
     return not centered and not _places.has(id) and source.has_area() and not allocated.has_area()
@@ -586,7 +621,7 @@ func _place(at: Vector2) -> void:
     if not allocated.has_area():
         var room := _room()
         bounds.position = Vector2.ZERO if _frameless else bounds.position.clamp(room.position,room.end - bounds.size)
-    position = (bounds.position - Vector2.ONE * _grip) / density
+    _present_frame()
     var content := content_area(bounds)
     display_rect.position = content.position + ((content.size - display_rect.size) * .5).floor()
 
@@ -597,11 +632,13 @@ func content_area(frame: Rect2) -> Rect2:
     return Rect2(frame.position + Vector2(_border,_border + _header),frame.size - _decoration_size())
 
 func viewport_bounds() -> Rect2:
-    return Rect2(bounds.position / density, bounds.size / density)
+    var frame := presented_frame()
+    return Rect2(frame.position / density, frame.size / density)
 
 # Render the existing controls and client into the same texture for the
 # perspective transition. The window itself stays in its desktop layout.
 func begin_capture() -> SubViewport:
+    _finish_settle()
     var capture := SubViewport.new()
     capture.disable_3d = true
     capture.transparent_bg = true
@@ -653,7 +690,7 @@ func _draw_shadow() -> void:
 
 func _draw_frame_controls() -> void:
     var panel := Rect2(Vector2.ONE * _grip, bounds.size)
-    if _resize_ok and not _locked():
+    if _resize_ok and _can_resize_edges():
         # Trace the curve in the resize gutter, outside the sampled pixels.
         var r := _radius * .7
         for extra in [3., 6.]:
@@ -679,8 +716,15 @@ func _cut_corner(at: Vector2, border := 0.) -> bool:
 func _on_bar(at: Vector2) -> bool:
     return _header > 0. and at.y < bounds.position.y + _border + _header and bounds.has_point(at) and not _cut_corner(at)
 
-func hit(point: Vector2, drag := false) -> Dictionary:
+func _frame_point(point: Vector2) -> Vector2:
+    # Route through the frame the player sees while the motion is in progress.
     var at := point * density
+    if _settle_progress >= 1.: return at
+    var frame := presented_frame()
+    return bounds.position + (at - frame.position) * bounds.size / frame.size
+
+func hit(point: Vector2, drag := false) -> Dictionary:
+    var at := _frame_point(point)
     if not drag and not bounds.grow(0. if _locked() else _grip).has_point(at):
         return {}
     var clipped := not drag and _cut_corner(at)
@@ -697,7 +741,11 @@ func hit(point: Vector2, drag := false) -> Dictionary:
 
 func point_for(pixel: Vector2) -> Vector2:
     var uv := (pixel + Vector2(.5, .5) - Vector2(source.position)) / Vector2(source.size)
-    return (display_rect.position + display_rect.size * uv) / density
+    var point := display_rect.position + display_rect.size * uv
+    if _settle_progress < 1.:
+        var frame := presented_frame()
+        point = frame.position + (point - bounds.position) * frame.size / bounds.size
+    return point / density
 
 func wants_gui(event: InputEventMouse) -> bool:
     if _drag:
@@ -706,7 +754,7 @@ func wants_gui(event: InputEventMouse) -> bool:
         if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
             _button_down = false
         return true
-    if not _on_bar(event.position * density): return false
+    if not _on_bar(_frame_point(event.position)): return false
     for button: Button in [_choose, _world, _minimize, _maximize, _close]:
         if button.visible and button.get_global_rect().has_point(event.position):
             if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -721,8 +769,11 @@ func _managed() -> bool:
 func _locked() -> bool:
     return _managed() and (desk.workspace.tiles.is_tile(id) or desk.workspace.zoomed == id)
 
+func _can_resize_edges() -> bool:
+    return not _locked() or desk.workspace.can_restore_drag(id)
+
 func _edge_at(at: Vector2) -> Vector2:
-    if _locked() or not _resize_ok or not bounds.grow(_grip).has_point(at):
+    if not _can_resize_edges() or not _resize_ok or not bounds.grow(_grip).has_point(at):
         return Vector2.ZERO
     if _cut_corner(at):
         return (at - bounds.get_center()).sign()
@@ -757,12 +808,14 @@ func handle(event: InputEventMouse) -> bool:
         if event is InputEventMouseButton and event.button_index == _drag_button and not event.pressed:
             _motion(at)
             var live := _wayland_drag()
+            if _edge == Vector2.ZERO and _settle_progress < 1.:
+                _settle_from.position += bounds.position - _from.position
             _drag = false
             if live: _resize_timer.stop()
             if _edge == Vector2.ZERO:
                 if not _grabbing_tile and (_moved or bounds.position != _from.position): centered = false
                 if _managed() and _moved:
-                    desk.workspace.drop_title(id, at, _grabbing_tile)
+                    desk.workspace.drop_title(id, at, _grabbing_tile, _from.position)
                 if not centered and not allocated.has_area(): _places[id] = bounds.position
                 if _managed() and _moved and not _grabbing_tile and not _locked():
                     desk.workspace.places.save_flat(id,bounds.position,_requested if _requested != Vector2i.ZERO else _full)
@@ -779,8 +832,9 @@ func handle(event: InputEventMouse) -> bool:
                     desk.workspace.places.save_flat(id,_places.get(id,bounds.position),_requested if _requested != Vector2i.ZERO else _full)
             _visual.queue_redraw()
         return true
-    var edge := _edge_at(at)
-    var bar := _on_bar(at)
+    var frame_at := _frame_point(event.position)
+    var edge := _edge_at(frame_at)
+    var bar := _on_bar(frame_at)
     if not bar and edge == Vector2.ZERO:
         return false
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -792,6 +846,9 @@ func handle(event: InputEventMouse) -> bool:
     return event is InputEventMouseButton
 
 func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
+    _restore_on_drag = _managed() and desk.workspace.can_restore_drag(id)
+    var first := presented_frame()
+    _finish_settle()
     _mac_original = _mac_size
     _mac_sent = Vector2i.ZERO
     _mac_next = 0
@@ -802,7 +859,7 @@ func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
     _grabbing_tile = _locked()
     _moved = false
     _free_drag = allocated
-    _from = bounds
+    _from = first if _restore_on_drag else bounds
     _preview = bounds
     if _wayland_drag():
         _resize_timer.stop()
@@ -813,6 +870,18 @@ func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
 
 func _motion(at: Vector2) -> void:
     var delta := (at - _start).round()
+    if _restore_on_drag:
+        if delta.length_squared() < 9.: return
+        # Map the press across the restored frame so the drag keeps its grip.
+        var previous := _from
+        var anchor := ((_start - _from.position) / _from.size.max(Vector2.ONE)).clamp(Vector2.ZERO,Vector2.ONE)
+        var start := _start
+        var edge := _edge
+        _drag = false
+        desk.workspace.restore_drag(id)
+        if edge == Vector2.ZERO: _place(start - bounds.size * anchor)
+        begin_drag(start,edge,_drag_button)
+        if edge == Vector2.ZERO: settle_from(previous)
     if _edge == Vector2.ZERO:
         if _managed():
             if not _moved and delta.length_squared() < 9.: return
@@ -844,7 +913,7 @@ func _motion(at: Vector2) -> void:
     _visual.queue_redraw()
 
 func _wayland_drag() -> bool:
-    return _resize_timer != null and _drag and _edge != Vector2.ZERO
+    return _resize_timer != null and _drag and _edge != Vector2.ZERO and not _restore_on_drag
 
 func _drag_client_size() -> Vector2i:
     return Vector2i(content_area(_preview).size) + _wayland_inset
@@ -871,6 +940,7 @@ func cancel() -> bool:
         return false
     var live := _wayland_drag()
     _drag = false
+    _finish_settle()
     allocated = _free_drag
     if _managed(): desk.workspace.cancel_preview()
     if _mac and _edge != Vector2.ZERO:
@@ -878,18 +948,20 @@ func cancel() -> bool:
         if _mac_sent != Vector2i.ZERO: _send_size(_client_size(_from))
         refit()
     if live: _restore_live_resize()
-    _place(_from.position)
+    _place(allocated.position if _restore_on_drag else _from.position)
     _visual.queue_redraw()
     return true
 
 # Programmatic placement uses the same resize requests and per-profile storage
 # as an edge drag. The actual app may apply stricter minimum dimensions.
-func place_floating(at: Vector2, pixels: Vector2i) -> bool:
+func place_floating(at: Vector2, pixels: Vector2i, animate := false) -> bool:
     if not desk.workspace or not source.has_area() or _drag or allocated.has_area(): return false
     if pixels != Vector2i.ZERO and (not _resize_ok or not _send_size(pixels)): return false
     centered = false
+    var first := presented_frame()
     _places[id] = at
     _place(at)
+    if animate: settle_from(first)
     desk.workspace.places.save_flat(id,at,_requested if _requested != Vector2i.ZERO else _full)
     return true
 

@@ -5,6 +5,7 @@ example.setAttribute('aria-label','Window preview')
 example.innerHTML=`<header>${icon('desktop')}<div><strong aria-live="polite"></strong></div>${button('Layout','data-preview-layout hidden aria-haspopup="listbox" aria-expanded="false"')}${button('Windows','data-choose-window hidden aria-haspopup="dialog" aria-expanded="false"')}${round('data-zoom-window hidden','Fit entire window','full')}${round('data-replay','Replay window layout','reload')}</header>
   <div class="sample-screen"><div class="sample-desktop"></div><div class="sample-dock"><i></i><i></i><i></i><i></i></div><div class="sample-snap" hidden></div></div><p></p>`
 const sampleDesk=example.querySelector('.sample-desktop'),replay=example.querySelector('[data-replay]')
+sampleDesk.setAttribute('aria-label','Preview desktop')
 const snapPreview=example.querySelector('.sample-snap')
 let demoMode='',demoTimer,exampleView='',showDeskLayout=false
 // Each selected window owns its video, so changing layout or editing a field
@@ -145,7 +146,7 @@ function placeWindows(){
   if(previewMode==='Floating'){
     for(const [i,item] of [...panes.values()].entries()){
       const t=(i+1)/(n+1)
-      rects.push(item.floating||[w*.32*t,h*.26*t,w*.68,h*.74])
+      rects.push(item.snap?snapRect(item.snap,w,h,gap):item.floating||[w*.32*t,h*.26*t,w*.68,h*.74])
     }
   }else if(previewMode==='Niri'){
     const preferred=windowValue('preferred_tile_size_px')[0]
@@ -208,36 +209,92 @@ sampleDesk.onpointerdown=e=>{
   activePane=pane.dataset.pane
   placeWindows()
   if(previewMode!=='Floating')return
+  const item=panes.get(activePane)
+  item.motion?.cancel()
+  const base=sampleDesk.getBoundingClientRect()
   const box=pane.getBoundingClientRect()
-  dragPane={pane,x:e.clientX-box.left,y:e.clientY-box.top}
+  const size=[box.width,box.height]
+  const offset=[e.clientX-box.left,e.clientY-box.top]
+  const previous=item.snap?item.floating:[box.left-base.left,box.top-base.top,...size]
+  dragPane={item,pointer:e.pointerId,start:[e.clientX,e.clientY],offset,size,previous}
+  sampleDesk.focus({preventScroll:true})
   sampleDesk.setPointerCapture(e.pointerId)
 }
-sampleDesk.onpointermove=e=>{
-  if(!dragPane)return
-  const {pane,x,y}=dragPane,base=sampleDesk.getBoundingClientRect(),box=pane.getBoundingClientRect()
+function snapRect([x,y],w,h,gap){
+  return [x===1?(w+gap)/2:0,y===1?(h+gap)/2:0,x===.5?w:(w-gap)/2,y===.5?h:(h-gap)/2]
+}
+function settlePane(item,first){
+  item.motion?.cancel()
+  const last=item.pane.getBoundingClientRect()
+  const duration=240*appliedStock('ui.motion.duration_scale')
+  if(values.motion||duration<=0||!last.width||!last.height)return
+  const transform=`translate(${first.left-last.left}px,${first.top-last.top}px) scale(${first.width/last.width},${first.height/last.height})`
+  item.motion=item.pane.animate([{transform,transformOrigin:'top left'},{transform:'none',transformOrigin:'top left'}],
+    {duration,easing:'cubic-bezier(.22,1,.36,1)'})
+}
+function restoreSample(item){
+  if(previewMode!=='Floating'||!item?.snap)return false
+  const first=item.pane.getBoundingClientRect()
+  item.snap=null
+  placeWindows()
+  settlePane(item,first)
+  return true
+}
+sampleDesk.onkeydown=e=>{
+  const item=panes.get(activePane)
+  if(e.key!=='Escape'||!e.shiftKey||!(e.metaKey||e.ctrlKey&&e.altKey)||!item?.snap?.every(axis=>axis===.5))return
+  if(!restoreSample(item))return
+  e.preventDefault()
+  e.stopPropagation()
+}
+document.addEventListener('pointermove',e=>{
+  if(dragPane?.pointer!==e.pointerId)return
+  const {item,start,offset,size,previous}=dragPane,base=sampleDesk.getBoundingClientRect()
+  if(!dragPane.moved&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<3)return
+  dragPane.moved=true
+  let restoredFrom
+  if(item.snap){
+    const box=item.pane.getBoundingClientRect()
+    restoredFrom={left:box.left+e.clientX-start[0],top:box.top+e.clientY-start[1],width:box.width,height:box.height}
+    offset[0]*=previous[2]/size[0]
+    offset[1]*=previous[3]/size[1]
+    size.splice(0,2,previous[2],previous[3])
+    item.snap=null
+  }
   const a=e.clientX-base.left,b=e.clientY-base.top
-  panes.get(activePane).floating=[a-x,b-y,box.width,box.height]
+  item.floating=[a-offset[0],b-offset[1],...size]
   dragPane.snap=null
   const {width:w,height:h}=base,d=windowValue('snap_distance_px'),g=windowValue('tile_gap_px')
   if(windowValue('snap_windows')&&a>=-d&&a<=w+d&&b>=-d&&b<=h+d){
     const side=a<=d||a>=w-d,edge=b<=d||b>=h-d
-    if(side||edge)dragPane.snap=[side&&a>w/2?(w+g)/2:0,edge&&b>h/2?(h+g)/2:0,side?(w-g)/2:w,edge&&(side||b>h/2)?(h-g)/2:h]
+    if(side||edge)dragPane.snap=[side?Number(a>w/2):.5,edge&&(side||b>h/2)?Number(b>h/2):.5]
   }
   snapPreview.hidden=!dragPane.snap
   if(dragPane.snap){
-    const [left,top,width,height]=dragPane.snap
+    const [left,top,width,height]=snapRect(dragPane.snap,w,h,g)
     const scale=base.width/sampleDesk.offsetWidth
     Object.assign(snapPreview.style,{left:(left/scale+sampleDesk.offsetLeft)+'px',top:(top/scale+sampleDesk.offsetTop)+'px',width:width/scale+'px',height:height/scale+'px'})
   }
   placeWindows()
-}
-sampleDesk.onpointerup=()=>{
-  if(dragPane?.snap)panes.get(activePane).floating=dragPane.snap
+  if(restoredFrom)settlePane(item,restoredFrom)
+})
+document.addEventListener('pointerup',e=>{
+  if(dragPane?.pointer!==e.pointerId)return
+  if(dragPane.snap){
+    const {item,snap,previous}=dragPane,first=item.pane.getBoundingClientRect()
+    item.snap=snap
+    item.floating=previous
+    placeWindows()
+    settlePane(item,first)
+  }
   dragPane=null
   snapPreview.hidden=true
-  placeWindows()
+})
+sampleDesk.onlostpointercapture=e=>{
+  if(dragPane?.pointer!==e.pointerId)return
+  dragPane=null
+  snapPreview.hidden=true
 }
-sampleDesk.onlostpointercapture=()=>{dragPane=null;snapPreview.hidden=true}
 
 function fitExample(){
   if(!example.isConnected)return
@@ -294,6 +351,7 @@ function runExample(mode,field=''){
   const live=isWindowStock()
   const snap=windowValue('snap_windows')
   example.classList.toggle('live-desktop',live)
+  sampleDesk.tabIndex=live?0:-1
   layoutButton.hidden=chooseWindow.hidden=!live
   if(live){
     if(!previewMode||field==='default_window_layout')previewMode=String(windowValue('default_window_layout'))

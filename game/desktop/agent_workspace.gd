@@ -278,7 +278,7 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
             _:
                 space.set_tiled(false)
                 var room: Rect2 = space.room()
-                space.drop_title(id,room.position+room.size*EDGES[action],false)
+                space.drop_title(id,room.position+room.size*EDGES[action],false,space.views[id].bounds.position)
                 space.places.save_flat(id,space.views[id].bounds.position,desk.screens[id].pixels)
         return _item(game,space,game.feeds.info(id))
     return {"error":"Choose an open window ID from puffin_workspace."}
