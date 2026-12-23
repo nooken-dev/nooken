@@ -1,8 +1,10 @@
 extends RefCounted
 ## One shaded sphere and a single instanced field of basalt fragments.
 const SURFACE := preload("res://plugins/external/moon/regolith.gdshader")
+const ROCK_CELL := 2.
 static var _sphere: SphereMesh
 static var _stones: MultiMesh
+static var _rock_cells: Dictionary[Vector3i, Array] = {}
 
 
 # Match the vertex displacement in regolith.gdshader. Nothing rises
@@ -11,6 +13,23 @@ static func elevation(n: Vector3) -> float:
     if absf(n.z) <= .69: return 0.
     var h := smoothstep(.69,.85,absf(n.z)) * (.52 + .22*sin(19.*n.x)*cos(26.*n.y) + .12*sin(41.*(n.x+n.y)))
     return h*h*1.58
+
+
+static func wheel_height(normal: Vector3, radius: float) -> float:
+    var altitude := elevation(normal)
+    var ground := normal*(radius+altitude)
+    var cell := Vector3i((normal*radius/ROCK_CELL).floor())
+    var lift := 0.
+    # In each rock's local frame the rendered ellipsoid is a unit sphere.
+    # Trace outward from the soil to find its exposed top at this wheel.
+    for inverse: Transform3D in _rock_cells.get(cell,[]):
+        var start := inverse*ground
+        var ray := inverse.basis*normal
+        var length := ray.length_squared()
+        var along := start.dot(ray)
+        var discriminant := along*along-length*(start.length_squared()-1.)
+        if discriminant >= 0.: lift = maxf(lift,(sqrt(discriminant)-along)/length)
+    return altitude+lift
 
 
 static func build(parent: Node3D, radius: float, belt: Vector2) -> ShaderMaterial:
@@ -66,6 +85,18 @@ static func _scatter(radius: float) -> MultiMesh:
         if normal.y > .89: size *= .55
         var shape := Vector3(1.,rng.randf_range(.45,.84),rng.randf_range(.53,.98))*size
         angle = angle * Basis.from_scale(shape)
-        field.set_instance_transform(i,Transform3D(angle,normal*(radius+elevation(normal)-.12*size)))
+        var pose := Transform3D(angle,normal*(radius+elevation(normal)-.12*size))
+        field.set_instance_transform(i,pose)
         field.set_instance_color(i,Color("666780").lerp(Color("bbbdcf"),rng.randf()))
+        _index_rock(normal*radius,size,pose.affine_inverse())
     return field
+
+
+static func _index_rock(center: Vector3, radius: float, inverse: Transform3D) -> void:
+    var extent := Vector3.ONE*radius
+    var lo := Vector3i(((center-extent)/ROCK_CELL).floor())
+    var hi := Vector3i(((center+extent)/ROCK_CELL).floor())
+    for x in range(lo.x,hi.x+1):
+        for y in range(lo.y,hi.y+1):
+            for z in range(lo.z,hi.z+1):
+                _rock_cells.get_or_add(Vector3i(x,y,z),[]).append(inverse)

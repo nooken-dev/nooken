@@ -6,6 +6,7 @@ const ROVER_SEAT := Vector3(0.,1.23,-.79)
 const WHEEL_RADIUS := .402
 const WHEEL_HALF_TRACK := .9
 const WHEEL_AXLE_SPACING := 1.
+const WHEEL_HUB_HEIGHT := .354
 
 
 func _port(at: Vector3, radius: float, axis := Basis.IDENTITY) -> void:
@@ -159,7 +160,7 @@ func moon_rover() -> void:
     for side: float in [-1., 1.]:
         var axle := Basis(Vector3.BACK, -side * PI * .5)
         for z in [-WHEEL_AXLE_SPACING, 0., WHEEL_AXLE_SPACING]:
-            var hub := Vector3(side * WHEEL_HALF_TRACK, .354, z)
+            var hub := Vector3(side * WHEEL_HALF_TRACK, WHEEL_HUB_HEIGHT, z)
             rod(hub, hub + Vector3(-.32 * side,.28,0), .08, STEEL)
         for z in [-.5,.5]:
             var joint := Vector3(side*.959, .658, z)

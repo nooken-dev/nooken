@@ -1265,7 +1265,9 @@ func _world_action(id:String)->WorldAction:
     if db.spec(id).has("storage_fixture"):return WorldAction.APPROACH
     if db.spec(id).get("file",false) and db.objects[id].get("asset",""):return WorldAction.VIEW
     if modules.has("devices") and modules.devices.handles(id):return WorldAction.APPROACH
-    if plugins.object_action(id).get("world_label",""):return WorldAction.APPROACH
+    var action := plugins.object_action(id)
+    if action.get("world_label",""):
+        return WorldAction.VIEW if action.get("in_reach",false) else WorldAction.APPROACH
     match kind:
         "board":
             if db.hand and (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link"):

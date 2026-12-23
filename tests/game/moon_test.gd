@@ -179,7 +179,7 @@ func exercise() -> void:
         await done()
         return
     await _trip("moon",true)
-    if not _film and not "--rover-only" in args and game.plugins.plugin("puffin.office"):
+    if not _film and not "--rover-only" in args and not "--film-highlands" in args and game.plugins.plugin("puffin.office"):
         await _trip("office",true)
         await _trip("moon",true)
     if _bench:
@@ -197,8 +197,13 @@ func exercise() -> void:
     check(stage.surface!=null and not stage.bay.visible and stage.nodes.has("moon_home"),"Furnished landing site on a globe")
     await _shot("landing",true)
     await _shot("hud")
+    if "--film-highlands" in args:
+        await _rover_highlands()
+        await done()
+        return
     if "--rover-only" in args:
         await _rover()
+        if not "--film-rover" in args: await _rover_highlands()
         await done()
         return
     var entry: Dictionary = game.locations.current_entry()
@@ -260,6 +265,7 @@ func exercise() -> void:
     await _walk()
     await _build()
     await _rover()
+    await _rover_highlands()
     await _house(path)
     await done()
 
@@ -446,16 +452,67 @@ func _rover() -> void:
     stage.arrive("@moon",Vector2(0.,2.5),PI)
 
 
-func _film_rover() -> void:
+func _film_rover(frames := 48, drive_frames := 34) -> void:
     for layer: CanvasLayer in game.find_children("*","CanvasLayer",true,false): layer.hide()
     _drive_key(KEY_W,true)
-    for frame in 48:
-        if frame==34: _drive_key(KEY_W,false)
+    for frame in frames:
+        if frame==drive_frames: _drive_key(KEY_W,false)
         await RenderingServer.frame_post_draw
         root.get_texture().get_image().save_jpg(OUT+"moon-rover-drive-%03d.jpg"%frame,.94)
         await process_frame
     _drive_key(KEY_W,false)
     game.stage.dismount()
+
+
+func _rover_highlands() -> void:
+    var stage = game.stage
+    var start := Vector2(26.,9.7)
+    var id := "qa_highland_rover"
+    check(db.change({"put":[db.create("moon_rover",id,start)]}).is_empty(),"Set a rover near the rocky highlands")
+    if not stage.nodes.has(id): return
+    stage.arrive("@moon",start+Vector2.RIGHT*1.65,0.)
+    game.use_world(id)
+    await wait_for_walk()
+    if not stage.ride:
+        check(false,"Board the highland rover")
+        return
+    if _render and "--film-highlands" in OS.get_cmdline_user_args():
+        db.settings.quality = 3
+        stage.apply_graphics()
+        stage.pitch = 19.
+        stage.snap_view()
+        await _film_rover(84,68)
+        return
+    await _drive(KEY_W,1.6)
+    var reached: Vector2 = stage.ride.at
+    check(reached.y > 17.,"Drive beyond the build belt onto the rocky highlands (reached %.2f m)" % reached.y)
+    await keyboard(KEY_ESCAPE)
+    check(not stage.ride and is_equal_approx(db.objects[id].z,reached.y),"Park the rover at its actual highland position")
+    game.mouse_id = ""
+    await keyboard(KEY_E)
+    check(stage.ride and stage.ride.id==id,"Reboard beside a parked rover in the highlands")
+    stage.dismount()
+
+    var seam := Vector2(58.1,20.)
+    var parked: Dictionary = db.objects[id].duplicate()
+    parked.merge({"x":seam.x,"z":seam.y,"yaw":PI*.5},true)
+    check(db.change({"put":[parked],"drive_rover":id}).is_empty(),"Park near the far-side seam for a crossing")
+    stage.arrive("@moon",seam+Vector2.UP*1.65,0.)
+    game.use_world(id)
+    await wait_for_walk()
+    if not stage.ride:
+        check(false,"Board the rover at the seam")
+        return
+    var tracks: MultiMesh = stage.surface.get_node("RoverTracks").multimesh
+    var first := tracks.visible_instance_count
+    await _drive(KEY_W,.72)
+    var local_tracks := tracks.visible_instance_count > first
+    for index in range(first,tracks.visible_instance_count):
+        var normal := tracks.get_instance_transform(index).origin.normalized()
+        local_tracks = local_tracks and normal.y < 0.
+    check(stage.ride.at.x < -45. and local_tracks and stage.look.distance_to(stage.player.position)<5.,
+        "Carry the camera and tire tracks across the short arc at the seam")
+    stage.arrive("@moon",Vector2(0.,2.5),PI)
 
 
 func _house(path: String) -> void:
@@ -481,6 +538,7 @@ func _house(path: String) -> void:
     check(not rover.is_empty() and not game.stage.ride and rover.style==_parked_rover.style
         and is_equal_approx(rover.yaw,_parked_rover.yaw) and is_equal_approx(rover.x,_parked_rover.x)
         and is_equal_approx(rover.z,_parked_rover.z),"Reload the parked rover without resuming its ride")
+    check(absf(db.objects.get("qa_highland_rover",{}).get("z",0.))>17.,"Reload the rover parked outside the construction belt")
     await game.enter_room("@moon")
     check(db.area=="@moon" and game.stage.surface!=null,"Step back through the airlock")
     var returned: Vector2=db.player

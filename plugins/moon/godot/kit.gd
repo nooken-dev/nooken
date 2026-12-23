@@ -75,7 +75,7 @@ static func _assembly(kind: String, style: int) -> Node3D:
                 wheel.mesh = _wheels[index]
                 wheel.material_override = _paint(style)
                 wheels.add_child(wheel)
-                wheel.position = Vector3((2.*index-1.)*Models.WHEEL_HALF_TRACK,.354,z)
+                wheel.position = Vector3((2.*index-1.)*Models.WHEEL_HALF_TRACK,Models.WHEEL_HUB_HEIGHT,z)
     return root
 
 

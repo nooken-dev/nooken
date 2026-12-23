@@ -673,6 +673,8 @@ func position_surface_prop(id: String, pose: Transform3D, on := "") -> void:
     data.inv = pose.affine_inverse()
     data.center = pose*center
     node.transform = project_pose(pose,on)
+    if on.is_empty() and not data.packed and surface.has_method("fit_ground_prop"):
+        surface.fit_ground_prop(node,data.kind,pose)
     data.draw = {"inv":node.transform.affine_inverse(),"center":node.transform*center}
     _prop_queries_dirty = true
 
@@ -1298,6 +1300,9 @@ func screen_anchor(id:String)->Vector2:
 
 func nearby()->String:
     if sit and db.objects.has(sit):return sit
+    if surface and surface.has_method("nearby_prop"):
+        var local: String = surface.nearby_prop(db.player)
+        if local:return local
     var best=1.84
     var found:=""
     var at:Vector2=db.player

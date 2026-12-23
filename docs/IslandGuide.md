@@ -32,7 +32,7 @@ Walk with **WASD** or click the ground. You can cross both poles and keep going 
 
 Click the habitat to walk to the airlock. Inside, the desk opens your project. Step outside to return to the surface. Press **B** for the Moon collection and its six finishes. The grid shows where you can place buildings and furniture. The polar highlands are open for walking. Press **T** and choose **Return to landing site** to get back to the outpost.
 
-Click the Lunar rover or press **E** when **Drive Lunar rover** appears. Use **W** or **↑** to drive forward, **S** or **↓** to reverse, and **A/D** or **←/→** to steer. Drive inside the marked belt. Press **E** or **Esc** to get off and leave the rover parked there. Rovers placed in Builder drive the same way.
+Click the Lunar rover or press **E** when **Drive Lunar rover** appears. Use **W** or **↑** to drive forward, **S** or **↓** to reverse, and **A/D** or **←/→** to steer. The rover can cross the marked build belt and follow the rocks and slopes into the highlands. Press **E** or **Esc** to get off and leave the rover parked there. Rovers placed in Builder drive the same way.
 
 The wheels leave two tracks and kick up lunar dust. The dust settles when you stop, and the tracks fade as you continue exploring. **Reduced motion** hides the dust while keeping the tracks visible.
 

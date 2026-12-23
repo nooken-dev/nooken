@@ -13,6 +13,7 @@ const RADIUS := 60. / PI
 var dishes: Array[Node3D] = []
 var _stage
 var _ground: ShaderMaterial
+var _build_belt: Vector2
 var _sky: MeshInstance3D
 var _heavens := Heavens.new()
 var _time := 0.
@@ -45,7 +46,8 @@ static func frame(at: Vector3) -> Transform3D:
 func build(stage, spec: Dictionary) -> void:
     _stage = stage
     name = "LunarGlobe"
-    _ground = Terrain.build(self, RADIUS, Vector2(spec.build[0],spec.build[1]))
+    _build_belt = Vector2(spec.build[0],spec.build[1])
+    _ground = Terrain.build(self,RADIUS,_build_belt)
     _sky = Heavens.build(self)
     if not stage.light.compatibility:
         # Keep the stock lens off the Moon. High uses a separate pass for
@@ -144,13 +146,86 @@ static func _wheel_contact(frame_on_ground: Transform3D, side: float) -> Transfo
 
 func rover_treads(at: Vector2, yaw: float) -> void:
     var base := _ground_frame(at,yaw)
-    for side in [-1.,1.]: _rover_tracks.stamp(_wheel_contact(base,side))
+    for side in [-1.,1.]:
+        var contact := _wheel_contact(base,side)
+        var radial := contact.basis.y*RADIUS
+        var across := _slope(radial,contact.basis.x)
+        var along := _slope(radial,contact.basis.z)
+        var normal := Vector3(-across,1.,-along).normalized()
+        contact.basis *= Basis(Quaternion(Vector3.UP,normal))
+        _rover_tracks.stamp(contact)
+
+
+static func _slope(radial: Vector3, direction: Vector3) -> float:
+    var step := direction*.15
+    return (Terrain.elevation((radial+step).normalized())-Terrain.elevation((radial-step).normalized()))/.30
 
 
 func rover_spray(at: Vector2, yaw: float, speed: float) -> void:
     if _still: return
     var base := _ground_frame(at,yaw)
     for side in [-1.,1.]: _rover_dust.kick(_wheel_contact(base,side),speed,side)
+
+
+func fit_ground_prop(model: Node3D, kind: String, pose: Transform3D) -> void:
+    if kind != "moon_rover": return
+    var base := _ground_frame(Vector2(pose.origin.x,pose.origin.z),pose.basis.get_euler().y)
+    var local := base.affine_inverse()
+    var wheels := model.get_node("Wheels").get_children()
+    var heights := PackedFloat32Array()
+    var sum := 0.
+    var slopes := Vector2.ZERO
+    var moments := Vector2.ZERO
+    for wheel: Node3D in wheels:
+        var offset := Vector2(wheel.position.x,wheel.position.z)
+        var normal := (base*Vector3(offset.x,0.,offset.y)).normalized()
+        var height := (local*(normal*(RADIUS+Terrain.wheel_height(normal,RADIUS)))).y
+        heights.append(height)
+        sum += height
+        slopes += offset*height
+        moments += offset*offset
+    # Fit the chassis to the wheel contacts. A tall rock under one tire can
+    # lift the body once that wheel has used its suspension travel.
+    const SUSPENSION := .24
+    var grade := slopes/moments
+    var tilt := Basis(Quaternion(Vector3.UP,Vector3(-grade.x,1.,-grade.y).normalized()))
+    var lift := sum/wheels.size()
+    for i in wheels.size():
+        var wheel: Node3D = wheels[i]
+        var arm := (tilt*Vector3(wheel.position.x,0.,wheel.position.z)).y
+        lift = maxf(lift,heights[i]-arm-SUSPENSION)
+    for i in wheels.size():
+        var wheel: Node3D = wheels[i]
+        var arm := (tilt*Vector3(wheel.position.x,0.,wheel.position.z)).y
+        wheel.position.y = Models.WHEEL_HUB_HEIGHT+clampf((heights[i]-arm-lift)/tilt.y.y,-SUSPENSION,SUSPENSION)
+    model.transform = base*Transform3D(tilt,Vector3.UP*(lift+pose.origin.y))
+
+
+func _offroad_rover_distance(id: String, from: Vector2) -> float:
+    var data: Dictionary = _stage.boxes.get(id,{})
+    if data.get("kind") != "moon_rover" or data.packed: return INF
+    var item: Dictionary = _stage.db.objects[id]
+    var at := Vector2(item.x,item.z)
+    if absf(at.x) <= _build_belt.x and absf(at.y) <= _build_belt.y: return INF
+    if axes(at).y.dot(axes(from).y) < .985: return INF
+    var half := Vector2(data.box.size.x,data.box.size.z)*.5
+    var offset := bearing(at,from).rotated(item.yaw)
+    return offset.distance_to(offset.clamp(-half,half))
+
+
+func nearby_prop(from: Vector2) -> String:
+    var nearest := ""
+    var reach := 1.
+    for id: String in _stage.boxes:
+        var distance := _offroad_rover_distance(id,from)
+        if distance < reach:
+            reach = distance
+            nearest = id
+    return nearest
+
+
+func rover_in_reach(id: String, from: Vector2) -> bool:
+    return _offroad_rover_distance(id,from) < 1.
 
 
 func _exit_tree() -> void:
@@ -255,6 +330,8 @@ func advance(at: Vector2, step: Vector2, radius: float) -> Vector2:
     var db = _stage.db
     if absf(to.y)<15. and absf(to.x-at.x)<1.:
         to = db.native.walk(db.area,at,to-at,radius)
+    elif not db.native.can_stand(db.area,to,radius):
+        return at
     var turn := transported_turn(moved,to)
     _stage.orbit += turn
     _stage.yaw += turn
