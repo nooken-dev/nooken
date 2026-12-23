@@ -4696,6 +4696,12 @@ msgstr "设置标题栏关闭按钮的大小（24 至 44）。"
 msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
 msgstr "设置侧栏展开时类别行的高度（36 至 64）。"
 
+msgid "About Puffin Bay"
+msgstr "关于 Puffin Bay"
+
+msgid "Help"
+msgstr "帮助"
+
 msgid "Display & graphics"
 msgstr "显示与图形"
 

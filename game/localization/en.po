@@ -4700,6 +4700,12 @@ msgstr "Size of the Settings header close button (24 to 44)."
 msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
 msgstr "Height of a Settings category in the expanded sidebar (36 to 64)."
 
+msgid "About Puffin Bay"
+msgstr "About Puffin Bay"
+
+msgid "Help"
+msgstr "Help"
+
 msgid "Display & graphics"
 msgstr "Display & graphics"
 

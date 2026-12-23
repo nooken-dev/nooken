@@ -442,8 +442,14 @@ func _gnome_ui() -> void:
     await _press("SettingsGraphics")
     await _press("SettingsMenu")
     var sidebar_menu := game.ui.screen.find_child("SettingsMainMenu",true,false) as PopupMenu
-    check(sidebar_menu and sidebar_menu.visible and sidebar_menu.item_count == 2, "The sidebar menu opens its Settings actions")
-    if sidebar_menu: sidebar_menu.hide()
+    check(sidebar_menu and sidebar_menu.visible and sidebar_menu.item_count == 3, "The sidebar menu opens its Settings actions")
+    if sidebar_menu:
+        sidebar_menu.hide()
+        sidebar_menu.id_pressed.emit(2)
+        await _settle()
+        var about := game.ui.screen.find_child("AboutPuffinBay",true,false) as PopupPanel
+        check(about and about.visible, "About opens the game's version dialog")
+        if about: about.hide()
     await _settle()
     var toggle := _find("fps") as Button
     var thumb := toggle.get_node_or_null("Thumb") as Control if toggle else null

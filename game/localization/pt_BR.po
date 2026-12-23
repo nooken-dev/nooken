@@ -4700,6 +4700,12 @@ msgstr "Tamanho do botão Fechar no cabeçalho de Configurações (24 a 44)."
 msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
 msgstr "Altura de uma categoria de Configurações na barra lateral expandida (36 a 64)."
 
+msgid "About Puffin Bay"
+msgstr "Sobre Puffin Bay"
+
+msgid "Help"
+msgstr "Ajuda"
+
 msgid "Display & graphics"
 msgstr "Tela e gráficos"
 

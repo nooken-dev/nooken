@@ -436,7 +436,9 @@ frame.onload = async () => {
             check(Math.abs(sidebar.top-sheet.top)<3 && Math.abs(sidebar.bottom-sheet.bottom)<3 && get('#heading').hidden,
                   'The sidebar covers the window height beside the page header')
             get('#settings-menu').click()
-            check(doc.querySelectorAll('#option-list [role=menuitem]').length===2, 'The Settings menu shows the two navigation actions')
+            check(doc.querySelectorAll('#option-list [role=menuitem]').length===3, 'The Settings menu shows its three actions')
+            get('#option-list [role=menuitem]:last-child').click()
+            check(get('#modalTitle').textContent==='About Puffin Bay', 'The About action opens the game version dialog')
             keydown(doc.activeElement,'Escape')
             get('#settings-find').click()
             const input = get('#settings-filter input')

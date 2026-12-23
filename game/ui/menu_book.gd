@@ -575,16 +575,18 @@ func _build_sidebar_header() -> void:
     var menu := PopupMenu.new()
     menu.name = "SettingsMainMenu"
     menu.theme = U.theme()
+    U.bind_appearance(menu,^"theme_override_fonts/font",U.font.bind(U.REGULAR))
     bar.add_child(menu)
-    menu.add_item(L10n.text("Controls"),0)
-    menu.add_item(L10n.text("Island controls"),1)
-    menu.id_pressed.connect(func(id: int):
-        if id == 0: _activate_tab("controls")
-        else: _app.open("help"))
+    menu.add_item(L10n.text("Keyboard shortcuts"),0)
+    menu.add_item(L10n.text("Help"),1)
+    menu.add_item(L10n.text("About Puffin Bay"),2)
+    menu.id_pressed.connect(_activate_sidebar_menu)
     var more := U.round_btn(bar,"more",L10n.text("Main menu"),Callable(),U.TOOL,U.CLEAR,U.INK)
     more.pressed.connect(func():
         var origin := more.get_global_rect()
-        menu.popup(Rect2i(Vector2i(origin.position.x,origin.end.y),Vector2i.ZERO)))
+        var extent := menu.get_contents_minimum_size()
+        var left := maxf(U.px(U.SNUG),origin.get_center().x - extent.x * .5)
+        menu.popup(Rect2i(Vector2i(left,origin.end.y),Vector2i(extent))))
     more.name = "SettingsMenu"
     _search_area = U.col(U.pad(_side_tools,U.SNUG,0),U.SNUG)
     _side_search = U.input(_search_area,L10n.text("Search settings"),"",U.TOOL)
@@ -599,6 +601,34 @@ func _build_sidebar_header() -> void:
     _side_empty = U.wrap(U.txt(_search_area,L10n.text("No matches"),U.SMALL,U.SOFT,U.REGULAR))
     _side_empty.hide()
     U.min_height(U.panel(_side_tools,U.scoped("settings",U.CARD_OUTLINE),U.R_TRACK),U.RULE)
+
+
+func _activate_sidebar_menu(id: int) -> void:
+    match id:
+        0:
+            if _app.feeds.nested: _app.modules.options._edit_keys()
+            else: _app.open("stock_settings",{"sections":["input.shortcuts"],"title":"Keyboard shortcuts"})
+        1: _app.open("help")
+        2: _show_about()
+
+
+func _show_about() -> void:
+    var popup := PopupPanel.new()
+    popup.name = "AboutPuffinBay"
+    popup.title = L10n.text("About Puffin Bay")
+    popup.theme = U.theme()
+    popup.add_theme_stylebox_override("panel",U.plate(U.PAPER,U.R_DIALOG,U.XL,U.XL,0,U.CARD_OUTLINE,U.RULE,true,"dialog"))
+    add_child(popup)
+    var content := U.col(popup,U.MD)
+    U.min_width(content,U.WIDE)
+    U.txt(content,popup.title,U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    var version := U.txt(content,_app.modules.options.player_update.version(),U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
+    U.interface_text(version)
+    var close := U.button(content,L10n.text("Close"),popup.hide,U.FACE,U.INK,"",U.TOOL)
+    close.size_flags_horizontal = SIZE_SHRINK_CENTER
+    popup.popup_hide.connect(popup.queue_free)
+    popup.popup_centered()
+    close.grab_focus()
 
 
 func _skin_sidebar() -> void:

@@ -411,8 +411,11 @@ commands.settingsSearch=()=>{
     find.focus()
   }else input.focus()
 }
-commands.settingsMenu=()=>openOptions($('#settings-menu'),'Main menu',['Controls','Island controls'],-1,
-  i=>i===0?navigate(cats.indexOf('controls')):go('help'),[],menu=>{
+commands.settingsMenu=()=>openOptions($('#settings-menu'),'Main menu',['Keyboard shortcuts','Help','About Puffin Bay'],-1,
+  i=>{
+    if(i===2)openDialog('About Puffin Bay',hint(runningBuild))
+    else go(i===0?'keys':'help')
+  },[],menu=>{
     menu.classList.remove('dock-desktop-menu')
     menu.setAttribute('role','menu')
     for(const item of menu.children){
