@@ -204,7 +204,9 @@ const drawerFiles=()=>{
   const filtered=files.filter(file=>(drawerFilter==='All'||drawerFilter===file.category)&&fileSearch(file,drawerQuery))
   return filtered.sort((a,b)=>drawerLargest?parseFloat(b.size)*({'B':1,'KB':1024,'MB':1048576})[b.size.split(' ')[1]]-parseFloat(a.size)*({'B':1,'KB':1024,'MB':1048576})[a.size.split(' ')[1]]:a.name.localeCompare(b.name))
 }
-const drawerTiles=()=>drawerFiles().map(file=>fileCard(file,'drawerPick',drawerChecks[drawerMode].has(file),drawerPreview)).join('')||hint('No matching files. Try a shorter search or another category.')
+const drawerTiles=()=>drawerFiles().map(file=>fileCard(file,'drawerPick',drawerChecks[drawerMode].has(file),drawerPreview)).join('')||
+  `<div class="work-empty">${badge('drawer')}<h2>Nothing matches</h2>${hint('Try a shorter name or a different filter.')}
+    ${appAction('Clear filters','drawerReset','reload')}</div>`
 function drawerDetail(){
   const selection=[...drawerChecks[drawerMode]],name=drawerDrive?'Portable drive':'Pockets'
   return `<strong>${drawerMode?'Export to':'Copy to'}</strong>${card('',sub(drawerMode?appCorner:name,drawerMode?'Project folder':'6 free slots',drawerMode?'':appIcon('down','Change destination','drawerTarget')))}
@@ -219,9 +221,13 @@ function drawerDetail(){
     ${appDisabled(appAction(drawerMode?'Review export':'Copy to '+name,'drawerTransfer:copy',drawerMode?'upload':'download','primary'),!selection.length)}`
 }
 function workDrawer(){
-  const toolbar=appBar(appAction('Project files','drawerMode:0','folder',drawerMode?'':'primary'),appAction('Island files','drawerMode:1','home',drawerMode?'primary':''),
-    appSearch('Find a file or path','drawerSearch',drawerQuery),appIcon('reload','Refresh files','drawerRefresh','F5'))+
-    appBar(...drawerFilters.map((label,i)=>appAction(label,`drawerFilter:${i}`,'',drawerFilter===label?'primary':'')),appSpacer,
+  const choice=(label,key,on,symbol='')=>button(label,`data-act="${key}" aria-pressed="${on}"`,symbol,on?'primary':'')
+  const toolbar=`<div class="work-app-bar drawer-toolbar">${choice('Project files','drawerMode:0',!drawerMode,'folder')}
+    ${choice('Island files','drawerMode:1',Boolean(drawerMode),'home')}
+    <input class="sink-text" type="search" aria-label="Search files" placeholder="Find a file or ${drawerMode?'place':'path'}"
+      aria-keyshortcuts="Control+F" data-app-input="drawerSearch" autocomplete="off" maxlength="200" value="${esc(drawerQuery)}">
+    ${appIcon('reload','Refresh files','drawerRefresh','F5')}</div>`+
+    appBar(...drawerFilters.map((label,i)=>choice(label,`drawerFilter:${i}`,drawerFilter===label)),
       !drawerMode?appAction('Preview photos','drawerPhoto','eye',drawerPreview?'primary':'','Read only this tray’s photos for small previews'):'')
   return appWindow('app-drawer',appHeading('Project drawer',`${appCorner}   ·   ${appPath}`,'drawer',to('projects','Work corners','work')),
     `<div class="work-app-split"><div class="work-app-column">${toolbar}<div class="work-file-deck" id="drawer-files">${drawerTiles()}</div>
@@ -233,8 +239,9 @@ function redrawDrawer(){
   $('#drawer-files').innerHTML=drawerTiles()
   $('#drawer-count').textContent=drawerFiles().length+' files'
 }
-commands.drawerMode=mode=>{drawerMode=Number(mode);drawerQuery='';drawerFilter='All';redraw()}
-commands.drawerFilter=i=>{drawerFilter=drawerFilters[Number(i)];redraw()}
+commands.drawerMode=mode=>{drawerMode=Number(mode);drawerQuery='';drawerFilter='All';appRefresh(`[data-act="drawerMode:${mode}"]`)}
+commands.drawerFilter=i=>{drawerFilter=drawerFilters[Number(i)];appRefresh(`[data-act="drawerFilter:${i}"]`)}
+commands.drawerReset=()=>{drawerQuery='';drawerFilter='All';appRefresh(appField('drawerSearch'))}
 commands.drawerPhoto=()=>{drawerPreview=!drawerPreview;redraw()}
 commands.drawerRefresh=()=>{redrawDrawer();toast('Files refreshed.')}
 commands.drawerSort=()=>{drawerLargest=!drawerLargest;redraw()}
@@ -722,25 +729,49 @@ commands.editorMenu=key=>{
 }
 
 const workPier=()=>gameData.album.find(([name])=>name==='South pier.jpg')?.[1]||gameData.album[0][1]
+const computerStorage='puffin-bay.preview-computer-windows'
 const previewComputerProfiles=new Map()
+try{
+  for(const [desk,apps] of JSON.parse(localStorage.getItem(computerStorage)||'[]'))
+    previewComputerProfiles.set(desk,{apps,parked:true})
+}catch{}
 let computerDestination=0
+let previewSeatedDesk=-1
 const previewComputerProfile=()=>previewComputerProfiles.get(values.selectedDesk)||{apps:[],parked:false}
-commands.computerApp=(id,page)=>{
+function savePreviewComputerProfiles(){
+  try{localStorage.setItem(computerStorage,JSON.stringify([...previewComputerProfiles].map(([desk,{apps}])=>[desk,apps])))}catch{}
+}
+function rememberComputerApp(id){
   const profile=previewComputerProfile()
   profile.apps=[id,...profile.apps.filter(app=>app!==id)]
   profile.parked=false
   previewComputerProfiles.set(values.selectedDesk,profile)
+  savePreviewComputerProfiles()
+}
+commands.computerApp=(id,page)=>{
+  rememberComputerApp(id)
   if(page)go(page)
-  else showDemo(screens.get(id)?.name||id)
+  else {redraw();showDemo(screens.get(id)?.name||id)}
+}
+commands.computerSeat=()=>{
+  if(view==='computer'&&previewSeatedDesk===values.selectedDesk){previewSeatedDesk=-1;go('hud');return}
+  previewSeatedDesk=values.selectedDesk
+  if(view==='computer')appRefresh('[data-act=computerSeat]')
+  else go('computer')
 }
 commands.computerPark=()=>{
   previewComputerProfile().parked=true
   redraw()
+  $('#computer-windows button')?.focus({preventScroll:true})
   toast('Windows saved for next time.')
 }
 commands.computerResume=()=>{
   const profile=previewComputerProfile()
   profile.parked=false
+  values.desk=values.selectedDesk
+  const names=new Map(launcherEntries().map(entry=>[entry.app,entry.label]))
+  deskWindows[desktopIndex()]=profile.apps.reduceRight((previous,app)=>({app,title:names.get(app)||name(app),
+    state:'open',workspace:workspaceNumber(),dockOrder:nextDockWindow++,previous}),undefined)
   go('desktop')
 }
 commands.computerTransfer=()=>{computerDestination=0;go('computer_transfer')}
@@ -762,23 +793,28 @@ commands.computerCopy=()=>{
     return
   }
   previewComputerProfiles.set(to,{apps:[...source.apps],parked:true})
+  savePreviewComputerProfiles()
   back()
   toast('Profile copied to '+desks[to]+'.')
 }
 function workComputer(){
+  const {apps}=previewComputerProfile()
+  return `<section class="work-book app-computer">${card('',sub('Apps','',
+    to('app_library','All apps','grid',apps.length?'':'primary')+appLink('pin','Research board','board')))}
+    ${deskApps(true)}${card('',sub('USB port','Insert a drive from your pockets',to('bag','Insert','right')))}
+    ${appBar(to('drawer','Project files','folder'),to('customize','Keycaps','paint'),
+      act(previewSeatedDesk===values.selectedDesk?'Stand up':'Sit at desk','computerSeat','laptop'),to('codex','Pip chat','agent'))}</section>`
+}
+function computerResumeBar(){
   const {apps,parked}=previewComputerProfile()
   const count=apps.length
-  const status=count?`${count} ${parked?'saved':'open'} window${count===1?'':'s'}`:'Your apps and settings stay on this computer.'
-  return `<section class="work-book app-computer">${card('',sub('Apps','',
-    to('app_library','All apps','grid','primary')+appLink('pin','Research board','board')))}
-    ${deskApps(true)}${card('',sub('USB port','Insert a drive from your pockets',to('bag','Insert','right')))}
-    ${appBar(to('drawer','Project files','folder'),to('customize','Keycaps','paint'))}${appSpacer}
-    ${appBar(`<small>${esc(status)}</small>`,appSpacer,to('codex','Pip chat','agent'))}</section>`
+  if(!count)return ''
+  return `<div id="computer-windows" class="bay-card"><strong>${count} ${parked?'saved':'open'} window${count===1?'':'s'}</strong>
+    ${act('Resume windows','computerResume','split','primary')}</div>`
 }
 function computerFooter(){
   const {apps,parked}=previewComputerProfile()
-  return appBar(act('Copy profile…','computerTransfer','copy'),apps.length&&!parked?act('Save and close apps','computerPark','check'):'',
-    apps.length?act('Resume windows','computerResume','split','primary'):to('app_library','Choose an app','split','primary'))
+  return appBar(act('Copy profile…','computerTransfer','copy'),apps.length&&!parked?act('Save and close apps','computerPark','check'):'')
 }
 function workComputerTransfer(){
   const choices=previewComputerDestinations(),destination=desks[choices[computerDestination-1]]
@@ -1039,6 +1075,8 @@ document.addEventListener('keydown',event=>{
     else if(ctrl&&key==='enter')action=()=>commands.drawerTransfer('copy')
     else if(ctrl&&key==='a'&&!typing)action=commands.drawerSelect
     else if(key==='f5')action=commands.drawerRefresh
+    else if(key==='escape'&&inputName==='drawerSearch')action=()=>field.blur()
+    else if(key==='arrowdown'&&inputName==='drawerSearch')action=()=>appFocus('#drawer-files button')
     else if(key==='enter'&&inputName==='drawerSearch')action=()=>$('#drawer-files button')?.click()
   }else if(view==='organize'&&ctrl&&key==='a'&&!typing)action=commands.organizeAll
   else if(view==='board'&&!typing){

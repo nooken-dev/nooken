@@ -68,8 +68,9 @@ body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-win
 }
 :is([data-item-details],[data-inventory-window]) #content{overflow:hidden}
 :is([data-item-details],[data-inventory-window]) #heading{font-size:var(--title-size)}
-#computer-footer .work-app-bar{display:flex;flex-wrap:wrap;gap:var(--icon-gap)}
-#computer-footer .chunk{flex:1}
+#computer-windows{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--device-gap);
+  background:var(--tint);padding:var(--device-gap)}
+#computer-windows .chunk{min-height:var(--large)}
 .item-details{gap:var(--device-gap)}
 .item-summary{
   display:flex;align-items:center;gap:var(--dialog-gap);padding:var(--icon-gap) var(--dialog-gap);

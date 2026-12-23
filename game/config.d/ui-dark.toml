@@ -556,12 +556,6 @@ open_drawer_panel_2 = "#323a35"
 open_drawer_panel_2_text = "$drawer_local_surface"
 # Border color for project drawer open drawer.
 open_drawer_panel_2_border = "$outline_dark"
-# Surface fill for project drawer toolbar.
-toolbar_panel = "$input_outline_dark"
-# Text color for project drawer toolbar.
-toolbar_panel_text = "$input_outline"
-# Border color for project drawer toolbar.
-toolbar_panel_border = "$outline_dark"
 # Surface fill for project drawer detail.
 detail_panel = "$studio_detail_surface_dark"
 # Text color for project drawer detail.
@@ -586,18 +580,6 @@ pull_recess = "#684730"
 pull_shine = "#ac7947"
 # Screws beside the drawer handle.
 pull_screw = "#795839"
-# Tint blended into hovered drawer actions and files.
-hover_tint = "#ac8050"
-# Tint blended into the active file direction or filter when hovered.
-active_hover_tint = "$primary_text_on_dark"
-# Shade blended into pressed drawer actions.
-pressed_tint = "#050e10"
-# Background of a selected file card.
-card_selected = "#2b5248"
-# Border around a hovered file card.
-card_hover_border = "#cba36c"
-# Border around an unchecked file marker.
-card_check_border = "#627972"
 # Background of the file extension tag.
 file_extension = "#384841"
 

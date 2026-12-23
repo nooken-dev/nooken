@@ -296,6 +296,13 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if native.has("update_state"):
         var update_issue := _set_update_fixture(native.update_state)
         if update_issue: return _error(id, update_issue)
+    if native.get("saved_computer", false):
+        if page != "computer" or not game.feeds.nested:
+            return _error(id, "A saved window needs a physical computer on Wayland.")
+        var sessions = game.monitors.workspace.sessions
+        var profile: String = sessions.for_desk(args.get("id", ""))
+        if not profile: return _error(id, "The sample computer is unavailable.")
+        sessions.records[profile].open_windows = [{"kind":"editor", "instance":0, "workspace":1}]
     if lesson:
         db.settings.tutorial_step = Tutorial.Step[lesson.to_upper()]
         game.ui.start_tutorial()

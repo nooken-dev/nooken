@@ -538,10 +538,62 @@
       "web": {"route": "computer", "entry_args": ["id"]}
     },
     {
+      "id": "work-computer-seat",
+      "title": "Reach the desk’s seat action with the keyboard",
+      "category": "Work",
+      "native": {
+        "page": "computer",
+        "args": {"id": "shore"},
+        "steps": [{"action": "focus", "target": "ComputerSeat"}],
+        "assertions": [{"target": "ComputerSeat", "expect": {"text": "Sit at desk", "focused": true, "fully_visible": true}}]
+      },
+      "web": {
+        "route": "computer",
+        "steps": [{"action": "focus", "target": "[data-act=computerSeat]"}],
+        "expect": {"visible": ["[data-act=computerSeat]:focus"]}
+      }
+    },
+    {
       "id": "project-drawer",
       "category": "Work",
-      "native": {"page": "drawer"},
-      "web": {"route": "drawer"}
+      "native": {
+        "page": "drawer",
+        "assertions": [{"target": "DrawerSearch", "expect": {"fully_visible": true, "accessible_name": "Search files"}}]
+      },
+      "web": {"route": "drawer", "expect": {"visible": ["[data-app-input=drawerSearch]"]}}
+    },
+    {
+      "id": "project-drawer-search",
+      "title": "Focus and filter Project drawer files",
+      "category": "Work",
+      "native": {
+        "page": "drawer",
+        "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "value": "unlisted-file.txt"}],
+        "assertions": [{"target": "DrawerSearch", "expect": {"focused": true, "fully_visible": true, "text": "unlisted-file.txt"}}]
+      },
+      "web": {
+        "route": "drawer",
+        "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "value": "unlisted-file.txt"}],
+        "expect": {"visible": ["[data-app-input=drawerSearch]:focus", "#drawer-files p"]}
+      }
+    },
+    {
+      "id": "project-drawer-island-files",
+      "title": "Switch drawer direction with the keyboard",
+      "category": "Work",
+      "native": {
+        "page": "drawer",
+        "steps": [{"action": "focus", "target": "DrawerIslandFiles"}, {"action": "key", "value": "Space"}],
+        "assertions": [
+          {"target": "DrawerIslandFiles", "expect": {"focused": true, "accessible_name": "Island files, selected"}},
+          {"target": "DrawerSearch", "expect": {"fully_visible": true, "placeholder": "Find a file or place"}}
+        ]
+      },
+      "web": {
+        "route": "drawer",
+        "steps": [{"action": "focus", "target": "[data-act='drawerMode:1']"}, {"action": "key", "value": "Space"}],
+        "expect": {"visible": ["[data-act='drawerMode:1'][aria-pressed=true]:focus", "[placeholder='Find a file or place']"]}
+      }
     },
     {
       "id": "research-board",
@@ -722,6 +774,25 @@
         ]
       },
       "web": {"route": "computer", "expect": {"visible": [".app-computer [data-go='app_library']", "#computer-footer [data-act='computerTransfer']"]}}
+    },
+    {
+      "id": "work-computer-resume",
+      "title": "Resume a saved window from the top of the computer menu",
+      "category": "Desktop",
+      "native": {
+        "page": "computer",
+        "args": {"id": "shore"},
+        "saved_computer": true,
+        "assertions": [
+          {"target": "ComputerWindowStatus", "expect": {"text": "1 saved window", "fully_visible": true}},
+          {"target": "ResumeComputerWindows", "expect": {"focused": true, "fully_visible": true, "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "computer",
+        "steps": [{"action": "click", "target": "[data-desk-app=opencode]"}, {"action": "click", "target": "[data-act=computerPark]"}],
+        "expect": {"visible": ["#computer-windows strong", "#computer-windows [data-act=computerResume]:focus"]}
+      }
     },
     {
       "id": "computer-all-apps-keyboard",

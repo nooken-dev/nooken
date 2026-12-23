@@ -53,6 +53,11 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .work-app-bar>.sink-text{flex:1;min-width:var(--picker-width)}
 .work-app-bar .chunk,.work-app-head .chunk,.work-web-menu .chunk{font-size:var(--device-small);min-height:var(--device-tool-height);padding-inline:var(--toast-pad)}
 .work-app-bar .round,.work-app-head .round{min-height:var(--action);width:var(--action);height:var(--action);flex:none}
+.drawer-toolbar>.sink-text{min-width:min(var(--picker-width),100%);min-height:var(--large);border:var(--outline) solid var(--input-border);
+  border-radius:var(--small-corner);box-shadow:none;padding:var(--device-small-gap) var(--device-gap);font-size:var(--device-body);font-weight:var(--reading-weight)}
+.drawer-toolbar>.sink-text:focus{outline:var(--outline) solid var(--ring);outline-offset:0}
+.drawer-toolbar .chunk,.drawer-toolbar .round{min-height:var(--large)}
+.drawer-toolbar .round{width:var(--large);height:var(--large)}
 .work-app-aside>.chunk,.work-web-menu>.chunk{justify-content:flex-start}
 .work-app-compose{min-height:var(--large);max-height:35%;resize:vertical}
 .work-app-dialog{width:min(700px,calc(100vw - 2 * var(--book-edge)));border-radius:var(--dialog-corner)}
@@ -111,6 +116,9 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .work-file-photo{width:var(--device-art-size);height:var(--device-art-size);background:var(--bay-day) center/cover;border-radius:var(--small-corner)}
 .work-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:var(--icon-gap);height:100%;min-height:var(--large)}
 .work-empty .badge{--art:var(--device-art-size)}
+.app-drawer .work-file-deck:has(>.work-empty){display:flex;justify-content:center}
+.app-drawer .work-file-deck>.work-empty .badge{--art:var(--device-short-height)}
+.app-drawer .work-file-deck>.work-empty p{margin:0}
 .work-cork{background:var(--work-board-tint) var(--work-cork) center/cover;background-blend-mode:multiply;box-shadow:inset 0 0 0 var(--menu-gap) var(--work-board-trim);border:var(--device-gap) solid var(--work-board-wood);padding:var(--launcher-inset)}
 .app-board .work-app-aside{background:var(--work-board-inspector)}
 .work-cork:has(.board-welcome){place-content:center;grid-template-columns:auto}

@@ -380,8 +380,6 @@ item_button = "$pockets_action_surface"
 open_drawer_panel = "$drawer_shared_surface"
 # Surface fill for project drawer open drawer.
 open_drawer_panel_2 = "$drawer_local_surface"
-# Surface fill for project drawer toolbar.
-toolbar_panel = "$input_outline"
 # Surface fill for project drawer detail.
 detail_panel = "$drawer_detail_surface"
 # Outer face of the wood drawer surround.
@@ -398,18 +396,6 @@ pull_recess = "#986337"
 pull_shine = "#c08743"
 # Screws beside the drawer handle.
 pull_screw = "#ba793f"
-# Tint blended into hovered drawer actions and files.
-hover_tint = "$selection_accent"
-# Tint blended into the active file direction or filter when hovered.
-active_hover_tint = "$primary_ink_on_light"
-# Shade blended into pressed drawer actions.
-pressed_tint = "$shadow_tint"
-# Background of a selected file card.
-card_selected = "#d6f5e4"
-# Border around a hovered file card.
-card_hover_border = "#dfb366"
-# Border around an unchecked file marker.
-card_check_border = "#cdd9cf"
 # Background of the file extension tag.
 file_extension = "#edf2e6"
 

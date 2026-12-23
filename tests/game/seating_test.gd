@@ -27,6 +27,7 @@ func exercise():
         await click_side_view(area)
         await switch_to_walking(area)
         check_desk()
+        await open_desk_from_chair()
     await done()
 
 
@@ -232,3 +233,33 @@ func check_desk() -> void:
     check(hips.distance_to(offset) < .001, "The chair stays aligned to the hips as it slides to the desk")
     stage.stand()
     check(not desk.view, "Standing restores the original desk chair")
+
+
+func open_desk_from_chair() -> void:
+    stage.stand(true)
+    var seat: Node3D = stage.nodes.shore_seat
+    var side := seat.to_global(Vector3(-1.3, 0., .4))
+    stage.arrive("bay", stage.free_spot("bay", Vector2(side.x, side.z)), 0.)
+    game.use_world("shore_seat")
+    await finish_approach()
+    check(stage.sit == "shore_seat" and game.mode == "computer" and game.args.get("id") == "shore",
+        "Sitting opens the linked computer menu")
+    game.close_all()
+    check(stage.sit == "shore_seat", "Closing the computer menu leaves the player seated")
+    game.use_world("shore_seat")
+    check(stage.sit.is_empty() and game.mode.is_empty(), "Standing does not reopen the computer menu")
+    stage.stand(true)
+    var chair: Dictionary = db.objects.shore_seat.duplicate(true)
+    chair.erase("computer")
+    check(db.change({"put": [chair]}).is_empty(), "Place a chair without a computer assignment")
+    game.use_world("shore_seat")
+    await finish_approach()
+    check(stage.sit == "shore_seat" and game.mode == "computer" and game.args.get("id") == "shore",
+        "Sitting in a placed chair opens the reachable computer in front of it")
+    game.close_all()
+    stage.stand(true)
+    chair.yaw += PI
+    check(db.change({"put": [chair]}).is_empty(), "Turn the chair away from the computer")
+    game.use_world("shore_seat")
+    await finish_approach()
+    check(stage.sit == "shore_seat" and game.mode.is_empty(), "Sitting facing away leaves the computer closed")

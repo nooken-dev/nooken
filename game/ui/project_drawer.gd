@@ -2,6 +2,7 @@ extends Node
 ## Flat project trays. All disk enumeration and byte transfers run through
 ## the native jobs queue. The UI holds displayed metadata and selections.
 const U = preload("res://ui/paint.gd")
+const Layout = preload("res://ui/menu_layout.gd")
 const Tray = preload("res://ui/project_drawer/art.gd")
 const Courier = preload("res://ui/project_drawer/transfer.gd")
 const COUNT := 12
@@ -146,7 +147,7 @@ func open_drawer(params: Dictionary) -> void:
     controls.well = well
     _pager(tray)
     var right := U.sheet(body, &"project_drawer.open_drawer_panel_2", U.R_GROUP, U.LG, U.LG)
-    right.custom_minimum_size.x = 364
+    U.min_width(right, U.LIMIT)
     controls.detail = U.col(right)
     _mode()
     set_process_input(true)
@@ -185,27 +186,23 @@ func _header(column: Control) -> void:
 
 func _toolbar(parent: Control) -> void:
     var row := U.row(parent, U.SM)
-    controls.inward = U.button(row, "Project files", _switch.bind(true), U.PINE, U.WHITE, "folder", U.LARGE)
-    controls.outward = U.button(row, "Island files", _switch.bind(false), U.FOG, U.DARK, "home", U.LARGE)
-    var box := U.sheet(row, U.WHITE, U.R_CONTROL, U.MD, 0)
-    box.add_theme_stylebox_override("panel", U.plate(U.WHITE, U.R_CONTROL, U.MD, 0, 0, &"project_drawer.toolbar_panel", U.RULE))
-    U.stretch(box)
-    var inner := U.row(box, U.SM)
-    U.glyph(inner, "find", U.ICON, U.PINE)
-    var search := U.input(inner, "Find a file or path", "", U.ACTION)
-    search.add_theme_stylebox_override("normal", U.plate(U.WHITE, U.R_SMALL, U.XS, U.XS))
-    search.add_theme_stylebox_override("focus", U.plate(U.MINT, U.R_SMALL, U.SM, U.XS))
+    controls.inward = U.button(row, "Project files", _switch.bind(true), U.FACE, U.INK, "folder", U.LARGE)
+    controls.outward = U.button(row, "Island files", _switch.bind(false), U.FACE, U.INK, "home", U.LARGE)
+    controls.inward.name = "DrawerProjectFiles"
+    controls.outward.name = "DrawerIslandFiles"
+    var search := U.input(row, "Find a file or path")
+    search.name = "DrawerSearch"
+    search.accessibility_name = "Search files"
     search.max_length = 200
     search.text_changed.connect(_search_changed)
     search.text_submitted.connect(_first)
     search.tooltip_text = "Find by file name or location    Ctrl + F"
     controls.search = search
-    U.round_btn(row, "reload", "Refresh files    F5", _refresh, U.ACTION)
-    var chips := U.row(parent, U.SNUG)
+    U.round_btn(row, "reload", "Refresh files    F5", _refresh, U.LARGE)
+    var chips := Layout.flow(parent, U.SNUG)
     controls.chips = {}
     for key in CATEGORIES:
         controls.chips[key] = U.button(chips, key, _category.bind(key), U.FOG, U.INK, "", U.COMPACT)
-    U.gap(chips)
     controls.pictures = U.button(chips, "Preview photos", _preview, U.FOG, U.PINE, "eye", U.COMPACT)
     controls.pictures.tooltip_text = "Read only this tray’s photos for small previews"
     controls.usb_only = U.button(chips, "On USB", _on_drive, U.FOG, U.INK, "", U.COMPACT)
@@ -233,8 +230,8 @@ func _switch(inward: bool) -> void:
     _mode()
 
 func _mode() -> void:
-    Tray.action(controls.inward, importing, "folder")
-    Tray.action(controls.outward, not importing, "home")
+    U.set_choice(controls.inward, importing, false)
+    U.set_choice(controls.outward, not importing, false)
     controls.search.placeholder_text = "Find a file or path" if importing else "Find a file or place"
     controls.usb_only.visible = not importing and holder != "bag"
     _detail()
@@ -263,6 +260,7 @@ func _detail() -> void:
         U.wrap(U.txt(column, "Keep the originals in your project. Each copy becomes a separate island item.", U.SMALL, U.SOFT, U.REGULAR))
     else:
         controls.folder = U.input(column, "Project root", folder, U.ACTION)
+        controls.folder.accessibility_name = "Project subfolder"
         controls.folder.max_length = 325
         controls.folder.tooltip_text = "Optional subfolder, such as Artwork/Prints"
         controls.folder.text_changed.connect(func(text: String): folder = text)
@@ -496,8 +494,8 @@ func _paint() -> void:
     if app.mode != "drawer":
         return
     for key in controls.chips:
-        Tray.action(controls.chips[key], category == key)
-    Tray.action(controls.usb_only, usb_only)
+        U.set_choice(controls.chips[key], category == key, false)
+    U.set_choice(controls.usb_only, usb_only, false)
     controls.total.text = "%s file%s" % [matches.size(), "" if matches.size() == 1 else "s"]
     if loading:
         controls.total.text = "Reading file names…"
@@ -611,7 +609,7 @@ func _toggle(entry: Dictionary) -> void:
     else:
         chosen[entry.key] = entry
     if cards.has(entry.key):
-        Tray.card_state(cards[entry.key], chosen.has(entry.key))
+        Tray.card_state(cards[entry.key], entry.filename, chosen.has(entry.key))
     var full := true
     for key in cards:
         if not chosen.has(key):
@@ -949,6 +947,7 @@ func _input(event: InputEvent) -> void:
         return
     var key: int = event.keycode
     var ctrl: bool = event.ctrl_pressed or event.meta_pressed
+    var focused := get_viewport().gui_get_focus_owner()
     if is_instance_valid(modal):
         if key == KEY_ESCAPE:
             if modal_kind == "sending":
@@ -965,9 +964,9 @@ func _input(event: InputEvent) -> void:
     elif ctrl and key in [KEY_ENTER, KEY_KP_ENTER]:
         if not event.echo:
             _review()
-    elif get_viewport().gui_get_focus_owner() is LineEdit:
+    elif focused is LineEdit:
         if key == KEY_ESCAPE:
-            get_viewport().gui_get_focus_owner().release_focus()
+            focused.release_focus()
         elif key == KEY_DOWN:
             _navigate(0)
         else:
@@ -980,7 +979,7 @@ func _input(event: InputEvent) -> void:
         _turn(1)
     elif key in [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]:
         _navigate({KEY_UP: -4, KEY_DOWN: 4, KEY_LEFT: -1, KEY_RIGHT: 1}[key])
-    elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and matches and not event.echo:
+    elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not focused is BaseButton and matches and not event.echo:
         _toggle(matches[focus_index])
     else:
         return

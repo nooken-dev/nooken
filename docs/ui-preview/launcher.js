@@ -532,6 +532,7 @@ function setupAppLibrary(text='',selection=0){
     if(!entry)return
     const [id,title]=entry,target=launcherRoutes[id]||id
     launcherHistory.set(id,[launcherWeight(id)+1,Date.now()])
+    if(history.at(-1)?.view==='computer')rememberComputerApp(id)
     if(!fresh&&restoreSampleApp(id))return
     if(screens.has(target))go(target)
     else back()
