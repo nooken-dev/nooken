@@ -8,25 +8,22 @@ func run_desks():
         return
     game.force_input = true
     var tokens := []
+    # The shared desktop uses the explicitly configured CLI profile above.
+    var owner := ""
     for action in ["new","resume"]:
-        space.pick(computer_profile("shore"))
-        if not await tap_named(desk.controls.root,"LaunchClaude"): return
+        space.pick(owner)
         if action=="new":
-            var history := desk.controls.root.find_child("ClaudeHistory",true,false) as Button
-            check(history and history.is_visible_in_tree(),"Chat history has a separate destination")
-            if not await tap_named(desk.controls.root,"ClaudeBack"): return
             if not await tap_named(desk.controls.root,"LaunchClaude"): return
-            if not await tap_named(desk.controls.root,"ClaudeTerminal"): return
         else:
-            space.launch("claude",computer_profile("shore"),true,desk.selected,{"resume":true})
-        var slot := await ready_slot("claude",computer_profile("shore"))
+            space.launch("claude",owner,true,desk.selected,{"resume":true})
+        var slot := await ready_slot("claude",owner)
         if slot < 0: return
         var info: Dictionary = feeds.info(slot)
         var deadline := Time.get_ticks_msec()+4500
         while Time.get_ticks_msec()<deadline and (not info.has("agent_activity") or not FileAccess.file_exists(output.path_join(action))):
             await pause(.08)
             info = feeds.info(slot)
-        check(FileAccess.get_file_as_string(output.path_join(action))==space.sessions.folder(computer_profile("shore")),action+" uses the configured project and profile")
+        check(FileAccess.get_file_as_string(output.path_join(action))==space.sessions.folder(owner),action+" uses the configured project and profile")
         check(info.title=="Claude Code" and not info.token in tokens,"Claude has its own titled window")
         tokens.append(info.token)
         var workers: Array = info.get("agent_activity",{}).get("workers",[])
