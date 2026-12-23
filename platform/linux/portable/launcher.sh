@@ -33,6 +33,11 @@ for tool in "${tools[@]}"; do
 done
 
 desktop_runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+game_lock="$desktop_runtime/puffin-bay-portable.lock"
+setup_lock="$desktop_runtime/puffin-bay-portable-setup.lock"
+host_data=$(realpath -m -- "${XDG_DATA_HOME:-$HOME/.local/share}")
+installed="$host_data/puffin-bay-portable/Puffin-Bay.run"
+login_installed="$host_data/puffin-bay-portable-login/Puffin-Bay.run"
 wayland=${WAYLAND_DISPLAY:-wayland-0}
 if [[ $wayland != /* ]]; then
     wayland="$desktop_runtime/$wayland"
@@ -41,21 +46,29 @@ if [[ -z $login_action && ! -S $wayland ]]; then
     echo 'Open Puffin Bay from your Wayland desktop.' >&2
     exit 1
 fi
+
+notify() {
+    if command -v notify-send >/dev/null; then
+        timeout 4s notify-send 'Puffin Bay' "$1" || true
+    fi
+    printf '%s\n' "$1"
+}
+
 if (($# == 0)); then
-    exec {launch_lock}>>"$desktop_runtime/puffin-bay-portable.lock"
+    if [[ $0 != "$installed" && $0 != "$login_installed" && -x $login_installed && -e $setup_lock ]] \
+            && ! flock -n "$setup_lock" true; then
+        exec "$login_installed"
+    fi
+    desktop_socket=$(stat -Lc '%d:%i' -- "$wayland")
+    exec {launch_lock}>>"$game_lock"
     if ! flock -n "$launch_lock"; then
-        message='Puffin Bay (Portable) is already running in this account.'
-        if command -v notify-send >/dev/null; then notify-send 'Puffin Bay' "$message" || true; fi
-        printf '%s\n' "$message" >&2
+        notify 'Puffin Bay (Portable) is already running in this account.' >&2
         exit 1
     fi
 fi
 
 session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
 choice_file="$session/launch-choice"
-host_data=$(realpath -m -- "${XDG_DATA_HOME:-$HOME/.local/share}")
-installed="$host_data/puffin-bay-portable/Puffin-Bay.run"
-login_installed="$host_data/puffin-bay-portable-login/Puffin-Bay.run"
 profile="$session"
 normal_launch=false
 try_player=false
@@ -175,16 +188,28 @@ if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == 
     session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
     extract_player "${login_files[@]}"
     bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
-    if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" add-graphical "$login_installed"; then
-        message='Sign out and choose Puffin Bay (Portable) from the gear menu at Fedora sign-in.'
-    else
-        message='Puffin Bay is in your app menu. Run the downloaded file again to retry Fedora sign-in setup.'
+    # Package downloads can outlast the desktop session. Only the running game
+    # needs the game lock, and one registration can run at a time.
+    exec {registration_lock}>>"$setup_lock"
+    registration_status=0
+    flock -n "$registration_lock" || registration_status=$?
+    exec {launch_lock}>&-
+    if ((registration_status == 0)); then
+        notify 'Setting up Fedora sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
+        if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" \
+                add-graphical "$login_installed" {registration_lock}>&-; then
+            message='Sign out and choose Puffin Bay (Portable) from the gear menu at Fedora sign-in.'
+        else
+            message='Puffin Bay is in your app menu. Open the downloaded file again to retry Fedora sign-in setup.'
+        fi
+        notify "$message" {registration_lock}>&-
     fi
-    if command -v notify-send >/dev/null; then notify-send 'Puffin Bay' "$message" || true; fi
-    printf '%s\n' "$message"
+    exec {registration_lock}>&-
     cleanup
     trap - EXIT
-    exec {launch_lock}>&-
-    exec "$login_installed"
+    if [[ $(stat -Lc '%d:%i' -- "$wayland" 2>/dev/null) == "$desktop_socket" ]] && flock -n "$game_lock" true; then
+        exec "$login_installed"
+    fi
+    exit 0
 fi
 exit "$status"

@@ -2,7 +2,7 @@
 
 ## Fedora portable player
 
-Open the Fedora 45 x86-64 `.run` from a Wayland desktop. Choose **Install for this account** and **Continue** to keep your saves, add an app menu entry and register **Puffin Bay (Portable)** for Fedora sign-in. Approve the administrator prompt to register the session and install Fedora’s Sway packages if needed. If you cancel, you can still open the installed player from the app menu or open the downloaded file again to retry sign-in setup.
+Open the Fedora 45 x86-64 `.run` from a Wayland desktop. Choose **Install for this account** and **Continue** to keep your saves, add an app menu entry and register **Puffin Bay (Portable)** for Fedora sign-in. Approve the administrator prompt to register the session and install Sway packages from Fedora’s repositories if needed. Wait for the sign-in confirmation before signing out. While setup runs, you can open the installed player from the app menu. If you cancel, open the downloaded file again to retry sign-in setup.
 
 Sign out, select your account, and choose **Puffin Bay (Portable)** from the gear at the sign-in screen. Choose your usual desktop from the same menu to use your existing launchers. The portable player has its own executable and save folder. Quitting Puffin Bay in the portable session returns to sign-in. Use **Super + Ctrl + L** to lock it.
 
