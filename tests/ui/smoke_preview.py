@@ -1020,6 +1020,15 @@ frame.onload = async () => {
     keydown(get('#launcher-query'),'Enter')
     check(chips().join()==='2,5' && get('[data-workspace="2"]').textContent==='Island Notes',
           'Opening a window restores the saved name and preserves occupied workspace numbers')
+    get('[data-workspace="5"]').click()
+    check(get('[data-workspace="2"]').textContent==='Island Notes' &&
+          !get('[data-workspace="2"]').hasAttribute('aria-current') &&
+          get('[data-workspace="5"]').textContent==='5' && get('[data-workspace="5"]').matches('[aria-current=true]'),
+          'Switching workspaces keeps the inactive name and the active unnamed number')
+    get('[data-dock=hud]').click()
+    check(get('[data-workspace="2"]').textContent==='Island Notes' && !doc.querySelector('.workspace-chip[aria-current]'),
+          'The island dock keeps the workspace name visible')
+    get('[data-workspace="2"]').click()
     get('[data-desktop-window=closed]').click()
     check(chips().join()==='5','Closing the last app hides its workspace button')
     get('[data-workspace="5"]').click()

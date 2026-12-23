@@ -197,7 +197,7 @@ function workspaceStrip(island,windows){
     const title=workspaceTitle(number),key=desktopKeyLabel('page'+number),active=!island&&number===workspaceNumber()
     return `<button type="button" class="dock-control workspace-chip" data-workspace="${number}"
       aria-label="${esc(active?title+', active, open workspace options':title)}" data-tooltip="${esc(title+(key?' · '+key:'')+(active?'\nClick for workspace options':''))}"
-      ${active?'data-dock="projects" aria-current="true" aria-haspopup="dialog" aria-expanded="false"':''}>${esc(active?workspaceDisplayName(number):String(number))}</button>`
+      ${active?'data-dock="projects" aria-current="true" aria-haspopup="dialog" aria-expanded="false"':''}>${esc(workspaceDisplayName(number))}</button>`
   }).join('')
   return `<div class="dock-workspaces" role="group" aria-label="Workspaces">${tabs}</div>`
 }

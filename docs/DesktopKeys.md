@@ -82,7 +82,7 @@ Drop a floating window at an edge to snap it, or at the top to maximize it. Pull
 | Escape in the app | **Esc** |
 | Leave app fullscreen, then return to the island | **Super + Shift + Esc** |
 
-Every computer starts with workspace **1**. Number shortcuts open a workspace or move an app to it, up to **10**. A workspace appears in the dock when it gains its first app and disappears when it loses its last. A minimized app still counts as open. Bold text marks the active workspace and shows its saved name when it has one. Select it again to open **Rename workspace** and other options.
+Every computer starts with workspace **1**. Number shortcuts open a workspace or move an app to it, up to **10**. A workspace appears in the dock when it gains its first app and disappears when it loses its last. A minimized app still counts as open. Each workspace shows its saved name or number. Bold text marks the active workspace. Select it again to open **Rename workspace** and other options.
 
 Returning to the island clears the active highlight. Select a workspace to reopen it. Maximized windows keep their size when you return to them.
 
