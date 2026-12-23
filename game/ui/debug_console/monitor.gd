@@ -59,7 +59,7 @@ func setup(controller, logs: Logs) -> void:
     _search_row()
     _log_view()
     _footer()
-    _badge = U.round_btn(self, "terminal", "Open island log · Drag to move", _restore, U.HERO, U.DARK, U.MINT)
+    _badge = U.round_btn(self, "terminal", L10n.text("Open island log · Drag to move"), _restore, U.HERO, U.DARK, U.MINT)
     _badge.name = "DebugBadge"
     U.bind_color(_badge, ^"modulate", &"debug_console.badge_neutral")
     _badge.gui_input.connect(_drag_input)
@@ -75,31 +75,31 @@ func _header() -> void:
     _title_bar.name = "DebugLogTitle"
     _title_bar.mouse_filter = Control.MOUSE_FILTER_STOP
     _title_bar.mouse_default_cursor_shape = Control.CURSOR_DRAG
-    _title_bar.tooltip_text = "Drag to move the island log"
+    _title_bar.tooltip_text = L10n.text("Drag to move the island log")
     _title_bar.gui_input.connect(_drag_input)
     U.stretch(_title_bar)
     U.texture(_title_bar, U.Art.icon("debug_console"), U.ICON_XL)
-    U.txt(_title_bar, "Island log", U.BODY, U.PAPER, U.HEAVY).mouse_filter = Control.MOUSE_FILTER_IGNORE
+    U.txt(_title_bar, L10n.text("Island log"), U.BODY, U.PAPER, U.HEAVY).mouse_filter = Control.MOUSE_FILTER_IGNORE
     _errors = U.button(head, "", _set_filter.bind(Logs.Level.ERROR), U.CORAL, U.WHITE, "", U.MINI)
-    _errors.tooltip_text = "Show errors"
+    _errors.tooltip_text = L10n.text("Show errors")
     _errors.hide()
-    _full = U.round_btn(head, "full", "Expand log", _expand, U.DENSE, U.GHOST, U.MINT)
+    _full = U.round_btn(head, "full", L10n.text("Expand log"), _expand, U.DENSE, U.GHOST, U.MINT)
     _full.name = "DebugExpand"
-    U.round_btn(head, "minus", "Minimize to a movable icon", _minimize, U.DENSE, U.GHOST, U.MINT).name = "DebugFold"
+    U.round_btn(head, "minus", L10n.text("Minimize to a movable icon"), _minimize, U.DENSE, U.GHOST, U.MINT).name = "DebugFold"
 
 
 func _search_row() -> void:
     var row := U.row(_body, U.SNUG)
-    _search = U.input(row, "Search log messages", "", U.DENSE)
+    _search = U.input(row, L10n.text("Search log messages"), "", U.DENSE)
     _search.name = "DebugLogSearch"
     _search.max_length = 160
     U.type_size(_search, U.CAPTION)
     _search.text_changed.connect(func(_text): _filter_matches())
     _filter = U.button(row, FILTERS[0], _cycle, U.MINT, U.PINE, "down", U.DENSE)
     _filter.name = "DebugLogFilter"
-    _filter.tooltip_text = "Cycle all levels, warnings and errors, or errors only"
+    _filter.tooltip_text = L10n.text("Cycle all levels, warnings and errors, or errors only")
     _filter.custom_minimum_size.x = 127
-    _pause = U.button(row, "Pause", _toggle_pause, U.GHOST, U.WHITE, "", U.DENSE)
+    _pause = U.button(row, L10n.text("Pause"), _toggle_pause, U.GHOST, U.WHITE, "", U.DENSE)
     _pause.name = "DebugPause"
     _pause.custom_minimum_size.x = 76
 
@@ -107,7 +107,7 @@ func _search_row() -> void:
 func _log_view() -> void:
     _messages = RichTextLabel.new()
     _messages.name = "DebugLog"
-    _messages.accessibility_name = "Game log"
+    _messages.accessibility_name = L10n.text("Game log")
     _messages.selection_enabled = true
     _messages.context_menu_enabled = true
     _messages.drag_and_drop_selection_enabled = false
@@ -129,24 +129,24 @@ func _log_view() -> void:
 
 func _footer() -> void:
     var row := U.row(_body, U.XS)
-    _older = U.round_btn(row, "left", "Older messages", _turn_page.bind(-1), U.DENSE, U.GHOST, U.MINT)
+    _older = U.round_btn(row, "left", L10n.text("Older messages"), _turn_page.bind(-1), U.DENSE, U.GHOST, U.MINT)
     _older.name = "DebugOlder"
-    _newer = U.round_btn(row, "right", "Newer messages", _turn_page.bind(1), U.DENSE, U.GHOST, U.MINT)
+    _newer = U.round_btn(row, "right", L10n.text("Newer messages"), _turn_page.bind(1), U.DENSE, U.GHOST, U.MINT)
     _newer.name = "DebugNewer"
     _range = U.trim(U.txt(row, "", U.CAPTION, U.MINT), 100)
     _range.name = "DebugLogRange"
-    var smaller := U.button(row, "A−", _change_font.bind(-1), U.GHOST, U.MINT, "", U.DENSE)
+    var smaller := U.button(row, L10n.text("A−"), _change_font.bind(-1), U.GHOST, U.MINT, "", U.DENSE)
     smaller.name = "DebugSmaller"
-    smaller.tooltip_text = "Smaller log text"
-    var larger := U.button(row, "A+", _change_font.bind(1), U.GHOST, U.MINT, "", U.DENSE)
+    smaller.tooltip_text = L10n.text("Smaller log text")
+    var larger := U.button(row, L10n.text("A+"), _change_font.bind(1), U.GHOST, U.MINT, "", U.DENSE)
     larger.name = "DebugLarger"
-    larger.tooltip_text = "Larger log text"
-    _copy_button = U.button(row, "Copy", _copy, U.MINT, U.PINE, "copy", U.DENSE)
+    larger.tooltip_text = L10n.text("Larger log text")
+    _copy_button = U.button(row, L10n.text("Copy"), _copy, U.MINT, U.PINE, "copy", U.DENSE)
     _copy_button.name = "DebugCopy"
-    _copy_button.tooltip_text = "Copy the selection or all matching messages"
-    _save_button = U.round_btn(row, "download", "Save matching messages to a file", _choose_export, U.DENSE, U.GHOST, U.MINT)
+    _copy_button.tooltip_text = L10n.text("Copy the selection or all matching messages")
+    _save_button = U.round_btn(row, "download", L10n.text("Save matching messages to a file"), _choose_export, U.DENSE, U.GHOST, U.MINT)
     _save_button.name = "DebugSaveLog"
-    U.round_btn(row, "trash", "Clear log history", _clear, U.DENSE, U.GHOST, U.MINT).name = "DebugClearLog"
+    U.round_btn(row, "trash", L10n.text("Clear log history"), _clear, U.DENSE, U.GHOST, U.MINT).name = "DebugClearLog"
     _draw()
 
 
@@ -232,9 +232,9 @@ func _set_minimized(value: bool) -> void:
 func _expand() -> void:
     _expanded = not _expanded
     U.glyph_icon(_full, "collapse" if _expanded else "full", U.MINT)
-    _full.tooltip_text = "Return to floating log" if _expanded else "Expand log"
+    _full.tooltip_text = L10n.text("Return to floating log") if _expanded else L10n.text("Expand log")
     _title_bar.mouse_default_cursor_shape = Control.CURSOR_ARROW if _expanded else Control.CURSOR_DRAG
-    _title_bar.tooltip_text = "" if _expanded else "Drag to move the island log"
+    _title_bar.tooltip_text = "" if _expanded else L10n.text("Drag to move the island log")
     _layout()
 
 
@@ -285,7 +285,7 @@ func _draw() -> void:
     var page := _matches.slice(start, _end)
     _older.disabled = start == 0
     _newer.disabled = _end >= _matches.size()
-    _range.text = "%d–%d of %d" % [start + 1, _end, _matches.size()] if _end else "No matches"
+    _range.text = L10n.text("%d–%d of %d") % [start + 1, _end, _matches.size()] if _end else L10n.text("No matches")
     _copy_button.disabled = _end == 0
     _save_button.disabled = _end == 0
     var inks: Array[Color] = []
@@ -318,7 +318,7 @@ func _read_input(event: InputEvent) -> void:
 
 func _set_paused(value: bool) -> void:
     _paused = value
-    _pause.text = "Resume" if _paused else "Pause"
+    _pause.text = L10n.text("Resume") if _paused else L10n.text("Pause")
     _messages.scroll_following = not _paused
 
 
@@ -343,7 +343,7 @@ func _copy() -> void:
     var copy_text := selection if selection else _matching_text()
     if copy_text.is_empty(): return
     write_clipboard.call(copy_text)
-    _app.toast("Log selection copied" if selection else "%d log messages copied" % _matches.size(), "copy")
+    _app.toast(L10n.text("Log selection copied") if selection else L10n.text("%d log messages copied") % _matches.size(), "copy")
 
 
 func _choose_export() -> void:
@@ -355,7 +355,7 @@ func _export(path: String, contents: String) -> void:
     var file := FileAccess.open(path, FileAccess.WRITE)
     var saved := file != null and file.store_string(contents + "\n")
     if file: file.close()
-    _app.toast("Log saved" if saved else "Couldn’t save the log", "check" if saved else "help")
+    _app.toast(L10n.text("Log saved") if saved else L10n.text("Couldn’t save the log"), "check" if saved else "help")
 
 
 func _clear() -> void:
@@ -372,7 +372,7 @@ func refresh() -> void:
     _notice_version = update.version
     var errors: int = update.errors
     _errors.visible = errors > 0
-    _errors.text = "%d error%s" % [errors, "" if errors == 1 else "s"]
+    _errors.text = L10n.text("%d error%s") % [errors, "" if errors == 1 else "s"]
     U.bind_color(_badge, ^"modulate", &"debug_console.badge_error" if errors else &"debug_console.badge_neutral")
     if follow:
         _version = update.version

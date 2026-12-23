@@ -50,13 +50,13 @@ func _layout():
     _title_bar.name="PerformanceTitle"
     _title_bar.mouse_filter=Control.MOUSE_FILTER_STOP
     _title_bar.mouse_default_cursor_shape=Control.CURSOR_MOVE
-    _title_bar.tooltip_text="Drag to move the performance panel"
+    _title_bar.tooltip_text=L10n.text("Drag to move the performance panel")
     _title_bar.accessibility_description=_title_bar.tooltip_text
     _title_bar.gui_input.connect(_drag_input)
     get_window().focus_exited.connect(_end_drag)
     var header:=U.row(_title_bar,U.SM)
     U.glyph(header,"move",U.ICON_SM,U.SOFT).size_flags_vertical=U.MID
-    U.stretch(_label(header,"Performance",U.LEAD,U.HEADING_INK,U.STRONG))
+    U.stretch(_label(header,L10n.text("Performance"),U.LEAD,U.HEADING_INK,U.STRONG))
     var platform_name:="WSL" if hosted or OS.has_environment("WSL_DISTRO_NAME") else (
         "Wayland" if system=="Linux" else system)
     _label(header,platform_name,U.SMALL)
@@ -69,23 +69,23 @@ func _layout():
 
     var summary:=U.row(U.sheet(_content,U.WHITE,U.R_SMALL,U.MD,U.SM),U.MD)
     summary.get_parent().mouse_filter=Control.MOUSE_FILTER_IGNORE
-    _tile(summary,"fps","Game FPS",U.CLOCK)
-    _tile(summary,"frame","Mean frame time",U.HEADING)
+    _tile(summary,"fps",L10n.text("Game FPS"),U.CLOCK)
+    _tile(summary,"frame",L10n.text("Mean frame time"),U.HEADING)
 
-    var hardware:=_section("Hardware")
+    var hardware:=_section(L10n.text("Hardware"))
     var meters:=U.row(hardware,U.MD)
-    _tile(meters,"cpu","Linux service CPU" if hosted else "Game CPU",U.LEAD)
-    _tile(meters,"gpu","Device GPU",U.LEAD)
-    _tile(meters,"vram","Video memory",U.LEAD)
+    _tile(meters,"cpu",L10n.text("Linux service CPU") if hosted else L10n.text("Game CPU"),U.LEAD)
+    _tile(meters,"gpu",L10n.text("Device GPU"),U.LEAD)
+    _tile(meters,"vram",L10n.text("Video memory"),U.LEAD)
 
-    var capture:=_section("App capture")
-    _line(capture,"processing","Capture processing")
-    _line(capture,"transfer","Transfer time")
-    _line(capture,"delay","Estimated delay")
-    _line(capture,"rate","Data rate")
-    _line(capture,"drops","Dropped frames")
+    var capture:=_section(L10n.text("App capture"))
+    _line(capture,"processing",L10n.text("Capture processing"))
+    _line(capture,"transfer",L10n.text("Transfer time"))
+    _line(capture,"delay",L10n.text("Estimated delay"))
+    _line(capture,"rate",L10n.text("Data rate"))
+    _line(capture,"drops",L10n.text("Dropped frames"))
 
-    _screens=_section("Screens")
+    _screens=_section(L10n.text("Screens"))
     _empty=U.wrap(_label(_screens,"",U.SMALL))
     _shortcut=U.wrap(_label(_content,"",U.CAPTION))
 
@@ -168,8 +168,8 @@ func start(clients:Dictionary,shortcut:="F9"):
     values={}
     for value:Label in _readings.values(): value.text="—"
     _update_screens([])
-    _empty.text="Checking app screens…" if not clients.is_empty() else "No app screens connected."
-    _shortcut.text="%s to hide"%shortcut if not shortcut.is_empty() else ""
+    _empty.text=L10n.text("Checking app screens…") if not clients.is_empty() else L10n.text("No app screens connected.")
+    _shortcut.text=L10n.text("%s to hide")%shortcut if not shortcut.is_empty() else ""
     _shortcut.visible=not shortcut.is_empty()
     _scroll.scroll_vertical=0
     RenderingServer.frame_post_draw.connect(_drawn)
@@ -305,7 +305,7 @@ func _hardware(value:Variant,unit:String,places:=1) -> String:
     return "Unavailable" if value==null else _number(value,unit,places)
 
 func _update_screens(monitors:Array) -> void:
-    _empty.text="No app screens connected."
+    _empty.text=L10n.text("No app screens connected.")
     _empty.visible=monitors.is_empty()
     while _screen_rows.size()<monitors.size():
         var row:=U.row(_screens,U.MD)
@@ -321,14 +321,14 @@ func _update_screens(monitors:Array) -> void:
         screen.row.visible=i<monitors.size()
         if not screen.row.visible: continue
         var record:Dictionary=monitors[i]
-        screen.title.text="Screen %d"%record.monitor
+        screen.title.text=L10n.text("Screen %d")%record.monitor
         screen.detail.visible=record.width>0 and record.height>0 or not record.path.is_empty()
-        screen.detail.text="%d × %d"%[record.width,record.height] if record.width>0 and record.height>0 else ""
+        screen.detail.text=L10n.text("%d × %d")%[record.width,record.height] if record.width>0 and record.height>0 else ""
         screen.path.visible=screen.detail.visible
         screen.path.text=record.path
         screen.state.text=record.state.capitalize()
         screen.received.visible=record.state=="live"
         screen.shown.visible=screen.received.visible
         if screen.received.visible:
-            screen.received.text="Received %d/s"%roundi(record.capture_fps)
-            screen.shown.text="Shown %d/s"%roundi(record.update_fps)
+            screen.received.text=L10n.text("Received %d/s")%roundi(record.capture_fps)
+            screen.shown.text=L10n.text("Shown %d/s")%roundi(record.update_fps)

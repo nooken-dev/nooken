@@ -69,20 +69,20 @@ func _show_rules(focus := "") -> void:
     U.clear(self)
     var intro := U.col(self,U.SNUG)
     _portraits(intro,Rules.CHARACTERS.keys(),true)
-    U.txt(intro,"Meet the crew",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-    var subtitle := _label(intro,"Choose who arrives for each app, model or runtime. Workers without a matching rule get an automatic appearance.",U.SMALL,U.SOFT)
+    U.txt(intro,L10n.text("Meet the crew"),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    var subtitle := _label(intro,L10n.text("Choose who arrives for each app, model or runtime. Workers without a matching rule get an automatic appearance."),U.SMALL,U.SOFT)
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     var panel := U.col(U.sheet(self,U.WHITE,U.R_CARD,U.LG,U.LG),U.MD)
-    U.txt(panel,"Character rules",U.LEAD,U.HEADING_INK,U.HEAVY)
+    U.txt(panel,L10n.text("Character rules"),U.LEAD,U.HEADING_INK,U.HEAVY)
     var locked := Rules.managed()
     var rules := Rules.active(_game.db.settings)
-    if rules.is_empty(): _label(panel,"Automatic appearance",U.SMALL,U.SOFT)
+    if rules.is_empty(): _label(panel,L10n.text("Automatic appearance"),U.SMALL,U.SOFT)
     for i in rules.size(): _rule_row(panel,rules[i],i,locked)
-    var add := _action(panel,"AddCharacterRule","Add rule",_edit.bind({},{},"AddCharacterRule"),"plus",U.ACTIVE,U.ACTIVE_INK)
+    var add := _action(panel,"AddCharacterRule",L10n.text("Add rule"),_edit.bind({},{},"AddCharacterRule"),"plus",U.ACTIVE,U.ACTIVE_INK)
     add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     add.disabled = locked
-    if locked: _label(self,"Character rules are managed in the game configuration.",U.SMALL,U.SOFT)
-    _label(self,"Rules with a matching model take priority over runtime-only rules. Changes apply when new workers arrive.",U.SMALL,U.SOFT)
+    if locked: _label(self,L10n.text("Character rules are managed in the game configuration."),U.SMALL,U.SOFT)
+    _label(self,L10n.text("Rules with a matching model take priority over runtime-only rules. Changes apply when new workers arrive."),U.SMALL,U.SOFT)
     var control := find_child(focus,true,false) as Control if focus else null
     if control and not (control is Button and control.disabled): control.grab_focus.call_deferred()
 
@@ -111,12 +111,12 @@ func _portraits(parent: Control, kinds: Array, large := false) -> void:
 
 func _rule_row(parent: VBoxContainer, rule: Dictionary, index: int, locked: bool) -> void:
     var id := "EditCharacterRule%d" % index
-    var title: String = rule.model if rule.model else "Any model"
+    var title: String = rule.model if rule.model else L10n.text("Any model")
     var card := U.sheet(parent,U.PAPER,U.R_CONTROL,0,0)
     var edit := U.button(card,"",_edit.bind(rule,rule,id),U.CLEAR,U.INK,"",U.ROW_SM)
     edit.name = id
     edit.size_flags_vertical = Control.SIZE_FILL
-    edit.accessibility_name = "Edit %s on %s" % [title,Rules.APPS[rule.app]]
+    edit.accessibility_name = L10n.text("Edit %s on %s") % [title,Rules.APPS[rule.app]]
     edit.disabled = locked
     var row := U.row(U.pad(card,U.MD,U.MD),U.MD)
     _portraits(row,rule.characters.slice(0,3))
@@ -148,28 +148,28 @@ func _edit(rule: Dictionary, target: Dictionary, return_focus: String) -> void:
     _selected.assign(rule.get("characters",[]))
     U.clear(self)
     var fields := U.col(U.sheet(self,U.WHITE,U.R_CARD,U.LG,U.LG),U.MD)
-    U.txt(fields,"Edit rule" if rule else "Add rule",U.LEAD,U.HEADING_INK,U.HEAVY)
-    _managed = _label(fields,"Character rules are managed in the game configuration.",U.SMALL,U.SOFT)
-    _app = _picker(fields,"CharacterApp","Agent app")
+    U.txt(fields,L10n.text("Edit rule") if rule else L10n.text("Add rule"),U.LEAD,U.HEADING_INK,U.HEAVY)
+    _managed = _label(fields,L10n.text("Character rules are managed in the game configuration."),U.SMALL,U.SOFT)
+    _app = _picker(fields,"CharacterApp",L10n.text("Agent app"))
     for id: String in Rules.APPS:
         _option(_app,Rules.APPS[id],id)
     _app.select(Rules.APPS.keys().find(target.get("app","t3")))
-    _model = _picker(fields,"CharacterModel","Model")
+    _model = _picker(fields,"CharacterModel",L10n.text("Model"))
     _manual_field = U.col(fields,U.XS)
-    _label(_manual_field,"Full model ID")
-    _manual = U.input(_manual_field,"provider/model-id","",U.TOOL)
+    _label(_manual_field,L10n.text("Full model ID"))
+    _manual = U.input(_manual_field,"provider/model-id","",U.TOOL) # l10n: verbatim model identifier format
     _manual.name = "CharacterModelID"
-    _manual.accessibility_name = "Full model ID"
+    _manual.accessibility_name = L10n.text("Full model ID")
     U.interface_text(_manual)
     _manual.max_length = 128
-    _runtime = _picker(fields,"CharacterRuntime","Runtime")
+    _runtime = _picker(fields,"CharacterRuntime",L10n.text("Runtime"))
     _app.item_selected.connect(func(_index: int): _target_options(null,""))
     _model.item_selected.connect(func(_index: int): _update_form())
     _runtime.item_selected.connect(func(_index: int): _update_form())
     _manual.text_changed.connect(func(_value: String): _update_form())
 
-    U.txt(self,"Characters",U.LEAD,U.INK,U.HEAVY)
-    _label(self,"Choose one or more. New workers favor characters that are free.",U.SMALL,U.SOFT)
+    U.txt(self,L10n.text("Characters"),U.LEAD,U.INK,U.HEAVY)
+    _label(self,L10n.text("Choose one or more. New workers favor characters that are free."),U.SMALL,U.SOFT)
     var gallery := U.grid(self,4,U.MD)
     for kind: String in Rules.CHARACTERS: _tile(gallery,kind)
     gallery.resized.connect(func():
@@ -177,13 +177,13 @@ func _edit(rule: Dictionary, target: Dictionary, return_focus: String) -> void:
     var sample_line := U.row(self,U.SM)
     _sample = U.row(sample_line,U.SM)
     U.stretch(_sample)
-    _preview = _action(sample_line,"PreviewCharacterPick","Preview pick",_preview_pick,"eye")
+    _preview = _action(sample_line,"PreviewCharacterPick",L10n.text("Preview pick"),_preview_pick,"eye")
     _error = _label(self,"",U.SMALL,&"settings.destructive_text")
     var actions := _flow(self,U.SM)
-    _remove = _action(actions,"RemoveCharacterRule","Remove rule",_commit.bind(true),"trash",U.DANGER_FILL,U.ACTIVE_INK)
+    _remove = _action(actions,"RemoveCharacterRule",L10n.text("Remove rule"),_commit.bind(true),"trash",U.DANGER_FILL,U.ACTIVE_INK)
     _remove.visible = not _original.is_empty()
-    _action(actions,"CancelCharacterRule","Cancel",cancel_edit,"",U.CANCEL_FILL,U.INK)
-    _save = _action(actions,"SaveCharacterRule","Save rule",_commit.bind(false),"check",U.ACTIVE,U.ACTIVE_INK)
+    _action(actions,"CancelCharacterRule",L10n.text("Cancel"),cancel_edit,"",U.CANCEL_FILL,U.INK)
+    _save = _action(actions,"SaveCharacterRule",L10n.text("Save rule"),_commit.bind(false),"check",U.ACTIVE,U.ACTIVE_INK)
     _target_options(target.get("model"),rule.get("runtime",""))
     _app.grab_focus.call_deferred()
 
@@ -226,15 +226,15 @@ func _target_options(model: Variant, runtime: String) -> void:
     if model and model not in models: models.append(model)
     models.sort()
     _model.clear()
-    _option(_model,"Choose a model",null)
+    _option(_model,L10n.text("Choose a model"),null)
     _model.set_item_disabled(0,true)
-    _option(_model,"Any model","")
+    _option(_model,L10n.text("Any model"),"")
     for id: String in models: _option(_model,id,id)
-    _option(_model,"Enter model ID…",true)
+    _option(_model,L10n.text("Enter model ID…"),true)
     _model.select(0 if model == null else (1 if model == "" else models.find(model)+2))
     _manual.clear()
     _runtime.clear()
-    _option(_runtime,"Any runtime","")
+    _option(_runtime,L10n.text("Any runtime"),"")
     for id: String in runtimes: _option(_runtime,Appearance.harness_name(id),id)
     _runtime.select(runtimes.find(runtime)+1)
     _update_form()
@@ -263,7 +263,7 @@ func _set_tile(tile: Button, title: Label, kind: String) -> void:
     var selected := kind in _selected
     U.set_choice(tile,selected)
     U.font_color(title,U.ACTIVE_INK if selected else U.INK)
-    tile.accessibility_name = Rules.CHARACTERS[kind] + (", selected" if selected else "")
+    tile.accessibility_name = Rules.CHARACTERS[kind] + (L10n.text(", selected") if selected else "")
 
 
 func _preview_pick() -> void:
@@ -286,7 +286,7 @@ func _update_form() -> void:
     _manual_field.visible = model is bool
     _preview.disabled = _selected.is_empty()
     if _sample.get_child_count() == 0:
-        _label(_sample,"Select a character" if _selected.is_empty() else "%d selected" % _selected.size(),U.SMALL,U.SOFT)
+        _label(_sample,L10n.text("Select a character") if _selected.is_empty() else L10n.text("%d selected") % _selected.size(),U.SMALL,U.SOFT)
     _save.disabled = locked or _selected.is_empty() or model == null or (model is bool and _manual.text.strip_edges().is_empty())
     _remove.disabled = locked
     _error.hide()
@@ -309,14 +309,14 @@ func _commit(removing: bool) -> void:
         if model is bool:
             model = Appearance.identifier(_manual.text)
             if not model:
-                _show_error("Enter a model ID as reported by the app.")
+                _show_error(L10n.text("Enter a model ID as reported by the app."))
                 return
         var rule := {"app":_app.get_selected_metadata(),"model":model,
             "runtime":_runtime.get_selected_metadata(),"characters":_selected.duplicate()}
         var id := Rules.key(rule)
         for i in rules.size():
             if i != index and Rules.key(rules[i]) == id:
-                _show_error("This app, model and runtime already have a rule. Edit that rule to change its characters.")
+                _show_error(L10n.text("This app, model and runtime already have a rule. Edit that rule to change its characters."))
                 return
         if index >= 0: rules[index] = rule
         else:
@@ -325,7 +325,7 @@ func _commit(removing: bool) -> void:
     var saved: Dictionary = _game.db.settings.duplicate()
     saved[Rules.KEY] = rules
     if not _game.db.persist("settings",saved):
-        _show_error("Couldn’t save character rules. Try again.")
+        _show_error(L10n.text("Couldn’t save character rules. Try again."))
         return
     _game.db.settings[Rules.KEY] = rules
     _show_rules("AddCharacterRule" if removing else "EditCharacterRule%d" % index)

@@ -120,20 +120,20 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     _action.text = Work.label(action)
     var glyph := Work.glyph(action)
     if finished:
-        _action.text = "Done · Question" if work.prompt else Work.label(work.live)
+        _action.text = L10n.text("Done · Question") if work.prompt else Work.label(work.live)
         glyph = Work.glyph(work.live)
     elif attention and can_open:
         if work.interaction_label:
             _action.text = work.interaction_label
             glyph = "help"
         else:
-            _action.text = "Review permission" if work.confirmation.get("native",false) else "Review request"
+            _action.text = L10n.text("Review permission") if work.confirmation.get("native",false) else L10n.text("Review request")
             glyph = "file"
     elif work.aside:
-        _action.text = "Snoozed · %d min"%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")
+        _action.text = L10n.text("Snoozed · %d min")%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")
         glyph = "moon" if minutes else "pin"
     elif following and not attention:
-        _action.text = "Following"
+        _action.text = L10n.text("Following")
         glyph = "person"
     _talk_key.visible = highlight and can_open
     _badge.visible = not _talk_key.visible
@@ -234,8 +234,8 @@ func offer(work, actor, camera: Camera3D, bounds: Vector2, answer: Callable) -> 
             decline.hide()
         if not review:
             review = _wire("ReviewRequest",1,func(_job_id: int,_request: String): _talk.call())
-            review.tooltip_text = "Review request\nOpen the conversation"
-            review.accessibility_name = "Review request"
+            review.tooltip_text = L10n.text("Review request\nOpen the conversation")
+            review.accessibility_name = L10n.text("Review request")
         review.track(camera,_kit.review,_kit.RADIUS,_kit.TOP)
         return
     if review: review.hide()

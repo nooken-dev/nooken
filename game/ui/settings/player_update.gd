@@ -45,7 +45,7 @@ func _start(action: String, args: PackedStringArray, phase: String) -> void:
     _finished = false
     _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
     state = phase if working() else "error"
-    if not working(): problem = "Couldn’t start the Puffin Bay updater."
+    if not working(): problem = L10n.text("Couldn’t start the Puffin Bay updater.")
     changed.emit()
 
 
@@ -71,6 +71,6 @@ func poll() -> void:
         _child.clear()
         if not _finished:
             state = "error"
-            problem = "The updater stopped before completing. Check the player log."
+            problem = L10n.text("The updater stopped before completing. Check the player log.")
         updated = true
     if updated: changed.emit()

@@ -97,7 +97,7 @@ func set_region(id: String) -> void:
     breaker.material_override = _wash
     if id=="alpine":
         for i in 2:
-            _cars.append(_body("gondola",ANCHOR))
+            _cars.append(_body(L10n.text("gondola"),ANCHOR))
         _process(.0)
     _horizon(index)
     if id in ["autumn","mist"]:
@@ -135,7 +135,7 @@ func _horizon(index: int) -> void:
         var distance_out := rnd.randf_range(53.,65.) if high else rnd.randf_range(71.,88.)
         var size := rnd.randf_range(.878,1.216)
         var p := Vector3(cos(heading),.0,sin(heading))*distance_out
-        var ridge := _body("peaks" if high else "ridge",p,size,PI*.5-heading)
+        var ridge := _body(L10n.text("peaks") if high else L10n.text("ridge"),p,size,PI*.5-heading)
         ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         ridge.scale.x *= 1.24
         ridge.scale.y *= rnd.randf_range(.784,1.226) if high else (.644 if style=="coral" else .881)
@@ -148,7 +148,7 @@ func _horizon(index: int) -> void:
         island.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     if high:
         for side in [-1.,1.]:
-            var peak := _body("peaks",Vector3(side*11.9,.0,-52.4),1.036,side*-.313)
+            var peak := _body(L10n.text("peaks"),Vector3(side*11.9,.0,-52.4),1.036,side*-.313)
             peak.scale.y = 1.187 if side<.0 else .983
             peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

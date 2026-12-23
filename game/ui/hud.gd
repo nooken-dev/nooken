@@ -569,14 +569,14 @@ func _hud():
     U.glyph(body,"down",U.ICON_MD,U.INK)
     settings_btn = U.button(play_top,"",app.open.bind("settings"),U.FACE,U.INK,"",0,0)
     settings_btn.name = "HudSettings"
-    settings_btn.accessibility_name = "Settings    Esc"
+    settings_btn.accessibility_name = L10n.text("Settings    Esc")
     settings_btn.tooltip_text = settings_btn.accessibility_name
     _style_shortcut(settings_btn,U.FACE,U.R_CARD)
     var settings_row := U.row(settings_btn,U.GAP,BoxContainer.ALIGNMENT_CENTER)
     U.fill(settings_row)
     U.glyph(settings_row,"settings",U.ICON,U.INK)
-    _settings_label = U.txt(settings_row,"Settings",U.BODY,U.INK,U.HEAVY)
-    _keycaps.settings = U.key(settings_row,"Esc",U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
+    _settings_label = U.txt(settings_row,L10n.text("Settings"),U.BODY,U.INK,U.HEAVY)
+    _keycaps.settings = U.key(settings_row,L10n.text("Esc"),U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
     _left.minimum_size_changed.connect(_place_left)
     _place_left()
     shortcuts.setup(app)
@@ -602,7 +602,7 @@ func _hud():
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,U.SM)
     _keycaps.interact=U.key(panel,"E",U.PAPER,U.INK)
-    info_text=U.txt(panel,"Use",U.SMALL,U.KEYCAP,U.HEAVY)
+    info_text=U.txt(panel,L10n.text("Use"),U.SMALL,U.KEYCAP,U.HEAVY)
     info.visible=false
     caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",U.LARGE,0,U.R_GROUP)
     _style_shortcut(caller,U.PAPER,U.R_GROUP)
@@ -771,9 +771,7 @@ func _clock():
     if key==_clock_stamp:return
     _clock_stamp=key
     stamp.text=key
-    var weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
-    var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
-    date.text="%s  ·  %s %d"%[weekdays[now.weekday],months[now.month-1],now.day]
+    date.text = L10n.date_label(now, true)
     clock_changed.emit()
 
 func _on_items(ids, _keys):
@@ -801,8 +799,8 @@ func refresh_bar():
         corner.get_theme_font_size("font_size")).x
     var max_title := clampf(play.size.x * .11,U.px(U.SHORT),U.px(U.PICKER))
     corner_btn.custom_minimum_size.x=ceilf(clampf(label_width,U.px(U.MINI),max_title) + body.get_combined_minimum_size().x + 2 * U.px(U.LG))
-    corner_btn.accessibility_name="Switch work corners    ·    "+corner.text
-    corner_btn.tooltip_text=corner_btn.accessibility_name+"   M\nResume this corner   Ctrl + Space"
+    corner_btn.accessibility_name=L10n.text("Switch work corners    ·    ")+corner.text
+    corner_btn.tooltip_text=corner_btn.accessibility_name+L10n.text("   M\nResume this corner   Ctrl + Space")
     _place_pockets_band()
     U.clear(quickbar)
     quick=db.pocket_bar()
@@ -836,11 +834,11 @@ func refresh_bar():
         var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
         if reserved:
             dot.disabled=true
-            dot.tooltip_text="Reserved in another location"
-            dot.accessibility_name="Pocket %d   ·   "%(i+1)+dot.tooltip_text
+            dot.tooltip_text=L10n.text("Reserved in another location")
+            dot.accessibility_name=L10n.text("Pocket %d   ·   ")%(i+1)+dot.tooltip_text
         else:
-            dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
-            dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
+            dot.tooltip_text=(db.title(id)+"    ·    "+hint+(L10n.text("\nDrag to place or store") if app.carry.portable(id) else "")) if id else L10n.text("Import a file into pocket %d")%(i+1)
+            dot.accessibility_name=L10n.text("Pocket %d   ·   ")%(i+1)+(db.title(id) if id else L10n.text("Empty"))
         _style_pocket(dot,radius,picked)
         var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id and not reserved else null,0)
         if not id or reserved: U.glyph_icon(drawing,"lock" if reserved else "plus",&"hud.quickbar_icon")
@@ -850,12 +848,12 @@ func refresh_bar():
     _held.visible = db.hand != "" and db.objects.has(db.hand) and quickbar.visible
     if _held.visible:
         _held_title.text = db.title(db.hand)
-        _held.accessibility_name = "Open " + _held_title.text
+        _held.accessibility_name = L10n.text("Open ") + _held_title.text
         var index := quick.find(db.hand) + 1
         var key := key_hint("slot%d" % index,str(index % 10)) if index else key_hint("use","Space")
         _held.tooltip_text = _held.accessibility_name + "    " + key
         var place := key_hint("place","X")
-        if place: _held.tooltip_text += "\nPlace item    " + place
+        if place: _held.tooltip_text += L10n.text("\nPlace item    ") + place
         _keycaps.held.visible = not key.is_empty() and key.length() <= 4
         _keycaps.held.get_child(0).text = key
         var text_width := _held_title.get_theme_font("font").get_string_size(_held_title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,
@@ -1123,11 +1121,11 @@ func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="",pictur
     fit.call()
     var content=U.col(shell,U.MD)
     var header=U.row(content)
-    if app.trail.size()>0:U.round_btn(header,"back","Back",app.back,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK))
+    if app.trail.size()>0:U.round_btn(header,"back",L10n.text("Back"),app.back,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK))
     var copy=U.col(header,0)
     U.stretch(copy)
     U.trim(U.txt(copy,title,U.DISPLAY,U.scoped(group,U.INK),U.HEAVY))
     if subtitle:U.trim(U.txt(copy,subtitle,U.SMALL,U.scoped(group,U.SOFT),U.REGULAR))
-    U.round_btn(header,"close","Close    Esc",app.close_all,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK)).name="WindowClose"
+    U.round_btn(header,"close",L10n.text("Close    Esc"),app.close_all,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK)).name="WindowClose"
     set_window_panel(shell)
     return content

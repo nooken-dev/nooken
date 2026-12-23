@@ -111,7 +111,7 @@ func _refresh_key() -> void:
     var cap: Control = button.get_node("Hotkey")
     cap.visible = key.length() in [1, 2, 3, 4]
     cap.get_child(0).text = key
-    button.tooltip_text = "Open your phone" + ("    " + key if key else "")
+    button.tooltip_text = L10n.text("Open your phone") + ("    " + key if key else "")
     button.accessibility_name = button.tooltip_text
 
 
@@ -136,7 +136,7 @@ func _hud_actions() -> Dictionary:
 
 func _object_action(id: String) -> Dictionary:
     if app.db.objects.get(id, {}).get("kind") != "tuner": return {}
-    return {"label": "Tune Cove Radio", "world_label": "Tune Cove Radio", "page": "tuner", "icon": "note"}
+    return {"label": L10n.text("Tune Cove Radio"), "world_label": "Tune Cove Radio", "page": "tuner", "icon": "note"}
 
 
 func _island_shortcut(event: InputEventKey) -> bool:
@@ -170,8 +170,8 @@ func _preview_music(channel: String) -> void:
 
 
 func _warnings() -> Array:
-    if camera.saving or web_photo.saving: return ["camera", "A photo is still being saved."]
-    if web_photo.pending(): return ["camera", "You have an unsaved picture."]
+    if camera.saving or web_photo.saving: return ["camera", L10n.text("A photo is still being saved.")]
+    if web_photo.pending(): return ["camera", L10n.text("You have an unsaved picture.")]
     return []
 
 
@@ -184,6 +184,6 @@ func draw_plugin_settings(page, parent: Control) -> void:
 
 
 func _defaults(args: Dictionary) -> void:
-    args.title = "Phone, camera & radio defaults"
+    args.title = L10n.text("Phone, camera & radio defaults")
     args.sections = _settings_sections
     app.modules.options.stock_settings(args)

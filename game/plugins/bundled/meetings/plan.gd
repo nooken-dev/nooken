@@ -16,7 +16,7 @@ static func _pose(args: Dictionary) -> bool:
 
 static func prepare(room, args: Dictionary) -> Dictionary:
     if not args.get("topic") is String or not args.topic.strip_edges() or args.topic.length() > 100:
-        return {"error":"Supply a meeting topic."}
+        return {"error":L10n.text("Supply a meeting topic.")}
     if args.has("x") != args.has("z") or not _pose(args.merged({"x":0, "z":0})): return INVALID
     var db = room.db
     var build := not args.has("area")
@@ -25,7 +25,7 @@ static func prepare(room, args: Dictionary) -> Dictionary:
     if args.has("island"):
         if not build or not args.island is String: return INVALID
         area = World.area_id(db, args.island)
-        if not db.outdoors(area): return {"error":"Choose an island ID from puffin_area."}
+        if not db.outdoors(area): return {"error":L10n.text("Choose an island ID from puffin_area.")}
     if not area: return UNKNOWN
     var style := int(args.get("style", 0))
     var at := Vector2(args.get("x", 0), args.get("z", 0))
@@ -53,7 +53,7 @@ static func prepare(room, args: Dictionary) -> Dictionary:
                     found = true
                     break
                 if found: break
-            if not found: return {"error":"No open plot. Choose an existing room or clear a site outdoors."}
+            if not found: return {"error":L10n.text("No open plot. Choose an existing room or clear a site outdoors.")}
         items.append({"kind":"shop", "label":args.topic.left(60), "key":"room",
             "style":style, "x":at.x, "z":at.y, "yaw":turn})
         at = Vector2.ZERO
@@ -65,7 +65,7 @@ static func prepare(room, args: Dictionary) -> Dictionary:
     if not args.has("layout"):
         layout = _preset(args.topic, build or db.dimensions(area).x >= 6)
     if not layout is Array or layout.is_empty() or layout.size() > 63:
-        return {"error":"Supply 1 to 63 pieces for a custom meeting layout."}
+        return {"error":L10n.text("Supply 1 to 63 pieces for a custom meeting layout.")}
     for i in layout.size():
         if not layout[i] is Dictionary or layout[i].has("room") or not _pose(layout[i]): return INVALID
         var piece: Dictionary = layout[i].duplicate()
@@ -124,7 +124,7 @@ static func furnish(room, args: Dictionary, area: String, items, recipe := false
             if not row.has(key): continue
             if not row[key] is String or not row[key].strip_edges() or row[key].length() > (60 if key == "label" else 32):
                 return INVALID
-        if keyed.has(row.get("key")): return {"error":"Use a unique key for every piece."}
+        if keyed.has(row.get("key")): return {"error":L10n.text("Use a unique key for every piece.")}
         var where := area
         if row.has("room"):
             var shell: Dictionary = keyed.get(row.room, {})
@@ -134,12 +134,12 @@ static func furnish(room, args: Dictionary, area: String, items, recipe := false
         if row.has("on"):
             if not base: base = World.placed(db, row.on)
             if not base or (base.area != where and (row.has("room") or not keyed.has(row.on))):
-                return {"error":"Choose a support in the selected room."}
+                return {"error":L10n.text("Choose a support in the selected room.")}
             where = base.area
         # A meeting can target a different island or a room in this batch.
         if (not World._public(db, row.kind) or not db.kind_available(row.kind)
                 or not db.build_kind_enabled(row.kind, where) or db.catalog[row.kind].get("paint", false)):
-            return {"error":"Use a buildable catalog piece."}
+            return {"error":L10n.text("Use a buildable catalog piece.")}
         var obj: Dictionary = db.create(row.kind, "", Vector2.ZERO, deg_to_rad(row.get("yaw",0)),
             int(row.get("style",0)), where)
         if obj.kind == "computer": obj.project = db.active

@@ -83,11 +83,11 @@ func _build_header() -> void:
     U.texture(row, _plugin.app.ui.badge("tailscale_app"), U.ICON_FEATURE)
     var title := U.col(row, 0)
     U.stretch(title)
-    U.txt(title, "Tailscale", U.TITLE, U.INK, U.HEAVY)
+    U.txt(title, L10n.text("Tailscale"), U.TITLE, U.INK, U.HEAVY)
     var presence := U.row(title, U.SM)
     _connection_dot = Style.dot(presence)
     _status = U.trim(U.txt(presence, "", U.SMALL, Style.MUTED, U.REGULAR))
-    _toggle = U.toggle(row, "Tailscale connection", false, _client.toggle)
+    _toggle = U.toggle(row, L10n.text("Tailscale connection"), false, _client.toggle)
     _toggle.name = "TailscaleToggle"
     _refresh = Style.icon_button(row, "reload", "Refresh devices", _refresh_devices)
     _refresh.name = "TailscaleRefresh"
@@ -116,14 +116,14 @@ func _build_devices() -> void:
     var directory := U.col(_sidebar, U.SM)
     _search = Style.field(directory, "Find a device")
     _search.name = "TailscaleSearch"
-    _search.accessibility_name = "Find a device"
+    _search.accessibility_name = L10n.text("Find a device")
     _search.max_length = 260
     _search.text_changed.connect(func(_text): _filter_devices(true))
     _list_hint = U.trim(U.txt(directory, "", U.CAPTION, Style.MUTED, U.REGULAR))
     _list_scroll = U.scroll(directory)
     _list = U.col(_list_scroll, U.XS)
     _list.name = "TailscaleDevices"
-    _list.accessibility_name = "Tailnet devices"
+    _list.accessibility_name = L10n.text("Tailnet devices")
     U.stretch(_list)
     _inspector = Inspector.new()
     _devices.add_child(_inspector)
@@ -144,15 +144,15 @@ func _build_transfers() -> void:
     var inbox := U.row(_transfer_content, U.MD)
     var copy := U.col(inbox, U.XS)
     U.stretch(copy)
-    U.txt(copy, "Taildrop inbox", U.LEAD, U.INK, U.HEAVY)
-    U.wrap(U.txt(copy, "Choose a folder for files received from your devices.", U.SMALL, Style.MUTED, U.REGULAR))
+    U.txt(copy, L10n.text("Taildrop inbox"), U.LEAD, U.INK, U.HEAVY)
+    U.wrap(U.txt(copy, L10n.text("Choose a folder for files received from your devices."), U.SMALL, Style.MUTED, U.REGULAR))
     _receive = Style.action(inbox, "Receive files…", _receive_files, "download", true)
     _receive.name = "TailscaleReceiveFiles"
     Style.line(_transfer_content)
     var activity := U.row(_transfer_content, U.MD)
     var latest := U.col(activity, U.XS)
     U.stretch(latest)
-    U.txt(latest, "Transfer activity", U.SMALL, U.INK, U.STRONG)
+    U.txt(latest, L10n.text("Transfer activity"), U.SMALL, U.INK, U.STRONG)
     _transfer_note = U.wrap(U.txt(latest, "", U.SMALL, Style.MUTED, U.REGULAR))
     _transfer_note.name = "TailscaleTransferActivity"
     _cancel = Style.action(activity, "Cancel transfer", _client.cancel_transfer)
@@ -167,7 +167,7 @@ func _build_accessory() -> void:
     var copy := U.col(row, U.XS)
     U.stretch(copy)
     copy.size_flags_vertical = U.MID
-    U.txt(copy, "Tailscale pendant", U.BODY, U.INK, U.STRONG)
+    U.txt(copy, L10n.text("Tailscale pendant"), U.BODY, U.INK, U.STRONG)
     _equipped = U.txt(copy, "", U.CAPTION, Style.MUTED, U.REGULAR)
     _equipped.name = "TailscalePendantState"
     _wear = Style.action(row, "Equip", func(): _plugin.equip(not _plugin.worn))
@@ -224,20 +224,20 @@ func _sync() -> void:
     _toggle.tooltip_text = toggle_hint
     _toggle.accessibility_name = "%s · %s" % [_toggle.text, toggle_hint]
     _refresh.disabled = busy or _client.refreshing()
-    _equipped.text = "Equipped" if _plugin.worn else "Not equipped"
+    _equipped.text = L10n.text("Equipped") if _plugin.worn else L10n.text("Not equipped")
     var reduced: bool = U.Config.preferred(_plugin.app.db.settings, "preferences.display", "reduced_motion", false)
     _preview.present(running, _plugin.worn, not reduced)
-    _wear.text = "Unequip" if _plugin.worn else "Equip"
-    _wear.tooltip_text = "Managed by the game configuration" if _plugin.managed() else _wear.text + " Tailscale pendant"
+    _wear.text = L10n.text("Unequip") if _plugin.worn else L10n.text("Equip")
+    _wear.tooltip_text = L10n.text("Managed by the game configuration") if _plugin.managed() else _wear.text + L10n.text(" Tailscale pendant")
     _wear.disabled = _plugin.managed()
     _receive.disabled = not running or busy
     _cancel.visible = _client.transferring
     _transfer_note.text = _client.busy if _client.transferring else _client.transfer_message
-    if not _transfer_note.text: _transfer_note.text = "No transfers this session."
+    if not _transfer_note.text: _transfer_note.text = L10n.text("No transfers this session.")
     U.font_color(_transfer_note, &"tailscale.problem" if _client.transfer_failed and not _client.transferring else Style.MUTED)
     if _manual_refresh and not _client.refreshing() and not busy:
         _manual_refresh = false
-        if not _client.problem: _result("Devices refreshed", false)
+        if not _client.problem: _result(L10n.text("Devices refreshed"), false)
     _sync_notice()
     if _devices.visible:
         if [local, _client.peers, _client.state] != _device_snapshot: _filter_devices()
@@ -278,7 +278,7 @@ func _filter_devices(search_changed := false) -> void:
         previous.focus_neighbor_bottom = previous.get_path_to(row)
         previous = row
         if not current and not first_peer: first_peer = device.id
-    _list_hint.text = "%d of %d peers online" % [online, _client.peers.size()]
+    _list_hint.text = L10n.text("%d of %d peers online") % [online, _client.peers.size()]
     if _rows.is_empty(): _selection = ""
     elif not _rows.has(_selection) and _client.state != "Checking":
         _selection = first_peer if first_peer else LOCAL
@@ -301,8 +301,8 @@ func _device_row(device: Dictionary, current: bool) -> Button:
     var identity := U.col(row, 0, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(identity, true)
     U.trim(U.txt(identity, device.name, U.SMALL, U.INK, U.STRONG))
-    var status := "Online" if device.online else "Offline"
-    var subtitle := "This device" if current else status
+    var status := L10n.text("Online") if device.online else L10n.text("Offline")
+    var subtitle := L10n.text("This device") if current else status
     var os := Style.platform_name(device.os)
     if os and not current: subtitle += " · " + os
     U.trim(U.txt(identity, subtitle, U.CAPTION, Style.MUTED, U.REGULAR)).name = "PeerStatus"
@@ -334,7 +334,7 @@ func _refresh_devices() -> void:
 
 func _copied(value: String, label: String) -> void:
     _plugin.copy(value, label, false)
-    _result("Copied " + ("hostname" if label == "Hostname" else label), false)
+    _result(L10n.text("Copied ") + ("hostname" if label == "Hostname" else label), false)
 
 
 func _sync_notice() -> void:
@@ -344,7 +344,7 @@ func _sync_notice() -> void:
         message = _client.busy
         color = Style.MUTED
     elif _manual_refresh:
-        message = "Refreshing devices…"
+        message = L10n.text("Refreshing devices…")
         color = Style.MUTED
     elif _client.problem and not message:
         message = _client.problem
@@ -370,7 +370,7 @@ func _clear_feedback() -> void:
 
 func _send_files() -> void:
     if _client.preview:
-        _result("Sending files is available in the installed game.", true)
+        _result(L10n.text("Sending files is available in the installed game."), true)
         return
     var device := _client.peer(_selection)
     if device.get("can_send", false):
@@ -379,6 +379,6 @@ func _send_files() -> void:
 
 func _receive_files() -> void:
     if _client.preview:
-        _result("Receiving files is available in the installed game.", true)
+        _result(L10n.text("Receiving files is available in the installed game."), true)
         return
     _plugin.app.file_dialog(FileDialog.FILE_MODE_OPEN_DIR, "Save Taildrop files in…", _client.receive_files)

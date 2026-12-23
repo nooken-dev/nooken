@@ -26,19 +26,19 @@ func _local_folder() -> bool:
 func present(_args: Dictionary) -> void:
     path = ""
     var body = app.ui.window("App shortcuts",716,630,"Add a Linux program that has no menu entry.")
-    U.wrap(U.txt(body,"Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
+    U.wrap(U.txt(body,L10n.text("Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps.")))
     var card := U.col(U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.MD))
     var line := U.row(card,U.GAP)
-    target = U.trim(U.txt(line,"No program selected",U.SMALL,U.SOFT))
-    U.button(line,"Choose program",_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
+    target = U.trim(U.txt(line,L10n.text("No program selected"),U.SMALL,U.SOFT))
+    U.button(line,L10n.text("Choose program"),_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
     var footer := U.row(card,U.GAP)
-    label = U.input(footer,"Name in All apps")
+    label = U.input(footer,L10n.text("Name in All apps"))
     label.max_length = 60
     label.name = "ShortcutName"
-    add = U.button(footer,"Add shortcut",_add,U.PINE,U.WHITE,"plus", U.ACTION)
+    add = U.button(footer,L10n.text("Add shortcut"),_add,U.PINE,U.WHITE,"plus", U.ACTION)
     add.name = "AddShortcut"
     add.disabled = true
-    U.txt(body,"My shortcuts",U.BODY,U.INK,U.HEAVY)
+    U.txt(body,L10n.text("My shortcuts"),U.BODY,U.INK,U.HEAVY)
     var list := U.stretch(U.col(U.scroll(body,128),U.SNUG))
     var folder := DirAccess.open(_folder()) if _local_folder() else null
     if folder:
@@ -48,10 +48,10 @@ func present(_args: Dictionary) -> void:
             var info := U.stretch(U.col(row,0))
             var program := folder.read_link(file)
             U.trim(U.txt(info,file.trim_suffix(".app"),U.SMALL,U.INK,U.HEAVY))
-            U.trim(U.txt(info,program if FileAccess.file_exists(program) else "Program unavailable",U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
-            U.round_btn(row,"minus","Remove this shortcut only",_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
+            U.trim(U.txt(info,program if FileAccess.file_exists(program) else L10n.text("Program unavailable"),U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
+            U.round_btn(row,"minus",L10n.text("Remove this shortcut only"),_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
     if not list.get_child_count():
-        U.txt(list,"Shortcuts you add will appear here.",U.SMALL,U.SOFT,U.REGULAR)
+        U.txt(list,L10n.text("Shortcuts you add will appear here."),U.SMALL,U.SOFT,U.REGULAR)
 
 func _pick() -> void:
     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,"Choose a trusted Linux program",_choose,
@@ -63,7 +63,7 @@ func _choose(program: String) -> void:
     add.disabled = true
     if not program.begins_with("/") or not FileAccess.file_exists(program) or program!=program.strip_escapes() \
             or program.get_extension().to_lower() in ["exe","desktop"] or not (FileAccess.get_unix_permissions(program)&EXECUTE):
-        app.toast("Choose a Linux executable with permission to run.","help")
+        app.toast(L10n.text("Choose a Linux executable with permission to run."),"help")
         return
     path = program
     target.text = path
@@ -74,21 +74,21 @@ func _choose(program: String) -> void:
 func _add() -> void:
     var title := label.text.strip_edges()
     if not title or title.begins_with(".") or not title.is_valid_filename() or title != title.strip_escapes():
-        app.toast("Give this shortcut a name without slashes or special characters.","help")
+        app.toast(L10n.text("Give this shortcut a name without slashes or special characters."),"help")
         return
     if not path or not FileAccess.file_exists(path): return
     if not _local_folder():
-        app.toast("The shortcuts folder must be a local directory.","help")
+        app.toast(L10n.text("The shortcuts folder must be a local directory."),"help")
         return
     var base := _folder()
     if not DirAccess.dir_exists_absolute(base):
         if DirAccess.make_dir_recursive_absolute(base)!=OK or FileAccess.set_unix_permissions(base,PRIVATE)!=OK:
-            app.toast("Could not create the shortcut folder.","help")
+            app.toast(L10n.text("Could not create the shortcut folder."),"help")
             return
     var folder := DirAccess.open(base)
     var file := title+".app"
     if not folder or folder.create_link(path,base.path_join(file))!=OK:
-        app.toast("Could not add that shortcut. Check the folder or choose another name.","help")
+        app.toast(L10n.text("Could not add that shortcut. Check the folder or choose another name."),"help")
         return
     app.modules.app_library.refresh(true)
     app.back()
@@ -97,7 +97,7 @@ func _remove(file: String) -> void:
     var folder := DirAccess.open(_folder()) if _local_folder() else null
     if not folder or file.get_file()!=file or not file.ends_with(".app") or not folder.is_link(file):return
     if folder.remove(file)!=OK:
-        app.toast("Could not remove the shortcut.","help")
+        app.toast(L10n.text("Could not remove the shortcut."),"help")
         return
     app.modules.app_library.refresh(true)
     app.redraw()

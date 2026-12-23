@@ -45,9 +45,9 @@ func resolve(id: String) -> Dictionary:
             _cached_model = Visual.pack(decoded.scene, decoded.bounds)
             _cached_key = key
         if not _cached_model:
-            return {"error": "Couldn’t prepare this playable character."}
+            return {"error": L10n.text("Couldn’t prepare this playable character.")}
         return {"id": id, "name": entry.name, "model": _cached_model, "key": key}
-    return {"error": "Enable this character’s plugin to play as them."}
+    return {"error": L10n.text("Enable this character’s plugin to play as them.")}
 
 
 func sync() -> void:

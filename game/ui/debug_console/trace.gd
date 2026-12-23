@@ -60,7 +60,7 @@ func _edit(ids: Array, tiles: Array) -> void:
     var changes := {}
     for id in ids:
         var item: Dictionary = db.objects.get(id, {})
-        var label := "Area"
+        var label := L10n.text("Area")
         if item:
             var action := "Updated" if _items.has(id) else "Added"
             _items[id] = item.kind
@@ -69,7 +69,7 @@ func _edit(ids: Array, tiles: Array) -> void:
                 if item.holder in ["bag", db.LOCKER]: label += " → " + db.title(item.holder)
                 elif not item.holder and not item.on: label += " " + _point(Vector2(item.x, item.z))
         elif _items.has(id):
-            label = "Removed " + str(_items[id]).capitalize()
+            label = L10n.text("Removed ") + str(_items[id]).capitalize()
             _items.erase(id)
         changes[label] = changes.get(label, 0) + 1
     var summary := PackedStringArray()
@@ -108,10 +108,10 @@ func _apps() -> void:
         var state: String = info.get("state", "")
         if state == "closed": continue
         var kind: String = info.get("kind", "")
-        var label := Apps.name_of(info).left(80).strip_escapes() if kind in Apps.TERMS or Apps.desktop_id(kind) else "App"
-        var status := "Open" if state == "live" else state.capitalize()
-        if info.get("minimized", false): status = "Minimized"
-        elif slot == app.feeds.active: status = "Focused"
+        var label := Apps.name_of(info).left(80).strip_escapes() if kind in Apps.TERMS or Apps.desktop_id(kind) else L10n.text("App")
+        var status := L10n.text("Open") if state == "live" else state.capitalize()
+        if info.get("minimized", false): status = L10n.text("Minimized")
+        elif slot == app.feeds.active: status = L10n.text("Focused")
         if int(info.get("frames", 0)) > 0:
             status += "  ·  %d × %d" % [info.width, info.height]
         windows[info.get("token", slot)] = ["%s #%d" % [label, slot + 1], status]
@@ -124,9 +124,9 @@ func _crew() -> void:
     var workers := {}
     for work in app.modules.crew.workers.values():
         if not work.name or work.dismissed: continue
-        var label := ("Helper" if work.is_helper() else "Agent") + " " + str(work.name).capitalize()
-        var status := Activity.label(work.live) if work.live else "Ready"
-        if work.confirmation: status = "Awaiting approval"
+        var label := (L10n.text("Helper") if work.is_helper() else L10n.text("Agent")) + " " + str(work.name).capitalize()
+        var status := Activity.label(work.live) if work.live else L10n.text("Ready")
+        if work.confirmation: status = L10n.text("Awaiting approval")
         workers[work.name] = [label, status]
     _diff(_workers, workers, "Left")
     _workers = workers

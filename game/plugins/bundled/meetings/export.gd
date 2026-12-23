@@ -28,24 +28,24 @@ func status(id: String) -> Dictionary:
 
 func start(item: Dictionary, on: String = "", at := Vector2.ZERO) -> String:
     if _active:
-        return "Wait for the current meeting export to finish."
+        return L10n.text("Wait for the current meeting export to finish.")
     if not item.get("id") is String or not item.id or not item.get("meeting") is Dictionary:
-        return "Add meeting content before exporting."
+        return L10n.text("Add meeting content before exporting.")
     var content: Dictionary = item.meeting
     if not content.get("title", "") is String:
-        return "Check the meeting title."
+        return L10n.text("Check the meeting title.")
     match item.get("kind"):
         "meeting_tv":
             if not _render.is_valid() or not content.get("slides") is Array or not content.slides:
-                return "Add slides before exporting a PowerPoint file."
+                return L10n.text("Add slides before exporting a PowerPoint file.")
             for slide in content.slides:
                 if not slide is Dictionary:
-                    return "Check the slides before exporting."
+                    return L10n.text("Check the slides before exporting.")
         "handout":
             if not content.get("markdown") is String or not content.markdown.strip_edges():
-                return "Add text before exporting a handout."
+                return L10n.text("Add text before exporting a handout.")
         _:
-            return "Choose a meeting TV or a handout."
+            return L10n.text("Choose a meeting TV or a handout.")
 
     var spot := {}
     var table: Dictionary = db.objects.get(on, {})
@@ -78,24 +78,24 @@ func _prepare(kind: String, content: Dictionary, spot: Dictionary) -> void:
         var image: Image = await _render.call(content, index)
         if _disabled: return
         if not image or image.is_empty():
-            _fail("Could not render slide %d." % (index + 1))
+            _fail(L10n.text("Could not render slide %d.") % (index + 1))
             return
         var bytes = await _background(image.save_png_to_buffer)
         if _disabled: return
         if not bytes is PackedByteArray or bytes.is_empty():
-            _fail("Could not encode slide %d." % (index + 1))
+            _fail(L10n.text("Could not encode slide %d.") % (index + 1))
             return
         images.append(bytes)
     var folder: String = db.root.path_join("Meeting-" + db.native.uid())
     if DirAccess.make_dir_absolute(folder) != OK:
-        _fail("Could not prepare a PowerPoint copy.")
+        _fail(L10n.text("Could not prepare a PowerPoint copy."))
         return
     _staged = folder.path_join("Slides" + suffix + ".pptx")
     var problem = await _background(PowerPoint.write.bind(_staged, title, content.slides, images))
     if _disabled: return
     if problem != "":
         _cleanup()
-        _fail("Could not write the PowerPoint copy.")
+        _fail(L10n.text("Could not write the PowerPoint copy."))
         return
     _import({"path": _staged}, spot)
 
@@ -122,12 +122,12 @@ func _background(job: Callable) -> Variant:
 func _imported(data: Dictionary, spot: Dictionary) -> void:
     _cleanup()
     if data.has("error"):
-        _fail("Could not import the meeting file.")
+        _fail(L10n.text("Could not import the meeting file."))
         return
     var pocket: Dictionary = db.incoming(db.file_item(data))
     var placed := _place(pocket, spot)
     if not placed and db.change({"put": [pocket]}):
-        _fail("Could not store the meeting file in Pockets.")
+        _fail(L10n.text("Could not store the meeting file in Pockets."))
         return
     _results[_active] = {"state": "ready", "destination": "surface" if placed else db.title(pocket.holder).to_lower()}
     if placed:

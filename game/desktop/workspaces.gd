@@ -74,7 +74,7 @@ func _save(names: Array) -> bool:
     var settings: Dictionary = db.settings.duplicate()
     settings.desktop_workspaces = owners
     if not db.persist("settings",settings):
-        space.desk.app.toast("Couldn’t save workspaces","desktop")
+        space.desk.app.toast(L10n.text("Couldn’t save workspaces"),"desktop")
         return false
     db.settings.desktop_workspaces = owners
     return true

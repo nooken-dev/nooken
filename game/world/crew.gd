@@ -300,7 +300,7 @@ func _follow(work: Runner, enabled: bool) -> void:
     work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
     work.reset_route()
     work.departure_delay = 0.
-    app.toast(work.source+(" is following you" if enabled else " stopped following"),"agent")
+    app.toast(work.source+(L10n.text(" is following you") if enabled else L10n.text(" stopped following")),"agent")
 
 func _arrive(work: Runner, dt: float) -> void:
     if work.passage and work.passage.advance(dt,false):
@@ -489,7 +489,7 @@ func _accept(name_: String, job: int, request: String, positive: bool) -> void:
     if work.confirmation.get("native",false):
         if work.confirmation.get("request")!=request: return
         if not app.feeds.answer_agent_permission(work.token,work.session,request,positive):
-            app.toast("Open the conversation to review the current permission.","help")
+            app.toast(L10n.text("Open the conversation to review the current permission."),"help")
             return
     elif work.token:
         if work.receipt.get("state")!="pending" or work.receipt.request!=request or work.confirmation.get("request")!=request: return
@@ -529,11 +529,11 @@ func _menu(params: Dictionary) -> void:
     U.trim(U.txt(details,work.source,U.BODY,U.INK,U.HEAVY))
     var identity := Appearance.details(work)
     if identity: U.trim(U.txt(details,identity,U.CAPTION,U.PINE))
-    U.trim(U.txt(details,Activity.label(work.status())+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),U.CAPTION,U.SOFT))
+    U.trim(U.txt(details,Activity.label(work.status())+"   ·   "+db.projects.get(work.project,{}).get("name",L10n.text("Personal")),U.CAPTION,U.SOFT))
     if work.parent_session:
         var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
-        U.trim(U.txt(details,"Helping "+(parent.source if parent else "#"+work.parent_session),U.CAPTION,U.PINE))
-    U.round_btn(row,"close","Close",app.back,U.DENSE)
+        U.trim(U.txt(details,L10n.text("Helping ")+(parent.source if parent else "#"+work.parent_session),U.CAPTION,U.PINE))
+    U.round_btn(row,"close",L10n.text("Close"),app.back,U.DENSE)
     var choices := [["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
     if work.live!="failed":
         choices.push_front(["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."])
@@ -552,7 +552,7 @@ func _menu(params: Dictionary) -> void:
         button.name = "Agent"+item[0]
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.tooltip_text = item[3]
-    U.txt(box,"Archiving keeps the conversation open.",U.MICRO,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(box,L10n.text("Archiving keeps the conversation open."),U.MICRO,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
     card.reset_size()
     var padding := Vector2.ONE * U.px(U.MD)
     var corner: Vector2 = params.at+padding
@@ -587,7 +587,7 @@ func _can_open(work: Runner) -> bool:
 func _open_parent(work: Runner) -> void:
     if not _can_open(work): return
     if not app.feeds.select_agent(work.token,work.parent_session):
-        app.toast("Parent conversation unavailable.","agent")
+        app.toast(L10n.text("Parent conversation unavailable."),"agent")
         return
     var request := {"worker":work,"session":work.parent_session}
     _parent_open = request
@@ -595,7 +595,7 @@ func _open_parent(work: Runner) -> void:
         if not is_same(_parent_open,request): return
         _parent_open = {}
         if not app.mode and not app.busy and not app.monitors.is_focused():
-            app.toast("Parent conversation unavailable.","agent"))
+            app.toast(L10n.text("Parent conversation unavailable."),"agent"))
 
 func _show_parent(request: Dictionary) -> void:
     if not is_same(_parent_open,request): return
@@ -629,14 +629,14 @@ func open(name_: String) -> bool:
         var space = app.monitors.workspace
         var info: Dictionary = space.find_window(worker.token)
         if not info or not info.kind in Apps.AGENTS:
-            app.toast("That agent window has closed.","agent")
+            app.toast(L10n.text("That agent window has closed."),"agent")
             _dismiss(worker)
             return true
         if space.attach(worker.token,-1,true):
             if worker.session:
                 _opening[worker.token] = worker.session
                 if not app.feeds.select_agent(worker.token,worker.session) and not worker.selected:
-                    app.toast("Select this conversation in "+Apps.name_of(info)+".","agent")
+                    app.toast(L10n.text("Select this conversation in ")+Apps.name_of(info)+".","agent")
             if worker.aside: _aside(worker,false)
     return true
 
@@ -692,16 +692,16 @@ func confirm(info: Dictionary, prompt: String, request: String) -> Dictionary:
             if candidate.token==info.token and not candidate.dismissed and candidate.receipt.get("request")==request \
                 and Time.get_ticks_msec()<candidate.reported_until:
                 return candidate.receipt.duplicate()
-        return {"error":"That request is no longer available."}
+        return {"error":L10n.text("That request is no longer available.")}
     var session = _report_target(info.token)
-    if session==null: return {"error":"Several conversations are working in this window."}
+    if session==null: return {"error":L10n.text("Several conversations are working in this window.")}
     var identity := _app_key(info.token,session)
     var work: Runner = workers.get(identity)
     if work and work.live=="question":
-        return {"error":"A question is already waiting for this window."}
+        return {"error":L10n.text("A question is already waiting for this window.")}
     if _archived.has(identity):
-        return {"error":"This agent is archived on the island."}
-    if not external(info,"question",true): return {"error":"Choose a running agent."}
+        return {"error":L10n.text("This agent is archived on the island.")}
+    if not external(info,"question",true): return {"error":L10n.text("Choose a running agent.")}
     work = workers[identity]
     var id := Crypto.new().generate_random_bytes(16).hex_encode()
     work.confirmation = {"request":id,"label":"Accept","negative":"Decline","prompt":prompt}
@@ -878,7 +878,7 @@ func _sessions(client: Dictionary, records: Array) -> void:
         work.inline_child = inline
         work.selected = selected==session or (work.inline_child and selected!="" and selected==work.parent_session)
         var tab := int(record.get("tab",0))
-        var label := "Subagent "+session if helper else ("Tab "+str(tab) if tab>0 else "#"+session)
+        var label := L10n.text("Subagent ")+session if helper else ("Tab "+str(tab) if tab>0 else "#"+session)
         work.source = Apps.name_of(client)+" · "+label
         if client.kind!="opencode" or work.dismissed or work.receipt.get("state")=="pending": continue
         var permission: Dictionary = record.get("permission",{})

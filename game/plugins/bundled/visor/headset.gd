@@ -54,7 +54,7 @@ func draw_plugin_settings(page, parent: Control) -> void:
     var wear := func():
         equip(not _app.monitors.wearing_visor())
         return _app.monitors.wearing_visor()
-    page.preference(card, "Wear headset", "See and arrange live app screens on the island.", worn,
+    page.preference(card, L10n.text("Wear headset"), L10n.text("See and arrange live app screens on the island."), worn,
         wear, Config.prefers_file("preferences.controls", "visor")).name = "WearHeadset"
 
 
@@ -90,7 +90,7 @@ func _refresh_surfaces() -> void:
 
 
 func _start_hint() -> Array:
-    return ["F8 opens apps. Press V to put on or take off the VR headset.", "visor"]
+    return [L10n.text("F8 opens apps. Press V to put on or take off the VR headset."), "visor"]
 
 
 func _shortcut(event: InputEventKey) -> bool:
@@ -110,9 +110,9 @@ func _toggle() -> void:
     if wearing:
         var visible_here: bool = _app.monitors.screens.values().any(func(screen): return screen.visible)
         var hint: String = _app.ui.key_hint("screens", "F8")
-        _app.toast("Headset on    ·    Drag a screen to move it" if visible_here else "Headset on    ·    Apps and screen layout    " + hint, "visor")
+        _app.toast(L10n.text("Headset on    ·    Drag a screen to move it") if visible_here else L10n.text("Headset on    ·    Apps and screen layout    ") + hint, "visor")
     else:
-        _app.toast("Headset off", "check")
+        _app.toast(L10n.text("Headset off"), "check")
 
 
 func _hud_actions() -> Dictionary:
@@ -138,7 +138,7 @@ func _refresh_shortcut() -> void:
 
 func _paint_shortcut(button: Button) -> void:
     var wearing: bool = _app.monitors.wearing_visor()
-    var label := "Take off the VR headset" if wearing else "Wear the VR headset to see 3D apps"
+    var label := L10n.text("Take off the VR headset") if wearing else L10n.text("Wear the VR headset to see 3D apps")
     var key: String = _app.ui.key_hint("visor", "V")
     button.accessibility_name = label + ("    " + key if key else "")
     button.tooltip_text = button.accessibility_name + _app.ui.shortcuts.EDIT_HINT
@@ -149,7 +149,7 @@ func _paint_shortcut(button: Button) -> void:
 func _wardrobe_controls(wardrobe, row: Control, draft: Dictionary) -> void:
     if not _active: return
     if not draft.has("visor"): draft.visor = _app.monitors.wearing_visor()
-    _preview_button = U.button(row, "VR headset", _try_on.bind(wardrobe, draft), U.FOG, U.INK, _app.ui.badge("visor"))
+    _preview_button = U.button(row, L10n.text("VR headset"), _try_on.bind(wardrobe, draft), U.FOG, U.INK, _app.ui.badge("visor"))
     _preview_button.name = "PreviewVisor"
     wardrobe.style_accessory(_preview_button)
 
@@ -165,7 +165,7 @@ func _wardrobe_preview(actor, draft: Dictionary) -> void:
     var wearing: bool = draft.get("visor", false)
     _fit(actor, wearing)
     _preview_button.set_pressed_no_signal(wearing)
-    _preview_button.tooltip_text = "Take off the headset" if wearing else "Wear to see virtual screens on the island"
+    _preview_button.tooltip_text = L10n.text("Take off the headset") if wearing else L10n.text("Wear to see virtual screens on the island")
 
 
 func _wardrobe_apply(draft: Dictionary) -> void:
@@ -181,7 +181,7 @@ func _outfit_validate(key: String, value: Variant) -> Dictionary:
     var desk = _app.monitors
     if not value and desk.wearing_visor() and (desk.spatial.busy() or desk.mode in [desk.Mode.EDIT, desk.Mode.PICK]
             or (desk.mode == desk.Mode.USE and not desk.close_up)):
-        return {"error": "Leave the spatial screen before removing the headset."}
+        return {"error": L10n.text("Leave the spatial screen before removing the headset.")}
     return {"value": value}
 
 
@@ -190,8 +190,8 @@ func _guide_keys(chapter: String) -> Array:
     var wear: String = _app.ui.key_hint("visor", "V")
     if _app.feeds.nested:
         var screens: String = _app.ui.key_hint("screens", "F8")
-        return [[wear + "   /   " + screens, "Wear your headset, then arrange 3D screens."]]
-    return [[wear, "Wear or remove the VR headset on the island."],
-        ["Drag", "Move a 3D screen. Scroll as you drag for depth."],
-        ["Edges", "Drag an edge or corner to resize a screen."],
-        ["Right drag", "Turn a screen. Hold Shift and drag vertically to tilt up to 20°."]]
+        return [[wear + "   /   " + screens, L10n.text("Wear your headset, then arrange 3D screens.")]]
+    return [[wear, L10n.text("Wear or remove the VR headset on the island.")],
+        [L10n.text("Drag"), L10n.text("Move a 3D screen. Scroll as you drag for depth.")],
+        [L10n.text("Edges"), L10n.text("Drag an edge or corner to resize a screen.")],
+        [L10n.text("Right drag"), L10n.text("Turn a screen. Hold Shift and drag vertically to tilt up to 20°.")]]

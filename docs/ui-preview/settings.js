@@ -88,12 +88,23 @@ const settingsPages={
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),
-  system:()=>rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
+  system:()=>languageSettings()+rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
     gameUpdates()+
     settingsResources()+
     settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
 }
 
+function languageSettings(){
+  const {label,choices,hint:description}=gameData.settingChoices.language
+  return block(title(esc(label))+pickField('language',label,choices)+hint(esc(description)))
+}
+
+commands.applyLanguage=index=>{
+  values.language=Number(index)
+  modal.close()
+  redraw()
+  content.querySelector('[data-pick=language]')?.focus({preventScroll:true})
+}
 let gameUpdate='idle', runningBuild='b8ae8a9/dev'
 const nextBuild='a57e061/dev'
 function gameUpdates(){

@@ -58,7 +58,7 @@ func setup(ui) -> void:
     add_child(_stack)
     add_child(_edge)
     _edge.setup(self)
-    _toggle = U.round_btn(self, "collapse", "Collapse widgets", _toggle_widgets, U.COMPACT)
+    _toggle = U.round_btn(self, "collapse", L10n.text("Collapse widgets"), _toggle_widgets, U.COMPACT)
     _toggle.name = "ToggleWidgets"
     _toggle.modulate.a = 0.
     _toggle.minimum_size_changed.connect(reflow, CONNECT_DEFERRED)
@@ -78,12 +78,12 @@ func setup(ui) -> void:
 
 
 func _build_clock() -> void:
-    var clock := create_card("clock", "Clock & weather",
+    var clock := create_card("clock", L10n.text("Clock & weather"),
         _ui.app.open.bind("settings", {"category":"environment"}))
     _ui.clock = clock
     clock.name = "IslandClock"
-    clock.accessibility_name = "Clock and weather. Open Environment settings."
-    clock.tooltip_text = "Clock and weather\nOpen Environment settings\nRight-click to edit widgets"
+    clock.accessibility_name = L10n.text("Clock and weather. Open Environment settings.")
+    clock.tooltip_text = L10n.text("Clock and weather\nOpen Environment settings\nRight-click to edit widgets")
     _time = U.row(clock, U.SM, BoxContainer.ALIGNMENT_BEGIN)
     U.fill(_time)
     var readout := U.col(_time, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
@@ -104,7 +104,7 @@ func create_card(id: String, title: String, open: Callable, measure_height := Ca
     var card := U.button(_stack, "", open, U.CLEAR, &"hud_widgets.ink", "", 0, 0, U.R_FRAME)
     card.hide()
     card.accessibility_name = title
-    card.accessibility_description = "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
+    card.accessibility_description = L10n.text("Drag or press Alt + Up or Down to reorder. Right-click to edit widgets.")
     card.gui_input.connect(_card_input.bind(id, card))
     _watch_controls(card)
     _accept_drops(card, _drag.bind(id))
@@ -174,7 +174,7 @@ func _save(field: String, value: Variant) -> void:
         if not _ui.db.settings.get("hud_widgets") is Dictionary: _ui.db.settings.hud_widgets = {}
         _ui.db.settings.hud_widgets[field] = value
     if not _ui.db.persist("settings", _ui.db.settings):
-        _ui.app.toast("Widget changes apply to this session only. Couldn’t save settings.", "help")
+        _ui.app.toast(L10n.text("Widget changes apply to this session only. Couldn’t save settings."), "help")
     preferences_changed.emit()
 
 
@@ -308,7 +308,7 @@ func _fit_clock() -> void:
     _ui.badge_clock.visible = _ui.stamp.get_combined_minimum_size().x + U.px(U.SECTION) + U.px(U.ICON_XL) < actual_width
     if _clock_info.visible:
         _project.text = _ui.db.project().name
-        _local_weather.text = str(_ui.app.stage.weather.mode).capitalize()
+        _local_weather.text = L10n.weather(str(_ui.app.stage.weather.mode).capitalize())
 
 
 func reflow() -> void:

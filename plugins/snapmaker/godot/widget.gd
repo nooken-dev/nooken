@@ -83,7 +83,7 @@ func _build_header() -> void:
     _title = U.trim(U.txt(heading, "", U.CAPTION, INK, U.STRONG))
     _title.name = "PrinterWidgetTitle"
     _title.resized.connect(_fit_title)
-    _camera = U.round_btn(heading, "video_camera", "View printer camera", _open_camera, U.DENSE)
+    _camera = U.round_btn(heading, "video_camera", L10n.text("View printer camera"), _open_camera, U.DENSE)
     _camera.name = "PrinterWidgetCamera"
     U.icon_width(_camera, U.ICON_MD)
     _camera.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_ENABLED
@@ -122,7 +122,7 @@ func _refresh() -> void:
 
     var s := _snapshot
     _printer_name = chosen.name
-    _camera.accessibility_name = "View camera on " + chosen.name
+    _camera.accessibility_name = L10n.text("View camera on ") + chosen.name
     _camera.tooltip_text = _camera.accessibility_name
     _job_name.text = s.filename.get_file().get_basename() if s.has_job() else ""
     _state.text = s.status(_status.poll.jobs.has(_uid))
@@ -241,13 +241,13 @@ func _spool_details(s: Reading) -> PackedStringArray:
         var colors := spool.colour_codes()
         if index != active and not spool.detected and not spool.empty and not spool.material and not colors: continue
         var detail := spool.material
-        if spool.empty: detail = "No filament"
-        elif spool.from_file: detail = "Slicer " + (detail if detail else "color")
-        elif not detail and not colors: detail = "Color unavailable"
-        var caption := "Spool %d" % (index + 1)
+        if spool.empty: detail = L10n.text("No filament")
+        elif spool.from_file: detail = L10n.text("Slicer ") + (detail if detail else "color")
+        elif not detail and not colors: detail = L10n.text("Color unavailable")
+        var caption := L10n.text("Spool %d") % (index + 1)
         if detail: caption += " · " + detail
         if colors: caption += " · " + colors
-        if index == active and not spool.empty: caption += " · In use"
+        if index == active and not spool.empty: caption += L10n.text(" · In use")
         lines.append(caption)
     return lines
 

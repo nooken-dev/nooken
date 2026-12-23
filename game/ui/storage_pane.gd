@@ -28,21 +28,21 @@ func render(app, split: BoxContainer, items: Array, on_left: bool):
     state = opts[prefix]
     var panel := U.col(split, U.SNUG)
     U.stretch(panel, true)
-    U.txt(panel, "Stored here" if inside else "In your pockets", U.LEAD, U.INK, U.HEAVY)
+    U.txt(panel, L10n.text("Stored here") if inside else L10n.text("In your pockets"), U.LEAD, U.INK, U.HEAVY)
     if inside and items and owner.db.next_slot("bag")>=owner.db.pocket_slots:
-        U.wrap(U.txt(panel,"Free a pocket slot to take an item out.",U.SMALL,U.SOFT,U.REGULAR))
+        U.wrap(U.txt(panel,L10n.text("Free a pocket slot to take an item out."),U.SMALL,U.SOFT,U.REGULAR))
     if items.size() > PER_PAGE or state.get("query", ""):
         var tools := U.row(panel, U.SNUG)
-        search = U.input(tools, "Find a file", state.get("query", ""), U.TOOL)
+        search = U.input(tools, L10n.text("Find a file"), state.get("query", ""), U.TOOL)
         search.name = prefix + "Filter"
         U.type_size(search, U.SMALL)
         search.text_changed.connect(_filter)
-        previous = U.round_btn(tools, "left", "Previous page", _turn.bind(-1), U.COMPACT)
+        previous = U.round_btn(tools, "left", L10n.text("Previous page"), _turn.bind(-1), U.COMPACT)
         previous.name = prefix + "Previous"
         counter = U.txt(tools, "", U.CAPTION, U.INK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
         counter.name = prefix + "Count"
         U.min_width(counter, U.ROW_SM)
-        next = U.round_btn(tools, "right", "Next page", _turn.bind(1), U.COMPACT)
+        next = U.round_btn(tools, "right", L10n.text("Next page"), _turn.bind(1), U.COMPACT)
         next.name = prefix + "Next"
     var scroll := U.scroll(panel)
     U.min_height(scroll, U.TILE_LG)
@@ -89,7 +89,7 @@ func _draw():
         counter.text = "%d / %d" % [page + 1, pages] if matches else "0 / 0"
         previous.disabled = page == 0
         next.disabled = page == pages - 1
-        search.tooltip_text = "%d matching items" % matches.size()
+        search.tooltip_text = L10n.text("%d matching items") % matches.size()
     var first := page * PER_PAGE
     for i in range(first, mini(first + PER_PAGE, matches.size())):
         var item: Dictionary = matches[i]
@@ -97,13 +97,13 @@ func _draw():
         showing.append(item.id)
     if matches:return
     if contents or state.query:
-        U.txt(rows, "No matches", U.SMALL, U.SOFT, U.REGULAR)
+        U.txt(rows, L10n.text("No matches"), U.SMALL, U.SOFT, U.REGULAR)
     elif inside:
-        U.txt(rows, "Nothing stored here yet.", U.SMALL, U.SOFT)
+        U.txt(rows, L10n.text("Nothing stored here yet."), U.SMALL, U.SOFT)
     else:
-        U.txt(rows, "No compatible items in your pockets.", U.SMALL, U.SOFT)
+        U.txt(rows, L10n.text("No compatible items in your pockets."), U.SMALL, U.SOFT)
         if owner.db.objects[owner.holder].kind=="computer":
-            U.button(rows, "Build a drive", owner.app.open.bind("build", {"kind":"usb"}), U.MINT, U.PINE, "build")
+            U.button(rows, L10n.text("Build a drive"), owner.app.open.bind("build", {"kind":"usb"}), U.MINT, U.PINE, "build")
 
 
 func _item_row(item:Dictionary):
@@ -115,10 +115,10 @@ func _item_row(item:Dictionary):
     var details:=U.button(row,"",app.open.bind("item",{"id":id}),U.FACE,U.INK,"",U.ACTION)
     U.stretch(details)
     details.accessibility_name=title
-    details.tooltip_text=title+" · View details"
+    details.tooltip_text=title+L10n.text(" · View details")
     if app.carry.portable(id):
         details.set_meta("carry_id",id)
-        details.tooltip_text+="\nDrag to place"
+        details.tooltip_text+=L10n.text("\nDrag to place")
     details.gui_input.connect(func(event:InputEvent):
         if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
             details.accept_event()
@@ -133,7 +133,7 @@ func _item_row(item:Dictionary):
     var plan:Dictionary=db.transfer_plan(id,destination,not inside)
     var problem:String=plan.get("error","")
     var swap:bool=plan.get("put",[]).size()>1
-    var label:String="Move to Pockets" if inside else ("Swap" if swap else "Store here")
+    var label:String=L10n.text("Move to Pockets") if inside else (L10n.text("Swap") if swap else L10n.text("Store here"))
     var invoke:Callable=owner._take.bind(id,false) if inside else owner._insert.bind(id,destination)
     var move:=U.button(row,label,invoke,U.FOG,U.INK,"",U.ACTION)
     move.name=("MoveToPockets_" if inside else "StoreHere_")+id

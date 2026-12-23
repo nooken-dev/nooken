@@ -131,6 +131,12 @@ reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "light" (default), "dark" or "system".
 app_theme = "light"
 
+[preferences.language]
+# Interface language: auto (default) uses the first supported system language, or English.
+# Choices: auto, en (English), pt_BR (Brazilian Portuguese), zh_CN (Simplified Chinese).
+# A new choice reloads the island after confirmation. TOML changes apply at the next launch or reload.
+language = "auto"
+
 [preferences.world]
 # Island light. "saved" uses the island's saved choice or Day on a fresh island.
 # Set "Day", "Sunset", "Night" or "Local time" here to control lighting immediately from the file.

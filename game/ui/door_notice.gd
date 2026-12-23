@@ -24,20 +24,20 @@ func setup(work, project: String) -> void:
     var heading := U.row(details,U.SNUG)
     bell = U.glyph(heading,"bell",U.ICON_SM,U.PINE)
     bell.pivot_offset = Vector2(9,3)
-    U.txt(heading,"At your door",U.CAPTION,U.PINE,U.HEAVY)
+    U.txt(heading,L10n.text("At your door"),U.CAPTION,U.PINE,U.HEAVY)
     U.trim(U.txt(details,work.source,U.LEAD,U.INK,U.HEAVY))
     U.trim(U.txt(details,project,U.CAPTION,U.SOFT,U.REGULAR))
     var choices := U.row(box,U.SM)
-    later = U.button(choices,"Not now",decided.emit.bind(false),U.FOG,U.INK,"",U.TOOL)
+    later = U.button(choices,L10n.text("Not now"),decided.emit.bind(false),U.FOG,U.INK,"",U.TOOL)
     later.name = "NotNow"
-    let_in = U.button(choices,"Let in",decided.emit.bind(true),U.PINE,U.WHITE,"home",U.TOOL)
+    let_in = U.button(choices,L10n.text("Let in"),decided.emit.bind(true),U.PINE,U.WHITE,"home",U.TOOL)
     let_in.name = "LetIn"
     U.stretch(later)
     U.stretch(let_in)
     let_in.disabled = true
     later.disabled = true
-    let_in.accessibility_name = "Let "+work.source+" into this room"
-    later.accessibility_name = "Leave "+work.source+" outside"
+    let_in.accessibility_name = L10n.text("Let ")+work.source+L10n.text(" into this room")
+    later.accessibility_name = L10n.text("Leave ")+work.source+L10n.text(" outside")
     custom_minimum_size.x = 304
     U.anchor(self,PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-24,153))
     modulate.a = 0.

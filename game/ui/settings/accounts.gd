@@ -85,14 +85,14 @@ func _render() -> void:
     if _users.is_empty():
         card.alignment = BoxContainer.ALIGNMENT_CENTER
         U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "laptop", U.ICON_FEATURE, U.PINE)
-        var title := "Reading local accounts…" if _loading else "Local accounts unavailable"
+        var title := L10n.text("Reading local accounts…") if _loading else L10n.text("Local accounts unavailable")
         U.txt(card, title, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     else:
         var heading := U.row(card, U.GAP)
         U.glyph(heading, "laptop", U.ICON_LG, U.PINE)
-        U.stretch(U.txt(heading, "On this computer", U.HEADING, U.DARK, U.HEAVY))
+        U.stretch(U.txt(heading, L10n.text("On this computer"), U.HEADING, U.DARK, U.HEAVY))
         if admin:
-            var add := U.button(heading, "Add user", _choose.bind("add", {}), U.PINE, U.WHITE, "plus", U.TOOL)
+            var add := U.button(heading, L10n.text("Add user"), _choose.bind("add", {}), U.PINE, U.WHITE, "plus", U.TOOL)
             add.name = "AddAccount"
             add.disabled = _loading
         var list := U.col(U.scroll(card), U.SM)
@@ -100,15 +100,15 @@ func _render() -> void:
         for user: Dictionary in _users:
             _row(list, user, admin)
     var footer := U.row(_body, U.GAP)
-    var hint := "Complete changes in Terminal, then reopen Accounts to see the result."
-    if not admin: hint = "An administrator can edit names and manage other accounts."
-    if _loading: hint = "Reading local accounts…"
+    var hint := L10n.text("Complete changes in Terminal, then reopen Accounts to see the result.")
+    if not admin: hint = L10n.text("An administrator can edit names and manage other accounts.")
+    if _loading: hint = L10n.text("Reading local accounts…")
     if _problem: hint = _problem
     var status := U.wrap(U.txt(footer, hint, U.SMALL, BRICK if _problem else U.SOFT))
     status.name = "AccountsError" if _problem else "AccountsStatus"
     status.mouse_filter = Control.MOUSE_FILTER_PASS
     status.tooltip_text = hint
-    var refresh := U.button(footer, "Refresh", _refresh, U.MINT, U.PINE, "reload", U.TOOL)
+    var refresh := U.button(footer, L10n.text("Refresh"), _refresh, U.MINT, U.PINE, "reload", U.TOOL)
     refresh.name = "RefreshAccounts"
     refresh.disabled = _loading
 
@@ -131,17 +131,17 @@ func _row(parent: VBoxContainer, user: Dictionary, admin: bool) -> void:
     label.tooltip_text = title
     var role := "Administrator" if user.admin else "Standard"
     var detail: String = role if title == user.username else user.username + "  ·  " + role
-    if mine: detail = "You  ·  " + detail
+    if mine: detail = L10n.text("You  ·  ") + detail
     var info := U.wrap(U.txt(text, detail, U.SMALL, U.SOFT, U.REGULAR))
     info.name = "AccountDetails"
     info.mouse_filter = Control.MOUSE_FILTER_PASS
     info.tooltip_text = detail
     if admin:
-        var edit := U.button(row, "Edit name", _choose.bind("name", user), U.WHITE, U.DARK, "edit", U.TOOL)
+        var edit := U.button(row, L10n.text("Edit name"), _choose.bind("name", user), U.WHITE, U.DARK, "edit", U.TOOL)
         edit.name = "EditAccountName"
         edit.disabled = _loading
     if mine or admin:
-        var words := "Change password" if mine else "Set password"
+        var words := L10n.text("Change password") if mine else L10n.text("Set password")
         var password := U.button(row, words, _choose.bind("password", user),
             U.PINE if mine else U.WHITE, U.WHITE if mine else U.DARK, "lock", U.TOOL)
         password.name = "ChangePassword" if mine else "ResetPassword"
@@ -157,30 +157,30 @@ func _choose(action: String, user: Dictionary) -> void:
 func _confirmation(card: VBoxContainer) -> void:
     card.alignment = BoxContainer.ALIGNMENT_CENTER
     var add := _prompt == "add"
-    var title := "Add a standard user"
-    var hint := "Create the account in Terminal. Password sign-in stays disabled until you reopen Accounts, choose Set password for the new user and finish in Terminal."
+    var title := L10n.text("Add a standard user")
+    var hint := L10n.text("Create the account in Terminal. Password sign-in stays disabled until you reopen Accounts, choose Set password for the new user and finish in Terminal.")
     var icon := "plus"
     if _prompt == "name":
-        title = "Edit display name for %s" % _target.username
-        hint = "Confirm as an administrator in Terminal. The username stays the same."
+        title = L10n.text("Edit display name for %s") % _target.username
+        hint = L10n.text("Confirm as an administrator in Terminal. The username stays the same.")
         icon = "edit"
     elif _prompt == "password":
         icon = "lock"
         if _target.current:
-            title = "Change your password?"
-            hint = "In Terminal, enter your current password for %s, then your new password twice." % _target.username
+            title = L10n.text("Change your password?")
+            hint = L10n.text("In Terminal, enter your current password for %s, then your new password twice.") % _target.username
         else:
-            title = "Set a password for %s?" % _target.username
-            hint = "This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice."
+            title = L10n.text("Set a password for %s?") % _target.username
+            hint = L10n.text("This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice.")
     U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), icon, U.ICON_FEATURE, U.PINE)
     U.wrap(U.txt(card, title, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     U.wrap(U.txt(card, hint, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     if _prompt != "password":
         var fields := U.row(U.pad(card, U.GUTTER, 0))
         if add:
-            _username = _field(fields, "Username", "alex", "AccountUsername")
+            _username = _field(fields, L10n.text("Username"), L10n.text("alex"), "AccountUsername")
             _username.text_submitted.connect(func(_text): _full_name.grab_focus())
-        _full_name = _field(fields, "Display name" + (" (optional)" if add else ""), "Alex Lee", "AccountFullName")
+        _full_name = _field(fields, L10n.text("Display name") + (" (optional)" if add else ""), L10n.text("Alex Lee"), "AccountFullName")
         _full_name.text = _target.get("full_name", "")
         _full_name.text_submitted.connect(func(_text): _confirm())
         _focus_entry.call_deferred()
@@ -188,8 +188,8 @@ func _confirmation(card: VBoxContainer) -> void:
         _error.name = "AccountsError"
         _error.visible = false
     var buttons := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
-    U.button(buttons, "Cancel", cancel_prompt).name = "CancelAccount"
-    U.button(buttons, "Open Terminal", _confirm, U.PINE, U.WHITE, "terminal").name = "ConfirmAccount"
+    U.button(buttons, L10n.text("Cancel"), cancel_prompt).name = "CancelAccount"
+    U.button(buttons, L10n.text("Open Terminal"), _confirm, U.PINE, U.WHITE, "terminal").name = "ConfirmAccount"
 
 
 func _focus_entry() -> void:
@@ -213,11 +213,11 @@ func _confirm() -> void:
     if _prompt == "add":
         args.username = _username.text.strip_edges()
         if not RegEx.create_from_string("^[a-z][a-z0-9_-]{0,31}$").search(args.username):
-            _invalid("Start with a lowercase letter. Use up to 32 lowercase letters, digits, dashes or underscores.")
+            _invalid(L10n.text("Start with a lowercase letter. Use up to 32 lowercase letters, digits, dashes or underscores."))
             return
         for user: Dictionary in _users:
             if user.username == args.username:
-                _invalid("That username is already in use. Choose another.")
+                _invalid(L10n.text("That username is already in use. Choose another."))
                 return
     else:
         args.username = _target.username
@@ -225,11 +225,11 @@ func _confirm() -> void:
     if _prompt != "password":
         var value := _full_name.text.strip_edges()
         if _prompt == "name" and (value.is_empty() or value == _target.full_name):
-            _invalid("Enter a new display name.")
+            _invalid(L10n.text("Enter a new display name."))
             return
         var names := RegEx.create_from_string("^[\\p{L}\\p{N}][\\p{L}\\p{N} .’'·-]*$")
         if value.to_utf8_buffer().size() > 128 or (value and not names.search(value)):
-            _invalid("Use a short name with letters, digits, spaces, dots, apostrophes or dashes.")
+            _invalid(L10n.text("Use a short name with letters, digits, spaces, dots, apostrophes or dashes."))
             return
         args.full_name = value
     cancel_prompt()

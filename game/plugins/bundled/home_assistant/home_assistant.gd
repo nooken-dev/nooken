@@ -105,7 +105,7 @@ func _devices_header(directory) -> void:
 
 func draw_plugin_settings(page, parent: Control) -> void:
     var pairing: VBoxContainer = page.section(parent,"Connection")
-    U.wrap(U.txt(pairing,"Pair a server, update your token or manage your linked props.",U.SMALL,U.SOFT))
+    U.wrap(U.txt(pairing,L10n.text("Pair a server, update your token or manage your linked props."),U.SMALL,U.SOFT))
     page.link(pairing,"Open Home Assistant","home",PAGE).name = "OpenHomeAssistant"
 
 
@@ -151,7 +151,7 @@ func _save()->bool:
     if content==db.devices:return true
     # The sample transport keeps device links in this session.
     if not transport.is_valid() and not db.persist("devices",content):
-        app.toast("Couldn’t save these device links.","help")
+        app.toast(L10n.text("Couldn’t save these device links."),"help")
         return false
     db.devices=content
     return true
@@ -165,7 +165,7 @@ func _bind(id:String,entity:String):
         links=previous
         return
     _sync()
-    app.toast("Linked "+db.title(id)+" · "+devices[entity].name,"link")
+    app.toast(L10n.text("Linked ")+db.title(id)+" · "+devices[entity].name,"link")
     app.back()
 
 func _unlink(id:String):
@@ -177,7 +177,7 @@ func _unlink(id:String):
         return
     _sync()
     _update()
-    app.toast("Link removed. Your real device hasn’t changed.","link")
+    app.toast(L10n.text("Link removed. Your real device hasn’t changed."),"link")
 
 # Scene instances are recreated when a prop moves or the player changes rooms.
 # Keep the original materials intact for all other props of the same style.
@@ -299,8 +299,8 @@ func _request(op:String,data:Dictionary={}):
         reload_button.disabled=true
         reconnect_button.disabled=true
         disconnect_button.disabled=true
-        if op=="control":indicator.text="Waiting for Home Assistant…"
-        elif op in ["read","refresh"]:indicator.text="Checking…"
+        if op=="control":indicator.text=L10n.text("Waiting for Home Assistant…")
+        elif op in ["read","refresh"]:indicator.text=L10n.text("Checking…")
     var reply := _finished.bind(op,entity)
     if transport.is_valid(): transport.call(args,reply)
     else: _job=app.service.request("home",args,reply)
@@ -353,7 +353,7 @@ func _finished(result:Dictionary,op:String,entity:String):
         _sync()
         _save()
         if op=="forget":
-            app.toast("Disconnected from Home Assistant.","check")
+            app.toast(L10n.text("Disconnected from Home Assistant."),"check")
             if app.mode=="home_disconnect":app.back()
             else:_redraw()
         else:_redraw()
@@ -383,7 +383,7 @@ func _finished(result:Dictionary,op:String,entity:String):
     poll_at=Time.get_ticks_msec()+(REFRESH_MS if app.mode=="home_assistant" else 6000)
     _sync()
     if op=="pair":
-        app.toast("Home Assistant connected.","check")
+        app.toast(L10n.text("Home Assistant connected."),"check")
         if app.mode=="home_reconnect":app.back()
         else:_redraw()
     elif op=="status":
@@ -401,7 +401,7 @@ func _send(entity:String,action:String,level:=0):
     if app.mode!="home_assistant" or busy or selected!=entity:return
     var item:Dictionary=devices.get(entity,{})
     if not item or _stale(item) or item.state=="unavailable" or follow_entity==entity:
-        app.toast("Refresh this device first.","reload")
+        app.toast(L10n.text("Refresh this device first."),"reload")
         return
     _request("control",{"entity":entity,"action":action,"level":level})
     _details()
@@ -434,7 +434,7 @@ func _mark(key:String)->Texture2D:
     return texture
 
 func _pair_form():
-    var frame:=_window("Reconnect Home Assistant" if site else "Home Assistant",U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
+    var frame:=_window(L10n.text("Reconnect Home Assistant") if site else L10n.text("Home Assistant"),U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
     var scroll:=U.scroll(frame)
     var body:=U.col(scroll)
     U.stretch(body)
@@ -443,35 +443,35 @@ func _pair_form():
     U.texture(row,U.Art.icon("lamp_desk",1),U.EMBLEM)
     var intro:=U.col(row,U.XXS)
     U.stretch(intro)
-    U.txt(intro,"Your lights and fans",U.HEADING,U.DARK,U.HEAVY)
-    U.wrap(U.txt(intro,"Check real devices from your phone, or link them to lamps and fans around the island.",U.SMALL,U.DARK,U.REGULAR))
+    U.txt(intro,L10n.text("Your lights and fans"),U.HEADING,U.DARK,U.HEAVY)
+    U.wrap(U.txt(intro,L10n.text("Check real devices from your phone, or link them to lamps and fans around the island."),U.SMALL,U.DARK,U.REGULAR))
     U.gap(body,U.HAIR,U.HAIR)
-    U.txt(body,"Server address",U.BODY,U.INK,U.HEAVY)
-    form_url=U.input(body,"https://home.example.org  or  http://homeassistant.local:8123",address)
+    U.txt(body,L10n.text("Server address"),U.BODY,U.INK,U.HEAVY)
+    form_url=U.input(body,L10n.text("%s or %s") % ["https://home.example.org", "http://homeassistant.local:8123"],address)
     form_url.name="HomeAddress"
     form_url.max_length=512
     form_url.text_changed.connect(_scheme)
     form_url.text_submitted.connect(func(_value):form_token.grab_focus())
-    U.txt(body,"Long-lived access token",U.BODY,U.INK,U.HEAVY)
-    form_token=U.input(body,"Paste your token here")
+    U.txt(body,L10n.text("Long-lived access token"),U.BODY,U.INK,U.HEAVY)
+    form_token=U.input(body,L10n.text("Paste your token here"))
     form_token.name="HomeToken"
     form_token.secret=true
     form_token.max_length=2048
     form_token.text_submitted.connect(func(_value):_pair())
-    U.wrap(U.txt(body,"In Home Assistant, go to your profile → Security → Long-lived access tokens. Your token is stored locally on this computer.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(body,L10n.text("In Home Assistant, go to your profile → Security → Long-lived access tokens. Your token is stored locally on this computer."),U.SMALL,U.SOFT,U.REGULAR))
     form_warning=U.row(body,U.SM)
-    var warning := U.wrap(U.txt(form_warning,"I trust this private network. HTTP sends my token without encryption.",U.SMALL,BRICK))
+    var warning := U.wrap(U.txt(form_warning,L10n.text("I trust this private network. HTTP sends my token without encryption."),U.SMALL,BRICK))
     U.stretch(warning)
-    form_consent=U.toggle(form_warning,"Trust this private network",false,_trust_network)
+    form_consent=U.toggle(form_warning,L10n.text("Trust this private network"),false,_trust_network)
     form_consent.name="TrustLan"
     form_consent.accessibility_description=warning.text
     form_feedback=U.wrap(U.txt(body,"",U.SMALL,BRICK))
     var actions:=Layout.flow(frame,U.GAP)
     if not address and error:
-        U.button(actions,"Clear saved connection",app.open.bind("home_disconnect"),PEACH,BRICK,"trash",U.LARGE)
+        U.button(actions,L10n.text("Clear saved connection"),app.open.bind("home_disconnect"),PEACH,BRICK,"trash",U.LARGE)
     else:
-        U.button(actions,"Back",app.back,U.FOG,U.INK,"back",U.LARGE)
-    form_submit=U.button(actions,"Connect",_pair,U.PINE,U.WHITE,"link",U.LARGE)
+        U.button(actions,L10n.text("Back"),app.back,U.FOG,U.INK,"back",U.LARGE)
+    form_submit=U.button(actions,L10n.text("Connect"),_pair,U.PINE,U.WHITE,"link",U.LARGE)
     form_submit.name="ConnectHome"
     _scheme(form_url.text)
     _form_state(not busy.is_empty())
@@ -493,7 +493,7 @@ func _form_state(pending:bool):
     form_token.editable=not pending
     form_consent.disabled=pending
     form_submit.disabled=pending
-    form_submit.text="Checking…" if pending else ("Update token" if address else "Connect")
+    form_submit.text=L10n.text("Checking…") if pending else ("Update token" if address else "Connect")
     form_feedback.text=pair_error if pair_error else (error if not address else "")
     form_feedback.visible=not form_feedback.text.is_empty()
 
@@ -523,18 +523,18 @@ func _reconnect(_params:Dictionary):
     _pair_form()
 
 func _disconnect(_params:Dictionary):
-    var frame:=_window("Disconnect this home?",U.px(U.BOOK_WIDTH),U.px(U.EDIT_PAGE)+U.px(U.ROW_LG))
+    var frame:=_window(L10n.text("Disconnect this home?"),U.px(U.BOOK_WIDTH),U.px(U.EDIT_PAGE)+U.px(U.ROW_LG))
     var body:=U.col(U.scroll(frame),U.MD)
     U.stretch(body)
     var banner:=U.sheet(body,PEACH,U.R_CARD,U.LG,U.MD)
     var info:=U.row(banner)
     U.glyph(info,"lock",U.ICON_XL,BRICK)
-    U.wrap(U.txt(info,"This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are.",U.BODY,BRICK))
+    U.wrap(U.txt(info,L10n.text("This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."),U.BODY,BRICK))
     if address:U.trim(U.txt(body,address,U.SMALL,U.DARK))
-    U.wrap(U.txt(body,"You can also revoke this token in your Home Assistant profile under Security.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(body,L10n.text("You can also revoke this token in your Home Assistant profile under Security."),U.SMALL,U.SOFT,U.REGULAR))
     var buttons:=Layout.flow(frame)
-    U.stretch(U.button(buttons,"Keep connected",app.back,U.FOG,U.INK,"back",U.LARGE))
-    var remove:=U.button(buttons,"Disconnect",_forget,BRICK,U.WHITE,"trash",U.LARGE)
+    U.stretch(U.button(buttons,L10n.text("Keep connected"),app.back,U.FOG,U.INK,"back",U.LARGE))
+    var remove:=U.button(buttons,L10n.text("Disconnect"),_forget,BRICK,U.WHITE,"trash",U.LARGE)
     U.stretch(remove)
     remove.name="ForgetHome"
     remove.disabled=not busy.is_empty()
@@ -547,8 +547,8 @@ func _forget():
 func show_devices(params:Dictionary):
     context=params.get("id","")
     if not checked:
-        var waiting:=_window("Home Assistant",U.px(U.BOOK_WIDTH),U.px(U.EDIT_TALL))
-        U.stretch(U.txt(waiting,"Checking the saved connection…",U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER),true)
+        var waiting:=_window(L10n.text("Home Assistant"),U.px(U.BOOK_WIDTH),U.px(U.EDIT_TALL))
+        U.stretch(U.txt(waiting,L10n.text("Checking the saved connection…"),U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER),true)
         if not busy:_request("status")
         return
     if not site or not address:
@@ -561,11 +561,11 @@ func show_devices(params:Dictionary):
             if devices[id].kind==_kind(context):
                 selected=id
                 break
-    var frame:=_window("Home Assistant",U.px(U.BOOK_WIDTH)+U.px(U.LIMIT),U.px(U.BOOK_HEIGHT))
+    var frame:=_window(L10n.text("Home Assistant"),U.px(U.BOOK_WIDTH)+U.px(U.LIMIT),U.px(U.BOOK_HEIGHT))
     var refresh:=U.row(frame,U.GAP)
     indicator=U.txt(refresh,"",U.SMALL,U.SOFT)
     U.stretch(indicator)
-    reload_button=U.button(refresh,"Refresh",_refresh,U.MINT,U.PINE,"reload")
+    reload_button=U.button(refresh,L10n.text("Refresh"),_refresh,U.MINT,U.PINE,"reload")
     reload_button.name="RefreshHome"
     var scroll:=U.scroll(frame)
     var body:=BoxContainer.new()
@@ -574,7 +574,7 @@ func show_devices(params:Dictionary):
     U.stretch(body)
     U.stretch(body,true)
     var side:=U.col(body)
-    var filter:=U.input(side,"Find a light or fan",query,U.ACTION)
+    var filter:=U.input(side,L10n.text("Find a light or fan"),query,U.ACTION)
     filter.name="FindDevice"
     filter.text_changed.connect(_filter)
     var list_scroll:=U.scroll(side)
@@ -602,8 +602,8 @@ func show_devices(params:Dictionary):
     var host:=U.trim(U.txt(footer,address,U.SMALL,U.SOFT))
     host.tooltip_text=address
     var actions:=Layout.flow(frame,U.GAP)
-    reconnect_button=U.button(actions,"Update token",app.open.bind("home_reconnect"),U.FOG,U.INK,"lock", U.TOOL)
-    disconnect_button=U.button(actions,"Disconnect",app.open.bind("home_disconnect"),PEACH,BRICK,"", U.TOOL)
+    reconnect_button=U.button(actions,L10n.text("Update token"),app.open.bind("home_reconnect"),U.FOG,U.INK,"lock", U.TOOL)
+    disconnect_button=U.button(actions,L10n.text("Disconnect"),app.open.bind("home_disconnect"),PEACH,BRICK,"", U.TOOL)
     disconnect_button.name="DisconnectHome"
     if not busy and not error and Time.get_ticks_msec()-listed_at>=REFRESH_MS:
         _request("refresh")
@@ -632,7 +632,7 @@ func _select(entity:String):
 func _update():
     if app.mode!="home_assistant" or not is_instance_valid(cards) or not cards.is_inside_tree():return
     var pending:=not busy.is_empty()
-    indicator.text="Checking…" if pending else ("Offline" if error else "%d devices"%devices.size())
+    indicator.text=L10n.text("Checking…") if pending else ("Offline" if error else "%d devices"%devices.size())
     reload_button.disabled=pending
     reconnect_button.disabled=pending
     disconnect_button.disabled=pending
@@ -669,7 +669,7 @@ func _list():
     if not visible_ids:
         edit_level=-1
         selected=""
-        U.wrap(U.txt(cards,"Looking for devices…" if busy else ("No matches" if query else "No lights or fans found."),U.SMALL,U.SOFT))
+        U.wrap(U.txt(cards,L10n.text("Looking for devices…") if busy else (L10n.text("No matches") if query else L10n.text("No lights or fans found.")),U.SMALL,U.SOFT))
         return
     if selected not in visible_ids:
         selected=visible_ids[0]
@@ -681,7 +681,7 @@ func _list():
         var info:=("Offline" if _stale(data) else _state(data))+("  ·  Linked" if links.find_key(id)!=null else "")
         _row(cards,data.name,info,"fan" if data.kind=="fan" else "lamp_desk",0 if data.kind=="fan" else 1,_select.bind(id),selected==id)
     if shown.size()<visible_ids.size():
-        U.button(cards,"Show more",_more,U.MINT,U.PINE,"down",U.TOOL)
+        U.button(cards,L10n.text("Show more"),_more,U.MINT,U.PINE,"down",U.TOOL)
 
 func _more():
     list_limit+=40
@@ -719,26 +719,26 @@ func _details():
     var entity_label:=U.trim(U.txt(caption,data.entity,U.SMALL,U.SOFT,U.REGULAR))
     entity_label.tooltip_text=data.entity
     var flag:=U.row(caption)
-    var status:="Waiting for device…" if pending else _state(data)
+    var status:=L10n.text("Waiting for device…") if pending else _state(data)
     U.badge(flag,status,U.WHITE,U.PINE if not stale and data.state=="on" else U.SOFT,U.SMALL)
     var power:=U.row(detail)
     var words:=U.col(power,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(words)
-    U.trim(U.txt(words,"Real fan" if fan else "Real light",U.LEAD,U.INK,U.HEAVY))
-    U.trim(U.txt(words,"Checked at "+data.stamp if data.stamp!="Not listed" else "No longer listed",U.SMALL,U.SOFT,U.REGULAR))
+    U.trim(U.txt(words,L10n.text("Real fan") if fan else L10n.text("Real light"),U.LEAD,U.INK,U.HEAVY))
+    U.trim(U.txt(words,L10n.text("Checked at ")+data.stamp if data.stamp!="Not listed" else L10n.text("No longer listed"),U.SMALL,U.SOFT,U.REGULAR))
     var on:bool=data.state=="on"
-    var toggle:=U.button(power,"Turn off" if on else "Turn on",_send.bind(selected,"off" if on else "on"),U.PINE,U.WHITE,"",U.LARGE)
+    var toggle:=U.button(power,L10n.text("Turn off") if on else L10n.text("Turn on"),_send.bind(selected,"off" if on else "on"),U.PINE,U.WHITE,"",U.LARGE)
     toggle.name="TogglePower"
     toggle.disabled=disabled
     if data.adjustable and on and float(data.step)<100.:
         var level:=U.col(detail,U.HAIR)
         var tag:=U.row(level,U.SM)
-        U.txt(tag,"Speed" if fan else "Brightness",U.BODY,U.INK,U.HEAVY)
+        U.txt(tag,L10n.text("Speed") if fan else L10n.text("Brightness"),U.BODY,U.INK,U.HEAVY)
         chosen_level=U.txt(tag,"",U.BODY,U.PINE,U.HEAVY)
         var adjust:=U.row(level,U.LG)
         slider=HSlider.new()
         slider.name="HomeLevel"
-        slider.accessibility_name="Speed" if fan else "Brightness"
+        slider.accessibility_name=L10n.text("Speed") if fan else L10n.text("Brightness")
         slider.min_value=maxf(1.,float(data.step))
         slider.max_value=100
         slider.step=slider.min_value
@@ -757,7 +757,7 @@ func _details():
         U.stretch(slider)
         slider.value=edit_level if edit_level>0 else int(data.level)
         chosen_level.text="%d%%"%roundi(slider.value)
-        set_button=U.button(adjust,"Apply",_apply_level.bind(selected),U.MINT,U.PINE,"check")
+        set_button=U.button(adjust,L10n.text("Apply"),_apply_level.bind(selected),U.MINT,U.PINE,"check")
         set_button.name="ApplyLevel"
         set_button.disabled=disabled or roundi(slider.value)==int(data.level)
         slider.value_changed.connect(_level.bind(float(data.step)))
@@ -767,16 +767,16 @@ func _details():
     var info:=U.col(box,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(info)
     if linked_id!=null:
-        var label:=U.trim(U.txt(info,db.title(linked_id) if linked(linked_id) else "Missing island prop",U.BODY,U.DARK,U.HEAVY))
+        var label:=U.trim(U.txt(info,db.title(linked_id) if linked(linked_id) else L10n.text("Missing island prop"),U.BODY,U.DARK,U.HEAVY))
         label.tooltip_text=label.text
         U.trim(U.txt(info,_where(linked_id),U.SMALL,U.SOFT,U.REGULAR))
-        var remove:=U.button(box,"Unlink",_unlink.bind(linked_id),U.WHITE,U.INK,"", U.TOOL)
+        var remove:=U.button(box,L10n.text("Unlink"),_unlink.bind(linked_id),U.WHITE,U.INK,"", U.TOOL)
         remove.name="UnlinkProp"
         remove.disabled=not busy.is_empty()
     else:
-        U.trim(U.txt(info,"On your island",U.BODY,U.DARK,U.HEAVY))
-        U.wrap(U.txt(info,"Use a fan to see it spin." if fan else "See its glow on a lamp.",U.SMALL,U.SOFT,U.REGULAR))
-        var pick:=U.button(box,"Link a prop",_pick.bind(selected),U.WHITE,U.PINE,"link", U.TOOL)
+        U.trim(U.txt(info,L10n.text("On your island"),U.BODY,U.DARK,U.HEAVY))
+        U.wrap(U.txt(info,L10n.text("Use a fan to see it spin.") if fan else L10n.text("See its glow on a lamp."),U.SMALL,U.SOFT,U.REGULAR))
+        var pick:=U.button(box,L10n.text("Link a prop"),_pick.bind(selected),U.WHITE,U.PINE,"link", U.TOOL)
         pick.name="LinkProp"
         pick.disabled=disabled
 
@@ -807,16 +807,16 @@ func _link_picker(params:Dictionary):
     var entity:String=params.get("entity","")
     var data:Dictionary=devices.get(entity,{})
     var fan:bool=data.get("kind","")=="fan"
-    var frame:=_window("Choose an island fan" if fan else "Choose an island lamp",U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
+    var frame:=_window(L10n.text("Choose an island fan") if fan else L10n.text("Choose an island lamp"),U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT))
     if not data:
-        U.wrap(U.txt(frame,"Refresh your Home Assistant devices first.",U.BODY,U.SOFT))
+        U.wrap(U.txt(frame,L10n.text("Refresh your Home Assistant devices first."),U.BODY,U.SOFT))
         return
     var intro:=U.row(U.sheet(frame,COOL,U.R_CARD,U.LG,U.MD))
     U.glyph(intro,"link",U.ICON_LG,U.PINE)
     var heading:=U.col(intro,U.XXS)
     U.stretch(heading)
     U.trim(U.txt(heading,data.name,U.LEAD,U.DARK,U.HEAVY))
-    U.wrap(U.txt(heading,"Your prop will follow this device. Linking won’t change anything in your home.",U.SMALL,U.DARK,U.REGULAR))
+    U.wrap(U.txt(heading,L10n.text("Your prop will follow this device. Linking won’t change anything in your home."),U.SMALL,U.DARK,U.REGULAR))
     var choices:=U.col(U.scroll(frame),U.SM)
     U.stretch(choices)
     var ids:Array=[]
@@ -830,8 +830,8 @@ func _link_picker(params:Dictionary):
         else:ids.append(id)
     if not ids:
         var kind:="fan" if fan else "desk lamp or street lamp"
-        var hint:="Place a %s with Build to link it here."%kind
-        if used:hint="All matching props are linked. Unlink one first or place another %s."%kind
+        var hint:=L10n.text("Place a %s with Build to link it here.")%kind
+        if used:hint=L10n.text("All matching props are linked. Unlink one first or place another %s.")%kind
         U.wrap(U.txt(choices,hint,U.BODY,U.SOFT))
     for id in ids:
         var obj:Dictionary=db.objects[id]
@@ -839,5 +839,5 @@ func _link_picker(params:Dictionary):
         button.name="Bind_"+id
         U.glyph(button.get_child(0),"forward",U.ICON_MD,U.PINE)
         button.disabled=not busy.is_empty()
-    U.button(frame,"Cancel",app.back,U.FOG,U.INK,"back")
+    U.button(frame,L10n.text("Cancel"),app.back,U.FOG,U.INK,"back")
 

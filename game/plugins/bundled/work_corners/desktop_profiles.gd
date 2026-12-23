@@ -110,9 +110,9 @@ func title(owner: String) -> String:
     return super.title(owner)
 
 func location(owner: String) -> String:
-    if not owner: return "Outside work corners"
-    if not desk_id(owner): return "No physical computer needed"
-    if not linked(owner): return "Previous computer profile"
+    if not owner: return L10n.text("Outside work corners")
+    if not desk_id(owner): return L10n.text("No physical computer needed")
+    if not linked(owner): return L10n.text("Previous computer profile")
     return db.location(desk_id(owner))
 
 func description(owner: String) -> String:

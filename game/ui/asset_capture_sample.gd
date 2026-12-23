@@ -27,5 +27,5 @@ static func crop(game: Node) -> bool:
         return false
     var editor = game.plugins.plugin("puffin.phone").web_photo
     if not editor.from_local(image): return false
-    editor.filename.text = "South pier"
+    editor.filename.text = L10n.text("South pier")
     return true

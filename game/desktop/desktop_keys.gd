@@ -52,7 +52,7 @@ func hint(id: String, fallback: String) -> String:
 
 func prefix_hint(id: String, key: String, alias := "") -> String:
     if alternate(): return "Ctrl + Alt + " + (alias if alias else key)
-    return hint(id,"Super + " + key)
+    return hint(id,L10n.text("Super + ") + key)
 
 
 func alternate() -> bool:
@@ -309,7 +309,7 @@ func _native(event: InputEventKey, physical: int) -> bool:
 
 
 func _locked(reply: Dictionary) -> void:
-    if not reply.get("success",false): game.toast(reply.get("error","Could not lock this computer."),"lock")
+    if not reply.get("success",false): game.toast(reply.get("error",L10n.text("Could not lock this computer.")),"lock")
 
 
 func _dispatch(code: int, repeat: bool) -> bool:
@@ -403,7 +403,7 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
     if key == KEY_L and not shift and not ctrl:
         var modes: Array = space.tiles.MODES
         space.set_layout(modes[posmod(modes.find(space.layout_name)+(-1 if alt else 1),modes.size())],false)
-        if not space.showing: game.toast(space.layout_name.capitalize()+" layout","split")
+        if not space.showing: game.toast(space.layout_name.capitalize()+L10n.text(" layout"),"split")
         return true
     if not alt and _start_app(key,shift,ctrl): return true
     if shift or desk.mode!=desk.Mode.USE: return false
@@ -430,7 +430,7 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
     match key:
         KEY_J:
             if space.tiles.flip(id) and space.layout_name == "dwindle" and space.tiles.tree.next_axis >= 0:
-                var label := "side by side" if space.tiles.tree.next_axis == 0 else "stacked"
+                var label := L10n.text("side by side") if space.tiles.tree.next_axis == 0 else "stacked"
                 desk.flat.warn("Next window  ·  "+label)
         KEY_T: space.tiles.toggle_float(id)
         KEY_M: space.minimize(id)

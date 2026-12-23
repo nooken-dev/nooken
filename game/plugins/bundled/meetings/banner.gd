@@ -22,7 +22,7 @@ func setup(room, item: Dictionary, bar: Control, save: Callable) -> void:
     _room = room
     _item = item
     _data = item.get("meeting",{}).duplicate(true)
-    _save = U.button(bar,"Save banner",save.bind(item,_data),U.PINE,U.WHITE,"check")
+    _save = U.button(bar,L10n.text("Save banner"),save.bind(item,_data),U.PINE,U.WHITE,"check")
     _save.name = "SavePrint"
     U.separation(self,U.LG)
     var stage := U.sheet(self,&"meeting.banner_backdrop",U.R_CONTROL,U.XXL,U.XXL)
@@ -30,19 +30,19 @@ func setup(room, item: Dictionary, bar: Control, save: Callable) -> void:
     stage.add_child(_frame)
     var panel := U.col(U.sheet(self,U.WHITE,U.R_CONTROL,U.XL,U.XXL),U.MD)
     panel.custom_minimum_size.x = 300
-    U.txt(panel,"Artwork",U.LEAD)
-    _upload = U.button(panel,"Upload image",_pick,U.MINT,U.DARK,"upload")
+    U.txt(panel,L10n.text("Artwork"),U.LEAD)
+    _upload = U.button(panel,L10n.text("Upload image"),_pick,U.MINT,U.DARK,"upload")
     _upload.name = "BannerUpload"
     _info = U.txt(panel,"",U.SMALL,U.SOFT)
     U.wrap(_info)
-    U.txt(panel,"Print size",U.LEAD)
+    U.txt(panel,L10n.text("Print size"),U.LEAD)
     var dimensions := U.row(panel)
     var face := Kit.banner_face(_data)
-    _width = _measure(dimensions,"Width",face.x,5.28)
-    _height = _measure(dimensions,"Height",face.y,3.52)
-    _match = U.button(panel,"Match image proportions",_proportions,U.FOG,U.INK,"",U.TOOL)
+    _width = _measure(dimensions,L10n.text("Width"),face.x,5.28)
+    _height = _measure(dimensions,L10n.text("Height"),face.y,3.52)
+    _match = U.button(panel,L10n.text("Match image proportions"),_proportions,U.FOG,U.INK,"",U.TOOL)
     _match.name = "BannerProportions"
-    U.txt(panel,"Image fit",U.LEAD)
+    U.txt(panel,L10n.text("Image fit"),U.LEAD)
     var fit := U.row(panel,U.SNUG)
     for mode: String in FITS:
         var button := U.button(fit,FITS[mode],_choose.bind(mode),U.FOG,U.INK,"",U.TOOL)
@@ -101,8 +101,8 @@ func _refresh() -> void:
     _frame.add_child(print_view)
     _image_size = print_view.image_size()
     var has_art := _image_size.x > 0
-    _upload.text = "Replace image" if has_art else "Upload image"
-    _info.text = ("%d × %d px" % [_image_size.x,_image_size.y] if has_art
+    _upload.text = L10n.text("Replace image") if has_art else L10n.text("Upload image")
+    _info.text = (L10n.text("%d × %d px") % [_image_size.x,_image_size.y] if has_art
         else "SVG up to 512 KiB or PNG, JPEG and WebP up to 4 MiB")
     _match.disabled = not has_art or _image_size.aspect() < .4/3.52 or _image_size.aspect() > 5.28/.4
     for key: String in _choices:
@@ -117,12 +117,12 @@ func _load_file(path: String) -> void:
     var file := FileAccess.open(path,FileAccess.READ)
     var svg := path.get_extension().to_lower() == "svg"
     if not file or file.get_length() <= 0 or file.get_length() > (Art.MAX_SVG if svg else 4194304):
-        _room.app.toast("Choose a readable SVG up to 512 KiB or an image up to 4 MiB.","help")
+        _room.app.toast(L10n.text("Choose a readable SVG up to 512 KiB or an image up to 4 MiB."),"help")
         return
     var payload := {"svg":file.get_as_text()} if svg else {"data":Marshalls.raw_to_base64(file.get_buffer(file.get_length()))}
     _upload.disabled = true
     _save.disabled = true
-    _upload.text = "Loading…"
+    _upload.text = L10n.text("Loading…")
     _room.app.service.request("meeting_art",payload,_loaded)
 
 func _loaded(result: Dictionary) -> void:

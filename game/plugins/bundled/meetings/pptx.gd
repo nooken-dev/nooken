@@ -15,24 +15,24 @@ const COLORS := '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="acce
 
 static func write(path: String, title: String, slides: Array, images: Array) -> String:
     if path.is_empty() or slides.is_empty() or slides.size() != images.size():
-        return "Choose a destination and render every slide before exporting."
+        return L10n.text("Choose a destination and render every slide before exporting.")
     for i in slides.size():
         if not slides[i] is Dictionary or not slides[i].get("title", "") is String \
                 or not slides[i].get("notes", "") is String:
-            return "Check the title and notes on slide %d." % (i + 1)
+            return L10n.text("Check the title and notes on slide %d.") % (i + 1)
         # Godot rendered these PNGs. Check the signature and final IEND chunk
         # without decoding the whole presentation a second time.
         if not images[i] is PackedByteArray or images[i].size() < 45 \
                 or images[i].slice(0, 8).hex_encode() != "89504e470d0a1a0a" \
                 or images[i].slice(-12).hex_encode() != "0000000049454e44ae426082":
-            return "Slide %d has no complete PNG image." % (i + 1)
+            return L10n.text("Slide %d has no complete PNG image.") % (i + 1)
 
     # Publish only after the ZIP central directory has been written successfully.
     var destination := ProjectSettings.globalize_path(path)
     var temp := destination + "." + Crypto.new().generate_random_bytes(8).hex_encode() + ".tmp"
     var archive := ZIPPacker.new()
     if archive.open(temp) != OK:
-        return "Could not create the PowerPoint file in this folder."
+        return L10n.text("Could not create the PowerPoint file in this folder.")
     var parts := _parts(title, slides, images)
     var success := true
     for name in parts:
@@ -48,19 +48,19 @@ static func write(path: String, title: String, slides: Array, images: Array) -> 
             break
     if archive.close() != OK or not success:
         DirAccess.remove_absolute(temp)
-        return "Could not finish writing the PowerPoint file."
+        return L10n.text("Could not finish writing the PowerPoint file.")
     # On Windows, Godot deletes the destination before attempting a rename.
     # Keep the previous deck until the replacement has succeeded.
     var backup := temp + ".previous"
     var preserve := OS.get_name() == "Windows" and FileAccess.file_exists(destination)
     if preserve and DirAccess.rename_absolute(destination, backup) != OK:
         DirAccess.remove_absolute(temp)
-        return "Close the existing PowerPoint file and try again."
+        return L10n.text("Close the existing PowerPoint file and try again.")
     if DirAccess.rename_absolute(temp, destination) != OK:
         DirAccess.remove_absolute(temp)
         if preserve and DirAccess.rename_absolute(backup, destination) != OK:
-            return "Export failed. The previous file is at " + backup
-        return "Could not save the PowerPoint file at this location."
+            return L10n.text("Export failed. The previous file is at ") + backup
+        return L10n.text("Could not save the PowerPoint file at this location.")
     if preserve:
         DirAccess.remove_absolute(backup)
     return ""
@@ -116,7 +116,7 @@ static func _parts(title: String, slides: Array, images: Array) -> Dictionary:
         ids += '<p:sldId id="%d" r:id="rId%d"/>' % [256 + i, links.size()]
         types += _override(slide, "slide") + _override(notes, "notesSlide")
         parts["ppt/" + image] = images[i]
-        parts["ppt/" + slide + ".xml"] = _slide(slides[i].get("title", "Slide %d" % n))
+        parts["ppt/" + slide + ".xml"] = _slide(slides[i].get("title", L10n.text("Slide %d") % n))
         parts["ppt/slides/_rels/slide%d.xml.rels" % n] = _rels([
             ["slideLayout", "../slideLayouts/slideLayout1.xml"],
             ["image", "../" + image],

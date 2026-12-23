@@ -333,6 +333,7 @@ static func font(face: Variant = STRONG) -> Font:
         # Web cannot resolve the system fonts used for these hints on desktop.
         var fallbacks: Array[Font] = [local]
         if OS.has_feature("web"): fallbacks.assign([ARROW_FONT,load("res://assets/art/fonts/PuffinReturn.ttf"),local])
+        fallbacks.insert(fallbacks.size() - 1, L10n.CJK_FONT)
         if custom: fallbacks.push_front(BASE_FONT)
         v.fallbacks = fallbacks
         _fonts[weight]=v
@@ -1207,13 +1208,13 @@ static func set_category(c: Button, active: bool) -> void:
             if state != "focus":
                 bind_appearance(surface,^"content_margin_right",_separation.bind(LG))
         glyph_icon(c,c.get_meta(&"button_symbol"),ink)
-        c.accessibility_name = str(c.get_meta(&"tab_title")) + (", selected" if active else "")
+        c.accessibility_name = str(c.get_meta(&"tab_title")) + (L10n.text(", selected") if active else "")
         return
     if c.get_node("Selection").visible == active: return
     style_button(c,&"settings.navigation" if active else CLEAR,INK,R_SMALL,LG,CLEAR,true,null,0,
         "navigation.selected" if active else "navigation")
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),INK)
-    c.accessibility_name = c.text + (", selected" if active else "")
+    c.accessibility_name = c.text + (L10n.text(", selected") if active else "")
     c.get_node("Selection").visible = active
 
 
@@ -1226,7 +1227,7 @@ static func set_choice(c: Button, active: bool, show_check := true, ribbon := &"
     else:
         style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,SM,ACTIVE_OUTLINE if active else CONTROL_OUTLINE,
             true,BUTTON_TILE_OUTLINE,XXS,"choice.selected" if active else "choice")
-    c.accessibility_name = c.text + (", selected" if active else "")
+    c.accessibility_name = c.text + (L10n.text(", selected") if active else "")
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),ink)
     var mark := c.get_node_or_null("ChoiceMark") as Control
     if active and show_check and not mark and ribbon:
@@ -1283,12 +1284,13 @@ static func _position_thumb(c: Button, thumb: Panel) -> void:
 
 static func set_toggle(c: Button, on: bool) -> void:
     var thumb := c.get_node("Thumb") as Panel
-    if c.get_meta(&"setting_on",not on) == on: return
+    var words := L10n.text("On") if on else L10n.text("Off")
+    var label := L10n.text(str(c.get_meta(&"setting_title"))) + " · " + words
+    if c.get_meta(&"setting_on",not on) == on and c.accessibility_name == label: return
     c.set_meta(&"setting_on",on)
-    var words := "On" if on else "Off"
     bind_appearance(c,^"text",func(): return words if Interface.control("toggle_labels",true) else "")
     c.alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_RIGHT
-    c.accessibility_name = str(c.get_meta(&"setting_title")) + " · " + words
+    c.accessibility_name = label
     var ink: Variant = background.bind(PAPER).unbind(1) if on else INK
     var part := "toggle.on" if on else "toggle"
     style_button(c,HEADING_INK if on else &"settings.switch_idle",ink,R_FRAME,GAP,CONTROL_OUTLINE,true,BUTTON_OUTLINE,0,part)

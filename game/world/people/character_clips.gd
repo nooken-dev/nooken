@@ -15,4 +15,4 @@ static func missing_message(present: Array) -> String:
     for name: StringName in REQUIRED:
         if name not in present: missing.append(String(name))
     if missing.is_empty(): return ""
-    return "The GLB is missing required animation clips (%s). Re-export the model with these clips." % ", ".join(missing)
+    return L10n.text("The GLB is missing required animation clips (%s). Re-export the model with these clips.") % ", ".join(missing)

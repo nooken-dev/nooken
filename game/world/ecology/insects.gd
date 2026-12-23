@@ -52,16 +52,16 @@ func setup(fly: Mesh, cricket: Mesh, ant: Mesh, ladybird: Mesh) -> void:
     name = "Small insects"
     _brush.shader = SKIN
     var capacity: Vector4i = COUNTS.back()
-    _batch(flies,"Hoverflies",fly,capacity.x,["ffb321","37d3c1","ff7840"])
-    _batch(crickets,"Crickets",cricket,capacity.y,["16aa75","1e9096","a56533"])
-    _batch(ants,"Ants",ant,capacity.z*2,["ac4232","783649","e4612e"])
-    _batch(ladybirds,"Ladybirds",ladybird,capacity.w,["ed2735","ff8e12","ee3869"])
+    _batch(flies,L10n.text("Hoverflies"),fly,capacity.x,["ffb321","37d3c1","ff7840"])
+    _batch(crickets,L10n.text("Crickets"),cricket,capacity.y,["16aa75","1e9096","a56533"])
+    _batch(ants,L10n.text("Ants"),ant,capacity.z*2,["ac4232","783649","e4612e"])
+    _batch(ladybirds,L10n.text("Ladybirds"),ladybird,capacity.w,["ed2735","ff8e12","ee3869"])
     var shade := ShaderMaterial.new()
     shade.shader = CONTACT
     var plane := PlaneMesh.new()
     plane.size = Vector2(2.5,2.5)
     plane.material = shade
-    _instances(_shadows,"Contact",plane,capacity.y+capacity.z*2+capacity.w,false)
+    _instances(_shadows,L10n.text("Contact"),plane,capacity.y+capacity.z*2+capacity.w,false)
     hide()
 
 

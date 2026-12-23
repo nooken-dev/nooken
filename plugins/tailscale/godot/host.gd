@@ -55,12 +55,12 @@ static func open_link(url: String) -> Error:
 
 static func ssh(backend: Dictionary, address: String, login: String, use_tailscale: bool) -> String:
     if not address.is_valid_ip_address() or "%" in address:
-        return "Choose a device with a Tailscale address."
+        return L10n.text("Choose a device with a Tailscale address.")
     if login:
         for i in login.length():
             var ch := login[i]
             if ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-" or (i == 0 and ch == "-"):
-                return "Use letters, numbers, periods, underscores or hyphens for the SSH username."
+                return L10n.text("Use letters, numbers, periods, underscores or hyphens for the SSH username.")
     var platform: String = backend.platform
     var target := address if not login else login + "@" + address
     if platform == "macOS":
@@ -76,7 +76,7 @@ static func ssh(backend: Dictionary, address: String, login: String, use_tailsca
         else:
             var openssh := system.path_join("OpenSSH/ssh.exe")
             if not FileAccess.file_exists(openssh):
-                return "Windows OpenSSH Client is required for SSH."
+                return L10n.text("Windows OpenSSH Client is required for SSH.")
             command = [file_path(openssh, platform), target]
         if platform == "WSL":
             return "" if OS.create_process(system.path_join("conhost.exe"), command) > 0 else "Couldn’t open a Windows terminal."
@@ -87,10 +87,10 @@ static func ssh(backend: Dictionary, address: String, login: String, use_tailsca
         command = [backend.path, "ssh", target]
     else:
         var openssh := executable("ssh")
-        if not openssh: return "Install OpenSSH Client to connect to this device."
+        if not openssh: return L10n.text("Install OpenSSH Client to connect to this device.")
         command = [openssh, target]
     for entry: Array in [["xdg-terminal-exec", ["--"]], ["foot", []], ["gnome-terminal", ["--"]],
             ["konsole", ["-e"]], ["kitty", []], ["alacritty", ["-e"]], ["x-terminal-emulator", ["-e"]], ["xterm", ["-e"]]]:
         var terminal := executable(entry[0])
         if terminal and OS.create_process(terminal, PackedStringArray(entry[1]) + command) > 0: return ""
-    return "Install a desktop terminal to open this SSH session."
+    return L10n.text("Install a desktop terminal to open this SSH session.")

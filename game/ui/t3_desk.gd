@@ -81,7 +81,7 @@ func native_area()->Rect2i:
 func _call(action:String,token:="")->Dictionary:
     var reply=JSON.parse_string(db.native.t3_window(host,action,token,native_area()))
     if reply is Dictionary:return reply
-    return {"error":"Couldn’t contact the Windows desk."}
+    return {"error":L10n.text("Couldn’t contact the Windows desk.")}
 
 func _change(before:String,_after:String):
     if before=="t3":_leave()
@@ -124,19 +124,19 @@ func show_desk(params:Dictionary):
     toolbar.name="DeskToolbar"
     U.fill(toolbar,U.GAP)
     toolbar.anchor_bottom=0.
-    var back:=U.button(toolbar,"Island",app.close_all,U.GHOST,U.WHITE,"home",U.TOOL)
+    var back:=U.button(toolbar,L10n.text("Island"),app.close_all,U.GHOST,U.WHITE,"home",U.TOOL)
     back.name="ReturnToIsland"
-    back.tooltip_text="Return to the island    Ctrl + Shift + Q"
+    back.tooltip_text=L10n.text("Return to the island    Ctrl + Shift + Q")
     island=app.modules.island_view.control(toolbar)
     island.name="ShowIsland"
     if app.work_corners():
         corner=U.button(toolbar,db.project().name.left(21),app.open.bind("projects"),U.GHOST,U.MINT,"work",U.TOOL)
         corner.name="DeskCorner"
-        corner.tooltip_text="Change work corner    ·    "+db.project().name
+        corner.tooltip_text=L10n.text("Change work corner    ·    ")+db.project().name
     if computer_id:
-        var menu:=U.round_btn(toolbar,"settings","Computer menu",app.open.bind("computer",{"id":computer_id}),U.TOOL,U.GHOST,U.WHITE)
+        var menu:=U.round_btn(toolbar,"settings",L10n.text("Computer menu"),app.open.bind("computer",{"id":computer_id}),U.TOOL,U.GHOST,U.WHITE)
         menu.name="ComputerSettings"
-    browsers=U.round_btn(toolbar,"back","Choose browser",_browser_choice,U.TOOL,U.GHOST,U.WHITE)
+    browsers=U.round_btn(toolbar,"back",L10n.text("Choose browser"),_browser_choice,U.TOOL,U.GHOST,U.WHITE)
     browsers.name="ChangeBrowser"
     browsers.visible=kind in ["chrome","edge"]
 
@@ -156,14 +156,14 @@ func show_desk(params:Dictionary):
     app_slot.item_rect_changed.connect(_fit_strip)
 
     controls=U.row(toolbar,U.SNUG)
-    bring=U.round_btn(controls,"laptop","Give the app keyboard focus",_focus,U.TOOL,U.GHOST,U.WHITE)
+    bring=U.round_btn(controls,"laptop",L10n.text("Give the app keyboard focus"),_focus,U.TOOL,U.GHOST,U.WHITE)
     bring.name="FocusT3"
-    switcher=U.button(controls,"Windows",_choose,U.GHOST,U.WHITE,"split",U.TOOL)
+    switcher=U.button(controls,L10n.text("Windows"),_choose,U.GHOST,U.WHITE,"split",U.TOOL)
     switcher.name="SwitchWindow"
-    switcher.tooltip_text="Select another window"
-    undock=U.button(controls,"Undock",_desktop,U.MINT,U.PINE,"launch",U.TOOL)
+    switcher.tooltip_text=L10n.text("Select another window")
+    undock=U.button(controls,L10n.text("Undock"),_desktop,U.MINT,U.PINE,"launch",U.TOOL)
     undock.name="UndockT3"
-    undock.tooltip_text="Restore the app and keep working in Windows"
+    undock.tooltip_text=L10n.text("Restore the app and keep working in Windows")
     for button:Button in [corner,switcher,undock]:
         U.min_width(button, U.TOOL)
         U.icon_width(button, U.ICON_MD)
@@ -218,7 +218,7 @@ func _list(allow_resume:=false):
         start_until=0
         set_process(false)
         if choices.is_empty():
-            _issue("Open the main "+_name()+" window on this desktop, then try again.")
+            _issue(L10n.text("Open the main ")+_name()+L10n.text(" window on this desktop, then try again."))
             return
         if choices.size()==1 and choices[0].enabled:
             _join(choices[0])
@@ -233,24 +233,24 @@ func _list(allow_resume:=false):
     controls.hide()
     var body:VBoxContainer
     if choices.is_empty() and not db.info.apps.get(kind,false):
-        body=_sheet(_name()+" on Windows","Puffin Bay couldn’t find "+_name()+". Open the installed desktop app on this PC, then refresh.")
+        body=_sheet(_name()+L10n.text(" on Windows"),L10n.text("Puffin Bay couldn’t find ")+_name()+L10n.text(". Open the installed desktop app on this PC, then refresh."))
     elif choices.is_empty():
-        var note:="Puffin Bay will open the app here and display its live window until you leave the desk."
-        if kind=="wechat":note="Open the WeChat window from the system tray or start it here. Its live view ends when you leave the desk."
-        body=_sheet("Bring "+_name()+" to your desk",note)
-        var open_button:=U.button(body,"Start "+_name(),_start,U.PINE,U.WHITE,"laptop",U.HERO)
+        var note:=L10n.text("Puffin Bay will open the app here and display its live window until you leave the desk.")
+        if kind=="wechat":note=L10n.text("Open the WeChat window from the system tray or start it here. Its live view ends when you leave the desk.")
+        body=_sheet(L10n.text("Bring ")+_name()+L10n.text(" to your desk"),note)
+        var open_button:=U.button(body,L10n.text("Start ")+_name(),_start,U.PINE,U.WHITE,"laptop",U.HERO)
         open_button.name="StartT3"
     else:
-        var title:="Use "+_name()+" here" if choices.size()==1 else "Choose a "+_name()+" window"
-        body=_sheet(title,"The game will show this window live. Nothing is recorded. Choose Island to stop sharing and put it back.")
+        var title:=L10n.text("Use ")+_name()+" here" if choices.size()==1 else L10n.text("Choose a ")+_name()+" window"
+        body=_sheet(title,L10n.text("The game will show this window live. Nothing is recorded. Choose Island to stop sharing and put it back."))
         var list:=body
         if choices.size()>4:
             list=U.col(U.scroll(body,348.))
             U.stretch(list)
         for i in choices.size():_option(list,choices[i],i)
     var foot:=U.row(body,U.GAP)
-    U.stretch(U.button(foot,"Back",_browser_choice if kind in ["chrome","edge"] else app.back,U.FOG,U.INK,"back"))
-    U.stretch(U.button(foot,"Refresh",_list,U.WHITE,U.INK,"reload")).name="RefreshT3"
+    U.stretch(U.button(foot,L10n.text("Back"),_browser_choice if kind in ["chrome","edge"] else app.back,U.FOG,U.INK,"back"))
+    U.stretch(U.button(foot,L10n.text("Refresh"),_list,U.WHITE,U.INK,"reload")).name="RefreshT3"
 
 func _option(list:Control,option:Dictionary,index:int):
     var row:=U.row(U.sheet(list,U.WHITE,U.R_CARD,U.LG,U.MD))
@@ -261,17 +261,17 @@ func _option(list:Control,option:Dictionary,index:int):
     if option.minimized:detail+="   ·   Minimized"
     elif option.maximized:detail+="   ·   Maximized"
     elif choices.size()>1:detail+="   ·   Window %d"%(index+1)
-    if not option.enabled:detail="Finish the dialog in the app first"
+    if not option.enabled:detail=L10n.text("Finish the dialog in the app first")
     var caption:=U.trim(U.txt(label,detail,U.SMALL,U.SOFT,U.REGULAR))
-    caption.tooltip_text="Position on Windows    %d, %d"%[option.x,option.y]
+    caption.tooltip_text=L10n.text("Position on Windows    %d, %d")%[option.x,option.y]
     caption.mouse_filter=Control.MOUSE_FILTER_PASS
-    var join:=U.button(row,"Use at desk",_join.bind(option),U.PINE,U.WHITE,"right",U.LARGE)
+    var join:=U.button(row,L10n.text("Use at desk"),_join.bind(option),U.PINE,U.WHITE,"right",U.LARGE)
     join.name="JoinT3"+str(index)
     join.disabled=not option.enabled
 
 func _choose():
     if state=="dialog":
-        app.toast("Finish the dialog in the app first.","help")
+        app.toast(L10n.text("Finish the dialog in the app first."),"help")
         return
     _call("leave")
     set_process(false)
@@ -299,10 +299,10 @@ func _issue(message:String):
     set_process(false)
     _reset()
     state="error"
-    var panel:=_sheet(_name()+" on Windows",message)
+    var panel:=_sheet(_name()+L10n.text(" on Windows"),message)
     var row:=U.row(panel,U.SM)
-    U.stretch(U.button(row,"Back",app.back,U.FOG,U.INK,"back",U.LARGE))
-    U.stretch(U.button(row,"Choose window",_list,U.PINE,U.WHITE,"reload",U.LARGE)).name="RetryT3"
+    U.stretch(U.button(row,L10n.text("Back"),app.back,U.FOG,U.INK,"back",U.LARGE))
+    U.stretch(U.button(row,L10n.text("Choose window"),_list,U.PINE,U.WHITE,"reload",U.LARGE)).name="RetryT3"
 
 func _start():
     var result:=_call("start",kind)
@@ -312,8 +312,8 @@ func _start():
     state="starting"
     start_until=Time.get_ticks_msec()+18000
     next_update=Time.get_ticks_msec()+650
-    var body:=_sheet("Opening "+_name()+"…","You can leave this desk while the desktop app starts.")
-    U.button(body,"Return to island",app.close_all,U.FOG,U.INK,"home")
+    var body:=_sheet(L10n.text("Opening ")+_name()+"…",L10n.text("You can leave this desk while the desktop app starts."))
+    U.button(body,L10n.text("Return to island"),app.close_all,U.FOG,U.INK,"home")
     set_process(true)
 
 func _join(option:Dictionary):
@@ -353,8 +353,8 @@ func _accept(result:Dictionary):
         remembered.erase(_key())
         set_process(false)
         _reset()
-        var body:=_sheet(_name(),"The app has closed.")
-        U.button(body,"Choose window",_list,U.PINE,U.WHITE,"laptop",U.LARGE).name="RetryT3"
+        var body:=_sheet(_name(),L10n.text("The app has closed."))
+        U.button(body,L10n.text("Choose window"),_list,U.PINE,U.WHITE,"laptop",U.LARGE).name="RetryT3"
         state=action
         return
     if action=="docked" and live_texture!=null:_remember()
@@ -367,15 +367,15 @@ func _accept(result:Dictionary):
     _label()
     if state=="minimized":
         _discard()
-        var body:=_sheet(_name()+" is minimized","Bring it back here or select Island to leave the desk.")
-        U.button(body,"Bring back",_focus,U.PINE,U.WHITE,"laptop",U.LARGE).name="RestoreT3"
+        var body:=_sheet(_name()+L10n.text(" is minimized"),L10n.text("Bring it back here or select Island to leave the desk."))
+        U.button(body,L10n.text("Bring back"),_focus,U.PINE,U.WHITE,"laptop",U.LARGE).name="RestoreT3"
     elif state in ["parked","away"]:
         _discard()
     elif not live_texture and (previous in ["minimized","choose","opening","starting","error","closed","parked","away"] or not content.get_child_count()):
         U.clear(content)
         var center:=U.col(content,U.LG,BoxContainer.ALIGNMENT_CENTER)
         U.texture(center,ui.badge(_badge()),86.).size_flags_horizontal=U.MID
-        U.txt(center,"Preparing the live view…",U.BODY,U.PINE,U.HEAVY)
+        U.txt(center,L10n.text("Preparing the live view…"),U.BODY,U.PINE,U.HEAVY)
 
 func _process(_delta:float):
     if app.mode!="t3" or not is_instance_valid(dock):return
@@ -408,14 +408,14 @@ func _browser_choice():
     controls.hide()
     headline.text=_name()
     icon.texture=ui.badge(_badge())
-    var body:=_sheet("Choose a browser","Use your desktop tabs, extensions and bookmarks, or open the island browser.")
+    var body:=_sheet(L10n.text("Choose a browser"),L10n.text("Use your desktop tabs, extensions and bookmarks, or open the island browser."))
     for browser in ["chrome","edge"]:
-        var label:="Google Chrome" if browser=="chrome" else "Microsoft Edge"
+        var label:=L10n.text("Google Chrome") if browser=="chrome" else L10n.text("Microsoft Edge")
         var available:bool=db.info.apps.get(browser,false)
-        var choice:=U.button(body,label+("" if available else "   ·   Check windows"),_select_browser.bind(browser,false),U.PINE if available else U.WHITE,U.WHITE if available else U.INK,"laptop",U.LARGE)
+        var choice:=U.button(body,label+("" if available else L10n.text("   ·   Check windows")),_select_browser.bind(browser,false),U.PINE if available else U.WHITE,U.WHITE if available else U.INK,"laptop",U.LARGE)
         choice.name="Pick"+browser.capitalize()
-    U.button(body,"Island browser",app.open.bind("browser"),U.WHITE,U.PINE,"browser",U.LARGE).name="PickIslandBrowser"
-    U.button(body,"Back",app.back,U.FOG,U.INK,"back")
+    U.button(body,L10n.text("Island browser"),app.open.bind("browser"),U.WHITE,U.PINE,"browser",U.LARGE).name="PickIslandBrowser"
+    U.button(body,L10n.text("Back"),app.back,U.FOG,U.INK,"back")
 
 func _select_browser(browser:String,allow_resume:bool):
     kind=browser
@@ -476,8 +476,8 @@ func _dock_resized():
     if not is_instance_valid(dock):return
     var spare:=dock.offset_left+float(excluded_width)/maxf(.1,_scale().x)
     if is_instance_valid(corner): _caption(corner,db.project().name.left(21),title_height==0 or spare>=760.)
-    _caption(switcher,"Windows",title_height==0 or spare>=895.)
-    _caption(undock,"Undock",title_height==0 or spare>=630.)
+    _caption(switcher,L10n.text("Windows"),title_height==0 or spare>=895.)
+    _caption(undock,L10n.text("Undock"),title_height==0 or spare>=630.)
     _fit_strip()
 
 # Both controls sample the same GPU object. Only source rectangles change.
@@ -525,10 +525,10 @@ func _label():
     bring.disabled=not enabled
     switcher.disabled=state=="dialog"
     bring.add_theme_stylebox_override("normal",U.plate(U.TEAL if keyboard_active else U.GHOST,U.R_CARD))
-    bring.tooltip_text="Keyboard in "+_name() if keyboard_active else "Give "+_name()+" the keyboard"
+    bring.tooltip_text=L10n.text("Keyboard in ")+_name() if keyboard_active else L10n.text("Give ")+_name()+L10n.text(" the keyboard")
     var extra:=""
-    if state=="dialog":extra="Dialog open"
-    elif state=="docked" and live_texture:extra="Live"
+    if state=="dialog":extra=L10n.text("Dialog open")
+    elif state=="docked" and live_texture:extra=L10n.text("Live")
     headline.text=selected_label+("    ·    "+extra if extra else "")
 
 func _remember():

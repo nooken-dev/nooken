@@ -26,7 +26,7 @@ static func respond(action: String, _slot: int, known: String, shortcuts: Array 
                 reply.icons = {}
             return reply
         "launch":
-            return {"error":"Opening an app requires the native player."}
+            return {"error":L10n.text("Opening an app requires the native player.")}
     return null
 
 

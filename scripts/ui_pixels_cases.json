@@ -120,6 +120,61 @@
       "web": {"route": "system", "entry_args": ["category"]}
     },
     {
+      "id": "settings-language-auto",
+      "title": "Language follows the system by default",
+      "category": "Settings",
+      "native": {
+        "page": "settings",
+        "args": {"category": "system"},
+        "steps": [{"action": "focus", "target": "InterfaceLanguage"}],
+        "assertions": [
+          {"target": "InterfaceLanguage", "expect": {"visible": true, "focused": true, "text": "Auto", "selected_index": 0}},
+          {"target": "InterfaceLanguageHint", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "system",
+        "steps": [{"action": "focus", "target": "[data-pick='language']"}],
+        "expect": {
+          "view": "settings",
+          "heading": "System",
+          "visible": ["[data-pick='language'][aria-label='Language, Auto']:focus"]
+        }
+      }
+    },
+    {
+      "id": "settings-language-confirmation",
+      "title": "Confirm the language change before reloading the island",
+      "category": "Settings",
+      "native": {
+        "page": "settings",
+        "args": {"category": "system"},
+        "steps": [
+          {"action": "focus", "target": "InterfaceLanguage"},
+          {"action": "key", "key": "Enter"},
+          {"action": "key", "key": "Down"},
+          {"action": "key", "key": "Enter"}
+        ],
+        "expected_page": "confirm_quit",
+        "assertions": [
+          {"target": "CancelQuit", "expect": {"visible": true, "focused": true}},
+          {"target": "ApproveQuit", "expect": {"visible": true, "text": "Save and reload", "args": {"language_choice": "en"}}}
+        ]
+      },
+      "web": {
+        "route": "system",
+        "steps": [
+          {"action": "click", "target": "[data-pick='language']"},
+          {"action": "click", "target": "#option-list [role=option]:nth-child(2)"}
+        ],
+        "expect": {
+          "view": "settings",
+          "visible": ["dialog[open] .actions .cancel:focus", "dialog[open] [data-act='applyLanguage:1']"],
+          "text": {"#modalTitle": "Change language?"}
+        }
+      }
+    },
+    {
       "id": "settings-game-update-available",
       "title": "Game update available in System",
       "category": "Settings",

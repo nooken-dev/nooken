@@ -60,13 +60,13 @@ func setup(controller):
     set_process(false)
 
 func _call(action:String,id:=-1,argument:="")->Dictionary:
-    if not running:return {"error":"Monitors are closed."}
+    if not running:return {"error":L10n.text("Monitors are closed.")}
     if desktop_command_override.is_valid():
         var response: Variant = desktop_command_override.call(action,id,argument)
         if response is Dictionary: return response
     var value=JSON.parse_string(native.desktop_command(host,action,id,argument))
     if value is Dictionary:return value
-    return {"error":"Could not reach the app."}
+    return {"error":L10n.text("Could not reach the app.")}
 
 func windows()->Array:
     var result:=_call("list")
@@ -120,7 +120,7 @@ func has_nested_apps()->bool:
     return nested and _has_apps and _call("pump").get("count",0)>0
 
 func suspend(id: int, hidden: bool) -> Dictionary:
-    if not nested or not clients.has(id): return {"error":"No Linux app on this screen."}
+    if not nested or not clients.has(id): return {"error":L10n.text("No Linux app on this screen.")}
     if hidden and cursor.slot == id: cursor.leave()
     if hidden and active == id: blur()
     var result := _call("suspend" if hidden else "resume",id)

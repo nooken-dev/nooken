@@ -48,14 +48,14 @@ func review(params:Dictionary):
         var item:Dictionary=db.objects[items.keys()[i]]
         U.texture(shelf,U.Art.item(db,item),104.,111.)
     if n>4:U.txt(shelf,"+%d"%(n-4),U.BODY,U.PINE)
-    var label:String=db.title(items.keys()[0]) if n==1 else "Everything you selected"
+    var label:String=db.title(items.keys()[0]) if n==1 else L10n.text("Everything you selected")
     U.trim(U.txt(body,label,U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text=label
-    U.wrap(U.txt(body,"Keep these files on disk. Restore them from any archive cabinet or Pockets → Archive.",U.BODY,U.INK,U.REGULAR))
-    U.wrap(U.txt(body,"Open editors can still save changes to these files.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(body,L10n.text("Keep these files on disk. Restore them from any archive cabinet or Pockets → Archive."),U.BODY,U.INK,U.REGULAR))
+    U.wrap(U.txt(body,L10n.text("Open editors can still save changes to these files."),U.SMALL,U.SOFT,U.REGULAR))
     U.gap(body)
     var bar=U.row(body,U.SM)
-    U.stretch(U.button(bar,"Cancel",app.back,U.FOG,U.INK,"back",U.LARGE)).name="CancelArchive"
-    confirm_btn=U.button(bar,"Archive",_store.bind(items),U.PINE,U.WHITE,"folder",U.LARGE)
+    U.stretch(U.button(bar,L10n.text("Cancel"),app.back,U.FOG,U.INK,"back",U.LARGE)).name="CancelArchive"
+    confirm_btn=U.button(bar,L10n.text("Archive"),_store.bind(items),U.PINE,U.WHITE,"folder",U.LARGE)
     U.stretch(confirm_btn)
 
 func _store(items:Dictionary):
@@ -72,7 +72,7 @@ func _store(items:Dictionary):
         app.trail.pop_back()
     app.sound.cue("drop")
     app._navigate("archive",{"ids":ids})
-    app.toast("Saved in the island archive.","check")
+    app.toast(L10n.text("Saved in the island archive."),"check")
 
 func browse(params:Dictionary):
     selected={}
@@ -82,9 +82,9 @@ func browse(params:Dictionary):
         if db.archive.has(id):selected[id]=true
     var body=ui.window("Island archive",1048,754,"Find files you’ve put away. Every cabinet opens the same archive.")
     var menu=U.row(body,U.SM)
-    search=U.input(menu,"Search by file, date or former location",params.get("query",""))
-    all_btn=U.button(menu,"Select all",_all,U.FOG,U.INK,"")
-    U.button(menu,"Add files",app.open.bind("organize",{"from":"bag","anywhere":true}),U.MINT,U.PINE,"plus").name="AddToArchive"
+    search=U.input(menu,L10n.text("Search by file, date or former location"),params.get("query",""))
+    all_btn=U.button(menu,L10n.text("Select all"),_all,U.FOG,U.INK,"")
+    U.button(menu,L10n.text("Add files"),app.open.bind("organize",{"from":"bag","anywhere":true}),U.MINT,U.PINE,"plus").name="AddToArchive"
     var row=U.row(body,U.LG)
     U.stretch(row,true)
     var stack=U.col(row)
@@ -92,11 +92,11 @@ func browse(params:Dictionary):
     results=U.col(U.scroll(stack,243.),U.SM)
     U.stretch(results)
     var bar=U.row(stack,U.GAP)
-    previous=U.round_btn(bar,"left","Previous page",_list.bind(-1),U.TOOL,U.FOG)
-    next_btn=U.round_btn(bar,"right","Next page",_list.bind(1),U.TOOL,U.FOG)
+    previous=U.round_btn(bar,"left",L10n.text("Previous page"),_list.bind(-1),U.TOOL,U.FOG)
+    next_btn=U.round_btn(bar,"right",L10n.text("Next page"),_list.bind(1),U.TOOL,U.FOG)
     count=U.txt(bar,"",U.SMALL,U.SOFT)
     U.gap(bar)
-    U.button(bar,"Clear",_clear,U.FOG,U.INK,"close",U.TOOL)
+    U.button(bar,L10n.text("Clear"),_clear,U.FOG,U.INK,"close",U.TOOL)
     var panel=U.sheet(row,U.WHITE,U.R_CARD,U.LG,U.LG)
     panel.custom_minimum_size.x=347
     preview=U.col(panel,U.SM)
@@ -145,11 +145,11 @@ func _list(step:int):
     var end=mini(start+PAGE,visible_ids.size())
     previous.disabled=start==0
     next_btn.disabled=end==visible_ids.size()
-    count.text="%d – %d of %d"%[start+1,end,visible_ids.size()] if visible_ids else "0 files"
+    count.text=L10n.text("%d – %d of %d")%[start+1,end,visible_ids.size()] if visible_ids else L10n.text("0 files")
     if not visible_ids:
         var empty=U.col(U.sheet(results,U.WHITE,U.R_CARD,U.XXL,U.XL),U.MD)
-        U.txt(empty,"No matches" if db.archive else "Nothing filed away yet",U.LEAD,U.INK,U.HEAVY)
-        U.wrap(U.txt(empty,"Try a different name or earlier location." if db.archive else "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet.",U.BODY,U.SOFT,U.REGULAR))
+        U.txt(empty,L10n.text("No matches") if db.archive else L10n.text("Nothing filed away yet"),U.LEAD,U.INK,U.HEAVY)
+        U.wrap(U.txt(empty,L10n.text("Try a different name or earlier location.") if db.archive else L10n.text("Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."),U.BODY,U.SOFT,U.REGULAR))
     for i in range(start,end):
         var id:String=visible_ids[i]
         var record:Dictionary=db.archive[id]
@@ -200,7 +200,7 @@ func _sync():
         var card:Button=cards[id][0]
         cards[id][1].modulate.a=1. if on else 0.
         card.add_theme_stylebox_override("normal",U.plate(U.MINT if on else U.WHITE,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS if on else 0))
-    all_btn.text="Deselect all" if visible_ids and visible_ids.all(func(id):return selected.has(id)) else "Select all"
+    all_btn.text=L10n.text("Deselect all") if visible_ids and visible_ids.all(func(id):return selected.has(id)) else L10n.text("Select all")
     all_btn.disabled=not visible_ids
     U.clear(preview)
     original_btn=null
@@ -209,8 +209,8 @@ func _sync():
     if not selected:
         U.gap(preview)
         U.texture(U.center(preview),U.Art.icon("cabinet"),202.)
-        U.txt(preview,"%d archived"%db.archive.size(),U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-        U.wrap(U.txt(preview,"Select a file to restore it. Hold Shift to include a range.",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
+        U.txt(preview,L10n.text("%d archived")%db.archive.size(),U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        U.wrap(U.txt(preview,L10n.text("Select a file to restore it. Hold Shift to include a range."),U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
         U.gap(preview)
         return
     var total:=0
@@ -227,21 +227,21 @@ func _sync():
         if total:sub+="   ·   "+String.humanize_size(total)
         U.trim(U.txt(preview,sub,U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
         var label=U.col(U.sheet(preview,U.FOG,U.R_CONTROL,U.MD,U.SM),U.HAIR)
-        U.txt(label,"Filed from",U.CAPTION,U.SOFT,U.REGULAR)
+        U.txt(label,L10n.text("Filed from"),U.CAPTION,U.SOFT,U.REGULAR)
         U.trim(U.txt(label,entry.place,U.BODY,U.INK,U.HEAVY)).tooltip_text=entry.place
     else:
         var holder=U.center(preview)
         var stack=U.grid(holder,2,U.SM)
         for id in selected.keys().slice(0,4):
             U.texture(stack,U.Art.item(db,db.archive[id].item),84.)
-        U.txt(preview,"%d selected"%selected.size(),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(preview,"When archived   ·   "+String.humanize_size(total),U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(preview,L10n.text("%d selected")%selected.size(),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(preview,L10n.text("When archived   ·   ")+String.humanize_size(total),U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
     U.gap(preview)
     error_label=U.wrap(U.txt(preview,"",U.SMALL,&"archive.sync_text"))
     error_label.visible=false
     if not already_pockets:
-        original_btn=U.button(preview,"Restore original places" if selected.size()>1 else "Restore original place",_restore.bind(false),U.MINT,U.PINE,"location",U.LARGE)
-    pockets_btn=U.button(preview,"Restore to pockets",_restore.bind(true),U.PINE,U.WHITE,"bag",U.LARGE)
+        original_btn=U.button(preview,L10n.text("Restore original places") if selected.size()>1 else L10n.text("Restore original place"),_restore.bind(false),U.MINT,U.PINE,"location",U.LARGE)
+    pockets_btn=U.button(preview,L10n.text("Restore to pockets"),_restore.bind(true),U.PINE,U.WHITE,"bag",U.LARGE)
 
 func _restore(pockets:bool):
     if app.mode!="archive" or not selected:return
@@ -257,7 +257,9 @@ func _restore(pockets:bool):
     selected.clear()
     anchor=""
     _filter(search.text)
-    app.toast("Restored %d file%s%s."%[n,"" if n==1 else "s"," to pockets" if pockets else ""],"check")
+    var words := L10n.plural("Restored %d file to pockets.", "Restored %d files to pockets.", n) if pockets \
+        else L10n.plural("Restored %d file.", "Restored %d files.", n)
+    app.toast(words % n,"check")
 
 func shortcut(event:InputEventKey)->bool:
     if event.ctrl_pressed and event.keycode==KEY_F:

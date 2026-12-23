@@ -417,10 +417,10 @@ func _launch_default_path(path: String, owner: String, background: bool, folder:
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
     if not Apps.available(kind) or not sessions.available(owner):
-        _warn("This app or computer is unavailable. Refresh All apps and try again.")
+        _warn(L10n.text("This app or computer is unavailable. Refresh All apps and try again."))
         return false
     if not sessions.persist_identities():
-        _warn("Couldn’t save this computer’s profile.")
+        _warn(L10n.text("Couldn’t save this computer’s profile."))
         return false
     var shared := not sessions.scoped(owner)
     var session_owner := sessions.app_owner(kind,owner)
@@ -437,7 +437,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     elif kind in Apps.FOLDER_APPS:
         args.folder = desk.app.db.project().path if target.has("relative") and not sessions.has_corners() else sessions.folder(owner)
         if not args.folder:
-            _warn("The app folder is unavailable.")
+            _warn(L10n.text("The app folder is unavailable."))
             return false
     if target.has("relative"): args.relative = target.relative
     if kind == "terminal" and target.has("agent_lesson"):
@@ -510,7 +510,7 @@ func attach(token: String, preferred := -1, solo := false) -> bool:
         if not sessions.available(feeds.info(slot).get("computer","")): return false
         if preferred >= 0 and preferred == desk.layout.pending:
             if slot == desk.layout.anchor:
-                _warn("Choose another window or launch a new one.")
+                _warn(L10n.text("Choose another window or launch a new one."))
                 return false
             if hidden(slot):
                 var result: Dictionary = feeds.suspend(slot,false)

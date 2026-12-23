@@ -33,21 +33,21 @@ func compose(pane:Control):
     top.offset_bottom=58.
     var bar=U.row(top,U.XS)
     U.fill(bar,U.SM)
-    back=U.round_btn(bar,"back","Back on the right",run.bind("back"),U.COMPACT,U.CLEAR)
-    forward=U.round_btn(bar,"forward","Forward on the right",run.bind("forward"),U.COMPACT,U.CLEAR)
-    reload=U.round_btn(bar,"reload","Reload this page",run.bind("reload"),U.COMPACT,U.CLEAR)
-    address=U.input(bar,"Another page","",U.TOOL)
+    back=U.round_btn(bar,"back",L10n.text("Back on the right"),run.bind("back"),U.COMPACT,U.CLEAR)
+    forward=U.round_btn(bar,"forward",L10n.text("Forward on the right"),run.bind("forward"),U.COMPACT,U.CLEAR)
+    reload=U.round_btn(bar,"reload",L10n.text("Reload this page"),run.bind("reload"),U.COMPACT,U.CLEAR)
+    address=U.input(bar,L10n.text("Another page"),"",U.TOOL)
     U.type_size(address, U.SMALL)
     address.select_all_on_focus=true
     address.text_submitted.connect(navigate)
-    U.round_btn(bar,"move","Swap pages",swap,U.COMPACT,U.WHITE)
-    U.round_btn(bar,"close","Return to one page   Ctrl + Shift + S",stop,U.COMPACT,U.WHITE)
+    U.round_btn(bar,"move",L10n.text("Swap pages"),swap,U.COMPACT,U.WHITE)
+    U.round_btn(bar,"close",L10n.text("Return to one page   Ctrl + Shift + S"),stop,U.COMPACT,U.WHITE)
     top.hide()
 
 func start(slot:=-1):
     if not browser.focused:return
     if browser.state.tabs.size()<2:
-        browser.app.toast("Open two tabs first. Right-click a tab to compare it.","split")
+        browser.app.toast(L10n.text("Open two tabs first. Right-click a tab to compare it."),"split")
         return
     var current:=int(browser.state.current)
     if slot<0 or slot>=browser.state.tabs.size() or slot==current:

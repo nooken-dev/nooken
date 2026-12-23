@@ -116,7 +116,7 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
             if reply.get("token", ""):
                 _bind(reply.token)
                 return
-            warning(reply.get("error", "Choose the window when it appears."))
+            warning(reply.get("error", L10n.text("Choose the window when it appears.")))
     if is_instance_valid(search) and not _waiting:
         _refresh -= dt
         var was_new := _launched > 0.
@@ -131,8 +131,8 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
         return
     _message_time -= dt
     if _native:
-        title.text = "Mac desktop"
-        status.text = _message if _message_time > 0. else "Open real windows above the island."
+        title.text = L10n.text("Mac desktop")
+        status.text = _message if _message_time > 0. else L10n.text("Open real windows above the island.")
         return
     var name_text: String = info.get("title", "")
     if name_text.is_empty():
@@ -147,21 +147,21 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
     match state:
         "live":
             if info.get("offscreen", false) and info.get("age_ms") != null and float(info.age_ms) > 2500.:
-                words = "Window off-screen. Move it onto a display if it stops updating."
+                words = L10n.text("Window off-screen. Move it onto a display if it stops updating.")
             elif keyboard or search:
                 var kind := "Screen "+str(desk.selected+1) if nested else str(info.get("exe", "Live")).get_file()
                 words = "%s   ·   %d × %d" % [kind, info.get("width", 0), info.get("height", 0)]
             else:
-                words = "Click the screen to give it keyboard focus."
-        "starting": words = "Connecting to the window…"
-        "minimized": words = "Minimized. Restore this window on your desktop."
-        "paused": words = "Capture paused. Restore the window on your desktop."
-        "closed": words = "Window closed. Choose another."
-        "error": words = info.get("error", "Window unavailable.")
-        _: words = "Choose an open window or launch an app."
-    if nested and info.get("suspended",false): words = "Minimized to dock"
+                words = L10n.text("Click the screen to give it keyboard focus.")
+        "starting": words = L10n.text("Connecting to the window…")
+        "minimized": words = L10n.text("Minimized. Restore this window on your desktop.")
+        "paused": words = L10n.text("Capture paused. Restore the window on your desktop.")
+        "closed": words = L10n.text("Window closed. Choose another.")
+        "error": words = info.get("error", L10n.text("Window unavailable."))
+        _: words = L10n.text("Choose an open window or launch an app.")
+    if nested and info.get("suspended",false): words = L10n.text("Minimized to dock")
     if _waiting:
-        words = "Opening %s…" % _launch_name
+        words = L10n.text("Opening %s…") % _launch_name
     elif _message_time > 0.:
         words = _message
     status.text = words
@@ -172,7 +172,7 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
         in_place.visible = switcher.visible and desk.wearing_visor() and desk.screens[desk.selected].area == desk.app.db.area
         show_native.visible = switcher.visible
         stop.visible = not info.is_empty() and not info.get("suspended",false)
-        if nested: switcher.text = "Restore" if info.get("suspended",false) else "Flat"
+        if nested: switcher.text = L10n.text("Restore") if info.get("suspended",false) else L10n.text("Flat")
 
 func picker(ids: Array[int], info: Dictionary) -> void:
     _native = mac and desk.mac_desktop != null and not desk.mac_desktop.projecting
@@ -188,19 +188,19 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var page := U.col(body, U.MD)
     var header := U.row(page, U.GAP)
     U.texture(header, U.Art.icon("computer"), U.BADGE)
-    var label: String = desk.workspace.title(desk.workspace.computer) if nested else ("Mac screens" if mac else "Desktop screens")
-    if mac: label = "Mac desktop" if _native else "In-game apps"
+    var label: String = desk.workspace.title(desk.workspace.computer) if nested else (L10n.text("Mac screens") if mac else L10n.text("Desktop screens"))
+    if mac: label = L10n.text("Mac desktop") if _native else L10n.text("In-game apps")
     U.trim(U.txt(header,label,U.LEAD if nested else U.TITLE,U.DARK,U.HEAVY)).tooltip_text = label
     if mac and desk.mac_desktop and desk.layout.pending < 0:
-        var toggle := U.button(header,"In-game apps" if _native else "Mac desktop",desk.mac_desktop.switch_picker,U.MINT,U.PINE,"", U.COMPACT)
+        var toggle := U.button(header,L10n.text("In-game apps") if _native else L10n.text("Mac desktop"),desk.mac_desktop.switch_picker,U.MINT,U.PINE,"", U.COMPACT)
         toggle.name = "MacPickerMode"
-        toggle.tooltip_text = "Open apps inside the island" if _native else "Return connected windows to the Mac desktop"
+        toggle.tooltip_text = L10n.text("Open apps inside the island") if _native else L10n.text("Return connected windows to the Mac desktop")
     if nested:
-        U.round_btn(header,"find","Launcher    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("launcher"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
+        U.round_btn(header,"find",L10n.text("Launcher    ") + desk.workspace.keys.hint("quick_find",L10n.text("Ctrl + Alt + K")),desk.app.open.bind("launcher"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
         if desk.app.work_corners():
-            U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),U.ACTION,U.FOG,U.PINE).name = "PickerCorners"
+            U.round_btn(header,"work",L10n.text("Work corners"),desk.app.open.bind("projects"),U.ACTION,U.FOG,U.PINE).name = "PickerCorners"
     var adding: bool = desk.layout.pending >= 0
-    U.round_btn(header, "close", "Back to layout    Esc" if adding else "Back to the island    Esc", desk.cancel_picker, U.ACTION, U.FOG)
+    U.round_btn(header, "close", L10n.text("Back to layout    Esc") if adding else L10n.text("Back to the island    Esc"), desk.cancel_picker, U.ACTION, U.FOG)
     var strip := U.scroll(page, 0., true)
     strip.size_flags_vertical = Control.SIZE_FILL
     strip.visible = not _native
@@ -210,10 +210,10 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         var tab := U.button(tabs, str(id + 1), desk.pick_window.bind(id), U.PINE if selected else U.FOG, U.WHITE if selected else U.DARK, "", U.TOOL, U.SNUG, U.R_SMALL, U.BODY)
         tab.name = "Screen%d" % (id + 1)
         tab.custom_minimum_size.x = 39.
-        tab.tooltip_text = "Screen %d   ·   %s" % [id + 1, desk.feeds.info(id).get("title", "Empty")]
+        tab.tooltip_text = L10n.text("Screen %d   ·   %s") % [id + 1, desk.feeds.info(id).get("title", L10n.text("Empty"))]
         if selected: strip.ensure_control_visible.call_deferred(tab)
     if not adding and (desk.can_allocate_screen() or desk.layout.free_slot(desk.selected) >= 0):
-        U.round_btn(tabs, "plus", "Add a screen", _add, U.TOOL, U.MINT, U.PINE).name = "AddScreen"
+        U.round_btn(tabs, "plus", L10n.text("Add a screen"), _add, U.TOOL, U.MINT, U.PINE).name = "AddScreen"
     var current := U.sheet(page, U.WHITE, U.R_CARD, U.MD, U.GAP)
     var row := U.row(current, U.SM)
     var names := U.stretch(U.col(row, 0))
@@ -221,51 +221,51 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     status = U.trim(U.txt(names, "", U.SMALL, U.SOFT, U.REGULAR))
     names.mouse_filter = Control.MOUSE_FILTER_PASS
     show_native = _platform_action(row, U.COMPACT, U.FOG, U.PINE)
-    in_place = U.round_btn(row, "collapse", "Use in the world", desk.focus_screen.bind(desk.selected, false), U.COMPACT, U.FOG, U.PINE)
-    switcher = U.button(row, "Flat", desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", U.TOOL)
-    stop = U.round_btn(row, "minus" if nested else "stop", "Minimize to dock" if nested else ("Return the window to the Mac" if mac else "Stop capture and keep the app open"), desk.stop, U.TOOL, U.FOG, U.PINE)
+    in_place = U.round_btn(row, "collapse", L10n.text("Use in the world"), desk.focus_screen.bind(desk.selected, false), U.COMPACT, U.FOG, U.PINE)
+    switcher = U.button(row, L10n.text("Flat"), desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", U.TOOL)
+    stop = U.round_btn(row, "minus" if nested else "stop", L10n.text("Minimize to dock") if nested else (L10n.text("Return the window to the Mac") if mac else L10n.text("Stop capture and keep the app open")), desk.stop, U.TOOL, U.FOG, U.PINE)
     if _native:
         for button in [show_native,in_place,switcher,stop]: button.hide()
         desk.mac_desktop.layout_buttons(page)
     var heading := U.row(page, U.GAP)
-    count = U.stretch(U.txt(heading, "Open windows", U.LEAD, U.INK, U.HEAVY))
+    count = U.stretch(U.txt(heading, L10n.text("Open windows"), U.LEAD, U.INK, U.HEAVY))
     if mac:
-        _access = U.button(heading, "Allow access", _mac_access, U.MINT, U.PINE, "", U.COMPACT)
+        _access = U.button(heading, L10n.text("Allow access"), _mac_access, U.MINT, U.PINE, "", U.COMPACT)
         _access.name = "MacAccess"
-    U.round_btn(heading, "reload", "Refresh open windows", refresh.bind(true), U.COMPACT, U.FOG, U.PINE).name = "RefreshWindows"
-    search = U.input(page, "Find on this computer" if nested else "Search by title or app", "", U.ACTION)
+    U.round_btn(heading, "reload", L10n.text("Refresh open windows"), refresh.bind(true), U.COMPACT, U.FOG, U.PINE).name = "RefreshWindows"
+    search = U.input(page, L10n.text("Find on this computer") if nested else L10n.text("Search by title or app"), "", U.ACTION)
     search.name = "FindWindow"
-    if mac: search.placeholder_text = "Find an open window or installed Mac app"
-    search.tooltip_text = "Use ↑ ↓ to select a window, then Enter to show it."
+    if mac: search.placeholder_text = L10n.text("Find an open window or installed Mac app")
+    search.tooltip_text = L10n.text("Use ↑ ↓ to select a window, then Enter to show it.")
     search.text_changed.connect(func(_words): _rows(true))
     search.text_submitted.connect(_submit)
     scroll = U.scroll(page, 105.)
     list = U.stretch(U.col(scroll, U.XS))
     var launch := U.row(page, U.SM)
-    U.stretch(U.txt(launch, "New window" if nested else (("Open on Mac" if _native else "Open in game") if mac else "Launch on PC"), U.LEAD, U.DARK, U.HEAVY))
+    U.stretch(U.txt(launch, L10n.text("New window") if nested else ((L10n.text("Open on Mac") if _native else L10n.text("Open in game")) if mac else L10n.text("Launch on PC")), U.LEAD, U.DARK, U.HEAVY))
     if nested:
-        var cycle: String = desk.workspace.keys.hint("cycle","Ctrl + F8")
-        if cycle: U.txt(launch,cycle + "   ·   Switch apps",U.CAPTION,U.SOFT,U.REGULAR)
-        var all := U.button(launch,"All apps",_library,U.MINT,U.PINE,"grid",U.COMPACT)
+        var cycle: String = desk.workspace.keys.hint("cycle",L10n.text("Ctrl + F8"))
+        if cycle: U.txt(launch,cycle + L10n.text("   ·   Switch apps"),U.CAPTION,U.SOFT,U.REGULAR)
+        var all := U.button(launch,L10n.text("All apps"),_library,U.MINT,U.PINE,"grid",U.COMPACT)
         all.name = "AllApps"
-        all.tooltip_text = "Search all installed Linux apps    " + desk.workspace.keys.hint("all_apps","Ctrl + Alt + A")
-    elif mac: U.txt(launch,"Search above for more apps",U.CAPTION,U.SOFT,U.REGULAR)
-    else: U.txt(launch,"Calculator opens on this screen",U.CAPTION,U.SOFT,U.REGULAR)
+        all.tooltip_text = L10n.text("Search all installed Linux apps    ") + desk.workspace.keys.hint("all_apps",L10n.text("Ctrl + Alt + A"))
+    elif mac: U.txt(launch,L10n.text("Search above for more apps"),U.CAPTION,U.SOFT,U.REGULAR)
+    else: U.txt(launch,L10n.text("Calculator opens on this screen"),U.CAPTION,U.SOFT,U.REGULAR)
     _shortcut_grid = U.grid(page, 5 if nested or mac else 4, U.SNUG)
     populate_shortcuts()
     if nested: desk.app.modules.app_library.refresh()
     var footer := U.row(page, U.GAP)
     footer.visible = not _native
     if adding:
-        U.stretch(U.button(footer, "Back to layout", desk.cancel_picker, U.PINE, U.WHITE, "back", U.LARGE))
+        U.stretch(U.button(footer, L10n.text("Back to layout"), desk.cancel_picker, U.PINE, U.WHITE, "back", U.LARGE))
     else:
         _arrange = U.button(footer, "", _arrange_screens, U.PINE, U.WHITE, "move", U.LARGE)
         U.stretch(_arrange)
         refresh_spatial()
-    var remove := U.button(footer, "Detach" if nested and Apps.running(info) else "Remove screen", _remove, U.FOG, U.INK, "minus" if nested else "trash", U.ACTION)
+    var remove := U.button(footer, L10n.text("Detach") if nested and Apps.running(info) else L10n.text("Remove screen"), _remove, U.FOG, U.INK, "minus" if nested else "trash", U.ACTION)
     remove.name = "RemoveScreen"
     remove.visible = not adding
-    remove.tooltip_text = "Detach this screen. Find the running app in the Launcher.    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K") if nested else "Remove this screen and stop its capture. The app stays open."
+    remove.tooltip_text = L10n.text("Detach this screen. Find the running app in the Launcher.    ") + desk.workspace.keys.hint("quick_find",L10n.text("Ctrl + Alt + K")) if nested else L10n.text("Remove this screen and stop its capture. The app stays open.")
     if nested and not adding: desk.app.plugins.call_hook(&"picker_profiles", [page])
     refresh(true)
     tick(0., info, false)
@@ -285,19 +285,19 @@ func populate_shortcuts() -> void:
         var tile := U.button(grid, "", action, U.WHITE, U.DARK, "", U.ROW_SM, 0, U.R_CONTROL)
         U.stretch(tile)
         tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
-        tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
+        tile.tooltip_text = (L10n.text("New %s window") if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
         if mac:
-            tile.tooltip_text = "Open %s on this screen" % choice[1]
-            if _native: tile.tooltip_text = "Open %s on the Mac desktop" % choice[1]
+            tile.tooltip_text = L10n.text("Open %s on this screen") % choice[1]
+            if _native: tile.tooltip_text = L10n.text("Open %s on the Mac desktop") % choice[1]
             if choice[0] == "chrome":
-                tile.tooltip_text = "Open Chrome with the separate Puffin Bay profile. Choose a regular window from the list above."
+                tile.tooltip_text = L10n.text("Open Chrome with the separate Puffin Bay profile. Choose a regular window from the list above.")
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
         var art := U.texture(slot, _icon(choice[2]), U.ICON_LG)
         art.size_flags_horizontal = U.MID
         if nested: desk.workspace.app_keys.bind_button(art,tile,choice[0],keys.get(choice[0],""))
-        U.txt(slot, "Claude" if choice[0]=="claude" else choice[1], U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(slot, L10n.text("Claude") if choice[0]=="claude" else choice[1], U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _library() -> void:
     desk.app.open("app_library",{"owner":desk.workspace.computer,"slot":desk.selected,"new":true,"query":search.text})
@@ -307,8 +307,8 @@ func refresh_spatial() -> void:
     var wearing: bool = desk.wearing_visor()
     _arrange.visible = desk.spatial_available()
     _arrange.name = "ArrangeScreens" if wearing else "WearHeadset"
-    _arrange.text = "Arrange screens" if wearing else "Wear VR headset"
-    _arrange.tooltip_text = "Arrange 3D screens" if wearing else "Wear the headset and arrange 3D screens"
+    _arrange.text = L10n.text("Arrange screens") if wearing else L10n.text("Wear VR headset")
+    _arrange.tooltip_text = L10n.text("Arrange 3D screens") if wearing else L10n.text("Wear the headset and arrange 3D screens")
     _arrange.accessibility_name = _arrange.tooltip_text
     U.glyph_icon(_arrange, "move" if wearing else "visor", U.WHITE)
 
@@ -349,13 +349,13 @@ func _remove() -> void:
 func _mac_access() -> void:
     if _native:
         desk.feeds._call("permissions",-1,"control")
-        warning("Allow Accessibility for window placement.")
+        warning(L10n.text("Allow Accessibility for window placement."))
         return
     if desk.app.windows.is_fullscreen(): desk.app.windows.fullscreen(false)
     var state: Dictionary = desk.feeds._call("permissions")
     var screen := not bool(state.get("screen", false))
     desk.feeds._call("permissions", -1, "screen" if screen else "control")
-    warning("Allow Screen Recording and reopen Puffin Bay." if screen else "Allow Accessibility to use the mouse and keyboard.")
+    warning(L10n.text("Allow Screen Recording and reopen Puffin Bay.") if screen else L10n.text("Allow Accessibility to use the mouse and keyboard."))
     refresh(true)
 
 func refresh(force := false) -> void:
@@ -363,8 +363,8 @@ func refresh(force := false) -> void:
     if mac and not _native and is_instance_valid(_access):
         var access: Dictionary = desk.feeds._call("permissions")
         _access.visible = not (access.get("screen",false) and access.get("control",false))
-        _access.text = "Allow control" if access.get("screen",false) else "Allow viewing"
-        _access.tooltip_text = "Use Accessibility to send input to the selected Mac window." if access.get("screen",false) else "Screen Recording lets Puffin Bay show windows you select."
+        _access.text = L10n.text("Allow control") if access.get("screen",false) else L10n.text("Allow viewing")
+        _access.tooltip_text = L10n.text("Use Accessibility to send input to the selected Mac window.") if access.get("screen",false) else L10n.text("Screen Recording lets Puffin Bay show windows you select.")
     var choices: Array
     if _native: choices = desk.mac_desktop.windows(_access)
     elif nested: choices = desk.workspace.windows_at(desk.workspace.computer)
@@ -441,7 +441,7 @@ func _submit(_words: String) -> void:
     if nested and search.text.strip_edges() and not _filtered():
         _library()
         return
-    warning("Use ↑ ↓ to choose a window, then press Enter.")
+    warning(L10n.text("Use ↑ ↓ to choose a window, then press Enter."))
 
 func _rows(reset: bool) -> void:
     var old_scroll := scroll.scroll_vertical
@@ -449,13 +449,13 @@ func _rows(reset: bool) -> void:
         _cursor = ""
     U.clear(list)
     var matches := _filtered()
-    count.text = "Open windows   ·   %d" % matches.size()
-    if _native: count.text = "Running   ·   %d" % matches.size()
-    if mac and not search.text.is_empty(): count.text = "Results   ·   %d" % matches.size()
+    count.text = L10n.text("Open windows   ·   %d") % matches.size()
+    if _native: count.text = L10n.text("Running   ·   %d") % matches.size()
+    if mac and not search.text.is_empty(): count.text = L10n.text("Results   ·   %d") % matches.size()
     if not matches:
         var empty := "No matches. Try a different title or app." if search.text else "Open an app below to use it on this screen."
         if nested and search.text.strip_edges():
-            U.button(list,"Search all installed apps",_library,U.MINT,U.PINE,"find", U.ACTION).name = "SearchLibrary"
+            U.button(list,L10n.text("Search all installed apps"),_library,U.MINT,U.PINE,"find", U.ACTION).name = "SearchLibrary"
         else: U.wrap(U.txt(list, empty, U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     var bindings := {}
     for id in desk.screens:
@@ -482,27 +482,27 @@ func _rows(reset: bool) -> void:
             button.tooltip_text = caption
             button.accessibility_name = caption
         U.trim(U.txt(names, caption, U.SMALL, U.INK, U.HEAVY))
-        var detail := "Open in game" if mac and not _native and item.get("launch",false) else exe
+        var detail := L10n.text("Open in game") if mac and not _native and item.get("launch",false) else exe
         if item.get("native",false):
-            if not item.get("window",false): detail = "Switch to app"
+            if not item.get("window",false): detail = L10n.text("Switch to app")
         elif not item.get("launch",false):
             detail = "%s   ·   %d × %d" % [exe, item.width, item.height]
         if item.get("minimized", false) or item.get("suspended",false):
             detail = exe + "   ·   Minimized"
         if nested:
             detail = Apps.status(item,owner_id>=0)
-            if owner_id<0: detail += "   ·   Select to reattach"
+            if owner_id<0: detail += L10n.text("   ·   Select to reattach")
             elif item.width and item.height: detail += "   ·   %d × %d" % [item.width,item.height]
         U.trim(U.txt(names, detail, U.CAPTION, U.SOFT, U.REGULAR))
         if owner_id >= 0 and not active:
             button.disabled = (not nested and not mac) or (desk.layout.pending >= 0 and owner_id == desk.layout.anchor)
-            button.tooltip_text = ("Focus screen %d" if nested else "Stop capture on screen %d before moving this window.") % (owner_id + 1)
+            button.tooltip_text = (L10n.text("Focus screen %d") if nested else L10n.text("Stop capture on screen %d before moving this window.")) % (owner_id + 1)
             if nested and desk.layout.pending >= 0:
-                button.tooltip_text = "Already on the original screen" if button.disabled else "Move this window here"
-            U.badge(row, "Screen %d" % (owner_id + 1), U.FOG, U.SOFT, U.CAPTION)
+                button.tooltip_text = L10n.text("Already on the original screen") if button.disabled else L10n.text("Move this window here")
+            U.badge(row, L10n.text("Screen %d") % (owner_id + 1), U.FOG, U.SOFT, U.CAPTION)
         else:
             if _is_new(item):
-                U.badge(row, "New", U.SUN, U.DARK, U.CAPTION)
+                U.badge(row, L10n.text("New"), U.SUN, U.DARK, U.CAPTION)
             U.glyph(row, "check" if active else "right", U.ICON_MD, U.PINE)
         if _cursor:
             _mark_row(button)
@@ -515,7 +515,7 @@ func _launch(kind: String, display_name: String = "", url: String = "") -> void:
     if mac and desk.mac_desktop and kind in ["claude","claude_resume"]:
         var access: Dictionary = desk.feeds._call("permissions")
         if not access.get("screen",false) or not access.get("control",false):
-            desk.app.toast("Opening on your Mac. Allow viewing and control to use it inside the island.","claude")
+            desk.app.toast(L10n.text("Opening on your Mac. Allow viewing and control to use it inside the island."),"claude")
             desk.mac_desktop.open(kind,url)
             return
     if nested:
@@ -542,7 +542,7 @@ func _launch(kind: String, display_name: String = "", url: String = "") -> void:
     _launched = 12.
     search.clear()
     refresh(true)
-    warning("Choose the window when it appears in the list.")
+    warning(L10n.text("Choose the window when it appears in the list."))
 
 func _bind(token: String) -> void:
     if _preparing: return
@@ -573,13 +573,13 @@ func _bind(token: String) -> void:
             slot = desk.layout.free_slot()
             if slot < 0: slot = desk.add_screen()
             if slot < 0:
-                warning("Return a window to the Mac to free a screen.")
+                warning(L10n.text("Return a window to the Mac to free a screen."))
                 return
             desk.screens[slot].area = desk.app.db.area
     if mac:
         var access: Dictionary = desk.feeds._call("permissions")
         if not access.get("screen") or not access.get("control"):
-            warning("Allow viewing and control before connecting a window.")
+            warning(L10n.text("Allow viewing and control before connecting a window."))
             return
         _preparing = true
         var stamp := _display_request
@@ -589,10 +589,10 @@ func _bind(token: String) -> void:
             if state.has("error") or Time.get_ticks_msec() > end:
                 _preparing = false
                 desk.feeds._call("cancel_display")
-                warning(state.get("error","The app display did not become ready. Try Mac desktop."))
+                warning(state.get("error",L10n.text("The app display did not become ready. Try Mac desktop.")))
                 return
             if not state.get("pending",false): break
-            warning("Connecting the app display…")
+            warning(L10n.text("Connecting the app display…"))
             await get_tree().create_timer(.05).timeout
             if stamp != _display_request: return
         _preparing = false
@@ -604,8 +604,8 @@ func _bind(token: String) -> void:
 
 func _platform_action(row: Control, size: StringName, bg: Variant, fg: Variant) -> Button:
     if nested:
-        return U.round_btn(row, "close", "Ask this Linux app to quit", _show, size, bg, fg)
-    return U.round_btn(row, "launch", "Show on Mac desktop" if mac else "Show on Windows desktop", _show, size, bg, fg)
+        return U.round_btn(row, "close", L10n.text("Ask this Linux app to quit"), _show, size, bg, fg)
+    return U.round_btn(row, "launch", L10n.text("Show on Mac desktop") if mac else L10n.text("Show on Windows desktop"), _show, size, bg, fg)
 
 func _show() -> void:
     if nested:
@@ -630,14 +630,14 @@ func focus_bar(info: Dictionary) -> void:
     title = U.trim(U.txt(names, "", U.BODY, U.WHITE, U.HEAVY))
     status = U.trim(U.txt(names, "", U.CAPTION, U.MINT, U.REGULAR))
     var shortcut: String = desk.workspace.keys.prefix_hint("desktop_screens","F8") if nested else "F8"
-    U.button(row, "Apps" if nested else "Windows", desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", U.TOOL).tooltip_text = "Select a different window    " + shortcut
-    U.round_btn(row, "full", "Open flat window", desk.focus_screen.bind(desk.selected), U.TOOL, U.GHOST, U.WHITE)
-    U.round_btn(row, "move", "Arrange screens", desk.edit, U.TOOL, U.GHOST, U.WHITE)
+    U.button(row, L10n.text("Apps") if nested else L10n.text("Windows"), desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", U.TOOL).tooltip_text = L10n.text("Select a different window    ") + shortcut
+    U.round_btn(row, "full", L10n.text("Open flat window"), desk.focus_screen.bind(desk.selected), U.TOOL, U.GHOST, U.WHITE)
+    U.round_btn(row, "move", L10n.text("Arrange screens"), desk.edit, U.TOOL, U.GHOST, U.WHITE)
     _platform_action(row, U.TOOL, U.GHOST, U.WHITE)
-    U.round_btn(row, "minus" if nested else "stop","Minimize to dock" if nested else "Stop capture and keep the app open",desk.stop,U.TOOL,U.GHOST,U.WHITE)
-    var back := U.button(row, "Island", desk.leave, U.MINT, U.PINE, "island", U.TOOL)
+    U.round_btn(row, "minus" if nested else "stop",L10n.text("Minimize to dock") if nested else L10n.text("Stop capture and keep the app open"),desk.stop,U.TOOL,U.GHOST,U.WHITE)
+    var back := U.button(row, L10n.text("Island"), desk.leave, U.MINT, U.PINE, "island", U.TOOL)
     back.name = "LeaveScreen"
-    back.tooltip_text = desk.workspace.keys.prefix_hint("back","Shift + Esc") if nested else "Esc"
+    back.tooltip_text = desk.workspace.keys.prefix_hint("back","Shift + Esc") if nested else L10n.text("Esc")
     U.anchor(body, Control.PRESET_CENTER_BOTTOM, Vector2(1130, 64), Vector2(0, -13))
     tick(0., info, false)
     U.pop(body, Vector2(0, 10))
@@ -646,31 +646,31 @@ func editor() -> void:
     var body := U.sheet(root, U.PAPER, U.R_GROUP, U.MD, U.GAP)
     body.name = "ScreenLayout"
     var bar := U.row(body, U.SM)
-    U.round_btn(bar,"minus","Make the selected screen smaller",desk.layout.resize.bind(-1.),U.TOOL,U.MINT,U.PINE).name = "ShrinkScreen"
+    U.round_btn(bar,"minus",L10n.text("Make the selected screen smaller"),desk.layout.resize.bind(-1.),U.TOOL,U.MINT,U.PINE).name = "ShrinkScreen"
     title = U.txt(bar, "", U.BODY, U.INK, U.HEAVY)
     title.custom_minimum_size.x = 168
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    U.round_btn(bar,"plus","Make the selected screen larger",desk.layout.resize.bind(1.),U.TOOL,U.MINT,U.PINE).name = "GrowScreen"
-    U.button(bar, "Face me", _face, U.FOG, U.INK, "rotate", U.TOOL)
-    var gather := U.button(bar, "Gather here", desk.arrange, U.FOG, U.INK, "group", U.TOOL)
+    U.round_btn(bar,"plus",L10n.text("Make the selected screen larger"),desk.layout.resize.bind(1.),U.TOOL,U.MINT,U.PINE).name = "GrowScreen"
+    U.button(bar, L10n.text("Face me"), _face, U.FOG, U.INK, "rotate", U.TOOL)
+    var gather := U.button(bar, L10n.text("Gather here"), desk.arrange, U.FOG, U.INK, "group", U.TOOL)
     gather.name = "GatherHere"
-    gather.tooltip_text = "Curve screens around Kitt and keep their sizes"
-    U.round_btn(bar, "undo", "Undo layout changes", desk.reset_edits, U.TOOL, U.FOG, U.INK)
-    U.button(bar, "Done", desk.leave, U.PINE, U.WHITE, "check", U.TOOL).name = "DoneLayout"
+    gather.tooltip_text = L10n.text("Curve screens around Kitt and keep their sizes")
+    U.round_btn(bar, "undo", L10n.text("Undo layout changes"), desk.reset_edits, U.TOOL, U.FOG, U.INK)
+    U.button(bar, L10n.text("Done"), desk.leave, U.PINE, U.WHITE, "check", U.TOOL).name = "DoneLayout"
     for id in desk.screens:
         var marker := U.key(root, str(id + 1), U.PAPER, U.DARK)
         marker.hide()
         _markers[id] = marker
     for direction: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT]:
         var side := "above" if direction == Vector2.UP else ("left" if direction == Vector2.LEFT else "right")
-        var hint := "Add a matching screen " + ("above" if side == "above" else "on the " + side)
+        var hint := L10n.text("Add a matching screen ") + ("above" if side == "above" else "on the " + side)
         var button := U.round_btn(root, "plus", hint, desk.layout.add.bind(direction), U.TOOL, U.MINT, U.PINE)
         button.name = "Add" + side.capitalize()
         button.accessibility_name = hint
         button.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CARD,0,0,4,U.PINE,U.FOCUS))
         button.hide()
         _add_buttons[direction] = button
-    _choose_app = U.button(root, "Choose app", _choose_pending, U.MINT, U.PINE, "plus", U.TOOL)
+    _choose_app = U.button(root, L10n.text("Choose app"), _choose_pending, U.MINT, U.PINE, "plus", U.TOOL)
     _choose_app.name = "ChooseScreenApp"
     _choose_app.hide()
     edit_status()
@@ -740,4 +740,4 @@ func edit_status() -> void:
         var bg := U.SUN if id == desk.selected else U.PAPER
         _markers[id].add_theme_stylebox_override("panel", U.plate(bg, U.R_SMALL, U.GAP, U.XS, 3, U.DARK, U.FOCUS))
     var turn: String = desk.spatial.turn_label()
-    title.text = turn if turn else "Screen %d   ·   %s" % [desk.selected + 1, desk.screens[desk.selected].size_label()]
+    title.text = turn if turn else L10n.text("Screen %d   ·   %s") % [desk.selected + 1, desk.screens[desk.selected].size_label()]

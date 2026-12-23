@@ -16,11 +16,13 @@ const RESOURCES := [
 ]
 var qa_path := ""
 var session_profile := ""
+var onboarding_profile := ""
+var reopen_system_settings := false
 
 
 func _ready() -> void:
     Logs.start()
-    get_window().title = "GameOS · Puffin Bay"
+    get_window().title = L10n.text("GameOS · Puffin Bay")
     _launch.call_deferred()
 
 
@@ -30,10 +32,12 @@ func _launch() -> void:
     if not config:
         config = Config.new()
         config.name = "MasterConfig"
-    config.use_profile(Platform.session_folder(qa_path,session_profile))
+    var directory := Platform.session_folder(qa_path,session_profile)
+    config.use_profile(onboarding_profile if onboarding_profile else directory)
     if not config.is_inside_tree(): tree.root.add_child(config)
+    L10n.start(directory, onboarding_profile)
     get_window().min_size = Windows.configured_minimum()
-    var destination := ""
+    var destination := onboarding_profile
     var profile := Platform.profile()
     var normal_launch := qa_path.is_empty() and session_profile.is_empty() and not Platform.diagnostic_profile(qa_path)
     if normal_launch and DisplayServer.get_name() != "headless":
@@ -43,6 +47,10 @@ func _launch() -> void:
             and not StartupChoices.read(profile).get("onboarding", false)
         var trial: bool = onboarding and OS.get_environment("PUFFIN_PORTABLE_TRIAL") == "1" \
             and Config.flag("game.session", "install_prompt_enabled", true)
+        if onboarding and Config.flag("game.session", "tutorial_enabled", true):
+            destination = profile
+            session_profile = profile.path_join("Tutorial")
+            L10n.start(session_profile, destination)
         if trial or InstallChoice.should_offer(profile):
             var choice := InstallChoice.new()
             choice.portable = trial
@@ -50,9 +58,6 @@ func _launch() -> void:
             await choice.finished
             choice.hide()
             choice.queue_free()
-        if onboarding and Config.flag("game.session", "tutorial_enabled", true):
-            destination = profile
-            session_profile = profile.path_join("Tutorial")
     var screen: Screen
     var assets: Array[Resource] = []
     if DisplayServer.get_name() != "headless":
@@ -64,7 +69,7 @@ func _launch() -> void:
     # initialization on the main thread and prefetch the imported data instead.
     var script := load(GAME) as Script
     if not script or not script.can_instantiate():
-        if screen: screen.failed("Puffin Bay couldn’t load its game resources.")
+        if screen: screen.failed(L10n.text("Puffin Bay couldn’t load its game resources."))
         else: get_tree().quit(2)
         return
     var game: Node = script.new()
@@ -72,6 +77,8 @@ func _launch() -> void:
     game.qa_path = qa_path
     game.session_profile = session_profile
     game.onboarding_destination = destination
+    if reopen_system_settings:
+        game.started.connect(game.open.bind("settings", {"category":"system"}), CONNECT_ONE_SHOT)
     if screen:
         remove_child(screen)
         game.add_child(screen)
@@ -96,6 +103,6 @@ func _prefetch(screen: Screen) -> Array[Resource]:
             var resource := ResourceLoader.load_threaded_get(path)
             if resource: assets.append(resource)
             pending.remove_at(index)
-        screen.progress("Loading game resources…",.28*(1.-float(pending.size())/RESOURCES.size()))
+        screen.progress(L10n.text("Loading game resources…"),.28*(1.-float(pending.size())/RESOURCES.size()))
         if not pending.is_empty(): await get_tree().process_frame
     return assets

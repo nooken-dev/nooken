@@ -79,10 +79,10 @@ func prune() -> bool:
 
 func reserve(id: String, first := false) -> String:
     if not available(id):
-        return "This item has moved or is already in a player."
+        return L10n.text("This item has moved or is already in a player.")
     var capacity := Config.integer("media.library", "queue_capacity", LIMIT, 1, LIMIT)
     if queue.size() >= capacity and id not in queue:
-        return "The queue is full. Remove an item first."
+        return L10n.text("The queue is full. Remove an item first.")
     queue.erase(id)
     if first:
         queue.push_front(id)
@@ -107,9 +107,9 @@ func clear() -> void:
 
 func replace(old: String, id: String, going_back: bool) -> String:
     if not available(id) or (marks.has(id) and marks[id] != stamp(id)):
-        return "This item moved. Pick it from its new location."
+        return L10n.text("This item moved. Pick it from its new location.")
     if not db.objects.has(old) or db.objects[old].holder != device:
-        return "The current recording is no longer in this player."
+        return L10n.text("The current recording is no longer in this player.")
     # Both objects change hands in the same validated island transaction.
     replacing = true
     var problem: String = db.transfer(id, device, true)

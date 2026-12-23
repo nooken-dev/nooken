@@ -358,7 +358,7 @@ static func _apply(game, patch: Dictionary, args: Dictionary) -> Dictionary:
         if not first.holder:
             reply.x = first.x
             reply.z = first.z
-    if not preview: game.toast("Agent updated the island   ·   Ctrl + Z to undo", "check")
+    if not preview: game.toast(L10n.text("Agent updated the island   ·   Ctrl + Z to undo"), "check")
     return reply
 
 
@@ -370,7 +370,7 @@ static func _history(game, args: Dictionary) -> Dictionary:
         return {"error":"There is no agent change available here."}
     if db.undo(back, db.area):
         return {"error":"That change is blocked by the current island state."}
-    game.toast("Agent undid a change" if back else "Agent restored a change", "history")
+    game.toast(L10n.text("Agent undid a change") if back else L10n.text("Agent restored a change"), "history")
     return {"action":args.action, "can_undo":_agent_edit(game, true), "can_redo":_agent_edit(game, false)}
 
 

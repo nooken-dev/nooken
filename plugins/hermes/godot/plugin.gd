@@ -63,14 +63,14 @@ func open_dashboard() -> void:
     if now - _last_launch < 1200: return
     _last_launch = now
     if not _hosted():
-        app.toast("The Hermes dashboard opens in Puffin Bay's hosted browser. Use the Linux or WSL desktop player.", "agent")
+        app.toast(L10n.text("The Hermes dashboard opens in Puffin Bay's hosted browser. Use the Linux or WSL desktop player."), "agent")
         return
     var address := _address()
     if address.is_empty():
         if OS.get_name() == "Linux": service.open()
-        else: app.toast("Use the Linux or WSL desktop player to start the local Hermes service.", "agent")
+        else: app.toast(L10n.text("Use the Linux or WSL desktop player to start the local Hermes service."), "agent")
     elif _dashboard_address(address): _open_hosted(address)
-    else: app.toast("Set a Hermes HTTPS or loopback dashboard address in game.local.toml.", "agent")
+    else: app.toast(L10n.text("Set a Hermes HTTPS or loopback dashboard address in game.local.toml."), "agent")
 
 
 func _configure_service() -> void:

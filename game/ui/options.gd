@@ -123,7 +123,7 @@ func _tick(delta: float) -> void:
         _timer -= delta
         if _timer <= 0.:
             _timer = .33
-            _reading.text = "%d fps" % int(app.world_rendering.frames_per_second())
+            _reading.text = L10n.text("%d fps") % int(app.world_rendering.frames_per_second())
     if _save_delay > 0.:
         _save_delay -= delta
         if _save_delay <= 0.:
@@ -239,7 +239,7 @@ func restore_settings_focus(origin := &"") -> void:
 
 func stock_settings(args: Dictionary) -> void:
     var book := Book.new()
-    var body := book.setup(app,args.get("title","Stock settings"))
+    var body := book.setup(app,args.get("title",L10n.text("Stock settings")))
     var editor := StockSettings.new()
     body.add_child(editor)
     U.stretch(editor,true)
@@ -252,19 +252,19 @@ func stock_settings(args: Dictionary) -> void:
 
 
 func window_settings(_args: Dictionary) -> void:
-    var book := _book("Window layout","","settings")
+    var book := _book(L10n.text("Window layout"),"","settings")
     var box := book.scroll_page()
     _preview = WindowPreview.new()
     _preview.setup(book)
     _layout_choices(U.col(box,U.LG))
     _dock_choices(box)
-    U.button(box,"Window appearance",app.open.bind("stock_settings",{
+    U.button(box,L10n.text("Window appearance"),app.open.bind("stock_settings",{
         "sections":["desktop.windows","desktop.layout"],"title":"Window appearance"
     }),U.FACE,U.INK,"window_restore").name = "OpenWindowAppearance"
-    U.button(box,"Customize dock",app.open.bind("dock_settings"),U.FACE,U.INK,"sliders").name = "OpenDockSettings"
+    U.button(box,L10n.text("Customize dock"),app.open.bind("dock_settings"),U.FACE,U.INK,"sliders").name = "OpenDockSettings"
     var footer := book.footer()
-    U.wrap(U.txt(footer,"Use Layout in the dock to change this desk only.",U.CAPTION,U.SOFT,U.REGULAR))
-    U.button(footer,"Done",app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneWindowSettings"
+    U.wrap(U.txt(footer,L10n.text("Use Layout in the dock to change this desk only."),U.CAPTION,U.SOFT,U.REGULAR))
+    U.button(footer,L10n.text("Done"),app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneWindowSettings"
 
 
 func _dock_group(box: Control, title: String) -> Control:
@@ -278,16 +278,16 @@ func _dock_group(box: Control, title: String) -> Control:
 
 
 func _dock_choices(box: Control) -> void:
-    var dock := _dock_group(box,"Dock position")
+    var dock := _dock_group(box,L10n.text("Dock position"))
     var shelf = app.monitors.workspace.dock
     _choices(dock,"dock_position",["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
-    var behavior := _dock_group(box,"Visibility")
+    var behavior := _dock_group(box,L10n.text("Visibility"))
     _choices(behavior,"dock_visibility",["Reserve space","Overlay","Auto-hide"],
         shelf.VISIBILITY_MODES.find(shelf.visibility_mode),_pick_dock_visibility)
-    _banks.dock_visibility[0].tooltip_text = "Keep the dock visible and make room for it."
-    _banks.dock_visibility[1].tooltip_text = "Keep the dock visible above app windows."
-    _banks.dock_visibility[2].tooltip_text = "Move to the dock’s screen edge to show it over your windows."
-    var titles := _dock_group(box,"App titles")
+    _banks.dock_visibility[0].tooltip_text = L10n.text("Keep the dock visible and make room for it.")
+    _banks.dock_visibility[1].tooltip_text = L10n.text("Keep the dock visible above app windows.")
+    _banks.dock_visibility[2].tooltip_text = L10n.text("Move to the dock’s screen edge to show it over your windows.")
+    var titles := _dock_group(box,L10n.text("App titles"))
     _choices(titles,"dock_app_titles",["Always show","Always hide"],
         shelf.APP_TITLE_MODES.find(shelf.app_titles),_pick_dock_app_titles)
 
@@ -352,21 +352,21 @@ func _layout_choices(box: Control, show_desk := false) -> void:
     var space = app.monitors.workspace
     var mode: String = space.default_layout()
     var heading := U.row(box,U.GAP)
-    U.txt(heading,"Default layout",U.LEAD,U.INK,U.HEAVY)
+    U.txt(heading,L10n.text("Default layout"),U.LEAD,U.INK,U.HEAVY)
     _preview.layout(space.layout_name if show_desk else mode,space.dock.edge,space.dock.visibility_mode)
     LayoutPicker.draw(box,mode,_pick_default.bind(box),true)
     if Config.prefers_file("desktop.layout","default_window_layout"):
-        U.wrap(U.txt(box,"Default layout is managed by the configuration file.",U.SMALL,U.SOFT))
+        U.wrap(U.txt(box,L10n.text("Default layout is managed by the configuration file."),U.SMALL,U.SOFT))
     else:
         U.wrap(U.txt(box,LayoutPicker.CHOICES[mode][1],U.SMALL,U.SOFT,U.REGULAR))
     var desk := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
     U.glyph(desk,"laptop" if space.computer else "phone",U.ICON,U.PINE)
     var title := U.stretch(U.col(desk,0))
     U.trim(U.txt(title,space.title(space.computer),U.BODY,U.INK,U.HEAVY))
-    U.txt(title,("Follows default" if space.follows_default else "Desk layout") + "   ·   " + space.layout_name.capitalize(),U.CAPTION,U.SOFT,U.REGULAR)
-    var selector := U.dropdown(desk,"Desk layout")
+    U.txt(title,(L10n.text("Follows default") if space.follows_default else L10n.text("Desk layout")) + "   ·   " + space.layout_name.capitalize(),U.CAPTION,U.SOFT,U.REGULAR)
+    var selector := U.dropdown(desk,L10n.text("Desk layout"))
     selector.name = "DeskLayout"
-    selector.add_item("Use default")
+    selector.add_item(L10n.text("Use default"))
     for option: String in LayoutPicker.CHOICES:selector.add_item(option.capitalize())
     selector.select(0 if space.follows_default else 1+LayoutPicker.CHOICES.keys().find(space.layout_name))
     selector.item_selected.connect(func(index: int):
@@ -374,7 +374,7 @@ func _layout_choices(box: Control, show_desk := false) -> void:
         _layout_choices(box,true)
     )
     if not space.follows_default:
-        U.round_btn(desk,"reload","Use default",_follow_default.bind(box),U.TOOL,U.FACE).name = "UseDefaultLayout"
+        U.round_btn(desk,"reload",L10n.text("Use default"),_follow_default.bind(box),U.TOOL,U.FACE).name = "UseDefaultLayout"
 
 
 func _pick_default(mode: String, box: Control) -> void:
@@ -392,25 +392,25 @@ func _follow_default(box: Control) -> void:
 
 
 func sound_detail(args: Dictionary) -> void:
-    var book := _book("Footsteps & desk keys","Both levels follow the Sound effects slider.","settings")
+    var book := _book(L10n.text("Footsteps & desk keys"),L10n.text("Both levels follow the Sound effects slider."),"settings")
     var box := book.scroll_page()
     U.separation(box, U.SM)
     var card := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.MD)
     switch_set.render(card, app, args.get("corner", app.db.active))
     var levels := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.SNUG)
-    _level(levels, "effects", "Sound effects")
-    _level(levels, "footsteps", "Footsteps")
-    _level(levels, "key_level", "Desk keys")
-    _sound_managed = U.wrap(U.txt(levels,"Some levels are managed in the game configuration.",U.SMALL,U.SOFT,U.REGULAR))
+    _level(levels, "effects", L10n.text("Sound effects"))
+    _level(levels, "footsteps", L10n.text("Footsteps"))
+    _level(levels, "key_level", L10n.text("Desk keys"))
+    _sound_managed = U.wrap(U.txt(levels,L10n.text("Some levels are managed in the game configuration."),U.SMALL,U.SOFT,U.REGULAR))
     _sound_managed.visible = _levels.values().any(func(level): return not level[0].editable)
     var row := MenuLayout.flow(book.footer())
     U.stretch(row)
-    U.txt(row,"Check your levels",U.LEAD,U.INK,U.HEAVY)
+    U.txt(row,L10n.text("Check your levels"),U.LEAD,U.INK,U.HEAVY)
     for pair in [["Grass","grass"],["Boards","wood"],["Snow","snow"]]:
         var trial := U.button(row,pair[0],app.sound.step.bind(pair[1]),U.FACE,U.INK,"",U.TOOL)
         trial.pressed.disconnect(U._cue)
         trial.name = "Step"+pair[0]
-    U.button(row,"Done",app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneSound"
+    U.button(row,L10n.text("Done"),app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneSound"
 
 
 func _heading(target: Control, icon: String, words: String) -> void:
@@ -441,15 +441,16 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var weather := in_settings and key == "weather"
         var pair := weather or key == "cursor"
         var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
-        var button := U.button(strip,"" if stamp or pair else names[index],action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
+        var label := L10n.weather(names[index]) if weather else L10n.text(names[index])
+        var button := U.button(strip,"" if stamp or pair else label,action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
         if stamp:
-            _sky_stamp(button,SKY_ART[index],names[index],CHOICE_SYMBOLS.lighting[index])
+            _sky_stamp(button,SKY_ART[index],label,CHOICE_SYMBOLS.lighting[index])
         elif pair:
             var copy := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
             U.fill(copy)
             var art := U.texture(copy,WEATHER_ART[index] if weather else null,U.ICON_FEATURE if weather else U.ICON_LG)
             art.name = "ChoiceArt"
-            U.txt(copy,names[index],U.SMALL,U.INK,U.HEAVY).name = "ChoiceLabel"
+            U.txt(copy,label,U.SMALL,U.INK,U.HEAVY).name = "ChoiceLabel"
         if in_settings: U.type_size(button,U.SMALL)
         button.name = key + str(index)
         U.stretch(button)
@@ -483,22 +484,22 @@ func _paint_choices(key: String, selected: int) -> void:
             var binding: Array = CHOICE_KEYS[key]
             c.disabled = _managed(binding[0],binding[1])
         if key == "app_theme":
-            c.tooltip_text = "Appearance is managed by the game configuration." if c.disabled else \
-                "Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance."
+            c.tooltip_text = L10n.text("Appearance is managed by the game configuration.") if c.disabled else \
+                L10n.text("Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance.")
         if key == "dock_app_titles":
-            c.tooltip_text = "App titles are managed by the game configuration." if c.disabled else ""
+            c.tooltip_text = L10n.text("App titles are managed by the game configuration.") if c.disabled else ""
         if key == "pockets_position":
-            c.tooltip_text = "Pockets position is managed by the game configuration." if c.disabled else \
-                SettingsView.POCKETS_POSITION.tips[i]
+            c.tooltip_text = L10n.text("Pockets position is managed by the game configuration.") if c.disabled else \
+                L10n.text(SettingsView.POCKETS_POSITION.tips[i])
         if key == "sharing_position":
-            c.tooltip_text = "Sharing banner position is managed by the game configuration." if c.disabled else \
-                SettingsView.SHARING_POSITION.tips[i]
+            c.tooltip_text = L10n.text("Sharing banner position is managed by the game configuration.") if c.disabled else \
+                L10n.text(SettingsView.SHARING_POSITION.tips[i])
         U.set_choice(c,i == selected)
         var label := c.find_child("ChoiceLabel",true,false) as Label
         if not label: continue
         var ink := U.ACTIVE_INK if i == selected else U.INK
         U.font_color(label,ink)
-        c.accessibility_name = label.text + (" pointer" if key == "cursor" else "") + (", selected" if i == selected else "")
+        c.accessibility_name = label.text + (L10n.text(" pointer") if key == "cursor" else "") + (L10n.text(", selected") if i == selected else "")
         if CHOICE_SYMBOLS.has(key):
             var art := c.find_child("ChoiceArt",true,false) as TextureRect
             var symbol: String = CHOICE_SYMBOLS[key][i]
@@ -636,7 +637,7 @@ func _level(parent: Control, key: String, title: String, quick := false) -> void
     var row := U.row(parent,U.MD)
     var mute: Button
     if quick:
-        mute = U.round_btn(row,"volume","Mute " + title,_mute.bind(key),U.ACTION,U.FACE,U.INK)
+        mute = U.round_btn(row,"volume",L10n.text("Mute ") + title,_mute.bind(key),U.ACTION,U.FACE,U.INK)
         mute.name = "Mute_" + key
         mute.pressed.disconnect(U._cue)
     var group := U.col(row,U.XS)
@@ -647,7 +648,7 @@ func _level(parent: Control, key: String, title: String, quick := false) -> void
     var label := U.txt(heading,"%d%%" % value,U.BODY,U.HEADING_INK,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
     U.interface_text(label)
     var bar := _slider(group,key,Vector2(0.,100.),1.,value)
-    bar.accessibility_name = title + ", percent"
+    bar.accessibility_name = title + L10n.text(", percent")
     bar.editable = not _managed(SOUND,key)
     _levels[key] = [bar,label]
     if quick:
@@ -669,7 +670,7 @@ func _refresh_mute(key: String) -> void:
     var muted: bool = channel[0].value == 0.
     var button: Button = channel[2]
     button.disabled = not channel[0].editable
-    button.tooltip_text = ("Unmute " if muted else "Mute ") + SettingsView.MAIN_CHANNELS[key]
+    button.tooltip_text = (L10n.text("Unmute ") if muted else L10n.text("Mute ")) + SettingsView.MAIN_CHANNELS[key]
     button.accessibility_name = button.tooltip_text
     U.glyph_icon(button,"mute" if muted else "volume",U.INK)
 
@@ -777,12 +778,12 @@ func _backup_copies(folder: String) -> Array[Dictionary]:
 func _open_backup_folder() -> void:
     var folder := SettingsBackup.folder(db.root)
     if DirAccess.make_dir_recursive_absolute(folder) != OK:
-        app.toast("Couldn’t open the backup folder.", "folder")
+        app.toast(L10n.text("Couldn’t open the backup folder."), "folder")
         return
     if app.feeds.nested:
         app.monitors.workspace.open_path(folder)
     elif OS.shell_open(folder) != OK:
-        app.toast("Couldn’t open the backup folder.", "folder")
+        app.toast(L10n.text("Couldn’t open the backup folder."), "folder")
 
 
 func _create_settings_backup() -> void:
@@ -793,7 +794,7 @@ func _create_settings_backup() -> void:
     app.redraw()
     var create := ui.overlay.find_child("CreateBackup", true, false) as Button
     if create: create.grab_focus.call_deferred()
-    app.toast("Settings backup saved.", "check")
+    app.toast(L10n.text("Settings backup saved."), "check")
 
 
 func _import_settings_backup() -> void:
@@ -811,24 +812,24 @@ func _confirm_settings_restore(path: String) -> void:
 
 
 func backup(_args: Dictionary) -> void:
-    var body := _page("Settings backups", "", "settings", 0, 0, true)
-    U.wrap(U.txt(body, "Copy your game preferences and Stock settings between devices.", U.BODY, U.SOFT, U.REGULAR))
+    var body := _page(L10n.text("Settings backups"), "", "settings", 0, 0, true)
+    U.wrap(U.txt(body, L10n.text("Copy your game preferences and Stock settings between devices."), U.BODY, U.SOFT, U.REGULAR))
     var actions := MenuLayout.flow(body)
-    U.button(actions, "Back up now", _create_settings_backup, U.ACTIVE, U.ACTIVE_INK, "download").name = "CreateBackup"
-    U.button(actions, "Open folder", _open_backup_folder, U.FACE, U.INK, "folder").name = "OpenBackupFolder"
-    U.button(actions, "Import", _import_settings_backup, U.FACE, U.INK, "upload").name = "ImportBackup"
+    U.button(actions, L10n.text("Back up now"), _create_settings_backup, U.ACTIVE, U.ACTIVE_INK, "download").name = "CreateBackup"
+    U.button(actions, L10n.text("Open folder"), _open_backup_folder, U.FACE, U.INK, "folder").name = "OpenBackupFolder"
+    U.button(actions, L10n.text("Import"), _import_settings_backup, U.FACE, U.INK, "upload").name = "ImportBackup"
     _draw_backup_history(body, _backup_copies(SettingsBackup.folder(db.root)))
     var privacy := U.row(body, U.SM)
     U.glyph(privacy, "help", U.ICON_SM, U.SOFT)
-    U.wrap(U.txt(privacy, "Keep your backups private.", U.SMALL, U.SOFT, U.REGULAR))
+    U.wrap(U.txt(privacy, L10n.text("Keep your backups private."), U.SMALL, U.SOFT, U.REGULAR))
 
 
 func _draw_backup_history(body: VBoxContainer, copies: Array[Dictionary]) -> void:
     var history := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.MD), U.SM)
     history.name = "BackupHistory"
-    U.txt(history, "Backup history", U.LEAD, U.HEADING_INK, U.HEAVY)
+    U.txt(history, L10n.text("Backup history"), U.LEAD, U.HEADING_INK, U.HEAVY)
     if copies.is_empty():
-        U.wrap(U.txt(history, "No backups in this folder yet.", U.SMALL, U.SOFT, U.REGULAR))
+        U.wrap(U.txt(history, L10n.text("No backups in this folder yet."), U.SMALL, U.SOFT, U.REGULAR))
     for index in copies.size():
         var copy: Dictionary = copies[index]
         var path: String = copy.path
@@ -842,15 +843,15 @@ func _draw_backup_history(body: VBoxContainer, copies: Array[Dictionary]) -> voi
         U.interface_text(U.trim(U.txt(labels, stamp, U.SMALL, U.INK, U.HEAVY)))
         var details := "%s · %s" % [path.get_file(), String.humanize_size(copy.size)]
         U.trim(U.txt(labels, details, U.CAPTION, U.SOFT, U.REGULAR)).tooltip_text = details
-        var restore := U.button(row, "Restore", _confirm_settings_restore.bind(path), U.FACE, U.INK, "history", U.TOOL)
+        var restore := U.button(row, L10n.text("Restore"), _confirm_settings_restore.bind(path), U.FACE, U.INK, "history", U.TOOL)
         restore.name = "RestoreBackup"
-        restore.accessibility_name = "Restore " + path.get_file()
+        restore.accessibility_name = L10n.text("Restore ") + path.get_file()
         restore.tooltip_text = path.get_file()
 
 
 func help(args: Dictionary) -> void:
     var chapter := posmod(int(args.get("chapter", 0)), Guide.CHAPTERS.size())
-    var book := _book("Island controls","","help")
+    var book := _book(L10n.text("Island controls"),"","help")
     Guide.draw(app,book.scroll_page(),book.footer(),chapter,_chapter)
 
 
@@ -860,32 +861,32 @@ func _chapter(index: int) -> void:
 
 
 func style(_args: Dictionary) -> void:
-    var body := _page("Outfits","Choose a character or customize Kitt’s outfit.","style")
+    var body := _page(L10n.text("Outfits"),L10n.text("Choose a character or customize Kitt’s outfit."),"style")
     wardrobe.draw(app, body)
 
 
 func _warnings() -> Array:
     var warnings := []
     if app.modules.has("pockets") and app.modules.pockets.paper.drafts:
-        warnings.append(["edit", "You have unfinished notes in Pockets."])
+        warnings.append(["edit", L10n.text("You have unfinished notes in Pockets.")])
     if app.modules.has("drawer") and app.modules.drawer.busy():
-        warnings.append(["folder", "Project files are still being copied."])
+        warnings.append(["folder", L10n.text("Project files are still being copied.")])
     if app.modules.has("keypad") and app.modules.keypad.dirty():
-        warnings.append(["terminal", "Your desk keys have unsaved edits."])
+        warnings.append(["terminal", L10n.text("Your desk keys have unsaved edits.")])
     if app.modules.has("board") and app.modules.board.dirty():
-        warnings.append(["pin", "A board edit or export is unfinished."])
+        warnings.append(["pin", L10n.text("A board edit or export is unfinished.")])
     if app.modules.has("browser") and app.modules.browser.state.get("downloads",[]):
-        warnings.append(["download", "Web downloads are still in progress."])
+        warnings.append(["download", L10n.text("Web downloads are still in progress.")])
     if app.modules.has("table") and app.modules.table.dirty():
         warnings.append(["edit", "Tables has unsaved changes."])
     if app.service.delivering or app.service.deliveries or app.service.active_transfer or (app.modules.has("workshop") and app.modules.workshop.jobs):
-        warnings.append(["bag", "File transfers may be interrupted."])
+        warnings.append(["bag", L10n.text("File transfers may be interrupted.")])
     if app.modules.has("browser") and app.modules.browser.state.get("printing",0):
-        warnings.append(["file", "A PDF is still being created."])
+        warnings.append(["file", L10n.text("A PDF is still being created.")])
     for warning: Array in app.plugins.call_hook(&"quit_warnings"):
         if not warning.is_empty(): warnings.append(warning)
     if app.feeds.has_nested_apps():
-        warnings.append(["computer", "Save your Linux work. Closing this session disconnects Wayland apps."])
+        warnings.append(["computer", L10n.text("Save your Linux work. Closing this session disconnects Wayland apps.")])
     return warnings
 
 
@@ -901,11 +902,15 @@ const SESSION_PROMPTS := {
 
 
 func confirm_quit(params: Dictionary) -> void:
-    var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), [])
+    var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), []).map(func(words): return L10n.text(words))
     if params.has("settings_restore"):
-        session = ["Restore settings?", "This replaces your preferences and Stock settings. Puffin Bay keeps a copy of your current settings and reloads the island. Save any work in your open apps first.", "Restore and reload"]
+        session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Puffin Bay keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
     elif params.get("update_restart", false):
-        session = ["Restart Puffin Bay?", "Puffin Bay will save your island and open %s. Save any work in your open apps first." % player_update.version(player_update.target), "Save and restart"]
+        session = [L10n.text("Restart Puffin Bay?"), L10n.text("Puffin Bay will save your island and open %s. Save any work in your open apps first.") % player_update.version(player_update.target), L10n.text("Save and restart")]
+    elif params.has("language_choice"):
+        session = [L10n.text("Change language?"),
+            L10n.text("Puffin Bay will save and reload your island to apply the language. Save any work in your open apps first."),
+            L10n.text("Save and reload")]
     ui.dim(.42)
     var center := U.center(ui.overlay)
     U.fill(center,U.LG)
@@ -921,8 +926,8 @@ func confirm_quit(params: Dictionary) -> void:
     var title := U.row(box)
     U.texture(title, U.Art.icon("puffin"), U.EMBLEM)
     var text := U.stretch(U.col(title, U.TIGHT))
-    U.wrap(U.txt(text, session[0] if session else "Leave Puffin Bay?", U.TITLE, U.INK, U.HEAVY))
-    U.wrap(U.txt(text, session[1] if session else "Your island saves automatically.", U.BODY, U.SOFT, U.REGULAR))
+    U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Puffin Bay?"), U.TITLE, U.INK, U.HEAVY))
+    U.wrap(U.txt(text, session[1] if session else L10n.text("Your island saves automatically."), U.BODY, U.SOFT, U.REGULAR))
     if params.has("settings_restore"):
         var file := U.trim(U.txt(text, params.backup_name, U.SMALL, U.INK, U.HEAVY))
         U.interface_text(file)
@@ -943,7 +948,7 @@ func confirm_quit(params: Dictionary) -> void:
     box.add_child(buttons)
     U.separation(buttons,U.MD,&"h_separation")
     U.separation(buttons,U.SM,&"v_separation")
-    var stay := U.button(buttons,"Stay here",app.back,U.CANCEL_FILL,U.ACTIVE_INK,"",U.LARGE)
+    var stay := U.button(buttons,L10n.text("Stay here"),app.back,U.CANCEL_FILL,U.ACTIVE_INK,"",U.LARGE)
     U.stretch(stay).name = "CancelQuit"
     var exit_text: String = session[2] if session else ("Quit anyway" if _quit_state else "Save and quit")
     var exit := U.button(buttons,exit_text,_quit,U.DANGER_FILL,U.ACTIVE_INK,"",U.LARGE)
@@ -966,6 +971,9 @@ func _quit() -> void:
 
 
 func _leave_session() -> void:
+    if app.args.has("language_choice"):
+        _change_language(app.args.language_choice)
+        return
     var action: String = app.args.get("session_action", "")
     if action:
         app.reload_session(action)
@@ -977,4 +985,18 @@ func _leave_session() -> void:
         return
     app.quittable = true
     app.request_quit(player_update.RESTART if app.args.get("update_restart", false) else 0)
+
+
+func _change_language(selected: String) -> void:
+    if selected not in L10n.MODES or GameConfig.prefers_file(L10n.SECTION, L10n.KEY):
+        app.back()
+        return
+    var settings: Dictionary = db.settings.duplicate(true)
+    settings[L10n.KEY] = selected
+    if not db.persist("settings", settings):
+        app.back()
+        app.toast(L10n.text("Couldn’t save the language preference."), "help")
+        return
+    db.settings[L10n.KEY] = selected
+    app.reload_session("reset", true)
 

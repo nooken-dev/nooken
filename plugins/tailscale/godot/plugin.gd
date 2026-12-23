@@ -62,15 +62,15 @@ func activate(controller, manager) -> void:
     _details = U.col(_widget, U.XXS, BoxContainer.ALIGNMENT_CENTER)
     _details.mouse_filter = Control.MOUSE_FILTER_IGNORE
     U.fill(_details)
-    _heading = U.txt(_details, "Tailscale", U.LEAD, &"hud_widgets.ink", U.HEAVY)
+    _heading = U.txt(_details, L10n.text("Tailscale"), U.LEAD, &"hud_widgets.ink", U.HEAVY)
     _summary = U.trim(U.txt(_details, "", U.CAPTION, &"hud_widgets.muted"))
     _summary.name = "TailscaleWidgetStatus"
     _actions = U.row(_details, U.SNUG)
     _actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var row := _actions
-    _toggle = U.button(row, "Connect", client.toggle, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
+    _toggle = U.button(row, L10n.text("Connect"), client.toggle, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
     _toggle.name = "TailscaleWidgetToggle"
-    _copy = U.button(row, "Copy IP", _copy_local, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
+    _copy = U.button(row, L10n.text("Copy IP"), _copy_local, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
     _copy.name = "TailscaleWidgetCopy"
     for button: Button in [_toggle, _copy]:
         button.focus_mode = Control.FOCUS_ALL
@@ -152,10 +152,10 @@ func _update_widget() -> void:
     for peer in client.peers:
         if peer.online: online += 1
     _glance.readings(connected, online, total)
-    _widget.tooltip_text = "Tailscale · %s" % _summary.text
-    if connected: _widget.tooltip_text += "\n%d of %d devices online" % [online, total]
+    _widget.tooltip_text = L10n.text("Tailscale · %s") % _summary.text
+    if connected: _widget.tooltip_text += L10n.text("\n%d of %d devices online") % [online, total]
     _widget.accessibility_name = _widget.tooltip_text
-    _toggle.text = "Disconnect" if connected else ("Sign in" if client.state == "NeedsLogin" else "Connect")
+    _toggle.text = L10n.text("Disconnect") if connected else ("Sign in" if client.state == "NeedsLogin" else "Connect")
     _toggle.disabled = not client.can_toggle()
     _copy.disabled = client.local.get("ips", []).is_empty()
     var device: Pendant = app.stage.player.get_accessory(ID)
@@ -192,13 +192,13 @@ func draw_plugin_settings(page, parent: Control) -> void:
 
 func _copy_local() -> void:
     var addresses: PackedStringArray = client.local.get("ips", PackedStringArray())
-    if addresses: copy(addresses[0], "Tailscale IP")
+    if addresses: copy(addresses[0], L10n.text("Tailscale IP"))
 
 
 func copy(value: String, label: String, toast := true) -> void:
     if not value: return
     DisplayServer.clipboard_set(value)
-    if toast: app.toast("%s copied." % label, APP_BADGE)
+    if toast: app.toast(L10n.text("%s copied.") % label, APP_BADGE)
 
 
 func _read_equipment() -> void:
@@ -215,7 +215,7 @@ func equip(on: bool, save_now := true) -> void:
     app.db.settings[EQUIPMENT] = on
     _equip(on)
     if save_now and not app.db.persist("settings", app.db.settings):
-        app.toast("Pendant changed for this session. Couldn’t save the outfit.", "help")
+        app.toast(L10n.text("Pendant changed for this session. Couldn’t save the outfit."), "help")
 
 
 func _equip(on: bool) -> void:
@@ -245,7 +245,7 @@ func _wardrobe_controls(wardrobe, row: Control, draft: Dictionary) -> void:
     var toggle := func():
         draft[EQUIPMENT] = _preview_button.button_pressed
         wardrobe.refresh_preview()
-    _preview_button = U.button(row, "Pendant", toggle, U.FOG, U.INK, app.ui.badge(PAGE))
+    _preview_button = U.button(row, L10n.text("Pendant"), toggle, U.FOG, U.INK, app.ui.badge(PAGE))
     _preview_button.name = "PreviewTailscalePendant"
     wardrobe.style_accessory(_preview_button)
     _preview_button.disabled = managed()
@@ -257,7 +257,7 @@ func _wardrobe_preview(actor, draft: Dictionary) -> void:
     var fitting: bool = draft.get(EQUIPMENT, worn)
     _dress(actor, fitting)
     _preview_button.set_pressed_no_signal(fitting)
-    _preview_button.tooltip_text = "Take off the pendant" if fitting else "Wear the Tailscale pendant"
+    _preview_button.tooltip_text = L10n.text("Take off the pendant") if fitting else L10n.text("Wear the Tailscale pendant")
 
 
 func _wardrobe_apply(draft: Dictionary) -> void:

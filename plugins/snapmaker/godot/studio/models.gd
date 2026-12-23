@@ -83,16 +83,16 @@ func _show(params: Dictionary, toolpath: bool) -> void:
         item = db.native.sample_viewer_item("toolpath" if toolpath else "model")
     var extension: String = item.get("filename","").get_extension().to_lower()
     requested = item.get("asset", "") if toolpath or extension in _formats else ""
-    var title := "Toolpath preview" if toolpath else "Model Studio"
+    var title := L10n.text("Toolpath preview") if toolpath else L10n.text("Model Studio")
     var available := get_viewport().get_visible_rect().size
     var content: VBoxContainer = app.ui.window(title, mini(1360,int(available.x)-36),
         mini(840,int(available.y)-40), item.get("filename", ""), false, Colors.GROUP)
     var actions := Layout.flow(content)
-    pin = U.button(actions, "Set miniature", _pin, Colors.MINT, Colors.DARK, "pin", U.LARGE)
-    pin.tooltip_text = "Use this glaze and orientation on the file prop"
+    pin = U.button(actions, L10n.text("Set miniature"), _pin, Colors.MINT, Colors.DARK, "pin", U.LARGE)
+    pin.tooltip_text = L10n.text("Use this glaze and orientation on the file prop")
     pin.visible = false
-    shutter = U.button(actions, "Take photo", _photo, Colors.PINE, Colors.WHITE, "camera", U.LARGE)
-    shutter.tooltip_text = "Save photos to Pockets in the installed game." if _offline_preview \
+    shutter = U.button(actions, L10n.text("Take photo"), _photo, Colors.PINE, Colors.WHITE, "camera", U.LARGE)
+    shutter.tooltip_text = L10n.text("Save photos to Pockets in the installed game.") if _offline_preview \
         else "Save a clean image of this view to Pockets"
     shutter.visible = false
     body = U.pad(content, 0, 0)
@@ -111,12 +111,12 @@ func _notice(problem := "") -> void:
     var col := U.col(pad, U.SNUG, BoxContainer.ALIGNMENT_CENTER)
     var icon := U.texture(col, U.Art.icon("model"), U.EMBLEM)
     icon.size_flags_horizontal = U.MID
-    U.wrap(U.txt(col, "Preview unavailable" if problem else "Preparing the turntable…",
+    U.wrap(U.txt(col, L10n.text("Preview unavailable") if problem else L10n.text("Preparing the turntable…"),
         U.TITLE, Colors.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     if problem:
         U.wrap(U.txt(col, problem, U.LEAD, Colors.INK, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
         U.gap(col, 0, U.MD)
-        U.button(col, "Go back", app.back, Colors.PINE, Colors.WHITE, "back").size_flags_horizontal = U.MID
+        U.button(col, L10n.text("Go back"), app.back, Colors.PINE, Colors.WHITE, "back").size_flags_horizontal = U.MID
 
 func request_miniature(asset: String) -> void:
     if reading == asset or unavailable.has(asset):
@@ -228,7 +228,7 @@ func _finish(data: Dictionary, vectors: Dictionary) -> void:
     if requested != completed or app.mode not in ["model","toolpath"]:
         return
     if vectors.is_empty():
-        _notice(data.get("error", "The preview is incomplete. Try opening this file again."))
+        _notice(data.get("error", L10n.text("The preview is incomplete. Try opening this file again.")))
         return
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
@@ -250,10 +250,10 @@ func _draw_toolpath(mesh: ArrayMesh) -> void:
     U.stretch(preview,true)
     preview.setup(mesh,{},report.dimensions,&"plugins.puffin.snapmaker.toolpath_line",true)
     var tools := Layout.flow(stage)
-    U.button(tools,"Reset",preview.preset.bind("Studio"),Colors.FOG,Colors.DARK,"reload")
-    U.button(tools,"Top",preview.preset.bind("Top"),Colors.FOG,Colors.DARK)
+    U.button(tools,L10n.text("Reset"),preview.preset.bind(L10n.text("Studio")),Colors.FOG,Colors.DARK,"reload")
+    U.button(tools,L10n.text("Top"),preview.preset.bind(L10n.text("Top")),Colors.FOG,Colors.DARK)
     var size: Array = report.dimensions
-    U.txt(tools,"%.1f × %.1f × %.1f mm" % size,U.SMALL,Colors.INK)
+    U.txt(tools,L10n.text("%.1f × %.1f × %.1f mm") % size,U.SMALL,Colors.INK)
     var notes := PackedStringArray(["Drag to orbit · Right-drag to pan · Scroll to zoom"])
     if report.shown < report.segments: notes.append("Showing a sample of the extrusion moves.")
     if report.skipped_arcs: notes.append("Some arcs use unsupported commands.")
@@ -288,28 +288,28 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
         preview.yaw = look.yaw
     var zoom_box := U.sheet(preview, U.alpha(Colors.WHITE,0.92), U.R_GROUP, U.XS, U.XS)
     var lens := U.row(zoom_box, 0)
-    U.round_btn(lens, "minus", "Zoom out", preview.magnify.bind(1.0 / 1.25), U.TOOL, Colors.CLEAR, Colors.DARK)
+    U.round_btn(lens, "minus", L10n.text("Zoom out"), preview.magnify.bind(1.0 / 1.25), U.TOOL, Colors.CLEAR, Colors.DARK)
     zoom_label = U.txt(lens, "", U.SMALL, Colors.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     U.min_width(zoom_label, U.ROW_SM)
-    U.round_btn(lens, "plus", "Zoom in", preview.magnify.bind(1.25), U.TOOL, Colors.CLEAR, Colors.DARK)
+    U.round_btn(lens, "plus", L10n.text("Zoom in"), preview.magnify.bind(1.25), U.TOOL, Colors.CLEAR, Colors.DARK)
     U.anchor(zoom_box, Control.PRESET_TOP_RIGHT, Vector2.ZERO, Vector2(-20, 19))
     var badge := U.badge(preview, report.format, Colors.DARK, Colors.WHITE, U.SMALL)
     U.anchor(badge, Control.PRESET_TOP_LEFT, Vector2.ZERO, Vector2(22, 21))
-    var help := U.badge(preview, "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom",
+    var help := U.badge(preview, L10n.text("Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom"),
         U.alpha(Colors.WHITE,0.82), Colors.DARK, U.SMALL)
     U.anchor(help, Control.PRESET_BOTTOM_RIGHT, Vector2.ZERO, Vector2(-20, -19))
     var tools := Layout.flow(stage)
-    U.button(tools, "Reset", preview.preset.bind("Studio"), Colors.FOG, Colors.DARK, "reload")
+    U.button(tools, L10n.text("Reset"), preview.preset.bind(L10n.text("Studio")), Colors.FOG, Colors.DARK, "reload")
     for angle in ["Front", "Side", "Top"]:
         U.button(tools, angle, preview.preset.bind(angle), Colors.FOG, Colors.DARK, "")
-    controls.spin = U.button(tools, "Spin", _spin, Colors.MINT, Colors.DARK, "play")
+    controls.spin = U.button(tools, L10n.text("Spin"), _spin, Colors.MINT, Colors.DARK, "play")
     if not vectors.normals.is_empty():
-        controls.smooth = U.button(tools, "Smooth", preview.smooth, Colors.MINT, Colors.DARK, "sun")
-        controls.smooth.tooltip_text = "Blend the light across gentle curves"
-    controls.edges = U.button(tools, "Edges", preview.wire, Colors.MINT, Colors.DARK, "grid")
-    controls.edges.tooltip_text = "Show each triangle edge"
-    controls.stand = U.button(tools, "Stand", preview.stage, Colors.MINT, Colors.DARK, "eye")
-    controls.stand.tooltip_text = "Show the turntable base"
+        controls.smooth = U.button(tools, L10n.text("Smooth"), preview.smooth, Colors.MINT, Colors.DARK, "sun")
+        controls.smooth.tooltip_text = L10n.text("Blend the light across gentle curves")
+    controls.edges = U.button(tools, L10n.text("Edges"), preview.wire, Colors.MINT, Colors.DARK, "grid")
+    controls.edges.tooltip_text = L10n.text("Show each triangle edge")
+    controls.stand = U.button(tools, L10n.text("Stand"), preview.stage, Colors.MINT, Colors.DARK, "eye")
+    controls.stand.tooltip_text = L10n.text("Show the turntable base")
     var side_scroll := U.scroll(split)
     side_scroll.size_flags_horizontal = Control.SIZE_FILL
     var side := U.col(side_scroll, U.MD)
@@ -334,29 +334,29 @@ func _measurements(side: VBoxContainer) -> void:
     var card := U.sheet(side, Colors.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(card, true)
     var col := U.col(card, U.SNUG)
-    U.txt(col, "Measurements", U.HEADING, Colors.DARK, U.HEAVY)
+    U.txt(col, L10n.text("Measurements"), U.HEADING, Colors.DARK, U.HEAVY)
     if report.unitless:
         var unit_row := Layout.flow(col, U.XS)
-        U.txt(unit_row, "File units", U.SMALL, Colors.SOFT)
+        U.txt(unit_row, L10n.text("File units"), U.SMALL, Colors.SOFT)
         for i in UNITS.size():
             var unit := U.button(unit_row, UNITS[i], _units.bind(i), Colors.FOG, Colors.DARK, "", U.COMPACT)
-            unit.tooltip_text = "This file has no units. Read each unit as 1 " + UNITS[i] + "."
+            unit.tooltip_text = L10n.text("This file has no units. Read each unit as 1 ") + UNITS[i] + "."
             units.append(unit)
     else:
-        U.txt(col, "Scaled from the 3MF file", U.SMALL, Colors.SOFT, U.REGULAR)
+        U.txt(col, L10n.text("Scaled from the 3MF file"), U.SMALL, Colors.SOFT, U.REGULAR)
     U.gap(col, 0, U.XXS)
     for i in 3:
         var axis := U.row(col, U.GAP)
         var chip := U.sheet(axis, Axis.AXES[i], U.R_CONTROL, 0, 0)
         U.min_width(chip, U.DENSE)
         U.min_height(chip, U.DENSE)
-        U.txt(chip, "XYZ"[i], U.SMALL, Colors.WHITE, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(chip, L10n.text("XYZ")[i], U.SMALL, Colors.WHITE, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
         _number(axis, U.LEAD)
     U.gap(col)
     var tape := U.sheet(col, &"plugins.puffin.snapmaker.measurements_panel", U.R_CONTROL, U.GAP, U.SM)
     var row_tape := Layout.flow(tape, U.GAP)
-    controls.ruler = U.button(row_tape, "Measure", preview.measure, Colors.MINT, Colors.DARK, "move", U.COMPACT)
-    controls.ruler.tooltip_text = "Pick two points on the model. Nearby corners snap into place."
+    controls.ruler = U.button(row_tape, L10n.text("Measure"), preview.measure, Colors.MINT, Colors.DARK, "move", U.COMPACT)
+    controls.ruler.tooltip_text = L10n.text("Pick two points on the model. Nearby corners snap into place.")
     distance_label = U.trim(U.txt(row_tape, "", U.SMALL, Colors.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     U.gap(col)
     U.min_height(U.panel(col, Colors.FOG, U.R_TRACK), U.FOCUS)
@@ -364,7 +364,7 @@ func _measurements(side: VBoxContainer) -> void:
         var row := U.row(col, U.GAP)
         U.txt(row, title, U.BODY, Colors.SOFT)
         _number(row, U.BODY)
-    measures[4].tooltip_text = ("Signed volume of the closed mesh" if report.volume != null else
+    measures[4].tooltip_text = (L10n.text("Signed volume of the closed mesh") if report.volume != null else
         "Volume requires a closed surface with consistent face directions.")
 
 func _number(row: HBoxContainer, px: StringName) -> void:
@@ -375,12 +375,12 @@ func _topology(side: VBoxContainer) -> void:
     var card := U.sheet(side, Colors.WHITE, U.R_GROUP, U.XL, U.LG)
     var col := U.col(card, U.SNUG)
     var header := U.row(col, U.SM)
-    U.txt(header, "Geometry", U.HEADING, Colors.DARK, U.HEAVY)
+    U.txt(header, L10n.text("Geometry"), U.HEADING, Colors.DARK, U.HEAVY)
     U.gap(header)
     var sealed := bool(report.closed)
-    var badge := U.badge(header, "Closed mesh" if sealed else "Open seams",
+    var badge := U.badge(header, L10n.text("Closed mesh") if sealed else L10n.text("Open seams"),
         Colors.MINT if sealed else &"plugins.puffin.snapmaker.topology_paint", Colors.PINE if sealed else &"plugins.puffin.snapmaker.topology_paint_2", U.CAPTION)
-    badge.tooltip_text = ("All edges are paired." if sealed else
+    badge.tooltip_text = (L10n.text("All edges are paired.") if sealed else
         "Some edges are open, shared by several faces or wound inconsistently.")
     var info := U.row(col)
     for field in ["triangles", "vertices"]:
@@ -389,19 +389,19 @@ func _topology(side: VBoxContainer) -> void:
         U.txt(pair, _commas(int(report[field])), U.LEAD, Colors.INK, U.HEAVY)
         U.txt(pair, field.capitalize(), U.SMALL, Colors.SOFT, U.REGULAR)
     if int(report.discarded) > 0:
-        U.txt(col, "%s zero-area faces skipped" % _commas(int(report.discarded)), U.SMALL, Colors.SOFT)
+        U.txt(col, L10n.text("%s zero-area faces skipped") % _commas(int(report.discarded)), U.SMALL, Colors.SOFT)
     if report.unitless:
         U.gap(col, 0, U.XXS)
         var orient := Layout.flow(col, U.SNUG)
-        U.txt(orient, "Upright axis", U.SMALL, Colors.SOFT)
-        controls.z = U.button(orient, "Z up", preview.orient.bind(false), Colors.FOG, Colors.DARK, "", U.COMPACT)
-        controls.y = U.button(orient, "Y up", preview.orient.bind(true), Colors.FOG, Colors.DARK, "", U.COMPACT)
+        U.txt(orient, L10n.text("Upright axis"), U.SMALL, Colors.SOFT)
+        controls.z = U.button(orient, L10n.text("Z up"), preview.orient.bind(false), Colors.FOG, Colors.DARK, "", U.COMPACT)
+        controls.y = U.button(orient, L10n.text("Y up"), preview.orient.bind(true), Colors.FOG, Colors.DARK, "", U.COMPACT)
 
 func _styles(side: VBoxContainer) -> void:
     var card := U.sheet(side, Colors.WHITE, U.R_GROUP, U.XL, U.LG)
     var col := U.col(card, U.MD)
     var top := U.row(col, U.SNUG)
-    U.txt(top, "Glaze", U.HEADING, Colors.DARK, U.HEAVY)
+    U.txt(top, L10n.text("Glaze"), U.HEADING, Colors.DARK, U.HEAVY)
     U.gap(top)
     paint_name = U.txt(top, "", U.SMALL, Colors.SOFT)
     var colors := Layout.flow(col, U.GAP)
@@ -454,19 +454,19 @@ func _units(index: int) -> void:
     for i in 3:
         measures[i].text = _figure(report.dimensions[i] * mm, "mm")
     measures[3].text = _figure(report.area * pow(mm * 0.1, 2), "cm²")
-    measures[4].text = _figure(report.volume * pow(mm * 0.1, 3), "cm³") if report.volume != null else "Unavailable"
+    measures[4].text = _figure(report.volume * pow(mm * 0.1, 3), "cm³") if report.volume != null else L10n.text("Unavailable")
     _read_ruler()
 
 func _read_ruler() -> void:
     var label := ""
     if not preview.measuring:
-        distance_label.text = "Point to point"
+        distance_label.text = L10n.text("Point to point")
     elif preview.marks.size() == 2:
         var unit: float = MM[source_unit] * report.dimensions.max() * 0.5
         label = _figure(preview.marks[0].distance_to(preview.marks[1]) * unit, "mm")
         distance_label.text = label
     else:
-        distance_label.text = "Pick a point" if preview.marks.is_empty() else "Pick a second point"
+        distance_label.text = L10n.text("Pick a point") if preview.marks.is_empty() else L10n.text("Pick a second point")
     preview.ruler.caption = label
     preview.ruler.queue_redraw()
 
@@ -474,10 +474,10 @@ func _spin() -> void:
     preview.spin(not preview.auto_spin)
 
 func _update_controls() -> void:
-    controls.spin.text = "Pause" if preview.auto_spin else "Spin"
+    controls.spin.text = L10n.text("Pause") if preview.auto_spin else L10n.text("Spin")
     _highlight(controls.spin, preview.auto_spin, U.LG, "pause" if preview.auto_spin else "play")
     _highlight(controls.ruler, preview.measuring, U.GAP, "move")
-    controls.ruler.text = "Done" if preview.measuring else "Measure"
+    controls.ruler.text = L10n.text("Done") if preview.measuring else L10n.text("Measure")
     if controls.has("smooth"):
         _highlight(controls.smooth, preview.rounded, U.LG, "sun")
     _highlight(controls.edges, preview.edges, U.LG, "grid")
@@ -512,7 +512,7 @@ func _pin() -> void:
     db.settings.model_looks[requested] = {"paint": paint, "yaw": preview.yaw, "y": preview.y_up}
     Mini.refresh(get_tree(), db, requested)
     db.remember()
-    app.toast("Your miniature now wears " + GLAZES[paint] + ".", "check")
+    app.toast(L10n.text("Your miniature now wears ") + GLAZES[paint] + ".", "check")
 
 func _photo() -> void:
     if writer or not is_instance_valid(preview):
@@ -564,7 +564,7 @@ func _saved(status: int) -> void:
     if status == OK:
         app.service.queue_import(PackedStringArray([photo_path]), "bag")
     else:
-        app.toast("Couldn’t save this view. " + error_string(status), "help")
+        app.toast(L10n.text("Couldn’t save this view. ") + error_string(status), "help")
     photo_path = ""
 
 func _exit_tree() -> void:

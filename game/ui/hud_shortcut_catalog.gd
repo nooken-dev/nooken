@@ -24,10 +24,10 @@ static func entries(app) -> Dictionary:
     for id in ["camera", "tuner", "album"]:
         if contributed.has(id): actions[id] = contributed[id]
         else: actions.erase(id)
-    if app.modules.options.system.supported(): actions.system_panel = ["System tray","sliders"]
+    if app.modules.options.system.supported(): actions.system_panel = [L10n.text("System tray"),"sliders"]
     if app.feeds.nested:
         actions.t3[1] = "app_t3"
-        actions.app_library = ["All apps","all_apps"]
+        actions.app_library = [L10n.text("All apps"),"all_apps"]
         var provider: String = app.db.settings.get("tutorial_agent","")
         if Agents.PROVIDERS.has(provider) and Agents.new(app).available():
             var entry: Array = Agents.PROVIDERS[provider]
@@ -35,7 +35,7 @@ static func entries(app) -> Dictionary:
         for entry: Array in Apps.entries():
             if entry[0] != "t3": actions["app_" + entry[0]] = [entry[1],entry[2]]
     else:
-        actions.search = ["Locate","find"]
+        actions.search = [L10n.text("Locate"),"find"]
         if OS.get_name() == "macOS":
             actions.app_library = ["Mac apps","all_apps"]
             actions.mac_claude = ["Claude Code","claude"]
