@@ -1030,7 +1030,8 @@ frame.onload = async () => {
           'The island dock keeps the workspace name visible')
     get('[data-workspace="2"]').click()
     get('[data-desktop-window=closed]').click()
-    check(chips().join()==='5','Closing the last app hides its workspace button')
+    check(doc.body.dataset.view==='hud' && chips().join()==='5',
+          'Closing the last app returns to the island and keeps the other workspace available')
     get('[data-workspace="5"]').click()
     check(get('[data-window-task]').dataset.dock==='t3'&&!doc.querySelector('.dock-window-workspace'),
           'Switching to an occupied workspace restores its dock apps without a workspace badge')
@@ -1095,8 +1096,8 @@ frame.onload = async () => {
     check(!doc.querySelector('[data-dock=launcher]') && chips().join()==='1',
           'The first launched app creates the workspace strip and hides the Launcher button')
     get('[data-desktop-window=closed]').click()
-    check(doc.querySelector('[data-dock=launcher]') && !doc.querySelector('.dock-workspaces'),
-          'Closing the last app removes the workspace strip and restores the Launcher button')
+    check(doc.body.dataset.view==='hud' && doc.querySelector('[data-dock=launcher]') && !doc.querySelector('.dock-workspaces'),
+          'Closing the last app right after launch restores the island, its dock and Launcher')
     selectComputer('Work')
     for(const [width,height] of [sizes[0],sizes[2]]) {
       frame.width=width

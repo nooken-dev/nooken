@@ -391,11 +391,13 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(term>=0 and space.pages.current()==10 and game.mode!="quick_find" and not a.visible and dock.active_workspace_button(),
         "Direct launch adds the workspace button when its first app opens")
     if term>=0:
+        space.set_focus(true)
         await chord(KEY_W)
         var closed_by := Time.get_ticks_msec()+5000
-        while space.pages.members() and Time.get_ticks_msec()<closed_by: await pause(.1)
-        check(space.pages.current()==10 and space.pages.members().is_empty() and space.showing and not game.mode and
-            not dock.active_workspace_button(),"Closing the last app removes the active workspace button")
+        while (space.showing or space.pages.members()) and Time.get_ticks_msec()<closed_by: await pause(.1)
+        check(space.pages.current()==10 and space.pages.members().is_empty() and not space.showing and not game.mode and
+            not dock.active_workspace_button() and game.ui.play.visible and not game.work_focus.active,
+            "Closing the last app resumes the island even while another workspace has windows")
     await chord(KEY_1)
     desk.focus_screen(web)
     await chord(KEY_L)

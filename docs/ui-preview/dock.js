@@ -60,8 +60,7 @@ function showWorkspace(number){
   if(view!=='desktop')go('desktop')
   else render(false,`[data-workspace="${number}"]`)
 }
-function visibleDeskWindow(){
-  const {workspace,state}=deskWindow()
+function visibleDeskWindow({workspace,state}=deskWindow()){
   return workspace===workspaceNumber()&&['open','maximized'].includes(state)
 }
 function toggleWorkFocus(){
@@ -138,8 +137,12 @@ function changeDeskWindow(action){
   if(action==='raise'){
     switchWorkspace(sample.workspace)
     if(sample.state==='minimized')sample.state='open'
-  }else if(action==='closed'&&sample.previous){
-    deskWindows[desktopIndex()]=sample.previous
+  }else if(action==='closed'){
+    if(sample.previous)deskWindows[desktopIndex()]=sample.previous
+    else sample.state='closed'
+    const next=deskOpenWindows().find(visibleDeskWindow)
+    if(!next){go('hud');return}
+    selectSampleWindow(next)
   }else sample.state=action
   if(view!=='desktop')go('desktop')
   else render(false,'[data-window-task]')

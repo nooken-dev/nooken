@@ -1395,15 +1395,33 @@
       }
     },
     {
+      "id": "workspace-close-last-window",
+      "title": "Close the only window and return to the island",
+      "category": "Desktop",
+      "native": {
+        "page": "",
+        "steps": [
+          {"action": "key", "key": "Super+Enter", "target": "HudPockets", "ms": 300, "expect": {"visible": false}},
+          {"action": "key", "key": "Super+W", "ms": 3500}
+        ],
+        "assertions": [
+          {"target": "HudPockets", "expect": {"visible": true, "work_focus": false}},
+          {"target": "WorkspaceStrip", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "desktop",
+        "steps": [{"action": "click", "target": "[data-desktop-window='closed']"}],
+        "expect": {"view": "hud", "visible": [".inventory-row"], "hidden": [".desktop-sample-window", ".dock-workspaces"]}
+      }
+    },
+    {
       "id": "work-focus-launcher",
       "title": "Work Focus without running windows",
       "category": "Desktop",
       "native": {
         "page": "",
-        "steps": [
-          {"action": "click", "target": "SwitchComputer"},
-          {"action": "click", "target": "WorkFocus"}
-        ],
+        "steps": [{"action": "key", "key": "Super+P"}],
         "expected_page": "quick_find",
         "assertions": [
           {"target": "LauncherQuery", "expect": {"visible": true, "focused": true, "work_focus": true}}
@@ -1413,7 +1431,7 @@
         "route": "desktop",
         "steps": [
           {"action": "click", "target": "[data-desktop-window='closed']"},
-          {"action": "click", "target": "[data-dock='launcher']"}
+          {"action": "key", "value": "Super+P"}
         ],
         "expect": {"view": "launcher", "visible": ["#launcher-query:focus", ".desk-world.work-focus"]}
       }
