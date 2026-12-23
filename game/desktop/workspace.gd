@@ -78,6 +78,7 @@ func setup(controller) -> void:
     _hovered_title.add_theme_stylebox_override("normal", U.plate(&"desktop.window_hover_title",U.R_CHIP,U.SM,U.XXS))
     _hovered_title.hide()
     get_window().mouse_exited.connect(hide_title)
+    get_window().mouse_exited.connect(func(): desk.flat.hide_edge_actions())
     tiles.setup(self)
     native_windows.space = self
     pages.space = self
@@ -721,7 +722,7 @@ func poll() -> void:
                 _removed(id)
             continue
         if info.get("minimized",false) and not hidden(id): minimize(id)
-        signature += str(id) + str(info.get("token","")) + str(hidden(id)) + str(info.get("title",""))
+        signature += str(id) + str(info.get("token","")) + str(hidden(id)) + str(info.get("title","")) + Apps.presentation_kind(info)
     if signature != _membership:
         _membership = signature
         window_session.capture()

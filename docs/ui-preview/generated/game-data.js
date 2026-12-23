@@ -2989,7 +2989,7 @@ const gameData = {
       "ui.motion",
       "duration_scale",
       "1.0",
-      "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
+      "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
       "game.toml"
     ],
     [
@@ -5712,7 +5712,7 @@ const gameData = {
       "desktop.windows",
       "show_title_bar",
       "true",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, the title appears on top-edge hover. Wayland apps can still start a drag from their own window controls.",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls.",
       "game.toml"
     ],
     [

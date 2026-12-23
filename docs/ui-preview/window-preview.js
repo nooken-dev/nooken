@@ -23,8 +23,14 @@ function addPane(id,title,markup,stream){
   pane.dataset.pane=id
   const symbols=['visor','minus','window_maximize','close']
   pane.innerHTML=`<div>${icon('grid')}<b></b>${symbols.map(k=>icon(k)).join('')}</div>
-    ${stream?'<video muted autoplay playsinline></video>':'<section inert>'+markup+'</section>'}`
+    ${stream?'<video muted autoplay playsinline></video>':'<section inert>'+markup+'</section>'}
+    <aside class="window-edge-actions" aria-label="Window controls">
+      ${round('data-edge-action="minimize"','Minimize to dock','minus')}
+      ${round('data-edge-action="maximize"','Maximize window','window_maximize')}
+      ${round('data-edge-action="close"','Close app','close')}
+    </aside>`
   pane.querySelector('b').textContent=title
+  for(const control of pane.querySelectorAll('[data-edge-action]'))control.onclick=()=>edgeAction(id,control.dataset.edgeAction)
   if(stream){
     pane.querySelector('video').srcObject=stream
     stream.getVideoTracks()[0].addEventListener('ended',()=>{if(panes.has(id))dropPane(id)},{once:true})
@@ -104,7 +110,8 @@ function listWindows(){
   sourceList.querySelector('[data-add-window]')?.addEventListener('click',addSharedWindow)
   for(const control of sourceList.querySelectorAll('[data-source]'))control.onclick=()=>{
     const id=control.dataset.source
-    if(panes.has(id))dropPane(id)
+    if(panes.get(id)?.pane.hidden){panes.get(id).pane.hidden=false;activePane=id;updateWindows();listWindows()}
+    else if(panes.has(id))dropPane(id)
     else{addBuiltin(id);updateWindows();listWindows()}
     const next=sourceList.querySelector('[data-source="'+id+'"]:enabled')||sourceList.querySelector('button')
     next.focus({preventScroll:true})
@@ -138,13 +145,15 @@ function updateWindows(){
 function placeWindows(){
   if(!panes.size||!sampleDesk.clientWidth)return
   const area=sampleDesk.getBoundingClientRect(),density=area.width/sampleDesk.offsetWidth
-  const w=Math.floor(area.width),h=Math.floor(area.height),n=panes.size
+  const visible=[...panes].filter(([,item])=>!item.pane.hidden)
+  const w=Math.floor(area.width),h=Math.floor(area.height),n=visible.length
+  if(!n)return
   const gap=Math.min(windowValue('tile_gap_px'),Math.floor(Math.min(w,h)/Math.max(1,n)))
   const split=bound(windowValue('initial_split_fraction'),.2,.8)
-  const focus=[...panes.keys()].indexOf(activePane)
+  const focus=visible.findIndex(([id])=>id===activePane)
   const rects=[]
   if(previewMode==='Floating'){
-    for(const [i,item] of [...panes.values()].entries()){
+    for(const [i,[,item]] of visible.entries()){
       const t=(i+1)/(n+1)
       rects.push(item.snap?snapRect(item.snap,w,h,gap):item.floating||[w*.32*t,h*.26*t,w*.68,h*.74])
     }
@@ -177,9 +186,10 @@ function placeWindows(){
     }
   }
   let i=0
-  for(const [id,item] of panes){
+  for(const [id,item] of visible){
     const {pane}=item
     let [x,y,width,height]=rects[i++]
+    if(item.maximized)[x,y,width,height]=[0,0,w,h]
     const field=example.dataset.field
     if(id===activePane&&['agent_window_fraction','preferred_tile_size_px'].includes(field)){
       const [a,b]=windowValue(field)
@@ -205,7 +215,7 @@ sampleDesk.onwheel=e=>{
 }
 sampleDesk.onpointerdown=e=>{
   const pane=e.target.closest('.live-window')
-  if(!pane||e.button!==0)return
+  if(!pane||e.button!==0||e.target.closest('[data-edge-action]'))return
   activePane=pane.dataset.pane
   placeWindows()
   if(previewMode!=='Floating')return
@@ -220,6 +230,40 @@ sampleDesk.onpointerdown=e=>{
   sampleDesk.focus({preventScroll:true})
   sampleDesk.setPointerCapture(e.pointerId)
 }
+function edgeAction(id,action){
+  const item=panes.get(id),pane=item.pane
+  pane.removeAttribute('data-edge-open')
+  if(action==='close'){dropPane(id);return}
+  if(action==='minimize'){
+    pane.hidden=true
+    activePane=[...panes].find(([,entry])=>!entry.pane.hidden)?.[0]
+    placeWindows()
+    return
+  }
+  const previous=pane.getBoundingClientRect()
+  if(previewMode==='Floating'){
+    if(item.snap?.every(axis=>axis===.5)){restoreSample(item);return}
+    const base=sampleDesk.getBoundingClientRect()
+    if(!item.snap)item.floating=[previous.left-base.left,previous.top-base.top,previous.width,previous.height]
+    item.snap=[.5,.5]
+  }else item.maximized=!item.maximized
+  const button=pane.querySelector('[data-edge-action="maximize"]')
+  const maximized=item.maximized||item.snap?.every(axis=>axis===.5)
+  button.innerHTML=icon(maximized?'window_restore':'window_maximize')
+  button.setAttribute('aria-label',maximized?'Restore window':'Maximize window')
+  placeWindows()
+  settlePane(item,previous)
+}
+document.addEventListener('pointermove',event=>{
+  if(dragPane||!example.isConnected||!example.classList.contains('no-title'))return
+  const active=panes.get(activePane)?.pane
+  if(!active||active.hidden)return
+  const frame=active.getBoundingClientRect(),actions=active.querySelector('.window-edge-actions').getBoundingClientRect()
+  const inColumn=event.clientX>=actions.left&&event.clientX<=actions.right
+  const onEdge=event.clientY>=frame.top&&event.clientY<=actions.top+4
+  const overActions=active.hasAttribute('data-edge-open')&&event.clientY>=actions.top&&event.clientY<=actions.bottom
+  active.toggleAttribute('data-edge-open',inColumn&&(onEdge||overActions))
+})
 function snapRect([x,y],w,h,gap){
   return [x===1?(w+gap)/2:0,y===1?(h+gap)/2:0,x===.5?w:(w-gap)/2,y===.5?h:(h-gap)/2]
 }
@@ -399,6 +443,7 @@ function runExample(mode,field=''){
   css.setProperty('--spread',({low:.07,medium:0,high:-.14})[quality])
   example.toggleAttribute('data-shadow',windowValue('show_shadow'))
   example.classList.toggle('no-title',!windowValue('show_title_bar'))
+  if(windowValue('show_title_bar'))for(const {pane} of panes.values())pane.removeAttribute('data-edge-open')
   const sampleNotes={
     preferred_tile_size_px:'Preferred tile size. The layout can shrink it to fit.',
     agent_window_fraction:'A focused agent opens centered on the desktop.',

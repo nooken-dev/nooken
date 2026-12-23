@@ -252,7 +252,7 @@ func check_dock_customization(id: int) -> void:
     if not shown or not hidden: return
     var find: Control = shown.find_child("DockItem_new", true, false)
     var workspace: Control = shown.find_child("DockItem_workspace", true, false)
-    await drag_dock(find, workspace.get_global_rect().position + Vector2(50, 6))
+    await drag_dock(find, workspace.get_global_rect().position + Vector2(50, 6), 0., true)
     check(db.settings.get("dock_items", []).front() == "new", "Dragging before a row changes the dock order")
     var system: Control = shown.find_child("DockItem_system", true, false)
     await drag_dock(system, hidden.get_global_rect().get_center())
@@ -339,7 +339,7 @@ func check_dock_dividers(shown: ScrollContainer, hidden: ScrollContainer, bar: C
     check(shown.scroll_vertical > 0 and db.settings.dock_items.back() == "divider",
         "Dragging to the edge scrolls the list and places a divider at the end")
 
-func drag_dock(source: Control, target: Vector2, hold := 0.) -> void:
+func drag_dock(source: Control, target: Vector2, hold := 0., feedback := false) -> void:
     if not source:
         check(false, "Find the dock row to drag")
         return
@@ -357,7 +357,15 @@ func drag_dock(source: Control, target: Vector2, hold := 0.) -> void:
         previous = point
         await process_frame
     if hold > 0.: await pause(hold)
+    if feedback:
+        check(root.gui_is_dragging() and source.modulate.a < 1., "Dragging keeps a faded copy of the source row")
+    var name_ := source.name
     await _button(target, MOUSE_BUTTON_LEFT, false)
+    if feedback:
+        await process_frame
+        await process_frame
+        var moved := game.ui.find_child(name_,true,false) as Control
+        check(moved and moved.position.length_squared() > 1., "The reordered row animates from its drop position")
     await pause(.2)
 
 

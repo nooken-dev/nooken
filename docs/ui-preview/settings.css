@@ -253,12 +253,14 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .dock-editor-lane>header>.chunk{min-height:var(--library-page-button);padding-inline:var(--icon-gap);font-size:var(--library-caption);border-radius:var(--small-corner);gap:var(--icon-gap)}
 .dock-editor-lane>header>.chunk>.sym{width:var(--library-small-icon)}
 .dock-editor-lane>.editor-lane{position:relative;flex:1;grid-template-columns:minmax(0,1fr);align-content:start;min-height:0;max-height:none;gap:var(--library-tight);margin-block-end:var(--book-row-gap);padding:0;overflow-x:hidden}
-.dock-editor-lane .editor-item{position:relative;min-width:0;background:var(--fog);gap:var(--menu-gap);padding:var(--library-tight) var(--icon-gap)}
+.dock-editor-lane .editor-item,.dock-drag-image.editor-item{position:relative;min-width:0;background:var(--fog);gap:var(--menu-gap);padding:var(--library-tight) var(--icon-gap)}
 .dock-editor-lane .editor-item b{font-weight:var(--weight-strong,750)}
 .dock-editor-lane .editor-item>.sym{color:var(--pine-ink)}
-.dock-editor-lane .editor-item>.badge{--art:var(--library-tool-icon)}
+.dock-editor-lane .editor-item>.badge,.dock-drag-image.editor-item>.badge{--art:var(--library-tool-icon)}
+.dock-drag-image.dock-drag-image{position:fixed;z-index:101;pointer-events:none;opacity:.85}
+.dock-editor-lane .dock-drag-source{opacity:.4}
 .dock-editor-lane .editor-lane>p{text-align:center;font-size:var(--library-name)}
-.dock-editor-lane [data-dock-drop]::before{content:'';position:absolute;inset:0 var(--icon-gap) auto;block-size:var(--selected-outline);border-radius:var(--meter-corner);background:var(--launcher-selection);pointer-events:none}
+.dock-editor-lane [data-dock-drop]::before{content:'';position:absolute;z-index:1;inset:0 var(--icon-gap) auto;block-size:var(--library-tight);border:var(--outline) solid var(--launcher-selection);border-radius:var(--small-corner);background:var(--selection-tint,var(--fog));pointer-events:none}
 .dock-editor-lane [data-dock-drop=after]::before{inset-block: auto 0}
 @media(max-width:650px){
   .window-settings-scroll .default-layout .choices{grid-template-columns:repeat(2,minmax(0,1fr))}

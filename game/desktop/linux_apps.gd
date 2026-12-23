@@ -143,20 +143,25 @@ static func matches(query: String) -> Array:
     result.sort_custom(func(a,b):return display_name(a[0]).naturalnocasecmp_to(display_name(b[0])) < 0)
     return result
 
+static func presentation_kind(info: Dictionary) -> String:
+    return info.get("app_kind", info.get("kind", ""))
+
 static func name_of(info: Dictionary) -> String:
     var index := int(info.get("instance",0))
-    return choice(info.get("kind",""))[1] + (" " + str(index+1) if index else "")
+    return choice(presentation_kind(info))[1] + (" " + str(index+1) if index else "")
 
 # Keep the useful part of a live window title. Preserve the full original
 # for search, including executable names and application-specific suffixes.
 static func caption(info: Dictionary) -> String:
     var text: String = info.get("title","").strip_edges()
     if not text: return ""
-    match info.get("kind",""):
+    match presentation_kind(info):
         "firefox": text = text.trim_suffix(" — Mozilla Firefox")
         "chrome": text = text.trim_suffix(" - Google Chrome")
-        "editor": text = text.trim_suffix(" - Mousepad")
-    if text.nocasecmp_to(info.get("exe","")) == 0 or text.nocasecmp_to(choice(info.kind)[1]) == 0: return ""
+        "editor":
+            text = text.trim_suffix(" - Mousepad")
+            if info.kind == "default_app" and text.is_absolute_path(): text = text.get_file()
+    if text.nocasecmp_to(info.get("exe","")) == 0 or text.nocasecmp_to(choice(presentation_kind(info))[1]) == 0: return ""
     if text.to_lower() in ["galculator","xfce4-terminal","mozilla firefox"]: return ""
     return text.left(180)
 
