@@ -844,6 +844,7 @@ def game_data(stock, asset, cursors):
             "fromOffice": asset(SOURCE / "assets/office-moon.webm"),
             "toOffice": asset(SOURCE / "assets/moon-office.webm"),
             "comets": asset(SOURCE / "assets/moon-comets.webm"),
+            "weather": [None, asset(SOURCE / "assets/moon-earth-rain.webm"), asset(SOURCE / "assets/moon-earth-snow.webm")],
             "rover": {
                 "board": gd_literal(source(moon / "plugin.gd"), "ROVER_BOARD"),
                 "exit": gd_literal(source(moon / "plugin.gd"), "ROVER_EXIT"),

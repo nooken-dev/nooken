@@ -2108,6 +2108,52 @@
       "web": {"route": "office_settings"}
     },
     {
+      "id": "moon-earth-rain",
+      "title": "Rain on Earth from the Moon landing site",
+      "native": {
+        "location": "moon", "page": "settings", "args": {"category": "environment"},
+        "steps": [
+          {"action": "click", "target": "weather1", "expect": {"selected": true}},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expected_page": ""
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "click", "target": "[data-key=weather][data-val='1']"},
+          {"action": "key", "value": "Escape"},
+          {"action": "click", "target": "[data-location-menu]"},
+          {"action": "click", "target": "#option-list [role=option]:has([data-badge=dock_moon])"},
+          {"action": "wait", "ms": 3800}
+        ],
+        "expect": {"view": "hud", "visible": ["body[data-location=moon]:has(#sky.rain) [data-act=boardRover]"], "hidden": [".location-flight"]}
+      }
+    },
+    {
+      "id": "moon-earth-snow",
+      "title": "Snow on Earth from the Moon landing site",
+      "native": {
+        "location": "moon", "page": "settings", "args": {"category": "environment"},
+        "steps": [
+          {"action": "click", "target": "weather2", "expect": {"selected": true}},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expected_page": ""
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "click", "target": "[data-key=weather][data-val='2']"},
+          {"action": "key", "value": "Escape"},
+          {"action": "click", "target": "[data-location-menu]"},
+          {"action": "click", "target": "#option-list [role=option]:has([data-badge=dock_moon])"},
+          {"action": "wait", "ms": 3800}
+        ],
+        "expect": {"view": "hud", "visible": ["body[data-location=moon]:has(#sky.snow) [data-act=boardRover]"], "hidden": [".location-flight"]}
+      }
+    },
+    {
       "id": "moon-rover-board",
       "title": "Interaction prompt over the parked Lunar rover",
       "native": {

@@ -1333,8 +1333,8 @@ msgstr "Seleciona todas as peças colocadas na área de construção atual. Use 
 msgid "Shortcut group"
 msgstr "Grupo de atalhos"
 
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação e para o carretel da impressora. Pula as animações ao mover ou redimensionar janelas da área de trabalho e ao rolar entre colunas. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Oculta a poeira lunar e pausa os cometas e as antenas de rastreamento. As marcas do veículo lunar continuam visíveis."
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. On the Moon, hide dust and pause comets, tracking dishes and the weather on Earth. Rover tracks remain visible."
+msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação e para o carretel da impressora. Pula as animações ao mover ou redimensionar janelas da área de trabalho e ao rolar entre colunas. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Na Lua, oculta a poeira e pausa os cometas, as antenas de rastreamento e os efeitos do clima na Terra. As marcas do veículo lunar continuam visíveis."
 
 msgid "Sunflower"
 msgstr "Girassol"
@@ -8926,8 +8926,8 @@ msgstr "Pratique andar, construir e usar aplicativos nesta ilha."
 msgid "Precipitation"
 msgstr "Precipitação"
 
-msgid "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
-msgstr "Use \"Clear\", \"Rain\" ou \"Snow\"."
+msgid "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain brings a cyclone and lightning to Earth. Snow brings sea ice and auroras. Reduced motion holds the weather still and disables lightning."
+msgstr "Precipitação. Use \"Clear\" (padrão), \"Rain\" ou \"Snow\". A alteração é imediata. Vista da Lua, a Terra exibe um ciclone com relâmpagos em \"Rain\" e gelo marinho com auroras em \"Snow\". Reduzir movimento pausa esses efeitos e desativa os relâmpagos."
 
 msgid "Preferred tile size. The layout can shrink it to fit."
 msgstr "Tamanho preferido da janela em grade. O layout pode reduzi-la para caber."

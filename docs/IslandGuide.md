@@ -38,6 +38,8 @@ Open **Travel** and choose **Visit** beside a Moon base. On the open island, you
 
 Walk with **WASD** or click the ground. You can cross both poles and keep going around the globe. Turn with **Q** and **R** or drag with the right mouse button to find Earth. Watch for comets crossing the horizon from either side. Their blue gas trails ripple as the comets shed glowing ice and dust. On High and Ultra, **Distance blur** softens distant terrain while keeping Earth and the stars in focus. **Cinematic** on Ultra adds warmer sunlight and cool rim lighting. With blur enabled, it also softens the near foreground and rounds bright highlights.
 
+Earth shows the island weather you choose in **Settings → Environment**. Choose **Rain** to watch a cyclone spin over the ocean and lightning branch across the clouds. Choose **Snow** to see ice sheets spread across the seas and green and violet auroras rise above the poles. **Reduced motion** holds the weather still and turns off lightning.
+
 Click the habitat to walk to the airlock. Inside, the desk opens your project. Step outside to return to the surface. Press **B** for the Moon collection and its six finishes. The grid shows where you can place buildings and furniture. The polar highlands are open for walking. In **Travel**, choose **Local controls** beside your current base, then **Return to landing site**.
 
 Click the Lunar rover or press **E** when **Drive Lunar rover** appears. Use **W** or **↑** to drive forward, **S** or **↓** to reverse, and **A/D** or **←/→** to steer. The rover can cross the marked build belt and follow the rocks and slopes into the highlands. Press **E** or **Esc** to get off and leave the rover parked there. Rovers placed in Builder drive the same way.

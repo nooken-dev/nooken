@@ -76,6 +76,8 @@ func _trip(to: String, record := false) -> void:
                 home_sky = plugin._trip._home_sky
                 check(home_sky.visible and not plugin._trip._lunar_sky.visible,
                     "The return takes over the lunar sky before climbing")
+                check(home_sky.material_override.get_shader_parameter("weather")==stage.weather.MODES.find(stage.weather.mode),
+                    "The return flight keeps the island weather on Earth")
     var footage := from+"-"+to if relay else to
     while game.busy and Time.get_ticks_msec()<deadline:
         var cover: Variant = orbit.get_shader_parameter("cover") if orbit else null
@@ -100,7 +102,9 @@ func _trip(to: String, record := false) -> void:
                 for y in range(14,40):
                     for x in range(27,70):
                         var px := image.get_pixel(x,y)
-                        if px.r>.62 and px.g<.33 and px.b<.36: red += 1
+                        # Compatibility exposes the paint more brightly than
+                        # Forward+. Check the red channel's dominance in both.
+                        if px.r>.62 and maxf(px.g,px.b)<.55*px.r: red += 1
                 check(red>8,"The warm-up rig leaves the real red rocket visible in space")
             sample += 1
         await process_frame
@@ -168,15 +172,23 @@ func exercise() -> void:
     var stage = game.stage
     check(db.area=="bay" and not db.objects.has("moon_home"),"No buildings until the first visit")
     check(game.locations.options().any(func(e):return e.id=="moon"),"Moon is installed")
-    if _film and "--comets" in args:
+    if _film and ("--comets" in args or "--earth" in args):
         db.settings.merge({"quality":3,"cinematic":true,"focus":true},true)
         stage.apply_graphics()
         await game.locations.choose("moon")
         for layer: CanvasLayer in game.find_children("*","CanvasLayer",true,false): layer.hide()
-        for i in 646:
-            await RenderingServer.frame_post_draw
-            root.get_texture().get_image().save_jpg(OUT+"moon-comets-%03d.jpg"%i,.985)
-            await process_frame
+        var earth := "--earth" in args
+        if earth: stage.surface._heavens._age = -20.
+        for mode in (["Clear","Rain","Snow"] if earth else ["Clear"]):
+            db.settings.weather = mode
+            game.apply_settings()
+            var tag := "earth-"+str(mode).to_lower() if earth else "comets"
+            var frames := (90 if mode=="Clear" else 240) if earth else 646
+            if earth: stage.surface._time = 0.
+            for i in frames:
+                await RenderingServer.frame_post_draw
+                root.get_texture().get_image().save_jpg(OUT+"moon-%s-%03d.jpg"%[tag,i],.985)
+                await process_frame
         await done()
         return
     if _film and "--office" in args:
@@ -214,6 +226,7 @@ func exercise() -> void:
         await done()
         return
     await _crew_grounding()
+    await _earth_weather()
     var entry: Dictionary = game.locations.current_entry()
     check(U.badge_texture(entry.badge_path)!=null and entry.ribbon==&"desktop.dock_moon","Repaintable Moon dock badge and gray ribbon")
     var globe = stage.surface
@@ -277,6 +290,32 @@ func exercise() -> void:
     await _rover_highlands()
     await _house(path)
     await done()
+
+
+func _earth_weather() -> void:
+    var stage = game.stage
+    var sky: ShaderMaterial = stage.surface.flight_sky().material_override
+    for mode in ["Rain","Snow","Clear"]:
+        db.settings.weather = mode
+        game.apply_settings()
+        await process_frame
+        check(sky.get_shader_parameter("weather")==stage.weather.MODES.find(mode)
+            and not stage.weather._active and not stage.weather._audio.playing and stage.light.env.fog_density==0.,
+            "%s updates Earth without precipitation, sound or fog on the Moon"%mode)
+        await _shot("earth-"+mode.to_lower(),true)
+        if mode!="Clear":
+            db.settings.reduced_motion = true
+            game.apply_settings()
+            await process_frame
+            var frozen: Variant = sky.get_shader_parameter("elapsed")
+            await process_frame
+            check(sky.get_shader_parameter("still")==true and sky.get_shader_parameter("elapsed")==frozen,
+                "Reduced motion keeps %s still on Earth"%mode)
+            db.settings.reduced_motion = false
+            game.apply_settings()
+            await process_frame
+            check(sky.get_shader_parameter("still")==false and sky.get_shader_parameter("elapsed")!=frozen,
+                "%s on Earth animates again after restoring motion"%mode)
 
 
 func _check_comets() -> void:
@@ -617,6 +656,12 @@ func _house(path: String) -> void:
     check(sky != null and sky.material_override.get_shader_parameter("above_hull") == true,
         "Keep the sky above the cutaway hull in space without a second Earth")
     await _shot("cabin",true)
+    db.settings.weather = "Snow"
+    game.apply_settings()
+    await process_frame
+    var port := stage.room_shell.find_child("Porthole",true,false) as MeshInstance3D
+    check(port and port.material_override.get_shader_parameter("weather")==2,
+        "The habitat porthole follows island weather")
     var count: int=db.objects.size()
     await game.shutdown()
     game.queue_free()
@@ -633,8 +678,11 @@ func _house(path: String) -> void:
     await game.enter_room("@moon")
     check(db.area=="@moon" and game.stage.surface!=null,"Step back through the airlock")
     check(not game.stage.room_shell.has_node("Firmament"),"Leave the cabin sky behind on the surface")
+    check(game.stage.surface.flight_sky().material_override.get_shader_parameter("weather")==2,
+        "Saved snow is visible on Earth after leaving the habitat")
     var returned: Vector2=db.player
     await _trip("island")
+    check(game.stage.weather._active and game.stage.weather.mode=="Snow","Snow resumes on the island")
     check(db.area=="bay" and not game.stage.surface and not game.stage.player.get_accessory(&"LunarHelmet") and
         game.stage.table.transform==Transform3D.IDENTITY,"Restore island pose and outfit")
     db.settings.reduced_motion=true

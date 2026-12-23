@@ -1328,8 +1328,8 @@ msgstr "选择当前建造区域中所有已摆放的物件。可设置组合键
 msgid "Shortcut group"
 msgstr "快捷键分组"
 
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新，打印机小组件的线轴停止转动。移动桌面窗口、调整窗口大小或在各列之间滚动时跳过动画。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。隐藏月尘，暂停彗星和跟踪天线的运动。月球车的车辙仍然可见。"
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. On the Moon, hide dust and pause comets, tracking dishes and the weather on Earth. Rover tracks remain visible."
+msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新，打印机小组件的线轴停止转动。移动桌面窗口、调整窗口大小或在各列之间滚动时跳过动画。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。在月球上隐藏扬尘，暂停彗星、跟踪天线和地球天气的动画。月球车的车辙仍然可见。"
 
 msgid "Sunflower"
 msgstr "向日葵"
@@ -8920,8 +8920,8 @@ msgstr "在岛上练习行走、建造和使用应用程序。"
 msgid "Precipitation"
 msgstr "降水量"
 
-msgid "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
-msgstr "降水使用\"干净\"、\"雷\"或\"雪\""
+msgid "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain brings a cyclone and lightning to Earth. Snow brings sea ice and auroras. Reduced motion holds the weather still and disables lightning."
+msgstr "降水。可选 \"Clear\"（默认）、\"Rain\" 或 \"Snow\"，立即生效。从月球望向地球，雨天能看到气旋和闪电，雪天能看到海冰和极光。开启减少动态效果后，天气画面静止，闪电关闭。"
 
 msgid "Preferred tile size. The layout can shrink it to fit."
 msgstr "平铺窗口的首选尺寸。空间不足时，布局会自动缩小窗口。"
