@@ -972,7 +972,7 @@
       "native": {
         "page": "dock_settings",
         "steps": [
-          {"action": "click", "target": "text:Move Applications earlier"},
+          {"action": "click", "target": "text:Move Applications earlier", "ms": 250},
           {"action": "click", "target": "text:Move Applications earlier"}
         ],
         "assertions": [{"target": "text:Move Applications earlier", "expect": {"disabled": true}}]
@@ -980,7 +980,7 @@
       "web": {
         "route": "dock_settings",
         "steps": [
-          {"action": "click", "target": "[aria-label='Move Applications earlier']"},
+          {"action": "click", "target": "[aria-label='Move Applications earlier']", "ms": 250},
           {"action": "click", "target": "[aria-label='Move Applications earlier']"}
         ],
         "expect": {"visible": ["[data-dock-item='0'] [aria-label='Move Applications earlier']:disabled"]}
