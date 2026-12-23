@@ -87,6 +87,7 @@ func desktop_command(_game,action,slot,argument):
 
 func desktop_frame(slot): return link.surface(slot)
 func desktop_pointer(slot,code,at,buttons): return link.exchange("desktop_pointer",[slot,code,at,buttons]) == true
+func desktop_scroll(slot,at,delta,mods): return link.exchange("desktop_scroll",[slot,at,delta,mods]) == true
 func desktop_key(slot,key,unicode,down,modifiers,echo): return link.exchange("desktop_key",[slot,key,unicode,down,modifiers,echo]) == true
 func desktop_text(slot,text): return link.exchange("desktop_text",[slot,text]) == true
 

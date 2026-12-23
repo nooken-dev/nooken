@@ -199,6 +199,7 @@ pub fn allowed(method: &str, configured: bool) -> bool {
                 | "launch"
                 | "desktop_command"
                 | "desktop_pointer"
+                | "desktop_scroll"
                 | "desktop_key"
                 | "desktop_text"
                 | "app_frame"

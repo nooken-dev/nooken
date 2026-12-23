@@ -86,6 +86,7 @@ type Present = unsafe extern "C" fn(Server, *mut c_void, *mut c_void, i32, i32) 
 type Flag = unsafe extern "C" fn(Server, i32);
 type Pair = unsafe extern "C" fn(Server, i32, i32);
 type Motion = unsafe extern "C" fn(Server, f64, f64);
+type ScrollFrom = unsafe extern "C" fn(Server, f64, f64, i32);
 type Bounds = unsafe extern "C" fn(Server, u64, *mut i32) -> i32;
 type Poll = unsafe extern "C" fn(Server) -> i32;
 type Label = unsafe extern "C" fn(Server) -> *const c_char;
@@ -119,6 +120,8 @@ struct Api {
     motion: Motion,
     button: Pair,
     scroll: Motion,
+    // Touchpad travel and lift-off. Older compositor builds only take wheels.
+    scroll_from: Option<ScrollFrom>,
     key: Pair,
     close: Action,
     destroy: Action,
@@ -191,6 +194,7 @@ impl Api {
                 motion: sym!("motion"),
                 button: sym!("button"),
                 scroll: sym!("scroll"),
+                scroll_from: lib.get::<ScrollFrom>(b"pb_scroll_from\0").ok().map(|s| *s),
                 key: sym!("key"),
                 close: sym!("close"),
                 destroy: sym!("destroy"),
@@ -1489,7 +1493,8 @@ impl Desktop {
 
                 4..=7 => {
 
-                    let (dx, dy) = [(0., -30.), (0., 30.), (-30., 0.), (30., 0.)][(code - 4) as usize];
+                    // One wheel notch: 15 units, as libinput reports it.
+                    let (dx, dy) = [(0., -15.), (0., 15.), (-15., 0.), (15., 0.)][(code - 4) as usize];
 
                     (c.api.scroll)(c.server, dx, dy);
 
@@ -1521,6 +1526,27 @@ impl Desktop {
 
         }
 
+        true
+    }
+
+    /// Pixels, positive down and right. Wheels send 15 per notch. A finger
+    /// scroll with no travel tells the app the fingers lifted, so it can glide.
+    pub(crate) fn scroll(&mut self, slot: i64, x: i32, y: i32, dx: f64, dy: f64, finger: bool) -> bool {
+        if !dx.is_finite() || !dy.is_finite() {
+            return false;
+        }
+        let Some(c) = self.input(slot) else {
+            return false;
+        };
+        // SAFETY: the compositor confines these events to its one mapped client.
+        unsafe {
+            (c.api.motion)(c.server, x as f64 + 0.5, y as f64 + 0.5);
+            match c.api.scroll_from {
+                Some(scroll_from) => scroll_from(c.server, dx, dy, i32::from(finger)),
+                None if dx != 0. || dy != 0. => (c.api.scroll)(c.server, dx, dy),
+                None => {}
+            }
+        }
         true
     }
 

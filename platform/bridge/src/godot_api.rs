@@ -421,6 +421,13 @@ impl IslandBridge {
         self.spatial_desktop.scroll(slot, at, delta, mods)
     }
 
+    // Bit 16 of mods marks touchpad travel; a zero delta then means lift-off.
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_scroll(&mut self, slot: i64, at: Vector2i, delta: Vector2i, mods: i32) -> bool {
+        self.spatial_desktop.scroll(slot, at.x, at.y, delta.x as f64, delta.y as f64, mods & 16 != 0)
+    }
+
     #[func]
     fn desktop_key(&mut self, slot: i64, key: i32, unicode: i32, down: bool, modifiers: i32, echo: bool) -> bool {
         self.spatial_desktop.key(slot, key, unicode, down, modifiers, echo)

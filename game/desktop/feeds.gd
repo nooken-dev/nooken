@@ -21,6 +21,12 @@ var desktop_command_override: Callable
 var host:int
 var active:=-1
 var _scroll_remainder := Vector2.ZERO
+# Linux touchpad scrolling: Godot drops the Wayland lift-off event, so a short
+# pause stands in for it. Apps glide after a flick only once they hear it.
+const FINGER_LIFT_MS := 50
+var _finger_slot := -1
+var _finger_pixel := Vector2i.ZERO
+var _finger_at := 0
 var clients:Dictionary={}
 var images:Dictionary={}
 var stats=Stats.new()
@@ -215,14 +221,26 @@ func pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
 func scroll(id: int, event: InputEventWithModifiers, pixel: Vector2i, delta: Vector2) -> bool:
     if active != id or id < 0 or not native.has_method("desktop_scroll") or not delta.is_finite():
         return false
-    # Quartz takes whole pixels. Carry fractional input only within this focus.
+    var mods := (1 if event.shift_pressed else 0) | (2 if event.ctrl_pressed else 0) | \
+        (4 if event.alt_pressed else 0) | (8 if event.meta_pressed else 0)
+    if event is InputEventPanGesture and OS.get_name() == "Linux":
+        mods |= 16
+        _finger_slot = id
+        _finger_pixel = pixel
+        _finger_at = Time.get_ticks_msec()
+    # Apps take whole pixels. Carry fractional input only within this focus.
     var amount := delta + _scroll_remainder
     var pixels := Vector2i(amount.round())
     _scroll_remainder = amount - Vector2(pixels)
     if pixels == Vector2i.ZERO: return true
-    var mods := (1 if event.shift_pressed else 0) | (2 if event.ctrl_pressed else 0) | \
-        (4 if event.alt_pressed else 0) | (8 if event.meta_pressed else 0)
     return native.desktop_scroll(id, pixel, pixels, mods)
+
+# Tell the app the fingers lifted once touchpad travel pauses.
+func _finish_finger_scroll(now: int) -> void:
+    if _finger_slot < 0 or now - _finger_at < FINGER_LIFT_MS: return
+    if active == _finger_slot and native.has_method("desktop_scroll"):
+        native.desktop_scroll(_finger_slot, _finger_pixel, Vector2i.ZERO, 16)
+    _finger_slot = -1
 
 # A modal file chooser has a private seat outside the player's app slots.
 # It uses the same input codes once its own keyboard focus is confirmed.
@@ -233,10 +251,12 @@ func _send_pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
         if not event.pressed:
             if code in [4,5,6,7]:return true
             code=-code
-        elif code in [4,5,6,7] and OS.get_name()=="macOS" and native.has_method("desktop_scroll"):
+        elif code in [4,5,6,7] and OS.get_name() in ["macOS","Linux"] and native.has_method("desktop_scroll"):
             # Godot converts precise, unphased Mac wheel input to 32 px units.
+            # On Linux a factor of 1 is one notch, which apps expect as 15 units.
             var direction: Vector2 = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][code-4]
-            return scroll(id,event,pixel,direction * event.factor * 32.)
+            var notch := 32. if OS.get_name()=="macOS" else 15.
+            return scroll(id,event,pixel,direction * event.factor * notch)
         elif event.double_click and code<=3:code+=10
     elif not event is InputEventMouseMotion:return false
     var buttons:=(4 if event.shift_pressed else 0)|(8 if event.ctrl_pressed else 0)
@@ -396,6 +416,7 @@ func _single_running_client() -> bool:
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
+    _finish_finger_scroll(Time.get_ticks_msec())
     if _previews and start>=next_update:
         var now := Time.get_ticks_msec()
         for token: String in _previews.keys():
