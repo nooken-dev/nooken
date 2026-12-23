@@ -166,7 +166,10 @@ function go(id,replace=false,keyboardActivation=false){
     installMode='alongside';installMessage='';installPlugins={}
     if(id==='tour_plugins')installPlugins=Object.fromEntries(installPluginEntries().map(p=>[p.startup,values[p.key]??false]))
   }
-  if(!routeAvailable(id))id=pluginForRoute(id).id
+  if(!routeAvailable(id)){
+    id=pluginForRoute(id)?.id
+    if(!id)return
+  }
   const active=document.activeElement
   const keyboard=active?.matches(':focus-visible')||active===heading
   const editHudFromSettings=keyboardActivation&&!replace&&id==='hud_shortcuts'&&isSettings()&&!guide&&active?.matches('#content [data-go="hud_shortcuts"]')

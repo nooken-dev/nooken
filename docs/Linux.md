@@ -50,9 +50,9 @@ These controls use the signed-in user’s permissions. Turning off a radio, disc
 
 ## System controls
 
-Open **Settings → System → Computer settings** or select the sliders on the island or app shelf. The native Linux controls affect the signed-in desktop. WSLg opens the corresponding Windows Settings pages.
+On native Linux, open **Settings → System → Computer settings** or select the sliders on the island or app shelf. The controls affect the signed-in desktop. On WSL, use Windows Settings for computer controls. Puffin Bay’s System category still has language, game updates, backups and Quit.
 
-- **Tray** shows running apps that publish StatusNotifierItem icons. Click an icon to activate it or use its menu for app actions. In a Puffin Bay desktop session (`XDG_CURRENT_DESKTOP=PuffinBay`), the tray uses the session bus, Python 3, PyGObject and GdkPixbuf. It can follow an existing watcher and monitor the private buses of island apps. Icon lists refresh while the tray is open.
+- **Tray** shows running apps that publish StatusNotifierItem icons. Click an icon to activate it or use its menu for app actions. The tray uses the Linux desktop session bus, Python 3, PyGObject and GdkPixbuf. It can follow an existing watcher and monitor the private buses of island apps. Icon lists refresh while the tray is open.
 - **Sound** controls the default speakers and microphone independently through PipeWire and `wpctl`. Choosing a default device requires `pactl`. An app using a specific device may keep that choice.
 - **Power** reads the computer’s power supplies from Linux. An AC-only laptop shows AC power. A battery adds a charge bar, percentage and status. Mouse and keyboard batteries are excluded. Screen brightness uses `brightnessctl` and the available profiles come from `powerprofilesctl`.
 - **Lock** uses the selected Linux lock screen. **Sleep** waits for the locker to confirm that Wayland has secured the session. Sleep, restart and shutdown require confirmation and respect system inhibitors.

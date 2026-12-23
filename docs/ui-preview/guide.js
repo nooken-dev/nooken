@@ -109,7 +109,7 @@ function navigation(){
     text('Conference TV','Click the TV, choose Share screen, then select an open app window. Esc returns to the island. Open the TV again to stop sharing.',
       actions(act('Open Conference TV','conferenceTvExample:windows','desktop'),act('Empty window list','conferenceTvExample:empty','window')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
-    text('Native Linux desktop','The examples use sample devices and files. In WSL, Windows manages host devices and its settings are available on the host computer.',
+    text('Native Linux desktop','Open Computer settings from System, the sliders shortcut or Super + Esc. The Tray tab shows apps that publish tray icons in a Linux desktop session. In WSL, System still contains game preferences, updates, backups and Quit. Use Windows Settings for computer controls.',
       actions(to('connections','Wi-Fi','wifi'),act('Wi-Fi sign-in','nativeExample:wifi:signin','wifi'),
         act('No Bluetooth devices','nativeExample:bluetooth:empty','bluetooth'),
         act('Bluetooth pairing code','nativeExample:bluetooth:pairing','lock'),

@@ -13,6 +13,12 @@ static func hosted() -> bool:
 static func wayland() -> bool:
     return OS.get_name() == "Linux" or hosted()
 
+static func computer_settings() -> bool:
+    return OS.get_name() == "Windows" or (OS.get_name() == "Linux"
+        and OS.get_environment("PUFFIN_WSLG") != "1"
+        and not OS.has_environment("WSL_DISTRO_NAME")
+        and not OS.has_environment("WSL_INTEROP"))
+
 static func profile() -> String:
     if hosted():
         return OS.get_environment("PUFFIN_USERDIR").replace("\\","/")
