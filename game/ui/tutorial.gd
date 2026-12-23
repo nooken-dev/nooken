@@ -163,7 +163,7 @@ func _advance() -> void:
         index += 1
     if index == LESSONS.size():
         _finish()
-        _app.toast("The island is yours. Replay the tour in Settings → Controls.","check")
+        _app.toast(L10n.text("The island is yours. Replay the tour in Settings → Controls."),"check")
         return
     _enter(LESSONS[index])
     _save_step()
@@ -246,7 +246,7 @@ func _action() -> void:
 
 func _succeed(words: String, button := "Continue") -> void:
     _achieved = true
-    _card.progress(1.,"Done",words)
+    _card.progress(1.,L10n.text("Done"),words)
     _card.action_label(button)
     _card.skip_step.hide()
     _card._key.hide()
@@ -272,8 +272,9 @@ func _apply_plugins(choices: Dictionary) -> String:
         next.onboarding = true
         next.tutorial_agent = _app.db.settings.get("tutorial_agent", "")
         if _app.db.settings.has("app_theme"): next.app_theme = _app.db.settings.app_theme
+        if _app.db.settings.has(L10n.KEY): next[L10n.KEY] = _app.db.settings[L10n.KEY]
         if not StartupChoices.save(_app.onboarding_destination, next):
-            return "Couldn’t save your choices. Check that your island folder is writable."
+            return L10n.text("Couldn’t save your choices. Check that your island folder is writable.")
     else:
         for entry in _app.plugins.list_plugins():
             if not choices.has(entry.id) or choices[entry.id] == entry.enabled: continue
@@ -287,7 +288,7 @@ func _plugins_finished() -> void:
     _picker.queue_free()
     _finish()
     if _app.onboarding_destination: _app.reload_session("main")
-    else: _app.toast("The island is yours. Replay the tour in Settings → Controls.","check")
+    else: _app.toast(L10n.text("The island is yours. Replay the tour in Settings → Controls."),"check")
 
 
 func _clear_sample() -> void:
@@ -307,9 +308,9 @@ func _screen_changed(_previous: String, page: String) -> void:
             if _placed:
                 if step == Step.PARCEL:
                     _show_sample()
-                    _succeed("The chair fits here. Click Put away to clear the practice chair.","Put away")
+                    _succeed(L10n.text("The chair fits here. Click Put away to clear the practice chair."),"Put away")
                 else:
-                    _succeed("You placed a plant. Open Builder any time to add trees, furniture and more.")
+                    _succeed(L10n.text("You placed a plant. Open Builder any time to add trees, furniture and more."))
             elif _sample:
                 _show_sample()
             return
@@ -333,7 +334,7 @@ func _explain() -> void:
     var art := _command()
     var panel: bool = not _app.mode.is_empty()
     _card._skip.visible = step not in AGENT_STEPS
-    _card.skip_step.text = "Skip step"
+    _card.skip_step.text = L10n.text("Skip step")
     _card.skip_step.accessibility_name = _card.skip_step.text
     _card.skip_step.visible = step in [Step.ORBIT,Step.KEYS,Step.ZOOM,Step.FILE,Step.PARCEL,Step.BUILD] or step in AGENT_STEPS
     _card.skip_windows.visible = step in WINDOWS and step != Step.RETURN and not panel
@@ -349,98 +350,98 @@ func _explain() -> void:
         key = "Esc"
         match _app.mode:
             "bag":
-                title = "Carry items and files"
-                instruction = "Use Import files to copy files into Pockets. Press Esc or choose Continue to return to the island."
+                title = L10n.text("Carry items and files")
+                instruction = L10n.text("Use Import files to copy files into Pockets. Press Esc or choose Continue to return to the island.")
             "build":
                 var outdoors: bool = _app.db.outdoors(_app.db.area)
-                title = "Place the chair" if step == Step.PARCEL else ("Plant some flowers" if outdoors else "Place a plant")
-                instruction = "Move the preview over open ground. When the base turns mint, left-click to place it."
+                title = L10n.text("Place the chair") if step == Step.PARCEL else (L10n.text("Plant some flowers") if outdoors else L10n.text("Place a plant"))
+                instruction = L10n.text("Move the preview over open ground. When the base turns mint, left-click to place it.")
                 button = "Try again"
                 art = "practice_chair" if step == Step.PARCEL else ("flowers" if outdoors else "floor_plant")
             "app_library", "quick_find":
-                title = "Your real apps"
-                instruction = "Search here to open an app inside the game. Close All apps to try working in two windows." if _windows else "Search for an app or file. Press Esc to return to your island."
+                title = L10n.text("Your real apps")
+                instruction = L10n.text("Search here to open an app inside the game. Close All apps to try working in two windows.") if _windows else L10n.text("Search for an app or file. Press Esc to return to your island.")
             "settings":
-                title = "Make it yours"
-                instruction = "Change the look, sound and controls here. Find Replay tutorial under Controls. Close Settings to continue."
+                title = L10n.text("Make it yours")
+                instruction = L10n.text("Change the look, sound and controls here. Find Replay tutorial under Controls. Close Settings to continue.")
             _:
-                title = "Back to the tour"
-                instruction = "Return to the island to pick up where you left off."
+                title = L10n.text("Back to the tour")
+                instruction = L10n.text("Return to the island to pick up where you left off.")
                 button = "Return to island"
                 key = ""
     else:
         match step:
             Step.WALK:
-                title = "Welcome to Puffin Bay"
-                instruction = "Use WASD or the arrow keys to walk into the golden ring."
+                title = L10n.text("Welcome to Puffin Bay")
+                instruction = L10n.text("Use WASD or the arrow keys to walk into the golden ring.")
                 if _mouse_route: instruction += " You can also click the pin."
                 art = "walk" if _mouse_route else ""
                 button = "Walk to pin"
             Step.ORBIT:
-                title = "Turn with the mouse"
-                instruction = "Hold the right mouse button and drag sideways through 45°. Then release."
+                title = L10n.text("Turn with the mouse")
+                instruction = L10n.text("Hold the right mouse button and drag sideways through 45°. Then release.")
                 art = "orbit"
             Step.KEYS:
-                title = "Turn with the keyboard"
+                title = L10n.text("Turn with the keyboard")
                 instruction = _key_prompt()
                 art = "keys"
                 _card.turn_keys(_left_key(),_right_key(),_second)
             Step.ZOOM:
-                title = "Zoom in and out"
+                title = L10n.text("Zoom in and out")
                 instruction = _zoom_prompt()
                 art = "zoom" if _mouse_route else ""
             Step.FILE:
-                title = "Drop a practice file"
-                instruction = "Hold the left mouse button on Pip.txt. Drag it to open ground and release when the base turns mint."
+                title = L10n.text("Drop a practice file")
+                instruction = L10n.text("Hold the left mouse button on Pip.txt. Drag it to open ground and release when the base turns mint.")
                 art = "paper"
             Step.PARCEL:
                 if _sample:
-                    title = "Unpack the chair"
-                    instruction = "Furniture lands in a box. Click the box on the island to open Builder and try placing the chair."
+                    title = L10n.text("Unpack the chair")
+                    instruction = L10n.text("Furniture lands in a box. Click the box on the island to open Builder and try placing the chair.")
                     art = "practice_chair"
                     button = "Unpack chair"
                 else:
-                    title = "Drop a piece of furniture"
-                    instruction = "Drag the chair onto open ground and release. It lands in a box. This practice chair is temporary."
+                    title = L10n.text("Drop a piece of furniture")
+                    instruction = L10n.text("Drag the chair onto open ground and release. It lands in a box. This practice chair is temporary.")
                     art = "chair"
             Step.POCKETS:
-                title = "Look in your pockets"
-                instruction = "Open the highlighted bag to see what you brought to the island."
+                title = L10n.text("Look in your pockets")
+                instruction = L10n.text("Open the highlighted bag to see what you brought to the island.")
                 key = _app.ui.key_hint("bag","I")
                 button = "Open Pockets"
             Step.BUILD:
-                title = "Try Builder"
-                instruction = "Open Builder and place a plant on a patch of open ground."
+                title = L10n.text("Try Builder")
+                instruction = L10n.text("Open Builder and place a plant on a patch of open ground.")
                 key = _app.ui.key_hint("build","B")
                 button = "Open Builder"
             Step.APPS:
-                title = "Use your computer here"
-                instruction = "Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too."
+                title = L10n.text("Use your computer here")
+                instruction = L10n.text("Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too.")
                 button = "All apps"
                 art = "all_apps"
                 if _app.feeds.nested:
                     key = "Ctrl + Alt + A" if _app.monitors.workspace.keys.alternate() else _app.ui.key_hint("app_library","Super + Alt + Space")
                 else:
-                    instruction = "Open Launcher to find apps and files without leaving your island."
+                    instruction = L10n.text("Open Launcher to find apps and files without leaving your island.")
                     button = "Open Launcher"
                     art = "launcher"
             Step.SETTINGS:
-                title = "Open Settings"
-                instruction = "Press Esc on the island or click the gear to find your controls and preferences."
+                title = L10n.text("Open Settings")
+                instruction = L10n.text("Press Esc on the island or click the gear to find your controls and preferences.")
                 key = "Esc"
                 button = "Open Settings"
             Step.AGENT_SETUP:
-                title = "Connect an agent"
-                instruction = "An agent can help you explore, build, change settings and work with apps. Pick the one you want to use."
+                title = L10n.text("Connect an agent")
+                instruction = L10n.text("An agent can help you explore, build, change settings and work with apps. Pick the one you want to use.")
                 art = "agent"
             Step.AGENT_BUILD:
-                title = "Build your starter village"
-                instruction = "Open your agent, paste the prompt and send it. Return to the island to see what it builds."
+                title = L10n.text("Build your starter village")
+                instruction = L10n.text("Open your agent, paste the prompt and send it. Return to the island to see what it builds.")
                 art = "house"
             Step.VISOR:
-                title = "Try virtual screens"
-                instruction = "Use the headset shortcut to see app windows around you, or choose Continue."
-                if _visor: instruction = "Use the headset shortcut to take it off, or choose Continue."
+                title = L10n.text("Try virtual screens")
+                instruction = L10n.text("Use the headset shortcut to see app windows around you, or choose Continue.")
+                if _visor: instruction = L10n.text("Use the headset shortcut to take it off, or choose Continue.")
                 button = "Continue"
                 key = _app.ui.key_hint("visor","V")
     var side: bool = panel and _app.mode != "build"
@@ -453,7 +454,7 @@ func _explain() -> void:
     if not panel and step in [Step.ORBIT,Step.KEYS,Step.ZOOM]: _camera_progress()
     if step == Step.FILE and _sample:
         _card.sample.hide()
-        _succeed("Your file landed. Drag a file from an app and release at “Copy here” to leave the original in place.","Put away")
+        _succeed(L10n.text("Your file landed. Drag a file from an app and release at “Copy here” to leave the original in place."),"Put away")
 
 
 # The launcher layer is above the desktop. Let the card receive its own
@@ -578,9 +579,9 @@ func _process(delta: float) -> void:
             if not build.ghosts.visible or not build.patch:
                 _card._instruction.text = _card._words
             elif build.reason:
-                _card._instruction.text = build.reason + " Move the preview to another spot."
+                _card._instruction.text = build.reason + L10n.text(" Move the preview to another spot.")
             else:
-                _card._instruction.text = "This spot fits. Left-click to place the practice chair." if step == Step.PARCEL else "This spot fits. Left-click to keep the plant here."
+                _card._instruction.text = L10n.text("This spot fits. Left-click to place the practice chair.") if step == Step.PARCEL else L10n.text("This spot fits. Left-click to keep the plant here.")
         if CLOSE.has(_app.mode) or _app.mode in ["bag","projects"]:
             _target = _app.ui.overlay.find_child(CLOSE.get(_app.mode,"WindowClose"),true,false)
     elif step in WINDOWS:
@@ -596,7 +597,7 @@ func _process(delta: float) -> void:
             Step.ORBIT:
                 if not _app.moving_view and absf(_turn) >= MOUSE_TURN:
                     _card.drag_hint(INF)
-                    _succeed("You turned the camera with a right drag. Next, try the keys.")
+                    _succeed(L10n.text("You turned the camera with a right drag. Next, try the keys."))
                 elif not _app.moving_view and is_finite(_card._drag):
                     _card.drag_hint(INF)
                     _camera_progress()
@@ -613,7 +614,7 @@ func _process(delta: float) -> void:
             Step.AGENT_BUILD:
                 if _app.db.objects.has(WorldTools.STARTER_HOME):
                     _card._extras.hide()
-                    _succeed("Your furnished cottage is ready. It stays on the island after the tour.")
+                    _succeed(L10n.text("Your furnished cottage is ready. It stays on the island after the tour."))
             Step.VISOR:
                 if _app.monitors.wearing_visor() != _visor: _advance()
                 else: _target = _app.ui.shortcuts.button_for("visor")
@@ -640,7 +641,7 @@ func _check_agent() -> void:
 
 func _copy_agent_request() -> void:
     _agents.copy_prompt(_agents.request())
-    _agents.message = "Prompt copied. Paste it into your agent and send it."
+    _agents.message = L10n.text("Prompt copied. Paste it into your agent and send it.")
     _agent_card()
 
 
@@ -658,40 +659,40 @@ func _agent_card() -> void:
     var action := ""
     if setup_page:
         if not _agents.available():
-            _card.action_label("Continue")
-            _card.show_agent(true,"","unsupported","Agent setup is available in the full Linux player with local agent tools enabled.","")
+            _card.action_label(L10n.text("Continue"))
+            _card.show_agent(true,"","unsupported",L10n.text("Agent setup is available in the full Linux player with local agent tools enabled."),"")
             _card.skip_step.hide()
             return
         match state:
             "checking":
-                notice = "Checking %s…" % name_
+                notice = L10n.text("Checking %s…") % name_
             "missing":
-                notice = "Install %s for your Linux account to continue." % name_
-                action = "Install " + name_
+                notice = L10n.text("Install %s for your Linux account to continue.") % name_
+                action = L10n.text("Install ") + name_
             "downloading":
-                notice = "Downloading %s…" % name_
+                notice = L10n.text("Downloading %s…") % name_
             "installing":
-                notice = "Installing %s…" % name_
+                notice = L10n.text("Installing %s…") % name_
             "install_failed":
-                if notice.is_empty(): notice = "Couldn’t install %s. Check your connection and try again." % name_
-                action = "Retry installation"
+                if notice.is_empty(): notice = L10n.text("Couldn’t install %s. Check your connection and try again.") % name_
+                action = L10n.text("Retry installation")
             "unavailable":
-                notice = "Couldn’t check %s. Try again or choose another agent." % name_
+                notice = L10n.text("Couldn’t check %s. Try again or choose another agent.") % name_
             "signin":
-                action = "Open T3 Code" if _agents.provider == "t3" else "Sign in to " + name_
+                action = L10n.text("Open T3 Code") if _agents.provider == "t3" else L10n.text("Sign in to ") + name_
                 if notice.is_empty():
-                    notice = Agents.T3_SIGNIN if _agents.provider == "t3" else "Finish sign-in in the provider’s terminal or browser, then return here."
+                    notice = Agents.T3_SIGNIN if _agents.provider == "t3" else L10n.text("Finish sign-in in the provider’s terminal or browser, then return here.")
             "ready":
-                if notice.is_empty(): notice = "%s is signed in on this computer." % name_
-                action = "Continue"
+                if notice.is_empty(): notice = L10n.text("%s is signed in on this computer.") % name_
+                action = L10n.text("Continue")
     elif state == "checking":
-        notice = "Checking %s…" % name_
+        notice = L10n.text("Checking %s…") % name_
     elif state == "ready":
-        action = "Open " + name_
-        if notice.is_empty(): notice = "Waiting for your agent to place the cottage."
+        action = L10n.text("Open ") + name_
+        if notice.is_empty(): notice = L10n.text("Waiting for your agent to place the cottage.")
     else:
-        action = "Connect agent"
-        notice = "Sign in to an agent to start the build."
+        action = L10n.text("Connect agent")
+        notice = L10n.text("Sign in to an agent to start the build.")
     _card.action_label(action)
     _card.show_agent(setup_page,_agents.provider,state,notice,_agents.request() if not setup_page else "")
 
@@ -711,7 +712,7 @@ func _right_key() -> String:
 func _key_prompt() -> String:
     var key := _right_key() if _second else _left_key()
     var direction := "right" if _second else "left"
-    return "Hold %s to turn %s through 30°. Release when the bar fills." % [key,direction]
+    return L10n.text("Hold %s to turn %s through 30°. Release when the bar fills.") % [key,direction]
 
 
 func _zoom_prompt() -> String:
@@ -719,8 +720,8 @@ func _zoom_prompt() -> String:
     var key := "+ or =" if _zoom_direction < 0 else "−"
     var direction := "up" if _zoom_direction < 0 else "down"
     var control := "press %s or scroll %s with two fingers" % [key, direction]
-    if _second: return "%s to return to your starting view. Press %s or scroll %s." % [zoom, key, direction]
-    return "%s twice. Each time, %s." % [zoom, control]
+    if _second: return L10n.text("%s to return to your starting view. Press %s or scroll %s.") % [zoom, key, direction]
+    return L10n.text("%s twice. Each time, %s.") % [zoom, control]
 
 
 func _camera_progress() -> void:
@@ -732,9 +733,9 @@ func _camera_progress() -> void:
     var prompt := _card._words
     if step == Step.KEYS:
         var key := _right_key() if _second else _left_key()
-        prompt = "Release %s." % key if fraction >= 1. else _key_prompt()
-    elif fraction >= 1.: prompt = "That’s it! Release the right mouse button."
-    elif absf(_turn) > 0.: prompt = "Keep dragging sideways with the right mouse button until the bar fills."
+        prompt = L10n.text("Release %s.") % key if fraction >= 1. else _key_prompt()
+    elif fraction >= 1.: prompt = L10n.text("That’s it! Release the right mouse button.")
+    elif absf(_turn) > 0.: prompt = L10n.text("Keep dragging sideways with the right mouse button until the bar fills.")
     _card.progress(fraction,"%d° / %d°" % [floori(fraction*roundf(rad_to_deg(goal))),roundi(rad_to_deg(goal))],prompt)
 
 
@@ -752,7 +753,7 @@ func keyboard_turn(angle: float) -> void:
     _card.press_key(-1 if not angle else (0 if angle > 0. else 1))
     if angle:
         if (angle < 0.) != _second:
-            _card._cue.text = "Try the gold key. " + _key_prompt()
+            _card._cue.text = L10n.text("Try the gold key. ") + _key_prompt()
             return
         _turn += absf(angle)
         _was_turning = true
@@ -761,12 +762,12 @@ func keyboard_turn(angle: float) -> void:
         if _turn >= KEY_TURN:
             if _second or not _right_key():
                 _card.finish_keys()
-                _succeed("You can now turn the camera with the keyboard.")
+                _succeed(L10n.text("You can now turn the camera with the keyboard."))
                 return
             _second = true
             _turn = 0.
             _card.turn_keys(_left_key(),_right_key(),true)
-    elif _card._cue.text.begins_with("Try the gold key."):
+    elif _card._cue.text.begins_with(L10n.text("Try the gold key. ")):
         _card._cue.text = _key_prompt()
         return
     else:
@@ -784,7 +785,7 @@ func _wheel(direction: int) -> void:
     if _second:
         if (zoom-_app.stage.clamp_zoom(_zoom_start))*direction >= -.0001:
             _app.stage.zoom = _zoom_start
-            _succeed("Use + and − or two-finger scrolling to adjust your view.")
+            _succeed(L10n.text("Use + and − or two-finger scrolling to adjust your view."))
             return
     elif _notches >= 2 or is_equal_approx(zoom,_app.stage.clamp_zoom(zoom * (2. if direction > 0 else .5))):
         _second = true
@@ -820,11 +821,11 @@ func _walk_target(delta: float) -> void:
             _app.db.remember()
         _card.skip_step.visible = not _ground.is_finite()
         _card._action.visible = _ground.is_finite()
-        _walk_hint(_card._words if _ground.is_finite() else "Walk into a clear area to find a spot for the pin.")
+        _walk_hint(_card._words if _ground.is_finite() else L10n.text("Walk into a clear area to find a spot for the pin."))
     if not _ground.is_finite(): return
     var distance: float = _app.db.player.distance_to(_ground)
     if distance <= PIN_RADIUS and not stage.footpath.active:
-        _succeed("You reached the pin.")
+        _succeed(L10n.text("You reached the pin."))
         return
     # Only the screen cue can move. The destination remains a world coordinate,
     # even when the camera loses sight of it or the player walks behind a tree.
@@ -834,7 +835,7 @@ func _walk_target(delta: float) -> void:
     var inset := U.px(U.TILE_SM)
     point = pixel.clamp(Vector2(inset,U.px(U.TILE_LG)),Vector2(size.x-inset,_card.position.y-inset))
     var clipped: bool = not point.is_equal_approx(pixel) or stage.camera.is_position_behind(goal)
-    _walk_hint("Follow the marker at the edge of the screen back to the ring." if clipped else _card._words)
+    _walk_hint(L10n.text("Follow the marker at the edge of the screen back to the ring.") if clipped else _card._words)
 
 
 func _walk_hint(words: String) -> void:

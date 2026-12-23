@@ -47,7 +47,7 @@ static func tooltip(text: String) -> String:
 
 static func card_state(button: Button, filename: String, selected: bool) -> void:
     U.set_choice(button, selected)
-    button.accessibility_name = filename + (", selected" if selected else "")
+    button.accessibility_name = filename + (L10n.text(", selected") if selected else "")
     U.font_color(button.get_node("TileContent/FileName"), U.ACTIVE_INK if selected else U.INK)
     U.font_color(button.get_node("TileContent/FilePlace"), U.ACTIVE_INK if selected else U.SOFT)
 

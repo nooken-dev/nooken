@@ -58,7 +58,7 @@ func windows() -> Array:
 
 func bind_window(tv_id: String, window: String) -> String:
     if not _placed(tv_id, true):
-        return "Choose a meeting TV in this room."
+        return L10n.text("Choose a meeting TV in this room.")
     for row in windows():
         if row.id != window:
             continue
@@ -70,7 +70,7 @@ func bind_window(tv_id: String, window: String) -> String:
         set_process(true)
         changed.emit(tv_id)
         return ""
-    return "Choose an open app on the current workspace."
+    return L10n.text("Choose an open app on the current workspace.")
 
 
 func _live_frame(slot: int) -> Texture2D:
@@ -82,19 +82,19 @@ func _live_frame(slot: int) -> Texture2D:
 
 func play_video(tv_id: String, item: Dictionary) -> String:
     if not _placed(tv_id, true):
-        return "Choose a meeting TV in this room."
+        return L10n.text("Choose a meeting TV in this room.")
     var saved: Dictionary = _game.db.objects.get(item.get("id", ""), {})
     if saved.get("kind") != "tape" or not saved.get("asset") or saved.asset != item.get("asset"):
-        return "Choose a saved video."
+        return L10n.text("Choose a saved video.")
     var media = _game.modules.media
     if media.device or (_tv and _tv != tv_id):
-        return "Stop playback on the other TV or stereo first."
+        return L10n.text("Stop playback on the other TV or stereo first.")
     # Opening validates the asset in the island store before switching files.
     var request := {"asset":saved.asset, "quality":"normal", "volume":media.gain,
         "silent":not _game.qa_path.is_empty(), "paused":_game.work_focus.active}
     var reply: Dictionary = media.native("open", JSON.stringify(request))
     if reply.get("state") not in ["loading", "ready"]:
-        return reply.get("error", "This video could not be opened.")
+        return reply.get("error", L10n.text("This video could not be opened."))
     _windows.erase(tv_id)
     _tv = tv_id
     _tape = saved.id
@@ -202,7 +202,7 @@ func _update_video(delta: float) -> void:
         var status: Dictionary = media.native("status")
         if status.has("error") or not status.get("video", true):
             stop(_tv)
-            _game.toast("This recording could not be played as a video.", "help")
+            _game.toast(L10n.text("This recording could not be played as a video."), "help")
             return
         if status.get("ended", false) or status.get("state") == "idle":
             stop(_tv)

@@ -112,7 +112,7 @@ func input(e:InputEvent)->bool:
 func _click(at:Vector2):
     if _practice_drop.is_valid():
         cancel()
-        app.toast("Keep holding the left mouse button and drag onto open ground.","help")
+        app.toast(L10n.text("Keep holding the left mouse button and drag onto open ground."),"help")
         return
     var id:=source
     var tile:=button
@@ -221,25 +221,25 @@ func _into(target:String)->Dictionary:
     return {"kind":"store","target":target,"title":text,"note":note,"patch":patch}
 
 func _aim(p:Vector2)->Dictionary:
-    if not Rect2(Vector2.ZERO,ui.screen.size).has_point(p):return {"error":"Outside the island view"}
+    if not Rect2(Vector2.ZERO,ui.screen.size).has_point(p):return {"error":L10n.text("Outside the island view")}
     if _practice_drop.is_valid():
         if ui.tutorial._card.get_global_rect().has_point(p) or stage.pick(p,"drop"):
-            return {"error":"Move to open ground"}
+            return {"error":L10n.text("Move to open ground")}
         return _ground_plan(p)
     if ui.pocket_rect(7.).has_point(p):return _into("bag")
     var slot:=_quick_at(p)
     if slot!=-1:
         if slot<ui.quick.size() and ui.quick[slot]:
             var swap:String=ui.quick[slot]
-            if not db.item_available(swap):return {"error":"Reserved in another location"}
-            if swap==source:return {"error":"Already in this slot"}
+            if not db.item_available(swap):return {"error":L10n.text("Reserved in another location")}
+            if swap==source:return {"error":L10n.text("Already in this slot")}
             if db.objects[swap].kind in ["usb","frame","case","basket"] and db.accepts(swap,origin):
                 return _into(swap)
         var take:Dictionary=db.pocket_move(source,slot)
         if take.has("error"):return take
         var verb:="Swap with pocket " if take.put.size()>1 else "Move to pocket "
         return {"kind":"slot","target":"bag","index":slot,"title":verb+str(slot+1),"patch":take}
-    if app.blocks_pointer():return {"error":"Choose a spot on the island"}
+    if app.blocks_pointer():return {"error":L10n.text("Choose a spot on the island")}
     # Residents are transient and have no storage. A passer-by must not
     # steal a destination between preview and release. Scenery still blocks.
     var id:String=stage.pick(p,"drop",[source])
@@ -248,18 +248,18 @@ func _aim(p:Vector2)->Dictionary:
         var item:Dictionary=db.objects[id]
         var spec:Dictionary=db.spec(id)
         if item.kind=="board" and (origin.kind=="link" or db.spec(source).get("file",false)):
-            return {"kind":"board","target":id,"title":"Pin to research board","note":"The original stays here"}
+            return {"kind":"board","target":id,"title":L10n.text("Pin to research board"),"note":"The original stays here"}
         if spec.get("surface",false) and not origin.get("packed",false) and db.spec(source).get("small",false):
             table=true
         elif db.accepts(id,origin):return _into(id)
         elif not spec.get("under",false):
-            return {"error":"Doesn’t fit here","note":db.title(id)}
+            return {"error":L10n.text("Doesn’t fit here"),"note":db.title(id)}
     return _ground_plan(p,id if table else "")
 
 func _ground_plan(p:Vector2,id:="")->Dictionary:
     var next:=origin.duplicate(true)
     next.merge({"on":"","area":area,"x":0.,"y":0.,"z":0.,"yaw":angle,"holder":"","slot":0},true)
-    var title:="Place on ground" if db.outdoors(area) else "Place on floor"
+    var title:=L10n.text("Place on ground") if db.outdoors(area) else L10n.text("Place on floor")
     if id:
         var desk:Dictionary=db.objects[id]
         next.on=id
@@ -267,16 +267,16 @@ func _ground_plan(p:Vector2,id:="")->Dictionary:
         var problem:=Top.locate(stage,p,db.spec(source),pose,db.spec(id).size,desk.yaw,angle,next)
         if problem:return {"error":problem}
         if db.spec(id).has("shelves"):title=preload("res://runtime/display_levels.gd").name_of(db.spec(id).shelves,next.y)
-        else:title="Place on "+db.title(id)
+        else:title=L10n.text("Place on ")+db.title(id)
     else:
         var hit=stage.point(p)
-        if hit==null:return {"error":"Aim at the ground"}
+        if hit==null:return {"error":L10n.text("Aim at the ground")}
         next.x=snappedf(hit.x,.05)
         next.z=snappedf(hit.z,.05)
         if origin.holder and not db.file_or_link(origin) and origin.kind not in ["case","basket","usb"]:
             next.packed=true
         if next.get("packed",false):
-            title="Drop packed item"
+            title=L10n.text("Drop packed item")
     var note:="Release to drop   ·   Esc cancels" if _practice_drop.is_valid() else "R rotates   ·   Esc cancels"
     return {"kind":"place","target":next.on,"title":title,"note":note,"patch":{"put":[next]}}
 
@@ -291,10 +291,10 @@ func _validate(plan:Dictionary):
 
 func _paint():
     var bad:bool=preview.has("error")
-    var message:String=preview.get("error",preview.get("title","Choose a spot"))
+    var message:String=preview.get("error",preview.get("title",L10n.text("Choose a spot")))
     caption.text=message
     U.font_color(caption,&"carry.unavailable" if bad else U.WHITE)
-    hint.text="Release to cancel" if bad and not preview.has("note") else preview.get("note","Release to move   ·   Esc cancels")
+    hint.text=L10n.text("Release to cancel") if bad and not preview.has("note") else preview.get("note","Release to move   ·   Esc cancels")
     var ghost:bool=preview.get("kind","")=="place"
     # Pocket previews write depth so the floor grid stops behind their surfaces.
     if ghost:app.builder._set_ghost(preview.patch.put,not bad,origin.holder=="bag")
@@ -368,7 +368,7 @@ func _release(at:Vector2):
     # releasing just as a download arrives or device contents change.
     if before!=revision or not _same_drop(at,check):
         cancel()
-        app.toast("Drop cancelled. The destination changed.","help")
+        app.toast(L10n.text("Drop cancelled. The destination changed."),"help")
         return
     var practice_drop:=_practice_drop
     cancel()
@@ -420,7 +420,7 @@ func _commit(id:String,plan:Dictionary,had_overlay:bool):
     var where:String="Pockets" if target=="bag" else (db.title(target) if target else db.title(db.area))
     if action=="slot":where="Slot "+str(int(plan.index)+1)
     if action=="place" and db.objects[id].get("packed",false):where="Click to build"
-    app.toast(db.title(id)+"   ·   "+where+"   ·   Ctrl + Z","check")
+    app.toast(db.title(id)+"   ·   "+where+L10n.text("   ·   Ctrl + Z"),"check")
 
 func _history(back:bool)->bool:
     var stack:Array=db.undo_stack if back else db.redo_stack
@@ -432,7 +432,7 @@ func _history(back:bool)->bool:
     else:
         db.remember()
         app.sound.cue("drop" if back else "pickup")
-        if despawn:app.toast("Restored   ·   Ctrl + Y to redo" if back else "Despawned","check")
-        else:app.toast("Move undone   ·   Ctrl + Y to redo" if back else "Move restored","check")
+        if despawn:app.toast(L10n.text("Restored   ·   Ctrl + Y to redo") if back else L10n.text("Despawned"),"check")
+        else:app.toast(L10n.text("Move undone   ·   Ctrl + Y to redo") if back else L10n.text("Move restored"),"check")
     return true
 

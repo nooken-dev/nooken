@@ -10,17 +10,17 @@ const STATES := ["normal", "hover", "pressed", "hover_pressed", "disabled", "rea
 
 static func validate(value: Variant) -> String:
     if not value is Dictionary or value.size() > 48:
-        return "List up to 48 Paint component recipes."
+        return L10n.text("List up to 48 Paint component recipes.")
     var identifier := RegEx.create_from_string("^[a-z][a-z0-9_]{0,39}(\\.[a-z][a-z0-9_]{0,39})?$")
     for part: String in value:
         var fields: Variant = value[part]
         if not identifier.search(part) or not fields is Dictionary:
-            return "Use a Paint component ID and a recipe object."
+            return L10n.text("Use a Paint component ID and a recipe object.")
         for field: String in fields:
             if field == "states":
-                if not _valid_states(fields[field]): return "Invalid Paint state for %s." % part
+                if not _valid_states(fields[field]): return L10n.text("Invalid Paint state for %s.") % part
             elif not valid_value("", field, fields[field]):
-                return "Invalid Paint metric for %s.%s." % [part, field]
+                return L10n.text("Invalid Paint metric for %s.%s.") % [part, field]
     return ""
 
 

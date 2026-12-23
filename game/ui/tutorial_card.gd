@@ -91,7 +91,7 @@ func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Cal
     _agent_status = U.wrap(U.txt(_extras,"",U.SMALL,U.SOFT,U.STRONG))
     _agent_status.name = "AgentLessonStatus"
     _install_progress = U.progress_bar(_extras,U.SM,1.,.01,&"tutorial.pending_dot",&"tutorial.complete_dot")
-    _install_progress.accessibility_name = "Agent installation progress"
+    _install_progress.accessibility_name = L10n.text("Agent installation progress")
     _install_progress.indeterminate = true
     _install_progress.hide()
     _agent_tools = HFlowContainer.new()
@@ -105,11 +105,11 @@ func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Cal
     _meter.size_flags_vertical = U.MID
     _reading = U.txt(_status,"",U.SMALL,U.HEADING_INK,U.HEAVY)
     var actions := U.row(body,U.SM)
-    _skip = U.button(actions,"Skip tutorial",skip,U.FACE,U.INK,"",U.TOOL)
+    _skip = U.button(actions,L10n.text("Skip tutorial"),skip,U.FACE,U.INK,"",U.TOOL)
     _skip.name = "SkipTutorial"
-    skip_step = U.button(actions,"Skip step",pass_lesson,U.FACE,U.INK,"",U.TOOL)
+    skip_step = U.button(actions,L10n.text("Skip step"),pass_lesson,U.FACE,U.INK,"",U.TOOL)
     skip_step.name = "SkipStep"
-    skip_windows = U.button(actions,"Skip windows",windows,U.FACE,U.INK,"",U.TOOL)
+    skip_windows = U.button(actions,L10n.text("Skip windows"),windows,U.FACE,U.INK,"",U.TOOL)
     skip_windows.name = "SkipWindows"
     U.gap(actions)
     _key = U.key(actions,"",U.FRAME_RIM,U.KEYCAP)
@@ -131,7 +131,7 @@ func present(index: int, count: int, title: String, words: String, button: Strin
     _instruction.text = words
     _cue.text = words
     _drag = INF
-    _count.text = "%d of %d" % [index,count]
+    _count.text = L10n.text("%d of %d") % [index,count]
     action_label(button)
     _action.accessibility_description = words
     _key.visible = not key.is_empty() and not side
@@ -142,8 +142,8 @@ func present(index: int, count: int, title: String, words: String, button: Strin
     sample.visible = art in ["paper","chair"]
     if sample.visible:
         _sample_icon.texture = U.Art.icon(art)
-        _sample_name.text = "Pip.txt" if art == "paper" else "Chair"
-        sample.accessibility_name = "Drag " + _sample_name.text + " onto open ground"
+        _sample_name.text = L10n.text("Pip.txt") if art == "paper" else L10n.text("Chair")
+        sample.accessibility_name = L10n.text("Drag ") + _sample_name.text + L10n.text(" onto open ground")
     _strip.visible = _gesture.visible or sample.visible
     _lesson.visible = not _strip.visible
     _picture.texture = picture
@@ -196,9 +196,9 @@ func agent_controls(providers: Dictionary, select: Callable, check: Callable, co
         var caption := U.txt(content,providers[id][1],U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
         caption.name = "AgentCaption"
         _providers[id] = button
-    _check_agent = U.button(_agent_tools,"Check sign-in",check,U.FACE,U.INK,"history",U.TOOL)
+    _check_agent = U.button(_agent_tools,L10n.text("Check sign-in"),check,U.FACE,U.INK,"history",U.TOOL)
     _check_agent.name = "CheckAgentSignIn"
-    _copy_request = U.button(_agent_tools,"Copy prompt",copy,U.FACE,U.INK,"copy",U.TOOL)
+    _copy_request = U.button(_agent_tools,L10n.text("Copy prompt"),copy,U.FACE,U.INK,"copy",U.TOOL)
     _copy_request.name = "CopyAgentRequest"
 
 
@@ -211,7 +211,7 @@ func show_agent(setup_page: bool, provider: String, status: String, words: Strin
         var selected := id == provider
         U.set_choice(tile,selected,false)
         U.font_color(tile.find_child("AgentCaption",true,false),U.ACTIVE_INK if selected else U.INK)
-        tile.accessibility_name = tile.tooltip_text + (", selected" if selected else "")
+        tile.accessibility_name = tile.tooltip_text + (L10n.text(", selected") if selected else "")
         tile.disabled = working
     _agent_prompt.get_parent().visible = not request.is_empty()
     _agent_prompt.text = request
@@ -221,7 +221,7 @@ func show_agent(setup_page: bool, provider: String, status: String, words: Strin
     _check_agent.visible = setup_page and provider != "" and provider != "t3" and status in ["signin","unavailable"]
     _copy_request.visible = not request.is_empty()
     _agent_tools.visible = _check_agent.visible or _copy_request.visible
-    skip_step.text = "Set up later" if setup_page else "Skip build"
+    skip_step.text = L10n.text("Set up later") if setup_page else L10n.text("Skip build")
     skip_step.accessibility_name = skip_step.text
     _layout()
 

@@ -53,13 +53,13 @@ func open() -> void:
     if not _executable:
         _executable = _find_executable()
         if not _executable:
-            notice.emit("Install Hermes Agent on this computer to open its dashboard.")
+            notice.emit(L10n.text("Install Hermes Agent on this computer to open its dashboard."))
             return
         _active = false
         start()
     opening = true
     if _command:
-        notice.emit("Hermes is starting in the background. Its dashboard will open here when ready.")
+        notice.emit(L10n.text("Hermes is starting in the background. Its dashboard will open here when ready."))
         return
     _start_command("open")
 
@@ -98,7 +98,7 @@ func _update() -> void:
             var url: String = result.get("url", "")
             if page: _pages[page] = now + PAGE_SECONDS
             if url or page: browser_ready.emit(url, page)
-            else: notice.emit("Hermes is running. Its dashboard could not sign in here.")
+            else: notice.emit(L10n.text("Hermes is running. Its dashboard could not sign in here."))
     if _probe and not OS.is_process_running(_probe.pid):
         var result := _read(_probe)
         var setup: String = result.get("setup", "unknown")
@@ -115,7 +115,7 @@ func _unavailable() -> void:
     _next_probe = Time.get_ticks_msec() * .001 + RETRY_SECONDS
     if not opening: return
     opening = false
-    notice.emit("Hermes couldn't start its dashboard. Try again in a moment.")
+    notice.emit(L10n.text("Hermes couldn't start its dashboard. Try again in a moment."))
 
 
 func _set_setup(needed: bool) -> void:

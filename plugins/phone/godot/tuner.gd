@@ -222,19 +222,19 @@ func _switch_desk():
 
 func _work_button():
     var enabled:=_allow()
-    work.text="Play at work"
+    work.text=L10n.text("Play at work")
     U.glyph_icon(work,"check" if enabled else "minus",U.PINE)
     work.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,U.R_CONTROL,U.MD))
     work.disabled=Config.prefers_file("audio.radio","play_at_work")
-    work.tooltip_text="While using work apps in "+db.project().name+", "+("fade the radio out." if enabled else "let the station keep playing.")
-    if Config.flag("audio.ducking","pause_for_media",true):work.tooltip_text+=" Videos always take priority."
-    work.accessibility_name="Keep playing at work. "+("On" if enabled else "Off")
+    work.tooltip_text=L10n.text("While using work apps in ")+db.project().name+", "+(L10n.text("fade the radio out.") if enabled else L10n.text("let the station keep playing."))
+    if Config.flag("audio.ducking","pause_for_media",true):work.tooltip_text+=L10n.text(" Videos always take priority.")
+    work.accessibility_name=L10n.text("Keep playing at work. ")+(L10n.text("On") if enabled else L10n.text("Off"))
     var own:=_separate(db.active)
     U.glyph_icon(personal,"check" if own else "minus",U.PINE)
     personal.add_theme_stylebox_override("normal",U.plate(U.MINT if own else U.FOG,U.R_CONTROL,U.MD))
-    personal.tooltip_text="Return to the shared station and song." if own else "Remember the station, song and position for this corner."
-    personal.accessibility_name="Remember station in this corner. "+("On" if own else "Off")
-    caption.text="Own station and listening position" if own else "Playing the shared island station"
+    personal.tooltip_text=L10n.text("Return to the shared station and song.") if own else L10n.text("Remember the station, song and position for this corner.")
+    personal.accessibility_name=L10n.text("Remember station in this corner. ")+(L10n.text("On") if own else L10n.text("Off"))
+    caption.text=L10n.text("Own station and listening position") if own else L10n.text("Playing the shared island station")
 
 func _keep():
     remember()
@@ -316,10 +316,10 @@ func _sync():
         var name:="Play" if silent else "Pause"
         U.glyph_icon(button,name.to_lower(),U.WHITE,silent)
         button.disabled=Config.prefers_file("audio.radio","radio_paused")
-        button.tooltip_text=name+" Cove Radio"
+        button.tooltip_text=name+L10n.text(" Cove Radio")
         button.accessibility_name=button.tooltip_text
         if phone:
-            phone_state.text="Cove Radio  ·  "+flag
+            phone_state.text=L10n.text("Cove Radio  ·  ")+flag
         else:
             status.text=flag+"   ·   "+Deck.NAMES[deck.channel]
             cover.playing=not deck.quiet() and deck.ready()
@@ -425,17 +425,17 @@ func phone_strip(parent:Control):
     var row:=U.row(parent,U.SNUG)
     var btn:=U.button(row,"",app.open.bind("tuner"),U.WHITE,U.DARK,"",U.HERO,0)
     btn.name="PhoneRadio"
-    btn.tooltip_text="Tune Cove Radio"
+    btn.tooltip_text=L10n.text("Tune Cove Radio")
     U.stretch(btn)
     var content:=U.row(btn,U.GAP)
     U.fill(content,U.SM)
     phone_art=U.texture(content,U.Art.icon("tuner"),U.ICON_FEATURE)
     var copy:=U.col(content,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(copy)
-    phone_track=U.trim(U.txt(copy,"Cove Radio",U.SMALL,U.DARK,U.HEAVY))
+    phone_track=U.trim(U.txt(copy,L10n.text("Cove Radio"),U.SMALL,U.DARK,U.HEAVY))
     phone_state=U.trim(U.txt(copy,"",U.MICRO,U.SOFT))
     U.glyph(content,"right",U.ICON_SM,U.PINE)
-    phone_toggle=U.round_btn(row,"play","Play Cove Radio",_toggle,U.ACTION,U.PINE,U.WHITE)
+    phone_toggle=U.round_btn(row,"play",L10n.text("Play Cove Radio"),_toggle,U.ACTION,U.PINE,U.WHITE)
     phone_toggle.name="PhoneRadioPlay"
     _last_art=""
     _last_status=""
@@ -450,14 +450,14 @@ func present(_args:Dictionary):
     var box:=U.col(sheet,U.MD)
     var bar:=U.row(box)
     U.texture(bar,U.Art.icon("tuner"),69.,58.)
-    U.txt(bar,"Cove Radio",U.TITLE,U.DARK,U.HEAVY)
+    U.txt(bar,L10n.text("Cove Radio"),U.TITLE,U.DARK,U.HEAVY)
     U.gap(bar)
-    U.key(bar,"Space",U.FOG,U.INK)
-    U.txt(bar,"Pause",U.SMALL,U.SOFT)
+    U.key(bar,L10n.text("Space"),U.FOG,U.INK)
+    U.txt(bar,L10n.text("Pause"),U.SMALL,U.SOFT)
     U.key(bar,"←  →",U.FOG,U.INK)
-    U.txt(bar,"Skip",U.SMALL,U.SOFT)
+    U.txt(bar,L10n.text("Skip"),U.SMALL,U.SOFT)
     U.gap(bar,U.SNUG)
-    U.round_btn(bar,"close","Back    Esc",app.back,U.ACTION,U.FOG)
+    U.round_btn(bar,"close",L10n.text("Back    Esc"),app.back,U.ACTION,U.FOG)
     var row:=U.row(box,U.SM)
     stations={}
     for key in Deck.LISTS:
@@ -479,24 +479,24 @@ func present(_args:Dictionary):
     elapsed=U.txt(scrub,"0:00",U.SMALL,U.WHITE)
     seek=_slider(scrub,0.,1.)
     seek.name="Seek"
-    seek.accessibility_name="Playback position"
+    seek.accessibility_name=L10n.text("Playback position")
     seek.step=.05
     seek.drag_started.connect(_dragging)
     seek.drag_ended.connect(_scrubbed)
     seek.value_changed.connect(_seek_to)
     total=U.txt(scrub,"0:00",U.SMALL,U.WHITE)
     var transport:=U.row(left,U.XL,BoxContainer.ALIGNMENT_CENTER)
-    U.round_btn(transport,"previous","Previous track",_step.bind(-1),U.ACTION,U.GHOST,U.WHITE).name="Previous"
-    play=U.round_btn(transport,"play","Play Cove Radio",_toggle,U.HERO,U.TEAL,U.WHITE)
+    U.round_btn(transport,"previous",L10n.text("Previous track"),_step.bind(-1),U.ACTION,U.GHOST,U.WHITE).name="Previous"
+    play=U.round_btn(transport,"play",L10n.text("Play Cove Radio"),_toggle,U.HERO,U.TEAL,U.WHITE)
     play.name="RadioPlay"
-    U.round_btn(transport,"next","Next track",_step.bind(1),U.ACTION,U.GHOST,U.WHITE).name="Next"
+    U.round_btn(transport,"next",L10n.text("Next track"),_step.bind(1),U.ACTION,U.GHOST,U.WHITE).name="Next"
     U.gap(left,0,U.XS)
     var volume:=U.row(left,U.MD,BoxContainer.ALIGNMENT_CENTER)
     U.gap(volume,U.SECTION)
     U.glyph(volume,"volume",U.ICON,U.WHITE)
     level=_slider(volume,deck.volume*100.,100.)
     level.name="Volume"
-    level.tooltip_text="Radio volume"
+    level.tooltip_text=L10n.text("Radio volume")
     level.accessibility_name=level.tooltip_text
     level.value_changed.connect(_volume)
     level_text=U.txt(volume,"%d%%"%roundi(level.value),U.SMALL,U.WHITE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -508,9 +508,9 @@ func present(_args:Dictionary):
     var col:=U.col(right,U.SM)
     var title:=U.row(col,U.GAP)
     U.gap(title,U.XS)
-    U.txt(title,"Track list",U.LEAD,U.DARK,U.HEAVY)
+    U.txt(title,L10n.text("Track list"),U.LEAD,U.DARK,U.HEAVY)
     U.gap(title)
-    U.txt(title,"Choose a song to play",U.CAPTION,U.SOFT,U.REGULAR)
+    U.txt(title,L10n.text("Choose a song to play"),U.CAPTION,U.SOFT,U.REGULAR)
     U.gap(title,U.SNUG)
     roll=U.scroll(col)
     U.stretch(roll,true)
@@ -519,7 +519,7 @@ func present(_args:Dictionary):
     var merch:=U.row(col,U.SNUG)
     collect={}
     for kind in ["record","art"]:
-        var btn:=U.button(merch,"Take record" if kind=="record" else "Print cover",_copy.bind(kind),U.FOG,U.PINE,"note" if kind=="record" else "camera",U.ACTION,U.SNUG,U.R_CONTROL,U.SMALL)
+        var btn:=U.button(merch,L10n.text("Take record") if kind=="record" else L10n.text("Print cover"),_copy.bind(kind),U.FOG,U.PINE,"note" if kind=="record" else "camera",U.ACTION,U.SNUG,U.R_CONTROL,U.SMALL)
         btn.name="Collect"+kind
         U.stretch(btn)
         collect[kind]=btn
@@ -529,12 +529,12 @@ func present(_args:Dictionary):
     U.stretch(copy)
     U.trim(U.txt(copy,db.project().name,U.BODY,U.INK,U.HEAVY))
     caption=U.trim(U.txt(copy,"",U.SMALL,U.SOFT,U.REGULAR))
-    personal=U.button(foot,"Own station",_personal,U.MINT,U.PINE,"minus", U.ACTION)
+    personal=U.button(foot,L10n.text("Own station"),_personal,U.MINT,U.PINE,"minus", U.ACTION)
     personal.name="OwnStation"
-    work=U.button(foot,"Play at work",_switch_desk,U.MINT,U.PINE,"check", U.ACTION)
+    work=U.button(foot,L10n.text("Play at work"),_switch_desk,U.MINT,U.PINE,"check", U.ACTION)
     work.name="Working"
     _work_button()
-    U.button(foot,"Place radio",_build,U.PINE,U.WHITE,"plus", U.ACTION).name="BuildRadio"
+    U.button(foot,L10n.text("Place radio"),_build,U.PINE,U.WHITE,"plus", U.ACTION).name="BuildRadio"
     _last_art=""
     _last_status=""
     _songs()
@@ -581,14 +581,14 @@ func _songs():
         var selected:bool=deck.channel==key
         stations[key].disabled=Config.prefers_file("audio.radio","station")
         U.set_choice(stations[key],selected)
-        stations[key].tooltip_text="Station is managed in the radio settings." if stations[key].disabled else ""
+        stations[key].tooltip_text=L10n.text("Station is managed in the radio settings.") if stations[key].disabled else ""
     for key in Deck.LISTS[deck.channel]:
         var name:String=Deck.TRACKS[key][0]
         var btn:=U.button(playlist,"",_choose.bind(key),U.WHITE,U.INK,"",U.ROW_SM,0,U.R_CONTROL,U.SMALL)
         U.stretch(btn)
         btn.name="Song"+key
-        btn.accessibility_name="Play "+name
-        btn.tooltip_text="Play "+name
+        btn.accessibility_name=L10n.text("Play ")+name
+        btn.tooltip_text=L10n.text("Play ")+name
         var row:=U.row(btn)
         U.fill(row,U.SM)
         var art:=Deck.art(key)
@@ -613,13 +613,13 @@ func _update_prints():
         if not is_instance_valid(btn):continue
         var id=_item_id(deck.current,kind)
         var name:="record" if kind=="record" else "cover"
-        var label:="Take record" if kind=="record" else "Print cover"
-        var tip:="Add an Ogg file to Pockets. Put it on a stereo to play." if kind=="record" else "Add a PNG to Pockets. Use it on a frame or as a browser background."
+        var label:=L10n.text("Take record") if kind=="record" else L10n.text("Print cover")
+        var tip:=L10n.text("Add an Ogg file to Pockets. Put it on a stereo to play.") if kind=="record" else L10n.text("Add a PNG to Pockets. Use it on a frame or as a browser background.")
         if pending.has(id):
-            label="Preparing…"
+            label=L10n.text("Preparing…")
         elif db.objects.has(id) or db.archive.has(id):
-            label="Find "+name
-            tip=db.location(id) if db.objects.has(id) else "In the island archive"
+            label=L10n.text("Find ")+name
+            tip=db.location(id) if db.objects.has(id) else L10n.text("In the island archive")
         btn.disabled=deck.current not in Deck.TRACKS or pending.has(id)
         if btn.text!=label:
             btn.text=label
@@ -637,7 +637,7 @@ func _copy(kind:String):
         app.open("archive",{"ids":[id]})
         return
     if id=="gift_record" and app.service.first_install:
-        app.toast("Your welcome record is on its way.","note")
+        app.toast(L10n.text("Your welcome record is on its way."),"note")
         return
     var audio:=kind=="record"
     var data:PackedByteArray
@@ -649,26 +649,26 @@ func _copy(kind:String):
             if picture.has_mipmaps():picture.clear_mipmaps()
             data=picture.save_png_to_buffer()
     if data.is_empty():
-        app.toast("That pressing isn’t available.","help")
+        app.toast(L10n.text("That pressing isn’t available."),"help")
         return
     # These names come exclusively from the packaged station catalogue.
     var temp:String=db.root.path_join("Welcome").path_join(db.native.uid())
     var filename:String=Deck.TRACKS[key][0]+(".ogg" if audio else " cover.png")
     var path:=temp.path_join(filename)
     if DirAccess.make_dir_recursive_absolute(temp)!=OK or FileAccess.file_exists(path):
-        app.toast("Couldn't prepare a copy.","help")
+        app.toast(L10n.text("Couldn't prepare a copy."),"help")
         return
     var out:=FileAccess.open(path,FileAccess.WRITE)
     if not out:
         DirAccess.remove_absolute(temp)
-        app.toast("Couldn't prepare a copy.","help")
+        app.toast(L10n.text("Couldn't prepare a copy."),"help")
         return
     var written:=out.store_buffer(data)
     out.close()
     if not written:
         DirAccess.remove_absolute(path)
         DirAccess.remove_absolute(temp)
-        app.toast("Couldn't write the pressing. Check free space.","help")
+        app.toast(L10n.text("Couldn't write the pressing. Check free space."),"help")
         return
     pending[id]=true
     _update_prints()

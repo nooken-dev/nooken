@@ -89,14 +89,14 @@ func open() -> void:
         place.call()
     var top := U.row(overlay, U.MD, BoxContainer.ALIGNMENT_CENTER)
     top.name = "CameraHeader"
-    var back := U.button(top, "Done", app.back, U.FACE, U.INK, "close")
-    back.tooltip_text = "Leave camera    Esc"
+    var back := U.button(top, L10n.text("Done"), app.back, U.FACE, U.INK, "close")
+    back.tooltip_text = L10n.text("Leave camera    Esc")
     back.name = "LeaveCamera"
-    _grid = U.button(top, "Show grid", _toggle_grid, U.FACE, U.INK, "grid")
-    _grid.tooltip_text = "Rule of thirds    G"
+    _grid = U.button(top, L10n.text("Show grid"), _toggle_grid, U.FACE, U.INK, "grid")
+    _grid.tooltip_text = L10n.text("Rule of thirds    G")
     _grid.name = "PhotoGrid"
-    U.round_btn(top, "undo", "Reset view    Middle click", _reset).name = "ResetPhoto"
-    U.button(top, "Album", app.open.bind("album"), U.FACE, U.INK, "photos").name = "PhotoAlbum"
+    U.round_btn(top, "undo", L10n.text("Reset view    Middle click"), _reset).name = "ResetPhoto"
+    U.button(top, L10n.text("Album"), app.open.bind("album"), U.FACE, U.INK, "photos").name = "PhotoAlbum"
     var bottom := U.row(overlay, U.XXL, BoxContainer.ALIGNMENT_CENTER)
     bottom.name = "CameraControls"
     var lens_plate := U.sheet(bottom, U.PAPER, U.R_GROUP, U.SM, U.SM)
@@ -108,7 +108,7 @@ func open() -> void:
         choice.name = "Lens" + str(i)
         U.stretch(choice)
         _lens_buttons.append(choice)
-    _shutter = U.round_btn(bottom, "camera", "Take photo    Space", snapshot, U.SHUTTER, U.ACTIVE, U.ACTIVE_INK)
+    _shutter = U.round_btn(bottom, "camera", L10n.text("Take photo    Space"), snapshot, U.SHUTTER, U.ACTIVE, U.ACTIVE_INK)
     _shutter.name = "Shutter"
     _shutter.disabled = saving
     U.icon_width(_shutter, U.ICON_FEATURE)
@@ -121,9 +121,9 @@ func open() -> void:
     var tools := U.sheet(bottom, U.PAPER, U.R_GROUP, U.SM, U.SM)
     tools.size_flags_vertical = U.MID
     var actions := U.row(tools, U.SM)
-    _wave = U.button(actions, "Wave", _pose, U.FACE, U.INK, "heart")
+    _wave = U.button(actions, L10n.text("Wave"), _pose, U.FACE, U.INK, "heart")
     _wave.name = "Wave"
-    _hide = U.button(actions, "Hide me", _visibility, U.FACE, U.INK, "eye")
+    _hide = U.button(actions, L10n.text("Hide me"), _visibility, U.FACE, U.INK, "eye")
     _hide.name = "HidePlayer"
     U.stretch(_wave)
     U.stretch(_hide)
@@ -177,7 +177,7 @@ func leave() -> void:
 
 func _toggle_grid() -> void:
     _guides.visible = not _guides.visible
-    _grid.text = "Hide grid" if _guides.visible else "Show grid"
+    _grid.text = L10n.text("Hide grid") if _guides.visible else L10n.text("Show grid")
 
 
 func _reset() -> void:
@@ -204,9 +204,9 @@ func _pose() -> void:
 
 func _reflect() -> void:
     _wave.disabled = not stage.player.visible or not stage.sit.is_empty()
-    _wave.tooltip_text = "Stand up to pose" if stage.sit else "Cycle through poses for the camera"
+    _wave.tooltip_text = L10n.text("Stand up to pose") if stage.sit else L10n.text("Cycle through poses for the camera")
     _wave.text = {"":"Wave", "wave":"Wave", "joy":"Joy", "thinking":"Thinking", "sleepy":"Sleepy"}.get(stage.player_action, "Pose")
-    _hide.text = "Hide me" if stage.player.visible else "Show me"
+    _hide.text = L10n.text("Hide me") if stage.player.visible else L10n.text("Show me")
     _highlight(_hide, not stage.player.visible, "eye")
     _highlight(_wave, not stage.player_action.is_empty(), "heart")
 
@@ -367,7 +367,7 @@ func _finish(result: int) -> void:
         last_file = _file
         app.service.queue_import(PackedStringArray([_file]), "bag")
     else:
-        app.toast("Couldn’t save your photo. " + error_string(result), "help")
+        app.toast(L10n.text("Couldn’t save your photo. ") + error_string(result), "help")
     _file = ""
     set_process(not _saved.is_empty())
 

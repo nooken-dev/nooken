@@ -85,16 +85,16 @@ func remove(uid: String) -> bool:
 
 func save(kind: String, uid: String, label: String, address: String, prop: String) -> Dictionary:
     var source: Dictionary = sources.get(kind, {})
-    if source.is_empty(): return {"error": "This device type is unavailable."}
-    if uid.is_empty() and not source.has("pair"): return {"error": "Choose an existing device."}
+    if source.is_empty(): return {"error": L10n.text("This device type is unavailable.")}
+    if uid.is_empty() and not source.has("pair"): return {"error": L10n.text("Choose an existing device.")}
     label = label.strip_escapes().strip_edges()
-    if not label or label.length() > 48: return {"error": "Choose a name up to 48 characters long."}
+    if not label or label.length() > 48: return {"error": L10n.text("Choose a name up to 48 characters long.")}
     var url: String = source.validate.call(address)
     if not url: return {"error": source.address_error}
     var key: String = source.address_field
     for record: Dictionary in items(kind):
         var existing: String = source.validate.call(record[key])
-        if record.id != uid and existing == url: return {"error": "This address is already in your devices."}
+        if record.id != uid and existing == url: return {"error": L10n.text("This address is already in your devices.")}
     var next: Dictionary = db.devices.duplicate(true)
     var group: Array = next[source.group]
     var fresh := uid.is_empty()
@@ -106,12 +106,12 @@ func save(kind: String, uid: String, label: String, address: String, prop: Strin
     else:
         for record: Dictionary in group:
             if record.id == uid: value = record
-        if value.is_empty(): return {"error": "This device is no longer available."}
+        if value.is_empty(): return {"error": L10n.text("This device is no longer available.")}
     var changed_address: bool = value.get(key) != url
     value.name = label
     value[key] = url
     if fresh and prop and prop_kind(prop) == kind: next.bindings[prop] = uid
-    if not _commit(next): return {"error": "Couldn’t save your device settings."}
+    if not _commit(next): return {"error": L10n.text("Couldn’t save your device settings.")}
     return {"id": uid, "changed": changed_address}
 
 

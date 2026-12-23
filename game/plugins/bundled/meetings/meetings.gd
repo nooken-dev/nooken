@@ -267,11 +267,11 @@ func invite(id: String) -> void:
     U.anchor(_invitation, Control.PRESET_CENTER_TOP, Vector2(440,62), Vector2(0,114))
     var bar := U.row(_invitation,U.SNUG)
     var title: String = db.objects[id].get("meeting",{}).get("title","")
-    var button := U.button(bar, "Review  ·  " + (title.left(28) if title else "Meeting ready"),
+    var button := U.button(bar, L10n.text("Review  ·  ") + (title.left(28) if title else L10n.text("Meeting ready")),
         app.open.bind("meetings",{"id":id}), U.MINT, U.DARK, "check")
     button.name = "ReviewMeeting"
     button.clip_text = true
     U.stretch(button)
-    U.round_btn(bar,"close","Dismiss",dismiss,U.TOOL,U.DARK,U.WHITE)
+    U.round_btn(bar,"close",L10n.text("Dismiss"),dismiss,U.TOOL,U.DARK,U.WHITE)
     U.pop(_invitation,Vector2(0,-12))
-    app.toast("Your meeting is ready to review.", "check")
+    app.toast(L10n.text("Your meeting is ready to review."), "check")

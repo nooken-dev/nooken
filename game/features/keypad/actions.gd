@@ -100,41 +100,41 @@ func validate(key: Dictionary) -> String:
     var target := str(key.get("target", ""))
     var obj: Dictionary = db.objects.get(target, {})
     if key.action in ["projects","resume","corner","app_set"] and not app.work_corners():
-        return "Enable Work Corners in Plugins to use this key."
+        return L10n.text("Enable Work Corners in Plugins to use this key.")
     match key.action:
         "app_set":
-            if not app.feeds.nested:return "App sets are available in the Linux workspace."
+            if not app.feeds.nested:return L10n.text("App sets are available in the Linux workspace.")
         "split":
-            if not app.feeds.nested:return "Tiling apps is available in the Linux workspace."
+            if not app.feeds.nested:return L10n.text("Tiling apps is available in the Linux workspace.")
         "item":
             if db.archive.has(target):return ""
             if not obj:
-                return "Choose an island item." if not target else "That item is gone. Pick another."
+                return L10n.text("Choose an island item.") if not target else "That item is gone. Pick another."
             if obj.kind == "link" and not web_address(obj.get("url", "")):
-                return "That bookmark has no valid web address."
+                return L10n.text("That bookmark has no valid web address.")
         "visit":
             if obj.get("kind") not in DESTINATIONS:
                 return "Choose a destination." if not target else "That destination is gone. Pick another."
             if db.stored(target):
-                return "Place that stored item on the island first."
+                return L10n.text("Place that stored item on the island first.")
         "corner":
             if not db.projects.has(target):
-                return "Choose a work corner." if not target else "That corner is gone. Pick another."
+                return L10n.text("Choose a work corner.") if not target else "That corner is gone. Pick another."
         "web":
             if str(key.get("addresses", "")).length() > MAX_TABS * 4098:
-                return "Keep each link to 4096 characters."
+                return L10n.text("Keep each link to 4096 characters.")
             var sites := urls(key)
             if sites.size() < 1 or sites.size() > MAX_TABS:
-                return "Enter one to four web addresses, one per line."
+                return L10n.text("Enter one to four web addresses, one per line.")
             for i in sites.size():
                 if not web_address(sites[i]):
                     return "Link %d needs http:// or https:// without credentials." % (i + 1)
         "t3", "desktop_browser", "wechat", "native":
             if not desktop_available(key.action):
-                return "This desktop app isn’t available."
+                return L10n.text("This desktop app isn’t available.")
         _:
             if not Layout.ACTIONS.has(key.action):
-                return "Choose an action."
+                return L10n.text("Choose an action.")
     return ""
 
 func split_label() -> String:
@@ -156,7 +156,7 @@ func describe(key: Dictionary) -> String:
 
 func run(corner: String, key: Dictionary, computer := "") -> bool:
     if not db.projects.has(corner):
-        app.toast("That work corner is no longer here.", "help")
+        app.toast(L10n.text("That work corner is no longer here."), "help")
         return false
     var issue := validate(key)
     if issue:

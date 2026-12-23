@@ -71,11 +71,11 @@ func show_rack(params:Dictionary):
     var content:VBoxContainer=app.ui.window(db.title(rack),1350,878,"Drag a piece between shelves and Pockets, or select it and click a spot.")
     var header:HBoxContainer=content.get_child(0)
     var close_button=header.get_child(-1)
-    undo_btn=U.round_btn(header,"undo","Undo move   Ctrl + Z",history.bind(true),U.ACTION,U.FOG)
-    redo_btn=U.round_btn(header,"redo","Redo move   Ctrl + Y",history.bind(false),U.ACTION,U.FOG)
-    face_btn=U.button(header,"Turn rack",turn_view,U.FOG,U.INK,"rotate", U.TOOL)
-    face_btn.tooltip_text="See the other side   V"
-    U.round_btn(header,"more","Rack options",app.open.bind("item",{"id":rack}),U.ACTION,U.FOG)
+    undo_btn=U.round_btn(header,"undo",L10n.text("Undo move   Ctrl + Z"),history.bind(true),U.ACTION,U.FOG)
+    redo_btn=U.round_btn(header,"redo",L10n.text("Redo move   Ctrl + Y"),history.bind(false),U.ACTION,U.FOG)
+    face_btn=U.button(header,L10n.text("Turn rack"),turn_view,U.FOG,U.INK,"rotate", U.TOOL)
+    face_btn.tooltip_text=L10n.text("See the other side   V")
+    U.round_btn(header,"more",L10n.text("Rack options"),app.open.bind("item",{"id":rack}),U.ACTION,U.FOG)
     header.move_child(close_button,-1)
     var body=U.row(content,U.LG)
     U.stretch(body,true)
@@ -92,23 +92,23 @@ func show_rack(params:Dictionary):
     U.stretch(copy)
     message=U.trim(U.txt(copy,"",U.LEAD,U.INK,U.HEAVY))
     detail=U.trim(U.txt(copy,"",U.SMALL,U.SOFT,U.REGULAR))
-    turn_btn=U.round_btn(bar,"rotate","Turn the item   R   ·   Shift + R for 15°",turn_item,U.ACTION,U.FOG)
-    pack_btn=U.button(bar,"Take",take,U.MINT,U.PINE,"bag")
-    use_btn=U.button(bar,"Use",activate,U.PINE,U.WHITE,"enter")
+    turn_btn=U.round_btn(bar,"rotate",L10n.text("Turn the item   R   ·   Shift + R for 15°"),turn_item,U.ACTION,U.FOG)
+    pack_btn=U.button(bar,L10n.text("Take"),take,U.MINT,U.PINE,"bag")
+    use_btn=U.button(bar,L10n.text("Use"),activate,U.PINE,U.WHITE,"enter")
     bag=U.sheet(body,U.FOG,U.R_GROUP,U.LG,U.LG)
     bag.custom_minimum_size.x=433
     var side=U.col(bag,U.MD)
     var row=U.row(side,U.GAP)
     U.texture(row,U.Art.icon("basket",1),45,39)
-    U.trim(U.txt(row,"Pockets",U.HEADING,U.DARK,U.HEAVY))
-    U.round_btn(row,"plus","Import files into Pockets   Ctrl + O",app.import_files,U.TOOL,U.WHITE,U.PINE)
-    search=U.input(side,"Find a small item","",U.ACTION)
+    U.trim(U.txt(row,L10n.text("Pockets"),U.HEADING,U.DARK,U.HEAVY))
+    U.round_btn(row,"plus",L10n.text("Import files into Pockets   Ctrl + O"),app.import_files,U.TOOL,U.WHITE,U.PINE)
+    search=U.input(side,L10n.text("Find a small item"),"",U.ACTION)
     search.text_changed.connect(func(_v):limit=72;scroll.scroll_vertical=0;_fill())
     scroll=U.scroll(side)
     list=U.grid(scroll,3,U.SM)
     U.stretch(list)
     list.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
-    U.wrap(U.txt(side,"R turns a piece. Scroll over the rack to adjust depth.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(side,L10n.text("R turns a piece. Scroll over the rack to adjust depth."),U.SMALL,U.SOFT,U.REGULAR))
     _fill()
     _select(params.get("select",db.hand))
     _buttons()
@@ -123,7 +123,7 @@ func _fill():
         var title:String=db.title(item.id)
         if query and not query in (title+" "+db.spec(item.id).name+" "+item.get("filename","")).to_lower():continue
         if controls.size()>=limit:
-            U.button(list,"More",_more,U.WHITE,U.PINE,"down",U.ROW_SM)
+            U.button(list,L10n.text("More"),_more,U.WHITE,U.PINE,"down",U.ROW_SM)
             break
         var button=U.button(list,"",_select.bind(item.id),U.WHITE,U.INK,"",U.TILE_MD,0,U.R_CARD)
         U.min_width(button, U.NORMAL)
@@ -136,7 +136,7 @@ func _fill():
         controls[item.id]=button
         U.stretch(button)
     if not controls:
-        var note=U.wrap(U.txt(list,"No matching items." if query else "Small items in your pockets will appear here.",U.BODY,U.SOFT))
+        var note=U.wrap(U.txt(list,L10n.text("No matching items.") if query else L10n.text("Small items in your pockets will appear here."),U.BODY,U.SOFT))
         note.custom_minimum_size.x=376
     _highlight()
 
@@ -174,12 +174,12 @@ func _reset_preview():
 
 func _describe(id:String,tip:="",bad:=false):
     portrait.texture=U.Art.item(db,db.objects[id]) if id else U.Art.icon("display_rack",db.objects[rack].style)
-    message.text=db.title(id) if id else "On display"
+    message.text=db.title(id) if id else L10n.text("On display")
     message.tooltip_text=message.text
     if tip:detail.text=tip
-    elif id and db.objects[id].on==rack:detail.text=Levels.name_of(shelves,db.objects[id].y)+"   ·   Double-click to use"
-    elif id:detail.text="Choose a spot on the rack"
-    else:detail.text="Select an item to move or use it."
+    elif id and db.objects[id].on==rack:detail.text=Levels.name_of(shelves,db.objects[id].y)+L10n.text("   ·   Double-click to use")
+    elif id:detail.text=L10n.text("Choose a spot on the rack")
+    else:detail.text=L10n.text("Select an item to move or use it.")
     U.font_color(detail,&"display.describe_text" if bad else U.SOFT)
     detail.tooltip_text=detail.text
 
@@ -192,7 +192,7 @@ func _buttons():
     turn_btn.visible=selected!=""
     use_btn.visible=selected!=""
     if selected:
-        use_btn.text="Insert" if db.hand and db.accepts(selected,db.objects[db.hand]) else "Use"
+        use_btn.text=L10n.text("Insert") if db.hand and db.accepts(selected,db.objects[db.hand]) else L10n.text("Use")
         use_btn.tooltip_text=app.label_for(selected)
     pack_btn.visible=selected!="" and db.objects[selected].on==rack
     undo_btn.disabled=not _available(true)
@@ -215,7 +215,7 @@ func turn_item(fine:=false):
         _propose(item)
         _apply()
     elif view.get_global_rect().has_point(pointer):_aim(pointer)
-    else:_describe(selected,"Turned to %d°   ·   Choose a shelf"%roundi(rad_to_deg(angle)))
+    else:_describe(selected,L10n.text("Turned to %d°   ·   Choose a shelf")%roundi(rad_to_deg(angle)))
 
 func activate():
     if not _owned(selected):return
@@ -286,8 +286,8 @@ func _insert(receiver:String):
     patch={} if reason else next
     if not reason:reason=db.change(patch,false,true)
     view.clear(receiver)
-    var tip:String="Put in "+db.title(receiver)
-    if not reason and next.put.size()>1:tip+="   ·   Old item to Pockets"
+    var tip:String=L10n.text("Put in ")+db.title(receiver)
+    if not reason and next.put.size()>1:tip+=L10n.text("   ·   Old item to Pockets")
     _describe(selected,reason if reason else tip,reason!="")
 
 func _aim(at:Vector2):
@@ -303,7 +303,7 @@ func _aim(at:Vector2):
     Levels.position(next,desc,shelves,point,angle)
     _propose(next)
     view.show_prop(next,reason!="")
-    var tip=Levels.name_of(shelves,next.y)+"   ·   "+("Release" if dragging else "Click")+" to place"
+    var tip=Levels.name_of(shelves,next.y)+"   ·   "+(L10n.text("Release") if dragging else L10n.text("Click"))+" to place"
     _describe(selected,reason if reason else tip,reason!="")
 
 func _apply():
@@ -371,7 +371,7 @@ func input(event:InputEvent)->bool:
         if dragging or (selected and not pressed):
             if inside:_aim(pointer)
             elif patch:_reset_preview()
-            if dragging and over_bag and item_data.on==rack:_describe(selected,"Release to take to Pockets")
+            if dragging and over_bag and item_data.on==rack:_describe(selected,L10n.text("Release to take to Pockets"))
         elif inside and not pressed:
             var id=view.hit(pointer-view.global_position)
             if hovered!=id:

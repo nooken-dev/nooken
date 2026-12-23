@@ -82,7 +82,7 @@ func _phone_header(parent: Control) -> void:
     var name: String = db.project().name
     var button := Layout.action(parent,name,"work",app.open.bind("projects"),U.TOOL)
     button.name = "PhoneCorners"
-    button.tooltip_text = "Switch work corner · " + name
+    button.tooltip_text = L10n.text("Switch work corner · ") + name
 
 func _find_tool() -> Array:
     return ["Work corners","work","projects","project workspace new folder"]
@@ -217,9 +217,9 @@ func _resume_action(row:Control,key:String)->Button:
     var title:String=surface_title(last)
     if last.has("reference"):title="comparison"
     var button=U.button(row,last.get("verb","Resume")+" "+title,resume.bind(key),U.PINE,U.WHITE,"right",U.LARGE)
-    button.tooltip_text="Pick up here with Ctrl + Space on the island"
+    button.tooltip_text=L10n.text("Pick up here with Ctrl + Space on the island")
     var n:int=corners.slots.find(key)
-    if n>=0 and n<6:button.tooltip_text+="\nFrom any workspace    Ctrl + Shift + %d"%(n+1)
+    if n>=0 and n<6:button.tooltip_text+=L10n.text("\nFrom any workspace    Ctrl + Shift + %d")%(n+1)
     U.stretch(button)
     return button
 
@@ -227,7 +227,7 @@ func activate_index(index:int,work:=false):
     if index<0 or index>=corners.COUNT:return
     var next:String=corners.slots[index]
     if not next:
-        app.toast("Assign Ctrl + %d in Work corners."%(index+1),"work")
+        app.toast(L10n.text("Assign Ctrl + %d in Work corners.")%(index+1),"work")
         return
     if work or SURFACES.has(app.mode):
         if next==db.active and SURFACES.has(app.mode):return
@@ -245,7 +245,7 @@ func switch_to(key:String,dest:="",values:={}):
     db.remember()
     ui.refresh_bar()
     if dest:app.open(dest,values,false)
-    elif different:app.toast("Switched to "+db.project().name,"work")
+    elif different:app.toast(L10n.text("Switched to ")+db.project().name,"work")
 
 func _desk_action(id:String,key:String):
     if id:
@@ -268,23 +268,23 @@ func _attach(id:String,key:String):
     var err=db.change({"put":[obj]},true)
     if err:app.toast(err,"help");return
     switch_to(key,"computer",{"id":id})
-    app.toast("This computer now opens "+db.project().name,"laptop")
+    app.toast(L10n.text("This computer now opens ")+db.project().name,"laptop")
 
 func projects(params:Dictionary):
     _sort()
     var bind:String=params.get("bind","")
-    var help_text:="Choose which corner opens at this desk." if bind else "Pick a number to assign Ctrl + 1–6. Add Shift to resume your work."
+    var help_text:=L10n.text("Choose which corner opens at this desk.") if bind else L10n.text("Pick a number to assign Ctrl + 1–6. Add Shift to resume your work.")
     if workspaces:
         workspaces.refresh()
-        help_text="The old corner keeps its windows and profiles. This desk opens the new corner separately." if bind else "Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume."
+        help_text=L10n.text("The old corner keeps its windows and profiles. This desk opens the new corner separately.") if bind else L10n.text("Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume.")
     var root=ui.window("Assign this computer" if bind else "Work corners",1168 if workspaces else 1116,852 if workspaces else 798,help_text)
     var body=U.row(root,U.XL)
     U.stretch(body,true)
     var nav=U.col(body)
     nav.custom_minimum_size.x=365.
-    find_box=U.input(nav,"Find by name, folder or note",params.get("query",""),U.LARGE)
+    find_box=U.input(nav,L10n.text("Find by name, folder or note"),params.get("query",""),U.LARGE)
     find_box.max_length=180
-    find_box.tooltip_text="Search both lists. Use ↑ and ↓ to choose a match, then Enter to switch."
+    find_box.tooltip_text=L10n.text("Search both lists. Use ↑ and ↓ to choose a match, then Enter to switch.")
     find_box.gui_input.connect(_move_result)
     find_box.text_changed.connect(_filter)
     find_box.text_submitted.connect(_choose_result)
@@ -293,8 +293,8 @@ func projects(params:Dictionary):
     rows=U.col(scroll,U.SNUG)
     U.stretch(rows)
     if workspaces:
-        U.button(nav,"Launcher",app.open.bind("launcher"),U.WHITE,U.PINE,"find",U.LARGE).name="FindWork"
-    add_btn=U.button(nav,"New corner",app.open.bind("corner_form",{"bind":bind}),U.MINT,U.PINE,"plus",U.LARGE)
+        U.button(nav,L10n.text("Launcher"),app.open.bind("launcher"),U.WHITE,U.PINE,"find",U.LARGE).name="FindWork"
+    add_btn=U.button(nav,L10n.text("New corner"),app.open.bind("corner_form",{"bind":bind}),U.MINT,U.PINE,"plus",U.LARGE)
     pane=U.sheet(body,U.WHITE,U.R_DIALOG,U.XL,U.LG)
     U.stretch(pane,true)
     selected=params.get("view",db.active)
@@ -351,9 +351,9 @@ func _refresh(rebuild:=false):
     app.args.view=selected
     app.args.away=viewing_away
     U.clear(tabs)
-    ready_tab=U.button(tabs,"Working   %d"%ready.size(),_show_list.bind(false),
+    ready_tab=U.button(tabs,L10n.text("Working   %d")%ready.size(),_show_list.bind(false),
         U.PINE if not viewing_away else U.FOG,U.WHITE if not viewing_away else U.INK,"work",U.TOOL)
-    away_tab=U.button(tabs,"Put away   %d"%stored.size(),_show_list.bind(true),
+    away_tab=U.button(tabs,L10n.text("Put away   %d")%stored.size(),_show_list.bind(true),
         U.PINE if viewing_away else U.FOG,U.WHITE if viewing_away else U.INK,"folder",U.TOOL)
     U.stretch(ready_tab)
     U.stretch(away_tab)
@@ -374,18 +374,18 @@ func _empty(searching:bool,other_count:int):
     var col=U.col(middle,U.LG,BoxContainer.ALIGNMENT_CENTER)
     col.custom_minimum_size.x=385
     U.texture(col,ui.badge("find" if searching else "work"),126)
-    U.txt(col,"No matches here" if searching else "Nothing put away yet",U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(col,L10n.text("No matches here") if searching else L10n.text("Nothing put away yet"),U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     var hint:String
     if searching:
-        hint="Try a different name, folder or note."
-        if other_count:hint="There’s a match in your other list." if other_count==1 else "Your other list has %d matches."%other_count
+        hint=L10n.text("Try a different name, folder or note.")
+        if other_count:hint=L10n.text("There’s a match in your other list.") if other_count==1 else L10n.text("Your other list has %d matches.")%other_count
     else:
         hint="Put away a finished corner to keep your list short. Its files and app profiles stay available."
     U.wrap(U.txt(col,hint,U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     if other_count:
-        var title="Go to Working" if viewing_away else "Go to Put away"
+        var title=L10n.text("Go to Working") if viewing_away else L10n.text("Go to Put away")
         U.button(col,title,_show_list.bind(not viewing_away),U.MINT,U.PINE,"right",U.LARGE)
-    if searching:U.button(col,"Clear search",_clear_search,U.FOG,U.INK,"close",U.LARGE)
+    if searching:U.button(col,L10n.text("Clear search"),_clear_search,U.FOG,U.INK,"close",U.LARGE)
 
 func _clear_search():
     find_box.clear()
@@ -458,11 +458,11 @@ func _shortcuts(content:Control,key:String):
     var row=U.row(block,U.SM,BoxContainer.ALIGNMENT_CENTER)
     if viewing_away:
         U.glyph(row,"folder",U.ICON,U.SOFT)
-        U.trim(U.txt(row,"Using this corner brings it back.",U.SMALL))
-        put_btn=U.button(row,"Bring back",_bring_back.bind(key),U.PINE,U.WHITE,"undo", U.TOOL)
-        put_btn.tooltip_text="Return this corner without switching projects"
+        U.trim(U.txt(row,L10n.text("Using this corner brings it back."),U.SMALL))
+        put_btn=U.button(row,L10n.text("Bring back"),_bring_back.bind(key),U.PINE,U.WHITE,"undo", U.TOOL)
+        put_btn.tooltip_text=L10n.text("Return this corner without switching projects")
         return
-    U.txt(row,"Ctrl  +",U.BODY,U.INK,U.HEAVY)
+    U.txt(row,L10n.text("Ctrl  +"),U.BODY,U.INK,U.HEAVY)
     var current:int=corners.slots.find(key)
     for i in corners.COUNT:
         var owner:String=corners.slots[i]
@@ -471,19 +471,19 @@ func _shortcuts(content:Control,key:String):
             U.WHITE if current==i else U.INK,"",U.TOOL,0,U.R_SMALL,U.BODY)
         U.min_width(chip, U.ACTION)
         key_buttons.append(chip)
-        var tip="Assign Ctrl + %d"%(i+1)
-        if current==i:tip="Clear Ctrl + %d"%(i+1)
-        elif owner:tip+="   ·   "+("Swap with " if current>=0 else "Reassign from ")+db.projects[owner].name
-        chip.tooltip_text=tip+"\nCtrl + Shift + %d resumes the assigned corner."%(i+1)
+        var tip=L10n.text("Assign Ctrl + %d")%(i+1)
+        if current==i:tip=L10n.text("Clear Ctrl + %d")%(i+1)
+        elif owner:tip+="   ·   "+(L10n.text("Swap with ") if current>=0 else L10n.text("Reassign from "))+db.projects[owner].name
+        chip.tooltip_text=tip+L10n.text("\nCtrl + Shift + %d resumes the assigned corner.")%(i+1)
     U.gap(row)
-    put_btn=U.button(row,"Put away",_put_away.bind(key),&"studio.shortcuts_button",U.INK,"folder", U.TOOL)
+    put_btn=U.button(row,L10n.text("Put away"),_put_away.bind(key),&"studio.shortcuts_button",U.INK,"folder", U.TOOL)
     var ready:Array=corners.visible_keys(false)
     put_btn.disabled=ready.size()<=1
-    if put_btn.disabled:put_btn.tooltip_text="Keep one working corner. Create or bring back another first."
+    if put_btn.disabled:put_btn.tooltip_text=L10n.text("Keep one working corner. Create or bring back another first.")
     elif key==db.active:
         ready.erase(key)
-        put_btn.tooltip_text="Keep files and app profiles. Switch to "+db.projects[ready[0]].name+"."
-    else:put_btn.tooltip_text="Remove from Working. Keep files, app profiles and desk links."
+        put_btn.tooltip_text=L10n.text("Keep files and app profiles. Switch to ")+db.projects[ready[0]].name+"."
+    else:put_btn.tooltip_text=L10n.text("Remove from Working. Keep files, app profiles and desk links.")
 
 func _assign_slot(key:String,index:int):
     var old:int=corners.slots.find(key)
@@ -509,7 +509,7 @@ func _put_away(key:String):
         switch_to(current,"projects",{"view":current,"bind":app.args.get("bind","")})
     else:
         _refresh(true)
-    app.toast("Corner put away. Its files and desks are still here.","folder")
+    app.toast(L10n.text("Corner put away. Its files and desks are still here."),"folder")
 
 func _wake(key:String)->bool:
     if corners.bring_back(db,key):return true
@@ -521,7 +521,7 @@ func _bring_back(key:String):
     viewing_away=false
     selected=key
     _refresh(true)
-    app.toast("Back on your Working list","work")
+    app.toast(L10n.text("Back on your Working list"),"work")
 
 func _details(key:String,bind:String):
     var column:=U.col(pane)
@@ -538,10 +538,10 @@ func _details(key:String,bind:String):
     var description=U.trim(U.txt(heading,db.project_path_label(stack.path),U.SMALL,U.SOFT,U.REGULAR))
     description.tooltip_text=stack.path
     if workspaces and not bind:
-        var settings=U.button(top,"Settings",app.open.bind("corner_settings",{"key":key}),U.FOG,U.PINE,"settings", U.TOOL)
+        var settings=U.button(top,L10n.text("Settings"),app.open.bind("corner_settings",{"key":key}),U.FOG,U.PINE,"settings", U.TOOL)
         settings.name="CornerSettings"
-        settings.tooltip_text="See what is shared, change apps, desk keys and Pip settings"
-    U.round_btn(top,"edit","Edit this corner",app.open.bind("corner_form",{"key":key,"bind":bind}),U.ACTION,U.FOG)
+        settings.tooltip_text=L10n.text("See what is shared, change apps, desk keys and Pip settings")
+    U.round_btn(top,"edit",L10n.text("Edit this corner"),app.open.bind("corner_form",{"key":key,"bind":bind}),U.ACTION,U.FOG)
     var destinations=_bound(key)
     if workspaces:workspaces.details(content,key)
     else:_counts(content,key,destinations)
@@ -553,9 +553,9 @@ func _details(key:String,bind:String):
     var pad=U.col(memo,U.SNUG)
     var head=U.row(pad,U.SNUG)
     U.glyph(head,"note",U.ICON_MD,U.SOFT)
-    U.txt(head,"For next time",U.BODY,U.INK,U.HEAVY)
+    U.txt(head,L10n.text("For next time"),U.BODY,U.INK,U.HEAVY)
     U.gap(head)
-    U.round_btn(head,"edit","Edit project note",app.open.bind("corner_form",{"key":key,"bind":bind,"notes":true}),U.DENSE,U.CLEAR)
+    U.round_btn(head,"edit",L10n.text("Edit project note"),app.open.bind("corner_form",{"key":key,"bind":bind,"notes":true}),U.DENSE,U.CLEAR)
     var text:String=stack.get("notes","")
     if not text:
         text="App profiles stay with this desk. Project files are shared across the corner’s desks." if workspaces else "Leave yourself a note here. Your browser tabs and files will be waiting when you come back."
@@ -567,13 +567,13 @@ func _details(key:String,bind:String):
         if one and not app.modules.travel.label(destinations[0]):desk_label="Use desk"
         var button=U.button(travel,desk_label,visit.bind(key,destinations[0]) if one else app.open.bind("corner_sites",{"key":key}),U.FOG,U.INK,"location",U.LARGE)
         U.stretch(button)
-    build_btn=U.button(travel,"Build workstation",build_corner.bind(key),U.MINT,U.PINE,"build",U.LARGE)
+    build_btn=U.button(travel,L10n.text("Build workstation"),build_corner.bind(key),U.MINT,U.PINE,"build",U.LARGE)
     U.stretch(build_btn)
     house_btn=null
     if db.kind_available("house"):
-        house_btn=U.button(travel,"Build home",build_home.bind(key),U.MINT,U.PINE,"home", U.ACTION)
-        house_btn.tooltip_text="Build a furnished project home on this island"
-    var label:String="Assign to this computer" if bind else ("Return to "+db.location_of(db.area) if key==db.active else "Switch to this corner")
+        house_btn=U.button(travel,L10n.text("Build home"),build_home.bind(key),U.MINT,U.PINE,"home", U.ACTION)
+        house_btn.tooltip_text=L10n.text("Build a furnished project home on this island")
+    var label:String=L10n.text("Assign to this computer") if bind else (L10n.text("Return to ")+db.location_of(db.area) if key==db.active else L10n.text("Switch to this corner"))
     var actions=U.row(column,U.SM)
     var last=last_view(key)
     var can_resume:bool=not bind and not last.is_empty() and last.get("page")!="linux_set"
@@ -586,8 +586,8 @@ func _counts(content:Control,key:String,destinations:Array):
     var bar=U.row(content,U.SM)
     var urls:Dictionary=db.profiles.get("sessions",{}).get(key,{})
     var tabs:int=urls.get("urls",[]).size()
-    U.badge(bar,"%d browser tab%s"%[tabs,"" if tabs==1 else "s"],U.SEA)
-    U.badge(bar,"%d desk%s"%[destinations.size(),"" if destinations.size()==1 else "s"],U.FOG,U.INK)
+    U.badge(bar,L10n.text("%d browser tab%s")%[tabs,"" if tabs==1 else "s"],U.SEA)
+    U.badge(bar,L10n.text("%d desk%s")%[destinations.size(),"" if destinations.size()==1 else "s"],U.FOG,U.INK)
 
 func _reveal(control: int, target: int) -> void:
     if is_instance_id_valid(control) and is_instance_id_valid(target):
@@ -634,7 +634,7 @@ func corner_sites(params:Dictionary):
         U.trim(U.txt(text,app.monitors.workspace.title(workspaces.sessions.for_desk(id)) if workspaces else db.title(id),U.LEAD,U.INK,U.HEAVY))
         U.trim(U.txt(text,db.location(db.outermost(id)),U.SMALL,U.SOFT,U.REGULAR))
         U.glyph(box,"right",U.ICON,U.PINE)
-    U.button(root,"Build another workstation",build_corner.bind(key),U.PINE,U.WHITE,"build",U.LARGE)
+    U.button(root,L10n.text("Build another workstation"),build_corner.bind(key),U.PINE,U.WHITE,"build",U.LARGE)
 
 # The Windows presenter supplies UNC paths for Linux folders. Compare
 # components on the Linux side so "Bay" and "bay" remain distinct on ext4.
@@ -651,10 +651,10 @@ func _folder_key(path:String)->String:
 func _explain_folder():
     if not is_instance_valid(folder_hint):return
     if not workspaces:
-        folder_hint.text="Save to link this folder in place." if revised else "Project files stay in this folder."
+        folder_hint.text=L10n.text("Save to link this folder in place.") if revised else L10n.text("Project files stay in this folder.")
         return
     var path:=_folder_key(chosen_path)
-    folder_hint.text="New app sessions start here. Save to link this folder in place. Open apps keep their current folder." if revised else "Terminal, Codex CLI, Claude Code and OpenCode start here. Linking a folder keeps the original files in place."
+    folder_hint.text=L10n.text("New app sessions start here. Save to link this folder in place. Open apps keep their current folder.") if revised else L10n.text("Terminal, Codex CLI, Claude Code and OpenCode start here. Linking a folder keeps the original files in place.")
     U.font_color(folder_hint,U.SOFT)
     if not path:return
     for id in db.projects:
@@ -662,14 +662,14 @@ func _explain_folder():
         var other:=_folder_key(db.projects[id].path)
         if other and (path.begins_with(other) or other.begins_with(path)):
             var term:="also uses this folder" if other==path else "uses an overlapping folder"
-            folder_hint.text="%s %s. Editing shared files changes them in both corners." % [db.projects[id].name,term]
+            folder_hint.text=L10n.text("%s %s. Editing shared files changes them in both corners.") % [db.projects[id].name,term]
             U.font_color(folder_hint,&"studio.explain_folder_text")
             return
 
 func link_folder(path:String):
     var folder=path.simplify_path().trim_suffix("/")
     if not folder.is_absolute_path() or not DirAccess.dir_exists_absolute(folder):
-        app.toast("Choose a project folder you can open.","folder")
+        app.toast(L10n.text("Choose a project folder you can open."),"folder")
         return
     if app.mode=="corner_form" and not revised:
         _set_path(folder)
@@ -688,52 +688,52 @@ func corner_form(params:Dictionary):
     var updating:bool=db.projects.has(revised)
     var initial:Dictionary=db.projects[revised] if updating else {}
     var book := Book.new()
-    var root := book.setup(app,"Edit work corner" if updating else "New work corner",
+    var root := book.setup(app,L10n.text("Edit work corner") if updating else L10n.text("New work corner"),
         "Keep the same project and history." if updating else "Link a folder you work in, or start with an empty one.")
     U.separation(root,U.MD)
-    U.txt(root,"Name",U.BODY,U.INK,U.HEAVY)
-    name_box=U.input(root,"e.g. Tide clock",initial.get("name",params.get("folder","").get_file()),U.LARGE)
+    U.txt(root,L10n.text("Name"),U.BODY,U.INK,U.HEAVY)
+    name_box=U.input(root,L10n.text("e.g. Tide clock"),initial.get("name",params.get("folder","").get_file()),U.LARGE)
     name_box.max_length=42
-    U.txt(root,"Project folder",U.BODY,U.INK,U.HEAVY)
+    U.txt(root,L10n.text("Project folder"),U.BODY,U.INK,U.HEAVY)
     chosen_path=initial.get("path",params.get("folder",""))
     var row=U.row(root,U.SNUG)
-    path_box=U.input(row,"Create a new folder on this island",chosen_path)
+    path_box=U.input(row,L10n.text("Create a new folder on this island"),chosen_path)
     path_box.editable=false
     path_box.clear_button_enabled=false
     path_box.tooltip_text=chosen_path
     path_box.set_deferred("caret_column",chosen_path.length())
-    var browse:=U.button(row,"Browse",_pick_path,U.MINT,U.PINE,"folder",U.LARGE)
+    var browse:=U.button(row,L10n.text("Browse"),_pick_path,U.MINT,U.PINE,"folder",U.LARGE)
     browse.name="BrowseCornerFolder"
-    browse.tooltip_text="Choose a project folder"
+    browse.tooltip_text=L10n.text("Choose a project folder")
     if updating and not workspaces:
-        U.round_btn(row,"launch","Open project folder",func():app.modules.computer.open_folder(chosen_path),U.ACTION,U.FOG,U.PINE)
+        U.round_btn(row,"launch",L10n.text("Open project folder"),func():app.modules.computer.open_folder(chosen_path),U.ACTION,U.FOG,U.PINE)
     if not updating:
-        U.round_btn(row,"close","Start with an empty folder",_set_path.bind(""),U.TOOL,U.FOG)
+        U.round_btn(row,"close",L10n.text("Start with an empty folder"),_set_path.bind(""),U.TOOL,U.FOG)
     folder_hint=U.wrap(U.txt(root,"",U.SMALL,U.SOFT,U.REGULAR))
     _explain_folder()
-    U.txt(root,"Corner colour",U.BODY,U.INK,U.HEAVY)
+    U.txt(root,L10n.text("Corner colour"),U.BODY,U.INK,U.HEAVY)
     var paints=U.row(root)
     accent_id=_accent(revised) if updating else order.size()%6
     _paints(paints)
     own_sites=initial.get("separate_sites",false)==true
     if workspaces:
         var profiles=U.col(U.sheet(root,U.WHITE,U.R_CARD,U.LG,U.MD),U.XS)
-        U.txt(profiles,"What stays separate",U.BODY,U.INK,U.HEAVY)
-        U.wrap(U.txt(profiles,"Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder and app set belong to the corner.",U.SMALL,U.PINE,U.REGULAR))
-        U.wrap(U.txt(profiles,"All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart.",U.SMALL,U.SOFT,U.REGULAR))
+        U.txt(profiles,L10n.text("What stays separate"),U.BODY,U.INK,U.HEAVY)
+        U.wrap(U.txt(profiles,L10n.text("Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder and app set belong to the corner."),U.SMALL,U.PINE,U.REGULAR))
+        U.wrap(U.txt(profiles,L10n.text("All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart."),U.SMALL,U.SOFT,U.REGULAR))
     else:
         site_locked=updating and not app.modules.browser.can_change_profile(revised)
         var sites=U.row(root,U.SNUG)
-        U.txt(sites,"Website sign-ins",U.BODY,U.INK,U.HEAVY)
+        U.txt(sites,L10n.text("Website sign-ins"),U.BODY,U.INK,U.HEAVY)
         U.gap(sites)
         site_options=U.row(sites,U.SNUG)
         site_caption=U.wrap(U.txt(root,"",U.SMALL,U.SOFT,U.REGULAR))
         _choose_sites(own_sites)
-    U.txt(root,"Note to self",U.BODY,U.INK,U.HEAVY)
-    note_box=U.text_box(root,"Where did you leave off?",U.EDIT_SHORT)
+    U.txt(root,L10n.text("Note to self"),U.BODY,U.INK,U.HEAVY)
+    note_box=U.text_box(root,L10n.text("Where did you leave off?"),U.EDIT_SHORT)
     note_box.text=initial.get("notes","")
     U.stretch(note_box,true)
-    save_btn=U.button(book.footer(),"Save changes" if updating else "Create corner",save_form,U.PINE,U.WHITE,"check",U.LARGE)
+    save_btn=U.button(book.footer(),L10n.text("Save changes") if updating else L10n.text("Create corner"),save_form,U.PINE,U.WHITE,"check",U.LARGE)
     U.stretch(save_btn)
     save_btn.name="SaveCorner"
     name_box.text_submitted.connect(func(_v):save_form())
@@ -745,14 +745,14 @@ func _choose_sites(own:bool):
     U.clear(site_options)
     for separate in [false,true]:
         var active=separate==own_sites
-        var btn=U.button(site_options,"Separate" if separate else "Shared",_choose_sites.bind(separate),
+        var btn=U.button(site_options,L10n.text("Separate") if separate else L10n.text("Shared"),_choose_sites.bind(separate),
             U.PINE if active else U.FOG,U.WHITE if active else U.INK,"check" if active else "",U.TOOL)
         btn.name="SeparateSites" if separate else "SharedSites"
         btn.disabled=site_locked and not active
     if site_locked:
-        site_caption.text="To switch, close this corner’s tabs and finish browser transfers first."
+        site_caption.text=L10n.text("To switch, close this corner’s tabs and finish browser transfers first.")
     else:
-        site_caption.text="Only this corner uses these cookies and history. Favorites are shared." if own else "Use the same accounts and history as other shared corners."
+        site_caption.text=L10n.text("Only this corner uses these cookies and history. Favorites are shared.") if own else L10n.text("Use the same accounts and history as other shared corners.")
 
 func _paints(row:Control):
     U.clear(row)
@@ -787,7 +787,7 @@ func save_form():
     var title=name_box.text.strip_edges()
     if not title:
         name_box.grab_focus()
-        app.toast("Give your corner a name.","note")
+        app.toast(L10n.text("Give your corner a name."),"note")
         return
     var key:String=revised if revised else db.native.uid()
     var path=chosen_path
@@ -796,10 +796,10 @@ func save_form():
         if not leaf:leaf="Corner"
         path=db.root.path_join("Corners").path_join(leaf+" - "+key.left(5))
         if DirAccess.make_dir_recursive_absolute(path)!=OK:
-            app.toast("Couldn’t create a project folder.","help")
+            app.toast(L10n.text("Couldn’t create a project folder."),"help")
             return
     if not DirAccess.dir_exists_absolute(path) or not path.is_absolute_path():
-        app.toast("Choose a project folder you can open.","help")
+        app.toast(L10n.text("Choose a project folder you can open."),"help")
         return
     var before:Dictionary=db.projects.get(key,{})
     var item:Dictionary=before.duplicate(true) if before else db.project_entry(title,path)
@@ -808,7 +808,7 @@ func save_form():
     item.notes=note_box.text.strip_edges().left(32768)
     item.style=accent_id
     if not workspaces and before and before.get("separate_sites",false)!=own_sites and not app.modules.browser.can_change_profile(key):
-        app.toast("Close this corner’s browser tabs before switching sign-ins.","help")
+        app.toast(L10n.text("Close this corner’s browser tabs before switching sign-ins."),"help")
         return
     if own_sites:item.separate_sites=true
     else:item.erase("separate_sites")
@@ -837,6 +837,6 @@ func save_form():
         ui.refresh_bar()
         app.back()
     else:switch_to(key,"projects",{"view":key})
-    app.toast("Corner updated" if before else "Ready to work · "+title,"work")
+    app.toast(L10n.text("Corner updated") if before else L10n.text("Ready to work · ")+title,"work")
 
 

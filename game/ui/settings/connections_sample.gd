@@ -41,7 +41,7 @@ func _complete(kind: String, args: Dictionary, reply: Callable, generation: int)
 
 
 func _operate(kind: String, args: Dictionary) -> Dictionary:
-    if not _radios.has(kind): return {"error":"That sample radio is unavailable."}
+    if not _radios.has(kind): return {"error":L10n.text("That sample radio is unavailable.")}
     var radio: Dictionary = _radios[kind]
     var entries: Array = radio.networks if kind == "wifi" else radio.devices
     match args.get("action"):
@@ -49,42 +49,42 @@ func _operate(kind: String, args: Dictionary) -> Dictionary:
             pass
         "power":
             var enabled: Variant = args.get("enabled")
-            if not enabled is bool: return {"error":"Choose a sample radio power state."}
+            if not enabled is bool: return {"error":L10n.text("Choose a sample radio power state.")}
             radio.powered = enabled
             if not enabled:
                 for entry: Dictionary in entries: entry.connected = false
         "answer":
             return {"ok":true}
         "connect", "pair", "disconnect", "forget":
-            if not radio.powered: return {"error":"The sample radio is off."}
+            if not radio.powered: return {"error":L10n.text("The sample radio is off.")}
             var problem := _change_entry(kind, entries, args)
             if problem: return {"error":problem}
         _:
-            return {"error":"That sample radio action is unavailable."}
+            return {"error":L10n.text("That sample radio action is unavailable.")}
     return radio.duplicate(true)
 
 
 func _change_entry(kind: String, entries: Array, args: Dictionary) -> String:
     var id: Variant = args.get("id")
     var index := entries.find_custom(func(row: Dictionary) -> bool: return row.id == id)
-    if index < 0: return "That sample connection is no longer listed."
+    if index < 0: return L10n.text("That sample connection is no longer listed.")
     var entry: Dictionary = entries[index]
     var wifi := kind == "wifi"
     var known_key := "saved" if wifi else "paired"
     match args.action:
         "connect":
             if wifi:
-                if not entry.get("in_range", true): return "That sample network is out of range."
+                if not entry.get("in_range", true): return L10n.text("That sample network is out of range.")
                 if entry.get("secure", false) and not entry.get("saved", false) and args.get("password") != "puffin-demo":
-                    return "Try the sample Wi-Fi password puffin-demo."
+                    return L10n.text("Try the sample Wi-Fi password puffin-demo.")
                 for row: Dictionary in entries: row.connected = false
             elif not entry.get("paired", false):
-                return "Pair with this sample accessory before connecting."
+                return L10n.text("Pair with this sample accessory before connecting.")
             entry[known_key] = true
             entry.connected = true
         "pair":
-            if wifi: return "Pairing is available for sample Bluetooth accessories."
-            if entry.id == "02:00:00:00:00:04": return "The sample controller rejected pairing."
+            if wifi: return L10n.text("Pairing is available for sample Bluetooth accessories.")
+            if entry.id == "02:00:00:00:00:04": return L10n.text("The sample controller rejected pairing.")
             entry.paired = true
             entry.connected = true
         "disconnect":

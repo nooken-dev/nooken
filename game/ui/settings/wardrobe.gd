@@ -56,8 +56,8 @@ func draw(controller, parent: Control) -> void:
         app.args.look = initial
     draft = app.args.look
     _character_row = U.col(parent, U.XS)
-    U.txt(_character_row, "Character", U.BODY, U.INK, U.HEAVY)
-    _character_picker = U.dropdown(_character_row, "Character")
+    U.txt(_character_row, L10n.text("Character"), U.BODY, U.INK, U.HEAVY)
+    _character_picker = U.dropdown(_character_row, L10n.text("Character"))
     _character_picker.name = "PlayerCharacter"
     _character_picker.item_selected.connect(_pick_character)
     var body := BoxContainer.new()
@@ -88,11 +88,11 @@ func draw(controller, parent: Control) -> void:
     app.plugins.call_hook(&"wardrobe_controls", [self, wearables, draft])
     wearables.visible = wearables.get_child_count() > 0
     var bottom := Layout.flow(parent)
-    _match_button = U.button(bottom, "Match outfit", _match, U.FACE, U.INK, "undo")
-    _match_button.tooltip_text = "Use this outfit’s original hat, hair and skin tone"
+    _match_button = U.button(bottom, L10n.text("Match outfit"), _match, U.FACE, U.INK, "undo")
+    _match_button.tooltip_text = L10n.text("Use this outfit’s original hat, hair and skin tone")
     _match_button.name = "Match"
-    U.button(bottom, "Cancel", app.back, U.CANCEL_FILL, U.ACTIVE_INK).name = "DiscardLook"
-    _wear = U.button(bottom, "Wear it", _apply, U.ACTIVE, U.ACTIVE_INK, "check")
+    U.button(bottom, L10n.text("Cancel"), app.back, U.CANCEL_FILL, U.ACTIVE_INK).name = "DiscardLook"
+    _wear = U.button(bottom, L10n.text("Wear it"), _apply, U.ACTIVE, U.ACTIVE_INK, "check")
     U.stretch(_wear).name = "Wear"
     refresh_characters(app.args.has("character"))
     refresh_preview()
@@ -105,7 +105,7 @@ func refresh_characters(show_error := false) -> void:
     var entries: Array[Dictionary] = roster.available()
     _character_row.visible = not entries.is_empty()
     _character_picker.clear()
-    _character_picker.add_item("Kitt")
+    _character_picker.add_item(L10n.text("Kitt"))
     _character_picker.set_item_metadata(0, "")
     for entry: Dictionary in entries:
         var index := _character_picker.item_count
@@ -141,8 +141,8 @@ func _preview_character(choice: Dictionary) -> void:
     _portrait_card.size_flags_vertical = _portrait_card.size_flags_horizontal
     _style_choices.visible = kitt
     _match_button.visible = kitt
-    _wear.text = "Wear it" if kitt else "Play as character"
-    _wear.accessibility_name = _wear.text if kitt else "Play as " + choice.name
+    _wear.text = L10n.text("Wear it") if kitt else L10n.text("Play as character")
+    _wear.accessibility_name = _wear.text if kitt else L10n.text("Play as ") + choice.name
 
 
 func style_accessory(button: Button) -> void:
@@ -213,13 +213,13 @@ func _portrait(parent: Control) -> void:
     var drawing := U.texture(window, viewport.get_texture(), 0)
     U.fill(drawing)
     _zoom = false
-    _zoom_button = U.round_btn(window, "find", "Look closer", _zoom_in, U.TOOL, U.FACE, U.PINE)
+    _zoom_button = U.round_btn(window, "find", L10n.text("Look closer"), _zoom_in, U.TOOL, U.FACE, U.PINE)
     _zoom_button.name = "PortraitZoom"
     U.anchor(_zoom_button, Control.PRESET_TOP_RIGHT, Vector2.ZERO, Vector2(-U.px(U.MD), U.px(U.MD)))
     var bar := U.row(U.pad(stack, U.SM, U.SM), U.SNUG, BoxContainer.ALIGNMENT_CENTER)
-    U.round_btn(bar, "left", "Turn left", _spin.bind(-1.), U.COMPACT, U.FACE, U.PINE).name = "TurnLeft"
-    U.trim(U.txt(bar, "Drag to turn", U.CAPTION, U.INK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
-    U.round_btn(bar, "right", "Turn right", _spin.bind(1.), U.COMPACT, U.FACE, U.PINE).name = "TurnRight"
+    U.round_btn(bar, "left", L10n.text("Turn left"), _spin.bind(-1.), U.COMPACT, U.FACE, U.PINE).name = "TurnLeft"
+    U.trim(U.txt(bar, L10n.text("Drag to turn"), U.CAPTION, U.INK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
+    U.round_btn(bar, "right", L10n.text("Turn right"), _spin.bind(1.), U.COMPACT, U.FACE, U.PINE).name = "TurnRight"
     _pose = 1.06
     _preview_seconds = 0.
 
@@ -231,7 +231,7 @@ func _spin(direction: float) -> void:
 func _zoom_in() -> void:
     _zoom = not _zoom
     U.glyph_icon(_zoom_button,"minus" if _zoom else "find",U.PINE)
-    _zoom_button.tooltip_text = "View outfit" if _zoom else "Look closer"
+    _zoom_button.tooltip_text = L10n.text("View outfit") if _zoom else L10n.text("Look closer")
     _zoom_button.accessibility_name = _zoom_button.tooltip_text
 
 
@@ -261,7 +261,7 @@ func _sample(parent: Control, key: String, index: int) -> Button:
     var compact := key in ["hair", "skin"]
     var height := U.COMPACT if compact else (U.ROW_LG if key == "outfit" else U.HERO)
     var c := U.button(parent, "", _pick.bind(key, index), U.FACE, U.INK, "", height, 0)
-    c.tooltip_text = NAMES[key][index] if index or key == "outfit" else "Match the outfit"
+    c.tooltip_text = NAMES[key][index] if index or key == "outfit" else L10n.text("Match the outfit")
     c.name = key + str(index)
     U.stretch(c)
     if not compact:
@@ -277,7 +277,7 @@ func _sample(parent: Control, key: String, index: int) -> Button:
 
 func _paint(c: Button, key: String, index: int) -> void:
     var selected: bool = draft[key] == index
-    c.accessibility_name = TAGS[key] + ", " + c.tooltip_text + (", selected" if selected else "")
+    c.accessibility_name = TAGS[key] + ", " + c.tooltip_text + (L10n.text(", selected") if selected else "")
     if SWATCHES.has(key):
         var paints: Array = SWATCHES[key]
         var fill: StringName = paints[0][index]
@@ -339,7 +339,7 @@ func _apply() -> void:
         else: app.db.settings[PlayerCharacters.PREFERENCE] = choice.id
         if not app.db.remember():
             app.db.settings = previous
-            app.toast("Couldn’t save the character choice.", "help")
+            app.toast(L10n.text("Couldn’t save the character choice."), "help")
             return
         roster.sync()
     app.stage.features(true)
@@ -347,7 +347,7 @@ func _apply() -> void:
     app.db.remember()
     app.close_all()
     app.sound.cue("success")
-    var message: String = "Wearing " + NAMES.outfit[app.stage.player.style] if choice.id.is_empty() else "Playing as " + choice.name
+    var message: String = L10n.text("Wearing ") + NAMES.outfit[app.stage.player.style] if choice.id.is_empty() else L10n.text("Playing as ") + choice.name
     app.toast(message, "check")
 
 

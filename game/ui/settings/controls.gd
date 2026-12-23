@@ -158,21 +158,21 @@ func _render() -> void:
         U.stretch(panel, true)
         var empty := U.col(panel, U.MD, BoxContainer.ALIGNMENT_CENTER)
         U.glyph(U.row(empty, 0, BoxContainer.ALIGNMENT_CENTER), "volume" if _tab == "sound" else "power", U.ICON_FEATURE, U.PINE)
-        var hint := "Checking this computer…" if _state.is_empty() and not _problem else "System controls unavailable"
+        var hint := L10n.text("Checking this computer…") if _state.is_empty() and not _problem else L10n.text("System controls unavailable")
         U.txt(empty, hint, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
         if _state.get("message", ""):
             U.wrap(U.txt(empty, _state.message, U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     elif _picker:
         _devices()
     elif _tab == "sound":
-        _sound_card("output", "Sound output", "volume", "volume", "mute")
-        _sound_card("input", "Microphone", "mic", "mic_volume", "mic_mute")
+        _sound_card("output", L10n.text("Sound output"), "volume", "volume", "mute")
+        _sound_card("input", L10n.text("Microphone"), "mic", "mic_volume", "mic_mute")
     else:
         _power()
     var footer := U.row(_body, U.GAP)
     _status = U.trim(U.txt(footer, "", U.SMALL, U.SOFT))
     _status.mouse_filter = Control.MOUSE_FILTER_PASS
-    _refresh = U.button(footer, "Refresh", _read, U.MINT, U.PINE, "reload", U.TOOL)
+    _refresh = U.button(footer, L10n.text("Refresh"), _read, U.MINT, U.PINE, "reload", U.TOOL)
     _refresh.name = "RefreshControls"
     _sync()
 
@@ -201,23 +201,23 @@ func _sync() -> void:
         mute.visible = available
         mute.disabled = _busy("mute")
         U.glyph_icon(mute,"mute" if muted else "volume",U.PINE)
-        mute.tooltip_text = "Unmute this computer" if muted else "Mute this computer"
+        mute.tooltip_text = L10n.text("Unmute this computer") if muted else L10n.text("Mute this computer")
         mute.accessibility_name = mute.tooltip_text
         var level: Dictionary = _levels.volume
         level.bar.visible = available
         level.label.visible = available
         level.hint.visible = not available
-        level.hint.text = "Checking sound output…" if _busy("status") else "No volume control"
+        level.hint.text = L10n.text("Checking sound output…") if _busy("status") else L10n.text("No volume control")
         _status.visible = not _problem.is_empty()
     else:
         _refresh.visible = not _picker
         _refresh.disabled = not _active.is_empty() or not _pending.is_empty()
-    var hint := "Changes apply to all apps on this computer."
-    if _tab == "power": hint = "You’ll confirm before this computer sleeps, restarts or shuts down."
-    if _picker: hint = "Choose the default device for this computer."
+    var hint := L10n.text("Changes apply to all apps on this computer.")
+    if _tab == "power": hint = L10n.text("You’ll confirm before this computer sleeps, restarts or shuts down.")
+    if _picker: hint = L10n.text("Choose the default device for this computer.")
     if not _state.get("available", false): hint = ""
-    elif _active.get("action") == "status": hint = "Reading system settings…"
-    elif _active.get("action", "summary") != "summary": hint = "Applying changes…"
+    elif _active.get("action") == "status": hint = L10n.text("Reading system settings…")
+    elif _active.get("action", "summary") != "summary": hint = L10n.text("Applying changes…")
     _status.name = "ControlsError" if _problem else "ControlsStatus"
     _status.text = _problem if _problem else hint
     _status.tooltip_text = _status.text
@@ -257,12 +257,12 @@ func _released(_changed: bool) -> void:
 
 
 func _quick_sound() -> void:
-    U.txt(_body, "Device volume", U.SMALL, U.DARK, U.HEAVY)
+    U.txt(_body, L10n.text("Device volume"), U.SMALL, U.DARK, U.HEAVY)
     var row := U.row(_body, U.SNUG)
-    _audio.quick_mute = U.round_btn(row, "volume", "Mute this computer",
+    _audio.quick_mute = U.round_btn(row, "volume", L10n.text("Mute this computer"),
         func(): _change("mute", not _state.get("muted", false)), U.DENSE, U.FOG, U.PINE)
     _audio.quick_mute.name = "PhoneMute"
-    _level(row, "volume", "PhoneVolume", "Device volume", "")
+    _level(row, "volume", "PhoneVolume", L10n.text("Device volume"), "")
     U.min_height(_levels.volume.bar, U.DENSE)
     U.min_width(_levels.volume.label, U.HERO)
     _status = U.trim(U.txt(_body, "", U.CAPTION, BRICK))
@@ -279,16 +279,16 @@ func _sound_card(key: String, title: String, icon: String, level: String, mute: 
     U.stretch(text)
     var heading := U.row(text, U.GAP)
     U.txt(heading, title, U.HEADING, U.DARK, U.HEAVY)
-    var muted := U.badge(heading, "Muted", &"settings.warning_background", BRICK, U.CAPTION)
+    var muted := U.badge(heading, L10n.text("Muted"), &"settings.warning_background", BRICK, U.CAPTION)
     var device := U.trim(U.txt(text, "", U.SMALL, U.SOFT, U.REGULAR))
     device.name = "System" + key.capitalize() + "Name"
     device.mouse_filter = Control.MOUSE_FILTER_PASS
-    var choose := U.button(header, "Choose " + key, _pick.bind(key), U.MINT, U.PINE, "down", U.TOOL)
+    var choose := U.button(header, L10n.text("Choose ") + key, _pick.bind(key), U.MINT, U.PINE, "down", U.TOOL)
     choose.name = "System" + key.capitalize()
     choose.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     var row := U.row(card, U.LG)
     var id := "System" if key == "output" else "SystemMic"
-    _level(row, level, id + "Volume", title + " level", "")
+    _level(row, level, id + "Volume", title + L10n.text(" level"), "")
     var toggle := U.button(row, "", Callable(), U.FOG, U.DARK, "", U.TOOL)
     toggle.name = id + "Mute"
     U.min_width(toggle, U.NORMAL)
@@ -304,7 +304,7 @@ func _sync_audio(key: String) -> void:
     var card: Dictionary = _audio[key]
     var devices: Array = _state.get(key + "s", [])
     var found := int(_state.get(card.level, -1)) >= 0
-    var title := "System default" if found else "No default device"
+    var title := L10n.text("System default") if found else L10n.text("No default device")
     for entry: Dictionary in devices:
         if entry.id == _state.get(key):
             title = _name(entry)
@@ -314,13 +314,13 @@ func _sync_audio(key: String) -> void:
     card.choose.disabled = devices.is_empty() or _busy(key)
     _levels[card.level].bar.editable = found and not _busy(key)
     if not found:
-        var hint := "Connect speakers or headphones, then refresh." if key == "output" else "Connect a microphone, then refresh."
-        _levels[card.level].hint.text = hint if devices.is_empty() else "Choose a device to check its volume controls."
+        var hint := L10n.text("Connect speakers or headphones, then refresh.") if key == "output" else L10n.text("Connect a microphone, then refresh.")
+        _levels[card.level].hint.text = hint if devices.is_empty() else L10n.text("Choose a device to check its volume controls.")
     var muted: bool = _state.get(card.mute + "d", false)
     card.muted.visible = muted and found
     card.toggle.visible = found
     card.toggle.disabled = _busy(key) or _busy(card.mute)
-    card.toggle.text = "Unmute" if muted else "Mute"
+    card.toggle.text = L10n.text("Unmute") if muted else L10n.text("Mute")
     card.toggle.accessibility_name = card.toggle.text + " " + key
 
 
@@ -338,8 +338,8 @@ func _devices() -> void:
     U.stretch(panel, true)
     var card := U.col(panel, U.MD)
     var header := U.row(card)
-    U.round_btn(header, "back", "Back to sound", cancel_prompt, U.TOOL).name = "CancelDevice"
-    U.txt(header, "Choose " + _picker, U.HEADING, U.DARK, U.HEAVY)
+    U.round_btn(header, "back", L10n.text("Back to sound"), cancel_prompt, U.TOOL).name = "CancelDevice"
+    U.txt(header, L10n.text("Choose ") + _picker, U.HEADING, U.DARK, U.HEAVY)
     var list := U.col(U.scroll(card), U.SM)
     U.stretch(list)
     var devices: Array = _state[_picker + "s"]
@@ -383,15 +383,15 @@ func _power() -> void:
     var right := U.col(screen, U.MD, BoxContainer.ALIGNMENT_CENTER)
     var title := U.row(right, U.GAP)
     U.glyph(title, "sun", U.ICON_LG, U.PINE)
-    U.txt(title, "Screen brightness", U.LEAD, U.DARK, U.HEAVY)
-    _level(U.row(right), "brightness", "SystemBrightness", "Screen brightness",
-        "Use the brightness controls on your display.")
+    U.txt(title, L10n.text("Screen brightness"), U.LEAD, U.DARK, U.HEAVY)
+    _level(U.row(right), "brightness", "SystemBrightness", L10n.text("Screen brightness"),
+        L10n.text("Use the brightness controls on your display."))
     var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
     var profiles := U.col(panel, U.LG, BoxContainer.ALIGNMENT_CENTER)
     var line := U.row(profiles, U.GAP)
     U.glyph(line, "settings", U.ICON_LG, U.PINE)
-    U.txt(line, "Power profile", U.LEAD, U.DARK, U.HEAVY)
+    U.txt(line, L10n.text("Power profile"), U.LEAD, U.DARK, U.HEAVY)
     _profile = U.trim(U.txt(line, "", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_RIGHT))
     _profile.name = "SystemPowerProfile"
     _choices = U.row(profiles, U.SM)
@@ -399,9 +399,9 @@ func _power() -> void:
     var lock_row := U.col(lock_panel, U.XS)
     var lock_line := U.row(lock_row, U.SM)
     U.glyph(lock_line, "lock", U.ICON_LG, U.PINE)
-    var lock_title := U.txt(lock_line, "Lock screen", U.LEAD, U.DARK, U.HEAVY)
+    var lock_title := U.txt(lock_line, L10n.text("Lock screen"), U.LEAD, U.DARK, U.HEAVY)
     U.stretch(lock_title)
-    _lock_provider = U.dropdown(lock_line, "Lock screen")
+    _lock_provider = U.dropdown(lock_line, L10n.text("Lock screen"))
     _lock_provider.name = "LockScreenProvider"
     _lock_provider.item_selected.connect(_choose_locker)
     _lock_hint = U.wrap(U.txt(lock_row, "", U.SMALL, U.SOFT))
@@ -418,7 +418,7 @@ func _power() -> void:
 
 func _sync_power() -> void:
     var level := int(_state.get("battery", -1))
-    _source_title.text = "Battery" if level >= 0 else "Power source"
+    _source_title.text = L10n.text("Battery") if level >= 0 else L10n.text("Power source")
     _battery_icon.visible = level >= 0
     _line_icon.visible = level < 0
     _battery.text = "%d%%" % level if level >= 0 else ""
@@ -426,17 +426,17 @@ func _sync_power() -> void:
     U.progress_to(_charge, level)
     var status: String = _state.get("battery_status", "")
     var plugged: bool = _state.get("ac") == true
-    if level < 0: status = "AC power" if plugged else "No battery detected"
-    elif status in ["", "Unknown"]: status = "Plugged in" if plugged else "Charge remaining"
-    elif plugged and status != "Charging": status = "Plugged in · " + status.to_lower()
-    elif status == "Discharging": status = "On battery"
+    if level < 0: status = L10n.text("AC power") if plugged else L10n.text("No battery detected")
+    elif status in ["", "Unknown"]: status = L10n.text("Plugged in") if plugged else L10n.text("Charge remaining")
+    elif plugged and status != "Charging": status = L10n.text("Plugged in · ") + status.to_lower()
+    elif status == "Discharging": status = L10n.text("On battery")
     _supply.text = status
     _supply.tooltip_text = status
     _charge.add_theme_stylebox_override("fill", U.plate(U.CORAL if level <= 15 else &"slider_fill", U.R_TRACK))
     for action: String in _actions:
         var button: Button = _actions[action]
         button.disabled = not _state.get(SESSION[action][2], false)
-        button.tooltip_text = "Unavailable in this session" if button.disabled else ""
+        button.tooltip_text = L10n.text("Unavailable in this session") if button.disabled else ""
     _sync_locker()
     var profiles: Array = _state.get("profiles", [])
     var current: String = _state.get("profile", "")
@@ -445,7 +445,7 @@ func _sync_power() -> void:
     _choices.set_meta("options", [profiles, current])
     U.clear(_choices)
     _choices.visible = not profiles.is_empty()
-    _profile.text = "Power profiles unavailable" if profiles.is_empty() else ""
+    _profile.text = L10n.text("Power profiles unavailable") if profiles.is_empty() else ""
     for key: String in PROFILES:
         if key not in profiles: continue
         var info: Array = PROFILES[key]
@@ -482,10 +482,10 @@ func _sync_locker() -> void:
             break
     _lock_provider.disabled = providers.size() < 2 or _busy("lock_provider")
     if _busy("lock_provider"):
-        _lock_hint.text = "Changing the lock screen…"
+        _lock_hint.text = L10n.text("Changing the lock screen…")
     elif providers.is_empty():
-        _lock_hint.text = "Lock screen choices require a local Linux Wayland session."
+        _lock_hint.text = L10n.text("Lock screen choices require a local Linux Wayland session.")
     elif "puffin-bay" not in providers:
-        _lock_hint.text = "Puffin Bay requires Wayland session locking and a Linux password policy."
+        _lock_hint.text = L10n.text("Puffin Bay requires Wayland session locking and a Linux password policy.")
     else:
-        _lock_hint.text = "Used by the game and by Linux shortcuts and lid actions connected to Puffin Bay."
+        _lock_hint.text = L10n.text("Used by the game and by Linux shortcuts and lid actions connected to Puffin Bay.")

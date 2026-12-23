@@ -35,12 +35,12 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
                 var playable := group == "playable_characters"
                 var path: String = entry.asset
                 if installing and models.has(path) and models[path] != playable:
-                    return "Use separate GLBs for playable characters and static assets. Both entries reference %s." % path
+                    return L10n.text("Use separate GLBs for playable characters and static assets. Both entries reference %s.") % path
                 models[path] = playable and models.get(path, true)
     for path: String in icons:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:
-            return "%s needs a PNG icon up to %d by %d pixels." % [path, ICON_EDGE, ICON_EDGE]
+            return L10n.text("%s needs a PNG icon up to %d by %d pixels.") % [path, ICON_EDGE, ICON_EDGE]
     for path: String in models:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         var problem: String
@@ -67,16 +67,16 @@ static func model(bytes: PackedByteArray, playable := false, require_clips := fa
     var document := GLTFDocument.new()
     var state := GLTFState.new()
     if document.append_from_buffer(bytes, "", state) != OK:
-        return {"error": "Couldn’t import the GLB model."}
+        return {"error": L10n.text("Couldn’t import the GLB model.")}
     var animated := playable and (require_clips or not state.get_animations().is_empty())
     var scene := document.generate_scene(state, 30., false, not animated)
     if not scene is Node3D:
         if scene: scene.free()
-        return {"error": "Couldn’t create a model from this GLB."}
+        return {"error": L10n.text("Couldn’t create a model from this GLB.")}
     var bounds := _bounds(scene, animated)
     if not bounds.is_finite() or bounds.size.length_squared() <= .000001:
         scene.free()
-        return {"error": "The GLB needs a visible mesh with finite dimensions."}
+        return {"error": L10n.text("The GLB needs a visible mesh with finite dimensions.")}
     if animated:
         problem = CharacterAnimation.prepare(scene)
         if problem:
@@ -116,37 +116,37 @@ static func _png_pixels(bytes: PackedByteArray, start: int, length: int, edge: i
 static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := false) -> String:
     if bytes.size() < 28 or bytes.size() > MAX_GLB or bytes.decode_u32(0) != 0x46546c67 \
             or bytes.decode_u32(4) != 2 or bytes.decode_u32(8) != bytes.size():
-        return "Choose a binary glTF 2.0 model up to 8 MiB."
+        return L10n.text("Choose a binary glTF 2.0 model up to 8 MiB.")
     var json_size := bytes.decode_u32(12)
     var binary := 28 + json_size
     var json_limit := CharacterGLB.MAX_JSON if playable else MAX_JSON
     if json_size == 0 or json_size > json_limit or json_size % 4 != 0 or binary >= bytes.size() or bytes.size() % 4 != 0 \
             or bytes.decode_u32(16) != 0x4e4f534a or bytes.decode_u32(binary - 4) != 0x004e4942 \
             or bytes.decode_u32(binary - 8) != bytes.size() - binary:
-        return "The GLB needs one JSON chunk and one embedded binary chunk."
+        return L10n.text("The GLB needs one JSON chunk and one embedded binary chunk.")
     var json := bytes.slice(20, 20 + json_size)
-    if not _limited_nesting(json): return "The GLB description is nested too deeply."
+    if not _limited_nesting(json): return L10n.text("The GLB description is nested too deeply.")
     var data: Variant = JSON.parse_string(json.get_string_from_utf8())
     if not data is Dictionary or not data.get("asset") is Dictionary or data.asset.get("version") != "2.0":
-        return "The GLB needs a valid glTF 2.0 description."
+        return L10n.text("The GLB needs a valid glTF 2.0 description.")
     var animated: bool = playable and (require_clips or data.has("animations"))
     if not _plain_data(data, animated):
-        return "Use a self-contained GLB. Remove extensions, custom properties, and unsupported geometry."
+        return L10n.text("Use a self-contained GLB. Remove extensions, custom properties, and unsupported geometry.")
     for key: String in TABLE_LIMITS:
         var entries: Variant = data.get(key, [])
         var limit: int = CharacterGLB.TABLE_LIMITS.get(key, TABLE_LIMITS[key]) if animated else TABLE_LIMITS[key]
-        if not _objects(entries, limit): return "The GLB has too many or invalid %s." % key
+        if not _objects(entries, limit): return L10n.text("The GLB has too many or invalid %s.") % key
     var buffers: Variant = data.get("buffers")
     if not _objects(buffers, 1) or buffers.size() != 1 or not _uint(buffers[0].get("byteLength"), bytes.size() - binary):
-        return "The GLB needs exactly one embedded buffer."
+        return L10n.text("The GLB needs exactly one embedded buffer.")
     var length := int(buffers[0].byteLength)
-    if bytes.size() - binary - length > 3: return "The GLB buffer length is invalid."
+    if bytes.size() - binary - length > 3: return L10n.text("The GLB buffer length is invalid.")
     var views: Array = data.get("bufferViews", [])
     var accessors: Array = data.get("accessors", [])
     if not _check_views(views, length) or not _check_accessors(accessors, views, animated):
-        return "The GLB has an invalid or oversized geometry buffer."
+        return L10n.text("The GLB has an invalid or oversized geometry buffer.")
     if not _check_images(data, bytes, binary, views):
-        return "Use embedded PNG textures up to %d pixels per side and %d pixels in total." % [IMAGE_EDGE, MAX_IMAGE_PIXELS]
+        return L10n.text("Use embedded PNG textures up to %d pixels per side and %d pixels in total.") % [IMAGE_EDGE, MAX_IMAGE_PIXELS]
     var joint_count := 0
     if animated:
         var problem := CharacterGLB.validate(data, bytes, binary)
@@ -154,7 +154,7 @@ static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := 
         if data.has("skins"): joint_count = data.skins[0].joints.size()
     var costs := _mesh_costs(data, accessors, views, bytes, binary, joint_count)
     if costs.is_empty() or not _check_nodes(data, costs):
-        return "Use one scene with at most %d triangles and %d vertices." % [MAX_TRIANGLES, MAX_VERTICES]
+        return L10n.text("Use one scene with at most %d triangles and %d vertices.") % [MAX_TRIANGLES, MAX_VERTICES]
     return ""
 
 

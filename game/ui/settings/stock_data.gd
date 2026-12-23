@@ -9,6 +9,7 @@ const ON_OFF := ["auto","on","off"]
 const DIRECTIONS := ["horizontal","vertical","both"]
 const CHOICES := {
     "preferences.display.vsync":ON_OFF, "preferences.display.host_vsync":ON_OFF,
+    "preferences.language.language":L10n.MODES,
     "preferences.display.app_theme":["dark","light","system"],
     "preferences.world.lighting":["saved","Day","Sunset","Night","Local time"],
     "preferences.world.weather":["Clear","Rain","Snow"],
@@ -53,13 +54,13 @@ var _hex := RegEx.create_from_string("^#?[a-fA-F0-9]{6}(?:[a-fA-F0-9]{2})?$")
 func load_profile() -> void:
     var config := Config.active()
     if not config or not config.profile_patch:
-        problem = "The stock editor needs a writable game profile."
+        problem = L10n.text("The stock editor needs a writable game profile.")
         return
     _file = config.profile_patch
     for source: Array in Config.stock_sources():
         if source[1] is String: _catalog(source[0],source[1],config)
     if fields.is_empty():
-        problem = "Couldn’t read the bundled settings."
+        problem = L10n.text("Couldn’t read the bundled settings.")
         return
     names.sort()
     var manual_file := config.paths[-1]
@@ -67,19 +68,19 @@ func load_profile() -> void:
         _manual_source = FileAccess.get_file_as_string(manual_file)
         var local: Variant = config.patch_sections(_manual_source)
         if local == null:
-            problem = "Fix the error in %s before applying changes." % manual_file.get_file()
+            problem = L10n.text("Fix the error in %s before applying changes.") % manual_file.get_file()
             return
         manual = _flat(local)
     if FileAccess.file_exists(_file):
         _source = FileAccess.get_file_as_string(_file)
         var parsed: Variant = config.patch_sections(_source)
         if not _source.begins_with(HEADER) or parsed == null:
-            problem = "Can’t safely edit %s. Review the file in this save’s folder." % Config.STOCK_PATCH
+            problem = L10n.text("Can’t safely edit %s. Review the file in this save’s folder.") % Config.STOCK_PATCH
             return
         applied = _flat(parsed)
         for path: String in applied:
             if fields.has(path) and not _can_edit(fields[path],applied[path]):
-                problem = "Review %s in %s before editing." % [path,Config.STOCK_PATCH]
+                problem = L10n.text("Review %s in %s before editing.") % [path,Config.STOCK_PATCH]
                 return
     draft = applied.duplicate(true)
 
@@ -186,14 +187,14 @@ func selected(scopes: Array) -> Array:
 
 
 func verify_number(field: Dictionary, text: String, exemplar: Variant) -> String:
-    if exemplar is int and not text.is_valid_int(): return "Enter a whole number."
+    if exemplar is int and not text.is_valid_int(): return L10n.text("Enter a whole number.")
     if not text.is_valid_float() or not is_finite(text.to_float()): return "Enter a number."
     var n := text.to_float()
     if field.kind == "rgb":
         var high := 2 if field.key=="marker_inlay" else 1
-        if n < 0 or n > high: return "Use a value from 0 to %d." % high
+        if n < 0 or n > high: return L10n.text("Use a value from 0 to %d.") % high
     if field.bounds and (n < field.bounds[0] or n > field.bounds[1]):
-        return "Use a value from %s to %s." % field.bounds
+        return L10n.text("Use a value from %s to %s.") % field.bounds
     return ""
 
 
@@ -245,7 +246,7 @@ func apply_fields(paths: Array) -> String:
     if not config or config.profile_patch != _file or problem:
         return problem if problem else "Reopen the settings for this save."
     if not _same_source(config.paths[-1],_manual_source):
-        return "Your manual overrides changed. Reload before editing."
+        return L10n.text("Your manual overrides changed. Reload before editing.")
     var next := applied.duplicate(true)
     for path: String in paths:
         if not fields.has(path) or not changed(path) or manual.has(path): continue
@@ -261,15 +262,15 @@ func apply_fields(paths: Array) -> String:
     var source := _encode(next)
     var parsed: Variant = config.patch_sections(source)
     if parsed == null or _flat(parsed) != next:
-        return "These changes can’t be stored as TOML. Check the edited values."
+        return L10n.text("These changes can’t be stored as TOML. Check the edited values.")
     if FileAccess.file_exists(_file):
         if _source.is_empty() or FileAccess.get_file_as_string(_file) != _source:
-            return "This save’s settings changed elsewhere. Reload them before editing."
+            return L10n.text("This save’s settings changed elsewhere. Reload them before editing.")
     elif not _source.is_empty():
-        return "This save’s settings were removed elsewhere. Reload them before editing."
+        return L10n.text("This save’s settings were removed elsewhere. Reload them before editing.")
     var temp := _file+".%d.tmp" % Time.get_ticks_usec()
     var output := FileAccess.open(temp,FileAccess.WRITE)
-    if not output: return "Couldn’t create the settings file. Check folder permissions."
+    if not output: return L10n.text("Couldn’t create the settings file. Check folder permissions.")
     output.store_string(source)
     output.flush()
     var error := output.get_error()
@@ -277,7 +278,7 @@ func apply_fields(paths: Array) -> String:
     if error == OK: error = DirAccess.rename_absolute(temp,_file)
     if error != OK:
         DirAccess.remove_absolute(temp)
-        return "Couldn’t update settings. %s." % error_string(error)
+        return L10n.text("Couldn’t update settings. %s.") % error_string(error)
     applied = next
     for path: String in paths:
         if applied.has(path): draft[path] = applied[path]

@@ -35,7 +35,7 @@ func setup(controller):
     set_process(false)
 
 func control(parent:Control)->Button:
-    return U.round_btn(parent,"island","Show the island while working",toggle,U.TOOL,U.GHOST,U.WHITE)
+    return U.round_btn(parent,"island",L10n.text("Show the island while working"),toggle,U.TOOL,U.GHOST,U.WHITE)
 
 func bind_work(surface_name:String,button:Button):
     surface=surface_name
@@ -120,7 +120,7 @@ func layout():
     if surface=="t3":
         toggle_button.visible=spare>=MINIMUM
     toggle_button.add_theme_stylebox_override("normal",U.plate(U.TEAL if showing else U.GHOST,U.R_CARD))
-    toggle_button.tooltip_text="Hide island view" if showing else ("Return to island view" if enabled else "Show the island while working")
+    toggle_button.tooltip_text=L10n.text("Hide island view") if showing else ("Return to island view" if enabled else "Show the island while working")
 
 func refresh_native():
     if surface=="browser":
@@ -167,7 +167,7 @@ func _build(parent:Control):
     handle.mouse_filter=Control.MOUSE_FILTER_STOP
     handle.mouse_default_cursor_shape=Control.CURSOR_HSIZE
     handle.gui_input.connect(_handle)
-    handle.tooltip_text="Drag to resize the island"
+    handle.tooltip_text=L10n.text("Drag to resize the island")
     U.anchor(U.panel(handle,U.MINT,U.R_TRACK),Control.PRESET_CENTER,Vector2(4,58))
     var top=U.row(picture,U.SNUG)
     U.fill(top,U.LG)
@@ -178,7 +178,7 @@ func _build(parent:Control):
     var place=U.row(tag,U.SNUG)
     U.glyph(place,"location",U.ICON_MD,U.SUN)
     U.trim(U.txt(place,db.title(db.area),U.SMALL,U.WHITE,U.HEAVY))
-    U.round_btn(top,"home","Return to the island",app.close_all,U.TOOL,U.PAPER,U.PINE)
+    U.round_btn(top,"home",L10n.text("Return to the island"),app.close_all,U.TOOL,U.PAPER,U.PINE)
     var bottom=U.col(picture,U.SM,BoxContainer.ALIGNMENT_END)
     U.fill(bottom,U.LG)
     bottom.anchor_top=1.
@@ -187,10 +187,10 @@ func _build(parent:Control):
     help.mouse_filter=Control.MOUSE_FILTER_IGNORE
     U.over_world(help)
     var line=U.row(bottom,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
-    seat_button=U.button(line,"Take a seat",_seat,U.PAPER,U.INK,"laptop",U.TOOL)
-    mirror=U.button(line,"Mirror",_mirror,U.PAPER,U.INK,"eye",U.TOOL)
-    mirror.tooltip_text="Mirror this view onto the nearby computer until you leave or change tabs"
-    U.round_btn(line,"camera","Reset view",_reset,U.ACTION,U.PAPER,U.INK)
+    seat_button=U.button(line,L10n.text("Take a seat"),_seat,U.PAPER,U.INK,"laptop",U.TOOL)
+    mirror=U.button(line,L10n.text("Mirror"),_mirror,U.PAPER,U.INK,"eye",U.TOOL)
+    mirror.tooltip_text=L10n.text("Mirror this view onto the nearby computer until you leave or change tabs")
+    U.round_btn(line,"camera",L10n.text("Reset view"),_reset,U.ACTION,U.PAPER,U.INK)
     _choose_desk()
     _reset()
     set_process(true)
@@ -217,9 +217,9 @@ func _choose_desk():
                 seat=id
                 break
     seat_button.visible=not seat.is_empty() or not stage.sit.is_empty()
-    seat_button.text="Stand up" if stage.sit else "Take a seat"
+    seat_button.text=L10n.text("Stand up") if stage.sit else L10n.text("Take a seat")
     mirror.visible=not active_desk.is_empty() and (surface!="t3" or room.joined)
-    if surface=="t3":mirror.tooltip_text="Show this live app on the selected computer until you leave the desk"
+    if surface=="t3":mirror.tooltip_text=L10n.text("Show this live app on the selected computer until you leave the desk")
 
 func _reset():
     var seated:bool=not stage.sit.is_empty()
@@ -261,7 +261,7 @@ func _process(_dt):
     camera.global_transform=stage.camera.global_transform
     if surface=="t3":mirror.visible=not active_desk.is_empty() and room.joined and room.live_texture!=null
     var live:bool=app.modules.screens.mirroring()
-    var label="Stop" if live else "Mirror"
+    var label=L10n.text("Stop") if live else L10n.text("Mirror")
     if mirror.text!=label:
         mirror.text=label
         mirror.add_theme_stylebox_override("normal",U.plate(U.SUN if live else U.PAPER,U.R_CONTROL,U.GAP))

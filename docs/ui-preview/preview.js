@@ -203,14 +203,18 @@ function confirmAction(heading, description, button) {
 function dialog(type, release){
   const busy=type==='quit_busy'
   const update=type==='update'
-  if(type!=='quit'&&!busy&&!update)return
+  const language=type==='language'
+  if(type!=='quit'&&!busy&&!update&&!language)return
   const warning=busy?'<div class="quit-warnings">'+icon('computer')+
     '<p>Save your Linux work. Closing this session disconnects Wayland apps.</p></div>':''
-  const choices=action('Stay here','cancel','','cancel')+
+  const accept=language?act('Save and reload','applyLanguage:'+release,'','danger'):
     action(update?'Save and restart':busy?'Quit anyway':'Save and quit',update?'restart_game':'island','','danger')
+  const choices=action('Stay here','cancel','','cancel')+accept
   const message=update?'Puffin Bay will save your island and open '+release.version+'. Save any work in your open apps first.':
+    language?'Puffin Bay will save and reload your island to apply the language. Save any work in your open apps first.':
     'Your island saves automatically.'
-  openDialog(update?'Restart Puffin Bay?':'Leave Puffin Bay?','<p class="quit-copy">'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
+  const title=language?'Change language?':update?'Restart Puffin Bay?':'Leave Puffin Bay?'
+  openDialog(title,'<p class="quit-copy">'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
     '.actions .cancel','confirmation game-quit')
   const header=modal.querySelector('.strip'),copy=document.createElement('div')
   copy.append(header.querySelector('#modalTitle'),modal.querySelector('.quit-copy'))

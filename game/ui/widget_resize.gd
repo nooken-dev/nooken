@@ -33,7 +33,7 @@ func fit(maximum: int) -> void:
     size = Vector2(U.px(U.ICON_MD), _column.size.y)
     position = Vector2(_column.size.x, 0.)
     accessibility_name = "Widget width, %d pixels. Use Left or Right to resize." % _column.actual_width
-    _readout.text = "%d px" % _column.actual_width
+    _readout.text = L10n.text("%d px") % _column.actual_width
     _readout.reset_size()
     # Keep the value above the stack, on the outside of the drag strip.
     # When a viewport edge is close, use the free side of the column.

@@ -240,7 +240,8 @@ func _build_navigation(parent: Control) -> void:
     var icon_only := parent == rail
     for key: String in _tab_keys:
         var data: Array = _tabs[key]
-        var button := U.category(parent,data[0],data[1],_navigate.bind(key),icon_only)
+        var label := L10n.text(data[0])
+        var button := U.category(parent,label,data[1],_navigate.bind(key),icon_only)
         button.name = ("Settings" if _settings else "Island") + key.capitalize()
         navigation[key] = button
         if icon_only:
@@ -250,10 +251,10 @@ func _build_navigation(parent: Control) -> void:
             button.focus_entered.connect(_enter.bind(key,true))
             button.focus_exited.connect(_leave.bind(key,true))
         else:
-            button.accessibility_name = data[0]
+            button.accessibility_name = label
             if parent == _side_buttons:
                 button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-                button.tooltip_text = data[0]
+                button.tooltip_text = label
         U.set_category(button,key == _current)
 
 
@@ -263,7 +264,7 @@ func _build_trail(parent: Control) -> void:
     _trail.visibility_changed.connect(func():
         _trail_pad.visible = _trail.visible
         _queue_navigation_fit())
-    _back_button = U.button(_trail,"Back",_back,U.FACE,U.INK,"back",U.TOOL)
+    _back_button = U.button(_trail,L10n.text("Back"),_back,U.FACE,U.INK,"back",U.TOOL)
     _back_button.name = "MenuBack"
     _parent = U.trim(U.txt(_trail,"",U.SMALL,U.INK,U.HEAVY))
     _parent.name = "MenuParent"
@@ -271,13 +272,13 @@ func _build_trail(parent: Control) -> void:
         var last: Array = _app.trail.back()
         var id: String = last[0]
         if id == "settings":
-            _base_parent = SETTINGS.get(last[1].get("category","environment"),SETTINGS.environment)[0]
+            _base_parent = L10n.text(SETTINGS.get(last[1].get("category","environment"),SETTINGS.environment)[0])
         elif ISLAND.has(id):
-            _base_parent = ISLAND[id][0]
+            _base_parent = L10n.text(ISLAND[id][0])
         else:
-            _base_parent = last[1].get("title",TITLES.get(id,id.capitalize()))
+            _base_parent = last[1].get("title", L10n.text(TITLES.get(id,id.capitalize())))
     elif OWNERS.has(_app.mode) and not _has_desktop_return():
-        _base_parent = SETTINGS[OWNERS[_app.mode]][0]
+        _base_parent = L10n.text(SETTINGS[OWNERS[_app.mode]][0])
     local_parent()
 
 
@@ -300,7 +301,8 @@ func _has_desktop_return() -> bool:
 func _build_header(parent: Control) -> void:
     header = U.row(parent,U.SM)
     header.name = "MenuHeader"
-    picker = U.dropdown(header,"Settings category" if _settings else _app.locations.current_entry().name + " menu",_tabs == SETTINGS)
+    var title := L10n.text("Settings category") if _settings else L10n.text("%s menu") % _app.locations.current_entry().name
+    picker = U.dropdown(header,title,_tabs == SETTINGS)
     picker.name = "SettingsCategory" if _settings else "MenuCategory"
     picker.allow_reselect = true
     picker.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -319,7 +321,7 @@ func _build_header(parent: Control) -> void:
     U.gap(header)
     var returning: bool = (_app.mode == "dock_settings" and (not _app.trail.is_empty() or _has_desktop_return())) or (
         _app.mode == "window_settings" and _app.args.has("return_window"))
-    close_button = U.round_btn(header,"close","Close settings" if _settings else "Close menu",
+    close_button = U.round_btn(header,"close",L10n.text("Close settings") if _settings else L10n.text("Close menu"),
         _app.back if returning else _app.close_all,U.ACTION,U.FACE,U.INK)
     close_button.name = "CloseOptions" if _settings else "WindowClose"
     header.resized.connect(_size_title)
@@ -329,7 +331,7 @@ func _build_header(parent: Control) -> void:
 func _fill_picker() -> void:
     var title := picker.text
     picker.clear()
-    for key: String in _tab_keys: picker.add_item(_tabs[key][0])
+    for key: String in _tab_keys: picker.add_item(L10n.text(_tabs[key][0]))
     if _current:
         picker.select(_tab_keys.find(_current))
         picker.text = title
@@ -354,7 +356,7 @@ func _build_perch() -> void:
     var ribbon_row := U.row(face,U.GAP,BoxContainer.ALIGNMENT_CENTER)
     var destination: Dictionary = _app.locations.current_entry()
     U.glyph(ribbon_row,"settings" if _settings else destination.icon,U.ICON,U.KEYCAP)
-    U.txt(ribbon_row,"Settings" if _settings else destination.name,U.TITLE,U.KEYCAP,U.HEAVY)
+    U.txt(ribbon_row,L10n.text("Settings") if _settings else destination.name,U.TITLE,U.KEYCAP,U.HEAVY)
     _ribbon.rotation_degrees = -2.
     _puffin = U.texture(self,PUFFIN,0.)
     _puffin.name = "MenuPuffin"
@@ -386,7 +388,7 @@ func select(key: String, title := "") -> void:
     _current = key
     _tip.hide()
     picker.select(_tab_keys.find(key))
-    picker.text = title if title else _tabs[key][0]
+    picker.text = title if title else L10n.text(_tabs[key][0])
     scroll.accessibility_name = picker.text
     for id: String in navigation:
         U.set_category(navigation[id],id == _current)
@@ -621,7 +623,7 @@ func _enter(key: String, focus := false) -> void:
     if focus and _hover: return
     var button: Button = navigation[key]
     _tip_key = key
-    _tip_label.text = _tabs[key][0]
+    _tip_label.text = L10n.text(_tabs[key][0])
     _tip.reset_size()
     _tip.position = Vector2(U.px(U.MD),rail.position.y + button.position.y + (button.size.y - _tip.size.y)*.5)
     _tip.show()

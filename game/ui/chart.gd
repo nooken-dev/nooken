@@ -192,6 +192,6 @@ func _draw():
     draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,20.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.color(U.PAPER))
     draw_string(U.font(U.HEAVY),compass+Vector2(-10.,46.),"N",HORIZONTAL_ALIGNMENT_CENTER,20.,U.px(U.SMALL),U.color(U.DARK))
     draw_line(Vector2(24.,size.y-24.),Vector2(24.+unit*5,size.y-24.),U.color(U.PAPER),3.,true)
-    draw_string(U.font(U.HEAVY),Vector2(24.,size.y-31.),"5 m",HORIZONTAL_ALIGNMENT_LEFT,-1.,U.px(U.CAPTION),U.color(U.PINE))
+    draw_string(U.font(U.HEAVY),Vector2(24.,size.y-31.),L10n.text("5 m"),HORIZONTAL_ALIGNMENT_LEFT,-1.,U.px(U.CAPTION),U.color(U.PINE))
     if has_focus():draw_style_box(U.focus_ring(radius,&"button_focus",U.FOCUS,true),Rect2(Vector2.ZERO,size))
 

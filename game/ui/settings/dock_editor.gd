@@ -27,7 +27,7 @@ func draw(_args: Dictionary) -> void:
     _clear_indicator()
     _scrolls.clear()
     _lists.clear()
-    var box: VBoxContainer = options._page("Customize dock", "", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
+    var box: VBoxContainer = options._page(L10n.text("Customize dock"), "", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
     U.separation(box, U.GAP)
     _drag_scroll = Timer.new()
     _drag_scroll.wait_time = .03
@@ -36,13 +36,13 @@ func draw(_args: Dictionary) -> void:
     options._dock_choices(box)
     var body := U.row(box)
     U.stretch(body, true)
-    _column(body, "On the dock", true)
-    _column(body, "Hidden", false)
+    _column(body, L10n.text("On the dock"), true)
+    _column(body, L10n.text("Hidden"), false)
     var footer := U.row(box, U.GAP)
-    _reset = U.button(footer, "Reset items", _restore, U.FACE, U.INK, "undo", U.TOOL)
+    _reset = U.button(footer, L10n.text("Reset items"), _restore, U.FACE, U.INK, "undo", U.TOOL)
     _reset.name = "ResetDockItems"
     _message = U.trim(U.txt(footer, "", U.CAPTION, U.SOFT, U.REGULAR))
-    U.button(footer, "Done", options.app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneDockSettings"
+    U.button(footer, L10n.text("Done"), options.app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneDockSettings"
     refresh()
 
 func _column(parent: Control, title: String, shown: bool) -> void:
@@ -52,7 +52,7 @@ func _column(parent: Control, title: String, shown: bool) -> void:
     var header := U.row(column, U.SM)
     U.stretch(U.txt(header, title, U.LEAD, U.INK, U.HEAVY))
     if shown:
-        U.txt(header, "Left to right", U.CAPTION, U.SOFT, U.REGULAR)
+        U.txt(header, L10n.text("Left to right"), U.CAPTION, U.SOFT, U.REGULAR)
         U.min_height(header, U.DENSE)
     else:
         for key: String in Items.SEPARATORS:
@@ -60,8 +60,8 @@ func _column(parent: Control, title: String, shown: bool) -> void:
             var button := U.button(header,label,func(): _move(key,true,_shown.size()),
                 U.FACE,U.INK,Items.CONTROLS[key][1],U.DENSE)
             button.name = "AddDock" + label
-            button.tooltip_text = _hint(key) + " Drag to place it, or click to add it at the end."
-            button.accessibility_name = "Add " + key
+            button.tooltip_text = _hint(key) + L10n.text(" Drag to place it, or click to add it at the end.")
+            button.accessibility_name = L10n.text("Add ") + key
             button.set_drag_forwarding(_drag.bind(button,key),Callable(),Callable())
             _add_separator[key] = button
     var scroll := U.scroll(column)
@@ -106,14 +106,14 @@ func refresh(focus_item := "", focus_action := "") -> void:
     var managed := _managed()
     for button: Button in _add_separator.values(): button.disabled = managed
     _reset.disabled = managed or not options.db.settings.has("dock_items")
-    _message.text = "Managed by your configuration file." if managed else "Drag to show, hide or reorder."
+    _message.text = L10n.text("Managed by your configuration file.") if managed else L10n.text("Drag to show, hide or reorder.")
     for index in _lists.size():
         var list := _lists[index]
         var shown := index == 0
         var keys := _shown if shown else _hidden
         U.clear(list)
         if keys.is_empty():
-            U.txt(list, "Drop items here", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+            U.txt(list, L10n.text("Drop items here"), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
         for i in keys.size():
             var row := _item(list, keys[i], shown, i, keys.size(), managed)
             if focus_action and keys[i] == focus_item:
@@ -134,11 +134,11 @@ func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int
     U.trim(U.txt(row, label, U.SMALL))
     card.tooltip_text = _hint(key)
     if shown:
-        _action(row, "up", "Move " + label + " earlier", "MoveDockItemUp",
+        _action(row, "up", L10n.text("Move ") + label + L10n.text(" earlier"), "MoveDockItemUp",
             _move.bind(key, true, index - 1, "MoveDockItemUp"), managed or index == 0)
-        _action(row, "down", "Move " + label + " later", "MoveDockItemDown",
+        _action(row, "down", L10n.text("Move ") + label + L10n.text(" later"), "MoveDockItemDown",
             _move.bind(key, true, index + 2, "MoveDockItemDown"), managed or index == count - 1)
-    var hint := ("Hide " if shown else "Show ") + label
+    var hint := (L10n.text("Hide ") if shown else L10n.text("Show ")) + label
     _action(row, "minus" if shown else "plus", hint, "ToggleDockItem",
         _move.bind(key, not shown, _shown.size(), "ToggleDockItem"), managed)
     return card
@@ -165,15 +165,15 @@ func _entry(key: String) -> String:
 
 func _hint(key: String) -> String:
     match _entry(key):
-        Items.DIVIDER: return "Adds a line between items within a dock group."
-        Items.SPLITTER: return "Starts a separate outlined dock group."
-        "workspace": return "Shows workspaces with open apps."
-        "new": return "Appears when this computer has no open apps."
-        Items.WINDOWS: return "Open windows from apps without their own dock position."
-        "audio": return "Appears when an app has a sound source."
-        "pip": return "Appears during Pip activity or when replies are waiting."
-        "watch": return "Appears while wearing the Puffin Watch."
-        "focus": return "Appears in Focus mode."
+        Items.DIVIDER: return L10n.text("Adds a line between items within a dock group.")
+        Items.SPLITTER: return L10n.text("Starts a separate outlined dock group.")
+        "workspace": return L10n.text("Shows workspaces with open apps.")
+        "new": return L10n.text("Appears when this computer has no open apps.")
+        Items.WINDOWS: return L10n.text("Open windows from apps without their own dock position.")
+        "audio": return L10n.text("Appears when an app has a sound source.")
+        "pip": return L10n.text("Appears during Pip activity or when replies are waiting.")
+        "watch": return L10n.text("Appears while wearing the Puffin Watch.")
+        "focus": return L10n.text("Appears in Focus mode.")
     return _name(key)
 
 func _drag(_at: Vector2, source: Control, key: String) -> Variant:

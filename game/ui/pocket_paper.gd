@@ -78,7 +78,7 @@ func _paste_value(value: Variant, destination: Dictionary) -> void:
     if value is Image and not value.is_empty():
         var image: Image = value
         if image.get_width() > 10000 or image.get_height() > 5760 or image.get_size().x * image.get_size().y > 24000000:
-            app.toast("Copy the image file itself for pictures over 24 megapixels.", "help")
+            app.toast(L10n.text("Copy the image file itself for pictures over 24 megapixels."), "help")
             return
         if image.has_mipmaps() or image.get_format() not in [Image.FORMAT_RGBA8,Image.FORMAT_RGB8]:
             image = image.duplicate()
@@ -97,9 +97,9 @@ func _paste_value(value: Variant, destination: Dictionary) -> void:
 func receive_offer(data: Dictionary, destination: Dictionary, note_name := "Clipboard.txt") -> void:
     if data.has("paths"):
         if data.paths.size()>64:
-            app.toast("Copy up to 64 files at a time.", "help")
+            app.toast(L10n.text("Copy up to 64 files at a time."), "help")
         elif data.paths.is_empty():
-            app.toast("Copy files, an image, text or a web link first.", "help")
+            app.toast(L10n.text("Copy files, an image, text or a web link first."), "help")
         else:
             app.service.queue_import(PackedStringArray(data.paths), destination.holder, "import", destination.spot)
     elif data.has("clipboard_text"):
@@ -111,9 +111,9 @@ func receive_offer(data: Dictionary, destination: Dictionary, note_name := "Clip
 func _paste_text(value: String, destination: Dictionary, note_name := "Clipboard.txt") -> void:
     var text := value.strip_edges()
     if not text:
-        app.toast("Copy some text or a web link first.", "help")
+        app.toast(L10n.text("Copy some text or a web link first."), "help")
     elif value.length() > LIMIT:
-        app.toast("For long text, copy the file itself.", "help")
+        app.toast(L10n.text("For long text, copy the file itself."), "help")
     elif _link(text):
         app.service.commit_delivery({"kind":"link","url":text,"name":Links.host(text).left(85)}, destination)
     else:
@@ -138,7 +138,7 @@ func _host_preview(data: Dictionary, request: int, corner: String) -> void:
         if image.load_png_from_buffer(Marshalls.base64_to_raw(data.clipboard_png)) == OK:
             _preview(image)
         else:
-            app.toast("Couldn’t read this clipboard image.", "help")
+            app.toast(L10n.text("Couldn’t read this clipboard image."), "help")
     elif data.has("error"):
         app.toast(data.error, "help")
     elif data.has("clipboard_text"):
@@ -150,19 +150,19 @@ func _host_preview(data: Dictionary, request: int, corner: String) -> void:
 func _preview(value: Variant) -> void:
     if value is Image:
         if not app.pages.has("web_photo"):
-            app.toast("Import the picture as a file or enable the Phone plugin to crop it.", "camera")
+            app.toast(L10n.text("Import the picture as a file or enable the Phone plugin to crop it."), "camera")
         else:
             app.plugins.call_hook(&"preview_photo", [value, false])
         return
     if value is String and value.length() > LIMIT:
-        app.toast("For long text, bring a file with Ctrl + O.", "help")
+        app.toast(L10n.text("For long text, bring a file with Ctrl + O."), "help")
         return
     if not value is String or value.strip_edges().is_empty():
-        app.toast("Copy a picture, text or a web address first. Drag files from Windows.", "help")
+        app.toast(L10n.text("Copy a picture, text or a web address first. Drag files from Windows."), "help")
         return
     if drafts.has(db.active):
         app.open("note")
-        app.toast("Finish this note first or paste into its text area.", "edit")
+        app.toast(L10n.text("Finish this note first or paste into its text area."), "edit")
         return
     # Never put clipboard data in navigation arguments or journal snapshots.
     _paste = value
@@ -193,7 +193,7 @@ func _link(text: String) -> bool:
 func show_editor(_parameters: Dictionary):
     var resumed: bool = drafts.has(db.active)
     var pasted := not _paste.is_empty()
-    var title := "Unfinished note" if resumed else ("Paste into Pockets" if pasted else "New document")
+    var title := L10n.text("Unfinished note") if resumed else (L10n.text("Paste into Pockets") if pasted else L10n.text("New document"))
     var intro := "Edit to keep a draft until you quit, or save a file to keep it on the island."
     if pasted:intro = "Check the content before saving. A link stays local until you open it."
     var box := Book.new().setup(app, title, intro)
@@ -204,12 +204,12 @@ func show_editor(_parameters: Dictionary):
         suggest = Links.host(_paste.strip_edges()).validate_filename().left(78) + ".txt" if _link(_paste) else "Clipping.txt"
     _note = drafts.get(db.active, {"key": db.active, "label": suggest, "suggest": suggest,
         "text": _paste, "saving": false, "line": 0, "column": 0})
-    _name = U.input(row, "Name and extension", _note.label)
+    _name = U.input(row, L10n.text("Name and extension"), _note.label)
     _name.name = "PaperName"
     _name.max_length = 96
     _name.select_all_on_focus = true
     U.stretch(_name)
-    _page = U.text_box(box, "Start writing…", U.EDIT_PAGE, "Note")
+    _page = U.text_box(box, L10n.text("Start writing…"), U.EDIT_PAGE, L10n.text("Note"))
     _page.name = "PaperBody"
     U.stretch(_page, true)
     _page.text = _note.text
@@ -217,17 +217,17 @@ func show_editor(_parameters: Dictionary):
         _page.set_caret_line(_note.line)
         _page.set_caret_column(_note.column)
     var actions := Layout.flow(box)
-    _discard = U.button(actions, "Discard" if resumed else "Cancel", discard, U.CANCEL_FILL, U.ACTIVE_INK)
+    _discard = U.button(actions, L10n.text("Discard") if resumed else L10n.text("Cancel"), discard, U.CANCEL_FILL, U.ACTIVE_INK)
     _discard.name = "PaperDiscard"
-    _compass = U.button(actions, "Make compass", make_compass, U.FACE, U.INK, "browser")
+    _compass = U.button(actions, L10n.text("Make compass"), make_compass, U.FACE, U.INK, "browser")
     _compass.name = "MakeCompass"
-    _compass.tooltip_text = "Keep just the link in Pockets, without visiting the site."
-    _pin = U.button(actions, "Pin to board", save.bind(true), U.FACE, U.INK, "pin")
+    _compass.tooltip_text = L10n.text("Keep just the link in Pockets, without visiting the site.")
+    _pin = U.button(actions, L10n.text("Pin to board"), save.bind(true), U.FACE, U.INK, "pin")
     _pin.name = "PaperPin"
-    _pin.tooltip_text = "Save a file and pin it to " + db.projects[db.active].name
-    _keep = U.button(actions, "Save to pockets", save.bind(false), U.ACTIVE, U.ACTIVE_INK, "bag")
+    _pin.tooltip_text = L10n.text("Save a file and pin it to ") + db.projects[db.active].name
+    _keep = U.button(actions, L10n.text("Save to pockets"), save.bind(false), U.ACTIVE, U.ACTIVE_INK, "bag")
     _keep.name = "PaperSave"
-    _keep.tooltip_text = "Save to Pockets    Ctrl + S"
+    _keep.tooltip_text = L10n.text("Save to Pockets    Ctrl + S")
     _page.text_changed.connect(_changed)
     _name.text_changed.connect(_changed)
     _refresh()
@@ -243,10 +243,10 @@ func _changed(_label := ""):
     _note.column = _page.get_caret_column()
     if not _note.text and _note.label == _note.suggest:
         drafts.erase(_note.key)
-        _discard.text = "Cancel"
+        _discard.text = L10n.text("Cancel")
     else:
         drafts[_note.key] = _note
-        _discard.text = "Discard"
+        _discard.text = L10n.text("Discard")
     _compass.visible = _link(_note.text)
 
 
@@ -264,7 +264,7 @@ func _refresh():
     _pin.disabled = _note.saving
     _keep.disabled = _note.saving
     _discard.disabled = _note.saving
-    _keep.text = "Saving…" if _note.saving else "Save to pockets"
+    _keep.text = L10n.text("Saving…") if _note.saving else L10n.text("Save to pockets")
 
 
 func make_compass():
@@ -272,7 +272,7 @@ func make_compass():
         return
     var link := _page.text.strip_edges()
     if not _link(link):
-        app.toast("Keep a single web address without sign-in details.", "help")
+        app.toast(L10n.text("Keep a single web address without sign-in details."), "help")
         return
     var item: Dictionary = db.create("link", "", Vector2.ZERO, 0., int(db.next_slot("bag")) % 6)
     var label := _name.text.strip_edges().trim_suffix(".txt").trim_suffix(".md")
@@ -286,7 +286,7 @@ func save(pin := false):
         return
     var label := _name.text.strip_edges()
     if not label or not label.is_valid_filename() or label.to_utf8_buffer().size() > 180:
-        app.toast("Use a short, valid document name.", "help")
+        app.toast(L10n.text("Use a short, valid document name."), "help")
         _name.grab_focus()
         return
     if not label.get_extension():
@@ -327,6 +327,6 @@ func _store(item: Dictionary, corner: String, note: Dictionary):
     if corner and db.projects.has(corner):
         app.modules.board.pin_item(item.id, corner)
     else:
-        app.toast(db.title(item.id) + "   ·   Saved to "+db.title(item.holder), "bag")
+        app.toast(db.title(item.id) + L10n.text("   ·   Saved to ")+db.title(item.holder), "bag")
 
 

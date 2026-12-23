@@ -66,7 +66,7 @@ func drag(at:Vector2):
     if next!=b.selected:
         b.selected=next
         refresh()
-        b.feedback.emit("%d selected   ·   Release to finish"%next.size(),true)
+        b.feedback.emit(L10n.text("%d selected   ·   Release to finish")%next.size(),true)
 
 func finish(accept:=true):
     if not active:return

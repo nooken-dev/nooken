@@ -168,11 +168,11 @@ func _editor_name() -> String:
 func _header(column: Control) -> void:
     var bar := U.row(column)
     if app.trail:
-        U.round_btn(bar, "back", "Back", app.back, U.ACTION)
+        U.round_btn(bar, "back", L10n.text("Back"), app.back, U.ACTION)
     U.texture(bar, app.ui.badge("drawer"), 72)
     var label := U.col(bar, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(label)
-    U.txt(label, "Project drawer", U.DISPLAY, U.DARK, U.HEAVY)
+    U.txt(label, L10n.text("Project drawer"), U.DISPLAY, U.DARK, U.HEAVY)
     var where := U.row(label, U.GAP)
     U.txt(where, Tray.clipped(project_name, 35), U.BODY, U.PINE, U.HEAVY)
     var path := _display_path()
@@ -180,45 +180,45 @@ func _header(column: Control) -> void:
     path_label.tooltip_text = Tray.tooltip(path)
     path_label.mouse_filter = Control.MOUSE_FILTER_PASS
     if app.work_corners():
-        U.button(bar, "Work corners", app.open.bind("projects"), U.FOG, U.INK, "work")
+        U.button(bar, L10n.text("Work corners"), app.open.bind("projects"), U.FOG, U.INK, "work")
     var on_desktop: bool = app.args.has("return_window") or app.args.has("return_launcher") or app.args.has("return_picker")
-    U.round_btn(bar, "close", "Close drawer", app.back if on_desktop else app.close_all, U.ACTION)
+    U.round_btn(bar, "close", L10n.text("Close drawer"), app.back if on_desktop else app.close_all, U.ACTION)
 
 func _toolbar(parent: Control) -> void:
     var row := U.row(parent, U.SM)
-    controls.inward = U.button(row, "Project files", _switch.bind(true), U.FACE, U.INK, "folder", U.LARGE)
-    controls.outward = U.button(row, "Island files", _switch.bind(false), U.FACE, U.INK, "home", U.LARGE)
+    controls.inward = U.button(row, L10n.text("Project files"), _switch.bind(true), U.FACE, U.INK, "folder", U.LARGE)
+    controls.outward = U.button(row, L10n.text("Island files"), _switch.bind(false), U.FACE, U.INK, "home", U.LARGE)
     controls.inward.name = "DrawerProjectFiles"
     controls.outward.name = "DrawerIslandFiles"
-    var search := U.input(row, "Find a file or path")
+    var search := U.input(row, L10n.text("Find a file or path"))
     search.name = "DrawerSearch"
-    search.accessibility_name = "Search files"
+    search.accessibility_name = L10n.text("Search files")
     search.max_length = 200
     search.text_changed.connect(_search_changed)
     search.text_submitted.connect(_first)
-    search.tooltip_text = "Find by file name or location    Ctrl + F"
+    search.tooltip_text = L10n.text("Find by file name or location    Ctrl + F")
     controls.search = search
-    U.round_btn(row, "reload", "Refresh files    F5", _refresh, U.LARGE)
+    U.round_btn(row, "reload", L10n.text("Refresh files    F5"), _refresh, U.LARGE)
     var chips := Layout.flow(parent, U.SNUG)
     controls.chips = {}
     for key in CATEGORIES:
         controls.chips[key] = U.button(chips, key, _category.bind(key), U.FOG, U.INK, "", U.COMPACT)
-    controls.pictures = U.button(chips, "Preview photos", _preview, U.FOG, U.PINE, "eye", U.COMPACT)
-    controls.pictures.tooltip_text = "Read only this tray’s photos for small previews"
-    controls.usb_only = U.button(chips, "On USB", _on_drive, U.FOG, U.INK, "", U.COMPACT)
-    controls.usb_only.tooltip_text = "Show only files stored on the selected drive"
+    controls.pictures = U.button(chips, L10n.text("Preview photos"), _preview, U.FOG, U.PINE, "eye", U.COMPACT)
+    controls.pictures.tooltip_text = L10n.text("Read only this tray’s photos for small previews")
+    controls.usb_only = U.button(chips, L10n.text("On USB"), _on_drive, U.FOG, U.INK, "", U.COMPACT)
+    controls.usb_only.tooltip_text = L10n.text("Show only files stored on the selected drive")
 
 func _pager(parent: Control) -> void:
     var row := U.row(parent, U.GAP)
     controls.total = U.trim(U.txt(row, "", U.SMALL, U.SOFT, U.HEAVY))
-    controls.order = U.button(row, "Name", _order, U.FOG, U.DARK, "down", U.TOOL)
-    controls.order.tooltip_text = "Switch between name and largest file first"
-    controls.pick = U.button(row, "Select page", _select_page, U.FOG, U.DARK, "check", U.TOOL)
+    controls.order = U.button(row, L10n.text("Name"), _order, U.FOG, U.DARK, "down", U.TOOL)
+    controls.order.tooltip_text = L10n.text("Switch between name and largest file first")
+    controls.pick = U.button(row, L10n.text("Select page"), _select_page, U.FOG, U.DARK, "check", U.TOOL)
     U.gap(row, U.XS)
-    controls.previous = U.round_btn(row, "left", "Previous page", _turn.bind(-1), U.TOOL)
+    controls.previous = U.round_btn(row, "left", L10n.text("Previous page"), _turn.bind(-1), U.TOOL)
     controls.range = U.txt(row, "1 / 1", U.SMALL, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     U.min_width(controls.range, U.SHORT)
-    controls.next = U.round_btn(row, "right", "Next page", _turn.bind(1), U.TOOL)
+    controls.next = U.round_btn(row, "right", L10n.text("Next page"), _turn.bind(1), U.TOOL)
 
 func _switch(inward: bool) -> void:
     if inward == importing or _our_transfer():
@@ -232,7 +232,7 @@ func _switch(inward: bool) -> void:
 func _mode() -> void:
     U.set_choice(controls.inward, importing, false)
     U.set_choice(controls.outward, not importing, false)
-    controls.search.placeholder_text = "Find a file or path" if importing else "Find a file or place"
+    controls.search.placeholder_text = L10n.text("Find a file or path") if importing else L10n.text("Find a file or place")
     controls.usb_only.visible = not importing and holder != "bag"
     _detail()
     _fetch()
@@ -240,7 +240,7 @@ func _mode() -> void:
 func _detail() -> void:
     var column: VBoxContainer = controls.detail
     U.clear(column)
-    U.txt(column, "Copy to" if importing else "Export to", U.BODY, U.INK, U.HEAVY)
+    U.txt(column, L10n.text("Copy to") if importing else L10n.text("Export to"), U.BODY, U.INK, U.HEAVY)
     var target := U.row(U.sheet(column, U.WHITE, U.R_CONTROL, U.MD, U.SNUG), U.GAP)
     var art: Texture2D = app.ui.badge("bag") if importing else app.ui.badge("work")
     if importing and holder != "bag":
@@ -250,35 +250,35 @@ func _detail() -> void:
     U.stretch(labels)
     var destination: String = db.title(holder) if importing else project_name
     U.trim(U.txt(labels, destination, U.LEAD, U.DARK, U.HEAVY)).tooltip_text = Tray.tooltip(destination)
-    var help := "Project folder"
+    var help := L10n.text("Project folder")
     if importing:
-        help = "%s free slots" % courier.room(holder)
+        help = L10n.text("%s free slots") % courier.room(holder)
     U.trim(U.txt(labels, help, U.SMALL, U.SOFT, U.REGULAR))
     if importing:
         if _drives():
-            U.round_btn(target, "down", "Change destination", _choose_drive, U.TOOL, U.MINT, U.PINE)
-        U.wrap(U.txt(column, "Keep the originals in your project. Each copy becomes a separate island item.", U.SMALL, U.SOFT, U.REGULAR))
+            U.round_btn(target, "down", L10n.text("Change destination"), _choose_drive, U.TOOL, U.MINT, U.PINE)
+        U.wrap(U.txt(column, L10n.text("Keep the originals in your project. Each copy becomes a separate island item."), U.SMALL, U.SOFT, U.REGULAR))
     else:
-        controls.folder = U.input(column, "Project root", folder, U.ACTION)
-        controls.folder.accessibility_name = "Project subfolder"
+        controls.folder = U.input(column, L10n.text("Project root"), folder, U.ACTION)
+        controls.folder.accessibility_name = L10n.text("Project subfolder")
         controls.folder.max_length = 325
-        controls.folder.tooltip_text = "Optional subfolder, such as Artwork/Prints"
+        controls.folder.tooltip_text = L10n.text("Optional subfolder, such as Artwork/Prints")
         controls.folder.text_changed.connect(func(text: String): folder = text)
-        U.wrap(U.txt(column, "Optional subfolder. New folders are created when you export.", U.SMALL, U.SOFT, U.REGULAR))
+        U.wrap(U.txt(column, L10n.text("Optional subfolder. New folders are created when you export."), U.SMALL, U.SOFT, U.REGULAR))
     var line := U.row(column, U.SM)
     controls.selected = U.trim(U.txt(line, "", U.BODY, U.INK, U.HEAVY))
-    controls.clear_button = U.button(line, "Clear", _clear, U.FOG, U.PINE, "", U.DENSE)
+    controls.clear_button = U.button(line, L10n.text("Clear"), _clear, U.FOG, U.PINE, "", U.DENSE)
     var center := U.sheet(column, &"project_drawer.detail_panel", U.R_CONTROL, U.SM, U.SM)
     U.stretch(center, true)
     controls.preview = center
     controls.note = U.wrap(U.txt(column, "", U.SMALL, U.SOFT, U.REGULAR))
     if app.feeds.nested:
-        controls.edit = U.button(column, "Open in Mousepad", _edit_original, U.SEA, U.PINE, "editor", U.TOOL)
+        controls.edit = U.button(column, L10n.text("Open in Mousepad"), _edit_original, U.SEA, U.PINE, "editor", U.TOOL)
         controls.edit.name = "EditOriginal"
-        controls.edit.tooltip_text = "Edit this file in its project folder. Saving changes the original."
-    controls.pin = U.button(column, "Make source pin", _review_pins, U.MINT, U.PINE, "pin", U.TOOL)
+        controls.edit.tooltip_text = L10n.text("Edit this file in its project folder. Saving changes the original.")
+    controls.pin = U.button(column, L10n.text("Make source pin"), _review_pins, U.MINT, U.PINE, "pin", U.TOOL)
     controls.pin.name = "ReviewSourcePins"
-    controls.pin.tooltip_text = "Open these files in %s. Saving edits the originals." % _editor_name()
+    controls.pin.tooltip_text = L10n.text("Open these files in %s. Saving edits the originals.") % _editor_name()
     controls.go = U.button(column, "", _review, U.PINE, U.WHITE, "", U.HERO, U.MD, U.R_CARD, U.BODY)
     controls.go.expand_icon = false
     controls.go.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -304,25 +304,25 @@ func _summary() -> void:
             var title := U.trim(U.txt(row, entry.filename, U.SMALL, U.DARK))
             title.tooltip_text = Tray.tooltip(entry.filename + "\n" + entry.place)
             title.mouse_filter = Control.MOUSE_FILTER_PASS
-            U.round_btn(row, "close", "Remove " + Tray.clipped(entry.filename, 35), _toggle.bind(entry), U.MINI, U.CLEAR, U.SOFT)
+            U.round_btn(row, "close", L10n.text("Remove ") + Tray.clipped(entry.filename, 35), _toggle.bind(entry), U.MINI, U.CLEAR, U.SOFT)
     else:
         var empty := U.col(U.center(column), U.XS, BoxContainer.ALIGNMENT_CENTER)
         U.texture(empty, app.ui.badge("drawer"), 88).size_flags_horizontal = U.MID
-        U.txt(empty, "Select a file to start", U.BODY, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(empty, "You can pick several at once.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(empty, L10n.text("Select a file to start"), U.BODY, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(empty, L10n.text("You can pick several at once."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     controls.clear_button.visible = not picked.is_empty()
-    controls.selected.text = "%d selected" % picked.size()
+    controls.selected.text = L10n.text("%d selected") % picked.size()
     if picked:
         controls.selected.text += "   ·   " + String.humanize_size(total)
     var fits := not importing or courier.room(holder) >= picked.size()
     U.font_color(controls.note,U.SOFT if fits else COCOA)
     if not fits:
-        controls.note.text = db.POCKET_FULL if holder=="bag" else "This drive needs more space. Select fewer files or switch to Pockets."
+        controls.note.text = db.POCKET_FULL if holder=="bag" else L10n.text("This drive needs more space. Select fewer files or switch to Pockets.")
     elif importing:
-        controls.note.text = "Private names, hidden files and build output stay out of the drawer."
+        controls.note.text = L10n.text("Private names, hidden files and build output stay out of the drawer.")
     else:
-        controls.note.text = "Only saved versions are copied. Existing files keep their names."
-    controls.go.text = ("Copy to Pockets" if holder == "bag" else "Copy to USB") if importing else "Review export"
+        controls.note.text = L10n.text("Only saved versions are copied. Existing files keep their names.")
+    controls.go.text = (L10n.text("Copy to Pockets") if holder == "bag" else L10n.text("Copy to USB")) if importing else L10n.text("Review export")
     U.glyph_icon(controls.go, "download" if importing else "upload", U.WHITE)
     controls.go.disabled = picked.is_empty() or not fits or busy() or loading or not fetch_error.is_empty()
     controls.pin.visible = importing and not picked.is_empty() and picked.values().all(func(entry): return entry.get("pinnable", false))
@@ -330,11 +330,11 @@ func _summary() -> void:
     if app.feeds.nested:
         controls.edit.visible = controls.pin.visible and picked.size() == 1
         controls.edit.disabled = loading or _our_transfer() or not fetch_error.is_empty()
-    controls.pin.text = "Make source pin" if picked.size() == 1 else "Make %d source pins" % picked.size()
+    controls.pin.text = L10n.text("Make source pin") if picked.size() == 1 else L10n.text("Make %d source pins") % picked.size()
     if controls.pin.visible and fits:
-        controls.note.text = "A source pin opens the live project file. A copy is independent."
+        controls.note.text = L10n.text("A source pin opens the live project file. A copy is independent.")
     if busy() and not _our_transfer():
-        controls.note.text = "A transfer is running in another work corner. You can select files while you wait."
+        controls.note.text = L10n.text("A transfer is running in another work corner. You can select files while you wait.")
 
 func _refresh() -> void:
     if not _our_transfer():
@@ -367,7 +367,7 @@ func _fetch(query := "") -> void:
 
 func _found(info: Dictionary, generation: int) -> void:
     if serial == generation and app.mode == "drawer":
-        controls.total.text = "Reading names…   %s" % info.get("found", 0)
+        controls.total.text = L10n.text("Reading names…   %s") % info.get("found", 0)
 
 func _received(data: Dictionary, generation: int, query: String, source := []) -> void:
     if generation != serial or app.mode != "drawer":
@@ -385,7 +385,7 @@ func _received(data: Dictionary, generation: int, query: String, source := []) -
                 var relative: String = entry.relative
                 entry.key = relative
                 entry.filename = relative.get_file()
-                entry.place = relative.get_base_dir() if relative.contains("/") else "Project root"
+                entry.place = relative.get_base_dir() if relative.contains("/") else L10n.text("Project root")
                 entry.lookup = relative.to_lower()
                 entry.bytes = int(entry.bytes)
                 known[entry.key] = entry
@@ -414,7 +414,7 @@ func _received(data: Dictionary, generation: int, query: String, source := []) -
             stale = true
             picked.erase(key)
     if stale:
-        app.toast("A selected file changed. Review the selection before copying.", "help")
+        app.toast(L10n.text("A selected file changed. Review the selection before copying."), "help")
     _sort_records()
     _filter()
     _summary()
@@ -430,7 +430,7 @@ func _sort_records() -> void:
 
 func _order() -> void:
     large_first = not large_first
-    controls.order.text = "Size" if large_first else "Name"
+    controls.order.text = L10n.text("Size") if large_first else L10n.text("Name")
     _sort_records()
     _filter()
 
@@ -496,19 +496,19 @@ func _paint() -> void:
     for key in controls.chips:
         U.set_choice(controls.chips[key], category == key, false)
     U.set_choice(controls.usb_only, usb_only, false)
-    controls.total.text = "%s file%s" % [matches.size(), "" if matches.size() == 1 else "s"]
+    controls.total.text = L10n.plural("%d file", "%d files", matches.size()) % matches.size()
     if loading:
-        controls.total.text = "Reading file names…"
+        controls.total.text = L10n.text("Reading file names…")
     elif truncated:
-        controls.total.text = "%d+ files   ·   Refine search" % records.size()
+        controls.total.text = L10n.text("%d+ files   ·   Refine search") % records.size()
     elif skipped:
-        controls.total.text += "   ·   %s unavailable" % skipped
+        controls.total.text += L10n.text("   ·   %s unavailable") % skipped
     controls.range.text = "%d / %d" % [page + 1, _pages()]
     controls.previous.disabled = page <= 0
     controls.next.disabled = page + 1 >= _pages()
     controls.pick.disabled = matches.is_empty() or loading
     controls.order.disabled = matches.size() < 2
-    controls.pick.text = "Select page"
+    controls.pick.text = L10n.text("Select page")
     var area: Control = controls.well
     U.clear(area)
     controls.pictures.visible = false
@@ -535,38 +535,38 @@ func _paint() -> void:
         tile.focus_entered.connect(_focus.bind(index))
         cards[record.key] = tile
     if full:
-        controls.pick.text = "Deselect page"
-    controls.pictures.text = "Stop previews" if preview_job else ("Hide previews" if previews else "Preview photos")
+        controls.pick.text = L10n.text("Deselect page")
+    controls.pictures.text = L10n.text("Stop previews") if preview_job else ("Hide previews" if previews else "Preview photos")
 
 func _empty(area: Control) -> void:
     var body := U.col(U.center(area), U.SM, BoxContainer.ALIGNMENT_CENTER)
     U.texture(body, app.ui.badge("drawer"), 118).size_flags_horizontal = U.MID
-    var title := "Nothing matches"
-    var note := "Try a shorter name or a different filter."
+    var title := L10n.text("Nothing matches")
+    var note := L10n.text("Try a shorter name or a different filter.")
     if loading:
-        title = "Opening the drawer…"
-        note = "Reading file names and sizes."
+        title = L10n.text("Opening the drawer…")
+        note = L10n.text("Reading file names and sizes.")
     elif fetch_error:
-        title = "Couldn’t open this project"
+        title = L10n.text("Couldn’t open this project")
         note = Tray.clipped(fetch_error, 73)
     elif records.is_empty() and not controls.search.text:
-        title = "This project is empty" if importing else "No island files yet"
-        note = "Export an island file here, or choose another work corner." if importing else "Copy a project file to Pockets first."
+        title = L10n.text("This project is empty") if importing else L10n.text("No island files yet")
+        note = L10n.text("Export an island file here, or choose another work corner.") if importing else L10n.text("Copy a project file to Pockets first.")
     elif not importing and usb_only:
-        title = "No matches on this drive"
-        note = "Show the whole island to choose a different file."
+        title = L10n.text("No matches on this drive")
+        note = L10n.text("Show the whole island to choose a different file.")
     U.txt(body, title, U.TITLE, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     U.txt(body, note, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     var line := U.row(body, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     if loading:
-        U.button(line, "Cancel search", _abort_search, U.WHITE, U.PINE, "close")
+        U.button(line, L10n.text("Cancel search"), _abort_search, U.WHITE, U.PINE, "close")
     elif fetch_error:
         if app.work_corners():
-            U.button(line, "Choose project", app.open.bind("projects"), U.WHITE, U.PINE, "work")
+            U.button(line, L10n.text("Choose project"), app.open.bind("projects"), U.WHITE, U.PINE, "work")
     elif records.is_empty() and not controls.search.text:
-        U.button(line, "Show island files" if importing else "Show project files", _switch.bind(not importing), U.PINE, U.WHITE, "right")
+        U.button(line, L10n.text("Show island files") if importing else L10n.text("Show project files"), _switch.bind(not importing), U.PINE, U.WHITE, "right")
     else:
-        U.button(line, "Clear filters", _reset_filters, U.WHITE, U.PINE, "reload")
+        U.button(line, L10n.text("Clear filters"), _reset_filters, U.WHITE, U.PINE, "reload")
 
 func _abort_search() -> void:
     _cancel_scan()
@@ -604,7 +604,7 @@ func _toggle(entry: Dictionary) -> void:
     if chosen.has(entry.key):
         chosen.erase(entry.key)
     elif chosen.size() >= MAX_PICK:
-        app.toast("Choose up to %d files at a time." % MAX_PICK, "help")
+        app.toast(L10n.text("Choose up to %d files at a time.") % MAX_PICK, "help")
         return
     else:
         chosen[entry.key] = entry
@@ -615,7 +615,7 @@ func _toggle(entry: Dictionary) -> void:
         if not chosen.has(key):
             full = false
             break
-    controls.pick.text = "Deselect page" if full else "Select page"
+    controls.pick.text = L10n.text("Deselect page") if full else L10n.text("Select page")
     _summary()
 
 func _select_page(all_pages := false) -> void:
@@ -629,7 +629,7 @@ func _select_page(all_pages := false) -> void:
         if not chosen.has(item.key):
             additions += 1
     if not remove and additions + chosen.size() > MAX_PICK:
-        app.toast("Choose up to %d files at a time. Try a narrower search." % MAX_PICK, "help")
+        app.toast(L10n.text("Choose up to %d files at a time. Try a narrower search.") % MAX_PICK, "help")
         return
     for item in candidates:
         if remove:
@@ -671,10 +671,10 @@ func _next_preview() -> void:
         _paint()
         _summary()
         if missed:
-            app.toast("Some photos are too large, changed, or unavailable.", "help")
+            app.toast(L10n.text("Some photos are too large, changed, or unavailable."), "help")
         return
     var item: Dictionary = preview_queue.pop_front()
-    controls.pictures.text = "Stop previews"
+    controls.pictures.text = L10n.text("Stop previews")
     var args := {"project": project, "action": "thumbnail", "relative": item.relative, "ticket": item.ticket}
     preview_job = app.service.request("drawer", args, _thumbnail.bind(preview_token, item.key))
 
@@ -717,9 +717,9 @@ func _hide_popup() -> void:
 func _choose_drive() -> void:
     var column := _popup("destination")
     var headline := U.row(column, U.GAP)
-    U.txt(headline, "Where should the copies go?", U.HEADING, U.DARK, U.HEAVY)
+    U.txt(headline, L10n.text("Where should the copies go?"), U.HEADING, U.DARK, U.HEAVY)
     U.gap(headline)
-    U.round_btn(headline, "close", "Close list", _hide_popup, U.TOOL)
+    U.round_btn(headline, "close", L10n.text("Close list"), _hide_popup, U.TOOL)
     var ids := _drives()
     ids.push_front("bag")
     var list := U.col(U.scroll(column, minf(450, ids.size() * 89)), U.SM)
@@ -734,7 +734,7 @@ func _choose_drive() -> void:
         var info := "Always with you" if id == "bag" else "%s free slots   ·   %s" % [courier.room(id), db.location(id)]
         U.trim(U.txt(label, info, U.SMALL, U.SOFT, U.REGULAR))
         var selected := holder == id
-        U.button(row, "Here" if selected else "Choose", _set_drive.bind(id),
+        U.button(row, L10n.text("Here") if selected else L10n.text("Choose"), _set_drive.bind(id),
             U.MINT if selected else U.PINE, U.DARK if selected else U.WHITE, "check" if selected else "right", U.TOOL)
 
 func _set_drive(id: String) -> void:
@@ -746,14 +746,14 @@ func _edit_original() -> void:
     var entries := _picked().values()
     if not importing or loading or _our_transfer() or entries.size()!=1: return
     if not entries[0].get("pinnable",false) or not _current_project():
-        app.toast("Select a text file in the current project.", "help")
+        app.toast(L10n.text("Select a text file in the current project."), "help")
         return
     app.open("editor",{"relative":entries[0].relative})
 
 func _review_pins() -> void:
     if not importing or busy() or loading or controls.pin.disabled or not controls.pin.visible: return
     if not _current_project():
-        app.toast("The active project changed. Reopen the drawer.", "help")
+        app.toast(L10n.text("The active project changed. Reopen the drawer."), "help")
         return
     var entries := _picked().values()
     var column := _popup("pins", 586)
@@ -761,7 +761,7 @@ func _review_pins() -> void:
     U.texture(head, U.Art.icon("code_pin", posmod(db.active.hash(), 6)), 77)
     var title := U.col(head, U.XXS, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(title)
-    U.txt(title, "Make a source pin?" if entries.size() == 1 else "Make %d source pins?" % entries.size(), U.HEADING, U.DARK, U.HEAVY)
+    U.txt(title, L10n.text("Make a source pin?") if entries.size() == 1 else L10n.text("Make %d source pins?") % entries.size(), U.HEADING, U.DARK, U.HEAVY)
     U.trim(U.txt(title, project_name + "   →   " + db.title(holder), U.BODY, U.PINE))
     var files := U.col(U.scroll(column, minf(244, 44 * entries.size())), U.XXS)
     U.stretch(files)
@@ -769,16 +769,16 @@ func _review_pins() -> void:
         var row := U.row(files, U.SM)
         U.texture(row, U.Art.icon(entry.kind), U.ICON_FEATURE)
         U.trim(U.txt(row, entry.relative, U.SMALL)).tooltip_text = Tray.tooltip(entry.relative)
-    U.wrap(U.txt(column, "Use a pin to open the original in %s. Saving there changes the project file. You can move, rename or remove the pin without changing that file." % _editor_name(), U.BODY, U.INK, U.REGULAR))
+    U.wrap(U.txt(column, L10n.text("Use a pin to open the original in %s. Saving there changes the project file. You can move, rename or remove the pin without changing that file.") % _editor_name(), U.BODY, U.INK, U.REGULAR))
     var buttons := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
-    U.button(buttons, "Cancel", _hide_popup)
-    U.button(buttons, "Make pin" if entries.size() == 1 else "Make pins", _make_pins.bind(db.active, holder, entries), U.PINE, U.WHITE, "pin", U.LARGE).name = "MakeSourcePins"
+    U.button(buttons, L10n.text("Cancel"), _hide_popup)
+    U.button(buttons, L10n.text("Make pin") if entries.size() == 1 else L10n.text("Make pins"), _make_pins.bind(db.active, holder, entries), U.PINE, U.WHITE, "pin", U.LARGE).name = "MakeSourcePins"
 
 func _make_pins(key: String, destination: String, entries: Array) -> void:
     if modal_kind != "pins": return
     _hide_popup()
     if key != db.active or not _current_project() or destination != holder:
-        app.toast("The project or drive changed. Reopen the drawer.", "help")
+        app.toast(L10n.text("The project or drive changed. Reopen the drawer."), "help")
         return
     var result: Dictionary = db.pin_sources(key, entries, destination)
     if result.has("error"):
@@ -788,7 +788,7 @@ func _make_pins(key: String, destination: String, entries: Array) -> void:
     _detail()
     app.sound.cue("pickup")
     var count := entries.size()
-    app.toast(("Source pin" if count == 1 else "%d source pins" % count) + " added to " + db.title(destination), "pin")
+    app.toast((L10n.text("Source pin") if count == 1 else L10n.text("%d source pins") % count) + L10n.text(" added to ") + db.title(destination), "pin")
 
 func _relative() -> String:
     return folder.strip_edges().replace("\\", "/").trim_suffix("/")
@@ -797,7 +797,7 @@ func _review() -> void:
     if busy() or loading or fetch_error or _picked().is_empty():
         return
     if not _current_project():
-        app.toast("The active project changed. Reopen the drawer.", "help")
+        app.toast(L10n.text("The active project changed. Reopen the drawer."), "help")
         return
     if importing:
         if courier.room(holder) < _picked().size():
@@ -817,8 +817,8 @@ func _review() -> void:
     var head := U.row(column)
     U.texture(head, app.ui.badge("work"), U.EMBLEM)
     var title := U.col(head, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
-    U.txt(title, "Export to your project?", U.TITLE, U.DARK, U.HEAVY)
-    U.txt(title, "%d selected   ·   Saved versions" % _picked().size(), U.SMALL, U.SOFT, U.REGULAR)
+    U.txt(title, L10n.text("Export to your project?"), U.TITLE, U.DARK, U.HEAVY)
+    U.txt(title, L10n.text("%d selected   ·   Saved versions") % _picked().size(), U.SMALL, U.SOFT, U.REGULAR)
     var destination := U.col(U.sheet(column, U.MINT, U.R_CARD, U.LG, U.MD), U.XXS)
     U.trim(U.txt(destination, project_name, U.LEAD, U.DARK, U.HEAVY))
     var path := _display_path().path_join(relative) if relative else _display_path()
@@ -830,13 +830,13 @@ func _review() -> void:
         U.texture(row, U.Art.icon(entry.kind), U.ICON_FEATURE)
         U.trim(U.txt(row, entry.filename))
         U.txt(row, String.humanize_size(entry.bytes), U.SMALL, U.SOFT, U.REGULAR)
-    U.wrap(U.txt(column, "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number.", U.BODY, U.INK, U.REGULAR))
+    U.wrap(U.txt(column, L10n.text("This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."), U.BODY, U.INK, U.REGULAR))
     var buttons := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
-    U.button(buttons, "Cancel", _hide_popup)
-    U.button(buttons, "Copy to project", _transfer, U.PINE, U.WHITE, "upload", U.LARGE)
+    U.button(buttons, L10n.text("Cancel"), _hide_popup)
+    U.button(buttons, L10n.text("Copy to project"), _transfer, U.PINE, U.WHITE, "upload", U.LARGE)
 
 func _bad_path() -> void:
-    app.toast("Use a folder inside the project, such as Gallery/Prints.", "help")
+    app.toast(L10n.text("Use a folder inside the project, such as Gallery/Prints."), "help")
     controls.folder.grab_focus()
     controls.folder.select_all()
 
@@ -845,7 +845,7 @@ func _transfer() -> void:
         return
     if not _current_project():
         _hide_popup()
-        app.toast("The active project changed. Reopen the drawer.", "help")
+        app.toast(L10n.text("The active project changed. Reopen the drawer."), "help")
         return
     copying_corner = corner
     var target: String = db.title(holder) if importing else project_name
@@ -863,9 +863,9 @@ func _progress_card() -> void:
     progress_ui.rail = U.progress_bar(column, U.LG)
     progress_ui.note = U.trim(U.txt(column, "", U.SMALL))
     var buttons := U.row(column, U.GAP)
-    progress_ui.stop = U.button(buttons, "Cancel transfer", courier.cancel, U.FOG, U.DARK, "stop")
+    progress_ui.stop = U.button(buttons, L10n.text("Cancel transfer"), courier.cancel, U.FOG, U.DARK, "stop")
     U.gap(buttons)
-    U.button(buttons, "Back to island", app.close_all, U.PINE, U.WHITE, "home")
+    U.button(buttons, L10n.text("Back to island"), app.close_all, U.PINE, U.WHITE, "home")
     _progress()
 
 func _progress() -> void:
@@ -873,11 +873,11 @@ func _progress() -> void:
         return
     var entry: Dictionary = courier.items[courier.index]
     progress_ui.art.texture = U.Art.icon(entry.kind)
-    progress_ui.title.text = "Stopping…" if courier.stopping else "%s   ·   %s of %s" % [courier.phase, courier.index + 1, courier.items.size()]
+    progress_ui.title.text = L10n.text("Stopping…") if courier.stopping else L10n.text("%s   ·   %s of %s") % [courier.phase, courier.index + 1, courier.items.size()]
     progress_ui.item.text = entry.filename
     var done := courier.bytes + courier.file_bytes
     U.progress_to(progress_ui.rail, 100.0 * done / maxi(1, courier.total))
-    progress_ui.note.text = "To %s   ·   %s / %s" % [courier.title, String.humanize_size(done), String.humanize_size(courier.total)]
+    progress_ui.note.text = L10n.text("To %s   ·   %s / %s") % [courier.title, String.humanize_size(done), String.humanize_size(courier.total)]
     progress_ui.stop.disabled = courier.stopping
 
 func _finished(result: Dictionary) -> void:
@@ -906,12 +906,12 @@ func _receipt(result: Dictionary) -> void:
     U.texture(header, art, U.EMBLEM)
     var lines := U.col(header, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(lines)
-    var heading := "Files copied" if success else ("Transfer stopped" if result.cancelled else "Check these files")
+    var heading := L10n.text("Files copied") if success else (L10n.text("Transfer stopped") if result.cancelled else L10n.text("Check these files"))
     U.txt(lines, heading, U.TITLE, U.DARK, U.HEAVY)
     var where: String = result.destination
     if not result.importing and result.folder:
         where += " / " + result.folder
-    U.trim(U.txt(lines, "%d of %d copied to %s" % [result.items.size(), result.total, where], U.SMALL, U.SOFT)).tooltip_text = Tray.tooltip(where)
+    U.trim(U.txt(lines, L10n.text("%d of %d copied to %s") % [result.items.size(), result.total, where], U.SMALL, U.SOFT)).tooltip_text = Tray.tooltip(where)
     var height := minf(368.0, result.issues.size() * 112.0 + result.items.size() * 62.0)
     if height > 0:
         var list := U.col(U.scroll(column, height), U.SNUG)
@@ -925,20 +925,20 @@ func _receipt(result: Dictionary) -> void:
             U.texture(line, U.Art.icon(item.kind), U.ICON_FEATURE)
             U.trim(U.txt(line, item.file)).tooltip_text = Tray.tooltip(item.file)
             if item.get("renamed", false):
-                U.badge(line, "New name", HONEY, COCOA, U.CAPTION)
+                U.badge(line, L10n.text("New name"), HONEY, COCOA, U.CAPTION)
             if result.importing and db.objects.has(item.id):
-                U.round_btn(line, "right", "View " + Tray.clipped(item.file, 32), app.open.bind("item", {"id": item.id}), U.TOOL, U.FOG, U.PINE)
+                U.round_btn(line, "right", L10n.text("View ") + Tray.clipped(item.file, 32), app.open.bind("item", {"id": item.id}), U.TOOL, U.FOG, U.PINE)
             else:
                 U.glyph(line, "check", U.ICON, U.PINE)
     if not success:
-        U.wrap(U.txt(column, "Completed copies are safe. The original files are unchanged.", U.SMALL, U.SOFT))
+        U.wrap(U.txt(column, L10n.text("Completed copies are safe. The original files are unchanged."), U.SMALL, U.SOFT))
     var buttons := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
     if result.importing and result.items:
         if result.holder != "bag" and db.objects.has(result.holder):
-            U.button(buttons, "Open USB", app.open.bind("storage", {"id": result.holder}), U.MINT, U.PINE, "right")
+            U.button(buttons, L10n.text("Open USB"), app.open.bind("storage", {"id": result.holder}), U.MINT, U.PINE, "right")
         else:
-            U.button(buttons, "Open Pockets", app.open.bind("bag"), U.MINT, U.PINE, "bag")
-    U.button(buttons, "Done", _hide_popup, U.PINE, U.WHITE, "check", U.ACTION)
+            U.button(buttons, L10n.text("Open Pockets"), app.open.bind("bag"), U.MINT, U.PINE, "bag")
+    U.button(buttons, L10n.text("Done"), _hide_popup, U.PINE, U.WHITE, "check", U.ACTION)
 
 func _input(event: InputEvent) -> void:
     if app.mode != "drawer" or app.busy or not event is InputEventKey or not event.pressed:

@@ -110,6 +110,10 @@ function pick(key,label,list,info=''){
 function popupPick(button,key){
   const [label,list]=bank[key]
   openOptions(button,label,list,values[key]||0,i=>{
+    if(key==='language'){
+      if(i!==(values[key]||0))dialog('language',i)
+      return
+    }
     values[key]=i
     if(key==='channel')values.track=stationIds[values.channel][0]
     redraw()

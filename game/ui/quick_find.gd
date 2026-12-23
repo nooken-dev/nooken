@@ -99,27 +99,28 @@ func present(params:Dictionary):
     var box:=U.col(shell,U.MD)
     var top:=U.row(box,U.GAP)
     U.texture(top,ui.badge("launcher"),U.ICON_FEATURE)
-    U.stretch(U.trim(U.txt(top,"Launcher",U.HEADING,U.INK,U.HEAVY)))
+    U.stretch(U.trim(U.txt(top,L10n.text("Launcher"),U.HEADING,U.INK,U.HEAVY)))
     if corner:
-        U.round_btn(top,"close","Search all corners · "+db.projects[corner].name,_everywhere,U.COMPACT,U.MINT,U.PINE).name="EveryCorner"
+        U.round_btn(top,"close",L10n.text("Search all corners · ")+db.projects[corner].name,_everywhere,U.COMPACT,U.MINT,U.PINE).name="EveryCorner"
     if app.feeds.nested:
         var keys = app.monitors.workspace.keys
-        U.badge_button(top,"all_apps","All apps    "+keys.hint("app_library","Super + Alt + Space"),_all_apps,U.COMPACT).name="LaunchGrid"
-        U.round_btn(top,"keyboard","Keyboard shortcuts    "+keys.prefix_hint("keys","K","/"),_keys,U.COMPACT,U.FOG,U.PINE)
-    U.round_btn(top,"close","Dismiss    Esc",app.back,U.COMPACT).name="DismissPalette"
+        U.badge_button(top,"all_apps","All apps    "+keys.hint("app_library",L10n.text("Super + Alt + Space")),_all_apps,U.COMPACT).name="LaunchGrid"
+        U.round_btn(top,"keyboard",L10n.text("Keyboard shortcuts    ")+keys.prefix_hint("keys","K","/"),_keys,U.COMPACT,U.FOG,U.PINE)
+    U.round_btn(top,"close",L10n.text("Dismiss    Esc"),app.back,U.COMPACT).name="DismissPalette"
     var search := U.row(box,U.SM)
-    query=U.input(search,"Search apps, windows and files" if app.feeds.nested else "Search apps, tabs and files",params.get("query",""),U.LARGE)
+    var placeholder := L10n.text("Search apps, windows and files") if app.feeds.nested else L10n.text("Search apps, tabs and files")
+    query=U.input(search,placeholder,params.get("query",""),U.LARGE)
     query.name="LauncherQuery"
-    query.accessibility_name="Search"
+    query.accessibility_name=L10n.text("Search")
     query.max_length=200
     U.bind_appearance(query,^"theme_override_styles/focus",U.focus_ring.bind(U.R_SMALL,U.PINE,U.SELECT,true))
-    picker=U.dropdown(search,"Filter launcher results")
+    picker=U.dropdown(search,L10n.text("Filter launcher results"))
     picker.name="LauncherFilter"
     U.min_width(picker,U.TILE_MD)
     U.min_height(picker,U.LARGE)
     for k in filters:
         var label:String=db.location_of(db.area).capitalize() if k=="Island" else k
-        picker.add_item("Apps & tools" if k=="Tools" else label)
+        picker.add_item(L10n.text("Apps & tools") if k=="Tools" else label)
     picker.item_selected.connect(func(i: int): choose(filters[i]))
     scroll=U.scroll(box)
     list=U.col(scroll,U.SNUG)
@@ -128,16 +129,16 @@ func present(params:Dictionary):
     count=U.trim(U.txt(foot,"",U.CAPTION,U.SOFT,U.REGULAR))
     U.stretch(count)
     if app.feeds.nested:
-        rename=U.round_btn(foot,"edit","Name this window",_name_result,U.COMPACT,U.FOG,U.PINE)
+        rename=U.round_btn(foot,"edit",L10n.text("Name this window"),_name_result,U.COMPACT,U.FOG,U.PINE)
         rename.name="NameWindow"
-        new_window=U.round_btn(foot,"plus","Open another window    Shift + Enter",follow.bind(false,true),U.COMPACT,U.FOG,U.PINE)
+        new_window=U.round_btn(foot,"plus",L10n.text("Open another window    Shift + Enter"),follow.bind(false,true),U.COMPACT,U.FOG,U.PINE)
         new_window.name="OpenNewWindow"
-    visit=U.button(foot,"Visit",follow.bind(true),U.MINT,U.PINE,"location",U.COMPACT)
+    visit=U.button(foot,L10n.text("Visit"),follow.bind(true),U.MINT,U.PINE,"location",U.COMPACT)
     visit.name="GoThere"
-    visit.tooltip_text="Walk over to this object    Ctrl + Enter"
-    action=U.button(foot,"Open",follow.bind(false),U.PINE,U.WHITE,"right",U.COMPACT)
+    visit.tooltip_text=L10n.text("Walk over to this object    Ctrl + Enter")
+    action=U.button(foot,L10n.text("Open"),follow.bind(false),U.PINE,U.WHITE,"right",U.COMPACT)
     action.name="OpenResult"
-    action.tooltip_text="Open the highlighted match    Enter"
+    action.tooltip_text=L10n.text("Open the highlighted match    Enter")
     var fit := func():
         shell.custom_minimum_size.x = minf(center.size.x,U.px(U.BOOK_WIDTH))
         var chrome := (top.get_combined_minimum_size().y + search.get_combined_minimum_size().y
@@ -229,18 +230,18 @@ func _find(value:String):
         var running:=0
         for hit:Dictionary in results:
             if hit.has("token"):running+=1
-        count.text="%d running  ·  %d recent"%[running,results.size()-running]
+        count.text=L10n.text("%d running  ·  %d recent")%[running,results.size()-running]
     else:
-        count.text="%d match%s"%[results.size(),"" if results.size()==1 else "es"]
+        count.text=L10n.plural("%d match", "%d matches", results.size()) % results.size()
     selected=-1
     if not results:
-        U.txt(list,"No matches. Try a shorter name or another filter.",U.SMALL,U.SOFT,U.REGULAR)
+        U.txt(list,L10n.text("No matches. Try a shorter name or another filter."),U.SMALL,U.SOFT,U.REGULAR)
         visit.visible=false
         if app.feeds.nested:
             rename.visible=false
             new_window.visible=false
         action.disabled=true
-        action.text="Open"
+        action.text=L10n.text("Open")
         return
     _append()
     _select(0,false)
@@ -288,13 +289,13 @@ func _append(more:Button=null):
         if _shortcut_app(r):
             space.app_keys.bind_button(row,btn,r.kind,keys.get(r.kind,""))
         if r.type=="window":
-            U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),U.COMPACT,U.FOG,U.PINE).name="NameHit"+str(n)
+            U.round_btn(row,"edit",L10n.text("Name ")+r.title,_name_result.bind(n),U.COMPACT,U.FOG,U.PINE).name="NameHit"+str(n)
         var travel_label: String = app.modules.travel.label(r.get("visit",""))
         if travel_label:
             U.round_btn(row,"location",travel_label+" · "+r.title,_go.bind(n),U.COMPACT,U.MINT,U.PINE)
         buttons.append(btn)
     if until<results.size():
-        var next:=U.button(list,"More results",Callable(),U.FOG,U.INK,"down", U.TOOL)
+        var next:=U.button(list,L10n.text("More results"),Callable(),U.FOG,U.INK,"down", U.TOOL)
         next.name="More"
         next.pressed.connect(_append.bind(next))
 
@@ -314,7 +315,7 @@ func _select(n:int,reveal:=true):
     var travel_label:String=app.modules.travel.label(results[n].get("visit",""))
     visit.visible=not travel_label.is_empty()
     visit.text=travel_label
-    visit.tooltip_text=travel_label+"    Ctrl + Enter"
+    visit.tooltip_text=travel_label+L10n.text("    Ctrl + Enter")
     if reveal:
         query.grab_focus()
         _reveal.call_deferred(n)
@@ -365,15 +366,15 @@ func window_name(params:Dictionary):
     var space=app.monitors.workspace
     var name_text:=Index.Apps.name_of(params)
     var root=ui.window("Name this window",626,350,name_text+"   ·   "+space.title(params.owner))
-    alias_box=U.input(root,"e.g. Release checks",space.sessions.nickname(params),U.HERO)
+    alias_box=U.input(root,L10n.text("e.g. Release checks"),space.sessions.nickname(params),U.HERO)
     alias_box.name="WindowLabel"
     alias_box.max_length=36
     alias_box.text_submitted.connect(func(_text):_save_name())
-    U.wrap(U.txt(root,"Use this name in the dock and Launcher. It stays with "+name_text+" on this computer when you reopen it. Clear the name to use the app title again.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(root,L10n.text("Use this name in the dock and Launcher. It stays with ")+name_text+L10n.text(" on this computer when you reopen it. Clear the name to use the app title again."),U.SMALL,U.SOFT,U.REGULAR))
     U.gap(root)
     var row=U.row(root,U.GAP,BoxContainer.ALIGNMENT_END)
-    U.button(row,"Cancel",app.back,U.FOG,U.INK,"",U.LARGE)
-    U.button(row,"Save name",_save_name,U.PINE,U.WHITE,"check",U.LARGE).name="SaveWindowName"
+    U.button(row,L10n.text("Cancel"),app.back,U.FOG,U.INK,"",U.LARGE)
+    U.button(row,L10n.text("Save name"),_save_name,U.PINE,U.WHITE,"check",U.LARGE).name="SaveWindowName"
     alias_box.grab_focus()
     alias_box.select_all()
 
@@ -381,7 +382,7 @@ func _save_name():
     if app.mode!="window_name":return
     var space=app.monitors.workspace
     if not space.sessions.name_app(app.args,alias_box.text):
-        app.toast(db.warning if db.warning else "Couldn’t save the window name.","help")
+        app.toast(db.warning if db.warning else L10n.text("Couldn’t save the window name."),"help")
         return
     space.refresh_dock()
     app.back()
@@ -389,7 +390,7 @@ func _save_name():
 func _no_more():
     index.rebuild(app)
     _find(query.text)
-    app.toast("That result changed. Please choose again.","find")
+    app.toast(L10n.text("That result changed. Please choose again."),"find")
 
 func _can_open_new(item: Dictionary) -> bool:
     return item.type in ["window","launcher"] \

@@ -46,7 +46,7 @@ func request(kind: String, url: String) -> String:
 func open(kind: String, url := ""):
     var reply: Dictionary = desk.feeds._call("native_open",placement,request(kind,url))
     if not reply.get("started",false):
-        var error: String = reply.get("error","Could not open this Mac app.")
+        var error: String = reply.get("error",L10n.text("Could not open this Mac app."))
         if desk.is_focused(): desk.controls.warning(error)
         else: desk.app.toast(error,"computer")
         return
@@ -56,7 +56,7 @@ func layout_buttons(page: Control):
     placement = 0
     _placements = U.row(page,U.XS)
     var labels := ["Keep","Left","Center","Right","Fill"]
-    var tips := ["Keep the app’s position","Left half","Center on this display","Right half","Fill the work area"]
+    var tips := [L10n.text("Keep the app’s position"),L10n.text("Left half"),L10n.text("Center on this display"),L10n.text("Right half"),L10n.text("Fill the work area")]
     for i in labels.size():
         var button := U.button(_placements,labels[i],_place.bind(i),U.FOG,U.PINE,"",U.COMPACT,U.SNUG)
         button.tooltip_text = tips[i]
@@ -75,8 +75,8 @@ func windows(access: Button) -> Array:
     desk.feeds.last_problem = reply.get("error","")
     var allowed := bool(reply.get("control",false))
     access.visible = not allowed
-    access.text = "Allow layout"
-    access.tooltip_text = "Optional. Allow Accessibility to choose individual windows and arrange them."
+    access.text = L10n.text("Allow layout")
+    access.tooltip_text = L10n.text("Optional. Allow Accessibility to choose individual windows and arrange them.")
     _placements.visible = allowed
     if not allowed: placement = 0
     if reply.has("error"): desk.controls.warning(reply.error)

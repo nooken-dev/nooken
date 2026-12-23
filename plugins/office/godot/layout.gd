@@ -45,12 +45,12 @@ func _services() -> void:
         add("", "wall", x, 6., 0., 4)
     for z in [5, 7, 11]:
         add("", "wall", 10., z, WEST, 4)
-    _door("access", "Private WC", 10., 3., WEST, 4)
+    _door("access", L10n.text("Private WC"), 10., 3., WEST, 4)
     add("", "wall", 13., 3., WEST, 4)
     add("", "office_sink", 11.52, 5.52, NORTH, 4)
     add("", "office_toilet", 15.34, 3.25, WEST, 4)
     add("", "plant", 15.4, 5.4, WEST)
-    _door("washroom", "Washroom", 10., 9., WEST, 4)
+    _door("washroom", L10n.text("Washroom"), 10., 9., WEST, 4)
     for x in [11.23, 12.73]:
         add("", "office_sink", x, 6.48, 0., 4)
     for z in [8, 10]:
@@ -103,10 +103,10 @@ func _workstation(number: int, label: String, x: float, z: float, yaw: float, st
 func _work_floor() -> void:
     # Two face-to-face desk pairs. Their screens leave a continuous centre
     # aisle from reception to the daylight tables at the north windows.
-    _workstation(1, "West pod 1", -4.24, .15, EAST, 0)
-    _workstation(2, "West pod 2", -5.68, .15, WEST, 4, "paper")
-    _workstation(3, "East pod 1", 4.24, .15, WEST, 4)
-    _workstation(4, "East pod 2", 5.68, .15, EAST, 0, "paper")
+    _workstation(1, L10n.text("West pod 1"), -4.24, .15, EAST, 0)
+    _workstation(2, L10n.text("West pod 2"), -5.68, .15, WEST, 4, "paper")
+    _workstation(3, L10n.text("East pod 1"), 4.24, .15, WEST, 4)
+    _workstation(4, L10n.text("East pod 2"), 5.68, .15, EAST, 0, "paper")
     for x in [-4.96, 4.96]:
         add("", "office_divider", x, .15, EAST)
         add("", "office_cabinet", x, -1.57, NORTH)
@@ -114,8 +114,8 @@ func _work_floor() -> void:
     for z in [-11, -9, -7, -5]:
         add("", "wall", -10., z, EAST, 2)
         add("", "office_divider", -4., z, EAST, 2)
-    _private_office("tide", "Tide", 5, -13., 0, "studio")
-    _private_office("cove", "Cove", 6, -7., 2, "paper")
+    _private_office("tide", L10n.text("Tide"), 5, -13., 0, "studio")
+    _private_office("cove", L10n.text("Cove"), 6, -7., 2, "paper")
     for x in [-1.4, 3.4]:
         var table := add("", "office_desk", x, -11., 0., 4)
         top("", "office_supplies", table, .75, -.15, -.13, 4)
@@ -151,7 +151,7 @@ func _private_office(key: String, label: String, number: int, x: float, style: i
     for dx in [-2, 2]:
         add("", "office_divider", x + dx, -4., 0., style)
     _door(key, label, x, -4., 0., style)
-    _workstation(number, label + " desk", x, -8.5, NORTH, style, project)
+    _workstation(number, label + L10n.text(" desk"), x, -8.5, NORTH, style, project)
     add("", "rug", x, -8.35, 0., style)
     # The solid pier is off-centre in Tide. Keep the path to the clock
     # clear of the bookcase in both rooms.
@@ -170,7 +170,7 @@ func _boardroom() -> void:
         add("", "office_divider", 6., z, EAST, 2)
     for x in [7, 11, 13, 15]:
         add("", "office_divider", x, -4., 0., 2)
-    _door("boardroom", "Boardroom", 9., -4., 0., 2)
+    _door("boardroom", L10n.text("Boardroom"), 9., -4., 0., 2)
     var table := add(_prefix + "_conference", "office_conference", 11., -8., 0., 2)
     top("", "office_supplies", table, -1.48, .28, -.12, 2)
     top("", "office_supplies", table, 1.48, -.28, NORTH, 2)
@@ -194,7 +194,7 @@ func _presentation(x: float, z: float, style: int) -> void:
 
 
 func _kitchen() -> void:
-    _door("kitchen", "Kitchen", -8., 7., EAST, 0, true)
+    _door("kitchen", L10n.text("Kitchen"), -8., 7., EAST, 0, true)
     var table := add("", "table", -11.68, 5.13, 0., 5)
     top("", "plant", table, 0., 0.)
     for yaw in [0., EAST, NORTH, WEST]:
@@ -215,8 +215,8 @@ func _studio_floor() -> void:
     display(_prefix + "_gallery", 0., 5.87, 0., 2)
     for side in [-1, 1]:
         add("", "office_plant", side * 1.95, 5.87, 0., 2)
-    _workstation(3, "Studio 1", -5.22, 4.8, NORTH, 2)
-    _workstation(4, "Studio 2", 5.22, 4.8, NORTH, 3, "paper")
+    _workstation(3, L10n.text("Studio 1"), -5.22, 4.8, NORTH, 2)
+    _workstation(4, L10n.text("Studio 2"), 5.22, 4.8, NORTH, 3, "paper")
     add("", "office_cabinet", -7.18, 4.8, NORTH, 2)
     add("", "office_cabinet", 7.18, 4.8, NORTH, 3)
     var table := add("", "office_conference", 0., .68, 0., 2)
@@ -255,8 +255,8 @@ func _studio_floor() -> void:
 
 
 func _lab() -> void:
-    _door("lab", "Maker lab", -9., -4., 0., 2, true)
-    _workstation(1, "Maker lab", -13.66, -10.92, 0., 5)
+    _door("lab", L10n.text("Maker lab"), -9., -4., 0., 2, true)
+    _workstation(1, L10n.text("Maker lab"), -13.66, -10.92, 0., 5)
     add("", "printer", -7.15, -10.93, 0., 2, {"printer":0})
     add("", "office_cabinet", -8.53, -11.39, 0., 5)
     var files := add("", "desk", -10.64, -10.97, 0., 2)
@@ -278,7 +278,7 @@ func _lab() -> void:
 func _screening() -> void:
     for x in [-5, -3, 1, 3]:
         add("", "wall", x, -4., 0., 2)
-    _door("screen", "Screening", -1., -4., 0., 2)
+    _door("screen", L10n.text("Screening"), -1., -4., 0., 2)
     _presentation(-1., -11.39, 2)
     for x in [-2.96, .96]:
         for z in [-8.53, -6.26]:
@@ -290,13 +290,13 @@ func _screening() -> void:
 
 
 func _library() -> void:
-    _door("library", "Library", 7., -4., 0., 2)
+    _door("library", L10n.text("Library"), 7., -4., 0., 2)
     for x in [9.22, 12.52]:
         for z in [-10.65, -8.63]:
             add("", "book_divider", x, z, EAST, 2)
     for z in [-10.82, -8.78, -6.74]:
         add("", "book_divider", 15.59, z, WEST, 2)
-    _workstation(2, "Reading desk", 11., -5.07, NORTH, 2, "paper")
+    _workstation(2, L10n.text("Reading desk"), 11., -5.07, NORTH, 2, "paper")
     add("", "rug", 6.39, -9.15, EAST, 2)
     add("", "sofa", 5.18, -9.15, EAST, 2)
     var table := add("", "tea_table", 6.76, -9.15, EAST, 2)
@@ -308,7 +308,7 @@ func _library() -> void:
 
 
 func _lounge() -> void:
-    _door("lounge", "Lounge", -8., 7., EAST, 2)
+    _door("lounge", L10n.text("Lounge"), -8., 7., EAST, 2)
     var table := add("", "office_desk", -11.57, 4.41, 0., 2)
     top("", "radio", table, -.66, -.18, .23, 3)
     top("", "plant", table, .7, -.04)

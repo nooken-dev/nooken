@@ -69,36 +69,36 @@ func refresh(force := "") -> Array[String]:
 func publish(id: String, ticket: String) -> Dictionary:
     var root := DirAccess.open(Platform.host_path(directory))
     if not root or root.is_link(ticket) or root.is_link(id):
-        return {"error": "Couldn’t open the collection’s staging folder."}
+        return {"error": L10n.text("Couldn’t open the collection’s staging folder.")}
     var staged := DirAccess.open(root.get_current_dir().path_join(ticket))
-    if not staged: return {"error": "The model upload expired. Import it again."}
+    if not staged: return {"error": L10n.text("The model upload expired. Import it again.")}
     var incoming := _manifest(staged, id)
     if incoming.has("error"): return incoming
     var documents := _file_stamps(staged, incoming.items)
     for name: String in documents:
         if not name.begins_with(ticket.trim_prefix(".") + "-") or documents[name][0] <= 0:
-            return {"error": "The upload references a file outside its staged models."}
+            return {"error": L10n.text("The upload references a file outside its staged models.")}
 
     var target := root.get_current_dir().path_join(id)
     var new_folder := not root.dir_exists(id)
     if new_folder and (collections.size() >= MAX_COLLECTIONS or root.make_dir(id) != OK):
-        return {"error": "Couldn’t create the collection. A profile supports up to 32 collections."}
+        return {"error": L10n.text("Couldn’t create the collection. A profile supports up to 32 collections.")}
     var folder := DirAccess.open(target)
-    if not folder: return {"error": "Couldn’t open the collection folder."}
+    if not folder: return {"error": L10n.text("Couldn’t open the collection folder.")}
     var previous := {"items": {}}
     if not new_folder:
         previous = _manifest(folder, id)
         if previous.has("error"): return previous
     var combined: Dictionary = previous.items.merged(incoming.items, true)
     if combined.size() > MAX_OBJECTS:
-        return {"error": "This collection would have more than 20 objects."}
+        return {"error": L10n.text("This collection would have more than 20 objects.")}
 
     var moved: Array[String] = []
     var problem := ""
     for name: String in documents:
         if (folder.file_exists(name) or folder.is_link(name)
                 or DirAccess.rename_absolute(staged.get_current_dir().path_join(name), target.path_join(name)) != OK):
-            problem = "Couldn’t store %s. Import the collection again." % name
+            problem = L10n.text("Couldn’t store %s. Import the collection again.") % name
             break
         moved.append(name)
 
@@ -135,14 +135,14 @@ func publish(id: String, ticket: String) -> Dictionary:
 static func _publish_manifest(staged: DirAccess, folder: DirAccess, manifest: String, previous: String) -> String:
     var path := staged.get_current_dir().path_join(".publish")
     var file := FileAccess.open(path, FileAccess.WRITE)
-    if not file: return "Couldn’t write the collection manifest."
+    if not file: return L10n.text("Couldn’t write the collection manifest.")
     var written := file.store_string(manifest)
     file.close()
-    if not written: return "Couldn’t write the collection manifest."
+    if not written: return L10n.text("Couldn’t write the collection manifest.")
     if _read(folder, MANIFEST, MAX_MANIFEST).get_string_from_utf8() != previous:
-        return "The collection changed during import. Try again."
+        return L10n.text("The collection changed during import. Try again.")
     if DirAccess.rename_absolute(path, folder.get_current_dir().path_join(MANIFEST)) != OK:
-        return "Couldn’t publish the collection manifest."
+        return L10n.text("Couldn’t publish the collection manifest.")
     return ""
 
 
@@ -165,7 +165,7 @@ func status(id: String) -> Dictionary:
         objects.append({"kind": kind, "name": spec.name, "size": spec.size, "type": spec.type})
     var result := {"id": id, "name": record.get("name", id), "section": PREFIX + id,
         "loaded": not objects.is_empty(), "objects": objects}
-    var problem: String = record.get("error", "Import models with puffin_import_collection first.")
+    var problem: String = record.get("error", L10n.text("Import models with puffin_import_collection first."))
     if problem: result.error = problem
     return result
 
@@ -205,26 +205,26 @@ static func _filename(value: Variant, extension: String) -> bool:
 static func _manifest(folder: DirAccess, id: String) -> Dictionary:
     var bytes := _read(folder, MANIFEST, MAX_MANIFEST)
     if bytes.is_empty() or not Assets._limited_nesting(bytes):
-        return {"error": "Supply a readable collection.json of at most 32 KiB."}
+        return {"error": L10n.text("Supply a readable collection.json of at most 32 KiB.")}
     var raw := bytes.get_string_from_utf8()
     var data: Variant = JSON.parse_string(raw)
     if (not data is Dictionary or data.get("api") != 1 or data.get("id") != id
             or not Package._text(data.get("name"), 48)):
-        return {"error": "Use collection API 1, a display name, and an ID matching the folder."}
+        return {"error": L10n.text("Use collection API 1, a display name, and an ID matching the folder.")}
     var items: Variant = data.get("objects")
     if not items is Array or items.is_empty() or items.size() > MAX_OBJECTS:
-        return {"error": "List 1 to 20 objects in the collection."}
+        return {"error": L10n.text("List 1 to 20 objects in the collection.")}
     var normalized := {}
     for item: Variant in items:
         if (not item is Dictionary or not slug(item.get("id")) or not Package._text(item.get("name"), 60)
                 or not _filename(item.get("asset"), ".glb")):
-            return {"error": "Each object needs an ID, name, and a GLB filename in this folder."}
+            return {"error": L10n.text("Each object needs an ID, name, and a GLB filename in this folder.")}
         var kind: String = PREFIX + id + "." + item.id
-        if normalized.has(kind): return {"error": "Use unique object IDs within the collection."}
+        if normalized.has(kind): return {"error": L10n.text("Use unique object IDs within the collection.")}
         var type: Variant = item.get("type", "model")
         var icon: Variant = item.get("icon", "")
         if type not in ["model", "character"] or (icon != "" and not _filename(icon, ".png")):
-            return {"error": "Use type model or character and an optional PNG filename."}
+            return {"error": L10n.text("Use type model or character and an optional PNG filename.")}
         normalized[kind] = {"name": item.name, "asset": item.asset, "icon": icon,
             "type": type, "section": PREFIX + id}
     return {"text": raw, "name": data.name, "items": normalized}
@@ -248,9 +248,9 @@ static func _load_collection(folder: DirAccess, items: Dictionary, files: Dictio
         var limit := Assets.MAX_GLB if name.ends_with(".glb") else 1024 * 1024
         var size: int = files[name][0]
         if size <= 0 or size > limit or total + size > MAX_COLLECTION_BYTES:
-            return {"error": "%s is missing, unreadable or exceeds the collection size limit." % name}
+            return {"error": L10n.text("%s is missing, unreadable or exceeds the collection size limit.") % name}
         var bytes := _read(folder, name, size)
-        if bytes.size() != size: return {"error": "%s changed during import. Try again." % name}
+        if bytes.size() != size: return {"error": L10n.text("%s changed during import. Try again.") % name}
         bytes_by_file[name] = bytes
         total += size
     var loaded := {}
@@ -264,7 +264,7 @@ static func _load_collection(folder: DirAccess, items: Dictionary, files: Dictio
             models[item.asset] = result
         if item.icon and not icons.has(item.icon):
             var texture := Assets.icon(bytes_by_file[item.icon])
-            if not texture: return {"error": "%s needs a PNG icon up to 256 × 256 pixels." % item.icon}
+            if not texture: return {"error": L10n.text("%s needs a PNG icon up to 256 × 256 pixels.") % item.icon}
             icons[item.icon] = texture
         var model_data: Dictionary = models[item.asset]
         var size: Vector3 = model_data.bounds.size
@@ -282,10 +282,10 @@ static func _pack_model(bytes: PackedByteArray) -> Dictionary:
     var scene := PackedScene.new()
     var problem := ""
     if bounds.size.x > MAX_SIZE.x or bounds.size.y > MAX_SIZE.y or bounds.size.z > MAX_SIZE.z:
-        problem = "Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z)."
+        problem = L10n.text("Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z).")
     else:
         for child: Node in model_root.find_children("*", "Node3D", true, false):
             child.owner = model_root
-        if scene.pack(model_root) != OK: problem = "Couldn’t prepare this model for placement."
+        if scene.pack(model_root) != OK: problem = L10n.text("Couldn’t prepare this model for placement.")
     model_root.free()
     return {"error": problem} if problem else {"scene": scene, "bounds": bounds}

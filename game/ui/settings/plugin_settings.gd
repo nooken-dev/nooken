@@ -22,7 +22,7 @@ func setup(options) -> void:
 
 
 func draw(params: Dictionary) -> void:
-    var box := _page("Plugins")
+    var box := _page(L10n.text("Plugins"))
     _directory = Directory.new()
     _directory.setup(box, "Find an installed plugin", params)
     _scroll = _directory.scroll
@@ -30,15 +30,15 @@ func draw(params: Dictionary) -> void:
     _list = _directory.rows
     _add_feedback(box)
     var actions := Layout.flow(box, U.GAP)
-    var install := U.button(actions, "Install from ZIP", _pick_package, U.ACTIVE, U.ACTIVE_INK, "plus")
+    var install := U.button(actions, L10n.text("Install from ZIP"), _pick_package, U.ACTIVE, U.ACTIVE_INK, "plus")
     install.name = "InstallPlugin"
-    link(actions, "Plugin content", "folder", "plugin_content")
+    link(actions, L10n.text("Plugin content"), "folder", "plugin_content")
     _refresh()
 
 
 func details(params: Dictionary) -> void:
     _plugin = params.get("plugin", "")
-    var box := _page(params.get("title", "Plugin settings"), true)
+    var box := _page(params.get("title", L10n.text("Plugin settings")), true)
     _list = U.col(box, U.LG)
     _add_feedback(box)
     _refresh()
@@ -89,7 +89,7 @@ func _refresh(focus_action := &"") -> void:
         elif entry.id == _plugin: _draw_details(entry)
     if _directory: _directory.finish()
     elif _list.get_child_count() == 0:
-        U.wrap(U.txt(_list, "This plugin is no longer installed.", U.BODY, U.SOFT))
+        U.wrap(U.txt(_list, L10n.text("This plugin is no longer installed."), U.BODY, U.SOFT))
     if _scroll: _scroll.set_deferred(&"scroll_vertical", position)
     if focus_action != &"":
         var selected := _list.find_child(focus_action, true, false) as Control
@@ -107,7 +107,7 @@ func _entry(entry: Dictionary) -> void:
     var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":title + " settings"})
     var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, id)
     tile.name = "Plugin_" + id.validate_node_name()
-    var status := "Enabled" if entry.active else ("Inactive" if entry.enabled else "Disabled")
+    var status := L10n.text("Enabled") if entry.active else (L10n.text("Inactive") if entry.enabled else L10n.text("Disabled"))
     tile.accessibility_description = status + ". " + entry.description
     var line: HBoxContainer = tile.get_node("Line")
     var tag := U.badge(line, status, U.MINT if entry.active else U.FOG, U.PINE if entry.active else U.INK, U.CAPTION)
@@ -119,39 +119,39 @@ func _draw_details(entry: Dictionary) -> void:
     var top := U.row(intro, U.MD)
     U.texture(top, _options.ui.badge(entry.badge), U.BADGE)
     var text := U.stretch(U.col(top, U.XS))
-    U.txt(text, "Enable plugin", U.LEAD, U.INK, U.HEAVY)
+    U.txt(text, L10n.text("Enable plugin"), U.LEAD, U.INK, U.HEAVY)
     U.wrap(U.txt(text, entry.description, U.SMALL, U.SOFT))
-    var toggle := U.toggle(top, "Enable " + entry.name, entry.enabled, _toggle.bind(entry.id, not entry.enabled))
+    var toggle := U.toggle(top, L10n.text("Enable ") + entry.name, entry.enabled, _toggle.bind(entry.id, not entry.enabled))
     toggle.name = "TogglePlugin"
     var origin := "Built in" if entry.bundled else "Installed"
     U.wrap(U.txt(intro, "%s · %s" % [origin, entry.version], U.CAPTION, U.SOFT))
     if not entry.permissions.is_empty():
-        U.wrap(U.txt(intro, "Access · " + ", ".join(entry.permissions), U.SMALL, U.SOFT))
+        U.wrap(U.txt(intro, L10n.text("Access · ") + ", ".join(entry.permissions), U.SMALL, U.SOFT))
     if not entry.error.is_empty(): U.wrap(U.txt(intro, entry.error, U.SMALL, WARNING))
     if entry.has_interface:
         var status := U.wrap(U.txt(_list, "", U.SMALL, U.SOFT))
         U.bind_appearance(status, ^"text", _interface_status.bind(entry.id, entry.active))
     elif not entry.active:
-        U.wrap(U.txt(_list, "Enable this plugin to use its controls. Your preferences will be kept.", U.SMALL, U.SOFT))
+        U.wrap(U.txt(_list, L10n.text("Enable this plugin to use its controls. Your preferences will be kept."), U.SMALL, U.SOFT))
     elif entry.bundled:
         # ZIP plugins remain data-only. Only bundled game code can draw controls.
         var provider: Node = _manager.plugin(entry.id)
         if provider and provider.has_method("draw_plugin_settings"):
             provider.draw_plugin_settings(self, _list)
     else:
-        link(_list, "Plugin content", "folder", "plugin_content")
+        link(_list, L10n.text("Plugin content"), "folder", "plugin_content")
     if not entry.bundled:
         if _removing:
             _remove_prompt(entry.name)
         else:
-            U.button(_list, "Remove plugin", _ask_remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "RemovePlugin"
+            U.button(_list, L10n.text("Remove plugin"), _ask_remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "RemovePlugin"
 
 
 static func _interface_status(id: String, enabled: bool) -> String:
-    if not enabled: return "Enable this plugin to use its interface."
-    if not U.Interface.packages_allowed(): return "Theme packages are turned off in the game configuration."
-    if U.Interface.active_id() == id: return "This interface is in use."
-    return "Another enabled interface is in use."
+    if not enabled: return L10n.text("Enable this plugin to use its interface.")
+    if not U.Interface.packages_allowed(): return L10n.text("Theme packages are turned off in the game configuration.")
+    if U.Interface.active_id() == id: return L10n.text("This interface is in use.")
+    return L10n.text("Another enabled interface is in use.")
 
 
 func section(parent: Control, title := "") -> VBoxContainer:
@@ -164,7 +164,7 @@ func preference(parent: Control, title: String, note: String, on: bool, apply: C
     var row := U.row(parent, U.MD)
     var text := U.stretch(U.col(row, U.XS))
     U.wrap(U.txt(text, title, U.BODY, U.INK, U.HEAVY))
-    var summary := note + (" Managed by your configuration file." if managed else "")
+    var summary := note + (L10n.text(" Managed by your configuration file.") if managed else "")
     U.wrap(U.txt(text, summary, U.SMALL, U.SOFT))
     var toggle := U.toggle(row, title, on, Callable())
     # Read back the applied value without discarding edits in adjacent fields.
@@ -201,10 +201,10 @@ func _ask_remove() -> void:
 
 
 func _remove_prompt(title: String) -> void:
-    var content := section(_list, "Remove %s?" % title)
+    var content := section(_list, L10n.text("Remove %s?") % title)
     var row := Layout.flow(content)
-    U.button(row, "Cancel", cancel_prompt, U.CANCEL_FILL, U.ACTIVE_INK).name = "CancelPluginRemoval"
-    U.button(row, "Remove plugin", _remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "ConfirmPluginRemoval"
+    U.button(row, L10n.text("Cancel"), cancel_prompt, U.CANCEL_FILL, U.ACTIVE_INK).name = "CancelPluginRemoval"
+    U.button(row, L10n.text("Remove plugin"), _remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "ConfirmPluginRemoval"
 
 
 func _remove() -> void:
@@ -212,7 +212,7 @@ func _remove() -> void:
     var error: String = _manager.remove_plugin(_plugin)
     if error.is_empty():
         _options.app.back()
-        _options.app.toast("Plugin removed.", "group")
+        _options.app.toast(L10n.text("Plugin removed."), "group")
     else:
         _show_result(error)
 

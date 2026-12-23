@@ -21,7 +21,7 @@ func build(app, state: Dictionary, editing: bool) -> void:
     if editing:
         # The extra form lives on the right. Do not push the directory down.
         _trail.visible = app.trail.size() > 1
-        _parent.text = "Device details"
+        _parent.text = L10n.text("Device details")
     panel = U.sheet(self, U.PAPER, U.R_DIALOG, U.LG, U.XXL)
     panel.name = "DevicePanel"
     # Keep the ribbon, puffin and tab hints in front of both sheets.
@@ -33,9 +33,9 @@ func build(app, state: Dictionary, editing: bool) -> void:
     U.stretch(inset, true)
     _stack = U.col(inset, U.LG)
     _back_row = U.row(_stack, U.MD)
-    U.button(_back_row, "Devices", app.back, U.FACE, U.INK, "back", U.TOOL).name = "BackToDevices"
+    U.button(_back_row, L10n.text("Devices"), app.back, U.FACE, U.INK, "back", U.TOOL).name = "BackToDevices"
     U.gap(_back_row)
-    U.round_btn(_back_row, "close", "Close menu", app.close_all, U.ACTION)
+    U.round_btn(_back_row, "close", L10n.text("Close menu"), app.close_all, U.ACTION)
     details = U.col(_stack, U.MD)
     details.name = "DeviceDetails"
     U.stretch(details, true)

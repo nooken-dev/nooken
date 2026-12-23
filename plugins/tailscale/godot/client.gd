@@ -61,14 +61,14 @@ func status_label() -> String:
     match state:
         "Running": return "Connected"
         "Stopped": return "Disconnected"
-        "NeedsLogin": return "Sign-in needed"
+        "NeedsLogin": return L10n.text("Sign-in needed")
         "NeedsMachineAuth": return "Approval needed"
-        "InUseOtherUser": return "In use by another account"
+        "InUseOtherUser": return L10n.text("In use by another account")
         "Starting": return "Connecting"
-        "Missing": return "Tailscale not installed"
+        "Missing": return L10n.text("Tailscale not installed")
         "Unavailable": return "Tailscale unavailable"
         "Checking": return "Checking Tailscale…"
-        _: return "Tailscale isn’t ready"
+        _: return L10n.text("Tailscale isn’t ready")
 
 
 func refresh(settings := false) -> void:
@@ -76,7 +76,7 @@ func refresh(settings := false) -> void:
     if _command: return
     if not backend: backend = Host.locate()
     if not backend:
-        _clear_status("Missing", "Install Tailscale on this computer, then refresh.")
+        _clear_status("Missing", L10n.text("Install Tailscale on this computer, then refresh."))
         changed.emit()
         return
     _launch("status", ["status", "--json"])
@@ -169,7 +169,7 @@ func ssh(id: String, login: String, use_tailscale: bool) -> void:
     var device := peer(id)
     if state != "Running" or not device.get("ips", []): return
     var error := Host.ssh(backend, device.ips[0], login.strip_edges(), use_tailscale)
-    action_done.emit(error if error else "Opening SSH terminal…", not error.is_empty())
+    action_done.emit(error if error else L10n.text("Opening SSH terminal…"), not error.is_empty())
 
 
 func stop() -> void:
@@ -213,7 +213,7 @@ func _process(_delta: float) -> void:
                 _read_preferences = false
                 _launch("preferences", ["debug", "prefs"] if _legacy else ["get", "--json"])
         "preferences":
-            var error := _error(result, "Couldn’t read Tailscale preferences.")
+            var error := _error(result, L10n.text("Couldn’t read Tailscale preferences."))
             if not _legacy and result.get("code", 0) != 0 and "unknown" in error.to_lower() and "get" in error.to_lower():
                 _legacy = true
                 _launch("preferences", ["debug", "prefs"])
@@ -221,7 +221,7 @@ func _process(_delta: float) -> void:
             _read_settings(result, error)
         "action":
             var failed: bool = result.get("code", -1) != 0
-            var message := _error(result, "The Tailscale command couldn’t complete.") if failed else _action_success
+            var message := _error(result, L10n.text("The Tailscale command couldn’t complete.")) if failed else _action_success
             if transferring:
                 transfer_message = message
                 transfer_failed = failed
@@ -247,7 +247,7 @@ func _clear_status(next: String, message: String) -> void:
 func _read_status(result: Dictionary) -> void:
     var data: Variant = _json(result)
     if not data is Dictionary or not data.get("BackendState") is String:
-        _clear_status("Unavailable", _error(result, "The Tailscale CLI did not return device status."))
+        _clear_status("Unavailable", _error(result, L10n.text("The Tailscale CLI did not return device status.")))
         return
     state = data.BackendState
     problem = ""

@@ -95,18 +95,18 @@ static func _valid(tool: String, args: Dictionary) -> bool:
 
 static func call_tool(db, access, tool: String, args: Dictionary) -> Dictionary:
     if tool not in [BROWSE,READ]: return {}
-    if not _valid(tool,args): return {"error":"Invalid meeting source arguments."}
+    if not _valid(tool,args): return {"error":L10n.text("Invalid meeting source arguments.")}
     if not access.source_salt or not _container(db,access.source_container): return OFF
     if tool==BROWSE: return _browse(db,access,args)
     var item := resolve(db,access,args.source)
     if not item: return STALE
     var format := _format(item)
     var view: String = args.get("view","image" if format in ["image","video"] else "text")
-    if args.has("seconds") and format!="video": return {"error":"Only videos accept seconds."}
-    if args.has("page") and format!="pdf": return {"error":"Only PDFs accept page."}
-    if view=="text" and format in ["image","video"]: return {"error":"Choose view=image for photos and video frames."}
-    if view=="image" and format=="text": return {"error":"Choose view=text for a text file."}
-    if view=="image" and args.has("offset"): return {"error":"Only text views accept offset."}
+    if args.has("seconds") and format!="video": return {"error":L10n.text("Only videos accept seconds.")}
+    if args.has("page") and format!="pdf": return {"error":L10n.text("Only PDFs accept page.")}
+    if view=="text" and format in ["image","video"]: return {"error":L10n.text("Choose view=image for photos and video frames.")}
+    if view=="image" and format=="text": return {"error":L10n.text("Choose view=text for a text file.")}
+    if view=="image" and args.has("offset"): return {"error":L10n.text("Only text views accept offset.")}
     var result := _read(access,db.root,item,format,view,args)
     if not result.has("error") and not result.has("pending"): result.merge(_entry(db,access,item))
     return result
@@ -119,7 +119,7 @@ static func _browse(db, access, args: Dictionary) -> Dictionary:
     var id: String = access.source_container
     var container := _token(access,id)
     if args.has("container") and args.container!=container:
-        return {"error":"Choose a current container from puffin_meeting_sources."}
+        return {"error":L10n.text("Choose a current container from puffin_meeting_sources.")}
     var files := []
     var query: String = args.get("query","").strip_edges()
     for item: Dictionary in db.inside(id):
@@ -156,7 +156,7 @@ static func _read(access, root: String, item: Dictionary, format: String, view: 
         if key==access.source_request: return previous
     access.source_request = key
     if worker.start(_decode.bind(JSON.stringify(params)))!=OK:
-        return {"error":"Could not start the meeting reader."}
+        return {"error":L10n.text("Could not start the meeting reader.")}
     return PENDING
 
 static func _decode(params: String) -> Dictionary:
@@ -169,4 +169,4 @@ static func _decode(params: String) -> Dictionary:
     if OS.get_name()=="Linux" and OS.execute(reader,[payload],output)==0 and output:
         var value = JSON.parse_string(output[0])
         if value is Dictionary and value: return value
-    return {"error":"The island reader could not open this file."}
+    return {"error":L10n.text("The island reader could not open this file.")}

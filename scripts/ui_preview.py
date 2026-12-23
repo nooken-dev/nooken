@@ -220,7 +220,7 @@ def data_url(mime, data):
 
 
 def embedded_asset(path):
-    mime = {".ttf": "font/ttf", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".ogg": "audio/ogg",
+    mime = {".ttf": "font/ttf", ".woff2": "font/woff2", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".ogg": "audio/ogg",
             ".mp3": "audio/mpeg", ".png": "image/png", ".webm": "video/webm"}[path.suffix]
     data = source(path).encode("utf8") if path.suffix == ".svg" else path.read_bytes()
     return data_url(mime, data)
@@ -623,12 +623,14 @@ def game_data(stock, asset, cursors):
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"world/regions/previews/{key}.jpg") for key in regions}
     display, sound, world = (preferences[key] for key in ("display", "sound", "world"))
+    language_modes = gd_literal(source(ISLAND / "localization/l10n.gd"), "MODES")
     settings_defaults = {key: display[key] for key in ("focus", "cinematic", "battery_saver")}
     settings_defaults.update(
         quality=2 if display["quality"] == -1 else display["quality"], render=display["render_percent"],
         frame_limit=display["frame_limit"], vsync=display["vsync"] != "off", show_fps=display["fps"],
         cursor=int(display["glove_cursor"]), motion=display["reduced_motion"],
         theme=["dark", "light", "system"].index(display["app_theme"]),
+        language=language_modes.index(preferences["language"]["language"]),
         time=["Day", "Sunset", "Night", "Local time"].index(world["lighting"] if world["lighting"] != "saved" else "Day"),
         weather=["Clear", "Rain", "Snow"].index(world["weather"]), wildlife=world["wildlife"],
         directional=sound["directional"],
@@ -642,7 +644,8 @@ def game_data(stock, asset, cursors):
     setting_choices = {
         key: gd_literal(settings_view, name)
         for key, name in (("theme", "COLOR_THEME"), ("quality", "GRAPHICS_QUALITY"), ("cursor", "MOUSE_POINTER"),
-                          ("pockets", "POCKETS_POSITION"), ("sharing", "SHARING_POSITION"))
+                          ("pockets", "POCKETS_POSITION"), ("sharing", "SHARING_POSITION"),
+                          ("language", "INTERFACE_LANGUAGE"))
     }
     options = source(ISLAND / "ui/options.gd")
     setting_choices["quality"]["details"] = gd_literal(options, "DETAIL")
@@ -743,7 +746,7 @@ def game_data(stock, asset, cursors):
         "landscapes": landscapes,
         "regionStyles": {key: [style[0], style[4], style[3]] for key, style in regions.items()},
         "regionStarts": gd_literal(source(ISLAND / "ui/travel.gd"), "STARTS"),
-        "choices": gd_literal(editor, "CHOICES", ("ON_OFF", "DIRECTIONS")),
+            "choices": gd_literal(editor.replace("L10n.MODES", script_json(language_modes)), "CHOICES", ("ON_OFF", "DIRECTIONS")),
         "indices": gd_literal(editor, "INDICES"),
         "stockPageSize": gd_literal(stock_page, "PAGE"),
         "config": list(stock_entries()), "chapters": chapters, "tracks": tracks,

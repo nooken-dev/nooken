@@ -164,13 +164,13 @@ func decorate(host: Control, button: Button, key: String) -> void:
     if not key: return
     var compact := key.replace("Super + ","⊞").replace("Ctrl + ","⌃").replace("Alt + ","⌥").replace("Shift + ","⇧")
     app.ui._hotkey(button,compact,host).name = "AppShortcutBadge"
-    button.accessibility_description = (button.accessibility_description + " · " if button.accessibility_description else "") + "Launch shortcut " + key
+    button.accessibility_description = (button.accessibility_description + " · " if button.accessibility_description else "") + L10n.text("Launch shortcut ") + key
 
 func bind_button(host: Control, button: Button, kind: String, key: String) -> void:
     if not Apps.available(kind): return
     button.set_meta("app_id",kind)
     decorate(host,button,key)
-    button.tooltip_text += ("    " + key if key else "") + "\nRight-click or Shift + F10 for keyboard shortcut"
+    button.tooltip_text += ("    " + key if key else "") + L10n.text("\nRight-click or Shift + F10 for keyboard shortcut")
     button.gui_input.connect(func(event: InputEvent):
         if not context_event(event): return
         button.accept_event()
@@ -194,7 +194,7 @@ func record(event: InputEventKey) -> bool:
 
 func _set_recording(active: bool) -> void:
     _recording = active
-    _record.text = "Listening…" if active else "Record"
+    _record.text = L10n.text("Listening…") if active else L10n.text("Record")
     if not active: _field.grab_focus()
 
 func _conflict_names(kind: String, code: int) -> PackedStringArray:
@@ -221,36 +221,36 @@ func present(params: Dictionary) -> void:
     var header := U.row(body,U.SM)
     U.texture(header,app.ui.badge(Apps.choice(kind)[2]),U.ICON_XL)
     var titles := U.stretch(U.col(header,U.XXS))
-    U.wrap(U.txt(titles,"App keyboard shortcut",U.HEADING,U.INK,U.HEAVY))
+    U.wrap(U.txt(titles,L10n.text("App keyboard shortcut"),U.HEADING,U.INK,U.HEAVY))
     U.trim(U.txt(titles,Apps.display_name(kind),U.SMALL,U.SOFT))
-    U.round_btn(header,"close","Cancel    Esc",app.back,U.COMPACT)
-    U.wrap(U.txt(body,"Type a letter or a combination such as Ctrl + Z, or record it below.",U.SMALL,U.SOFT))
+    U.round_btn(header,"close",L10n.text("Cancel    Esc"),app.back,U.COMPACT)
+    U.wrap(U.txt(body,L10n.text("Type a letter or a combination such as Ctrl + Z, or record it below."),U.SMALL,U.SOFT))
     var entry := U.row(body,U.SM)
-    var field := U.input(entry,"e.g. C or Ctrl + Z",current,U.ACTION)
+    var field := U.input(entry,L10n.text("e.g. C or Ctrl + Z"),current,U.ACTION)
     field.name = "AppShortcutLetter"
-    field.accessibility_name = "App keyboard shortcut"
+    field.accessibility_name = L10n.text("App keyboard shortcut")
     _field = field
     _recording = false
-    _record = U.button(entry,"Record",func(): _set_recording(not _recording),U.FOG,U.INK,"keyboard",U.ACTION)
+    _record = U.button(entry,L10n.text("Record"),func(): _set_recording(not _recording),U.FOG,U.INK,"keyboard",U.ACTION)
     _record.name = "RecordAppShortcut"
     var status := U.wrap(U.txt(body,"",U.SMALL,U.SOFT))
     status.name = "AppShortcutStatus"
     var actions := Layout.flow(body)
     actions.alignment = FlowContainer.ALIGNMENT_END
     if current:
-        U.button(actions,"Remove",_save.bind(kind,0),U.FOG,U.INK,"trash",U.COMPACT).name = "RemoveAppShortcut"
-    U.button(actions,"Cancel",app.back,U.FOG,U.INK,"",U.COMPACT)
-    var save := U.button(actions,"Save",Callable(),U.PINE,U.WHITE,"check",U.COMPACT)
+        U.button(actions,L10n.text("Remove"),_save.bind(kind,0),U.FOG,U.INK,"trash",U.COMPACT).name = "RemoveAppShortcut"
+    U.button(actions,L10n.text("Cancel"),app.back,U.FOG,U.INK,"",U.COMPACT)
+    var save := U.button(actions,L10n.text("Save"),Callable(),U.PINE,U.WHITE,"check",U.COMPACT)
     save.name = "SaveAppShortcut"
     var proposal := {"conflicts":PackedStringArray()}
     var validate := func(_value: String):
         var code := _code(field.text)
         var conflicts := _conflict_names(kind,code)
         proposal.conflicts = conflicts
-        status.text = "%s is assigned to %s. Replace shortcut will give it to this app." % [_label(code),", ".join(conflicts)] if conflicts else (
+        status.text = L10n.text("%s is assigned to %s. Replace shortcut will give it to this app.") % [_label(code),", ".join(conflicts)] if conflicts else (
             "Use a letter with optional Ctrl, Alt, Shift or Super." if field.text and not code else "")
         status.visible = not status.text.is_empty()
-        save.text = "Replace shortcut" if conflicts else "Save"
+        save.text = L10n.text("Replace shortcut") if conflicts else L10n.text("Save")
         save.disabled = not code
     save.pressed.connect(func():
         var code := _code(field.text)
@@ -261,7 +261,7 @@ func present(params: Dictionary) -> void:
     field.text_submitted.connect(func(_value: String):
         if not save.disabled and _conflict_names(kind,_code(field.text)).is_empty(): save.pressed.emit())
     if params.get("hud",{}):
-        U.button(body,"Edit HUD shortcuts",app.open.bind("hud_shortcuts",params.hud,false),U.FOG,U.INK,"grid",U.COMPACT)
+        U.button(body,L10n.text("Edit HUD shortcuts"),app.open.bind("hud_shortcuts",params.hud,false),U.FOG,U.INK,"grid",U.COMPACT)
     validate.call(field.text)
     field.grab_focus()
     field.select_all()

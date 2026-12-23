@@ -52,10 +52,10 @@ func draw(target := "") -> void:
     U.clear(root)
     if target:
         var bar := U.row(root, U.SM)
-        U.round_btn(bar, "back", "Back to key", draw, U.ACTION, U.WHITE, U.PINE)
-        var title := str({"actions": "Choose an action", "visit": "Choose a destination", "item": "Choose a saved item", "corner": "Choose a work corner", "tabs": "Add a browser tab"}[target])
+        U.round_btn(bar, "back", L10n.text("Back to key"), draw, U.ACTION, U.WHITE, U.PINE)
+        var title := str({"actions": L10n.text("Choose an action"), "visit": "Choose a destination", "item": L10n.text("Choose a saved item"), "corner": L10n.text("Choose a work corner"), "tabs": L10n.text("Add a browser tab")}[target])
         U.stretch(U.txt(bar, title, U.HEADING, U.DARK, U.HEAVY))
-        U.key(bar, "Key %d" % (pad.selected + 1), U.WHITE, U.PINE)
+        U.key(bar, L10n.text("Key %d") % (pad.selected + 1), U.WHITE, U.PINE)
         if target == "actions":
             _actions(root)
         else:
@@ -64,15 +64,15 @@ func draw(target := "") -> void:
 
     var entry := key()
     var name := U.row(root, U.GAP)
-    U.txt(name, "Key %d" % (pad.selected + 1), U.HEADING, U.DARK, U.HEAVY)
-    var label := U.input(name, "Key label", entry.label, U.ACTION)
+    U.txt(name, L10n.text("Key %d") % (pad.selected + 1), U.HEADING, U.DARK, U.HEAVY)
+    var label := U.input(name, L10n.text("Key label"), entry.label, U.ACTION)
     fields.label = label
     label.max_length = 22
     label.editable = entry.action != "clear"
-    label.accessibility_name = "Key label"
+    label.accessibility_name = L10n.text("Key label")
     label.text_changed.connect(_label)
     label.text_submitted.connect(func(_value): label.release_focus())
-    fields.undo = U.round_btn(name, "undo", "Undo changes to this key", _undo_key, U.ACTION, U.WHITE, U.PINE)
+    fields.undo = U.round_btn(name, "undo", L10n.text("Undo changes to this key"), _undo_key, U.ACTION, U.WHITE, U.PINE)
     fields.undo.disabled = entry == pad.saved[pad.selected]
 
     var action: Array = Layout.ACTIONS[entry.action]
@@ -181,23 +181,23 @@ func _default(parent: Control, entry: Dictionary) -> void:
     U.wrap(U.txt(words, sub, U.SMALL, U.SOFT, U.REGULAR))
 
 func _web(parent: Control, entry: Dictionary) -> void:
-    var area := U.text_box(parent, "One address per line, up to four\nhttps://example.org/", U.EDIT_MEDIUM)
+    var area := U.text_box(parent, L10n.text("One address per line, up to four\nhttps://example.org/"), U.EDIT_MEDIUM)
     fields.addresses = area
     area.text = str(entry.get("addresses", ""))
-    area.accessibility_name = "Web links, one per line"
+    area.accessibility_name = L10n.text("Web links, one per line")
     area.text_changed.connect(func():
         key().addresses = area.text
         pad.changed()
         _enable_undo()
         fields.tab.disabled = Actions.urls(key()).size() >= Actions.MAX_TABS)
     var row := U.row(parent, U.GAP)
-    fields.tab = U.button(row, "From open tabs", draw.bind("tabs"), U.WHITE, U.PINE, "plus", U.TOOL)
+    fields.tab = U.button(row, L10n.text("From open tabs"), draw.bind("tabs"), U.WHITE, U.PINE, "plus", U.TOOL)
     fields.tab.disabled = Actions.urls(entry).size() >= Actions.MAX_TABS
-    fields.tab.tooltip_text = "Add a link from this corner’s open tabs"
+    fields.tab.tooltip_text = L10n.text("Add a link from this corner’s open tabs")
     U.stretch(fields.tab)
     fields.tab.visible = not pad.app.feeds.nested
     if pad.app.feeds.nested:
-        var split := U.button(row, "Tile with Mousepad", _toggle, U.WHITE, U.INK, "split", U.TOOL)
+        var split := U.button(row, L10n.text("Tile with Mousepad"), _toggle, U.WHITE, U.INK, "split", U.TOOL)
         U.stretch(split)
         fields.split = split
         _sync_split()
@@ -211,10 +211,10 @@ func _toggle() -> void:
 func _sync_split() -> void:
     var paired: bool = key().get("paired", false)
     var button: Button = fields.split
-    button.text = pad.actions.split_label() + ("  ·  On" if paired else "")
+    button.text = pad.actions.split_label() + (L10n.text("  ·  On") if paired else "")
     U.glyph_icon(button, "check" if paired else "split", U.PINE)
     button.add_theme_stylebox_override("normal", U.plate(U.MINT if paired else U.WHITE, U.R_CONTROL, U.MD, 0, 0, U.TEAL if paired else U.CLEAR, U.FOCUS))
-    button.tooltip_text = "Tile Mousepad next to Firefox"
+    button.tooltip_text = L10n.text("Tile Mousepad next to Firefox")
 
 func _target(parent: Control, entry: Dictionary) -> void:
     var id: String = entry.get("target", "")
@@ -224,7 +224,7 @@ func _target(parent: Control, entry: Dictionary) -> void:
     U.stretch(info, true)
     U.txt(info, label, U.SMALL, U.SOFT)
     var picture: Variant = "plus"
-    var title := "Choose a destination"
+    var title := L10n.text("Choose a destination")
     var about := "A key remembers its target even when it moves."
     if mode == "corner":
         if db.projects.has(id):
@@ -241,7 +241,7 @@ func _colour_row(parent: Control) -> void:
     var row := U.row(parent, U.SM)
     for i in Layout.HUES.size():
         var btn := U.button(row, "", _pick_hue.bind(i), Color(Layout.PAINT[i]), U.INK, "", U.ACTION, 0)
-        btn.tooltip_text = Layout.HUES[i] + " keycap"
+        btn.tooltip_text = Layout.HUES[i] + L10n.text(" keycap")
         btn.accessibility_name = btn.tooltip_text
         btn.disabled = key().action == "clear"
         U.stretch(btn)
@@ -251,7 +251,7 @@ func _glyph_grid(parent: Control) -> void:
     var grid := U.grid(parent, 8, U.SNUG)
     for symbol in Layout.ICONS:
         var btn := U.button(grid, "", _pick_icon.bind(symbol), U.WHITE, U.INK, symbol, U.ACTION, 0)
-        btn.tooltip_text = symbol.capitalize() + " icon"
+        btn.tooltip_text = symbol.capitalize() + L10n.text(" icon")
         btn.accessibility_name = btn.tooltip_text
         btn.disabled = key().action == "clear"
         U.stretch(btn)
@@ -300,7 +300,7 @@ func _actions(parent: Control) -> void:
             var entry: Array = Layout.ACTIONS[id]
             var label := Layout.default_label(id)
             if id == "corner":
-                label = "Resume other"
+                label = L10n.text("Resume other")
             var bg: Variant = Color(Layout.PAINT[entry[2]]) if id == key().action else U.WHITE
             var icon = pad.app.ui.badge(id) if id in ["t3", "desktop_browser", "wechat"] else entry[1]
             var btn := U.button(grid, label, _action.bind(id), bg, U.INK, icon, U.LARGE, U.SNUG, U.R_CONTROL, U.SMALL)
@@ -308,7 +308,7 @@ func _actions(parent: Control) -> void:
             btn.tooltip_text = pad.actions.explanation(id)
             if id in Actions.OPEN_NATIVE and not pad.actions.desktop_available(id):
                 btn.disabled = true
-                btn.tooltip_text = "This desktop app isn’t installed."
+                btn.tooltip_text = L10n.text("This desktop app isn’t installed.")
             U.stretch(btn)
 
 func _action(action: String) -> void:
@@ -333,7 +333,7 @@ func _action(action: String) -> void:
         fields.addresses.grab_focus()
 
 func _picker(parent: Control) -> void:
-    var box := U.input(parent, "Search by name or location", "", U.TOOL)
+    var box := U.input(parent, L10n.text("Search by name or location"), "", U.TOOL)
     fields.search = box
     box.text_changed.connect(_filter)
     box.text_submitted.connect(_choose_first)
@@ -439,9 +439,9 @@ func _rows() -> void:
     var nav: HBoxContainer = fields.nav
     U.clear(nav)
     var upto := mini(offset + PAGE_SIZE, matches.size())
-    U.stretch(U.txt(nav, "%d – %d of %d" % [offset + 1, upto, matches.size()] if matches else "No matches", U.SMALL, U.SOFT))
-    U.round_btn(nav, "left", "Previous results", _turn.bind(-1), U.COMPACT, U.WHITE).disabled = offset == 0
-    U.round_btn(nav, "right", "More results", _turn.bind(1), U.COMPACT, U.WHITE).disabled = upto == matches.size()
+    U.stretch(U.txt(nav, L10n.text("%d – %d of %d") % [offset + 1, upto, matches.size()] if matches else L10n.text("No matches"), U.SMALL, U.SOFT))
+    U.round_btn(nav, "left", L10n.text("Previous results"), _turn.bind(-1), U.COMPACT, U.WHITE).disabled = offset == 0
+    U.round_btn(nav, "right", L10n.text("More results"), _turn.bind(1), U.COMPACT, U.WHITE).disabled = upto == matches.size()
 
 func _turn(direction: int) -> void:
     offset = maxi(0, offset + PAGE_SIZE * direction)
@@ -477,7 +477,7 @@ func _target_name(id: String, action: String) -> String:
         return str(db.projects.get(id, {}).get("name", "")).left(22)
     var title := str(db.title(id))
     if action == "visit":
-        title = "Visit " + title
+        title = L10n.text("Visit ") + title
     elif db.spec(id).get("file", false):
         title = title.get_basename()
     return title.left(22)

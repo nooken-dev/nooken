@@ -47,7 +47,7 @@ func setup(owner) -> void:
 func draw(args: Dictionary) -> void:
     _corner = args.corner if args.get("corner") in SECTIONS else "top"
     _page = 0
-    var book = options._book("Edit HUD","","grid")
+    var book = options._book(L10n.text("Edit HUD"),"","grid")
     book.expand_width(U.BOOK_WIDE_WIDTH)
     var box: VBoxContainer = book.body
     var tabs := U.row(box,U.SM)
@@ -63,7 +63,7 @@ func draw(args: Dictionary) -> void:
     U.stretch(_shortcuts,true)
     _appearance_controls(_shortcuts)
     _directions = U.grid(_shortcuts,2,U.GAP)
-    U.txt(_directions,"Direction",U.BODY,U.INK,U.HEAVY)
+    U.txt(_directions,L10n.text("Direction"),U.BODY,U.INK,U.HEAVY)
     options._choices(_directions,DIRECTION_BANK,Shortcuts.DIRECTIONS.values(),0,_set_direction)
     U.stretch(options._banks[DIRECTION_BANK][0].get_parent())
     _lanes = U.grid(_shortcuts,2,U.MD)
@@ -71,14 +71,14 @@ func draw(args: Dictionary) -> void:
     _draw_pins(_lanes)
     _draw_catalog(_lanes)
     var footer := Layout.flow(_shortcuts,U.SM)
-    U.button(footer,"Defaults",_reset,U.FACE,U.INK,"undo",U.TOOL).name = "HudDefaults"
-    U.button(footer,"Remove all",_clear_all,U.FACE,RED,"trash",U.TOOL).name = "HudClearAll"
+    U.button(footer,L10n.text("Defaults"),_reset,U.FACE,U.INK,"undo",U.TOOL).name = "HudDefaults"
+    U.button(footer,L10n.text("Remove all"),_clear_all,U.FACE,RED,"trash",U.TOOL).name = "HudClearAll"
     U.gap(footer)
     options._switch(footer,"fps","Show FPS","Display frames per second below the top shortcuts.")
     var finish: HBoxContainer = book.footer()
-    U.button(finish,"HUD animation",options.app.open.bind("hud_animation"),U.FACE,U.PINE,"play",U.TOOL).name = "OpenHudAnimation"
+    U.button(finish,L10n.text("HUD animation"),options.app.open.bind("hud_animation"),U.FACE,U.PINE,"play",U.TOOL).name = "OpenHudAnimation"
     U.gap(finish)
-    U.button(finish,"Done",options.app.close_all,U.PINE,U.WHITE,"check",U.LARGE).name = "HudDone"
+    U.button(finish,L10n.text("Done"),options.app.close_all,U.PINE,U.WHITE,"check",U.LARGE).name = "HudDone"
     box.resized.connect(_fit.bind(box))
     _catalog_scroll.resized.connect(_fit_catalog)
     U.watch_palette(box,_fit.bind(box))
@@ -96,26 +96,26 @@ func _section_label(corner: String) -> String:
 
 func _draw_pins(parent: Control) -> void:
     var list := U.col(U.stretch(U.sheet(parent,U.WHITE,U.R_GROUP,U.MD,U.SM),true),U.GAP)
-    U.txt(list,"Pinned shortcuts",U.BODY,U.DARK,U.HEAVY)
+    U.txt(list,L10n.text("Pinned shortcuts"),U.BODY,U.DARK,U.HEAVY)
     _scroll = U.scroll(list)
     _pins = U.col(_scroll,U.SNUG)
     U.stretch(_pins)
     var summary := U.row(list,U.SM)
     _count = U.txt(summary,"",U.SMALL,U.SOFT,U.REGULAR)
     U.gap(summary)
-    _clear = U.button(summary,"Clear",_clear_corner,U.FACE,RED,"minus",U.TOOL)
+    _clear = U.button(summary,L10n.text("Clear"),_clear_corner,U.FACE,RED,"minus",U.TOOL)
     _clear.name = "HudClearCorner"
 
 
 func _draw_catalog(parent: Control) -> void:
     var library := U.col(U.stretch(U.sheet(parent,U.WHITE,U.R_GROUP,U.MD,U.SM),true),U.GAP)
     var title := U.row(library,U.SM)
-    U.wrap(U.txt(title,"Add shortcut",U.BODY,U.DARK,U.HEAVY))
+    U.wrap(U.txt(title,L10n.text("Add shortcut"),U.BODY,U.DARK,U.HEAVY))
     _pages = U.row(title,U.SM,BoxContainer.ALIGNMENT_END)
-    _previous = U.round_btn(_pages,"left","Previous page",_turn.bind(-1),U.DENSE,U.FOG,U.PINE)
+    _previous = U.round_btn(_pages,"left",L10n.text("Previous page"),_turn.bind(-1),U.DENSE,U.FOG,U.PINE)
     _page_count = U.txt(_pages,"",U.SMALL,U.SOFT)
-    _next = U.round_btn(_pages,"right","Next page",_turn.bind(1),U.DENSE,U.FOG,U.PINE)
-    _query = U.input(library,"Search shortcuts and apps")
+    _next = U.round_btn(_pages,"right",L10n.text("Next page"),_turn.bind(1),U.DENSE,U.FOG,U.PINE)
+    _query = U.input(library,L10n.text("Search shortcuts and apps"))
     _query.name = "FindHudShortcut"
     _query.accessibility_name = _query.placeholder_text
     _query.text_changed.connect(_search)
@@ -153,15 +153,15 @@ func refresh(focus := "") -> void:
     _refresh_appearance()
     var ids: Array = hud.displayed_pins(_corner)
     update_clear_button()
-    _count.text = "%d of %d shortcuts" % [ids.size(),hud.capacity(_corner)]
+    _count.text = L10n.text("%d of %d shortcuts") % [ids.size(),hud.capacity(_corner)]
     var scroll := _scroll.scroll_vertical
     U.clear(_pins)
     if ids.is_empty():
         U.gap(_pins,U.HAIR,U.TILE_SM)
         var icon := U.glyph(_pins,"plus",U.ICON_FEATURE,U.TEAL)
         icon.size_flags_horizontal = U.MID
-        U.wrap(U.txt(_pins,"This corner is empty",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
-        U.wrap(U.txt(_pins,"Add a shortcut or leave it clear.",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
+        U.wrap(U.txt(_pins,L10n.text("This corner is empty"),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+        U.wrap(U.txt(_pins,L10n.text("Add a shortcut or leave it clear."),U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     for i in ids.size():
         var id: String = ids[i]
         var entry: Array = hud.actions[id]
@@ -171,13 +171,13 @@ func refresh(focus := "") -> void:
         U.bind_icon(picture,options.ui.shortcut_texture.bind(entry[1]))
         U.trim(U.txt(row,entry[0],U.SMALL,U.INK,U.HEAVY))
         tile.tooltip_text = entry[0]
-        var up := U.round_btn(row,"up","Move %s earlier" % entry[0],_shift.bind(id,-1),U.DENSE,U.WHITE,U.PINE)
+        var up := U.round_btn(row,"up",L10n.text("Move %s earlier") % entry[0],_shift.bind(id,-1),U.DENSE,U.WHITE,U.PINE)
         up.name = "HudEarlier_" + id
         up.disabled = i == 0
-        var down := U.round_btn(row,"down","Move %s later" % entry[0],_shift.bind(id,1),U.DENSE,U.WHITE,U.PINE)
+        var down := U.round_btn(row,"down",L10n.text("Move %s later") % entry[0],_shift.bind(id,1),U.DENSE,U.WHITE,U.PINE)
         down.name = "HudLater_" + id
         down.disabled = i + 1 == ids.size()
-        U.round_btn(row,"close","Remove " + entry[0],_remove.bind(id),U.DENSE,U.WHITE,RED).name = "HudRemove_" + id
+        U.round_btn(row,"close",L10n.text("Remove ") + entry[0],_remove.bind(id),U.DENSE,U.WHITE,RED).name = "HudRemove_" + id
         if id == focus: _show_pin.call_deferred(tile)
     if not focus: _scroll.set_deferred("scroll_vertical",scroll)
     _catalog()
@@ -189,7 +189,7 @@ func _draw_widgets() -> void:
     U.stretch(box)
     var settings := U.col(U.sheet(box,U.WHITE,U.R_GROUP,U.LG,U.MD),U.GAP)
     for key in ["show_widgets","game_style"]:
-        var label := "Show widgets" if key == "show_widgets" else "Use game theme"
+        var label := L10n.text("Show widgets") if key == "show_widgets" else L10n.text("Use game theme")
         var row := U.row(settings)
         U.stretch(U.txt(row,label,U.BODY,U.INK,U.HEAVY))
         var toggle := U.toggle(row,label,widgets.get(key),Callable())
@@ -197,13 +197,13 @@ func _draw_widgets() -> void:
         toggle.pressed.connect(_toggle_widgets.bind(key,toggle))
         _managed_widget(toggle,key)
     var width := U.row(settings,U.SM)
-    U.txt(width,"Width",U.BODY,U.INK,U.HEAVY)
+    U.txt(width,L10n.text("Width"),U.BODY,U.INK,U.HEAVY)
     _widget_slider = options._slider(width,"HudWidgetWidth",Vector2(widgets.WIDTH_LIMITS),1.,widgets.width_px)
-    _widget_slider.accessibility_name = "Widget column width in pixels"
+    _widget_slider.accessibility_name = L10n.text("Widget column width in pixels")
     U.stretch(_widget_slider)
-    var caption := U.txt(width,"%d px" % widgets.width_px,U.BODY,U.PINE,U.HEAVY)
+    var caption := U.txt(width,L10n.text("%d px") % widgets.width_px,U.BODY,U.PINE,U.HEAVY)
     U.min_width(caption,U.ROW_LG)
-    var reset := U.round_btn(width,"undo","Reset width",_reset_width,U.ACTION,U.FACE,U.INK)
+    var reset := U.round_btn(width,"undo",L10n.text("Reset width"),_reset_width,U.ACTION,U.FACE,U.INK)
     reset.name = "HudWidgetReset"
     _managed_widget(reset,"width_px")
     _widget_slider.editable = not reset.disabled
@@ -216,9 +216,9 @@ func _draw_widgets() -> void:
     _widget_slider.value_changed.connect(func(value: float):
         widgets.set_width(roundi(value),not _sizing_widgets)
         caption.text = "%d px" % widgets.width_px)
-    U.wrap(U.txt(box,"Drag the right edge of the column to resize. Drag a widget or press Alt + Up or Down to reorder it.",U.SMALL,U.SOFT))
+    U.wrap(U.txt(box,L10n.text("Drag the right edge of the column to resize. Drag a widget or press Alt + Up or Down to reorder it."),U.SMALL,U.SOFT))
     _widget_rows = U.col(U.sheet(box,U.WHITE,U.R_GROUP,U.LG,U.MD),U.SM)
-    U.wrap(U.txt(box,"Wear a device or pair a printer to see its widget on the island.",U.SMALL,U.SOFT))
+    U.wrap(U.txt(box,L10n.text("Wear a device or pair a printer to see its widget on the island."),U.SMALL,U.SOFT))
 
 
 func _managed_widget(button: Button, key: String) -> void:
@@ -250,12 +250,12 @@ func _refresh_widget_rows() -> void:
         U.trim(U.txt(row,label,U.BODY,U.INK,U.HEAVY))
         for delta in [-1,1]:
             var symbol := "up" if delta == -1 else "down"
-            var move := U.round_btn(row,symbol,"Move %s %s" % [label,symbol],
+            var move := U.round_btn(row,symbol,L10n.text("Move %s %s") % [label,symbol],
                 _shift_widget.bind(id,i + delta,symbol),U.TOOL,U.FACE,U.PINE)
             move.name = "HudWidget_" + symbol + "_" + id
             move.disabled = i + delta < 0 or i + delta >= ids.size()
             _managed_widget(move,"order")
-        var show_card := U.toggle(row,"Show " + label,id not in widgets.hidden_ids,Callable())
+        var show_card := U.toggle(row,L10n.text("Show ") + label,id not in widgets.hidden_ids,Callable())
         show_card.name = "HudWidget_show_" + id
         show_card.pressed.connect(func():
             widgets.set_hidden_card(id,id not in widgets.hidden_ids)
@@ -280,20 +280,20 @@ func _appearance_controls(parent: Control) -> void:
     _appearance = U.grid(parent,2,U.MD)
     var size := U.col(U.stretch(U.sheet(_appearance,U.WHITE,U.R_CARD,U.MD,U.SM)),U.XXS)
     var heading := U.row(size,U.SM)
-    U.stretch(U.txt(heading,"Icon size",U.BODY,U.INK,U.HEAVY))
+    U.stretch(U.txt(heading,L10n.text("Icon size"),U.BODY,U.INK,U.HEAVY))
     _size_readout = U.txt(heading,"",U.BODY,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
     U.min_width(_size_readout,U.HERO)
     _size = options._slider(size,"HudIconSize",Vector2(Shortcuts.ICON_SIZE_LIMITS),
         Shortcuts.ICON_SIZE_STEP,hud.appearance.icon_size_percent)
-    _size.accessibility_name = "HUD icon size"
+    _size.accessibility_name = L10n.text("HUD icon size")
     _size.value_changed.connect(_set_icon_size)
 
     var row := U.row(U.stretch(U.sheet(_appearance,U.WHITE,U.R_CARD,U.MD,U.SM)),U.MD)
     var labels := U.col(row,U.XXS)
     U.stretch(labels)
-    U.wrap(U.txt(labels,"Icon circles",U.BODY,U.INK,U.HEAVY))
+    U.wrap(U.txt(labels,L10n.text("Icon circles"),U.BODY,U.INK,U.HEAVY))
     U.wrap(U.txt(labels,CIRCLES_HELP,U.SMALL,U.SOFT,U.REGULAR))
-    _circles = U.toggle(row,"Icon circles",false,_toggle_circles)
+    _circles = U.toggle(row,L10n.text("Icon circles"),false,_toggle_circles)
     _circles.name = "HudCustomIconCircles"
 
 
@@ -352,7 +352,7 @@ func _catalog() -> void:
     _next.disabled = _page + 1 >= page_total
     _page_count.text = "%d / %d" % [_page+1,page_total]
     if choices.is_empty():
-        U.txt(_grid,"No matches",U.SMALL,U.SOFT)
+        U.txt(_grid,L10n.text("No matches"),U.SMALL,U.SOFT)
         return
     var first := _page * PAGE
     for i in range(first,mini(first+PAGE,choices.size())):
@@ -362,10 +362,10 @@ func _catalog() -> void:
         var card := U.button(_grid,"",_add.bind(id),U.FOG if move else U.PAPER,U.PINE,"",U.ROW_LG,0,U.R_CARD)
         U.stretch(card)
         card.name = "HudAdd_" + id
-        card.tooltip_text = ("Move " if move else "Add ") + entry[0] + " to " + _section_label(_corner).to_lower()
+        card.tooltip_text = (L10n.text("Move ") if move else L10n.text("Add ")) + entry[0] + L10n.text(" to ") + _section_label(_corner).to_lower()
         card.accessibility_name = card.tooltip_text
         card.disabled = ids.size() >= hud.capacity(_corner)
-        if card.disabled: card.tooltip_text = "Remove a shortcut to make room."
+        if card.disabled: card.tooltip_text = L10n.text("Remove a shortcut to make room.")
         var content := U.col(card,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         U.fill(content,U.XS)
         var picture := U.texture(content,null,U.ICON_XL)

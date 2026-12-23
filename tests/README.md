@@ -41,3 +41,7 @@ python3 scripts/ui_guide.py --check
 python3 -m unittest tests.ui.test_ui_preview tests.linux.test_player_update
 python3 -m tests.ui.smoke_preview
 ```
+
+## Game localization
+
+Run `python3 -m scripts.localization` to compare shipping GDScript and data messages with all three gettext catalogs and detect unmarked text on shared controls. Run `node tests/run-windows.mjs localization` or the staged `res://qa/localization_test.gd` suite for locale selection, save/reload and glyph coverage. [Game localization guide](../game/localization/README.md)

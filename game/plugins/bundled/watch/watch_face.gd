@@ -37,10 +37,10 @@ func setup(watch, dismiss: Callable) -> void:
     name = "WatchFace"
     custom_minimum_size = EXTENT
     mouse_filter = MOUSE_FILTER_STOP
-    var close := U.round_btn(self,"close","Close watch    Esc",dismiss,U.TOOL,U.FOG,U.config_color("ui.watch","foreground",Art.FOREGROUND))
+    var close := U.round_btn(self,"close",L10n.text("Close watch    Esc"),dismiss,U.TOOL,U.FOG,U.config_color("ui.watch","foreground",Art.FOREGROUND))
     close.name = "CloseWatch"
     close.position = Vector2(411,110)
-    close.accessibility_name = "Close watch"
+    close.accessibility_name = L10n.text("Close watch")
     for i in 3:
         var button := U.button(self,"",_select.bind(i),U.CLEAR,Art.FOREGROUND,"",U.ROW_SM,0,U.R_CONTROL)
         button.name = ["WatchCPU","WatchMemory","WatchDisk"][i]
@@ -51,7 +51,7 @@ func setup(watch, dismiss: Callable) -> void:
     for i in Device.COLORS.size():
         var swatch := U.button(self,"",_choose.bind(i),U.CLEAR,Art.FOREGROUND,"",U.COMPACT,0)
         swatch.name = "Band"+str(i)
-        swatch.tooltip_text = Device.STRAPS[i]+" band"
+        swatch.tooltip_text = Device.STRAPS[i]+L10n.text(" band")
         swatch.position = Vector2(59+i*42,529)
         swatch.size = Vector2(37,37)
         swatch.draw.connect(_swatch.bind(swatch,i))
@@ -94,11 +94,11 @@ func _refresh() -> void:
         b.queue_redraw()
     for i in _swatches.size():
         var b := _swatches[i]
-        b.accessibility_name = b.tooltip_text + (" selected" if i == _band else "")
+        b.accessibility_name = b.tooltip_text + (L10n.text(" selected") if i == _band else "")
         b.queue_redraw()
-    _wear.text = "Take off" if _watch.worn else "Wear watch"
+    _wear.text = L10n.text("Take off") if _watch.worn else L10n.text("Wear watch")
     _wear.accessibility_name = _wear.text + "   ·   " + Device.STRAPS[_band]
-    _wear.tooltip_text = "Remove the watch and hide live readings" if _watch.worn else "Show live readings on the island and at your desk"
+    _wear.tooltip_text = L10n.text("Remove the watch and hide live readings") if _watch.worn else L10n.text("Show live readings on the island and at your desk")
     queue_redraw()
 
 
@@ -145,7 +145,7 @@ func _draw() -> void:
 func _chart(d: Data) -> void:
     var ink := Art.metric_color(_metric)
     Art.box(self,Rect2(55,387,401,100),U.config_color("ui.watch","chart_background",&"watch.chart_background"),U.R_GROUP)
-    var title: String = "Island storage" if _metric == 2 else Data.LABELS[_metric]+"  ·  Last minute"
+    var title: String = L10n.text("Island storage") if _metric == 2 else Data.LABELS[_metric]+L10n.text("  ·  Last minute")
     Art.text(self,Vector2(76,417),title,U.SMALL,Art.foreground(),U.HEAVY)
     var value: float = d.levels[_metric]
     if value < 0.:

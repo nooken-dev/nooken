@@ -86,7 +86,7 @@ func setup(book: Book) -> void:
     _details = U.col(bar,U.XXS)
     U.stretch(_details)
     _title = U.trim(U.txt(_details,"",U.LEAD,U.PINE,U.HEAVY))
-    _replay = U.round_btn(bar,"reload","Replay window layout",replay,U.TOOL,U.FACE)
+    _replay = U.round_btn(bar,"reload",L10n.text("Replay window layout"),replay,U.TOOL,U.FACE)
     _replay.name = "ReplayLayout"
     name = "WindowPreview"
     mouse_filter = MOUSE_FILTER_IGNORE
@@ -138,12 +138,12 @@ func layout(next: String, side: String, visibility: String) -> void:
 func _select(next: String) -> void:
     mode = next if next in SCENES else "frame"
     var demo := mode in Picker.CHOICES and not _feed
-    _title.text = mode.capitalize()+"  ·  Layout preview" if demo else "Window preview"
+    _title.text = mode.capitalize()+L10n.text("  ·  Layout preview") if demo else L10n.text("Window preview")
     if _feed:
-        _title.text = "Live preview"
+        _title.text = L10n.text("Live preview")
         _fit_feed()
     _caption.text = Picker.CHOICES[mode][1] if demo else NOTES[mode]
-    if mode=="snap" and not _snap:_caption.text = "Snapping is off. Move windows freely up to the edge."
+    if mode=="snap" and not _snap:_caption.text = L10n.text("Snapping is off. Move windows freely up to the edge.")
     _replay.visible = demo and not U.reduced_motion and U.seconds(1.)>0.
     if not demo:set_process(false)
     queue_redraw()
@@ -183,12 +183,12 @@ func reflect(data: Data, changed: String) -> void:
     if changed in ["snap_windows","snap_distance_px"]:next = "snap"
     _select(next)
     match changed:
-        "agent_window_fraction":_caption.text = "A focused agent opens centered on the desktop."
-        "preferred_tile_size_px":_caption.text = "Preferred tile size. The layout can shrink it to fit."
-        "default_browser":_caption.text = _browser+" opens new links when available."
-        "resize_grip_px":_caption.text = "The highlight shows the resize area around a floating window."
-        "max_title_height_px":_caption.text = "Title bars at high display density."
-        "corner_radius_fraction":_caption.text = "Captured windows use the title height to round their corners."
+        "agent_window_fraction":_caption.text = L10n.text("A focused agent opens centered on the desktop.")
+        "preferred_tile_size_px":_caption.text = L10n.text("Preferred tile size. The layout can shrink it to fit.")
+        "default_browser":_caption.text = _browser+L10n.text(" opens new links when available.")
+        "resize_grip_px":_caption.text = L10n.text("The highlight shows the resize area around a floating window.")
+        "max_title_height_px":_caption.text = L10n.text("Title bars at high display density.")
+        "corner_radius_fraction":_caption.text = L10n.text("Captured windows use the title height to round their corners.")
 
 
 func _fit_feed() -> void:
@@ -296,7 +296,7 @@ func _window(rect: Rect2, index: int, focused: bool) -> void:
         var y := inner.position.y+h*.5
         var ink := U.foreground(U.INK)
         if inner.size.x>inset*2.+length+font_size*3. and inner.size.y>h:
-            var title: String = ["Photos","Cove Radio","Postcards","Clock"][index]
+            var title: String = [L10n.text("Photos"),L10n.text("Cove Radio"),L10n.text("Postcards"),L10n.text("Clock")][index]
             draw_string(U.font(U.HEAVY),Vector2(inner.position.x+inset,y+font_size*.33),
                 title,HORIZONTAL_ALIGNMENT_LEFT,inner.size.x-2.*inset-length,font_size,ink)
             var center := Vector2(inner.end.x-inset-length*.5,y)
