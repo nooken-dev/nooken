@@ -715,6 +715,7 @@ def game_data(stock, asset, cursors):
         "workCork": asset(ISLAND / "features/board/cork.png"),
         # Offline browser playback of the bundled island tour, encoded as WebM.
         "workMovie": asset(SOURCE / "assets/tour.webm"),
+        "conferenceIdle": asset(ISLAND / "features/cinema/cove.png"),
         "workKeyColors": gd_literal(source(ISLAND / "features/keypad/layout.gd"), "PAINT"),
         "workBrowserShortcuts": gd_literal(source(ISLAND / "ui/browser_home.gd"), "INITIAL"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),

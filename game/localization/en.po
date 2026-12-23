@@ -17030,3 +17030,24 @@ msgstr "Window sizing"
 
 msgid "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
 msgstr "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
+
+msgid "%s · Screen %d"
+msgstr "%s · Screen %d"
+
+msgid "Choose a window. Anyone looking at this TV can see it."
+msgstr "Choose a window. Anyone looking at this TV can see it."
+
+msgid "Choose an open app window to show on this TV."
+msgstr "Choose an open app window to show on this TV."
+
+msgid "Open an app on this workspace to share it here."
+msgstr "Open an app on this workspace to share it here."
+
+msgid "Open apps in the Linux player to share their windows on this TV."
+msgstr "Open apps in the Linux player to share their windows on this TV."
+
+msgid "Share screen"
+msgstr "Share screen"
+
+msgid "Sharing %s"
+msgstr "Sharing %s"

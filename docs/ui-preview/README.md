@@ -14,6 +14,8 @@ Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to or
 
 [Tailscale](../ui-preview.html#tailscale) has a searchable device list, connection options, Transfers and Settings. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. Find the Conference TV, whiteboard, banner and other stock furniture in [Build](../ui-preview.html#build).
 
+Open the [Conference TV](../ui-preview.html#conference_tv), choose **Share screen**, and select a sample window. Return to the TV to try **Stop sharing**. The game projects windows running inside the Linux or WSL player.
+
 The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you see host-rendered [add-on commands and items](../ui-preview.html#plugin_content), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
 
 Choose **Preview Neutral UI** or **Preview Breakwater** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
