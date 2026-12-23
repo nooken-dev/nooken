@@ -511,6 +511,7 @@ func arrange_hud() -> void:
     removable_drives.place()
 
 func key_hint(id:String,fallback:String)->String:
+    if id=="settings" and app.stage.ride:return ""
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
     return fallback
 
@@ -579,6 +580,7 @@ func _hud():
     var panel=U.row(info,U.SM)
     _keycaps.interact=U.key(panel,"E",U.PAPER,U.INK)
     info_text=U.txt(panel,L10n.text("Use"),U.SMALL,U.KEYCAP,U.HEAVY)
+    info_text.name="WorldInteractionLabel"
     info.visible=false
     caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",U.LARGE,0,U.R_GROUP)
     _style_shortcut(caller,U.PAPER,U.R_GROUP)
@@ -603,7 +605,9 @@ func place_settings(pinned: bool) -> void:
     var room := play.size.x - 2. * margin.x - U.px(U.MD)
     var expanded := room > U.px(U.PICKER) + (side + shortcuts.top_gap()) * 4
     _settings_label.visible = expanded
-    _keycaps.settings.visible = expanded
+    _keycaps.settings.visible = expanded and not app.stage.ride
+    settings_btn.accessibility_name = L10n.text("Settings") if app.stage.ride else L10n.text("Settings    Esc")
+    settings_btn.tooltip_text = settings_btn.accessibility_name
     var width: float = maxf(side, line.get_combined_minimum_size().x + 2 * U.px(U.LG)) if expanded else side
     U.anchor(settings_btn,Control.PRESET_TOP_RIGHT,Vector2(width,side),Vector2(-margin.x,margin.y))
 

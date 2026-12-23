@@ -1,0 +1,127 @@
+extends RefCounted
+## The driven pose is previewed with the same footprint rules as Builder.
+## The saved rover stays available until its new parking spot is committed.
+const Globe := preload("res://plugins/external/moon/globe.gd")
+const Kit := preload("res://plugins/external/moon/kit.gd")
+const Models := preload("res://plugins/external/moon/models.gd")
+var id: String
+var at: Vector2
+var _app
+var _stage
+var _model: Node3D
+var _pose: Dictionary
+var _half: Vector2
+var _speed := 0.
+var _travelled := 0.
+var _turned := 0.
+var _exit_side := Vector2.ZERO
+
+
+func _init(app, item_id: String) -> void:
+    _app = app
+    _stage = app.stage
+    id = item_id
+    _pose = app.db.objects[id].duplicate()
+    _model = _stage.nodes[id]
+    var size: Array = app.db.spec(id).size
+    _half = Vector2(size[0],size[1])*.5
+    at = Vector2(_pose.x,_pose.z)
+    _stage.footpath.cancel()
+    _stage.stand(true)
+    _stage.velocity = Vector2.ZERO
+    _stage.orbit = _pose.yaw + PI + .37
+    _seat(0.)
+
+
+func advance(delta: float, input: Vector2) -> void:
+    if not _current():
+        _stage.dismount()
+        return
+    var dt := minf(delta,.066)
+    var rate := GameConfig.number("world.rover","speed",7.,3.,12.)
+    var target := -input.y * rate * (.5 if input.y > 0. else 1.)
+    _speed = move_toward(_speed,target,rate*3.*dt)
+    var steering := GameConfig.number("world.rover","turn_rate",1.9,.5,4.)
+    var turn := -input.x * steering * dt * (-1. if _speed < 0. else 1.)
+    if _speed or turn:
+        var yaw: float = _pose.yaw + turn
+        var distance := _speed*dt
+        var frame := Globe.step_frame(at,Vector2.DOWN.rotated(-yaw)*distance)
+        var next := Globe.coordinates(frame.y) if distance else at
+        if _try_pose(next,yaw+Globe.transported_turn(frame,next),distance,turn):
+            _render()
+        else:
+            _speed = 0.
+            if turn and distance and _try_pose(at,yaw,0.,turn): _render()
+    _seat(dt)
+
+
+func _current() -> bool:
+    return _app.db.area == _pose.area and is_instance_valid(_model) and _stage.nodes.get(id) == _model
+
+
+func _try_pose(next: Vector2, yaw: float, distance: float, turn: float) -> bool:
+    var db = _app.db
+    var item := _pose.duplicate()
+    item.merge({"x":next.x,"z":next.y,"y":0.,"yaw":wrapf(yaw,-PI,PI)},true)
+    # Keep a walkable step-off point with each accepted pose. Try the same
+    # side first so the saved return position stays beside the driver.
+    var sides := [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]
+    if _exit_side:
+        sides.erase(_exit_side)
+        sides.push_front(_exit_side)
+    var patch := {"put":[item]}
+    for side: Vector2 in sides:
+        var exit: Vector2 = next + (side * (_half + Vector2.ONE*(_stage.RADIUS+.16))).rotated(-yaw)
+        if db.change(patch,false,true,false,{"player_position":exit}): continue
+        db.player = exit
+        _exit_side = side
+        _stage.orbit += angle_difference(_pose.yaw,yaw)
+        _pose = item
+        _travelled += distance
+        _turned += turn
+        at = next
+        return true
+    return false
+
+
+func _render() -> void:
+    var pose: Transform3D = _app.db.world_transform(_pose)
+    pose.origin.y += .011
+    _stage.position_surface_prop(id,pose)
+    Kit.roll_rover(_model,_travelled,_turned)
+
+
+func _seat(dt: float) -> void:
+    var rider = _stage.player
+    rider.rotation.y = _pose.yaw
+    rider.position = Vector3(at.x,_pose.y+.011,at.y) + rider.basis*rider.seat_offset(Models.ROVER_SEAT)
+    _app.db.heading = _pose.yaw
+    if _stage.hands: _stage.hands.hide()
+    rider.set_interest(Vector3.INF)
+    rider.pose(0.,"sit",dt,true,1.)
+
+
+func checkpoint() -> String:
+    if not _current() or _pose == _app.db.objects[id]: return ""
+    var problem: String = _app.db.change({"put":[_pose]})
+    if problem.is_empty():
+        _model = _stage.nodes[id]
+        Kit.roll_rover(_model,_travelled,_turned)
+    return problem
+
+
+func park() -> void:
+    _stage.footpath.cancel()
+    var problem := checkpoint()
+    if problem:
+        _pose = _app.db.objects[id]
+        _travelled = 0.
+        _turned = 0.
+        _render()
+        _app.toast(L10n.text("Couldn’t park the rover.") + " " + problem,"location")
+    var db = _app.db
+    db.player = _stage.free_spot(db.area,db.player)
+    _stage.player.position = Vector3(db.player.x,_stage.altitude(db.player),db.player.y)
+    _stage.player.pose(0.,"",0.,false,0.)
+    _app.ui.shortcuts.rebuild()

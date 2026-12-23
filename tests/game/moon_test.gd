@@ -6,6 +6,7 @@ var _render := false
 var _quick := false
 var _film := false
 var _bench := false
+var _parked_rover: Dictionary
 
 
 func _shot(tag: String, clean := false) -> void:
@@ -178,7 +179,7 @@ func exercise() -> void:
         await done()
         return
     await _trip("moon",true)
-    if not _film and game.plugins.plugin("puffin.office"):
+    if not _film and not "--rover-only" in args and game.plugins.plugin("puffin.office"):
         await _trip("office",true)
         await _trip("moon",true)
     if _bench:
@@ -196,6 +197,10 @@ func exercise() -> void:
     check(stage.surface!=null and not stage.bay.visible and stage.nodes.has("moon_home"),"Furnished landing site on a globe")
     await _shot("landing",true)
     await _shot("hud")
+    if "--rover-only" in args:
+        await _rover()
+        await done()
+        return
     var entry: Dictionary = game.locations.current_entry()
     check(U.badge_texture(entry.badge_path)!=null and entry.ribbon==&"desktop.dock_moon","Repaintable Moon dock badge and gray ribbon")
     var globe = stage.surface
@@ -254,6 +259,7 @@ func exercise() -> void:
     await _screens()
     await _walk()
     await _build()
+    await _rover()
     await _house(path)
     await done()
 
@@ -351,6 +357,87 @@ func _build() -> void:
         "Respect the Moon collection boundary")
 
 
+func _drive_key(key: Key, pressed: bool) -> void:
+    var event := InputEventKey.new()
+    event.keycode = key
+    event.physical_keycode = key
+    event.pressed = pressed
+    Input.parse_input_event(event)
+
+
+func _drive(key: Key, seconds: float) -> void:
+    _drive_key(key,true)
+    await create_timer(seconds).timeout
+    _drive_key(key,false)
+    await create_timer(.37).timeout
+
+
+func _rover() -> void:
+    var stage = game.stage
+    var starter: Dictionary = db.objects.moon_jeep
+    var beside := Vector2(starter.x,starter.z) + Vector2.RIGHT.rotated(-starter.yaw)*1.6
+    stage.arrive("@moon",beside,starter.yaw)
+    check(game.label_for("moon_jeep")=="Drive Lunar rover","The existing landing-site rover offers boarding")
+    var model: Node3D = stage.nodes.moon_jeep
+    await hit(stage.camera.unproject_position(model.to_global(Vector3(0.,.78,0.))))
+    await wait_for_walk()
+    check(stage.ride and stage.ride.id=="moon_jeep","Click the starter rover to take the driver's seat")
+    if not stage.ride: return
+    await create_timer(.6).timeout
+    await _shot("rover",true)
+    await _shot("rover-boarded")
+    check(game.ui.info.visible and game.ui.info_text.text=="Get off rover","Show the mounted interaction prompt")
+    if _render and "--film-rover" in OS.get_cmdline_user_args():
+        await _film_rover()
+        return
+    await keyboard(KEY_E)
+    check(not stage.ride and db.objects.moon_jeep==starter,"Get off with the same interaction key")
+
+    var id := "qa_rover"
+    var start := Vector2(22.,0.)
+    game.open("build",{"kind":"moon_rover"})
+    check(game.builder.commit({"put":[db.create("moon_rover",id,start,0.,3)]}),"Build a second rover")
+    game.close_all()
+    check(db.change({"put":[db.create("moon_crate","qa_rover_block",start+Vector2.DOWN*4.)]}).is_empty(),"Place a crate ahead of the rover")
+    stage.arrive("@moon",start+Vector2.LEFT*1.63,0.)
+    await process_frame
+    game.mouse_id = ""
+    await keyboard(KEY_E)
+    check(stage.ride and stage.ride.id==id,"Board the new rover using the nearby keyboard action")
+    if not stage.ride: return
+    var wheels: Node3D = stage.nodes[id].get_node("Wheels")
+    await _drive(KEY_W,.75)
+    var stopped: Vector2 = stage.ride.at
+    check(stopped.y>1.65 and stopped.y<2.13,"The rover stops at the crate with its full footprint clear")
+    check(absf(wheels.get_child(0).rotation.x)>.1 and stage.player._seated,"The wheels turn while the rider stays seated")
+    await _drive(KEY_S,.74)
+    check(stage.ride.at.y < stopped.y-.8,"Reverse away from an obstacle")
+    await _drive(KEY_RIGHT,.4)
+    check(db.heading<-.45,"Steer with the arrow keys")
+    var before: Vector2 = stage.ride.at
+    await _drive(KEY_UP,.68)
+    check(stage.ride.at.x < before.x-1.,"Drive in the new heading")
+    var parked_at: Vector2 = stage.ride.at
+    game.save()
+    check(stage.ride and parked_at.is_equal_approx(Vector2(db.objects[id].x,db.objects[id].z)),"Save the rover's position during a ride")
+    await keyboard(KEY_ESCAPE)
+    check(not stage.ride and not game.mode and db.native.can_stand(db.area,db.player,stage.RADIUS),"Escape parks the rover and places the player on clear ground")
+    check(db.objects[id].style==3 and parked_at.is_equal_approx(Vector2(db.objects[id].x,db.objects[id].z)),"The parked rover keeps its finish and position")
+    _parked_rover = db.objects[id].duplicate()
+    stage.arrive("@moon",Vector2(0.,2.5),PI)
+
+
+func _film_rover() -> void:
+    for layer: CanvasLayer in game.find_children("*","CanvasLayer",true,false): layer.hide()
+    _drive_key(KEY_W,true)
+    for frame in 36:
+        await RenderingServer.frame_post_draw
+        root.get_texture().get_image().save_jpg(OUT+"moon-rover-drive-%03d.jpg"%frame,.94)
+        await process_frame
+    _drive_key(KEY_W,false)
+    game.stage.dismount()
+
+
 func _house(path: String) -> void:
     var stage = game.stage
     var hatch: Vector2 = stage.camera.unproject_position(stage.nodes.moon_home.to_global(Vector3(0.,1.2,2.)))
@@ -370,6 +457,10 @@ func _house(path: String) -> void:
     await boot(path)
     game.force_input=true
     check(db.area=="moon_home" and db.objects.size()==count and db.objects.has("qa_beacon"),"Reopen the furnished cabin and preserve edits")
+    var rover: Dictionary = db.objects.get("qa_rover",{})
+    check(not rover.is_empty() and not game.stage.ride and rover.style==_parked_rover.style
+        and is_equal_approx(rover.yaw,_parked_rover.yaw) and is_equal_approx(rover.x,_parked_rover.x)
+        and is_equal_approx(rover.z,_parked_rover.z),"Reload the parked rover without resuming its ride")
     await game.enter_room("@moon")
     check(db.area=="@moon" and game.stage.surface!=null,"Step back through the airlock")
     var returned: Vector2=db.player

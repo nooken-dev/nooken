@@ -748,7 +748,9 @@ func _record(patch:Dictionary,context:Dictionary):
 func change(patch: Dictionary, history:=false, preview:=false, replay:=false, context:Dictionary={}) -> String:
     var payload:=patch.duplicate()
     # Slot initialization runs before the saved player location is loaded.
-    if not patch.has("pocket_slots"):payload.player=[area,player.x,player.y]
+    if not patch.has("pocket_slots"):
+        var at: Vector2 = context.get("player_position", player) if preview else player
+        payload.player=[area,at.x,at.y]
     payload.revision=revision
     var result: Dictionary=JSON.parse_string(native.change(JSON.stringify(payload),not preview))
     if result.has("error"):return result.error

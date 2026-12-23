@@ -1327,6 +1327,48 @@
       "web": {"route": "office_settings"}
     },
     {
+      "id": "moon-rover-board",
+      "title": "Interaction prompt over the parked Lunar rover",
+      "native": {
+        "page": "",
+        "location": "moon",
+        "near": "moon_jeep",
+        "assertions": [{"target": "WorldInteractionLabel", "expect": {"text": "Drive Lunar rover", "fully_visible": true}}]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "click", "target": "[data-location-menu]"},
+          {"action": "click", "target": "#option-list [role=option]:has([data-badge=dock_moon])"},
+          {"action": "wait", "ms": 3800},
+          {"action": "hover", "target": "[data-act=boardRover]"}
+        ],
+        "expect": {"view": "hud", "visible": ["[data-act=boardRover] .world-action"], "hidden": [".location-flight"], "text": {"[data-act=boardRover]": "E Drive Lunar rover"}}
+      }
+    },
+    {
+      "id": "moon-rover-mounted",
+      "title": "Rover driving controls and dismount prompt",
+      "native": {
+        "page": "",
+        "location": "moon",
+        "near": "moon_jeep",
+        "settle_ms": 220,
+        "steps": [{"action": "key", "key": "E", "ms": 950}],
+        "assertions": [{"target": "WorldInteractionLabel", "expect": {"text": "Get off rover", "fully_visible": true}}]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "click", "target": "[data-location-menu]"},
+          {"action": "click", "target": "#option-list [role=option]:has([data-badge=dock_moon])"},
+          {"action": "wait", "ms": 3800},
+          {"action": "click", "target": "[data-act=boardRover]"}
+        ],
+        "expect": {"view": "hud", "visible": ["[data-act=leaveRover] .world-action", "#notice"], "hidden": [".location-flight"], "text": {"[data-act=leaveRover]": "E Get off rover"}}
+      }
+    },
+    {
       "id": "plugin-moon-settings",
       "category": "Plugins",
       "native": {

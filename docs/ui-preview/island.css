@@ -10,8 +10,9 @@ body[data-location=office] #scene{background-image:url("assets/office-reception.
 body[data-location=office][data-floor="2"] #scene{background-image:url("assets/office-studio.webp")}
 span.miniature.office-miniature{background-image:url("../../plugins/office/godot/miniatures.png");background-size:800% 1200%}
 body[data-location=moon] #scene{background-image:url("assets/moon-landing.webp");background-position:center;background-size:cover}
-#scene .lunar-sky{width:100%;height:100%;object-fit:cover;pointer-events:none}
+#scene :is(.lunar-sky,.lunar-drive){width:100%;height:100%;object-fit:cover;pointer-events:none}
 body[data-location=moon][data-lunar=far] #scene{background-image:url("assets/moon-far.webp")}
+body[data-location=moon][data-lunar=rover] #scene{background-image:url("assets/moon-rover.webp")}
 body[data-location=moon][data-view=builder] #scene{background-image:url("assets/moon-builder.webp")}
 body[data-location=moon][data-lunar=cabin] #scene{background-image:url("assets/moon-cabin.webp")}
 span.miniature.moon-miniature{background-image:url("../../plugins/moon/godot/miniatures.png");background-size:800% 600%}
@@ -177,7 +178,7 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
   display:flex;align-items:center;gap:var(--icon-gap);width:max-content;max-width:calc(100vw - 2 * var(--tooltip-inset));
   visibility:hidden;padding:var(--tooltip-pad) var(--tooltip-inset);border-radius:var(--tooltip-corner);
   background:var(--world-hint);color:var(--key);pointer-events:none;font-size:var(--tooltip-type);font-weight:var(--tooltip-weight)}
-.bay-hit:is(:hover,:focus-visible) .world-action{visibility:visible}
+.bay-hit:is(:hover,:focus-visible,[data-act=leaveRover]) .world-action{visibility:visible}
 .world-action.below{bottom:auto;top:calc(100% + var(--icon-gap))}
 .editor-item[data-hud-selected]{background:color-mix(in srgb,var(--tint) 45%,var(--face))}
 .reference-row,.hud-corner,.inventory-row,.hud-left,.held-slot,.fps-chip,.camera-head,.camera-controls{display:flex;align-items:center;gap:var(--gap);position:absolute}

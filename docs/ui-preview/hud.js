@@ -7,13 +7,55 @@ const points=[
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
 ]
-const moonPoints=()=>values.lunar==='cabin'?[
+const roverBindings=['walk_forward','walk_left','walk_backward','walk_right','arrow_forward','arrow_left','arrow_backward','arrow_right']
+const moonPoints=()=>values.lunar==='rover'?[[50,62,19,31,'hud',gameData.moon.rover.exit,'','leaveRover']]:values.lunar==='cabin'?[
   [50,17,16,20,'computer','Use desk'],[50,61,8,22,'style','Change outfit'],
   [88,60,14,22,'storage','Open shelf'],[50,89,20,12,'hud','Leave habitat','','moonLanding']
 ]:values.lunar==='far'?[[50,60,8,22,'style','Change outfit'],[75,48,19,24,'hud','Enter lunar habitat','','moonEnter']]:[
   [50,60,8,22,'style','Change outfit'],[34,45,21,26,'hud','Enter lunar habitat','','moonEnter'],
-  [72,53,15,16,'build','Lunar rover'],[86,56,9,22,'islands','Moon directory']
+  [72,53,15,16,'hud',gameData.moon.rover.board,'','boardRover'],[86,56,9,22,'islands','Moon directory']
 ]
+commands.previewMoonRover=()=>{
+  if(!values.moonPlugin){go('moon_settings');return}
+  $('.location-flight')?.remove()
+  switchLocation('moon',values.officeFloor,'landing')
+  go('hud')
+  world.querySelector('[data-act="boardRover"]')?.focus({preventScroll:true,focusVisible:true})
+}
+commands.boardRover=()=>{
+  if($('.location-flight'))return
+  values.lunar='rover'
+  redraw()
+  const movement=roverBindings.slice(0,4).map(desktopBinding).filter(key=>key!=='off').join(' / ')
+  const arrows=roverBindings.slice(4).map(desktopBinding).filter(key=>key!=='off')
+  const arrowKeys=arrows.join(' ')==='Up Left Down Right'?'arrow keys':arrows.join(' / ')
+  const keys=[movement,arrowKeys].filter(Boolean).join(' or ')
+  if(keys)showToast(gameData.moon.rover.controls.replace('%s',keys),'location')
+}
+commands.leaveRover=()=>{
+  values.lunar='landing'
+  dismissToast()
+  redraw()
+}
+function roverKey(key){
+  const binding=key.toLowerCase().replace(/^arrow/,'')
+  if(key==='Escape'||binding===desktopBinding('interact').toLowerCase()||key===' '&&held<0){
+    commands.leaveRover()
+    return true
+  }
+  if(!roverBindings.some(id=>desktopBinding(id).toLowerCase()===binding))return false
+  const scene=$('#scene')
+  if(values.motion||systemMotion.matches||scene.querySelector('.lunar-drive'))return true
+  const clip=document.createElement('video')
+  clip.className='lunar-drive'
+  clip.muted=clip.playsInline=true
+  clip.setAttribute('aria-hidden','true')
+  clip.src=gameData.moon.rover.drive
+  clip.onended=clip.onerror=()=>clip.remove()
+  scene.append(clip)
+  clip.play().catch(()=>clip.remove())
+  return true
+}
 const floorFile=()=>awayFromIsland()||storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
   `<button class="bay-hit bay-floor-file" data-act="openDefaultFile:floor_notes" data-inspect-item="floor_notes"
     aria-label="${esc('Open '+pocketTitle('floor_notes'))}" style="left:68%;top:70%">
@@ -101,7 +143,9 @@ const hitTargets=()=>`<div class="hit-map">${islandPoints().filter(p=>routeAvail
   const hermes=id==='hermes', setup=hermes&&hermesActivity==='setup'
   const attention=hermes&&hermesActivity==='attention'
   if(hermes)label=hermesLabel(hermesActivity)
-  return `<button class="bay-hit${hermes?' hermes-visitor'+hermesMotion():''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='worker_menu'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity)}`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
+  const interact=desktopBinding('interact')==='off'?'':`<kbd>${esc(desktopKeyLabel('interact'))}</kbd>`
+  const key=floor==='boardRover'||floor==='leaveRover'?interact:'<kbd>E</kbd>'
+  return `<button class="bay-hit${hermes?' hermes-visitor'+hermesMotion():''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='worker_menu'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity)}`:''}<span aria-hidden="true" class="world-action">${key} ${esc(label)}</span></button>`
 }).join('')}<div class="hermes-helpers">${hermesHelpers()}</div>${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')

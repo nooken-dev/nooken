@@ -70,6 +70,7 @@ var _retired_tables: Array[Node3D] = []
 # in map metres. Render geometry and rays meet in the surface's local frame.
 var surface
 var travel_director
+var ride
 var room_shell:=Node3D.new()
 var visitors:Dictionary={}
 var interactive_characters: Dictionary[String, Dictionary] = {}
@@ -459,6 +460,7 @@ func _arrival_table() -> Dictionary:
     return prepared
 
 func rebuild():
+    dismount()
     stand(true)
     vanish.clear()
     _lid_tweens.clear()
@@ -627,9 +629,7 @@ func _add(o:Dictionary, obj:Node3D=null, incoming:ArrivalModels=null) -> void:
     if not packed and (o.kind in Props.Interiors.WALL_IDS or o.kind in Props.Holiday.WALL):box.position.z=-.076
     var bounds := {"inv":obj.transform.affine_inverse(),"box":box,"center":obj.transform*box.get_center(),"kind":o.kind,"packed":packed}
     fittings.boxes[o.id]=bounds
-    if projected:
-        obj.transform=project_pose(obj.transform,o.on)
-        bounds.draw={"inv":obj.transform.affine_inverse(),"center":obj.transform*box.get_center()}
+    if projected:position_surface_prop(o.id,obj.transform,o.on)
     if not incoming:_prop_queries_dirty=true
     if packed:
         Props.shade(obj,dim[0]+.11,dim[1]+.1,.006)
@@ -665,6 +665,16 @@ func _add(o:Dictionary, obj:Node3D=null, incoming:ArrivalModels=null) -> void:
         bulb.position=Vector3(0.,.43,.184)
         bulb.light_energy=.47 if o.get("lit",true) else 0.
     if not incoming:_connect_live_prop(o,obj)
+
+func position_surface_prop(id: String, pose: Transform3D, on := "") -> void:
+    var node: Node3D = nodes[id]
+    var data: Dictionary = boxes[id]
+    var center: Vector3 = data.box.get_center()
+    data.inv = pose.affine_inverse()
+    data.center = pose*center
+    node.transform = project_pose(pose,on)
+    data.draw = {"inv":node.transform.affine_inverse(),"center":node.transform*center}
+    _prop_queries_dirty = true
 
 func _connect_live_prop(o:Dictionary,obj:Node3D) -> void:
     # These can change during departure without altering a saved object.
@@ -1039,6 +1049,7 @@ func _occlusion(dt:float):
                     break
             if reveal:
                 for key in cluster:open[key]=true
+    var ridden: String = ride.id if ride else ""
     for id in blocks:
         var data:Dictionary=blocks[id]
         if _near_pear and data.kind=="pear_tree":
@@ -1055,7 +1066,7 @@ func _occlusion(dt:float):
         # Deliberate builder and interior shell cuts still clear completely.
         var removed:bool=(roof and hide_roofs) or (data.has("facing") and cut_faces.has(data.facing.round()))
         var cut:bool=removed or (roof and open.has(id))
-        if not editing and not roof and id!=sit and not cut:
+        if not editing and not roof and id!=sit and id!=ridden and not cut:
             cut=_in_sightline(data,eye,heart,shoulder)
             if flight.active and not cut:cut=flight.obscured(data,eye)
             # A fitting can also hide on its own, but must never float
@@ -1094,7 +1105,8 @@ func tick(dt:float,move:Vector2,running:bool):
         var size:Vector2=db.dimensions(db.area)
         plan_center=(plan_center+pan).clamp(-size,size)
         move=Vector2.ZERO
-    walk(dt,move,running)
+    if ride: ride.advance(dt,move)
+    else: walk(dt,move,running)
     for id in visitors:_visit(id,dt)
     update_view(dt)
 
@@ -1279,7 +1291,8 @@ func screen_anchor(id:String)->Vector2:
         if db.catalog[data.kind].get("room",false):at=nodes[id].transform*Vector3(0.,2.,2.2)
         if surface:at=nodes[id].to_global(Vector3(0.,2.,2.2) if db.catalog[data.kind].get("room",false) else Vector3.UP*data.box.size.y)
     else:return Vector2(-1000,-1000)
-    if sit==id and sit:at=player.position+Vector3.UP*1.79
+    if ride and id==ride.id:at=player.caption_anchor()
+    elif sit==id and sit:at=player.position+Vector3.UP*1.79
     if camera.is_position_behind(at):return Vector2(-1000,-1000)
     return camera.unproject_position(at)
 
@@ -1490,6 +1503,12 @@ func stand(immediate:=false):
         _seat_id=""
     _seating.begin(player,Vector3(at.x,altitude(at),at.y),db.heading,false,animate)
 
+func dismount() -> void:
+    if not ride:return
+    var vehicle = ride
+    ride = null
+    vehicle.park()
+
 func free_spot(where:String,at:Vector2)->Vector2:
     var size:Vector2=db.dimensions(where)
     for ring in 33:
@@ -1505,6 +1524,7 @@ func free_spot(where:String,at:Vector2)->Vector2:
 
 func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     if not db.area_available(where):return
+    dismount()
     screen_view.clear()
     footpath.cancel()
     stand(true)

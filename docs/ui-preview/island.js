@@ -156,6 +156,7 @@ function snapshot(){
 }
 function go(id,replace=false,keyboardActivation=false){
   if(!id)return
+  if(id!=='hud'&&values.lunar==='rover')values.lunar='landing'
   id=routeAliases[id]||id
   if(id==='selected_agent'){commands.openSampleIslandAgent();return}
   if(id==='hud'&&returnToTutorial())return
@@ -377,6 +378,7 @@ function layout(){
   body.dataset.location=values.location
   body.dataset.floor=values.officeFloor
   body.dataset.lunar=values.lunar
+  if(values.lunar!=='rover'||values.motion)$('#scene .lunar-drive')?.remove()
   syncLunarSky()
   const opacity=id==='watch'?appliedStock('ui.watch.backdrop_opacity'):
     id==='photo'?appliedStock('media.photo.backdrop_opacity'):
@@ -408,8 +410,8 @@ function layout(){
   resume.hidden=id!=='hud'&&!shortcutIsland||pinnedSettings
   resume.inert=shortcutIsland
   resume.setAttribute('aria-label','Settings')
-  resume.dataset.tooltip='Settings · Esc'
-  resume.innerHTML=icon('settings')+'<span>Settings</span><kbd>Esc</kbd>'
+  resume.dataset.tooltip=values.lunar==='rover'?'Settings':'Settings · Esc'
+  resume.innerHTML=icon('settings')+'<span>Settings</span>'+(values.lunar==='rover'?'':'<kbd>Esc</kbd>')
   $('#move').hidden=!isSettings()&&!guide
   $('#switch').hidden=!guide
   $('#flip').innerHTML=icon(guide?'settings':'bookmark')+'<span>'+(guide?'Settings':'UI guide')+'</span>'
@@ -613,16 +615,18 @@ function key(k){
   }
   if(view==='bag'&&k==='i'){go('hud');return true}
   if(!closed)return false
+  if(view==='hud'&&onMoon()&&values.lunar==='rover'&&roverKey(k))return true
   if(view==='hud'&&/^[0-9]$/.test(k)){equip(k==='0'?9:Number(k)-1);return true}
-  if(view==='hud'&&(k==='e'||k===' ')){
+  if(view==='hud'&&(k==='e'||k===' '||k===desktopBinding('interact').toLowerCase())){
     const nearby=world.querySelector('.bay-hit:hover,.bay-hit:focus-visible')
-    if(nearby&&(k==='e'||held<0)){nearby.click();return true}
+    if(nearby&&(k!==' '||held<0)){nearby.click();return true}
   }
   if(view==='hud'&&k==='f'){
     const item=world.querySelector('[data-inspect-item]:is(:hover,:focus-visible)')
     if(item){commands.item(item.dataset.inspectItem);return true}
   }
   if(view==='hud'&&onMoon()&&values.lunar!=='cabin'&&['orbit_left','orbit_right'].some(id=>desktopBinding(id).toLowerCase()===k)){
+    if(values.lunar==='rover')return true
     values.lunar=values.lunar==='far'?'landing':'far'
     redraw()
     return true
