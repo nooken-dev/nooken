@@ -6,6 +6,7 @@ const DIR := {KEY_LEFT:Vector2.LEFT, KEY_RIGHT:Vector2.RIGHT, KEY_UP:Vector2.UP,
 const ALIAS := "desktop_ctrl_alt"
 const Apps = preload("res://desktop/linux_apps.gd")
 const Bindings = preload("res://desktop/keybindings.gd")
+const LayoutPicker := preload("res://desktop/layout_picker.gd")
 var bindings: Bindings
 var space
 var desk
@@ -388,7 +389,7 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
     if key == KEY_L and not shift and not ctrl:
         var modes: Array = space.tiles.MODES
         space.set_layout(modes[posmod(modes.find(space.layout_name)+(-1 if alt else 1),modes.size())],false)
-        if not space.showing: game.toast(space.layout_name.capitalize()+L10n.text(" layout"),"split")
+        if not space.showing: game.toast(L10n.text("%s layout") % LayoutPicker.label(space.layout_name),"split")
         return true
     if not alt and _start_app(key,shift,ctrl): return true
     if shift or desk.mode!=desk.Mode.USE: return false

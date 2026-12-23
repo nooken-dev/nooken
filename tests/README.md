@@ -44,4 +44,4 @@ python3 -m tests.ui.smoke_preview
 
 ## Game localization
 
-Run `python3 -m scripts.localization` to check shipping game and plugin messages against all three gettext catalogs. Run `node tests/run-windows.mjs localization plugins` or the staged Godot suites to check locale selection, reload, rendered buttons and placeholders, and translations supplied by installed ZIP plugins. [Game localization guide](../game/localization/README.md)
+Run `python3 -m scripts.localization` to check shipping game and plugin messages against all three gettext catalogs. Run `node tests/run-windows.mjs localization plugins` or the staged Godot suites to check locale selection, reload, rendered buttons and placeholders, and translations supplied by installed ZIP plugins. Run the staged `res://qa/localization_test.gd` suite on Linux or PuffinBay WSL to exercise Window layout and the nested desktop controls. It also runs headless with a disposable profile. [Game localization guide](../game/localization/README.md)

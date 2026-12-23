@@ -25,7 +25,7 @@ func _local_folder() -> bool:
 
 func present(_args: Dictionary) -> void:
     path = ""
-    var body = app.ui.window("App shortcuts",716,630,"Add a Linux program that has no menu entry.")
+    var body = app.ui.window(L10n.text("App shortcuts"),716,630,L10n.text("Add a Linux program that has no menu entry."))
     U.wrap(U.txt(body,L10n.text("Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps.")))
     var card := U.col(U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.MD))
     var line := U.row(card,U.GAP)
@@ -54,7 +54,7 @@ func present(_args: Dictionary) -> void:
         U.txt(list,L10n.text("Shortcuts you add will appear here."),U.SMALL,U.SOFT,U.REGULAR)
 
 func _pick() -> void:
-    app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,"Choose a trusted Linux program",_choose,
+    app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,L10n.text("Choose a trusted Linux program"),_choose,
         "",PackedStringArray(),app.picker_home())
 
 func _choose(program: String) -> void:

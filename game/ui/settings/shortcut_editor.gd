@@ -91,7 +91,7 @@ func focus_corner() -> void:
 
 
 func _section_label(corner: String) -> String:
-    return "Widgets" if corner == "widgets" else hud.placement_label(corner)
+    return L10n.text("Widgets") if corner == "widgets" else hud.placement_label(corner)
 
 
 func _draw_pins(parent: Control) -> void:
@@ -224,8 +224,8 @@ func _draw_widgets() -> void:
 func _managed_widget(button: Button, key: String) -> void:
     if not U.Config.prefers_file(options.ui.widgets.PREFERENCES,key): return
     button.disabled = true
-    button.tooltip_text = MANAGED
-    button.accessibility_description = MANAGED
+    button.tooltip_text = L10n.text(MANAGED)
+    button.accessibility_description = button.tooltip_text
 
 
 func _reset_width() -> void:
@@ -292,7 +292,7 @@ func _appearance_controls(parent: Control) -> void:
     var labels := U.col(row,U.XXS)
     U.stretch(labels)
     U.wrap(U.txt(labels,L10n.text("Icon circles"),U.BODY,U.INK,U.HEAVY))
-    U.wrap(U.txt(labels,CIRCLES_HELP,U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(labels,L10n.text(CIRCLES_HELP),U.SMALL,U.SOFT,U.REGULAR))
     _circles = U.toggle(row,L10n.text("Icon circles"),false,_toggle_circles)
     _circles.name = "HudCustomIconCircles"
 
@@ -301,20 +301,20 @@ func _refresh_appearance() -> void:
     var size: int = hud.appearance.icon_size_percent
     _size.set_value_no_signal(size)
     _size.editable = not U.Config.prefers_file(Shortcuts.PREFERENCES,"icon_size_percent")
-    _size.tooltip_text = "" if _size.editable else MANAGED
+    _size.tooltip_text = "" if _size.editable else L10n.text(MANAGED)
     _size.accessibility_description = _size.tooltip_text
     _size_readout.text = "%d%%" % size
     var on: bool = hud.appearance.custom_icon_circles
     U.set_toggle(_circles,on)
     _circles.disabled = U.Config.prefers_file(Shortcuts.PREFERENCES,"custom_icon_circles")
-    _circles.tooltip_text = MANAGED if _circles.disabled else CIRCLES_HELP
+    _circles.tooltip_text = L10n.text(MANAGED if _circles.disabled else CIRCLES_HELP)
     _circles.accessibility_description = _circles.tooltip_text
     var key := _corner + "_direction"
     var selected: int = Shortcuts.DIRECTIONS.keys().find(hud.appearance[key])
     options._paint_choices(DIRECTION_BANK,selected)
     for button: Button in options._banks[DIRECTION_BANK]:
         button.disabled = U.Config.prefers_file(Shortcuts.PREFERENCES,key)
-        button.tooltip_text = MANAGED if button.disabled else ""
+        button.tooltip_text = L10n.text(MANAGED) if button.disabled else ""
         button.accessibility_description = button.tooltip_text
 
 

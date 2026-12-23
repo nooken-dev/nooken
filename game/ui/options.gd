@@ -20,6 +20,11 @@ const CHOICE_SYMBOLS := {
     "lighting": ["time_day", "time_sunset", "time_night", "time_local"],
     "weather": ["weather_clear", "weather_rain", "weather_snow"],
 }
+const DOCK_LABELS := {
+    "dock_position": ["Top", "Bottom"],
+    "dock_visibility": ["Reserve space", "Overlay", "Auto-hide"],
+    "dock_app_titles": ["Always show", "Always hide"],
+}
 const WindowPreview = preload("res://ui/settings/window_preview.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Config = preload("res://config/game_config.gd")
@@ -258,8 +263,9 @@ func window_settings(_args: Dictionary) -> void:
     _preview.setup(book)
     _layout_choices(U.col(box,U.LG))
     _dock_choices(box)
-    U.button(box,L10n.text("Window appearance"),app.open.bind("stock_settings",{
-        "sections":["desktop.windows","desktop.layout"],"title":"Window appearance"
+    var appearance := L10n.text("Window appearance")
+    U.button(box,appearance,app.open.bind("stock_settings",{
+        "sections":["desktop.windows","desktop.layout"],"title":appearance
     }),U.FACE,U.INK,"window_restore").name = "OpenWindowAppearance"
     U.button(box,L10n.text("Customize dock"),app.open.bind("dock_settings"),U.FACE,U.INK,"sliders").name = "OpenDockSettings"
     var footer := book.footer()
@@ -280,15 +286,15 @@ func _dock_group(box: Control, title: String) -> Control:
 func _dock_choices(box: Control) -> void:
     var dock := _dock_group(box,L10n.text("Dock position"))
     var shelf = app.monitors.workspace.dock
-    _choices(dock,"dock_position",["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
+    _choices(dock,"dock_position",DOCK_LABELS.dock_position,shelf.EDGES.find(shelf.edge),_pick_dock_position)
     var behavior := _dock_group(box,L10n.text("Visibility"))
-    _choices(behavior,"dock_visibility",["Reserve space","Overlay","Auto-hide"],
+    _choices(behavior,"dock_visibility",DOCK_LABELS.dock_visibility,
         shelf.VISIBILITY_MODES.find(shelf.visibility_mode),_pick_dock_visibility)
     _banks.dock_visibility[0].tooltip_text = L10n.text("Keep the dock visible and make room for it.")
     _banks.dock_visibility[1].tooltip_text = L10n.text("Keep the dock visible above app windows.")
     _banks.dock_visibility[2].tooltip_text = L10n.text("Move to the dock’s screen edge to show it over your windows.")
     var titles := _dock_group(box,L10n.text("App titles"))
-    _choices(titles,"dock_app_titles",["Always show","Always hide"],
+    _choices(titles,"dock_app_titles",DOCK_LABELS.dock_app_titles,
         shelf.APP_TITLE_MODES.find(shelf.app_titles),_pick_dock_app_titles)
 
 
@@ -358,16 +364,17 @@ func _layout_choices(box: Control, show_desk := false) -> void:
     if Config.prefers_file("desktop.layout","default_window_layout"):
         U.wrap(U.txt(box,L10n.text("Default layout is managed by the configuration file."),U.SMALL,U.SOFT))
     else:
-        U.wrap(U.txt(box,LayoutPicker.CHOICES[mode][1],U.SMALL,U.SOFT,U.REGULAR))
+        U.wrap(U.txt(box,LayoutPicker.description(mode),U.SMALL,U.SOFT,U.REGULAR))
     var desk := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
     U.glyph(desk,"laptop" if space.computer else "desktop",U.ICON,U.PINE)
     var title := U.stretch(U.col(desk,0))
     U.trim(U.txt(title,space.title(space.computer),U.BODY,U.INK,U.HEAVY))
-    U.txt(title,(L10n.text("Follows default") if space.follows_default else L10n.text("Desk layout")) + "   ·   " + space.layout_name.capitalize(),U.CAPTION,U.SOFT,U.REGULAR)
+    var desk_label := L10n.text("Follows default") if space.follows_default else L10n.text("Desk layout")
+    U.txt(title,desk_label + "   ·   " + LayoutPicker.label(space.layout_name),U.CAPTION,U.SOFT,U.REGULAR).name = "DeskLayoutCaption"
     var selector := U.dropdown(desk,L10n.text("Desk layout"))
     selector.name = "DeskLayout"
     selector.add_item(L10n.text("Use default"))
-    for option: String in LayoutPicker.CHOICES:selector.add_item(option.capitalize())
+    for option: String in LayoutPicker.CHOICES:selector.add_item(LayoutPicker.label(option))
     selector.select(0 if space.follows_default else 1+LayoutPicker.CHOICES.keys().find(space.layout_name))
     selector.item_selected.connect(func(index: int):
         space.set_layout("default" if index==0 else LayoutPicker.CHOICES.keys()[index-1])
@@ -406,10 +413,11 @@ func sound_detail(args: Dictionary) -> void:
     var row := MenuLayout.flow(book.footer())
     U.stretch(row)
     U.txt(row,L10n.text("Check your levels"),U.LEAD,U.INK,U.HEAVY)
-    for pair in [["Grass","grass"],["Boards","wood"],["Snow","snow"]]:
-        var trial := U.button(row,pair[0],app.sound.step.bind(pair[1]),U.FACE,U.INK,"",U.TOOL)
+    for surface in [[L10n.text("Grass"),"grass","StepGrass"], [L10n.text("Boards"),"wood","StepBoards"],
+            [L10n.text("Snow"),"snow","StepSnow"]]:
+        var trial := U.button(row,surface[0],app.sound.step.bind(surface[1]),U.FACE,U.INK,"",U.TOOL)
         trial.pressed.disconnect(U._cue)
-        trial.name = "Step"+pair[0]
+        trial.name = surface[2]
     U.button(row,L10n.text("Done"),app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneSound"
 
 

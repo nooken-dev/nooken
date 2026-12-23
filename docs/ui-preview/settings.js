@@ -212,8 +212,8 @@ commands.guideTopic=step=>{
   redraw()
 }
 group('Desktop','desktop')
-const layouts=['Dwindle','Tiled','Floating','Niri']
-const dockVisibility=['Reserve space','Overlay','Auto-hide']
+const layouts=Object.values(gameData.layoutChoices).map(choice=>choice[2])
+const dockLabels=gameData.dockLabels
 const dockTips=['Keep the dock visible and make room for it.','Keep the dock visible above app windows.','Move to the dock’s screen edge to show it over your windows.']
 function preferenceChoices(key,tips=[],symbols=[]){
   const {label,choices}=gameData.settingChoices[key]
@@ -227,8 +227,8 @@ function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
   }).join('')}</div>`
 }
 const dockPosition=()=>[
-  ['dockposition','Dock position',['Top','Bottom'],[]],['dockvisibility','Visibility',dockVisibility,dockTips],
-  ['dockapptitles','App titles',['Always show','Always hide'],[]],
+  ['dockposition','Dock position',dockLabels.dock_position,[]],['dockvisibility','Visibility',dockLabels.dock_visibility,dockTips],
+  ['dockapptitles','App titles',dockLabels.dock_app_titles,[]],
 ].map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
 register('window_settings','Window layout','tiled',()=>{
   const key=deskLayoutKey(),target=values[key]||0,options=['Use default',...layouts]

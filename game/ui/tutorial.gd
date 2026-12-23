@@ -340,9 +340,9 @@ func _explain() -> void:
     _card.skip_windows.visible = step in WINDOWS and step != Step.RETURN and not panel
     if not panel and step in WINDOWS:
         var item: Array = Windows.LESSONS[WINDOWS[step]]
-        title = item[0]
+        title = L10n.text(item[0])
         instruction = _windows.instructions()
-        button = item[2]
+        button = L10n.text(item[2])
         art = item[3]
         key = _windows.hint()
     elif panel:
