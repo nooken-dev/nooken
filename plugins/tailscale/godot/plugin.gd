@@ -172,22 +172,22 @@ func _page(_args: Dictionary) -> void:
 
 func _devices_header(directory) -> void:
     if not _active: return
-    var launch: Button = directory.plugin_device(ID, "Tailscale", client.status_label(), APP_BADGE)
+    var launch: Button = directory.plugin_device(ID, L10n.text("Tailscale"), client.status_label(), APP_BADGE)
     launch.name = "DeviceTailscale"
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
-    var card: VBoxContainer = page.section(parent, "Private network")
+    var card: VBoxContainer = page.section(parent, L10n.text("Private network"))
     var wear := func():
         equip(not worn)
         return worn
-    page.preference(card, "Wear pendant", "See your Tailscale connection while you play.", worn,
+    page.preference(card, L10n.text("Wear pendant"), L10n.text("See your Tailscale connection while you play."), worn,
         wear, managed()).name = "WearPendant"
-    var network: VBoxContainer = page.section(parent, "This device")
+    var network: VBoxContainer = page.section(parent, L10n.text("This device"))
     var preferences := DevicePanel.Preferences.new()
     network.add_child(preferences)
     preferences.setup(client, true)
-    page.link(parent, "Open Tailscale", "eye", PAGE).name = "OpenTailscale"
+    page.link(parent, L10n.text("Open Tailscale"), "eye", PAGE).name = "OpenTailscale"
 
 
 func _copy_local() -> void:

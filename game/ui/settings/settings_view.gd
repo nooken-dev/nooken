@@ -352,13 +352,11 @@ func _audio() -> void:
     _reset.name = "ResetVolumes"
     _reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     U.interface_text(_reset)
-    var more: VBoxContainer
-    if _book.uses_preferences_layout():
-        more = _rows(_body)
-        options._switch(more,"directional","Directional sound","Hear nearby sounds from their position on the island.")
-    else:
-        options._switch(_body,"directional","Directional sound","Hear nearby sounds from their position on the island.")
-        more = U.col(_body,U.SM)
+    var boxed := _book.uses_preferences_layout()
+    var directional := _rows(_body) if boxed else _body
+    options._switch(directional, "directional", L10n.text("Directional sound"),
+        L10n.text("Hear nearby sounds from their position on the island."))
+    var more := directional if boxed else U.col(_body,U.SM)
     _link(more,"OpenSoundDetail",L10n.text("Footsteps & desk keys"),L10n.text("Adjust footstep levels and try desk keypad sounds."),"keyboard",app.open.bind("sound_detail"))
 
 

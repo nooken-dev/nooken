@@ -99,6 +99,7 @@ func _run() -> void:
     _check(_entry(ID).active, "The installed plugin enables from Settings")
     await _status()
     _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a permitted HUD status")
+    await _localized_package()
     await _walking_events()
 
     _app.open("bag")
@@ -923,10 +924,41 @@ func _action(contribution: String) -> String:
     return "AddonAction_" + (ID + ":" + contribution).validate_node_name()
 
 
+func _localized_package() -> void:
+    var plugins = _app.plugins
+    var locale := TranslationServer.get_locale()
+    for code in ["pt_BR", "zh_CN"]:
+        TranslationServer.set_locale(code)
+        var expected_name := "Plugin de teste" if code == "pt_BR" else "测试插件"
+        var expected_command := "Dizer olá" if code == "pt_BR" else "打招呼"
+        var expected_status := "Status do plugin de teste" if code == "pt_BR" else "测试插件状态"
+        var entry := _entry(ID)
+        var content: Dictionary = plugins.content_plugins().filter(func(plugin): return plugin.id == ID)[0]
+        _check(entry.name == expected_name and content.commands[0].name == expected_command,
+            "Plugin names and commands use the package translations in " + code)
+        _check(entry.description == ("Um plugin de teste." if code == "pt_BR" else "一个测试插件。"),
+            "Plugin descriptions use the package translations in " + code)
+        _check(plugins.run_command(ID, "hello").is_empty(), "Translated commands still use their stable IDs")
+        var deadline := Time.get_ticks_msec() + 5000
+        while plugins._status_labels.get(ID) != null and plugins._status_labels[ID].text != expected_status \
+                and Time.get_ticks_msec() < deadline:
+            await process_frame
+        _check(plugins._status_labels.has(ID) and plugins._status_labels[ID].text == expected_status,
+            "Plugin HUD status uses the package translations in " + code)
+    TranslationServer.set_locale(locale)
+
+
 func _package(path: String, version: String, api := 1) -> bool:
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
     var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api,
+        "description": "A test plugin.",
+        "translations": {
+            "pt_BR": {"Plugin QA": "Plugin de teste", "A test plugin.": "Um plugin de teste.",
+                "Say hello": "Dizer olá", "QA plugin status": "Status do plugin de teste"},
+            "zh_CN": {"Plugin QA": "测试插件", "A test plugin.": "一个测试插件。",
+                "Say hello": "打招呼", "QA plugin status": "测试插件状态"}
+        },
         "icon": "icon.png", "wasm": "plugin.wasm",
         "permissions": ["hud", "file_preview", "walking_path", "sound_effects"],
         "events": ["area_entered", "walking_path_drawn"],

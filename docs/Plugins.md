@@ -84,6 +84,19 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
+### Translations
+
+Add a `translations` object to `plugin.json`. Use the game locale as the key and each original label or message as the lookup key. Keep package and contribution IDs the same in every language.
+
+```json
+"translations": {
+  "pt_BR": {"Seaside pieces": "Peças litorâneas", "Lighthouse": "Farol"},
+  "zh_CN": {"Seaside pieces": "海滨物件", "Lighthouse": "灯塔"}
+}
+```
+
+The host uses these strings for plugin names and descriptions, contribution names, notifications, and HUD status lines. The original text is the fallback when a language or string is missing. When a package declares translations, its Wasm events also include `locale` so it can format dynamic content and file previews in the player’s language.
+
 ### Models and wearables
 
 Export a self-contained binary glTF 2.0 (`.glb`) with one scene, static triangle meshes, core glTF materials, and embedded PNG textures. Turn off Blender custom properties, animations, skins, morph targets, cameras, and glTF extensions. Keep each GLB at most 8 MiB, with at most 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles including mesh instances. Embedded textures may be up to 1,024 pixels per edge and 2,097,152 pixels total per GLB.

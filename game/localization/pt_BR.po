@@ -131,9 +131,6 @@ msgstr "  ⁇  UTF-8"
 msgid " added to "
 msgstr " adicionado a "
 
-msgid " band"
-msgstr " banda"
-
 msgid " built for "
 msgstr " Construído para "
 
@@ -166,9 +163,6 @@ msgstr " está te seguindo."
 
 msgid " is minimized"
 msgstr " é minimizado"
-
-msgid " is on"
-msgstr " está ligado."
 
 msgid " item %d"
 msgstr " item %d"
@@ -2611,9 +2605,6 @@ msgstr "Cereja."
 msgid "Choose"
 msgstr "Escolher"
 
-msgid "Choose "
-msgstr "Escolher "
-
 msgid "Choose 30 FPS to save power on the desktop."
 msgstr "Escolha 30 FPS para economizar energia no desktop."
 
@@ -4706,6 +4697,14 @@ msgstr "Sobre Puffin Bay"
 msgid "Help"
 msgstr "Ajuda"
 
+msgctxt "milewski.gnome-theme"
+msgid "GNOME UI"
+msgstr "Interface GNOME"
+
+msgctxt "milewski.gnome-theme"
+msgid "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Puffin Bay."
+msgstr "Aplique as cores Adwaita do GNOME 51, a fonte Adwaita Sans, ícones simbólicos e controles compactos ao Puffin Bay."
+
 msgid "Display & graphics"
 msgstr "Tela e gráficos"
 
@@ -5113,9 +5112,6 @@ msgstr "Valores enfatizados e subtítulos (18 a 22)."
 
 msgid "Empty"
 msgstr "Vazio"
-
-msgid "Enable "
-msgstr "Ativar "
 
 msgid "Enable plugin"
 msgstr "Ativar plugin"
@@ -14888,9 +14884,6 @@ msgstr "Desligue os controles do painel"
 msgid "Turn on"
 msgstr "Ligar"
 
-msgid "Turn on "
-msgstr "Ligar "
-
 msgid "Turn on automatic time?"
 msgstr "Ligar o tempo automático?"
 
@@ -16408,3 +16401,346 @@ msgstr "O projeto deste computador não está mais disponível."
 
 msgid "Try four sounds for the desk keypad."
 msgstr "Experimente quatro sons para o teclado de atalhos."
+
+msgid "%s is on"
+msgstr "%s está ativado"
+
+msgctxt "example.breakwater"
+msgid "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
+msgstr "Uma estação de cartas náuticas para Puffin Bay, com tipografia legível, símbolos angulares e cores suaves nos dois temas."
+
+msgctxt "milewski.neutral-ui"
+msgid "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
+msgstr "Uma interface inspirada em shadcn/ui, com a fonte Geist, uma paleta neutra e estados de controle bem definidos nos temas claro e escuro."
+
+msgid "Accounts"
+msgstr "Contas"
+
+msgid "Available RAM"
+msgstr "RAM disponível"
+
+msgid "Available space on the drive that holds your island."
+msgstr "Espaço disponível na unidade em que sua ilha está salva."
+
+msgid "Balance performance and energy use."
+msgstr "Equilibre o desempenho e o consumo de energia."
+
+msgctxt "example.breakwater"
+msgid "Breakwater"
+msgstr "Quebra-mar"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "CPU threads"
+msgstr "Threads da CPU"
+
+msgid "CPU usage"
+msgstr "Uso da CPU"
+
+msgid "Checking this device…"
+msgstr "Verificando este dispositivo…"
+
+msgid "Choose input"
+msgstr "Escolher entrada de áudio"
+
+msgid "Choose output"
+msgstr "Escolher saída de áudio"
+
+msgid "Control paired lights and fans and link them to island props."
+msgstr "Controle lâmpadas e ventiladores pareados e vincule-os a objetos da ilha."
+
+msgid "Custom locker"
+msgstr "Bloqueador de tela personalizado"
+
+msgid "Disconnecting…"
+msgstr "Desconectando…"
+
+msgid "Disk free"
+msgstr "Espaço livre"
+
+msgid "Disk usage"
+msgstr "Uso do disco"
+
+msgid "Disk used"
+msgstr "Espaço usado"
+
+msgid "Enable %s"
+msgstr "Ativar %s"
+
+msgid "Enhanced open"
+msgstr "Aberta com criptografia"
+
+msgid "Find an installed plugin"
+msgstr "Buscar um plugin instalado"
+
+msgid "Forgetting…"
+msgstr "Removendo a conexão salva…"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "GPU temp"
+msgstr "Temp. da GPU"
+
+msgid "GPU temperature"
+msgstr "Temperatura da GPU"
+
+msgid "GPU usage"
+msgstr "Uso da GPU"
+
+msgctxt "example.harbor-paint"
+msgid "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
+msgstr "Aplique tons de violeta, rótulos maiores e contornos de foco mais visíveis aos controles do jogo e dos complementos."
+
+msgid "Group plugin translations by language in plugin.json."
+msgstr "Agrupe as traduções do plugin por idioma no arquivo plugin.json."
+
+msgid "HUD readings"
+msgstr "Indicadores do HUD"
+
+msgctxt "example.harbor-colors"
+msgid "Harbor Colors"
+msgstr "Paleta do Porto"
+
+msgctxt "example.harbor-notes"
+msgid "Harbor Notes"
+msgstr "Notas do Porto"
+
+msgctxt "example.harbor-paint"
+msgid "Harbor Paint"
+msgstr "Cores do Porto"
+
+msgctxt "example.harbor-robot"
+msgid "Harbor Robot"
+msgstr "Robô do Porto"
+
+msgctxt "example.harbor-notes"
+msgid "Harbor marker"
+msgstr "Marcador do porto"
+
+msgid "Headset"
+msgstr "Óculos de realidade virtual"
+
+msgid "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
+msgstr "Mantenha o botão esquerdo do mouse pressionado em um espaço aberto e desenhe uma estrela de cinco pontas em um só traço. Solte para ouvir um toque."
+
+msgid "Island HUD"
+msgstr "HUD da ilha"
+
+msgid "Load across all logical processors."
+msgstr "Carga de todos os processadores lógicos."
+
+msgid "Load on the rendering GPU when reported by its driver."
+msgstr "Carga da GPU de renderização, quando informada pelo driver."
+
+msgid "Lock"
+msgstr "Bloquear"
+
+msgid "Lock this computer and put it to sleep?"
+msgstr "Bloquear e suspender este computador?"
+
+msgid "Logical processors"
+msgstr "Processadores lógicos"
+
+msgid "Logical processors available to the game."
+msgstr "Processadores lógicos disponíveis para o jogo."
+
+msgid "Memory"
+msgstr "Memória"
+
+msgid "Memory in use on the rendering GPU when reported by its driver."
+msgstr "Memória em uso na GPU de renderização, quando informada pelo driver."
+
+msgctxt "milewski.neutral-ui"
+msgid "Neutral UI"
+msgstr "Interface Neutra"
+
+msgid "Omarchy"
+msgstr "Omarchy"
+
+msgid "Open Home Assistant"
+msgstr "Abrir o Home Assistant"
+
+msgid "Open Puffin Watch"
+msgstr "Abrir o Puffin Watch"
+
+msgid "Open Tailscale"
+msgstr "Abrir o Tailscale"
+
+msgid "Open devices"
+msgstr "Abrir Dispositivos"
+
+msgid "Pair another printer"
+msgstr "Parear outra impressora"
+
+msgid "Pairing…"
+msgstr "Pareando…"
+
+msgctxt "example.harbor-notes"
+msgid "Place a harbor marker on the sample island."
+msgstr "Coloque um marcador do porto na ilha de demonstração."
+
+msgctxt "example.harbor-robot"
+msgid "Play as a small harbor maintenance robot with its own animation clips."
+msgstr "Jogue como um pequeno robô de manutenção do porto, com animações próprias."
+
+msgid "Power saver"
+msgstr "Economia de energia"
+
+msgid "Prioritise speed and use more power."
+msgstr "Priorize a velocidade com maior consumo de energia."
+
+msgid "Private network"
+msgstr "Rede privada"
+
+msgid "RAM free"
+msgstr "RAM livre"
+
+msgid "RAM usage"
+msgstr "Uso da RAM"
+
+msgid "Read and control lights and fans on your paired Home Assistant server"
+msgstr "Ler e controlar lâmpadas e ventiladores no servidor Home Assistant pareado"
+
+msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
+msgstr "Ler e controlar o cliente Tailscale local, usar o Taildrop e abrir sessões SSH"
+
+msgid "Read print status from paired Moonraker addresses"
+msgstr "Ler o status das impressões nos endereços Moonraker pareados"
+
+msgctxt "example.harbor-colors"
+msgid "Recolor Harbor Notes when enabled."
+msgstr "Altere as cores de Notas do Porto ao ativar este plugin."
+
+msgid "Reduce energy use to extend battery life."
+msgstr "Reduza o consumo de energia para aumentar a autonomia da bateria."
+
+msgid "Rendering GPU temperature in °C when its sensor is available."
+msgstr "Temperatura da GPU de renderização em °C, quando o sensor está disponível."
+
+msgid "Replace the game interface layout, fonts, and icons"
+msgstr "Alterar o layout, as fontes e os ícones da interface do jogo"
+
+msgid "Restart this computer? Open apps will close."
+msgstr "Reiniciar este computador? Os aplicativos abertos serão fechados."
+
+msgid "Save your work first. Unsaved changes in other apps may be lost."
+msgstr "Salve seu trabalho primeiro. Alterações não salvas em outros aplicativos podem ser perdidas."
+
+msgid "Scanning nearby…"
+msgstr "Buscando dispositivos próximos…"
+
+msgid "See your Tailscale connection while you play."
+msgstr "Acompanhe sua conexão Tailscale enquanto joga."
+
+msgid "Share of system memory in use."
+msgstr "Proporção da memória do sistema em uso."
+
+msgid "Share of the island drive’s storage in use."
+msgstr "Proporção do espaço usado na unidade da ilha."
+
+msgid "Show your computer’s activity on your wrist and HUD."
+msgstr "Veja a atividade do computador no pulso e no HUD."
+
+msgid "Shut down"
+msgstr "Desligar"
+
+msgid "Shut down this computer? Open apps will close."
+msgstr "Desligar este computador? Os aplicativos abertos serão fechados."
+
+msgid "Sleep"
+msgstr "Suspender"
+
+msgid "Star Chime"
+msgstr "Sino Estelar"
+
+msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
+msgstr "Iniciar o aplicativo web local do Hermes, abrir seu painel e ler eventos de atividade locais"
+
+msgid "Swaylock"
+msgstr "Swaylock"
+
+msgid "System memory available to apps."
+msgstr "Memória do sistema disponível para os aplicativos."
+
+msgid "Taskbar"
+msgstr "Barra de tarefas"
+
+msgid "The plugin is busy. Try again shortly."
+msgstr "O plugin está ocupado. Tente novamente em instantes."
+
+msgid "The plugin returned an invalid response."
+msgstr "O plugin retornou uma resposta inválida."
+
+msgid "The plugin worker could not accept the event."
+msgstr "O processo do plugin não conseguiu receber o evento."
+
+msgid "There’s unfinished work. Save it before continuing or you may lose changes."
+msgstr "Há trabalho pendente. Salve-o antes de continuar para evitar perder alterações."
+
+msgid "Turn on %s"
+msgstr "Ativar %s"
+
+msgid "Updating power…"
+msgstr "Alterando o estado do adaptador…"
+
+msgid "VR Headset"
+msgstr "Óculos de realidade virtual"
+
+msgid "VRAM"
+msgstr "VRAM"
+
+msgid "Video memory used"
+msgstr "Memória de vídeo usada"
+
+msgid "Wear pendant"
+msgstr "Usar pingente"
+
+msgid "%s band"
+msgstr "Pulseira %s"
+
+msgid "%s settings"
+msgstr "Configurações de %s"
+
+msgid "Blueberry"
+msgstr "Mirtilo"
+
+msgid "Built in"
+msgstr "Integrado"
+
+msgid "CPU, memory and free space"
+msgstr "CPU, memória e espaço livre"
+
+msgid "Graphite"
+msgstr "Grafite"
+
+msgid "Installed"
+msgstr "Instalado"
+
+msgid "Lagoon"
+msgstr "Lagoa"
+
+msgid "Mandarin"
+msgstr "Tangerina"
+
+msgid "Pair a printer"
+msgstr "Parear uma impressora"
+
+msgid "Ready for Work Focus"
+msgstr "Pronto para o modo Foco no trabalho"
+
+msgid "Smart home devices"
+msgstr "Dispositivos de casa inteligente"
+
+msgid "Directional sound"
+msgstr "Som direcional"
+
+msgid "Display frames per second below the top shortcuts."
+msgstr "Mostre os quadros por segundo abaixo dos atalhos superiores."
+
+msgid "Hear nearby sounds from their position on the island."
+msgstr "Ouça sons próximos de acordo com a posição deles na ilha."
+
+msgid "Show FPS"
+msgstr "Mostrar FPS"

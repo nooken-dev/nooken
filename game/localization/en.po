@@ -131,9 +131,6 @@ msgstr "  ·  UTF-8"
 msgid " added to "
 msgstr " added to "
 
-msgid " band"
-msgstr " band"
-
 msgid " built for "
 msgstr " built for "
 
@@ -166,9 +163,6 @@ msgstr " is following you"
 
 msgid " is minimized"
 msgstr " is minimized"
-
-msgid " is on"
-msgstr " is on"
 
 msgid " item %d"
 msgstr " item %d"
@@ -2611,9 +2605,6 @@ msgstr "Cherry tree"
 msgid "Choose"
 msgstr "Choose"
 
-msgid "Choose "
-msgstr "Choose "
-
 msgid "Choose 30 FPS to save power on the desktop."
 msgstr "Choose 30 FPS to save power on the desktop."
 
@@ -4706,6 +4697,14 @@ msgstr "About Puffin Bay"
 msgid "Help"
 msgstr "Help"
 
+msgctxt "milewski.gnome-theme"
+msgid "GNOME UI"
+msgstr "GNOME UI"
+
+msgctxt "milewski.gnome-theme"
+msgid "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Puffin Bay."
+msgstr "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Puffin Bay."
+
 msgid "Display & graphics"
 msgstr "Display & graphics"
 
@@ -5113,9 +5112,6 @@ msgstr "Emphasized values and subheads (18 to 22)."
 
 msgid "Empty"
 msgstr "Empty"
-
-msgid "Enable "
-msgstr "Enable "
 
 msgid "Enable plugin"
 msgstr "Enable plugin"
@@ -14888,9 +14884,6 @@ msgstr "Turn off panel controls"
 msgid "Turn on"
 msgstr "Turn on"
 
-msgid "Turn on "
-msgstr "Turn on "
-
 msgid "Turn on automatic time?"
 msgstr "Turn on automatic time?"
 
@@ -16408,3 +16401,346 @@ msgstr "This desk’s project is no longer available."
 
 msgid "Try four sounds for the desk keypad."
 msgstr "Try four sounds for the desk keypad."
+
+msgid "%s is on"
+msgstr "%s is on"
+
+msgctxt "example.breakwater"
+msgid "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
+msgstr "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
+
+msgctxt "milewski.neutral-ui"
+msgid "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
+msgstr "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
+
+msgid "Accounts"
+msgstr "Accounts"
+
+msgid "Available RAM"
+msgstr "Available RAM"
+
+msgid "Available space on the drive that holds your island."
+msgstr "Available space on the drive that holds your island."
+
+msgid "Balance performance and energy use."
+msgstr "Balance performance and energy use."
+
+msgctxt "example.breakwater"
+msgid "Breakwater"
+msgstr "Breakwater"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "CPU threads"
+msgstr "CPU threads"
+
+msgid "CPU usage"
+msgstr "CPU usage"
+
+msgid "Checking this device…"
+msgstr "Checking this device…"
+
+msgid "Choose input"
+msgstr "Choose input"
+
+msgid "Choose output"
+msgstr "Choose output"
+
+msgid "Control paired lights and fans and link them to island props."
+msgstr "Control paired lights and fans and link them to island props."
+
+msgid "Custom locker"
+msgstr "Custom locker"
+
+msgid "Disconnecting…"
+msgstr "Disconnecting…"
+
+msgid "Disk free"
+msgstr "Disk free"
+
+msgid "Disk usage"
+msgstr "Disk usage"
+
+msgid "Disk used"
+msgstr "Disk used"
+
+msgid "Enable %s"
+msgstr "Enable %s"
+
+msgid "Enhanced open"
+msgstr "Enhanced open"
+
+msgid "Find an installed plugin"
+msgstr "Find an installed plugin"
+
+msgid "Forgetting…"
+msgstr "Forgetting…"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "GPU temp"
+msgstr "GPU temp"
+
+msgid "GPU temperature"
+msgstr "GPU temperature"
+
+msgid "GPU usage"
+msgstr "GPU usage"
+
+msgctxt "example.harbor-paint"
+msgid "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
+msgstr "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
+
+msgid "Group plugin translations by language in plugin.json."
+msgstr "Group plugin translations by language in plugin.json."
+
+msgid "HUD readings"
+msgstr "HUD readings"
+
+msgctxt "example.harbor-colors"
+msgid "Harbor Colors"
+msgstr "Harbor Colors"
+
+msgctxt "example.harbor-notes"
+msgid "Harbor Notes"
+msgstr "Harbor Notes"
+
+msgctxt "example.harbor-paint"
+msgid "Harbor Paint"
+msgstr "Harbor Paint"
+
+msgctxt "example.harbor-robot"
+msgid "Harbor Robot"
+msgstr "Harbor Robot"
+
+msgctxt "example.harbor-notes"
+msgid "Harbor marker"
+msgstr "Harbor marker"
+
+msgid "Headset"
+msgstr "Headset"
+
+msgid "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
+msgstr "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
+
+msgid "Island HUD"
+msgstr "Island HUD"
+
+msgid "Load across all logical processors."
+msgstr "Load across all logical processors."
+
+msgid "Load on the rendering GPU when reported by its driver."
+msgstr "Load on the rendering GPU when reported by its driver."
+
+msgid "Lock"
+msgstr "Lock"
+
+msgid "Lock this computer and put it to sleep?"
+msgstr "Lock this computer and put it to sleep?"
+
+msgid "Logical processors"
+msgstr "Logical processors"
+
+msgid "Logical processors available to the game."
+msgstr "Logical processors available to the game."
+
+msgid "Memory"
+msgstr "Memory"
+
+msgid "Memory in use on the rendering GPU when reported by its driver."
+msgstr "Memory in use on the rendering GPU when reported by its driver."
+
+msgctxt "milewski.neutral-ui"
+msgid "Neutral UI"
+msgstr "Neutral UI"
+
+msgid "Omarchy"
+msgstr "Omarchy"
+
+msgid "Open Home Assistant"
+msgstr "Open Home Assistant"
+
+msgid "Open Puffin Watch"
+msgstr "Open Puffin Watch"
+
+msgid "Open Tailscale"
+msgstr "Open Tailscale"
+
+msgid "Open devices"
+msgstr "Open devices"
+
+msgid "Pair another printer"
+msgstr "Pair another printer"
+
+msgid "Pairing…"
+msgstr "Pairing…"
+
+msgctxt "example.harbor-notes"
+msgid "Place a harbor marker on the sample island."
+msgstr "Place a harbor marker on the sample island."
+
+msgctxt "example.harbor-robot"
+msgid "Play as a small harbor maintenance robot with its own animation clips."
+msgstr "Play as a small harbor maintenance robot with its own animation clips."
+
+msgid "Power saver"
+msgstr "Power saver"
+
+msgid "Prioritise speed and use more power."
+msgstr "Prioritise speed and use more power."
+
+msgid "Private network"
+msgstr "Private network"
+
+msgid "RAM free"
+msgstr "RAM free"
+
+msgid "RAM usage"
+msgstr "RAM usage"
+
+msgid "Read and control lights and fans on your paired Home Assistant server"
+msgstr "Read and control lights and fans on your paired Home Assistant server"
+
+msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
+msgstr "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
+
+msgid "Read print status from paired Moonraker addresses"
+msgstr "Read print status from paired Moonraker addresses"
+
+msgctxt "example.harbor-colors"
+msgid "Recolor Harbor Notes when enabled."
+msgstr "Recolor Harbor Notes when enabled."
+
+msgid "Reduce energy use to extend battery life."
+msgstr "Reduce energy use to extend battery life."
+
+msgid "Rendering GPU temperature in °C when its sensor is available."
+msgstr "Rendering GPU temperature in °C when its sensor is available."
+
+msgid "Replace the game interface layout, fonts, and icons"
+msgstr "Replace the game interface layout, fonts, and icons"
+
+msgid "Restart this computer? Open apps will close."
+msgstr "Restart this computer? Open apps will close."
+
+msgid "Save your work first. Unsaved changes in other apps may be lost."
+msgstr "Save your work first. Unsaved changes in other apps may be lost."
+
+msgid "Scanning nearby…"
+msgstr "Scanning nearby…"
+
+msgid "See your Tailscale connection while you play."
+msgstr "See your Tailscale connection while you play."
+
+msgid "Share of system memory in use."
+msgstr "Share of system memory in use."
+
+msgid "Share of the island drive’s storage in use."
+msgstr "Share of the island drive’s storage in use."
+
+msgid "Show your computer’s activity on your wrist and HUD."
+msgstr "Show your computer’s activity on your wrist and HUD."
+
+msgid "Shut down"
+msgstr "Shut down"
+
+msgid "Shut down this computer? Open apps will close."
+msgstr "Shut down this computer? Open apps will close."
+
+msgid "Sleep"
+msgstr "Sleep"
+
+msgid "Star Chime"
+msgstr "Star Chime"
+
+msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
+msgstr "Start the local Hermes Webapp, open its dashboard, and read local activity events"
+
+msgid "Swaylock"
+msgstr "Swaylock"
+
+msgid "System memory available to apps."
+msgstr "System memory available to apps."
+
+msgid "Taskbar"
+msgstr "Taskbar"
+
+msgid "The plugin is busy. Try again shortly."
+msgstr "The plugin is busy. Try again shortly."
+
+msgid "The plugin returned an invalid response."
+msgstr "The plugin returned an invalid response."
+
+msgid "The plugin worker could not accept the event."
+msgstr "The plugin worker could not accept the event."
+
+msgid "There’s unfinished work. Save it before continuing or you may lose changes."
+msgstr "There’s unfinished work. Save it before continuing or you may lose changes."
+
+msgid "Turn on %s"
+msgstr "Turn on %s"
+
+msgid "Updating power…"
+msgstr "Updating power…"
+
+msgid "VR Headset"
+msgstr "VR Headset"
+
+msgid "VRAM"
+msgstr "VRAM"
+
+msgid "Video memory used"
+msgstr "Video memory used"
+
+msgid "Wear pendant"
+msgstr "Wear pendant"
+
+msgid "%s band"
+msgstr "%s band"
+
+msgid "%s settings"
+msgstr "%s settings"
+
+msgid "Blueberry"
+msgstr "Blueberry"
+
+msgid "Built in"
+msgstr "Built in"
+
+msgid "CPU, memory and free space"
+msgstr "CPU, memory and free space"
+
+msgid "Graphite"
+msgstr "Graphite"
+
+msgid "Installed"
+msgstr "Installed"
+
+msgid "Lagoon"
+msgstr "Lagoon"
+
+msgid "Mandarin"
+msgstr "Mandarin"
+
+msgid "Pair a printer"
+msgstr "Pair a printer"
+
+msgid "Ready for Work Focus"
+msgstr "Ready for Work Focus"
+
+msgid "Smart home devices"
+msgstr "Smart home devices"
+
+msgid "Directional sound"
+msgstr "Directional sound"
+
+msgid "Display frames per second below the top shortcuts."
+msgstr "Display frames per second below the top shortcuts."
+
+msgid "Hear nearby sounds from their position on the island."
+msgstr "Hear nearby sounds from their position on the island."
+
+msgid "Show FPS"
+msgstr "Show FPS"

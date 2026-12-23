@@ -155,7 +155,7 @@ func _refresh() -> void:
         var value := data.hud_value(id)
         _values[id].text = value
         if _bars.has(id): _update_meter(id, data.hud_level(id))
-        var line := "%s   %s" % [Data.HUD_METRICS[id].label, value]
+        var line := "%s   %s" % [L10n.text(Data.HUD_METRICS[id].label), value]
         if id == "ram" and not memory.is_empty(): line += "   ·   " + memory
         readout.append(line)
     _card.tooltip_text = "\n".join(readout)
@@ -194,7 +194,7 @@ func _rebuild_readings() -> void:
         glyph.name = "MetricGlyph_" + id
         _glyphs[id] = glyph
         var copy := U.stretch(U.col(_grid, U.XXS))
-        var label := U.trim(U.txt(copy, metric.caption.to_upper(), U.CAPTION, INK, U.HEAVY))
+        var label := U.trim(U.txt(copy, L10n.text(metric.caption).to_upper(), U.CAPTION, INK, U.HEAVY))
         label.name = "MetricLabel_" + id
         _labels[id] = label
         if metric.ring:

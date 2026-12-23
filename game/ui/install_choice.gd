@@ -278,11 +278,13 @@ func _show_plugins(parent: Control) -> Button:
         var art := U.badge_texture("res://assets/badges/%s.svg" % record.badge)
         U.texture(row, art if art else U.glyph_texture(record.badge, U.PINE), U.BADGE)
         var copy := U.stretch(U.col(row, U.XXS))
-        U.wrap(U.txt(copy, manifest.name, U.BODY, U.INK, U.HEAVY))
-        U.wrap(U.txt(copy, manifest.description, U.SMALL, U.SOFT))
-        var toggle := U.toggle(row, L10n.text("Enable ") + str(manifest.name), _plugin_choices[id], Callable())
+        var title := L10n.text(manifest.name)
+        var description := L10n.text(manifest.description)
+        U.wrap(U.txt(copy, title, U.BODY, U.INK, U.HEAVY))
+        U.wrap(U.txt(copy, description, U.SMALL, U.SOFT))
+        var toggle := U.toggle(row, L10n.text("Enable %s") % title, _plugin_choices[id], Callable())
         toggle.name = "SetupPlugin_" + id.validate_node_name()
-        toggle.accessibility_description = manifest.description
+        toggle.accessibility_description = description
         toggle.pressed.connect(_toggle_plugin.bind(id, toggle))
         if not focus: focus = toggle
     var footer := _flow(parent, FlowContainer.ALIGNMENT_END)

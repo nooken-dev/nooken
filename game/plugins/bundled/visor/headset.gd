@@ -44,13 +44,13 @@ func deactivate() -> void:
 
 
 func _devices_header(directory) -> void:
-    var state := "Equipped" if _app.monitors.wearing_visor() else "Ready for Work Focus"
-    directory.plugin_device(ID, "VR Headset", state, "visor").name = "DeviceHeadset"
+    var state := L10n.text("Equipped") if _app.monitors.wearing_visor() else L10n.text("Ready for Work Focus")
+    directory.plugin_device(ID, L10n.text("VR Headset"), state, "visor").name = "DeviceHeadset"
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
     var worn: bool = _app.monitors.wearing_visor()
-    var card: VBoxContainer = page.section(parent, "Headset")
+    var card: VBoxContainer = page.section(parent, L10n.text("Headset"))
     var wear := func():
         equip(not _app.monitors.wearing_visor())
         return _app.monitors.wearing_visor()

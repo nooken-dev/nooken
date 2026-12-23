@@ -104,7 +104,8 @@ const bank={}
 function pickField(key,label,list){
   bank[key]=[label,list]
   const value=list[values[key]||0]
-  return `<button class="field" data-pick="${key}" aria-label="${esc(label+', '+value)}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${esc(value)}${icon('down')}</button>`
+  const chinese=key==='language'&&values[key]===3?' lang="zh-CN"':''
+  return `<button class="field" data-pick="${key}" aria-label="${esc(label+', '+value)}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox"><span${chinese}>${esc(value)}</span>${icon('down')}</button>`
 }
 function pick(key,label,list,info=''){
   return sub(label,info,pickField(key,label,list))
