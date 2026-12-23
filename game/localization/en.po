@@ -523,6 +523,9 @@ msgstr "%s needs a single TrueType or OpenType face up to 1 MiB."
 msgid "%s needs a transform track."
 msgstr "%s needs a transform track."
 
+msgid "%s or arrow keys"
+msgstr "%s or arrow keys"
+
 msgid "%s rows  ×  %s columns"
 msgstr "%s rows  ×  %s columns"
 
@@ -1233,6 +1236,9 @@ msgstr "Arrange shortcuts and widgets on the island."
 
 msgid "Arrange this sheet into rows"
 msgstr "Arrange this sheet into rows"
+
+msgid "Arrow keys"
+msgstr "Arrow keys"
 
 msgid "Artwork color #0d7567 in the drawer emblem."
 msgstr "Artwork color #0d7567 in the drawer emblem."
@@ -3980,6 +3986,9 @@ msgstr "Couldn’t open this computer’s profile."
 msgid "Couldn’t open this project"
 msgstr "Couldn’t open this project"
 
+msgid "Couldn’t park the rover."
+msgstr "Couldn’t park the rover."
+
 msgid "Couldn’t prepare the landing site. "
 msgstr "Couldn’t prepare the landing site. "
 
@@ -5885,6 +5894,9 @@ msgstr "Forward    Alt + Right"
 msgid "Forward %s seconds   L"
 msgstr "Forward %s seconds   L"
 
+msgid "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+msgstr "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+
 msgid "Forward offset of the normal walking camera target, in metres, 0–3."
 msgstr "Forward offset of the normal walking camera target, in metres, 0–3."
 
@@ -7103,8 +7115,8 @@ msgstr "Keep a separate copy in Pockets    Ctrl + Shift + S"
 msgid "Keep a single web address without sign-in details."
 msgstr "Keep a single web address without sign-in details."
 
-msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
-msgstr "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
+msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. On the Moon, hide dust and pause comets, tracking dishes and the weather on Earth. Rover tracks remain visible."
+msgstr "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. On the Moon, hide dust and pause comets, tracking dishes and the weather on Earth. Rover tracks remain visible."
 
 msgid "Keep at least one window open."
 msgstr "Keep at least one window open."
@@ -10210,8 +10222,8 @@ msgstr "Practice walking, building and using apps on this island."
 msgid "Precipitation"
 msgstr "Precipitation"
 
-msgid "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
-msgstr "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
+msgid "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain brings a cyclone and lightning to Earth. Snow brings sea ice and auroras. Reduced motion holds the weather still and disables lightning."
+msgstr "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain brings a cyclone and lightning to Earth. Snow brings sea ice and auroras. Reduced motion holds the weather still and disables lightning."
 
 msgid "Preferences"
 msgstr "Preferences"
@@ -13141,6 +13153,9 @@ msgstr "Stay here"
 
 msgid "Steel, smoked glass and puffin feathers."
 msgstr "Steel, smoked glass and puffin feathers."
+
+msgid "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
+msgstr "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
 
 msgid "Step outside"
 msgstr "Step outside"

@@ -519,6 +519,9 @@ msgstr "%s需要一张真实类型或 OpenType 脸,最多1 MiB。"
 msgid "%s needs a transform track."
 msgstr "%s需要一个变形轨道。"
 
+msgid "%s or arrow keys"
+msgstr "%s 或方向键"
+
 msgid "%s rows  ×  %s columns"
 msgstr "%s行x%s列"
 
@@ -1229,6 +1232,9 @@ msgstr "安排岛上的捷径和部件"
 
 msgid "Arrange this sheet into rows"
 msgstr "将此工作表排列为行"
+
+msgid "Arrow keys"
+msgstr "方向键"
 
 msgid "Artwork color #0d7567 in the drawer emblem."
 msgstr "抽屉徽章上的美工颜色#0d7567"
@@ -3976,6 +3982,9 @@ msgstr "无法打开此计算机的配置。"
 msgid "Couldn’t open this project"
 msgstr "无法打开此工程"
 
+msgid "Couldn’t park the rover."
+msgstr "无法停放月球车。"
+
 msgid "Couldn’t prepare the landing site. "
 msgstr "无法准备着陆场。 "
 
@@ -5881,6 +5890,9 @@ msgstr "前进 Alt + 右边"
 msgid "Forward %s seconds   L"
 msgstr "前进%s秒"
 
+msgid "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+msgstr "前进速度，范围为每秒 3 至 12 米。倒车速度为前进速度的一半。更改立即生效。"
+
 msgid "Forward offset of the normal walking camera target, in metres, 0–3."
 msgstr "正常行进相机目标的前进偏移,以米计,0-3。"
 
@@ -7099,8 +7111,8 @@ msgstr "在Ctrl+Shift+S口袋中另存一份副本"
 msgid "Keep a single web address without sign-in details."
 msgstr "保留一个没有签名细节的网址。"
 
-msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
-msgstr "继续使用发射指示器并跳过显示架旋转。 工人在雨中握着伞或举起爪子。 禁用闪电、 敲门、 气球火炬和仙子瓶( 包括其声音 )。 立即应用。 立即更新观察仪表并停止打印机部件的电源动画。 保持圣诞玩具、 灯光和火焰, 并隐藏烟火暴。 使用短时间淡来隐藏港湾渡轮、 月亮火箭和室内传输, 隐藏灰尘、 暂停彗星和跟踪盘子。"
+msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. On the Moon, hide dust and pause comets, tracking dishes and the weather on Earth. Rover tracks remain visible."
+msgstr "让应用启动指示器保持静止，停止展架旋转。员工在雨中撑伞或抬起爪子。禁用闪电、敲门声、热气球喷火和仙子瓶（包括语音）。更改立即生效。手表读数直接更新，打印机小组件的线盘停止转动。圣诞玩具、灯光和火焰保持静止，并隐藏烟花。港口渡轮、登月火箭和室内传送使用短暂的淡入淡出。在月球上隐藏扬尘，暂停彗星、跟踪天线和地球天气的动画。月球车的车辙仍然可见。"
 
 msgid "Keep at least one window open."
 msgstr "保持至少一个窗口打开。"
@@ -10205,8 +10217,8 @@ msgstr "在岛上练习行走、建造和使用应用程序。"
 msgid "Precipitation"
 msgstr "降水量"
 
-msgid "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
-msgstr "降水使用\"干净\"、\"雷\"或\"雪\""
+msgid "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain brings a cyclone and lightning to Earth. Snow brings sea ice and auroras. Reduced motion holds the weather still and disables lightning."
+msgstr "降水。可选 \"Clear\"（默认）、\"Rain\" 或 \"Snow\"，立即生效。从月球望向地球，雨天能看到气旋和闪电，雪天能看到海冰和极光。开启减少动态效果后，天气画面静止，闪电关闭。"
 
 msgid "Preferences"
 msgstr "首选项"
@@ -13134,6 +13146,9 @@ msgstr "留在这里"
 
 msgid "Steel, smoked glass and puffin feathers."
 msgstr "钢铁,烟雾玻璃和羽毛。"
+
+msgid "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
+msgstr "转向速度，范围为每秒 0.5 至 4.0 弧度。更改立即生效。"
 
 msgid "Step outside"
 msgstr "出来吧"

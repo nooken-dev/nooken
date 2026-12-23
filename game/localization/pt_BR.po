@@ -523,6 +523,9 @@ msgstr "%s precisa de uma única face TrueType ou OpenType até 1 MiB."
 msgid "%s needs a transform track."
 msgstr "%s precisa de uma trilha de transformação."
 
+msgid "%s or arrow keys"
+msgstr "%s ou teclas de direção"
+
 msgid "%s rows  ×  %s columns"
 msgstr "%s linhas  ⁇  %s colunas"
 
@@ -1233,6 +1236,9 @@ msgstr "Organize atalhos e widgets na ilha."
 
 msgid "Arrange this sheet into rows"
 msgstr "Organize esta folha em linhas"
+
+msgid "Arrow keys"
+msgstr "Teclas de direção"
 
 msgid "Artwork color #0d7567 in the drawer emblem."
 msgstr "Cor da obra #0d7567 no emblema da gaveta."
@@ -3980,6 +3986,9 @@ msgstr "Não consegui abrir o perfil do computador."
 msgid "Couldn’t open this project"
 msgstr "Não consegui abrir este projeto."
 
+msgid "Couldn’t park the rover."
+msgstr "Não foi possível estacionar o rover."
+
 msgid "Couldn’t prepare the landing site. "
 msgstr "Não pude preparar o local de pouso. "
 
@@ -5885,6 +5894,9 @@ msgstr "Avançar Alt + Direita"
 msgid "Forward %s seconds   L"
 msgstr "Avançar %s segundos L"
 
+msgid "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+msgstr "Velocidade de avanço em metros por segundo, de 3 a 12. A marcha à ré usa metade dessa velocidade. A alteração é imediata."
+
 msgid "Forward offset of the normal walking camera target, in metres, 0–3."
 msgstr "Deslocamento para frente do alvo normal da câmera, em metros, 0 ⁇ 3."
 
@@ -7103,8 +7115,8 @@ msgstr "Mantenha uma cópia separada no Pockets Ctrl + Shift + S"
 msgid "Keep a single web address without sign-in details."
 msgstr "Mantenha um único endereço da web sem detalhes de login."
 
-msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
-msgstr "Mantenha os indicadores de lançamento do aplicativo parado e pule a rotação do display-rack. Os trabalhadores seguram um guarda-chuva na chuva ou levantam uma pata. Desativa o relâmpago, bate, a tocha do balão e a garrafa de fadas (incluindo sua voz). Aplica-se imediatamente. Atualize os medidores de relógio instantaneamente e pare a animação do carretel do widget da impressora. Mantenha os brinquedos de Natal, luzes e chamas parados e esconda as explosões de fogo. Use um curto desvanecimento para balsas portuárias, foguetes e transferências na Lua e transferências internas e transferências internas, e esconderijos."
+msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. On the Moon, hide dust and pause comets, tracking dishes and the weather on Earth. Rover tracks remain visible."
+msgstr "Mantém os indicadores de abertura dos aplicativos imóveis e interrompe a rotação das estantes. Os trabalhadores seguram um guarda-chuva na chuva ou levantam uma pata. Desativa os relâmpagos, as batidas na porta, a chama do balão e o frasco da fada, inclusive a voz. O efeito é imediato. Os medidores do relógio são atualizados sem animação e a bobina da impressora para de girar. Os brinquedos, luzes e chamas de Natal ficam parados e os fogos de artifício ficam ocultos. Usa uma transição breve nas viagens de balsa, nos voos à Lua e nos deslocamentos entre ambientes internos. Na Lua, oculta a poeira e pausa os cometas, as antenas de rastreamento e os efeitos do clima na Terra. As marcas dos pneus do rover continuam visíveis."
 
 msgid "Keep at least one window open."
 msgstr "Mantenha pelo menos uma janela aberta."
@@ -10210,8 +10222,8 @@ msgstr "Pratique andar, construir e usar aplicativos nesta ilha."
 msgid "Precipitation"
 msgstr "Precipitação"
 
-msgid "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
-msgstr "Use \"Clear\", \"Rain\" ou \"Snow\"."
+msgid "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain brings a cyclone and lightning to Earth. Snow brings sea ice and auroras. Reduced motion holds the weather still and disables lightning."
+msgstr "Precipitação. Use \"Clear\" (padrão), \"Rain\" ou \"Snow\". A alteração é imediata. Vista da Lua, a Terra exibe um ciclone com relâmpagos em \"Rain\" e gelo marinho com auroras em \"Snow\". Reduzir movimento pausa esses efeitos e desativa os relâmpagos."
 
 msgid "Preferences"
 msgstr "Preferências"
@@ -13141,6 +13153,9 @@ msgstr "Ficar aqui"
 
 msgid "Steel, smoked glass and puffin feathers."
 msgstr "Aço, vidro fumado e penas inchadas."
+
+msgid "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
+msgstr "Velocidade de giro em radianos por segundo, de 0,5 a 4,0. A alteração é imediata."
 
 msgid "Step outside"
 msgstr "Saiam."
