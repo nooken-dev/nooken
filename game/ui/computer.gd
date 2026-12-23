@@ -80,6 +80,14 @@ func computer(params:Dictionary):
     var heading: String = space.title(owner) if app.feeds.nested else db.title(id)
     var window: VBoxContainer = ui.window(heading,U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT),db.location(id))
     window.name = "ComputerDesktop"
+    var nested: bool = app.feeds.nested
+    var live := 0
+    var saved := 0
+    if nested:
+        space.window_session.capture()
+        live = space.windows_at(owner).size()
+        saved = space.sessions.saved_windows(owner).size()
+        if live or saved: _resume_windows(window, owner, live, saved)
     var root := U.col(U.scroll(window),U.MD)
     U.stretch(root)
     var finish: StringName = corners.card_color(key) if corners else U.FOG
@@ -88,7 +96,7 @@ func computer(params:Dictionary):
     if corners and app.modules.screens.has_shot(key):
         U.round_btn(row,"close","Clear the still from all computers in this corner",app.modules.screens.clear.bind(key),U.TOOL,U.WHITE,U.PINE)
         U.texture(row,app.modules.screens.shots.get(key),98,76)
-    else:U.texture(row,Art.item(db,pc),95)
+    else:U.texture(row,Art.item(db,pc),U.EMBLEM)
     var label=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(label)
     if corners:
@@ -97,11 +105,11 @@ func computer(params:Dictionary):
         U.trim(U.txt(label,db.project_path_label(db.project().path),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=db.project().path
     else:
         U.trim(U.txt(label,"Apps",U.HEADING,U.DARK,U.HEAVY))
-    var nested: bool = app.feeds.nested
     var open_apps: Callable = app.open.bind("app_library", {"computer":id}) if nested else app.open_desktop
     var apps_label := "Apps and windows" if Platform.trial() else ("All apps" if nested else "PC apps")
-    var screens := U.button(row, apps_label, open_apps,
-        U.PINE, U.WHITE, "grid" if nested else "laptop", U.TOOL)
+    var primary := not (live or saved)
+    var screens := U.button(row, apps_label, open_apps, U.PINE if primary else U.FOG,
+        U.WHITE if primary else U.INK, "grid" if nested else "laptop", U.TOOL)
     screens.name = "OpenMonitors"
     screens.tooltip_text = "Open apps and windows    F8" if Platform.trial() else (
         "Search installed Linux apps on this computer" if nested else "Open Windows apps    F8")
@@ -119,43 +127,35 @@ func computer(params:Dictionary):
     U.trim(U.txt(sub,db.title(inside[0].id) if inside else "USB port",U.LEAD,U.INK,U.HEAVY))
     U.trim(U.txt(sub,"%d items on drive"%db.inside(inside[0].id).size() if inside else "Insert a drive from your pockets",U.SMALL,U.SOFT,U.REGULAR))
     U.button(usb,"Open" if inside else "Insert",app.open.bind("storage",{"id":inside[0].id if inside else id}),U.FOG,U.INK,"right")
-    var nav=U.row(root,U.SM)
+    var nav := Layout.flow(root)
     if app.pages.has("drawer"):
         U.stretch(U.button(nav,"Project files",app.open.bind("drawer",{"id":inside[0].id} if inside else {}),U.FOG,U.INK,"folder",U.LARGE))
     elif corners:U.stretch(U.button(nav,"Assign corner",app.open.bind("projects",{"bind":id}),U.FOG,U.INK,"work",U.LARGE))
     var keyboard=""
-    var chair=""
+    var chair: String = app.stage.sit
+    if not chair or app.stage.computer_at_seat(chair) != id: chair = ""
     for item in db.objects.values():
-        if item.get("computer","")!=id or item.holder:continue
-        if item.kind=="keyboard":keyboard=item.id
-        if item.kind in ["chair","desk_chair"]:chair=item.id
+        if item.kind == "keyboard" and item.get("computer", "") == id and not item.holder:
+            keyboard = item.id
+        elif not chair and app.stage.computer_at_seat(item.id) == id:
+            chair = item.id
     if keyboard:U.stretch(U.button(nav,"Keycaps",app.open.bind("customize",{"id":keyboard}),U.FOG,U.INK,"paint",U.LARGE))
-    if chair and app.stage.nodes.has(chair):U.stretch(U.button(nav,"Stand" if app.stage.sit==chair else "Take a seat",_sit.bind(chair),U.MINT,U.PINE,"laptop",U.LARGE))
-    U.gap(root)
-    if app.feeds.nested:
-        space.window_session.capture()
-        var open: Array = space.windows_at(owner)
-        var saved: Array = space.sessions.saved_windows(owner)
-        var details := U.row(root,U.GAP)
-        var count := open.size() if open else saved.size()
-        var message := "%d %s window%s" % [count,"open" if open else "saved","" if count == 1 else "s"]
-        if not count: message = "Your apps and settings stay on this computer."
-        U.stretch(U.txt(details,message,U.SMALL,U.SOFT))
-        U.button(details,"Pip chat",app.open_project.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name="DeskPip"
-        if corners: corners.workspaces.desk_set_action(details,key,owner)
-        var profile_actions := U.row(window,U.SM)
-        U.stretch(U.button(profile_actions,"Copy profile…",app.open.bind("computer_transfer",{"id":id}),U.FOG,U.INK,"copy",U.LARGE)).name = "CopyComputerProfile"
-        if open:
-            var park := U.button(profile_actions,"Save and close apps",_park.bind(owner),U.FOG,U.INK,"check",U.LARGE)
-            U.stretch(park)
+    if chair:
+        var seated: bool = app.stage.sit == chair
+        var seat := U.button(nav,"Stand up" if seated else "Sit at desk",_sit.bind(chair),U.FOG,U.INK,"laptop",U.LARGE)
+        seat.name = "ComputerSeat"
+        U.stretch(seat)
+    if nested:
+        U.stretch(U.button(nav,"Pip chat",app.open_project.bind(key,"codex"),U.FOG,U.INK,"agent",U.LARGE)).name = "DeskPip"
+        if corners: corners.workspaces.desk_set_action(nav,key,owner)
+        var profile_actions := Layout.flow(window)
+        U.button(profile_actions,"Copy profile…",app.open.bind("computer_transfer",{"id":id}),U.FOG,U.INK,"copy",U.TOOL).name = "CopyComputerProfile"
+        if live:
+            var park := U.button(profile_actions,"Save and close apps",_park.bind(owner),U.FOG,U.INK,"check",U.TOOL)
             park.name = "SaveComputerWindows"
             park.disabled = _parking or _copying
-        var resume := U.button(profile_actions,"Resume windows" if count else "Choose an app",
-            space.window_session.resume.bind(owner) if count else open_apps,U.PINE,U.WHITE,"split",U.LARGE)
-        resume.name = "ResumeComputerWindows"
-        resume.disabled = _parking
-        U.stretch(resume)
         return
+    U.gap(root)
     U.txt(root,"External apps" if Platform.trial() else "Open on Windows",U.SMALL,U.SOFT)
     var external=U.row(root,U.SM)
     var editor: String = db.info.apps.get("editor","")
@@ -166,6 +166,19 @@ func computer(params:Dictionary):
     var returning:bool=corners != null and not corners.last_view(key).is_empty()
     U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG if returning else U.PINE,U.INK if returning else U.WHITE,"home",U.LARGE))
     if returning: corners._resume_action(actions,key)
+
+func _resume_windows(parent: Control, owner: String, live: int, saved: int) -> void:
+    var line := U.row(U.sheet(parent,U.FOG,U.R_GROUP,U.MD,U.MD),U.MD)
+    var count := live if live else saved
+    var status := "%d %s window%s" % [count,"open" if live else "saved","" if count == 1 else "s"]
+    var label := U.wrap(U.txt(line,status,U.BODY,U.INK,U.HEAVY))
+    label.name = "ComputerWindowStatus"
+    U.stretch(label)
+    var resume := U.button(line,"Resume windows",app.monitors.workspace.window_session.resume.bind(owner),
+        U.PINE,U.WHITE,"split",U.LARGE)
+    resume.name = "ResumeComputerWindows"
+    resume.disabled = _parking
+    if not resume.disabled: resume.grab_focus()
 
 func transfer(params: Dictionary) -> void:
     var space = app.monitors.workspace

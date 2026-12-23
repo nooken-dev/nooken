@@ -11949,14 +11949,14 @@ const gameData = {
       "ui.colors",
       "input_outline",
       "\"#293f42\"",
-      "Color used by input_border, project_drawer.toolbar_panel, input_border_text, and related roles.",
+      "Color used by input_border, input_border_text, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "input_outline_dark",
       "\"#879cac\"",
-      "Color used by input_border, project_drawer.toolbar_panel.",
+      "Dark appearance color for input_border.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -11984,7 +11984,7 @@ const gameData = {
       "ui.colors",
       "shadow_tint",
       "\"#000000\"",
-      "Color used by project_drawer.pressed_tint, button_pressed_tint, desktop.window_letterbox, and related roles.",
+      "Color used by button_pressed_tint, desktop.window_letterbox, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -15356,27 +15356,6 @@ const gameData = {
     ],
     [
       "ui.palette.dark.project_drawer",
-      "toolbar_panel",
-      "\"$input_outline_dark\"",
-      "Surface fill for project drawer toolbar.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "toolbar_panel_text",
-      "\"$input_outline\"",
-      "Text color for project drawer toolbar.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "toolbar_panel_border",
-      "\"$outline_dark\"",
-      "Border color for project drawer toolbar.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
       "detail_panel",
       "\"$studio_detail_surface_dark\"",
       "Surface fill for project drawer detail.",
@@ -15457,48 +15436,6 @@ const gameData = {
       "pull_screw",
       "\"#795839\"",
       "Screws beside the drawer handle.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "hover_tint",
-      "\"#ac8050\"",
-      "Tint blended into hovered drawer actions and files.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "active_hover_tint",
-      "\"$primary_text_on_dark\"",
-      "Tint blended into the active file direction or filter when hovered.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "pressed_tint",
-      "\"#050e10\"",
-      "Shade blended into pressed drawer actions.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "card_selected",
-      "\"#2b5248\"",
-      "Background of a selected file card.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "card_hover_border",
-      "\"#cba36c\"",
-      "Border around a hovered file card.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.project_drawer",
-      "card_check_border",
-      "\"#627972\"",
-      "Border around an unchecked file marker.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -18401,13 +18338,6 @@ const gameData = {
     ],
     [
       "ui.palette.light.project_drawer",
-      "toolbar_panel",
-      "\"$input_outline\"",
-      "Surface fill for project drawer toolbar.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.project_drawer",
       "detail_panel",
       "\"$drawer_detail_surface\"",
       "Surface fill for project drawer detail.",
@@ -18460,48 +18390,6 @@ const gameData = {
       "pull_screw",
       "\"#ba793f\"",
       "Screws beside the drawer handle.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.project_drawer",
-      "hover_tint",
-      "\"$selection_accent\"",
-      "Tint blended into hovered drawer actions and files.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.project_drawer",
-      "active_hover_tint",
-      "\"$primary_ink_on_light\"",
-      "Tint blended into the active file direction or filter when hovered.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.project_drawer",
-      "pressed_tint",
-      "\"$shadow_tint\"",
-      "Shade blended into pressed drawer actions.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.project_drawer",
-      "card_selected",
-      "\"#d6f5e4\"",
-      "Background of a selected file card.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.project_drawer",
-      "card_hover_border",
-      "\"#dfb366\"",
-      "Border around a hovered file card.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.project_drawer",
-      "card_check_border",
-      "\"#cdd9cf\"",
-      "Border around an unchecked file marker.",
       "config.d/ui-light.toml"
     ],
     [

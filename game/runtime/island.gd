@@ -1382,9 +1382,14 @@ func use(id:String,seat_slot:=0):
         enter_room(id)
         return
     if db.spec(id).get("seat",false):
-        if stage.sit==id:stage.stand()
-        else:stage.settle(id,true,seat_slot)
         ui.current=""
+        if stage.sit==id:
+            stage.stand()
+        else:
+            stage.settle(id,true,seat_slot)
+            if stage.sit==id:
+                var computer := stage.computer_at_seat(id)
+                if computer: open("computer",{"id":computer})
         return
     var view := plugins.item_view(o.kind)
     if view:

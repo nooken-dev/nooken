@@ -116,6 +116,7 @@ func _physical_computers(profile: String) -> void:
     if other < 0: return
     check(await title_has(other,"Profile empty") and await _type(other,KEY_B,"b"),"The other computer starts with independent browser data")
     await _open_computer("shore")
+    _check_resume("1 open window")
     if not await tap_named(game.ui,"ResumeComputerWindows"): return
     check(feeds.info(desk.selected).get("token") == token and await title_has(original," a"),"Returning to the first computer resumes its exact live window")
     space.set_layout("floating")
@@ -170,18 +171,11 @@ func _copy_and_reload(profile: String, source: String, destination: String, url:
         and space.layout_for(copied) == "floating","Copy replaces only the destination's active profile and layout")
     if copied == destination: return
 
-    await game.shutdown()
-    game.queue_free()
-    db = null
-    await process_frame
-    await process_frame
-    await boot(profile)
-    feeds = game.feeds
-    desk = game.monitors
-    space = desk.workspace
+    await _reload_island(profile)
     check(computer_profile("shore") == source and computer_profile("cove") == copied and space.all_windows().is_empty(),
         "Computer identities and copy survive game restart")
     await _open_computer("cove")
+    _check_resume("1 saved window")
     if not await tap_named(game.ui,"ResumeComputerWindows"): return
     var restored := await ready_slot("firefox",copied)
     if restored < 0: return
@@ -196,6 +190,31 @@ func _copy_and_reload(profile: String, source: String, destination: String, url:
     if first < 0: return
     check(await title_has(first,"Kept session") and feeds.info(first).pid != feeds.info(restored).pid,
         "The source restores its own tab and sign-in after the copied profile changes")
+    await _reload_island(profile)
+    await _open_computer("shore")
+    _check_resume("1 saved window")
+    if not await tap_named(game.ui,"ResumeComputerWindows"): return
+    first = await ready_slot("firefox",source)
+    if first < 0: return
+    check(await title_has(first,"Kept session") and space.pages.number(first) == 3,
+        "A normal shutdown with live apps preserves the window and its workspace")
+
+func _check_resume(status: String) -> void:
+    var resume := game.ui.overlay.find_child("ResumeComputerWindows",true,false) as Button
+    var label := game.ui.overlay.find_child("ComputerWindowStatus",true,false) as Label
+    check(resume and resume.has_focus() and label and label.text == status,
+        "Resume is the focused action for " + status)
+
+func _reload_island(profile: String) -> void:
+    await game.shutdown()
+    game.queue_free()
+    db = null
+    await process_frame
+    await process_frame
+    await boot(profile)
+    feeds = game.feeds
+    desk = game.monitors
+    space = desk.workspace
 
 func _wait_parked(owner: String) -> void:
     for attempt in 70:

@@ -439,8 +439,13 @@ function layout(){
   body.toggleAttribute('data-item-details',itemDetails)
   body.toggleAttribute('data-inventory-window',inventoryWindow)
   body.toggleAttribute('data-computer-window',computerWindow)
+  $('#computer-windows')?.remove()
   $('#computer-footer')?.remove()
-  if(id==='computer')content.insertAdjacentHTML('afterend',`<footer id="computer-footer">${computerFooter()}</footer>`)
+  if(id==='computer'){
+    content.insertAdjacentHTML('beforebegin',computerResumeBar())
+    content.insertAdjacentHTML('afterend',`<footer id="computer-footer">${computerFooter()}</footer>`)
+    if(previous!==id)$('#computer-windows button')?.focus({preventScroll:true})
+  }
   if(itemDetails||inventoryWindow||computerWindow){
     const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):paintMetric('BOOK_HEIGHT')
     const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(id==='storage'?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]

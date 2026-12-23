@@ -234,9 +234,9 @@ danger_fill = "#aa432e"
 warning_accent = "#ff8650"
 # Background of Home Assistant warnings and secondary disconnect controls in Dark.
 device_warning_surface_dark = "#432d30"
-# Color used by input_border, project_drawer.toolbar_panel, input_border_text, and related roles.
+# Color used by input_border, input_border_text, and related roles.
 input_outline = "#293f42"
-# Color used by input_border, project_drawer.toolbar_panel.
+# Dark appearance color for input_border.
 input_outline_dark = "#879cac"
 # Color used by button_hover_accent_border, fog_border, gold_border, and related roles.
 outline_dark = "#879cac"
@@ -244,7 +244,7 @@ outline_dark = "#879cac"
 app_window_border = "#000000"
 # Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles.
 default_tint = "#ffffff"
-# Color used by project_drawer.pressed_tint, button_pressed_tint, desktop.window_letterbox, and related roles.
+# Color used by button_pressed_tint, desktop.window_letterbox, and related roles.
 shadow_tint = "#000000"
 # Color used by clear, loading.close_focus, tutorial.target_fill, and related roles.
 clear_fill = "#00000000"

@@ -45,40 +45,18 @@ static func tooltip(text: String) -> String:
         result.append(line)
     return "\n".join(result)
 
-static func action(button: Button, selected: bool, icon_name := "", light: Variant = U.FOG) -> void:
-    var base: Variant = U.PINE if selected else light
-    var ink := U.WHITE if selected else U.DARK
-    for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-        var tint: Variant = base
-        if state == "hover":
-            tint = U.blend(base, &"project_drawer.active_hover_tint" if selected else &"project_drawer.hover_tint", 0.25)
-        elif state in ["pressed", "hover_pressed"]:
-            tint = U.blend(base, &"project_drawer.pressed_tint", 0.055)
-        button.add_theme_stylebox_override(state, U.plate(tint, U.R_CONTROL, U.MD))
-    for key in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-        U.font_color(button, ink, key)
-    if icon_name:
-        U.glyph_icon(button, icon_name, ink)
-
-static func card_state(button: Button, selected: bool) -> void:
-    var base := &"project_drawer.card_selected" if selected else U.WHITE
-    for state in ["normal", "hover", "pressed", "hover_pressed"]:
-        var tint: Variant = base if state == "normal" else U.blend(base, &"project_drawer.hover_tint", 0.24)
-        var line := U.PINE if selected else (&"project_drawer.card_hover_border" if state == "hover" else U.CLEAR)
-        button.add_theme_stylebox_override(state, U.plate(tint, U.R_CONTROL, 0, 0, 2, line, U.RULE))
-    var box: TextureRect = button.get_meta("check")
-    if selected: U.bind_appearance(box, ^"texture", U.glyph_texture.bind("check", U.WHITE))
-    else: box.texture = null
-    box.get_parent().add_theme_stylebox_override("panel",
-        U.plate(U.PINE if selected else U.WHITE, U.R_SMALL, U.XS, U.XS, 0, U.PINE if selected else &"project_drawer.card_check_border", U.FOCUS))
+static func card_state(button: Button, filename: String, selected: bool) -> void:
+    U.set_choice(button, selected)
+    button.accessibility_name = filename + (", selected" if selected else "")
+    U.font_color(button.get_node("TileContent/FileName"), U.ACTIVE_INK if selected else U.INK)
+    U.font_color(button.get_node("TileContent/FilePlace"), U.ACTIVE_INK if selected else U.SOFT)
 
 static func card(target: GridContainer, db, item: Dictionary, selected: bool, action_fn: Callable, preview: Texture2D = null) -> Button:
-    var tile := U.button(target, "", action_fn, U.WHITE, U.INK, "", U.TILE_LG, 0, U.R_CARD)
+    var tile := U.button(target, "", action_fn, U.FACE, U.INK, "", U.TILE_LG, 0, U.R_CONTROL)
     U.stretch(tile, true)
     tile.tooltip_text = tooltip(item.filename + "\n" + item.place + "   ·   " + String.humanize_size(item.bytes))
-    tile.focus_mode = Control.FOCUS_ALL
-    tile.add_theme_stylebox_override("focus", U.plate(U.CLEAR, U.R_CONTROL, 0, 0, 0, U.PINE, U.FOCUS))
     var content := U.col(tile, 0)
+    content.name = "TileContent"
     U.fill(content, U.GAP)
     var visual := Control.new()
     visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -109,14 +87,9 @@ static func card(target: GridContainer, db, item: Dictionary, selected: bool, ac
         var pill := U.badge(visual, extension, &"project_drawer.file_extension", U.DARK, U.MICRO)
         pill.add_theme_stylebox_override("panel", U.plate(&"project_drawer.file_extension", U.R_CHIP, U.SNUG, U.XXS))
         U.anchor(pill, Control.PRESET_TOP_LEFT, Vector2.ZERO, Vector2(1, 1))
-    var box := U.panel(visual, U.WHITE, U.R_CONTROL)
-    U.anchor(box, Control.PRESET_TOP_RIGHT, Vector2(26, 26))
-    var checkmark := U.texture(box, null, 0)
-    U.fill(checkmark, U.XS)
-    tile.set_meta("check", checkmark)
-    var name_label := U.trim(U.txt(content, item.filename, U.BODY, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
-    name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    U.trim(U.txt(content, item.place, U.CAPTION, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
-    card_state(tile, selected)
+    var name_label := U.trim(U.txt(content, item.filename, U.BODY, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    name_label.name = "FileName"
+    U.trim(U.txt(content, item.place, U.CAPTION, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)).name = "FilePlace"
+    card_state(tile, item.filename, selected)
     return tile
 

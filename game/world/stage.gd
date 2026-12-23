@@ -1344,6 +1344,29 @@ func seat_entry(id:String,slot:=0) -> Vector2:
         if db.native.can_stand(db.area,at,RADIUS+.025) and db.native.in_reach(db.area,at,id,at):return at
     return Vector2.INF
 
+func computer_at_seat(id: String) -> String:
+    var chair: Dictionary = boxes.get(id, {})
+    if chair.get("kind", "") not in ["chair", "desk_chair", "office_chair"]: return ""
+    # The tabletop can occupy the walking approach to a tucked-in chair.
+    var to_world: Transform3D = chair.inv.affine_inverse()
+    var front := to_world * Vector3(0., 0., chair.box.end.z + RADIUS)
+    var reach_from := Vector2(front.x, front.z)
+    var linked: String = db.objects[id].get("computer", "")
+    var nearest := ""
+    var distance := INF
+    for pc: String in boxes:
+        var item: Dictionary = boxes[pc]
+        if item.kind != "computer" or item.packed: continue
+        var local: Vector3 = chair.inv * item.center
+        if local.z <= absf(local.x): continue
+        var squared := local.x * local.x + local.z * local.z
+        if squared >= distance and pc != linked: continue
+        if not db.item_available(pc) or not db.native.in_reach(db.area, reach_from, pc, reach_from): continue
+        if pc == linked: return pc
+        nearest = pc
+        distance = squared
+    return nearest
+
 func settle(id:String,animate:=true,preferred:=0):
     if sit==id:return
     var slot:=free_seat_slot(id,preferred)

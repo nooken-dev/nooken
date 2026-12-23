@@ -55,6 +55,19 @@ func exercise():
     await settle()
     check(drawer.cards.has(CODE) and drawer.cards.has("coast.md"),"Project drawer shows two saved documents")
     if failures:await done();return
+    var search: LineEdit = drawer.controls.search
+    await keyboard(KEY_F,true)
+    check(search.has_focus() and search.accessibility_name == "Search files","Ctrl+F focuses the drawer search field")
+    drawer.controls.outward.grab_focus()
+    await keyboard(KEY_SPACE)
+    check(not drawer.importing and search.placeholder_text == "Find a file or place","Keyboard activation switches to Island files")
+    drawer.controls.inward.grab_focus()
+    await keyboard(KEY_ENTER)
+    check(drawer.importing and search.placeholder_text == "Find a file or path","Keyboard activation switches back to Project files")
+    for i in 32:
+        if not drawer.loading:break
+        await settle(.1)
+    if failures:await done();return
     await click(drawer.cards[CODE])
     await settle()
     check(drawer.controls.pin.visible and not drawer.controls.pin.disabled,"One saved code file is pinnable")
