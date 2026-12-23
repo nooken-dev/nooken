@@ -283,7 +283,7 @@ func _sound_card(key: String, title: String, icon: String, level: String, mute: 
     var device := U.trim(U.txt(text, "", U.SMALL, U.SOFT, U.REGULAR))
     device.name = "System" + key.capitalize() + "Name"
     device.mouse_filter = Control.MOUSE_FILTER_PASS
-    var choose := U.button(header, L10n.text("Choose ") + key, _pick.bind(key), U.MINT, U.PINE, "down", U.TOOL)
+    var choose := U.button(header, _device_picker_title(key), _pick.bind(key), U.MINT, U.PINE, "down", U.TOOL)
     choose.name = "System" + key.capitalize()
     choose.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     var row := U.row(card, U.LG)
@@ -333,13 +333,17 @@ func _pick(key: String) -> void:
     _render()
 
 
+func _device_picker_title(key: String) -> String:
+    return L10n.text("Choose output") if key == "output" else L10n.text("Choose input")
+
+
 func _devices() -> void:
     var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
     var card := U.col(panel, U.MD)
     var header := U.row(card)
     U.round_btn(header, "back", L10n.text("Back to sound"), cancel_prompt, U.TOOL).name = "CancelDevice"
-    U.txt(header, L10n.text("Choose ") + _picker, U.HEADING, U.DARK, U.HEAVY)
+    U.txt(header, _device_picker_title(_picker), U.HEADING, U.DARK, U.HEAVY)
     var list := U.col(U.scroll(card), U.SM)
     U.stretch(list)
     var devices: Array = _state[_picker + "s"]
@@ -409,7 +413,7 @@ func _power() -> void:
     for action: String in SESSION:
         var info: Array = SESSION[action]
         var danger := action == "shutdown"
-        var button := U.button(buttons, info[0], _session.bind(action), &"settings.warning_background" if danger else U.FOG,
+        var button := U.button(buttons, L10n.text(info[0]), _session.bind(action), &"settings.warning_background" if danger else U.FOG,
             BRICK if danger else U.DARK, info[1], U.ACTION)
         U.stretch(button)
         button.name = "Session" + action.capitalize()
@@ -450,12 +454,12 @@ func _sync_power() -> void:
         if key not in profiles: continue
         var info: Array = PROFILES[key]
         var selected := current == key
-        var button := U.button(_choices, info[0], _change.bind("profile", key), U.PINE if selected else U.FOG,
+        var button := U.button(_choices, L10n.text(info[0]), _change.bind("profile", key), U.PINE if selected else U.FOG,
             U.WHITE if selected else U.DARK, "check" if selected else "", U.TOOL)
         U.stretch(button)
         button.name = info[1]
-        button.tooltip_text = info[2]
-        if selected: _profile.text = info[2]
+        button.tooltip_text = L10n.text(info[2])
+        if selected: _profile.text = button.tooltip_text
 
 
 func _choose_locker(index: int) -> void:
@@ -473,7 +477,7 @@ func _sync_locker() -> void:
         _lock_provider.clear()
         for provider: String in LOCKERS:
             if provider != current and provider not in providers: continue
-            _lock_provider.add_item(LOCKERS[provider])
+            _lock_provider.add_item(L10n.text(LOCKERS[provider]))
             _lock_provider.set_item_metadata(_lock_provider.item_count - 1, provider)
             _lock_provider.set_item_disabled(_lock_provider.item_count - 1, provider not in providers)
     for index in _lock_provider.item_count:

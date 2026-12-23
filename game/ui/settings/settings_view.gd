@@ -295,7 +295,8 @@ func _audio() -> void:
     _reset.name = "ResetVolumes"
     _reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     U.interface_text(_reset)
-    options._switch(_body,"directional","Directional sound","Hear nearby sounds from their position on the island.")
+    options._switch(_body, "directional", L10n.text("Directional sound"),
+        L10n.text("Hear nearby sounds from their position on the island."))
     var more := U.col(_body,U.SM)
     _link(more,"OpenSoundDetail",L10n.text("Footsteps & desk keys"),L10n.text("Adjust footstep levels and try desk keypad sounds."),"keyboard",app.open.bind("sound_detail"))
 

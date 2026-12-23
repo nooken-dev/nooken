@@ -48,12 +48,12 @@ var _status_labels: Dictionary[String, Label] = {}
 
 static func bundled_definitions() -> Dictionary[String, Dictionary]:
     var records: Dictionary[String, Dictionary] = {}
-    records[WATCH] = {"manifest": {"id": WATCH, "name": "Puffin Watch", "version": "1.0.0",
+    records[WATCH] = {"manifest": {"id": WATCH, "name": L10n.text("Puffin Watch"), "version": "1.0.0",
         "description": L10n.text("Wear a watch that shows your CPU, memory, and free disk space."),
         "permissions": ["system_metrics", "hud"]}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
-    records[VISOR] = {"manifest": {"id": VISOR, "name": "VR Headset", "version": "1.0.0",
+    records[VISOR] = {"manifest": {"id": VISOR, "name": L10n.text("VR Headset"), "version": "1.0.0",
         "description": L10n.text("Wear the headset to see, use, and arrange live app screens on the island."),
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
@@ -115,17 +115,19 @@ func list_plugins() -> Array[Dictionary]:
         var record := _records[id]
         var manifest: Dictionary = record.manifest
         var first_party: bool = record.bundled and not id.begins_with(Optional.LOCAL_PREFIX)
+        var name := L10n.text(manifest.name) if first_party else Package.localized(manifest, manifest.name, 60)
+        var description := L10n.text(manifest.description) if first_party else Package.localized(manifest, manifest.description)
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
         var permissions: Array[String] = []
         if record.bundled: permissions.assign(manifest.get("access", []))
-        if id == TAILSCALE: permissions.append("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")
-        if id == HomeAssistant.ID: permissions.append("Read and control lights and fans on your paired Home Assistant server")
+        if id == TAILSCALE: permissions.append(L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions"))
+        if id == HomeAssistant.ID: permissions.append(L10n.text("Read and control lights and fans on your paired Home Assistant server"))
         for permission: String in manifest.permissions:
-            permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
+            permissions.append(L10n.text("Read print status from paired Moonraker addresses") if permission == "printer_status"
                 else Package.PERMISSIONS[permission])
-        if has_interface: permissions.append("Replace the game interface layout, fonts, and icons")
-        entries.append({"id": id, "name": L10n.text(manifest.name) if first_party else manifest.name, "version": manifest.version, "badge": record.get("badge", "group"),
-            "description": L10n.text(manifest.description) if first_party else manifest.description, "bundled": record.bundled, "enabled": _enabled(id),
+        if has_interface: permissions.append(L10n.text("Replace the game interface layout, fonts, and icons"))
+        entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),
+            "description": description, "bundled": record.bundled, "enabled": _enabled(id),
             "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
             "has_interface": has_interface})
     return entries
@@ -143,7 +145,7 @@ func content_plugins() -> Array[Dictionary]:
     var entries: Array[Dictionary] = []
     for id: String in _active:
         if not _records[id].bundled:
-            entries.append(_records[id].manifest)
+            entries.append(Package.display_manifest(_records[id].manifest))
     return entries
 
 
@@ -157,7 +159,7 @@ func run_command(id: String, command: String) -> String:
         return L10n.text("Enable this plugin before running its commands.")
     for entry: Dictionary in _records[id].manifest.commands:
         if entry.id == command:
-            return "" if _enqueue(id, "command", {"command": command}) else "The plugin is busy. Try again shortly."
+            return "" if _enqueue(id, "command", {"command": command}) else L10n.text("The plugin is busy. Try again shortly.")
     return L10n.text("This plugin has no such command.")
 
 
@@ -514,11 +516,11 @@ func _activate(id: String) -> String:
         return L10n.text("WebAssembly plugins are unavailable in this build.")
     _sequence += 1
     _active[id] = {"files": data.files, "generation": _sequence}
-    for viewer: Dictionary in data.manifest.viewers:
-        var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
-        file_viewers.register(id, viewer.id, viewer.name, viewer.extensions, FileViewers.PAGE,
-            icon if icon else "eye")
     var manifest: Dictionary = data.manifest
+    for viewer: Dictionary in manifest.viewers:
+        var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
+        file_viewers.register(id, viewer.id, Package.localized(manifest, viewer.name, 60), viewer.extensions, FileViewers.PAGE,
+            icon if icon else "eye")
     if manifest.colors or manifest.color_overrides or manifest.host_theme:
         U.set_plugin_appearance(id, manifest.colors, manifest.color_overrides, manifest.host_theme, data.interface_fonts)
     if _running: _start_external(id)
@@ -637,6 +639,7 @@ func _process(_delta: float) -> void:
         var id: String = job.plugin
         var manifest: Dictionary = _records[id].manifest
         var event := {"event": job.event, "data": job.data, "api": Package.API}
+        if not manifest.translations.is_empty(): event.locale = TranslationServer.get_locale()
         if "system_metrics" in manifest.permissions:
             var readings := system_metrics(id)
             var metrics := {}
@@ -645,7 +648,7 @@ func _process(_delta: float) -> void:
             event.metrics = metrics
         _sequence += 1
         if not _runner.submit(_sequence, asset_bytes(id, manifest.wasm), JSON.stringify(event)):
-            _fault(id, "The plugin worker could not accept the event.")
+            _fault(id, L10n.text("The plugin worker could not accept the event."))
             break
         _requests[_sequence] = job
         _jobs.pop_front()
@@ -669,17 +672,18 @@ func _receive(reply: String) -> void:
         return
     var output: Variant = JSON.parse_string(data.output)
     if not output is Dictionary:
-        _fault(id, "The plugin returned an invalid response.")
+        _fault(id, L10n.text("The plugin returned an invalid response."))
         return
     if job.receive.is_valid():
         var view: Variant = output.get("preview", {})
         job.receive.call(view if view is Dictionary else {"error": L10n.text("The plugin returned an invalid preview.")})
-    var permissions: Array = _records[id].manifest.permissions
+    var manifest: Dictionary = _records[id].manifest
+    var permissions: Array = manifest.permissions
     if "notifications" in permissions and output.get("notice") is String:
-        var notice: String = output.notice.substr(0, 140).replace("\n", " ").replace("\r", " ")
+        var notice := Package.localized(manifest, output.notice, 140).left(140).replace("\n", " ").replace("\r", " ")
         if not notice.is_empty(): _app.toast(notice, "help")
     if "hud" in permissions and output.get("status") is String:
-        _set_status(id, output.status.substr(0, 80).replace("\n", " ").replace("\r", " "))
+        _set_status(id, Package.localized(manifest, output.status, 80).left(80).replace("\n", " ").replace("\r", " "))
     if "sound_effects" in permissions and output.get("sound") is String and output.sound == "star_chime":
         _app.sound.cue("star_chime")
 

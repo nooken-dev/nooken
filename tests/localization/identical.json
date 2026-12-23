@@ -3,6 +3,7 @@
     "    Ctrl + J",
     "%d FPS",
     "Cove Radio",
+    "CPU",
     "Ctrl + A",
     "Ctrl + F",
     "Ctrl + F8",
@@ -14,12 +15,16 @@
     "Ctrl + Shift + S",
     "Ctrl + Shift + X",
     "Ctrl + T",
+    "GPU",
+    "Omarchy",
     "PIN",
     "Pip.txt",
     "Puffin Bay",
     "R / Shift + R",
+    "Swaylock",
     "Tailscale IP",
-    "Tailscale SSH"
+    "Tailscale SSH",
+    "VRAM"
   ],
   "pt_BR": [
     "    Ctrl + Enter",

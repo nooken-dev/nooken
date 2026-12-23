@@ -133,7 +133,7 @@ func draw_device_settings(page, parent: Control) -> void:
     var change := func():
         widgets.set_hidden_card("printer", not widgets.hidden_ids.has("printer"))
         return not widgets.hidden_ids.has("printer")
-    var card: VBoxContainer = page.section(parent, "Island HUD")
+    var card: VBoxContainer = page.section(parent, L10n.text("Island HUD"))
     page.preference(card, L10n.text("Show printer widget"), L10n.text("Show your current print and filament on the HUD."),
         not widgets.hidden_ids.has("printer"), change, U.Config.prefers_file("preferences.hud_widgets", "hidden")).name = "ShowPrinter"
 

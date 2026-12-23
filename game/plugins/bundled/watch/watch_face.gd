@@ -51,7 +51,7 @@ func setup(watch, dismiss: Callable) -> void:
     for i in Device.COLORS.size():
         var swatch := U.button(self,"",_choose.bind(i),U.CLEAR,Art.FOREGROUND,"",U.COMPACT,0)
         swatch.name = "Band"+str(i)
-        swatch.tooltip_text = Device.STRAPS[i]+L10n.text(" band")
+        swatch.tooltip_text = L10n.text("%s band") % L10n.text(Device.STRAPS[i])
         swatch.position = Vector2(59+i*42,529)
         swatch.size = Vector2(37,37)
         swatch.draw.connect(_swatch.bind(swatch,i))
@@ -88,7 +88,7 @@ func _refresh() -> void:
     var d: Data = _watch.readings
     for i in _rows.size():
         var b := _rows[i]
-        b.accessibility_name = "%s   %s   %s" % [Data.LABELS[i],d.value(i),d.detail(i)]
+        b.accessibility_name = "%s   %s   %s" % [L10n.text(Data.LABELS[i]),d.value(i),d.detail(i)]
         b.tooltip_text = ["Show CPU activity over the last minute","Show memory use over the last minute",
             "Show available space on the drive that stores your island"][i]
         b.queue_redraw()
@@ -97,7 +97,7 @@ func _refresh() -> void:
         b.accessibility_name = b.tooltip_text + (L10n.text(" selected") if i == _band else "")
         b.queue_redraw()
     _wear.text = L10n.text("Take off") if _watch.worn else L10n.text("Wear watch")
-    _wear.accessibility_name = _wear.text + "   ·   " + Device.STRAPS[_band]
+    _wear.accessibility_name = _wear.text + "   ·   " + L10n.text(Device.STRAPS[_band])
     _wear.tooltip_text = L10n.text("Remove the watch and hide live readings") if _watch.worn else L10n.text("Show live readings on the island and at your desk")
     queue_redraw()
 
@@ -123,7 +123,7 @@ func _row(button: Button, i: int) -> void:
         var shade: StringName = METRIC_PAINT[i][SELECTION_HOVER if button.is_hovered() else SELECTION]
         Art.box(button,Rect2(Vector2.ZERO,button.size),shade,U.R_CONTROL)
     button.draw_circle(Vector2(15,22),4.,ink,true,-1.,true)
-    Art.text(button,Vector2(27,28),Data.LABELS[i],U.SMALL,ink,U.HEAVY)
+    Art.text(button,Vector2(27,28),L10n.text(Data.LABELS[i]),U.SMALL,ink,U.HEAVY)
     Art.text(button,Vector2(114,29),d.value(i),U.LEAD if i == 2 else U.HEADING,Art.foreground(),U.HEAVY,90,HORIZONTAL_ALIGNMENT_RIGHT)
     Art.text(button,Vector2(14,50),d.detail(i),U.CAPTION,Art.secondary(),U.REGULAR,195)
 
@@ -138,14 +138,14 @@ func _draw() -> void:
     Art.text(self,Vector2(234,136),resources,U.SMALL,Art.secondary(),U.STRONG,161,HORIZONTAL_ALIGNMENT_RIGHT)
     Art.rings(self,Vector2(142,270),76.,d.levels,_metric)
     _chart(d)
-    Art.text(self,Vector2(64,520),Device.STRAPS[_band]+" band",U.CAPTION,Art.secondary(),U.STRONG)
+    Art.text(self,Vector2(64,520),L10n.text("%s band") % L10n.text(Device.STRAPS[_band]),U.CAPTION,Art.secondary(),U.STRONG)
     Art.text(self,Vector2(258,508),"On your wrist" if _watch.worn else "Preview",U.CAPTION,Art.secondary(),U.STRONG,216,HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _chart(d: Data) -> void:
     var ink := Art.metric_color(_metric)
     Art.box(self,Rect2(55,387,401,100),U.config_color("ui.watch","chart_background",&"watch.chart_background"),U.R_GROUP)
-    var title: String = L10n.text("Island storage") if _metric == 2 else Data.LABELS[_metric]+L10n.text("  ·  Last minute")
+    var title: String = L10n.text("Island storage") if _metric == 2 else L10n.text(Data.LABELS[_metric])+L10n.text("  ·  Last minute")
     Art.text(self,Vector2(76,417),title,U.SMALL,Art.foreground(),U.HEAVY)
     var value: float = d.levels[_metric]
     if value < 0.:

@@ -3,14 +3,31 @@ extends "res://qa/ui_test.gd"
 ## Use -- --record with a rendered run to leave the picker and each language visible.
 
 const U := preload("res://ui/paint.gd")
+const Menu := preload("res://ui/menu_book.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const CalendarInk := preload("res://features/interiors/date_ink.gd")
 const SYSTEM := {"en":"System", "pt_BR":"Sistema", "zh_CN":"系统"}
 const LANGUAGE := {"en":"Language", "pt_BR":"Idioma", "zh_CN":"语言"}
 const PLURALS := {"en":"2 files", "pt_BR":"2 arquivos", "zh_CN":"2 个文件"}
 const DATES := {"en":"Wed  ·  Dec 23", "pt_BR":"qua.  ·  23 dez.", "zh_CN":"周三  ·  12月23日"}
+const VIEWS := [
+    {"page":"system_panel", "args":{"tab":"tray"}},
+    {"page":"system_panel", "args":{"tab":"tray"}, "windows":true},
+    {"page":"system_panel", "args":{"tab":"sound"}},
+    {"page":"system_panel", "args":{"tab":"power"}},
+    {"page":"connections", "args":{"radio":"wifi"}},
+    {"page":"devices", "args":{}},
+    {"page":"plugins", "args":{}},
+    {"page":"plugin_details", "args":{"plugin":"puffin.watch"}},
+    {"page":"plugin_details", "args":{"plugin":"puffin.visor"}},
+    {"page":"plugin_details", "args":{"plugin":"puffin.tailscale"}},
+    {"page":"plugin_details", "args":{"plugin":"puffin.office"}},
+    {"page":"plugin_details", "args":{"plugin":"puffin.moon"}},
+]
 var _profile: String
 var _record := "--record" in OS.get_cmdline_user_args()
+var _english_views := {}
+var _latin_words := RegEx.create_from_string("[A-Za-z]{2,}")
 
 
 func exercise() -> void:
@@ -21,10 +38,10 @@ func exercise() -> void:
     check(L10n.resolve("unknown", ["pt_BR"]) == "pt_BR", "An old or invalid preference behaves like Auto")
     for codepoint in "简体中文语言配置系统":
         check(L10n.CJK_FONT.has_char(codepoint.unicode_at(0)), "Bundled font covers " + codepoint)
-    check(_chinese_weight(U.font(U.TEXT)) == U.metric(U.TEXT), "Chinese technical text uses the regular face")
-    check(_chinese_weight(U.font(U.REGULAR)) == U.metric(U.REGULAR), "Chinese body text uses the configured weight")
-    check(_chinese_weight(U.font(U.STRONG)) == U.metric(U.STRONG), "Chinese actions use the configured weight")
-    check(_chinese_weight(U.heading_font()) == U.metric(U.HEAVY), "Chinese headings use the heavy face")
+    check(_chinese_weight(U.font(U.TEXT)) == 400, "Chinese technical text uses the regular face")
+    check(_chinese_weight(U.font(U.REGULAR)) == 400, "Chinese body text uses the regular face")
+    check(_chinese_weight(U.font(U.STRONG)) == 500, "Chinese actions use the medium face")
+    check(_chinese_weight(U.heading_font()) == 600, "Chinese headings use the semibold face")
     var ink := CalendarInk.new(["年月日"])
     ink.begin_page()
     ink.line("年月日", .5, .5, .1, "863e27")
@@ -58,7 +75,11 @@ func exercise() -> void:
     check(game.mode == "settings" and game.args.category == "system" and _picker().selected == 0 and
         not db.settings.has(L10n.KEY), "Cancel keeps Auto and returns to System")
 
-    for locale in ["pt_BR", "zh_CN", "en", "auto"]:
+    var untranslated := {"Fake button without translation":"Button", "Fake untranslated placeholder":"LineEdit.placeholder_text"}
+    check(_untranslated_text(untranslated, untranslated, "zh_CN").size() == 2,
+        "The rendered audit catches both uncataloged buttons and uncataloged placeholders")
+
+    for locale in ["en", "pt_BR", "zh_CN", "auto"]:
         if not await _choose(locale):
             quit(1)
             return
@@ -82,6 +103,8 @@ func exercise() -> void:
         label.free()
         if _record:
             await create_timer(2.).timeout
+        if locale != "auto":
+            await _audit_views(active)
 
     var patch := FileAccess.open(managed, FileAccess.WRITE)
     patch.store_string("[profile]\noverride_saved_preferences=true\n[preferences.language]\nlanguage=\"zh_CN\"\n")
@@ -97,6 +120,73 @@ func exercise() -> void:
         "Managed TOML overrides the profile and disables its language picker")
     check(_control("InterfaceLanguageHint") != null, "The setting explains Auto in the active language")
     await done()
+
+
+func _audit_views(locale: String) -> void:
+    var views := VIEWS.duplicate()
+    for category: String in Menu.SETTINGS:
+        views.append({"page":"settings", "args":{"category":category}})
+    for view: Dictionary in views:
+        if view.args.has("plugin") and not game.plugins.list_plugins().any(func(entry): return entry.id == view.args.plugin):
+            continue
+        var key: String = view.page + JSON.stringify(view.args) + (" (Windows-managed)" if view.get("windows", false) else "")
+        var system = game.modules.options.system
+        var windows: bool = system._windows
+        if view.get("windows", false): system._windows = true
+        game.open(view.page, view.args.duplicate())
+        await process_frame
+        await process_frame
+        check(game.mode == view.page, "Opened %s for the localization audit" % key)
+        if view.page == "plugins":
+            var search := _control("DirectorySearch") as LineEdit
+            var source := "Find an installed plugin"
+            check(search != null and search.placeholder_text == L10n.text(source) and
+                (locale == "en" or search.placeholder_text != source), "Rendered the plugin search placeholder in " + locale)
+        var text := _visible_text()
+        check(not text.is_empty(), "%s renders controls for the localization audit" % key)
+        if locale == "en":
+            _english_views[key] = text
+        else:
+            var failures := _untranslated_text(_english_views.get(key, {}), text, locale)
+            check(failures.is_empty(), "%s in %s still renders English UI: %s" % [key, locale, ", ".join(failures)])
+        system._windows = windows
+    game.open("settings", {"category":"system"})
+    await process_frame
+
+
+func _visible_text() -> Dictionary:
+    var text := {}
+    for control: Control in game.ui.overlay.find_children("*", "Control", true, false):
+        if not control.is_visible_in_tree(): continue
+        var name := str(control.name)
+        if control is Label or control is Button:
+            text[control.text.strip_edges()] = name + ".text"
+        if control is LineEdit or control is TextEdit:
+            text[control.placeholder_text.strip_edges()] = name + ".placeholder_text"
+        if control is OptionButton:
+            for index in control.item_count:
+                text[control.get_item_text(index).strip_edges()] = name + " option"
+        if control is BaseButton:
+            text[control.accessibility_name.strip_edges()] = name + ".accessibility_name"
+        if not control.tooltip_text.is_empty():
+            text[control.tooltip_text.strip_edges()] = name + ".tooltip_text"
+    text.erase("")
+    return text
+
+
+func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String) -> PackedStringArray:
+    var catalog: Translation = L10n.CATALOGS[L10n.MODES.find(locale) - 1]
+    var messages := catalog.get_message_list()
+    var findings := PackedStringArray()
+    for value: String in visible:
+        if not english.has(value) or not _latin_words.search(value): continue
+        if value in messages and catalog.get_message(value) == value: continue
+        var field: String = visible[value]
+        if field == "InterfaceLanguage option" and value in ["English", "Português (Brasil)", "简体中文"]: continue
+        if field == "FrameLimit option" and value.ends_with(" FPS") and value.trim_suffix(" FPS").is_valid_int(): continue
+        if value in ["Home Assistant", "Linux", "Windows", "Puffin Bay"]: continue
+        findings.append("%s (%s)" % [value, field])
+    return findings
 
 
 func _chinese_weight(font: Font) -> int:

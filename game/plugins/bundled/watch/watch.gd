@@ -291,35 +291,35 @@ func _wardrobe_apply(draft: Dictionary) -> void:
 
 func _devices_header(directory) -> void:
     if not _active: return
-    var button: Button = directory.plugin_device(ID, "Puffin Watch", "CPU, memory and free space", "watch")
+    var button: Button = directory.plugin_device(ID, L10n.text("Puffin Watch"), L10n.text("CPU, memory and free space"), "watch")
     button.name = "DeviceWatch"
     button.tooltip_text = L10n.text("CPU, memory and disk space    ") + app.ui.key_hint("watch","H")
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
-    var card: VBoxContainer = page.section(parent, "Watch")
+    var card: VBoxContainer = page.section(parent, L10n.text("Watch"))
     var wear := func():
         equip(not worn)
         return worn
-    page.preference(card, "Wear watch", "Show your computer’s activity on your wrist and HUD.", worn,
+    page.preference(card, L10n.text("Wear watch"), L10n.text("Show your computer’s activity on your wrist and HUD."), worn,
         wear, Config.prefers_file("preferences.appearance", "watch")).name = "WearWatch"
     var row := U.row(card, U.MD)
     U.stretch(U.txt(row, L10n.text("Strap"), U.BODY, U.INK, U.HEAVY))
     var picker := U.dropdown(row, L10n.text("Watch strap"))
     picker.name = "WatchStrap"
-    for strap in Device.STRAPS: picker.add_item(strap)
+    for strap in Device.STRAPS: picker.add_item(L10n.text(strap))
     picker.select(band)
     picker.item_selected.connect(func(index: int): equip(worn, index))
     if Config.prefers_file("preferences.appearance", "watch_band"):
         picker.disabled = true
         U.wrap(U.txt(card, L10n.text("The strap is managed by your configuration file."), U.SMALL, U.SOFT))
-    var metrics: VBoxContainer = page.section(parent, "HUD readings")
+    var metrics: VBoxContainer = page.section(parent, L10n.text("HUD readings"))
     var managed := Config.prefers_file(HUD_PREFERENCES, "hud_metrics")
     for id: String in Data.HUD_METRICS:
         var metric: Dictionary = Data.HUD_METRICS[id]
-        page.preference(metrics, metric.label, metric.detail, id in hud_metrics,
+        page.preference(metrics, L10n.text(metric.label), L10n.text(metric.detail), id in hud_metrics,
             _toggle_hud_metric.bind(id), managed).name = "WatchMetric_" + id
-    page.link(parent, "Open Puffin Watch", "eye", "watch").name = "OpenDeviceWatch"
+    page.link(parent, L10n.text("Open Puffin Watch"), "eye", "watch").name = "OpenDeviceWatch"
 
 
 func _find_tool() -> Array:

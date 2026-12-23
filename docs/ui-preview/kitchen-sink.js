@@ -359,6 +359,7 @@ function openOptions(button,label,items,selected,choose,art=[],decorate=null){
     if(i===selected)check.innerHTML=icon('check')
     if(selected>=0)el.prepend(check)
     const text=document.createElement('span')
+    if(button.dataset.pick==='language'&&i===3)text.lang='zh-CN'
     text.textContent=item
     el.append(text)
     el.onclick=e=>{closeFlyout(true,e.detail>0);choose(i)}

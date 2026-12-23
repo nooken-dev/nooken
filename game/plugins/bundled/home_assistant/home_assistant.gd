@@ -99,14 +99,14 @@ func deactivate() -> void:
 
 
 func _devices_header(directory) -> void:
-    var button: Button = directory.plugin_device(ID, "Home Assistant", "Smart home devices", "home")
+    var button: Button = directory.plugin_device(ID, L10n.text("Home Assistant"), L10n.text("Smart home devices"), "home")
     button.name = "DeviceHomeAssistant"
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
-    var pairing: VBoxContainer = page.section(parent,"Connection")
+    var pairing: VBoxContainer = page.section(parent, L10n.text("Connection"))
     U.wrap(U.txt(pairing,L10n.text("Pair a server, update your token or manage your linked props."),U.SMALL,U.SOFT))
-    page.link(pairing,"Open Home Assistant","home",PAGE).name = "OpenHomeAssistant"
+    page.link(pairing, L10n.text("Open Home Assistant"), "home", PAGE).name = "OpenHomeAssistant"
 
 
 func _object_action(id: String) -> Dictionary:

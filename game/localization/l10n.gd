@@ -25,7 +25,8 @@ static var _cjk_fonts: Dictionary[int, FontVariation] = {}
 
 
 static func cjk_font(weight: int) -> FontVariation:
-    var axis_weight := clampi(weight, 100, 900)
+    # The stock 700/800/900 UI weights map to regular, medium, and semibold.
+    var axis_weight := clampi(weight - 300, 400, 900)
     if not _cjk_fonts.has(axis_weight):
         var face := FontVariation.new()
         face.base_font = CJK_FONT

@@ -97,7 +97,7 @@ func _build_header() -> void:
 func _build_tabs() -> void:
     var bar := U.row(_body, U.SM)
     for id: String in TABS:
-        var tab := U.button(bar, TABS[id], _show.bind(id), U.CLEAR, U.INK, "", U.DENSE, U.MD, 0, U.SMALL)
+        var tab := U.button(bar, L10n.text(TABS[id]), _show.bind(id), U.CLEAR, U.INK, "", U.DENSE, U.MD, 0, U.SMALL)
         tab.name = "TailscaleDevicesTab" if id == "devices" else "Tailscale" + TABS[id]
         tab.toggle_mode = true
         tab.focus_mode = Control.FOCUS_ALL

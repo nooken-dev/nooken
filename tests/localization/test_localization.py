@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.localization import Entry, Message, read_catalog, scan_gd, validate
+from scripts.localization import Entry, Message, data_strings, read_catalog, scan_gd, validate
 
 
 class LocalizationCheckTest(unittest.TestCase):
@@ -34,6 +34,21 @@ func build():
             status: Entry("", ("正在打开 %s，位置 %d",)),
             count: Entry("%d files", ("%d 个文件",)),
         }, known, plurals), [])
+
+    def test_directory_placeholders_and_plugin_buttons_are_checked(self):
+        source = '''
+func build():
+    _directory.setup(box, "Find an installed plugin", params)
+    page.link(box, "Open watch", "eye", "watch")
+    page.preference(box, "Wear watch", "See your activity", worn, toggle)
+'''
+        found = [(message, copy) for message, copy, _ in scan_gd(source)]
+        self.assertEqual(found, [(None, "Find an installed plugin"), (None, "Open watch"),
+                                 (None, "Wear watch"), (None, "See your activity")])
+
+    def test_tab_tables_extract_the_label_without_its_route_or_icon(self):
+        tabs = {"tray": ["Tray", "grid", "taskbar"], "power": ["Power", "power", "powersleep"]}
+        self.assertEqual(list(data_strings(tabs, "first")), ["Tray", "Power"])
 
     def test_empty_translation_fails(self):
         key = Message("Language")

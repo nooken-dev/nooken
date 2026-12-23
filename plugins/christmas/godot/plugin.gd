@@ -54,7 +54,7 @@ func deactivate() -> void:
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
-    var card: VBoxContainer = page.section(parent, "Build catalog")
+    var card: VBoxContainer = page.section(parent, L10n.text("Build catalog"))
     var preview := U.row(card, U.MD, BoxContainer.ALIGNMENT_CENTER)
     for kind: String in ["snowman", "snow_globe", "holiday_gifts", "toy_train"]:
         U.texture(preview, U.Art.icon(kind), U.EMBLEM)

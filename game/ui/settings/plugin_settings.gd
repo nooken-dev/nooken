@@ -24,7 +24,7 @@ func setup(options) -> void:
 func draw(params: Dictionary) -> void:
     var box := _page(L10n.text("Plugins"))
     _directory = Directory.new()
-    _directory.setup(box, "Find an installed plugin", params)
+    _directory.setup(box, L10n.text("Find an installed plugin"), params)
     _scroll = _directory.scroll
     _scroll.name = "InstalledPlugins"
     _list = _directory.rows
@@ -104,7 +104,7 @@ func _restore_focus(selected: Control) -> void:
 func _entry(entry: Dictionary) -> void:
     var id: String = entry.id
     var title: String = entry.name
-    var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":title + " settings"})
+    var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":L10n.text("%s settings") % title})
     var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, id)
     tile.name = "Plugin_" + id.validate_node_name()
     var status := L10n.text("Enabled") if entry.active else (L10n.text("Inactive") if entry.enabled else L10n.text("Disabled"))
@@ -121,9 +121,9 @@ func _draw_details(entry: Dictionary) -> void:
     var text := U.stretch(U.col(top, U.XS))
     U.txt(text, L10n.text("Enable plugin"), U.LEAD, U.INK, U.HEAVY)
     U.wrap(U.txt(text, entry.description, U.SMALL, U.SOFT))
-    var toggle := U.toggle(top, L10n.text("Enable ") + entry.name, entry.enabled, _toggle.bind(entry.id, not entry.enabled))
+    var toggle := U.toggle(top, L10n.text("Enable %s") % entry.name, entry.enabled, _toggle.bind(entry.id, not entry.enabled))
     toggle.name = "TogglePlugin"
-    var origin := "Built in" if entry.bundled else "Installed"
+    var origin := L10n.text("Built in") if entry.bundled else L10n.text("Installed")
     U.wrap(U.txt(intro, "%s · %s" % [origin, entry.version], U.CAPTION, U.SOFT))
     if not entry.permissions.is_empty():
         U.wrap(U.txt(intro, L10n.text("Access · ") + ", ".join(entry.permissions), U.SMALL, U.SOFT))

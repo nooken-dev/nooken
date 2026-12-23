@@ -97,7 +97,7 @@ func present(params:Dictionary):
     U.stretch(U.trim(U.txt(top,L10n.text("Launcher"),U.HEADING,U.INK,U.HEAVY)))
     if app.feeds.nested:
         var keys = app.monitors.workspace.keys
-        U.badge_button(top,"all_apps","All apps    "+keys.hint("app_library",L10n.text("Super + Alt + Space")),_all_apps,U.COMPACT).name="LaunchGrid"
+        U.badge_button(top,"all_apps",L10n.text("All apps")+"    "+keys.hint("app_library",L10n.text("Super + Alt + Space")),_all_apps,U.COMPACT).name="LaunchGrid"
         U.round_btn(top,"keyboard",L10n.text("Keyboard shortcuts    ")+keys.prefix_hint("keys","K","/"),_keys,U.COMPACT,U.FOG,U.PINE)
     U.round_btn(top,"close",L10n.text("Dismiss    Esc"),app.back,U.COMPACT).name="DismissPalette"
     var search := U.row(box,U.SM)

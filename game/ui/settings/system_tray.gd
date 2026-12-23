@@ -43,7 +43,7 @@ func draw(parent: VBoxContainer, change: Callable) -> void:
     for key: String in preload("res://ui/settings/controls.gd").SESSION:
         var spec: Array = preload("res://ui/settings/controls.gd").SESSION[key]
         var danger := key == "shutdown"
-        var button := U.button(session_buttons, spec[0], _session.bind(key), &"settings.warning_background" if danger else U.FOG,
+        var button := U.button(session_buttons, L10n.text(spec[0]), _session.bind(key), &"settings.warning_background" if danger else U.FOG,
             &"settings.warning_text" if danger else U.DARK, spec[1], U.TOOL)
         button.name = "Tray" + key.capitalize()
         button.disabled = true
