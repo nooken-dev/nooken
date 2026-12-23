@@ -38,34 +38,34 @@ static func create(db, config: Config) -> Dictionary:
     var snapshot := _snapshot(db, config)
     if snapshot.has("error"): return snapshot
     if snapshot.stock_settings and config.patch_sections(snapshot.stock_settings) == null:
-        return {"error": "Fix the error in Stock settings before making a backup."}
-    return _save_copy(db, snapshot, "Settings")
+        return {"error": L10n.text("Fix the error in Stock settings before making a backup.")}
+    return _save_copy(db, snapshot, L10n.text("Settings"))
 
 
 static func read(path: String, config: Config) -> Dictionary:
     if path.get_extension().to_lower() != EXTENSION:
-        return {"error": "Choose a Puffin Bay .baysettings backup."}
+        return {"error": L10n.text("Choose a Puffin Bay .baysettings backup.")}
     var source := _read_text(path)
     if source.has("error"): return source
     var data: Variant = JSON.parse_string(source.text)
     if not data is Dictionary or data.get("format") != FORMAT or data.get("version") != VERSION \
             or not data.get("preferences") is Dictionary or not data.get("stock_settings") is String:
-        return {"error": "This file isn’t a supported Puffin Bay settings backup."}
+        return {"error": L10n.text("This file isn’t a supported Puffin Bay settings backup.")}
     if _portable(data.preferences) != data.preferences:
-        return {"error": "This backup contains invalid preferences."}
+        return {"error": L10n.text("This backup contains invalid preferences.")}
     if data.stock_settings and (not config.profile_patch or config.patch_sections(data.stock_settings) == null):
-        return {"error": "This backup’s Stock settings can’t be loaded by this profile."}
+        return {"error": L10n.text("This backup’s Stock settings can’t be loaded by this profile.")}
     return data
 
 
 static func restore(db, config: Config, data: Dictionary) -> String:
     var previous := _snapshot(db, config)
     if previous.has("error"): return previous.error
-    var copy := _save_copy(db, previous, "Settings before restore")
+    var copy := _save_copy(db, previous, L10n.text("Settings before restore"))
     if copy.has("error"): return copy.error
     var patch_changed: bool = previous.stock_settings != data.stock_settings
     if patch_changed and _write_patch(config.profile_patch, data.stock_settings) != OK:
-        return "Couldn’t restore Stock settings. Check the save folder permissions."
+        return L10n.text("Couldn’t restore Stock settings. Check the save folder permissions.")
 
     var settings: Dictionary = db.settings.duplicate()
     for keys: Array in PREFERENCES.values():
@@ -74,7 +74,7 @@ static func restore(db, config: Config, data: Dictionary) -> String:
     if not db.persist("settings", settings):
         if patch_changed and _write_patch(config.profile_patch, previous.stock_settings) != OK:
             return "Couldn’t finish restoring settings. The previous settings are in " + copy.path.get_file() + "."
-        return "Couldn’t save restored preferences. Check the save folder permissions."
+        return L10n.text("Couldn’t save restored preferences. Check the save folder permissions.")
     db.settings = settings
     return ""
 
@@ -103,14 +103,14 @@ static func _snapshot(db, config: Config) -> Dictionary:
 static func _save_copy(db, data: Dictionary, label: String) -> Dictionary:
     var dest := folder(db.root)
     if DirAccess.make_dir_recursive_absolute(dest) != OK:
-        return {"error": "Couldn’t create the settings backup folder."}
+        return {"error": L10n.text("Couldn’t create the settings backup folder.")}
     var stamp := Time.get_datetime_string_from_system().replace("T", " ").replace(":", "-")
     var path := dest.path_join("%s %s %s.%s" % [label, stamp, str(db.native.uid()).left(8), EXTENSION])
     var body := JSON.stringify(data, "\t", true, true)
     if body.to_utf8_buffer().size() > MAX_BYTES:
-        return {"error": "These settings exceed the backup size limit."}
+        return {"error": L10n.text("These settings exceed the backup size limit.")}
     if FileAccess.file_exists(path) or _write_text(path, body) != OK:
-        return {"error": "Couldn’t save the settings backup. Check the folder permissions and free space."}
+        return {"error": L10n.text("Couldn’t save the settings backup. Check the folder permissions and free space.")}
     return {"path": path}
 
 
@@ -119,7 +119,7 @@ static func _read_text(path: String) -> Dictionary:
     if not input:
         return {"error": "Couldn’t read " + path.get_file() + ".", "code": FileAccess.get_open_error()}
     if input.get_length() > MAX_BYTES:
-        return {"error": "This settings file is too large.", "code": ERR_FILE_CORRUPT}
+        return {"error": L10n.text("This settings file is too large."), "code": ERR_FILE_CORRUPT}
     return {"text": input.get_as_text()}
 
 

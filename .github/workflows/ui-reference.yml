@@ -16,5 +16,9 @@ jobs:
         run: python3 scripts/ui_guide.py --check
       - name: Verify preview generation and route coverage
         run: python3 -m unittest tests.ui.test_ui_preview
+      - name: Check game translation coverage and format arguments
+        run: |
+          python3 -m scripts.localization
+          python3 -m unittest tests.localization.test_localization
       - name: Exercise the offline preview in Chrome
         run: python3 -m tests.ui.smoke_preview

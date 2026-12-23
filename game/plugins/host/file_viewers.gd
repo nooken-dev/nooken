@@ -87,7 +87,7 @@ func _draw(args: Dictionary) -> void:
         return
     var group: String = "plugins." + viewer.plugin + "."
     var frame: VBoxContainer = _app.ui.window(viewer.label, 730, 575, item.filename, false, group)
-    var status := U.wrap(U.txt(frame, "Preparing preview…", U.SMALL, group + "soft"))
+    var status := U.wrap(U.txt(frame, L10n.text("Preparing preview…"), U.SMALL, group + "soft"))
     var scroll := U.scroll(frame, 160)
     U.stretch(scroll, true)
     var content := U.sheet(scroll, group + "white", U.R_CONTROL, U.LG, U.MD)
@@ -97,12 +97,12 @@ func _draw(args: Dictionary) -> void:
         if not is_instance_valid(status): return
         if response.has("error"):
             var message: Variant = response.error
-            status.text = message.strip_escapes().left(200) if message is String else "The file could not be previewed."
+            status.text = message.strip_escapes().left(200) if message is String else L10n.text("The file could not be previewed.")
             return
         var title: Variant = response.get("title")
         status.text = title.strip_escapes().left(120) if title is String else ""
         var preview: Variant = response.get("text")
-        result.text = _preview_text(preview) if preview is String else "This plugin returned no preview."
+        result.text = _preview_text(preview) if preview is String else L10n.text("This plugin returned no preview.")
     if viewer.has("host_preview"):
         viewer.host_preview.call(item, receive)
         return
@@ -126,4 +126,4 @@ func _file_read(data: Dictionary, viewer: Dictionary, extension: String, filenam
     data["extension"] = extension
     data["filename"] = filename.strip_escapes().left(160)
     if not _manager.request_file_preview(viewer.plugin, data, receive):
-        receive.call({"error": "The preview worker is busy. Open this file again in a moment."})
+        receive.call({"error": L10n.text("The preview worker is busy. Open this file again in a moment.")})

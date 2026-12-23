@@ -31,13 +31,13 @@ func attach(button:Button):
 
 func panel(parent:Control,col:Control):
     transfers=U.col(parent,U.SNUG)
-    var hint="New files go to "+db.title(app.service.inbox())+"."
+    var hint=L10n.text("New files go to ")+db.title(app.service.inbox())+"."
     note=U.wrap(U.txt(parent,hint,U.SMALL,U.SOFT,U.REGULAR))
-    search=U.input(parent,"Find a download","",U.TOOL)
+    search=U.input(parent,L10n.text("Find a download"),"",U.TOOL)
     search.text_changed.connect(_filter)
     records=U.col(parent,U.SNUG)
     U.stretch(records)
-    U.button(col,"Open pockets",app.open.bind("bag"),U.PINE,U.WHITE,"bag")
+    U.button(col,L10n.text("Open pockets"),app.open.bind("bag"),U.PINE,U.WHITE,"bag")
     jobs.clear()
     _filter("")
     sync()
@@ -56,10 +56,10 @@ func receive(event:Dictionary):
         browser._needs_save=true
         browser._save()
         app.service.deliveries.append({"op":"import","params":{"path":event.path},"holder":destination,"id":row.id})
-        app.toast(("Saved " if event.get("print",false) else "Downloaded ")+row.title+" · "+db.title(destination),"download")
+        app.toast((L10n.text("Saved ") if event.get("print",false) else L10n.text("Downloaded "))+row.title+" · "+db.title(destination),"download")
         if _visible():_filter(search.text)
     else:
-        var error:String=event.get("error","Could not save this PDF." if event.get("print",false) else "Download didn’t finish.")
+        var error:String=event.get("error",L10n.text("Could not save this PDF.") if event.get("print",false) else L10n.text("Download didn’t finish."))
         if _visible():note.text=error
         app.toast(error,"download" if event.get("cancelled",false) else "help")
     if is_instance_valid(indicator) and not _visible():
@@ -84,10 +84,10 @@ func sync():
             if identity!=slow_id:
                 slow_id=identity
                 indicator.add_theme_stylebox_override("panel",U.plate(U.TANGERINE if paused else U.TEAL,U.R_TRACK))
-                browser.downloads_button.tooltip_text=("Paused" if paused else "Downloading")+" · "+current.title+(" · %d%%"%percent if percent>=0 else "")
+                browser.downloads_button.tooltip_text=(L10n.text("Paused") if paused else L10n.text("Downloading"))+" · "+current.title+(" · %d%%"%percent if percent>=0 else "")
         elif slow_id:
             slow_id=""
-            browser.downloads_button.tooltip_text="Downloads    Ctrl + J"
+            browser.downloads_button.tooltip_text=L10n.text("Downloads    Ctrl + J")
         if _visible() and not active:indicator.visible=false
     if not _visible():return
     if jobs.size()!=active.size() or active.any(func(d):return not jobs.has(d.id)):
@@ -100,8 +100,8 @@ func sync():
         if ui.state!=paused:
             ui.state=paused
             U.glyph_icon(ui.toggle,"play" if paused else "pause",U.PINE)
-            ui.toggle.tooltip_text="Resume" if paused else "Pause"
-        var status="" if not paused else ("Interrupted   ·   " if d.interrupted else "Paused   ·   ")
+            ui.toggle.tooltip_text=L10n.text("Resume") if paused else L10n.text("Pause")
+        var status="" if not paused else (L10n.text("Interrupted   ·   ") if d.interrupted else L10n.text("Paused   ·   "))
         var ratio=clampf(float(d.bytes)/maxf(1.,float(d.total)),0.,1.) if d.total>0 else 0.
         ui.progress.visible=d.total>0
         U.progress_to(ui.progress,ratio)
@@ -118,8 +118,8 @@ func _line(d:Dictionary):
     U.trim(U.txt(column,d.title,U.BODY,U.DARK,U.HEAVY)).tooltip_text=d.title
     var corner:String=db.projects.get(d.workspace,{}).get("name","")
     U.trim(U.txt(column,d.host+"  ·  "+corner,U.CAPTION,U.SOFT,U.REGULAR))
-    var toggle=U.round_btn(row,"play","Resume",_toggle.bind(d.id),U.COMPACT,U.MINT,U.PINE)
-    var stop=U.round_btn(row,"close","Cancel download",_command.bind("cancel_download",d.id),U.COMPACT,U.FOG)
+    var toggle=U.round_btn(row,"play",L10n.text("Resume"),_toggle.bind(d.id),U.COMPACT,U.MINT,U.PINE)
+    var stop=U.round_btn(row,"close",L10n.text("Cancel download"),_command.bind("cancel_download",d.id),U.COMPACT,U.FOG)
     var track=U.progress_bar(layout,U.SM,1.,.001)
     if d.total>0:track.value=float(d.bytes)/float(d.total)
     var info=U.trim(U.txt(layout,"",U.CAPTION,U.PINE))
@@ -159,7 +159,7 @@ func _filter(query:String):
         var line=U.row(records,U.XS)
         var btn=U.button(line,"",_open.bind(entry),U.WHITE,U.INK,"",U.ROW_LG if description else U.ROW_MD,0,U.R_CONTROL)
         btn.disabled=pending
-        btn.tooltip_text=("Show island file" if here else "Make another copy")+"   ·   "+entry.title
+        btn.tooltip_text=(L10n.text("Show island file") if here else L10n.text("Make another copy"))+"   ·   "+entry.title
         U.stretch(btn)
         var row=U.row(btn,U.SNUG)
         U.fill(row,U.SNUG)
@@ -172,10 +172,10 @@ func _filter(query:String):
         if description:U.trim(U.txt(stack,description,U.CAPTION,U.SOFT,U.REGULAR))
         if here:
             results[id]=btn
-            U.round_btn(line,"copy","Make a fresh copy in pockets",browser._download.bind(entry),U.COMPACT,U.FOG)
+            U.round_btn(line,"copy",L10n.text("Make a fresh copy in pockets"),browser._download.bind(entry),U.COMPACT,U.FOG)
         count+=1
     if count==0 and (query or not browser.state.get("downloads",[])):
-        U.txt(records,"No matches." if query else "No downloads yet.",U.SMALL,U.SOFT)
+        U.txt(records,L10n.text("No matches.") if query else L10n.text("No downloads yet."),U.SMALL,U.SOFT)
 
 func _open(entry:Dictionary):
     var id:String=entry.get("id","")

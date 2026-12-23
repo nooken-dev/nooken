@@ -42,13 +42,13 @@ func start(host: String) -> void:
     backing.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
     _photo = U.texture(backing, null, 0)
     _photo.name = "CameraImage"
-    _photo.accessibility_name = "Live printer camera image"
+    _photo.accessibility_name = L10n.text("Live printer camera image")
     U.stretch(_photo, true)
     _placeholder = U.col(U.pad(backing, U.MD, U.SM), U.SM, BoxContainer.ALIGNMENT_CENTER)
     U.glyph(_placeholder, "video_camera", U.ICON_FEATURE, &"plugins.puffin.snapmaker.widget_muted").size_flags_horizontal = U.MID
     _message = U.wrap(U.txt(_placeholder, "", U.LEAD, &"plugins.puffin.snapmaker.widget_ink",
         U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
-    _retry = U.button(_placeholder, "Retry", _connect_camera, Colors.FOG, Colors.INK, "reload", U.TOOL)
+    _retry = U.button(_placeholder, L10n.text("Retry"), _connect_camera, Colors.FOG, Colors.INK, "reload", U.TOOL)
     _retry.size_flags_horizontal = U.MID
     _stamp = U.txt(self, "", U.BODY, Colors.PINE)
     U.interface_text(_stamp)
@@ -67,7 +67,7 @@ func check_pairing(links, uid: String, host: String, close: Callable) -> void:
 
 
 func _connect_camera() -> void:
-    _message.text = "Connecting to the printer camera…"
+    _message.text = L10n.text("Connecting to the printer camera…")
     _retry.hide()
     _socket = WebSocketPeer.new()
     _socket.heartbeat_interval = 10.
@@ -115,7 +115,7 @@ func _poll_monitor(now: int) -> bool:
         if not _socket.was_string_packet(): continue
         var reply: Variant = JSON.parse_string(packet.get_string_from_utf8())
         if reply is Dictionary and reply.get("id") == 1 and reply.has("error"):
-            _fail("This printer couldn’t start its local camera.")
+            _fail(L10n.text("This printer couldn’t start its local camera."))
             return false
     return true
 
@@ -137,7 +137,7 @@ func _frame_received(result: int, code: int, _headers: PackedStringArray, body: 
     var first := _previous.is_empty()
     _previous = body
     if first:
-        _message.text = "Waiting for a fresh image…"
+        _message.text = L10n.text("Waiting for a fresh image…")
         return
     _image = Image.new()
     _decode = WorkerThreadPool.add_task(_image.load_jpg_from_buffer.bind(body))

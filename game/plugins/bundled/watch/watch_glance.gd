@@ -23,7 +23,7 @@ func attach(watch, button: Button, mode: int) -> void:
 func _changed() -> void:
     var data: Data = _watch.readings
     var button: Button = get_parent()
-    var tip: String = "Puffin Watch"
+    var tip: String = L10n.text("Puffin Watch")
     if data.system: tip += "    ·    " + data.system
     button.tooltip_text = tip + "\n" + data.summary()
     button.accessibility_name = button.tooltip_text

@@ -30,7 +30,7 @@ func _init() -> void:
     for i in BEATS.size():
         var word := Label3D.new()
         word.name = "KnockWord"
-        word.text = "KNOCK!"
+        word.text = L10n.text("KNOCK!")
         word.font = U.font(U.HEAVY)
         word.font_size = 64
         word.pixel_size = .00155

@@ -53,12 +53,12 @@ func setup(game, args: Dictionary) -> void:
     U.separation(self,U.GAP)
     var search := U.row(self,U.SM)
     U.glyph(search,"find",U.ICON_MD,U.SOFT)
-    _search = U.input(search,"Find a field, value or file",args.get("query",""),U.ACTION)
+    _search = U.input(search,L10n.text("Find a field, value or file"),args.get("query",""),U.ACTION)
     _search.name = "StockSearch"
-    _search.accessibility_name = "Find a field, value or configuration file"
+    _search.accessibility_name = L10n.text("Find a field, value or configuration file")
     U.interface_text(_search)
     _search.text_changed.connect(_filter)
-    _reload = U.round_btn(search,"reload","Reload this island’s settings and discard the pending edits",_load.bind(true),U.COMPACT)
+    _reload = U.round_btn(search,"reload",L10n.text("Reload this island’s settings and discard the pending edits"),_load.bind(true),U.COMPACT)
     _reload.name = "StockReload"
     _reload.visible = false
     _status = U.wrap(U.txt(self,"",U.CAPTION,U.SOFT))
@@ -68,17 +68,17 @@ func setup(game, args: Dictionary) -> void:
     _rows = U.col(U.stretch(U.pad(_scroll,U.XS,U.XS)),U.MD)
     _rows.name = "StockResults"
     var footer := U.row(self,U.SM)
-    _prev = U.round_btn(footer,"left","Previous page",_turn.bind(-1),U.COMPACT)
+    _prev = U.round_btn(footer,"left",L10n.text("Previous page"),_turn.bind(-1),U.COMPACT)
     _prev.name = "StockPrevious"
     _paging = U.trim(U.txt(footer,"",U.CAPTION,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
-    _next = U.round_btn(footer,"right","Next page",_turn.bind(1),U.COMPACT)
+    _next = U.round_btn(footer,"right",L10n.text("Next page"),_turn.bind(1),U.COMPACT)
     _next.name = "StockNext"
     var scope := "this section" if _scopes else "this island"
-    _reset = U.round_btn(footer,"undo","Restore all defaults for "+scope+" including filtered fields",_reset_all,U.COMPACT)
+    _reset = U.round_btn(footer,"undo",L10n.text("Restore all defaults for ")+scope+L10n.text(" including filtered fields"),_reset_all,U.COMPACT)
     _reset.name = "StockResetAll"
-    _apply = U.button(footer,"Apply",_save,U.PINE,U.WHITE,"check",U.TOOL)
+    _apply = U.button(footer,L10n.text("Apply"),_save,U.PINE,U.WHITE,"check",U.TOOL)
     _apply.name = "StockApply"
-    _apply.tooltip_text = "Apply edited defaults to this island"
+    _apply.tooltip_text = L10n.text("Apply edited defaults to this island")
     _compact = size.x < U.px(U.LIMIT)+U.px(U.PICKER)
     resized.connect(_resize)
     _load()
@@ -162,9 +162,9 @@ func _render(keep_scroll := false) -> void:
     var finish := mini(start+PAGE,_filtered.size())
     _prev.disabled = start==0
     _next.disabled = finish==_filtered.size()
-    _paging.text = "%d–%d / %d" % [start+1,finish,_filtered.size()] if finish else "0 fields"
+    _paging.text = "%d–%d / %d" % [start+1,finish,_filtered.size()] if finish else L10n.text("0 fields")
     _paging.tooltip_text = _paging.text
-    if not finish: U.wrap(U.txt(_rows,"No matching settings. Try a different field, file or value.",U.SMALL,U.SOFT))
+    if not finish: U.wrap(U.txt(_rows,L10n.text("No matching settings. Try a different field, file or value."),U.SMALL,U.SOFT))
     var section := ""
     var table: VBoxContainer
     for i in range(start,finish):
@@ -204,9 +204,9 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
     # Keep the reset next to the last letter while allowing long keys to wrap.
     U.bind_appearance(label,^"custom_maximum_size:x",func():
         return ceilf(U.font(U.HEAVY).get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,U.px(U.BODY)).x))
-    label.tooltip_text = field.path+("\n"+field.desc if preview and field.desc else "")
+    label.tooltip_text = field.path+("\n"+L10n.text(field.desc) if preview and field.desc else "")
     label.accessibility_name = field.path
-    var reset := U.round_btn(name_group,"undo","Restore "+field.key,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
+    var reset := U.round_btn(name_group,"undo",L10n.text("Restore ")+field.key,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
     reset.name = "ResetField"
     reset.visible = _can_restore(field)
     var managed := _data.manual.has(field.path)
@@ -231,8 +231,8 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
             "enum": _dropdown(controls,row,field,current)
             "characters":
                 var count := Rules.active(_game.db.settings).size()
-                U.wrap(U.txt(controls,"%d character rules" % count if count else "Automatic appearance",U.SMALL,U.SOFT))
-                U.button(controls,"Edit rules",_open_rules,U.FOG,U.INK,"right",U.TOOL).name = "EditAgentRules"
+                U.wrap(U.txt(controls,L10n.text("%d character rules") % count if count else L10n.text("Automatic appearance"),U.SMALL,U.SOFT))
+                U.button(controls,L10n.text("Edit rules"),_open_rules,U.FOG,U.INK,"right",U.TOOL).name = "EditAgentRules"
             "color","rgb":
                 var color: Variant = _data.resolved(field,current)
                 var swatch_parent := title if _compact and field.kind=="rgb" else controls
@@ -244,7 +244,7 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
                     for j in 3:
                         var part := U.col(controls,U.XXS)
                         U.stretch(part)
-                        U.txt(part,"RGB"[j],U.CAPTION,U.SOFT,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+                        U.txt(part,L10n.text("RGB")[j],U.CAPTION,U.SOFT,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
                         _field(part,row,field,current[j],j).name = "Channel"+"RGB"[j]
                 else:
                     if not separate: U.min_width(controls,U.LIMIT)
@@ -272,7 +272,7 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
     error.name = "FieldError"
     error.visible = false
     if field.desc and (not preview or not WINDOW_GROUPS.values().any(func(group):return field.key in group)):
-        U.wrap(U.txt(row,field.desc,U.SMALL,U.SOFT,U.REGULAR))
+        U.wrap(U.txt(row,L10n.text(field.desc),U.SMALL,U.SOFT,U.REGULAR))
 
 
 func _dropdown(where: Control, row: Control, field: Dictionary, current: Variant) -> void:
@@ -302,10 +302,10 @@ func _list(where: Control, row: Control, field: Dictionary, items: Array) -> voi
         U.txt(cell,str(i+1),U.CAPTION,U.SOFT)
         _field(cell,row,field,items[i],i)
         if movable:
-            var remove := U.round_btn(cell,"minus","Remove item %d" % (i+1),_change_list.bind(row,field,i),U.COMPACT)
+            var remove := U.round_btn(cell,"minus",L10n.text("Remove item %d") % (i+1),_change_list.bind(row,field,i),U.COMPACT)
             remove.disabled = rates and items.size()==1
     if movable:
-        var add := U.button(grid,"Add item",_change_list.bind(row,field,-1),U.FOG,U.INK,"plus",U.COMPACT)
+        var add := U.button(grid,L10n.text("Add item"),_change_list.bind(row,field,-1),U.FOG,U.INK,"plus",U.COMPACT)
         add.name = "StockAdd"
         if field.section=="preferences.hud_shortcuts": add.disabled = items.size()>=(16 if field.key=="top" else 24)
         if rates: add.disabled = items.size()>=16
@@ -339,7 +339,7 @@ func _field(parent: Control, row: Control, field: Dictionary, val: Variant, inde
     var number := val is int or val is float
     var control := U.input(parent,"",str(val),U.TOOL)
     control.name = "StockValue"
-    control.accessibility_name = field.key+(" item %d" % (index+1) if index>=0 else "")
+    control.accessibility_name = field.key+(L10n.text(" item %d") % (index+1) if index>=0 else "")
     control.clear_button_enabled = false
     U.type_size(control,U.SMALL)
     U.interface_text(control)
@@ -348,7 +348,7 @@ func _field(parent: Control, row: Control, field: Dictionary, val: Variant, inde
         control.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER if val is int else LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
         control.alignment = HORIZONTAL_ALIGNMENT_RIGHT
     if field.kind=="color" and _data.variable_allowed(field):
-        control.tooltip_text = "Type $ for a color variable, or enter #RRGGBB or #RRGGBBAA"
+        control.tooltip_text = L10n.text("Type $ for a color variable, or enter #RRGGBB or #RRGGBBAA")
         control.set_meta("stock_path",field.path)
         control.gui_input.connect(_key.bind(control))
     control.text_changed.connect(_edited.bind(control,row,field,index))
@@ -366,14 +366,14 @@ func _edited(text: String, control: LineEdit, row: Control, field: Dictionary, i
             if exemplar is int: val = text.to_int()
             else: val = text.to_float()
             if field.path=="media.playback.rates" and (val < .25 or val > 3. or (val != exemplar and val in current)):
-                reason = "Use distinct rates from 0.25 to 3."
+                reason = L10n.text("Use distinct rates from 0.25 to 3.")
     elif field.kind=="color":
         val = text.strip_edges()
         if val.begins_with("$") and _data.variable_allowed(field):
             _suggest(control,field,val)
         elif control == _suggestion_field: _dismiss_suggestions()
         if _data.resolved(field,val)==null:
-            reason = "Choose a valid variable." if val.begins_with("$") else "Enter #RRGGBB or #RRGGBBAA."
+            reason = L10n.text("Choose a valid variable.") if val.begins_with("$") else L10n.text("Enter #RRGGBB or #RRGGBBAA.")
     if reason:
         _errors[control] = reason
     else:
@@ -440,12 +440,12 @@ func _summary() -> void:
     _reset.disabled = not _data.draft.keys().any(func(path: String):
         return path in _paths and _can_restore(_data.fields[path]))
     if _data.problem: _status.text = _data.problem
-    elif is_instance_valid(_suggestions): _status.text = "Pick a color variable with ↑ or ↓ and Enter."
-    elif _errors: _status.text = "Check the highlighted value before applying."
-    elif _dirty: _status.text = "%d pending · Apply changes only to this island." % _dirty.size()
+    elif is_instance_valid(_suggestions): _status.text = L10n.text("Pick a color variable with ↑ or ↓ and Enter.")
+    elif _errors: _status.text = L10n.text("Check the highlighted value before applying.")
+    elif _dirty: _status.text = L10n.text("%d pending · Apply changes only to this island.") % _dirty.size()
     elif Config.flag("profile","override_saved_preferences",false):
-        _status.text = "Island defaults · TOML overrides saved choices for managed preferences."
-    else: _status.text = "Island defaults · Saved preferences and manual overrides take priority."
+        _status.text = L10n.text("Island defaults · TOML overrides saved choices for managed preferences.")
+    else: _status.text = L10n.text("Island defaults · Saved preferences and manual overrides take priority.")
 
 
 func _save() -> void:
@@ -457,7 +457,7 @@ func _save() -> void:
         return
     _dirty.clear()
     _render(true)
-    _status.text = "Applied to this island. Some settings take effect on reopening."
+    _status.text = L10n.text("Applied to this island. Some settings take effect on reopening.")
 
 
 func _close_picker() -> void:

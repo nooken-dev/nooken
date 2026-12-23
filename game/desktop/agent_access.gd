@@ -24,9 +24,9 @@ func present(_params: Dictionary) -> void:
     U.texture(status,app.ui.badge("agent"),U.BADGE)
     var copy := U.col(status,U.XXS)
     U.stretch(copy)
-    U.txt(copy,"Game tools are connected" if tools else "Game tools are off",U.LEAD,U.DARK,U.HEAVY)
-    U.wrap(U.txt(copy,"Agents can change the weather, build, move around, arrange windows and launch installed apps."
-        if tools else "Set game.session.agent_tools_enabled in game.toml to let connected agents help.",U.SMALL,U.DARK,U.REGULAR))
+    U.txt(copy,L10n.text("Game tools are connected") if tools else L10n.text("Game tools are off"),U.LEAD,U.DARK,U.HEAVY)
+    U.wrap(U.txt(copy,L10n.text("Agents can change the weather, build, move around, arrange windows and launch installed apps.")
+        if tools else L10n.text("Set game.session.agent_tools_enabled in game.toml to let connected agents help."),U.SMALL,U.DARK,U.REGULAR))
     var body := U.col(U.scroll(root))
     U.stretch(body)
     var provider: String = app.db.settings.get("tutorial_agent","")
@@ -37,26 +37,26 @@ func present(_params: Dictionary) -> void:
         U.stretch(details)
         var label: String = TutorialAgents.PROVIDERS[provider][0]
         U.txt(details,label,U.LEAD,U.DARK,U.HEAVY)
-        U.wrap(U.txt(details,"Open a conversation with access to Puffin Bay’s tools.",U.SMALL,U.INK,U.REGULAR))
-        U.button(connected,"Open "+label,launcher.open_saved,U.FACE,U.INK,"terminal",U.TOOL).name = "OpenTutorialAgent"
+        U.wrap(U.txt(details,L10n.text("Open a conversation with access to Puffin Bay’s tools."),U.SMALL,U.INK,U.REGULAR))
+        U.button(connected,L10n.text("Open ")+label,launcher.open_saved,U.FACE,U.INK,"terminal",U.TOOL).name = "OpenTutorialAgent"
         U.gap(body,0,U.SNUG)
     var row := U.row(body,U.GAP)
-    U.txt(row,"Panel controls",U.LEAD,U.DARK,U.HEAVY)
-    U.badge(row,"Allowed" if enabled else "Off",U.MINT if enabled else U.FOG,U.PINE,U.SMALL)
+    U.txt(row,L10n.text("Panel controls"),U.LEAD,U.DARK,U.HEAVY)
+    U.badge(row,L10n.text("Allowed") if enabled else L10n.text("Off"),U.MINT if enabled else U.FOG,U.PINE,U.SMALL)
     U.gap(row)
-    U.button(row,"Turn off panel controls" if enabled else "Allow for this session",_toggle,U.PINE,U.WHITE,"check", U.TOOL).name = "TogglePanelAccess"
-    U.wrap(U.txt(body,"Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.",U.SMALL,U.INK,U.REGULAR))
+    U.button(row,L10n.text("Turn off panel controls") if enabled else L10n.text("Allow for this session"),_toggle,U.PINE,U.WHITE,"check", U.TOOL).name = "TogglePanelAccess"
+    U.wrap(U.txt(body,L10n.text("Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private."),U.SMALL,U.INK,U.REGULAR))
     U.gap(body,0,U.SNUG)
     row = U.row(body,U.GAP)
-    U.txt(row,"Engine logs",U.LEAD,U.DARK,U.HEAVY)
-    U.badge(row,"Shared" if engine_logs else "Off",U.MINT if engine_logs else U.FOG,U.PINE,U.SMALL)
+    U.txt(row,L10n.text("Engine logs"),U.LEAD,U.DARK,U.HEAVY)
+    U.badge(row,L10n.text("Shared") if engine_logs else L10n.text("Off"),U.MINT if engine_logs else U.FOG,U.PINE,U.SMALL)
     U.gap(row)
-    U.button(row,"Stop sharing" if engine_logs else "Share for this session",_toggle_engine_logs,U.PINE,U.WHITE,"terminal", U.TOOL).name = "ToggleEngineLogs"
-    U.wrap(U.txt(body,"Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.",U.SMALL,U.INK,U.REGULAR))
+    U.button(row,L10n.text("Stop sharing") if engine_logs else L10n.text("Share for this session"),_toggle_engine_logs,U.PINE,U.WHITE,"terminal", U.TOOL).name = "ToggleEngineLogs"
+    U.wrap(U.txt(body,L10n.text("Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details."),U.SMALL,U.INK,U.REGULAR))
     app.plugins.call_hook(&"agent_access_controls", [body])
     var footer := U.row(root,U.GAP)
-    U.trim(U.txt(footer,"Permissions turn off when you quit.",U.SMALL,U.SOFT,U.REGULAR))
-    U.button(footer,"Done",app.back,U.FOG,U.PINE,"", U.TOOL)
+    U.trim(U.txt(footer,L10n.text("Permissions turn off when you quit."),U.SMALL,U.SOFT,U.REGULAR))
+    U.button(footer,L10n.text("Done"),app.back,U.FOG,U.PINE,"", U.TOOL)
 
 func _toggle() -> void:
     enabled = not enabled

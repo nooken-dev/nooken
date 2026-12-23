@@ -12,10 +12,10 @@ var _limit: int
 
 func draw(args: Dictionary) -> void:
     var book := Book.new()
-    var frame := book.setup(app, "Photo album", "Select a print to view it or put it into a frame.")
+    var frame := book.setup(app, L10n.text("Photo album"), L10n.text("Select a print to view it or put it into a frame."))
     var row := U.row(frame, U.GAP)
-    _search = U.input(row, "Find a photo", args.get("query", ""))
-    U.button(row, "New photo", app.open.bind("camera"), U.ACTIVE, U.ACTIVE_INK, "camera")
+    _search = U.input(row, L10n.text("Find a photo"), args.get("query", ""))
+    U.button(row, L10n.text("New photo"), app.open.bind("camera"), U.ACTIVE, U.ACTIVE_INK, "camera")
     var scroll := U.scroll(frame)
     U.min_height(scroll, U.TILE_LG)
     var inset := U.pad(scroll, U.SNUG, U.SNUG)
@@ -37,14 +37,14 @@ func _filter(query: String) -> void:
     for item: Dictionary in app.db.objects.values():
         if item.kind != "photo" or not pockets.matches_item(item, needle): continue
         if shown == _limit:
-            U.button(_grid, "More…", _more, U.MINT, U.PINE, "down", U.LARGE)
+            U.button(_grid, L10n.text("More…"), _more, U.MINT, U.PINE, "down", U.LARGE)
             break
         var args := {"id": item.id}
         var tile: Button = pockets._tile(_grid, item, app.open.bind("photo", args), "", U.TILE_LG, U.ROW_LG)
         tile.gui_input.connect(_inspect.bind(tile, args))
-        tile.tooltip_text += "\nRight-click for details"
+        tile.tooltip_text += L10n.text("\nRight-click for details")
         shown += 1
-    if not shown: U.txt(_grid, "No matches here.", U.BODY, U.SOFT)
+    if not shown: U.txt(_grid, L10n.text("No matches here."), U.BODY, U.SOFT)
 
 
 func _more() -> void:

@@ -98,7 +98,7 @@ func _enter(app, work: Runner, guest: Dictionary, dt: float) -> void:
         if not _landing.is_finite():
             # Never fall back to a free spot by the player or across a wall.
             if not _asked_for_space:
-                app.toast("Make a little room by the door.","home")
+                app.toast(L10n.text("Make a little room by the door."),"home")
                 _asked_for_space = true
             _delay = .25
             return

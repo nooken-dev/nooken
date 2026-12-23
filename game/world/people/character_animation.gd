@@ -14,7 +14,7 @@ var _sockets: Dictionary[StringName, Node3D] = {}
 static func prepare(scene: Node3D) -> String:
     var mixers := scene.find_children("*", "AnimationPlayer", true, false)
     if mixers.is_empty(): return Clips.missing_message([])
-    if mixers.size() != 1: return "The GLB needs one character animation player."
+    if mixers.size() != 1: return L10n.text("The GLB needs one character animation player.")
     var mixer := mixers[0] as AnimationPlayer
     if not mixer.has_animation_library(&""): return Clips.missing_message([])
     var library := mixer.get_animation_library(&"")
@@ -22,14 +22,14 @@ static func prepare(scene: Node3D) -> String:
     var missing := Clips.missing_message(names)
     if missing: return missing
     var root := mixer.get_node_or_null(mixer.root_node)
-    if not root: return "Couldn’t open the character clips."
+    if not root: return L10n.text("Couldn’t open the character clips.")
     var reset := Animation.new()
     var tracks := {}
     for name: StringName in names:
-        if name not in Clips.ALLOWED: return "Couldn’t import the %s clip." % name
+        if name not in Clips.ALLOWED: return L10n.text("Couldn’t import the %s clip.") % name
         var clip := library.get_animation(name)
-        if clip.get_track_count() == 0: return "%s needs a transform track." % name
-        if not is_finite(clip.length) or clip.length <= 0.: return "%s needs a nonzero duration." % name
+        if clip.get_track_count() == 0: return L10n.text("%s needs a transform track.") % name
+        if not is_finite(clip.length) or clip.length <= 0.: return L10n.text("%s needs a nonzero duration.") % name
         clip.loop_mode = Animation.LOOP_NONE if name in Clips.SHOTS else Animation.LOOP_LINEAR
         for index in clip.get_track_count():
             var path := clip.track_get_path(index)
@@ -37,7 +37,7 @@ static func prepare(scene: Node3D) -> String:
             var key := [path, type]
             if tracks.has(key): continue
             var rest: Variant = _rest(root, path, type)
-            if rest == null: return "The %s clip has an invalid transform track." % name
+            if rest == null: return L10n.text("The %s clip has an invalid transform track.") % name
             var track := reset.add_track(type)
             reset.track_set_path(track, path)
             reset.track_insert_key(track, 0., rest)

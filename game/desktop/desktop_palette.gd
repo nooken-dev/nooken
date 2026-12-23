@@ -87,14 +87,14 @@ func open() -> void:
     var body := U.col(_panel,U.MD)
     var header := U.row(body,U.GAP)
     U.glyph(header,"keyboard",U.ICON,U.PINE)
-    U.txt(header,"Keyboard shortcuts",U.HEADING,U.INK,U.HEAVY)
+    U.txt(header,L10n.text("Keyboard shortcuts"),U.HEADING,U.INK,U.HEAVY)
     U.gap(header)
     var on: bool = space.keys.alternate()
-    var switcher := U.button(header,"Use Ctrl + Alt    "+("On" if on else "Off"),_alias,U.MINT if on else U.FOG,U.PINE,"",U.COMPACT)
+    var switcher := U.button(header,L10n.text("Use Ctrl + Alt    ")+(L10n.text("On") if on else L10n.text("Off")),_alias,U.MINT if on else U.FOG,U.PINE,"",U.COMPACT)
     switcher.name = "AlternatePrefix"
-    switcher.tooltip_text = "Use Ctrl + left Alt in place of Super when the host intercepts shortcuts."
-    U.round_btn(header,"close","Dismiss    Esc",dismiss,U.COMPACT).name = "DismissPalette"
-    _field = U.input(body,"Filter by shortcut or action","",U.LARGE)
+    switcher.tooltip_text = L10n.text("Use Ctrl + left Alt in place of Super when the host intercepts shortcuts.")
+    U.round_btn(header,"close",L10n.text("Dismiss    Esc"),dismiss,U.COMPACT).name = "DismissPalette"
+    _field = U.input(body,L10n.text("Filter by shortcut or action"),"",U.LARGE)
     _field.name = "ShortcutQuery"
     # The query opens focused. Replace the rim in place so that the rounded
     # corners stay concentric when moving between the field and header.
@@ -170,7 +170,7 @@ func _render() -> void:
         U.stretch(U.trim(U.txt(row,item.name,U.SMALL)))
         U.badge(row,item.tag,&"desktop.launcher_tag",U.PINE,U.CAPTION)
     if not _entries:
-        U.txt(_list,"No matches. Try a shorter name.",U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(_list,L10n.text("No matches. Try a shorter name."),U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
     _mark()
 
 

@@ -216,7 +216,7 @@ func _update_rows() -> void:
             U.set_choice(card.tile, on)
             U.font_color(card.title, U.ACTIVE_INK if on else U.INK)
             U.glyph_icon(card.arrow, "right", U.ACTIVE_INK if on else U.PINE)
-            card.tile.accessibility_name = card.title.text + (", selected" if on else "")
+            card.tile.accessibility_name = card.title.text + (L10n.text(", selected") if on else "")
         card.tile.accessibility_description = card.caption.text
         U.font_color(card.caption, U.ACTIVE_INK if on else color)
 
@@ -240,7 +240,7 @@ func _show() -> void:
         U.stretch(U.trim(U.txt(bar, card.title.text, U.HEADING, U.PINE, U.HEAVY)))
         var settings := U.scroll(details)
         settings.name = "DeviceSettings"
-        settings.accessibility_name = card.title.text + " settings"
+        settings.accessibility_name = card.title.text + L10n.text(" settings")
         U.min_height(settings, U.TILE_LG)
         var box := U.col(U.stretch(U.pad(settings, U.SNUG, U.SM)), U.LG)
         plugin.draw_plugin_settings(app.modules.options.plugin_settings, box)
@@ -271,8 +271,8 @@ func _readout(parent: Control, record: Dictionary, kind: String) -> void:
 
 
 func _welcome() -> void:
-    U.txt(details, "Device details", U.HEADING, U.PINE, U.HEAVY)
-    U.wrap(U.txt(details, "Choose a device or add a connection to get started.", U.BODY, U.SOFT))
+    U.txt(details, L10n.text("Device details"), U.HEADING, U.PINE, U.HEAVY)
+    U.wrap(U.txt(details, L10n.text("Choose a device or add a connection to get started."), U.BODY, U.SOFT))
 
 
 # Forms entered through Devices keep the same directory. Other routes (e.g.
@@ -299,14 +299,14 @@ func _location(parent: Control, kind: String) -> void:
     glyph.size_flags_vertical = U.MID
     var where:=U.col(base,U.TIGHT)
     U.stretch(where)
-    U.trim(U.txt(where, db.title(prop) if prop else "No island link", U.BODY, U.INK, U.HEAVY))
-    var subtitle: String = db.location(prop) if prop else "Available in Devices"
+    U.trim(U.txt(where, db.title(prop) if prop else L10n.text("No island link"), U.BODY, U.INK, U.HEAVY))
+    var subtitle: String = db.location(prop) if prop else L10n.text("Available in Devices")
     if props.size() > 1: subtitle += "  ·  +%d more" % (props.size() - 1)
     U.trim(U.txt(where, subtitle, U.CAPTION, U.SOFT, U.REGULAR)).tooltip_text = subtitle
     if prop and app.modules.has("travel"):
         var travel_label: String = app.modules.travel.label(prop)
         if travel_label: U.round_btn(base, "location", travel_label, app.modules.travel.visit.bind(prop), U.TOOL)
-    U.button(base, "Manage links" if props else "Link object", app.open.bind("device_link", {"device": selected, "kind": kind}),
+    U.button(base, L10n.text("Manage links") if props else L10n.text("Link object"), app.open.bind("device_link", {"device": selected, "kind": kind}),
         U.FACE, U.INK, "link", U.TOOL)
 
 func edit(params:Dictionary):
@@ -328,11 +328,11 @@ func connection_form(frame: Control, kind: String, previous: Dictionary, prop :=
     var fields: Control = frame
     if not embedded:
         fields = U.col(U.sheet(frame, U.WHITE, U.R_CARD, U.MD, U.MD), U.MD)
-        U.txt(fields, "Connection", U.LEAD, U.PINE, U.HEAVY)
+        U.txt(fields, L10n.text("Connection"), U.LEAD, U.PINE, U.HEAVY)
     var name_field := U.col(fields, U.XS)
-    U.txt(name_field, "Device name", U.SMALL, U.INK, U.HEAVY)
+    U.txt(name_field, L10n.text("Device name"), U.SMALL, U.INK, U.HEAVY)
     var label := U.input(name_field, source.example_name, previous.get("name", ""), U.LARGE, source.palette)
-    label.accessibility_name = "Device name"
+    label.accessibility_name = L10n.text("Device name")
     label.max_length = 48
     var address_field := U.col(fields, U.XS)
     U.txt(address_field, source.address_label, U.SMALL, U.INK, U.HEAVY)
@@ -346,7 +346,7 @@ func connection_form(frame: Control, kind: String, previous: Dictionary, prop :=
     if not embedded and not previous and providers[kind].has_method("suggest"):
         providers[kind].suggest(fields, label, address)
     if prop:
-        U.wrap(U.txt(fields, "This will link to %s on the island." % db.title(prop), U.SMALL, U.PINE))
+        U.wrap(U.txt(fields, L10n.text("This will link to %s on the island.") % db.title(prop), U.SMALL, U.PINE))
     var issue := U.wrap(U.txt(fields, "", U.SMALL, U.CORAL))
     issue.hide()
     if not embedded and previous and providers[kind].has_method("draw_device_settings"):
@@ -356,11 +356,11 @@ func connection_form(frame: Control, kind: String, previous: Dictionary, prop :=
     var submit:=_save.bind(kind,uid,label,address,prop,issue,embedded)
     address.text_submitted.connect(func(_value):submit.call())
     if embedded:
-        U.button(foot, "Save & test connection", submit, U.ACTIVE, U.ACTIVE_INK, "wifi").name = "SaveDeviceConnection"
+        U.button(foot, L10n.text("Save & test connection"), submit, U.ACTIVE, U.ACTIVE_INK, "wifi").name = "SaveDeviceConnection"
         return
     if previous: _remove_confirmation(frame, foot, uid)
-    U.button(foot, "Cancel", app.back, U.CANCEL_FILL, U.ACTIVE_INK)
-    U.button(foot, "Save" if previous else source.submit, submit, U.ACTIVE, U.ACTIVE_INK, "check")
+    U.button(foot, L10n.text("Cancel"), app.back, U.CANCEL_FILL, U.ACTIVE_INK)
+    U.button(foot, L10n.text("Save") if previous else source.submit, submit, U.ACTIVE, U.ACTIVE_INK, "check")
     label.grab_focus.call_deferred()
     if previous:label.select_all()
 
@@ -396,12 +396,12 @@ func _remove_confirmation(frame: Control, actions: Control, uid: String) -> void
     var prompt := U.sheet(frame, U.WHITE, U.R_CARD, U.MD, U.MD)
     prompt.hide()
     var body := U.col(prompt, U.MD)
-    U.wrap(U.txt(body, "Remove this saved device and its island links?", U.BODY, U.INK))
+    U.wrap(U.txt(body, L10n.text("Remove this saved device and its island links?"), U.BODY, U.INK))
     var choices := Layout.flow(body)
     choices.alignment = FlowContainer.ALIGNMENT_END
-    var keep := U.button(choices, "Keep device", Callable(), U.CANCEL_FILL, U.ACTIVE_INK)
-    U.button(choices, "Remove device", _remove.bind(uid), U.DANGER_FILL, U.ACTIVE_INK, "trash")
-    var remove := U.button(actions, "Remove", func():
+    var keep := U.button(choices, L10n.text("Keep device"), Callable(), U.CANCEL_FILL, U.ACTIVE_INK)
+    U.button(choices, L10n.text("Remove device"), _remove.bind(uid), U.DANGER_FILL, U.ACTIVE_INK, "trash")
+    var remove := U.button(actions, L10n.text("Remove"), func():
         actions.hide()
         prompt.show()
         keep.grab_focus(), U.DANGER_FILL, U.ACTIVE_INK, "trash")
@@ -412,7 +412,7 @@ func _remove_confirmation(frame: Control, actions: Control, uid: String) -> void
 
 func _remove(uid:String):
     if not links.remove(uid):
-        app.toast("Couldn’t remove this device.","help")
+        app.toast(L10n.text("Couldn’t remove this device."),"help")
         return
     _world()
     _return_to("")
@@ -441,23 +441,23 @@ func choose_prop(params:Dictionary):
         U.trim(U.txt(title_col,db.location(item.id),U.CAPTION,_paint(kind,U.SOFT),U.REGULAR))
         if linked:
             var device:=links.entry(linked)
-            U.trim(U.txt(title_col,"Linked to "+device.get("name","another device"),U.CAPTION,_paint(kind,U.PINE)))
+            U.trim(U.txt(title_col,L10n.text("Linked to ")+device.get("name",L10n.text("another device")),U.CAPTION,_paint(kind,U.PINE)))
         if linked==uid:
-            U.button(row,"Unlink",_attach.bind(item.id,""),_paint(kind,U.FOG),_paint(kind,U.INK),"minus")
+            U.button(row,L10n.text("Unlink"),_attach.bind(item.id,""),_paint(kind,U.FOG),_paint(kind,U.INK),"minus")
         else:
-            U.button(row,"Replace link" if linked else "Link",_attach.bind(item.id,uid),_paint(kind,U.PINE),_paint(kind,U.WHITE),"link")
+            U.button(row,L10n.text("Replace link") if linked else L10n.text("Link"),_attach.bind(item.id,uid),_paint(kind,U.PINE),_paint(kind,U.WHITE),"link")
     var has_props:=list.get_child_count()>0
     if not has_props:
         U.texture(list,U.Art.icon(kind),U.TILE_MD)
-        U.txt(list,"No matching object yet.",U.LEAD,_paint(kind,U.SOFT),U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(list,L10n.text("No matching object yet."),U.LEAD,_paint(kind,U.SOFT),U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
     var footer:=U.row(frame,U.GAP)
-    U.button(footer,"Build another" if has_props else "Build one",app.open.bind("build",{"kind":kind}),_paint(kind,U.MINT),_paint(kind,U.PINE),"build")
+    U.button(footer,L10n.text("Build another") if has_props else L10n.text("Build one"),app.open.bind("build",{"kind":kind}),_paint(kind,U.MINT),_paint(kind,U.PINE),"build")
     U.gap(footer)
-    U.button(footer,"Done",app.back,_paint(kind,U.FOG),_paint(kind,U.INK),"check")
+    U.button(footer,L10n.text("Done"),app.back,_paint(kind,U.FOG),_paint(kind,U.INK),"check")
 
 func _attach(prop:String,uid:String):
     if not links.attach(prop,uid):
-        app.toast("Couldn’t update the link.","help")
+        app.toast(L10n.text("Couldn’t update the link."),"help")
         return
     _world()
     if app.mode == "device_link": app.back()

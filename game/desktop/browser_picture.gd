@@ -26,7 +26,7 @@ func setup(space, slot: int, info: Dictionary, order: int) -> void:
     _main = space.get_window()
     hide()
     name = "BrowserPicture%d" % slot
-    title = info.get("title", "Picture in picture")
+    title = info.get("title", L10n.text("Picture in picture"))
     borderless = true
     transparent_bg = true
     always_on_top = true

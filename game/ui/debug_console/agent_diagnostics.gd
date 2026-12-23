@@ -35,7 +35,7 @@ static func _logs(game, args: Dictionary) -> Dictionary:
         return INVALID
     var sharing: bool = game.modules.has("agent_access") and game.modules.agent_access.engine_logs
     if source in ["engine", "terminal"] and not sharing:
-        return {"error": "The player can share engine and terminal logs in Settings > Integrations > Agent access."}
+        return {"error": L10n.text("The player can share engine and terminal logs in Settings > Integrations > Agent access.")}
     var logs := Logs.start() as Logs
     var update := logs.snapshot(-1)
     var entries: Array[Dictionary] = update.entries
@@ -108,7 +108,7 @@ static func _window(game, args: Dictionary) -> Dictionary:
     if args.has("width") and (not _integer(args.width, 8192, 1) or not _integer(args.height, 4320, 1)): return INVALID
     if args.has("after_frame") and not _integer(args.after_frame, 9007199254740991): return INVALID
     if args.has("focused") and not args.focused is bool: return INVALID
-    if not game.modules.has("app_library"): return {"error": "Hosted window diagnostics require the Linux app desktop."}
+    if not game.modules.has("app_library"): return {"error": L10n.text("Hosted window diagnostics require the Linux app desktop.")}
     var space = game.monitors.workspace
     var feeds = game.feeds
     var windows := []
@@ -118,7 +118,7 @@ static func _window(game, args: Dictionary) -> Dictionary:
         if id == args.get("window") or (args.has("app") and args.app.to_lower() in [info.kind.to_lower(), app_name.to_lower()]):
             windows.append(info)
     if windows.size() > 1:
-        return {"error": "Several windows match. Use a window ID from puffin_workspace."}
+        return {"error": L10n.text("Several windows match. Use a window ID from puffin_workspace.")}
     if not windows:
         return {"found": false, "reason": "No matching hosted window. Check puffin_workspace or puffin_list_apps."}
 

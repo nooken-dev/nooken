@@ -35,7 +35,7 @@ func library(params: Dictionary) -> void:
         if o.kind == "meeting_tv" or o.id == params.get("id"): groups[key].push_front(o)
         else: groups[key].append(o)
     if not groups:
-        U.wrap(U.txt(list,"No meetings yet. Place a whiteboard or a meeting TV in Build, or ask an agent to prepare the room.",U.LEAD,U.SOFT))
+        U.wrap(U.txt(list,L10n.text("No meetings yet. Place a whiteboard or a meeting TV in Build, or ask an agent to prepare the room."),U.LEAD,U.SOFT))
     var pick: Dictionary = db.objects.get(params.get("id",""),{})
     var first: String = pick.get("meeting_group",params.get("id",""))
     var order := groups.keys()
@@ -52,9 +52,9 @@ func library(params: Dictionary) -> void:
         U.trim(U.txt(info,_title(main),U.HEADING))
         var place: String = db.objects.get(main.area,{}).get("name","")
         if not place: place = "Outdoors" if db.outdoors(main.area) else "Studio"
-        U.trim(U.txt(info,"Here" if db.area == main.area else place,U.SMALL,U.SOFT))
+        U.trim(U.txt(info,L10n.text("Here") if db.area == main.area else place,U.SMALL,U.SOFT))
         if db.area != main.area and not db.outdoors(main.area):
-            U.button(header,"Visit room",app.enter_room.bind(main.area),U.MINT,U.DARK,"location",U.TOOL).name = "VisitRoom"
+            U.button(header,L10n.text("Visit room"),app.enter_room.bind(main.area),U.MINT,U.DARK,"location",U.TOOL).name = "VisitRoom"
         var row := HFlowContainer.new()
         card.add_child(row)
         U.separation(row, U.SM, &"h_separation")
@@ -88,7 +88,7 @@ func open(params: Dictionary) -> void:
     U.fill(panel, U.SNUG if full else U.SECTION)
     var body := U.col(panel)
     var bar := U.row(body,U.GAP)
-    if app.trail: U.round_btn(bar,"back","Back",app.back,U.TOOL)
+    if app.trail: U.round_btn(bar,"back",L10n.text("Back"),app.back,U.TOOL)
     U.trim(U.txt(bar,_title(item),U.HEADING,U.WHITE if full else U.INK,U.HEAVY))
     if tv: _tv(item,bar,body,full)
     elif item.kind == "whiteboard": _board(item,bar,body)
@@ -99,7 +99,7 @@ func open(params: Dictionary) -> void:
         U.stretch(banner,true)
         banner.setup(room,item,bar,_save)
     else: _handout(item,bar,body)
-    U.round_btn(bar,"close","Close    Esc",app.back,U.TOOL).name = "CloseMeeting"
+    U.round_btn(bar,"close",L10n.text("Close    Esc"),app.back,U.TOOL).name = "CloseMeeting"
 
 
 func _board(item: Dictionary, bar: Control, body: Control) -> void:
@@ -118,14 +118,14 @@ func _board(item: Dictionary, bar: Control, body: Control) -> void:
         var problem := Board.validate(data.elements,editor.infinite)
         if problem: app.toast(problem,"help")
         else: _save(current.item,data)
-    U.button(bar,"Save board",save,U.PINE,U.WHITE,"check").name = "SaveBoard"
+    U.button(bar,L10n.text("Save board"),save,U.PINE,U.WHITE,"check").name = "SaveBoard"
 
 
 func _save_task(index: int, task: Dictionary, current: Dictionary) -> void:
     # Save progress on existing tasks without committing an unfinished drawing.
     var item: Dictionary = current.item
     if db.objects.get(item.id,{}) != item:
-        app.toast("Board changed. Reopen it before ticking a task.","help")
+        app.toast(L10n.text("Board changed. Reopen it before ticking a task."),"help")
         return
     var tasks: Array = item.get("meeting",{}).get("elements",[])
     var original := task.merged({"checked":false},true)
@@ -140,7 +140,7 @@ func _save_task(index: int, task: Dictionary, current: Dictionary) -> void:
                 break
             index = i
     if index < 0:
-        app.toast("Save the board to keep this new or edited task.","check")
+        app.toast(L10n.text("Save the board to keep this new or edited task."),"check")
         return
     var copy := item.duplicate(true)
     copy.meeting.elements[index].checked = task.get("checked",false)
@@ -151,7 +151,7 @@ func _save_task(index: int, task: Dictionary, current: Dictionary) -> void:
 
 func _save(item: Dictionary, content: Dictionary) -> void:
     if db.objects.get(item.id,{}) != item:
-        app.toast("This item changed. Reopen it to continue.","help")
+        app.toast(L10n.text("This item changed. Reopen it to continue."),"help")
         return
     var copy := item.duplicate(true)
     copy.meeting = content
@@ -161,7 +161,7 @@ func _save(item: Dictionary, content: Dictionary) -> void:
         app.toast(issue,"help")
         return
     app.back()
-    app.toast("Saved to the island","check")
+    app.toast(L10n.text("Saved to the island"),"check")
 
 
 func _toggle(key: String) -> void:
@@ -177,14 +177,14 @@ func _tv(item: Dictionary, bar: Control, body: Control, full: bool) -> void:
     var notes: String = item.meeting.slides[page].get("notes","") if count else ""
     if not full:
         if count and not source:
-            if notes: U.button(bar,"Notes",_toggle.bind("notes"),U.MINT if app.args.get("notes",false) else U.FOG)
-            U.button(bar,"Export PPTX",_export.bind(item)).name = "ExportPPTX"
+            if notes: U.button(bar,L10n.text("Notes"),_toggle.bind("notes"),U.MINT if app.args.get("notes",false) else U.FOG)
+            U.button(bar,L10n.text("Export PPTX"),_export.bind(item)).name = "ExportPPTX"
         if app.stage.nodes.has(id):
             var recording: String = item.get("meeting",{}).get("video","")
             if not source and db.objects.has(recording):
-                U.button(bar,"Play video",_share.bind(id,recording,false),U.PINE,U.WHITE).name = "PlayRecording"
-            U.button(bar,"Share screen",_toggle.bind("sources"),U.MINT,U.DARK).name = "TVSources"
-    U.button(bar,"Exit full screen" if full else "Full screen",_toggle.bind("full")).name = "Fullscreen"
+                U.button(bar,L10n.text("Play video"),_share.bind(id,recording,false),U.PINE,U.WHITE).name = "PlayRecording"
+            U.button(bar,L10n.text("Share screen"),_toggle.bind("sources"),U.MINT,U.DARK).name = "TVSources"
+    U.button(bar,L10n.text("Exit full screen") if full else L10n.text("Full screen"),_toggle.bind("full")).name = "Fullscreen"
     var frame := U.sheet(body,&"meeting.screen_backdrop",U.R_CONTROL,U.SNUG,U.SNUG)
     U.stretch(frame,true)
     if source:
@@ -209,14 +209,14 @@ func _tv(item: Dictionary, bar: Control, body: Control, full: bool) -> void:
     var nav := U.row(body,U.LG,BoxContainer.ALIGNMENT_CENTER)
     if source:
         if source == "video":
-            U.button(nav,"Play" if room.av.paused(id) else "Pause",room.av.toggle_pause.bind(id),U.MINT)
-        U.button(nav,"Stop sharing",room.av.stop.bind(id),U.PINE,U.WHITE)
+            U.button(nav,L10n.text("Play") if room.av.paused(id) else L10n.text("Pause"),room.av.toggle_pause.bind(id),U.MINT)
+        U.button(nav,L10n.text("Stop sharing"),room.av.stop.bind(id),U.PINE,U.WHITE)
     elif count:
-        var prev := U.button(nav,"Previous",room.go.bind(id,page-1))
+        var prev := U.button(nav,L10n.text("Previous"),room.go.bind(id,page-1))
         prev.disabled = page == 0
         prev.name = "PreviousSlide"
         U.txt(nav,"%d   /   %d" % [page+1,count],U.BODY,U.WHITE if full else U.INK)
-        var next := U.button(nav,"Next slide",room.go.bind(id,page+1),U.PINE,U.WHITE)
+        var next := U.button(nav,L10n.text("Next slide"),room.go.bind(id,page+1),U.PINE,U.WHITE)
         next.disabled = page+1 >= count
         next.name = "NextSlide"
 
@@ -225,21 +225,21 @@ func _sources(item: Dictionary) -> void:
     var body = app.ui.window("Share on the TV",660,650,"This room only  ·  Sharing stops when you leave")
     var list := U.col(U.stretch(U.scroll(body),true),U.SM)
     U.stretch(list)
-    U.txt(list,"Open apps",U.LEAD)
-    U.wrap(U.txt(list,"For a live call, open Meet in your browser and choose that window here. Anyone viewing this TV can see the window.",U.SMALL,U.SOFT))
+    U.txt(list,L10n.text("Open apps"),U.LEAD)
+    U.wrap(U.txt(list,L10n.text("For a live call, open Meet in your browser and choose that window here. Anyone viewing this TV can see the window."),U.SMALL,U.SOFT))
     var windows: Array = room.av.windows()
-    if not windows: U.txt(list,"No open app on this desk.",U.SMALL,U.SOFT)
+    if not windows: U.txt(list,L10n.text("No open app on this desk."),U.SMALL,U.SOFT)
     for row in windows:
         U.button(list,row.name,_share.bind(item.id,row.id,true),U.MINT,U.DARK)
-    U.txt(list,"Island videos",U.LEAD)
+    U.txt(list,L10n.text("Island videos"),U.LEAD)
     var found := false
     for file: Dictionary in db.objects.values():
         if file.kind != "tape": continue
         found = true
-        var button := U.button(list,file.name if file.name else "Video",_share.bind(item.id,file.id,false))
+        var button := U.button(list,file.name if file.name else L10n.text("Video"),_share.bind(item.id,file.id,false))
         button.clip_text = true
-    if not found: U.txt(list,"Import a video to play it here.",U.SMALL,U.SOFT)
-    U.button(body,"Back to presentation",_toggle.bind("sources"),U.PINE,U.WHITE)
+    if not found: U.txt(list,L10n.text("Import a video to play it here."),U.SMALL,U.SOFT)
+    U.button(body,L10n.text("Back to presentation"),_toggle.bind("sources"),U.PINE,U.WHITE)
 
 
 func _share(id: String, source: String, window: bool) -> void:
@@ -253,7 +253,7 @@ func _share(id: String, source: String, window: bool) -> void:
 func _export(item: Dictionary) -> void:
     var issue: String = room.exporter.start(item)
     if issue: app.toast(issue,"help")
-    else: app.toast("Preparing a copy for Pockets…","check")
+    else: app.toast(L10n.text("Preparing a copy for Pockets…"),"check")
 
 
 func _handout(item: Dictionary, bar: Control, body: Control) -> void:
@@ -272,8 +272,8 @@ func _handout(item: Dictionary, bar: Control, body: Control) -> void:
         edit.text_changed.connect(func(value):
             data[key] = value
             preview.queue_redraw())
-    U.txt(fields,"Markdown",U.SMALL,U.SOFT)
-    var copy := U.text_box(fields,"Write an agenda, checklist or proposal…")
+    U.txt(fields,L10n.text("Markdown"),U.SMALL,U.SOFT)
+    var copy := U.text_box(fields,L10n.text("Write an agenda, checklist or proposal…"))
     copy.name = "HandoutText"
     copy.text = data.get("markdown","")
     U.stretch(copy,true)
@@ -282,13 +282,13 @@ func _handout(item: Dictionary, bar: Control, body: Control) -> void:
         preview.queue_redraw())
     var export_draft := func():
         if data.get("markdown","").length() > 48000:
-            app.toast("Use up to 48,000 characters.","help")
+            app.toast(L10n.text("Use up to 48,000 characters."),"help")
             return
         _export(item.merged({"meeting":data},true))
-    U.button(bar,"Export Markdown",export_draft).name = "ExportMarkdown"
+    U.button(bar,L10n.text("Export Markdown"),export_draft).name = "ExportMarkdown"
     var save := func():
         if data.get("markdown","").length() > 48000:
-            app.toast("Use up to 48,000 characters.","help")
+            app.toast(L10n.text("Use up to 48,000 characters."),"help")
             return
         _save(item,data)
-    U.button(bar,"Save",save,U.PINE,U.WHITE,"check").name = "SavePrint"
+    U.button(bar,L10n.text("Save"),save,U.PINE,U.WHITE,"check").name = "SavePrint"

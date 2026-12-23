@@ -30,7 +30,7 @@ func open_at(anchor: Button, corner: String, alignment: String, ids: Array, buil
     _anchor = Rect2(anchor.global_position - global_position,anchor.size)
     _panel = U.sheet(self,U.PAPER,U.R_FRAME,U.XL,U.XL)
     _panel.name = "HudOverflowGrid"
-    _panel.accessibility_name = "%s HUD shortcuts" % corner.capitalize()
+    _panel.accessibility_name = L10n.text("%s HUD shortcuts") % corner.capitalize()
     var body := U.col(_panel,U.SM)
     _grid = U.grid(body,1,U.SM)
     _grid.size_flags_horizontal = U.MID
@@ -51,9 +51,9 @@ func open_at(anchor: Button, corner: String, alignment: String, ids: Array, buil
     _per_page = rows * _grid.columns
     if ids.size() > _per_page:
         _pager = U.row(body,U.SM,BoxContainer.ALIGNMENT_CENTER)
-        _previous = U.round_btn(_pager,"left","Previous page",_show_page.bind(-1),U.TOOL)
+        _previous = U.round_btn(_pager,"left",L10n.text("Previous page"),_show_page.bind(-1),U.TOOL)
         _page_text = U.txt(_pager,"",U.SMALL,U.INK,U.STRONG)
-        _next = U.round_btn(_pager,"right","Next page",_show_page.bind(1),U.TOOL)
+        _next = U.round_btn(_pager,"right",L10n.text("Next page"),_show_page.bind(1),U.TOOL)
         available.y -= _pager.get_combined_minimum_size().y + body.get_theme_constant("separation")
         rows = maxi(1,floori((available.y + gap.y) / cell.y))
         _per_page = rows * _grid.columns

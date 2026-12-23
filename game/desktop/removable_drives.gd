@@ -18,7 +18,7 @@ var _wait := 0.
 
 func setup(app, parent: Control) -> void:
     _app = app
-    _button = U.round_btn(parent,"disk_drive","USB drives",_activate,U.ACTION,U.MINT,U.PINE)
+    _button = U.round_btn(parent,"disk_drive",L10n.text("USB drives"),_activate,U.ACTION,U.MINT,U.PINE)
     _button.name = "RemovableDrives"
     _button.hide()
     _button.minimum_size_changed.connect(place)
@@ -58,12 +58,12 @@ func observe(drives: Array) -> void:
     _menu.hide()
     _button.visible = not drives.is_empty()
     if _button.visible:
-        var title := "Open %s" % drives[0].label if drives.size() == 1 else "USB drives (%d)" % drives.size()
+        var title := L10n.text("Open %s") % drives[0].label if drives.size() == 1 else L10n.text("USB drives (%d)") % drives.size()
         _button.tooltip_text = title
         _button.accessibility_name = title
         place()
     if announce:
-        var message := "USB drive connected · %s" % added[0].label if added.size() == 1 else "%d USB drives connected" % added.size()
+        var message := L10n.text("USB drive connected · %s") % added[0].label if added.size() == 1 else L10n.text("%d USB drives connected") % added.size()
         _app.toast(message,"disk_drive")
 
 
@@ -118,10 +118,10 @@ func _opened(result: Dictionary) -> void:
     if not result.has("path"): return
     var path: String = result.path
     if not DirAccess.dir_exists_absolute(path):
-        _app.toast("That USB drive is no longer available.","help")
+        _app.toast(L10n.text("That USB drive is no longer available."),"help")
         return
     var workspace = _app.monitors.workspace
     if workspace:
         workspace.open_path(path)
     elif OS.shell_open(path) != OK:
-        _app.toast("Couldn’t open the USB drive.","help")
+        _app.toast(L10n.text("Couldn’t open the USB drive."),"help")

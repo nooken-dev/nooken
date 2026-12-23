@@ -513,6 +513,24 @@ frame.onload = async () => {
       get('#content [data-go=tailscale]').click()
       check(doc.body.dataset.view === 'tailscale', 'Connectivity opens Tailscale')
       bay.go('system', true)
+      const language = () => get('[data-pick=language]')
+      check(language().getAttribute('aria-label') === 'Language, Auto',
+            'System defaults to Auto language, found ' + language().getAttribute('aria-label'))
+      const selectLanguage = name => {
+        language().click()
+        Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()===name).click()
+      }
+      selectLanguage('Português (Brasil)')
+      check(get('#modalTitle').textContent === 'Change language?' &&
+            doc.activeElement === get('dialog[open] .actions .cancel'), 'Language reload requires confirmation')
+      get('dialog[open] .actions .cancel').click()
+      check(language().getAttribute('aria-label') === 'Language, Auto', 'Cancel keeps the original language')
+      selectLanguage('简体中文')
+      get('[data-act^="applyLanguage:"]').click()
+      check(language().getAttribute('aria-label') === 'Language, 简体中文' && doc.activeElement === language(),
+            'Applying the language returns focus to the System picker')
+      selectLanguage('Auto')
+      get('[data-act^="applyLanguage:"]').click()
       const quit = get('#content [data-do=quit]')
       quit.focus()
       quit.click()

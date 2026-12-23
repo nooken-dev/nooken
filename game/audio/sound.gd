@@ -133,9 +133,9 @@ func setup() -> void:
 		layer.stream = local
 		_loops.append(layer)
 	for i in Config.integer("audio.effects", "concurrent_voices", 8, 2, 32):
-		_voices.append(_new_player("Effect%d" % i))
-	_bird = _new_player("Birdsong")
-	_accent = _new_player("Windchimes")
+		_voices.append(_new_player(L10n.text("Effect%d") % i))
+	_bird = _new_player(L10n.text("Birdsong"))
+	_accent = _new_player(L10n.text("Windchimes"))
 	placement.connect_sources([_loops[3],_loops[4],_accent])
 	set_mix(_effects, _ambience)
 	Config.watch(self, ["audio.ducking", "audio.ambience", "audio.effects", "audio.spatial"], _apply_config)

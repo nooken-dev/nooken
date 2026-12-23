@@ -128,7 +128,7 @@ func _prepare(db, card: Dictionary) -> void:
         state.art = art
         state.type = "photo" if item.get("kind") == "photo" else "item"
         state.caption = _lines(display, U.px(U.SMALL), U.metric(U.HEAVY), 1)
-        state.label = _lines(db.location(item.id) if item else "File unavailable", U.px(U.CAPTION), U.metric(U.REGULAR), 1)
+        state.label = _lines(db.location(item.id) if item else L10n.text("File unavailable"), U.px(U.CAPTION), U.metric(U.REGULAR), 1)
         state.ext = item.get("filename", "").get_extension().to_upper().left(5)
     elif card.kind == "web":
         state.label = _lines(Data.host(card.url), U.px(U.CAPTION), U.metric(U.HEAVY), 1, 134)

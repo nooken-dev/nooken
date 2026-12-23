@@ -44,13 +44,13 @@ func sync() -> void:
         if _embedded:
             var row := U.row(body, U.MD)
             _status = U.wrap(U.txt(row, "", U.BODY, U.INK, U.HEAVY))
-            _toggle = U.toggle(row, "Connect to Tailscale", client.state == "Running", client.toggle)
+            _toggle = U.toggle(row, L10n.text("Connect to Tailscale"), client.state == "Running", client.toggle)
             _toggle.name = "TailscaleToggle"
-            _refresh = U.round_btn(row, "reload", "Refresh Tailscale", client.refresh.bind(true), U.TOOL, U.FACE, U.INK)
+            _refresh = U.round_btn(row, "reload", L10n.text("Refresh Tailscale"), client.refresh.bind(true), U.TOOL, U.FACE, U.INK)
             _refresh.name = "TailscaleRefresh"
         if values.is_empty():
             var detail := client.preferences_problem if client.preferences_problem else client.problem
-            U.wrap(U.txt(body, detail if detail else "Reading Tailscale preferences…", U.SMALL, Style.MUTED, U.REGULAR))
+            U.wrap(U.txt(body, detail if detail else L10n.text("Reading Tailscale preferences…"), U.SMALL, Style.MUTED, U.REGULAR))
         else:
             for key: String in Client.SWITCHES:
                 if values.has(key): _preference_switch(key)
@@ -79,19 +79,19 @@ func _preference_switch(key: String) -> void:
 
 
 func _exit_nodes(current: String, devices: Array[Dictionary]) -> void:
-    var row := _row("Exit node")
-    var picker := U.dropdown(row, "Exit node")
+    var row := _row(L10n.text("Exit node"))
+    var picker := U.dropdown(row, L10n.text("Exit node"))
     picker.name = "TailscaleExitNode"
-    picker.add_item("None")
+    picker.add_item(L10n.text("None"))
     picker.set_item_metadata(0, "")
     var selection := 0
     for device: Dictionary in devices:
-        picker.add_item(device.name if device.online else device.name + " · Offline")
+        picker.add_item(device.name if device.online else device.name + L10n.text(" · Offline"))
         var index := picker.item_count - 1
         picker.set_item_metadata(index, device.ips[0])
         if current in device.ips or current == device.dns or client.active_exit == device.id: selection = index
     if selection == 0 and (current or client.active_exit):
-        picker.add_item("Current exit node")
+        picker.add_item(L10n.text("Current exit node"))
         selection = picker.item_count - 1
         picker.set_item_disabled(selection, true)
     picker.select(selection)
@@ -103,13 +103,13 @@ func _exit_nodes(current: String, devices: Array[Dictionary]) -> void:
 
 
 func _hostname(current: String) -> void:
-    var row := _row("Device name")
-    var field := U.input(row, "System name", current) if _embedded else Style.field(row, "System name", current)
-    field.accessibility_name = "Device name"
+    var row := _row(L10n.text("Device name"))
+    var field := U.input(row, L10n.text("System name"), current) if _embedded else Style.field(row, L10n.text("System name"), current)
+    field.accessibility_name = L10n.text("Device name")
     field.max_length = 63
     field.size_flags_horizontal = Control.SIZE_FILL
     U.min_width(field, U.WIDE)
     var apply := func(): client.set_preference("hostname", field.text)
-    var save := U.button(row, "Apply", apply, U.FACE, U.INK) if _embedded else Style.action(row, "Apply", apply)
+    var save := U.button(row, L10n.text("Apply"), apply, U.FACE, U.INK) if _embedded else Style.action(row, L10n.text("Apply"), apply)
     field.text_submitted.connect(func(value): client.set_preference("hostname", value))
     _controls.append(save)

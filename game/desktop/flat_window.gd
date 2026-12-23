@@ -156,14 +156,14 @@ func setup(controller, close_dialog := Callable()) -> void:
         _resize_timer.ignore_time_scale = true
         _resize_timer.timeout.connect(_flush_live_resize)
         add_child(_resize_timer)
-    _choose = _action("grid", "Choose a window    F8", _pick, _glyph)
+    _choose = _action("grid", L10n.text("Choose a window    F8"), _pick, _glyph)
     _caption = U.trim(U.txt(_visual, "", U.MICRO, &"desktop.window_title_text", U.REGULAR))
-    _world = _action("visor", "View this screen on the island", _spatial_view, &"desktop.window_vr_text")
+    _world = _action("visor", L10n.text("View this screen on the island"), _spatial_view, &"desktop.window_vr_text")
     _world.name = "ShowInWorld"
     visibility_changed.connect(refresh_spatial_button)
-    _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app, _glyph)
+    _minimize = _action("minus", L10n.text("Back to the island    ·    F8 to return"), _minimize_app, _glyph)
     _minimize.name = "Minimize"
-    _maximize = _action("window_maximize", "Maximize window", _toggle_size, _glyph)
+    _maximize = _action("window_maximize", L10n.text("Maximize window"), _toggle_size, _glyph)
     var close_hint := "Close file picker" if _close_dialog.is_valid() else (
         "Return window to Mac desktop" if _mac else "Disconnect and keep the app open")
     _close = _action("close", close_hint, _close_dialog if _close_dialog.is_valid() else _disconnect,
@@ -239,9 +239,9 @@ func _highlight_paint() -> void:
 func refresh_keys() -> void:
     if not _managed(): return
     var keys = desk.workspace.keys
-    _set_action_hint(_choose, "Choose a window    " + keys.prefix_hint("desktop_screens","F8"))
-    _set_action_hint(_minimize, "Minimize to dock    " + keys.hint("minimize","Super + M"))
-    _set_action_hint(_close, "Close app    " + keys.hint("close","Super + W"))
+    _set_action_hint(_choose, L10n.text("Choose a window    ") + keys.prefix_hint("desktop_screens","F8"))
+    _set_action_hint(_minimize, L10n.text("Minimize to dock    ") + keys.hint("minimize",L10n.text("Super + M")))
+    _set_action_hint(_close, L10n.text("Close app    ") + keys.hint("close",L10n.text("Super + W")))
     _refresh_maximize_button()
 
 
@@ -250,7 +250,7 @@ func _refresh_maximize_button() -> void:
     var hint := ""
     if _managed():
         maximized = id >= 0 and desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)
-        hint = "    " + desk.workspace.keys.hint("maximize","Super + Alt + F")
+        hint = "    " + desk.workspace.keys.hint("maximize",L10n.text("Super + Alt + F"))
     U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", _glyph)
     _set_action_hint(_maximize, ("Restore window" if maximized else "Maximize window") + hint)
 
@@ -260,7 +260,7 @@ func refresh_spatial_button() -> void:
     if not is_visible_in_tree() or not is_instance_valid(_world) or _close_dialog.is_valid(): return
     var wearing: bool = desk.wearing_visor()
     U.glyph_icon(_world, "cube" if wearing else "visor", &"desktop.window_vr_text")
-    _set_action_hint(_world, "View this screen on the island" if wearing else "Put on the VR headset and view this screen on the island")
+    _set_action_hint(_world, L10n.text("View this screen on the island") if wearing else L10n.text("Put on the VR headset and view this screen on the island"))
     _layout_title_bar(bounds.size.x, _title_design_width())
 
 func _spatial_view() -> void:
@@ -388,7 +388,7 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
         if _wayland_target != Vector2i.ZERO:
             _wayland_target = Vector2i.ZERO
             refit(_wayland_drag())
-        if not applied: warn("The app kept its previous size.")
+        if not applied: warn(L10n.text("The app kept its previous size."))
     if now < _warn_until:
         _status.present("", _warning, null, 0., _has_frame)
         return
@@ -397,18 +397,18 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
         return
     match state:
         "closed":
-            _status.present("Window closed", "Press %s to choose another window." % desk.app.ui.key_hint("screens","F8"))
+            _status.present(L10n.text("Window closed"), L10n.text("Press %s to choose another window.") % desk.app.ui.key_hint("screens","F8"))
         "error":
-            _status.present("Window unavailable", info.get("error", ""))
+            _status.present(L10n.text("Window unavailable"), info.get("error", ""))
         "minimized", "paused":
-            _status.present("Window minimized" if state == "minimized" else "Capture paused",
-                "Restore the app on your desktop to resume.")
+            _status.present(L10n.text("Window minimized") if state == "minimized" else L10n.text("Capture paused"),
+                L10n.text("Restore the app on your desktop to resume."))
         _:
             var app_name := Apps.name_of(info) if info.get("kind", "") else title
-            var heading := "Opening %s…" % app_name if state == "starting" else "Connecting…"
+            var heading := L10n.text("Opening %s…") % app_name if state == "starting" else L10n.text("Connecting…")
             var art: Texture2D = desk.controls.window_icon(info)
             if _close_dialog.is_valid():
-                heading = "Opening file picker…"
+                heading = L10n.text("Opening file picker…")
                 art = U.glyph_texture("folder", WindowStatus.ACCENT)
             var settings: Variant = desk.app.db.get("settings")
             var reduced: bool = Config.preferred(settings if settings is Dictionary else {},
@@ -665,7 +665,7 @@ func _draw_frame_controls() -> void:
         var chip := Rect2((outline.get_center() - Vector2(69, 16)).round(), Vector2(138, 32))
         _visual.draw_style_box(_plate, chip)
         var ink := &"desktop.window_title_text" if _selected else &"desktop.window_title_inactive_text"
-        _visual.draw_string(U.font(U.STRONG), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, U.px(U.SMALL), U.foreground(ink))
+        _visual.draw_string(U.font(U.STRONG), chip.position + Vector2(0, 22), L10n.text("%d × %d") % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, U.px(U.SMALL), U.foreground(ink))
 
 # Match window_corners.gdshader without changing the app's rectangular UVs.
 func _cut_corner(at: Vector2, border := 0.) -> bool:

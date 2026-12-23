@@ -94,7 +94,7 @@ func _open_browser(url: String) -> void:
     var workspace = app.monitors.workspace
     if workspace and workspace.open_web(workspace.launch_owner(), PackedStringArray([url]), false): return
     if OS.shell_open(url) != OK:
-        app.toast("Open %s in your browser to sign in." % url, "help")
+        app.toast(L10n.text("Open %s in your browser to sign in.") % url, "help")
 
 
 func _build(parent: Control) -> void:
@@ -103,10 +103,10 @@ func _build(parent: Control) -> void:
     var row := U.row(_notice, U.GAP)
     U.glyph(row, "wifi", U.ICON_MD, U.MINT)
     U.txt(row, TITLE, U.BODY, U.PAPER, U.HEAVY).name = "WifiSignInTitle"
-    var open := U.button(row, "Open sign-in page", sign_in, U.MINT, U.PINE, "launch", U.TOOL)
+    var open := U.button(row, L10n.text("Open sign-in page"), sign_in, U.MINT, U.PINE, "launch", U.TOOL)
     open.name = "WifiSignIn"
-    open.accessibility_name = "Open the Wi-Fi sign-in page in your browser"
-    U.round_btn(row, "close", "Hide until the next sign-in", hide_notice, U.TOOL, U.CLEAR, U.PAPER).name = "WifiSignInHide"
+    open.accessibility_name = L10n.text("Open the Wi-Fi sign-in page in your browser")
+    U.round_btn(row, "close", L10n.text("Hide until the next sign-in"), hide_notice, U.TOOL, U.CLEAR, U.PAPER).name = "WifiSignInHide"
     _notice.visible = false
 
 

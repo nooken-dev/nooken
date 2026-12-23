@@ -20,7 +20,7 @@ func setup(parent: Control, label: String, params: Dictionary) -> void:
     U.min_height(scroll, U.TILE_LG)
     var gutter := U.stretch(U.pad(scroll, U.SNUG, U.SM))
     rows = U.col(gutter, U.SM)
-    _empty = U.wrap(U.txt(parent, "No matches. Try another name.", U.SMALL, U.SOFT))
+    _empty = U.wrap(U.txt(parent, L10n.text("No matches. Try another name."), U.SMALL, U.SOFT))
     _empty.hide()
 
 

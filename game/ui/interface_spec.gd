@@ -34,23 +34,23 @@ const PATH_STEPS := {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6,
 
 static func read(value: Variant, files: Dictionary, full: bool) -> Dictionary:
     if not value is Dictionary:
-        return {"error": "The interface recipe needs a versioned object."}
+        return {"error": L10n.text("The interface recipe needs a versioned object.")}
     var version: Variant = value.get("version")
     if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != VERSION:
-        return {"error": "This game supports interface recipe version %d." % VERSION}
+        return {"error": L10n.text("This game supports interface recipe version %d.") % VERSION}
     if value.keys().any(func(key: String): return key not in ["version", "fonts", "icons", "layout", "components"]):
-        return {"error": "List interface fonts, icons, layout, and components in the recipe."}
+        return {"error": L10n.text("List interface fonts, icons, layout, and components in the recipe.")}
     var fonts: Variant = value.get("fonts", {})
     if not fonts is Dictionary:
-        return {"error": "List interface fonts by role."}
+        return {"error": L10n.text("List interface fonts by role.")}
     var font_path := RegEx.create_from_string("^fonts/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}\\.(ttf|otf)$")
     for role: String in fonts:
         var path: Variant = fonts[role]
         if role not in FONT_ROLES or not path is String or not font_path.search(path) or (full and not files.has(path)):
-            return {"error": "Use body or heading with a .ttf or .otf file in the ZIP's fonts folder."}
+            return {"error": L10n.text("Use body or heading with a .ttf or .otf file in the ZIP's fonts folder.")}
     var icons: Variant = value.get("icons", {})
     if not icons is Dictionary or icons.size() > 192:
-        return {"error": "List up to 192 interface icon paths by symbol."}
+        return {"error": L10n.text("List up to 192 interface icon paths by symbol.")}
     var commands := RegEx.create_from_string("[MmLlHhVvCcSsQqTtAaZz][^MmLlHhVvCcSsQqTtAaZz]*")
     var numbers := RegEx.create_from_string("[-+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)")
     var whitespace := RegEx.create_from_string("^[ ,\\t\\n\\r]*$")
@@ -58,26 +58,26 @@ static func read(value: Variant, files: Dictionary, full: bool) -> Dictionary:
     for key: String in icons:
         var path: Variant = icons[key]
         if not symbol.search(key) or not path is String or not _icon_path(path, commands, numbers, whitespace):
-            return {"error": "Use a symbol name and a bounded SVG path for icon %s." % key}
+            return {"error": L10n.text("Use a symbol name and a bounded SVG path for icon %s.") % key}
     var layout: Variant = value.get("layout", {})
     if not layout is Dictionary:
-        return {"error": "List interface layout slots by name."}
+        return {"error": L10n.text("List interface layout slots by name.")}
     for slot: String in layout:
         var fields: Variant = layout[slot]
         if slot == "pages":
-            if not _page_layouts(fields): return {"error": "Use menu layout fields for known or optional page IDs."}
+            if not _page_layouts(fields): return {"error": L10n.text("Use menu layout fields for known or optional page IDs.")}
             continue
         if not LAYOUT_KEYS.has(slot) or not fields is Dictionary:
-            return {"error": "Unsupported interface layout slot: %s." % slot}
+            return {"error": L10n.text("Unsupported interface layout slot: %s.") % slot}
         for field: String in fields:
             if not valid_layout_value(slot, field, fields[field]):
-                return {"error": "Unsupported interface layout value for %s.%s." % [slot, field]}
+                return {"error": L10n.text("Unsupported interface layout value for %s.%s.") % [slot, field]}
     var components: Variant = value.get("components", {})
     var component_error := Parts.validate(components)
     if component_error: return {"error": component_error}
     if fonts.is_empty() and icons.is_empty() and components.is_empty() and \
             layout.values().all(func(fields: Dictionary): return fields.is_empty()):
-        return {"error": "The interface recipe needs a font, icon, layout, or component setting."}
+        return {"error": L10n.text("The interface recipe needs a font, icon, layout, or component setting.")}
     return {"version": VERSION, "fonts": fonts, "icons": icons, "layout": layout, "components": components}
 
 
@@ -170,12 +170,12 @@ static func open_fonts(recipe: Dictionary, files: Dictionary) -> Dictionary:
         if not loaded.has(path):
             var bytes: PackedByteArray = files.get(path, PackedByteArray())
             if not _font_container(bytes):
-                return {"error": "%s needs a single TrueType or OpenType face up to 1 MiB." % path}
+                return {"error": L10n.text("%s needs a single TrueType or OpenType face up to 1 MiB.") % path}
             var face := FontFile.new()
             face.data = bytes
             # The host still supplies fallbacks for scripts the custom face does not cover.
             if face.get_font_name().is_empty() or not face.has_char(65):
-                return {"error": "Could not read the interface font %s." % path}
+                return {"error": L10n.text("Could not read the interface font %s.") % path}
             loaded[path] = face
         faces[role] = loaded[path]
     return {"faces": faces}

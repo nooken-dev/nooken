@@ -84,17 +84,17 @@ func show(kind: String, collection := false) -> void:
     U.anchor(card, Control.PRESET_CENTER_RIGHT, Vector2(width, height), Vector2(-24, inset))
     stack = U.col(card, U.MD)
     var top := U.row(stack, U.SM)
-    var heading := "Audio & captions" if m.is_movie else "Recording"
+    var heading := L10n.text("Audio & captions") if m.is_movie else L10n.text("Recording")
     if kind == "library":
-        heading = "Tape collection" if db.objects[m.deck.device].kind in db.TELEVISIONS else "Record collection"
+        heading = L10n.text("Tape collection") if db.objects[m.deck.device].kind in db.TELEVISIONS else L10n.text("Record collection")
     elif kind == "speed":
-        heading = "Playback"
+        heading = L10n.text("Playback")
     U.stretch(U.txt(top, heading, U.TITLE, U.INK, U.HEAVY))
-    U.round_btn(top, "close", "Back to player   Esc", dismiss, U.TOOL, U.FOG).name = "PlaybackDismiss"
+    U.round_btn(top, "close", L10n.text("Back to player   Esc"), dismiss, U.TOOL, U.FOG).name = "PlaybackDismiss"
     if kind != "speed":
         tabs = U.row(stack, U.SM)
     if kind == "library":
-        search = U.input(stack, "Search by title or location", "", U.ACTION)
+        search = U.input(stack, L10n.text("Search by title or location"), "", U.ACTION)
         search.name = "PlaybackSearch"
         search.text_changed.connect(func(_s):
             limit = _batch_size()
@@ -108,7 +108,7 @@ func show(kind: String, collection := false) -> void:
     if kind == "library":
         var footer := U.row(stack)
         count = U.trim(U.txt(footer, "", U.CAPTION, U.SOFT))
-        U.button(footer, "Bring files", m.app.import_files, U.MINT, U.PINE, "download", U.TOOL)
+        U.button(footer, L10n.text("Bring files"), m.app.import_files, U.MINT, U.PINE, "download", U.TOOL)
     refresh()
     m.ui.open_popup(mask,card)
 
@@ -167,12 +167,12 @@ func refresh() -> void:
         _speed()
         return
     if m.is_movie:
-        _tab("Captions", "captions")
-    _tab("Audio", "audio")
+        _tab(L10n.text("Captions"), "captions")
+    _tab(L10n.text("Audio"), "audio")
     if m.metadata.get("chapters", []):
-        _tab("Chapters", "chapters")
+        _tab(L10n.text("Chapters"), "chapters")
     if not m.ready():
-        U.wrap(U.txt(list, "Open a playable recording to choose tracks.", U.SMALL, U.SOFT))
+        U.wrap(U.txt(list, L10n.text("Open a playable recording to choose tracks."), U.SMALL, U.SOFT))
         return
     match tab:
         "captions": _captions()
@@ -218,9 +218,9 @@ func _clear():
 func _library() -> void:
     var active: bool = not m.device.is_empty()
     if active:
-        _tab("Up next   %d" % m.deck.queue.size(), "queue")
-    _tab("Pockets", "bag")
-    _tab("Collection", "all")
+        _tab(L10n.text("Up next   %d") % m.deck.queue.size(), "queue")
+    _tab(L10n.text("Pockets"), "bag")
+    _tab(L10n.text("Collection"), "all")
     var queued := tab == "queue"
     search.visible = not queued
     var ids: Array = []
@@ -236,29 +236,29 @@ func _library() -> void:
             ids.append(id)
         ids.sort_custom(func(a, b): return db.title(a).naturalnocasecmp_to(db.title(b)) < 0)
     if active and m.repeat and m.deck.queue:
-        notice.text = "Repeat is on. Turn it off to continue through the queue."
+        notice.text = L10n.text("Repeat is on. Turn it off to continue through the queue.")
     elif active or db.inside(m.deck.device):
-        notice.text = "Switching sends the current recording back to pockets."
+        notice.text = L10n.text("Switching sends the current recording back to pockets.")
     else:
-        notice.text = "Choose what to load into " + db.title(m.deck.device) + "."
+        notice.text = L10n.text("Choose what to load into ") + db.title(m.deck.device) + "."
     for i in mini(ids.size(), limit):
         _item(ids[i], i)
     if ids.size() > limit:
-        U.button(list, "Show more", _more, U.FOG, U.INK, "", U.TOOL)
+        U.button(list, L10n.text("Show more"), _more, U.FOG, U.INK, "", U.TOOL)
     if not ids:
         var center := U.col(list, U.MD, BoxContainer.ALIGNMENT_CENTER)
         U.gap(center, 0, U.XXL)
         var image := U.texture(center, U.Art.icon("tape" if db.objects[m.deck.device].kind in db.TELEVISIONS else "disc"), 108)
         image.size_flags_horizontal = U.MID
-        var status := "The queue is empty" if queued else ("Nothing in pockets" if tab == "bag" else "No matching recordings")
+        var status := L10n.text("The queue is empty") if queued else (L10n.text("Nothing in pockets") if tab == "bag" else L10n.text("No matching recordings"))
         U.txt(center, status, U.LEAD, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
         if queued or tab == "bag":
-            U.button(center, "Browse collection", _switch.bind("all"), U.MINT, U.PINE, "find")
+            U.button(center, L10n.text("Browse collection"), _switch.bind("all"), U.MINT, U.PINE, "find")
         elif not search.text:
-            U.wrap(U.txt(center, "Bring a local file or eject one from another player.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
-    count.text = "%d recordings" % ids.size() if ids.size() != 1 else "One recording"
+            U.wrap(U.txt(center, L10n.text("Bring a local file or eject one from another player."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
+    count.text = L10n.text("%d recordings") % ids.size() if ids.size() != 1 else L10n.text("One recording")
     if queued and ids:
-        U.button(list, "Clear queue", _clear, U.FOG, U.INK, "close", U.TOOL).name = "ClearQueue"
+        U.button(list, L10n.text("Clear queue"), _clear, U.FOG, U.INK, "close", U.TOOL).name = "ClearQueue"
 
 
 func _item(id: String, index: int):
@@ -284,39 +284,39 @@ func _item(id: String, index: int):
         W.button(row, "close", "Remove from queue", _release.bind(id), U.COMPACT, U.FOG).name = "Remove_" + id
     elif m.device:
         var on_list: bool = id in m.deck.queue
-        var reserve := U.button(row, "Queued" if on_list else "Queue",
+        var reserve := U.button(row, L10n.text("Queued") if on_list else L10n.text("Queue"),
             _release.bind(id) if on_list else _reserve.bind(id),
             U.MINT if on_list else U.FOG, U.PINE, "check" if on_list else "plus", U.COMPACT, U.SM)
-        reserve.tooltip_text = "Remove from queue" if on_list else "Add to queue"
+        reserve.tooltip_text = L10n.text("Remove from queue") if on_list else L10n.text("Add to queue")
         reserve.name = "Queue_" + id
     W.button(row, "play", "Play now on " + db.title(m.deck.device), m.select.bind(id), U.TOOL, U.SUN).name = "Play_" + id
 
 
 func _speed() -> void:
-    _label("Playback speed")
+    _label(L10n.text("Playback speed"))
     var grid := U.grid(list, 4, U.SNUG)
     for i in m.rates.size():
         var value: float = m.rates[i]
         var active := is_equal_approx(value, m.rate)
-        var b := U.button(grid, str(value) + "×", m.set_speed.bind(value),
+        var b := U.button(grid, str(value) + L10n.text("×"), m.set_speed.bind(value),
             U.PINE if active else U.WHITE, U.WHITE if active else U.INK, "", U.TOOL)
         b.name = "Rate" + str(i)
         b.disabled = m.rate_managed()
         U.stretch(b)
     U.gap(list, 0, U.XS)
-    _toggle("Repeat this recording", m.repeat, m._loop, "RepeatChoice")
-    _toggle("Remember my place", m.resume, m.toggle_resume, "ResumeChoice")
+    _toggle(L10n.text("Repeat this recording"), m.repeat, m._loop, "RepeatChoice")
+    _toggle(L10n.text("Remember my place"), m.resume, m.toggle_resume, "ResumeChoice")
     U.gap(list, 0, U.XXS)
-    _label("Keyboard")
+    _label(L10n.text("Keyboard"))
     var seconds := String.num(m.skip_seconds(), 2)
-    U.wrap(U.txt(list, "Space   Pause     ·     M   Mute     ·     ↑ ↓   Volume\nJ / L   Skip %s s     ·     B / N   Previous and next\n0–9   Jump by 10%%     ·     [ ]   Speed     ·     Q   Queue" % seconds +
+    U.wrap(U.txt(list, L10n.text("Space   Pause     ·     M   Mute     ·     ↑ ↓   Volume\nJ / L   Skip %s s     ·     B / N   Previous and next\n0–9   Jump by 10%%     ·     [ ]   Speed     ·     Q   Queue") % seconds +
         ("\nC   Captions     ·     P   Float     ·     F   Controls" if m.is_movie else ""), U.SMALL, U.SOFT, U.REGULAR))
 
 
 func _toggle(words: String, on: bool, action: Callable, id: String):
     var row := U.row(U.sheet(list, U.WHITE, U.R_CONTROL, U.LG, U.SNUG), U.SM)
     U.stretch(U.txt(row, words, U.SMALL))
-    var b := U.button(row, "On" if on else "Off", action, U.MINT if on else U.FOG,
+    var b := U.button(row, L10n.text("On") if on else L10n.text("Off"), action, U.MINT if on else U.FOG,
         U.PINE if on else U.SOFT, "check" if on else "", U.COMPACT)
     b.custom_minimum_size.x = 77
     var key: String = {"RepeatChoice":"repeat", "ResumeChoice":"media_resume", "LargeText":"media_large_text"}.get(id, "")
@@ -360,20 +360,20 @@ func _track(track: Dictionary, mode: String) -> void:
 
 
 func _captions() -> void:
-    _entry("Off", "", not int(m.player.get("subtitle", 0)), m.choose.bind("subtitle", "0"), "CaptionsOff", "right")
+    _entry(L10n.text("Off"), "", not int(m.player.get("subtitle", 0)), m.choose.bind("subtitle", "0"), "CaptionsOff", "right")
     var attached := []
     for track in m.tracks("sub"):
         _track(track, "subtitle")
         if track.external:
             attached.append(track.get("asset", ""))
-    _toggle("Larger captions", m.large_text, m.toggle_text, "LargeText")
+    _toggle(L10n.text("Larger captions"), m.large_text, m.toggle_text, "LargeText")
     var delay: float = m.player.get("delay", .0)
     var row := U.row(U.sheet(list, U.WHITE, U.R_CONTROL, U.MD, U.SNUG), U.SM)
-    U.stretch(U.txt(row, "Timing   %+.2f s" % delay, U.SMALL))
+    U.stretch(U.txt(row, L10n.text("Timing   %+.2f s") % delay, U.SMALL))
     W.button(row, "minus", "Show earlier", m.choose.bind("delay", str(delay - .25)), U.DENSE, U.FOG).name = "CaptionEarlier"
-    U.button(row, "Reset", m.choose.bind("delay", "0"), U.FOG, U.INK, "", U.COMPACT)
+    U.button(row, L10n.text("Reset"), m.choose.bind("delay", "0"), U.FOG, U.INK, "", U.COMPACT)
     W.button(row, "plus", "Show later", m.choose.bind("delay", str(delay + .25)), U.DENSE, U.FOG).name = "CaptionLater"
-    _label("From your collection")
+    _label(L10n.text("From your collection"))
     var found := 0
     for o in db.objects.values():
         var file: String = o.get("filename", "")
@@ -383,20 +383,20 @@ func _captions() -> void:
         if found <= limit:
             _entry(db.title(o.id), db.location(o.id), false, m.choose.bind("sidecar", o.asset), "Attach_" + o.id, "plus")
     if found > limit:
-        U.button(list, "Show more", _more)
+        U.button(list, L10n.text("Show more"), _more)
     if found == 0:
-        U.wrap(U.txt(list, "Bring a UTF-8 SRT or WebVTT file up to 4 MB to add a caption track.", U.SMALL, U.SOFT, U.REGULAR))
-    U.button(list, "Bring files", m.app.import_files, U.MINT, U.PINE, "download", U.TOOL)
+        U.wrap(U.txt(list, L10n.text("Bring a UTF-8 SRT or WebVTT file up to 4 MB to add a caption track."), U.SMALL, U.SOFT, U.REGULAR))
+    U.button(list, L10n.text("Bring files"), m.app.import_files, U.MINT, U.PINE, "download", U.TOOL)
 
 
 func _audio() -> void:
     var tracks: Array = m.tracks("audio")
     if not tracks:
-        U.wrap(U.txt(list, "No audio tracks in this recording.", U.SMALL, U.SOFT))
+        U.wrap(U.txt(list, L10n.text("No audio tracks in this recording."), U.SMALL, U.SOFT))
     for t in tracks:
         _track(t, "audio")
     if m.metadata.get("title"):
-        _label("Recording")
+        _label(L10n.text("Recording"))
         U.wrap(U.txt(list, m.metadata.title))
         for field in ["artist", "album"]:
             if m.metadata.get(field):
@@ -409,10 +409,10 @@ func _chapters():
     for i in mini(chapters.size(), limit):
         var row: Dictionary = chapters[i]
         var active: bool = current >= row.time and (i + 1 == chapters.size() or current < chapters[i + 1].time)
-        var label: String = row.title if row.title else "Chapter %d" % (i + 1)
+        var label: String = row.title if row.title else L10n.text("Chapter %d") % (i + 1)
         _entry(label, U.num_time(row.time), active, _jump.bind(row.time), "Chapter_" + str(i), "play")
     if chapters.size() > limit:
-        U.button(list, "Show more", _more)
+        U.button(list, L10n.text("Show more"), _more)
 
 
 func _jump(to: float):

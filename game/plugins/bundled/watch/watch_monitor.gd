@@ -147,7 +147,7 @@ func _refresh() -> void:
         _style(true)
         _fit()
     var data: Data = _watch.readings
-    var tip: String = "System monitor   " + _watch.app.ui.key_hint("watch", "H")
+    var tip: String = L10n.text("System monitor   ") + _watch.app.ui.key_hint("watch", "H")
     var readout := PackedStringArray([tip])
     var memory := data.hud_memory_detail()
     if is_instance_valid(_memory_detail): _memory_detail.text = memory

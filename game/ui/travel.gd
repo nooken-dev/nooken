@@ -116,7 +116,7 @@ func _preview(parent:Control,key:String):
 func islands(params:Dictionary):
     var entry:Dictionary=app.locations.current_entry()
     var directory:bool=entry.has("provider")
-    var title:String=entry.name+" directory" if directory else "Your islands"
+    var title:String=entry.name+" directory" if directory else L10n.text("Your islands")
     var root=ui.window(title,1190,824,"" if directory else "Pick a building to go inside, choose a landmark or drop a pin.")
     var nav=U.row(root,U.MD)
     var locations:Array=app.locations.options()
@@ -130,21 +130,21 @@ func islands(params:Dictionary):
         entry.provider.draw_directory(root)
         return
     if locations.size()>2:nav=U.row(root,U.MD)
-    browse=U.button(nav,"Find island",_browse,U.FACE,U.INK,"find",U.ACTION)
+    browse=U.button(nav,L10n.text("Find island"),_browse,U.FACE,U.INK,"find",U.ACTION)
     browse.name="BrowseIslands"
     U.stretch(browse)
-    add_button=U.button(nav,"New island",app.open.bind("region_form"),U.FACE,U.INK,"plus",U.ACTION)
+    add_button=U.button(nav,L10n.text("New island"),app.open.bind("region_form"),U.FACE,U.INK,"plus",U.ACTION)
     view=U.col(root,U.MD)
     U.stretch(view,true)
     finder=U.col(root,U.SM)
     U.stretch(finder,true)
     finder.hide()
-    search=U.input(finder,"Search islands")
+    search=U.input(finder,L10n.text("Search islands"))
     search.name="FindIsland"
     search.clear_button_enabled=true
     search.text_changed.connect(_filter_islands)
     search.text_submitted.connect(_first_island)
-    empty=U.wrap(U.txt(finder,"No matching islands. Try another name.",U.BODY,U.SOFT))
+    empty=U.wrap(U.txt(finder,L10n.text("No matching islands. Try another name."),U.BODY,U.SOFT))
     sidebar=U.scroll(finder)
     U.min_height(sidebar,U.LIMIT)
     var list:=U.col(U.stretch(U.pad(sidebar,U.SM,U.SM)),U.MD)
@@ -172,12 +172,12 @@ func islands(params:Dictionary):
             U.thumbnail(line,load(file),U.ACTION)
         else:U.glyph(line,"island",U.ICON_LG,U.PINE)
         U.trim(U.txt(line,db.title(k),U.BODY,U.INK,U.HEAVY)).name="IslandName"
-        if k==current:U.badge(line,"You’re here",U.MINT)
+        if k==current:U.badge(line,L10n.text("You’re here"),U.MINT)
         var qty:int=counts[k][1]
         if qty:
             U.glyph(line,"desktop",U.ICON,U.INK).name="ComputerIcon"
             U.txt(line,str(qty),U.SMALL,U.INK).name="ComputerCount"
-        btn.tooltip_text=db.title(k)+(" · You’re here" if k==current else "")
+        btn.tooltip_text=db.title(k)+(L10n.text(" · You’re here") if k==current else "")
     var key:String=params.get("view",db.region_of(db.area))
     _show(key if db.outdoors(key) else "bay")
 
@@ -199,7 +199,7 @@ func _show(key:String):
         if number:
             U.font_color(number,ink)
             U.glyph_icon(btn.find_child("ComputerIcon",true,false),"desktop",ink)
-        btn.accessibility_name=btn.tooltip_text+(", selected" if k==key else "")
+        btn.accessibility_name=btn.tooltip_text+(L10n.text(", selected") if k==key else "")
     var region_style:String=db.islands.get(key,{}).get("style","bay")
     var heading=U.row(view,U.GAP)
     U.trim(U.txt(heading,db.title(key),U.TITLE,U.INK,U.HEAVY))
@@ -209,7 +209,7 @@ func _show(key:String):
     if computers:U.badge(heading,str(computers)+(" computer" if computers==1 else " computers"),U.SEA)
     edit_button=null
     if key!="bay":
-        edit_button=U.round_btn(heading,"edit","Edit name and landscape",app.open.bind("region_form",{"id":key}),U.TOOL,U.FOG)
+        edit_button=U.round_btn(heading,"edit",L10n.text("Edit name and landscape"),app.open.bind("region_form",{"id":key}),U.TOOL,U.FOG)
     chart=Chart.new()
     view.add_child(chart)
     U.min_height(chart,U.LIMIT)
@@ -222,8 +222,8 @@ func _show(key:String):
     U.stretch(caption)
     pin_label=U.trim(U.txt(caption,"",U.BODY,U.INK,U.HEAVY))
     description=U.trim(U.txt(caption,"",U.SMALL,U.SOFT,U.REGULAR))
-    build_button=U.button(footer,"Build here",_travel.bind(true),U.FACE,U.INK,"build",U.ACTION)
-    visit_button=U.button(footer,"Visit",_travel.bind(false),U.ACTIVE,U.ACTIVE_INK,"right",U.ACTION)
+    build_button=U.button(footer,L10n.text("Build here"),_travel.bind(true),U.FACE,U.INK,"build",U.ACTION)
+    visit_button=U.button(footer,L10n.text("Visit"),_travel.bind(false),U.ACTIVE,U.ACTIVE_INK,"right",U.ACTION)
     var saved:Array=db.settings.get("landings",{}).get(key,[.16,4.95])
     if current==key and db.area!=key:
         var door=db.objects[db.area]
@@ -236,7 +236,7 @@ func _browse():
         return
     finder.show()
     view.hide()
-    browse.text="Show map"
+    browse.text=L10n.text("Show map")
     U.glyph_icon(browse,"back",U.INK)
     search.clear()
     _filter_islands("")
@@ -247,7 +247,7 @@ func close_finder()->bool:
     var open:=finder.visible
     finder.hide()
     view.show()
-    browse.text="Find island (%d)"%choices.size()
+    browse.text=L10n.text("Find island (%d)")%choices.size()
     U.glyph_icon(browse,"find",U.INK)
     if open:browse.grab_focus()
     return open
@@ -278,12 +278,12 @@ func _pick(pos:Vector2,id:String):
     var here:=way==Route.HERE
     pin_label.text=db.title(id) if id else ("You’re here" if here else "Your pin")
     description.text="%.1f, %.1f   ·   %s"%[spot.x,spot.y,db.title(selected)]
-    if here:visit_button.text="Return"
-    elif target.get("inside",false):visit_button.text="Go inside"
-    elif way==Route.WALK:visit_button.text="Walk here"
-    else:visit_button.text="Visit"
-    visit_button.tooltip_text="Close map" if here else visit_button.text+" · "+pin_label.text
-    build_button.tooltip_text="Build outside" if target.get("inside",false) else "Build at this pin"
+    if here:visit_button.text=L10n.text("Return")
+    elif target.get("inside",false):visit_button.text=L10n.text("Go inside")
+    elif way==Route.WALK:visit_button.text=L10n.text("Walk here")
+    else:visit_button.text=L10n.text("Visit")
+    visit_button.tooltip_text=L10n.text("Close map") if here else visit_button.text+" · "+pin_label.text
+    build_button.tooltip_text=L10n.text("Build outside") if target.get("inside",false) else L10n.text("Build at this pin")
 
 func _remember_landing():
     if not db.outdoors(db.area):return
@@ -327,7 +327,7 @@ func _depart(target:Dictionary,build:bool,from_map:=false):
         ui.set_play_visible(true)
         if app.feeds.nested:app.monitors.workspace.refresh_dock()
         if not landed or db.area!=target.area or (id and not db.objects.has(id)):
-            app.toast("That destination has changed.","help")
+            app.toast(L10n.text("That destination has changed."),"help")
             return
     elif way==Route.DOOR:
         if target.get("inside",false) and db.area==db.objects[id].area:
@@ -364,15 +364,15 @@ func region_form(params:Dictionary):
     setting=db.islands.get(editing,{}).get("style","coral")
     starter=2
     var book=Book.new()
-    var root=book.setup(app,"Edit island" if editing else "A new island",
+    var root=book.setup(app,L10n.text("Edit island") if editing else L10n.text("A new island"),
         "Changing the scenery keeps every building and object in place." if editing else
         "Carry your pockets, work corners and apps with you. Each island keeps its own buildings and furniture.")
     var row=U.row(root,U.LG)
-    U.txt(row,"Island name",U.BODY,U.INK,U.HEAVY)
-    name_box=U.input(row,"Name your island",db.title(editing) if editing else _default_name(setting),U.HERO)
+    U.txt(row,L10n.text("Island name"),U.BODY,U.INK,U.HEAVY)
+    name_box=U.input(row,L10n.text("Name your island"),db.title(editing) if editing else _default_name(setting),U.HERO)
     name_box.max_length=52
     name_box.text_submitted.connect(func(_s):_save())
-    U.txt(root,"Landscape",U.LEAD,U.INK,U.HEAVY)
+    U.txt(root,L10n.text("Landscape"),U.LEAD,U.INK,U.HEAVY)
     styles.clear()
     starts.clear()
     var strip=Layout.tiles(root,Chart.STYLES.size(),U.TILE_MD)
@@ -392,7 +392,7 @@ func region_form(params:Dictionary):
     description=U.wrap(U.txt(root,"",U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     if not editing:
         var header=U.row(root)
-        U.txt(header,"Start with",U.LEAD,U.INK,U.HEAVY)
+        U.txt(header,L10n.text("Start with"),U.LEAD,U.INK,U.HEAVY)
         U.gap(header)
         var project=U.row(header,U.SM)
         U.stretch(project)
@@ -410,8 +410,8 @@ func region_form(params:Dictionary):
             U.trim(U.txt(stack,STARTS[i][2],U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
             card.tooltip_text=STARTS[i][1]+" ? "+STARTS[i][2]
     var actions=book.footer()
-    U.button(actions,"Cancel",app.back,U.CANCEL_FILL,U.ACTIVE_INK)
-    save_button=U.button(actions,"Save island" if editing else "Create and visit",_save,U.ACTIVE,U.ACTIVE_INK,"check" if editing else "right")
+    U.button(actions,L10n.text("Cancel"),app.back,U.CANCEL_FILL,U.ACTIVE_INK)
+    save_button=U.button(actions,L10n.text("Save island") if editing else L10n.text("Create and visit"),_save,U.ACTIVE,U.ACTIVE_INK,"check" if editing else "right")
     _style(setting)
     _start(starter)
 
@@ -420,7 +420,7 @@ func _highlight(buttons:Dictionary,key):
         var btn=buttons[id]
         var selected_here:bool=id==key
         U.set_choice(btn,selected_here)
-        btn.accessibility_name=btn.tooltip_text+(", selected" if selected_here else "")
+        btn.accessibility_name=btn.tooltip_text+(L10n.text(", selected") if selected_here else "")
         for label:Label in btn.find_children("*","Label",true,false):
             U.font_color(label,U.ACTIVE_INK if selected_here else U.INK)
         var role:=&"travel.option_selected_hover" if selected_here else &"travel.option_hover"
@@ -441,12 +441,12 @@ func _save():
     if app.mode!="region_form":return
     var title=name_box.text.strip_edges()
     if not title:
-        app.toast("Give your island a name.","help")
+        app.toast(L10n.text("Give your island a name."),"help")
         name_box.grab_focus()
         return
     for id in _ordered():
         if id!=editing and db.title(id).to_lower()==title.to_lower():
-            app.toast("That island name is already on your map.","help")
+            app.toast(L10n.text("That island name is already on your map."),"help")
             name_box.grab_focus()
             return
     var key:String=editing if editing else "bay_"+db.native.uid()
@@ -468,7 +468,7 @@ func _save():
     if editing:
         if selected==db.region_of(db.area) and db.area!=selected:app.stage.bay.set_region(setting)
         app.back()
-        app.toast("Island saved","location")
+        app.toast(L10n.text("Island saved"),"location")
     else:
         selected=key
         marked=""

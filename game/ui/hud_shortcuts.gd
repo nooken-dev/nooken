@@ -386,14 +386,14 @@ func _fit_line(placed: Array[Rect2], sizes: Array[Vector2], bounds: Rect2, gap: 
 
 
 func _more_button(frame: Control, corner: String, ids: Array, labeled: bool) -> Button:
-    var label := "Show all %s HUD shortcuts" % corner
+    var label := L10n.text("Show all %s HUD shortcuts") % corner
     var slot: Control = ui.play_motion.slot(frame)
     var button: Button = U.round_btn(slot,"more",label,Callable(),U.TOOL) if labeled \
         else ui._shortcut(slot,"more","",Callable(),label,corner == "top")
     button.name = "HudMore_" + corner
     button.pressed.connect(_show_overflow.bind(button,corner,ids))
     button.gui_input.connect(_edit.bind(corner,""))
-    button.tooltip_text += EDIT_HINT
+    button.tooltip_text += L10n.text(EDIT_HINT)
     _more[corner] = button
     return button
 
@@ -430,6 +430,8 @@ func close_overflow(restore_focus := true) -> void:
 
 func _build_button(parent: Control, corner: String, id: String, label_width := 0., in_overflow := false) -> Button:
     var title: String = actions[id][0]
+    if not id.begins_with(Catalog.PAIRED_DEVICE):
+        title = L10n.text(title)
     var icon: String = actions[id][1]
     var action := _activate.bind(id)
     var top := corner == "top"
@@ -443,17 +445,17 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
     else:
         button = ui._shortcut(parent,icon,key if key.length()<=3 and not in_overflow and not native_app else "",action,title,top,compact)
     button.name = NAMES.get(id,"Hud_" + id)
-    button.accessibility_name = TIPS.get(id,title)
+    button.accessibility_name = L10n.text(TIPS[id]) if TIPS.has(id) else title
     if app_keys and (app.monitors.workspace.keys.bindings or not app_keys.stock_action_enabled(id)):
         button.accessibility_name = title + ("    " + key if key else "")
     button.tooltip_text = button.accessibility_name
-    var edit_hint := EDIT_HINT
+    var edit_hint := L10n.text(EDIT_HINT)
     if app_keys and native_app:
         var chord: String = app_keys.assignments().get(native_app,"")
         app_keys.decorate(null,button,chord)
         button.set_meta("app_id",native_app)
         button.tooltip_text = title + ("    " + chord if chord else "")
-        edit_hint = "\nRight-click or Shift + F10 for keyboard shortcut"
+        edit_hint = L10n.text("\nRight-click or Shift + F10 for keyboard shortcut")
     if not ui.teaching():
         button.tooltip_text += edit_hint
         button.gui_input.connect(_edit.bind(corner,id))

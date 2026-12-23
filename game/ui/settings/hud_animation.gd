@@ -30,12 +30,12 @@ func draw(_args: Dictionary) -> void:
     _sliders.clear()
     _readings.clear()
     _values = Motion.preferences(_options.db.settings.get("hud_animation"))
-    var book: Book = _options._book("HUD animation", "", "grid")
+    var book: Book = _options._book(L10n.text("HUD animation"), "", "grid")
     var box: VBoxContainer = book.scroll_page()
     U.separation(box, U.SM)
     _build_sample(box)
     var styles := U.col(box, U.SM)
-    U.txt(styles, "Transition", U.LEAD, U.INK, U.HEAVY)
+    U.txt(styles, L10n.text("Transition"), U.LEAD, U.INK, U.HEAVY)
     _options._choices(styles, STYLE_BANK, Motion.STYLES.values(), Motion.STYLES.keys().find(_values.style), _choose)
     var times := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.LG, U.MD), U.SM)
     for key: String in TIMINGS:
@@ -51,14 +51,14 @@ func draw(_args: Dictionary) -> void:
     _notice = U.wrap(U.txt(times, "", U.SMALL, U.SOFT))
     var footer := Layout.flow(book.footer())
     U.stretch(footer)
-    U.button(footer, "Preview", _preview, U.ACTIVE, U.ACTIVE_INK, "play").name = "HudMotionPreview"
-    U.button(footer, "Restore defaults", _restore, U.FACE, U.INK, "undo").name = "HudMotionDefaults"
-    var shortcuts := U.button(footer, "Shortcuts", _options.app.open.bind("hud_shortcuts"), U.FACE, U.INK, "grid")
+    U.button(footer, L10n.text("Preview"), _preview, U.ACTIVE, U.ACTIVE_INK, "play").name = "HudMotionPreview"
+    U.button(footer, L10n.text("Restore defaults"), _restore, U.FACE, U.INK, "undo").name = "HudMotionDefaults"
+    var shortcuts := U.button(footer, L10n.text("Shortcuts"), _options.app.open.bind("hud_shortcuts"), U.FACE, U.INK, "grid")
     shortcuts.name = "HudMotionShortcuts"
-    shortcuts.accessibility_name = "Edit HUD shortcuts"
-    shortcuts.tooltip_text = "Choose and arrange the controls shown on the HUD."
+    shortcuts.accessibility_name = L10n.text("Edit HUD shortcuts")
+    shortcuts.tooltip_text = L10n.text("Choose and arrange the controls shown on the HUD.")
     var back: Callable = _options.app.back if _options.app.trail else _options.app.close_all
-    U.button(footer, "Done", back, U.FACE, U.INK, "check").name = "HudMotionDone"
+    U.button(footer, L10n.text("Done"), back, U.FACE, U.INK, "check").name = "HudMotionDone"
     _refresh()
 
 
@@ -119,23 +119,23 @@ func _refresh() -> void:
     var active := Motion.STYLES.keys().find(_values.style)
     _options._paint_choices(STYLE_BANK, active)
     var buttons: Array = _options._banks[STYLE_BANK]
-    buttons[1].tooltip_text = "Stagger icons from the middle of the screen outward."
-    buttons[2].tooltip_text = "Stagger icons from the edges toward the middle."
+    buttons[1].tooltip_text = L10n.text("Stagger icons from the middle of the screen outward.")
+    buttons[2].tooltip_text = L10n.text("Stagger icons from the edges toward the middle.")
     var managed := Motion.Config.prefers_file(Motion.SECTION, "style")
     for index in buttons.size():
         buttons[index].disabled = Motion.Config.prefers_file(Motion.SECTION,"style")
-        buttons[index].accessibility_name = buttons[index].text + (", selected" if index == active else "")
+        buttons[index].accessibility_name = buttons[index].text + (L10n.text(", selected") if index == active else "")
     for key: String in _sliders:
         var slider := _sliders[key]
         slider.set_value_no_signal(_values[key])
         slider.editable = not Motion.Config.prefers_file(Motion.SECTION,key) and _values.style != "instant" and (key != "stagger_ms" or Motion.staggered(_values.style))
         managed = managed or Motion.Config.prefers_file(Motion.SECTION, key)
         slider.get_parent().modulate.a = 1. if slider.editable else .55
-        _readings[key].text = "%d ms" % _values[key]
+        _readings[key].text = L10n.text("%d ms") % _values[key]
     _notice.text = ""
-    if _values.style == "instant": _notice.text = "Instant transitions skip the timing controls."
-    elif not Motion.staggered(_values.style): _notice.text = "Choose Center first or Edges first to adjust the stagger."
-    if managed: _notice.text += " Some settings are managed by your configuration file."
+    if _values.style == "instant": _notice.text = L10n.text("Instant transitions skip the timing controls.")
+    elif not Motion.staggered(_values.style): _notice.text = L10n.text("Choose Center first or Edges first to adjust the stagger.")
+    if managed: _notice.text += L10n.text(" Some settings are managed by your configuration file.")
     _notice.visible = not _notice.text.is_empty()
 
 
@@ -147,7 +147,7 @@ func _choose(index: int) -> void:
 
 func _change_time(value: float, key: String) -> void:
     _values[key] = roundi(value)
-    _readings[key].text = "%d ms" % _values[key]
+    _readings[key].text = L10n.text("%d ms") % _values[key]
     _save()
 
 

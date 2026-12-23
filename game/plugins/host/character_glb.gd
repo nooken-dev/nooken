@@ -18,14 +18,14 @@ static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> S
     var views: Array = data.get("bufferViews", [])
     var animations: Variant = data.get("animations", [])
     if not animations is Array or animations.size() > Clips.ALLOWED.size():
-        return "List one animation for each named character clip."
+        return L10n.text("List one animation for each named character clip.")
     var names := {}
     for clip: Variant in animations:
         if not clip is Dictionary or not clip.get("name") is String:
-            return "Each character animation needs an exact clip name."
+            return L10n.text("Each character animation needs an exact clip name.")
         var name := StringName(clip.name)
         if name not in Clips.ALLOWED or names.has(name):
-            return "Unknown or repeated character clip: %s." % name
+            return L10n.text("Unknown or repeated character clip: %s.") % name
         names[name] = true
     var missing := Clips.missing_message(names.keys())
     if missing: return missing
@@ -37,7 +37,7 @@ static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> S
         var samplers: Variant = clip.get("samplers")
         if not channels is Array or channels.is_empty() or not samplers is Array or samplers.is_empty() \
                 or samplers.size() > channels.size() or tracks + channels.size() > MAX_TRACKS:
-            return "A character clip has an invalid number of tracks."
+            return L10n.text("A character clip has an invalid number of tracks.")
         tracks += channels.size()
         var targets := {}
         var used := {}
@@ -45,41 +45,41 @@ static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> S
         for channel: Variant in channels:
             if not channel is Dictionary or not _index(channel.get("sampler"), samplers.size()) \
                     or not channel.get("target") is Dictionary:
-                return "A character clip has an invalid track."
+                return L10n.text("A character clip has an invalid track.")
             var target: Dictionary = channel.target
             var path: Variant = target.get("path")
             if not path is String or not CHANNELS.has(path) or not _index(target.get("node"), nodes.size()) \
                     or nodes[int(target.node)].has("matrix"):
-                return "Animate node translation, rotation or scale in %s." % name
+                return L10n.text("Animate node translation, rotation or scale in %s.") % name
             var key := Vector2i(int(target.node), CHANNELS.keys().find(path))
             if targets.has(key):
-                return "A character clip has duplicate tracks in %s." % name
+                return L10n.text("A character clip has duplicate tracks in %s.") % name
             targets[key] = true
             var spec: Variant = samplers[int(channel.sampler)]
-            if not spec is Dictionary: return "A character clip has an invalid sampler."
+            if not spec is Dictionary: return L10n.text("A character clip has an invalid sampler.")
             var sampler: Dictionary = spec
             used[int(channel.sampler)] = true
             if sampler.get("interpolation", "LINEAR") not in ["LINEAR", "STEP"] \
                     or not _index(sampler.get("input"), accessors.size()) or not _index(sampler.get("output"), accessors.size()):
-                return "Bake %s with linear or step interpolation." % name
+                return L10n.text("Bake %s with linear or step interpolation.") % name
             var time: Dictionary = accessors[int(sampler.input)]
             var values: Dictionary = accessors[int(sampler.output)]
             keys += int(time.count)
             if keys > MAX_KEYS or not _float_accessor(time, "SCALAR") or not _float_accessor(values, CHANNELS[path]) \
                     or time.count != values.count or views[int(time.bufferView)].has("byteStride") \
                     or views[int(values.bufferView)].has("byteStride"):
-                return "A character animation has an invalid or oversized keyframe buffer."
+                return L10n.text("A character animation has an invalid or oversized keyframe buffer.")
             if not _keys(path, time, values, views, bytes, binary):
-                return "%s has invalid keyframes or exceeds %s seconds." % [name, MAX_SECONDS]
+                return L10n.text("%s has invalid keyframes or exceeds %s seconds.") % [name, MAX_SECONDS]
             var last := _offset(time, views[int(time.bufferView)], binary) + (int(time.count) - 1) * 4
             duration = maxf(duration, bytes.decode_float(last))
         if used.size() != samplers.size():
-            return "Each sampler in %s needs a track." % name
+            return L10n.text("Each sampler in %s needs a track.") % name
         if duration <= 0.:
-            return "%s needs a nonzero duration." % name
+            return L10n.text("%s needs a nonzero duration.") % name
     for node: Dictionary in nodes:
         var name: Variant = node.get("name", "")
-        if not name is String or name.length() > 80: return "Use character node names up to 80 characters."
+        if not name is String or name.length() > 80: return L10n.text("Use character node names up to 80 characters.")
     return "" if _skin(data, nodes, accessors, views, bytes, binary) else "The character has an invalid skin or joint binding."
 
 

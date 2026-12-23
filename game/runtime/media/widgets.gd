@@ -123,7 +123,7 @@ static func volume(row: Node, m, dark: bool, width := 91) -> HSlider:
     var bar := slider(row, width, dark, true)
     bar.name = "PlaybackVolume"
     bar.value = m.gain
-    bar.tooltip_text = "Volume"
+    bar.tooltip_text = L10n.text("Volume")
     bar.value_changed.connect(m._volume)
     return bar
 

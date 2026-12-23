@@ -52,7 +52,7 @@ static func framing(items: Array) -> Rect2:
 
 static func validate(items: Variant, infinite := false) -> String:
     if not items is Array or items.size() > MAX_ITEMS:
-        return "Use an array of up to %d whiteboard elements." % MAX_ITEMS
+        return L10n.text("Use an array of up to %d whiteboard elements.") % MAX_ITEMS
     var chars := 0
     var points := 0
     for i in items.size():
@@ -63,54 +63,54 @@ static func validate(items: Variant, infinite := false) -> String:
         chars += item.get("text", "").length()
         points += item.get("points", []).size()
         if chars > MAX_TEXT or points > MAX_POINTS:
-            return "Use at most %d characters and %d pen points per board." % [MAX_TEXT, MAX_POINTS]
+            return L10n.text("Use at most %d characters and %d pen points per board.") % [MAX_TEXT, MAX_POINTS]
     return ""
 
 static func _validate_item(item: Variant, infinite: bool) -> String:
     if not item is Dictionary or not item.get("type") is String or item.type not in TYPES:
-        return "Choose a supported whiteboard type."
+        return L10n.text("Choose a supported whiteboard type.")
     for key in item:
         # Property assignment in GDScript adds StringName keys. JSON uses String.
         if not (key is String or key is StringName) or key not in FIELDS:
-            return "Unknown whiteboard field."
+            return L10n.text("Unknown whiteboard field.")
     for key in ["color", "fill"]:
         if item.has(key):
             var color: Variant = item[key]
             if not color is String or color.length() != 7 or not color.begins_with("#") or not color.is_valid_html_color():
-                return "Use #rrggbb for %s." % key
+                return L10n.text("Use #rrggbb for %s.") % key
     if item.has("text") and (not item.text is String or item.text.length() > MAX_LABEL or item.type == "pen"):
-        return "Use up to %d characters per label. Pen strokes have no label." % MAX_LABEL
+        return L10n.text("Use up to %d characters per label. Pen strokes have no label.") % MAX_LABEL
     if item.has("size") and (not _number(item.size, 120) or item.size < 10 or floorf(item.size) != item.size):
-        return "Font size must be a whole number from 10 to 120."
+        return L10n.text("Font size must be a whole number from 10 to 120.")
     if item.has("checked") and (not item.checked is bool or item.type != "check"):
-        return "Use a boolean checked flag on checklist items."
+        return L10n.text("Use a boolean checked flag on checklist items.")
     if item.type == "pen":
         if not item.get("points") is Array or item.points.size() < 2 or item.points.size() > MAX_STROKE:
-            return "Supply 2 to %d points for each pen stroke." % MAX_STROKE
+            return L10n.text("Supply 2 to %d points for each pen stroke.") % MAX_STROKE
         for pair in item.points:
             if not pair is Array or pair.size() != 2 or not _coordinate(pair[0], EXTENT.x, infinite) or not _coordinate(pair[1], EXTENT.y, infinite):
-                return "Use [x, y] pen points inside the board."
+                return L10n.text("Use [x, y] pen points inside the board.")
         for key in ["x", "y", "w", "h"]:
             if item.has(key) and not _coordinate(item[key], EXTENT.x if key in ["x", "w"] else EXTENT.y, infinite):
-                return "Pen bounds must be inside the board."
+                return L10n.text("Pen bounds must be inside the board.")
         if not _coordinate(item.get("x", 0) + item.get("w", 0), EXTENT.x, infinite) \
                 or not _coordinate(item.get("y", 0) + item.get("h", 0), EXTENT.y, infinite):
-            return "Pen bounds must be inside the board."
+            return L10n.text("Pen bounds must be inside the board.")
         return ""
     if item.has("points"):
-        return "Only pen strokes use points."
+        return L10n.text("Only pen strokes use points.")
     if not _coordinate(item.get("x"), EXTENT.x, infinite) or not _coordinate(item.get("y"), EXTENT.y, infinite):
-        return "Supply x and y inside the 1280 × 720 board."
+        return L10n.text("Supply x and y inside the 1280 × 720 board.")
     var segment: bool = item.type in ["arrow", "line"]
     var dims := default_size(item.type)
     var w: Variant = item.get("w", null if segment else dims.x)
     var h: Variant = item.get("h", null if segment else dims.y)
     if not _number(w, LIMIT if infinite else EXTENT.x) or not _number(h, LIMIT if infinite else EXTENT.y):
-        return "Supply numeric w and h."
+        return L10n.text("Supply numeric w and h.")
     if segment and w == 0 and h == 0:
-        return "Give the line two distinct endpoints."
+        return L10n.text("Give the line two distinct endpoints.")
     if not segment and (w <= 0 or h <= 0):
-        return "Use positive width and height."
+        return L10n.text("Use positive width and height.")
     if not _coordinate(item.x + w, EXTENT.x, infinite) or not _coordinate(item.y + h, EXTENT.y, infinite):
-        return "Fit the entire element inside the 1280 × 720 board."
+        return L10n.text("Fit the entire element inside the 1280 × 720 board.")
     return ""

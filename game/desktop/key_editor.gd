@@ -38,18 +38,18 @@ func draw(host, panel: Control) -> void:
     var body := U.col(panel,U.MD)
     var header := U.row(body,U.GAP)
     U.glyph(header,"keyboard",U.ICON_LG,U.PINE)
-    U.txt(header,"Keyboard shortcuts",U.HEADING,U.INK,U.HEAVY)
+    U.txt(header,L10n.text("Keyboard shortcuts"),U.HEADING,U.INK,U.HEAVY)
     U.gap(header)
-    U.txt(header,"Super key",U.SMALL,U.SOFT)
+    U.txt(header,L10n.text("Super key"),U.SMALL,U.SOFT)
     _options = U.row(U.sheet(header,U.FOG,U.R_CONTROL,U.XS,U.XS),U.XXS)
     _prefixes()
-    U.round_btn(header,"close","Close shortcuts    Esc",palette.dismiss,U.TOOL,U.FOG,U.PINE).name = "DismissPalette"
+    U.round_btn(header,"close",L10n.text("Close shortcuts    Esc"),palette.dismiss,U.TOOL,U.FOG,U.PINE).name = "DismissPalette"
     var columns := U.row(body)
     _nav = U.col(columns,U.XS)
     _nav.custom_minimum_size.x = 188
     var right := U.col(columns,U.SM)
     U.stretch(right)
-    _query = U.input(right,"Search actions or keys, like browser or Win + Shift","",U.ACTION)
+    _query = U.input(right,L10n.text("Search actions or keys, like browser or Win + Shift"),"",U.ACTION)
     _query.name = "ShortcutSearch"
     _query.text_changed.connect(_search)
     _list = U.col(right,U.XS)
@@ -58,7 +58,7 @@ func draw(host, panel: Control) -> void:
     var bottom := U.row(body)
     U.glyph(bottom,"edit",U.ICON_MD,U.PINE)
     _hint = U.trim(U.txt(bottom,"",U.SMALL,U.SOFT,U.REGULAR))
-    U.button(bottom,"Restore defaults",_reset_all,U.FOG,U.INK,"reload",U.COMPACT).name = "ResetKeybindings"
+    U.button(bottom,L10n.text("Restore defaults"),_reset_all,U.FOG,U.INK,"reload",U.COMPACT).name = "ResetKeybindings"
     _filter()
     _query.grab_focus()
 
@@ -70,7 +70,7 @@ func _prefixes() -> void:
         var button := U.button(_options,Bindings.PREFIXES[flag],_set_prefix.bind(flag),
             U.PINE if selected else U.CLEAR,U.WHITE if selected else U.INK,"",U.DENSE)
         button.name = "Super" + str(flag)
-        button.tooltip_text = "Use the Windows logo key for Super" if flag == Bindings.WIN else "Swap Windows and %s across shortcuts" % Bindings.PREFIXES[flag]
+        button.tooltip_text = L10n.text("Use the Windows logo key for Super") if flag == Bindings.WIN else L10n.text("Swap Windows and %s across shortcuts") % Bindings.PREFIXES[flag]
 
 
 func _set_prefix(flag: int) -> void:
@@ -78,7 +78,7 @@ func _set_prefix(flag: int) -> void:
     model.prefix = flag
     model.save()
     _prefixes()
-    _changed("Super now uses %s. The key labels show your new combinations." % Bindings.PREFIXES[flag])
+    _changed(L10n.text("Super now uses %s. The key labels show your new combinations.") % Bindings.PREFIXES[flag])
     _query.grab_focus()
 
 
@@ -131,7 +131,7 @@ func _filter(keep := false) -> void:
         if found: _matches.append(id)
     _selected = clampi(_selected,0,maxi(0,_matches.size()-1)) if keep else 0
     _render()
-    _hint.text = "Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit."
+    _hint.text = L10n.text("Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit.")
 
 
 func _render() -> void:
@@ -141,8 +141,8 @@ func _render() -> void:
     var end := mini(first + PAGE,_matches.size())
     if _matches.is_empty():
         var empty := U.col(U.center(_list),U.GAP,BoxContainer.ALIGNMENT_CENTER)
-        U.txt(empty,"No custom shortcuts yet" if _group == "Customized" else "No matching shortcuts",U.BODY,U.SOFT)
-        U.button(empty,"Show all shortcuts",_select_group.bind("All shortcuts"),U.MINT,U.PINE,"list",U.TOOL)
+        U.txt(empty,L10n.text("No custom shortcuts yet") if _group == "Customized" else L10n.text("No matching shortcuts"),U.BODY,U.SOFT)
+        U.button(empty,L10n.text("Show all shortcuts"),_select_group.bind(L10n.text("All shortcuts")),U.MINT,U.PINE,"list",U.TOOL)
     for index in range(first,end):
         var id := _matches[index]
         var row: Dictionary = model.rows[id]
@@ -151,7 +151,7 @@ func _render() -> void:
         var button := U.button(_list,"",_edit.bind(id),U.SEA if index == _selected else U.WHITE,U.INK,"",U.ACTION,0)
         button.name = "Bind_" + id
         button.accessibility_name = row.title + "    " + model.label(code)
-        button.tooltip_text = row.group + "    ·    Change shortcut"
+        button.tooltip_text = row.group + L10n.text("    ·    Change shortcut")
         var line := U.row(button,U.SM)
         U.fill(line)
         line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -159,17 +159,17 @@ func _render() -> void:
         var symbol: String = ICONS.get(id,Bindings.GROUPS[row.group])
         U.glyph(line,symbol,U.ICON_MD,U.PINE if index == _selected or custom else U.SOFT)
         U.trim(U.txt(line,row.title,U.SMALL))
-        if custom: U.badge(line,"Edited",U.MINT,U.PINE,U.MICRO)
+        if custom: U.badge(line,L10n.text("Edited"),U.MINT,U.PINE,U.MICRO)
         if code:
             for part in model.label(code).split(" + "):
                 U.key(line,part,U.DARK,U.WHITE)
-        else: U.txt(line,"Unassigned",U.CAPTION,U.SOFT)
+        else: U.txt(line,L10n.text("Unassigned"),U.CAPTION,U.SOFT)
         U.gap(line,U.SNUG)
-    U.txt(_footer,("%d – %d  of  %d" % [first+1,end,_matches.size()]) if _matches else "0 results",U.CAPTION,U.SOFT)
+    U.txt(_footer,(L10n.text("%d – %d  of  %d") % [first+1,end,_matches.size()]) if _matches else L10n.text("0 results"),U.CAPTION,U.SOFT)
     U.gap(_footer)
-    var previous := U.round_btn(_footer,"left","Previous page    Page Up",_move.bind(-PAGE),U.DENSE,U.FOG,U.PINE)
+    var previous := U.round_btn(_footer,"left",L10n.text("Previous page    Page Up"),_move.bind(-PAGE),U.DENSE,U.FOG,U.PINE)
     previous.disabled = first == 0
-    var next := U.round_btn(_footer,"right","Next page    Page Down",_move.bind(PAGE),U.DENSE,U.FOG,U.PINE)
+    var next := U.round_btn(_footer,"right",L10n.text("Next page    Page Down"),_move.bind(PAGE),U.DENSE,U.FOG,U.PINE)
     next.disabled = end >= _matches.size()
 
 
@@ -224,7 +224,7 @@ func _dialog(title: String) -> VBoxContainer:
     U.glyph(heading,"keyboard",U.ICON,U.PINE)
     U.txt(heading,title,U.LEAD,U.INK,U.HEAVY)
     U.gap(heading)
-    U.round_btn(heading,"close","Cancel    Esc",_cancel,U.DENSE,U.FOG,U.PINE).name = "CancelBinding"
+    U.round_btn(heading,"close",L10n.text("Cancel    Esc"),_cancel,U.DENSE,U.FOG,U.PINE).name = "CancelBinding"
     return col
 
 
@@ -234,24 +234,24 @@ func _edit(id: String) -> void:
     var row: Dictionary = model.rows[id]
     var col := _dialog(row.title)
     var current := U.row(col,U.GAP)
-    U.txt(current,"Current shortcut",U.SMALL,U.SOFT)
+    U.txt(current,L10n.text("Current shortcut"),U.SMALL,U.SOFT)
     U.gap(current)
     _current_value = U.badge(current,model.label(model.active_code(id)),U.MINT,U.PINE).get_child(0)
-    var prompt := "Press the new shortcut. Esc cancels."
+    var prompt := L10n.text("Press the new shortcut. Esc cancels.")
     match row.scope:
-        "drag": prompt = "Hold a modifier and click the left or right mouse button."
-        "wheel": prompt = "Hold a modifier and scroll up or down."
-        "motion": prompt = "Press one key without modifiers. Esc cancels."
+        "drag": prompt = L10n.text("Hold a modifier and click the left or right mouse button.")
+        "wheel": prompt = L10n.text("Hold a modifier and scroll up or down.")
+        "motion": prompt = L10n.text("Press one key without modifiers. Esc cancels.")
     _message = U.wrap(U.txt(U.sheet(col,U.WHITE,U.R_CONTROL,U.LG,U.MD),prompt,U.SMALL,U.PINE))
     _message.name = "RecordingPrompt"
     _message.custom_minimum_size.y = 54
     var actions := U.row(col,U.SM)
-    U.button(actions,"Unassign",_save.bind(0),U.FOG,U.INK,"minus", U.COMPACT).name = "ClearBinding"
-    _default_button = U.button(actions,"Default",_use_default,U.FOG,U.INK,"reload", U.COMPACT)
+    U.button(actions,L10n.text("Unassign"),_save.bind(0),U.FOG,U.INK,"minus", U.COMPACT).name = "ClearBinding"
+    _default_button = U.button(actions,L10n.text("Default"),_use_default,U.FOG,U.INK,"reload", U.COMPACT)
     _default_button.name = "DefaultBinding"
     _default_button.tooltip_text = model.label(model.default_code(id))
     U.gap(actions)
-    var replace := U.button(actions,"Replace",_replace,U.PINE,U.WHITE,"check", U.COMPACT)
+    var replace := U.button(actions,L10n.text("Replace"),_replace,U.PINE,U.WHITE,"check", U.COMPACT)
     replace.name = "ReplaceBinding"
     replace.hide()
 
@@ -269,7 +269,7 @@ func config_changed() -> void:
     if _pending >= 0:
         _pending = -1
         _modal.find_child("ReplaceBinding",true,false).hide()
-        _message.text = "Shortcuts changed. Press the combination again to check it."
+        _message.text = L10n.text("Shortcuts changed. Press the combination again to check it.")
 
 
 func record(event: InputEventKey) -> void:
@@ -279,7 +279,7 @@ func record(event: InputEventKey) -> void:
         return
     if not _capture or event.keycode in [KEY_CTRL,KEY_META,KEY_ALT,KEY_SHIFT]: return
     if palette.space.keys.altgr(event):
-        _message.text = "Right Alt is reserved for typing. Use left Alt."
+        _message.text = L10n.text("Right Alt is reserved for typing. Use left Alt.")
         return
     _propose(model.chord(event))
 
@@ -289,7 +289,7 @@ func _propose(code: int) -> void:
     var button: Button = _modal.find_child("ReplaceBinding",true,false)
     button.hide()
     if not model.valid(_capture,code):
-        _message.text = "Choose a modified mouse gesture." if model.rows[_capture].scope in ["drag","wheel"] else "Choose a different key for this action."
+        _message.text = L10n.text("Choose a modified mouse gesture.") if model.rows[_capture].scope in ["drag","wheel"] else L10n.text("Choose a different key for this action.")
         return
     var other := model.conflicts(_capture,code)
     var app: String = palette.space.app_keys.bound_app(model.translate(code)) if _uses_app_keys() else ""
@@ -298,7 +298,7 @@ func _propose(code: int) -> void:
         var titles := PackedStringArray()
         for action in other: titles.append("“%s”" % model.rows[action].title)
         if app: titles.append("“%s”" % palette.space.app_keys.Apps.display_name(app))
-        _message.text = "%s is already assigned. Replace will clear %s." % [model.label(code)," and ".join(titles)]
+        _message.text = L10n.text("%s is already assigned. Replace will clear %s.") % [model.label(code)," and ".join(titles)]
         button.show()
         return
     _save(code)
@@ -320,18 +320,18 @@ func _uses_app_keys() -> bool:
 
 
 func _reset_all() -> void:
-    var box := _dialog("Restore all keyboard shortcuts?")
-    U.wrap(U.txt(box,"This clears your custom shortcuts and restores the configured defaults, including the Super key.",U.SMALL))
+    var box := _dialog(L10n.text("Restore all keyboard shortcuts?"))
+    U.wrap(U.txt(box,L10n.text("This clears your custom shortcuts and restores the configured defaults, including the Super key."),U.SMALL))
     var actions := U.row(box,U.GAP,BoxContainer.ALIGNMENT_END)
-    U.button(actions,"Cancel",_cancel,U.FOG,U.INK)
-    U.button(actions,"Restore defaults",_restore,U.PINE,U.WHITE,"reload").name = "ConfirmKeyReset"
+    U.button(actions,L10n.text("Cancel"),_cancel,U.FOG,U.INK)
+    U.button(actions,L10n.text("Restore defaults"),_restore,U.PINE,U.WHITE,"reload").name = "ConfirmKeyReset"
 
 
 func _restore() -> void:
     model.restore()
     _prefixes()
     _cancel()
-    _changed("Default shortcuts restored.")
+    _changed(L10n.text("Default shortcuts restored."))
 
 
 func _cancel() -> void:

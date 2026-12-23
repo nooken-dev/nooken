@@ -133,7 +133,7 @@ func confirm_t3(code: String) -> bool:
         return false
     _connection_code = ""
     status = "ready"
-    message = "Your T3 Code agent is connected to Puffin Bay."
+    message = L10n.text("Your T3 Code agent is connected to Puffin Bay.")
     return true
 
 
@@ -141,27 +141,27 @@ func open_agent(signin: bool, copy_prompt := true) -> bool:
     var space = _app.monitors.workspace
     if provider == "t3":
         if not space.launch("t3",space.launch_owner()):
-            message = "Couldn’t open T3 Code. Try again."
+            message = L10n.text("Couldn’t open T3 Code. Try again.")
             return false
         if signin:
             if _connection_code.is_empty():
                 _connection_code = Crypto.new().generate_random_bytes(12).hex_encode()
-            copy_prompt("Connect to my Puffin Bay island. Run ~/.local/bin/puffin-bay-mcp --tutorial-connect "
-                + _connection_code + " on this machine.")
-            message = "Connection message copied. Send it to a signed-in agent in T3 Code."
+            copy_prompt(L10n.text("Connect to my Puffin Bay island. Run ~/.local/bin/puffin-bay-mcp --tutorial-connect ")
+                + _connection_code + L10n.text(" on this machine."))
+            message = L10n.text("Connection message copied. Send it to a signed-in agent in T3 Code.")
         elif copy_prompt:
             copy_prompt(request())
-            message = "Prompt copied. Paste it into your agent and send it."
+            message = L10n.text("Prompt copied. Paste it into your agent and send it.")
         return true
     var action := "signin" if signin else "chat"
     if not signin and copy_prompt:
         copy_prompt(REQUEST)
     if space.launch("terminal",space.launch_owner(),true,-1,{"agent_lesson":[action,provider]}):
         _signin_open = signin
-        if signin: message = "Finish in Terminal, then return here to check sign-in."
-        elif copy_prompt: message = "Prompt copied. Paste it into your agent and send it."
+        if signin: message = L10n.text("Finish in Terminal, then return here to check sign-in.")
+        elif copy_prompt: message = L10n.text("Prompt copied. Paste it into your agent and send it.")
         return true
-    message = "Couldn’t open Terminal. Try again."
+    message = L10n.text("Couldn’t open Terminal. Try again.")
     return false
 
 

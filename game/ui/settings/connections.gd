@@ -54,8 +54,8 @@ func draw(args: Dictionary) -> void:
     var signin = _signin()
     if signin and not signin.changed.is_connected(_signin_changed):
         signin.changed.connect(_signin_changed)
-    var box: VBoxContainer = app.modules.options._page("Connections",
-        "Wi-Fi and Bluetooth on this computer", "settings", 820, 664)
+    var box: VBoxContainer = app.modules.options._page(L10n.text("Connections"),
+        L10n.text("Wi-Fi and Bluetooth on this computer"), "settings", 820, 664)
     _body = U.col(box, U.MD)
     U.stretch(_body, true)
     _select(args.radio if TITLES.has(args.get("radio")) else _radio)
@@ -153,12 +153,12 @@ func _render() -> void:
     U.stretch(panel, true)
     var card := U.col(panel, U.MD)
     if _windows:
-        _empty(card, "Managed by Windows", "This session uses your Windows connections.")
+        _empty(card, L10n.text("Managed by Windows"), L10n.text("This session uses your Windows connections."))
         if OS.get_name() == "Windows" and not app.feeds.nested:
-            U.button(card, "Open Windows %s settings" % TITLES[_radio], _host_settings,
+            U.button(card, L10n.text("Open Windows %s settings") % TITLES[_radio], _host_settings,
                 U.MINT, U.PINE, "launch").name = "HostSettings"
     elif not request.is_valid():
-        _empty(card, "Wireless controls unavailable", "Use the network settings on your computer.")
+        _empty(card, L10n.text("Wireless controls unavailable"), L10n.text("Use the network settings on your computer."))
     elif _pairing and _radio == "bluetooth":
         _pairing_dialog(card)
     elif _prompt:
@@ -177,7 +177,7 @@ func _render() -> void:
 func _host_settings() -> void:
     var uri := "ms-settings:network-wifi" if _radio == "wifi" else "ms-settings:bluetooth"
     if OS.shell_open(uri) == OK: return
-    _problem = "Open %s in Windows Settings." % TITLES[_radio]
+    _problem = L10n.text("Open %s in Windows Settings.") % TITLES[_radio]
     _render()
 
 
@@ -197,16 +197,16 @@ func _overview(card: Control) -> void:
     var available: bool = _snapshot.get("available", false)
     if not available:
         if busy:
-            _empty(card, "Checking %s…" % TITLES[_radio], "Looking for an adapter on this computer.")
+            _empty(card, L10n.text("Checking %s…") % TITLES[_radio], L10n.text("Looking for an adapter on this computer."))
         else:
-            _empty(card, "%s unavailable" % TITLES[_radio],
-                _snapshot.get("message", "Check that the adapter and wireless service are running."))
-            U.button(card, "Refresh", _send.bind("status"), U.MINT, U.PINE, "reload").name = "ScanRadio"
+            _empty(card, L10n.text("%s unavailable") % TITLES[_radio],
+                _snapshot.get("message", L10n.text("Check that the adapter and wireless service are running.")))
+            U.button(card, L10n.text("Refresh"), _send.bind("status"), U.MINT, U.PINE, "reload").name = "ScanRadio"
         return
     if not powered:
-        _empty(card, "%s is off" % TITLES[_radio],
-            "Turn on Wi-Fi to join a network." if wifi else "Turn on Bluetooth to connect accessories.")
-        var enable := U.button(card, "Turning on…" if busy else "Turn on " + TITLES[_radio],
+        _empty(card, L10n.text("%s is off") % TITLES[_radio],
+            L10n.text("Turn on Wi-Fi to join a network.") if wifi else L10n.text("Turn on Bluetooth to connect accessories."))
+        var enable := U.button(card, L10n.text("Turning on…") if busy else L10n.text("Turn on ") + TITLES[_radio],
             _send.bind("power", {"enabled":true}), U.PINE, U.WHITE, "power")
         enable.name = "RadioPower"
         enable.disabled = busy
@@ -215,23 +215,23 @@ func _overview(card: Control) -> void:
     U.glyph(U.sheet(status, U.MINT, U.R_CARD, U.MD, U.MD), _radio, U.ICON_LG, U.PINE)
     var text := U.col(status, U.TIGHT)
     U.stretch(text)
-    U.txt(text, TITLES[_radio] + " is on", U.LEAD, U.DARK, U.HEAVY).name = "RadioTitle"
+    U.txt(text, TITLES[_radio] + L10n.text(" is on"), U.LEAD, U.DARK, U.HEAVY).name = "RadioTitle"
     var hint: String = _snapshot.get("message", "")
     if busy: hint = ACTIONS[_task[_radio]]
     if hint.is_empty():
-        hint = "Networks in range and saved connections" if wifi else "Paired and nearby devices"
+        hint = L10n.text("Networks in range and saved connections") if wifi else L10n.text("Paired and nearby devices")
     var line := U.trim(U.txt(text, hint, U.SMALL, U.SOFT, U.REGULAR))
     line.tooltip_text = hint
-    var toggle := U.button(status, "Turn off", _choose.bind("power", {}), U.FOG, U.DARK, "power", U.TOOL)
+    var toggle := U.button(status, L10n.text("Turn off"), _choose.bind("power", {}), U.FOG, U.DARK, "power", U.TOOL)
     toggle.name = "RadioPower"
     toggle.disabled = busy
-    var scan := U.button(status, "Scan", _send.bind("scan"), U.MINT, U.PINE, "reload", U.TOOL)
+    var scan := U.button(status, L10n.text("Scan"), _send.bind("scan"), U.MINT, U.PINE, "reload", U.TOOL)
     scan.name = "ScanRadio"
     scan.disabled = busy
     var entries: Array = _snapshot.get("networks" if wifi else "devices", [])
     if entries.is_empty():
-        _empty(card, "No networks found" if wifi else "No devices found",
-            "Try scanning again closer to your router." if wifi else "Put your accessory in pairing mode, then scan.")
+        _empty(card, L10n.text("No networks found") if wifi else L10n.text("No devices found"),
+            L10n.text("Try scanning again closer to your router.") if wifi else L10n.text("Put your accessory in pairing mode, then scan."))
         return
     var list := U.col(U.scroll(card), U.SM)
     U.stretch(list)
@@ -277,9 +277,9 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
         details.append(item.id)
     U.trim(U.txt(text, "  ·  ".join(details), U.CAPTION, BRICK if sign_in else U.SOFT, U.REGULAR)).name = "NetworkDetails"
     if sign_in:
-        var open := U.button(row, "Sign in", signin.sign_in, U.PINE, U.WHITE, "launch", U.TOOL)
+        var open := U.button(row, L10n.text("Sign in"), signin.sign_in, U.PINE, U.WHITE, "launch", U.TOOL)
         open.name = "NetworkSignIn"
-        open.accessibility_name = "Open the sign-in page for %s in your browser" % _name(item)
+        open.accessibility_name = L10n.text("Open the sign-in page for %s in your browser") % _name(item)
     if online or not wifi or item.get("in_range",true):
         var action := "disconnect" if online else ("connect" if wifi or known else "pair")
         var button := U.button(row, action.capitalize(), _choose.bind(action, item),
@@ -288,7 +288,7 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
         button.accessibility_name = "%s %s" % [button.text, _name(item)]
         button.disabled = busy
     if known:
-        var forget := U.round_btn(row, "trash", "Forget " + _name(item), _choose.bind("forget", item), U.TOOL, U.CLEAR, BRICK)
+        var forget := U.round_btn(row, "trash", L10n.text("Forget ") + _name(item), _choose.bind("forget", item), U.TOOL, U.CLEAR, BRICK)
         forget.name = "Forget"
         forget.disabled = busy
 
@@ -335,27 +335,27 @@ func _confirmation(card: Control) -> void:
     title.tooltip_text = target
     var hint := ""
     match _prompt:
-        "power": hint = "Turning off %s disconnects all active connections." % TITLES[_radio]
-        "disconnect": hint = "Disconnect this computer from the network?" if wifi else "Disconnect this accessory? It will stay paired."
-        "forget": hint = "Remove this saved network and its password from this computer?" if wifi else "Remove the pairing? You’ll need to pair again to reconnect."
-        "pair": hint = "Put this accessory in pairing mode. If it shows a code, you’ll check it here."
+        "power": hint = L10n.text("Turning off %s disconnects all active connections.") % TITLES[_radio]
+        "disconnect": hint = L10n.text("Disconnect this computer from the network?") if wifi else L10n.text("Disconnect this accessory? It will stay paired.")
+        "forget": hint = L10n.text("Remove this saved network and its password from this computer?") if wifi else L10n.text("Remove the pairing? You’ll need to pair again to reconnect.")
+        "pair": hint = L10n.text("Put this accessory in pairing mode. If it shows a code, you’ll check it here.")
         "connect":
-            if not wifi: hint = "Connect to this paired accessory?"
-            elif external: hint = "Set up this network in your system settings first."
-            elif needs_key: hint = "Enter the Wi-Fi password. Your system manages saved passwords."
-            elif _target.get("saved",false): hint = "Join this network using your saved settings?"
-            else: hint = "Join this network without a password?"
+            if not wifi: hint = L10n.text("Connect to this paired accessory?")
+            elif external: hint = L10n.text("Set up this network in your system settings first.")
+            elif needs_key: hint = L10n.text("Enter the Wi-Fi password. Your system manages saved passwords.")
+            elif _target.get("saved",false): hint = L10n.text("Join this network using your saved settings?")
+            else: hint = L10n.text("Join this network without a password?")
     U.wrap(U.txt(card, hint, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     if needs_key and not external:
         var password_row := U.row(U.pad(card, U.GUTTER, U.XS), U.SM)
-        _password = U.input(password_row, "Wi-Fi password")
+        _password = U.input(password_row, L10n.text("Wi-Fi password"))
         _password.name = "NetworkPassword"
         _password.secret = true
         _password.text_submitted.connect(func(_text): _accept())
         _password.grab_focus.call_deferred()
-        U.round_btn(password_row, "eye", "Show or hide password", _reveal, U.ACTION, U.FOG, U.DARK).name = "RevealPassword"
+        U.round_btn(password_row, "eye", L10n.text("Show or hide password"), _reveal, U.ACTION, U.FOG, U.DARK).name = "RevealPassword"
     var buttons := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
-    U.button(buttons, "Cancel", cancel_prompt).name = "CancelConnection"
+    U.button(buttons, L10n.text("Cancel"), cancel_prompt).name = "CancelConnection"
     if not external:
         var accept := U.button(buttons, action, _accept, BRICK if warning else U.PINE, U.WHITE)
         accept.name = "ConfirmConnection"
@@ -372,35 +372,35 @@ func _pairing_dialog(card: Control) -> void:
     U.gap(card)
     U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock" if kind in ["pin", "passkey"] else "bluetooth",
         U.ICON_FEATURE, U.PINE)
-    var title := U.trim(U.txt(card, "Pair with " + device, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    var title := U.trim(U.txt(card, L10n.text("Pair with ") + device, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     title.name = "PairingTitle"
     title.tooltip_text = device
     var hint := ""
     match kind:
-        "confirm": hint = "Pair only if your accessory shows the same code."
-        "pin": hint = "Enter the PIN from the accessory or its manual. Many headsets use 0000."
-        "passkey": hint = "Enter the 6-digit code shown on the accessory."
-        "display": hint = "Type this code on the accessory, then press Enter on it."
+        "confirm": hint = L10n.text("Pair only if your accessory shows the same code.")
+        "pin": hint = L10n.text("Enter the PIN from the accessory or its manual. Many headsets use 0000.")
+        "passkey": hint = L10n.text("Enter the 6-digit code shown on the accessory.")
+        "display": hint = L10n.text("Type this code on the accessory, then press Enter on it.")
     U.wrap(U.txt(card, hint, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)).name = "PairingHint"
     if code:
         var digits := U.txt(card, code, U.DISPLAY, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
         digits.name = "PairingCode"
-        digits.accessibility_name = "Pairing code " + " ".join(code.split(""))
+        digits.accessibility_name = L10n.text("Pairing code ") + " ".join(code.split(""))
     if kind in ["pin", "passkey"]:
         var field_row := U.row(U.pad(card, U.GUTTER, U.XS), U.SM)
-        _code = U.input(field_row, "PIN" if kind == "pin" else "6-digit code")
+        _code = U.input(field_row, L10n.text("PIN") if kind == "pin" else L10n.text("6-digit code"))
         _code.name = "PairingEntry"
-        _code.accessibility_name = "Pairing PIN" if kind == "pin" else "Pairing code"
+        _code.accessibility_name = L10n.text("Pairing PIN") if kind == "pin" else L10n.text("Pairing code")
         _code.max_length = 16 if kind == "pin" else 6
         if kind == "passkey": _code.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
         _code.text_submitted.connect(func(_text): _answer(true))
         _code.grab_focus.call_deferred()
     var buttons := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
-    U.button(buttons, "Cancel", _answer.bind(false)).name = "DeclinePairing"
+    U.button(buttons, L10n.text("Cancel"), _answer.bind(false)).name = "DeclinePairing"
     if kind != "display":
-        var accept := U.button(buttons, "Pair", _answer.bind(true), U.PINE, U.WHITE)
+        var accept := U.button(buttons, L10n.text("Pair"), _answer.bind(true), U.PINE, U.WHITE)
         accept.name = "ConfirmPairing"
-        accept.accessibility_name = "Pair with " + device
+        accept.accessibility_name = L10n.text("Pair with ") + device
         if is_instance_valid(_code):
             accept.disabled = true
             _code.text_changed.connect(func(value: String):

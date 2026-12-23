@@ -72,7 +72,7 @@ func _artwork(data: Dictionary) -> void:
     draw_rect(Rect2(Vector2.ZERO,size),U.color(&"meeting.artwork_matte") if overlay else Color.WHITE)
     if not _photo:
         var ink := U.foreground(&"meeting.artwork_missing") if overlay else Color("2c4545")
-        draw_string(U.font(),Vector2(12,size.y*.5),"Image unavailable",HORIZONTAL_ALIGNMENT_CENTER,size.x-24,U.px(U.LEAD),ink)
+        draw_string(U.font(),Vector2(12,size.y*.5),L10n.text("Image unavailable"),HORIZONTAL_ALIGNMENT_CENTER,size.x-24,U.px(U.LEAD),ink)
         return
     var source := _photo.get_size()
     var ratio := size / source
@@ -171,7 +171,7 @@ func _banner() -> void:
     _heading(_title(_content, ""), _content.get("subtitle", ""), Rect2(33, 96, 446, 832), 86, true)
 
 func _handout() -> void:
-    var title := _title(_content, "Meeting notes")
+    var title := _title(_content, L10n.text("Meeting notes"))
     var intro := _preview(_content.get("markdown", ""), title)
     draw_rect(Rect2(0, 0, 20, 720), _spot)
     draw_rect(Rect2(24, 0, 5, 720), _accent)
@@ -208,7 +208,7 @@ func _slide() -> void:
     var index := clampi(_index, 0, count - 1)
     var slide: Dictionary = slides[index] if slides else _content
     var deck := _title(_content, "")
-    var title := _title(slide, deck if deck else "Welcome")
+    var title := _title(slide, deck if deck else L10n.text("Welcome"))
     var subtitle: String = slide.get("subtitle", "")
     var bullets: Array = slide.get("bullets", [])
     var rows: Array = slide.get("table", [])

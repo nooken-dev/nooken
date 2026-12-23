@@ -133,7 +133,7 @@ func _apply(event: Dictionary, now: float, notify: bool) -> void:
             var id: Variant = event.get("request", "")
             if id != "" and not _identifier(id): return
             var waiting: Dictionary = _prompts.get_or_add(session, {})
-            if waiting.is_empty(): message = "Hermes needs your attention in her dashboard."
+            if waiting.is_empty(): message = L10n.text("Hermes needs your attention in her dashboard.")
             waiting[id] = time
         "resumed":
             var id: Variant = event.get("request", "")
@@ -145,13 +145,13 @@ func _apply(event: Dictionary, now: float, notify: bool) -> void:
             _sessions.erase(session)
             _speaking_until = time + 3.6
             if notify and event.get("question") == true: _questions[session] = time
-            message = _output(event, "Hermes has a reply in her dashboard.")
+            message = _output(event, L10n.text("Hermes has a reply in her dashboard."))
         "ended": _sessions.erase(session)
         "failed", "interrupted":
             _sessions.erase(session)
             _prompts.erase(session)
             _questions.erase(session)
-            message = "Hermes stopped." if event.kind == "interrupted" else "Hermes couldn't finish. See her dashboard."
+            message = L10n.text("Hermes stopped.") if event.kind == "interrupted" else L10n.text("Hermes couldn't finish. See her dashboard.")
     if notify and message: notice.emit(message)
 
 

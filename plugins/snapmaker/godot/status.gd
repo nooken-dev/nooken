@@ -29,15 +29,15 @@ var refresh_note: Label
 
 func source() -> Dictionary:
     return {"group": "printers", "type": "moonraker", "address_field": "host",
-        "address_error": "Use a private IPv4 address and optional port.",
-        "validate": Poll.printer_host, "title": "3D printers", "pair": "Pair printer",
-        "submit": "Pair", "label": "printer", "link_title": "Link a printer",
-        "subtitle": "Moonraker  ·  Read only", "edit": "Edit printer",
-        "unlinked_title": "No printer linked", "unlinked_note": "Choose a saved printer to see its print progress and camera here.",
-        "empty_note": "Pair your Snapmaker U1 to see print progress, temperatures, and the camera.",
-        "picker": "Saved printer", "link": "Link printer",
-        "form_note": "Use the printer’s local IPv4 address. The default port is 7125.",
-        "example_name": "Workshop printer", "address_label": "Printer address",
+        "address_error": L10n.text("Use a private IPv4 address and optional port."),
+        "validate": Poll.printer_host, "title": "3D printers", "pair": L10n.text("Pair printer"),
+        "submit": "Pair", "label": "printer", "link_title": L10n.text("Link a printer"),
+        "subtitle": L10n.text("Moonraker  ·  Read only"), "edit": L10n.text("Edit printer"),
+        "unlinked_title": L10n.text("No printer linked"), "unlinked_note": L10n.text("Choose a saved printer to see its print progress and camera here."),
+        "empty_note": L10n.text("Pair your Snapmaker U1 to see print progress, temperatures, and the camera."),
+        "picker": L10n.text("Saved printer"), "link": L10n.text("Link printer"),
+        "form_note": L10n.text("Use the printer’s local IPv4 address. The default port is 7125."),
+        "example_name": L10n.text("Workshop printer"), "address_label": L10n.text("Printer address"),
         "example_address": "Local IPv4 or IPv4:port", "address_length": 32,
         "palette": Colors.GROUP}
 
@@ -117,10 +117,10 @@ func summary(record: Dictionary) -> Array:
 
 func header(parent: Control, uid: String) -> void:
     selected = uid
-    var camera_button := U.button(parent, "Camera", app.open.bind("printer_camera", {"device": uid}),
+    var camera_button := U.button(parent, L10n.text("Camera"), app.open.bind("printer_camera", {"device": uid}),
         U.FACE, U.INK, "video_camera", U.TOOL)
-    camera_button.accessibility_name = "View printer camera"
-    update_button = U.button(parent, "Refresh", _user_refresh, U.FACE, U.INK, "reload", U.TOOL)
+    camera_button.accessibility_name = L10n.text("View printer camera")
+    update_button = U.button(parent, L10n.text("Refresh"), _user_refresh, U.FACE, U.INK, "reload", U.TOOL)
     U.min_width(update_button, U.NORMAL)
 
 func draw(parent: Control, _record: Dictionary) -> void:
@@ -134,7 +134,7 @@ func draw_device_settings(page, parent: Control) -> void:
         widgets.set_hidden_card("printer", not widgets.hidden_ids.has("printer"))
         return not widgets.hidden_ids.has("printer")
     var card: VBoxContainer = page.section(parent, "Island HUD")
-    page.preference(card, "Show printer widget", "Show your current print and filament on the HUD.",
+    page.preference(card, L10n.text("Show printer widget"), L10n.text("Show your current print and filament on the HUD."),
         not widgets.hidden_ids.has("printer"), change, U.Config.prefers_file("preferences.hud_widgets", "hidden")).name = "ShowPrinter"
 
 func address_saved(uid: String) -> void:
@@ -165,8 +165,8 @@ func _user_refresh():
     if is_instance_valid(update_button):
         update_button.disabled=poll.jobs.has(selected)
         if update_button.disabled:
-            update_button.text="Checking…"
-            refresh_note.text="Requesting a new reading"
+            update_button.text=L10n.text("Checking…")
+            refresh_note.text=L10n.text("Requesting a new reading")
 
 func _render_live():
     if not is_instance_valid(live) or not is_instance_valid(update_button):return
@@ -180,7 +180,7 @@ func _render_live():
     U.clear(live)
     var busy:bool=poll.jobs.has(selected)
     update_button.disabled=busy
-    update_button.text="Checking…" if busy else "Refresh"
+    update_button.text=L10n.text("Checking…") if busy else L10n.text("Refresh")
     var card := U.sheet(live, U.WHITE, U.R_CARD, U.MD, U.MD)
     var row := U.row(U.col(card, U.SM), U.MD)
     if s.preview:
@@ -188,7 +188,7 @@ func _render_live():
             U.PAPER, U.INK, "", U.TILE_SM, 0, U.R_CONTROL)
         U.min_width(thumbnail, U.TILE_SM)
         U.fill(U.texture(thumbnail, s.preview, 0), U.SM)
-        thumbnail.accessibility_name = "Enlarge slicer preview"
+        thumbnail.accessibility_name = L10n.text("Enlarge slicer preview")
         thumbnail.tooltip_text = thumbnail.accessibility_name
     else:
         var art := U.sheet(row, U.FACE, U.R_CONTROL, U.SM, U.SM)
@@ -203,8 +203,8 @@ func _render_live():
     if s.has_job():
         U.gap(head)
         var percent := U.txt(head, s.percent(), U.HEADING, U.PINE)
-        percent.accessibility_name = "Print progress " + s.percent()
-        var file := U.trim(U.txt(info, s.filename if s.filename else "Print job", U.LEAD, U.INK, U.HEAVY))
+        percent.accessibility_name = L10n.text("Print progress ") + s.percent()
+        var file := U.trim(U.txt(info, s.filename if s.filename else L10n.text("Print job"), U.LEAD, U.INK, U.HEAVY))
         file.mouse_filter=Control.MOUSE_FILTER_PASS
         file.tooltip_text=s.filename
         var bar := U.progress_bar(info, U.SM)
@@ -222,43 +222,43 @@ func _render_live():
         if s.layer_height>0:summary.append("%.2f mm layers"%s.layer_height)
         if summary: U.wrap(U.txt(info, "  ·  ".join(summary), U.CAPTION, U.SOFT, U.REGULAR))
     else:
-        var headline:="No active print"
-        var detail := "Your next print will appear here once it starts."
+        var headline:=L10n.text("No active print")
+        var detail := L10n.text("Your next print will appear here once it starts.")
         match s.state:
             "unknown":
-                headline="Checking the printer" if busy else "Waiting for a reading"
-                detail="Asking Moonraker for the latest status." if busy else "Use Refresh to request printer status."
+                headline=L10n.text("Checking the printer") if busy else L10n.text("Waiting for a reading")
+                detail=L10n.text("Asking Moonraker for the latest status.") if busy else L10n.text("Use Refresh to request printer status.")
             "offline":
-                headline="Can’t reach this printer"
+                headline=L10n.text("Can’t reach this printer")
                 detail=s.error
             "not ready","error":
-                headline="Printer needs attention"
-                detail="Check the printer’s own display and refresh when it’s ready."
+                headline=L10n.text("Printer needs attention")
+                detail=L10n.text("Check the printer’s own display and refresh when it’s ready.")
         U.wrap(U.txt(info, headline, U.HEADING, U.INK))
         U.wrap(U.txt(info, detail, U.SMALL, U.SOFT, U.REGULAR))
     if s.tools or s.bed:_temperatures(s)
     var note:=U.row(live,U.SM)
     U.glyph(note,"history",U.ICON_SM,Colors.SOFT)
-    var update:="Checked "+s.received if s.received else "No reading yet"
-    if busy:update="Requesting a new reading"
+    var update:=L10n.text("Checked ")+s.received if s.received else L10n.text("No reading yet")
+    if busy:update=L10n.text("Requesting a new reading")
     elif not service.auto_query:update+="  ·  Manual refresh"
     refresh_note = U.trim(U.txt(note, update, U.CAPTION, U.SOFT, U.REGULAR))
     U.interface_text(refresh_note)
-    if s.speed > 0.: U.interface_text(U.txt(note, "%d%% speed" % roundi(s.speed * 100.), U.CAPTION, U.SOFT))
+    if s.speed > 0.: U.interface_text(U.txt(note, L10n.text("%d%% speed") % roundi(s.speed * 100.), U.CAPTION, U.SOFT))
     scroll.set_deferred("scroll_vertical",offset)
 
 func _temperatures(s:Reading):
     var header:=U.row(live,U.SNUG)
-    U.txt(header,"Temperatures",U.BODY,Colors.INK,U.HEAVY)
+    U.txt(header,L10n.text("Temperatures"),U.BODY,Colors.INK,U.HEAVY)
     var position:=s.position_caption()
     if position:
         var axes := U.trim(U.txt(header, position, U.CAPTION, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_RIGHT))
         U.interface_text(axes)
         axes.tooltip_text = position
     var slots := Layout.tiles(live, s.tools.size() + int(not s.bed.is_empty()), U.TILE_MD, U.SM)
-    if s.bed:_temperature(slots,"Bed",s.bed,false)
+    if s.bed:_temperature(slots,L10n.text("Bed"),s.bed,false)
     for i in s.tools.size():
-        if s.tools[i] is Dictionary:_temperature(slots,"Tool "+str(i+1),s.tools[i],s.active_tool==i,s.reel_paint(i),s.material(i))
+        if s.tools[i] is Dictionary:_temperature(slots,L10n.text("Tool ")+str(i+1),s.tools[i],s.active_tool==i,s.reel_paint(i),s.material(i))
 
 func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,reel: Variant = Colors.CLEAR,material:=""):
     var tile:=U.sheet(parent,Colors.MINT if active else Colors.CREAM,U.R_CONTROL,U.GAP,U.GAP)
@@ -279,7 +279,7 @@ func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,ree
     var goal:="Target %d°"%roundi(target) if target>0. and is_finite(target) else ("Off" if target==0. else "—")
     U.trim(U.txt(column,goal,U.CAPTION,Colors.PINE if active else Colors.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
     if material:U.trim(U.txt(column,material,U.CAPTION,Colors.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
-    tile.tooltip_text=("Active tool   ·   " if active else "")+("Temperature %.1f °C"%now if is_finite(now) else "No reading")
+    tile.tooltip_text=(L10n.text("Active tool   ·   ") if active else "")+(L10n.text("Temperature %.1f °C")%now if is_finite(now) else L10n.text("No reading"))
     if material:tile.tooltip_text+="   ·   "+material
 
 func camera(params: Dictionary) -> void:
@@ -324,8 +324,8 @@ func _fill_printer(records:Array,label:LineEdit,address:LineEdit,saved:Button,co
     label.text=records[index].name.left(48)
     address.text=records[index].host
     if records.size()>1:
-        saved.text="Next saved printer"
-        count.text="%d of %d from slicer"%[index+1,records.size()]
+        saved.text=L10n.text("Next saved printer")
+        count.text=L10n.text("%d of %d from slicer")%[index+1,records.size()]
         saved.set_meta("next",(index+1)%records.size())
     address.grab_focus()
 
@@ -338,7 +338,7 @@ func _suggestions(result: Dictionary, container: WeakRef, label: LineEdit, addre
     var available := _available_printers(result.get("printers",[]))
     if available.is_empty(): return
     var suggestions := Layout.flow(fields)
-    var saved := U.button(suggestions, "Use saved printer from slicer", Callable(), U.FACE, U.INK, "download", U.COMPACT)
-    var count := U.txt(suggestions, "%d available" % available.size(), U.CAPTION, U.SOFT, U.REGULAR)
+    var saved := U.button(suggestions, L10n.text("Use saved printer from slicer"), Callable(), U.FACE, U.INK, "download", U.COMPACT)
+    var count := U.txt(suggestions, L10n.text("%d available") % available.size(), U.CAPTION, U.SOFT, U.REGULAR)
     count.visible = available.size() > 1
     saved.pressed.connect(_fill_printer.bind(available,label,address,saved,count))

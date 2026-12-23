@@ -67,13 +67,13 @@ func _tick(dt:float):
 func _save():
     if not dirty:return
     dirty=not db.persist("journal",db.journal)
-    if is_instance_valid(mark):mark.text="Check your save" if dirty else "Saved"
+    if is_instance_valid(mark):mark.text=L10n.text("Check your save") if dirty else L10n.text("Saved")
     save_after=5.
 
 func _record():
     db.journal.reports[target.asset]=note.text
     dirty=true
-    mark.text="Saving…"
+    mark.text=L10n.text("Saving…")
     save_after=.45
 
 func _toggle():
@@ -86,20 +86,20 @@ func _toggle():
 
 func _make_card():
     if not note.text.strip_edges():
-        app.toast("Write a note first.","note")
+        app.toast(L10n.text("Write a note first."),"note")
         return
     var name:String=db.title(current).get_basename().left(90).validate_filename()
     app.service.new_note(name+" notes.md","# "+db.title(current)+"\n\n"+note.text)
-    app.toast("Copying your notes to pockets.","file")
+    app.toast(L10n.text("Copying your notes to pockets."),"file")
 
 func link_sheet(p:Dictionary):
     var box=ui.window("Open a link from this PDF?",711,327,"The page will open in a separate browser tab.")
     var area=U.scroll(box,50)
     U.wrap(U.txt(area,p.url,U.BODY,U.DARK,U.REGULAR))
     var bar=U.row(box)
-    U.button(bar,"Back to report",app.back)
+    U.button(bar,L10n.text("Back to report"),app.back)
     U.gap(bar)
-    U.button(bar,"Open in browser",func():
+    U.button(bar,L10n.text("Open in browser"),func():
         app.back()
         app.open("browser",{"url":p.url})
     ,U.PINE,U.WHITE,"browser")
@@ -117,13 +117,13 @@ func show_report(p:Dictionary):
     line.anchor_bottom=0
     line.offset_bottom=47.
     U.gap(line,U.XXS)
-    U.button(line,"Back" if app.trail else "Island",app.back,U.GHOST,U.WHITE,"back" if app.trail else "home",U.TOOL).tooltip_text="Return    Ctrl + W"
+    U.button(line,L10n.text("Back") if app.trail else L10n.text("Island"),app.back,U.GHOST,U.WHITE,"back" if app.trail else "home",U.TOOL).tooltip_text=L10n.text("Return    Ctrl + W")
     U.texture(line,U.Art.icon("pdf"),41,39)
     U.trim(U.txt(line,db.title(current),U.BODY,U.WHITE,U.HEAVY))
-    U.button(line,"Notes",_toggle,U.GHOST,U.WHITE,"edit",U.TOOL)
-    U.button(line,"Send to",app.open.bind("send_to",{"id":current}),U.CLEAR,U.WHITE,"send",U.TOOL)
-    U.button(line,"Export",app.modules.pockets._export.bind(current),U.CLEAR,U.WHITE,"upload",U.TOOL)
-    U.round_btn(line,"more","Item details",app.open.bind("item",{"id":current}),U.TOOL,U.GHOST,U.WHITE)
+    U.button(line,L10n.text("Notes"),_toggle,U.GHOST,U.WHITE,"edit",U.TOOL)
+    U.button(line,L10n.text("Send to"),app.open.bind("send_to",{"id":current}),U.CLEAR,U.WHITE,"send",U.TOOL)
+    U.button(line,L10n.text("Export"),app.modules.pockets._export.bind(current),U.CLEAR,U.WHITE,"upload",U.TOOL)
+    U.round_btn(line,"more",L10n.text("Item details"),app.open.bind("item",{"id":current}),U.TOOL,U.GHOST,U.WHITE)
     U.gap(line,U.XS)
     dock=U.layer(frame)
     dock.offset_top=54.
@@ -131,7 +131,7 @@ func show_report(p:Dictionary):
     U.fill(cover)
     var col=U.col(cover,U.LG,BoxContainer.ALIGNMENT_CENTER)
     U.texture(col,U.Art.icon("pdf"),111)
-    var notice=U.txt(col,"Opening report…",U.LEAD,U.PAPER,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    var notice=U.txt(col,L10n.text("Opening report…"),U.LEAD,U.PAPER,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     notice.custom_minimum_size.x=552.
     U.wrap(notice)
     panel=U.panel(frame,U.PAPER,0)
@@ -145,7 +145,7 @@ func show_report(p:Dictionary):
     if result.has("error"):
         reading=false
         notice.text=result.error
-        U.button(col,"Export a copy",app.modules.pockets._export.bind(current),U.MINT,U.PINE,"upload")
+        U.button(col,L10n.text("Export a copy"),app.modules.pockets._export.bind(current),U.MINT,U.PINE,"upload")
 
 func show_notes(p:Dictionary):
     current=p.get("id","")
@@ -156,13 +156,13 @@ func show_notes(p:Dictionary):
 
 func _notes(box:VBoxContainer,embedded:bool):
     var head=U.row(box)
-    U.txt(head,"Reading notes",U.LEAD,U.DARK,U.HEAVY)
+    U.txt(head,L10n.text("Reading notes"),U.LEAD,U.DARK,U.HEAVY)
     U.gap(head)
-    mark=U.txt(head,"Saved",U.SMALL,U.PINE)
-    if embedded:U.round_btn(head,"close","Hide notes",_toggle,U.COMPACT,U.FOG)
-    note=U.text_box(box,"Notes stay with this report.")
+    mark=U.txt(head,L10n.text("Saved"),U.SMALL,U.PINE)
+    if embedded:U.round_btn(head,"close",L10n.text("Hide notes"),_toggle,U.COMPACT,U.FOG)
+    note=U.text_box(box,L10n.text("Notes stay with this report."))
     U.stretch(note,true)
     note.text=db.journal.reports.get(target.asset,"")
     note.text_changed.connect(_record)
-    U.button(box,"Copy as Markdown to pockets",_make_card,U.PINE,U.WHITE,"bag")
+    U.button(box,L10n.text("Copy as Markdown to pockets"),_make_card,U.PINE,U.WHITE,"bag")
 

@@ -43,7 +43,7 @@ func hint() -> String:
         "browser": return keys.prefix_hint("browser","Shift + B")
         "calculator": return keys.prefix_hint("calculator","Shift + Q")
         "tiled","niri": return keys.prefix_hint("layout","L")
-        "switch": return keys.hint("cycle","Ctrl + F8") if keys.alternate() else keys.hint("next","Alt + Tab")
+        "switch": return keys.hint("cycle",L10n.text("Ctrl + F8")) if keys.alternate() else keys.hint("next",L10n.text("Alt + Tab"))
         "return": return keys.prefix_hint("back","Shift + Esc")
     return ""
 
@@ -51,7 +51,7 @@ func hint() -> String:
 func instructions() -> String:
     var text: String = LESSONS[_kind][1]
     if _kind == "switch":
-        var other: String = _space.keys.hint("cycle","Ctrl + F8")
+        var other: String = _space.keys.hint("cycle",L10n.text("Ctrl + F8"))
         if other and other != hint(): text += " You can also use %s." % other
     return text
 

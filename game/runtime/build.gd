@@ -191,7 +191,7 @@ func reset(redraw:=true):
 
 func reuse(layout:Dictionary):
     if not layouts.available(layout):
-        app.toast("Some pieces in this layout aren’t available here.","home")
+        app.toast(L10n.text("Some pieces in this layout aren’t available here."),"home")
         return
     reset(false)
     kind="layout"
@@ -204,7 +204,7 @@ func reuse(layout:Dictionary):
 
 func copy_selection(save:=false):
     if mode!="select":return
-    if not selected:app.toast("Select the furniture to copy.","move");return
+    if not selected:app.toast(L10n.text("Select the furniture to copy."),"move");return
     var layout:Dictionary=layouts.from_selection(selected)
     if layout.has("error"):app.toast(layout.error,"help");return
     if save:
@@ -277,7 +277,7 @@ func find_plot(automatic:=false):
     plot_count=lots.size()
     if lots.is_empty():
         plot_index=-1
-        if not automatic:app.toast("No open plots found. Place it by hand or try another island.","home")
+        if not automatic:app.toast(L10n.text("No open plots found. Place it by hand or try another island."),"home")
     else:
         plot_index=posmod(plot_index+1,lots.size())
         plot_center=lots[plot_index]
@@ -300,10 +300,10 @@ func cycle_home(step:int):
 func choose(which:String):
     if only_place:return
     if which=="project_home" and not db.outdoors(db.area):
-        app.toast("Step outside to build a project home.","home")
+        app.toast(L10n.text("Step outside to build a project home."),"home")
         return
     if which not in SETS and which not in ["select","erase","lift","paint","scrub","room"] and not db.build_kind_enabled(which):
-        app.toast("This piece isn’t available here.","build")
+        app.toast(L10n.text("This piece isn’t available here."),"build")
         return
     reset(false)
     seed=db.native.uid()
@@ -345,7 +345,7 @@ func moving():
     for id in selected:
         if not db.item_available(id) or (db.catalog[db.objects[id].kind].get("yard",false) and not db.outdoors(db.area)):
             reset()
-            app.toast("This selection can’t be placed here.","build")
+            app.toast(L10n.text("This selection can’t be placed here."),"build")
             return
     _unghost()
     base.clear()
@@ -391,11 +391,11 @@ func tint_to(n:int):
 func raise_by(step:float):
     if not db.catalog.has(kind):return
     if mode=="move" and base.size()>1:
-        app.toast("Adjust the height of one piece at a time.","up")
+        app.toast(L10n.text("Adjust the height of one piece at a time."),"up")
         return
     var spec:Dictionary=db.catalog[kind]
     if spec.get("wall",false) or spec.get("small",false):lift=clampf(lift+step,0.,3.)
-    else:app.toast("Small props can be raised or placed on a tabletop.","up")
+    else:app.toast(L10n.text("Small props can be raised or placed on a tabletop."),"up")
     fingerprint=""
 
 func cycle_grid():
@@ -457,9 +457,9 @@ func _surface(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
         if wall:return _perimeter(mouse,desc,entry)
         return ""
     var item:Dictionary=db.objects[id]
-    if wall and item.kind!="wall":return "Aim at a visible wall panel."
+    if wall and item.kind!="wall":return L10n.text("Aim at a visible wall panel.")
     if not wall and not db.catalog[item.kind].get("surface",false):
-        return "Choose a clear tabletop, shelf or spot on the ground."
+        return L10n.text("Choose a clear tabletop, shelf or spot on the ground.")
     var support:Transform3D=stage.nodes[id].global_transform if stage.surface else db.world_transform(item)
     var size:Array=db.catalog[item.kind].size
     entry.on=id
@@ -469,7 +469,7 @@ func _surface(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
         var eye=pivot*camera.project_ray_origin(mouse)
         var side=signf(eye.z)
         var hit=Plane(Vector3.BACK,side*.131).intersects_ray(eye,pivot.basis*camera.project_ray_normal(mouse))
-        if hit==null:return "Choose a wall face."
+        if hit==null:return L10n.text("Choose a wall face.")
         var freedom:float=(size[0]-desc.size[0])*.5
         entry.x=clampf(snappedf(hit.x,.05),-freedom,freedom)
         entry.z=.131*side
@@ -480,7 +480,7 @@ func _surface(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
     return ""
 
 func _perimeter(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
-    if db.outdoors(db.area):return "Move the pointer over a wall panel."
+    if db.outdoors(db.area):return L10n.text("Move the pointer over a wall panel.")
     var camera:Camera3D=stage.camera
     var origin:=camera.project_ray_origin(mouse)
     var ray:=camera.project_ray_normal(mouse)
@@ -500,10 +500,10 @@ func _perimeter(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
             closest=depth
             spot=hit
             target=part
-    if not target:return "Aim at a room wall. Orbit to see the other side."
-    if target.get_meta("section")!="wall":return "Leave the windows and entrance clear."
+    if not target:return L10n.text("Aim at a room wall. Orbit to see the other side.")
+    if target.get_meta("section")!="wall":return L10n.text("Leave the windows and entrance clear.")
     var free:float=absf(target.scale.x)-desc.size[0]*.5-.027
-    if free<0.:return "This piece needs a wider wall."
+    if free<0.:return L10n.text("This piece needs a wider wall.")
     spot.x=clampf(snappedf(spot.x,.05),-free,free)
     spot.y=clampf(snappedf(spot.y-desc.size[2]*.5,.05)+lift,.44,limit-desc.size[2]-.05)
     var dest:Vector3=target.transform.orthonormalized()*spot
@@ -874,7 +874,7 @@ func down(mouse:Vector2,centered:=false,modifiers:=0):
                 app.ui.tutorial.placed(transaction.put[0])
                 app.close_all()
             elif kind in SETS or kind=="layout":
-                app.toast((plan.name if plan else SETS[kind])+" built for "+db.project().name,"work")
+                app.toast((plan.name if plan else SETS[kind])+L10n.text(" built for ")+db.project().name,"work")
                 reset()
             elif mode=="move":
                 if only_place:
@@ -984,11 +984,11 @@ func _finish_removal():
 
 func store_selected():
     if not can_pack():
-        app.toast("Leave walls, roof pieces and buildings in the world.","home")
+        app.toast(L10n.text("Leave walls, roof pieces and buildings in the world."),"home")
         return
     var changes:=_pack(selected,true)
     if changes and commit({"put":changes}):
-        if changes.size()>1:app.toast("%d pieces packed, including tabletop items."%changes.size(),"bag")
+        if changes.size()>1:app.toast(L10n.text("%d pieces packed, including tabletop items.")%changes.size(),"bag")
         _finish_removal()
 
 func erase_selected():
@@ -1018,7 +1018,7 @@ func _remove(ids:Array,direct:bool)->bool:
         if not db.objects.has(id):return false
         var spec:Dictionary=db.spec(id)
         if spec.get("file",false):
-            app.toast("Put files in your pockets or archive them.","bag")
+            app.toast(L10n.text("Put files in your pockets or archive them."),"bag")
             return false
         # Keep Build's existing pack-to-pockets behaviour for plain desks.
         # The object menu removes only the selected piece, never its children.
@@ -1042,16 +1042,16 @@ func _remove(ids:Array,direct:bool)->bool:
         app.close_all()
         db.remember()
         var contents:="   ·   Contents moved to Locker" if stored else ""
-        app.toast("Despawned "+title+contents+"   ·   Ctrl + Z to undo","check")
-    elif stored:app.toast("Room contents moved to Pockets → Locker.","bag")
-    elif overflow==accessories.size() and overflow:app.toast("Pockets are full. Moved tabletop items to Pockets → Locker.","bag")
-    elif overflow:app.toast("Moved tabletop items to Pockets and Locker.","bag")
-    elif accessories:app.toast("Moved tabletop items to your pockets.","bag")
+        app.toast(L10n.text("Despawned ")+title+contents+L10n.text("   ·   Ctrl + Z to undo"),"check")
+    elif stored:app.toast(L10n.text("Room contents moved to Pockets → Locker."),"bag")
+    elif overflow==accessories.size() and overflow:app.toast(L10n.text("Pockets are full. Moved tabletop items to Pockets → Locker."),"bag")
+    elif overflow:app.toast(L10n.text("Moved tabletop items to Pockets and Locker."),"bag")
+    elif accessories:app.toast(L10n.text("Moved tabletop items to your pockets."),"bag")
     return true
 
 func make_group(group:bool):
     if group and selected.size()<2:
-        app.toast("Shift-click another prop to add it to your selection.","group")
+        app.toast(L10n.text("Shift-click another prop to add it to your selection."),"group")
         return
     var id:String=db.native.uid() if group else ""
     var edits:=[]

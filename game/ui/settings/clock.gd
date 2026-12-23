@@ -3,9 +3,6 @@ extends RefCounted
 ## owns system changes and reports the settings the machine actually uses.
 const U := preload("res://ui/paint.gd")
 const BRICK := &"settings.warning_text"
-const DAYS := ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-const MONTHS := ["January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"]
 
 var _request: Callable
 var _authorize: Callable
@@ -69,7 +66,7 @@ func tick(_dt: float) -> void:
     _last_second = second
     var now: Dictionary = _local_datetime.call()
     _time.text = "%02d:%02d:%02d" % [now.hour, now.minute, now.second]
-    _date.text = "%s, %d %s %d" % [DAYS[now.weekday], now.day, MONTHS[now.month-1], now.year]
+    _date.text = L10n.date_label(now)
 
 
 func _send(args: Dictionary) -> void:
@@ -134,40 +131,40 @@ func _overview() -> void:
     _date.name = "LocalDate"
     _last_second = -1
     tick(0.)
-    var hint := "Changes apply to all apps on this computer."
+    var hint := L10n.text("Changes apply to all apps on this computer.")
     if not _state.is_empty():
-        var manual := U.button(line, "Set manually", _manual, U.MINT, U.PINE, "edit", U.TOOL)
+        var manual := U.button(line, L10n.text("Set manually"), _manual, U.MINT, U.PINE, "edit", U.TOOL)
         manual.name = "SetClock"
         manual.disabled = busy or automatic
         if automatic:
-            hint = "Turn off automatic time to set the clock manually."
+            hint = L10n.text("Turn off automatic time to set the clock manually.")
             manual.tooltip_text = hint
-        var zone := _setting("location", "Time zone", _state.timezone.replace("_", " "), "ClockZone")
-        var choose := U.button(zone, "Change zone", _send.bind({"action":"zones"}),
+        var zone := _setting("location", L10n.text("Time zone"), _state.timezone.replace("_", " "), "ClockZone")
+        var choose := U.button(zone, L10n.text("Change zone"), _send.bind({"action":"zones"}),
             U.MINT, U.PINE, "find", U.TOOL)
         choose.name = "ChooseZone"
         choose.disabled = busy
-        var detail := "Off · The clock is set manually."
-        if not _state.can_ntp: detail = "No network time service is available."
+        var detail := L10n.text("Off · The clock is set manually.")
+        if not _state.can_ntp: detail = L10n.text("No network time service is available.")
         elif automatic:
-            detail = "On · Synchronized with network time." if _state.synchronized else "On · Waiting to synchronize."
-        var ntp := _setting("browser", "Automatic time", detail, "ClockSync")
-        var toggle := U.button(ntp, "Turn off" if automatic else "Turn on",
+            detail = L10n.text("On · Synchronized with network time.") if _state.synchronized else L10n.text("On · Waiting to synchronize.")
+        var ntp := _setting("browser", L10n.text("Automatic time"), detail, "ClockSync")
+        var toggle := U.button(ntp, L10n.text("Turn off") if automatic else L10n.text("Turn on"),
             _send.bind({"action":"ntp", "value":not automatic}),
             U.FOG if automatic else U.PINE, U.DARK if automatic else U.WHITE, "", U.TOOL)
         toggle.name = "ClockNtp"
         toggle.disabled = busy or not _state.can_ntp
     match _task.get("action", ""):
-        "status": hint = "Reading clock settings…"
-        "zones": hint = "Loading time zones…"
+        "status": hint = L10n.text("Reading clock settings…")
+        "zones": hint = L10n.text("Loading time zones…")
         "": pass
-        _: hint = "Applying changes…"
+        _: hint = L10n.text("Applying changes…")
     var footer := U.row(_body, U.GAP)
     var status := U.trim(U.txt(footer, _problem if _problem else hint, U.SMALL, BRICK if _problem else U.SOFT))
     status.name = "ClockError" if _problem else "ClockStatus"
     status.mouse_filter = Control.MOUSE_FILTER_PASS
     status.tooltip_text = status.text
-    var refresh := U.button(footer, "Refresh", _send.bind({"action":"status"}), U.MINT, U.PINE, "reload", U.TOOL)
+    var refresh := U.button(footer, L10n.text("Refresh"), _send.bind({"action":"status"}), U.MINT, U.PINE, "reload", U.TOOL)
     refresh.name = "RefreshClock"
     refresh.disabled = busy
 
@@ -195,9 +192,9 @@ func _panel(align := BoxContainer.ALIGNMENT_CENTER) -> VBoxContainer:
 func _picker() -> void:
     var card := _panel(BoxContainer.ALIGNMENT_BEGIN)
     var header := U.row(card)
-    U.round_btn(header, "back", "Back to clock", cancel_prompt, U.TOOL).name = "CancelClock"
-    U.txt(header, "Choose a time zone", U.HEADING, U.DARK, U.HEAVY)
-    var search := U.input(header, "Search by region or city")
+    U.round_btn(header, "back", L10n.text("Back to clock"), cancel_prompt, U.TOOL).name = "CancelClock"
+    U.txt(header, L10n.text("Choose a time zone"), U.HEADING, U.DARK, U.HEAVY)
+    var search := U.input(header, L10n.text("Search by region or city"))
     search.name = "ZoneSearch"
     search.grab_focus.call_deferred()
     var scroll := U.scroll(card)
@@ -218,7 +215,7 @@ func _filter(query: String, list: VBoxContainer) -> void:
     for zone: String in _zones:
         if query.is_empty() or zone.findn(query) >= 0: _matches.append(zone)
     if _matches.is_empty():
-        U.txt(list, "No matching time zones", U.BODY, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(list, L10n.text("No matching time zones"), U.BODY, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     else:
         _more(list)
 
@@ -253,18 +250,18 @@ func _manual() -> void:
 
 func _editor() -> void:
     var card := _panel()
-    U.txt(card, "Set date and time", U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(card, "Local time in " + _state.timezone.replace("_", " "), U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(card, L10n.text("Set date and time"), U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(card, L10n.text("Local time in ") + _state.timezone.replace("_", " "), U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     var fields := U.row(U.pad(card, U.GUTTER, U.SM))
     var date := U.col(fields, U.SNUG)
     var time := U.col(fields, U.SNUG)
     U.stretch(date)
     U.stretch(time)
-    U.txt(date, "Date · YYYY-MM-DD", U.SMALL, U.PINE, U.HEAVY)
-    U.txt(time, "Time · HH:MM:SS", U.SMALL, U.PINE, U.HEAVY)
-    var day := U.input(date, "YYYY-MM-DD", _draft_date)
+    U.txt(date, L10n.text("Date · YYYY-MM-DD"), U.SMALL, U.PINE, U.HEAVY)
+    U.txt(time, L10n.text("Time · HH:MM:SS"), U.SMALL, U.PINE, U.HEAVY)
+    var day := U.input(date, L10n.text("YYYY-MM-DD"), _draft_date)
     day.name = "ClockDate"
-    var hour := U.input(time, "HH:MM:SS", _draft_time)
+    var hour := U.input(time, L10n.text("HH:MM:SS"), _draft_time)
     hour.name = "ClockTime"
     day.text_submitted.connect(func(_text): hour.grab_focus())
     day.grab_focus.call_deferred()
@@ -272,8 +269,8 @@ func _editor() -> void:
     if _problem:
         U.wrap(U.txt(card, _problem, U.SMALL, BRICK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)).name = "ClockError"
     var actions := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
-    U.button(actions, "Cancel", cancel_prompt).name = "CancelClock"
-    U.button(actions, "Set time", _apply.bind(day, hour), U.PINE, U.WHITE, "check").name = "ApplyClock"
+    U.button(actions, L10n.text("Cancel"), cancel_prompt).name = "CancelClock"
+    U.button(actions, L10n.text("Set time"), _apply.bind(day, hour), U.PINE, U.WHITE, "check").name = "ApplyClock"
 
 
 func _apply(day: LineEdit, hour: LineEdit) -> void:
@@ -289,15 +286,15 @@ func _approval() -> void:
     U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock", U.ICON_FEATURE, U.PINE)
     var title := ""
     match _retry.action:
-        "timezone": title = "Set the time zone to %s?" % _retry.value.replace("_", " ")
-        "time": title = "Set local time to %s?" % _retry.value
-        "ntp": title = "Turn on automatic time?" if _retry.value else "Turn off automatic time?"
+        "timezone": title = L10n.text("Set the time zone to %s?") % _retry.value.replace("_", " ")
+        "time": title = L10n.text("Set local time to %s?") % _retry.value
+        "ntp": title = L10n.text("Turn on automatic time?") if _retry.value else L10n.text("Turn off automatic time?")
     U.wrap(U.txt(card, title, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
-    U.wrap(U.txt(card, "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock.",
+    U.wrap(U.txt(card, L10n.text("The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock."),
         U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     var actions := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
-    U.button(actions, "Cancel", cancel_prompt).name = "CancelClock"
-    U.button(actions, "Open Terminal", _confirm, U.PINE, U.WHITE, "terminal").name = "AuthorizeClock"
+    U.button(actions, L10n.text("Cancel"), cancel_prompt).name = "CancelClock"
+    U.button(actions, L10n.text("Open Terminal"), _confirm, U.PINE, U.WHITE, "terminal").name = "AuthorizeClock"
 
 
 func _confirm() -> void:

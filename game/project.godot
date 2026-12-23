@@ -31,6 +31,9 @@ enabled=PackedStringArray("res://addons/badge_sources/plugin.cfg")
 [input_devices]
 buffering/agile_event_flushing.macos=true
 
+[internationalization]
+locale/fallback="en"
+
 [physics]
 common/physics_ticks_per_second=120
 common/physics_interpolation=true

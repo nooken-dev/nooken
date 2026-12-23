@@ -78,7 +78,7 @@ func _fail(epoch:int,reason:String):
 
 func take(id:=-1):
     if _acquiring or saving:
-        app.toast("Finishing the previous photo…","camera")
+        app.toast(L10n.text("Finishing the previous photo…"),"camera")
         return
     if not _active or app.mode!="browser":return
     browser=app.modules.browser
@@ -89,7 +89,7 @@ func take(id:=-1):
     if index<0:return
     var page:String=browser.state.tabs[index].url
     if not _identity(tab,page):
-        app.toast("Let the page finish loading before taking a photo.","camera")
+        app.toast(L10n.text("Let the page finish loading before taking a photo."),"camera")
         return
     _epoch+=1
     var epoch:=_epoch
@@ -100,7 +100,7 @@ func take(id:=-1):
         await get_tree().create_timer(.19).timeout
     if not _active:return
     if epoch!=_epoch or not _identity(tab,page):
-        _fail(epoch,"The page changed. Take another photo when you’re ready.")
+        _fail(epoch,L10n.text("The page changed. Take another photo when you’re ready."))
         return
     var response:Dictionary=JSON.parse_string(db.native.web_photo(project,tab,page))
     if response.has("error"):
@@ -112,18 +112,18 @@ func take(id:=-1):
         await get_tree().process_frame
         if not _active:return
         if epoch!=_epoch or not _identity(tab,page):
-            _fail(epoch,"The page changed. The photo was discarded.")
+            _fail(epoch,L10n.text("The page changed. The photo was discarded."))
             return
         bytes=db.native.read_photo()
     # The runtime generated this PNG. Bound the decoded dimensions as well
     # as the compressed stream to avoid large allocations on very wide screens.
     if bytes.size()<33 or bytes[0]!=137:
-        _fail(epoch,"This page couldn’t be photographed.")
+        _fail(epoch,L10n.text("This page couldn’t be photographed."))
         return
     var w:=_u32(bytes,16)
     var h:=_u32(bytes,20)
     if w<8 or h<8 or w>10000 or h>5760 or w*h>24000000:
-        _fail(epoch,"Resize the page before taking a photo.")
+        _fail(epoch,L10n.text("Resize the page before taking a photo."))
         return
     _decode=Thread.new()
     var image:Image
@@ -136,27 +136,27 @@ func take(id:=-1):
     _decode=null
     if epoch==_epoch:browser.command("status")
     if not image or epoch!=_epoch or not _identity(tab,page):
-        _fail(epoch,"Couldn’t keep the photo. Check the tab and try again.")
+        _fail(epoch,L10n.text("Couldn’t keep the photo. Check the tab and try again."))
         return
     _acquiring=false
     var _reference:int=browser.compare.target
     if _reference>=0:app.args.reference=browser.compare.index(_reference)
-    _preview(image,"Page photo","Web photo")
+    _preview(image,L10n.text("Page photo"),"Web photo")
 
 func from_local(image:Image,film:=false)->bool:
     if not _active:return false
     if _acquiring or saving:
-        app.toast("Finishing the previous photo…","camera")
+        app.toast(L10n.text("Finishing the previous photo…"),"camera")
         return false
     if film:
         if app.mode!="cinema":return false
     elif app.mode not in ["","bag","album"]:return false
     if not image or image.is_empty() or image.is_compressed():
-        app.toast("Couldn’t read this image. Try a PNG or JPEG file.","help")
+        app.toast(L10n.text("Couldn’t read this image. Try a PNG or JPEG file."),"help")
         return false
     var size:=image.get_size()
     if size.x<8 or size.y<8 or size.x>10000 or size.y>5760 or size.x*size.y>24000000:
-        app.toast("Try a smaller picture with at least 8 pixels on each side.","help")
+        app.toast(L10n.text("Try a smaller picture with at least 8 pixels on each side."),"help")
         return false
     # Read into a fresh image. Composite transparent artwork onto white
     # paper, so neither hidden pixels nor an alpha channel are carried over.
@@ -168,7 +168,7 @@ func from_local(image:Image,film:=false)->bool:
     else:rgb=image.get_region(Rect2i(Vector2i.ZERO,size))
     rgb.convert(Image.FORMAT_RGB8)
     rgb.generate_mipmaps()
-    return _preview(rgb,"Film still" if film else "Paste photo","Still" if film else "Photo")
+    return _preview(rgb,L10n.text("Film still") if film else L10n.text("Paste photo"),"Still" if film else "Photo")
 
 func _preview(image:Image,heading:String,prefix:String)->bool:
     source=image
@@ -201,7 +201,7 @@ func compose(_args:Dictionary):
     var body=U.col(background,0)
     U.fill(body)
     var top=U.row(U.pad(U.sheet(body,U.PAPER,0,0,0),U.XXL,U.MD),U.GAP)
-    U.round_btn(top,"back","Cancel and return   Esc",app.back,U.ACTION,U.FOG,U.PINE)
+    U.round_btn(top,"back",L10n.text("Cancel and return   Esc"),app.back,U.ACTION,U.FOG,U.PINE)
     U.texture(top,app.ui.badge("camera"),U.ICON_FEATURE)
     U.txt(top,title,U.HEADING,U.INK,U.HEAVY)
     U.gap(top)
@@ -210,13 +210,13 @@ func compose(_args:Dictionary):
         var shape=U.button(top,LABELS[i],set_ratio.bind(i),U.FOG,U.INK,"",U.TOOL)
         shape.name="Shape"+str(i)
         shapes.append(shape)
-    U.button(top,"Reset crop",reset,U.FOG,U.INK,"undo",U.TOOL).tooltip_text="Select all the visible pixels again. Double-click the picture to reset."
+    U.button(top,L10n.text("Reset crop"),reset,U.FOG,U.INK,"undo",U.TOOL).tooltip_text=L10n.text("Select all the visible pixels again. Double-click the picture to reset.")
     U.gap(top)
-    U.round_btn(top,"minus","Zoom out",magnify.bind(false),U.TOOL)
-    zoom=U.button(top,"Fit",fit,U.FOG,U.PINE,"",U.TOOL)
-    zoom.tooltip_text="Fit in view"
+    U.round_btn(top,"minus",L10n.text("Zoom out"),magnify.bind(false),U.TOOL)
+    zoom=U.button(top,L10n.text("Fit"),fit,U.FOG,U.PINE,"",U.TOOL)
+    zoom.tooltip_text=L10n.text("Fit in view")
     U.min_width(zoom, U.SHORT)
-    U.round_btn(top,"plus","Zoom in",magnify.bind(true),U.TOOL)
+    U.round_btn(top,"plus",L10n.text("Zoom in"),magnify.bind(true),U.TOOL)
     U.gap(top,U.MD)
     pixels=U.txt(top,"",U.SMALL,U.SOFT,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
     U.min_width(pixels, U.WIDE)
@@ -226,26 +226,26 @@ func compose(_args:Dictionary):
     U.stretch(sheet,true)
     sheet.configure(ImageTexture.create_from_image(source))
     var tips=U.row(U.pad(body,U.SECTION,U.GAP),U.GAP,BoxContainer.ALIGNMENT_CENTER)
-    U.txt(tips,"Drag to crop   ·   Pull the handles to resize   ·   Arrows to nudge   ·   Scroll to zoom   ·   Middle drag to pan",U.SMALL,U.WHITE)
+    U.txt(tips,L10n.text("Drag to crop   ·   Pull the handles to resize   ·   Arrows to nudge   ·   Scroll to zoom   ·   Middle drag to pan"),U.SMALL,U.WHITE)
     var bottom=U.row(U.pad(U.sheet(body,U.PAPER,0,0,0),U.XXL,U.LG))
-    U.txt(bottom,"Name",U.SMALL,U.SOFT,U.HEAVY)
+    U.txt(bottom,L10n.text("Name"),U.SMALL,U.SOFT,U.HEAVY)
     var stamp=Time.get_time_string_from_system().replace(":",".")
-    filename=U.input(bottom,"Photo name",default_name+" "+stamp,U.LARGE)
+    filename=U.input(bottom,L10n.text("Photo name"),default_name+" "+stamp,U.LARGE)
     filename.max_length=64
     filename.custom_minimum_size.x=294
     filename.select_all_on_focus=true
     filename.text_submitted.connect(func(_title):save(false))
     filename.name="PhotoName"
-    var label=U.trim(U.txt(bottom,"Only the selected pixels go into the PNG.",U.SMALL,U.SOFT,U.REGULAR))
+    var label=U.trim(U.txt(bottom,L10n.text("Only the selected pixels go into the PNG."),U.SMALL,U.SOFT,U.REGULAR))
     U.stretch(label)
-    var cancel=U.button(bottom,"Cancel",app.back,U.FOG,U.INK)
+    var cancel=U.button(bottom,L10n.text("Cancel"),app.back,U.FOG,U.INK)
     cancel.name="Discard"
-    var pin=U.button(bottom,"Pin to board",save.bind(true),U.SUN,U.INK,"pin")
+    var pin=U.button(bottom,L10n.text("Pin to board"),save.bind(true),U.SUN,U.INK,"pin")
     pin.name="SavePin"
-    pin.tooltip_text="Save a picture in Pockets and pin it to "+db.projects[project].name
-    var keep=U.button(bottom,"Save to Pockets",save.bind(false),U.PINE,U.WHITE,"bag")
+    pin.tooltip_text=L10n.text("Save a picture in Pockets and pin it to ")+db.projects[project].name
+    var keep=U.button(bottom,L10n.text("Save to Pockets"),save.bind(false),U.PINE,U.WHITE,"bag")
     keep.name="SavePhoto"
-    keep.tooltip_text="Keep the cropped picture as a PNG   Ctrl + S"
+    keep.tooltip_text=L10n.text("Keep the cropped picture as a PNG   Ctrl + S")
     sheet.changed.connect(refresh)
     if _hold:
         filename.text=_hold.name
@@ -267,8 +267,8 @@ func _restore_view(previous:Crop,scale:float,offset:Vector2):
 
 func refresh():
     var dim=sheet.area().size
-    pixels.text="%d × %d px"%[dim.x,dim.y]
-    zoom.text="Fit" if sheet.zoom==1. else "%d%%"%roundi(sheet.zoom*100)
+    pixels.text=L10n.text("%d × %d px")%[dim.x,dim.y]
+    zoom.text=L10n.text("Fit") if sheet.zoom==1. else "%d%%"%roundi(sheet.zoom*100)
     for i in shapes.size():
         var active:bool=is_equal_approx(sheet.ratio,RATIOS[i])
         var button=shapes[i]
@@ -304,7 +304,7 @@ func save(pin:bool):
     if saving or not source or not sheet or sheet.action:return
     var label:=filename.text.strip_edges().trim_suffix(".png").strip_edges()
     if not label.is_valid_filename() or not label or label.to_utf8_buffer().size()>192:
-        app.toast("Choose a shorter photo name without file path characters.","help")
+        app.toast(L10n.text("Choose a shorter photo name without file path characters."),"help")
         filename.grab_focus()
         return
     var piece:=source.get_region(sheet.area())
@@ -333,7 +333,7 @@ static func _ready_print(meta: Dictionary, app, pin: bool, key: String, owner: W
     if editor: editor.latest = object.id
     app.service.inventory_changed.emit()
     if pin and db.projects.has(key):app.modules.board.pin_item(object.id,key)
-    else:app.toast(db.title(object.id)+"   ·   Saved to "+db.title(object.holder),"bag")
+    else:app.toast(db.title(object.id)+L10n.text("   ·   Saved to ")+db.title(object.holder),"bag")
 
 func stop() -> void:
     _active = false
