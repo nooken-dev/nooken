@@ -550,6 +550,7 @@ func _write_sample(package_path: String) -> bool:
     interface.layout.hud.labels = true
     interface.icons.close = "M5 6L19 18M19 6L5 18"
     interface.components.button = {"states": {"hover": {"border": "button_focus", "border_width": "line_rule"}}}
+    interface.components["button.primary"].states.hover.erase("border")
     return _write_zip(package_path, _manifest, _archive)
 
 
