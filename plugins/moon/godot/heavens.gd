@@ -3,6 +3,7 @@ const SPACE := preload("res://plugins/external/moon/space.gdshader")
 const Motes := preload("res://plugins/external/moon/motes.gd")
 const DUST := preload("res://plugins/external/moon/comet_dust.gdshader")
 const LAND := preload("res://plugins/external/moon/earth.svg")
+const EARTH := Vector3(.315,.124,-1.)
 static var _sphere: SphereMesh
 static var _sequence := 0
 
@@ -58,7 +59,7 @@ static func material() -> ShaderMaterial:
     return sky
 
 
-static func build(parent: Node3D, warming := false) -> MeshInstance3D:
+static func firmament() -> MeshInstance3D:
     var sky := MeshInstance3D.new()
     sky.name = "Firmament"
     if not _sphere:
@@ -69,6 +70,11 @@ static func build(parent: Node3D, warming := false) -> MeshInstance3D:
     sky.mesh = _sphere
     sky.material_override = material()
     sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    return sky
+
+
+static func build(parent: Node3D, warming := false) -> MeshInstance3D:
+    var sky := firmament()
     parent.add_child(sky)
     var dust := Motes.new(DUST,106.)
     dust.name = "CometDust"

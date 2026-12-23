@@ -10,6 +10,7 @@ uniform vec4 passage; // projection, seconds, opacity, colour variation
 uniform bool porthole = false;
 uniform float port_yaw = 0.0;
 uniform sampler2D land : filter_linear_mipmap, repeat_enable;
+uniform vec4 approach; // Earth direction and apparent radius during flight
 varying vec3 direction;
 void vertex() {
     direction = VERTEX;
@@ -51,10 +52,11 @@ vec3 stars(vec2 p, float density, float power) {
 // Ray against a lit globe. Oceans darken toward the terminator, with
 // separate layers for coastal water, wind-bent clouds and the blue limb.
 vec3 earth(vec3 bg, vec3 ray) {
-    vec3 centre = normalize(EARTH);
+    vec3 centre = normalize(approach.w > 0. ? approach.xyz : EARTH);
     vec3 east = normalize(cross(centre,vec3(0,1,0)));
     vec3 north = cross(east,centre);
-    vec2 q = vec2(dot(ray,east),dot(ray,north))/LIMB;
+    float radius = approach.w > 0. ? approach.w : LIMB;
+    vec2 q = vec2(dot(ray,east),dot(ray,north))/radius;
     float r = length(q);
     if (r>2.6 || dot(centre,ray)<0.) return bg;
     vec3 halo = vec3(.055,.35,1.);

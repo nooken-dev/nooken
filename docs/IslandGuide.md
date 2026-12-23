@@ -16,7 +16,7 @@ House windows look out over a miniature of the region. The light, weather and an
 
 ## Visit the Office
 
-Choose **Island → Office** in the dock or press **T** and choose **Office**. Your character lifts into a swirl of sparks and reappears on arrival. The spell works in both directions. **Reduced motion** uses a short fade. Island comes first and is the starting location for new players. While an app is open, use the arrow beside the location to switch, or click the badge to return to the current place. If Office is missing, check **Settings → Integrations → Plugins**.
+Choose **Island → Office** in the dock or press **T** and choose **Office**. Your character summons a door in front of them. Click it or walk toward it to enter. Your character steps through automatically after a short pause. The door works in both directions. **Reduced motion** uses a short fade. Island comes first and is the starting location for new players. While an app is open, use the arrow beside the location to switch, or click the badge to return to the current place. If Office is missing, check **Settings → Integrations → Plugins**.
 
 Start at reception. Click a door to walk over and open it, then click it again to close it. The reception floor has open desks, private offices, a boardroom, kitchen, copy centre and washrooms. Click either lift beside the lobby compass to visit the studio, with a project gallery, maker lab, screening room, library and lounge. Press **T** for the floor directory or to return to Island.
 
@@ -26,7 +26,7 @@ Press **B** to move desks, change finishes, draw glass partitions or add doors. 
 
 ## Fly to the Moon
 
-Open the location badge in the dock or press **T** and choose **Moon**. On the open island, your character boards a rocket. Between the Office and Moon, a teleport pad beams you across in a column of light. The pad also handles indoor arrivals and departures. Choose **Island** or **Office** to return. Each destination remembers where you left off. With **Reduced motion** enabled, the trip uses a short fade instead.
+Open the location badge in the dock or press **T** and choose **Moon**. On the open island, your character boards a rocket. On the return flight, the rocket turns toward the Earth you can see from the Moon. Clouds sweep past the ship and part over the island as it comes in to land. Between the Office and Moon, a teleport pad beams you across in a column of light. The pad also handles indoor arrivals and departures. Choose **Island** or **Office** to return. Each destination remembers where you left off. With **Reduced motion** enabled, the trip uses a short fade.
 
 Walk with **WASD** or click the ground. You can cross both poles and keep going around the globe. Turn with **Q** and **R** or drag with the right mouse button to find Earth. Watch for comets crossing the horizon from either side. Their blue gas trails ripple as the comets shed glowing ice and dust. On High and Ultra, **Distance blur** softens distant terrain while keeping Earth and the stars in focus. **Cinematic** on Ultra adds warmer sunlight and cool rim lighting. With blur enabled, it also softens the near foreground and rounds bright highlights.
 

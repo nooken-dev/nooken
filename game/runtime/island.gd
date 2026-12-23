@@ -471,7 +471,7 @@ func _process(dt:float):
     var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not menu_open and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
-    if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
+    if (free or stage.walking_travel()) and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
         var bindings = monitors.workspace.keys.bindings if feeds.nested else null
         var turn := 0.
         if bindings:
@@ -484,11 +484,11 @@ func _process(dt:float):
                 float(_held_stock_key("walk_backward",KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(_held_stock_key("walk_forward",KEY_W) or Input.is_key_pressed(KEY_UP))
             )
             turn = float(_held_stock_key("orbit_left",KEY_Q))-float(_held_stock_key("orbit_right",KEY_R))
-        if ui.teaching():
+        if free and ui.teaching():
             if not ui.tutorial.practicing(ui.Tutorial.Step.WALK): move = Vector2.ZERO
             elif move != Vector2.ZERO: ui.tutorial.use_keyboard()
             if not ui.tutorial.practicing(ui.Tutorial.Step.KEYS): turn = 0.
-        if not stage.editing:
+        if free and not stage.editing:
             var angle: float = dt * _keyboard_orbit_rate * turn
             stage.orbit += angle
             if ui.teaching() and not mode: ui.tutorial.keyboard_turn(angle)
@@ -572,7 +572,10 @@ func _input(event:InputEvent):
             stage.flight.finish()
         consume()
         return
-    if not initialized or busy:return
+    if not initialized:return
+    if busy:
+        if stage.walking_travel() and stage.travel_director.travel_input(event): consume()
+        return
     if _choosing_file():return
     if ui.teaching():
         if ui.tutorial.gui_input_only(event):return
