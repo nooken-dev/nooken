@@ -19,6 +19,7 @@ const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const SharedObjects := preload("res://features/objects/shared_objects.gd")
 var shared_objects := SharedObjects.new()
 var pocket_slots := 6
+var auto_graphics_quality := -1
 
 var native
 var root: String
@@ -184,9 +185,14 @@ func store_vsync(value: bool) -> void:
 func frame_limit() -> int:
     return clampi(int(Config.preferred(settings,"preferences.display","frame_limit",0)),0,240)
 
-func graphics_quality() -> int:
+func graphics_quality_setting() -> int:
     var selected := int(Config.preferred(settings,"preferences.display","quality",-1))
-    if selected != -1: return clampi(selected,0,3)
+    return -1 if selected == -1 else clampi(selected,0,3)
+
+func graphics_quality() -> int:
+    var selected := graphics_quality_setting()
+    if selected != -1: return selected
+    if auto_graphics_quality != -1: return auto_graphics_quality
     return 0 if preload("res://world/light.gd").compact_gpu() else 2
 
 func _setup_info() -> Dictionary:

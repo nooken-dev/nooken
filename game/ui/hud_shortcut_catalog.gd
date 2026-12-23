@@ -24,6 +24,7 @@ static func entries(app) -> Dictionary:
     if app.feeds.nested:
         actions.t3[1] = "app_t3"
         actions.app_library = [L10n.text("All apps"),"all_apps"]
+        actions.selected_agent = [L10n.text("Harness"),"terminal"]
         var provider: String = app.db.settings.get("tutorial_agent","")
         if Agents.PROVIDERS.has(provider) and Agents.new(app).available():
             var entry: Array = Agents.PROVIDERS[provider]

@@ -571,6 +571,8 @@ func _workspaces() -> void:
             root.get_visible_rect().encloses(dock.bar.get_global_rect()),
             "An empty desktop has no workspace strip at %s in %s" % [root.size,appearance])
         check(dock.bar.find_child("NewWindow",true,false)!=null,"An empty computer offers the Launcher button")
+        check(dock.bar.find_children("Divider*","Control",true,false).all(func(rule): return not rule.is_visible_in_tree()),
+            "The stock dock needs no divider when only the controls are visible")
         var hud_y: float = game.ui.shortcut_margin(true).y + U.control_size(game.ui.shortcut_side())*.5
         check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1.,"The top dock shares the HUD shortcut centerline")
         await _snap("workspace-strip-"+appearance)
@@ -606,13 +608,17 @@ func _workspaces() -> void:
         check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1. and
             game.ui.quickbar.get_rect().end.y<=dock.bar.position.y,"The bottom dock aligns with shortcuts and fits below the pockets")
         await _snap("workspace-bottom-"+appearance)
-        space.set_dock_items(["splitter","workspace","splitter","applications","splitter","new","splitter","island","splitter"])
+        space.set_dock_items(["splitter","workspace","splitter","applications","splitter","divider","new",
+            "divider","divider","layout","divider","splitter","divider","island","divider","splitter"])
         await process_frame
         var first := dock.bar.find_child("DockGroup4",true,false) as Control
         var next := dock.bar.find_child("DockGroup5",true,false) as Control
         check(first and next and first.get_global_rect().end.x<next.get_global_rect().position.x and
             not dock.bar.find_child("DockGroup2",true,false) and not dock.bar.find_child("DockGroup3",true,false),
             "Splitters make separate contours and skip the empty workspace and windows groups")
+        var rules: Array = dock.bar.find_children("Divider*","Control",true,false).filter(func(rule): return rule.is_visible_in_tree())
+        check(first and rules.size()==1 and first.is_ancestor_of(rules[0]),
+            "Only one divider remains between controls after hiding empty items and group edges")
         space.set_dock_items(null)
         await keyboard(KEY_5,false,false,true)
         await create_timer(.3).timeout

@@ -1,7 +1,7 @@
 extends "res://qa/ui_test.gd"
 func exercise():
     await boot()
-    prepare_pockets(["gift_snap"])
+    prepare_pockets(["gift_tape","gift_record","gift_snap"])
     var controller=game.modules.media
     game.equip("gift_tape")
     game.use("telly")

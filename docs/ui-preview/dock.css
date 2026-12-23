@@ -141,6 +141,8 @@ body:not(.reduce) .app-dock.below.reserved[data-edge-motion] ~ .desktop-sample-w
 @keyframes dock-room-top{from{top:calc(var(--desktop-margin) + var(--dock-clearance) + max(0px,var(--dock-shift)))}}
 @keyframes dock-room-bottom{from{bottom:calc(var(--desktop-margin) + var(--dock-clearance) + max(0px,0px - var(--dock-shift)))}}
 .desktop-sample-window header{display:flex;align-items:center;gap:var(--library-tight);padding-inline:var(--library-tight);background:var(--desktop-title-surface);color:var(--desktop-title-text);font-size:var(--library-caption)}
+.desktop-sample-window.no-title > header{position:absolute;inset:0 0 auto;z-index:1;opacity:0}
+.desktop-sample-window.no-title > header:is(:hover,:focus-within){opacity:1}
 .desktop-sample-window header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .desktop-sample-window header .badge{width:var(--library-small-icon);height:var(--library-small-icon)}
 .desktop-sample-window header .round{width:var(--library-page-button);height:var(--library-page-button);min-height:0;border-radius:0;border:0;box-shadow:none;background:transparent;color:inherit}

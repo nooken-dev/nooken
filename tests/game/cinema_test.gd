@@ -27,7 +27,7 @@ func exercise():
     var restore="--restore" in OS.get_cmdline_user_args()
     var remembered=FileAccess.get_file_as_string(previous).split("\n") if restore else []
     await boot(remembered[0] if restore else "")
-    if not restore:prepare_pockets(["gift_snap"])
+    if not restore:prepare_pockets(["gift_snap","gift_tape"])
     stage=game.stage
     cinema=game.modules.media
     suffix="_small" if root.size.x<1200 else ""

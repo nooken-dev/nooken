@@ -187,14 +187,10 @@ func _boot():
     plugins.changed.connect(ui.reveal_hud)
     # Resolve saved app IDs before a shortcut or corner can open a profile.
     if feeds.nested and modules.app_library.pending:await modules.app_library.indexed
-    if DisplayServer.get_name() != "headless" and (
-            "--test-tutorial" in OS.get_cmdline_user_args() or (qa_path.is_empty() and Config.flag("game.session","tutorial_enabled",true))):
-        ui.start_tutorial()
-    ui.shortcuts.start()
     startup_assets.clear()
     if startup:
         await _loading(L10n.text("Warming graphics…"),.86)
-        await _warm_graphics()
+        await _prepare_startup_graphics()
         await startup.finish()
         startup = null
     get_window().files_dropped.connect(receive_files)
@@ -218,6 +214,10 @@ func _boot():
         var session_pause := preload("res://desktop/session_pause.gd").new()
         session_pause.setup(self, db.native.session_lock_state, db.native.session_lock_render_idle)
         add_child(session_pause)
+    if DisplayServer.get_name() != "headless" and (
+            "--test-tutorial" in OS.get_cmdline_user_args() or (qa_path.is_empty() and Config.flag("game.session","tutorial_enabled",true))):
+        ui.start_tutorial()
+    ui.shortcuts.start()
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
         if not ui.teaching():
@@ -256,6 +256,37 @@ func _loading(message: String, progress: float) -> void:
     startup.progress(message,progress)
     await get_tree().process_frame
     await RenderingServer.frame_post_draw
+
+func _prepare_startup_graphics() -> void:
+    await _warm_graphics()
+    if not qa_path.is_empty() or db.graphics_quality_setting() != -1: return
+    db.auto_graphics_quality = db.graphics_quality()
+    if db.auto_graphics_quality == 0: return
+    var target_fps := 60.
+    var refresh := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+    if refresh > 0. and db.vsync_enabled(): target_fps = minf(target_fps,refresh)
+    if db.frame_limit() > 0: target_fps = minf(target_fps,db.frame_limit())
+    # Allow a little headroom for display scheduling and isolated short spikes.
+    var budget_ms := 1200. / target_fps
+    while db.auto_graphics_quality > 0:
+        if (await _startup_frame_time()) <= budget_ms: break
+        await get_tree().process_frame
+        db.auto_graphics_quality -= 1
+        stage.apply_graphics()
+        await RenderingServer.frame_post_draw
+
+func _startup_frame_time() -> float:
+    var frames: Array[float] = []
+    var last := Time.get_ticks_usec()
+    var deadline := last + 250000
+    for _frame in range(6):
+        await RenderingServer.frame_post_draw
+        var now := Time.get_ticks_usec()
+        frames.append((now-last)*.001)
+        last = now
+        if now >= deadline: break
+    frames.sort()
+    return frames[floori(frames.size()*.5)]
 
 func _warm_graphics() -> void:
     var rack: Node3D = stage.prepare_travel()

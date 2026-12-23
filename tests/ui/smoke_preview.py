@@ -249,7 +249,7 @@ frame.onload = async () => {
       const motion = {motion:values.motion,hudStyle:values.hudStyle}
       Object.assign(values,{topDirection:1,bottomDirection:1,iconSize:160,corner:1,motion:false,hudStyle:0})
       bay.go('hud_shortcuts',true)
-      for (const id of ['style','connections','help','build','watch']) {
+      for (const id of ['style','connections','help','drawer','watch']) {
         input('[data-filter=hud]',id)
         get('[data-act="addHud:bottom:'+id+'"]').click()
       }
@@ -358,7 +358,7 @@ frame.onload = async () => {
     const tabs = new Map(Object.entries(win.eval('nativeTabs')))
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
     const aliases = win.eval('routeAliases')
-    const linkedRoutes = new Set([...bay.ids, ...guideRoutes, ...Object.keys(aliases)])
+    const linkedRoutes = new Set([...bay.ids, ...guideRoutes, ...Object.keys(aliases), 'selected_agent'])
     function windowAppearance(width) {
       const book = get('#book').getBoundingClientRect()
       const example = get('.window-example')
@@ -366,15 +366,15 @@ frame.onload = async () => {
       const active = get('.live-window.focused')
       const inactive = get('.live-window:not(.focused)')
       const frameStyle = win.getComputedStyle(active)
-      const accent = doc.createElement('span').style
-      accent.color = win.getComputedStyle(example).getPropertyValue('--active').trim()
-      check(example.style.getPropertyValue('--border') === '4px' && frameStyle.borderTopColor === accent.color &&
+      const border = 'rgb(0, 0, 0)'
+      check(example.classList.contains('no-title') &&
+            example.style.getPropertyValue('--border') === '4px' && frameStyle.borderTopColor === border &&
             example.style.getPropertyValue('--radius') === '12px' && frameStyle.boxShadow === 'none',
-            'Stock app windows use a rounded 4 px accent frame with shadows off')
-      check(win.getComputedStyle(inactive).borderTopColor !== accent.color,'The active preview window has the full accent')
+            'Stock app windows are titleless with a rounded 4 px black border and shadows off')
+      check(win.getComputedStyle(inactive).borderTopColor !== border,'Inactive window borders are muted')
       inactive.dispatchEvent(new win.PointerEvent('pointerdown',{bubbles:true,button:0}))
-      check(inactive.classList.contains('focused') && win.getComputedStyle(inactive).borderTopColor === accent.color &&
-            win.getComputedStyle(active).borderTopColor !== accent.color, 'Window borders follow focus')
+      check(inactive.classList.contains('focused') && win.getComputedStyle(inactive).borderTopColor === border &&
+            win.getComputedStyle(active).borderTopColor !== border, 'Window borders follow focus')
       check(get('#trail .parent-label').textContent === 'System' &&
             get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
       if (width === 390) {
@@ -685,6 +685,7 @@ frame.onload = async () => {
         check(get('[data-act="builderGroup:'+sharedGroup+'"]').getAttribute('aria-pressed')==='true' &&
               !doc.querySelector('.placement-panel .finish-swatches'),
               'Place the shared asset under its collection with its authored finish at '+width)
+        const demoInventory = win.eval('JSON.stringify([pockets, lockerItems, held])')
         bay.go('install_choice', true)
         const install = get('.install-panel')
         const bootBounds=install.getBoundingClientRect()
@@ -702,7 +703,15 @@ frame.onload = async () => {
               doc.activeElement===get('[data-install-mode=dedicated]'), 'Arrow keys select a startup mode')
         get('[data-install-mode=alongside]').click()
         get('[data-act=installContinue]').click()
-        check(doc.body.dataset.view==='tutorial','The temporary trial starts the tour')
+        async function waitForSetupTour(){
+          check(doc.body.dataset.view==='loading' && get('.launch-sample'), 'Setup shows loading before the tutorial')
+          const until=Date.now()+10000
+          while(doc.body.dataset.view==='loading'&&Date.now()<until)
+            await new Promise(resolve=>setTimeout(resolve,50))
+          check(doc.body.dataset.view==='tutorial'&&!doc.querySelector('.launch-sample'),
+                'The tour appears after loading has closed')
+        }
+        await waitForSetupTour()
         get('[data-act=skipTutorial]').click()
         get('[data-act=skipTourAgents]').click()
         const switchSelector='[data-act="installPluginToggle:watch"]'
@@ -721,7 +730,8 @@ frame.onload = async () => {
         check(get(switchSelector).getAttribute('aria-checked')==='false' &&
               doc.activeElement===get(switchSelector), 'The plugin switch updates without moving focus')
         get('[data-act=installPluginContinue]').click()
-        check(doc.body.dataset.view === 'hud', 'Confirmed plugin choices open the village')
+        check(doc.body.dataset.view === 'hud' && win.eval("allPocketItems().join() === 'usb'"),
+              'Confirmed plugin choices open the village with a single USB drive in Pockets')
         bay.go('desktop_setup', true)
         get('[data-install-mode=dedicated]').click()
         get('[data-act=installContinue]').click()
@@ -737,7 +747,7 @@ frame.onload = async () => {
         get('[data-act=installReady]').click()
         check(get('.install-panel h1').textContent === 'Ready for the next boot', 'Dedicated setup shows next-boot confirmation')
         get('[data-act=beginSampleTour]').click()
-        check(doc.body.dataset.view === 'tutorial', 'Dedicated setup continues to the tutorial')
+        await waitForSetupTour()
         bay.go('watch_settings', true)
         check(get('.plugin-title img[data-badge=watch]').src===watchArt,
               'Plugin details use the same badge as setup')
@@ -745,6 +755,7 @@ frame.onload = async () => {
         bay.go('tour_plugins', true)
         get(switchSelector).click()
         get('[data-act=installPluginContinue]').click()
+        win.eval(`{ const [items, stored, inHand] = ${demoInventory}; pockets.splice(0,pockets.length,...items); lockerItems.splice(0,lockerItems.length,...stored); held = inHand }`)
         bay.go('hud', true)
         contextmenu(get('.bay-hit[data-go=storage]'))
         const storage=get('[data-inventory-window] .sheet')
@@ -932,6 +943,11 @@ frame.onload = async () => {
           check((get('.dock-island').compareDocumentPosition(get('.dock-task'))&4) && appTitles().join()===titles.join(),
                 'Showing Applications restores every app button at the end '+note)
           get('[data-act=restoreDock]').click()
+          const rulesBefore=doc.querySelectorAll('.dock-group .dock-rule').length
+          get('[data-act="showDock:divider"]').click()
+          get('[data-act="showDock:divider"]').click()
+          check(doc.querySelectorAll('.dock-group .dock-rule').length===rulesBefore,'Trailing dividers leave the dock edge clear')
+          get('[data-act=restoreDock]').click()
           get('[data-act="showDock:splitter"]').click()
           const splitter=get('[aria-label="Move Splitter earlier"]')
           check(doc.querySelectorAll('.dock-group').length===1,'A trailing splitter leaves no empty group')
@@ -946,10 +962,10 @@ frame.onload = async () => {
           check(Math.abs(dock.left+dock.right-width)<2, 'Off-center dock '+note)
           if (id === 'desktop') {
             check(get('.app-dock').matches('.above.reserved'), 'The desktop starts with a top dock in Reserve space mode')
-            const frame = win.getComputedStyle(get('.desktop-sample-window'))
-            const accent = doc.createElement('span').style
-            accent.color = frame.getPropertyValue('--active').trim()
-            check(frame.borderTopWidth === '4px' && frame.borderTopColor === accent.color &&
+            const window = get('.desktop-sample-window')
+            const frame = win.getComputedStyle(window)
+            check(window.classList.contains('no-title') &&
+                  frame.borderTopWidth === '4px' && frame.borderTopColor === 'rgb(0, 0, 0)' &&
                   frame.borderTopLeftRadius === '12px' && frame.boxShadow === 'none', 'The desktop uses the stock app frame '+note)
           }
           for (const neighbor of doc.querySelectorAll('.hud-home,.hud-corner.top,#resume:not([hidden]),.desktop-sample-window')) {

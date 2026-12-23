@@ -134,8 +134,7 @@ func pocket_furniture():
 
 func exercise():
     await boot()
-    # Bring the extra starter photo into a real slot for the frame swap.
-    check(not db.change(db.pocket_resize(8)) and not db.transfer("gift_snap","bag"),"Prepare a spare pocket and a photo")
+    prepare_pockets(["frame","travel","globe","gift_tape","gift_record","gift_snap"],8)
     c=game.carry
     var watch=Watch.new()
     watch.carry=c

@@ -254,9 +254,9 @@ func check_dock_customization(id: int) -> void:
     var workspace: Control = shown.find_child("DockItem_workspace", true, false)
     await drag_dock(find, workspace.get_global_rect().position + Vector2(50, 6), 0., true)
     check(db.settings.get("dock_items", []).front() == "new", "Dragging before a row changes the dock order")
-    var system: Control = shown.find_child("DockItem_system", true, false)
-    await drag_dock(system, hidden.get_global_rect().get_center())
-    check("system" not in db.settings.dock_items and hidden.find_child("DockItem_system", true, false) != null,
+    var layout: Control = shown.find_child("DockItem_layout", true, false)
+    await drag_dock(layout, hidden.get_global_rect().get_center())
+    check("layout" not in db.settings.dock_items and hidden.find_child("DockItem_layout", true, false) != null,
         "Dragging to Hidden removes a dock control")
     var applications: Control = shown.find_child("DockItem_applications", true, false)
     check(applications != null and game.ui.find_children("DockItem_app_*", "", true, false).is_empty(),
@@ -272,7 +272,7 @@ func check_dock_customization(id: int) -> void:
     check(bar.is_visible_in_tree() and task and not find_button and workspace_button
         and task.global_position.x < workspace_button.global_position.x and space.dock._tasks.keys() == window_ids
         and bar.global_position.y > root.get_visible_rect().get_center().y
-        and not bar.find_child("DockSystemTray", true, false),
+        and not bar.find_child("WindowOptions", true, false),
         "The live preview applies order, hidden controls, and bottom placement")
     await check_dock_dividers(shown, hidden, bar)
 
@@ -318,13 +318,15 @@ func check_dock_dividers(shown: ScrollContainer, hidden: ScrollContainer, bar: C
     if not add or not applications:
         check(false, "Find the divider source and Applications row")
         return
+    var stock_count: int = space.dock.items.count("divider")
     var first := applications.get_global_rect().position + Vector2(50, 6)
     await drag_dock(add, first)
     var entries: Array = db.prefs("settings").get("dock_items", [])
     var preview_row := bar.find_child("DockGroup1",true,false).get_child(0)
-    check(entries.slice(0, 3) == ["divider", "applications", "new"] and entries.count("divider") == 4
-        and str(preview_row.get_child(0).name).begins_with("Divider"),
-        "Drag in another divider at the start and see it on the dock immediately")
+    var leading: Control = preview_row.get_child(0)
+    check(entries.slice(0, 3) == ["divider", "applications", "new"] and entries.count("divider") == stock_count + 1
+        and String(leading.name).begins_with("Divider") and not leading.is_visible_in_tree(),
+        "A divider at the start stays in the layout without leaving a line on its edge")
     var divider: Control = shown.find_child("DockItem_divider_0", true, false)
     var find: Control = shown.find_child("DockItem_new", true, false)
     await drag_dock(divider, find.get_global_rect().end - Vector2(55, 5))
@@ -332,7 +334,7 @@ func check_dock_dividers(shown: ScrollContainer, hidden: ScrollContainer, bar: C
         "Moving a divider puts it exactly between the chosen controls")
     divider = shown.find_child("DockItem_divider_0", true, false)
     await drag_dock(divider, hidden.get_global_rect().get_center())
-    check(db.settings.dock_items.count("divider") == 3,
+    check(db.settings.dock_items.count("divider") == stock_count,
         "Dropping a divider in Hidden removes only that divider")
     var bottom := Vector2(shown.get_global_rect().get_center().x, shown.get_global_rect().end.y - 5.)
     await drag_dock(add, bottom, .75)

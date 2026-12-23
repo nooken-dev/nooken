@@ -22,10 +22,7 @@ static func landing(db) -> Dictionary:
         scene.tile(-1,z)
         scene.tile(0,z)
     scene._pockets()
-    var console: Dictionary = scene.add("debug_console","debug_console",0,0,0.,0,{"holder":"bag","slot":4})
-    if db.pocket_slots < 5:
-        console.holder = "@locker"
-        console.slot = 0
+    scene.add("debug_console","debug_console",0,0,0.,0,{"holder":db.LOCKER,"slot":3})
     return {"put":scene.items,"tiles":scene.tiles}
 
 var db
@@ -102,18 +99,10 @@ func _outdoors() -> void:
     _pockets()
 
 func _pockets() -> void:
-    # Pockets have room for all kinds of tools. The first photo, tape,
-    # record and letters are copied into the save by the delivery service.
-    for row in [["pocket_usb","usb",3],["frame","frame",0],["travel","case",1],["globe","link",0]]:
-        var o=add(row[0],row[1],0,0,0.,row[2],{"holder":"bag","slot":items.size()+12})
-        if row[1]=="link":
-            o.url="https://godotengine.org/"
-            o.name="Godot"
-    var num:=0
-    for o in items:
-        if o.holder=="bag":
-            o.slot=num
-            num+=1
+    add("pocket_usb","usb",0,0,0.,3,{"holder":"bag","slot":0})
+    add("frame","frame",0,0,0.,0,{"holder":db.LOCKER,"slot":0})
+    add("travel","case",0,0,0.,1,{"holder":db.LOCKER,"slot":1})
+    add("globe","link",0,0,0.,0,{"holder":db.LOCKER,"slot":2,"url":"https://godotengine.org/","name":"Godot"})
 
 # A real photo stand, radio and spare USB drive on different shelves.
 func display(id:String,x:float,z:float,yaw:float,paint:int):

@@ -6,7 +6,7 @@ Click open ground to walk there. **Hold the left mouse button and drag** to draw
 
 **Right-click an object** or press **F** to see actions such as Hold, Pocket, Customize and Move. A left-click on a decoration leaves it alone. Left-click switches a lamp or takes a seat. The same mouse controls work in the island view beside your apps.
 
-Press **I** to open Pockets for inventory, outfits and installed add-ons. Use **Esc** to open Settings and the **Devices** shortcut to manage connected devices.
+Press **I** to open Pockets for inventory, outfits and installed add-ons. A new island starts with a USB drive in Pockets. Open **Locker** to find the other starter items. Use **Esc** to open Settings and the **Devices** shortcut to manage connected devices.
 
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
 

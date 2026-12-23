@@ -22,7 +22,7 @@ static func settings() -> Dictionary:
         else:
             resolved[key] = Config.number(SECTION, key, rule[0], rule[1], rule[2])
     for key: String in InterfaceSpec.WINDOW_TOGGLES:
-        resolved[key] = Config.flag(SECTION, key, key != "show_shadow")
+        resolved[key] = Config.flag(SECTION, key, key == "show_border")
     for key: String in recipe:
         if key not in ["action_side", "title_alignment"] and Config.local_value(SECTION, key) == null:
             resolved[key] = int(recipe[key]) if key in ["title_text_px", "button_icon_px"] else recipe[key]
@@ -30,7 +30,7 @@ static func settings() -> Dictionary:
 
 
 static func border_color() -> Color:
-    var role := &"desktop.window_border" if Config.text(SECTION, "border_color", "accent") == "palette" else U.ACTIVE
+    var role := &"desktop.window_border" if Config.text(SECTION, "border_color", "palette") == "palette" else U.ACTIVE
     return U.color(U.config_color(SECTION, "border_color", role))
 
 

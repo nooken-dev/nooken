@@ -440,7 +440,17 @@ function installPreview(){
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
 }
 commands.installMode=mode=>{installMode=mode;showInstallStep(installStep)}
-commands.beginSampleTour=()=>go('tutorial')
+commands.beginSampleTour=()=>{
+  for(const id of allPocketItems()){
+    if(id==='usb')continue
+    detachInventory(id)
+    lockerItems.push(id)
+  }
+  detachInventory('usb')
+  pockets[0]='usb'
+  held=-1
+  go('loading')
+}
 commands.installContinue=()=>installStep==='choose'&&installMode==='dedicated'?showInstallStep('dedicated'):commands.beginSampleTour()
 commands.installBack=()=>showInstallStep('choose')
 commands.installPluginToggle=id=>{
@@ -482,6 +492,7 @@ function launchPreview(failed){
 }
 async function playLaunchPreview(){
   const panel=world.querySelector('.launch-sample')
+  const next=setupViews.includes(history.at(-1)?.view)?'tutorial':'hud'
   const bar=panel.querySelector('progress'),message=panel.querySelector('[role=status]')
   const pause=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds))
   for(const [text,fraction] of gameData.launchStages){
@@ -493,7 +504,7 @@ async function playLaunchPreview(){
   if(!panel.isConnected)return
   const fade=values.motion?0:1000*appliedStock('ui.loading.fade_seconds')*appliedStock('ui.motion.duration_scale')
   if(fade)await panel.animate([{opacity:1},{opacity:0}],{duration:fade,fill:'forwards',easing:'ease-in-out'}).finished
-  if(panel.isConnected)go('hud')
+  if(panel.isConnected)go(next)
 }
 group('Pockets','bag')
 const pockets=['usb','frame','case','link','tape','disc',null,null,null,null]

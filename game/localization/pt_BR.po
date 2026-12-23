@@ -1999,8 +1999,8 @@ msgstr "No fundo do cenário de pré-visualização do modelo."
 msgid "Bottom-right color of the diagonal Work Focus background."
 msgstr "Cor inferior direita do fundo diagonal Work Focus."
 
-msgid "Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped. \"selected_agent\" follows the provider chosen in agent setup and appears once a provider is connected."
-msgstr "Atalhos inferiores à direita em Linux Wayland e WSLg. Ações indisponíveis como uma bandeja de sistema ausente são ignoradas. \"select_agent\" segue o provedor escolhido na configuração do agente e aparece quando um provedor está conectado."
+msgid "Bottom-right shortcuts on Linux Wayland and WSLg. Supports up to 24 action IDs. \"selected_agent\" opens the chosen harness or the Launcher when a harness has yet to be chosen."
+msgstr "Atalhos no canto inferior direito no Linux Wayland e no WSLg. Aceita até 24 IDs de ação. \"selected_agent\" abre o aplicativo de agente escolhido ou o Inicializador se ainda não houver uma escolha."
 
 msgid "Bottom-right shortcuts on macOS. Supports up to 24 action IDs."
 msgstr "Atalhos de fundo para a direita no macOS. Suporta até 24 IDs de ação."
@@ -4676,8 +4676,8 @@ msgstr "As chaves combinam com pigmentos SVG e repintura ao salvar."
 msgid "Dock dial inset and the unfilled bars and rings in the HUD."
 msgstr "Marcação da doca e as barras e anéis não preenchidos no HUD."
 
-msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
-msgstr "Itens do dock da esquerda para a direita. Omita um controle para ocultá-lo. Uma lista vazia oculta o dock e libera o espaço reservado. \"applications\" mostra todas as janelas de aplicativos no espaço de trabalho ativo, incluindo as minimizadas. Listas antigas usam a primeira entrada \"windows\" ou \"app:<kind>\" para esse bloco. Entradas \"hide:<kind>\" são ignoradas. Use \"divider\" quantas vezes quiser, inclusive nas extremidades. \"splitter\" inicia outro grupo contornado. Repita a entrada para criar mais grupos. \"workspace\" mostra os espaços de trabalho com aplicativos abertos, incluindo os minimizados. \"new\" abre o Inicializador e só aparece quando o computador atual está sem aplicativos abertos. Listas antigas podem usar \"find\" para o mesmo controle. Para cada outro controle, vale a primeira entrada. Controles desconhecidos são ignorados. Conforme o dock fica cheio, ele passa a exibir ícones e permite rolar na horizontal. Som, relógio e Sair do modo Foco aparecem quando aplicáveis. A configuração é recarregada ao salvar e segue a política do perfil."
+msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
+msgstr "Itens do dock da esquerda para a direita. Omita um controle para ocultá-lo. Uma lista vazia oculta o dock e libera o espaço reservado. \"applications\" mostra todas as janelas de aplicativos no espaço de trabalho ativo, incluindo as minimizadas. Listas antigas usam a primeira entrada \"windows\" ou \"app:<kind>\" para esse bloco. Entradas \"hide:<kind>\" são ignoradas. \"divider\" exibe uma única linha entre controles visíveis do mesmo grupo. \"splitter\" inicia outro grupo contornado. Repita a entrada para criar mais grupos. \"workspace\" mostra os espaços de trabalho com aplicativos abertos, incluindo os minimizados. \"new\" abre o Inicializador e só aparece quando o computador atual está sem aplicativos abertos. Listas antigas podem usar \"find\" para o mesmo controle. Para cada outro controle, vale a primeira entrada. Controles desconhecidos são ignorados. Conforme o dock fica cheio, ele passa a exibir ícones e permite rolar na horizontal. Som, relógio e Sair do modo Foco aparecem quando aplicáveis. A configuração é recarregada ao salvar e segue a política do perfil."
 
 msgid "Dock position"
 msgstr "Posição da doca"
@@ -6260,8 +6260,8 @@ msgstr "Google Chrome"
 msgid "Graphics quality"
 msgstr "Qualidade gráfica"
 
-msgid "Graphics quality. Use -1 to choose for the GPU, 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Applies immediately."
-msgstr "Qualidade gráfica. Use -1 para escolher o GPU, 0 para Baixo, 1 para Equilibrado, 2 para Alto ou 3 para Ultra. Aplica-se imediatamente."
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately."
+msgstr "Qualidade gráfica. Use -1 para medir a duração dos quadros na inicialização e escolher entre Baixa e Alta. Use 0 para Baixa, 1 para Equilibrada, 2 para Alta ou 3 para Ultra. As opções fixas são aplicadas imediatamente."
 
 msgid "Green"
 msgstr "Verde."
@@ -6319,6 +6319,9 @@ msgstr "Luz do porto"
 
 msgid "Hardware"
 msgstr "Hardware"
+
+msgid "Harness"
+msgstr "Aplicativo do agente"
 
 msgid "Harness straps, torch casing and hardware."
 msgstr "Tiras de arnês, invólucro de tocha e ferragens."
@@ -6842,8 +6845,8 @@ msgstr "Linhas de forma recuada e calhas externas largas (40 a 96)."
 msgid "Indoor palm"
 msgstr "Palmeira interior"
 
-msgid "Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots."
-msgstr "Capacidade de bolso inicial para uma nova economia, de 4 a 10. Os itens iniciais levam quatro slots."
+msgid "Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive."
+msgstr "Capacidade inicial dos bolsos em um novo jogo, de 4 a 10. O jogador começa com um pendrive."
 
 msgid "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 msgstr "Predefinições iniciais quando o Construtor abrir. 0 é grosseiro, 1 é normal e 2 é bom."
@@ -14930,8 +14933,8 @@ msgstr "uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso 
 msgid "Use "
 msgstr "Usar "
 
-msgid "Use \"accent\" (default) for the current action accent, \"palette\" for the desktop.window_border role, a quoted hex color, or a \"$name\" from ui-colors.toml."
-msgstr "Use \"acento\" (padrão) para o sotaque da ação atual, \"palette\" para a função desktop.window_border, uma cor hex citada ou um \"$name\" de ui-colors.toml."
+msgid "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml."
+msgstr "Use \"palette\" (padrão, preto) para a função desktop.window_border, \"accent\" para a cor de destaque atual, uma cor hexadecimal entre aspas ou um \"$name\" de ui-colors.toml."
 
 msgid "Use + and − or two-finger scrolling to adjust your view."
 msgstr "Use + e  ⁇  ou rolagem de dois dedos para ajustar sua visão."
@@ -15836,8 +15839,8 @@ msgstr "O controle da janela paira e pressiona a luz."
 msgid "Window control pressed fill in Dark."
 msgstr "Controle de janela pressionado preencher escuro."
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls."
-msgstr "As decorações das janelas usam os valores do TOML e atualizam as janelas de aplicativos da área de trabalho abertas ao salvar. Mostra a barra de título arrastável do Puffin Bay. Ao desativar, passe o cursor sobre a borda superior para ver o título ou sobre o canto superior para ver os controles da janela. Os aplicativos Wayland ainda podem iniciar o arraste pelos próprios controles da janela."
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls."
+msgstr "A decoração das janelas usa os valores do TOML. Ao salvar, as janelas de aplicativos abertas são atualizadas. A barra de título arrastável do Puffin Bay fica oculta por padrão. Passe o ponteiro pela borda superior para ver o título ou pelo canto superior para ver os controles. Aplicativos Wayland ainda podem iniciar um arrasto pelos próprios controles."
 
 msgid "Window layout"
 msgstr "Layout das janelas"
