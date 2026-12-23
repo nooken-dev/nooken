@@ -13,7 +13,7 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 | [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
 | [Neutral UI](neutral-theme/) | Installable shadcn/ui-inspired game theme with Geist and light and dark appearances |
 | [GNOME UI](gnome-theme/) | Installable GNOME 51 Adwaita theme with Adwaita Sans and symbolic icons. [UI guide](../docs/ui-preview.html#guide-gnome-ui) |
-| [Breakwater](breakwater/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
+| [Harbor Paint](harbor-paint/) | A sample ZIP for shared Paint colors and metrics |
 | [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
 
 Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include Hermes Agent, Office, Moon, and Snapmaker U1. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
@@ -42,7 +42,7 @@ The build stages selected scripts and assets in the Godot project. Local Linux d
 See the [interface recipes](../docs/Plugins.md#interface-recipes) for installation and the interactive preview. Rebuild the bundled archive after changing the source.
 
 ```sh
-python3 plugins/breakwater/package.py --source plugins/neutral-theme --output game/assets/art/samples/addons/neutral-theme.zip
+python3 scripts/package_interface_theme.py --source plugins/neutral-theme --output game/assets/art/samples/addons/neutral-theme.zip
 ```
 
 ## Local build extensions

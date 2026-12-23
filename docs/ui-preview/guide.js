@@ -296,8 +296,7 @@ function pluginGuide(){
       actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Puffin Bay MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
-    text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. With Star Chime enabled, draw a five-point star in one stroke and release to hear it. Add-ons can request access to the completed pointer stroke and play a sound effect.',
-      actions(to('star_chime_settings','Star Chime settings','spark')))+
+    text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. Add-ons can request access to the completed pointer stroke and play a sound effect.')+
     text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Interface recipes also supply fonts, symbols, layouts and individual Paint recipes. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Keep search and installed devices on the left. The matching right panel shows the selected device’s controls, pairing forms and links. Reuse the plugin’s settings here. Keep the filter and scroll position when switching devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")

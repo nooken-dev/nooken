@@ -8,8 +8,6 @@ const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
-const HomeAssistant := preload("res://plugins/bundled/home_assistant/home_assistant.gd")
-const StarChime := preload("res://plugins/bundled/star_chime.gd")
 const Optional := preload("res://plugins/host/optional.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const Platform := preload("res://desktop/platform.gd")
@@ -18,6 +16,7 @@ const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
 const TAILSCALE := "puffin.tailscale"
+const RETIRED_PACKAGES := ["example.breakwater", "puffin.home_assistant", "puffin.star_chime"]
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
 const MAX_IN_FLIGHT := 4
@@ -62,11 +61,6 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
         var record := Optional.definition(name)
         if record.is_empty(): continue
         records[record.manifest.id] = record
-    records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
-        "script": HomeAssistant, "badge": "home_assistant",
-        "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", false)}
-    records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
-        "script": StarChime, "badge": "star_chime", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", false)}
     return records
 
 
@@ -121,7 +115,6 @@ func list_plugins() -> Array[Dictionary]:
         var permissions: Array[String] = []
         if record.bundled: permissions.assign(manifest.get("access", []))
         if id == TAILSCALE: permissions.append(L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions"))
-        if id == HomeAssistant.ID: permissions.append(L10n.text("Read and control lights and fans on your paired Home Assistant server"))
         for permission: String in manifest.permissions:
             permissions.append(L10n.text("Read print status from paired Moonraker addresses") if permission == "printer_status"
                 else Package.PERMISSIONS[permission])
@@ -189,6 +182,8 @@ func _read_package(path: String) -> Dictionary:
     var bytes := Package.bytes_at(path)
     var data := Package.read(bytes, _archive, true)
     if data.has("error"): return data
+    if data.manifest.id in RETIRED_PACKAGES:
+        return {"error": L10n.text("This plugin has been retired.")}
     var problem := U.Palette.host_theme_contrast_error(data.manifest.host_theme.get("colors", {}))
     if problem: return {"error": problem}
     problem = Assets.validate(data.manifest, data.files, true)
@@ -437,7 +432,7 @@ func _discover() -> void:
     for file: String in DirAccess.get_files_at(plugins_directory()):
         if not file.begins_with(FILE_PREFIX) or not file.ends_with(".zip"): continue
         var id := file.trim_prefix(FILE_PREFIX).trim_suffix(".zip")
-        if _records.has(id): continue
+        if id in RETIRED_PACKAGES or _records.has(id): continue
         var bytes := Package.bytes_at(plugins_directory().path_join(file))
         var data := Package.read(bytes, _archive, false)
         if data.has("error") or data.manifest.id != id:

@@ -2,8 +2,6 @@ extends "res://qa/ui_test.gd"
 ## Real save, island, geometry, camera and native collision sweeps. The tests
 ## inject game events only and drive stage.walk() at multiple frame rates.
 
-const StarChime := preload("res://plugins/bundled/star_chime.gd")
-
 var stage
 var path
 var land := ""
@@ -96,7 +94,7 @@ func _interaction():
     check(db.player.distance_to(start) > .03 and db.player.distance_to(p)<start.distance_to(p), "Walking through the real update loop")
     if gallery:
         await capture("footpath_island")
-    game.open("phone")
+    game.open("bag")
     check(not path.active and not path._cursor.visible, "Phone takes priority")
     game.close_all()
     path.go(Vector2(2.3,4.6))
@@ -297,42 +295,28 @@ func _gestures() -> void:
     for i in 6:
         star.append(center + Vector2.UP.rotated(i * TAU * 2. / 5.) * 68.)
     star[-1] = star[0]
-    var outline := PackedVector2Array()
-    var circle := PackedVector2Array()
-    for i in 11:
-        outline.append(center + Vector2.UP.rotated(i * TAU / 10.) * (68. if i % 2 == 0 else 32.))
-        circle.append(center + Vector2.UP.rotated(i * TAU / 10.) * 68.)
-    check(StarChime.is_star(outline), "Recognize an outlined five-point star")
-    check(not StarChime.is_star(circle), "A closed ring is not a star")
     var strokes: Array[PackedVector2Array] = []
     var capture_stroke := func(points: PackedVector2Array): strokes.append(points)
     path.walking_path_drawn.connect(capture_stroke)
     _pointer_button(start, true)
     _pointer_button(start, false)
     check(strokes.is_empty(), "A click walks without sending a gesture")
-    var chime: AudioStream = game.sound._FX.star_chime
     _trace(star)
     check(strokes.size() == 1 and strokes[0][0] == Vector2.ZERO and strokes[0][-1] == Vector2.ZERO
         and strokes[0][1] == (star[1] - star[0]).round(), "Release sends ordered pointer samples relative to the press")
-    check(game.sound._voices.any(func(voice): return voice.stream == chime and voice.playing),
-        "A drawn star plays the built-in chime")
-    for voice in game.sound._voices:
-        if voice.stream == chime: voice.stop()
-    check(game.plugins.set_enabled(StarChime.ID, false).is_empty(), "Disable Star Chime")
     star.reverse()
     _trace(star)
-    check(strokes.size() == 2 and StarChime.is_star(strokes[-1])
-        and not game.sound._voices.any(func(voice): return voice.stream == chime and voice.playing),
-        "A reverse star still sends a stroke with Star Chime disabled")
+    check(strokes.size() == 2 and strokes[-1][1] == (star[1] - star[0]).round(),
+        "A stroke in the opposite direction preserves the drawing order")
     _trace(star, false)
     _pointer_button(star[-2], true, MOUSE_BUTTON_RIGHT)
     _pointer_button(star[-2], false, MOUSE_BUTTON_RIGHT)
     _pointer_button(star[-1], false)
     _trace(star, false)
-    game.open("phone")
+    game.open("bag")
     _pointer_button(star[-1], false)
     game.close_all()
-    check(strokes.size() == 2, "Orbiting and opening the phone cancel the gesture")
+    check(strokes.size() == 2, "Orbiting and opening Pockets cancel the gesture")
     path.walking_path_drawn.disconnect(capture_stroke)
 
 

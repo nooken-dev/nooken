@@ -523,9 +523,6 @@ msgstr "%s needs a single TrueType or OpenType face up to 1 MiB."
 msgid "%s needs a transform track."
 msgstr "%s needs a transform track."
 
-msgid "%s or %s"
-msgstr "%s or %s"
-
 msgid "%s rows  ×  %s columns"
 msgstr "%s rows  ×  %s columns"
 
@@ -892,6 +889,12 @@ msgstr "Aim at the table."
 msgid "Alert light on the keypad case."
 msgstr "Alert light on the keypad case."
 
+msgid "Background of the printer warning card in Dark."
+msgstr "Background of the printer warning card in Dark."
+
+msgid "This plugin has been retired."
+msgstr "This plugin has been retired."
+
 msgid "alex"
 msgstr "alex"
 
@@ -924,9 +927,6 @@ msgstr "All locations"
 
 msgid "all locations"
 msgstr "all locations"
-
-msgid "All matching props are linked. Unlink one first or place another %s."
-msgstr "All matching props are linked. Unlink one first or place another %s."
 
 msgid "All pieces"
 msgstr "All pieces"
@@ -1549,9 +1549,6 @@ msgstr "Background for saved dashboard links and the location action."
 msgid "Background of a cell matching the search query."
 msgstr "Background of a cell matching the search query."
 
-msgid "Background of a light's summary card."
-msgstr "Background of a light's summary card."
-
 msgid "Background of a tray item that requests attention."
 msgstr "Background of a tray item that requests attention."
 
@@ -1572,9 +1569,6 @@ msgstr "Background of every other table row."
 
 msgid "Background of header cells in a frozen row."
 msgstr "Background of header cells in a frozen row."
-
-msgid "Background of Home Assistant warnings and secondary disconnect controls in Dark."
-msgstr "Background of Home Assistant warnings and secondary disconnect controls in Dark."
 
 msgid "Background of inactive accounts and disconnected devices."
 msgstr "Background of inactive accounts and disconnected devices."
@@ -1615,9 +1609,6 @@ msgstr "Background of the file extension tag."
 msgid "Background of the guide's chapter index."
 msgstr "Background of the guide's chapter index."
 
-msgid "Background of the introduction, fan summary and linked prop cards."
-msgstr "Background of the introduction, fan summary and linked prop cards."
-
 msgid "Background of the key number chip."
 msgstr "Background of the key number chip."
 
@@ -1647,9 +1638,6 @@ msgstr "Background of the window picker toolbar in the monitor view."
 
 msgid "Background of toast notifications."
 msgstr "Background of toast notifications."
-
-msgid "Background of warnings and secondary disconnect controls."
-msgstr "Background of warnings and secondary disconnect controls."
 
 msgid "Background sky in the wardrobe portrait illustration."
 msgstr "Background sky in the wardrobe portrait illustration."
@@ -2049,9 +2037,6 @@ msgstr "Bright panel, input, and inverse text color."
 
 msgid "Bright switch thumb against both toggle tracks."
 msgstr "Bright switch thumb against both toggle tracks."
-
-msgid "Brightness"
-msgstr "Brightness"
 
 msgid "Brightness of a garden stone lantern at full night, 0–5."
 msgstr "Brightness of a garden stone lantern at full night, 0–5."
@@ -2563,9 +2548,6 @@ msgstr "Check your save"
 msgid "Checked "
 msgstr "Checked "
 
-msgid "Checked at "
-msgstr "Checked at "
-
 msgid "Checking %s…"
 msgstr "Checking %s…"
 
@@ -2586,9 +2568,6 @@ msgstr "Checking the browser profile…"
 
 msgid "Checking the printer"
 msgstr "Checking the printer"
-
-msgid "Checking the saved connection…"
-msgstr "Checking the saved connection…"
 
 msgid "Checking this computer…"
 msgstr "Checking this computer…"
@@ -2785,17 +2764,11 @@ msgstr "Choose an empty pocket slot."
 msgid "Choose an existing device."
 msgstr "Choose an existing device."
 
-msgid "Choose an island fan"
-msgstr "Choose an island fan"
-
 msgid "Choose an island file or web bookmark."
 msgstr "Choose an island file or web bookmark."
 
 msgid "Choose an island item."
 msgstr "Choose an island item."
-
-msgid "Choose an island lamp"
-msgstr "Choose an island lamp"
 
 msgid "Choose an open window or launch an app."
 msgstr "Choose an open window or launch an app."
@@ -2986,9 +2959,6 @@ msgstr "Clear log history"
 
 msgid "Clear queue"
 msgstr "Clear queue"
-
-msgid "Clear saved connection"
-msgstr "Clear saved connection"
 
 msgid "Clear selection"
 msgstr "Clear selection"
@@ -4061,9 +4031,6 @@ msgstr "Couldn’t save the settings backup. Check the folder permissions and fr
 msgid "Couldn’t save the window name."
 msgstr "Couldn’t save the window name."
 
-msgid "Couldn’t save these device links."
-msgstr "Couldn’t save these device links."
-
 msgid "Couldn’t save this board. Your previous cards are intact."
 msgstr "Couldn’t save this board. Your previous cards are intact."
 
@@ -4619,9 +4586,6 @@ msgstr "Direction"
 msgid "Disabled"
 msgstr "Disabled"
 
-msgid "Disabled slider knob outline."
-msgstr "Disabled slider knob outline."
-
 msgid "Discard"
 msgstr "Discard"
 
@@ -4643,14 +4607,8 @@ msgstr "Disconnect this accessory? It will stay paired."
 msgid "Disconnect this computer from the network?"
 msgstr "Disconnect this computer from the network?"
 
-msgid "Disconnect this home?"
-msgstr "Disconnect this home?"
-
 msgid "Disconnected"
 msgstr "Disconnected"
-
-msgid "Disconnected from Home Assistant."
-msgstr "Disconnected from Home Assistant."
 
 msgid "Dismiss"
 msgstr "Dismiss"
@@ -5539,9 +5497,6 @@ msgstr "Fill of the confirmation button for clearing an area."
 msgid "Fill of the Espresso hair swatch."
 msgstr "Fill of the Espresso hair swatch."
 
-msgid "Fill of the Home Assistant slider knob."
-msgstr "Fill of the Home Assistant slider knob."
-
 msgid "Fill of the Honey hair swatch."
 msgstr "Fill of the Honey hair swatch."
 
@@ -5640,9 +5595,6 @@ msgstr "Find a file or place"
 
 msgid "Find a file, drive or place"
 msgstr "Find a file, drive or place"
-
-msgid "Find a light or fan"
-msgstr "Find a light or fan"
 
 msgid "Find a note, link or file on the board."
 msgstr "Find a note, link or file on the board."
@@ -6619,12 +6571,6 @@ msgstr "Holly chair"
 msgid "Holly wreath"
 msgstr "Holly wreath"
 
-msgid "Home Assistant"
-msgstr "Home Assistant"
-
-msgid "Home Assistant connected."
-msgstr "Home Assistant connected."
-
 msgid "Home server"
 msgstr "Home server"
 
@@ -6796,9 +6742,6 @@ msgstr "Hue"
 msgid "Hydrangea"
 msgstr "Hydrangea"
 
-msgid "I trust this private network. HTTP sends my token without encryption."
-msgstr "I trust this private network. HTTP sends my token without encryption."
-
 msgid "Icon"
 msgstr "Icon"
 
@@ -6861,9 +6804,6 @@ msgstr "In either browser, select the address bar."
 
 msgid "In hand"
 msgstr "In hand"
-
-msgid "In Home Assistant, go to your profile → Security → Long-lived access tokens. Your token is stored locally on this computer."
-msgstr "In Home Assistant, go to your profile → Security → Long-lived access tokens. Your token is stored locally on this computer."
 
 msgid "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots."
 msgstr "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots."
@@ -7203,9 +7143,6 @@ msgstr "Keep app launch indicators still and skip display-rack rotation. Workers
 
 msgid "Keep at least one window open."
 msgstr "Keep at least one window open."
-
-msgid "Keep connected"
-msgstr "Keep connected"
 
 msgid "Keep controls visible"
 msgstr "Keep controls visible"
@@ -7720,9 +7657,6 @@ msgstr "Link a network console"
 msgid "Link a printer"
 msgstr "Link a printer"
 
-msgid "Link a prop"
-msgstr "Link a prop"
-
 msgid "Link dashboard"
 msgstr "Link dashboard"
 
@@ -7731,12 +7665,6 @@ msgstr "Link object"
 
 msgid "Link printer"
 msgstr "Link printer"
-
-msgid "Link removed. Your real device hasn’t changed."
-msgstr "Link removed. Your real device hasn’t changed."
-
-msgid "Linked "
-msgstr "Linked "
 
 msgid "Linked to "
 msgstr "Linked to "
@@ -7909,9 +7837,6 @@ msgstr "Log selection copied"
 msgid "Logical Super modifier on native Linux. windows, alt, ctrl or ctrl_alt. A saved selection takes precedence."
 msgstr "Logical Super modifier on native Linux. windows, alt, ctrl or ctrl_alt. A saved selection takes precedence."
 
-msgid "Long-lived access token"
-msgstr "Long-lived access token"
-
 msgid "Longest edge"
 msgstr "Longest edge"
 
@@ -7926,9 +7851,6 @@ msgstr "Look in your pockets"
 
 msgid "Looking for an adapter on this computer."
 msgstr "Looking for an adapter on this computer."
-
-msgid "Looking for devices…"
-msgstr "Looking for devices…"
 
 msgid "Lounge"
 msgstr "Lounge"
@@ -8334,9 +8256,6 @@ msgstr "Missing corner"
 
 msgid "Missing destination"
 msgstr "Missing destination"
-
-msgid "Missing island prop"
-msgstr "Missing island prop"
 
 msgid "Mitten"
 msgstr "Mitten"
@@ -8841,14 +8760,8 @@ msgstr "No island files yet"
 msgid "No island link"
 msgstr "No island link"
 
-msgid "No lights or fans found."
-msgstr "No lights or fans found."
-
 msgid "No Linux app on this screen."
 msgstr "No Linux app on this screen."
-
-msgid "No longer listed"
-msgstr "No longer listed"
 
 msgid "No match"
 msgstr "No match"
@@ -9069,9 +8982,6 @@ msgstr "Offer Snapmaker U1 when the extension is included. Off by default. Read 
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 
-msgid "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-
 msgid "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save."
 msgstr "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save."
 
@@ -9125,9 +9035,6 @@ msgstr "On this sheet"
 
 msgid "On USB"
 msgstr "On USB"
-
-msgid "On your island"
-msgstr "On your island"
 
 msgid "On · Synchronized with network time."
 msgstr "On · Synchronized with network time."
@@ -9819,9 +9726,6 @@ msgstr "Pair"
 msgid "Pair a printer to view its job and temperatures."
 msgstr "Pair a printer to view its job and temperatures."
 
-msgid "Pair a server, update your token or manage your linked props."
-msgstr "Pair a server, update your token or manage your linked props."
-
 msgid "Pair and manage nearby devices."
 msgstr "Pair and manage nearby devices."
 
@@ -9923,9 +9827,6 @@ msgstr "Paste up to 8 MiB at a time."
 
 msgid "Paste with Ctrl + V on sites that accept files."
 msgstr "Paste with Ctrl + V on sites that accept files."
-
-msgid "Paste your token here"
-msgstr "Paste your token here"
 
 msgid "Patch paint on the Post Cap headwear sticker."
 msgstr "Patch paint on the Post Cap headwear sticker."
@@ -10128,9 +10029,6 @@ msgstr "Pip.txt"
 msgid "Place"
 msgstr "Place"
 
-msgid "Place a %s with Build to link it here."
-msgstr "Place a %s with Build to link it here."
-
 msgid "Place a held item or move a prop."
 msgstr "Place a held item or move a prop."
 
@@ -10172,9 +10070,6 @@ msgstr "Plant some flowers"
 
 msgid "Play"
 msgstr "Play"
-
-msgid "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately."
 
 msgid "Play as "
 msgstr "Play as "
@@ -10803,14 +10698,8 @@ msgstr "Ready for the next boot"
 msgid "Ready light on the keypad case."
 msgstr "Ready light on the keypad case."
 
-msgid "Real fan"
-msgstr "Real fan"
-
 msgid "Real HTTPS navigation"
 msgstr "Real HTTPS navigation"
-
-msgid "Real light"
-msgstr "Real light"
 
 msgid "Reattach an app that has no screen."
 msgstr "Reattach an app that has no screen."
@@ -10832,9 +10721,6 @@ msgstr "Reception counter"
 
 msgid "Recess in the drawer handle."
 msgstr "Recess in the drawer handle."
-
-msgid "Reconnect Home Assistant"
-msgstr "Reconnect Home Assistant"
 
 msgid "Record"
 msgstr "Record"
@@ -10916,12 +10802,6 @@ msgstr "Refresh Tailscale"
 
 msgid "Refresh the tray after a change on disk."
 msgstr "Refresh the tray after a change on disk."
-
-msgid "Refresh this device first."
-msgstr "Refresh this device first."
-
-msgid "Refresh your Home Assistant devices first."
-msgstr "Refresh your Home Assistant devices first."
 
 msgid "Refreshing devices…"
 msgstr "Refreshing devices…"
@@ -11992,9 +11872,6 @@ msgstr "See all your islands and choose a destination."
 msgid "See and arrange live app screens on the island."
 msgstr "See and arrange live app screens on the island."
 
-msgid "See its glow on a lamp."
-msgstr "See its glow on a lamp."
-
 msgid "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
 msgstr "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
 
@@ -12210,9 +12087,6 @@ msgstr "Sep"
 
 msgid "September"
 msgstr "September"
-
-msgid "Server address"
-msgstr "Server address"
 
 msgid "Set a Hermes HTTPS or loopback dashboard address in game.local.toml."
 msgstr "Set a Hermes HTTPS or loopback dashboard address in game.local.toml."
@@ -12982,12 +12856,6 @@ msgstr "Sleigh sofa"
 msgid "Slicer "
 msgstr "Slicer "
 
-msgid "Slider knob outline on hover."
-msgstr "Slider knob outline on hover."
-
-msgid "Slider knob outline."
-msgstr "Slider knob outline."
-
 msgid "Slipper"
 msgstr "Slipper"
 
@@ -13158,9 +13026,6 @@ msgstr "Spatial map and landmarks"
 
 msgid "Special Camera shutter diameter (72 to 96)."
 msgstr "Special Camera shutter diameter (72 to 96)."
-
-msgid "Speed"
-msgstr "Speed"
 
 msgid "Speed choices in menu and shortcut order. List up to 16 distinct multipliers from 0.25 to 3."
 msgstr "Speed choices in menu and shortcut order. List up to 16 distinct multipliers from 0.25 to 3."
@@ -14461,9 +14326,6 @@ msgstr "This printer couldn’t start its local camera."
 msgid "This project is empty"
 msgstr "This project is empty"
 
-msgid "This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."
-msgstr "This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."
-
 msgid "This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice."
 msgstr "This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice."
 
@@ -14806,9 +14668,6 @@ msgstr "Tray"
 msgid "Triangle indicating the table's select-all corner."
 msgstr "Triangle indicating the table's select-all corner."
 
-msgid "Trust this private network"
-msgstr "Trust this private network"
-
 msgid "Try a different name or earlier location."
 msgstr "Try a different name or earlier location."
 
@@ -15082,9 +14941,6 @@ msgstr "Up next"
 msgid "Up next   %d"
 msgstr "Up next   %d"
 
-msgid "Update token"
-msgstr "Update token"
-
 msgid "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 msgstr "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 
@@ -15126,9 +14982,6 @@ msgstr "Use a dashboard link without login details or tokens. Sign in through th
 
 msgid "Use a device, sit down or talk to a neighbour."
 msgstr "Use a device, sit down or talk to a neighbour."
-
-msgid "Use a fan to see it spin."
-msgstr "Use a fan to see it spin."
 
 msgid "Use a folder inside the project, such as Gallery/Prints."
 msgstr "Use a folder inside the project, such as Gallery/Prints."
@@ -15652,12 +15505,6 @@ msgstr "Waiting for a fresh image…"
 msgid "Waiting for a reading"
 msgstr "Waiting for a reading"
 
-msgid "Waiting for device…"
-msgstr "Waiting for device…"
-
-msgid "Waiting for Home Assistant…"
-msgstr "Waiting for Home Assistant…"
-
 msgid "Waiting for your agent to place the cottage."
 msgstr "Waiting for your agent to place the cottage."
 
@@ -15739,14 +15586,8 @@ msgstr "Warm-white torch lens, beam and glare."
 msgid "Warming graphics…"
 msgstr "Warming graphics…"
 
-msgid "Warning label and icon color, also used as the destructive confirmation fill."
-msgstr "Warning label and icon color, also used as the destructive confirmation fill."
-
 msgid "Warning message text in the island log."
 msgstr "Warning message text in the island log."
-
-msgid "Warning text and line icons, including on colored cards."
-msgstr "Warning text and line icons, including on colored cards."
 
 msgid "WASD / arrows"
 msgstr "WASD / arrows"
@@ -16159,9 +16000,6 @@ msgstr "You are on the island"
 msgid "You can also insert a picture by hand."
 msgstr "You can also insert a picture by hand."
 
-msgid "You can also revoke this token in your Home Assistant profile under Security."
-msgstr "You can also revoke this token in your Home Assistant profile under Security."
-
 msgid "You can change these later in Settings → Integrations → Plugins."
 msgstr "You can change these later in Settings → Integrations → Plugins."
 
@@ -16222,9 +16060,6 @@ msgstr "Your layout draft is here. Save keys to apply it."
 msgid "Your layouts"
 msgstr "Your layouts"
 
-msgid "Your lights and fans"
-msgstr "Your lights and fans"
-
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "Your manual overrides changed. Reload before editing."
 
@@ -16239,9 +16074,6 @@ msgstr "Your notes"
 
 msgid "Your notes, citations and connections are in a separate Markdown file."
 msgstr "Your notes, citations and connections are in a separate Markdown file."
-
-msgid "Your prop will follow this device. Linking won’t change anything in your home."
-msgstr "Your prop will follow this device. Linking won’t change anything in your home."
 
 msgid "Your real apps"
 msgstr "Your real apps"
@@ -16327,9 +16159,6 @@ msgstr "Add a link from the open tabs"
 msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 msgstr "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 
-msgid "Check paired devices or link them to lamps and fans around the island."
-msgstr "Check paired devices or link them to lamps and fans around the island."
-
 msgid "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
 msgstr "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
 
@@ -16402,10 +16231,6 @@ msgstr "Try four sounds for the desk keypad."
 msgid "%s is on"
 msgstr "%s is on"
 
-msgctxt "example.breakwater"
-msgid "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
-msgstr "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
-
 msgctxt "milewski.neutral-ui"
 msgid "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
 msgstr "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
@@ -16421,10 +16246,6 @@ msgstr "Available space on the drive that holds your island."
 
 msgid "Balance performance and energy use."
 msgstr "Balance performance and energy use."
-
-msgctxt "example.breakwater"
-msgid "Breakwater"
-msgstr "Breakwater"
 
 msgid "CPU"
 msgstr "CPU"
@@ -16443,9 +16264,6 @@ msgstr "Choose input"
 
 msgid "Choose output"
 msgstr "Choose output"
-
-msgid "Control paired lights and fans and link them to island props."
-msgstr "Control paired lights and fans and link them to island props."
 
 msgid "Custom locker"
 msgstr "Custom locker"
@@ -16519,9 +16337,6 @@ msgstr "Harbor marker"
 msgid "Headset"
 msgstr "Headset"
 
-msgid "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
-msgstr "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
-
 msgid "Island HUD"
 msgstr "Island HUD"
 
@@ -16555,9 +16370,6 @@ msgstr "Neutral UI"
 
 msgid "Omarchy"
 msgstr "Omarchy"
-
-msgid "Open Home Assistant"
-msgstr "Open Home Assistant"
 
 msgid "Open Puffin Watch"
 msgstr "Open Puffin Watch"
@@ -16596,9 +16408,6 @@ msgstr "RAM free"
 
 msgid "RAM usage"
 msgstr "RAM usage"
-
-msgid "Read and control lights and fans on your paired Home Assistant server"
-msgstr "Read and control lights and fans on your paired Home Assistant server"
 
 msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
 msgstr "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
@@ -16648,9 +16457,6 @@ msgstr "Shut down this computer? Open apps will close."
 
 msgid "Sleep"
 msgstr "Sleep"
-
-msgid "Star Chime"
-msgstr "Star Chime"
 
 msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
 msgstr "Start the local Hermes Webapp, open its dashboard, and read local activity events"
@@ -16726,9 +16532,6 @@ msgstr "Pair a printer"
 
 msgid "Ready for Work Focus"
 msgstr "Ready for Work Focus"
-
-msgid "Smart home devices"
-msgstr "Smart home devices"
 
 msgid "Directional sound"
 msgstr "Directional sound"

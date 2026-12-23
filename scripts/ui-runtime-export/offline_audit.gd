@@ -8,7 +8,6 @@ const AddonSample := preload("res://offline_fixtures/sample_addons.gd")
 const PrinterSample := preload("res://offline_fixtures/printer_capture_sample.gd")
 const ConferenceTvSample := preload("res://offline_fixtures/conference_tv_sample.gd")
 const ConnectionsSample := preload("res://ui/settings/connections_sample.gd")
-const HomeSample := preload("res://offline_fixtures/home_assistant_sample.gd")
 const TailnetPreview := preload("res://offline_fixtures/tailscale_preview_service.gd")
 const Paint := preload("res://ui/paint.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
@@ -30,7 +29,6 @@ var _read: JavaScriptObject
 var _fullscreen_change: JavaScriptObject
 var _connections := ConnectionsSample.new()
 var _hud_width := HudWidth.new()
-var _home := HomeSample.new()
 var _tailnet := TailnetPreview.new()
 
 
@@ -84,8 +82,6 @@ func _started(game: Node) -> void:
         _publish.call_deferred()
         return
     game.modules.options.connections.request = _connections.request
-    _home.setup(game)
-    if not _options.get("capture", false): _home.reset(true)
     _tailnet.setup(game.plugins)
     if Sample.omarchy_enabled() and game.modules.has("app_library"):
         game.install("agent_access", "res://desktop/agent_access.gd")
@@ -144,7 +140,6 @@ func _hide_outer_camera() -> void:
 func _open(page: String, args := {}) -> void:
     if not is_instance_valid(_game) or not _game.initialized: return
     if page == "import_issues" or args.get("sample_asset") == "skipped": AssetSample.skipped(_game)
-    if args.get("sample_home", false): _home.reset(true)
     if _options.get("capture", false) and args.get("sample_conference_tv", false):
         var tv_issue := ConferenceTvSample.place(_game)
         if tv_issue:
@@ -156,7 +151,6 @@ func _open(page: String, args := {}) -> void:
         if printer_issue:
             _last_action.merge({"status": "error", "reason": printer_issue}, true)
             return
-    if page == "home_link" and not args.has("entity"): args = args.merged({"entity":HomeSample.LINK_DEVICE})
     if _options.get("capture", false) and args.has("sample_addon"):
         var issue := "The sample add-ons are unavailable."
         if _addons and args.sample_addon is String: issue = _addons.prepare(args.sample_addon)
@@ -213,7 +207,6 @@ func _reset() -> void:
     _table_clipboard = ""
     _game.modules.table.sessions.clear()
     _connections.reset()
-    _home.reset()
     _tailnet.reset()
     _game.db.native.reset_system_fixture()
     _game.modules.options.player_update.set_offline_state("idle")

@@ -31,7 +31,7 @@ jobs:
             exit 0
           fi
           archive=game/assets/art/samples/addons/gnome-theme.zip
-          python3 plugins/breakwater/package.py --check --source plugins/gnome-theme --output "$archive"
+          python3 scripts/package_interface_theme.py --check --source plugins/gnome-theme --output "$archive"
           mkdir -p "$RUNNER_TEMP/gnome-ui"
           cp "$archive" "$RUNNER_TEMP/gnome-ui/"
           python3 scripts/ui_guide.py --standalone "$RUNNER_TEMP/gnome-ui/gnome-ui-guide.html"

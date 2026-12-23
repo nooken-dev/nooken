@@ -232,7 +232,7 @@ danger_text_on_dark = "#ffb5a9"
 danger_fill = "#aa432e"
 # Color used by tangerine, tangerine_text, tangerine_border, and related roles.
 warning_accent = "#ff8650"
-# Background of Home Assistant warnings and secondary disconnect controls in Dark.
+# Background of the printer warning card in Dark.
 device_warning_surface_dark = "#432d30"
 # Color used by input_border, input_border_text, and related roles.
 input_outline = "#293f42"

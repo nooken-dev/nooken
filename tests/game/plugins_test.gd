@@ -5,8 +5,7 @@ const Actions := preload("res://desktop/agent_game.gd")
 const ID := "example.qa"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
-const RETIRED := ["puffin.phone", "puffin.meetings", "puffin.work_corners"]
-const HOME_ASSISTANT := "puffin.home_assistant"
+const RETIRED := ["puffin.phone", "puffin.meetings", "puffin.work_corners", "example.breakwater", "puffin.star_chime", "puffin.home_assistant"]
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
@@ -48,12 +47,10 @@ func _run() -> void:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
     _check(defaults == expected, "Fresh profiles enable only Puffin Watch, VR Headset and the included Moon and Office plugins")
-    for id in [HOME_ASSISTANT, "puffin.star_chime"]:
-        _check(plugins.set_enabled(id, true).is_empty(), "Opt in to " + id + " for lifecycle coverage")
     if not _entry("puffin.snapmaker").is_empty():
         _check(plugins.set_enabled("puffin.snapmaker", true).is_empty(), "Enable Snapmaker for the printer fixture")
     _stock_furniture()
-    await _home_assistant_lifecycle()
+    _retired_theme()
     await _linked_desktop()
     _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
     _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
@@ -728,7 +725,8 @@ func _stock_furniture() -> void:
     for id: String in RETIRED: db.settings.get_or_add("plugins", {})[id] = true
     _check(db.remember(), "Store legacy plugin choices in the test profile")
     _check(RETIRED.all(func(id): return _entry(id).is_empty()), "Removed plugins are absent from Settings")
-    _check(not ["phone","camera","album","tuner","projects","corner_settings","meetings","meeting","web_photo"].any(func(page):
+    _check(not ["phone","camera","album","tuner","projects","corner_settings","meetings","meeting","web_photo",
+        "home_assistant","home_reconnect","home_link","home_disconnect"].any(func(page):
         return _app.pages.has(page)), "Retired pages are absent from the game")
     var props := preload("res://world/props.gd")
     for kind in ["whiteboard","meeting_tv","conference_table","meeting_banner","handout","files_drawer","tuner"]:
@@ -741,34 +739,16 @@ func _stock_furniture() -> void:
     _check(db.change({"put":[board]}).is_empty() and not _app.plugins.item_view("whiteboard"),
         "An existing whiteboard keeps its data with no plugin item action")
 
-func _home_assistant_lifecycle() -> void:
-    var plugins = _app.plugins
-    var routes := ["home_assistant", "home_reconnect", "home_link", "home_disconnect"]
-    _check(_entry(HOME_ASSISTANT).active and routes.all(func(route): return _app.pages.has(route)),
-        "Home Assistant starts enabled with its contributed pages")
-    _app.open("settings", {"category":"integrations"})
-    _press(_app.ui, "OpenPlugins")
-    _press(_app.ui, "Plugin_" + HOME_ASSISTANT.validate_node_name())
-    _press(_app.ui, "OpenHomeAssistant")
-    _check(_app.mode == "home_assistant", "Open Home Assistant from its plugin settings")
-    _check(plugins.set_enabled(HOME_ASSISTANT, false).is_empty() and _app.mode == "plugin_details",
-        "Disabling Home Assistant closes the panel and returns to its settings")
-    _check(not routes.any(func(route): return _app.pages.has(route)) and not HudCatalog.entries(_app).has("home_assistant"),
-        "Disabling removes Home Assistant pages and its HUD shortcut")
-    _app.open("devices")
-    _check(not _app.ui.overlay.find_child("DeviceHomeAssistant",true,false), "Devices hides the disabled plugin")
-    _app.back()
-    await process_frame
-    _press(_app.ui, "TogglePlugin")
-    _check(_entry(HOME_ASSISTANT).active and HudCatalog.entries(_app).has("home_assistant"),
-        "Re-enabling restores the Home Assistant shortcut")
-    _app.open("devices")
-    _press(_app.ui, "DeviceHomeAssistant")
-    _check(_app.mode == "devices" and _app.ui.overlay.find_child("DeviceSettings",true,false), "Devices embeds the Home Assistant connection settings")
-    _press(_app.ui, "OpenHomeAssistant")
-    _check(_app.mode == "home_assistant", "Devices opens the enabled plugin")
-    _app.close_all()
 
+func _retired_theme() -> void:
+    var plugins = _app.plugins
+    var id := "example.breakwater"
+    var manifest := {"id": id, "name": "Retired theme fixture", "api": 1, "version": "1.0.0",
+        "permissions": ["host_theme"], "host_theme": {"colors": {"shared": {"fog": "#f3f6fa"}}}}
+    var path: String = plugins.plugins_directory().path_join("plugin-" + id + ".zip")
+    _check(_zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}), "Seed a retired ZIP in the profile")
+    _check(plugins.install_package(path) == "This plugin has been retired." and _entry(id).is_empty(),
+        "The retired package cannot be imported")
 
 func _linked_desktop() -> void:
     _app.open("computer", {"id":"shore"})

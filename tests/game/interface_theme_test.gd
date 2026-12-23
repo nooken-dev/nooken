@@ -5,8 +5,7 @@ const Settings := preload("res://ui/settings/settings_view.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
 const FlatWindow := preload("res://desktop/flat_window.gd")
-const THEME := "example.breakwater"
-const BREAKWATER := "res://assets/art/samples/addons/breakwater.zip"
+const THEME := "example.interface-qa-theme"
 const GUEST := "example.interface-qa"
 const FORWARD := "example.interface-future"
 const DESKTOP := Vector2i(1920, 1080)
@@ -44,8 +43,9 @@ func exercise() -> void:
     var profile := folder.path_join("Island")
     await boot(profile)
     game.force_input = true
-    if not _read_sample():
-        check(false, "Read the bundled Breakwater manifest and its interface assets")
+    var package_path := folder.path_join("interface-qa-theme.zip")
+    if not _write_sample(package_path):
+        check(false, "Build the interface contract fixture from the Neutral UI sample")
         await done()
         return
 
@@ -65,8 +65,8 @@ func exercise() -> void:
     await _settle()
     _stock_sheet = _rect("OptionsPage")
 
-    var issue: String = game.plugins.install_package(BREAKWATER)
-    check(issue.is_empty(), "Install Breakwater through the ZIP manager. " + issue)
+    var issue: String = game.plugins.install_package(package_path)
+    check(issue.is_empty(), "Install the test theme through the ZIP manager. " + issue)
     if not issue.is_empty():
         await done()
         return
@@ -77,9 +77,9 @@ func exercise() -> void:
     await _press(_plugin_button(THEME))
     var permissions: Array = _entry(THEME).get("permissions", [])
     check(permissions == ["Change game and add-on colors, typography, and layout",
-        "Replace the game interface layout, fonts, and icons"], "Breakwater discloses its interface changes before approval")
+        "Replace the game interface layout, fonts, and icons"], "The test theme discloses its interface changes before approval")
     await _press("TogglePlugin")
-    check(_entry(THEME).active and U.Interface.active_id() == THEME, "The Plugins toggle approves and applies Breakwater")
+    check(_entry(THEME).active and U.Interface.active_id() == THEME, "The Plugins toggle approves and applies the test theme")
     var window: Dictionary = _manifest.host_theme.interface.layout.get("window", {})
     check(not window.is_empty() and _window_matches(window), "Game-owned windows resolve the approved decoration recipe")
     await _press("MenuBack")
@@ -101,7 +101,7 @@ func exercise() -> void:
     game.force_input = true
     check(_entry(THEME).active and U.Interface.active_id() == THEME and db.settings.hud_shortcuts == saved_pins,
         "Reloading the profile restores approval and preserves saved shortcuts")
-    await _restore_stock()
+    await _restore_stock(package_path)
     await _gnome_ui()
     await _optional_ids(folder)
     await done()
@@ -114,7 +114,7 @@ func _navigation() -> void:
     check(viewport.encloses(sheet) and sheet.position.x > _stock_sheet.position.x
         and absf(sheet.get_center().x - viewport.get_center().x) <= U.px(U.LG)
         and _shown("MenuSidebar") and sheet.encloses(navigation) and navigation.end.x <= _rect("SettingsScroll").position.x
-        and not _shown("MenuRibbon"), "Breakwater centers the sheet with leading navigation and plain chrome")
+        and not _shown("MenuRibbon"), "The theme centers the sheet with leading navigation and plain chrome")
     var config: Dictionary = _manifest.host_theme.interface.layout.menus
     var available: Array = Settings.CATEGORIES.keys()
     var wanted: Array = config.get("settings", [])
@@ -190,7 +190,7 @@ func _hud(saved_pins: Dictionary) -> void:
     check(view.encloses(top) and view.encloses(bottom) and top.get_center().x < view.get_center().x
         and top.position.x < _stock_top.position.x and bottom.position.x < _stock_bottom.position.x
         and absf(bottom.get_center().x - game.ui.composed_shortcut_space(false).get_center().x) <= U.px(U.LG),
-        "Breakwater places the top shortcuts on the left and centers the bottom shortcuts in their available area")
+        "The theme places the top shortcuts on the left and centers the bottom shortcuts in their available area")
     var watch: Button = game.ui.shortcuts.button_for("watch")
     check(watch and watch.is_visible_in_tree() and watch.text == "Watch" and watch.accessibility_name.begins_with("Watch"),
         "A bundled plugin's HUD shortcut displays its themed caption and meaningful accessible name")
@@ -235,7 +235,7 @@ func _shared_controls(folder: String) -> void:
         var guest_face := command.get_theme_stylebox("normal") as StyleBoxFlat
         check(not expected.is_empty() and face and face.bg_color == Color(expected) and guest_face
             and guest_face.bg_color == U.background("plugins." + GUEST + ".mint"),
-            "The native and guest buttons use Breakwater paint roles in " + appearance)
+            "The native and guest buttons use the theme's Paint roles in " + appearance)
         var native_hover := done_button.get_theme_stylebox("hover") as StyleBoxFlat
         var accent := U.Palette.resolve("button_focus","border")
         check(guest_hover and command.get_theme_stylebox("hover") == guest_hover
@@ -349,7 +349,7 @@ func _reject_replacements(folder: String) -> void:
             "Reject an invalid replacement with %s and keep the approved package" % reason)
 
 
-func _restore_stock() -> void:
+func _restore_stock(package_path: String) -> void:
     game.open("settings", {"category": "integrations"})
     await _press("OpenPlugins")
     await _press(_plugin_button(THEME))
@@ -373,7 +373,7 @@ func _restore_stock() -> void:
     await _press("RemovePlugin")
     await _press("ConfirmPluginRemoval")
     check(_entry(THEME).is_empty() and _stock_interface(), "Confirming package removal restores stock again")
-    check(game.plugins.install_package(BREAKWATER).is_empty() and not _entry(THEME).enabled and _stock_interface(),
+    check(game.plugins.install_package(package_path).is_empty() and not _entry(THEME).enabled and _stock_interface(),
         "Installing the removed ZIP again waits for a new approval")
 
     var harbor := SampleAddons.PAINT
@@ -688,15 +688,25 @@ func _write_config(extra := "") -> bool:
     return file != null and file.store_string(QA_CONFIG + extra)
 
 
-func _read_sample() -> bool:
+func _write_sample(package_path: String) -> bool:
     var zip := ZIPReader.new()
-    if zip.open(BREAKWATER) != OK: return false
+    if zip.open(SampleAddons.ARCHIVES[SampleAddons.NEUTRAL_UI].path) != OK: return false
     var decoded: Variant = JSON.parse_string(zip.read_file("plugin.json").get_string_from_utf8())
-    if decoded is Dictionary: _manifest = decoded
     for path: String in zip.get_files():
         if path != "plugin.json" and not path.ends_with("/"): _archive[path] = zip.read_file(path)
     zip.close()
-    return _manifest.has("host_theme") and _manifest.host_theme.has("interface")
+    if not decoded is Dictionary or not decoded.has("host_theme") or not decoded.host_theme.has("interface"):
+        return false
+    _manifest = decoded
+    _manifest.id = THEME
+    _manifest.name = "Interface QA theme"
+    var interface: Dictionary = _manifest.host_theme.interface
+    interface.layout.menus = {"settings": ["appearance", "environment", "system"]}
+    interface.layout.hud.top_anchor = "top_left"
+    interface.layout.hud.labels = true
+    interface.icons.close = "M5 6L19 18M19 6L5 18"
+    interface.components.button = {"states": {"hover": {"border": "button_focus", "border_width": "line_rule"}}}
+    return _write_zip(package_path, _manifest, _archive)
 
 
 func _write_zip(path: String, manifest: Dictionary, assets: Dictionary) -> bool:

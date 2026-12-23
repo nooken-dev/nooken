@@ -12,7 +12,7 @@ const cats=Object.keys(nativeTabs)
 const defaults={
   ...gameData.settingsDefaults,fps:Math.max(0,limits.indexOf(`${gameData.settingsDefaults.frame_limit} FPS`)),
   motion:systemMotion.matches||gameData.settingsDefaults.motion,fullscreen:true,preview:false,
-  side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,homePlugin:true,christmas:true,visor:false,
+  side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,christmas:true,visor:false,
   hermesPlugin:gameData.hermes.enabled,officePlugin:gameData.office.enabled,moonPlugin:gameData.moon.enabled,lunar:'landing',location:'island',officeFloor:1,
   officeCurtains1:true,officeCurtains2:true,
   watch_band:0,style:0,hat:0,hair:0,skin:0,pocket_slots:6,
@@ -219,7 +219,6 @@ function defaultParent(){
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
   if(pluginForPage(view))return 'plugins'
-  if(['home_link','home_reconnect','home_disconnect'].includes(view))return 'home_assistant'
   return root==='settings'?cats[cat]:root!==view?root:''
 }
 function back(keyboard=false){
@@ -498,8 +497,6 @@ function layout(){
   const rail=$('.rail')
   const island=!guide&&root!=='settings'
   rail.setAttribute('aria-label',guide?'Guide chapters':island?locationName()+' menu':'Settings categories')
-  const homePanel=['home_assistant','home_link','home_reconnect','home_disconnect'].includes(id)
-  const homeConnection=id==='home_disconnect'||id==='home_reconnect'||id==='home_assistant'&&!values.homeConnected
   const layoutDialog=['name_layout','remove_layout'].includes(id)
   const pairBook=printerPairBook()
   const itemDetails=id==='item'
@@ -526,13 +523,12 @@ function layout(){
     book.style.setProperty('--panel-height',`${height}px`)
     if(previous!==id&&!computerWindow&&!conferencePanel)$('#close').focus({preventScroll:true})
   }
-  body.toggleAttribute('data-home-connection',homeConnection)
   book.toggleAttribute('data-printer-pair-book',pairBook)
   book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
-  $('#device-back').hidden=!(deviceWindow||layoutDialog||homeConnection)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
-  rail.hidden=id==='index'||homePanel||deviceWindow||layoutDialog
+  $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
+  rail.hidden=id==='index'||deviceWindow||layoutDialog
   if(!rail.hidden)drawRail(rail,island)
-  heading.disabled=id==='index'||homePanel||deviceWindow||layoutDialog
+  heading.disabled=id==='index'||deviceWindow||layoutDialog
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
     const label=id==='index'?'Puffin Bay':island?locationName():'Settings'
@@ -540,7 +536,7 @@ function layout(){
     const title=pairBook?'Pair printer':typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:title)
     $('#close').setAttribute('aria-label',isSettings()||pairBook&&!island?'Close settings':pairBook?'Close menu':'Return to island')
-    if(!isSettings())heading.innerHTML=esc(title)+(id==='index'||homePanel||deviceWindow||layoutDialog?'':icon('down'))
+    if(!isSettings())heading.innerHTML=esc(title)+(id==='index'||deviceWindow||layoutDialog?'':icon('down'))
   }
   if(deviceWindow){
     const record=id==='printer_camera'?currentDevice(cameraDevice)||worldPrinter()||localPrinters()[0]:
@@ -556,21 +552,6 @@ function layout(){
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
-  }
-  $('#home-connection-badge')?.remove()
-  if(homeConnection){
-    const {EDIT_PAGE,ROW_LG,ICON_HERO,ICON_XL}=gameData.paint.metrics
-    book.style.setProperty('--home-window-height',id==='home_disconnect'?`${EDIT_PAGE[1]+ROW_LG[1]}px`:'var(--book-height)')
-    book.style.setProperty('--home-header-icon',`${ICON_HERO[1]}px`)
-    book.style.setProperty('--home-warning-icon',`${ICON_XL[1]}px`)
-    for(const [key,role,ink] of [['intro','smarthome.cool'],['intro-ink','dark',true],['warning','smarthome.peach'],
-      ['warning-ink','smarthome.brick',true],['disconnect','smarthome.brick'],['disconnect-ink','white',true]])
-      book.style.setProperty('--home-'+key,(ink&&gameplayColor(role+'_text'))||gameplayColor(role))
-    heading.insertAdjacentHTML('beforebegin',`<span id="home-connection-badge" aria-hidden="true">${badge('home')}</span>`)
-    $('#close').setAttribute('aria-label','Close')
-    if(id!==previous&&id!=='home_disconnect'){
-      content.querySelector(id==='home_reconnect'?'#home-token':'[data-store=homeAddress]')?.focus({preventScroll:true})
-    }
   }
   $('#rack-heading-tools')?.remove()
   if(id==='display')$('#close').insertAdjacentHTML('beforebegin',rackToolbar())
@@ -617,7 +598,7 @@ function fitNativeBook(){
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','screens'].includes(view)
-  const native=!closed&&!guide&&!body.matches('[data-device-window],[data-home-connection]')&&
+  const native=!closed&&!guide&&!body.matches('[data-device-window]')&&
     (isSettings()||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return
@@ -773,18 +754,9 @@ document.addEventListener('input',e=>{
   if(el.hasAttribute('data-filter'))filter(el)
   if(el.dataset.filter==='devices')deviceQuery=el.value
   if(el.dataset.store)values[el.dataset.store]=el.value
-  if(el.dataset.store==='homeAddress'){
-    values.homeTrust=false
-    const consent=content.querySelector('[data-home-consent]')
-    consent.hidden=!el.value.trim().toLowerCase().startsWith('http://')
-    const control=consent.querySelector('[role=switch]')
-    control.setAttribute('aria-checked','false')
-    control.textContent='Off'
-  }
   if(el.hasAttribute('data-unit')){
     const counter=el.closest('.level').querySelector('output')
     if(counter)counter.textContent=el.value+el.dataset.unit
-    if(el.id==='homeLevel')content.querySelector('[data-act=applyHomeLevel]').disabled=Number(el.value)===homeDevice().level
   }
 })
 document.addEventListener('click',e=>{

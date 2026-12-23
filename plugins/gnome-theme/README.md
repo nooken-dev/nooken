@@ -57,7 +57,7 @@ navigation, and control states.
 Build the ZIP and its browser guide from the repository root.
 
 ```sh
-python3 plugins/breakwater/package.py --source plugins/gnome-theme --output game/assets/art/samples/addons/gnome-theme.zip
+python3 scripts/package_interface_theme.py --source plugins/gnome-theme --output game/assets/art/samples/addons/gnome-theme.zip
 python3 scripts/ui_guide.py --standalone target/gnome-ui-guide.html
 ```
 

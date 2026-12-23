@@ -591,16 +591,6 @@ slider_disabled_outline = "$subdued_outline_dark"
 slider_disabled_fill = "$unavailable_surface_dark"
 switch_thumb = "$dialog_surface_dark"
 
-[ui.palette.dark.smarthome]
-# Background of a light's summary card.
-warm = "$tray_notice_surface_dark"
-# Background of warnings and secondary disconnect controls.
-peach = "$device_warning_surface_dark"
-# Warning text and line icons, including on colored cards.
-brick_text = "$danger_text_on_dark"
-# Background of the introduction, fan summary and linked prop cards.
-cool = "$secondary_dark"
-
 [ui.palette.dark.studio]
 # Tinted surfaces that distinguish each work corner in Dark.
 corner_finish_1 = "$selected_surface_dark"

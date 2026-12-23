@@ -6,7 +6,6 @@ const Package := preload("res://plugins/host/package.gd")
 const NOTES := "example.harbor-notes"
 const COLORS := "example.harbor-colors"
 const PAINT := "example.harbor-paint"
-const BREAKWATER := "example.breakwater"
 const GNOME_UI := "milewski.gnome-theme"
 const NEUTRAL_UI := "milewski.neutral-ui"
 const ROBOT := "example.harbor-robot"
@@ -17,8 +16,6 @@ const ARCHIVES := {
         "digest": "eeebf6d7b35f9872697d6ba7be8541a861b8cbb6878f7dccf8ba9d24ddadd22a"},
     PAINT: {"path": "res://assets/art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
         "digest": "5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15"},
-    BREAKWATER: {"path": "res://assets/art/samples/addons/breakwater.zip", "title": "Breakwater", "button": "InstallBreakwaterZip",
-        "digest": "5151660f889737b1b8ba3aef894906ccf03820ef8449ac0e674f36a9bf8b74eb"},
     GNOME_UI: {"path": "res://assets/art/samples/addons/gnome-theme.zip", "title": "GNOME UI", "button": "InstallGnomeUiZip",
         "digest": "b54826e4f84e69d54a63d0ab5dbe9a3b9f8469800b56b2346c1cee6e6a9f47af"},
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",

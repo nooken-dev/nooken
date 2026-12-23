@@ -126,7 +126,6 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 | Send tasks and connect project tools | [Agents and devices](docs/Connections.md) |
 | Program desk shortcuts | [Desk keys](docs/Keypad.md) |
 | Watch local films, add captions or edit CSV data | [Playback](docs/Playback.md) and [Tables](docs/Tables.md) |
-| Connect lights and fans | [Home Assistant](docs/SmartHome.md) |
 | Recover work, check archive contents and understand exclusions | [Backups](docs/Backups.md) |
 | Install, manage, or write add-ons | [Plugins](docs/Plugins.md) |
 | Design and publish a plugin interface | [Browser UI guide](docs/ui-preview.html#guide-plugins) and [publishing checklist](docs/ui-preview/README.md#publish-a-ui-plugin-guide) |

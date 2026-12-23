@@ -39,8 +39,6 @@ pub(super) enum Operation {
     OpenProjectText,
     /// Read or update browser bookmarks.
     Bookmarks,
-    /// Query or control a Home Assistant device.
-    Home,
     /// Preview a toolpath for printing.
     PrintToolpath,
     /// List suggested printers.
@@ -82,7 +80,6 @@ impl Operation {
             #[cfg(any(windows, target_os = "macos"))]
             "open_project_text" => Self::OpenProjectText,
             "bookmarks" => Self::Bookmarks,
-            "home" => Self::Home,
             "print_toolpath" => Self::PrintToolpath,
             "printer_suggestions" => Self::PrinterSuggestions,
             "printer" => Self::Printer,
@@ -123,10 +120,6 @@ impl Operation {
             #[cfg(any(windows, target_os = "macos"))]
             Self::OpenProjectText => open_project_text(root, arguments),
             Self::Bookmarks => crate::bookmarks::execute(arguments),
-            #[cfg(any(windows, target_os = "linux"))]
-            Self::Home => crate::plugins::home_assistant::execute(context, root, arguments),
-            #[cfg(not(any(windows, target_os = "linux")))]
-            Self::Home => Err("Home Assistant pairing requires the Windows or Linux version.".into()),
             Self::PrintToolpath => toolpath::execute(context, root, arguments),
             Self::PrinterSuggestions => Ok(json!({"printers": printer::known()})),
             Self::Printer => printer::query(root, arguments["host"].as_str().unwrap_or("")),

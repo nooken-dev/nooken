@@ -114,7 +114,7 @@ func exercise() -> void:
     _report.graphics_device = RenderingServer.get_video_adapter_name()
 
     await boot(profile, _host.prepare_apps)
-    for id in ["puffin.home_assistant", "puffin.snapmaker", "puffin.tailscale"]:
+    for id in ["puffin.snapmaker", "puffin.tailscale"]:
         if game.plugins.list_plugins().any(func(entry): return entry.id == id):
             game.plugins.set_enabled(id,true)
     game.world_rendering.sample_fps = int(sample_fps)
@@ -273,8 +273,6 @@ func _capture_case(entry: Dictionary) -> Dictionary:
             if item.is_empty(): return _error(id, "Could not import the bundled viewer sample.")
             _viewer_items[page] = item
         args = {"id":item.id}
-    if args.get("sample_home", false) and not _host.prepare_home():
-        return _error(id, "The Home Assistant sample is unavailable.")
     if native.get("wifi_signin", false):
         game.ui.wifi_signin.observe("portal", "sample-wifi")
     if native.has("usb_drives"):

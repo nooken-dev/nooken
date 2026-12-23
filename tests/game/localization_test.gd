@@ -208,7 +208,7 @@ func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String
         var field: String = visible[value]
         if field == "InterfaceLanguage option" and value in ["English", "Português (Brasil)", "简体中文"]: continue
         if field == "FrameLimit option" and value.ends_with(" FPS") and value.trim_suffix(" FPS").is_valid_int(): continue
-        if value in ["Home Assistant", "Linux", "Windows", "Puffin Bay", "game.toml", "Seaside Studio"]: continue
+        if value in ["Linux", "Windows", "Puffin Bay", "game.toml", "Seaside Studio"]: continue
         findings.append("%s (%s)" % [value, field])
     return findings
 

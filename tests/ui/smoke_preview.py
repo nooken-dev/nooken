@@ -31,7 +31,7 @@ frame.onload = async () => {
     check(JSON.stringify(stockPlugins) === JSON.stringify(['moon','office','visor','watch']),
           'Only the four requested plugins start enabled')
     // Route and control coverage needs these opt-in features.
-    win.eval("Object.assign(values,{printerPlugin:true,homePlugin:true,tailscalePlugin:true,hermesPlugin:true})")
+    win.eval("Object.assign(values,{printerPlugin:true,tailscalePlugin:true,hermesPlugin:true})")
     const offlineAsset = url => Boolean(url) && ['file:', 'data:'].includes(new URL(url, doc.baseURI).protocol)
     const fonts = await doc.fonts.load('700 18px Bay')
     check(fonts.length && fonts.every(font => font.status === 'loaded'), 'The preview loads its local body font')
@@ -309,54 +309,6 @@ frame.onload = async () => {
       get('[data-act=restoreHud]').click()
       bay.go('hud',true)
       check(get('.hud-corner.bottom [data-more-hud]').hidden,'A fitting rail omits More')
-    }
-    function breakwaterPackage() {
-      const theme = win.eval('interfaceThemes.breakwater')
-      const enable = '#content [data-key=breakwaterPlugin]'
-      const style = key => win.getComputedStyle(doc.body).getPropertyValue(key).trim()
-      bay.go('plugins', true)
-      appearance(false)
-      const stock = [style('--paper'), style('font-family')]
-      get('[data-act=chooseSampleZip]').click()
-      get('dialog[open] [data-act="installSamplePlugin:breakwater_settings"]').click()
-      get('#content [data-go=breakwater_settings]').click()
-      check(get(enable).getAttribute('aria-checked') === 'false', 'Breakwater installs disabled')
-      get(enable).click()
-      check(doc.body.dataset.interfaceTheme === 'breakwater' && style('font-family') !== stock[1],
-            'Enabling the package applies Breakwater’s interface font')
-      for (const [width,height,dark] of [[1920,1080,false],[1000,654,true],[390,844,true]]) {
-        frame.width = width
-        frame.height = height
-        frame.getBoundingClientRect()
-        bay.go('environment', true)
-        appearance(dark)
-        check(style('--paper') === theme.colors[dark ? 'dark' : 'light'].paper, 'Breakwater uses the package palette')
-        check(style('--part-button-hover-border') === theme.colors[dark ? 'dark' : 'light'].button_focus &&
-              style('--part-field-border-width') === '1px', 'Breakwater previews component recipes from its manifest')
-        check(get('[data-key=time]>.sym>.interface-ink').getClientRects().length > 0
-              && !doc.querySelector('[data-key=weather]>svg.art'), 'Breakwater uses its own Environment symbols')
-        const rail = get('.rail'), first = get('.rail button')
-        const shown = rail.getClientRects().length > 0
-        check(shown === (width !== 390), 'Breakwater uses a labeled rail when space permits')
-        check(first.textContent.trim() === 'Appearance', 'Breakwater orders the Settings rail from its recipe')
-        if (shown) {
-          first.focus()
-          keydown(first, 'ArrowDown')
-          check(doc.activeElement === get('.rail .rail-slot:nth-child(2) button'), 'Arrow keys move between Breakwater categories')
-        }
-        get('#heading').click()
-        check(get('#option-list [role=option]').textContent.trim() === 'Appearance', 'The category picker uses the same order')
-        keydown(doc.activeElement, 'Escape')
-      }
-      appearance(false)
-      bay.go('breakwater_settings')
-      get(enable).click()
-      check(!doc.body.dataset.interfaceTheme && get(enable).getAttribute('aria-checked') === 'false' &&
-            style('--paper') === stock[0] && style('font-family') === stock[1], 'Disabling Breakwater restores stock paint and fonts')
-      get('[data-act=askSamplePluginRemoval]').click()
-      get('[data-act=removeSamplePlugin]').click()
-      bay.go('plugins', true)
-      check(!doc.querySelector('#content [data-go=breakwater_settings]'), 'Removing Breakwater clears its installed entry')
     }
     function neutralUiPackage() {
       const style = (node,key) => win.getComputedStyle(node).getPropertyValue(key).trim()
@@ -1715,24 +1667,11 @@ frame.onload = async () => {
               'Builder has no pattern editor')
         bay.go('style',true)
         check(!doc.querySelector('#content [data-go=patterns]'), 'Outfits has no pattern editor')
-        bay.go('integrations')
-        check(!doc.querySelector('#content [data-go=home_assistant]'), 'Home Assistant settings belong to Plugins')
-        get('#content [data-go=plugins]').click()
-        get('#content [data-go=home_assistant_settings]').click()
-        get('#content [data-go=home_assistant]').click()
-        check(get('.home-dashboard').scrollWidth <= get('.home-dashboard').clientWidth+1, 'Home Assistant layout fits')
-        get('[data-act="selectHome:1"]').click()
-        check(get('#homeLevel').step === '25', 'Fan exposes supported speed increments')
-        check(get('[data-act=applyHomeLevel]').disabled, 'Apply waits for a speed change')
-        input('#homeLevel', get('#homeLevel').value === '75' ? '50' : '75')
-        check(!get('[data-act=applyHomeLevel]').disabled, 'Editing a speed enables Apply')
-        press('applyHomeLevel')
-        check(get('[data-act=applyHomeLevel]').disabled, 'Apply returns to the saved sample speed')
-        bay.go('home_assistant_settings',true)
-        get('[data-key=homePlugin]').click()
-        check(!doc.querySelector('#content [data-go=home_assistant]'), 'Disabled plugin has no settings action')
+        bay.go('plugins',true)
+        for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
+          check(!bay.ids.includes(id), 'Removed plugin route '+id+' is absent')
+        }
         bay.go('devices',true)
-        check(!doc.querySelector('[data-act="selectDevice:home_assistant"]'), 'Disabled plugin is absent from Devices')
         const directory=get('.device-list'), details=get('.device-panel'), book=get('#book')
         if(width===1920){
           check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&
@@ -1785,23 +1724,8 @@ frame.onload = async () => {
               'The unlinked prop offers existing printers and a linking action')
         get('.device-unlinked [data-act=linkWorldPrinter]').click()
         check(get('#content .printer-job') && !details.isConnected, 'Linking returns to the centered printer panel')
-        bay.go('home_assistant_settings',true)
-        get('[data-key=homePlugin]').click()
-        get('#content [data-go=home_assistant]').click()
-        check(get('.home-dashboard'), 'Re-enabled plugin opens the sample connection')
       }
     }
-    get('#content [data-go=home_disconnect]').click()
-    press('forgetHome')
-    input('[data-store=homeAddress]', 'http://home.local:8123')
-    check(get('#home-token').type==='password', 'Pairing uses a masked sample token field')
-    input('#home-token', 'demo-only')
-    check(!get('[data-home-consent]').hidden, 'HTTP pairing asks for consent')
-    press('connectHome')
-    check(!doc.querySelector('.home-dashboard'), 'HTTP pairing waits for consent')
-    get('[data-key=homeTrust]').click()
-    press('connectHome')
-    check(get('.home-dashboard') && !doc.querySelector('#home-token'), 'Consent allows simulated pairing and clears the form')
     for (const [width,height] of sizes) {
       frame.width=width
       frame.height=height
@@ -2142,7 +2066,6 @@ frame.onload = async () => {
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
     tutorial()
     hudOverflow()
-    breakwaterPackage()
     neutralUiPackage()
     gnomeUiPackage()
     placementTags()

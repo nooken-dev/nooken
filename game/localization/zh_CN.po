@@ -519,9 +519,6 @@ msgstr "%s需要一张真实类型或 OpenType 脸,最多1 MiB。"
 msgid "%s needs a transform track."
 msgstr "%s需要一个变形轨道。"
 
-msgid "%s or %s"
-msgstr "%s 或 %s"
-
 msgid "%s rows  ×  %s columns"
 msgstr "%s行x%s列"
 
@@ -888,6 +885,12 @@ msgstr "瞄准桌边"
 msgid "Alert light on the keypad case."
 msgstr "键盘的警示灯"
 
+msgid "Background of the printer warning card in Dark."
+msgstr "深色外观中打印机警告卡片的背景。"
+
+msgid "This plugin has been retired."
+msgstr "此插件已停用。"
+
 msgid "alex"
 msgstr "亚历克斯"
 
@@ -920,9 +923,6 @@ msgstr "所有地点"
 
 msgid "all locations"
 msgstr "所有地点"
-
-msgid "All matching props are linked. Unlink one first or place another %s."
-msgstr "所有匹配的道具都已链接。 先打开一个链接, 或再打开一个%s。"
 
 msgid "All pieces"
 msgstr "全部块"
@@ -1545,9 +1545,6 @@ msgstr "保存仪表板链接的背景和定位动作。"
 msgid "Background of a cell matching the search query."
 msgstr "匹配搜索查询的单元格背景。"
 
-msgid "Background of a light's summary card."
-msgstr "灯光总卡的背景。"
-
 msgid "Background of a tray item that requests attention."
 msgstr "需要注意的托盘项目的背景。"
 
@@ -1568,9 +1565,6 @@ msgstr "其它表格行的背景。"
 
 msgid "Background of header cells in a frozen row."
 msgstr "冻结行中信头单元格的背景。"
-
-msgid "Background of Home Assistant warnings and secondary disconnect controls in Dark."
-msgstr "暗中家庭助理警告和二级断开控制的背景。"
 
 msgid "Background of inactive accounts and disconnected devices."
 msgstr "非活动账户和断开设备的背景。"
@@ -1611,9 +1605,6 @@ msgstr "文件扩展标记的背景。"
 msgid "Background of the guide's chapter index."
 msgstr "指南章节索引的背景。"
 
-msgid "Background of the introduction, fan summary and linked prop cards."
-msgstr "介绍背景、风扇摘要和链接的道具卡。"
-
 msgid "Background of the key number chip."
 msgstr "关键数字芯片的背景。"
 
@@ -1643,9 +1634,6 @@ msgstr "显示器视图中窗口拾取工具栏的背景。"
 
 msgid "Background of toast notifications."
 msgstr "吐司通知的背景。"
-
-msgid "Background of warnings and secondary disconnect controls."
-msgstr "警告和二次断开控制的背景。"
 
 msgid "Background sky in the wardrobe portrait illustration."
 msgstr "衣橱肖像画中的背景天空。"
@@ -2045,9 +2033,6 @@ msgstr "亮面板、 输入和反文字颜色。"
 
 msgid "Bright switch thumb against both toggle tracks."
 msgstr "双向切换音轨时使用亮开关拇指。"
-
-msgid "Brightness"
-msgstr "亮度"
 
 msgid "Brightness of a garden stone lantern at full night, 0–5."
 msgstr "花园石头灯笼的亮度整个晚上,0 -5。"
@@ -2559,9 +2544,6 @@ msgstr "检查您的保存"
 msgid "Checked "
 msgstr "检查 "
 
-msgid "Checked at "
-msgstr "检查 "
-
 msgid "Checking %s…"
 msgstr "正在检查 %s..."
 
@@ -2582,9 +2564,6 @@ msgstr "正在检查浏览器配置..."
 
 msgid "Checking the printer"
 msgstr "正在检查打印机"
-
-msgid "Checking the saved connection…"
-msgstr "正在检查保存的连接..."
 
 msgid "Checking this computer…"
 msgstr "正在检查这台电脑..."
@@ -2781,17 +2760,11 @@ msgstr "选择空空空的空空位。"
 msgid "Choose an existing device."
 msgstr "选择一个已有的设备。"
 
-msgid "Choose an island fan"
-msgstr "选择一个岛风扇"
-
 msgid "Choose an island file or web bookmark."
 msgstr "选择一个岛屿文件或网页书签。"
 
 msgid "Choose an island item."
 msgstr "选择一个岛屿项目。"
-
-msgid "Choose an island lamp"
-msgstr "选择一个岛灯"
 
 msgid "Choose an open window or launch an app."
 msgstr "选择打开的窗口或启动应用程序。"
@@ -2982,9 +2955,6 @@ msgstr "清除日志历史"
 
 msgid "Clear queue"
 msgstr "清除队列"
-
-msgid "Clear saved connection"
-msgstr "清除已保存的连接"
 
 msgid "Clear selection"
 msgstr "清除选择"
@@ -4057,9 +4027,6 @@ msgstr "无法保存设置备份。 请检查文件夹权限和空格。"
 msgid "Couldn’t save the window name."
 msgstr "无法保存窗口名称。"
 
-msgid "Couldn’t save these device links."
-msgstr "无法保存这些设备链接。"
-
 msgid "Couldn’t save this board. Your previous cards are intact."
 msgstr "无法保存此棋盘。 您以前的卡片完好无损。"
 
@@ -4615,9 +4582,6 @@ msgstr "方向"
 msgid "Disabled"
 msgstr "已禁用"
 
-msgid "Disabled slider knob outline."
-msgstr "禁用滑块 knob 大纲。"
-
 msgid "Discard"
 msgstr "丢弃"
 
@@ -4639,14 +4603,8 @@ msgstr "断开这副作用?"
 msgid "Disconnect this computer from the network?"
 msgstr "把电脑和网络断开吗?"
 
-msgid "Disconnect this home?"
-msgstr "断开这个家?"
-
 msgid "Disconnected"
 msgstr "已断开"
-
-msgid "Disconnected from Home Assistant."
-msgstr "与家庭助理断开连接。"
 
 msgid "Dismiss"
 msgstr "解职"
@@ -5535,9 +5493,6 @@ msgstr "填充清除区域的确认按钮。"
 msgid "Fill of the Espresso hair swatch."
 msgstr "填满埃斯普雷斯索的头发表"
 
-msgid "Fill of the Home Assistant slider knob."
-msgstr "家庭助理滑动键的填充"
-
 msgid "Fill of the Honey hair swatch."
 msgstr "填满蜂蜜的头发表。"
 
@@ -5636,9 +5591,6 @@ msgstr "查找文件或地点"
 
 msgid "Find a file, drive or place"
 msgstr "查找文件、驱动器或位置"
-
-msgid "Find a light or fan"
-msgstr "寻找灯光或风扇"
 
 msgid "Find a note, link or file on the board."
 msgstr "在董事会上找到一个便条、链接或文件。"
@@ -6615,12 +6567,6 @@ msgstr "霍莉轮椅"
 msgid "Holly wreath"
 msgstr "霍莉花环"
 
-msgid "Home Assistant"
-msgstr "家庭助理"
-
-msgid "Home Assistant connected."
-msgstr "家庭助理连接。"
-
 msgid "Home server"
 msgstr "主服务器"
 
@@ -6792,9 +6738,6 @@ msgstr "色调"
 msgid "Hydrangea"
 msgstr "Hydrangea( 日圆形)"
 
-msgid "I trust this private network. HTTP sends my token without encryption."
-msgstr "我信任这个私人网络,HTTP没有加密就发信了"
-
 msgid "Icon"
 msgstr "图标"
 
@@ -6857,9 +6800,6 @@ msgstr "在任一浏览器中,请选择地址栏。"
 
 msgid "In hand"
 msgstr "手牵手"
-
-msgid "In Home Assistant, go to your profile → Security → Long-lived access tokens. Your token is stored locally on this computer."
-msgstr "在家庭助理中, 请查看您的配置文件 : 安全 : 长期存取的标记。 您的标记存储在本地的电脑。"
 
 msgid "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots."
 msgstr "在家中,快速房为您提供墙壁和屋顶,工程房增加办公桌、家具和空地的选择。"
@@ -7199,9 +7139,6 @@ msgstr "继续使用发射指示器并跳过显示架旋转。 工人在雨中�
 
 msgid "Keep at least one window open."
 msgstr "保持至少一个窗口打开。"
-
-msgid "Keep connected"
-msgstr "保持连接"
 
 msgid "Keep controls visible"
 msgstr "保持控件可见"
@@ -7716,9 +7653,6 @@ msgstr "链接网络控制台"
 msgid "Link a printer"
 msgstr "链接打印机"
 
-msgid "Link a prop"
-msgstr "链接一个道具"
-
 msgid "Link dashboard"
 msgstr "链接仪表板"
 
@@ -7727,12 +7661,6 @@ msgstr "链接对象"
 
 msgid "Link printer"
 msgstr "链接打印机"
-
-msgid "Link removed. Your real device hasn’t changed."
-msgstr "链接已删除。 您真正的设备没有改变。"
-
-msgid "Linked "
-msgstr "链接 "
 
 msgid "Linked to "
 msgstr "链接到 "
@@ -7905,9 +7833,6 @@ msgstr "日志选择复制"
 msgid "Logical Super modifier on native Linux. windows, alt, ctrl or ctrl_alt. A saved selection takes precedence."
 msgstr "本地 Linux 窗口、 备选、 ctrl 或 ctrl_ alt 上的逻辑超级修饰。 保存的选择优先。"
 
-msgid "Long-lived access token"
-msgstr "长期存取标记"
-
 msgid "Longest edge"
 msgstr "最长边缘"
 
@@ -7922,9 +7847,6 @@ msgstr "看看你口袋里的东西"
 
 msgid "Looking for an adapter on this computer."
 msgstr "寻找这个电脑上的适配器"
-
-msgid "Looking for devices…"
-msgstr "正在寻找设备..."
 
 msgid "Lounge"
 msgstr "休息室"
@@ -8330,9 +8252,6 @@ msgstr "缺少角落"
 
 msgid "Missing destination"
 msgstr "缺少目的地"
-
-msgid "Missing island prop"
-msgstr "缺少岛道具"
 
 msgid "Mitten"
 msgstr "米滕"
@@ -8836,14 +8755,8 @@ msgstr "还没有岛屿文件"
 msgid "No island link"
 msgstr "无岛屿链接"
 
-msgid "No lights or fans found."
-msgstr "找不到灯光或粉丝。"
-
 msgid "No Linux app on this screen."
 msgstr "此屏幕上没有 Linux 应用程序。"
-
-msgid "No longer listed"
-msgstr "不再列名"
 
 msgid "No match"
 msgstr "没有匹配"
@@ -9064,9 +8977,6 @@ msgstr "包含扩展名时提供 Snapmaker U1。 默认关闭。 在岛屿启动
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "包含扩展名时提供 Tailscale。 默认关闭。 在岛屿启动时读取。 设置  ⁇  集成  ⁇  插件会立即应用更改。"
 
-msgid "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "提供捆绑的家庭助理插件。 默认关闭。 在岛屿启动时读取。 设置  ⁇  集成  ⁇  插件会立即应用更改。"
-
 msgid "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save."
 msgstr "提供 Office 位置及其室内构建器收藏( 真实或错误, 默认为真实)。 如果无法保存, 启动时读取。 在插件中更改它会立即生效。 切换它会返回到岛, 并在保存中保留两层配置好的地板。"
 
@@ -9120,9 +9030,6 @@ msgstr "这张纸上"
 
 msgid "On USB"
 msgstr "USB号"
-
-msgid "On your island"
-msgstr "在你的岛上"
 
 msgid "On · Synchronized with network time."
 msgstr "与网络时间同步。"
@@ -9814,9 +9721,6 @@ msgstr "对"
 msgid "Pair a printer to view its job and temperatures."
 msgstr "对一个打印机查看它的工作和温度。"
 
-msgid "Pair a server, update your token or manage your linked props."
-msgstr "对一个服务器, 更新您的标记或管理您的链接道具。"
-
 msgid "Pair and manage nearby devices."
 msgstr "对,管理附近设备"
 
@@ -9918,9 +9822,6 @@ msgstr "一次粘贴到8MB"
 
 msgid "Paste with Ctrl + V on sites that accept files."
 msgstr "在接收文件的网站上粘贴Ctrl+V。"
-
-msgid "Paste your token here"
-msgstr "在这里粘贴您的标语"
 
 msgid "Patch paint on the Post Cap headwear sticker."
 msgstr "贴在邮戳头巾上的涂料"
@@ -10123,9 +10024,6 @@ msgstr "Pip.txt"
 msgid "Place"
 msgstr "放置"
 
-msgid "Place a %s with Build to link it here."
-msgstr "设置一个%s与 Build 连接在这里。"
-
 msgid "Place a held item or move a prop."
 msgstr "放置被搁置的项目或移动一个道具。"
 
@@ -10167,9 +10065,6 @@ msgstr "种点花吧"
 
 msgid "Play"
 msgstr "播放"
-
-msgid "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately."
-msgstr "在一个行走拖动中绘制恒星时播放一个闪烁的响铃。 默认关闭。 如果无法保存选项, 在岛启动时读取。 设置 ` 集成 ' 插件会立即应用更改。"
 
 msgid "Play as "
 msgstr "播放为 "
@@ -10798,14 +10693,8 @@ msgstr "准备迎接下一个靴子"
 msgid "Ready light on the keypad case."
 msgstr "键盘的灯亮了"
 
-msgid "Real fan"
-msgstr "真正的粉丝"
-
 msgid "Real HTTPS navigation"
 msgstr "真正的 HTTPS 导航"
-
-msgid "Real light"
-msgstr "真正的光线"
 
 msgid "Reattach an app that has no screen."
 msgstr "重新安装一个没有屏幕的应用程序。"
@@ -10827,9 +10716,6 @@ msgstr "接待台"
 
 msgid "Recess in the drawer handle."
 msgstr "抽屉把手里有残缺"
-
-msgid "Reconnect Home Assistant"
-msgstr "重新连接主机助手"
 
 msgid "Record"
 msgstr "记录"
@@ -10911,12 +10797,6 @@ msgstr "刷新 Tailscale"
 
 msgid "Refresh the tray after a change on disk."
 msgstr "在磁盘上更改后刷新托盘。"
-
-msgid "Refresh this device first."
-msgstr "先刷新这个设备。"
-
-msgid "Refresh your Home Assistant devices first."
-msgstr "先刷新您的家庭助理设备。"
 
 msgid "Refreshing devices…"
 msgstr "正在刷新设备..."
@@ -11985,9 +11865,6 @@ msgstr "看着你们的岛屿选择目的地"
 msgid "See and arrange live app screens on the island."
 msgstr "看到并安排在岛上的现场应用程序屏幕。"
 
-msgid "See its glow on a lamp."
-msgstr "看见灯上的光芒"
-
 msgid "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
 msgstr "见 HUD 中的实时打印状态, 检查网格文件, 并预览 G 代码工具路径。"
 
@@ -12203,9 +12080,6 @@ msgstr "9月"
 
 msgid "September"
 msgstr "9月"
-
-msgid "Server address"
-msgstr "服务器地址"
 
 msgid "Set a Hermes HTTPS or loopback dashboard address in game.local.toml."
 msgstr "在game.local.toml中设置 Hermes HTTPS 或回路仪表板地址。"
@@ -12975,12 +12849,6 @@ msgstr "雪橇沙发"
 msgid "Slicer "
 msgstr "剪刀 "
 
-msgid "Slider knob outline on hover."
-msgstr "悬停时滑动键的轮廓。"
-
-msgid "Slider knob outline."
-msgstr "滑动式 knob 大纲。"
-
 msgid "Slipper"
 msgstr "滑动器"
 
@@ -13151,9 +13019,6 @@ msgstr "空间地图和地标"
 
 msgid "Special Camera shutter diameter (72 to 96)."
 msgstr "专用照相机开关直径(72至96)。"
-
-msgid "Speed"
-msgstr "速度"
 
 msgid "Speed choices in menu and shortcut order. List up to 16 distinct multipliers from 0.25 to 3."
 msgstr "在菜单和快捷键顺序中选择速度。 列出最多16个不同的乘数, 从0. 25 到 3。"
@@ -14454,9 +14319,6 @@ msgstr "这台打印机无法启动本地相机。"
 msgid "This project is empty"
 msgstr "此工程为空"
 
-msgid "This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."
-msgstr "这将从此 PC 中删除保存的标记, 并取消您的岛道具的链接。 您真正的设备将保持原样。"
-
 msgid "This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice."
 msgstr "这将替换任何现有的密码。 在终端中确认为管理员, 然后两次输入新的密码。"
 
@@ -14799,9 +14661,6 @@ msgstr "托盘"
 msgid "Triangle indicating the table's select-all corner."
 msgstr "三角形显示表格的选定方位。"
 
-msgid "Trust this private network"
-msgstr "信任这个私人网络"
-
 msgid "Try a different name or earlier location."
 msgstr "尝试不同的名称或更早的位置。"
 
@@ -15075,9 +14934,6 @@ msgstr "上一个"
 msgid "Up next   %d"
 msgstr "下一个 %d"
 
-msgid "Update token"
-msgstr "更新符号"
-
 msgid "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 msgstr "保存时更新打开的工作表。 编辑器的宽度扩大, 如编辑器编辑器 HUD (720 至 1280)。"
 
@@ -15119,9 +14975,6 @@ msgstr "使用没有登录细节或符号的仪表板链接。 通过岛屿浏�
 
 msgid "Use a device, sit down or talk to a neighbour."
 msgstr "使用一个设备,坐下或与邻居交谈。"
-
-msgid "Use a fan to see it spin."
-msgstr "用风扇看它转动"
 
 msgid "Use a folder inside the project, such as Gallery/Prints."
 msgstr "使用工程内的一个文件夹, 如 Gallery/ Prints。"
@@ -15645,12 +15498,6 @@ msgstr "正在等待新的图像..."
 msgid "Waiting for a reading"
 msgstr "等待读取"
 
-msgid "Waiting for device…"
-msgstr "正在等待设备..."
-
-msgid "Waiting for Home Assistant…"
-msgstr "正在等待家庭助理..."
-
 msgid "Waiting for your agent to place the cottage."
 msgstr "等着你的经纪人安置小屋"
 
@@ -15732,14 +15579,8 @@ msgstr "温暖的白色火炬镜头,光束和光束。"
 msgid "Warming graphics…"
 msgstr "正在准备图形资源…"
 
-msgid "Warning label and icon color, also used as the destructive confirmation fill."
-msgstr "警告标签和图标颜色, 也用作破坏性确认填充。"
-
 msgid "Warning message text in the island log."
 msgstr "岛屿日志中的警告信息文本。"
-
-msgid "Warning text and line icons, including on colored cards."
-msgstr "警告文字和行图标,包括彩色卡片上的图标。"
 
 msgid "WASD / arrows"
 msgstr "WASD / 箭头"
@@ -16152,9 +15993,6 @@ msgstr "你在岛上"
 msgid "You can also insert a picture by hand."
 msgstr "也可以手工插入图片。"
 
-msgid "You can also revoke this token in your Home Assistant profile under Security."
-msgstr "您也可以在安全处的家庭助理档案中撤销此标记。"
-
 msgid "You can change these later in Settings → Integrations → Plugins."
 msgstr "您可以稍后在设置整合插件中修改这些。"
 
@@ -16215,9 +16053,6 @@ msgstr "您的布局草稿在这里。 请保存密钥以应用它。"
 msgid "Your layouts"
 msgstr "您的布局"
 
-msgid "Your lights and fans"
-msgstr "你的灯光和粉丝"
-
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "您的手动操作已更改。 编辑前重新装入。"
 
@@ -16232,9 +16067,6 @@ msgstr "你的笔记"
 
 msgid "Your notes, citations and connections are in a separate Markdown file."
 msgstr "您的笔记、引用和连接在一个单独的马克唐文件。"
-
-msgid "Your prop will follow this device. Linking won’t change anything in your home."
-msgstr "您的道具会跟随这个设备。 连接不会改变您家里的任何东西。"
 
 msgid "Your real apps"
 msgstr "你真正的应用程序"
@@ -16320,9 +16152,6 @@ msgstr "从打开的标签页添加链接"
 msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 msgstr "没有保存选项时使用的浏览器。共享桌面和每台实体电脑都可以各自选择浏览器。请使用 \"firefox\" 或 \"chrome\"。如果所选浏览器未安装，链接将在另一个浏览器中打开。保存后，下次启动浏览器或打开链接时生效。"
 
-msgid "Check paired devices or link them to lamps and fans around the island."
-msgstr "查看已配对的设备，或将它们与岛上的灯和风扇关联。"
-
 msgid "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
 msgstr "先在电脑上选择应用，再选择窗口。标签页、对话和账号保留在 Windows 应用中。"
 
@@ -16395,10 +16224,6 @@ msgstr "试听桌面快捷键盘的四种音效。"
 msgid "%s is on"
 msgstr "%s已开启"
 
-msgctxt "example.breakwater"
-msgid "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
-msgstr "以海岸航图站为灵感，提供清晰的字体、有棱角的图标，以及柔和的浅色和深色配色。"
-
 msgctxt "milewski.neutral-ui"
 msgid "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
 msgstr "受 shadcn/ui 启发的界面，使用 Geist 字体和中性色调，在浅色与深色模式下清楚区分控件状态。"
@@ -16414,10 +16239,6 @@ msgstr "岛屿存档所在磁盘的可用空间。"
 
 msgid "Balance performance and energy use."
 msgstr "平衡性能与能耗。"
-
-msgctxt "example.breakwater"
-msgid "Breakwater"
-msgstr "防波堤"
 
 msgid "CPU"
 msgstr "CPU"
@@ -16436,9 +16257,6 @@ msgstr "选择音频输入"
 
 msgid "Choose output"
 msgstr "选择音频输出"
-
-msgid "Control paired lights and fans and link them to island props."
-msgstr "控制已配对的灯和风扇，并将它们关联到岛上的物品。"
 
 msgid "Custom locker"
 msgstr "自定义锁屏程序"
@@ -16512,9 +16330,6 @@ msgstr "港湾标记"
 msgid "Headset"
 msgstr "头显"
 
-msgid "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
-msgstr "在空地上按住鼠标左键，一笔画出五角星。松开鼠标即可听到铃声。"
-
 msgid "Island HUD"
 msgstr "岛屿 HUD"
 
@@ -16548,9 +16363,6 @@ msgstr "中性界面"
 
 msgid "Omarchy"
 msgstr "Omarchy"
-
-msgid "Open Home Assistant"
-msgstr "打开 Home Assistant"
 
 msgid "Open Puffin Watch"
 msgstr "打开 Puffin 手表"
@@ -16589,9 +16401,6 @@ msgstr "可用内存"
 
 msgid "RAM usage"
 msgstr "内存使用率"
-
-msgid "Read and control lights and fans on your paired Home Assistant server"
-msgstr "读取并控制已配对的 Home Assistant 服务器上的灯和风扇"
 
 msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
 msgstr "读取并控制本机的 Tailscale 客户端、使用 Taildrop 和打开 SSH 会话"
@@ -16641,9 +16450,6 @@ msgstr "要关闭这台电脑吗？已打开的应用将关闭。"
 
 msgid "Sleep"
 msgstr "睡眠"
-
-msgid "Star Chime"
-msgstr "星形铃声"
 
 msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
 msgstr "启动本地 Hermes 网页应用、打开其控制台并读取本地活动事件"
@@ -16719,9 +16525,6 @@ msgstr "配对打印机"
 
 msgid "Ready for Work Focus"
 msgstr "可进入工作专注模式"
-
-msgid "Smart home devices"
-msgstr "智能家居设备"
 
 msgid "Directional sound"
 msgstr "定向声音"

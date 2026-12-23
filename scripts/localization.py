@@ -57,8 +57,6 @@ GDSCRIPT_DATA = {
     "game/ui/settings/window_preview.gd": {"NOTES": "values"},
     "game/desktop/layout_picker.gd": {"CHOICES": (1, 2)},
     "game/desktop/dock_items.gd": {"CONTROLS": "first"},
-    "game/plugins/bundled/home_assistant/home_assistant.gd": {"MANIFEST": "manifest"},
-    "game/plugins/bundled/star_chime.gd": {"MANIFEST": "manifest"},
     "game/plugins/bundled/watch/watch_readings.gd": {"HUD_METRICS": ("caption", "label", "detail"), "LABELS": "values"},
     "game/plugins/bundled/watch/wristwatch.gd": {"STRAPS": "values"},
     "plugins/tailscale/godot/panel.gd": {"TABS": "values"},
