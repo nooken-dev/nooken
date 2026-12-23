@@ -6150,6 +6150,13 @@ const gameData = {
       "game.toml"
     ],
     [
+      "desktop.removable_drives",
+      "poll_seconds",
+      "4.0",
+      "Seconds between USB storage checks, from 1 to 30. Changes apply on the next check.",
+      "game.toml"
+    ],
+    [
       "desktop.dock",
       "position",
       "\"top\"",

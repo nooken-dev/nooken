@@ -278,6 +278,9 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         return _error(id, "The Home Assistant sample is unavailable.")
     if native.get("wifi_signin", false):
         game.ui.wifi_signin.observe("portal", "sample-wifi")
+    if native.has("usb_drives"):
+        game.ui.removable_drives.observe(native.usb_drives)
+        game.ui.dismiss_toast()
     if args.get("sample_printer", false):
         var printer_issue := _printer.prepare(game)
         if printer_issue: return _error(id, printer_issue)
@@ -396,6 +399,7 @@ func _reset_case() -> String:
     U.apply_theme(_appearance)
     _acted.clear()
     _host.reset()
+    game.ui.removable_drives.observe([])
     if _update and not _update.working(): _set_update_fixture("idle")
     if _addons:
         var issue := _addons.reset()

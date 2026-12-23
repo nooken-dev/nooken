@@ -1285,6 +1285,10 @@ default_view = "grid"
 # Default 14 days, from 1 to 90. Applies to the next search or app use after a reload.
 usage_half_life_days = 14.0
 
+[desktop.removable_drives]
+# Seconds between USB storage checks, from 1 to 30. Changes apply on the next check.
+poll_seconds = 4.0
+
 [desktop.dock]
 # Edge used by the dock on the island, in app views and in the dock editor's live preview.
 # Defaults to "top". Use "top" or "bottom". Reloads on save and follows the profile policy.

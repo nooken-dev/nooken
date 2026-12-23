@@ -164,7 +164,7 @@ const notice=$('#notice')
 const toastControls=['#book .sheet','#book .rail','#brand','#resume','#dock','#hints','dialog[open]',
   '.flyout:popover-open','.hud-overflow[open]','#sink-tip','.hud-home','.reference-row','.hud-corner','.widget-column',
   '.app-dock','.held-slot button','.inventory-row','.inventory-row kbd','#control-tooltip:popover-open','.world-action','.addon-status',
-  '.fps-chip','.camera-head','.camera-controls','.build-bar','.pocket-drop-card','.launcher-app-background','.sharing-indicator'].join(',')
+  '.fps-chip','.camera-head','.camera-controls','.build-bar','.pocket-drop-card','.launcher-app-background','.sharing-indicator','.removable-drive'].join(',')
 let toastFrame,toastTimer,toastAnimation
 function dismissToast(){
   clearTimeout(toastTimer)

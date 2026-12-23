@@ -1,4 +1,4 @@
-//! Physical desktop controls are scoped to the native Linux session.
+//! Physical desktop controls for the hosted and native sessions.
 use serde_json::Value;
 use std::env;
 
@@ -9,6 +9,8 @@ mod accounts;
 mod clock;
 #[path = "controls.rs"]
 mod controls;
+#[path = "removable_drives.rs"]
+mod removable_drives;
 #[path = "lock_watch.rs"]
 mod lock_watch;
 #[path = "status_tray.rs"]
@@ -46,6 +48,8 @@ pub(crate) enum Job {
     Clock,
     /// Inspect or update the tray integration.
     Tray,
+    /// List or open removable storage on Linux and the WSL host.
+    RemovableDrives,
 }
 
 impl Job {
@@ -56,6 +60,7 @@ impl Job {
     pub(crate) fn run(self, arguments: &Value) -> Result<Value, String> {
         let execute: fn(&Value) -> Result<Value, String> = match self {
             Self::Controls => return controls::run(arguments),
+            Self::RemovableDrives => return removable_drives::run(arguments),
             Self::Accounts => accounts::run,
             Self::Clock => clock::run,
             Self::Tray => status_tray::run,

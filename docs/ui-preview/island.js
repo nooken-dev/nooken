@@ -405,6 +405,7 @@ function layout(){
   else if(dockPreview)world.innerHTML=appDock(true)
   else world.replaceChildren()
   syncSharingIndicator()
+  syncDriveIndicator()
   refreshGameplay()
   $('#brand').dataset.go='index'
   $('#brand').hidden=closed||id==='index'

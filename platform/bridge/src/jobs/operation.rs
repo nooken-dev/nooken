@@ -43,6 +43,8 @@ impl Request {
             #[cfg(all(target_os = "linux", feature = "godot"))]
             "tray" => Operation::System(crate::system::Job::Tray),
             #[cfg(all(target_os = "linux", feature = "godot"))]
+            "removable_drives" => Operation::System(crate::system::Job::RemovableDrives),
+            #[cfg(all(target_os = "linux", feature = "godot"))]
             "wifi" => Operation::Wifi,
             #[cfg(all(target_os = "linux", feature = "godot"))]
             "bluetooth" => Operation::Bluetooth,
