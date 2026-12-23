@@ -444,7 +444,7 @@ func _pair_form():
     var intro:=U.col(row,U.XXS)
     U.stretch(intro)
     U.txt(intro,L10n.text("Your lights and fans"),U.HEADING,U.DARK,U.HEAVY)
-    U.wrap(U.txt(intro,L10n.text("Check real devices from your phone, or link them to lamps and fans around the island."),U.SMALL,U.DARK,U.REGULAR))
+    U.wrap(U.txt(intro,L10n.text("Check paired devices or link them to lamps and fans around the island."),U.SMALL,U.DARK,U.REGULAR))
     U.gap(body,U.HAIR,U.HAIR)
     U.txt(body,L10n.text("Server address"),U.BODY,U.INK,U.HEAVY)
     form_url=U.input(body,L10n.text("%s or %s") % ["https://home.example.org", "http://homeassistant.local:8123"],address)

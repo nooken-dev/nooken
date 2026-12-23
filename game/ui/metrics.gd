@@ -116,6 +116,7 @@ const PREFERENCES_HEADER := &"preferences_header_height"
 const PREFERENCES_BREAKPOINT := &"preferences_sidebar_breakpoint"
 const PREFERENCES_SIDEBAR_MIN := &"preferences_sidebar_min_width"
 const PREFERENCES_CLOSE := &"preferences_close_size"
+const PREFERENCES_NAV_ROW := &"preferences_navigation_row_height"
 
 # Default, lower and upper bound, then the global multiplier.
 const RULES := {
@@ -217,6 +218,7 @@ const RULES := {
     PREFERENCES_BREAKPOINT: [550, 480, 720, "control"],
     PREFERENCES_SIDEBAR_MIN: [180, 128, 256, "control"],
     PREFERENCES_CLOSE: [24, 24, 44, "control"],
+    PREFERENCES_NAV_ROW: [44, 36, 64, "control"],
 }
 
 static var _theme_metrics: Dictionary = {}

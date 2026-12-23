@@ -48,12 +48,6 @@
       }
     },
     {
-      "id": "phone",
-      "category": "Island",
-      "native": {"page": "phone"},
-      "web": {"route": "phone", "entry_args": []}
-    },
-    {
       "id": "settings",
       "category": "Settings",
       "native": {"page": "settings"},
@@ -390,12 +384,6 @@
       "web": {"route": "region_form"}
     },
     {
-      "id": "camera",
-      "category": "Island",
-      "native": {"page": "camera"},
-      "web": {"route": "camera"}
-    },
-    {
       "id": "builder",
       "category": "Build",
       "native": {"page": "build"},
@@ -406,6 +394,24 @@
       "category": "Build",
       "native": {"page": "build_catalog", "assertions": [{"target": "CatalogSearch", "expect": {"visible": true}}]},
       "web": {"route": "build"}
+    },
+    {
+      "id": "build-stock-whiteboard",
+      "category": "Build",
+      "title": "Stock whiteboard in the Build catalog",
+      "native": {
+        "page": "build_catalog",
+        "args": {"section": "Studio", "query": "whiteboard"},
+        "assertions": [{"target": "text:Whiteboard", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "build",
+        "steps": [
+          {"action": "click", "target": "[data-act='buildSection:Studio']"},
+          {"action": "type", "target": "[data-filter=buildCatalog]", "value": "whiteboard"}
+        ],
+        "expect": {"view": "build", "visible": ["[data-build-piece=whiteboard] .miniature"]}
+      }
     },
     {
       "id": "saved-layouts",
@@ -489,12 +495,6 @@
       "web": {"route": "storage", "entry_args": ["id"]}
     },
     {
-      "id": "photo-album",
-      "category": "Media",
-      "native": {"page": "album"},
-      "web": {"route": "album"}
-    },
-    {
       "id": "photo-viewer",
       "category": "Media",
       "native": {
@@ -535,74 +535,10 @@
       "web": {"route": "note"}
     },
     {
-      "id": "cove-radio",
-      "category": "Media",
-      "native": {
-        "page": "tuner",
-        "settle_ms": 800,
-        "assertions": [{"target": "Seek", "expect": {"visible": true, "editable": true}}]
-      },
-      "web": {"route": "tuner", "entry_args": []}
-    },
-    {
       "id": "media-players",
       "category": "Media",
       "native": {"page": "media"},
       "web": {"route": "media"}
-    },
-    {
-      "id": "work-corners",
-      "category": "Work",
-      "native": {"page": "projects"},
-      "web": {
-        "route": "work_corners_settings",
-        "steps": [
-          {"action": "click", "target": "[data-key='workCornersPlugin'][role='switch']"},
-          {"action": "click", "target": "[data-go='projects']"}
-        ],
-        "expect": {"view": "projects"}
-      }
-    },
-    {
-      "id": "new-corner",
-      "category": "Work",
-      "native": {"page": "corner_form"},
-      "web": {"route": "corner_form"}
-    },
-    {
-      "id": "corner-settings",
-      "category": "Work",
-      "native": {"page": "corner_settings", "args": {"key": "studio"}},
-      "web": {
-        "route": "work_corners_settings",
-        "steps": [
-          {"action": "click", "target": "[data-key='workCornersPlugin'][role='switch']"},
-          {"action": "click", "target": "[data-go='projects']"},
-          {"action": "click", "target": "[data-go='corner_settings']"}
-        ],
-        "expect": {
-          "view": "corner_settings",
-          "visible": ["[data-act='cornerForm:edit']", "[data-go='corner_preset']", "[data-act='editWorkKeys']"]
-        }
-      }
-    },
-    {
-      "id": "corner-computers",
-      "category": "Work",
-      "native": {"page": "corner_desks", "args": {"key": "studio"}},
-      "web": {"route": "corner_desks"}
-    },
-    {
-      "id": "corner-app-set",
-      "category": "Work",
-      "native": {"page": "corner_preset", "args": {"key": "studio"}},
-      "web": {"route": "corner_preset"}
-    },
-    {
-      "id": "corner-visit-desk",
-      "category": "Work",
-      "native": {"page": "corner_sites", "args": {"key": "studio"}},
-      "web": {"route": "corner_sites"}
     },
     {
       "id": "work-computer",
@@ -1229,29 +1165,6 @@
       "web": {"route": "watch"}
     },
     {
-      "id": "plugin-phone-settings",
-      "category": "Plugins",
-      "native": {
-        "page": "plugin_details",
-        "args": {"plugin": "puffin.phone", "title": "Phone settings"},
-        "assertions": [
-          {"target": "TogglePlugin", "expect": {"visible": true}},
-          {"target": "OpenPhotoAlbum", "expect": {"visible": true}},
-          {"target": "OpenCoveRadio", "expect": {"visible": true}}
-        ]
-      },
-      "web": {"route": "phone_settings"}
-    },
-    {
-      "id": "plugin-phone-defaults",
-      "category": "Plugins",
-      "native": {
-        "page": "phone_defaults",
-        "assertions": [{"target": "StockSearch", "expect": {"visible": true}}]
-      },
-      "web": {"route": "phone_defaults"}
-    },
-    {
       "id": "plugin-watch-settings",
       "category": "Plugins",
       "native": {
@@ -1300,18 +1213,6 @@
       "web": {"route": "tailscale_settings"}
     },
     {
-      "id": "plugin-meetings-settings",
-      "category": "Plugins",
-      "native": {
-        "page": "plugin_details",
-        "args": {"plugin": "puffin.meetings", "title": "Meetings settings"},
-        "assertions": [
-          {"target": "TogglePlugin", "expect": {"visible": true}}
-        ]
-      },
-      "web": {"route": "meetings_settings"}
-    },
-    {
       "id": "plugin-home-assistant-settings",
       "category": "Plugins",
       "native": {
@@ -1322,18 +1223,6 @@
         ]
       },
       "web": {"route": "home_assistant_settings"}
-    },
-    {
-      "id": "plugin-work-corners-settings",
-      "category": "Plugins",
-      "native": {
-        "page": "plugin_details",
-        "args": {"plugin": "puffin.work_corners", "title": "Work Corners settings"},
-        "assertions": [
-          {"target": "TogglePlugin", "expect": {"visible": true}}
-        ]
-      },
-      "web": {"route": "work_corners_settings"}
     },
     {
       "id": "plugin-christmas-settings",
@@ -1430,18 +1319,6 @@
         "steps": [{"action": "click", "target": "[data-act='tailscaleTab:settings']"}],
         "expect": {"visible": ["[data-key='dns'][aria-checked='true']"]}
       }
-    },
-    {
-      "id": "meetings",
-      "category": "Plugins",
-      "native": {"page": "meetings"},
-      "web": {"route": "meetings"}
-    },
-    {
-      "id": "meeting-sources",
-      "category": "Plugins",
-      "native": {"page": "meeting_sources"},
-      "web": {"route": "meeting_sources"}
     },
     {
       "id": "home-assistant-pair",
@@ -2497,31 +2374,6 @@
       "web": {"route": "home_assistant"}
     },
     {
-      "id": "meeting-room",
-      "category": "Plugins",
-      "native": {
-        "page": "meeting",
-        "skip_reason": "The populated game room needs placed meeting props and presentation content. The offline example uses a furnished sample meeting."
-      },
-      "web": {"route": "meeting"},
-      "boundary": "The populated game room needs placed meeting props and presentation content. The offline example uses a furnished sample meeting."
-    },
-    {
-      "id": "meeting-whiteboard",
-      "category": "Plugins",
-      "web": {
-        "route": "meetings",
-        "steps": [
-          {
-            "action": "click",
-            "target": "#content .bay-card:first-of-type [data-act='openMeetingMaterial:whiteboard']"
-          }
-        ],
-        "expect": {"view": "meeting"}
-      },
-      "boundary": "The offline meeting uses a sample whiteboard. The native room needs a placed whiteboard prop."
-    },
-    {
       "id": "cinema-player",
       "category": "Media",
       "native": {
@@ -2530,82 +2382,6 @@
       },
       "web": {"route": "cinema"},
       "boundary": "Native Cinema requires an active film attached to a TV and a decoded frame. The offline example uses an embedded movie."
-    },
-    {
-      "id": "page-photo-crop",
-      "title": "Page photo crop · bundled image",
-      "category": "Workspace",
-      "native": {
-        "page": "web_photo",
-        "expected_initial_page": "web_photo",
-        "expected_page": "web_photo",
-        "assertions": [
-          {"target": "Crop", "expect": {"visible": true}},
-          {"target": "PhotoName", "expect": {"visible": true, "text": "South pier"}},
-          {"target": "text:1600 × 900 px", "expect": {"visible": true}},
-          {"target": "SavePhoto", "expect": {"visible": true}}
-        ],
-        "args": {"sample_asset": "photo"}
-      },
-      "web": {"route": "web_photo"}
-    },
-    {
-      "id": "page-photo-crop-square",
-      "category": "Workspace",
-      "native": {
-        "page": "web_photo",
-        "expected_initial_page": "web_photo",
-        "expected_page": "web_photo",
-        "steps": [
-          {"action": "click", "target": "Shape1"}
-        ],
-        "assertions": [
-          {"target": "Crop", "expect": {"visible": true}},
-          {"target": "PhotoName", "expect": {"visible": true, "text": "South pier"}},
-          {"target": "text:900 × 900 px", "expect": {"visible": true}},
-          {"target": "SavePhoto", "expect": {"visible": true}}
-        ],
-        "args": {"sample_asset": "photo"}
-      },
-      "web": {"route": "web_photo"}
-    },
-    {
-      "id": "page-photo-crop-reset",
-      "category": "Workspace",
-      "native": {
-        "page": "web_photo",
-        "expected_initial_page": "web_photo",
-        "expected_page": "web_photo",
-        "steps": [
-          {"action": "click", "target": "Shape1"},
-          {"action": "click", "target": "text:Reset crop"}
-        ],
-        "assertions": [
-          {"target": "Crop", "expect": {"visible": true}},
-          {"target": "PhotoName", "expect": {"visible": true, "text": "South pier"}},
-          {"target": "text:1600 × 900 px", "expect": {"visible": true}},
-          {"target": "SavePhoto", "expect": {"visible": true}}
-        ],
-        "args": {"sample_asset": "photo"}
-      },
-      "web": {"route": "web_photo"}
-    },
-    {
-      "id": "page-photo-crop-cancel",
-      "category": "Workspace",
-      "native": {
-        "page": "web_photo",
-        "expected_initial_page": "web_photo",
-        "expected_page": "",
-        "steps": [
-          {"action": "key", "key": "Escape"}
-        ],
-        "assertions": [
-          {"target": "PhotoName", "expect": {"visible": false}}
-        ],
-        "args": {"sample_asset": "photo"}
-      },
-      "web": {"route": "web_photo"}
     },
     {
       "id": "skipped-file-list",
@@ -2901,93 +2677,50 @@
       "boundary": "Motion and states is a chapter of the offline component guide, which opens outside the game."
     },
     {
-      "id": "phone-island-tab",
-      "title": "Phone island tools",
-      "category": "Interaction",
-      "native": {
-        "page": "phone",
-        "steps": [
-          {"action": "click", "target": "PhoneIsland"}
-        ],
-        "assertions": [
-          {"target": "PhoneIsland", "expect": {"visible": true, "selected": true}}
-        ]
-      },
-      "web": {
-        "route": "phone",
-        "steps": [
-          {"action": "click", "target": "[data-set='phoneTab:1']"}
-        ],
-        "expect": {"visible": ["[data-set='phoneTab:1'][aria-pressed='true']"]}
-      }
-    },
-    {
-      "id": "phone-updates-empty",
-      "title": "Phone with an empty notice history",
-      "category": "Interaction",
-      "native": {
-        "page": "phone",
-        "steps": [
-          {"action": "click", "target": "PhoneUpdates"}
-        ],
-        "assertions": [
-          {"target": "text:No recent updates", "expect": {"visible": true}}
-        ]
-      },
-      "web": {
-        "route": "phone",
-        "steps": [
-          {"action": "click", "target": "[data-set='phoneTab:2']"},
-          {"action": "click", "target": "[data-act='notices']"}
-        ],
-        "expect": {"visible": [".phone-notice-empty", "[data-set='phoneTab:2'][aria-pressed='true']"]}
-      }
-    },
-    {
       "id": "hud-shortcut-edit-context",
-      "title": "Edit HUD fully expanded after right-clicking Camera",
+      "title": "Edit HUD fully expanded after right-clicking Browser",
       "category": "Interaction",
       "native": {
         "page": "",
         "hud_width_phase": "settled",
         "steps": [
-          {"action": "right_click", "target": "Hud_camera"}
+          {"action": "right_click", "target": "Hud_browser"}
         ],
         "expected_page": "hud_shortcuts",
         "assertions": [
-          {"target": "OptionsPage", "expect": {"fully_visible": true, "args": {"corner": "bottom", "shortcut": "camera"}}},
+          {"target": "OptionsPage", "expect": {"fully_visible": true, "args": {"corner": "bottom", "shortcut": "browser"}}},
           {"target": "HudTab_bottom", "expect": {"selected": true}},
-          {"target": "HudRemove_camera", "expect": {"fully_visible": true}}
+          {"target": "HudRemove_browser", "expect": {"fully_visible": true}}
         ]
       },
       "web": {
         "route": "hud",
         "steps": [
-          {"action": "right_click", "target": ".hud-corner [data-go='camera']"}
+          {"action": "right_click", "target": ".hud-corner [data-go='browser']"}
         ],
-        "measure": ["#book", ".hud-pin-list [data-hud-selected='camera']"],
+        "measure": ["#book", ".hud-pin-list [data-hud-selected='browser']"],
         "expect": {
           "view": "hud_shortcuts",
           "heading": "Edit HUD",
-          "visible": ["[data-set='corner:1'][aria-pressed='true']", ".hud-pin-list [data-hud-selected='camera']"]
+          "visible": ["[data-set='corner:1'][aria-pressed='true']", ".hud-pin-list [data-hud-selected='browser']"]
         }
       }
     },
     {
       "id": "hud-shortcut-context-width-start",
-      "title": "Edit HUD width just after right-clicking Camera",
+      "title": "Edit HUD width just after right-clicking Browser",
       "category": "Interaction",
       "native": {
         "page": "",
         "hud_width_phase": 0,
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": "Hud_camera"}
+          {"action": "right_click", "target": "Hud_browser"}
         ],
         "settle_ms": 0,
         "expected_page": "hud_shortcuts",
         "assertions": [
-          {"target": "OptionsPage", "expect": {"visible": true, "args": {"corner": "bottom", "shortcut": "camera"}}},
+          {"target": "OptionsPage", "expect": {"visible": true, "args": {"corner": "bottom", "shortcut": "browser"}}},
           {"target": "HudTab_bottom", "expect": {"selected": true}}
         ]
       },
@@ -2995,7 +2728,7 @@
         "route": "hud",
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": ".hud-corner [data-go='camera']", "ms": 24}
+          {"action": "right_click", "target": ".hud-corner [data-go='browser']", "ms": 24}
         ],
         "settle_ms": 0,
         "measure": ["#book"],
@@ -3011,12 +2744,12 @@
         "hud_width_phase": 65,
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": "Hud_camera"}
+          {"action": "right_click", "target": "Hud_browser"}
         ],
         "settle_ms": 0,
         "expected_page": "hud_shortcuts",
         "assertions": [
-          {"target": "OptionsPage", "expect": {"visible": true, "args": {"corner": "bottom", "shortcut": "camera"}}},
+          {"target": "OptionsPage", "expect": {"visible": true, "args": {"corner": "bottom", "shortcut": "browser"}}},
           {"target": "HudTab_bottom", "expect": {"selected": true}}
         ]
       },
@@ -3024,7 +2757,7 @@
         "route": "hud",
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": ".hud-corner [data-go='camera']", "ms": 65}
+          {"action": "right_click", "target": ".hud-corner [data-go='browser']", "ms": 65}
         ],
         "settle_ms": 0,
         "measure": ["#book"],
@@ -3094,28 +2827,6 @@
           "heading": "Desktop & HUD",
           "visible": ["#content [data-go='hud_shortcuts']:focus-visible"]
         }
-      }
-    },
-    {
-      "id": "hud-phone-tooltip",
-      "title": "Phone shortcut tooltip",
-      "category": "Interaction",
-      "native": {
-        "page": "",
-        "steps": [
-          {"action": "hover", "target": "HudPhone", "ms": 750}
-        ],
-        "assertions": [
-          {"target": "HudPhone", "expect": {"hovered": true}}
-        ]
-      },
-      "web": {
-        "route": "hud",
-        "steps": [
-          {"action": "hover", "target": ".hud-home [data-go='phone']", "ms": 750}
-        ],
-        "measure": ["#control-tooltip"],
-        "expect": {"view": "hud", "visible": ["#control-tooltip:popover-open"]}
       }
     },
     {
@@ -3965,28 +3676,6 @@
       }
     },
     {
-      "id": "camera-grid-keyboard",
-      "title": "Rule-of-thirds grid shown by shortcut",
-      "category": "Interaction",
-      "native": {
-        "page": "camera",
-        "steps": [
-          {"action": "key", "value": "G"}
-        ],
-        "assertions": [
-          {"target": "Guides", "expect": {"visible": true}},
-          {"target": "PhotoGrid", "expect": {"text": "Hide grid"}}
-        ]
-      },
-      "web": {
-        "route": "camera",
-        "steps": [
-          {"action": "key", "value": "g"}
-        ],
-        "expect": {"view": "camera", "visible": [".camera-mask.grid"]}
-      }
-    },
-    {
       "id": "outfit-selection",
       "title": "A new outfit selected for preview",
       "category": "Interaction",
@@ -4102,29 +3791,6 @@
           {"action": "type", "target": "[data-filter='pockets']", "value": "no-such-puffin-file"}
         ],
         "expect": {"view": "bag", "visible": [".gameplay-pockets .bay-empty:not([hidden])"]}
-      }
-    },
-    {
-      "id": "radio-blue-hour",
-      "title": "Blue Hour station selected",
-      "category": "Interaction",
-      "native": {
-        "page": "tuner",
-        "settle_ms": 800,
-        "steps": [
-          {"action": "click", "target": "Stationjazz"}
-        ],
-        "assertions": [
-          {"target": "Stationjazz", "expect": {"visible": true}},
-          {"target": "Seek", "expect": {"visible": true, "editable": true}}
-        ]
-      },
-      "web": {
-        "route": "tuner",
-        "steps": [
-          {"action": "click", "target": "[data-act='station:2']"}
-        ],
-        "expect": {"view": "tuner", "visible": ["[data-act='station:2'][aria-pressed='true']"]}
       }
     },
     {
@@ -5602,6 +5268,12 @@
       "web": {
         "route": "toolpath"
       }
+    },
+    {
+      "id": "pockets-outfits",
+      "category": "Island",
+      "native": {"page": "bag", "assertions": [{"target": "PocketOutfits", "expect": {"visible": true}}, {"target": "PocketAddons", "expect": {"visible": true}}]},
+      "web": {"route": "bag", "expect": {"visible": ["[data-go=style]", "[data-go=plugin_content]"]}}
     }
   ]
 }

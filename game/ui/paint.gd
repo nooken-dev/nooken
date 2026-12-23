@@ -102,8 +102,12 @@ static func _refresh_appearance() -> void:
         _interface_fonts.clear()
         _display_font = null
         Ink.cache.clear()
-    elif _display_font and Interface.font("heading"):
-        _display_font.variation_opentype = _font_weight(metric(HEAVY))
+    elif _display_font:
+        if Interface.font("heading"):
+            _display_font.variation_opentype = _font_weight(metric(HEAVY))
+        var fallback := font(HEAVY)
+        if _display_font.fallbacks[0] != fallback:
+            _display_font.fallbacks = [fallback]
     _prune_appearance()
     Badges.refresh()
     for binding in _appearance.values():
@@ -333,7 +337,7 @@ static func font(face: Variant = STRONG) -> Font:
         # Web cannot resolve the system fonts used for these hints on desktop.
         var fallbacks: Array[Font] = [local]
         if OS.has_feature("web"): fallbacks.assign([ARROW_FONT,load("res://assets/art/fonts/PuffinReturn.ttf"),local])
-        fallbacks.insert(fallbacks.size() - 1, L10n.CJK_FONT)
+        fallbacks.insert(fallbacks.size() - 1, L10n.cjk_font(weight))
         if custom: fallbacks.push_front(BASE_FONT)
         v.fallbacks = fallbacks
         _fonts[weight]=v
@@ -368,9 +372,10 @@ static func theme() -> Theme:
     _install_scrollbars(t)
     for type in ["HSlider","VSlider"]:
         var vertical: bool = type == "VSlider"
+        var part := "slider.vertical" if vertical else "slider.horizontal"
         for state in ["slider","grabber_area","grabber_area_highlight"]:
             var rail := plate(&"slider_track" if state == "slider" else &"slider_fill",
-                R_CHIP,SNUG if vertical else 0,0 if vertical else SNUG) as Surface
+                R_CHIP,SNUG if vertical else 0,0 if vertical else SNUG,0,CLEAR,0,true,part) as Surface
             if state != "slider":
                 rail.square_end = SIDE_TOP if vertical else SIDE_RIGHT
                 rail.measure()
@@ -397,13 +402,15 @@ static func _install_scrollbars(t: Theme) -> void:
         bind_color(track, ^"bg_color", &"scroll_track")
         # Godot measures the clickable width from the track's content margins.
         bind_appearance(track, ^"content_margin_left" if vertical else ^"content_margin_top", scroll_thickness)
-        var thumb := plate(&"scroll_thumb", R_TRACK, 0 if vertical else SNUG, SNUG if vertical else 0)
-        bind_appearance(thumb, ^"expand_margin_left" if vertical else ^"expand_margin_top", _inset.bind(XS,-1.))
-        bind_appearance(thumb, ^"expand_margin_right" if vertical else ^"expand_margin_bottom", _inset.bind(XXS,-1.))
         for state in ["scroll", "scroll_focus"]:
             t.set_stylebox(state, type, track)
-        for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
-            t.set_stylebox(state, type, thumb)
+        var states := {"grabber":"normal", "grabber_highlight":"hover", "grabber_pressed":"pressed"}
+        for style: String in states:
+            var thumb := plate(&"scroll_thumb",R_TRACK,0 if vertical else SNUG,SNUG if vertical else 0,
+                0,CLEAR,0,true,"scrollbar",states[style])
+            bind_appearance(thumb,^"expand_margin_left" if vertical else ^"expand_margin_top",_inset.bind(XS,-1.))
+            bind_appearance(thumb,^"expand_margin_right" if vertical else ^"expand_margin_bottom",_inset.bind(XXS,-1.))
+            t.set_stylebox(style,type,thumb)
 
 
 # Bind native controls too. OptionButton continues to handle focus, scrolling,
@@ -833,7 +840,7 @@ static func preferences_list(parent: Control) -> VBoxContainer:
 
 static func preferences_divider(list: Control) -> void:
     if list.get_child_count():
-        min_height(panel(list,scoped("settings",CARD_OUTLINE),R_TRACK),RULE)
+        min_height(panel(list,scoped("settings",CARD_OUTLINE),0),RULE)
 
 
 static func preference_row(list: Control, title: String, subtitle := "") -> HBoxContainer:

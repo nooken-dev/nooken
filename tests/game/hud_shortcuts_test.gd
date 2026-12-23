@@ -36,15 +36,15 @@ func search(text: String) -> void:
     await process_frame
 
 func check_hud_faces() -> void:
-    var phone: Button = game.ui.phone_btn
-    var cap: Control = phone.get_node("Hotkey")
-    var plate: StyleBoxFlat = cap.get_theme_stylebox("panel")
-    check(plate.bg_color == U.background(U.FRAME_RIM) and plate.border_width_top > 0
-        and plate.border_color == U.background(&"hud.keycap_border")
-        and cap.get_child(0).text.length() > 0, "The phone carries an outlined, readable keycap")
-    check(phone.get_theme_stylebox("normal").bg_color == U.background(U.ACTIVE),
-        "The phone uses the active face in both appearances")
-    for button: Button in [phone, game.ui.corner_btn, game.ui.settings_btn]:
+    var bag: Button = game.ui.pocket_btn
+    if bag:
+        var cap: Control = bag.get_node("Hotkey")
+        var plate: StyleBoxFlat = cap.get_theme_stylebox("panel")
+        check(plate.bg_color == U.background(U.FRAME_RIM) and plate.border_width_top > 0
+            and plate.border_color == U.background(&"hud.keycap_border")
+            and cap.get_child(0).text == "I", "Pockets carries an outlined, readable keycap")
+    for button: Button in [bag, game.ui.settings_btn]:
+        if not button: continue
         var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
         var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
         check(normal.shadow_size > 0 and normal.border_width_top == U.px(U.BUTTON_TILE_OUTLINE)
@@ -128,15 +128,16 @@ func check_custom_icon() -> void:
     game.close_all()
 
 func check_orientation_and_size() -> void:
-    const BOTTOM_FIRST := "Hud_camera"
-    const BOTTOM_NEXT := "Hud_tuner"
+    const BOTTOM_FIRST := "Hud_browser"
+    const BOTTOM_NEXT := "HudT3"
     var first := control(BOTTOM_FIRST).get_global_rect()
-    var next := control(BOTTOM_NEXT).get_global_rect()
+    var second := control(BOTTOM_NEXT) if control(BOTTOM_NEXT) else control("HudSystemTray")
+    var next := second.get_global_rect()
     var base := clampf(game.ui.play.size.x / 1920., .8, 1.) * 66.
     check(first.size == Vector2.ONE * roundf(base) and is_equal_approx(first.position.y,next.position.y),
         "App Shortcuts start at the responsive reference size in a bottom row")
-    check(control(BOTTOM_FIRST).get_node("Hotkey").get_child(0).text == "C",
-        "The camera shortcut displays its real key binding")
+    check(game.ui.pocket_btn.get_node("Hotkey").get_child(0).text == "I",
+        "Pockets displays its active key binding")
 
     game.open("hud_shortcuts",{"corner":"top"})
     await create_timer(.26).timeout
@@ -155,7 +156,7 @@ func check_orientation_and_size() -> void:
     if not await press("HudDirection1") or not await press("HudDone"): return
     await create_timer(.3).timeout
     first = control(BOTTOM_FIRST).get_global_rect()
-    next = control(BOTTOM_NEXT).get_global_rect()
+    next = (control(BOTTOM_NEXT) if control(BOTTOM_NEXT) else control("HudSystemTray")).get_global_rect()
     check(is_equal_approx(first.position.x,next.position.x) and first.position.y > next.position.y,
         "Vertical App Shortcuts grow up from the bottom corner")
 
@@ -171,7 +172,7 @@ func check_orientation_and_size() -> void:
     check(is_equal_approx(top.y,pocket.y) and db.settings.hud_shortcut_appearance.bottom_direction == "vertical",
         "A horizontal Devices row leaves the bottom direction independent")
     var scaled := roundf(base * 1.4)
-    check(control(BOTTOM_FIRST).size.x == scaled and game.ui.phone_btn.size.x == scaled
+    check(control(BOTTOM_FIRST).size.x == scaled and game.ui.pocket_btn.size.x == scaled
         and db.settings.hud_shortcut_appearance.icon_size_percent == 140,
         "Icon size immediately scales artwork and hit targets in both corners")
 
@@ -187,15 +188,15 @@ func check_overflow() -> void:
     var shortcuts = game.ui.shortcuts
     var saved_pins: Dictionary = shortcuts.pins.duplicate(true)
     var saved_appearance: Dictionary = shortcuts.appearance.duplicate()
-    shortcuts.pins.top = ["bag","visor","devices","islands","album","build"]
+    shortcuts.pins.top = ["bag","visor","devices","islands","style","build"]
     shortcuts.rebuild()
     await process_frame
-    var wrap := control("Hud_album")
+    var wrap := control("Hud_style")
     var settings: Rect2 = game.ui.settings_btn.get_global_rect()
     check(wrap != null and is_equal_approx(wrap.get_global_rect().end.x,settings.end.x)
         and wrap.get_global_rect().position.y >= settings.end.y,"Wrapped top shortcuts use the screen edge below Settings")
     shortcuts.pins.top = saved_pins.top
-    var pins: Array = ["camera","tuner","browser","t3","islands","help","build","style","album","media","connections"]
+    var pins: Array = ["browser","t3","islands","help","build","style","media","connections","launcher","settings","watch"]
     shortcuts.pins.bottom = pins.filter(func(id): return shortcuts.actions.has(id))
     shortcuts.appearance.bottom_direction = "vertical"
     shortcuts.appearance.icon_size_percent = 160
@@ -208,21 +209,21 @@ func check_overflow() -> void:
     if more:
         await click(more)
         var grid := control("HudOverflowGrid")
-        var camera := control("HudOverflow_camera") as Button
-        var radio := control("HudOverflow_tuner") as Button
-        var album := control("HudOverflow_album") as Button
-        check(grid != null and camera != null and radio != null and album != null and camera.is_visible_in_tree()
-            and album.is_visible_in_tree() and root.get_visible_rect().encloses(grid.get_global_rect())
-            and camera.text.is_empty() and album.text.is_empty() and not album.accessibility_name.is_empty()
-            and is_equal_approx(camera.global_position.y,radio.global_position.y),
+        var browser := control("HudOverflow_browser") as Button
+        var t3 := control("HudOverflow_t3") as Button
+        var style := control("HudOverflow_style") as Button
+        check(grid != null and browser != null and t3 != null and style != null and browser.is_visible_in_tree()
+            and style.is_visible_in_tree() and root.get_visible_rect().encloses(grid.get_global_rect())
+            and browser.text.is_empty() and style.text.is_empty() and not style.accessibility_name.is_empty()
+            and is_equal_approx(browser.global_position.y,t3.global_position.y),
             "More opens a bounded icon grid with accessible names for all shortcuts")
         if not grid: return
-        var rail_camera: Button = shortcuts.button_for("camera")
-        var grid_art := camera.get_node("ShortcutIcon") as TextureRect
-        var rail_art := rail_camera.get_node("ShortcutIcon") as TextureRect
-        var grid_face := camera.get_theme_stylebox("normal") as StyleBoxFlat
-        var rail_face := rail_camera.get_theme_stylebox("normal") as StyleBoxFlat
-        check(camera.size == rail_camera.size and grid_art.size == rail_art.size and grid_art.texture == rail_art.texture
+        var rail_browser: Button = shortcuts.button_for("browser")
+        var grid_art := browser.get_node("ShortcutIcon") as TextureRect
+        var rail_art := rail_browser.get_node("ShortcutIcon") as TextureRect
+        var grid_face := browser.get_theme_stylebox("normal") as StyleBoxFlat
+        var rail_face := rail_browser.get_theme_stylebox("normal") as StyleBoxFlat
+        check(browser.size == rail_browser.size and grid_art.size == rail_art.size and grid_art.texture == rail_art.texture
             and grid_face.corner_radius_top_left == rail_face.corner_radius_top_left
             and grid_face.border_width_top == rail_face.border_width_top,
             "The grid and rail share the same tile and artwork dimensions")
@@ -246,9 +247,9 @@ func check_overflow() -> void:
         await hit(Vector2(2.,root.get_visible_rect().size.y * .5),MOUSE_BUTTON_LEFT)
         check(not control("HudOverflowGrid") and not game.stage.footpath.active,"Clicking outside dismisses More without walking")
         await keyboard(KEY_ENTER)
-        if control("HudOverflow_album"):
-            await click(control("HudOverflow_album"))
-            check(game.mode == "album" and not control("HudOverflowGrid"),"Selecting a shortcut closes More and opens its page")
+        if control("HudOverflow_style"):
+            await click(control("HudOverflow_style"))
+            check(game.mode == "style" and not control("HudOverflowGrid"),"Selecting a shortcut closes More and opens its page")
             game.close_all()
             await create_timer(.3).timeout
         else: check(false,"Enter reopens More from its focused shortcut")
@@ -293,8 +294,8 @@ func exercise() -> void:
 func customize() -> void:
     check(control("ToggleVisor") != null and game.ui.pocket_btn != null, "A new profile has the original shortcuts")
     check_hud_faces()
-    check_centered_icon(game.ui.phone_btn)
-    check_centered_icon(control("HudT3"))
+    check_centered_icon(game.ui.pocket_btn)
+    if control("HudT3"): check_centered_icon(control("HudT3"))
     var bag_art := game.ui.pocket_btn.get_node("ShortcutIcon") as TextureRect
     check(bag_art.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and bag_art.material is ShaderMaterial,
         "The Pockets badge retains illustrated detail and mipmap smoothing")
@@ -312,16 +313,15 @@ func customize() -> void:
             "System tray uses the compact sliders glyph in the HUD")
         check(sliders.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR, "System tray uses sharp line sampling")
         check_centered_icon(tray)
-    var camera := control("Hud_camera")
+    var browser := control("Hud_browser")
     game.ui.refresh_bar()
     await process_frame
     await process_frame
-    check(is_instance_valid(camera) and camera == control("Hud_camera"),
+    check(is_instance_valid(browser) and browser == control("Hud_browser"),
         "An inventory update keeps stable shortcut targets under the pointer")
     var expected := roundf(clampf(game.ui.play.size.x / 1920., .8, 1.) * 66.)
-    check(game.ui.phone_btn.size == Vector2.ONE * expected
-        and game.ui.corner_btn.get_global_rect().position.x > game.ui.phone_btn.get_global_rect().end.x,
-        "The phone and work selector share the top left without overlap")
+    check(game.ui.pocket_btn.size == Vector2.ONE * expected,
+        "Pockets uses the responsive shortcut size")
     await check_orientation_and_size()
     await check_overflow()
     if game.feeds.nested: await check_custom_icon()
@@ -333,10 +333,10 @@ func customize() -> void:
     await capture("editor")
     if not await press("HudRemove_bag"): return
     if not await press("HudRemove_visor"): return
-    await search("album")
-    if not await press("HudAdd_album"): return
-    if not await press("HudEarlier_album"): return
-    check(db.prefs("settings").hud_shortcuts.top == ["album","devices"], "Save custom order by action ID")
+    await search("style")
+    if not await press("HudAdd_style"): return
+    if not await press("HudEarlier_style"): return
+    check(db.prefs("settings").hud_shortcuts.top == ["style","devices"], "Save custom order by action ID")
     await press("fps")
     if not await press("HudTab_bottom"): return
     if game.feeds.nested:
@@ -351,8 +351,8 @@ func customize() -> void:
     await keyboard(KEY_I)
     check(game.mode == "bag", "Pockets key works without its drop target")
     game.close_all()
-    if not await press("Hud_album"): return
-    check(game.mode == "album", "New shortcut opens its page")
+    if not await press("Hud_style"): return
+    check(game.mode == "style", "New shortcut opens its page")
     game.close_all()
     if game.feeds.nested:
         check(control("HudSystemTray") != null and not control("HudLauncher"), "Tray and launcher are independent")
@@ -425,9 +425,9 @@ func check_window_entrance() -> void:
     var leaving: Control = ui._leaving
     check(is_instance_valid(leaving) and leaving.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED
         and ui.overlay.get_child_count() == 0, "A closing sheet releases mouse and keyboard focus immediately")
-    game.open("phone")
+    game.open("bag")
     await create_timer(.28).timeout
-    check(not is_instance_valid(leaving) and game.mode == "phone" and ui._window_panel.scale == Vector2.ONE
+    check(not is_instance_valid(leaving) and game.mode == "bag" and ui._window_panel.scale == Vector2.ONE
         and ui.overlay.modulate.a == 1., "An interrupted dismissal cannot affect the next screen")
     game.close_all()
     await create_timer(.24).timeout
@@ -568,7 +568,7 @@ func customize_animation() -> void:
 
     var hud = game.ui
     var middle: Button = hud.quick_slot(2)
-    var phone_y: float = hud.phone_btn.global_position.y
+    var settings_y: float = hud.settings_btn.global_position.y
     var pocket_y: float = middle.global_position.y
     hud.set_play_visible(false, true)
     var exit: Tween = hud._play_tween
@@ -577,8 +577,8 @@ func customize_animation() -> void:
         return
     exit.custom_step(.1)
     var moving_y := middle.global_position.y
-    check(moving_y > pocket_y and is_equal_approx(hud.phone_btn.global_position.y, phone_y),
-        "The middle pocket moves before the phone at the screen edge")
+    check(moving_y > pocket_y and is_equal_approx(hud.settings_btn.global_position.y, settings_y),
+        "The middle pocket moves before Settings at the screen edge")
     hud.set_play_visible(true, true)
     check(is_equal_approx(middle.global_position.y, moving_y), "Reversing the stagger preserves the current icon position")
     await create_timer(.3).timeout
@@ -587,7 +587,7 @@ func customize_animation() -> void:
 
 func empty_hud() -> bool:
     return not control("HudTop").visible and not control("HudBottom").visible \
-        and not game.modules.options._fps.visible and game.ui.quickbar.visible and game.ui.phone_btn.visible
+        and not game.modules.options._fps.visible and game.ui.quickbar.visible and game.ui.settings_btn.visible
 
 func restore() -> void:
     check(empty_hud(), "A deliberate empty layout survives a new process")
@@ -615,11 +615,11 @@ func restore() -> void:
         check(control("HudLauncher") != null and control("HudSystemTray") != null, "Restore both system buttons")
     await hit(game.ui.shortcuts.button_for("visor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.25).timeout
-    for id in ["album","watch","style","settings","build","help"]:
+    for id in ["style","watch","connections","settings","build","help"]:
         await search(id)
         if not await press("HudAdd_" + id): return
     await press("HudTab_bottom")
-    for id in ["settings","album","watch"]:
+    for id in ["settings","style","watch"]:
         await search(id)
         if not await press("HudAdd_" + id): return
     await press("HudDone")
@@ -643,5 +643,5 @@ func restore() -> void:
         and is_equal_approx(first_extra.end.x,second_extra.end.x)
         and first_extra.position.y > end_of_row.end.y and second_extra.position.y > first_extra.end.y,
         "The first four shortcuts form a row and overflow stacks down its right edge")
-    check(control("Hud_album").get_global_rect().get_center().y > bounds.get_center().y,
+    check(control("Hud_style").get_global_rect().get_center().y > bounds.get_center().y,
         "Pinning in the other corner moves the existing shortcut")

@@ -11,8 +11,6 @@ const FORWARD := "example.interface-future"
 const DESKTOP := Vector2i(1920, 1080)
 const COMPACT := Vector2(580, 510)
 const LOCAL_PAINT := Color("73638e")
-const STOCK_WINDOW := {"action_side": "trailing", "title_alignment": "left", "title_height_px": 28.0,
-    "max_title_height_px": 32.0, "border_width_px": 2.0, "corner_radius_fraction": 0.8, "show_shadow": true}
 const QA_CONFIG := "[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n" + \
     "[preferences.display]\nreduced_motion = true\n"
 # The guest exports memory, allocates input at byte 1024, and returns a status from byte zero.
@@ -25,6 +23,7 @@ var _stock_body: String
 var _stock_heading: String
 var _stock_icon: String
 var _stock_focus: int
+var _stock_window: Dictionary
 var _stock_sheet: Rect2
 var _stock_top: Rect2
 var _stock_bottom: Rect2
@@ -53,7 +52,9 @@ func exercise() -> void:
     _stock_heading = U.heading_font().get_font_name()
     _stock_icon = U.Ink.svg("close", Color.WHITE)
     _stock_focus = U.px(U.FOCUS)
-    game.ui.shortcuts.pins = {"top": ["bag", "watch", "devices"], "bottom": ["camera", "tuner"]}
+    _stock_window = WindowAppearance.settings()
+    _stock_window.erase("border_color")
+    game.ui.shortcuts.pins = {"top": ["bag", "watch", "devices"], "bottom": ["browser", "t3"]}
     game.ui.shortcuts.save()
     var saved_pins: Dictionary = db.settings.hud_shortcuts.duplicate(true)
     await _settle()
@@ -70,7 +71,7 @@ func exercise() -> void:
         return
     check(not _entry(THEME).enabled and not _entry(THEME).active and _stock_interface()
         and _rect("OptionsPage").is_equal_approx(_stock_sheet), "Installation leaves the open screen in stock Paint")
-    check(_window_matches(STOCK_WINDOW), "The unapproved ZIP leaves game-owned window decorations at their defaults")
+    check(_window_matches(_stock_window), "The unapproved ZIP leaves game-owned window decorations at their defaults")
     await _press("OpenPlugins")
     await _press(_plugin_button(THEME))
     var permissions: Array = _entry(THEME).get("permissions", [])
@@ -187,8 +188,8 @@ func _hud(saved_pins: Dictionary) -> void:
     var view := Rect2(Vector2.ZERO, game.ui.play.size)
     check(view.encloses(top) and view.encloses(bottom) and top.get_center().x < view.get_center().x
         and top.position.x < _stock_top.position.x and bottom.position.x < _stock_bottom.position.x
-        and absf(bottom.get_center().x - view.get_center().x) <= U.px(U.LG),
-        "Breakwater places the top shortcuts on the left and centers the bottom shortcuts")
+        and absf(bottom.get_center().x - game.ui.composed_shortcut_space(false).get_center().x) <= U.px(U.LG),
+        "Breakwater places the top shortcuts on the left and centers the bottom shortcuts in their available area")
     var watch: Button = game.ui.shortcuts.button_for("watch")
     check(watch and watch.is_visible_in_tree() and watch.text == "Watch" and watch.accessibility_name.begins_with("Watch"),
         "A bundled plugin's HUD shortcut displays its themed caption and meaningful accessible name")
@@ -213,22 +214,10 @@ func _shared_controls(folder: String) -> void:
     if not issue.is_empty(): return
     var status := await _status()
     check(status and status.text == "Interface QA", "The approved guest supplies a host-rendered HUD status")
-    game.open("phone", {"phone_tab": "island"})
+    game.open("bag")
     await _settle()
-    check(_shown("PhoneToolMeetings") and _shown("PhoneAddons"),
-        "The themed Island menu retains the bundled Meetings tool and the Add-ons entry")
-    var island_picker := _find("MenuCategory") as OptionButton
-    check(island_picker and island_picker.get_item_text(0) == "Islands" and island_picker.item_count > 1,
-        "The Island menu promotes the sample's first available destination")
-    await _press("PhoneToolBuild")
-    var catalog := _rect("MenuSheet")
-    check(game.mode == "build_catalog" and is_equal_approx(catalog.size.x, U.px(U.BOOK_WIDE_WIDTH))
-        and Rect2(Vector2.ZERO, game.ui.overlay.size).encloses(catalog),
-        "The Build catalog uses its per-page width and fits the standard canvas")
-    await keyboard(KEY_ESCAPE)
-    await _settle()
-    check(game.mode == "phone" and _shown("PhoneToolBuild"), "Escape returns from the themed catalog to the Island tools")
-    await _press("PhoneAddons")
+    check(_shown("PocketOutfits") and _shown("PocketAddons"), "The themed Pockets panel offers Outfits and Add-ons")
+    await _press("PocketAddons")
     var command_id := "AddonAction_" + (GUEST + ":status").validate_node_name()
     var command := _find(command_id) as Button
     var done_button := _find("DoneAddons") as Button
@@ -316,7 +305,7 @@ func _suspend_theme(command: Button, done_button: Button) -> void:
     await _wait_for_interface("")
     check(_entry(THEME).enabled and _entry(GUEST).active and _stock_interface()
         and command.has_focus() and command.get_theme_font("font").get_font_name() == _stock_body
-        and _focus_width(command) == _stock_focus and done_button.icon != themed_icon and _window_matches(STOCK_WINDOW),
+        and _focus_width(command) == _stock_focus and done_button.icon != themed_icon and _window_matches(_stock_window),
         "The local switch restores existing controls and keeps approval and guest focus")
     if not _write_config():
         check(false, "Clear the local theme suspension switch")

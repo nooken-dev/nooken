@@ -12,14 +12,13 @@ const FIELDS := {
     "puffin_set_workspace":["desk","browser","layout","ratio","workspace","focus_mode"],
     "puffin_window":["window","action","workspace","follow"],
     "puffin_position_window":["window","x","y","width","height"],
-    "puffin_app_set":["action","apps","layout"],
     "puffin_close_window":["window"],
     "puffin_open_panel":["panel"],
     "puffin_ui":PAGE,
     "puffin_control":["id","value","search"]
 }
-const PANELS := ["island","back","phone","apps","windows","quick_find","launcher","shortcuts","settings",
-    "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media",
+const PANELS := ["island","back","apps","windows","quick_find","launcher","shortcuts","settings",
+    "style","sound_detail","bag","build","islands","devices","media",
     "keypad","help","board","agent_access"]
 const EDGES := {"left":Vector2(0,.5),"right":Vector2(1,.5),"top_left":Vector2.ZERO,
     "top_right":Vector2.RIGHT,"bottom_left":Vector2.DOWN,"bottom_right":Vector2.ONE}
@@ -30,12 +29,6 @@ static func _valid(tool: String, args: Dictionary) -> bool:
         if key not in FIELDS[tool]: return false
         var v = args[key]
         match key:
-            "apps":
-                if not v is Array or v.is_empty(): return false
-                var seen := {}
-                for kind in v:
-                    if not kind is String or kind.length()>36 or seen.has(kind) or not Apps.available(kind): return false
-                    seen[kind] = true
             "x","y","width","height":
                 if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(v) or v!=int(v): return false
                 if key=="width" and not (160 <= v and v <= 8192): return false
@@ -84,9 +77,6 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if tool == "puffin_open_panel": return _panel(game,args.get("panel",""))
     if game.mode=="quick_find" and not game.modules.quick_find.query.text.is_empty():
         return {"error":"Finish searching or dismiss the launcher with puffin_open_panel back first."}
-    if tool == "puffin_app_set":
-        var corners = game.work_corners()
-        return corners.workspaces.app_set(args) if corners else {"error":"Work Corners is disabled."}
     if tool in ["puffin_window","puffin_close_window","puffin_position_window"]:
         return _window(game,space,args,tool)
     var owner: String = space.computer
@@ -149,15 +139,10 @@ static func _workspace(game,space,args: Dictionary) -> Dictionary:
         "panel":_current_panel(game,space),"workspace":space.pages.current(),"focus_mode":game.work_focus.active,
         "layout":space.layout_name,"ratio":space.ratio,"work_area":_rect(space.room()),
         "windows":windows,"browser":space.browser(space.computer)}
-    var corners = game.work_corners()
     for owner in owners.slice(start,end):
-        var key: String = space.sessions.corner(owner)
         var info := {"id":_desk_id(game,owner),"current":owner==space.computer,
-            "corner":game.db.projects.keys().find(key)+1 if owner and corners else 0,
             "physical":space.sessions.linked(owner),"browser":space.browser(owner),
             "workspace":space.pages.at_desk(owner),"layout":_layout(game,owner)}
-        if corners and key and game.db.projects.has(key):
-            info.app_set = corners.workspaces.saved_set(key)
         if game.modules.agent_access.enabled: info.label = space.title(owner).left(120)
         result.desks.append(info)
     if end<owners.size(): result.next_offset=end

@@ -7,7 +7,7 @@ const Book := preload("res://ui/menu_book.gd")
 const CATEGORIES := Book.SETTINGS
 const MAIN_CHANNELS := {
     "master": "Master volume", "effects": "Sound effects",
-    "ambience": "Ambience", "music": "Cove Radio"
+    "ambience": "Ambience"
 }
 const COLOR_THEME := {
     "label": "Color theme",
@@ -225,13 +225,15 @@ func _graphics() -> void:
         _detail = U.wrap(U.txt(quality.get_child(0),"",U.CAPTION,U.SOFT,U.REGULAR))
         _quality = U.dropdown(quality,L10n.text(GRAPHICS_QUALITY.label))
         _quality.name = "QualityPreset"
+        _quality.fit_to_longest_item = true
+        U.min_width(_quality,U.NORMAL)
         for preset: String in GRAPHICS_QUALITY.choices: _quality.add_item(L10n.text(preset))
         _quality.item_selected.connect(func(index: int):
             if not _quality.disabled: options._choose("quality",index))
         U.activate_preference_row(quality,_quality)
         var scale_row := U.preference_row(rendering,scale_title,scale_hint)
         scale = U.col(scale_row,0)
-        U.min_width(scale,U.NORMAL)
+        U.min_width(scale,U.WIDE)
         _percent = U.txt(scale,"",U.CAPTION,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_RIGHT)
         frame = U.preference_row(rendering,limit_title,limit_hint)
     else:
@@ -255,6 +257,7 @@ func _graphics() -> void:
     if not boxed: _hint(scale,scale_hint)
     _limit = U.dropdown(frame,L10n.text("Island frame rate limit"))
     _limit.name = "FrameLimit"
+    _limit.fit_to_longest_item = boxed
     U.min_width(_limit,U.NORMAL if boxed else U.WIDE)
     U.interface_text(_limit)
     _limit.item_selected.connect(_set_limit)
@@ -343,7 +346,6 @@ func _read_resources() -> void:
 func _audio() -> void:
     var volumes := _group(L10n.text("Volume"),U.SM)
     for key: String in MAIN_CHANNELS:
-        if key == "music" and not app.pages.has("tuner"): continue
         options._level(volumes,key,L10n.text(MAIN_CHANNELS[key]),true)
     _hint(volumes,L10n.text("Release a slider to hear a sample. Speaker buttons mute each channel."))
     _reset = U.button(volumes,L10n.text("Reset volume levels"),options.reset_volumes,U.FOG,U.INK,"reload",U.TOOL)

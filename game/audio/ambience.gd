@@ -2,7 +2,7 @@ extends Node
 ## Spatial ambience and its work-focus mix run even without a music source.
 const Config := preload("res://config/game_config.gd")
 const DESKS=["t3","browser","board","reader","table","drawer","document_link"]
-const SHEETS=["quick_find","projects","corner_form","corner_sites","confirm_quit","help","item","send_to","rename","search","organize","shelve","archive"]
+const SHEETS=["quick_find","confirm_quit","help","item","send_to","rename","search","organize","shelve","archive"]
 var app
 var db
 var sound
@@ -135,4 +135,4 @@ func _working(now:String)->bool:
     while i and now in SHEETS:
         i-=1
         now=app.trail[i][0]
-    return now in DESKS or true in app.plugins.call_hook(&"work_audio_page", [now])
+    return now in DESKS

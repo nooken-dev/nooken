@@ -34,8 +34,8 @@ export function stageExtras(selection, qa) {
     mkdirSync(external, { recursive: true })
     for (const [name, target] of targets) {
         rmSync(target, { recursive: true, force: true })
-        if (name !== 'phone' && !selected.includes(name)) continue
-        const pluginSource = name === 'phone' ? join(root, 'plugins', name) : join(source, name)
+        if (!selected.includes(name)) continue
+        const pluginSource = join(source, name)
         cpSync(join(pluginSource, 'godot'), target, { recursive: true, preserveTimestamps: true })
         cpSync(join(pluginSource, 'manifest.json'), join(target, 'manifest.json'))
     }

@@ -25,7 +25,7 @@ function settingsLink(id,copy,label=name(id),symbol=screens.get(id)?.ico,externa
 function settingsLevel(key,label,min=0,max=100,unit='%',step=1,tip='',disabled=false){
   return range(key,label,min,max,unit,step).replace('<input ',`<input ${tip?`data-tooltip="${esc(tip)}" `:''}${disabled?'disabled ':''}`)
 }
-const soundChannels=[['volume','Master volume'],['effects','Sound effects'],['ambience','Ambience'],['radio','Cove Radio']]
+const soundChannels=[['volume','Master volume'],['effects','Sound effects'],['ambience','Ambience']]
 const soundSamples={volume:'click',effects:'click',ambience:'bird0',radio:'success'}
 const themeTip='Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance.'
 const {quality:graphicsQuality,time:timeChoices,weather:weatherChoices}=gameData.settingChoices
@@ -94,7 +94,7 @@ const settingsPages={
     hint('System follows the operating system’s light or dark appearance. Changes also apply to supported apps.'))+
     separatedSwitch('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
   graphics:()=>graphicsSettings(),
-  audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.filter(([key])=>key!=='radio'||values.phonePlugin).map(pair=>speaker(...pair)).join('')}
+  audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.map(pair=>speaker(...pair)).join('')}
     ${hint('Release a slider to hear a sample. Speaker buttons mute each channel.')}
     ${act('Reset volume levels','resetAudio','reload','audio-tool')}</section>`+
     (settingsPreferences()?preferencesList(set('directional','Directional sound','Hear nearby sounds from their position on the island.'),
@@ -221,10 +221,7 @@ register('keys','Keyboard shortcuts','keyboard',()=>keyboardShortcutsPage(),'bin
 register('config','Stock settings','sliders',()=>stockPage(),'defaults toml metrics palette')
 register('help','Island controls','help',()=>{
   const index=values.guidePage||0
-  const current=gameData.chapters[index]
-  const chapter=current.name==='Work'&&!routeAvailable('projects')?
-    {...current,title:'Open the desktop',tip:'Use the same desktop from the island or from a computer.',action:['All apps','app_library'],
-      keys:[['F8','Open apps and screens.'],['Ctrl + Alt + K','Find windows, files and island tools.']]}:current
+  const chapter=gameData.chapters[index]
   const next=round('data-act="guideTopic:1" title="Next topic"','Next topic','right')
   const previous=round('data-act="guideTopic:-1" title="Previous topic"','Previous topic','left')
   return `<div class="guide-topics">${pick('guidePage','Field guide',gameData.chapters.map(x=>x.name))}${previous}${next}</div>`+
@@ -262,7 +259,7 @@ register('window_settings','Window layout','tiled',()=>{
   return `<div class="desktop-settings-page"><div class="window-settings-scroll">
     <section class="default-layout"><h2>Default layout</h2>${settingsChoices('defaultLayout','Default layout',layouts,descriptions)}
     ${hint(descriptions[values.defaultLayout])}
-    <div class="current-desk">${glyph(desktopTitle()==='Personal'?'phone':'laptop')}<div><h3>${esc(desktopTitle())}</h3>
+    <div class="current-desk">${glyph(desktopTitle()==='Desktop'?'desktop':'laptop')}<div><h3>${esc(desktopTitle())}</h3>
     ${hint((target?'Desk layout':'Follows default')+'   ·   '+layouts[deskLayout()])}</div>
     <div class="current-desk-controls"><button class="field" data-pick="${key}" aria-label="Desk layout, ${options[target]}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${options[target]}${icon('down')}</button>
     ${target?round('data-act="deskLayoutDefault"','Use default','reload'):''}</div></div></section>
@@ -288,12 +285,12 @@ const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
-const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','home_assistant','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
-const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
+const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','home_assistant','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
+const dockNames={projects:'Workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',windows:'Open windows from apps without their own dock position.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
 const shortcutName=id=>id==='selected_agent'?gameData.tourProviders[chosenIslandAgent]?.[0]:
-  widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',projects:'Work corners',media:'Now playing'})[id]||name(id)
-const dockName=id=>id==='projects'&&!routeAvailable(id)?'Workspaces':dockNames[id]||shortcutName(id)
+  widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',media:'Now playing'})[id]||name(id)
+const dockName=id=>id==='projects'?'Workspaces':dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
 const hudShortcutIcon=id=>({islands:'location',media:'note',selected_agent:'selected_agent'})[id]||shortcutIcon(id)
 const directions=['Horizontal','Vertical','Both']
@@ -592,7 +589,7 @@ register('hud_animation','HUD animation','play',()=>{
   const timings=Object.entries(hudTimings).map(([key,[label,min,max,tip]])=>settingsLevel(key,label,min,max,' ms',10,tip,hudTimingDisabled(key)))
   return `<div class="desktop-settings-page hud-motion-page"><div class="window-settings-scroll">
     <div class="hud-motion-sample" role="img" aria-label="HUD entrance and exit animation">
-      ${hudSample(['phone','work'],'left')}${hudSample(samplePins('top',3),'right')}${hudSample(samplePins('bottom',5),'bottom')}
+      ${hudSample(samplePins('top',3),'right')}${hudSample(samplePins('bottom',5),'bottom')}
     </div>
     <section class="hud-motion-styles">${title('Transition')}<div role="group" aria-label="Transition">${styles}</div></section>
     <section class="bay-card hud-motion-timings">${timings.join('')}<p ${notice?'':'hidden'}>${esc(notice)}</p></section>
@@ -806,7 +803,7 @@ commands.applyConnection=(kind,mode,index)=>{
 }
 // The plugin owns its preferences. Devices embeds the same controls beside the directory.
 const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',ico:'group',
-  summary:'Say hello from the phone and preview an island note.',
+  summary:'Say hello from Pockets and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
   version:'1.0.0',archive:'island-addon.zip',options:()=>actions(to('plugin_content','Plugin content','folder'))}
 function interfacePlugin(themeId,id,key){
@@ -825,7 +822,6 @@ const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.k
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
 values.helloPlugin=true
-register('phone_defaults','Phone, camera & radio defaults','sliders',()=>stockPage(),'opening tab notice history camera radio station')
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',startup:'watch',ico:'watch',device:'watch',
     summary:'Wear a watch that shows your CPU, memory, and free disk space.',reading:'CPU, memory and free space',
@@ -835,11 +831,6 @@ const plugins=[
   {id:'visor_settings',key:'visorPlugin',label:'VR Headset',startup:'visor',ico:'visor',device:'visor',
     summary:'Wear the headset to see, use, and arrange live app screens on the island.',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
-  {id:'phone_settings',key:'phonePlugin',label:gameData.phonePlugin.name,startup:'phone',ico:'phone',
-    pages:['phone','camera','album','web_photo','tuner','phone_defaults'],
-    summary:gameData.phonePlugin.description,version:gameData.phonePlugin.version,
-    options:()=>card('Phone tools',rows(to('phone','Open phone','phone'),to('album','Photo album','photos'),to('tuner','Cove Radio','note')))+
-      actions(to('phone_defaults','Phone, camera & radio defaults','sliders'))},
   {id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,startup:'hermes',ico:'agent',
     summary:gameData.hermes.description,version:gameData.hermes.version,
     access:gameData.hermes.access.join(', ')},
@@ -852,16 +843,9 @@ const plugins=[
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
     options:()=>card('Private network',set('pendant','Wear pendant','See your Tailscale connection while you play.'))+
       card('This device',tailnetPreferences(true))+actions(to('tailscale','Open Tailscale','eye'))},
-  {id:'meetings_settings',key:'meetingsPlugin',label:'Meetings',startup:'meetings',ico:'camera',pages:['meetings','meeting','meeting_sources'],
-    summary:'Draw on whiteboards, present slides and let connected agents prepare meeting rooms.',
-    options:()=>card('Recordings',actions(to('meeting_sources','Recording sources','settings'),to('meetings','Open meetings','eye')))},
   {id:'home_assistant_settings',key:'homePlugin',label:'Home Assistant',startup:'home_assistant',ico:'home',art:'home_assistant',device:'home_assistant',summary:'Control paired lights and fans and link them to island props.',reading:'Smart home devices',
     access:'Read and control lights and fans on your paired Home Assistant server',
     options:()=>card('Connection',hint('Pair a server, update your token or manage your linked props.'),actions(to('home_assistant','Open Home Assistant','home')))},
-  {id:'work_corners_settings',key:'workCornersPlugin',label:'Work Corners',startup:'work_corners',ico:'work',
-    pages:['projects','corner_form','corner_sites','corner_settings','corner_desks','corner_preset'],
-    summary:'Organize project folders, saved desks, app sets and shortcuts into work corners.',
-    options:()=>rows(to('projects','Open Work Corners','work'))},
   {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',startup:'christmas',ico:'spark',art:'christmas',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
@@ -960,7 +944,6 @@ register('agent_access','Agent access','agent',()=>`<div class="agent-access">
       'Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.')}
     ${permissionRow('Engine logs',values.engineLogs,'Shared',act(values.engineLogs?'Stop sharing':'Share for this session','toggleAgentPermission:engineLogs','terminal','primary'),
       'Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.')}
-    ${values.meetingsPlugin?meetingSourcePermission():''}
   </section>
   <footer class="agent-access-footer">${hint('Permissions turn off when you quit.')}${act('Done','back')}</footer>
 </div>`)

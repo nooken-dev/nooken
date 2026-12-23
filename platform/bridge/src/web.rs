@@ -451,7 +451,6 @@ impl Browser {
                                 75 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("editor"),
                                 74 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("codex"),
                                 83 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("compare"),
-                                88 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("photograph"),
                                 85 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("tray"),
                                 81 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("island"),
                                 76 => Some("address"),

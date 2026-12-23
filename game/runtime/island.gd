@@ -3,7 +3,6 @@ extends Node
 ## replaces only the visible props, never browser, editor or playback sessions.
 const U=preload("res://ui/paint.gd")
 const Props=preload("res://world/props.gd")
-const Desktop=preload("res://ui/desktop_apps.gd")
 const AppSessions=preload("res://desktop/app_sessions.gd")
 const Files=preload("res://desktop/file_picker.gd")
 const SharePicker=preload("res://desktop/share_picker.gd")
@@ -184,8 +183,7 @@ func _boot():
     install("crew","res://world/crew.gd")
     work_focus.setup(self)
     locations.restore()
-    plugins.changed.connect(_sync_corner_controls)
-    _sync_corner_controls()
+    plugins.changed.connect(ui.reveal_hud)
     # Resolve saved app IDs before a shortcut or corner can open a profile.
     if feeds.nested and modules.app_library.pending:await modules.app_library.indexed
     if DisplayServer.get_name() != "headless" and (
@@ -297,28 +295,10 @@ func install(key:String,path:String):
     add_child(instance)
     instance.setup(self)
 
-func _sync_corner_controls() -> void:
-    if monitors.workspace:
-        var profiles := plugins.call_hook(&"desktop_profiles")
-        monitors.workspace.use_profiles(profiles.front() if profiles else null)
-        monitors.workspace.keys.set_work_corners(work_corners()!=null)
-    ui.reveal_hud()
-
 func desktop_workspace() -> String:
-    return db.active if work_corners() else AppSessions.DESKTOP
-
-func remember_project_surface(page: String, values: Dictionary) -> void:
-    var corners := work_corners()
-    if corners: corners.remember(page,values)
-
-func work_corners() -> Node:
-    return plugins.plugin(plugins.WorkCorners.ID) if db.active_plugins.has(plugins.WorkCorners.ID) else null
+    return AppSessions.DESKTOP
 
 func open_project(key: String, page := "", values := {}) -> void:
-    var corners := work_corners()
-    if corners:
-        corners.switch_to(key,page,values)
-        return
     if not db.projects.has(key): return
     close_all()
     if db.active!=key:
@@ -336,7 +316,7 @@ func sync_world_render() -> void:
     stage.light.set_desktop(showing)
     var covered: bool = showing and space.fullscreen_id >= 0
     get_viewport().disable_3d = covered or work_focus.active or mode in [
-        "browser","t3","reader","cinema","table","web_photo"]
+        "browser","t3","reader","cinema","table"]
     battery_saver.set_world_visible(not get_viewport().disable_3d)
 
 
@@ -470,7 +450,7 @@ func _process(dt:float):
         power_time=0.
         if wall_clock_mode=="Local time":stage.lighting(daylight())
     var menu_open:bool=feeds.nested and (monitors.workspace.palette.visible or monitors.workspace.dock.menu_has_focus())
-    var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not menu_open and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
+    var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not menu_open and not monitors.spatial.busy() and (mode in ["","build","wire"])
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
     if (free or stage.walking_travel()) and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
@@ -700,11 +680,6 @@ func _input(event:InputEvent):
         if mode=="organize" and modules.organize.shortcut(event):
             consume()
             return
-        var corners := work_corners()
-        if corners and event.ctrl_pressed and event.shift_pressed and key>=KEY_1 and key<=KEY_6:
-            corners.activate_index(key-KEY_1,true)
-            consume()
-            return
         if mode=="browser" and modules.browser.shortcut(event):
             consume()
             return
@@ -729,7 +704,7 @@ func _input(event:InputEvent):
             consume()
             return
         var paste_modifier:bool=event.ctrl_pressed if not event.meta_pressed else OS.get_name()=="macOS" and not event.ctrl_pressed
-        if key==KEY_V and paste_modifier and mode in ["","build","bag","album","storage","computer"] \
+        if key==KEY_V and paste_modifier and mode in ["","build","bag","storage","computer"] \
                 and not typing and not event.alt_pressed and not event.shift_pressed \
                 and not carry.source and not moving_view and not _app_drop and not work_focus.active \
                 and (mode!="build" or not builder.has_gesture()):
@@ -744,10 +719,6 @@ func _input(event:InputEvent):
                 return
             if not mode and key==KEY_T and not event.alt_pressed and not event.shift_pressed:
                 open("t3")
-                consume()
-                return
-            if corners and mode=="" and key==KEY_SPACE:
-                corners.resume(db.active)
                 consume()
                 return
             if mode=="build":
@@ -770,9 +741,6 @@ func _input(event:InputEvent):
                     KEY_K:open("editor")
                     KEY_O:import_here()
                     KEY_F:open("search")
-                    KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
-                        if not corners:return
-                        corners.activate_index(key-KEY_1)
                     _:return
                 consume()
             return
@@ -809,18 +777,11 @@ func _input(event:InputEvent):
                 KEY_X:
                     if db.hand:open("build",{"id":db.hand,"only":true})
                     elif db.objects.has(mouse_id):approach(mouse_id,open.bind("build",{"id":mouse_id}))
-                KEY_C:
-                    if not pages.has("camera"): return
-                    if custom or not feeds.nested or monitors.workspace.app_keys.stock_action_enabled("camera"):
-                        open("camera")
                 KEY_SPACE:
                     if db.hand:open("item",{"id":db.hand})
                     else:use_hover()
                 KEY_F1:open("help")
                 KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0:hotkey(9 if key==KEY_0 else key-KEY_1)
-                KEY_M:
-                    if not corners:return
-                    open("projects")
                 KEY_T:open("islands")
                 KEY_HOME:stage.home()
                 _:return
@@ -834,7 +795,7 @@ func _held_stock_key(id: String, key: Key) -> bool:
     return Input.is_key_pressed(key) and (not feeds.nested or monitors.workspace.app_keys.stock_action_enabled(id))
 
 func _unhandled_input(event:InputEvent):
-    if not initialized or busy or _choosing_file() or monitors.is_focused() or mode not in ["","build","camera","wire"]:return
+    if not initialized or busy or _choosing_file() or monitors.is_focused() or mode not in ["","build","wire"]:return
     if work_focus.active or (feeds.nested and monitors.workspace.palette.visible):return
     var zoom := IslandInput.zoom_direction(event)
     var focus := get_viewport().gui_get_focus_owner()
@@ -912,10 +873,6 @@ func open(page:String,params:Dictionary={},remember:=true):
         if params.has("owner"): owner = params.owner
         elif params.has("computer"): owner = space.sessions.for_desk(params.computer)
         elif mode=="computer": owner = space.sessions.for_desk(args.id)
-        elif not space.sessions.scoped(owner) and mode=="board" and db.projects.has(modules.board.project):
-            owner = space.sessions.portable(modules.board.project)
-        elif not space.sessions.scoped(owner) and (mode in ["drawer","keypad"] or params.has("relative")):
-            owner = space.sessions.portable(db.active)
         if page=="app_library":
             params = params.duplicate()
             params.owner = owner
@@ -965,7 +922,7 @@ func open(page:String,params:Dictionary={},remember:=true):
     elif mode and page!=mode:
         # The work apps link to one another. Keep one entry per surface so
         # a long editing session is still only a few Back presses from home.
-        if page in ["browser","t3","projects","phone","computer"]:
+        if page in ["browser","t3","computer"]:
             for i in range(trail.size()-1,-1,-1):
                 if trail[i][0]==page:trail.remove_at(i)
         var previous := [mode,builder.suspended() if mode=="build" else args]
@@ -994,15 +951,14 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
     screen_change.emit(was,mode)
     ui.wipe()
     if refresh_pockets:ui.refresh_bar()
-    stage.player_action="phone" if pages.has("phone") and mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","style","album","islands","region_form","organize","archive","shelve","drawer","keypad","sound_detail","connections"] else ""
+    stage.player_action=""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
-            "tuner":sound.cue("dial")
             "storage":
                 if db.objects.get(params.get("id",""),{}).get("kind","") in ["case","basket","shelf","tea_table"]:sound.cue("latch")
             "reader":sound.cue("paper")
-            "browser","t3","cinema","media","help","web_photo":pass
+            "browser","t3","cinema","media","help":pass
             _:sound.cue("open" if was=="" else "page")
     match mode:
         "":
@@ -1013,7 +969,6 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
             if params.has("layout"):builder.reuse(params.layout)
         _:
             pages[mode].call(params)
-            if mode==page:remember_project_surface(mode,args)
     if was != page and mode == page: ui.animate_page(was.is_empty())
 
 func back(restore_settings_focus := false):
@@ -1061,7 +1016,7 @@ func _shared_objects_changed(kinds: Array[String]) -> void:
     build_ui.collections_changed()
 
 func redraw():
-    if not mode or mode in ["build","phone"]:return
+    if not mode or mode=="build":return
     if pages.has(mode):
         U.clear(ui.overlay)
         pages[mode].call(args)
@@ -1070,8 +1025,7 @@ func close_all(refresh_pockets:=true):
     trail.clear()
     _navigate("",{},refresh_pockets)
 
-# Keep focus sessions and media quiet. The phone retains agent status
-# even if several downloads and replies arrive within the same second.
+# Keep arrival sounds quiet while a player is working or playing media.
 var _last_arrival:=-3000
 
 func _arrival(_message:String,glyph:String):
@@ -1141,15 +1095,7 @@ func label_for(id:String) -> String:
         "lamp_desk","wall_light","fan":return "Switch off" if o.get("lit",o.kind!="fan") else "Switch on"
         "mailbox":return "Deliveries"
         "board":return "Research board"
-        "computer":
-            if not work_corners():return "Open desktop"
-            var first:=Desktop.first(o)
-            if feeds.nested and first=="wechat":first=""
-            var label:String=Desktop.title(first) if first else "Work"
-            if feeds.nested and first=="browser":
-                var work=monitors.workspace
-                label=work.Apps.choice(work.browser(work.sessions.for_desk(id)))[1]
-            return label+" · "+db.title(id)
+        "computer":return "Open desktop"
         "link":return "Open "+db.title(id)
         "code_pin":return "Edit "+db.title(id)
         _:return db.title(id)
@@ -1192,7 +1138,7 @@ func use_hover():
     var id=interaction_target()
     if id:use_world(id)
     elif db.hand:open("item",{"id":db.hand})
-    else:open("phone")
+    else:open("bag")
 
 # Shared by ordinary insertions and pointer drops. The prop has already
 # moved in the same validated transaction that returned the old contents.
@@ -1397,13 +1343,7 @@ func use(id:String,seat_slot:=0):
                 if modules.board.pin_item(db.hand,Props.Boards.project_for(db,o)):stage.player.gesture("place")
             elif pages.has("board"):open("board",{"id":id})
             else:open("item",{"id":id})
-        "computer":
-            var first:=Desktop.first(o) if work_corners() else ""
-            if feeds.nested and first=="wechat":first=""
-            if first and not mode:
-                var corner:String=o.get("project",db.active)
-                open_project(corner if db.projects.has(corner) else db.active,"t3",Desktop.options(first,id))
-            else:open("computer",{"id":id})
+        "computer":open("computer",{"id":id})
         "display_rack":open("display",{"id":id})
         "debug_console":open("debug_console",{"id":id})
         "keyboard":open("customize",{"id":id})
@@ -1493,10 +1433,7 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
         if DirAccess.dir_exists_absolute(path):dirs.append(path.replace("\\","/"))
         else:files.append(path)
     if files:service.queue_import(files,destination.holder,"import",destination.spot)
-    var corners := work_corners()
-    if dirs and corners:
-        corners.link_folder(dirs.front())
-        if dirs.size()>1:toast(L10n.text("Link one project at a time. Drop the next folder when you’re ready."),"folder")
+    if dirs:toast(L10n.text("Drop individual files to bring them onto the island."),"folder")
 
 # Capture the destination and camera ray at button-up, before the app writes
 # its offer or the import worker touches disk.
@@ -1528,7 +1465,6 @@ func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
             if tile.has_meta("empty_pocket") and tile.get_global_rect().has_point(point):
                 spot={"pocket":tile.get_meta("empty_pocket")}
                 break
-    elif mode=="album":landing="bag"
     elif (mode=="" or (pasting and mode=="build")) and Rect2(Vector2.ZERO,ui.screen.size).has_point(point):
         var slot:int=carry._quick_at(point)
         if ui.pocket_rect().has_point(point):landing="bag"

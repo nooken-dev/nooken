@@ -14,23 +14,14 @@ msgstr "\n%d of %d devices online"
 msgid "\nClick for workspace options"
 msgstr "\nClick for workspace options"
 
-msgid "\nCtrl + Shift + %d resumes the assigned corner."
-msgstr "\nCtrl + Shift + %d resumes the assigned corner."
-
 msgid "\nDrag to place"
 msgstr "\nDrag to place"
 
 msgid "\nDrag to place or store"
 msgstr "\nDrag to place or store"
 
-msgid "\nFrom any workspace    Ctrl + Shift + %d"
-msgstr "\nFrom any workspace    Ctrl + Shift + %d"
-
 msgid "\nPlace item    "
 msgstr "\nPlace item    "
-
-msgid "\nRight-click for details"
-msgstr "\nRight-click for details"
 
 msgid "\nRight-click for window actions"
 msgstr "\nRight-click for window actions"
@@ -70,9 +61,6 @@ msgstr "    ·    Shift to tilt"
 
 msgid "    ·    Sum  "
 msgstr "    ·    Sum  "
-
-msgid "   M\nResume this corner   Ctrl + Space"
-msgstr "   M\nResume this corner   Ctrl + Space"
 
 msgid "   ·   %s unavailable"
 msgstr "   ·   %s unavailable"
@@ -122,9 +110,6 @@ msgstr "   ·   UTC"
 msgid "  ·  %d left in the tray"
 msgstr "  ·  %d left in the tray"
 
-msgid "  ·  Choose computer"
-msgstr "  ·  Choose computer"
-
 msgid "  ·  Last minute"
 msgstr "  ·  Last minute"
 
@@ -152,9 +137,6 @@ msgstr " band"
 msgid " built for "
 msgstr " built for "
 
-msgid " Cove Radio"
-msgstr " Cove Radio"
-
 msgid " desk"
 msgstr " desk"
 
@@ -164,23 +146,11 @@ msgstr " Drag to place it, or click to add it at the end."
 msgid " earlier"
 msgstr " earlier"
 
-msgid " first"
-msgstr " first"
-
-msgid " first on this computer"
-msgstr " first on this computer"
-
-msgid " for the isolated diagnostic"
-msgstr " for the isolated diagnostic"
-
 msgid " from 0 to 255"
 msgstr " from 0 to 255"
 
 msgid " icon"
 msgstr " icon"
-
-msgid " in "
-msgstr " in "
 
 msgid " in Sets."
 msgstr " in Sets."
@@ -239,14 +209,8 @@ msgstr " on Windows"
 msgid " onto open ground"
 msgstr " onto open ground"
 
-msgid " opens first. Right-click for Computer menu."
-msgstr " opens first. Right-click for Computer menu."
-
 msgid " opens new links when available."
 msgstr " opens new links when available."
-
-msgid " or "
-msgstr " or "
 
 msgid " or enter a web address"
 msgstr " or enter a web address"
@@ -287,12 +251,6 @@ msgstr " to "
 msgid " to your desk"
 msgstr " to your desk"
 
-msgid " Videos always take priority."
-msgstr " Videos always take priority."
-
-msgid " Window names, positions and the current layout follow this desk."
-msgstr " Window names, positions and the current layout follow this desk."
-
 msgid " window on this desktop, then try again."
 msgstr " window on this desktop, then try again."
 
@@ -323,9 +281,6 @@ msgstr " · Pockets"
 msgid " · Select a finish to apply it immediately."
 msgstr " · Select a finish to apply it immediately."
 
-msgid " · Selected"
-msgstr " · Selected"
-
 msgid " · View details"
 msgstr " · View details"
 
@@ -338,9 +293,6 @@ msgstr "%.1f × %.1f × %.1f mm"
 msgid "%.2f m"
 msgstr "%.2f m"
 
-msgid "%d / %d done"
-msgstr "%d / %d done"
-
 msgid "%d app"
 msgid_plural "%d apps"
 msgstr[0] "%d app"
@@ -352,17 +304,11 @@ msgstr "%d archived"
 msgid "%d available"
 msgstr "%d available"
 
-msgid "%d browser tab%s"
-msgstr "%d browser tab%s"
-
 msgid "%d character rules"
 msgstr "%d character rules"
 
 msgid "%d copied, %d skipped   ·   Check Pockets"
 msgstr "%d copied, %d skipped   ·   Check Pockets"
-
-msgid "%d desk%s"
-msgstr "%d desk%s"
 
 msgid "%d error%s"
 msgstr "%d error%s"
@@ -484,23 +430,14 @@ msgstr "%d skipped"
 msgid "%d source pins"
 msgstr "%d source pins"
 
-msgid "%d unread updates"
-msgstr "%d unread updates"
-
 msgid "%d unsaved"
 msgstr "%d unsaved"
 
 msgid "%d USB drives connected"
 msgstr "%d USB drives connected"
 
-msgid "%d window%s"
-msgstr "%d window%s"
-
 msgid "%d × %d"
 msgstr "%d × %d"
-
-msgid "%d × %d px"
-msgstr "%d × %d px"
 
 msgid "%d – %d  of  %d"
 msgstr "%d – %d  of  %d"
@@ -528,9 +465,6 @@ msgstr "%s   ·   Alt + %d\n%s"
 
 msgid "%s %d m"
 msgstr "%s %d m"
-
-msgid "%s %s. Editing shared files changes them in both corners."
-msgstr "%s %s. Editing shared files changes them in both corners."
 
 msgid "%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private."
 msgstr "%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private."
@@ -727,9 +661,6 @@ msgstr "A character clip has duplicate tracks in %s."
 msgid "A color override needs another plugin’s ID and valid color tables."
 msgstr "A color override needs another plugin’s ID and valid color tables."
 
-msgid "A corner holds a folder and board. You can start without a desk. Each computer keeps separate app profiles and a layout."
-msgstr "A corner holds a folder and board. You can start without a desk. Each computer keeps separate app profiles and a layout."
-
 msgid "A file moved since you selected it. Check its location."
 msgstr "A file moved since you selected it. Check its location."
 
@@ -742,9 +673,6 @@ msgstr "A file viewer needs 1 to 16 lowercase extensions."
 msgid "A focused agent opens centered on the desktop."
 msgstr "A focused agent opens centered on the desktop."
 
-msgid "A full slide image can have a title and notes only."
-msgstr "A full slide image can have a title and notes only."
-
 msgid "A furnished house with a computer linked to your project."
 msgstr "A furnished house with a computer linked to your project."
 
@@ -756,9 +684,6 @@ msgstr "A new island"
 
 msgid "A PDF is still being created."
 msgstr "A PDF is still being created."
-
-msgid "A photo is still being saved."
-msgstr "A photo is still being saved."
 
 msgid "A plugin contribution has an invalid name or icon."
 msgstr "A plugin contribution has an invalid name or icon."
@@ -774,9 +699,6 @@ msgstr "A selected file changed. Review the selection before copying."
 
 msgid "A source pin opens the live project file. A copy is independent."
 msgstr "A source pin opens the live project file. A copy is independent."
-
-msgid "A transfer is running in another work corner. You can select files while you wait."
-msgstr "A transfer is running in another work corner. You can select files while you wait."
 
 msgid "A welcome item couldn’t be saved. We’ll try again next time."
 msgstr "A welcome item couldn’t be saved. We’ll try again next time."
@@ -841,17 +763,11 @@ msgstr "Add a browser tab"
 msgid "Add a compatible object in the builder first."
 msgstr "Add a compatible object in the builder first."
 
-msgid "Add a link from this corner’s open tabs"
-msgstr "Add a link from this corner’s open tabs"
-
 msgid "Add a matching screen "
 msgstr "Add a matching screen "
 
 msgid "Add a passage from the source"
 msgstr "Add a passage from the source"
-
-msgid "Add a PNG to Pockets. Use it on a frame or as a browser background."
-msgstr "Add a PNG to Pockets. Use it on a frame or as a browser background."
 
 msgid "Add a record to play next"
 msgstr "Add a record to play next"
@@ -865,12 +781,6 @@ msgstr "Add a shortcut or leave it clear."
 msgid "Add a standard user"
 msgstr "Add a standard user"
 
-msgid "Add an Ogg file to Pockets. Put it on a stereo to play."
-msgstr "Add an Ogg file to Pockets. Put it on a stereo to play."
-
-msgid "Add another computer to this project."
-msgstr "Add another computer to this project."
-
 msgid "Add another copy"
 msgstr "Add another copy"
 
@@ -880,23 +790,14 @@ msgstr "Add files"
 msgid "Add item"
 msgstr "Add item"
 
-msgid "Add meeting content before exporting."
-msgstr "Add meeting content before exporting."
-
 msgid "Add rule"
 msgstr "Add rule"
 
 msgid "Add shortcut"
 msgstr "Add shortcut"
 
-msgid "Add slides before exporting a PowerPoint file."
-msgstr "Add slides before exporting a PowerPoint file."
-
 msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, light the terrain with a lower, warmer sun and a cool rim light. Applies immediately. Distance blur still controls whether the lens blurs the scene."
 msgstr "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, light the terrain with a lower, warmer sun and a cool rim light. Applies immediately. Distance blur still controls whether the lens blurs the scene."
-
-msgid "Add text before exporting a handout."
-msgstr "Add text before exporting a handout."
 
 msgid "Add to queue"
 msgstr "Add to queue"
@@ -930,9 +831,6 @@ msgstr "Adjust the height of one piece at a time."
 
 msgid "Adjust volume. Press M to mute."
 msgstr "Adjust volume. Press M to mute."
-
-msgid "Advance a radio track this many seconds before the end, from 0 to 3 and limited on short tracks."
-msgstr "Advance a radio track this many seconds before the end, from 0 to 3 and limited on short tracks."
 
 msgid "Agent"
 msgstr "Agent"
@@ -1000,9 +898,6 @@ msgstr "Aim at the ground"
 msgid "Aim at the table."
 msgstr "Aim at the table."
 
-msgid "Album"
-msgstr "Album"
-
 msgid "Alert light on the keypad case."
 msgstr "Alert light on the keypad case."
 
@@ -1026,24 +921,6 @@ msgstr "All apps · alternate"
 
 msgid "All apps · alternate."
 msgstr "All apps · alternate."
-
-msgid "All connected agents can read these files, including later edits. New files stay private until you share again."
-msgstr "All connected agents can read these files, including later edits. New files stay private until you share again."
-
-msgid "All corners"
-msgstr "All corners"
-
-msgid "All corners share Linux permissions. Files opened in Mousepad are originals. Copy a file into Pockets to keep a separate version."
-msgstr "All corners share Linux permissions. Files opened in Mousepad are originals. Copy a file into Pockets to keep a separate version."
-
-msgid "All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart."
-msgstr "All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart."
-
-msgid "All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files."
-msgstr "All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files."
-
-msgid "All Cove Radio recordings and art"
-msgstr "All Cove Radio recordings and art"
 
 msgid "All edges are paired."
 msgstr "All edges are paired."
@@ -1237,18 +1114,6 @@ msgstr "App keyboard shortcut"
 msgid "App picker works without a 3D monitor"
 msgstr "App picker works without a 3D monitor"
 
-msgid "App set"
-msgstr "App set"
-
-msgid "App set removed"
-msgstr "App set removed"
-
-msgid "App set saved for "
-msgstr "App set saved for "
-
-msgid "App sets are available in the Linux workspace."
-msgstr "App sets are available in the Linux workspace."
-
 msgid "App shortcuts"
 msgstr "App shortcuts"
 
@@ -1377,9 +1242,6 @@ msgstr "Arrange shortcuts and widgets on the island."
 
 msgid "Arrange this sheet into rows"
 msgstr "Arrange this sheet into rows"
-
-msgid "Artwork"
-msgstr "Artwork"
 
 msgid "Artwork color #0d7567 in the drawer emblem."
 msgstr "Artwork color #0d7567 in the drawer emblem."
@@ -1516,29 +1378,11 @@ msgstr "Artwork color #fffbec in the board emblem."
 msgid "Artwork for new objects and file types"
 msgstr "Artwork for new objects and file types"
 
-msgid "Artwork upload limit reached for this session."
-msgstr "Artwork upload limit reached for this session."
-
 msgid "Ask this Linux app to quit"
 msgstr "Ask this Linux app to quit"
 
 msgid "Asking Moonraker for the latest status."
 msgstr "Asking Moonraker for the latest status."
-
-msgid "Assign a different corner"
-msgstr "Assign a different corner"
-
-msgid "Assign corner"
-msgstr "Assign corner"
-
-msgid "Assign Ctrl + %d"
-msgstr "Assign Ctrl + %d"
-
-msgid "Assign Ctrl + %d in Work corners."
-msgstr "Assign Ctrl + %d in Work corners."
-
-msgid "Assign to this computer"
-msgstr "Assign to this computer"
 
 msgid "At the next boot"
 msgstr "At the next boot"
@@ -1618,9 +1462,6 @@ msgstr "Back %s seconds   J"
 msgid "Back on the right"
 msgstr "Back on the right"
 
-msgid "Back on your Working list"
-msgstr "Back on your Working list"
-
 msgid "Back to categories"
 msgstr "Back to categories"
 
@@ -1645,9 +1486,6 @@ msgstr "Back to menu"
 msgid "Back to player   Esc"
 msgstr "Back to player   Esc"
 
-msgid "Back to presentation"
-msgstr "Back to presentation"
-
 msgid "Back to report"
 msgstr "Back to report"
 
@@ -1659,9 +1497,6 @@ msgstr "Back to sound"
 
 msgid "Back to start page"
 msgstr "Back to start page"
-
-msgid "Back to storage"
-msgstr "Back to storage"
 
 msgid "Back to the island    Esc"
 msgstr "Back to the island    Esc"
@@ -1954,12 +1789,6 @@ msgstr "Bluetooth."
 msgid "Blur distant scenery at High and Ultra, including lunar terrain and the Office skyline. The Moon's stars, Earth, comet and visor remain sharp. Applies immediately."
 msgstr "Blur distant scenery at High and Ultra, including lunar terrain and the Office skyline. The Moon's stars, Earth, comet and visor remain sharp. Applies immediately."
 
-msgid "Board"
-msgstr "Board"
-
-msgid "Board changed. Reopen it before ticking a task."
-msgstr "Board changed. Reopen it before ticking a task."
-
 msgid "Board saved as Markdown in "
 msgstr "Board saved as Markdown in "
 
@@ -2001,9 +1830,6 @@ msgstr "Border around the shutter button."
 
 msgid "Border around the underside of a keycap."
 msgstr "Border around the underside of a keycap."
-
-msgid "Border around the whiteboard editing surface."
-msgstr "Border around the whiteboard editing surface."
 
 msgid "Border color for archive sync."
 msgstr "Border color for archive sync."
@@ -2139,9 +1965,6 @@ msgstr "Border color when a control uses the white role as its edge."
 
 msgid "Border color when a control uses the world hint role as its edge."
 msgstr "Border color when a control uses the world hint role as its edge."
-
-msgid "Border marking the selected or in-progress whiteboard object."
-msgstr "Border marking the selected or in-progress whiteboard object."
 
 msgid "Border of a hair or skin swatch when hovered."
 msgstr "Border of a hair or skin swatch when hovered."
@@ -2323,9 +2146,6 @@ msgstr "Browser menu"
 msgid "Browser start page"
 msgstr "Browser start page"
 
-msgid "Browser when there is no saved choice. The shared desktop has one choice. With Work Corners enabled, physical computers can each choose their own. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
-msgstr "Browser when there is no saved choice. The shared desktop has one choice. With Work Corners enabled, physical computers can each choose their own. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
-
 msgid "Browsers"
 msgstr "Browsers"
 
@@ -2335,17 +2155,11 @@ msgstr "Build"
 msgid "Build a drive"
 msgstr "Build a drive"
 
-msgid "Build a furnished project home on this island"
-msgstr "Build a furnished project home on this island"
-
 msgid "Build a TV"
 msgstr "Build a TV"
 
 msgid "Build another"
 msgstr "Build another"
-
-msgid "Build another workstation"
-msgstr "Build another workstation"
 
 msgid "Build at the center of the view. Click on the ground to place elsewhere."
 msgstr "Build at the center of the view. Click on the ground to place elsewhere."
@@ -2358,9 +2172,6 @@ msgstr "Build catalog"
 
 msgid "Build here"
 msgstr "Build here"
-
-msgid "Build home"
-msgstr "Build home"
 
 msgid "Build in Office"
 msgstr "Build in Office"
@@ -2385,9 +2196,6 @@ msgstr "Build tools"
 
 msgid "Build walls and floors here. Choose the width and depth."
 msgstr "Build walls and floors here. Choose the width and depth."
-
-msgid "Build workstation"
-msgstr "Build workstation"
 
 msgid "Build your starter village"
 msgstr "Build your starter village"
@@ -2437,35 +2245,20 @@ msgstr "Camera"
 msgid "Camera button legends over the scene."
 msgstr "Camera button legends over the scene."
 
-msgid "Camera controls"
-msgstr "Camera controls"
-
-msgid "Camera controls."
-msgstr "Camera controls."
-
 msgid "Camera distance in meters when opening Builder with a specific item selected, clamped to this camera’s zoom limits."
 msgstr "Camera distance in meters when opening Builder with a specific item selected, clamped to this camera’s zoom limits."
 
 msgid "Camera distance in meters when opening or resetting the Builder view, clamped to this camera’s zoom limits."
 msgstr "Camera distance in meters when opening or resetting the Builder view, clamped to this camera’s zoom limits."
 
-msgid "Camera pan response per second, from 1 to 100."
-msgstr "Camera pan response per second, from 1 to 100."
-
 msgid "Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately."
 msgstr "Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately."
-
-msgid "Camera."
-msgstr "Camera."
 
 msgid "Cancel"
 msgstr "Cancel"
 
 msgid "Cancel    Esc"
 msgstr "Cancel    Esc"
-
-msgid "Cancel and return   Esc"
-msgstr "Cancel and return   Esc"
 
 msgid "Cancel color"
 msgstr "Cancel color"
@@ -2593,9 +2386,6 @@ msgstr "Center of the monitor resize handle under the pointer."
 msgid "Center of the pickup arm pivot."
 msgstr "Center of the pickup arm pivot."
 
-msgid "Center of the whiteboard selection handles."
-msgstr "Center of the whiteboard selection handles."
-
 msgid "Center on this display"
 msgstr "Center on this display"
 
@@ -2640,9 +2430,6 @@ msgstr "Change the look, sound and controls here. Find Replay tutorial under Con
 
 msgid "Change tint."
 msgstr "Change tint."
-
-msgid "Change work corner    ·    "
-msgstr "Change work corner    ·    "
 
 msgid "Change your password?"
 msgstr "Change your password?"
@@ -2758,17 +2545,11 @@ msgstr "Check mark on the selected Umber skin swatch."
 msgid "Check mark on the selected Warm skin swatch."
 msgstr "Check mark on the selected Warm skin swatch."
 
-msgid "Check real devices from your phone, or link them to lamps and fans around the island."
-msgstr "Check real devices from your phone, or link them to lamps and fans around the island."
-
 msgid "Check sign-in"
 msgstr "Check sign-in"
 
 msgid "Check that the adapter and wireless service are running."
 msgstr "Check that the adapter and wireless service are running."
-
-msgid "Check the address for private details before you continue."
-msgstr "Check the address for private details before you continue."
 
 msgid "Check the destination before copying to disk."
 msgstr "Check the destination before copying to disk."
@@ -2776,17 +2557,8 @@ msgstr "Check the destination before copying to disk."
 msgid "Check the highlighted value before applying."
 msgstr "Check the highlighted value before applying."
 
-msgid "Check the meeting title."
-msgstr "Check the meeting title."
-
 msgid "Check the printer’s own display and refresh when it’s ready."
 msgstr "Check the printer’s own display and refresh when it’s ready."
-
-msgid "Check the slides before exporting."
-msgstr "Check the slides before exporting."
-
-msgid "Check the title and notes on slide %d."
-msgstr "Check the title and notes on slide %d."
 
 msgid "Check these files"
 msgstr "Check these files"
@@ -2796,9 +2568,6 @@ msgstr "Check your levels"
 
 msgid "Check your save"
 msgstr "Check your save"
-
-msgid "Checkboxes sit on the drawing paper independently of the label color."
-msgstr "Checkboxes sit on the drawing paper independently of the label color."
 
 msgid "Checked "
 msgstr "Checked "
@@ -2869,26 +2638,14 @@ msgstr "Choose a clear building plot"
 msgid "Choose a clear tabletop, shelf or spot on the ground."
 msgstr "Choose a clear tabletop, shelf or spot on the ground."
 
-msgid "Choose a computer"
-msgstr "Choose a computer"
-
 msgid "Choose a container that fits "
 msgstr "Choose a container that fits "
-
-msgid "Choose a corner and open Files."
-msgstr "Choose a corner and open Files."
 
 msgid "Choose a CSV or TSV file from Pockets."
 msgstr "Choose a CSV or TSV file from Pockets."
 
-msgid "Choose a current container from puffin_meeting_sources."
-msgstr "Choose a current container from puffin_meeting_sources."
-
 msgid "Choose a destination"
 msgstr "Choose a destination"
-
-msgid "Choose a destination and render every slide before exporting."
-msgstr "Choose a destination and render every slide before exporting."
 
 msgid "Choose a destination."
 msgstr "Choose a destination."
@@ -2929,18 +2686,6 @@ msgstr "Choose a landscape and a starting layout."
 msgid "Choose a Linux executable with permission to run."
 msgstr "Choose a Linux executable with permission to run."
 
-msgid "Choose a meeting display or handout."
-msgstr "Choose a meeting display or handout."
-
-msgid "Choose a meeting TV in this room."
-msgstr "Choose a meeting TV in this room."
-
-msgid "Choose a meeting TV or a handout."
-msgstr "Choose a meeting TV or a handout."
-
-msgid "Choose a meeting TV."
-msgstr "Choose a meeting TV."
-
 msgid "Choose a model"
 msgstr "Choose a model"
 
@@ -2952,9 +2697,6 @@ msgstr "Choose a name for your print."
 
 msgid "Choose a name up to 48 characters long."
 msgstr "Choose a name up to 48 characters long."
-
-msgid "Choose a photo from the currently shared drawer."
-msgstr "Choose a photo from the currently shared drawer."
 
 msgid "Choose a photo from your pockets"
 msgstr "Choose a photo from your pockets"
@@ -2968,26 +2710,11 @@ msgstr "Choose a photograph you keep on the island. Only this corner shows it."
 msgid "Choose a pocket slot."
 msgstr "Choose a pocket slot."
 
-msgid "Choose a position in seconds."
-msgstr "Choose a position in seconds."
-
-msgid "Choose a project folder"
-msgstr "Choose a project folder"
-
-msgid "Choose a project folder from Work corners to edit it in place."
-msgstr "Choose a project folder from Work corners to edit it in place."
-
-msgid "Choose a project folder you can open."
-msgstr "Choose a project folder you can open."
-
 msgid "Choose a Puffin Bay .baysettings backup."
 msgstr "Choose a Puffin Bay .baysettings backup."
 
 msgid "Choose a readable plugin ZIP of at most 16 MiB."
 msgstr "Choose a readable plugin ZIP of at most 16 MiB."
-
-msgid "Choose a readable SVG up to 512 KiB or an image up to 4 MiB."
-msgstr "Choose a readable SVG up to 512 KiB or an image up to 4 MiB."
 
 msgid "Choose a running agent."
 msgstr "Choose a running agent."
@@ -3004,23 +2731,8 @@ msgstr "Choose a saved item"
 msgid "Choose a saved printer to see its print progress and camera here."
 msgstr "Choose a saved printer to see its print progress and camera here."
 
-msgid "Choose a saved video."
-msgstr "Choose a saved video."
-
-msgid "Choose a shared video."
-msgstr "Choose a shared video."
-
 msgid "Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit."
 msgstr "Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit."
-
-msgid "Choose a shorter photo name without file path characters."
-msgstr "Choose a shorter photo name without file path characters."
-
-msgid "Choose a song from this station or omit the station."
-msgstr "Choose a song from this station or omit the station."
-
-msgid "Choose a song to play"
-msgstr "Choose a song to play"
 
 msgid "Choose a spot"
 msgstr "Choose a spot"
@@ -3037,20 +2749,11 @@ msgstr "Choose a spot on the island"
 msgid "Choose a spot on the rack"
 msgstr "Choose a spot on the rack"
 
-msgid "Choose a support in the selected room."
-msgstr "Choose a support in the selected room."
-
-msgid "Choose a supported whiteboard type."
-msgstr "Choose a supported whiteboard type."
-
 msgid "Choose a swatch, then click an object to repaint it"
 msgstr "Choose a swatch, then click an object to repaint it"
 
 msgid "Choose a switch to hear it and use it for this corner’s desk keys."
 msgstr "Choose a switch to hear it and use it for this corner’s desk keys."
-
-msgid "Choose a table in the meeting room."
-msgstr "Choose a table in the meeting room."
 
 msgid "Choose a time zone"
 msgstr "Choose a time zone"
@@ -3061,9 +2764,6 @@ msgstr "Choose a trusted graphical program. It will run with your Linux account�
 msgid "Choose a valid variable."
 msgstr "Choose a valid variable."
 
-msgid "Choose a video from the currently shared drawer."
-msgstr "Choose a video from the currently shared drawer."
-
 msgid "Choose a wall face."
 msgstr "Choose a wall face."
 
@@ -3073,17 +2773,8 @@ msgstr "Choose a window    "
 msgid "Choose a window    F8"
 msgstr "Choose a window    F8"
 
-msgid "Choose a work corner"
-msgstr "Choose a work corner"
-
 msgid "Choose a work corner first."
 msgstr "Choose a work corner first."
-
-msgid "Choose a work corner on the island."
-msgstr "Choose a work corner on the island."
-
-msgid "Choose a work corner."
-msgstr "Choose a work corner."
 
 msgid "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."
 msgstr "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."
@@ -3093,9 +2784,6 @@ msgstr "Choose an action"
 
 msgid "Choose an action."
 msgstr "Choose an action."
-
-msgid "Choose an app on your phone or computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
-msgstr "Choose an app on your phone or computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
 
 msgid "Choose an app or window."
 msgstr "Choose an app or window."
@@ -3109,26 +2797,17 @@ msgstr "Choose an empty pocket slot."
 msgid "Choose an existing device."
 msgstr "Choose an existing device."
 
-msgid "Choose an image before setting its fit."
-msgstr "Choose an image before setting its fit."
-
 msgid "Choose an island fan"
 msgstr "Choose an island fan"
 
 msgid "Choose an island file or web bookmark."
 msgstr "Choose an island file or web bookmark."
 
-msgid "Choose an island ID from puffin_area."
-msgstr "Choose an island ID from puffin_area."
-
 msgid "Choose an island item."
 msgstr "Choose an island item."
 
 msgid "Choose an island lamp"
 msgstr "Choose an island lamp"
-
-msgid "Choose an open app on the current workspace."
-msgstr "Choose an open app on the current workspace."
 
 msgid "Choose an open window or launch an app."
 msgstr "Choose an open window or launch an app."
@@ -3145,23 +2824,11 @@ msgstr "Choose another window or launch a new one."
 msgid "Choose app"
 msgstr "Choose app"
 
-msgid "Choose apps"
-msgstr "Choose apps"
-
-msgid "Choose apps and a layout for this corner."
-msgstr "Choose apps and a layout for this corner."
-
-msgid "Choose at least one app."
-msgstr "Choose at least one app."
-
 msgid "Choose browser"
 msgstr "Choose browser"
 
 msgid "Choose Center first or Edges first to adjust the stagger."
 msgstr "Choose Center first or Edges first to adjust the stagger."
-
-msgid "Choose contain, cover or stretch."
-msgstr "Choose contain, cover or stretch."
 
 msgid "Choose files to archive."
 msgstr "Choose files to archive."
@@ -3208,9 +2875,6 @@ msgstr "Choose location"
 msgid "Choose location · "
 msgstr "Choose location · "
 
-msgid "Choose one labelled container to review the files inside. Only copies stored directly in it can be shared."
-msgstr "Choose one labelled container to review the files inside. Only copies stored directly in it can be shared."
-
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "Choose one or more. New workers favor characters that are free."
 
@@ -3219,9 +2883,6 @@ msgstr "Choose open ground."
 
 msgid "Choose Personal apps for your original login."
 msgstr "Choose Personal apps for your original login."
-
-msgid "Choose play, pause, next or previous."
-msgstr "Choose play, pause, next or previous."
 
 msgid "Choose plugins"
 msgstr "Choose plugins"
@@ -3235,32 +2896,20 @@ msgstr "Choose preview windows, %d selected"
 msgid "Choose program"
 msgstr "Choose program"
 
-msgid "Choose project"
-msgstr "Choose project"
-
 msgid "Choose saved island copies to export."
 msgstr "Choose saved island copies to export."
 
 msgid "Choose somewhere with more room."
 msgstr "Choose somewhere with more room."
 
-msgid "Choose storage"
-msgstr "Choose storage"
-
 msgid "Choose Stream or Meadow outdoors. Drag to paint."
 msgstr "Choose Stream or Meadow outdoors. Drag to paint."
-
-msgid "Choose the apps and layout to open together"
-msgstr "Choose the apps and layout to open together"
 
 msgid "Choose the default device for this computer."
 msgstr "Choose the default device for this computer."
 
 msgid "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
 msgstr "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
-
-msgid "Choose the folder for a new or existing corner."
-msgstr "Choose the folder for a new or existing corner."
 
 msgid "Choose the window when it appears in the list."
 msgstr "Choose the window when it appears in the list."
@@ -3274,12 +2923,6 @@ msgstr "Choose up to %d files at a time."
 msgid "Choose up to %d files at a time. Try a narrower search."
 msgstr "Choose up to %d files at a time. Try a narrower search."
 
-msgid "Choose view=image for photos and video frames."
-msgstr "Choose view=image for photos and video frames."
-
-msgid "Choose view=text for a text file."
-msgstr "Choose view=text for a text file."
-
 msgid "Choose what plays next"
 msgstr "Choose what plays next"
 
@@ -3289,9 +2932,6 @@ msgstr "Choose what to load into "
 msgid "Choose what to share"
 msgstr "Choose what to share"
 
-msgid "Choose where apps open\n"
-msgstr "Choose where apps open\n"
-
 msgid "Choose where Stop sharing appears. Auto uses the edge opposite the dock."
 msgstr "Choose where Stop sharing appears. Auto uses the edge opposite the dock."
 
@@ -3300,9 +2940,6 @@ msgstr "Choose where to move "
 
 msgid "Choose where to put "
 msgstr "Choose where to put "
-
-msgid "Choose which corner opens at this desk."
-msgstr "Choose which corner opens at this desk."
 
 msgid "Choose who arrives for each app, model or runtime. Workers without a matching rule get an automatic appearance."
 msgstr "Choose who arrives for each app, model or runtime. Workers without a matching rule get an automatic appearance."
@@ -3347,9 +2984,6 @@ msgstr "Clear browser data"
 msgid "Clear cookies and history"
 msgstr "Clear cookies and history"
 
-msgid "Clear Ctrl + %d"
-msgstr "Clear Ctrl + %d"
-
 msgid "Clear filters"
 msgstr "Clear filters"
 
@@ -3368,17 +3002,11 @@ msgstr "Clear queue"
 msgid "Clear saved connection"
 msgstr "Clear saved connection"
 
-msgid "Clear search"
-msgstr "Clear search"
-
 msgid "Clear selection"
 msgstr "Clear selection"
 
 msgid "Clear site data…"
 msgstr "Clear site data…"
-
-msgid "Clear the still from all computers in this corner"
-msgstr "Clear the still from all computers in this corner"
 
 msgid "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170."
 msgstr "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170."
@@ -3415,9 +3043,6 @@ msgstr "Click an empty shelf to arrange files in 3D."
 
 msgid "Click or E"
 msgstr "Click or E"
-
-msgid "Click the box to tick it. Press Enter to edit the task."
-msgstr "Click the box to tick it. Press Enter to edit the task."
 
 msgid "Click the screen to give it keyboard focus."
 msgstr "Click the screen to give it keyboard focus."
@@ -3491,9 +3116,6 @@ msgstr "Close dialog"
 msgid "Close drawer"
 msgstr "Close drawer"
 
-msgid "Close lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "Close lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-
 msgid "Close list"
 msgstr "Close list"
 
@@ -3506,12 +3128,6 @@ msgstr "Close menu"
 msgid "Close panel"
 msgstr "Close panel"
 
-msgid "Close phone"
-msgstr "Close phone"
-
-msgid "Close phone · %sEsc"
-msgstr "Close phone · %sEsc"
-
 msgid "Close preview windows list"
 msgstr "Close preview windows list"
 
@@ -3523,12 +3139,6 @@ msgstr "Close shortcuts    Esc"
 
 msgid "Close tab   Ctrl + W"
 msgstr "Close tab   Ctrl + W"
-
-msgid "Close the existing PowerPoint file and try again."
-msgstr "Close the existing PowerPoint file and try again."
-
-msgid "Close this corner’s browser tabs before switching sign-ins."
-msgstr "Close this corner’s browser tabs before switching sign-ins."
 
 msgid "Close watch"
 msgstr "Close watch"
@@ -3727,9 +3337,6 @@ msgstr "Color used by guide.banner_pc_apps, studio.shortcuts_button."
 
 msgid "Color used by guide.banner_pinboard, settings.tray_power_background, settings.tray_attention_background."
 msgstr "Color used by guide.banner_pinboard, settings.tray_power_background, settings.tray_attention_background."
-
-msgid "Color used by ink and meeting.artwork_missing."
-msgstr "Color used by ink and meeting.artwork_missing."
 
 msgid "Color used by ink_text, ink_border."
 msgstr "Color used by ink_text, ink_border."
@@ -3992,14 +3599,8 @@ msgstr "Computer menu"
 msgid "Computer settings"
 msgstr "Computer settings"
 
-msgid "Computers"
-msgstr "Computers"
-
 msgid "Computers open the active project. Files, web links and device connections stay with their originals."
 msgstr "Computers open the active project. Files, web links and device connections stay with their originals."
-
-msgid "Conference display"
-msgstr "Conference display"
 
 msgid "Conference table"
 msgstr "Conference table"
@@ -4259,9 +3860,6 @@ msgstr "Copying your notes to pockets."
 msgid "Copying…"
 msgstr "Copying…"
 
-msgid "Corner colour"
-msgstr "Corner colour"
-
 msgid "Corner finish 1 in the style picker."
 msgstr "Corner finish 1 in the style picker."
 
@@ -4283,20 +3881,11 @@ msgstr "Corner finish 6 in the style picker."
 msgid "Corner layout. Choose \"horizontal\", \"vertical\", or \"both\". Stacks follow the outer edge, below Settings at the top right or upward from the bottom. If the HUD runs out of space, More opens a grid of the corner's shortcuts."
 msgstr "Corner layout. Choose \"horizontal\", \"vertical\", or \"both\". Stacks follow the outer edge, below Settings at the top right or upward from the bottom. If the HUD runs out of space, More opens a grid of the corner's shortcuts."
 
-msgid "Corner put away. Its files and desks are still here."
-msgstr "Corner put away. Its files and desks are still here."
-
 msgid "Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save."
 msgstr "Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save."
 
 msgid "Corner radius in physical pixels, from 0 to 64. Defaults to 12. Zero gives square corners."
 msgstr "Corner radius in physical pixels, from 0 to 64. Defaults to 12. Zero gives square corners."
-
-msgid "Corner updated"
-msgstr "Corner updated"
-
-msgid "Corners"
-msgstr "Corners"
 
 msgid "Could not add that shortcut. Check the folder or choose another name."
 msgstr "Could not add that shortcut. Check the folder or choose another name."
@@ -4304,23 +3893,11 @@ msgstr "Could not add that shortcut. Check the folder or choose another name."
 msgid "Could not clear the previous package’s approval."
 msgstr "Could not clear the previous package’s approval."
 
-msgid "Could not create the PowerPoint file in this folder."
-msgstr "Could not create the PowerPoint file in this folder."
-
 msgid "Could not create the shortcut folder."
 msgstr "Could not create the shortcut folder."
 
-msgid "Could not encode slide %d."
-msgstr "Could not encode slide %d."
-
 msgid "Could not finish clearing browser data."
 msgstr "Could not finish clearing browser data."
-
-msgid "Could not finish writing the PowerPoint file."
-msgstr "Could not finish writing the PowerPoint file."
-
-msgid "Could not import the meeting file."
-msgstr "Could not import the meeting file."
 
 msgid "Could not install the plugin package."
 msgstr "Could not install the plugin package."
@@ -4334,9 +3911,6 @@ msgstr "Could not open the profile’s Plugins folder."
 msgid "Could not open this Mac app."
 msgstr "Could not open this Mac app."
 
-msgid "Could not prepare a PowerPoint copy."
-msgstr "Could not prepare a PowerPoint copy."
-
 msgid "Could not reach the app."
 msgstr "Could not reach the app."
 
@@ -4349,44 +3923,20 @@ msgstr "Could not remove the package from the Plugins folder."
 msgid "Could not remove the shortcut."
 msgstr "Could not remove the shortcut."
 
-msgid "Could not render slide %d."
-msgstr "Could not render slide %d."
-
-msgid "Could not save the app set."
-msgstr "Could not save the app set."
-
 msgid "Could not save the plugin setting."
 msgstr "Could not save the plugin setting."
-
-msgid "Could not save the PowerPoint file at this location."
-msgstr "Could not save the PowerPoint file at this location."
 
 msgid "Could not save this PDF."
 msgstr "Could not save this PDF."
 
-msgid "Could not start the meeting reader."
-msgstr "Could not start the meeting reader."
-
 msgid "Could not start the sort. Try again in a moment."
 msgstr "Could not start the sort. Try again in a moment."
-
-msgid "Could not store the meeting file in Pockets."
-msgstr "Could not store the meeting file in Pockets."
 
 msgid "Could not update saved plugin settings."
 msgstr "Could not update saved plugin settings."
 
 msgid "Could not write the plugin package."
 msgstr "Could not write the plugin package."
-
-msgid "Could not write the PowerPoint copy."
-msgstr "Could not write the PowerPoint copy."
-
-msgid "Couldn't prepare a copy."
-msgstr "Couldn't prepare a copy."
-
-msgid "Couldn't write the pressing. Check free space."
-msgstr "Couldn't write the pressing. Check free space."
 
 msgid "Couldn’t check %s. Try again or choose another agent."
 msgstr "Couldn’t check %s. Try again or choose another agent."
@@ -4402,9 +3952,6 @@ msgstr "Couldn’t contact the Windows desk."
 
 msgid "Couldn’t create a model from this GLB."
 msgstr "Couldn’t create a model from this GLB."
-
-msgid "Couldn’t create a project folder."
-msgstr "Couldn’t create a project folder."
 
 msgid "Couldn’t create the collection. A profile supports up to 32 collections."
 msgstr "Couldn’t create the collection. A profile supports up to 32 collections."
@@ -4429,9 +3976,6 @@ msgstr "Couldn’t import the GLB model."
 
 msgid "Couldn’t install %s. Check your connection and try again."
 msgstr "Couldn’t install %s. Check your connection and try again."
-
-msgid "Couldn’t keep the photo. Check the tab and try again."
-msgstr "Couldn’t keep the photo. Check the tab and try again."
 
 msgid "Couldn’t open %s. Check the default app for this file type."
 msgstr "Couldn’t open %s. Check the default app for this file type."
@@ -4496,9 +4040,6 @@ msgstr "Couldn’t read the bundled settings."
 msgid "Couldn’t read this clipboard image."
 msgstr "Couldn’t read this clipboard image."
 
-msgid "Couldn’t read this image. Try a PNG or JPEG file."
-msgstr "Couldn’t read this image. Try a PNG or JPEG file."
-
 msgid "Couldn’t remove this device."
 msgstr "Couldn’t remove this device."
 
@@ -4556,9 +4097,6 @@ msgstr "Couldn’t save your completed tutorial."
 msgid "Couldn’t save your device settings."
 msgstr "Couldn’t save your device settings."
 
-msgid "Couldn’t save your photo. "
-msgstr "Couldn’t save your photo. "
-
 msgid "Couldn’t start sharing. Try again."
 msgstr "Couldn’t start sharing. Try again."
 
@@ -4579,15 +4117,6 @@ msgstr "Couldn’t write the collection manifest."
 
 msgid "Cove"
 msgstr "Cove"
-
-msgid "Cove Radio"
-msgstr "Cove Radio"
-
-msgid "Cove Radio  ·  "
-msgstr "Cove Radio  ·  "
-
-msgid "Cove Radio gain, from 0.0 to 1.0."
-msgstr "Cove Radio gain, from 0.0 to 1.0."
 
 msgid "Cove Radio playback status and station name."
 msgstr "Cove Radio playback status and station name."
@@ -4610,14 +4139,8 @@ msgstr "Craft caddy"
 msgid "Cream ripple under the walking pin and its floating footprints."
 msgstr "Cream ripple under the walking pin and its floating footprints."
 
-msgid "Create a new folder on this island"
-msgstr "Create a new folder on this island"
-
 msgid "Create and visit"
 msgstr "Create and visit"
-
-msgid "Create corner"
-msgstr "Create corner"
 
 msgid "Create the account in Terminal. Password sign-in stays disabled until you reopen Accounts, choose Set password for the new user and finish in Terminal."
 msgstr "Create the account in Terminal. Password sign-in stays disabled until you reopen Accounts, choose Set password for the new user and finish in Terminal."
@@ -4631,20 +4154,8 @@ msgstr "Crickets leap away when the player comes within this many metres, 0–3.
 msgid "Crisp"
 msgstr "Crisp"
 
-msgid "Crop a page photo to frame or pin to your board."
-msgstr "Crop a page photo to frame or pin to your board."
-
 msgid "Crown paint on the Sun Hat headwear sticker."
 msgstr "Crown paint on the Sun Hat headwear sticker."
-
-msgid "Ctrl  +"
-msgstr "Ctrl  +"
-
-msgid "Ctrl + 1 – 6"
-msgstr "Ctrl + 1 – 6"
-
-msgid "Ctrl + 1–6"
-msgstr "Ctrl + 1–6"
 
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
@@ -4688,12 +4199,6 @@ msgstr "Ctrl + S"
 msgid "Ctrl + S to save"
 msgstr "Ctrl + S to save"
 
-msgid "Ctrl + Shift + 1 – 6"
-msgstr "Ctrl + Shift + 1 – 6"
-
-msgid "Ctrl + Shift + 1–6"
-msgstr "Ctrl + Shift + 1–6"
-
 msgid "Ctrl + Shift + A"
 msgstr "Ctrl + Shift + A"
 
@@ -4714,12 +4219,6 @@ msgstr "Ctrl + Shift + T"
 
 msgid "Ctrl + Shift + U"
 msgstr "Ctrl + Shift + U"
-
-msgid "Ctrl + Shift + X"
-msgstr "Ctrl + Shift + X"
-
-msgid "Ctrl + Space"
-msgstr "Ctrl + Space"
 
 msgid "Ctrl + T"
 msgstr "Ctrl + T"
@@ -4775,9 +4274,6 @@ msgstr "Customize dock"
 msgid "Customize start page"
 msgstr "Customize start page"
 
-msgid "Customize the nine shortcuts on this corner’s keypads"
-msgstr "Customize the nine shortcuts on this corner’s keypads"
-
 msgid "Cut in app"
 msgstr "Cut in app"
 
@@ -4801,9 +4297,6 @@ msgstr "Cycle layouts. Super + J flips a Dwindle split."
 
 msgid "Cycle roofs."
 msgstr "Cycle roofs."
-
-msgid "Cycle through poses for the camera"
-msgstr "Cycle through poses for the camera"
 
 msgid "Daisies"
 msgstr "Daisies"
@@ -4937,9 +4430,6 @@ msgstr "Default agent · T3 Code"
 msgid "Default agent · T3 Code."
 msgstr "Default agent · T3 Code."
 
-msgid "Default Cove Radio station. Choose \"island\", \"sun\", \"jazz\", \"studio\" or \"quiet\". Saved stations follow the profile policy."
-msgstr "Default Cove Radio station. Choose \"island\", \"sun\", \"jazz\", \"studio\" or \"quiet\". Saved stations follow the profile policy."
-
 msgid "Default distance inside, in metres, clamped to this camera’s zoom limits. Takes effect on camera reset or arrival indoors."
 msgstr "Default distance inside, in metres, clamped to this camera’s zoom limits. Takes effect on camera reset or arrival indoors."
 
@@ -4985,9 +4475,6 @@ msgstr "Default record speed as a multiplier chosen from rates. A saved selectio
 msgid "Default shortcuts restored."
 msgstr "Default shortcuts restored."
 
-msgid "Default tab the next time the phone opens. Choose controls, island, or updates."
-msgstr "Default tab the next time the phone opens. Choose controls, island, or updates."
-
 msgid "Default TV and record-player volume, from 0 to 100 percent. A saved selection follows the profile policy."
 msgstr "Default TV and record-player volume, from 0 to 100 percent. A saved selection follows the profile policy."
 
@@ -5002,15 +4489,6 @@ msgstr "Defaults for roles with the same starting color in both appearances. A m
 
 msgid "Delay in seconds before a single click pauses or plays, from 0.1 to 0.6. This gives a double-click time to toggle controls."
 msgstr "Delay in seconds before a single click pauses or plays, from 0.1 to 0.6. This gives a double-click time to toggle controls."
-
-msgid "Delete"
-msgstr "Delete"
-
-msgid "Delete  ·  Del"
-msgstr "Delete  ·  Del"
-
-msgid "Delete a pen stroke to make space."
-msgstr "Delete a pen stroke to make space."
 
 msgid "Delivery routes"
 msgstr "Delivery routes"
@@ -5065,9 +4543,6 @@ msgstr "Desktop & HUD"
 
 msgid "Desktop folder"
 msgstr "Desktop folder"
-
-msgid "Desktop links use the same browser choice on every island."
-msgstr "Desktop links use the same browser choice on every island."
 
 msgid "Desktop Open the Launcher for apps, windows, files and game actions."
 msgstr "Desktop Open the Launcher for apps, windows, files and game actions."
@@ -5222,6 +4697,9 @@ msgstr "Minimum width of the expanded Settings sidebar (128 to 256)."
 msgid "Size of the Settings header close button (24 to 44)."
 msgstr "Size of the Settings header close button (24 to 44)."
 
+msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
+msgstr "Height of a Settings category in the expanded sidebar (36 to 64)."
+
 msgid "Display & graphics"
 msgstr "Display & graphics"
 
@@ -5351,9 +4829,6 @@ msgstr "Drag "
 msgid "Drag / Swap"
 msgstr "Drag / Swap"
 
-msgid "Drag a handle to resize. Right-click for layers."
-msgstr "Drag a handle to resize. Right-click for layers."
-
 msgid "Drag across tiles to remove them"
 msgstr "Drag across tiles to remove them"
 
@@ -5384,9 +4859,6 @@ msgstr "Drag the right edge of the column to resize. Drag a widget or press Alt 
 msgid "Drag title bar"
 msgstr "Drag title bar"
 
-msgid "Drag to crop   ·   Pull the handles to resize   ·   Arrows to nudge   ·   Scroll to zoom   ·   Middle drag to pan"
-msgstr "Drag to crop   ·   Pull the handles to resize   ·   Arrows to nudge   ·   Scroll to zoom   ·   Middle drag to pan"
-
 msgid "Drag to move   ·   Double-click a card to open or blank cork to write   ·   Ctrl + F to find"
 msgstr "Drag to move   ·   Double-click a card to open or blank cork to write   ·   Ctrl + F to find"
 
@@ -5396,17 +4868,11 @@ msgstr "Drag to move the island log"
 msgid "Drag to move the performance panel"
 msgstr "Drag to move the performance panel"
 
-msgid "Drag to move your stroke or press Delete to remove it."
-msgstr "Drag to move your stroke or press Delete to remove it."
-
 msgid "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom"
 msgstr "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom"
 
 msgid "Drag to paint   ·   Hold Shift for a rectangle"
 msgstr "Drag to paint   ·   Hold Shift for a rectangle"
-
-msgid "Drag to pan. Choose Select to edit."
-msgstr "Drag to pan. Choose Select to edit."
 
 msgid "Drag to resize"
 msgstr "Drag to resize"
@@ -5431,9 +4897,6 @@ msgstr "Draw a circular button behind user-supplied app artwork. Applies immedia
 
 msgid "Draw a shadow outside hosted app windows. Off by default."
 msgstr "Draw a shadow outside hosted app windows. Off by default."
-
-msgid "Draw beyond the page. Pan with the middle mouse button or Space and drag."
-msgstr "Draw beyond the page. Pan with the middle mouse button or Space and drag."
 
 msgid "Draw painted reflections of boats, buildings and lights in the harbor."
 msgstr "Draw painted reflections of boats, buildings and lights in the harbor."
@@ -5483,14 +4946,8 @@ msgstr "Drops and downloads arrive here"
 msgid "Drops and downloads go to "
 msgstr "Drops and downloads go to "
 
-msgid "Duplicate"
-msgstr "Duplicate"
-
 msgid "Duplicate   Ctrl + D"
 msgstr "Duplicate   Ctrl + D"
-
-msgid "Duplicate  ·  Ctrl D"
-msgstr "Duplicate  ·  Ctrl D"
 
 msgid "Duplicate selection."
 msgstr "Duplicate selection."
@@ -5516,20 +4973,11 @@ msgstr "e.g. C or Ctrl + Z"
 msgid "e.g. Release checks"
 msgstr "e.g. Release checks"
 
-msgid "e.g. Tide clock"
-msgstr "e.g. Tide clock"
-
 msgid "Each backup creates a new ZIP with the files in this machine. Use Open ZIP to bring back copies. Existing files stay in place."
 msgstr "Each backup creates a new ZIP with the files in this machine. Use Open ZIP to bring back copies. Existing files stay in place."
 
 msgid "Each character animation needs an exact clip name."
 msgstr "Each character animation needs an exact clip name."
-
-msgid "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
-msgstr "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
-
-msgid "Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume."
-msgstr "Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume."
 
 msgid "Each island keeps its landscape and buildings. Your pockets, projects and apps travel with you."
 msgstr "Each island keeps its landscape and buildings. Your pockets, projects and apps travel with you."
@@ -5609,9 +5057,6 @@ msgstr "Edit island"
 msgid "Edit keys"
 msgstr "Edit keys"
 
-msgid "Edit label  ·  Enter"
-msgstr "Edit label  ·  Enter"
-
 msgid "Edit layout"
 msgstr "Edit layout"
 
@@ -5630,9 +5075,6 @@ msgstr "Edit note"
 msgid "Edit printer"
 msgstr "Edit printer"
 
-msgid "Edit project note"
-msgstr "Edit project note"
-
 msgid "Edit rule"
 msgstr "Edit rule"
 
@@ -5645,14 +5087,8 @@ msgstr "Edit table"
 msgid "Edit this address before opening it."
 msgstr "Edit this address before opening it."
 
-msgid "Edit this corner"
-msgstr "Edit this corner"
-
 msgid "Edit this file in its project folder. Saving changes the original."
 msgstr "Edit this file in its project folder. Saving changes the original."
-
-msgid "Edit work corner"
-msgstr "Edit work corner"
 
 msgid "Edited"
 msgstr "Edited"
@@ -5689,9 +5125,6 @@ msgstr "Enable this plugin to use its controls. Your preferences will be kept."
 
 msgid "Enable this plugin to use its interface."
 msgstr "Enable this plugin to use its interface."
-
-msgid "Enable Work Corners in Plugins to use this key."
-msgstr "Enable Work Corners in Plugins to use this key."
 
 msgid "Enabled"
 msgstr "Enabled"
@@ -5813,9 +5246,6 @@ msgstr "Exchange two keys. Rename and recolour each cap."
 msgid "EXIT"
 msgstr "EXIT"
 
-msgid "Exit full screen"
-msgstr "Exit full screen"
-
 msgid "Exit node"
 msgstr "Exit node"
 
@@ -5824,9 +5254,6 @@ msgstr "Expand"
 
 msgid "Expand log"
 msgstr "Expand log"
-
-msgid "Expected a true or false preference."
-msgstr "Expected a true or false preference."
 
 msgid "Expedition flag"
 msgstr "Expedition flag"
@@ -5840,20 +5267,11 @@ msgstr "Export"
 msgid "Export a copy"
 msgstr "Export a copy"
 
-msgid "Export an island file here, or choose another work corner."
-msgstr "Export an island file here, or choose another work corner."
-
 msgid "Export as ZIP"
 msgstr "Export as ZIP"
 
-msgid "Export failed. The previous file is at "
-msgstr "Export failed. The previous file is at "
-
 msgid "Export Markdown"
 msgstr "Export Markdown"
-
-msgid "Export PPTX"
-msgstr "Export PPTX"
 
 msgid "Export the selected files to ZIP"
 msgstr "Export the selected files to ZIP"
@@ -5935,12 +5353,6 @@ msgstr "Faces of the explicit approve and decline keys on the device."
 
 msgid "Factor per wheel step when moving a held monitor closer or farther, from 1.01 to 1.5."
 msgstr "Factor per wheel step when moving a held monitor closer or farther, from 1.01 to 1.5."
-
-msgid "Fade duration in seconds when radio pauses, mutes or yields to other media, from 0.01 to 4."
-msgstr "Fade duration in seconds when radio pauses, mutes or yields to other media, from 0.01 to 4."
-
-msgid "fade the radio out."
-msgstr "fade the radio out."
 
 msgid "Fade-out duration in seconds (0–2), before the UI duration multiplier."
 msgstr "Fade-out duration in seconds (0–2), before the UI duration multiplier."
@@ -6043,9 +5455,6 @@ msgstr "Files returned to their previous locations."
 
 msgid "Filing cabinet"
 msgstr "Filing cabinet"
-
-msgid "Fill"
-msgstr "Fill"
 
 msgid "Fill around hosted app pixels in frameless views and browser picture windows."
 msgstr "Fill around hosted app pixels in frameless views and browser picture windows."
@@ -6182,9 +5591,6 @@ msgstr "Filled part of a record timeline or volume track."
 msgid "Filled portion of the loading bar."
 msgstr "Filled portion of the loading bar."
 
-msgid "Film still"
-msgstr "Film still"
-
 msgid "Filter "
 msgstr "Filter "
 
@@ -6199,9 +5605,6 @@ msgstr "Filter launcher results"
 
 msgid "Find"
 msgstr "Find"
-
-msgid "Find "
-msgstr "Find "
 
 msgid "Find a browser by name, title or desk."
 msgstr "Find a browser by name, title or desk."
@@ -6245,9 +5648,6 @@ msgstr "Find a light or fan"
 msgid "Find a note, link or file on the board."
 msgstr "Find a note, link or file on the board."
 
-msgid "Find a photo"
-msgstr "Find a photo"
-
 msgid "Find a place to settle"
 msgstr "Find a place to settle"
 
@@ -6257,17 +5657,8 @@ msgstr "Find a prop"
 msgid "Find a small item"
 msgstr "Find a small item"
 
-msgid "Find a tab, file, project, object or tool."
-msgstr "Find a tab, file, project, object or tool."
-
-msgid "Find a work corner"
-msgstr "Find a work corner"
-
 msgid "Find an app or window on this desk."
 msgstr "Find an app or window on this desk."
-
-msgid "Find an app window across all corners."
-msgstr "Find an app window across all corners."
 
 msgid "Find an item."
 msgstr "Find an item."
@@ -6280,9 +5671,6 @@ msgstr "Find apps by desk, name or status."
 
 msgid "Find by file name or location    Ctrl + F"
 msgstr "Find by file name or location    Ctrl + F"
-
-msgid "Find by name, folder or note"
-msgstr "Find by name, folder or note"
 
 msgid "Find clear ground and leave room for the front door"
 msgstr "Find clear ground and leave room for the front door"
@@ -6320,12 +5708,6 @@ msgstr "Find on this page"
 msgid "Find open browser tabs."
 msgstr "Find open browser tabs."
 
-msgid "Find open tabs across your work corners."
-msgstr "Find open tabs across your work corners."
-
-msgid "Find open, minimized and recent apps across this corner’s desks"
-msgstr "Find open, minimized and recent apps across this corner’s desks"
-
 msgid "Find plot"
 msgstr "Find plot"
 
@@ -6340,9 +5722,6 @@ msgstr "Find text on the page."
 
 msgid "Find the separate test window"
 msgstr "Find the separate test window"
-
-msgid "Find windows, files and island tools."
-msgstr "Find windows, files and island tools."
 
 msgid "Find work across your island"
 msgstr "Find work across your island"
@@ -6365,14 +5744,8 @@ msgstr "Finish"
 msgid "Finish %d"
 msgstr "Finish %d"
 
-msgid "Finish another artwork upload first."
-msgstr "Finish another artwork upload first."
-
 msgid "Finish closing the apps and save any unsaved work."
 msgstr "Finish closing the apps and save any unsaved work."
-
-msgid "Finish editing this item before replacing it."
-msgstr "Finish editing this item before replacing it."
 
 msgid "Finish in Terminal, then return here to check sign-in."
 msgstr "Finish in Terminal, then return here to check sign-in."
@@ -6383,9 +5756,6 @@ msgstr "Finish setup in the terminal, then return here."
 msgid "Finish sign-in in the provider’s terminal or browser, then return here."
 msgstr "Finish sign-in in the provider’s terminal or browser, then return here."
 
-msgid "Finish the current placement first."
-msgstr "Finish the current placement first."
-
 msgid "Finish the dialog in the app first"
 msgstr "Finish the dialog in the app first"
 
@@ -6395,26 +5765,11 @@ msgstr "Finish the dialog in the app first."
 msgid "Finish this note first or paste into its text area."
 msgstr "Finish this note first or paste into its text area."
 
-msgid "Finishing the previous photo…"
-msgstr "Finishing the previous photo…"
-
 msgid "Finishing the previous still."
 msgstr "Finishing the previous still."
 
-msgid "Fit"
-msgstr "Fit"
-
-msgid "Fit all"
-msgstr "Fit all"
-
 msgid "Fit entire window"
 msgstr "Fit entire window"
-
-msgid "Fit in view"
-msgstr "Fit in view"
-
-msgid "Fit the entire element inside the 1280 × 720 board."
-msgstr "Fit the entire element inside the 1280 × 720 board."
 
 msgid "Five landscape previews"
 msgstr "Five landscape previews"
@@ -6427,9 +5782,6 @@ msgstr "Fix the error in Stock settings before making a backup."
 
 msgid "Flame edges, hot core, soot and the sunlit edge of the vapor."
 msgstr "Flame edges, hot core, soot and the sunlit edge of the vapor."
-
-msgid "Flash fade time in seconds, from 0 to 2."
-msgstr "Flash fade time in seconds, from 0 to 2."
 
 msgid "Flat"
 msgstr "Flat"
@@ -6512,9 +5864,6 @@ msgstr "Follows default"
 msgid "Font Counters and miniature legends (11 to 14)."
 msgstr "Font Counters and miniature legends (11 to 14)."
 
-msgid "Font size must be a whole number from 10 to 120."
-msgstr "Font size must be a whole number from 10 to 120."
-
 msgid "Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds."
 msgstr "Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds."
 
@@ -6527,23 +5876,14 @@ msgstr "Footsteps"
 msgid "Footsteps & desk keys"
 msgstr "Footsteps & desk keys"
 
-msgid "Footsteps & typing"
-msgstr "Footsteps & typing"
-
 msgid "Footsteps, characters and opt-in key sounds"
 msgstr "Footsteps, characters and opt-in key sounds"
-
-msgid "For a live call, open Meet in your browser and choose that window here. Anyone viewing this TV can see the window."
-msgstr "For a live call, open Meet in your browser and choose that window here. Anyone viewing this TV can see the window."
 
 msgid "For long text, bring a file with Ctrl + O."
 msgstr "For long text, bring a file with Ctrl + O."
 
 msgid "For long text, copy the file itself."
 msgstr "For long text, copy the file itself."
-
-msgid "For next time"
-msgstr "For next time"
 
 msgid "Foreground and line icon color when the button hover accent role is used for text or icons."
 msgstr "Foreground and line icon color when the button hover accent role is used for text or icons."
@@ -6689,9 +6029,6 @@ msgstr "Fraction of the sun's strength removed at night, 0–1."
 msgid "Frame and text colors for focused and unfocused app windows."
 msgstr "Frame and text colors for focused and unfocused app windows."
 
-msgid "Frame around the live video or presentation."
-msgstr "Frame around the live video or presentation."
-
 msgid "Frame fill of an unfocused app window. The legacy desktop.windows.inactive_frame_color overrides this role when supplied."
 msgstr "Frame fill of an unfocused app window. The legacy desktop.windows.inactive_frame_color overrides this role when supplied."
 
@@ -6737,14 +6074,8 @@ msgstr "Full fog distance in metres in rain, greater than fog_start and at most 
 msgid "Full fog distance in metres in snow, greater than fog_start and at most 170."
 msgstr "Full fog distance in metres in snow, greater than fog_start and at most 170."
 
-msgid "Full frame capture from film"
-msgstr "Full frame capture from film"
-
 msgid "Full model ID"
 msgstr "Full model ID"
-
-msgid "Full Ogg and PNG souvenirs from the packaged game"
-msgstr "Full Ogg and PNG souvenirs from the packaged game"
 
 msgid "Full screen"
 msgstr "Full screen"
@@ -6833,9 +6164,6 @@ msgstr "Game log message background."
 msgid "Game sees a usable independent display"
 msgstr "Game sees a usable independent display"
 
-msgid "Game settings"
-msgstr "Game settings"
-
 msgid "Game tools are connected"
 msgstr "Game tools are connected"
 
@@ -6908,17 +6236,11 @@ msgstr "Give a key a job"
 msgid "Give the app keyboard focus"
 msgstr "Give the app keyboard focus"
 
-msgid "Give the line two distinct endpoints."
-msgstr "Give the line two distinct endpoints."
-
 msgid "Give this favorite a name."
 msgstr "Give this favorite a name."
 
 msgid "Give this shortcut a name without slashes or special characters."
 msgstr "Give this shortcut a name without slashes or special characters."
-
-msgid "Give your corner a name."
-msgstr "Give your corner a name."
 
 msgid "Give your island a name."
 msgstr "Give your island a name."
@@ -6976,12 +6298,6 @@ msgstr "Go to lobby"
 
 msgid "Go to lobby · "
 msgstr "Go to lobby · "
-
-msgid "Go to Put away"
-msgstr "Go to Put away"
-
-msgid "Go to Working"
-msgstr "Go to Working"
 
 msgid "Go to workspace %d"
 msgstr "Go to workspace %d"
@@ -7049,9 +6365,6 @@ msgstr "Grid"
 msgid "Grid lines displayed while dragging a crop."
 msgstr "Grid lines displayed while dragging a crop."
 
-msgid "Grid lines in the infinite whiteboard editor."
-msgstr "Grid lines in the infinite whiteboard editor."
-
 msgid "Grooves across the watch crown."
 msgstr "Grooves across the watch crown."
 
@@ -7111,9 +6424,6 @@ msgstr "Headset on    ·    Drag a screen to move it"
 
 msgid "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural."
 msgstr "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural."
-
-msgid "Height"
-msgstr "Height"
 
 msgid "Height multiplier for ocean swells and effects riding them, 0–2."
 msgstr "Height multiplier for ocean swells and effects riding them, 0–2."
@@ -7226,14 +6536,8 @@ msgstr "Hide favorites"
 msgid "Hide favorites bar    Ctrl + Shift + B"
 msgstr "Hide favorites bar    Ctrl + Shift + B"
 
-msgid "Hide grid"
-msgstr "Hide grid"
-
 msgid "Hide island view"
 msgstr "Hide island view"
-
-msgid "Hide me"
-msgstr "Hide me"
 
 msgid "Hide notes"
 msgstr "Hide notes"
@@ -7442,9 +6746,6 @@ msgstr "HUD spacing between bottom-right shortcuts in UI pixels (0–24, default
 msgid "HUD spacing between nine or ten numbered pocket slots in UI pixels (-1–20). Use -1 for automatic (up to 9). Updates on save."
 msgstr "HUD spacing between nine or ten numbered pocket slots in UI pixels (-1–20). Use -1 for automatic (up to 9). Updates on save."
 
-msgid "HUD spacing between the phone and work corner, in UI pixels (-1–32). Use -1 for space_lg (16). Updates on save."
-msgstr "HUD spacing between the phone and work corner, in UI pixels (-1–32). Use -1 for space_lg (16). Updates on save."
-
 msgid "HUD spacing between top-right shortcuts, including Settings, in UI pixels (-1–32). Use -1 for space_md (12). Updates on save."
 msgstr "HUD spacing between top-right shortcuts, including Settings, in UI pixels (-1–32). Use -1 for space_md (12). Updates on save."
 
@@ -7469,9 +6770,6 @@ msgstr "HUD spacing · Bottom padding for the shortcuts in UI pixels (-1–128),
 msgid "HUD spacing · Left padding for the clock and widgets in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 msgstr "HUD spacing · Left padding for the clock and widgets in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 
-msgid "HUD spacing · Left padding for the phone in UI pixels (-1–128). Use -1 for automatic. Updates on save."
-msgstr "HUD spacing · Left padding for the phone in UI pixels (-1–128). Use -1 for automatic. Updates on save."
-
 msgid "HUD spacing · Right padding for Settings or the last top shortcut in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 msgstr "HUD spacing · Right padding for Settings or the last top shortcut in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 
@@ -7480,9 +6778,6 @@ msgstr "HUD spacing · Right padding for the bottom shortcuts in UI pixels (-1�
 
 msgid "HUD spacing · Top padding for numbered pockets placed at the top in UI pixels (-1–128). Use -1 for automatic. Pockets move below a top dock that would overlap them. Updates on save."
 msgstr "HUD spacing · Top padding for numbered pockets placed at the top in UI pixels (-1–128). Use -1 for automatic. Pockets move below a top dock that would overlap them. Updates on save."
-
-msgid "HUD spacing · Top padding for the phone and work corner in UI pixels (-1–128). Use -1 for automatic. Updates on save."
-msgstr "HUD spacing · Top padding for the phone and work corner in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 
 msgid "HUD spacing · Top padding for the top-right shortcuts and Settings in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 msgstr "HUD spacing · Top padding for the top-right shortcuts and Settings in UI pixels (-1–128). Use -1 for automatic. Updates on save."
@@ -7532,12 +6827,6 @@ msgstr "If the Christmas extension is included, show its Builder collection and 
 msgid "Illustrated app badges (48 to 64)."
 msgstr "Illustrated app badges (48 to 64)."
 
-msgid "Image fit"
-msgstr "Image fit"
-
-msgid "Image unavailable"
-msgstr "Image unavailable"
-
 msgid "Impacts"
 msgstr "Impacts"
 
@@ -7546,9 +6835,6 @@ msgstr "Import"
 
 msgid "Import a file into pocket %d"
 msgstr "Import a file into pocket %d"
-
-msgid "Import a video to play it here."
-msgstr "Import a video to play it here."
 
 msgid "Import favorites"
 msgstr "Import favorites"
@@ -7571,9 +6857,6 @@ msgstr "Import into slot %d"
 msgid "Import models with puffin_import_collection first."
 msgstr "Import models with puffin_import_collection first."
 
-msgid "Import the picture as a file or enable the Phone plugin to crop it."
-msgstr "Import the picture as a file or enable the Phone plugin to crop it."
-
 msgid "In either browser, select the address bar."
 msgstr "In either browser, select the address bar."
 
@@ -7591,9 +6874,6 @@ msgstr "In Pockets, inspect a file and choose Use on a website. The browser open
 
 msgid "In Terminal, enter your current password for %s, then your new password twice."
 msgstr "In Terminal, enter your current password for %s, then your new password twice."
-
-msgid "In the island archive"
-msgstr "In the island archive"
 
 msgid "In the Windows file picker, paste into File name and press Enter"
 msgstr "In the Windows file picker, paste into File name and press Enter"
@@ -7628,9 +6908,6 @@ msgstr "Inactive part of the free storage ring."
 msgid "Inactive part of the memory ring."
 msgstr "Inactive part of the memory ring."
 
-msgid "Include open tabs from every corner"
-msgstr "Include open tabs from every corner"
-
 msgid "Includes notifications and every app you switch to."
 msgstr "Includes notifications and every app you switch to."
 
@@ -7661,14 +6938,8 @@ msgstr "Increase width · 300 px."
 msgid "Indented form rows and wide outer gutters (40 to 96)."
 msgstr "Indented form rows and wide outer gutters (40 to 96)."
 
-msgid "Indicator inside a selected ink swatch."
-msgstr "Indicator inside a selected ink swatch."
-
 msgid "Indoor palm"
 msgstr "Indoor palm"
-
-msgid "Infinite canvas"
-msgstr "Infinite canvas"
 
 msgid "Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots."
 msgstr "Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots."
@@ -7769,12 +7040,6 @@ msgstr "Interrupted   ·   "
 msgid "Interval between polls during an input burst, in microseconds from 500 to 16000."
 msgstr "Interval between polls during an input burst, in microseconds from 500 to 16000."
 
-msgid "Invalid app set arguments."
-msgstr "Invalid app set arguments."
-
-msgid "Invalid meeting source arguments."
-msgstr "Invalid meeting source arguments."
-
 msgid "Invalid Paint metric for %s.%s."
 msgstr "Invalid Paint metric for %s.%s."
 
@@ -7844,9 +7109,6 @@ msgstr "Island mix record label."
 msgid "Island name"
 msgstr "Island name"
 
-msgid "Island Phone."
-msgstr "Island Phone."
-
 msgid "Island save drive"
 msgstr "Island save drive"
 
@@ -7861,9 +7123,6 @@ msgstr "Island storage"
 
 msgid "Island tables"
 msgstr "Island tables"
-
-msgid "Island videos"
-msgstr "Island videos"
 
 msgid "Islands"
 msgstr "Islands"
@@ -7940,9 +7199,6 @@ msgstr "Keep a separate copy in Pockets    Ctrl + Shift + S"
 msgid "Keep a single web address without sign-in details."
 msgstr "Keep a single web address without sign-in details."
 
-msgid "Keep a station for one work corner"
-msgstr "Keep a station for one work corner"
-
 msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
 msgstr "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
 
@@ -7954,9 +7210,6 @@ msgstr "Keep connected"
 
 msgid "Keep controls visible"
 msgstr "Keep controls visible"
-
-msgid "Keep Cove Radio playing while working by default. Each corner can keep a saved choice."
-msgstr "Keep Cove Radio playing while working by default. Each corner can keep a saved choice."
 
 msgid "Keep device"
 msgstr "Keep device"
@@ -7970,9 +7223,6 @@ msgstr "Keep each link to 4096 characters."
 msgid "Keep editing"
 msgstr "Keep editing"
 
-msgid "Keep files and app profiles. Switch to "
-msgstr "Keep files and app profiles. Switch to "
-
 msgid "Keep holding the left mouse button and drag onto open ground."
 msgstr "Keep holding the left mouse button and drag onto open ground."
 
@@ -7981,12 +7231,6 @@ msgstr "Keep just the link in Pockets, without visiting the site."
 
 msgid "Keep my shortcuts"
 msgstr "Keep my shortcuts"
-
-msgid "Keep one working corner. Create or bring back another first."
-msgstr "Keep one working corner. Create or bring back another first."
-
-msgid "Keep playing at work. "
-msgstr "Keep playing at work. "
 
 msgid "Keep the app’s position"
 msgstr "Keep the app’s position"
@@ -7999,9 +7243,6 @@ msgstr "Keep the banner near the top."
 
 msgid "Keep the browser in the dock."
 msgstr "Keep the browser in the dock."
-
-msgid "Keep the cropped picture as a PNG   Ctrl + S"
-msgstr "Keep the cropped picture as a PNG   Ctrl + S"
 
 msgid "Keep the dock visible above app windows."
 msgstr "Keep the dock visible above app windows."
@@ -8129,17 +7370,11 @@ msgstr "Kitchenette"
 msgid "Kitt"
 msgstr "Kitt"
 
-msgid "Kitt’s phone"
-msgstr "Kitt’s phone"
-
 msgid "KNOCK!"
 msgstr "KNOCK!"
 
 msgid "Koi pond"
 msgstr "Koi pond"
-
-msgid "Label a storage item and put text, CSV, PDF, photo or video files directly inside it. Place the storage on the island or in a room."
-msgstr "Label a storage item and put text, CSV, PDF, photo or video files directly inside it. Place the storage on the island or in a room."
 
 msgid "Label for GPU utilization in the Watch widget."
 msgstr "Label for GPU utilization in the Watch widget."
@@ -8204,14 +7439,8 @@ msgstr "Larger captions"
 msgid "Larger log text"
 msgstr "Larger log text"
 
-msgid "Larger text"
-msgstr "Larger text"
-
 msgid "Largest magnification in the fabric pattern crop, from 1 to 12 and no smaller than min_zoom."
 msgstr "Largest magnification in the fabric pattern crop, from 1 to 12 and no smaller than min_zoom."
-
-msgid "Largest magnification in the web screenshot crop view, from 0.25 to 12 and no smaller than min_zoom."
-msgstr "Largest magnification in the web screenshot crop view, from 0.25 to 12 and no smaller than min_zoom."
 
 msgid "Largest single-line action (48 to 56)."
 msgstr "Largest single-line action (48 to 56)."
@@ -8270,9 +7499,6 @@ msgstr "Leave "
 msgid "Leave app fullscreen or return to the island from a focused window."
 msgstr "Leave app fullscreen or return to the island from a focused window."
 
-msgid "Leave camera    Esc"
-msgstr "Leave camera    Esc"
-
 msgid "Leave fullscreen or return to the island."
 msgstr "Leave fullscreen or return to the island."
 
@@ -8326,12 +7552,6 @@ msgstr "Let in"
 
 msgid "Let the page finish loading before managing site access."
 msgstr "Let the page finish loading before managing site access."
-
-msgid "Let the page finish loading before taking a photo."
-msgstr "Let the page finish loading before taking a photo."
-
-msgid "let the station keep playing."
-msgstr "let the station keep playing."
 
 msgid "Letter drawn over each axis marker."
 msgstr "Letter drawn over each axis marker."
@@ -8495,9 +7715,6 @@ msgstr "Link"
 msgid "Link a file type to a case, drive or device."
 msgstr "Link a file type to a case, drive or device."
 
-msgid "Link a folder, then Build home or Build workstation. Saving in a linked folder changes the original on your computer."
-msgstr "Link a folder, then Build home or Build workstation. Saving in a linked folder changes the original on your computer."
-
 msgid "Link a network console"
 msgstr "Link a network console"
 
@@ -8512,9 +7729,6 @@ msgstr "Link dashboard"
 
 msgid "Link object"
 msgstr "Link object"
-
-msgid "Link one project at a time. Drop the next folder when you’re ready."
-msgstr "Link one project at a time. Drop the next folder when you’re ready."
 
 msgid "Link printer"
 msgstr "Link printer"
@@ -8585,9 +7799,6 @@ msgstr "Live diagnostics"
 msgid "Live edge drag follows the cursor and keeps keyboard focus"
 msgstr "Live edge drag follows the cursor and keeps keyboard focus"
 
-msgid "Live island soundtrack"
-msgstr "Live island soundtrack"
-
 msgid "Live preview"
 msgstr "Live preview"
 
@@ -8641,9 +7852,6 @@ msgstr "Loading screen title size in UI pixels (22–64)."
 
 msgid "Loading time zones…"
 msgstr "Loading time zones…"
-
-msgid "Loading…"
-msgstr "Loading…"
 
 msgid "Local accounts unavailable"
 msgstr "Local accounts unavailable"
@@ -8767,12 +7975,6 @@ msgstr "Mac screens"
 
 msgid "Magnification increment per button press or wheel notch, from 0.01 to 2."
 msgstr "Magnification increment per button press or wheel notch, from 0.01 to 2."
-
-msgid "Magnification multiplier for each zoom button press, from 1.01 to 3."
-msgstr "Magnification multiplier for each zoom button press, from 1.01 to 3."
-
-msgid "Magnification multiplier per wheel notch, from 1.01 to 3."
-msgstr "Magnification multiplier per wheel notch, from 1.01 to 3."
 
 msgid "Magnification step for the mouse wheel, from 1.01 to 3. Zoom out applies the reciprocal rounded to two decimals."
 msgstr "Magnification step for the mouse wheel, from 1.01 to 3. Zoom out applies the reciprocal rounded to two decimals."
@@ -8921,9 +8123,6 @@ msgstr "Mar"
 msgid "March"
 msgstr "March"
 
-msgid "Markdown"
-msgstr "Markdown"
-
 msgid "Master gain for game audio, 0.0 (mute) to 1.0 (full). Applies immediately without changing channel levels or hosted apps."
 msgstr "Master gain for game audio, 0.0 (mute) to 1.0 (full). Applies immediately without changing channel levels or hosted apps."
 
@@ -8933,17 +8132,11 @@ msgstr "Master volume"
 msgid "Match case"
 msgstr "Match case"
 
-msgid "Match image proportions"
-msgstr "Match image proportions"
-
 msgid "Match outfit"
 msgstr "Match outfit"
 
 msgid "Match the outfit"
 msgstr "Match the outfit"
-
-msgid "Matte behind an image in an opened meeting preview."
-msgstr "Matte behind an image in an opened meeting preview."
 
 msgid "Maximize"
 msgstr "Maximize"
@@ -8974,12 +8167,6 @@ msgstr "Maximum magnification relative to fit, from 0.25 to 12. Inverted bounds 
 
 msgid "Maximum number of requested additions to a player's queue, from 1 to 256. Existing entries remain available."
 msgstr "Maximum number of requested additions to a player's queue, from 1 to 256. Existing entries remain available."
-
-msgid "Maximum phone height in UI pixels (350–940). The frame also fits the current window."
-msgstr "Maximum phone height in UI pixels (350–940). The frame also fits the current window."
-
-msgid "Maximum phone width in UI pixels (330–730). The frame also fits the current window."
-msgstr "Maximum phone width in UI pixels (330–730). The frame also fits the current window."
 
 msgid "Maximum physics updates per second while the island is suspended, from 10 to 120. Applies on entry."
 msgstr "Maximum physics updates per second while the island is suspended, from 10 to 120. Applies on entry."
@@ -9029,26 +8216,8 @@ msgstr "Meet Hermes on the island, open her dashboard in the hosted browser, and
 msgid "Meet the crew"
 msgstr "Meet the crew"
 
-msgid "Meeting banner"
-msgstr "Meeting banner"
-
-msgid "Meeting handout"
-msgstr "Meeting handout"
-
-msgid "Meeting notes"
-msgstr "Meeting notes"
-
-msgid "Meeting ready"
-msgstr "Meeting ready"
-
-msgid "Meeting sources"
-msgstr "Meeting sources"
-
 msgid "Memory readings unavailable"
 msgstr "Memory readings unavailable"
-
-msgid "Menu"
-msgstr "Menu"
 
 msgid "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Menu sheet width (560 to 960)."
 msgstr "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Menu sheet width (560 to 960)."
@@ -9152,9 +8321,6 @@ msgstr "Minimum magnification of a photograph relative to fit, from 0.25 to 12. 
 msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 msgstr "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 
-msgid "Minimum time between sleeve disc redraws in seconds, from 0.01 to 0.12."
-msgstr "Minimum time between sleeve disc redraws in seconds, from 0.01 to 0.12."
-
 msgid "Minimum width reserved for status messages, in UI pixels (160–550)."
 msgstr "Minimum width reserved for status messages, in UI pixels (160–550)."
 
@@ -9227,9 +8393,6 @@ msgstr "More…"
 msgid "Mouse click arrived at the Mac window"
 msgstr "Mouse click arrived at the Mac window"
 
-msgid "Mouse pan sensitivity while taking pictures, from 0.1 to 4 times normal."
-msgstr "Mouse pan sensitivity while taking pictures, from 0.1 to 4 times normal."
-
 msgid "Mouse pointer"
 msgstr "Mouse pointer"
 
@@ -9274,9 +8437,6 @@ msgstr "Move a card across the cork."
 msgid "Move a floating app or swap tiles."
 msgstr "Move a floating app or swap tiles."
 
-msgid "Move a live tab with its account, or review a link to open under another sign-in."
-msgstr "Move a live tab with its account, or review a link to open under another sign-in."
-
 msgid "Move a selected piece · M"
 msgstr "Move a selected piece · M"
 
@@ -9288,9 +8448,6 @@ msgstr "Move cancelled. The island changed."
 
 msgid "Move earlier"
 msgstr "Move earlier"
-
-msgid "Move everything inside the original page before switching back."
-msgstr "Move everything inside the original page before switching back."
 
 msgid "Move files"
 msgstr "Move files"
@@ -9309,9 +8466,6 @@ msgstr "Move selection."
 
 msgid "Move somewhere with more open ground and try again."
 msgstr "Move somewhere with more open ground and try again."
-
-msgid "Move tab to corner"
-msgstr "Move tab to corner"
 
 msgid "Move the dock and arrange its shortcuts."
 msgstr "Move the dock and arrange its shortcuts."
@@ -9336,9 +8490,6 @@ msgstr "Move this window here"
 
 msgid "Move to"
 msgstr "Move to"
-
-msgid "Move to "
-msgstr "Move to "
 
 msgid "Move to Locker & apply"
 msgstr "Move to Locker & apply"
@@ -9402,9 +8553,6 @@ msgstr "Move window."
 
 msgid "Move with WASD, then click a place to connect."
 msgstr "Move with WASD, then click a place to connect."
-
-msgid "Moved tab to "
-msgstr "Moved tab to "
 
 msgid "Moved tabletop items to Pockets and Locker."
 msgstr "Moved tabletop items to Pockets and Locker."
@@ -9514,17 +8662,11 @@ msgstr "New"
 msgid "New %s window"
 msgstr "New %s window"
 
-msgid "New app sessions start here. Save to link this folder in place. Open apps keep their current folder."
-msgstr "New app sessions start here. Save to link this folder in place. Open apps keep their current folder."
-
 msgid "New app window"
 msgstr "New app window"
 
 msgid "New color"
 msgstr "New color"
-
-msgid "New corner"
-msgstr "New corner"
 
 msgid "New document"
 msgstr "New document"
@@ -9543,9 +8685,6 @@ msgstr "New name"
 
 msgid "New note"
 msgstr "New note"
-
-msgid "New photo"
-msgstr "New photo"
 
 msgid "New profile waits for explicit device pairing"
 msgstr "New profile waits for explicit device pairing"
@@ -9567,9 +8706,6 @@ msgstr "New window"
 
 msgid "New window    Shift + Enter"
 msgstr "New window    Shift + Enter"
-
-msgid "New work corner"
-msgstr "New work corner"
 
 msgid "New Year stars"
 msgstr "New Year stars"
@@ -9616,14 +8752,8 @@ msgstr "Next saved printer"
 msgid "Next sheet"
 msgstr "Next sheet"
 
-msgid "Next slide"
-msgstr "Next slide"
-
 msgid "Next topic"
 msgstr "Next topic"
-
-msgid "Next track"
-msgstr "Next track"
 
 msgid "Next window in dock order"
 msgstr "Next window in dock order"
@@ -9727,9 +8857,6 @@ msgstr "No match"
 msgid "No matches"
 msgstr "No matches"
 
-msgid "No matches here"
-msgstr "No matches here"
-
 msgid "No matches here."
 msgstr "No matches here."
 
@@ -9793,9 +8920,6 @@ msgstr "No matching storage"
 msgid "No matching time zones"
 msgstr "No matching time zones"
 
-msgid "No meetings yet. Place a whiteboard or a meeting TV in Build, or ask an agent to prepare the room."
-msgstr "No meetings yet. Place a whiteboard or a meeting TV in Build, or ask an agent to prepare the room."
-
 msgid "No menu actions"
 msgstr "No menu actions"
 
@@ -9805,26 +8929,14 @@ msgstr "No network time service is available."
 msgid "No networks found"
 msgstr "No networks found"
 
-msgid "No open app on this desk."
-msgstr "No open app on this desk."
-
-msgid "No open plot. Choose an existing room or clear a site outdoors."
-msgstr "No open plot. Choose an existing room or clear a site outdoors."
-
 msgid "No open plots found. Place it by hand or try another island."
 msgstr "No open plots found. Place it by hand or try another island."
-
-msgid "No other matches"
-msgstr "No other matches"
 
 msgid "No other windows are open."
 msgstr "No other windows are open."
 
 msgid "No photos here yet. Import a picture or take a camera shot."
 msgstr "No photos here yet. Import a picture or take a camera shot."
-
-msgid "No physical computer needed"
-msgstr "No physical computer needed"
 
 msgid "No printer linked"
 msgstr "No printer linked"
@@ -9837,12 +8949,6 @@ msgstr "No reading"
 
 msgid "No reading yet"
 msgstr "No reading yet"
-
-msgid "No recent updates"
-msgstr "No recent updates"
-
-msgid "No such slide."
-msgstr "No such slide."
 
 msgid "No tabs found."
 msgstr "No tabs found."
@@ -9865,9 +8971,6 @@ msgstr "None"
 msgid "Normal ambience response rate per second after a change, from 0.1 to 40."
 msgstr "Normal ambience response rate per second after a change, from 0.1 to 40."
 
-msgid "Normal crossfade duration in seconds when a new track starts, from 0.01 to 8."
-msgstr "Normal crossfade duration in seconds when a new track starts, from 0.01 to 8."
-
 msgid "Normal furniture snap distance in meters, from 0.01 to 2."
 msgstr "Normal furniture snap distance in meters, from 0.01 to 2."
 
@@ -9882,9 +8985,6 @@ msgstr "Not now"
 
 msgid "Note"
 msgstr "Note"
-
-msgid "Note to self"
-msgstr "Note to self"
 
 msgid "Notes"
 msgstr "Notes"
@@ -9903,9 +9003,6 @@ msgstr "Nothing in pockets"
 
 msgid "Nothing matches"
 msgstr "Nothing matches"
-
-msgid "Nothing put away yet"
-msgstr "Nothing put away yet"
 
 msgid "Nothing stored here yet."
 msgstr "Nothing stored here yet."
@@ -9930,9 +9027,6 @@ msgstr "Now playing"
 
 msgid "Number of days for an app's past use to contribute half as much to ranking. Default 14 days, from 1 to 90. Applies to the next search or app use after a reload."
 msgstr "Number of days for an app's past use to contribute half as much to ranking. Default 14 days, from 1 to 90. Applies to the next search or app use after a reload."
-
-msgid "Number of recent updates to retain (1–80)."
-msgstr "Number of recent updates to retain (1–80)."
 
 msgid "Number of rows initially shown and added by Show more. From 12 to 120. Applies on the next open, search or pagination."
 msgstr "Number of rows initially shown and added by Show more. From 12 to 120. Applies on the next open, search or pagination."
@@ -9967,9 +9061,6 @@ msgstr "Off · The clock is set manually."
 msgid "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false)."
 msgstr "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false)."
 
-msgid "Offer bundled Work Corners. Off by default. Disabling it hides project and corner controls. Physical computers keep their own app profiles either way. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Offer bundled Work Corners. Off by default. Disabling it hides project and corner controls. Physical computers keep their own app profiles either way. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-
 msgid "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
 msgstr "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
 
@@ -9982,14 +9073,8 @@ msgstr "Offer Tailscale when the extension is included. Off by default. Read at 
 msgid "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 
-msgid "Offer the bundled Meetings plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Offer the bundled Meetings plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-
 msgid "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save."
 msgstr "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save."
-
-msgid "Offer the Phone and its camera, album and Cove Radio. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Offer the Phone and its camera, album and Cove Radio. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 
 msgid "Office"
 msgstr "Office"
@@ -10014,9 +9099,6 @@ msgstr "ON"
 
 msgid "On"
 msgstr "On"
-
-msgid "On "
-msgstr "On "
 
 msgid "On and Off switches (46 to 120)."
 msgstr "On and Off switches (46 to 120)."
@@ -10057,12 +9139,6 @@ msgstr "On · Waiting to synchronize."
 msgid "One address per line, up to four\nhttps://example.org/"
 msgstr "One address per line, up to four\nhttps://example.org/"
 
-msgid "One corner for each project"
-msgstr "One corner for each project"
-
-msgid "One idea per line…"
-msgstr "One idea per line…"
-
 msgid "One recording"
 msgstr "One recording"
 
@@ -10078,26 +9154,8 @@ msgstr "Only a drop or paste shares files with a site."
 msgid "Only installed add-ons can be removed."
 msgstr "Only installed add-ons can be removed."
 
-msgid "Only PDFs accept page."
-msgstr "Only PDFs accept page."
-
-msgid "Only pen strokes use points."
-msgstr "Only pen strokes use points."
-
 msgid "Only saved versions are copied. Existing files keep their names."
 msgstr "Only saved versions are copied. Existing files keep their names."
-
-msgid "Only text views accept offset."
-msgstr "Only text views accept offset."
-
-msgid "Only the selected pixels go into the PNG."
-msgstr "Only the selected pixels go into the PNG."
-
-msgid "Only this corner uses these cookies and history. Favorites are shared."
-msgstr "Only this corner uses these cookies and history. Favorites are shared."
-
-msgid "Only videos accept seconds."
-msgstr "Only videos accept seconds."
 
 msgid "Opacity"
 msgstr "Opacity"
@@ -10113,9 +9171,6 @@ msgstr "Opacity of clear-weather fog at its end distance, 0–1."
 
 msgid "Opacity of the backdrop behind the watch panel (0–1)."
 msgstr "Opacity of the backdrop behind the watch panel (0–1)."
-
-msgid "Opacity of the backdrop while the phone is open (0–1)."
-msgstr "Opacity of the backdrop while the phone is open (0–1)."
 
 msgid "Opaque background of the floating performance panel in Dark appearance."
 msgstr "Opaque background of the floating performance panel in Dark appearance."
@@ -10143,9 +9198,6 @@ msgstr "Open %s on the Mac desktop"
 
 msgid "Open %s on this screen"
 msgstr "Open %s on this screen"
-
-msgid "Open %s settings"
-msgstr "Open %s settings"
 
 msgid "Open a card, or click twice on blank cork to write."
 msgstr "Open a card, or click twice on blank cork to write."
@@ -10180,9 +9232,6 @@ msgstr "Open a web page first."
 msgid "Open a work window first."
 msgstr "Open a work window first."
 
-msgid "Open address"
-msgstr "Open address"
-
 msgid "Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too."
 msgstr "Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too."
 
@@ -10197,9 +9246,6 @@ msgstr "Open another window    Shift + Enter"
 
 msgid "Open another window for the highlighted app."
 msgstr "Open another window for the highlighted app."
-
-msgid "Open apps"
-msgstr "Open apps"
 
 msgid "Open apps and screens."
 msgstr "Open apps and screens."
@@ -10264,9 +9310,6 @@ msgstr "Open file details and actions."
 msgid "Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles."
 msgstr "Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles."
 
-msgid "Open first"
-msgstr "Open first"
-
 msgid "Open flat window"
 msgstr "Open flat window"
 
@@ -10278,9 +9321,6 @@ msgstr "Open folder"
 
 msgid "Open from the island or a running app."
 msgstr "Open from the island or a running app."
-
-msgid "Open in "
-msgstr "Open in "
 
 msgid "Open in browser"
 msgstr "Open in browser"
@@ -10333,17 +9373,11 @@ msgstr "Open on Mac"
 msgid "Open on Windows"
 msgstr "Open on Windows"
 
-msgid "Open or put away your phone."
-msgstr "Open or put away your phone."
-
 msgid "Open or resume "
 msgstr "Open or resume "
 
 msgid "Open page"
 msgstr "Open page"
-
-msgid "Open phone"
-msgstr "Open phone"
 
 msgid "Open Pockets"
 msgstr "Open Pockets"
@@ -10360,26 +9394,14 @@ msgstr "Open Pockets to import files."
 msgid "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact."
 msgstr "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact."
 
-msgid "Open project folder"
-msgstr "Open project folder"
-
 msgid "Open real windows above the island."
 msgstr "Open real windows above the island."
 
 msgid "Open seams"
 msgstr "Open seams"
 
-msgid "Open set"
-msgstr "Open set"
-
-msgid "Open set reuses running windows and leaves your other work open. Agents wait for you to send a prompt. Saving a set only changes this corner."
-msgstr "Open set reuses running windows and leaves your other work open. Agents wait for you to send a prompt. Saving a set only changes this corner."
-
 msgid "Open Settings"
 msgstr "Open Settings"
-
-msgid "Open Settings on a corner to customize its desk keys."
-msgstr "Open Settings on a corner to customize its desk keys."
 
 msgid "Open setup terminal"
 msgstr "Open setup terminal"
@@ -10401,12 +9423,6 @@ msgstr "Open T3 Code from the island."
 
 msgid "Open Terminal"
 msgstr "Open Terminal"
-
-msgid "Open the address in "
-msgstr "Open the address in "
-
-msgid "Open the browser address bar."
-msgstr "Open the browser address bar."
 
 msgid "Open the conversation to review the current permission."
 msgstr "Open the conversation to review the current permission."
@@ -10431,9 +9447,6 @@ msgstr "Open the linked project file."
 
 msgid "Open the main "
 msgstr "Open the main "
-
-msgid "Open the personal app picker"
-msgstr "Open the personal app picker"
 
 msgid "Open the sign-in page for %s in your browser"
 msgstr "Open the sign-in page for %s in your browser"
@@ -10477,20 +9490,11 @@ msgstr "Open windows from apps without their own dock position."
 msgid "Open Windows Settings on the host computer."
 msgstr "Open Windows Settings on the host computer."
 
-msgid "Open Work Corners while the plugin is enabled."
-msgstr "Open Work Corners while the plugin is enabled."
-
 msgid "Open your agent, paste the prompt and send it. Return to the island to see what it builds."
 msgstr "Open your agent, paste the prompt and send it. Return to the island to see what it builds."
 
-msgid "Open your desktop editor in this corner."
-msgstr "Open your desktop editor in this corner."
-
 msgid "Open your desktop text editor."
 msgstr "Open your desktop text editor."
-
-msgid "Open your phone"
-msgstr "Open your phone"
 
 msgid "Open ZIP"
 msgstr "Open ZIP"
@@ -10612,9 +9616,6 @@ msgstr "Outer frames (0 to 48)."
 msgid "Outer metal rim of the watch case."
 msgstr "Outer metal rim of the watch case."
 
-msgid "Outer ring of the whiteboard selection handles."
-msgstr "Outer ring of the whiteboard selection handles."
-
 msgid "Outer shadow beneath the Blueberry watch strap."
 msgstr "Outer shadow beneath the Blueberry watch strap."
 
@@ -10714,9 +9715,6 @@ msgstr "Outlines for raised actions, round buttons and switches (1 to 4)."
 msgid "Outside the island view"
 msgstr "Outside the island view"
 
-msgid "Outside work corners"
-msgstr "Outside work corners"
-
 msgid "Overlay color for board style."
 msgstr "Overlay color for board style."
 
@@ -10756,12 +9754,6 @@ msgstr "Overlay color for worker tag style."
 msgid "Oversized icons (40 to 56)."
 msgstr "Oversized icons (40 to 56)."
 
-msgid "Own station"
-msgstr "Own station"
-
-msgid "Own station and listening position"
-msgstr "Own station and listening position"
-
 msgid "Pack a USB drive"
 msgstr "Pack a USB drive"
 
@@ -10770,9 +9762,6 @@ msgstr "Padding around item artwork inside each numbered pocket slot in UI pixel
 
 msgid "Page opened by \"Open sign-in page\". Must start with http:// so the network can redirect it to its sign-in page; anything else falls back to the default."
 msgstr "Page opened by \"Open sign-in page\". Must start with http:// so the network can redirect it to its sign-in page; anything else falls back to the default."
-
-msgid "Page photo"
-msgstr "Page photo"
 
 msgid "Paint a rectangle with the selected brush."
 msgstr "Paint a rectangle with the selected brush."
@@ -10867,9 +9856,6 @@ msgstr "Pairing is available for sample Bluetooth accessories."
 msgid "Pairing PIN"
 msgstr "Pairing PIN"
 
-msgid "Pan"
-msgstr "Pan"
-
 msgid "Pan water, printers and garden sounds based on their position around the camera."
 msgstr "Pan water, printers and garden sounds based on their position around the camera."
 
@@ -10893,9 +9879,6 @@ msgstr "Panning response rate per second, from 0.1 to 40."
 
 msgid "Paper"
 msgstr "Paper"
-
-msgid "Paper behind the editable drawing. Exported artwork keeps its own paper."
-msgstr "Paper behind the editable drawing. Exported artwork keeps its own paper."
 
 msgid "Paper swatch used by legacy app artwork."
 msgstr "Paper swatch used by legacy app artwork."
@@ -10936,9 +9919,6 @@ msgstr "Paste into Pockets"
 msgid "Paste onto island or into storage."
 msgstr "Paste onto island or into storage."
 
-msgid "Paste photo"
-msgstr "Paste photo"
-
 msgid "Paste up to 8 MiB at a time."
 msgstr "Paste up to 8 MiB at a time."
 
@@ -10960,14 +9940,8 @@ msgstr "Pause"
 msgid "Pause "
 msgstr "Pause "
 
-msgid "Pause and crop a still from the film."
-msgstr "Pause and crop a still from the film."
-
 msgid "Pause history"
 msgstr "Pause history"
-
-msgid "Pause island player"
-msgstr "Pause island player"
 
 msgid "Pause the game and mute its audio"
 msgstr "Pause the game and mute its audio"
@@ -10999,9 +9973,6 @@ msgstr "Pearl enclosure, bevels and blue glass on the U1 illustration."
 msgid "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
 msgstr "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
 
-msgid "Pen bounds must be inside the board."
-msgstr "Pen bounds must be inside the board."
-
 msgid "Pendant"
 msgstr "Pendant"
 
@@ -11020,26 +9991,11 @@ msgstr "Persistent Allow requires HTTPS."
 msgid "Personal"
 msgstr "Personal"
 
-msgid "Personal apps"
-msgstr "Personal apps"
-
 msgid "Petal"
 msgstr "Petal"
 
 msgid "Petal sconce"
 msgstr "Petal sconce"
-
-msgid "Phone"
-msgstr "Phone"
-
-msgid "Phone, camera & radio defaults"
-msgstr "Phone, camera & radio defaults"
-
-msgid "Photo album"
-msgstr "Photo album"
-
-msgid "Photo name"
-msgstr "Photo name"
 
 msgid "Photo plotter"
 msgstr "Photo plotter"
@@ -11059,23 +10015,14 @@ msgstr "Photos"
 msgid "Photos    %d / %d"
 msgstr "Photos    %d / %d"
 
-msgid "Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder and board follow the corner."
-msgstr "Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder and board follow the corner."
-
 msgid "Pick a cap and choose Change for a new action."
 msgstr "Pick a cap and choose Change for a new action."
 
 msgid "Pick a color variable with ↑ or ↓ and Enter."
 msgstr "Pick a color variable with ↑ or ↓ and Enter."
 
-msgid "Pick a desk or use the portable profile."
-msgstr "Pick a desk or use the portable profile."
-
 msgid "Pick a destination in the world"
 msgstr "Pick a destination in the world"
-
-msgid "Pick a number to assign Ctrl + 1–6. Add Shift to resume your work."
-msgstr "Pick a number to assign Ctrl + 1–6. Add Shift to resume your work."
 
 msgid "Pick a point"
 msgstr "Pick a point"
@@ -11097,9 +10044,6 @@ msgstr "Pick something up first."
 
 msgid "Pick two points on the model. Nearby corners snap into place."
 msgstr "Pick two points on the model. Nearby corners snap into place."
-
-msgid "Pick up here with Ctrl + Space on the island"
-msgstr "Pick up here with Ctrl + Space on the island"
 
 msgid "Pick your WeChat window to continue a chat."
 msgstr "Pick your WeChat window to continue a chat."
@@ -11124,9 +10068,6 @@ msgstr "PIN"
 
 msgid "Pin"
 msgstr "Pin"
-
-msgid "Pin a favourite app on a particular computer."
-msgstr "Pin a favourite app on a particular computer."
 
 msgid "Pin a reference here and leave its file exactly where it is."
 msgstr "Pin a reference here and leave its file exactly where it is."
@@ -11200,9 +10141,6 @@ msgstr "Place a plant"
 msgid "Place a sorter"
 msgstr "Place a sorter"
 
-msgid "Place a sorter from Studio, then choose Receive here for this corner. Connect each file type to its destination."
-msgstr "Place a sorter from Studio, then choose Receive here for this corner. Connect each file type to its destination."
-
 msgid "Place a workstation"
 msgstr "Place a workstation"
 
@@ -11224,9 +10162,6 @@ msgstr "Place on ground"
 msgid "Place on island"
 msgstr "Place on island"
 
-msgid "Place radio"
-msgstr "Place radio"
-
 msgid "Place that stored item on the island first."
 msgstr "Place that stored item on the island first."
 
@@ -11239,14 +10174,8 @@ msgstr "Plant some flowers"
 msgid "Play"
 msgstr "Play"
 
-msgid "Play "
-msgstr "Play "
-
 msgid "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately."
 msgstr "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately."
-
-msgid "Play a video first."
-msgstr "Play a video first."
 
 msgid "Play as "
 msgstr "Play as "
@@ -11256,12 +10185,6 @@ msgstr "Play as an app in your current Linux desktop."
 
 msgid "Play as character"
 msgstr "Play as character"
-
-msgid "Play at work"
-msgstr "Play at work"
-
-msgid "Play Cove Radio"
-msgstr "Play Cove Radio"
 
 msgid "Play for this session. The trial clears its saves when you quit."
 msgstr "Play for this session. The trial clears its saves when you quit."
@@ -11281,17 +10204,11 @@ msgstr "Play or pause."
 msgid "Play the previous or next recording."
 msgstr "Play the previous or next recording."
 
-msgid "Play video"
-msgstr "Play video"
-
 msgid "Play your collection"
 msgstr "Play your collection"
 
 msgid "Playback"
 msgstr "Playback"
-
-msgid "Playback position"
-msgstr "Playback position"
 
 msgid "Playback speed"
 msgstr "Playback speed"
@@ -11299,17 +10216,11 @@ msgstr "Playback speed"
 msgid "Playback speed and resume settings    [   ]"
 msgstr "Playback speed and resume settings    [   ]"
 
-msgid "Players"
-msgstr "Players"
-
 msgid "Playing "
 msgstr "Playing "
 
 msgid "Playing as "
 msgstr "Playing as "
-
-msgid "Playing the shared island station"
-msgstr "Playing the shared island station"
 
 msgid "Plugged in"
 msgstr "Plugged in"
@@ -11398,9 +10309,6 @@ msgstr "Pollen"
 msgid "Porcelain"
 msgstr "Porcelain"
 
-msgid "Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder and app set belong to the corner."
-msgstr "Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder and app set belong to the corner."
-
 msgid "Position monitors with the group camera"
 msgstr "Position monitors with the group camera"
 
@@ -11461,9 +10369,6 @@ msgstr "Preferred width and height of a tile in physical pixels. The layout may 
 msgid "Preferred width of the column in canvas pixels (168–544). Limited by the available space on the island. Drag its right edge to resize. Managed changes apply on save."
 msgstr "Preferred width of the column in canvas pixels (168–544). Limited by the available space on the island. Drag its right edge to resize. Managed changes apply on save."
 
-msgid "Preparing a copy for Pockets…"
-msgstr "Preparing a copy for Pockets…"
-
 msgid "Preparing a still for "
 msgstr "Preparing a still for "
 
@@ -11482,9 +10387,6 @@ msgstr "Preparing the turntable…"
 msgid "Preparing tools and controls…"
 msgstr "Preparing tools and controls…"
 
-msgid "Preparing…"
-msgstr "Preparing…"
-
 msgid "Press %s to choose another window."
 msgstr "Press %s to choose another window."
 
@@ -11496,9 +10398,6 @@ msgstr "Press Ctrl + D to save a page here."
 
 msgid "Press Ctrl + L to browse. Esc goes to the focused site. The browser menu can save a page as a PDF or a web compass."
 msgstr "Press Ctrl + L to browse. Esc goes to the focused site. The browser menu can save a page as a PDF or a web compass."
-
-msgid "Press Ctrl Enter to apply or Esc to cancel."
-msgstr "Press Ctrl Enter to apply or Esc to cancel."
 
 msgid "Press Esc on the island or click the gear to find your controls and preferences."
 msgstr "Press Esc on the island or click the gear to find your controls and preferences."
@@ -11554,9 +10453,6 @@ msgstr "Previous   Shift + Enter"
 msgid "Previous   ·   "
 msgstr "Previous   ·   "
 
-msgid "Previous computer profile"
-msgstr "Previous computer profile"
-
 msgid "Previous files"
 msgstr "Previous files"
 
@@ -11587,9 +10483,6 @@ msgstr "Previous sheet"
 msgid "Previous topic"
 msgstr "Previous topic"
 
-msgid "Previous track"
-msgstr "Previous track"
-
 msgid "Previous visible workspace."
 msgstr "Previous visible workspace."
 
@@ -11617,9 +10510,6 @@ msgstr "Primary action and glyph in the request bubble."
 msgid "Primary actions and fields (36 to 52)."
 msgstr "Primary actions and fields (36 to 52)."
 
-msgid "Print cover"
-msgstr "Print cover"
-
 msgid "Print job"
 msgstr "Print job"
 
@@ -11634,9 +10524,6 @@ msgstr "Print progress "
 
 msgid "Print shop"
 msgstr "Print shop"
-
-msgid "Print size"
-msgstr "Print size"
 
 msgid "Print to pockets"
 msgstr "Print to pockets"
@@ -11695,14 +10582,8 @@ msgstr "Progress and error text on the loading screen."
 msgid "Progress segment for the current tutorial step."
 msgstr "Progress segment for the current tutorial step."
 
-msgid "Project and notes"
-msgstr "Project and notes"
-
 msgid "Project drawer"
 msgstr "Project drawer"
-
-msgid "Project file drawer"
-msgstr "Project file drawer"
 
 msgid "Project files"
 msgstr "Project files"
@@ -11713,17 +10594,11 @@ msgstr "Project files are still being copied."
 msgid "Project files open in your desktop editor. Copy a file to Pockets to keep a separate island copy."
 msgstr "Project files open in your desktop editor. Copy a file to Pockets to keep a separate island copy."
 
-msgid "Project files stay in this folder."
-msgstr "Project files stay in this folder."
-
 msgid "Project folder"
 msgstr "Project folder"
 
 msgid "Project home"
 msgstr "Project home"
-
-msgid "Project review"
-msgstr "Project review"
 
 msgid "Project root"
 msgstr "Project root"
@@ -11733,9 +10608,6 @@ msgstr "Project subfolder"
 
 msgid "Project the same window onto a 3D screen with keyboard focus"
 msgstr "Project the same window onto a 3D screen with keyboard focus"
-
-msgid "Projects"
-msgstr "Projects"
 
 msgid "Prompt copied. Paste it into your agent and send it."
 msgstr "Prompt copied. Paste it into your agent and send it."
@@ -11778,12 +10650,6 @@ msgstr "Puffin Watch"
 
 msgid "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
 msgstr "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
-
-msgid "Put away"
-msgstr "Put away"
-
-msgid "Put away   %d"
-msgstr "Put away   %d"
 
 msgid "Put files in your pockets or archive them."
 msgstr "Put files in your pockets or archive them."
@@ -11838,9 +10704,6 @@ msgstr "R turns a piece. Scroll over the rack to adjust depth."
 
 msgid "Rack options"
 msgstr "Rack options"
-
-msgid "Radio volume"
-msgstr "Radio volume"
 
 msgid "Radius Rules and tracks (0 to 8)."
 msgstr "Radius Rules and tracks (0 to 8)."
@@ -11941,9 +10804,6 @@ msgstr "Ready for the next boot"
 msgid "Ready light on the keypad case."
 msgstr "Ready light on the keypad case."
 
-msgid "Ready to work · "
-msgstr "Ready to work · "
-
 msgid "Real fan"
 msgstr "Real fan"
 
@@ -11952,9 +10812,6 @@ msgstr "Real HTTPS navigation"
 
 msgid "Real light"
 msgstr "Real light"
-
-msgid "Reassign from "
-msgstr "Reassign from "
 
 msgid "Reattach an app that has no screen."
 msgstr "Reattach an app that has no screen."
@@ -11970,9 +10827,6 @@ msgstr "Receiving files is available in the installed game."
 
 msgid "Recent"
 msgstr "Recent"
-
-msgid "Recent updates"
-msgstr "Recent updates"
 
 msgid "Reception counter"
 msgstr "Reception counter"
@@ -12019,9 +10873,6 @@ msgstr "Redo    Ctrl + Y"
 msgid "Redo   Ctrl + Y"
 msgstr "Redo   Ctrl + Y"
 
-msgid "Redo  ·  Ctrl Y"
-msgstr "Redo  ·  Ctrl Y"
-
 msgid "Redo item move · alternate."
 msgstr "Redo item move · alternate."
 
@@ -12063,9 +10914,6 @@ msgstr "Refresh settings"
 
 msgid "Refresh Tailscale"
 msgstr "Refresh Tailscale"
-
-msgid "Refresh the app list or edit the set to replace unavailable apps."
-msgstr "Refresh the app list or edit the set to replace unavailable apps."
 
 msgid "Refresh the tray after a change on disk."
 msgstr "Refresh the tray after a change on disk."
@@ -12133,12 +10981,6 @@ msgstr "Remember my place"
 msgid "Remember recording positions and resume them when reopened. A saved selection follows the profile policy."
 msgstr "Remember recording positions and resume them when reopened. A saved selection follows the profile policy."
 
-msgid "Remember station in this corner. "
-msgstr "Remember station in this corner. "
-
-msgid "Remember the station, song and position for this corner."
-msgstr "Remember the station, song and position for this corner."
-
 msgid "Remove"
 msgstr "Remove"
 
@@ -12181,9 +11023,6 @@ msgstr "Remove from queue"
 msgid "Remove from the world. Ctrl + Z to undo."
 msgstr "Remove from the world. Ctrl + Z to undo."
 
-msgid "Remove from Working. Keep files, app profiles and desk links."
-msgstr "Remove from Working. Keep files, app profiles and desk links."
-
 msgid "Remove item %d"
 msgstr "Remove item %d"
 
@@ -12201,9 +11040,6 @@ msgstr "Remove scenery and empty furniture"
 
 msgid "Remove screen"
 msgstr "Remove screen"
-
-msgid "Remove set"
-msgstr "Remove set"
 
 msgid "Remove shortcut"
 msgstr "Remove shortcut"
@@ -12286,9 +11122,6 @@ msgstr "Replace"
 msgid "Replace Debug Console"
 msgstr "Replace Debug Console"
 
-msgid "Replace image"
-msgstr "Replace image"
-
 msgid "Replace link"
 msgstr "Replace link"
 
@@ -12319,9 +11152,6 @@ msgstr "Reserved in another location"
 msgid "Reset"
 msgstr "Reset"
 
-msgid "Reset crop"
-msgstr "Reset crop"
-
 msgid "Reset game"
 msgstr "Reset game"
 
@@ -12337,9 +11167,6 @@ msgstr "Reset key"
 msgid "Reset view"
 msgstr "Reset view"
 
-msgid "Reset view    Middle click"
-msgstr "Reset view    Middle click"
-
 msgid "Reset volume levels"
 msgstr "Reset volume levels"
 
@@ -12352,9 +11179,6 @@ msgstr "Reset your view."
 msgid "Reset your view. F11 switches full screen."
 msgstr "Reset your view. F11 switches full screen."
 
-msgid "Reset zoom"
-msgstr "Reset zoom"
-
 msgid "Reset zoom   Ctrl + 0"
 msgstr "Reset zoom   Ctrl + 0"
 
@@ -12363,9 +11187,6 @@ msgstr "Resize Save width."
 
 msgid "Resize the native window and update its texture"
 msgstr "Resize the native window and update its texture"
-
-msgid "Resize the page before taking a photo."
-msgstr "Resize the page before taking a photo."
 
 msgid "Resize window"
 msgstr "Resize window"
@@ -12491,32 +11312,14 @@ msgstr "Resume"
 msgid "Resume "
 msgstr "Resume "
 
-msgid "Resume a corner from the island."
-msgstr "Resume a corner from the island."
-
 msgid "Resume note"
 msgstr "Resume note"
-
-msgid "Resume other"
-msgstr "Resume other"
-
-msgid "Resume the current corner from the island."
-msgstr "Resume the current corner from the island."
-
-msgid "Resume the current work corner while the plugin is enabled."
-msgstr "Resume the current work corner while the plugin is enabled."
 
 msgid "Resume the game    "
 msgstr "Resume the game    "
 
 msgid "Resume the game and audio"
 msgstr "Resume the game and audio"
-
-msgid "Resume the last view in this corner."
-msgstr "Resume the last view in this corner."
-
-msgid "Resume the last workspace in this corner."
-msgstr "Resume the last workspace in this corner."
 
 msgid "Resume windows"
 msgstr "Resume windows"
@@ -12548,14 +11351,8 @@ msgstr "Return the window to the Mac"
 msgid "Return the window to Windows and keep playing."
 msgstr "Return the window to Windows and keep playing."
 
-msgid "Return this corner without switching projects"
-msgstr "Return this corner without switching projects"
-
 msgid "Return to "
 msgstr "Return to "
-
-msgid "Return to browsing without storing a capture"
-msgstr "Return to browsing without storing a capture"
 
 msgid "Return to floating log"
 msgstr "Return to floating log"
@@ -12581,9 +11378,6 @@ msgstr "Return to Puffin Bay · Ctrl + Shift + Q"
 msgid "Return to the app you were using."
 msgstr "Return to the app you were using."
 
-msgid "Return to the computer menu"
-msgstr "Return to the computer menu"
-
 msgid "Return to the island"
 msgstr "Return to the island"
 
@@ -12599,9 +11393,6 @@ msgstr "Return to the island with your tabs intact."
 msgid "Return to the island. The browser stays open."
 msgstr "Return to the island. The browser stays open."
 
-msgid "Return to the shared station and song."
-msgstr "Return to the shared station and song."
-
 msgid "Return to the tray"
 msgstr "Return to the tray"
 
@@ -12610,14 +11401,6 @@ msgstr "Return with Esc   ·   "
 
 msgid "Returned to "
 msgstr "Returned to "
-
-msgid "Review  ·  "
-msgstr "Review  ·  "
-
-msgid "Review %d file"
-msgid_plural "Review %d files"
-msgstr[0] "Review %d file"
-msgstr[1] "Review %d files"
 
 msgid "Review %s in %s before editing."
 msgstr "Review %s in %s before editing."
@@ -12672,9 +11455,6 @@ msgstr "Right-click or F"
 
 msgid "Right-click or press Shift + F10 to choose a location"
 msgstr "Right-click or press Shift + F10 to choose a location"
-
-msgid "Right-click the computer to change its shortcut."
-msgstr "Right-click the computer to change its shortcut."
 
 msgid "Rim and fold marker on pinned cards."
 msgstr "Rim and fold marker on pinned cards."
@@ -12763,9 +11543,6 @@ msgstr "Row number gutter (60 to 96)."
 msgid "Row Two-line list items (50 to 72)."
 msgstr "Row Two-line list items (50 to 72)."
 
-msgid "Rule of thirds    G"
-msgstr "Rule of thirds    G"
-
 msgid "Rule-of-thirds guides drawn over the camera view."
 msgstr "Rule-of-thirds guides drawn over the camera view."
 
@@ -12814,12 +11591,6 @@ msgstr "Save a file and pin it to "
 msgid "Save a layout   Ctrl + S"
 msgstr "Save a layout   Ctrl + S"
 
-msgid "Save a picture in Pockets and pin it to "
-msgstr "Save a picture in Pockets and pin it to "
-
-msgid "Save an app set first."
-msgstr "Save an app set first."
-
 msgid "Save an island file to your computer."
 msgstr "Save an island file to your computer."
 
@@ -12834,12 +11605,6 @@ msgstr "Save and restart"
 
 msgid "Save as web compass"
 msgstr "Save as web compass"
-
-msgid "Save banner"
-msgstr "Save banner"
-
-msgid "Save board"
-msgstr "Save board"
 
 msgid "Save changes"
 msgstr "Save changes"
@@ -12886,20 +11651,11 @@ msgstr "Save selection."
 msgid "Save set"
 msgstr "Save set"
 
-msgid "Save the board to keep this new or edited task."
-msgstr "Save the board to keep this new or edited task."
-
 msgid "Save this island copy    Ctrl + S"
 msgstr "Save this island copy    Ctrl + S"
 
 msgid "Save this layout before leaving the game."
 msgstr "Save this layout before leaving the game."
-
-msgid "Save to link this folder in place."
-msgstr "Save to link this folder in place."
-
-msgid "Save to Pockets"
-msgstr "Save to Pockets"
 
 msgid "Save to pockets"
 msgstr "Save to pockets"
@@ -12936,9 +11692,6 @@ msgstr "Saved item"
 
 msgid "Saved printer"
 msgstr "Saved printer"
-
-msgid "Saved to the island"
-msgstr "Saved to the island"
 
 msgid "Saved. The displayed file size may be out of date."
 msgstr "Saved. The displayed file size may be out of date."
@@ -13012,9 +11765,6 @@ msgstr "Scroll to the next visible workspace."
 msgid "Scroll to the previous visible workspace."
 msgstr "Scroll to the previous visible workspace."
 
-msgid "Scroll to zoom  ·  Space + drag to pan  ·  Right-click for layers"
-msgstr "Scroll to zoom  ·  Space + drag to pan  ·  Right-click for layers"
-
 msgid "Scrollbar handle fill, including its alpha channel."
 msgstr "Scrollbar handle fill, including its alpha channel."
 
@@ -13048,9 +11798,6 @@ msgstr "Search above for more apps"
 msgid "Search actions or keys, like browser or Win + Shift"
 msgstr "Search actions or keys, like browser or Win + Shift"
 
-msgid "Search all corners · "
-msgstr "Search all corners · "
-
 msgid "Search all installed apps"
 msgstr "Search all installed apps"
 
@@ -13071,9 +11818,6 @@ msgstr "Search apps, windows and files"
 
 msgid "Search apps, windows, tabs and items    "
 msgstr "Search apps, windows, tabs and items    "
-
-msgid "Search both lists. Use ↑ and ↓ to choose a match, then Enter to switch."
-msgstr "Search both lists. Use ↑ and ↓ to choose a match, then Enter to switch."
 
 msgid "Search by file, date or former location"
 msgstr "Search by file, date or former location"
@@ -13101,9 +11845,6 @@ msgstr "Search everything    Ctrl + F"
 
 msgid "Search files"
 msgstr "Search files"
-
-msgid "Search files remembered by this corner."
-msgstr "Search files remembered by this corner."
 
 msgid "Search for an app or file. Press Esc to return to your island."
 msgstr "Search for an app or file. Press Esc to return to your island."
@@ -13264,14 +12005,8 @@ msgstr "See open tabs"
 msgid "See the other side   V"
 msgstr "See the other side   V"
 
-msgid "See what is shared, change apps, desk keys and Pip settings"
-msgstr "See what is shared, change apps, desk keys and Pip settings"
-
 msgid "Seek distance for skip buttons and shortcuts in seconds, from 0.25 to 120."
 msgstr "Seek distance for skip buttons and shortcuts in seconds, from 0.25 to 120."
-
-msgid "Seek within a loaded song, separately from station, track and corner changes."
-msgstr "Seek within a loaded song, separately from station, track and corner changes."
 
 msgid "Select"
 msgstr "Select"
@@ -13306,9 +12041,6 @@ msgstr "Select a key"
 msgid "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
 msgstr "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
 
-msgid "Select a print to view it or put it into a frame."
-msgstr "Select a print to view it or put it into a frame."
-
 msgid "Select a result."
 msgstr "Select a result."
 
@@ -13317,9 +12049,6 @@ msgstr "Select a text file in the current project."
 
 msgid "Select a text file to edit the original."
 msgstr "Select a text file to edit the original."
-
-msgid "Select a work corner desk first."
-msgstr "Select a work corner desk first."
 
 msgid "Select all"
 msgstr "Select all"
@@ -13330,32 +12059,11 @@ msgstr "Select all in app"
 msgid "Select all in app."
 msgstr "Select all in app."
 
-msgid "Select all the visible pixels again. Double-click the picture to reset."
-msgstr "Select all the visible pixels again. Double-click the picture to reset."
-
 msgid "Select an item to move or use it."
 msgstr "Select an item to move or use it."
 
 msgid "Select another window"
 msgstr "Select another window"
-
-msgid "Select corner %d"
-msgstr "Select corner %d"
-
-msgid "Select corner 2."
-msgstr "Select corner 2."
-
-msgid "Select corner 3."
-msgstr "Select corner 3."
-
-msgid "Select corner 4."
-msgstr "Select corner 4."
-
-msgid "Select corner 5."
-msgstr "Select corner 5."
-
-msgid "Select corner 6."
-msgstr "Select corner 6."
 
 msgid "Select files to move or export."
 msgstr "Select files to move or export."
@@ -13501,12 +12209,6 @@ msgstr "Sending files is available in the installed game."
 msgid "Sep"
 msgstr "Sep"
 
-msgid "Separate"
-msgstr "Separate"
-
-msgid "Separate website sign-ins"
-msgstr "Separate website sign-ins"
-
 msgid "September"
 msgstr "September"
 
@@ -13551,12 +12253,6 @@ msgstr "Set the time zone to %s?"
 
 msgid "Set time"
 msgstr "Set time"
-
-msgid "Set up a work corner"
-msgstr "Set up a work corner"
-
-msgid "Set up apps"
-msgstr "Set up apps"
 
 msgid "Set up later"
 msgstr "Set up later"
@@ -13672,25 +12368,11 @@ msgstr "Shape of the depth fog ramp, 0.1–4. Higher values concentrate fog fart
 msgid "Share"
 msgstr "Share"
 
-msgid "Share %d file"
-msgid_plural "Share %d files"
-msgstr[0] "Share %d file"
-msgstr[1] "Share %d files"
-
-msgid "Share copies in one labelled container with connected agents. They can read text, view PDFs, photos and video frames, and use them in a meeting. Project folders and Pockets stay private."
-msgstr "Share copies in one labelled container with connected agents. They can read text, view PDFs, photos and video frames, and use them in a meeting. Project folders and Pockets stay private."
-
 msgid "Share for this session"
 msgstr "Share for this session"
 
-msgid "Share screen"
-msgstr "Share screen"
-
 msgid "Shared"
 msgstr "Shared"
-
-msgid "Shared by every desk in this corner"
-msgstr "Shared by every desk in this corner"
 
 msgid "Shared HUD spacing for automatic edge padding and camera margins in UI pixels (0–64, default 38). Capped at 2% of the window width. The individual margins below override it on save."
 msgstr "Shared HUD spacing for automatic edge padding and camera margins in UI pixels (0–64, default 38). Capped at 2% of the window width. The individual margins below override it on save."
@@ -13995,9 +12677,6 @@ msgstr "Shared native widget color for Tree hovered fill."
 msgid "Shared surfaces, accents, and text. The category selection is separate from green on/off states."
 msgstr "Shared surfaces, accents, and text. The category selection is separate from green on/off states."
 
-msgid "Shared website sign-ins"
-msgstr "Shared website sign-ins"
-
 msgid "Sharing "
 msgstr "Sharing "
 
@@ -14042,18 +12721,6 @@ msgstr "Shortcuts changed. Press the combination again to check it."
 
 msgid "Shortcuts you add will appear here."
 msgstr "Shortcuts you add will appear here."
-
-msgid "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the phone and top-right badge buttons in UI pixels (36–88). Updates the island HUD on save."
-msgstr "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the phone and top-right badge buttons in UI pixels (36–88). Updates the island HUD on save."
-
-msgid "Shorten the subtitle or speaker notes."
-msgstr "Shorten the subtitle or speaker notes."
-
-msgid "Shorten the title or subtitle."
-msgstr "Shorten the title or subtitle."
-
-msgid "Shorten this label to %d characters."
-msgstr "Shorten this label to %d characters."
 
 msgid "Show"
 msgstr "Show"
@@ -14121,9 +12788,6 @@ msgstr "Show frame rate"
 msgid "Show game notifications"
 msgstr "Show game notifications"
 
-msgid "Show grid"
-msgstr "Show grid"
-
 msgid "Show in archive"
 msgstr "Show in archive"
 
@@ -14138,9 +12802,6 @@ msgstr "Show live readings on the island and at your desk"
 
 msgid "Show map"
 msgstr "Show map"
-
-msgid "Show me"
-msgstr "Show me"
 
 msgid "Show more"
 msgstr "Show more"
@@ -14298,9 +12959,6 @@ msgstr "Size multiplier of each snowflake, 0.1–3."
 msgid "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa."
 msgstr "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa."
 
-msgid "Skip"
-msgstr "Skip"
-
 msgid "Skip build"
 msgstr "Skip build"
 
@@ -14324,15 +12982,6 @@ msgstr "Sleigh sofa"
 
 msgid "Slicer "
 msgstr "Slicer "
-
-msgid "Slide %d"
-msgstr "Slide %d"
-
-msgid "Slide %d has no complete PNG image."
-msgstr "Slide %d has no complete PNG image."
-
-msgid "Slide-in duration of a new sleeve in seconds, from 0 to 3."
-msgstr "Slide-in duration of a new sleeve in seconds, from 0 to 3."
 
 msgid "Slider knob outline on hover."
 msgstr "Slider knob outline on hover."
@@ -14366,12 +13015,6 @@ msgstr "Smaller"
 
 msgid "Smaller log text"
 msgstr "Smaller log text"
-
-msgid "Smaller text"
-msgstr "Smaller text"
-
-msgid "Smallest magnification in the web screenshot crop view, relative to fitting the image, from 0.25 to 12."
-msgstr "Smallest magnification in the web screenshot crop view, relative to fitting the image, from 0.25 to 12."
 
 msgid "Smallest magnification of a photograph in the fabric pattern crop, from 1 to 12."
 msgstr "Smallest magnification of a photograph in the fabric pattern crop, from 1 to 12."
@@ -14439,9 +13082,6 @@ msgstr "Some photos are too large, changed, or unavailable."
 msgid "Some pieces in this layout aren’t available here."
 msgstr "Some pieces in this layout aren’t available here."
 
-msgid "Some saved apps are unavailable. Refresh All apps or edit this set."
-msgstr "Some saved apps are unavailable. Refresh All apps or edit this set."
-
 msgid "Some settings are managed in the game configuration."
 msgstr "Some settings are managed in the game configuration."
 
@@ -14489,9 +13129,6 @@ msgstr "Source pin"
 
 msgid "Source window is entirely on the extra display"
 msgstr "Source window is entirely on the extra display"
-
-msgid "South pier"
-msgstr "South pier"
 
 msgid "Souvenir shelf"
 msgstr "Souvenir shelf"
@@ -14568,9 +13205,6 @@ msgstr "Speed multiplier of the animated water surface in the koi pond prop, 0�
 msgid "Spin"
 msgstr "Spin"
 
-msgid "Spin rate of the illustrated station sleeve disc in radians per second, from 0 to 8."
-msgstr "Spin rate of the illustrated station sleeve disc in radians per second, from 0 to 8."
-
 msgid "Spool %d"
 msgstr "Spool %d"
 
@@ -14592,17 +13226,11 @@ msgstr "Stand"
 msgid "Stand up"
 msgstr "Stand up"
 
-msgid "Stand up to pose"
-msgstr "Stand up to pose"
-
 msgid "Standard artwork tiles (96 to 128)."
 msgstr "Standard artwork tiles (96 to 128)."
 
 msgid "Standard fixed action (96 to 144)."
 msgstr "Standard fixed action (96 to 144)."
-
-msgid "Standard lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "Standard lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
 
 msgid "Standard symbols (16 to 28)."
 msgstr "Standard symbols (16 to 28)."
@@ -14622,17 +13250,11 @@ msgstr "Start "
 msgid "Start a note on the current sheet."
 msgstr "Start a note on the current sheet."
 
-msgid "Start a shell in this corner’s folder."
-msgstr "Start a shell in this corner’s folder."
-
 msgid "Start building"
 msgstr "Start building"
 
 msgid "Start building at the selected spot."
 msgstr "Start building at the selected spot."
-
-msgid "Start Cove Radio paused. A saved selection follows the profile policy."
-msgstr "Start Cove Radio paused. A saved selection follows the profile policy."
 
 msgid "Start each cinema visit with controls set to auto-hide. The focus button can change this for the current visit."
 msgstr "Start each cinema visit with controls set to auto-hide. The focus button can change this for the current visit."
@@ -14645,9 +13267,6 @@ msgstr "Start fresh opens a separate test save."
 
 msgid "Start fresh?"
 msgstr "Start fresh?"
-
-msgid "Start missing apps and reuse open ones."
-msgstr "Start missing apps and reuse open ones."
 
 msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 msgstr "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
@@ -14667,12 +13286,6 @@ msgstr "Start with a lowercase letter. Use up to 32 lowercase letters, digits, d
 msgid "Start with a note or pin an island file here."
 msgstr "Start with a note or pin an island file here."
 
-msgid "Start with a preset"
-msgstr "Start with a preset"
-
-msgid "Start with an empty folder"
-msgstr "Start with an empty folder"
-
 msgid "Start with clear land for your own design."
 msgstr "Start with clear land for your own design."
 
@@ -14690,12 +13303,6 @@ msgstr "Starting fraction of the first split, from 0.2 to 0.8. Applies when a de
 
 msgid "Starts a separate outlined dock group."
 msgstr "Starts a separate outlined dock group."
-
-msgid "Station and album artwork"
-msgstr "Station and album artwork"
-
-msgid "Station is managed in the radio settings."
-msgstr "Station is managed in the radio settings."
 
 msgid "Stay here"
 msgstr "Stay here"
@@ -14754,9 +13361,6 @@ msgstr "Stop capture on screen %d before moving this window."
 msgid "Stop loading"
 msgstr "Stop loading"
 
-msgid "Stop playback on the other TV or stereo first."
-msgstr "Stop playback on the other TV or stereo first."
-
 msgid "Stop previews"
 msgstr "Stop previews"
 
@@ -14774,9 +13378,6 @@ msgstr "Stopping…"
 
 msgid "Storage"
 msgstr "Storage"
-
-msgid "Storage changed. Check the files and try again."
-msgstr "Storage changed. Check the files and try again."
 
 msgid "Store group in Locker"
 msgstr "Store group in Locker"
@@ -14819,9 +13420,6 @@ msgstr "Strength of the sun by day in the cutaway room, 0–5."
 
 msgid "Strength of the sun by day outdoors, 0–5."
 msgstr "Strength of the sun by day outdoors, 0–5."
-
-msgid "Stroke limit reached. Release to start a new stroke."
-msgstr "Stroke limit reached. Release to start a new stroke."
 
 msgid "Studio"
 msgstr "Studio"
@@ -14940,38 +13538,8 @@ msgstr "Super now uses %s. The key labels show your new combinations."
 msgid "Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts."
 msgstr "Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts."
 
-msgid "Supply 1 to 63 pieces for a custom meeting layout."
-msgstr "Supply 1 to 63 pieces for a custom meeting layout."
-
-msgid "Supply 2 to %d points for each pen stroke."
-msgstr "Supply 2 to %d points for each pen stroke."
-
-msgid "Supply a meeting topic."
-msgstr "Supply a meeting topic."
-
 msgid "Supply a readable collection.json of at most 32 KiB."
 msgstr "Supply a readable collection.json of at most 32 KiB."
-
-msgid "Supply a shared video ID."
-msgstr "Supply a shared video ID."
-
-msgid "Supply a shared video or a deck of 1 to 30 slides."
-msgstr "Supply a shared video or a deck of 1 to 30 slides."
-
-msgid "Supply a title for each slide."
-msgstr "Supply a title for each slide."
-
-msgid "Supply an artwork or shared photo ID."
-msgstr "Supply an artwork or shared photo ID."
-
-msgid "Supply numeric w and h."
-msgstr "Supply numeric w and h."
-
-msgid "Supply playback settings, or read puffin_settings."
-msgstr "Supply playback settings, or read puffin_settings."
-
-msgid "Supply x and y inside the 1280 × 720 board."
-msgstr "Supply x and y inside the 1280 × 720 board."
 
 msgid "Surface and outline of the island system monitor."
 msgstr "Surface and outline of the island system monitor."
@@ -15030,9 +13598,6 @@ msgstr "Surface fill for table separator."
 msgid "Surface fill for workshop plotter."
 msgstr "Surface fill for workshop plotter."
 
-msgid "Surround behind the banner editor preview."
-msgstr "Surround behind the banner editor preview."
-
 msgid "Swap"
 msgstr "Swap"
 
@@ -15060,59 +13625,17 @@ msgstr "Swap this key with another"
 msgid "Swap Windows and %s across shortcuts"
 msgstr "Swap Windows and %s across shortcuts"
 
-msgid "Swap with "
-msgstr "Swap with "
-
-msgid "Switch between ink and fill. Pick the same fill again to clear it."
-msgstr "Switch between ink and fill. Pick the same fill again to clear it."
-
 msgid "Switch between name and largest file first"
 msgstr "Switch between name and largest file first"
-
-msgid "Switch corners from the island and resume the other workspace."
-msgstr "Switch corners from the island and resume the other workspace."
-
-msgid "Switch corners on the island."
-msgstr "Switch corners on the island."
 
 msgid "Switch record"
 msgstr "Switch record"
 
-msgid "Switch to "
-msgstr "Switch to "
-
-msgid "Switch to an assigned work corner."
-msgstr "Switch to an assigned work corner."
-
 msgid "Switch to app"
 msgstr "Switch to app"
 
-msgid "Switch to project %d"
-msgstr "Switch to project %d"
-
-msgid "Switch to project 1 when the game owns the keyboard."
-msgstr "Switch to project 1 when the game owns the keyboard."
-
-msgid "Switch to project 2 when the game owns the keyboard."
-msgstr "Switch to project 2 when the game owns the keyboard."
-
-msgid "Switch to project 3 when the game owns the keyboard."
-msgstr "Switch to project 3 when the game owns the keyboard."
-
-msgid "Switch to project 4 when the game owns the keyboard."
-msgstr "Switch to project 4 when the game owns the keyboard."
-
-msgid "Switch to project 5 when the game owns the keyboard."
-msgstr "Switch to project 5 when the game owns the keyboard."
-
-msgid "Switch to project 6 when the game owns the keyboard."
-msgstr "Switch to project 6 when the game owns the keyboard."
-
 msgid "Switch to the original window without replacing the second"
 msgstr "Switch to the original window without replacing the second"
-
-msgid "Switch to this corner"
-msgstr "Switch to this corner"
 
 msgid "Switch track when off. The thumb stays light in both appearances."
 msgstr "Switch track when off. The thumb stays light in both appearances."
@@ -15120,20 +13643,8 @@ msgstr "Switch track when off. The thumb stays light in both appearances."
 msgid "Switch track with the thumb on the left."
 msgstr "Switch track with the thumb on the left."
 
-msgid "Switch work corner · "
-msgstr "Switch work corner · "
-
-msgid "Switch work corners    ·    "
-msgstr "Switch work corners    ·    "
-
-msgid "Switch work corners   ·   "
-msgstr "Switch work corners   ·   "
-
 msgid "Switch workspace. Add Shift to send a window."
 msgstr "Switch workspace. Add Shift to send a window."
-
-msgid "Switched to "
-msgstr "Switched to "
 
 msgid "Switching sends the current recording back to pockets."
 msgstr "Switching sends the current recording back to pockets."
@@ -15167,9 +13678,6 @@ msgstr "System monitor   "
 
 msgid "System name"
 msgstr "System name"
-
-msgid "System sound"
-msgstr "System sound"
 
 msgid "System sound, power, date and accounts."
 msgstr "System sound, power, date and accounts."
@@ -15255,15 +13763,6 @@ msgstr "Tailscale · %s"
 msgid "Take"
 msgstr "Take"
 
-msgid "Take a page photo"
-msgstr "Take a page photo"
-
-msgid "Take a picture    C"
-msgstr "Take a picture    C"
-
-msgid "Take a record or make a print for a frame."
-msgstr "Take a record or make a print for a frame."
-
 msgid "Take a seat"
 msgstr "Take a seat"
 
@@ -15290,12 +13789,6 @@ msgstr "Take off the watch"
 
 msgid "Take photo"
 msgstr "Take photo"
-
-msgid "Take photo    Space"
-msgstr "Take photo    Space"
-
-msgid "Take record"
-msgstr "Take record"
 
 msgid "Taking off the headset exits 3D arrangement"
 msgstr "Taking off the headset exits 3D arrangement"
@@ -15341,9 +13834,6 @@ msgstr "Temperatures"
 
 msgid "Terminal"
 msgstr "Terminal"
-
-msgid "Terminal, Codex CLI, Claude Code and OpenCode start here. Linking a folder keeps the original files in place."
-msgstr "Terminal, Codex CLI, Claude Code and OpenCode start here. Linking a folder keeps the original files in place."
 
 msgid "Testing the new build with a temporary island…"
 msgstr "Testing the new build with a temporary island…"
@@ -15468,9 +13958,6 @@ msgstr "Text on the selected Island tab while walking."
 msgid "Text on the teal wearable cards. The cards stay dark in both island appearances."
 msgstr "Text on the teal wearable cards. The cards stay dark in both island appearances."
 
-msgid "Text shown when an image is missing from an opened preview."
-msgstr "Text shown when an image is missing from an opened preview."
-
 msgid "That agent window has closed."
 msgstr "That agent window has closed."
 
@@ -15498,9 +13985,6 @@ msgstr "That island name is already on your map."
 msgid "That item has moved."
 msgstr "That item has moved."
 
-msgid "That pressing isn’t available."
-msgstr "That pressing isn’t available."
-
 msgid "That request is no longer available."
 msgstr "That request is no longer available."
 
@@ -15522,12 +14006,6 @@ msgstr "That sample radio is unavailable."
 msgid "That storage is no longer here."
 msgstr "That storage is no longer here."
 
-msgid "That tab has already moved or closed."
-msgstr "That tab has already moved or closed."
-
-msgid "That tab or corner has changed."
-msgstr "That tab or corner has changed."
-
 msgid "That USB drive is no longer available."
 msgstr "That USB drive is no longer available."
 
@@ -15539,9 +14017,6 @@ msgstr "That window has closed."
 
 msgid "That window is no longer available."
 msgstr "That window is no longer available."
-
-msgid "That work corner is no longer here."
-msgstr "That work corner is no longer here."
 
 msgid "That’s it! Release the right mouse button."
 msgstr "That’s it! Release the right mouse button."
@@ -15575,9 +14050,6 @@ msgstr "The area changed. Review the new count."
 
 msgid "The attached note and threads will leave this board. Undo restores them."
 msgstr "The attached note and threads will leave this board. Undo restores them."
-
-msgid "The board is full. Delete an element to make space."
-msgstr "The board is full. Delete an element to make space."
 
 msgid "the browser"
 msgstr "the browser"
@@ -15684,9 +14156,6 @@ msgstr "The island copy is unavailable."
 msgid "The island is yours. Replay the tour in Settings → Controls."
 msgstr "The island is yours. Replay the tour in Settings → Controls."
 
-msgid "The island reader could not open this file."
-msgstr "The island reader could not open this file."
-
 msgid "The Launcher suggests apps you use often. Search app names, windows and files across computers. Use the pencil to name a window."
 msgstr "The Launcher suggests apps you use often. Search app names, windows and files across computers. Use the pencil to name a window."
 
@@ -15714,9 +14183,6 @@ msgstr "The MEMORY soft halo around the latest point on the chart."
 msgid "The model upload expired. Import it again."
 msgstr "The model upload expired. Import it again."
 
-msgid "The old corner keeps its windows and profiles. This desk opens the new corner separately."
-msgstr "The old corner keeps its windows and profiles. This desk opens the new corner separately."
-
 msgid "The original file is no longer on the island."
 msgstr "The original file is no longer on the island."
 
@@ -15731,12 +14197,6 @@ msgstr "The package changed on disk. Reinstall it to review the new version."
 
 msgid "The package ID changed."
 msgstr "The package ID changed."
-
-msgid "The page changed. Take another photo when you’re ready."
-msgstr "The page changed. Take another photo when you’re ready."
-
-msgid "The page changed. The photo was discarded."
-msgstr "The page changed. The photo was discarded."
 
 msgid "The player can share engine and terminal logs in Settings > Integrations > Agent access."
 msgstr "The player can share engine and terminal logs in Settings > Integrations > Agent access."
@@ -15798,9 +14258,6 @@ msgstr "The system could not complete that action."
 msgid "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock."
 msgstr "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock."
 
-msgid "The tab changed. Review its new address before opening."
-msgstr "The tab changed. Review its new address before opening."
-
 msgid "The tab has closed."
 msgstr "The tab has closed."
 
@@ -15836,9 +14293,6 @@ msgstr "Theme packages are turned off in the game configuration."
 
 msgid "There isn’t enough room for the selection."
 msgstr "There isn’t enough room for the selection."
-
-msgid "There’s a match in your other list."
-msgstr "There’s a match in your other list."
 
 msgid "There’s no free seat here."
 msgstr "There’s no free seat here."
@@ -15906,26 +14360,8 @@ msgstr "This clears your custom shortcuts and restores the configured defaults, 
 msgid "This collection would have more than 20 objects."
 msgstr "This collection would have more than 20 objects."
 
-msgid "This computer now opens "
-msgstr "This computer now opens "
-
-msgid "This computer opens its menu."
-msgstr "This computer opens its menu."
-
-msgid "This corner"
-msgstr "This corner"
-
-msgid "This corner has separate cookies and history. Favorites are shared."
-msgstr "This corner has separate cookies and history. Favorites are shared."
-
 msgid "This corner is empty"
 msgstr "This corner is empty"
-
-msgid "This corner shares cookies and history with the other shared corners."
-msgstr "This corner shares cookies and history with the other shared corners."
-
-msgid "This corner uses different sign-ins. Only the address will open. Your original tab stays where it is."
-msgstr "This corner uses different sign-ins. Only the address will open. Your original tab stays where it is."
 
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
@@ -15978,9 +14414,6 @@ msgstr "This island copy is unavailable."
 msgid "This island has no saved dashboards."
 msgstr "This island has no saved dashboards."
 
-msgid "This item changed. Reopen it to continue."
-msgstr "This item changed. Reopen it to continue."
-
 msgid "This item has moved or is already in a player."
 msgstr "This item has moved or is already in a player."
 
@@ -15998,9 +14431,6 @@ msgstr "This moves %d %s to Locker. Nothing will be deleted."
 
 msgid "This package is already installed."
 msgstr "This package is already installed."
-
-msgid "This page couldn’t be photographed."
-msgstr "This page couldn’t be photographed."
 
 msgid "This photograph is unavailable."
 msgstr "This photograph is unavailable."
@@ -16031,9 +14461,6 @@ msgstr "This printer couldn’t start its local camera."
 
 msgid "This project is empty"
 msgstr "This project is empty"
-
-msgid "This recording could not be played as a video."
-msgstr "This recording could not be played as a video."
 
 msgid "This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."
 msgstr "This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."
@@ -16083,9 +14510,6 @@ msgstr "This surface could not be shown."
 msgid "This tab closed."
 msgstr "This tab closed."
 
-msgid "This video could not be opened."
-msgstr "This video could not be opened."
-
 msgid "This view could not be mirrored."
 msgstr "This view could not be mirrored."
 
@@ -16119,9 +14543,6 @@ msgstr "Tide"
 msgid "Tidy"
 msgstr "Tidy"
 
-msgid "Tidy your list while apps keep running."
-msgstr "Tidy your list while apps keep running."
-
 msgid "Ties paint on the Buns headwear sticker."
 msgstr "Ties paint on the Buns headwear sticker."
 
@@ -16145,9 +14566,6 @@ msgstr "Time a short toast stays visible before fading, in seconds (0.2–30)."
 
 msgid "Time a toast takes to fade, in seconds (0–2), before the duration multiplier."
 msgstr "Time a toast takes to fade, in seconds (0–2), before the duration multiplier."
-
-msgid "Time in milliseconds to suppress consecutive identical notices (0–60000). Zero keeps duplicates."
-msgstr "Time in milliseconds to suppress consecutive identical notices (0–60000). Zero keeps duplicates."
 
 msgid "Time in seconds for the compass to disappear after arriving or failing, 0.05–3. Applies to the next ripple."
 msgstr "Time in seconds for the compass to disappear after arriving or failing, 0.05–3. Applies to the next ripple."
@@ -16245,9 +14663,6 @@ msgstr "Titles and emphasis (600 to 950)."
 msgid "To %s   ·   %s / %s"
 msgstr "To %s   ·   %s / %s"
 
-msgid "To switch, close this corner’s tabs and finish browser transfers first."
-msgstr "To switch, close this corner’s tabs and finish browser transfers first."
-
 msgid "Toggle File tray. Pick up to 32 files across islands."
 msgstr "Toggle File tray. Pick up to 32 files across islands."
 
@@ -16301,9 +14716,6 @@ msgstr "Track behind the scrollbar thumb. Transparent by default and reloads on 
 
 msgid "Track height for a theme with hidden switch labels (26 to 48)."
 msgstr "Track height for a theme with hidden switch labels (26 to 48)."
-
-msgid "Track list"
-msgstr "Track list"
 
 msgid "Track of the progress ring around the app icon."
 msgstr "Track of the progress ring around the app icon."
@@ -16404,14 +14816,8 @@ msgstr "Try a different name or earlier location."
 msgid "Try a different name or keyword."
 msgstr "Try a different name or keyword."
 
-msgid "Try a different name, folder or note."
-msgstr "Try a different name, folder or note."
-
 msgid "Try a shorter name or a different filter."
 msgstr "Try a shorter name or a different filter."
-
-msgid "Try a smaller picture with at least 8 pixels on each side."
-msgstr "Try a smaller picture with at least 8 pixels on each side."
 
 msgid "Try again"
 msgstr "Try again"
@@ -16421,9 +14827,6 @@ msgstr "Try Builder"
 
 msgid "Try desk keypad sounds for "
 msgstr "Try desk keypad sounds for "
-
-msgid "Try four sounds for this corner’s desk keypad."
-msgstr "Try four sounds for this corner’s desk keypad."
 
 msgid "Try photo, desk, USB or a file name"
 msgstr "Try photo, desk, USB or a file name"
@@ -16451,9 +14854,6 @@ msgstr "Tuesday"
 
 msgid "Tulips"
 msgstr "Tulips"
-
-msgid "Tune Cove Radio"
-msgstr "Tune Cove Radio"
 
 msgid "Turn a screen. Hold Shift and drag vertically to tilt up to 20°."
 msgstr "Turn a screen. Hold Shift and drag vertically to tilt up to 20°."
@@ -16563,9 +14963,6 @@ msgstr "Ultra"
 msgid "Umbrella ribs and the shaft inside the fabric."
 msgstr "Umbrella ribs and the shaft inside the fabric."
 
-msgid "Unable to open the set. Check this corner’s folder and apps."
-msgstr "Unable to open the set. Check this corner’s folder and apps."
-
 msgid "Unassign"
 msgstr "Unassign"
 
@@ -16578,17 +14975,11 @@ msgstr "Unavailable"
 msgid "Unavailable in this session"
 msgstr "Unavailable in this session"
 
-msgid "Unavailable. Click to remove this saved shortcut."
-msgstr "Unavailable. Click to remove this saved shortcut."
-
 msgid "Undo    Ctrl + Z"
 msgstr "Undo    Ctrl + Z"
 
 msgid "Undo   Ctrl + Z"
 msgstr "Undo   Ctrl + Z"
-
-msgid "Undo  ·  Ctrl Z"
-msgstr "Undo  ·  Ctrl Z"
 
 msgid "Undo changes to this key"
 msgstr "Undo changes to this key"
@@ -16650,23 +15041,8 @@ msgstr "Ungroup the pieces before separating them."
 msgid "Unknown or repeated character clip: %s."
 msgstr "Unknown or repeated character clip: %s."
 
-msgid "Unknown radio setting."
-msgstr "Unknown radio setting."
-
-msgid "Unknown slide field."
-msgstr "Unknown slide field."
-
-msgid "Unknown song. See puffin_settings."
-msgstr "Unknown song. See puffin_settings."
-
-msgid "Unknown station. See puffin_settings."
-msgstr "Unknown station. See puffin_settings."
-
 msgid "Unknown watch band. Read puffin_settings for the available names."
 msgstr "Unknown watch band. Read puffin_settings for the available names."
-
-msgid "Unknown whiteboard field."
-msgstr "Unknown whiteboard field."
 
 msgid "Unlink"
 msgstr "Unlink"
@@ -16692,9 +15068,6 @@ msgstr "Unpin"
 msgid "Unsaved draft"
 msgstr "Unsaved draft"
 
-msgid "Unsupported content for this object."
-msgstr "Unsupported content for this object."
-
 msgid "Unsupported host theme metric: %s."
 msgstr "Unsupported host theme metric: %s."
 
@@ -16716,23 +15089,11 @@ msgstr "Up next   %d"
 msgid "Update token"
 msgstr "Update token"
 
-msgid "Updates"
-msgstr "Updates"
-
-msgid "Updates %d"
-msgstr "Updates %d"
-
 msgid "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 msgstr "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 
 msgid "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
 msgstr "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
-
-msgid "Upload artwork or choose a currently shared photo."
-msgstr "Upload artwork or choose a currently shared photo."
-
-msgid "Upload image"
-msgstr "Upload image"
 
 msgid "Upright axis"
 msgstr "Upright axis"
@@ -16761,26 +15122,8 @@ msgstr "Use "
 msgid "Use \"accent\" (default) for the current action accent, \"palette\" for the desktop.window_border role, a quoted hex color, or a \"$name\" from ui-colors.toml."
 msgstr "Use \"accent\" (default) for the current action accent, \"palette\" for the desktop.window_border role, a quoted hex color, or a \"$name\" from ui-colors.toml."
 
-msgid "Use #rrggbb for %s."
-msgstr "Use #rrggbb for %s."
-
 msgid "Use + and − or two-finger scrolling to adjust your view."
 msgstr "Use + and − or two-finger scrolling to adjust your view."
-
-msgid "Use [x, y] pen points inside the board."
-msgstr "Use [x, y] pen points inside the board."
-
-msgid "Use a #RRGGBB accent."
-msgstr "Use a #RRGGBB accent."
-
-msgid "Use a boolean checked flag on checklist items."
-msgstr "Use a boolean checked flag on checklist items."
-
-msgid "Use a boolean infinite setting."
-msgstr "Use a boolean infinite setting."
-
-msgid "Use a buildable catalog piece."
-msgstr "Use a buildable catalog piece."
 
 msgid "Use a dashboard link without login details or tokens. Sign in through the island browser."
 msgstr "Use a dashboard link without login details or tokens. Sign in through the island browser."
@@ -16833,9 +15176,6 @@ msgstr "Use a short, valid document name."
 msgid "Use a symbol name and a bounded SVG path for icon %s."
 msgstr "Use a symbol name and a bounded SVG path for icon %s."
 
-msgid "Use a unique key for every piece."
-msgstr "Use a unique key for every piece."
-
 msgid "Use a value from %s to %s."
 msgstr "Use a value from %s to %s."
 
@@ -16857,20 +15197,11 @@ msgstr "Use Accessibility to send input to the selected Mac window."
 msgid "Use an address with at most 4,096 characters."
 msgstr "Use an address with at most 4,096 characters."
 
-msgid "Use an array of up to %d whiteboard elements."
-msgstr "Use an array of up to %d whiteboard elements."
-
 msgid "Use an HTTP or HTTPS address without sign-in details."
 msgstr "Use an HTTP or HTTPS address without sign-in details."
 
 msgid "Use at desk"
 msgstr "Use at desk"
-
-msgid "Use at most %d characters and %d pen points per board."
-msgstr "Use at most %d characters and %d pen points per board."
-
-msgid "Use banner widths of 0.4–5.28 m and heights of 0.4–3.52 m."
-msgstr "Use banner widths of 0.4–5.28 m and heights of 0.4–3.52 m."
 
 msgid "Use body or heading with a .ttf or .otf file in the ZIP's fonts folder."
 msgstr "Use body or heading with a .ttf or .otf file in the ZIP's fonts folder."
@@ -16902,9 +15233,6 @@ msgstr "Use default"
 msgid "Use distinct rates from 0.25 to 3."
 msgstr "Use distinct rates from 0.25 to 3."
 
-msgid "Use either a diagram or a formatted slide."
-msgstr "Use either a diagram or a formatted slide."
-
 msgid "Use embedded PNG textures up to %d pixels per side and %d pixels in total."
 msgstr "Use embedded PNG textures up to %d pixels per side and %d pixels in total."
 
@@ -16922,9 +15250,6 @@ msgstr "Use Import files to copy files into Pockets. Press Esc or choose Continu
 
 msgid "Use in the world"
 msgstr "Use in the world"
-
-msgid "Use infinite only on a diagram slide."
-msgstr "Use infinite only on a diagram slide."
 
 msgid "Use island tabs, bookmarks and web compasses."
 msgstr "Use island tabs, bookmarks and web compasses."
@@ -16944,32 +15269,14 @@ msgstr "Use menu layout fields for known or optional page IDs."
 msgid "Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z)."
 msgstr "Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z)."
 
-msgid "Use next or previous separately from station, track and seek."
-msgstr "Use next or previous separately from station, track and seek."
-
 msgid "Use on a website"
 msgstr "Use on a website"
 
 msgid "Use one scene with at most %d triangles and %d vertices."
 msgstr "Use one scene with at most %d triangles and %d vertices."
 
-msgid "Use one to eight short bullets."
-msgstr "Use one to eight short bullets."
-
-msgid "Use one to four short cells per row."
-msgstr "Use one to four short cells per row."
-
-msgid "Use one to six rows."
-msgstr "Use one to six rows."
-
 msgid "Use pockets"
 msgstr "Use pockets"
-
-msgid "Use positive width and height."
-msgstr "Use positive width and height."
-
-msgid "Use quick controls, see island updates, take and browse photos, and listen to Cove Radio."
-msgstr "Use quick controls, see island updates, take and browse photos, and listen to Cove Radio."
 
 msgid "Use Refresh to request printer status."
 msgstr "Use Refresh to request printer status."
@@ -17016,12 +15323,6 @@ msgstr "Use the network settings on your computer."
 msgid "Use the printer’s local IPv4 address. The default port is 7125."
 msgstr "Use the printer’s local IPv4 address. The default port is 7125."
 
-msgid "Use the same accounts and history as other shared corners."
-msgstr "Use the same accounts and history as other shared corners."
-
-msgid "Use the same desktop from the island or from a computer."
-msgstr "Use the same desktop from the island or from a computer."
-
 msgid "Use the Windows logo key for Super"
 msgstr "Use the Windows logo key for Super"
 
@@ -17049,15 +15350,6 @@ msgstr "Use unique lowercase file extensions without a leading dot."
 msgid "Use unique object IDs within the collection."
 msgstr "Use unique object IDs within the collection."
 
-msgid "Use up to %d characters per label. Pen strokes have no label."
-msgstr "Use up to %d characters per label. Pen strokes have no label."
-
-msgid "Use up to 48,000 characters for a handout."
-msgstr "Use up to 48,000 characters for a handout."
-
-msgid "Use up to 48,000 characters."
-msgstr "Use up to 48,000 characters."
-
 msgid "Use WASD or the arrow keys to walk into the golden ring."
 msgstr "Use WASD or the arrow keys to walk into the golden ring."
 
@@ -17084,9 +15376,6 @@ msgstr "Uses your system SSH client and its configured credentials."
 
 msgid "Uses your tailnet identity. The destination must have Tailscale SSH enabled."
 msgstr "Uses your tailnet identity. The destination must have Tailscale SSH enabled."
-
-msgid "Using this corner brings it back."
-msgstr "Using this corner brings it back."
 
 msgid "Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 11 other badges."
 msgstr "Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 11 other badges."
@@ -17247,9 +15536,6 @@ msgstr "Vertical space around dock cells, from 0 to 18 (default 7)."
 msgid "Vertical turn sensitivity for Shift-drag tilting, in degrees per canvas pixel from 0.01 to 2."
 msgstr "Vertical turn sensitivity for Shift-drag tilting, in degrees per canvas pixel from 0.01 to 2."
 
-msgid "Video"
-msgstr "Video"
-
 msgid "Video gestures keep the game focused"
 msgstr "Video gestures keep the game focused"
 
@@ -17270,9 +15556,6 @@ msgstr "View"
 
 msgid "View "
 msgstr "View "
-
-msgid "View album"
-msgstr "View album"
 
 msgid "View all"
 msgstr "View all"
@@ -17331,9 +15614,6 @@ msgstr "Visit "
 msgid "Visit or create an island"
 msgstr "Visit or create an island"
 
-msgid "Visit room"
-msgstr "Visit room"
-
 msgid "Visit that location first."
 msgstr "Visit that location first."
 
@@ -17369,12 +15649,6 @@ msgstr "VSync in the regular renderer. Use \"on\", \"off\" or \"auto\" for the p
 
 msgid "VSync in the Windows high-refresh presenter. Use \"on\", \"off\" or \"auto\" for the platform default."
 msgstr "VSync in the Windows high-refresh presenter. Use \"on\", \"off\" or \"auto\" for the platform default."
-
-msgid "Wait for a frame to appear before taking a still."
-msgstr "Wait for a frame to appear before taking a still."
-
-msgid "Wait for the current meeting export to finish."
-msgstr "Wait for the current meeting export to finish."
 
 msgid "Waiting for a fresh image…"
 msgstr "Waiting for a fresh image…"
@@ -17532,9 +15806,6 @@ msgstr "Water hue on the Misty Inlet map card."
 msgid "Water hue on the Puffin Bay map card."
 msgstr "Water hue on the Puffin Bay map card."
 
-msgid "Wave"
-msgstr "Wave"
-
 msgid "Wave lines on the turntable record label."
 msgstr "Wave lines on the turntable record label."
 
@@ -17667,12 +15938,6 @@ msgstr "WebAssembly plugins are unavailable in this build."
 msgid "Website link ink and icon on pinned cards."
 msgstr "Website link ink and icon on pinned cards."
 
-msgid "Website sign-ins"
-msgstr "Website sign-ins"
-
-msgid "WebView2 capture ready for a frame"
-msgstr "WebView2 capture ready for a frame"
-
 msgid "WeChat"
 msgstr "WeChat"
 
@@ -17684,9 +15949,6 @@ msgstr "Wednesday"
 
 msgid "Weight Neutral system text and technical readouts (300 to 500)."
 msgstr "Weight Neutral system text and technical readouts (300 to 500)."
-
-msgid "Welcome"
-msgstr "Welcome"
 
 msgid "Welcome to Puffin Bay"
 msgstr "Welcome to Puffin Bay"
@@ -17700,20 +15962,11 @@ msgstr "West pod 2"
 msgid "What are you working on?"
 msgstr "What are you working on?"
 
-msgid "What stays separate"
-msgstr "What stays separate"
-
 msgid "When archived   ·   "
 msgstr "When archived   ·   "
 
-msgid "Where did you leave off?"
-msgstr "Where did you leave off?"
-
 msgid "Where should the copies go?"
 msgstr "Where should the copies go?"
-
-msgid "While using work apps in "
-msgstr "While using work apps in "
 
 msgid "White center, charged air and blue-violet glow of the lightning strike."
 msgstr "White center, charged air and blue-violet glow of the lightning strike."
@@ -17738,9 +15991,6 @@ msgstr "Wi-Fi."
 
 msgid "Wide action (144 to 208)."
 msgstr "Wide action (144 to 208)."
-
-msgid "Wide lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "Wide lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
 
 msgid "Widget changes apply to this session only. Couldn’t save settings."
 msgstr "Widget changes apply to this session only. Couldn’t save settings."
@@ -17853,26 +16103,11 @@ msgstr "Work across several windows"
 msgid "Work apps"
 msgstr "Work apps"
 
-msgid "Work corner"
-msgstr "Work corner"
-
-msgid "Work corner shortcuts"
-msgstr "Work corner shortcuts"
-
-msgid "Work corners"
-msgstr "Work corners"
-
-msgid "Work Corners shortcuts apply while the plugin is enabled. Select corner 1."
-msgstr "Work Corners shortcuts apply while the plugin is enabled. Select corner 1."
-
 msgid "Work here"
 msgstr "Work here"
 
 msgid "Work in the linked folder"
 msgstr "Work in the linked folder"
-
-msgid "Working   %d"
-msgstr "Working   %d"
 
 msgid "Workshop"
 msgstr "Workshop"
@@ -17895,9 +16130,6 @@ msgstr "Woven basket"
 msgid "Woven rug"
 msgstr "Woven rug"
 
-msgid "Write a label…"
-msgstr "Write a label…"
-
 msgid "Write a note"
 msgstr "Write a note"
 
@@ -17906,9 +16138,6 @@ msgstr "Write a note first."
 
 msgid "Write a title or a note before pinning it."
 msgstr "Write a title or a note before pinning it."
-
-msgid "Write an agenda, checklist or proposal…"
-msgstr "Write an agenda, checklist or proposal…"
 
 msgid "Write an idea, question or reminder"
 msgstr "Write an idea, question or reminder"
@@ -17951,9 +16180,6 @@ msgstr "You can pick several at once."
 
 msgid "You can restore your previous desktop from a Linux terminal."
 msgstr "You can restore your previous desktop from a Linux terminal."
-
-msgid "You have an unsaved picture."
-msgstr "You have an unsaved picture."
 
 msgid "You have unfinished notes in Pockets."
 msgstr "You have unfinished notes in Pockets."
@@ -18006,9 +16232,6 @@ msgstr "Your lights and fans"
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "Your manual overrides changed. Reload before editing."
 
-msgid "Your meeting is ready to review."
-msgstr "Your meeting is ready to review."
-
 msgid "Your miniature now wears "
 msgstr "Your miniature now wears "
 
@@ -18020,9 +16243,6 @@ msgstr "Your notes"
 
 msgid "Your notes, citations and connections are in a separate Markdown file."
 msgstr "Your notes, citations and connections are in a separate Markdown file."
-
-msgid "Your other list has %d matches."
-msgstr "Your other list has %d matches."
 
 msgid "Your prop will follow this device. Linking won’t change anything in your home."
 msgstr "Your prop will follow this device. Linking won’t change anything in your home."
@@ -18038,9 +16258,6 @@ msgstr "Your test save stays on disk."
 
 msgid "Your unfinished edit is here. Save it to keep it on the board."
 msgstr "Your unfinished edit is here. Save it to keep it on the board."
-
-msgid "Your welcome record is on its way."
-msgstr "Your welcome record is on its way."
 
 msgid "YouTube controls are inside the test window"
 msgstr "YouTube controls are inside the test window"
@@ -18093,9 +16310,6 @@ msgstr "Zoom out   Ctrl + −"
 msgid "Zoom the island camera. Two-finger scrolling also works."
 msgstr "Zoom the island camera. Two-finger scrolling also works."
 
-msgid "Zoomed lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "Zoomed lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-
 msgid "{month}  {year}"
 msgstr "{month}  {year}"
 
@@ -18108,8 +16322,83 @@ msgstr "{weekday}, {day} {month} {year}"
 msgid "×"
 msgstr "×"
 
-msgid "∞  Infinite canvas"
-msgstr "∞  Infinite canvas"
+msgid "A transfer is running for another folder. You can select files while you wait."
+msgstr "A transfer is running for another folder. You can select files while you wait."
 
-msgid "∞  Infinite canvas  ✓"
-msgstr "∞  Infinite canvas  ✓"
+msgid "Add a link from the open tabs"
+msgstr "Add a link from the open tabs"
+
+msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
+msgstr "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
+
+msgid "Check paired devices or link them to lamps and fans around the island."
+msgstr "Check paired devices or link them to lamps and fans around the island."
+
+msgid "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
+msgstr "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
+
+msgid "Choose individual files to bring them onto the island."
+msgstr "Choose individual files to bring them onto the island."
+
+msgid "Color used by ink."
+msgstr "Color used by ink."
+
+msgid "Conference TV"
+msgstr "Conference TV"
+
+msgid "Display banner"
+msgstr "Display banner"
+
+msgid "Drop individual files to bring them onto the island."
+msgstr "Drop individual files to bring them onto the island."
+
+msgid "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
+msgstr "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
+
+msgid "Export an island file here."
+msgstr "Export an island file here."
+
+msgid "File drawer"
+msgstr "File drawer"
+
+msgid "Find files, running apps and island tools."
+msgstr "Find files, running apps and island tools."
+
+msgid "Folded handout"
+msgstr "Folded handout"
+
+msgid "Mousepad opens the original file. Copy a file into Pockets to keep a separate version."
+msgstr "Mousepad opens the original file. Copy a file into Pockets to keep a separate version."
+
+msgid "Open Project files at a desk."
+msgstr "Open Project files at a desk."
+
+msgid "Open an installed app from the island or use a physical computer to return to its app profile."
+msgstr "Open an installed app from the island or use a physical computer to return to its app profile."
+
+msgid "Open your desktop editor."
+msgstr "Open your desktop editor."
+
+msgid "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination."
+msgstr "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination."
+
+msgid "Press Ctrl + V to paste the picture, or import its file."
+msgstr "Press Ctrl + V to paste the picture, or import its file."
+
+msgid "Radio dial"
+msgstr "Radio dial"
+
+msgid "Search saved project files."
+msgstr "Search saved project files."
+
+msgid "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the top-right badge buttons in UI pixels (36–88). Updates the island HUD on save."
+msgstr "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the top-right badge buttons in UI pixels (36–88). Updates the island HUD on save."
+
+msgid "Start a shell in the desk’s folder."
+msgstr "Start a shell in the desk’s folder."
+
+msgid "This desk’s project is no longer available."
+msgstr "This desk’s project is no longer available."
+
+msgid "Try four sounds for the desk keypad."
+msgstr "Try four sounds for the desk keypad."

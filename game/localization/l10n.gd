@@ -15,12 +15,23 @@ const CATALOGS := [
     preload("res://localization/pt_BR.po"),
     preload("res://localization/zh_CN.po"),
 ]
-const CJK_FONT := preload("res://assets/art/fonts/NotoSansSC-Regular.woff2")
+const CJK_FONT := preload("res://assets/art/fonts/NotoSansSC.woff2")
 const Platform := preload("res://desktop/platform.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const _DOMAIN := &"puffin"
 
 static var _translations: TranslationDomain
+static var _cjk_fonts: Dictionary[int, FontVariation] = {}
+
+
+static func cjk_font(weight: int) -> FontVariation:
+    var axis_weight := clampi(weight, 100, 900)
+    if not _cjk_fonts.has(axis_weight):
+        var face := FontVariation.new()
+        face.base_font = CJK_FONT
+        face.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): axis_weight}
+        _cjk_fonts[axis_weight] = face
+    return _cjk_fonts[axis_weight]
 
 
 static func preference(settings: Dictionary) -> String:

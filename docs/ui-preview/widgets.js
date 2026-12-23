@@ -220,8 +220,9 @@ function sizeWidgetColumn(){
   const pocketLeft=bar?(innerWidth-bar.offsetWidth)/2:innerWidth/2
   const stop=pocketLeft<gutter+paintMetric('PICKER')+paintMetric('MD')?innerWidth/2:pocketLeft
   const limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
-  const top=world.querySelector('.reference-row')||world.querySelector('.hud-home')
-  const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12-col.querySelector('.widget-collapse').offsetHeight
+  const header=world.querySelector('.reference-row')
+  const top=header?header.offsetTop+header.offsetHeight:0
+  const height=innerHeight-bottom-top-paintMetric('MD')-col.querySelector('.widget-collapse').offsetHeight
   col.style.setProperty('--widget-space',Math.max(110,height)+'px')
   col.classList.toggle('widget-short',height<438)
   col.classList.toggle('widget-compact',height<326)

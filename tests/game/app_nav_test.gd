@@ -38,17 +38,16 @@ func exercise():
     await game.started
     db=game.db
     desk=game.modules.t3
-    for page in ["browser","editor"]: game.pages[page] = func(_params): pass
+    game.pages.browser = func(_params): pass
     for _i in 100:
         if not game.service.first_install:break
         await create_timer(.06).timeout
     await create_timer(.61).timeout
     suffix="_"+str(root.size.x)
-    await phone()
+    await pockets()
     await computer()
     await other_routes()
-    corners()
-    check(not game.pages.has("editor") and not game.modules.browser.current_workspace and not game.service.running_id,
+    check(not game.pages.has("editor") and not game.modules.browser.current_workspace,
         "Navigation launched no real work session")
     await done()
 
@@ -74,22 +73,12 @@ func fit(names:Array):
                 if not tile.get_global_rect().grow(2.).encloses(child.get_global_rect()):ok=false
         check(ok,id+" fits the viewport and contains its caption")
 
-func phone():
-    await keyboard(KEY_TAB)
-    await capture("app_nav_phone"+suffix)
-    fit(["PhoneCorners","PhoneConnections","PhoneBluetooth","PhoneRadio","PhoneSettings","PhoneUpdates"])
-    for id in ["PhoneCorners","PhoneSettings"]:
-        var action=field(id)
-        var icon=action.find_child("ActionIcon",true,false).get_global_rect()
-        var label=action.find_child("ActionLabel",true,false).get_global_rect()
-        check(absf(icon.merge(label).get_center().x-action.get_global_rect().get_center().x)<=1.,
-            "Center the icon and caption together on "+id)
-    for id in ["PhoneT3","PhoneBrowser","PhoneWeChat","PhoneWeb","PhoneCode","PhoneApps"]:
-        check(not field(id), "Keep app shortcuts off the phone · " + id)
-    await press("PhoneIsland")
-    fit(["PhoneToolBag","PhoneToolStyle","PhoneToolCamera"])
-    await press("PhoneToolStyle")
-    check(game.mode == "style", "Outfits is available in Island tools")
+func pockets():
+    await keyboard(KEY_I)
+    await capture("app_nav_pockets"+suffix)
+    fit(["PocketOutfits","PocketAddons"])
+    await press("PocketOutfits")
+    check(game.mode == "style", "Outfits is available in Pockets")
     for id in ["PreviewWatch","PreviewVisor"]:
         var accessory=field(id)
         if not accessory: continue
@@ -98,7 +87,7 @@ func phone():
             check(accessory.get_theme_stylebox(state).get_content_margin(SIDE_LEFT)==margin,
                 "Accessory icon stays put on "+id+" when "+state)
     game.back()
-    check(game.mode == "phone" and field("PhoneToolStyle"), "Back returns to Island tools")
+    check(game.mode == "bag" and field("PocketOutfits"), "Back returns to Pockets")
     game.close_all()
     await keyboard(KEY_T,true)
     check(arrived("t3"),"Ctrl + T opens the chooser even without a detected installation")
@@ -107,41 +96,20 @@ func phone():
 func computer():
     game.use("shore")
     await capture("app_nav_computer"+suffix)
-    fit(["DeskT3","DeskBrowser","DeskWeChat","DeskWeb","DeskCode","DeskCodex",
-        "PinDesktopMenu","PinDesktopT3","PinDesktopBrowser","PinDesktopWeChat"])
+    fit(["DeskT3","DeskBrowser","DeskWeChat","DeskWeb","OpenMonitors"])
     for name:String in KINDS:
-        var kind:String=KINDS[name]
         await press("Desk"+name)
-        check(arrived(kind,"shore"),"Open "+name+" on the selected desk")
-        game.open("computer",{"id":"shore"},false)
-        await press("PinDesktop"+name)
-        var record:Dictionary=db.objects.shore
-        check(record.get("open_t3",false)==(kind=="t3") and record.get("open_native","")==("" if kind=="t3" else kind),
-            "One assignment with a compatible T3 flag for "+name)
-        check(game.stage.screen_source.get("shore")==game.modules.screens.WALLPAPERS[kind],
-            "Illustrated wallpaper for "+name)
+        check(arrived(KINDS[name],"shore"),"Open "+name+" on the selected desk")
         game.close_all()
         game.use("shore")
-        check(arrived(kind,"shore"),"Use the pinned "+name+" from the island")
-        game.open("item",{"id":"shore"},false)
-        await press("ComputerMenu")
-        check(game.mode=="computer","The computer menu stays accessible")
-    await press("PinDesktopMenu")
-    check(not game.modules.screens.default_app("shore") and not game.stage.screen_source.has("shore"),"Return to menu and clear wallpaper")
+        check(game.mode=="computer","Using the computer returns to its apps and files")
     game.close_all()
-    check(not db.undo() and game.modules.screens.default_app("shore")=="wechat","Undo restores a native assignment")
     game.equip("pocket_usb")
     game.use("shore")
     check(game.mode=="storage" and db.objects.pocket_usb.holder=="shore","USB insertion takes priority over desktop apps")
     game.close_all()
 
 func other_routes():
-    game.open("projects")
-    await capture("app_nav_corner"+suffix)
-    fit(["DeskT3","DeskBrowser","DeskWeChat","DeskWeb","DeskCode","DeskCodex"])
-    await press("DeskWeChat")
-    check(arrived("wechat"),"Open WeChat from a corner without claiming a particular computer")
-    game.close_all()
     for pair in [["wechat","wechat"],["edge","browser"],["t3code","t3"]]:
         game.open("quick_find",{"query":pair[0],"filter":"Tools"})
         await keyboard(KEY_ENTER)
@@ -156,21 +124,3 @@ func other_routes():
     await press("GuideAlternative")
     check(arrived("browser"),"Guide opens the PC browser chooser")
     game.close_all()
-
-func corners():
-    var studio=game.work_corners()
-    for kind in ["t3","browser","edge","chrome","wechat"]:
-        desk.joined=true
-        studio.remember("t3",{"native":kind,"computer":"shore","title":"Ignore","token":"Ignore"})
-        desk.joined=false
-        var expected:Dictionary={"page":"t3"} if kind=="t3" else {"page":"t3","native":kind}
-        check(db.prefs("projects").studio.resume==expected,"Persist just the surface kind · "+kind)
-        studio.resume("studio")
-        check(arrived(kind),"Resume the correct chooser · "+kind)
-        game.close_all()
-    var kept:Dictionary=studio.last_view("studio")
-    studio.remember("t3",{"native":"edge"})
-    desk.joined=true
-    studio.remember("t3",{"native":"unknown"})
-    desk.joined=false
-    check(studio.last_view("studio")==kept and studio.surface_title(kept)=="WeChat","Unjoined and unknown routes leave resume alone")

@@ -111,17 +111,17 @@ func _performance() -> void:
 func _launcher_ranking() -> void:
     var finder = game.modules.quick_find
     for attempt in 3:
-        game.open("launcher",{"query":"cove radio","filter":"Tools"})
+        game.open("launcher",{"query":"outfits","filter":"Tools"})
         if attempt == 0:
             await create_timer(.3).timeout
             await click(finder.buttons[0])
         else:
             await keyboard(KEY_ENTER)
-        check(game.mode=="tuner","Launcher opens the exact tool on use %d" % (attempt+1))
+        check(game.mode=="style","Launcher opens the exact tool on use %d" % (attempt+1))
         game.close_all()
     game.open("quick_find")
     await process_frame
-    check(finder.results and finder.results[0].get("page")=="tuner","Both routes show the most-used tool at the top")
+    check(finder.results and finder.results[0].get("page")=="style","Both routes show the most-used tool at the top")
     game.close_all()
     game.open("quick_find",{"query":"pockets","filter":"Tools"})
     await process_frame
@@ -131,14 +131,14 @@ func _launcher_ranking() -> void:
     while "settings" in db._preference_jobs and Time.get_ticks_msec()<until:
         await process_frame
     var saved: Dictionary = db.prefs("settings").get(finder.usage.GROUP,{})
-    var radio: Dictionary = saved.get("tool:tuner",{})
-    check(saved.size()==1 and radio.get("weight",0.)>2.9 and radio.size()==2,
+    var outfits: Dictionary = saved.get("tool:style",{})
+    check(saved.size()==1 and outfits.get("weight",0.)>2.9 and outfits.size()==2,
         "Launcher usage saves the app ID, weight and time")
-    if radio:
+    if outfits:
         var restored := preload("res://runtime/launcher_usage.gd").new()
         restored.setup(db)
-        var after := restored.scores(radio.at+14.*86400.)
-        check(is_equal_approx(after.get("tool:tuner",0.),radio.weight*.5),"Older use contributes half after the configured time")
+        var after := restored.scores(outfits.at+14.*86400.)
+        check(is_equal_approx(after.get("tool:style",0.),outfits.weight*.5),"Older use contributes half after the configured time")
 
 
 func _check_app_badge(result: Control, layout: String) -> void:
@@ -245,84 +245,84 @@ func _app_shortcut_conflicts() -> void:
     var keys = game.monitors.workspace.app_keys
     var hud = game.ui.shortcuts
     var pins: Dictionary = hud.pins.duplicate(true)
-    for id in ["camera","app_calculator"]:
+    for id in ["bag","app_calculator"]:
         hud.pins.top.erase(id)
         hud.pins.bottom.erase(id)
         hud.pins.bottom.push_front(id)
     hud.rebuild()
     await create_timer(.3).timeout
     var calculator: Button = hud._buttons.get("app_calculator")
-    var camera: Button = hud._buttons.get("camera")
+    var pockets: Button = hud._buttons.get("bag")
     if not calculator:
         check(false,"The island HUD has the pinned Calculator")
         return
-    var stock_cap := camera.find_child("Hotkey",true,false) as PanelContainer if camera else null
+    var stock_cap := pockets.find_child("Hotkey",true,false) as PanelContainer if pockets else null
     var stock_paint := stock_cap.get_theme_stylebox("panel") as StyleBoxFlat if stock_cap else null
-    var stock_offset := stock_cap.position + stock_cap.size - camera.size if stock_cap else Vector2.ZERO
+    var stock_offset := stock_cap.position + stock_cap.size - pockets.size if stock_cap else Vector2.ZERO
     await hit(calculator.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
     var field := _find("AppShortcutLetter") as LineEdit
     if not field:
         check(false,"Right-click edits the pinned Calculator keyboard shortcut")
         return
-    field.text = "C"
+    field.text = "I"
     field.text_changed.emit(field.text)
-    check(_find("AppShortcutStatus").text.contains("Camera") and _find("SaveAppShortcut").text == "Replace shortcut",
-        "The editor identifies Camera's existing C shortcut")
+    check(_find("AppShortcutStatus").text.contains("Pockets") and _find("SaveAppShortcut").text == "Replace shortcut",
+        "The editor identifies Pockets's existing I shortcut")
     await keyboard(KEY_ENTER)
     check(game.mode=="app_key_shortcut" and not keys.assignments().has("calculator"),
         "Typing a conflict and pressing Enter leaves the existing shortcut in place")
     if not await _press("SaveAppShortcut"): return
     await create_timer(.3).timeout
     calculator = hud._buttons.get("app_calculator")
-    camera = hud._buttons.get("camera")
+    pockets = hud._buttons.get("bag")
     var badge := calculator.find_child("AppShortcutBadge",true,false) as PanelContainer if calculator else null
-    check(camera and not camera.find_child("Hotkey",true,false) and not camera.tooltip_text.contains("    C"),
-        "Replacing C clears Camera's badge and shortcut hint")
-    check(badge and badge.get_child(0).text == "C","Replacing C adds the badge to the pinned Calculator")
+    check(pockets and not pockets.find_child("Hotkey",true,false) and not pockets.tooltip_text.contains("    I"),
+        "Replacing I clears Pockets's badge and shortcut hint")
+    check(badge and badge.get_child(0).text == "I","Replacing I adds the badge to the pinned Calculator")
     var app_paint := badge.get_theme_stylebox("panel") as StyleBoxFlat if badge else null
     check(stock_paint and app_paint and stock_paint.bg_color == app_paint.bg_color and
         stock_paint.border_color == app_paint.border_color and badge.get_parent() == calculator and
         (badge.position + badge.size - calculator.size).is_equal_approx(stock_offset),
-        "Calculator and Camera use the same keycap paint and lower-right offset")
+        "Calculator and Pockets use the same keycap paint and lower-right offset")
     await _snap("app-shortcut-hud")
     keys.edit("terminal")
     await create_timer(.3).timeout
     field = _find("AppShortcutLetter") as LineEdit
-    field.text = "C"
+    field.text = "I"
     field.text_changed.emit(field.text)
     check(_find("AppShortcutStatus").text.contains("Calculator"),"The editor also identifies app-to-app conflicts")
     if not await _press("SaveAppShortcut"): return
-    check(not keys.assignments().has("calculator") and keys.assignments().get("terminal") == "C",
+    check(not keys.assignments().has("calculator") and keys.assignments().get("terminal") == "I",
         "Replacing an app assignment keeps the chord on only the new app")
-    check(not game.ui.key_hint("camera","C"),"A game binding stays borrowed when the chord moves between apps")
+    check(not game.ui.key_hint("bag","I"),"A game binding stays borrowed when the chord moves between apps")
     keys.edit("terminal")
     await create_timer(.3).timeout
     if not await _press("RemoveAppShortcut"): return
     await create_timer(.3).timeout
-    camera = hud._buttons.get("camera")
-    check(game.ui.key_hint("camera","C") == "C" and camera and camera.find_child("Hotkey",true,false),
-        "Removing the app shortcut restores Camera’s binding and badge")
-    await keyboard(KEY_C)
-    check(game.mode=="camera","The restored C key opens Camera from the island")
+    pockets = hud._buttons.get("bag")
+    check(game.ui.key_hint("bag","I") == "I" and pockets and pockets.find_child("Hotkey",true,false),
+        "Removing the app shortcut restores Pockets’s binding and badge")
+    await keyboard(KEY_I)
+    check(game.mode=="bag","The restored I key opens Pockets from the island")
     game.close_all()
     var bindings = game.monitors.workspace.keys.bindings
     if not bindings:
-        game.db.settings.app_shortcut_overrides = {"camera":"C"}
+        game.db.settings.app_shortcut_overrides = {"bag":"I"}
         keys._refresh(false)
-        check(game.ui.key_hint("camera","C") == "C","An orphaned shortcut override from an older profile restores Camera")
+        check(game.ui.key_hint("bag","I") == "I","An orphaned shortcut override from an older profile restores Pockets")
     else:
-        bindings.assign("camera",0)
-        game.db.settings.app_key_shortcuts = {"calculator":"C"}
+        bindings.assign("bag",0)
+        game.db.settings.app_key_shortcuts = {"calculator":"I"}
         game.db.settings.erase("app_shortcut_overrides")
         keys._recover_legacy_defaults()
         keys._refresh(false)
-        check(not game.ui.key_hint("camera","C") and keys.assignments().get("calculator") == "C",
-            "An older native Calculator assignment still owns C after migration")
+        check(not game.ui.key_hint("bag","I") and keys.assignments().get("calculator") == "I",
+            "An older native Calculator assignment still owns I after migration")
         keys.edit("calculator")
         await create_timer(.3).timeout
         if not await _press("RemoveAppShortcut"): return
-        check(game.ui.key_hint("camera","") == "C","Removing the upgraded native assignment restores Camera")
+        check(game.ui.key_hint("bag","") == "I","Removing the upgraded native assignment restores Pockets")
     keys.edit("calculator")
     await create_timer(.3).timeout
     if not await _press("RecordAppShortcut"): return
@@ -375,12 +375,10 @@ func _press(id: String) -> bool:
 
 func _hud() -> void:
     var bounds := root.get_visible_rect().grow(1.)
-    var phone := _find("HudPhone")
-    var corner := _find("HudProject")
     var settings := _find("HudSettings")
     var clock := _find("IslandClock")
     var quick: Control = game.ui.quickbar
-    var targets := [phone,corner,settings,clock,quick,game.ui.shortcuts.button_for("browser"),game.ui.pocket_btn]
+    var targets := [settings,clock,quick,game.ui.shortcuts.button_for("browser"),game.ui.pocket_btn]
     var issues := []
     for i in targets.size():
         var item: Control = targets[i]
@@ -395,13 +393,13 @@ func _hud() -> void:
     check(issues.is_empty(),"HUD stays on the island without overlaps at %s %s" % [root.size,issues])
     if not issues.is_empty(): return
     var middle := bounds.get_center()
-    check(phone.global_position.x < middle.x and settings.global_position.x > middle.x and
+    check(settings.global_position.x > middle.x and
         clock.global_position.y > middle.y and clock.global_position.x < middle.x,
-        "Phone, settings and clock occupy their assigned corners")
+        "Settings and the clock occupy their assigned corners")
     check(is_equal_approx(clock.size.x,game.ui.widgets.size.x) and not _find("WidgetGrip"),
         "The island clock fills its column without a drag icon")
-    check(game.ui.quick_slot(0).has_node("Hotkey") and phone.has_node("Hotkey"),
-        "The first pocket and phone show their keyboard shortcuts")
+    check(game.ui.quick_slot(0).has_node("Hotkey"),
+        "The first pocket shows its keyboard shortcut")
     await _snap("hud")
 
 
@@ -448,10 +446,9 @@ func _toasts() -> void:
         await create_timer(.25).timeout
     var cover := U.sheet(hud.overlay)
     U.fill(cover)
-    game.toast("Keep in the phone")
+    game.toast("Pending notice")
     await process_frame
-    check(not hud.toast_node.is_visible_in_tree() and game.plugins.plugin("puffin.phone").handset._notices[0].message == "Keep in the phone",
-        "A fully occupied viewport keeps the notice in the phone")
+    check(not hud.toast_node.is_visible_in_tree(),"A full viewport defers the notification")
     cover.free()
     await create_timer(.15).timeout
     check(hud.toast_node.is_visible_in_tree(),"A pending toast appears when the space clears")
@@ -518,18 +515,6 @@ func _island_actions() -> void:
     await keyboard(KEY_ESCAPE)
     await create_timer(.4).timeout
     check(not game.mode and not db.hand,"Escape closes the details, then puts the item away")
-    var overlay: Control = game.ui.overlay
-    var listeners := overlay.resized.get_connections().size()
-    await keyboard(KEY_C)
-    await create_timer(.3).timeout
-    if not await _press("PhotoGrid"): return
-    check(game.mode == "camera" and game.stage.free_cam and _find("Guides").is_visible_in_tree(),
-        "The camera shortcut opens photo mode with working grid controls")
-    await _snap("camera")
-    if not await _press("LeaveCamera"): return
-    await create_timer(.4).timeout
-    check(not game.mode and not game.stage.free_cam,"Done returns to play and restores camera movement")
-    check(overlay.resized.get_connections().size() == listeners,"Camera releases its resize handlers on exit")
 
 
 func _dock_press(dock: Control, id: String) -> bool:
@@ -885,8 +870,6 @@ func exercise() -> void:
     OS.set_environment("PUFFIN_GAME_CONFIG",path.path_join("game.local.toml"))
     root.size = DESKTOP
     await boot(path)
-    for id in ["puffin.phone","puffin.work_corners"]:
-        check(game.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for UI reference coverage")
     game.force_input = true
     for size in [DESKTOP,SMALL]:
         root.size = size
@@ -899,10 +882,15 @@ func exercise() -> void:
         await _island_actions()
         await _launcher()
         await create_timer(.3).timeout
-        if not await _press("HudPhone"): break
+        await keyboard(KEY_I)
         await create_timer(.3).timeout
-        check(game.mode == "phone" and _find("PhoneClose") != null,"Open the phone from the island")
-        await _snap("phone")
+        check(game.mode == "bag" and _find("PocketOutfits") and _find("PocketAddons"),"Pockets opens with Outfits and Add-ons")
+        if not await _press("PocketOutfits"): break
+        check(game.mode == "style","Outfits opens from Pockets")
+        await keyboard(KEY_ESCAPE)
+        if not await _press("PocketAddons"): break
+        check(game.mode == "plugin_content","Add-ons opens from Pockets")
+        await keyboard(KEY_ESCAPE)
         await keyboard(KEY_ESCAPE)
         await create_timer(.4).timeout
         check(not game.mode,"Escape returns to play")

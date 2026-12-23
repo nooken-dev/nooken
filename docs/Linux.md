@@ -20,7 +20,7 @@ On a configured Linux desktop, run `bash scripts/launch/linux.sh` inside the rep
 
 ## Computer profiles
 
-Open an island computer to get its own desktop window. Its apps, browser profiles, and window layout follow that physical computer, including when Work Corners is disabled or you assign a different corner. Apps stay open when you return to the island. **Resume windows** brings back the live windows or reopens the saved apps after a restart. Browser tabs and other document state are restored by the apps that saved them.
+Open an island computer to get its own desktop window. Its apps, browser profiles, and window layout follow that physical computer. Apps stay open when you return to the island. **Resume windows** brings back the live windows or reopens the saved apps after a restart. Browser tabs and other document state are restored by the apps that saved them.
 
 To transfer a profile, use **Save and close apps** on each computer that has open windows. Open **Copy profile…** on the source, choose a destination and confirm. The destination receives an independent copy of the source’s browser profiles, app settings and saved windows. Project folders and files stay where they were. Some apps use the Linux login’s system services and may ask you to sign in again.
 
@@ -41,7 +41,7 @@ Right-click an installed app in **All apps**, the **Launcher** or the island HUD
 
 ## Wi-Fi and Bluetooth
 
-Open **Settings → Connectivity** or select the Wi-Fi symbol on the phone. The Linux player reads the current state when you open a tab. Choose **Scan** to update the list. Scanning and connection requests run in the background.
+Open **Settings → Connectivity**. The Linux player reads the current state when you open a tab. Choose **Scan** to update the list. Scanning and connection requests run in the background.
 
 - **Wi-Fi** uses NetworkManager with `nmcli` on a managed Wi-Fi interface, or standalone iwd with `busctl` and libsystemd. The player prefers a connected interface. Select **Connect** to join a network or reuse its saved profile. Configure new enterprise and WEP profiles with the system tools first. The system manages saved passwords. The game keeps passwords out of island saves, command arguments and logs.
 - **Bluetooth** uses BlueZ and `bluetoothctl` from `bluez-utils` on Arch. Put the accessory in pairing mode, scan, check its address and choose **Pair**. Select **Connect** if it stays disconnected. Devices that need a PIN or a code comparison may require the system’s pairing agent. The player uses the default controller.
@@ -104,7 +104,7 @@ Choose **Settings → Controls → Mouse pointer → Glove** to use a white glov
 
 Click the ground to walk to a destination, or hold and drag to draw up to 40 metres of trail. When the trail is full, Kitt finishes the walk at the marker. Release and press again to start another trail.
 
-Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
+Click a computer to use its saved apps and workspaces. On the shared desktop, use **All apps** to choose another installed application. [Desk profiles](Corners.md)
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Layout → Dwindle**, then **New → Mousepad** to split the focused pane. In **Settings → Desktop & HUD → Window layout**, set the default layout or choose **Top** or **Bottom** for the dock. The dock keeps that position when you focus an app or return to the island. Desks with a saved layout keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
@@ -147,7 +147,7 @@ Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is 
 
 ### Virtual screens
 
-The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Phone → Island → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
+The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Pockets → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
 
 The headset reveals the current workspace’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
 
@@ -180,7 +180,7 @@ Window titles take 28 to 32 physical pixels, even when the island UI scales up. 
 
 Use **Settings → Desktop & HUD → Window layout → Window appearance → Corner radius** to shape the Puffin Bay frame. Hosted Wayland apps such as Chrome draw square corners when they honor the compositor's edge hints. An app can still draw its own shapes inside that frame.
 
-**Save work before quitting Puffin Bay.** Quitting closes the hosted clients. A physical computer remembers the app profiles that were open, their workspaces, and whether they were minimized. Island objects, headset choice, work corners, saved files, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. Use **Resume windows** on the computer or reopen a single **Recent** profile in Quick find.
+**Save work before quitting Puffin Bay.** Quitting closes the hosted clients. A physical computer remembers the app profiles that were open, their workspaces, and whether they were minimized. Island objects, headset choice, saved files, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. Use **Resume windows** on the computer or reopen a single **Recent** profile in Quick find.
 
 ### What a computer owns
 

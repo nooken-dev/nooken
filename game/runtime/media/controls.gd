@@ -276,9 +276,6 @@ func cinema():
     toolbar = U.sheet(bg, W.NIGHT, U.R_GROUP, U.GAP, U.GAP)
     U.anchor(toolbar, Control.PRESET_TOP_RIGHT, Vector2(292, 64), Vector2(-24, 23))
     var links := U.row(toolbar, U.SM, BoxContainer.ALIGNMENT_CENTER)
-    if m.app.pages.has("web_photo"):
-        var camera := W.button(links, "camera", "Pause and crop a still    Ctrl + Shift + X", m.take_still, U.TOOL, U.GHOST, W.LIGHT)
-        camera.name = "CaptureStill"
     var pop := U.button(links, L10n.text("Float"), m._floating, U.MINT, U.PINE, "pip", U.TOOL)
     pop.tooltip_text = L10n.text("Picture in picture    P")
     pop.name = "PlaybackPopout"

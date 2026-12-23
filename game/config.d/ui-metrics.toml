@@ -237,3 +237,5 @@ preferences_sidebar_breakpoint = 550
 preferences_sidebar_min_width = 180
 # Size of the Settings header close button (24 to 44).
 preferences_close_size = 24
+# Height of a Settings category in the expanded sidebar (36 to 64).
+preferences_navigation_row_height = 44

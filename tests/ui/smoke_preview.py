@@ -31,7 +31,7 @@ frame.onload = async () => {
     check(JSON.stringify(stockPlugins) === JSON.stringify(['moon','office','visor','watch']),
           'Only the four requested plugins start enabled')
     // Route and control coverage needs these opt-in features.
-    win.eval("Object.assign(values,{phonePlugin:true,workCornersPlugin:true,printerPlugin:true,homePlugin:true,tailscalePlugin:true,meetingsPlugin:true,hermesPlugin:true})")
+    win.eval("Object.assign(values,{printerPlugin:true,homePlugin:true,tailscalePlugin:true,hermesPlugin:true})")
     const offlineAsset = url => Boolean(url) && ['file:', 'data:'].includes(new URL(url, doc.baseURI).protocol)
     const fonts = await doc.fonts.load('700 18px Bay')
     check(fonts.length && fonts.every(font => font.status === 'loaded'), 'The preview loads its local body font')
@@ -249,8 +249,10 @@ frame.onload = async () => {
       const motion = {motion:values.motion,hudStyle:values.hudStyle}
       Object.assign(values,{topDirection:1,bottomDirection:1,iconSize:160,corner:1,motion:false,hudStyle:0})
       bay.go('hud_shortcuts',true)
-      input('[data-filter=hud]','album')
-      get('[data-act="addHud:bottom:album"]').click()
+      for (const id of ['style','connections','help','build','watch']) {
+        input('[data-filter=hud]',id)
+        get('[data-act="addHud:bottom:'+id+'"]').click()
+      }
       input('[data-filter=hud]','islands')
       get('[data-act="addHud:bottom:islands"]').click()
       input('[data-filter=hud]','Now playing')
@@ -290,8 +292,8 @@ frame.onload = async () => {
           check(!panel.open && panel.isConnected && panel.getAnimations().some(animation=>animation.transitionProperty==='opacity') &&
                 more===doc.activeElement,'Escape restores focus while the grid fades out')
           more.click()
-          get('.hud-overflow[open] [data-go=album]').click()
-          check(bay.currentView()==='album' && !doc.querySelector('.hud-overflow[open]'),'More uses the game shortcut routes')
+          get('.hud-overflow[open] [data-go=style]').click()
+          check(bay.currentView()==='style' && !doc.querySelector('.hud-overflow[open]'),'More uses the game shortcut routes')
         }
       }
       values.motion = true
@@ -372,7 +374,7 @@ frame.onload = async () => {
         frame.getBoundingClientRect()
         for (const dark of [false,true]) {
           appearance(dark)
-          for (const route of [...variants,'phone','build','bag','plugins','launcher']) {
+          for (const route of [...variants,'build','bag','plugins','launcher']) {
             bay.go(route,true)
             const book = get('#book')
             const bounds = book.getBoundingClientRect()
@@ -655,10 +657,9 @@ frame.onload = async () => {
       keydown(doc.body, 'b')
       check(doc.body.dataset.view === 'builder', 'B opens build placement')
       bay.go('hud', true)
-      get('.hud-home [data-go=phone]').click()
-      get('#content [data-set="phoneTab:1"]').click()
+      get('.hud-corner.top [data-go=bag]').click()
       get('#content [data-go=build]').click()
-      check(doc.body.dataset.view === 'build', 'The Phone opens the build catalog')
+      check(doc.body.dataset.view === 'build', 'Pockets opens the build catalog')
       get('[data-act="buildSection:Homes"]').click()
       const search = '[data-filter=buildCatalog]', room = '[data-build-piece=room]'
       input(search, 'Quick room')
@@ -1063,19 +1064,8 @@ frame.onload = async () => {
     keydown(doc.body,'F9')
     check(performancePanel.hidden,'F9 hides Performance')
     function selectComputer(name) {
-      const island=doc.body.dataset.view==='hud'
-      if(!doc.querySelector('.workspace-chip')){
-        const choice=doc.createElement('button')
-        choice.dataset.set='desk:'+['Work','Home','Personal'].indexOf(name)
-        doc.body.append(choice)
-        choice.click()
-        choice.remove()
-        return
-      }
-      if(island)get('.workspace-chip').click()
-      get('[data-dock=projects]').click()
-      get('#option-list [aria-label="Switch to '+name+'"]').click()
-      if(island)bay.go('hud',true)
+      win.eval('values.desk='+['Work','Home','Personal'].indexOf(name))
+      bay.go(doc.body.dataset.view,true)
     }
     selectComputer('Home')
     check(get('.dock-task').dataset.dock === 'browser', 'Home computer tasks')
@@ -1252,34 +1242,36 @@ frame.onload = async () => {
       }
     }
     bay.go('hud',true)
-    win.eval("lists.bottom.push('camera')")
+    win.eval("lists.top=lists.top.filter(id=>id!=='bag');lists.bottom.push('bag')")
     bay.go('hud',true)
-    const cameraCap=()=>get('.hud-corner [data-go=camera] kbd')
+    const pocketCap=()=>get('.hud-corner [data-go=bag] kbd')
     const capAppearance=cap=>{
       const style=win.getComputedStyle(cap)
       return [style.backgroundColor,style.color,style.borderColor,style.bottom,style.right].join()
     }
-    const stockCap=capAppearance(cameraCap())
-    contextmenu(get('.hud-corner [data-go=camera]'))
+    const stockCap=capAppearance(pocketCap())
+    contextmenu(get('.hud-corner [data-go=bag]'))
     input('[data-filter=hud]','calculator')
     get('[data-act="addHud:bottom:calculator"]').click()
     bay.go('hud',true)
     const calcPin='.hud-corner [data-go=calculator]'
     contextmenu(get(calcPin))
-    input('#app-shortcut-letter','C')
-    check(get('#app-shortcut-status').textContent.includes('Camera'),'The HUD app identifies Camera as the owner of C')
+    input('#app-shortcut-letter','I')
+    check(get('#app-shortcut-status').textContent.includes('Pockets'),'The HUD app identifies Pockets as the owner of I')
     keydown(get('#app-shortcut-letter'),'Enter')
     check(doc.body.dataset.view==='app_key_shortcut','Enter does not confirm a conflicting reassignment')
     get('[data-save-app-key]').click()
-    check(get(calcPin+' .app-shortcut-badge').textContent==='C' && !doc.querySelector('.hud-corner [data-go=camera] kbd'),
-      'Replacing C shows the Calculator badge and clears Camera’s badge')
+    check(get(calcPin+' .app-shortcut-badge').textContent==='I' && !doc.querySelector('.hud-corner [data-go=bag] kbd'),
+      'Replacing I shows the Calculator badge and clears Pockets’s badge')
     check(capAppearance(get(calcPin+' .app-shortcut-badge'))===stockCap,'App and game HUD badges share paint and lower-right position')
     contextmenu(get(calcPin))
     get('[data-remove-app-key]').click()
-    check(cameraCap().textContent==='C'&&!doc.querySelector(calcPin+' .app-shortcut-badge'),
-      'Removing the app shortcut restores Camera’s C badge')
-    keydown(doc.body,'c')
-    check(doc.body.dataset.view==='camera','C opens Camera again after the app releases it')
+    check(pocketCap().textContent==='I'&&!doc.querySelector(calcPin+' .app-shortcut-badge'),
+      'Removing the app shortcut restores Pockets’ I badge')
+    keydown(doc.body,'i')
+    check(doc.body.dataset.view==='bag','I opens Pockets again after the app releases it')
+    bay.go('hud',true)
+    win.eval("lists.bottom=lists.bottom.filter(id=>id!=='bag');lists.top.unshift('bag')")
     bay.go('hud',true)
     contextmenu(get(calcPin))
     const record=get('[data-record-app-key]')
@@ -1537,13 +1529,12 @@ frame.onload = async () => {
     check(get('#stock-results').dataset.page === '1', 'Next page')
     input('[data-filter=stock]', 'HUD spacing')
     const spacingInput=key=>'[data-path="ui.hud.'+key+'_px"] input'
-    const spacing={phone_margin_left:52,phone_margin_top:16,phone_gap:5,
-      top_shortcut_margin_right:60,top_shortcut_margin_top:21,top_shortcut_gap:7,
+    const spacing={top_shortcut_margin_right:60,top_shortcut_margin_top:21,top_shortcut_gap:7,
       widget_margin_left:14,widget_margin_bottom:51,widget_gap:8,
       bottom_shortcut_margin_right:41,bottom_shortcut_margin_bottom:13,bottom_shortcut_gap:4,
       quickbar_margin_bottom:27,quickbar_gap:23}
-    input(spacingInput('phone_margin_left'),'-2')
-    check(get(spacingInput('phone_margin_left')).getAttribute('aria-invalid')==='true','Reject negative HUD padding below automatic')
+    input(spacingInput('top_shortcut_margin_right'),'-2')
+    check(get(spacingInput('top_shortcut_margin_right')).getAttribute('aria-invalid')==='true','Reject negative HUD padding below automatic')
     for(const [key,value] of Object.entries(spacing))input(spacingInput(key),String(value))
     input('[data-path="desktop.dock.edge_margin_px"] input','32')
     input('[data-filter=stock]', 'desktop.dock.app_edge_margin_px')
@@ -1552,15 +1543,14 @@ frame.onload = async () => {
     frame.height=1080
     frame.getBoundingClientRect()
     bay.go('hud',true)
-    check(get('.hud-home').offsetLeft!==52,'HUD ignores drafts')
+    check(get('#resume').offsetTop!==21,'HUD ignores drafts')
     bay.go('config',true)
     get('#stock-apply').click()
     bay.go('hud',true)
-    const phone=get('.hud-home'),settings=get('#resume'),top=get('.hud-corner.top')
+    const settings=get('#resume'),top=get('.hud-corner.top')
     const apps=get('.hud-corner.bottom'),column=get('.hud-left'),bar=get('.inventory-row')
     const right=el=>el.offsetLeft+el.offsetWidth,bottom=el=>el.offsetTop+el.offsetHeight
     const gap=el=>parseFloat(win.getComputedStyle(el).gap)
-    check(phone.offsetTop===16 && phone.offsetLeft===52 && gap(phone)===5,'Phone and work corner insets')
     check(right(settings)===1860 && top.offsetTop===21 && settings.offsetTop===21 &&
           settings.offsetLeft-right(top)===7 && gap(top)===7,'Top shortcuts include the gap to Settings')
     check(column.offsetLeft===14 && bottom(column)===1029 && gap(get('.widget-stack'))===8,'Widget insets and gap')
@@ -1654,20 +1644,16 @@ frame.onload = async () => {
     press('cancelRegion')
     press('travel:build')
     check(doc.body.dataset.view === 'builder', 'Build at a map pin')
-    bay.go('tuner',true)
-    const station = '[data-act="station:1"]'
-    get(station).click()
-    check(get(station).getAttribute('aria-pressed') === 'true' &&
-          offlineAsset(get('.radio-tracks [aria-pressed=true] .record-thumb').style.backgroundImage.slice(5,-2)),
-          'Cove Radio selects a station and shows its track cover')
-    bay.go('projects',true)
-    get('[data-act="cornerForm:new"]').click()
-    input('[data-store=cornerName]', 'Sea glass')
-    get('[data-set="cornerSites:1"]').click()
-    get('[data-act=saveCorner]').click()
-    get('[data-act="cornerForm:edit"]').click()
-    check(get('[data-store=cornerName]').value === 'Sea glass' &&
-          get('[data-set="cornerSites:1"]').getAttribute('aria-pressed') === 'true', 'Corner settings')
+    bay.go('bag',true)
+    check(get('#content [data-go=style]') && get('#content [data-go=plugin_content]'),'Pockets offers Outfits and Add-ons')
+    bay.go('build',true)
+    get('[data-act="buildSection:Studio"]').click()
+    for (const kind of ['whiteboard','conference_table','meeting_banner','handout']) {
+      const piece=get('[data-build-piece="'+kind+'"] .miniature')
+      check(offlineAsset(piece.style.backgroundImage.slice(5,-2)), 'A stock Studio piece uses local art for '+kind)
+    }
+    get('[data-act="buildSection:Media"]').click()
+    check(get('[data-build-piece=meeting_tv] .miniature'),'Media includes the stock Conference TV')
     for (const [width,height] of [[1920,1080],[580,510]]) {
       frame.width = width
       frame.height = height
@@ -1942,9 +1928,8 @@ frame.onload = async () => {
               !intersects(settings,get('#book .sheet').getBoundingClientRect())),
               'Long toast leaves Settings clear at '+width+' in appearance '+theme)
         if (blocked) {
-          values.phoneTab=2
-          bay.go('phone',true)
-          check(get('#content').textContent.includes(message),'Phone keeps the message when there is no clear space')
+          bay.go('hud',true)
+          check(notice.textContent.includes(message),'Latest island notification remains available on the HUD')
         }
       }
     }
@@ -1960,22 +1945,7 @@ frame.onload = async () => {
     check(doc.body.dataset.view === 'hud_shortcuts' && get('[data-hud-selected]').dataset.hudSelected === shortcut.dataset.go,
           'Right-click opens Edit HUD at the selected shortcut')
     bay.go('hud',true)
-    bay.go('phone_settings',true)
-    check(get('[data-go=phone_defaults]') && get('[data-go=album]') && get('[data-go=tuner]'),
-          'Phone plugin settings provide access to the defaults, album and radio')
-    get('[data-go=phone_defaults]').click()
-    input('[data-filter=stock]','opening_tab')
-    check(doc.body.dataset.view==='phone_defaults' && doc.querySelector('[data-path="ui.phone.opening_tab"]'),
-          'Phone defaults show the opening tab')
-    get('#trail [data-act=back]').click()
-    get('[data-key=phonePlugin]').click()
-    bay.go('hud',true)
-    check(!doc.querySelector('[data-go=phone],.hud-corner [data-go=camera],.hud-corner [data-go=tuner]'),
-          'Disabling Phone removes its island and HUD shortcuts')
-    bay.go('phone_settings',true)
-    get('[data-key=phonePlugin]').click()
-    bay.go('hud',true)
-    check(doc.querySelector('.hud-home [data-go=phone]'),'Re-enabling Phone restores its HUD action')
+    check(!['phone','projects','meetings','camera','tuner'].some(id=>bay.ids.includes(id)), 'Retired routes are absent')
     get('.hermes-visitor').click()
     check(doc.body.dataset.view==='hud' && get('.hermes-visitor').getAttribute('aria-label')==='Open Hermes dashboard',
           'Hermes advertises the official dashboard from the island')
@@ -1998,18 +1968,6 @@ frame.onload = async () => {
     bay.go('hermes_settings',true)
     get('[data-key=hermesPlugin]').click()
     bay.go('hud',true)
-    const update = 'The catalog layout is ready.'
-    win.toast(update)
-    get('.hud-home [data-go=phone]').click()
-    const updatesTab = '.phone-tabs [data-set="phoneTab:2"]'
-    get(updatesTab).click()
-    check([...doc.querySelectorAll('.phone-notice')].some(row => row.textContent.includes(update)),
-          'The Phone records the latest notification in Updates')
-    const clear = get('[data-act=notices]')
-    clear.focus()
-    clear.click()
-    check(get('.phone-notices').textContent.includes('No recent updates') && doc.activeElement === get(updatesTab),
-          'Clear empties Updates and restores focus to the tab')
     bay.go('guide-navigation',true)
     get('[data-go=window_settings_stock]').click()
     check(get('#heading').textContent.trim()==='Window layout' && get('.window-example').classList.contains('live-desktop') &&
@@ -2103,17 +2061,16 @@ frame.onload = async () => {
     frame.width=sharingWidth
     frame.height=sharingHeight
     Object.assign(values,{theme:sharingTheme,dockposition:sharingDock,motion:sharingMotion,sharing:0})
-    bay.go('corner_form',true)
-    const projectFolder=get('[data-store=projectPath]')
-    get('[data-act="previewFileMode:folder:stay"]').click()
+    bay.go('file_picker',true)
+    get('[data-act="previewFileMode:folder"]').click()
     check(get('[data-act=previewFileAccept]').disabled, 'The Linux file chooser requires selection')
     get('[data-act="previewFileChoice:Ferry"]').click()
     get('[data-act=previewFileCancel]').click()
-    check(projectFolder.value==='', 'Cancelling the directory chooser preserves the draft folder')
-    get('[data-act="previewFileMode:folder:stay"]').click()
+    check(!doc.querySelector('dialog[open]'), 'Cancel closes the directory chooser')
+    get('[data-act="previewFileMode:folder"]').click()
     get('[data-act="previewFileChoice:Ferry"]').click()
     get('[data-act=previewFileAccept]').click()
-    check(get('[data-store=projectPath]').value==='Ferry', 'The selected folder returns to the work corner draft')
+    check(get('#notice').textContent.includes('Ferry'), 'The directory chooser reports the selected folder')
     bay.go('system',true)
     get('[data-act=restartGameUpdate]').click()
     get('[data-do=restart_game]').click()

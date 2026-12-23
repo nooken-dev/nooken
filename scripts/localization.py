@@ -48,7 +48,7 @@ GDSCRIPT_DATA = {
     "game/runtime/state.gd": {"POCKET_FULL": "values"},
 }
 JSON_DATA = (
-    "platform/bridge/catalog.json", "game/plugins/bundled/meetings/catalog.json",
+    "platform/bridge/catalog.json",
     "plugins/moon/godot/catalog.json", "plugins/moon/godot/areas.json",
 )
 

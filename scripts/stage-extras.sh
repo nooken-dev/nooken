@@ -47,11 +47,10 @@ external="$project/plugins/external"
 [[ ! -L "$external" && ! -L "$project/qa" ]] || { echo "Unexpected link in $project" >&2; exit 1; }
 mkdir -p "$external"
 changed=0
-for name in phone "${known[@]}"; do
+for name in "${known[@]}"; do
   [[ ! -L "$external/$name" ]] || { echo "Unexpected plugin link: $name" >&2; exit 1; }
-  if [[ $name == phone || " ${selected[*]} " == *" $name "* ]]; then
+  if [[ " ${selected[*]} " == *" $name "* ]]; then
     plugin_source="$source/$name"
-    if [[ $name == phone ]]; then plugin_source="$repo/plugins/phone"; fi
     mkdir -p "$external/$name"
     changes=$(rsync -rti --delete "$plugin_source/godot/" "$plugin_source/manifest.json" "$external/$name/")
     if [[ -n "$changes" ]]; then changed=1; fi
@@ -68,7 +67,7 @@ done
 for folder in "$external"/*/; do
   [[ -d "$folder" ]] || continue
   name=$(basename -- "$folder")
-  if [[ " phone ${known[*]} ${local_names[*]} " != *" $name "* ]]; then rm -rf -- "${folder%/}"; changed=1; fi
+  if [[ " ${known[*]} ${local_names[*]} " != *" $name "* ]]; then rm -rf -- "${folder%/}"; changed=1; fi
 done
 if [[ "$qa" == 1 ]]; then
   mkdir -p "$project/qa"

@@ -1,6 +1,6 @@
 extends RefCounted
-## Local settings actions. Use the game's mixer, weather controller, wardrobe
-## and station playback directly, without opening a sheet or changing focus.
+## Local settings actions. Use the game's mixer, weather controller, and wardrobe
+## directly, without opening a sheet or changing focus.
 const Options = preload("res://ui/options.gd")
 const Wardrobe = preload("res://ui/settings/wardrobe.gd")
 const Switches = preload("res://ui/settings/switches.gd")
@@ -22,10 +22,6 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
         "puffin_set_graphics": return _set_graphics(game, args)
         "puffin_set_sound": return _set_sound(game, args)
         "puffin_set_outfit": return _set_outfit(game, args)
-        "puffin_radio":
-            var replies: Array = game.plugins.call_hook(&"agent_radio", [args])
-            if replies.is_empty(): return {"error": "Cove Radio is unavailable. Enable the Phone plugin in Settings."}
-            return replies[0] if replies[0].has("error") else _save(game, replies[0])
     return {}
 
 static func _name(value) -> String:
@@ -54,7 +50,6 @@ static func _graphics(game) -> Dictionary:
 static func _sound(game) -> Dictionary:
     var result := {"directional":game.sound.placement.enabled}
     for key in Options.VOLUMES:
-        if key == "music" and not game.pages.has("tuner"): continue
         result[key] = game.modules.options._level_percent(key)
     var index := Switches.IDS.find(game.sound.switches.get(game.db.active,""))
     result.switch = Switches.TITLES[maxi(0,index)]
@@ -75,7 +70,6 @@ static func _settings(game) -> Dictionary:
     result.outfit = _outfit(game)
     result.choices = {"weather":Options.WEATHER, "lighting":Options.LIGHTS, "quality":Options.QUALITY,
         "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "app_theme":Options.APP_THEMES}
-    game.plugins.call_hook(&"agent_settings", [result])
     game.plugins.call_hook(&"outfit_choices",[result.choices])
     return result
 
@@ -138,8 +132,6 @@ static func _set_sound(game, args: Dictionary) -> Dictionary:
     var changes := {}
     for key in args:
         var value = args[key]
-        if key == "music" and not game.pages.has("tuner"):
-            return {"error": "Cove Radio is unavailable. Enable the Phone plugin in Settings."}
         if Options.VOLUMES.has(key):
             if not (value is int or value is float) or not is_finite(value) or value < 0 or value > 100 or int(value) != value:
                 return {"error":"Use whole percentages from 0 to 100."}

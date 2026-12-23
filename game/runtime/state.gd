@@ -261,7 +261,7 @@ func item_spec(o:Dictionary) -> Dictionary:
     if o.has("shared_size") and o.kind.begins_with(SharedObjects.PREFIX):
         return desc.merged({"size": o.shared_size}, true)
     if not desc.get("resizable",false):return desc
-    return desc.merged({"size":preload("res://plugins/host/items.gd").size(o,desc)},true)
+    return desc.merged({"size":preload("res://features/objects/furniture/kit.gd").item_size(o,desc)},true)
 
 func build_kind_enabled(kind:String,place:="") -> bool:
     return (kind_available(kind,place) and not catalog[kind].get("shared_missing",false)

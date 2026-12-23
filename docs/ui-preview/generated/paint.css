@@ -128,10 +128,6 @@
   --watch-memory-selected-hover:#5ce5bc33;
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
-  --meeting-matte:#10292f;
-  --whiteboard-paper:#fffefa;
-  --whiteboard-grid:#12665f12;
-  --whiteboard-border:#166e6638;
   --settings-quit-warning:#ffebd9;
   --native-tint:#deefe0;
   --native-audio-input:#cdece9;
@@ -207,7 +203,6 @@
   --work-grid-stripe:#f7fbf6;
   --work-grid-selection:#c9edde;
   --work-grid-match:#ffedaf;
-  --work-crop-backdrop:#183b3e;
   --work-video:#081012;
   --work-video-panel:#122b2ff4;
   --disabled-ink:#52635d;
@@ -305,6 +300,7 @@
   --preferences-caption:14px;
   --preferences-sidebar-min:180px;
   --preferences-close:24px;
+  --preferences-nav-row:44px;
   --tool-height:40px;
   --tool-icon:20px;
   --dialog-gap:16px;
@@ -429,7 +425,6 @@
   --device-pad:24px;
   --device-gap:12px;
   --device-small-gap:4px;
-  --phone-radio-height:72px;
   --device-short-height:112px;
   --device-tall-tile:192px;
   --device-thumbnail-size:96px;
@@ -637,10 +632,6 @@ body.dark{
   --watch-memory-selected-hover:#5ce5bc33;
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
-  --meeting-matte:#101c21;
-  --whiteboard-paper:#fffefa;
-  --whiteboard-grid:#175f621e;
-  --whiteboard-border:#488c803e;
   --settings-quit-warning:#353834;
   --native-tint:#2c455b;
   --native-audio-input:#274760;
@@ -716,7 +707,6 @@ body.dark{
   --work-grid-stripe:#273433;
   --work-grid-selection:#32594e;
   --work-grid-match:#5b4d2d;
-  --work-crop-backdrop:#183b3e;
   --work-video:#081012;
   --work-video-panel:#122b2ff4;
   --disabled-ink:#b8c6d5;

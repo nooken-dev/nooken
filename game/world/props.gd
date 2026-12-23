@@ -10,6 +10,7 @@ const Cabinet=preload("res://features/archive/cabinet.gd")
 const Keypads=preload("res://features/keypad/kit.gd")
 const Patterns=preload("res://features/patterns/kit.gd")
 const Boards=preload("res://features/board/kit.gd")
+const Furniture=preload("res://features/objects/furniture/kit.gd")
 const PluginItems=preload("res://plugins/host/items.gd")
 const Workshop=preload("res://features/workshop/kit.gd")
 const SURFACE=preload("res://assets/shaders/surface.gdshader")
@@ -27,6 +28,7 @@ static func make(kind:String,style:int=0) -> Node3D:
         return collection.make(kind,style) if collection else Node3D.new()
     if kind=="debug_console":return preload("res://ui/debug_console/model.gd").make(style)
     if kind=="wall_cinema":return Cinema.make(style)
+    if kind in Furniture.PORTRAITS:return Furniture.make(kind,style)
     var provided:=PluginItems.make(kind,style)
     if provided:return provided
     if kind=="cabinet":
@@ -122,7 +124,7 @@ static func screen(node:Node3D,texture:Texture2D,gloss:=false,cover:=false):
     panel.material_override=material
 
 static func update_model(db,node:Node3D,o:Dictionary):
-    if PluginItems.update_model(node,o):return
+    if Furniture.update_model(node,o):return
     if o.kind in Patterns.IDS:Patterns.update_model(db,node,o);return
     match o.kind:
         "keypad": Keypads.update_model(db,node,o)

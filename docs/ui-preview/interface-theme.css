@@ -336,9 +336,10 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   flex-direction:column;
   gap:var(--rule);
   overflow:auto;
-  padding:var(--picker-gap);
+  padding:var(--picker-gap) var(--menu-gap);
 }
 [data-settings-layout="preferences"] #book[data-leading-rail] .settings-sidebar-items button{
+  min-height:var(--preferences-nav-row);
   font-size:var(--toast-type);
   font-weight:400;
 }
@@ -369,12 +370,15 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   border:0;
   border-radius:var(--small-corner);
 }
-#content .preferences-list .settings-link+.settings-link{border-block-start:var(--rule) solid var(--card-outline)}
+#content .preferences-list .settings-link+.settings-link{
+  border-block-start:var(--rule) solid var(--card-outline);
+  margin:0;
+}
 #content .preferences-list .settings-link:hover{background:var(--part-button-quiet-hover-fill)}
 .preferences-list :is(h3,strong,b){font-size:var(--toast-type);font-weight:400}
 .preferences-list :is(p,small){margin-top:var(--rule);font-size:var(--preferences-caption);font-weight:400}
 .preferences-list .row>.field{min-width:min(var(--stock-number-width),45%)}
-.preferences-list .level{flex:none;width:min(var(--stock-number-width),40%);padding:0}
+.preferences-list .level{flex:none;width:min(var(--library-width),40%);padding:0}
 .preferences-list .level .row{justify-content:flex-end}
 .preferences-list .level output{font-size:var(--preferences-caption);font-weight:400;color:var(--soft)}
 [data-interface-theme="gnome-theme"] :is(.bay-card,.sink-panel){
@@ -448,8 +452,12 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
 }
 [data-interface-theme="gnome-theme"] #option-list .entry:hover{background:var(--part-popup-hover-fill)}
 [data-interface-theme="gnome-theme"] .range::before{
+  height:calc(var(--part-slider-horizontal-padding-y) * 2);
   background:linear-gradient(90deg,var(--slider-fill) var(--split),var(--seam) var(--split));
 }
+[data-interface-theme="gnome-theme"] .range{--thumb:var(--toggle-thumb)}
+[data-interface-theme="gnome-theme"] #content::-webkit-scrollbar-thumb:hover{background-color:var(--part-scrollbar-hover-fill)}
+[data-interface-theme="gnome-theme"] #content::-webkit-scrollbar-thumb:active{background-color:var(--part-scrollbar-pressed-fill)}
 [data-interface-theme="gnome-theme"] .range input::-webkit-slider-thumb{
   background:var(--slider-handle);
   border:var(--rule) solid var(--slider-rim);

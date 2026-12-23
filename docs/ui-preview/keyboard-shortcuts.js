@@ -1,5 +1,5 @@
 const shortcutGroupStarts={launcher:'Desktop',terminal:'Apps',close:'Windows',save_width:'Resize',page_next:'Workspaces',
-  system_panel:'System',phone:'Island',walk_left:'Movement',build_exit:'Build',corner1:'Corners'}
+  system_panel:'System',bag:'Island',walk_left:'Movement',build_exit:'Build'}
 const shortcutModifiers=['Win','Ctrl','Alt','Shift']
 const shortcutPrefixes={windows:['Win'],alt:['Alt'],ctrl:['Ctrl'],ctrl_alt:['Ctrl','Alt']}
 const shortcutPrefixNames={windows:'Windows',alt:'Alt',ctrl:'Ctrl',ctrl_alt:'Ctrl + Alt'}
@@ -81,7 +81,6 @@ function setupKeyboardShortcuts(){
   const clear=editor.querySelector('[data-clear-key-query]')
   const prev=editor.querySelector('[data-keys-page="-1"]'),next=editor.querySelector('[data-keys-page="1"]')
   const rows=gameData.desktopKeys.page,groupsByName={'All shortcuts':'list',...gameData.desktopKeys.groups,Customized:'edit'}
-  if(!routeAvailable('projects'))delete groupsByName.Corners
   let group='All shortcuts',match=[],selected=0
 
   function draw(){
@@ -111,7 +110,6 @@ function setupKeyboardShortcuts(){
     const terms=query.value.toLowerCase().replaceAll('windows key','win').replaceAll('super',shortcutPrefixNames[prefixChoice()].toLowerCase().replace('windows','win')).split(/[\s+]+/).filter(Boolean)
     match=[...desktopShortcuts.values()].filter(row=>{
       if(!routeAvailable(row.key==='capture'?'camera':row.key))return false
-      if(!routeAvailable('projects')&&(row.group==='Corners'||['projects','resume'].includes(row.key)))return false
       if(group==='Customized'?!shortcutChanges.has(row.key):group!=='All shortcuts'&&row.group!==group)return false
       const words=(row.group+' '+row.title+' '+desktopKeyLabel(row.key)).toLowerCase()
       return terms.every(term=>words.includes(term))
@@ -242,7 +240,7 @@ function recordDesktopShortcut(row,refresh){
     dialog.close()
     refresh(`${row.title} · ${desktopKeyLabel(row.key)}`)
   }
-  const inBuild=id=>['fullscreen','desktop_fullscreen','quick_find','phone','lock','keys'].includes(id)||/^(walk|arrow)_/.test(id)
+  const inBuild=id=>['fullscreen','desktop_fullscreen','quick_find','lock','keys'].includes(id)||/^(walk|arrow)_/.test(id)
   const propose=chord=>{
     pending=chord
     conflicts=chord==='off'?[]:[...desktopShortcuts.values()].filter(other=>other.key!==row.key&&

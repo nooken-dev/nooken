@@ -84,7 +84,6 @@ func stop():
         browser.last_ui=""
         browser._layout()
         browser.app.args={}
-        browser.app.remember_project_surface("browser",browser.app.args)
         browser.sync()
         if browser.state.visible:browser.command("focus")
 
@@ -118,7 +117,6 @@ func key(action:String):
             address.select_all()
         "hide","compare":stop()
         "mute":browser.toggle_sound(target)
-        "photograph":browser.app.plugins.call_hook(&"page_photo", [target])
         "close":browser.close_tab(index(target))
         "larger","smaller","normal","reload","back","forward","print","devtools":run(action)
         "find","find_next","find_prev","theater","pip","pin","save_pdf","copy","external":
@@ -142,7 +140,6 @@ func sync():
     if slot!=last_slot:
         last_slot=slot
         browser.app.args={"reference":slot}
-        browser.app.remember_project_surface("browser",browser.app.args)
     if browser.browser_full or browser.side or browser.find_bar.visible:
         detach()
         return

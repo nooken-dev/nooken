@@ -26,8 +26,8 @@ const TOOLS=[
     ["Settings","settings","settings","appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"],
     ["Outfits","style","style","clothes appearance hair hat"]
 ]
-const FILTERS=["All","Corners","Files","Web","Island","Tools"]
-const WORK_FILTERS=["All","Windows","Agents","Corners","Files","Web","Island","Tools"]
+const FILTERS=["All","Files","Web","Island","Tools"]
+const WORK_FILTERS=["All","Windows","Agents","Files","Web","Island","Tools"]
 const ACTIONS := [
     ["All apps","grid","grid","app library programs installed linux applications"],
     ["Keyboard shortcuts","keys","keyboard","hotkeys bindings guide"],
@@ -57,11 +57,9 @@ func rebuild(app):
     var db=app.db
     current=db.active
     var linux:bool=app.feeds.nested
-    var corners = app.work_corners()
     if linux:
         var launch_owner: String = app.monitors.workspace.launch_owner()
         var windows: Array = app.monitors.workspace.all_windows()
-        if corners: corners.workspaces.set_snapshot(windows)
         Work.rebuild(self,app,windows,launch_owner)
         for item in ACTIONS:
             if item[1] == "files" and Apps.available("nautilus"): continue
@@ -70,17 +68,11 @@ func rebuild(app):
     var browser=app.modules.browser
     var live:Dictionary=browser._other_sessions()
     if browser.current_workspace:live[browser.current_workspace]=browser.state
-    var first_desk: Dictionary = corners.search_desks() if corners else {}
-    var sequence: Array = corners.order.duplicate() if corners else []
     for key in db.projects:
-        if not sequence.has(key):sequence.append(key)
-    for key in sequence:
-        if not db.projects.has(key):continue
         var project:Dictionary=db.projects[key]
         var name:String=project.name
         var here:bool=key==current
-        var offset:int=8 if here else (-7 if corners and corners.corners.away.has(key) else 0)
-        if corners: corners.index_corner(self,key,name,first_desk.get(key,""),offset)
+        var offset := 8 if here else 0
         if linux:
             add({"type":"folder","key":key,"tag":"Project folder","symbol":"folder","title":name,
                 "detail":"Project files    ·    "+project.path.get_file(),"action":"Browse files"},"drawer browse folder project files",12+offset)
@@ -96,8 +88,8 @@ func rebuild(app):
                 add({"type":"card","key":key,"tag":"Web link" if web else "Research","title":Boards.title(db,card),
                     "detail":name+"    ·    Research board","card":card.uid,"action":"View card","symbol":"board","web":web},
                     "web links site board reference" if web else "note board reference",12+offset)
-        if linux or (not corners and not here):continue
-        var workspace: String = key if corners else app.desktop_workspace()
+        if linux or not here:continue
+        var workspace: String = app.desktop_workspace()
         var tabs:Array=[]
         if live.has(workspace):
             tabs=live[workspace].tabs
@@ -115,7 +107,7 @@ func rebuild(app):
             if tab.has("id"):target.id=int(tab.id)
             var title:String=browser._tab_title(tab)
             var origin:String=tab.url.get_slice("/",2)
-            add({"type":"tab","key":key,"tag":"Browser tab","title":title,"detail":(name if corners else "Desktop")+"    ·    "+origin,
+            add({"type":"tab","key":key,"tag":"Browser tab","title":title,"detail":"Desktop    ·    "+origin,
                 "target":target,"symbol":"browser","action":"Go to tab"},tab.url.get_slice("?",0).get_slice("#",0),18+offset)
     for page in browser.data.get("stars",[]):
         if not browser._http(page.get("url","")):continue
@@ -137,7 +129,6 @@ func rebuild(app):
         var extra:String=o.kind.replace("_"," ")+" "+o.get("filename","")
         if o.kind=="computer":
             extra+=" workstation desk"
-            if corners: extra+=" "+db.projects.get(o.get("project",""),{}).get("name","")
         add({"type":"file" if file else "thing","id":o.id,"title":title,"detail":place,
             "tag":tag,"action":action,"visit":go},extra,22 if source else (9 if file else 0))
     for id in db.archive:
@@ -147,7 +138,7 @@ func rebuild(app):
     for native in ([] if linux else Desktop.APPS.keys()):
         var entry:Dictionary=Desktop.APPS[native]
         add({"type":"app","tag":"Windows","symbol":entry.badge,"title":entry.title,"page":"t3",
-            "native":native,"action":"Open","detail":db.project().name if corners else "Desktop"},NATIVE_TERMS[native],24)
+            "native":native,"action":"Open","detail":"Desktop"},NATIVE_TERMS[native],24)
     var tools := TOOLS.duplicate()
     for entry in app.plugins.call_hook(&"find_tools"):
         if entry is Array and entry.size() == 4: tools.append(entry)
@@ -160,20 +151,18 @@ func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:
         "Windows":return record.type=="window"
         "Agents":return record.get("kind","") in Apps.AGENTS
-        "Corners":return record.type in ["corner","card"]
         "Files":return record.type in ["file","code","archive","folder"]
         "Web":return record.type in ["tab","star"] or record.get("kind","") in ["firefox","chrome"] or record.get("web",false)
         "Island":return record.type in ["thing","file"]
         "Tools":return record.type in ["app","launcher","personal","command"]
     return true
 
-func find(value:String,filter:String,corner:="",usage:={})->Array:
+func find(value:String,filter:String,usage:={})->Array:
     var hits:=[]
     var words:=value.strip_edges().to_lower().replace("\\","/").split(" ",false)
     var needle := " ".join(words)
-    var suggestions := needle.is_empty() and corner.is_empty() and filter in ["All","Tools"]
+    var suggestions := needle.is_empty() and filter in ["All","Tools"]
     for record in rows:
-        if corner and record.get("key","")!=corner:continue
         if filter!="All" and not _matches_filter(record,filter):continue
         if record.type=="window" and not Apps.numbers_match(record,words):continue
         var score:int=record.rank

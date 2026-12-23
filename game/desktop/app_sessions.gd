@@ -13,9 +13,6 @@ func setup(database) -> void:
     records = db.settings.get_or_add("desk_sessions", {})
     physical = db.settings.get_or_add("computer_profiles", {})
 
-func has_corners() -> bool:
-    return false
-
 func available(owner: String) -> bool:
     return owner.is_empty() or linked(owner)
 
@@ -41,17 +38,8 @@ func persist_identities() -> bool:
     _unwritten = not db.remember()
     return not _unwritten
 
-func portable(_key: String) -> String:
-    return ""
-
-func preferred(_key: String) -> String:
-    return ""
-
 func select(owner: String) -> bool:
     return available(owner) and persist_identities()
-
-func corner(_owner: String) -> String:
-    return ""
 
 func desk_id(owner: String) -> String:
     return records.get(owner, {}).get("id", "")
@@ -121,8 +109,8 @@ func remember(info: Dictionary, primary := true) -> bool:
     save_recent(owner,list)
     return true
 
-func folder(_owner: String) -> String:
-    return shared_folder(db)
+func folder(owner: String) -> String:
+    return desk_folder(db, desk_id(owner))
 
 func saved_windows(owner: String) -> Array:
     return records.get(owner, {}).get("open_windows", [])
@@ -155,6 +143,13 @@ func copy_profile(source: String, destination: String, copied: String) -> bool:
             db.settings[key].merge(settings[key], true)
         else: db.settings[key] = settings[key]
     return true
+
+static func desk_folder(database, id: String) -> String:
+    var key: String = database.objects.get(id, {}).get("project", "")
+    var path: String = database.projects.get(key, {}).get("path", "")
+    if path and DirAccess.dir_exists_absolute(preload("res://desktop/platform.gd").host_path(path)):
+        return path
+    return shared_folder(database)
 
 static func shared_folder(database) -> String:
     var path: String = database.root.path_join("Personal")

@@ -1,5 +1,5 @@
 extends RefCounted
-## Phone, corner and computer routes open the same Windows app chooser.
+## The Windows app chooser lists external applications.
 ## A computer remembers its launcher. A corner can remember a particular
 ## browser kind, never a window title, profile, URL or Windows handle.
 const APPS={

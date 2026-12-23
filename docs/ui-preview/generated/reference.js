@@ -853,6 +853,8 @@ const interfaceThemes = {
       "toggle_inset": 3,
       "icon_md": 16,
       "icon_default": 16,
+      "icon_lg": 24,
+      "scroll_thumb": 4,
       "line_button_bevel": 0,
       "book_height": 640,
       "book_wide_width": 980,
@@ -952,6 +954,9 @@ const interfaceThemes = {
         "slider_fill": "#3584e4",
         "slider_handle": "#ffffff",
         "slider_rim": "#0000061a",
+        "scroll_thumb": "#00000629",
+        "adwaita.scroll_hover": "#00000652",
+        "adwaita.scroll_pressed": "#0000067a",
         "settings.navigation": "#00000614",
         "settings.navigation_mark": "#00000000",
         "settings.switch_idle": "#0000061f",
@@ -1050,6 +1055,9 @@ const interfaceThemes = {
         "slider_fill": "#3584e4",
         "slider_handle": "#d2d2d2",
         "slider_rim": "#0000061a",
+        "scroll_thumb": "#ffffff33",
+        "adwaita.scroll_hover": "#ffffff66",
+        "adwaita.scroll_pressed": "#ffffff99",
         "settings.navigation": "#ffffff1a",
         "settings.navigation_mark": "#00000000",
         "settings.switch_idle": "#ffffff26",
@@ -1436,6 +1444,22 @@ const interfaceThemes = {
           },
           "pressed": {
             "fill": "adwaita.row_pressed"
+          }
+        }
+      },
+      "slider.horizontal": {
+        "padding_y": "space_xxs"
+      },
+      "slider.vertical": {
+        "padding_x": "space_xxs"
+      },
+      "scrollbar": {
+        "states": {
+          "hover": {
+            "fill": "adwaita.scroll_hover"
+          },
+          "pressed": {
+            "fill": "adwaita.scroll_pressed"
           }
         }
       },

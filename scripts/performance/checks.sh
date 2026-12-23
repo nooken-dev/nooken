@@ -30,7 +30,6 @@ the same revision. Use an idle dedicated machine or a separate build cache.
   bash scripts/launch/linux.sh --test-typing
   bash scripts/launch/linux.sh --test-apps
   bash scripts/launch/linux.sh --test-gust
-  bash scripts/launch/linux.sh --test-meeting
 
 Use docs/LinuxPerformance.md and docs/Linux.md for dependencies and fixtures.
 EOF

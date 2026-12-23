@@ -26,12 +26,6 @@ func setup(manager) -> void:
     Config.watch(space,["input","input.shortcuts"],_reload_config)
 
 
-func set_work_corners(enabled: bool) -> void:
-    if not bindings or bindings.work_corners_enabled == enabled: return
-    bindings.work_corners_enabled = enabled
-    _reload_config()
-
-
 func _reload_config() -> void:
     if bindings and not bindings.reload_defaults(): return
     if not game.initialized: return
@@ -296,14 +290,7 @@ func _native(event: InputEventKey, physical: int) -> bool:
             "wifi","bluetooth": game.open("connections",{"radio":id})
             "sound","power","clock": game.open("system_panel",{"tab":id})
             "system_panel","settings": game.open(id)
-            "capture":
-                if not game.pages.has("camera"): return false
-                game.open("camera")
-            _:
-                if not id.begins_with("project"): return _dispatch(code,repeat) or event.meta_pressed
-                var corners = game.work_corners()
-                if not corners: return false
-                corners.activate_index(key-KEY_1,true)
+            _: return _dispatch(code,repeat) or event.meta_pressed
         return true
     return _dispatch(code,repeat) or event.meta_pressed
 
@@ -341,18 +328,16 @@ func island_event(event: InputEventKey) -> InputEventKey:
     var owner = game.get_viewport().gui_get_focus_owner()
     if owner is LineEdit or owner is TextEdit: return event
     var id := bindings.lookup(event)
-    if id in ["phone", "camera"] and not game.pages.has(id): return event if mode else null
-    if mode in ["bag","album","storage","computer","build"]:
+    if mode in ["bag","storage","computer","build"]:
         if id == "paste_note": return bindings.canonical(id,event)
         if event.keycode == KEY_V and event.get_modifiers_mask() == KEY_MASK_CTRL and mode != "build": return null
     if mode == "build":
         var build := bindings.lookup(event,true)
         if build: return bindings.canonical(build,event)
-        if id != "phone": return null
+        return null
     elif mode:
-        if id == "phone" or id == mode and mode in ["watch","bag"]: return bindings.canonical(id,event)
-        if event.keycode == KEY_TAB or (mode=="bag" and event.keycode == KEY_I) or (mode=="watch" and event.keycode==KEY_H):
-            if mode in ["phone","bag","watch"]: return null
+        if id == mode and mode in ["watch","bag"]: return bindings.canonical(id,event)
+        if (mode=="bag" and event.keycode==KEY_I) or (mode=="watch" and event.keycode==KEY_H): return null
         return event
     if id and bindings.rows[id].scope == "island": return bindings.canonical(id,event)
     return null

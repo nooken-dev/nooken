@@ -26,7 +26,7 @@ const guidePages={
   'guide-fields':['Fields & choices','sliders'],
   'guide-navigation':['Navigation','list'],
   'guide-symbols':['Symbols & lists','grid'],
-  'guide-hud':['HUD & feedback','phone'],
+  'guide-hud':['HUD & feedback','bag'],
   'guide-plugins':['Plugins','group'],
   'guide-gnome-ui':['GNOME UI','paint'],
   'guide-variables':['Variables','find'],
@@ -42,7 +42,7 @@ for (const slot of kitchen.querySelectorAll('[data-i]')) slot.innerHTML = icon(s
 for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = stamp(Number(slot.dataset.stamp))
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,radio:35,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
+const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
 const activeInterfaceId=()=>interfacePlugins.find(plugin=>values[plugin.key])?.themeId??null
 const activeInterface=()=>interfaceThemes[activeInterfaceId()]??null
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
@@ -278,7 +278,7 @@ if(task==='kitchen')navigate(kitchenChapter)
 if(task==='prev'||task==='next')turnChapter(task==='next'?1:-1)
 if(task==='try')toast('Preview updated')
 if(task==='trial_apps')bay.toast('For the full version, run on Linux.','desktop')
-if(task==='reset'){Object.assign(values,{volume:100,effects:73,ambience:57,radio:42,footsteps:100,typing:66});bay.unmute();render(false,'[data-do="reset"]');toast('Volume levels reset')}
+if(task==='reset'){Object.assign(values,{volume:100,effects:73,ambience:57,footsteps:100,typing:66});bay.unmute();render(false,'[data-do="reset"]');toast('Volume levels reset')}
 }
 })
 function move(dir){
@@ -357,7 +357,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault()
     return
   }
-  if(bay.launcherShortcut(e)||bay.workCornerShortcut(e)||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&handle(e.key.length===1?e.key.toLowerCase():e.key)))e.preventDefault()
+  if(bay.launcherShortcut(e)||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&handle(e.key.length===1?e.key.toLowerCase():e.key)))e.preventDefault()
 })
 let pressed=[],gamepadFrame=0
 function padLoop(){

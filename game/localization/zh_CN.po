@@ -14,23 +14,14 @@ msgstr "\n%d台在线设备中的%d台"
 msgid "\nClick for workspace options"
 msgstr "\n单击工作空间选项"
 
-msgid "\nCtrl + Shift + %d resumes the assigned corner."
-msgstr "\nCtrl + Shift + %d 恢复指定角。"
-
 msgid "\nDrag to place"
 msgstr "\n拖曳到位置"
 
 msgid "\nDrag to place or store"
 msgstr "\n拖曳到位置或存储"
 
-msgid "\nFrom any workspace    Ctrl + Shift + %d"
-msgstr "\n从任何工作空间Ctrl+Shift+%d"
-
 msgid "\nPlace item    "
 msgstr "\n放置项目    "
-
-msgid "\nRight-click for details"
-msgstr "\n右键单击细节"
 
 msgid "\nRight-click for window actions"
 msgstr "\n右键单击窗口动作"
@@ -70,9 +61,6 @@ msgstr "    Shift至倾斜"
 
 msgid "    ·    Sum  "
 msgstr "    总计  "
-
-msgid "   M\nResume this corner   Ctrl + Space"
-msgstr "   M 恢复此角 Ctrl + 空间"
 
 msgid "   ·   %s unavailable"
 msgstr "   %s人没有"
@@ -122,9 +110,6 @@ msgstr "   世界协调时"
 msgid "  ·  %d left in the tray"
 msgstr "  · 托盘中剩下%d人"
 
-msgid "  ·  Choose computer"
-msgstr "  选择计算机"
-
 msgid "  ·  Last minute"
 msgstr "  · 最后一分钟"
 
@@ -152,9 +137,6 @@ msgstr " 带"
 msgid " built for "
 msgstr " 建于 "
 
-msgid " Cove Radio"
-msgstr " Cove Radio号"
-
 msgid " desk"
 msgstr " 办公桌"
 
@@ -164,23 +146,11 @@ msgstr " 拖曳以放置它, 或单击在结尾处添加它。"
 msgid " earlier"
 msgstr " 上一个"
 
-msgid " first"
-msgstr " 第一次"
-
-msgid " first on this computer"
-msgstr " 先在这台电脑上"
-
-msgid " for the isolated diagnostic"
-msgstr " 用于独立诊断"
-
 msgid " from 0 to 255"
 msgstr " 0至255岁"
 
 msgid " icon"
 msgstr " 图标"
-
-msgid " in "
-msgstr " 内 "
 
 msgid " in Sets."
 msgstr " 以 Sets 格式显示。"
@@ -239,14 +209,8 @@ msgstr " 第Windows次会议"
 msgid " onto open ground"
 msgstr " 转到空地上"
 
-msgid " opens first. Right-click for Computer menu."
-msgstr " 先打开。右键单击计算机菜单。"
-
 msgid " opens new links when available."
 msgstr " 当可用时打开新链接。"
-
-msgid " or "
-msgstr " ưμ㼯A "
 
 msgid " or enter a web address"
 msgstr " 或输入 Web 地址"
@@ -287,12 +251,6 @@ msgstr " 页:1 "
 msgid " to your desk"
 msgstr " 放在你桌子上"
 
-msgid " Videos always take priority."
-msgstr " 视频总是优先。"
-
-msgid " Window names, positions and the current layout follow this desk."
-msgstr " 窗口名称、位置和当前布局跟随此桌面。"
-
 msgid " window on this desktop, then try again."
 msgstr " 窗口,然后再试一次。"
 
@@ -323,9 +281,6 @@ msgstr " 口袋"
 msgid " · Select a finish to apply it immediately."
 msgstr " · 选择一个可以立即应用的终点。"
 
-msgid " · Selected"
-msgstr " · 选定"
-
 msgid " · View details"
 msgstr " 查看细节"
 
@@ -338,9 +293,6 @@ msgstr "%.1f × %.1f × %.1f毫米"
 msgid "%.2f m"
 msgstr "%.2f米"
 
-msgid "%d / %d done"
-msgstr "%d / %d 完成"
-
 msgid "%d app"
 msgid_plural "%d apps"
 msgstr[0] "%d 个应用"
@@ -351,17 +303,11 @@ msgstr "%d档案"
 msgid "%d available"
 msgstr "%d个可用"
 
-msgid "%d browser tab%s"
-msgstr "%d浏览器标签 %s"
-
 msgid "%d character rules"
 msgstr "%d 字符规则"
 
 msgid "%d copied, %d skipped   ·   Check Pockets"
 msgstr "%d 复制, %d 跳过"
-
-msgid "%d desk%s"
-msgstr "%d 办公桌%s"
 
 msgid "%d error%s"
 msgstr "%d 错误 %s"
@@ -480,23 +426,14 @@ msgstr "%d 跳过"
 msgid "%d source pins"
 msgstr "%d 源针"
 
-msgid "%d unread updates"
-msgstr "%d 未读更新"
-
 msgid "%d unsaved"
 msgstr "未保存 %d"
 
 msgid "%d USB drives connected"
 msgstr "%d USB 驱动器已连接"
 
-msgid "%d window%s"
-msgstr "%d 窗口 %s"
-
 msgid "%d × %d"
 msgstr "%dx%d"
-
-msgid "%d × %d px"
-msgstr "%d × %d px"
 
 msgid "%d – %d  of  %d"
 msgstr "%d年中的%d - %d"
@@ -524,9 +461,6 @@ msgstr "%s - Alt + %d %s"
 
 msgid "%s %d m"
 msgstr "%s %d 缩略语"
-
-msgid "%s %s. Editing shared files changes them in both corners."
-msgstr "%s %s. 编辑共享文件会在两个角落更改它们。"
 
 msgid "%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private."
 msgstr "%s 只能看到您选择的内容 Puffin Bay。您的计算机桌面是私有的。"
@@ -723,9 +657,6 @@ msgstr "字符短片在 %s 中有重复的音轨。"
 msgid "A color override needs another plugin’s ID and valid color tables."
 msgstr "颜色覆盖需要另一个插件的 ID 和有效颜色表格。"
 
-msgid "A corner holds a folder and board. You can start without a desk. Each computer keeps separate app profiles and a layout."
-msgstr "角落持有一个文件夹和版面。 您可以在没有办公桌的情况下启动。 每个计算机都有单独的应用程序配置和布局。"
-
 msgid "A file moved since you selected it. Check its location."
 msgstr "自您选中后已移动的文件。 请检查文件的位置。"
 
@@ -738,9 +669,6 @@ msgstr "文件查看器需要 1 到 16 小写扩展名。"
 msgid "A focused agent opens centered on the desktop."
 msgstr "一个聚焦于桌面的代理打开。"
 
-msgid "A full slide image can have a title and notes only."
-msgstr "完整的幻灯片图像只能有标题和注释。"
-
 msgid "A furnished house with a computer linked to your project."
 msgstr "一间装有电脑与你的项目相连的房子"
 
@@ -752,9 +680,6 @@ msgstr "新岛"
 
 msgid "A PDF is still being created."
 msgstr "仍在创建一个 PDF。"
-
-msgid "A photo is still being saved."
-msgstr "照片还在保存中"
 
 msgid "A plugin contribution has an invalid name or icon."
 msgstr "插件贡献含有无效的名称或图标。"
@@ -770,9 +695,6 @@ msgstr "选中的文件已更改。 在复制前先审查选择。"
 
 msgid "A source pin opens the live project file. A copy is independent."
 msgstr "源针打开现场工程文件。 副本是独立的。"
-
-msgid "A transfer is running in another work corner. You can select files while you wait."
-msgstr "传输正在另一个工作角进行。 您可以在等待时选择文件。"
 
 msgid "A welcome item couldn’t be saved. We’ll try again next time."
 msgstr "一个受欢迎的项目无法保存。 我们下次再试一次。"
@@ -837,17 +759,11 @@ msgstr "添加浏览器标签"
 msgid "Add a compatible object in the builder first."
 msgstr "先在构建器中添加一个兼容的对象。"
 
-msgid "Add a link from this corner’s open tabs"
-msgstr "从此角的打开标签中添加链接"
-
 msgid "Add a matching screen "
 msgstr "添加匹配的屏幕 "
 
 msgid "Add a passage from the source"
 msgstr "添加来源的段落"
-
-msgid "Add a PNG to Pockets. Use it on a frame or as a browser background."
-msgstr "将 PNG 添加到口袋中。 在框架或浏览器背景中使用它。"
 
 msgid "Add a record to play next"
 msgstr "添加记录到下一个播放"
@@ -861,12 +777,6 @@ msgstr "添加快捷键或保持清晰。"
 msgid "Add a standard user"
 msgstr "添加标准用户"
 
-msgid "Add an Ogg file to Pockets. Put it on a stereo to play."
-msgstr "添加 Ogg 文件到 Pockets。 把它放在音响播放。"
-
-msgid "Add another computer to this project."
-msgstr "添加另一台计算机到此项目。"
-
 msgid "Add another copy"
 msgstr "添加另一个副本"
 
@@ -876,23 +786,14 @@ msgstr "添加文件"
 msgid "Add item"
 msgstr "添加项目"
 
-msgid "Add meeting content before exporting."
-msgstr "在导出前添加会议内容。"
-
 msgid "Add rule"
 msgstr "添加规则"
 
 msgid "Add shortcut"
 msgstr "添加快捷键"
 
-msgid "Add slides before exporting a PowerPoint file."
-msgstr "在导出 PowerPoint 文件前添加幻灯片。"
-
 msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, light the terrain with a lower, warmer sun and a cool rim light. Applies immediately. Distance blur still controls whether the lens blurs the scene."
 msgstr "在Ultra的月球上添加更柔软的照明和bokeh。 在月球上, 以更低、 更温暖的太阳和凉爽的边缘光点点亮地形。 立即应用。 距离仍然模糊, 控制着镜头是否模糊了场景。"
-
-msgid "Add text before exporting a handout."
-msgstr "在导出援助品之前添加文本。"
 
 msgid "Add to queue"
 msgstr "添加到队列"
@@ -926,9 +827,6 @@ msgstr "一次调整一块的高度。"
 
 msgid "Adjust volume. Press M to mute."
 msgstr "调整音量,按M到哑巴"
-
-msgid "Advance a radio track this many seconds before the end, from 0 to 3 and limited on short tracks."
-msgstr "在结束前几秒钟内推进一个无线电轨迹从0到3 并限制在短轨上"
 
 msgid "Agent"
 msgstr "探员"
@@ -996,9 +894,6 @@ msgstr "瞄准地面"
 msgid "Aim at the table."
 msgstr "瞄准桌边"
 
-msgid "Album"
-msgstr "相册"
-
 msgid "Alert light on the keypad case."
 msgstr "键盘的警示灯"
 
@@ -1022,24 +917,6 @@ msgstr "所有应用程序 □ 备用"
 
 msgid "All apps · alternate."
 msgstr "所有应用程序备选。"
-
-msgid "All connected agents can read these files, including later edits. New files stay private until you share again."
-msgstr "所有连接的代理可以读取这些文件, 包括以后的编辑。 新的文件将保持私密, 直到您再次共享。"
-
-msgid "All corners"
-msgstr "所有角落"
-
-msgid "All corners share Linux permissions. Files opened in Mousepad are originals. Copy a file into Pockets to keep a separate version."
-msgstr "所有角共享 Linux 权限。 在鼠标板中打开的文件为正本。 将文件复制到口袋中以保留单独的版本。"
-
-msgid "All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart."
-msgstr "所有角都使用相同的 Linux 账户、 文件权限和命令行登录。 选择不同的文件夹将工程分开。"
-
-msgid "All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files."
-msgstr "所有角落都使用您的 Linux 账户和命令行登录。 具有重叠文件夹的项目可以更改相同的文件。"
-
-msgid "All Cove Radio recordings and art"
-msgstr "所有Cove Radio个录音和艺术品"
 
 msgid "All edges are paired."
 msgstr "所有边缘都是对齐的。"
@@ -1233,18 +1110,6 @@ msgstr "应用键盘快捷键"
 msgid "App picker works without a 3D monitor"
 msgstr "没有 3D 监视器的 App picker 工作"
 
-msgid "App set"
-msgstr "应用程序集"
-
-msgid "App set removed"
-msgstr "应用程序设置已删除"
-
-msgid "App set saved for "
-msgstr "应用程序设置已保存 "
-
-msgid "App sets are available in the Linux workspace."
-msgstr "Linux号工作空间有成套应用程序。"
-
 msgid "App shortcuts"
 msgstr "应用快捷键"
 
@@ -1373,9 +1238,6 @@ msgstr "安排岛上的捷径和部件"
 
 msgid "Arrange this sheet into rows"
 msgstr "将此工作表排列为行"
-
-msgid "Artwork"
-msgstr "艺术品"
 
 msgid "Artwork color #0d7567 in the drawer emblem."
 msgstr "抽屉徽章上的美工颜色#0d7567"
@@ -1512,29 +1374,11 @@ msgstr "艺术颜色#fffebe在板徽上。"
 msgid "Artwork for new objects and file types"
 msgstr "新对象和文件类型的美工"
 
-msgid "Artwork upload limit reached for this session."
-msgstr "此会话的艺术上传限制。"
-
 msgid "Ask this Linux app to quit"
 msgstr "询问此 Linux 应用程序退出"
 
 msgid "Asking Moonraker for the latest status."
 msgstr "正在问寻月者的最新状态。"
-
-msgid "Assign a different corner"
-msgstr "指定一个不同的角落"
-
-msgid "Assign corner"
-msgstr "指定角"
-
-msgid "Assign Ctrl + %d"
-msgstr "指派 Ctrl + %d"
-
-msgid "Assign Ctrl + %d in Work corners."
-msgstr "在工作角分配 Ctrl+%d。"
-
-msgid "Assign to this computer"
-msgstr "指定给此计算机"
 
 msgid "At the next boot"
 msgstr "在下一个靴子上"
@@ -1614,9 +1458,6 @@ msgstr "后退%s秒 J"
 msgid "Back on the right"
 msgstr "向右转"
 
-msgid "Back on your Working list"
-msgstr "回到工作列表"
-
 msgid "Back to categories"
 msgstr "返回到分类"
 
@@ -1641,9 +1482,6 @@ msgstr "返回到菜单"
 msgid "Back to player   Esc"
 msgstr "返回玩家 Esc"
 
-msgid "Back to presentation"
-msgstr "返回演示文稿"
-
 msgid "Back to report"
 msgstr "返回报告"
 
@@ -1655,9 +1493,6 @@ msgstr "返回声音"
 
 msgid "Back to start page"
 msgstr "返回到开始页面"
-
-msgid "Back to storage"
-msgstr "返回存储"
 
 msgid "Back to the island    Esc"
 msgstr "回到岛上 Esc"
@@ -1950,12 +1785,6 @@ msgstr "Bluetooth号"
 msgid "Blur distant scenery at High and Ultra, including lunar terrain and the Office skyline. The Moon's stars, Earth, comet and visor remain sharp. Applies immediately."
 msgstr "高空和超高空的模糊遥远景象,包括月球地形和天线,月球的恒星、地球、彗星和表面保持锋利,立即应用。"
 
-msgid "Board"
-msgstr "董事会"
-
-msgid "Board changed. Reopen it before ticking a task."
-msgstr "棋盘已更改。 在选中任务前重新打开它。"
-
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
 
@@ -1997,9 +1826,6 @@ msgstr "关节的边框。"
 
 msgid "Border around the underside of a keycap."
 msgstr "钥匙盖的下边有边界"
-
-msgid "Border around the whiteboard editing surface."
-msgstr "白板编辑表面周围的边框。"
 
 msgid "Border color for archive sync."
 msgstr "归档同步的边框颜色。"
@@ -2135,9 +1961,6 @@ msgstr "当控制将白色角色作为边缘时, 将边框颜色。"
 
 msgid "Border color when a control uses the world hint role as its edge."
 msgstr "当控制使用世界提示作用作为边缘时的边框颜色。"
-
-msgid "Border marking the selected or in-progress whiteboard object."
-msgstr "标记选中的或进行中的白板对象的边框。"
 
 msgid "Border of a hair or skin swatch when hovered."
 msgstr "头发或皮肤的边框当悬浮。"
@@ -2319,9 +2142,6 @@ msgstr "浏览菜单"
 msgid "Browser start page"
 msgstr "浏览器启动页面"
 
-msgid "Browser when there is no saved choice. The shared desktop has one choice. With Work Corners enabled, physical computers can each choose their own. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
-msgstr "当没有保存选项时浏览器。 共享桌面只有一个选项。 启用工作角后, 物理计算机可以各自选择自己的选项。 使用“ firefox” 或“ chrome ”。 如果选中的浏览器没有安装, 则在另一个浏览器中打开链接。 重新加载, 下次启动或链接除外。"
-
 msgid "Browsers"
 msgstr "浏览器"
 
@@ -2331,17 +2151,11 @@ msgstr "建造"
 msgid "Build a drive"
 msgstr "创建驱动器"
 
-msgid "Build a furnished project home on this island"
-msgstr "在这座岛上建一个有家具的家"
-
 msgid "Build a TV"
 msgstr "造电视"
 
 msgid "Build another"
 msgstr "另建一个"
-
-msgid "Build another workstation"
-msgstr "另建工作站"
 
 msgid "Build at the center of the view. Click on the ground to place elsewhere."
 msgstr "构建在视图的中心。 单击地面将位置移到别处。"
@@ -2354,9 +2168,6 @@ msgstr "建造目录"
 
 msgid "Build here"
 msgstr "在此构建"
-
-msgid "Build home"
-msgstr "建设家园"
 
 msgid "Build in Office"
 msgstr "在办公室内建立"
@@ -2381,9 +2192,6 @@ msgstr "建造工具"
 
 msgid "Build walls and floors here. Choose the width and depth."
 msgstr "在这里建墙壁和地板,选择宽度和深度。"
-
-msgid "Build workstation"
-msgstr "建设工作站"
 
 msgid "Build your starter village"
 msgstr "建设起步村"
@@ -2433,35 +2241,20 @@ msgstr "相机"
 msgid "Camera button legends over the scene."
 msgstr "摄像头按钮的传说在现场。"
 
-msgid "Camera controls"
-msgstr "相机控制"
-
-msgid "Camera controls."
-msgstr "摄像头控制器"
-
 msgid "Camera distance in meters when opening Builder with a specific item selected, clamped to this camera’s zoom limits."
 msgstr "当用特定项目打开“构建器”时,摄像头距离为米, 夹紧了该相机的缩放限制。"
 
 msgid "Camera distance in meters when opening or resetting the Builder view, clamped to this camera’s zoom limits."
 msgstr "打开或重设构建器视图时的摄像头距离, 被夹在摄像头的缩放限度上。"
 
-msgid "Camera pan response per second, from 1 to 100."
-msgstr "摄像盘每秒反应, 从1到100。"
-
 msgid "Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately."
 msgstr "摄像头在秒内转换到监视器或安排视图,从0到3,立即为零开关。"
-
-msgid "Camera."
-msgstr "摄影机"
 
 msgid "Cancel"
 msgstr "取消"
 
 msgid "Cancel    Esc"
 msgstr "取消 Esc"
-
-msgid "Cancel and return   Esc"
-msgstr "取消并返回 Esc"
 
 msgid "Cancel color"
 msgstr "取消颜色"
@@ -2589,9 +2382,6 @@ msgstr "显示器中心在指针下调整控点大小"
 msgid "Center of the pickup arm pivot."
 msgstr "中央的皮夹轴。"
 
-msgid "Center of the whiteboard selection handles."
-msgstr "白板选择把手的中心。"
-
 msgid "Center on this display"
 msgstr "在此显示中居中"
 
@@ -2636,9 +2426,6 @@ msgstr "在此更改外观、 声音和控件。 在控制下查找重放教程�
 
 msgid "Change tint."
 msgstr "换色调"
-
-msgid "Change work corner    ·    "
-msgstr "改变工作角    "
 
 msgid "Change your password?"
 msgstr "更改密码?"
@@ -2754,17 +2541,11 @@ msgstr "检查选中的 Umber 皮肤表上的标记。"
 msgid "Check mark on the selected Warm skin swatch."
 msgstr "选中的温暖皮肤表上检查标记。"
 
-msgid "Check real devices from your phone, or link them to lamps and fans around the island."
-msgstr "检查你的手机上的真实装置或连接到岛上的灯和风扇上"
-
 msgid "Check sign-in"
 msgstr "检查注册"
 
 msgid "Check that the adapter and wireless service are running."
 msgstr "检查适配器和无线服务正在运行。"
-
-msgid "Check the address for private details before you continue."
-msgstr "在您继续之前, 请先查看地址。"
 
 msgid "Check the destination before copying to disk."
 msgstr "复制到磁盘前检查目标。"
@@ -2772,17 +2553,8 @@ msgstr "复制到磁盘前检查目标。"
 msgid "Check the highlighted value before applying."
 msgstr "在应用前检查突出显示的值。"
 
-msgid "Check the meeting title."
-msgstr "检查会议名称。"
-
 msgid "Check the printer’s own display and refresh when it’s ready."
 msgstr "检查打印机本身的显示, 准备好后刷新。"
-
-msgid "Check the slides before exporting."
-msgstr "导出前检查幻灯片。"
-
-msgid "Check the title and notes on slide %d."
-msgstr "检查幻灯片%d的标题和注释。"
 
 msgid "Check these files"
 msgstr "检查这些文件"
@@ -2792,9 +2564,6 @@ msgstr "检查您的级别"
 
 msgid "Check your save"
 msgstr "检查您的保存"
-
-msgid "Checkboxes sit on the drawing paper independently of the label color."
-msgstr "复选框坐在绘图纸上, 与标签颜色无关。"
 
 msgid "Checked "
 msgstr "检查 "
@@ -2865,26 +2634,14 @@ msgstr "选择清晰的建筑图"
 msgid "Choose a clear tabletop, shelf or spot on the ground."
 msgstr "在地面上选择一个清晰的桌面、架子或位置。"
 
-msgid "Choose a computer"
-msgstr "选择计算机"
-
 msgid "Choose a container that fits "
 msgstr "选择合适的容器 "
-
-msgid "Choose a corner and open Files."
-msgstr "选择一个角落并打开文件。"
 
 msgid "Choose a CSV or TSV file from Pockets."
 msgstr "从口袋中选择 CSV 或 TSV 文件。"
 
-msgid "Choose a current container from puffin_meeting_sources."
-msgstr "从 fubin_ meeting_ source 选择当前容器。"
-
 msgid "Choose a destination"
 msgstr "选择目标"
-
-msgid "Choose a destination and render every slide before exporting."
-msgstr "选择目标, 在导出前将所有幻灯片显示。"
 
 msgid "Choose a destination."
 msgstr "选择目的地。"
@@ -2925,18 +2682,6 @@ msgstr "选择景观和开始布局。"
 msgid "Choose a Linux executable with permission to run."
 msgstr "选择一个 Linux 允许运行的可执行文件。"
 
-msgid "Choose a meeting display or handout."
-msgstr "选择会议显示或施舍。"
-
-msgid "Choose a meeting TV in this room."
-msgstr "选择一个会议电视在这个房间里。"
-
-msgid "Choose a meeting TV or a handout."
-msgstr "选择一个会议电视或施舍。"
-
-msgid "Choose a meeting TV."
-msgstr "选择一个会议电视。"
-
 msgid "Choose a model"
 msgstr "选择模型"
 
@@ -2948,9 +2693,6 @@ msgstr "选择打印对象的名称。"
 
 msgid "Choose a name up to 48 characters long."
 msgstr "选择最多48个字符的名称。"
-
-msgid "Choose a photo from the currently shared drawer."
-msgstr "从目前共享的抽屉中选择一张照片。"
 
 msgid "Choose a photo from your pockets"
 msgstr "从口袋中选择一张照片"
@@ -2964,26 +2706,11 @@ msgstr "选择您在岛上保存的照片, 只有这个角落显示它。"
 msgid "Choose a pocket slot."
 msgstr "选择一个空位。"
 
-msgid "Choose a position in seconds."
-msgstr "选择一个位置秒。"
-
-msgid "Choose a project folder"
-msgstr "选择工程文件夹"
-
-msgid "Choose a project folder from Work corners to edit it in place."
-msgstr "从工作角中选择一个工程文件夹以编辑它。"
-
-msgid "Choose a project folder you can open."
-msgstr "选择您可以打开的工程文件夹。"
-
 msgid "Choose a Puffin Bay .baysettings backup."
 msgstr "选择一个Puffin Bay.baygets备份。"
 
 msgid "Choose a readable plugin ZIP of at most 16 MiB."
 msgstr "选择最多为 16 MiB 的可读插件 ZIP。"
-
-msgid "Choose a readable SVG up to 512 KiB or an image up to 4 MiB."
-msgstr "选择可读 SVG 至多 512 KB 或图像至多 4 MiB。"
 
 msgid "Choose a running agent."
 msgstr "选择一个运行代理。"
@@ -3000,23 +2727,8 @@ msgstr "选择保存的项目"
 msgid "Choose a saved printer to see its print progress and camera here."
 msgstr "在此选择一个已保存的打印机以查看其打印进度和相机。"
 
-msgid "Choose a saved video."
-msgstr "选择保存的视频。"
-
-msgid "Choose a shared video."
-msgstr "选择共享视频。"
-
 msgid "Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit."
 msgstr "选择一个快捷键来更改它。 使用 {{{{{{{} 来浏览和输入来编辑它。"
-
-msgid "Choose a shorter photo name without file path characters."
-msgstr "选择一个没有文件路径字符的较短的照片名。"
-
-msgid "Choose a song from this station or omit the station."
-msgstr "从此站选择一首曲子或略去站点。"
-
-msgid "Choose a song to play"
-msgstr "选择要播放的歌曲"
 
 msgid "Choose a spot"
 msgstr "选择一个位置"
@@ -3033,20 +2745,11 @@ msgstr "在岛上选择一个位置"
 msgid "Choose a spot on the rack"
 msgstr "在架子上选择一个位置"
 
-msgid "Choose a support in the selected room."
-msgstr "在选中的房间选择支持。"
-
-msgid "Choose a supported whiteboard type."
-msgstr "选择支持的白板类型。"
-
 msgid "Choose a swatch, then click an object to repaint it"
 msgstr "选择一个表, 然后单击一个对象来重新油漆它"
 
 msgid "Choose a switch to hear it and use it for this corner’s desk keys."
 msgstr "选择一个可以听到的开关, 并将其用于这个角落的办公用键。"
-
-msgid "Choose a table in the meeting room."
-msgstr "在会议室里选择一张桌子"
 
 msgid "Choose a time zone"
 msgstr "选择一个时区"
@@ -3057,9 +2760,6 @@ msgstr "选择一个信任的图形程序。 当您从 All apps 中打开它时,
 msgid "Choose a valid variable."
 msgstr "选择一个有效的变量。"
 
-msgid "Choose a video from the currently shared drawer."
-msgstr "从目前共享的抽屉中选择一个视频。"
-
 msgid "Choose a wall face."
 msgstr "选择一个墙面。"
 
@@ -3069,17 +2769,8 @@ msgstr "选择窗口    "
 msgid "Choose a window    F8"
 msgstr "选择一个窗口 F8"
 
-msgid "Choose a work corner"
-msgstr "选择一个工作角"
-
 msgid "Choose a work corner first."
 msgstr "先选个工作角"
-
-msgid "Choose a work corner on the island."
-msgstr "在岛上选择一个工作角"
-
-msgid "Choose a work corner."
-msgstr "选择一个工作角。"
 
 msgid "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."
 msgstr "选择添加文件, 选择项目并按“ 归档 ” 键。 您也可以持有一个文件并使用一个柜子。"
@@ -3089,9 +2780,6 @@ msgstr "选择动作"
 
 msgid "Choose an action."
 msgstr "选择动作。"
-
-msgid "Choose an app on your phone or computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
-msgstr "在您的电话或计算机上选择一个应用程序, 然后选择一个窗口。 您的标签、 对话框和账户将留在 Windows 应用程序中。"
 
 msgid "Choose an app or window."
 msgstr "选择一个应用程序或窗口。"
@@ -3105,26 +2793,17 @@ msgstr "选择空空空的空空位。"
 msgid "Choose an existing device."
 msgstr "选择一个已有的设备。"
 
-msgid "Choose an image before setting its fit."
-msgstr "在设定相容之前选择图像。"
-
 msgid "Choose an island fan"
 msgstr "选择一个岛风扇"
 
 msgid "Choose an island file or web bookmark."
 msgstr "选择一个岛屿文件或网页书签。"
 
-msgid "Choose an island ID from puffin_area."
-msgstr "从海豚地区选择一个岛屿 ID。"
-
 msgid "Choose an island item."
 msgstr "选择一个岛屿项目。"
 
 msgid "Choose an island lamp"
 msgstr "选择一个岛灯"
-
-msgid "Choose an open app on the current workspace."
-msgstr "在当前工作空间上选择一个打开的应用程序。"
 
 msgid "Choose an open window or launch an app."
 msgstr "选择打开的窗口或启动应用程序。"
@@ -3141,23 +2820,11 @@ msgstr "选择另一个窗口或启动一个新的窗口。"
 msgid "Choose app"
 msgstr "选择应用程序"
 
-msgid "Choose apps"
-msgstr "选择应用程序"
-
-msgid "Choose apps and a layout for this corner."
-msgstr "选择此角的应用程序和布局。"
-
-msgid "Choose at least one app."
-msgstr "选择至少一个应用程序。"
-
 msgid "Choose browser"
 msgstr "选择浏览器"
 
 msgid "Choose Center first or Edges first to adjust the stagger."
 msgstr "先选择中心, 或先选择边缘以调整断层。"
-
-msgid "Choose contain, cover or stretch."
-msgstr "选择包含、覆盖或伸展。"
 
 msgid "Choose files to archive."
 msgstr "选择要归档的文件。"
@@ -3204,9 +2871,6 @@ msgstr "选择位置"
 msgid "Choose location · "
 msgstr "选择位置 □ "
 
-msgid "Choose one labelled container to review the files inside. Only copies stored directly in it can be shared."
-msgstr "选择一个标签的容器来审查里面的文件。 只有直接存储的文本才能共享。"
-
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "选择一个或更多的。新工人喜欢免费的人物。"
 
@@ -3215,9 +2879,6 @@ msgstr "选择空地。"
 
 msgid "Choose Personal apps for your original login."
 msgstr "选择您原登录的个人应用程序。"
-
-msgid "Choose play, pause, next or previous."
-msgstr "选择播放、 暂停、 下一个或前一个。"
 
 msgid "Choose plugins"
 msgstr "选择插件"
@@ -3231,32 +2892,20 @@ msgstr "选择预览窗口, 选中 %d"
 msgid "Choose program"
 msgstr "选择程序"
 
-msgid "Choose project"
-msgstr "选择工程"
-
 msgid "Choose saved island copies to export."
 msgstr "选择要导出保存的岛屿副本。"
 
 msgid "Choose somewhere with more room."
 msgstr "选择一个更宽敞的地方"
 
-msgid "Choose storage"
-msgstr "选择存储"
-
 msgid "Choose Stream or Meadow outdoors. Drag to paint."
 msgstr "选择户外的溪流或草原。 拖曳以油漆。"
-
-msgid "Choose the apps and layout to open together"
-msgstr "选择要一起打开的应用程序和布局"
 
 msgid "Choose the default device for this computer."
 msgstr "选择此计算机的默认设备。"
 
 msgid "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
 msgstr "选择岛上编号口袋的边缘。 自动使用码头对面的边缘, 所以口袋移动到顶部, 而码头在底部。"
-
-msgid "Choose the folder for a new or existing corner."
-msgstr "为新的或现有的角选择文件夹。"
 
 msgid "Choose the window when it appears in the list."
 msgstr "当窗口出现在列表中时选择它。"
@@ -3270,12 +2919,6 @@ msgstr "一次最多选择 %d 文件。"
 msgid "Choose up to %d files at a time. Try a narrower search."
 msgstr "一次最多选择 %d 文件。 请尝试缩小搜索范围。"
 
-msgid "Choose view=image for photos and video frames."
-msgstr "选择视图=照片和视频框的图像。"
-
-msgid "Choose view=text for a text file."
-msgstr "为文本文件选择视图=文本。"
-
 msgid "Choose what plays next"
 msgstr "选择下面播放的"
 
@@ -3285,9 +2928,6 @@ msgstr "选择要装入什么 "
 msgid "Choose what to share"
 msgstr "选择要分享的内容"
 
-msgid "Choose where apps open\n"
-msgstr "选择应用程序在哪里打开\n"
-
 msgid "Choose where Stop sharing appears. Auto uses the edge opposite the dock."
 msgstr "选择停止共享的出现位置。 自动使用对面的边缘。"
 
@@ -3296,9 +2936,6 @@ msgstr "选择移动位置 "
 
 msgid "Choose where to put "
 msgstr "选择放在哪里 "
-
-msgid "Choose which corner opens at this desk."
-msgstr "选择此办公桌的哪个角落打开。"
 
 msgid "Choose who arrives for each app, model or runtime. Workers without a matching rule get an automatic appearance."
 msgstr "选择每个应用程序、 模型或运行时间的到来人。 没有匹配规则的工人会自动出现。"
@@ -3343,9 +2980,6 @@ msgstr "清除浏览器数据"
 msgid "Clear cookies and history"
 msgstr "清除 cookie 和历史"
 
-msgid "Clear Ctrl + %d"
-msgstr "清除 Ctrl + %d"
-
 msgid "Clear filters"
 msgstr "清除过滤器"
 
@@ -3364,17 +2998,11 @@ msgstr "清除队列"
 msgid "Clear saved connection"
 msgstr "清除已保存的连接"
 
-msgid "Clear search"
-msgstr "清除搜索"
-
 msgid "Clear selection"
 msgstr "清除选择"
 
 msgid "Clear site data…"
 msgstr "清除站点数据..."
-
-msgid "Clear the still from all computers in this corner"
-msgstr "清除这个角落里所有电脑的静态"
 
 msgid "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170."
 msgstr "深度雾完全喷洒的米的晴天距离,大于雾源,最多170米。"
@@ -3411,9 +3039,6 @@ msgstr "单击空的架子来安排 3D 的文件。"
 
 msgid "Click or E"
 msgstr "单击或 E"
-
-msgid "Click the box to tick it. Press Enter to edit the task."
-msgstr "单击该框来勾选它。按 Enter 键来编辑任务。"
 
 msgid "Click the screen to give it keyboard focus."
 msgstr "单击屏幕以显示键盘焦点。"
@@ -3487,9 +3112,6 @@ msgstr "关闭对话框"
 msgid "Close drawer"
 msgstr "关闭抽屉"
 
-msgid "Close lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "关闭镜头的距离, 在选择镜头时夹住相机的缩放限制。"
-
 msgid "Close list"
 msgstr "关闭列表"
 
@@ -3502,12 +3124,6 @@ msgstr "关闭菜单"
 msgid "Close panel"
 msgstr "关闭面板"
 
-msgid "Close phone"
-msgstr "关闭电话"
-
-msgid "Close phone · %sEsc"
-msgstr "电话 %s Esc"
-
 msgid "Close preview windows list"
 msgstr "关闭预览窗口列表"
 
@@ -3519,12 +3135,6 @@ msgstr "关闭快捷键 Esc"
 
 msgid "Close tab   Ctrl + W"
 msgstr "关闭标签 Ctrl+W"
-
-msgid "Close the existing PowerPoint file and try again."
-msgstr "关闭已有的 PowerPoint 文件并重试。"
-
-msgid "Close this corner’s browser tabs before switching sign-ins."
-msgstr "在切换签名前关闭此角的浏览器标签。"
 
 msgid "Close watch"
 msgstr "关闭监视"
@@ -3723,9 +3333,6 @@ msgstr "向导使用的颜色. banner_ pc_ apps, 工作室. shortcuts_ button。
 
 msgid "Color used by guide.banner_pinboard, settings.tray_power_background, settings.tray_attention_background."
 msgstr "向导. banner_ pinboard 使用的颜色、 设置. tray_ power_ background、 设置. tray_ attention_ background 所使用的颜色。"
-
-msgid "Color used by ink and meeting.artwork_missing."
-msgstr "墨水和会议使用的颜色. 美工_ 丢失。"
 
 msgid "Color used by ink_text, ink_border."
 msgstr "墨水文字、墨水边界使用的颜色。"
@@ -3988,14 +3595,8 @@ msgstr "计算机菜单"
 msgid "Computer settings"
 msgstr "计算机设置"
 
-msgid "Computers"
-msgstr "计算机"
-
 msgid "Computers open the active project. Files, web links and device connections stay with their originals."
 msgstr "计算机打开了活动项目。 文件、 网络链接和设备连接会与原始文件保持同步。"
-
-msgid "Conference display"
-msgstr "会议显示"
 
 msgid "Conference table"
 msgstr "会议桌"
@@ -4255,9 +3856,6 @@ msgstr "复制你的笔记到口袋里"
 msgid "Copying…"
 msgstr "正在复制..."
 
-msgid "Corner colour"
-msgstr "角颜色"
-
 msgid "Corner finish 1 in the style picker."
 msgstr "角在风格摘取器中完成 1。"
 
@@ -4279,20 +3877,11 @@ msgstr "角在采样器中完成 6。"
 msgid "Corner layout. Choose \"horizontal\", \"vertical\", or \"both\". Stacks follow the outer edge, below Settings at the top right or upward from the bottom. If the HUD runs out of space, More opens a grid of the corner's shortcuts."
 msgstr "角版式。 选择“ 水平 ”、“ 垂直 ” 或“ 双向 ”。 堆叠沿着外缘, 位于设置的右上或从底部向上。 如果 HUD 流出空格, 则更多打开角快捷键的网格。"
 
-msgid "Corner put away. Its files and desks are still here."
-msgstr "转角放好档案和办公桌还在"
-
 msgid "Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save."
 msgstr "截取窗口的角半径, 标题栏是其高度的一小部分, 从 0 到 1。 保存时重新加载。"
 
 msgid "Corner radius in physical pixels, from 0 to 64. Defaults to 12. Zero gives square corners."
 msgstr "角半径为物理像素,从0到64。 默认值为12。 零给出方形角。"
-
-msgid "Corner updated"
-msgstr "角已更新"
-
-msgid "Corners"
-msgstr "角"
 
 msgid "Could not add that shortcut. Check the folder or choose another name."
 msgstr "无法添加快捷键。 检查文件夹或选择其它名称。"
@@ -4300,23 +3889,11 @@ msgstr "无法添加快捷键。 检查文件夹或选择其它名称。"
 msgid "Could not clear the previous package’s approval."
 msgstr "无法清除上一个软件包的核准。"
 
-msgid "Could not create the PowerPoint file in this folder."
-msgstr "无法在此文件夹中创建 PowerPoint 文件。"
-
 msgid "Could not create the shortcut folder."
 msgstr "无法创建快捷键文件夹。"
 
-msgid "Could not encode slide %d."
-msgstr "无法编码幻灯片 %d。"
-
 msgid "Could not finish clearing browser data."
 msgstr "无法完成清除浏览器数据。"
-
-msgid "Could not finish writing the PowerPoint file."
-msgstr "无法完成 PowerPoint 文件的写入。"
-
-msgid "Could not import the meeting file."
-msgstr "无法导入会议文件。"
 
 msgid "Could not install the plugin package."
 msgstr "无法安装插件包。"
@@ -4330,9 +3907,6 @@ msgstr "无法打开配置文件的插件文件夹。"
 msgid "Could not open this Mac app."
 msgstr "无法打开此 Mac 应用程序。"
 
-msgid "Could not prepare a PowerPoint copy."
-msgstr "无法准备 PowerPoint 副本。"
-
 msgid "Could not reach the app."
 msgstr "无法到达应用程序。"
 
@@ -4345,44 +3919,20 @@ msgstr "无法从插件文件夹中删除软件包。"
 msgid "Could not remove the shortcut."
 msgstr "无法删除快捷键。"
 
-msgid "Could not render slide %d."
-msgstr "无法转换幻灯片 %d。"
-
-msgid "Could not save the app set."
-msgstr "无法保存应用程序集。"
-
 msgid "Could not save the plugin setting."
 msgstr "无法保存插件设置。"
-
-msgid "Could not save the PowerPoint file at this location."
-msgstr "无法保存 PowerPoint 文件。"
 
 msgid "Could not save this PDF."
 msgstr "无法保存此 PDF。"
 
-msgid "Could not start the meeting reader."
-msgstr "无法启动会议阅读器。"
-
 msgid "Could not start the sort. Try again in a moment."
 msgstr "无法开始排序。 稍后再试。"
-
-msgid "Could not store the meeting file in Pockets."
-msgstr "无法将会议文件保存在口袋中。"
 
 msgid "Could not update saved plugin settings."
 msgstr "无法更新已保存的插件设置。"
 
 msgid "Could not write the plugin package."
 msgstr "无法写入插件包。"
-
-msgid "Could not write the PowerPoint copy."
-msgstr "无法写入 PowerPoint 副本。"
-
-msgid "Couldn't prepare a copy."
-msgstr "无法准备副本。"
-
-msgid "Couldn't write the pressing. Check free space."
-msgstr "写不出来检查一下空闲空间"
 
 msgid "Couldn’t check %s. Try again or choose another agent."
 msgstr "无法检查 %s。 再试一次或选择另一个代理。"
@@ -4398,9 +3948,6 @@ msgstr "无法联系Windows台办公桌。"
 
 msgid "Couldn’t create a model from this GLB."
 msgstr "无法从这个 GLB 创建模型。"
-
-msgid "Couldn’t create a project folder."
-msgstr "无法创建工程文件夹。"
 
 msgid "Couldn’t create the collection. A profile supports up to 32 collections."
 msgstr "无法创建收藏。 配置支持最多32个收藏。"
@@ -4425,9 +3972,6 @@ msgstr "无法导入 GLB 模型。"
 
 msgid "Couldn’t install %s. Check your connection and try again."
 msgstr "无法安装 %s。 请检查您的连接并重试。"
-
-msgid "Couldn’t keep the photo. Check the tab and try again."
-msgstr "无法保留照片。 请检查标签并重试。"
 
 msgid "Couldn’t open %s. Check the default app for this file type."
 msgstr "无法打开 %s。 请检查此文件类型的默认应用程序。"
@@ -4492,9 +4036,6 @@ msgstr "无法读取捆绑的设置。"
 msgid "Couldn’t read this clipboard image."
 msgstr "无法读取此剪贴板图像。"
 
-msgid "Couldn’t read this image. Try a PNG or JPEG file."
-msgstr "无法读取此图像。 请尝试一个 PNG 或 JPEG 文件。"
-
 msgid "Couldn’t remove this device."
 msgstr "无法移除此设备。"
 
@@ -4552,9 +4093,6 @@ msgstr "无法保存已完成的教学。"
 msgid "Couldn’t save your device settings."
 msgstr "无法保存您的设备设置。"
 
-msgid "Couldn’t save your photo. "
-msgstr "无法保存照片, "
-
 msgid "Couldn’t start sharing. Try again."
 msgstr "无法开始分享。 再试一次。"
 
@@ -4575,15 +4113,6 @@ msgstr "无法写入收藏清单。"
 
 msgid "Cove"
 msgstr "海湾"
-
-msgid "Cove Radio"
-msgstr "Cove Radio"
-
-msgid "Cove Radio  ·  "
-msgstr "Cove Radio岁  "
-
-msgid "Cove Radio gain, from 0.0 to 1.0."
-msgstr "Cove Radio收益,从0.0到1.0。"
 
 msgid "Cove Radio playback status and station name."
 msgstr "Cove Radio 播放状态和站名。"
@@ -4606,14 +4135,8 @@ msgstr "手工艺品"
 msgid "Cream ripple under the walking pin and its floating footprints."
 msgstr "树脂在行走针和漂浮脚印下面的波纹"
 
-msgid "Create a new folder on this island"
-msgstr "在此岛屿上创建新文件夹"
-
 msgid "Create and visit"
 msgstr "创建和访问"
-
-msgid "Create corner"
-msgstr "创建角"
 
 msgid "Create the account in Terminal. Password sign-in stays disabled until you reopen Accounts, choose Set password for the new user and finish in Terminal."
 msgstr "在终端中创建账户。 密码签名将一直被禁用, 直到您重新打开账户, 为新用户选择 Set 密码, 并在终端中完成。"
@@ -4627,20 +4150,8 @@ msgstr "当玩家在这么多米内时, 板块跳过 0 - 3。 设置 0 仅用于
 msgid "Crisp"
 msgstr "缩略图"
 
-msgid "Crop a page photo to frame or pin to your board."
-msgstr "剪切一张页面照片到框或框到板上。"
-
 msgid "Crown paint on the Sun Hat headwear sticker."
 msgstr "皇冠涂在太阳帽的头贴纸上"
-
-msgid "Ctrl  +"
-msgstr "Ctrl+"
-
-msgid "Ctrl + 1 – 6"
-msgstr "Ctrl + 1 - 6"
-
-msgid "Ctrl + 1–6"
-msgstr "Ctrl + 1-6"
 
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
@@ -4684,12 +4195,6 @@ msgstr "Ctrl + S"
 msgid "Ctrl + S to save"
 msgstr "Ctrl + S 要保存"
 
-msgid "Ctrl + Shift + 1 – 6"
-msgstr "Ctrl + Shift + 1 - 6"
-
-msgid "Ctrl + Shift + 1–6"
-msgstr "Ctrl+Shift+1-6"
-
 msgid "Ctrl + Shift + A"
 msgstr "Ctrl+Shift+A"
 
@@ -4710,12 +4215,6 @@ msgstr "Ctrl+Shift+T"
 
 msgid "Ctrl + Shift + U"
 msgstr "Ctrl+Shift+U"
-
-msgid "Ctrl + Shift + X"
-msgstr "Ctrl + Shift + X"
-
-msgid "Ctrl + Space"
-msgstr "Ctrl+空间"
 
 msgid "Ctrl + T"
 msgstr "Ctrl + T"
@@ -4771,9 +4270,6 @@ msgstr "自定义程序坞"
 msgid "Customize start page"
 msgstr "自定义起始页"
 
-msgid "Customize the nine shortcuts on this corner’s keypads"
-msgstr "自定义此角键盘上的九条快捷键"
-
 msgid "Cut in app"
 msgstr "切换应用程序"
 
@@ -4797,9 +4293,6 @@ msgstr "循环布局。 超级 + J 翻转一个滑坡分割。"
 
 msgid "Cycle roofs."
 msgstr "循环屋顶。"
-
-msgid "Cycle through poses for the camera"
-msgstr "相片通过姿势循环"
 
 msgid "Daisies"
 msgstr "代谢"
@@ -4933,9 +4426,6 @@ msgstr "· T3 Code 默认剂"
 msgid "Default agent · T3 Code."
 msgstr "· T3 Code。"
 
-msgid "Default Cove Radio station. Choose \"island\", \"sun\", \"jazz\", \"studio\" or \"quiet\". Saved stations follow the profile policy."
-msgstr "默认 Cove Radio 站。 选择“ 岛屿 ”、 “ 太阳 ”、 “ 爵士乐 ”、 “ 学习 ” 或“ 安静 ”。 保存的站点遵循配置策略。"
-
 msgid "Default distance inside, in metres, clamped to this camera’s zoom limits. Takes effect on camera reset or arrival indoors."
 msgstr "默认的距离, 以米计, 夹在相机的缩放限度上。 对相机重设或进入室内有影响。"
 
@@ -4981,9 +4471,6 @@ msgstr "默认记录速度为从速率中选择的乘数。 保存的选择遵�
 msgid "Default shortcuts restored."
 msgstr "默认快捷键已恢复。"
 
-msgid "Default tab the next time the phone opens. Choose controls, island, or updates."
-msgstr "下次电话打开时默认标签。 选择控件、 岛或更新。"
-
 msgid "Default TV and record-player volume, from 0 to 100 percent. A saved selection follows the profile policy."
 msgstr "默认的电视和记录播放器音量, 从 0% 到 100%。 保存的选择遵循配置策略。"
 
@@ -4998,15 +4485,6 @@ msgstr "默认两种外观中具有相同起始颜色的角色。 模式表格�
 
 msgid "Delay in seconds before a single click pauses or plays, from 0.1 to 0.6. This gives a double-click time to toggle controls."
 msgstr "单击暂停或播放前的秒数从 0.1 到 0.6。 这样可以双击时间切换控件。"
-
-msgid "Delete"
-msgstr "删除"
-
-msgid "Delete  ·  Del"
-msgstr "删除 Del"
-
-msgid "Delete a pen stroke to make space."
-msgstr "删除笔划以创造空间。"
 
 msgid "Delivery routes"
 msgstr "运送路线"
@@ -5061,9 +4539,6 @@ msgstr "桌面与 HUD"
 
 msgid "Desktop folder"
 msgstr "桌面文件夹"
-
-msgid "Desktop links use the same browser choice on every island."
-msgstr "桌面链接在每个岛上使用相同的浏览器选择。"
 
 msgid "Desktop Open the Launcher for apps, windows, files and game actions."
 msgstr "桌面打开启动器, 用于应用程序、 窗口、 文件及游戏动作。"
@@ -5218,6 +4693,9 @@ msgstr "设置侧栏展开时的最小宽度（128 至 256）。"
 msgid "Size of the Settings header close button (24 to 44)."
 msgstr "设置标题栏关闭按钮的大小（24 至 44）。"
 
+msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
+msgstr "设置侧栏展开时类别行的高度（36 至 64）。"
+
 msgid "Display & graphics"
 msgstr "显示与图形"
 
@@ -5347,9 +4825,6 @@ msgstr "拖动 "
 msgid "Drag / Swap"
 msgstr "拖动/ 交换"
 
-msgid "Drag a handle to resize. Right-click for layers."
-msgstr "拖曳控点以调整大小。 右键单击各层。"
-
 msgid "Drag across tiles to remove them"
 msgstr "拖过瓷砖删除它们"
 
@@ -5380,9 +4855,6 @@ msgstr "拖曳列的右边缘以调整大小。拖曳部件或按 Alt + 上下�
 msgid "Drag title bar"
 msgstr "拖曳标题栏"
 
-msgid "Drag to crop   ·   Pull the handles to resize   ·   Arrows to nudge   ·   Scroll to zoom   ·   Middle drag to pan"
-msgstr "拖曳到作物 □ 拉控点以调整大小 □ 箭头以加速 □ 滚动以缩放 □ 中拖动以打扫"
-
 msgid "Drag to move   ·   Double-click a card to open or blank cork to write   ·   Ctrl + F to find"
 msgstr "拖动以移动 · 双击一张卡片以打开或空白的软木以写入 · Ctrl + F 以查找"
 
@@ -5392,17 +4864,11 @@ msgstr "拖动以移动岛日志"
 msgid "Drag to move the performance panel"
 msgstr "拖曳以移动性能面板"
 
-msgid "Drag to move your stroke or press Delete to remove it."
-msgstr "拖动以移动中风或按删除它。"
-
 msgid "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom"
 msgstr "拖动到轨道 □ 右拖动到平面 □ 滚动到缩放"
 
 msgid "Drag to paint   ·   Hold Shift for a rectangle"
 msgstr "拖曳以油漆 □ 保持 Shift 矩形"
-
-msgid "Drag to pan. Choose Select to edit."
-msgstr "拖曳到 pan。 选择要编辑的选项。"
 
 msgid "Drag to resize"
 msgstr "拖曳以调整大小"
@@ -5427,9 +4893,6 @@ msgstr "在用户提供的美工后面绘制圆形按钮。 立即应用。"
 
 msgid "Draw a shadow outside hosted app windows. Off by default."
 msgstr "在主机应用程序窗口外绘制阴影。 默认关闭。"
-
-msgid "Draw beyond the page. Pan with the middle mouse button or Space and drag."
-msgstr "绘制到页面上方。 使用鼠标中键或空格来拖动。"
 
 msgid "Draw painted reflections of boats, buildings and lights in the harbor."
 msgstr "画出港口内船只、建筑物和灯光的画像。"
@@ -5479,14 +4942,8 @@ msgstr "滴水和下载到达这里"
 msgid "Drops and downloads go to "
 msgstr "下载和下载到 "
 
-msgid "Duplicate"
-msgstr "复制"
-
 msgid "Duplicate   Ctrl + D"
 msgstr "重复 Ctrl + D"
-
-msgid "Duplicate  ·  Ctrl D"
-msgstr "复制品 Ctrl D"
 
 msgid "Duplicate selection."
 msgstr "重复选择。"
@@ -5512,20 +4969,11 @@ msgstr "例如C或Ctrl+Z"
 msgid "e.g. Release checks"
 msgstr "例如,放行检查"
 
-msgid "e.g. Tide clock"
-msgstr "例如,潮时钟"
-
 msgid "Each backup creates a new ZIP with the files in this machine. Use Open ZIP to bring back copies. Existing files stay in place."
 msgstr "每个备份都创建新的 ZIP , 包含此机器中的文件。 使用 Open ZIP 将副本带回来。 现有文件留在原位。"
 
 msgid "Each character animation needs an exact clip name."
 msgstr "每个字符动画都需要一个精确的剪辑名。"
-
-msgid "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
-msgstr "每个角落都有九条快捷键。 Paired 键盘和垫板的颜色、图标和动作相同。"
-
-msgid "Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume."
-msgstr "每个角落是一个文件夹的工作空间。 Ctrl + 1-6 开关角。 要恢复 Shift。"
 
 msgid "Each island keeps its landscape and buildings. Your pockets, projects and apps travel with you."
 msgstr "每个岛都保留着地貌和建筑,你的口袋、工程和应用程序都随你而去。"
@@ -5605,9 +5053,6 @@ msgstr "编辑岛屿"
 msgid "Edit keys"
 msgstr "编辑密钥"
 
-msgid "Edit label  ·  Enter"
-msgstr "编辑标签 □ 输入"
-
 msgid "Edit layout"
 msgstr "编辑布局"
 
@@ -5626,9 +5071,6 @@ msgstr "编辑注释"
 msgid "Edit printer"
 msgstr "编辑打印机"
 
-msgid "Edit project note"
-msgstr "编辑工程注释"
-
 msgid "Edit rule"
 msgstr "编辑规则"
 
@@ -5641,14 +5083,8 @@ msgstr "编辑表格"
 msgid "Edit this address before opening it."
 msgstr "打开前编辑此地址。"
 
-msgid "Edit this corner"
-msgstr "编辑此角"
-
 msgid "Edit this file in its project folder. Saving changes the original."
 msgstr "在工程文件夹中编辑此文件。 保存更改原始文件。"
-
-msgid "Edit work corner"
-msgstr "编辑工作角"
 
 msgid "Edited"
 msgstr "已编辑"
@@ -5685,9 +5121,6 @@ msgstr "启用此插件以使用其控件。 您的偏好将被保留。"
 
 msgid "Enable this plugin to use its interface."
 msgstr "启用此插件以使用其接口。"
-
-msgid "Enable Work Corners in Plugins to use this key."
-msgstr "启用插件中的工作角使用此密钥。"
 
 msgid "Enabled"
 msgstr "已启用"
@@ -5809,9 +5242,6 @@ msgstr "交换两把钥匙重新命名和重新彩色每个帽子"
 msgid "EXIT"
 msgstr "出口"
 
-msgid "Exit full screen"
-msgstr "退出全屏"
-
 msgid "Exit node"
 msgstr "退出节点"
 
@@ -5820,9 +5250,6 @@ msgstr "展开"
 
 msgid "Expand log"
 msgstr "展开日志"
-
-msgid "Expected a true or false preference."
-msgstr "期望得到真实或虚假的偏好。"
 
 msgid "Expedition flag"
 msgstr "远征旗"
@@ -5836,20 +5263,11 @@ msgstr "导出"
 msgid "Export a copy"
 msgstr "导出副本"
 
-msgid "Export an island file here, or choose another work corner."
-msgstr "在此导出一个岛屿文件, 或者选择另一个工作角。"
-
 msgid "Export as ZIP"
 msgstr "导出为 ZIP"
 
-msgid "Export failed. The previous file is at "
-msgstr "导出失败。 上一个文件在 "
-
 msgid "Export Markdown"
 msgstr "导出标记"
-
-msgid "Export PPTX"
-msgstr "导出 PPTX"
 
 msgid "Export the selected files to ZIP"
 msgstr "导出所选文件到 ZIP"
@@ -5931,12 +5349,6 @@ msgstr "设备上明确批准和拒绝键的面孔。"
 
 msgid "Factor per wheel step when moving a held monitor closer or farther, from 1.01 to 1.5."
 msgstr "将持有的监视器更近或更远移动时,每轮脚步的系数,从1.01到1.5。"
-
-msgid "Fade duration in seconds when radio pauses, mutes or yields to other media, from 0.01 to 4."
-msgstr "当收音机暂停、哑巴或收成给其他媒体时,时间从0.01到4秒不等。"
-
-msgid "fade the radio out."
-msgstr "把收音机关掉"
 
 msgid "Fade-out duration in seconds (0–2), before the UI duration multiplier."
 msgstr "退出持续时间以秒( 0-2) 为限。"
@@ -6039,9 +5451,6 @@ msgstr "档案回到了他们以前的位置。"
 
 msgid "Filing cabinet"
 msgstr "档案柜"
-
-msgid "Fill"
-msgstr "填充"
 
 msgid "Fill around hosted app pixels in frameless views and browser picture windows."
 msgstr "在无框架视图和浏览器图片窗口中填充主机应用程序像素。"
@@ -6178,9 +5587,6 @@ msgstr "填充了记录时间表或音量轨的一部分。"
 msgid "Filled portion of the loading bar."
 msgstr "装满部分装货吧。"
 
-msgid "Film still"
-msgstr "电影还是"
-
 msgid "Filter "
 msgstr "过滤 "
 
@@ -6195,9 +5601,6 @@ msgstr "过滤器发射结果"
 
 msgid "Find"
 msgstr "查找"
-
-msgid "Find "
-msgstr "查找 "
 
 msgid "Find a browser by name, title or desk."
 msgstr "按名称、标题或桌面查找浏览器。"
@@ -6241,9 +5644,6 @@ msgstr "寻找灯光或风扇"
 msgid "Find a note, link or file on the board."
 msgstr "在董事会上找到一个便条、链接或文件。"
 
-msgid "Find a photo"
-msgstr "找张相片"
-
 msgid "Find a place to settle"
 msgstr "找个地方安顿一下"
 
@@ -6253,17 +5653,8 @@ msgstr "找到一个道具"
 msgid "Find a small item"
 msgstr "找到一个小项目"
 
-msgid "Find a tab, file, project, object or tool."
-msgstr "查找一个标签、文件、工程、对象或工具。"
-
-msgid "Find a work corner"
-msgstr "找个工作角"
-
 msgid "Find an app or window on this desk."
 msgstr "在此桌上找到一个应用程序或窗口。"
-
-msgid "Find an app window across all corners."
-msgstr "在所有角落找到一个应用程序窗口。"
 
 msgid "Find an item."
 msgstr "找到一个东西。"
@@ -6276,9 +5667,6 @@ msgstr "按办公桌、名称或状态查找应用程序。"
 
 msgid "Find by file name or location    Ctrl + F"
 msgstr "按文件名称或位置 Ctrl+F查找"
-
-msgid "Find by name, folder or note"
-msgstr "查找名称、 文件夹或便笺"
 
 msgid "Find clear ground and leave room for the front door"
 msgstr "找空地,离开房间,到前门"
@@ -6316,12 +5704,6 @@ msgstr "在此页面中查找"
 msgid "Find open browser tabs."
 msgstr "查找打开的浏览器标签。"
 
-msgid "Find open tabs across your work corners."
-msgstr "在您的工作角上找到打开的标签。"
-
-msgid "Find open, minimized and recent apps across this corner’s desks"
-msgstr "查找打开的、 最小化的和最近在这个角落的办公桌上的应用程序"
-
 msgid "Find plot"
 msgstr "查找绘图"
 
@@ -6336,9 +5718,6 @@ msgstr "查找页面上的文字。"
 
 msgid "Find the separate test window"
 msgstr "查找单独的测试窗口"
-
-msgid "Find windows, files and island tools."
-msgstr "寻找窗口、文件和岛屿工具。"
 
 msgid "Find work across your island"
 msgstr "在你的岛上找份工作"
@@ -6361,14 +5740,8 @@ msgstr "结束"
 msgid "Finish %d"
 msgstr "完成 %d"
 
-msgid "Finish another artwork upload first."
-msgstr "先完成另一个艺术品上传。"
-
 msgid "Finish closing the apps and save any unsaved work."
 msgstr "完成程序关闭并保存任何未保存的工作。"
-
-msgid "Finish editing this item before replacing it."
-msgstr "在替换前完成此项目编辑。"
 
 msgid "Finish in Terminal, then return here to check sign-in."
 msgstr "在终端完成, 然后返回这里检查注册。"
@@ -6379,9 +5752,6 @@ msgstr "在终端完成设置, 然后返回这里。"
 msgid "Finish sign-in in the provider’s terminal or browser, then return here."
 msgstr "在提供者终端或浏览器中完成签名, 然后返回这里。"
 
-msgid "Finish the current placement first."
-msgstr "先完成当前的位置设置。"
-
 msgid "Finish the dialog in the app first"
 msgstr "先完成应用程序中的对话框"
 
@@ -6391,26 +5761,11 @@ msgstr "先完成应用程序中的对话框。"
 msgid "Finish this note first or paste into its text area."
 msgstr "首先完成此注, 或粘贴到文本区域。"
 
-msgid "Finishing the previous photo…"
-msgstr "正在完成上一张照片..."
-
 msgid "Finishing the previous still."
 msgstr "完成上一个仍然。"
 
-msgid "Fit"
-msgstr "适合"
-
-msgid "Fit all"
-msgstr "全部适合"
-
 msgid "Fit entire window"
 msgstr "适合整个窗口"
-
-msgid "Fit in view"
-msgstr "适合视图"
-
-msgid "Fit the entire element inside the 1280 × 720 board."
-msgstr "符合1280×720板内的全部元素"
 
 msgid "Five landscape previews"
 msgstr "五个景观预览"
@@ -6423,9 +5778,6 @@ msgstr "进行备份前先修正股票设置中的错误。"
 
 msgid "Flame edges, hot core, soot and the sunlit edge of the vapor."
 msgstr "火焰边缘、热核、烟灰和蒸气的阳光边缘。"
-
-msgid "Flash fade time in seconds, from 0 to 2."
-msgstr "闪光时间以秒计从0到2"
 
 msgid "Flat"
 msgstr "平坦"
@@ -6508,9 +5860,6 @@ msgstr "跟随默认"
 msgid "Font Counters and miniature legends (11 to 14)."
 msgstr "字体反射和微型传说(11至14)。"
 
-msgid "Font size must be a whole number from 10 to 120."
-msgstr "字体大小必须是从10到120的整数。"
-
 msgid "Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds."
 msgstr "足足频率乘数,0.8至1.6。 步进调整以保持行走和运行速度。"
 
@@ -6523,23 +5872,14 @@ msgstr "脚步数"
 msgid "Footsteps & desk keys"
 msgstr "脚步键( C)"
 
-msgid "Footsteps & typing"
-msgstr "脚步键入( T)"
-
 msgid "Footsteps, characters and opt-in key sounds"
 msgstr "脚步、字符和选入密钥声音"
-
-msgid "For a live call, open Meet in your browser and choose that window here. Anyone viewing this TV can see the window."
-msgstr "对于一个现场呼叫, 请在浏览器中打开 Meet 并在此选择窗口。 观看此电视的任何人都能看到窗口。"
 
 msgid "For long text, bring a file with Ctrl + O."
 msgstr "长文字请携带Ctrl+O的文件。"
 
 msgid "For long text, copy the file itself."
 msgstr "长的文本, 复制文件本身。"
-
-msgid "For next time"
-msgstr "下次再说吧"
 
 msgid "Foreground and line icon color when the button hover accent role is used for text or icons."
 msgstr "用于文本或图标的按钮悬浮口音作用时,前景和线条图标颜色。"
@@ -6685,9 +6025,6 @@ msgstr "太阳力量的分数在晚上消除,0比1。"
 msgid "Frame and text colors for focused and unfocused app windows."
 msgstr "聚焦和非聚焦应用程序窗口的框架和文本颜色。"
 
-msgid "Frame around the live video or presentation."
-msgstr "视频或演示文稿周围的框架。"
-
 msgid "Frame fill of an unfocused app window. The legacy desktop.windows.inactive_frame_color overrides this role when supplied."
 msgstr "框架填充一个未聚焦的应用程序窗口。 当提供时, 遗留的桌面. windows. inactive_ frame_ color 将覆盖此角色。"
 
@@ -6733,14 +6070,8 @@ msgstr "满米雾在雨中, 大于雾开始,最多170。"
 msgid "Full fog distance in metres in snow, greater than fog_start and at most 170."
 msgstr "满米的雾在雪中, 大于雾开始, 最多170。"
 
-msgid "Full frame capture from film"
-msgstr "从胶片中捕捉完整框架"
-
 msgid "Full model ID"
 msgstr "完整型号 ID"
-
-msgid "Full Ogg and PNG souvenirs from the packaged game"
-msgstr "包装游戏中的Ogg和PNG全套纪念品"
 
 msgid "Full screen"
 msgstr "完整屏幕"
@@ -6829,9 +6160,6 @@ msgstr "游戏日志消息背景。"
 msgid "Game sees a usable independent display"
 msgstr "游戏看到可用的独立显示"
 
-msgid "Game settings"
-msgstr "游戏设置"
-
 msgid "Game tools are connected"
 msgstr "游戏工具已连接"
 
@@ -6904,17 +6232,11 @@ msgstr "给钥匙一个工作"
 msgid "Give the app keyboard focus"
 msgstr "给予应用程序键盘焦点"
 
-msgid "Give the line two distinct endpoints."
-msgstr "给这条线两个截然不同的终点"
-
 msgid "Give this favorite a name."
 msgstr "给这个最喜欢的名字。"
 
 msgid "Give this shortcut a name without slashes or special characters."
 msgstr "给此快捷键命名, 不带斜线或特殊字符。"
-
-msgid "Give your corner a name."
-msgstr "给角落取个名字"
 
 msgid "Give your island a name."
 msgstr "给小岛取个名字"
@@ -6972,12 +6294,6 @@ msgstr "到大厅去"
 
 msgid "Go to lobby · "
 msgstr "到大厅去 "
-
-msgid "Go to Put away"
-msgstr "收起来"
-
-msgid "Go to Working"
-msgstr "转到工作"
 
 msgid "Go to workspace %d"
 msgstr "转到工作空间 %d"
@@ -7045,9 +6361,6 @@ msgstr "网格"
 msgid "Grid lines displayed while dragging a crop."
 msgstr "拖曳作物时显示网格线。"
 
-msgid "Grid lines in the infinite whiteboard editor."
-msgstr "无限白板编辑器中的网格线。"
-
 msgid "Grooves across the watch crown."
 msgstr "穿过手表的王冠"
 
@@ -7107,9 +6420,6 @@ msgstr "· 拖动屏幕移动它"
 
 msgid "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural."
 msgstr "头盔指数,0比5 自动,邮帽,包,喷雾,太阳帽,自然。"
-
-msgid "Height"
-msgstr "高度"
 
 msgid "Height multiplier for ocean swells and effects riding them, 0–2."
 msgstr "海洋的高度乘以膨胀和影响,0比2。"
@@ -7222,14 +6532,8 @@ msgstr "隐藏最喜欢的"
 msgid "Hide favorites bar    Ctrl + Shift + B"
 msgstr "隐藏最喜欢的栏 Ctrl + Shift + B"
 
-msgid "Hide grid"
-msgstr "隐藏网格"
-
 msgid "Hide island view"
 msgstr "隐藏岛屿视图"
-
-msgid "Hide me"
-msgstr "隐藏我"
 
 msgid "Hide notes"
 msgstr "隐藏笔记"
@@ -7438,9 +6742,6 @@ msgstr "HUD 在 UI 像素中右下快捷键之间的间距( 0 - 24, 默认 14)�
 msgid "HUD spacing between nine or ten numbered pocket slots in UI pixels (-1–20). Use -1 for automatic (up to 9). Updates on save."
 msgstr "HUD 间距介于 UI 像素( 1- 20) 中的 9 或 10 个编号的口袋。 自动使用 - 1 (最多 9 )。 保存时更新。"
 
-msgid "HUD spacing between the phone and work corner, in UI pixels (-1–32). Use -1 for space_lg (16). Updates on save."
-msgstr "电话和工作角之间的 HUD 间距, 以 UI 像素 (1- 32) 表示。 用于 space_ lg (16)。 保存时更新。"
-
 msgid "HUD spacing between top-right shortcuts, including Settings, in UI pixels (-1–32). Use -1 for space_md (12). Updates on save."
 msgstr "HUD 右上快捷键之间的间距, 包括设置, 以 UI 像素( 1- 32) 表示。 使用 - 1 用于 space_ md (12)。 保存时更新。"
 
@@ -7465,9 +6766,6 @@ msgstr "HUD 间距 / 从码头或屏幕边缘测量的 UI 像素中快捷键底�
 msgid "HUD spacing · Left padding for the clock and widgets in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 msgstr "HUD 间距 □ 时钟和部件的左键( 1- 128)。 自动使用 - 1。 保存时更新。"
 
-msgid "HUD spacing · Left padding for the phone in UI pixels (-1–128). Use -1 for automatic. Updates on save."
-msgstr "HUD 间距 / 电话用 UI 像素( 1 - 128) 的左键。 自动使用 - 1。 保存时更新。"
-
 msgid "HUD spacing · Right padding for Settings or the last top shortcut in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 msgstr "HUD 间距 / 设置的右键或 UI 像素中的最后顶端快捷键 (-1-128)。 自动使用 - 1。 保存时更新。"
 
@@ -7476,9 +6774,6 @@ msgstr "HUD 间距 / 以 UI 像素( 1- 128) 为底端快捷键设置右键。 �
 
 msgid "HUD spacing · Top padding for numbered pockets placed at the top in UI pixels (-1–128). Use -1 for automatic. Pockets move below a top dock that would overlap them. Updates on save."
 msgstr "HUD 间距 / 位于顶部的编号口袋的顶部粘贴( 1- 128)。 自动使用 - 1。 口袋移到顶端码头下, 与它重叠。 保存时更新。"
-
-msgid "HUD spacing · Top padding for the phone and work corner in UI pixels (-1–128). Use -1 for automatic. Updates on save."
-msgstr "HUD 间距 / 电话和工作角的顶部布局( 1- 128)。 自动使用 - 1。 保存时更新。"
 
 msgid "HUD spacing · Top padding for the top-right shortcuts and Settings in UI pixels (-1–128). Use -1 for automatic. Updates on save."
 msgstr "HUD 间距 / 最右侧快捷键和设置的顶部布局, 以 UI 像素 (-1-128) 表示。 自动使用 - 1。 保存时更新。"
@@ -7528,12 +6823,6 @@ msgstr "如果包含圣诞扩展名, 请显示其构建器收藏并动画其装�
 msgid "Illustrated app badges (48 to 64)."
 msgstr "标记(48至64)"
 
-msgid "Image fit"
-msgstr "图像适合"
-
-msgid "Image unavailable"
-msgstr "没有图像"
-
 msgid "Impacts"
 msgstr "影响"
 
@@ -7542,9 +6831,6 @@ msgstr "导入"
 
 msgid "Import a file into pocket %d"
 msgstr "导入文件到口袋 %d"
-
-msgid "Import a video to play it here."
-msgstr "导入一个视频在这里播放。"
 
 msgid "Import favorites"
 msgstr "导入最喜欢的"
@@ -7567,9 +6853,6 @@ msgstr "输入槽 %d"
 msgid "Import models with puffin_import_collection first."
 msgstr "导入带有 fipin_ import_ counting 的模型。"
 
-msgid "Import the picture as a file or enable the Phone plugin to crop it."
-msgstr "将图片导入为文件或启用电话插件来裁剪。"
-
 msgid "In either browser, select the address bar."
 msgstr "在任一浏览器中,请选择地址栏。"
 
@@ -7587,9 +6870,6 @@ msgstr "在 Pocket 中, 在网站上检查文件并选择使用。 浏览器会�
 
 msgid "In Terminal, enter your current password for %s, then your new password twice."
 msgstr "在终端中,输入%s的当前密码,然后输入两次新的密码。"
-
-msgid "In the island archive"
-msgstr "在岛上档案馆里"
 
 msgid "In the Windows file picker, paste into File name and press Enter"
 msgstr "在 Windows 文件拾取器中, 粘贴到文件名并按 Enter"
@@ -7624,9 +6904,6 @@ msgstr "免费储藏圈的不活动部分。"
 msgid "Inactive part of the memory ring."
 msgstr "记忆环的不活动部分。"
 
-msgid "Include open tabs from every corner"
-msgstr "包含每个角落的打开标签"
-
 msgid "Includes notifications and every app you switch to."
 msgstr "包括通知和您切换的每个应用程序。"
 
@@ -7657,14 +6934,8 @@ msgstr "增加宽度 □ 300 px。"
 msgid "Indented form rows and wide outer gutters (40 to 96)."
 msgstr "缩进式行和宽外槽(40至96)。"
 
-msgid "Indicator inside a selected ink swatch."
-msgstr "在选定的墨水观察中指示。"
-
 msgid "Indoor palm"
 msgstr "室内棕榈"
-
-msgid "Infinite canvas"
-msgstr "无限的画布"
 
 msgid "Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots."
 msgstr "最初的零用钱储备量,从4个到10个,启动项目需要4个空档。"
@@ -7765,12 +7036,6 @@ msgstr "中断 ·   "
 msgid "Interval between polls during an input burst, in microseconds from 500 to 16000."
 msgstr "输入破裂时的间断, 微秒为500到16000。"
 
-msgid "Invalid app set arguments."
-msgstr "无效的应用程序集参数。"
-
-msgid "Invalid meeting source arguments."
-msgstr "无效的会议源参数。"
-
 msgid "Invalid Paint metric for %s.%s."
 msgstr "%s . %s 的无效油漆测量值。"
 
@@ -7840,9 +7105,6 @@ msgstr "岛屿混合唱片标签。"
 msgid "Island name"
 msgstr "岛名"
 
-msgid "Island Phone."
-msgstr "岛电话"
-
 msgid "Island save drive"
 msgstr "岛屿存档所在磁盘"
 
@@ -7857,9 +7119,6 @@ msgstr "岛屿储存"
 
 msgid "Island tables"
 msgstr "岛屿表格"
-
-msgid "Island videos"
-msgstr "岛屿视频"
 
 msgid "Islands"
 msgstr "岛屿"
@@ -7936,9 +7195,6 @@ msgstr "在Ctrl+Shift+S口袋中另存一份副本"
 msgid "Keep a single web address without sign-in details."
 msgstr "保留一个没有签名细节的网址。"
 
-msgid "Keep a station for one work corner"
-msgstr "保持一个工作角的车站"
-
 msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
 msgstr "继续使用发射指示器并跳过显示架旋转。 工人在雨中握着伞或举起爪子。 禁用闪电、 敲门、 气球火炬和仙子瓶( 包括其声音 )。 立即应用。 立即更新观察仪表并停止打印机部件的电源动画。 保持圣诞玩具、 灯光和火焰, 并隐藏烟火暴。 使用短时间淡来隐藏港湾渡轮、 月亮火箭和室内传输, 隐藏灰尘、 暂停彗星和跟踪盘子。"
 
@@ -7950,9 +7206,6 @@ msgstr "保持连接"
 
 msgid "Keep controls visible"
 msgstr "保持控件可见"
-
-msgid "Keep Cove Radio playing while working by default. Each corner can keep a saved choice."
-msgstr "默认工作时继续玩 Cove Radio。 每个角落都可以保留一个保存的选择。"
 
 msgid "Keep device"
 msgstr "保留设备"
@@ -7966,9 +7219,6 @@ msgstr "保持每个链接到4096个字符。"
 msgid "Keep editing"
 msgstr "继续编辑"
 
-msgid "Keep files and app profiles. Switch to "
-msgstr "保存文件和应用配置文件。 切换到 "
-
 msgid "Keep holding the left mouse button and drag onto open ground."
 msgstr "继续按住鼠标的左键, 拖到空地上。"
 
@@ -7977,12 +7227,6 @@ msgstr "保持连接在口袋, 没有访问现场。"
 
 msgid "Keep my shortcuts"
 msgstr "保持我的捷径"
-
-msgid "Keep one working corner. Create or bring back another first."
-msgstr "保持一个工作角,先创造或带回来"
-
-msgid "Keep playing at work. "
-msgstr "继续工作 "
 
 msgid "Keep the app’s position"
 msgstr "保持应用程序的位置"
@@ -7995,9 +7239,6 @@ msgstr "把旗子放在顶部"
 
 msgid "Keep the browser in the dock."
 msgstr "把浏览器留在码头"
-
-msgid "Keep the cropped picture as a PNG   Ctrl + S"
-msgstr "保持刻画为 PNG Ctrl + S"
 
 msgid "Keep the dock visible above app windows."
 msgstr "使码头在应用程序窗口上方可见。"
@@ -8125,17 +7366,11 @@ msgstr "厨房"
 msgid "Kitt"
 msgstr "基特(Kitt) 系统"
 
-msgid "Kitt’s phone"
-msgstr "Kitt 的电话"
-
 msgid "KNOCK!"
 msgstr "库克!"
 
 msgid "Koi pond"
 msgstr "甲池塘"
-
-msgid "Label a storage item and put text, CSV, PDF, photo or video files directly inside it. Place the storage on the island or in a room."
-msgstr "标签一个存储项, 并直接将文字、 CSV、 PDF、 照片或视频文件放入其中。 将存储放入岛上或房间。"
 
 msgid "Label for GPU utilization in the Watch widget."
 msgstr "显示 GPU 的标签在 Watch 部件的使用。"
@@ -8200,14 +7435,8 @@ msgstr "较大的标题"
 msgid "Larger log text"
 msgstr "较大的日志文本"
 
-msgid "Larger text"
-msgstr "较大的文字"
-
 msgid "Largest magnification in the fabric pattern crop, from 1 to 12 and no smaller than min_zoom."
 msgstr "织物型式作物中最大的放大作用,从1到12个,不小于min_zoom。"
-
-msgid "Largest magnification in the web screenshot crop view, from 0.25 to 12 and no smaller than min_zoom."
-msgstr "网络截图作物视图中的放大度最大,从0.25到12,不小于min_zoom。"
 
 msgid "Largest single-line action (48 to 56)."
 msgstr "最大的单线行动(48至56)。"
@@ -8266,9 +7495,6 @@ msgstr "离开 "
 msgid "Leave app fullscreen or return to the island from a focused window."
 msgstr "离开程序全屏或从焦点窗口返回岛上。"
 
-msgid "Leave camera    Esc"
-msgstr "离开相机 Esc"
-
 msgid "Leave fullscreen or return to the island."
 msgstr "离开全屏或返回岛上。"
 
@@ -8322,12 +7548,6 @@ msgstr "进来吧"
 
 msgid "Let the page finish loading before managing site access."
 msgstr "让页面在管理网站访问前完成装入。"
-
-msgid "Let the page finish loading before taking a photo."
-msgstr "让页面在拍照前完成装入。"
-
-msgid "let the station keep playing."
-msgstr "让车站继续播放"
 
 msgid "Letter drawn over each axis marker."
 msgstr "在每个轴标记上绘制字母。"
@@ -8491,9 +7711,6 @@ msgstr "链接"
 msgid "Link a file type to a case, drive or device."
 msgstr "将文件类型与案件、驱动器或设备链接。"
 
-msgid "Link a folder, then Build home or Build workstation. Saving in a linked folder changes the original on your computer."
-msgstr "链接文件夹, 然后构建家或构建工作站。 在链接文件夹中保存会更改计算机上的原始文件。"
-
 msgid "Link a network console"
 msgstr "链接网络控制台"
 
@@ -8508,9 +7725,6 @@ msgstr "链接仪表板"
 
 msgid "Link object"
 msgstr "链接对象"
-
-msgid "Link one project at a time. Drop the next folder when you’re ready."
-msgstr "一次连接一个工程。 准备好后丢下下一个文件夹。"
 
 msgid "Link printer"
 msgstr "链接打印机"
@@ -8581,9 +7795,6 @@ msgstr "现场诊断"
 msgid "Live edge drag follows the cursor and keeps keyboard focus"
 msgstr "活边缘拖曳跟随光标并保持键盘焦点"
 
-msgid "Live island soundtrack"
-msgstr "活岛音轨"
-
 msgid "Live preview"
 msgstr "现场预览"
 
@@ -8637,9 +7848,6 @@ msgstr "以 UI 像素装入屏幕标题大小( 22- 64)。"
 
 msgid "Loading time zones…"
 msgstr "正在装入时区..."
-
-msgid "Loading…"
-msgstr "正在加载…"
 
 msgid "Local accounts unavailable"
 msgstr "无本地账户"
@@ -8763,12 +7971,6 @@ msgstr "Mac个屏幕"
 
 msgid "Magnification increment per button press or wheel notch, from 0.01 to 2."
 msgstr "每个按钮按键或轮盘的放大增量,从 0.01 增加到 2。"
-
-msgid "Magnification multiplier for each zoom button press, from 1.01 to 3."
-msgstr "每个缩放按钮按键的放大乘数,从1.01到3。"
-
-msgid "Magnification multiplier per wheel notch, from 1.01 to 3."
-msgstr "每个车轮的放大乘数,从1.01到3。"
 
 msgid "Magnification step for the mouse wheel, from 1.01 to 3. Zoom out applies the reciprocal rounded to two decimals."
 msgstr "鼠标轮的放大步骤,从1.01到3. 缩放应用对等四舍五入到小数点后两位。"
@@ -8917,9 +8119,6 @@ msgstr "3月"
 msgid "March"
 msgstr "3月"
 
-msgid "Markdown"
-msgstr "标记"
-
 msgid "Master gain for game audio, 0.0 (mute) to 1.0 (full). Applies immediately without changing channel levels or hosted apps."
 msgstr "游戏音频、 0.0 (mute) 到 1.0 (full) 的总收益。 在不更改频道级别或主机应用程序的情况下立即应用。"
 
@@ -8929,17 +8128,11 @@ msgstr "主音量"
 msgid "Match case"
 msgstr "匹配大小写"
 
-msgid "Match image proportions"
-msgstr "匹配图像比例"
-
 msgid "Match outfit"
 msgstr "匹配装备"
 
 msgid "Match the outfit"
 msgstr "配对衣服"
-
-msgid "Matte behind an image in an opened meeting preview."
-msgstr "在打开的会议预览中的图像后面的 Matte。"
 
 msgid "Maximize"
 msgstr "最大化"
@@ -8970,12 +8163,6 @@ msgstr "最大放大度相对于适配,从0.25到12。 反向边框恢复了1到
 
 msgid "Maximum number of requested additions to a player's queue, from 1 to 256. Existing entries remain available."
 msgstr "请求对播放器队列增加最多数量, 从 1 到 256。 现有条目仍然可用。"
-
-msgid "Maximum phone height in UI pixels (350–940). The frame also fits the current window."
-msgstr "最大电话高度为 UI 像素( 350 - 940)。 框架也符合当前窗口。"
-
-msgid "Maximum phone width in UI pixels (330–730). The frame also fits the current window."
-msgstr "最大电话宽度为 UI 像素( 330-730)。 框架也符合当前窗口。"
 
 msgid "Maximum physics updates per second while the island is suspended, from 10 to 120. Applies on entry."
 msgstr "在岛屿停产期间,最大物理量每秒更新,从10次到120次,在入境时应用。"
@@ -9025,26 +8212,8 @@ msgstr "在岛上见赫墨斯在主机浏览器上打开仪表板并在她工作
 msgid "Meet the crew"
 msgstr "来见见船员"
 
-msgid "Meeting banner"
-msgstr "会议横幅"
-
-msgid "Meeting handout"
-msgstr "会议分发"
-
-msgid "Meeting notes"
-msgstr "会议说明"
-
-msgid "Meeting ready"
-msgstr "会议已就绪"
-
-msgid "Meeting sources"
-msgstr "会议来源"
-
 msgid "Memory readings unavailable"
 msgstr "无法读取内存"
-
-msgid "Menu"
-msgstr "菜单"
 
 msgid "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Menu sheet width (560 to 960)."
 msgstr "控制缩放前的画布像素中的菜单尺寸。 当打开或调整大小时, 控制在可用的窗口上。 设置类别共享标准宽度。 菜单页宽度( 560 到 960 )。"
@@ -9148,9 +8317,6 @@ msgstr "相片的最小放大度,从0.25到12, 低于1的值可以缩放过去�
 msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 msgstr "构建模式中可见线的最小间距和口袋拖曳时的间距。 以米计, 从 0.05 到 2 , 应用到保存。"
 
-msgid "Minimum time between sleeve disc redraws in seconds, from 0.01 to 0.12."
-msgstr "从0.01到0.12秒之间袖子盘重新拖曳之间的最短时间"
-
 msgid "Minimum width reserved for status messages, in UI pixels (160–550)."
 msgstr "为状态信件保留最小宽度, 以 UI 像素( 160- 550) 表示。"
 
@@ -9223,9 +8389,6 @@ msgstr "还要..."
 msgid "Mouse click arrived at the Mac window"
 msgstr "鼠标点击到达 Mac 窗口"
 
-msgid "Mouse pan sensitivity while taking pictures, from 0.1 to 4 times normal."
-msgstr "拍摄时的鼠标平板灵敏度,为正常的0.1至4倍。"
-
 msgid "Mouse pointer"
 msgstr "鼠标指针"
 
@@ -9269,9 +8432,6 @@ msgstr "将一张牌移到瓶子上。"
 msgid "Move a floating app or swap tiles."
 msgstr "移动浮动应用程序或交换瓷砖。"
 
-msgid "Move a live tab with its account, or review a link to open under another sign-in."
-msgstr "使用其账户移动一个活标签, 或审查在另一个符号内打开的链接。"
-
 msgid "Move a selected piece · M"
 msgstr "移动选中的块 □ M"
 
@@ -9283,9 +8443,6 @@ msgstr "移动已取消, 岛上已经变了。"
 
 msgid "Move earlier"
 msgstr "稍早移动"
-
-msgid "Move everything inside the original page before switching back."
-msgstr "在切换前将所有内容移到原始页面内。"
 
 msgid "Move files"
 msgstr "移动文件"
@@ -9304,9 +8461,6 @@ msgstr "移动选中区。"
 
 msgid "Move somewhere with more open ground and try again."
 msgstr "移动到更开放的地方再试一次。"
-
-msgid "Move tab to corner"
-msgstr "将标签移到角落"
 
 msgid "Move the dock and arrange its shortcuts."
 msgstr "移动码头并安排其捷径。"
@@ -9331,9 +8485,6 @@ msgstr "将此窗口移到此处"
 
 msgid "Move to"
 msgstr "移动"
-
-msgid "Move to "
-msgstr "移动 "
 
 msgid "Move to Locker & apply"
 msgstr "移动到锁定程序( A)"
@@ -9397,9 +8548,6 @@ msgstr "移动窗口。"
 
 msgid "Move with WASD, then click a place to connect."
 msgstr "与 WAID 移动, 然后单击一个连接的地方。"
-
-msgid "Moved tab to "
-msgstr "已移动标签到 "
 
 msgid "Moved tabletop items to Pockets and Locker."
 msgstr "将桌面项目移到口袋和锁上。"
@@ -9509,17 +8657,11 @@ msgstr "新建"
 msgid "New %s window"
 msgstr "新建 %s 个窗口"
 
-msgid "New app sessions start here. Save to link this folder in place. Open apps keep their current folder."
-msgstr "新建应用程序会话从这里开始。 保存以链接此文件夹。 打开应用程序将保留当前文件夹。"
-
 msgid "New app window"
 msgstr "新建应用程序窗口"
 
 msgid "New color"
 msgstr "新建颜色"
-
-msgid "New corner"
-msgstr "新建角落"
 
 msgid "New document"
 msgstr "新文档"
@@ -9538,9 +8680,6 @@ msgstr "新名称"
 
 msgid "New note"
 msgstr "新注解"
-
-msgid "New photo"
-msgstr "新照片"
 
 msgid "New profile waits for explicit device pairing"
 msgstr "新配置等待明确的设备配对"
@@ -9562,9 +8701,6 @@ msgstr "新窗口"
 
 msgid "New window    Shift + Enter"
 msgstr "新建窗口 Shift + Enter"
-
-msgid "New work corner"
-msgstr "新建工作角"
 
 msgid "New Year stars"
 msgstr "新年恒星"
@@ -9611,14 +8747,8 @@ msgstr "下个保存的打印机"
 msgid "Next sheet"
 msgstr "下一个工作表"
 
-msgid "Next slide"
-msgstr "下一张幻灯片"
-
 msgid "Next topic"
 msgstr "下一个专题"
-
-msgid "Next track"
-msgstr "下一曲目"
 
 msgid "Next window in dock order"
 msgstr "下一个窗口按停靠顺序排列"
@@ -9722,9 +8852,6 @@ msgstr "没有匹配"
 msgid "No matches"
 msgstr "没有匹配"
 
-msgid "No matches here"
-msgstr "这里没有匹配的"
-
 msgid "No matches here."
 msgstr "这里没有火柴"
 
@@ -9788,9 +8915,6 @@ msgstr "没有匹配的存储"
 msgid "No matching time zones"
 msgstr "没有匹配的时区"
 
-msgid "No meetings yet. Place a whiteboard or a meeting TV in Build, or ask an agent to prepare the room."
-msgstr "还没有会议,在Build 设置一个白板或一个会议电视, 或者请一个代理准备房间。"
-
 msgid "No menu actions"
 msgstr "没有菜单动作"
 
@@ -9800,26 +8924,14 @@ msgstr "没有网络时间服务。"
 msgid "No networks found"
 msgstr "未找到网络"
 
-msgid "No open app on this desk."
-msgstr "桌子上没有打开的应用程序。"
-
-msgid "No open plot. Choose an existing room or clear a site outdoors."
-msgstr "没有打开的地块。 选择一个现有房间或清理一个户外场地。"
-
 msgid "No open plots found. Place it by hand or try another island."
 msgstr "没有找到开阔的地块。 手工放置或尝试另一个岛。"
-
-msgid "No other matches"
-msgstr "没有其他匹配"
 
 msgid "No other windows are open."
 msgstr "没有其它窗口打开。"
 
 msgid "No photos here yet. Import a picture or take a camera shot."
 msgstr "这里还没有照片, 输入照片或拍摄相机。"
-
-msgid "No physical computer needed"
-msgstr "不需要物理计算机"
 
 msgid "No printer linked"
 msgstr "没有连接打印机"
@@ -9832,12 +8944,6 @@ msgstr "没有读取"
 
 msgid "No reading yet"
 msgstr "还没读呢"
-
-msgid "No recent updates"
-msgstr "最近没有更新"
-
-msgid "No such slide."
-msgstr "没有这样的幻灯片。"
 
 msgid "No tabs found."
 msgstr "未找到标签。"
@@ -9860,9 +8966,6 @@ msgstr "无"
 msgid "Normal ambience response rate per second after a change, from 0.1 to 40."
 msgstr "正常反应率在变化后每秒,从0.1到40。"
 
-msgid "Normal crossfade duration in seconds when a new track starts, from 0.01 to 8."
-msgstr "当新轨迹开始时, 正常的交叉淡化持续时间为 0.01 至 8 秒。"
-
 msgid "Normal furniture snap distance in meters, from 0.01 to 2."
 msgstr "普通家具的间距从0.01米到2米。"
 
@@ -9877,9 +8980,6 @@ msgstr "现在不行"
 
 msgid "Note"
 msgstr "说明"
-
-msgid "Note to self"
-msgstr "给自己留个记号"
 
 msgid "Notes"
 msgstr "页:1"
@@ -9898,9 +8998,6 @@ msgstr "口袋里什么都没有"
 
 msgid "Nothing matches"
 msgstr "没有匹配的"
-
-msgid "Nothing put away yet"
-msgstr "还没收手呢"
 
 msgid "Nothing stored here yet."
 msgstr "还没有储存在这里。"
@@ -9925,9 +9022,6 @@ msgstr "现在播放"
 
 msgid "Number of days for an app's past use to contribute half as much to ranking. Default 14 days, from 1 to 90. Applies to the next search or app use after a reload."
 msgstr "应用程序过去使用的一半用于排序的天数。 默认为 14 天, 从 1 到 90。 默认为 14 天 , 适用于重新装入后的下一次搜索或应用程序使用。"
-
-msgid "Number of recent updates to retain (1–80)."
-msgstr "需要保留的最新数目(1-80)。"
 
 msgid "Number of rows initially shown and added by Show more. From 12 to 120. Applies on the next open, search or pagination."
 msgstr "最初显示和添加的行数,从 12 到 120 , 应用到下一个打开、 搜索或页码。"
@@ -9962,9 +9056,6 @@ msgstr "关闭时钟是手动设置的。"
 msgid "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false)."
 msgstr "在支持的本地 Linux 的便携式播放器和桌面设置中提供试运行或安装。 现有的永久岛屿跳过设置。 启动时应用( 真实或虚假 )。"
 
-msgid "Offer bundled Work Corners. Off by default. Disabling it hides project and corner controls. Physical computers keep their own app profiles either way. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "提供捆绑的工作角。 默认关闭。 禁用它隐藏工程和角控件。 物理计算机以两种方式保留自己的应用程序配置。 在岛屿启动时读取。 设置 ` 整合 ' 插件立即应用更改。"
-
 msgid "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
 msgstr "提供月球、 其火箭飞行和构建器收藏( 真实或错误, 默认为真实 )。 启动时如果没有选择, 将会读取。 插件会立即应用更改。 切换后您返回岛并保留您的月球建筑和家具。"
 
@@ -9977,14 +9068,8 @@ msgstr "包含扩展名时提供 Tailscale。 默认关闭。 在岛屿启动时
 msgid "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "提供捆绑的家庭助理插件。 默认关闭。 在岛屿启动时读取。 设置  ⁇  集成  ⁇  插件会立即应用更改。"
 
-msgid "Offer the bundled Meetings plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "提供捆绑的会议插件。 默认关闭。 在岛屿启动时读取。 设置  ⁇  整合  ⁇  插件会立即应用更改。"
-
 msgid "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save."
 msgstr "提供 Office 位置及其室内构建器收藏( 真实或错误, 默认为真实)。 如果无法保存, 启动时读取。 在插件中更改它会立即生效。 切换它会返回到岛, 并在保存中保留两层配置好的地板。"
-
-msgid "Offer the Phone and its camera, album and Cove Radio. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "提供电话及其相机、 相册和 Cove Radio。 默认关闭。 在岛屿启动时读取。 设置  ⁇  集成插件会立即应用更改。"
 
 msgid "Office"
 msgstr "办公室"
@@ -10009,9 +9094,6 @@ msgstr "开开"
 
 msgid "On"
 msgstr "开启"
-
-msgid "On "
-msgstr "开 "
 
 msgid "On and Off switches (46 to 120)."
 msgstr "开关和开关(80至120)。"
@@ -10052,12 +9134,6 @@ msgstr "正在等待同步。"
 msgid "One address per line, up to four\nhttps://example.org/"
 msgstr "每行一个地址，最多四个\nhttps://example.org/"
 
-msgid "One corner for each project"
-msgstr "每个项目一个角落"
-
-msgid "One idea per line…"
-msgstr "每行一个想法..."
-
 msgid "One recording"
 msgstr "一个录音"
 
@@ -10073,26 +9149,8 @@ msgstr "只有一滴或粘贴与网站共享文件。"
 msgid "Only installed add-ons can be removed."
 msgstr "只有已安装的附加内容才能被删除。"
 
-msgid "Only PDFs accept page."
-msgstr "只有 PDF 接受页面。"
-
-msgid "Only pen strokes use points."
-msgstr "只用笔划点。"
-
 msgid "Only saved versions are copied. Existing files keep their names."
 msgstr "仅复制保存的版本。 现有文件保留其名称。"
-
-msgid "Only text views accept offset."
-msgstr "仅接受文本视图。"
-
-msgid "Only the selected pixels go into the PNG."
-msgstr "只有选中的像素会进入巴布亚新几内亚。"
-
-msgid "Only this corner uses these cookies and history. Favorites are shared."
-msgstr "只有这个角落使用这些饼干和历史。 收藏家共享。"
-
-msgid "Only videos accept seconds."
-msgstr "只有视频接受秒。"
 
 msgid "Opacity"
 msgstr "不透明度"
@@ -10108,9 +9166,6 @@ msgstr "末端距离的晴天雾不透明, 0 - 1。"
 
 msgid "Opacity of the backdrop behind the watch panel (0–1)."
 msgstr "监视面板背景的不透明度( 0-1 )。"
-
-msgid "Opacity of the backdrop while the phone is open (0–1)."
-msgstr "电话打开时背景不透明( 0-1 )。"
 
 msgid "Opaque background of the floating performance panel in Dark appearance."
 msgstr "黑暗外观中浮动性能板的不透明背景。"
@@ -10138,9 +9193,6 @@ msgstr "在Mac台桌面上打开 %s"
 
 msgid "Open %s on this screen"
 msgstr "在此屏幕上打开 %s"
-
-msgid "Open %s settings"
-msgstr "打开 %s 设置"
 
 msgid "Open a card, or click twice on blank cork to write."
 msgstr "打开一张卡片,或在空白的软木上单击两次来写。"
@@ -10175,9 +9227,6 @@ msgstr "先打开网页。"
 msgid "Open a work window first."
 msgstr "先打开一个工作窗口。"
 
-msgid "Open address"
-msgstr "打开地址"
-
 msgid "Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too."
 msgstr "打开全部应用程序以查看您的计算机上安装了什么。 参观结束后, 请单击一个办公桌在那里工作。"
 
@@ -10192,9 +9241,6 @@ msgstr "打开另一个窗口 Shift + Enter"
 
 msgid "Open another window for the highlighted app."
 msgstr "为突出显示的应用程序打开另一个窗口。"
-
-msgid "Open apps"
-msgstr "打开应用程序"
 
 msgid "Open apps and screens."
 msgstr "打开应用程序和屏幕。"
@@ -10259,9 +9305,6 @@ msgstr "打开文件细节和动作。"
 msgid "Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles."
 msgstr "打开 Firefox 或 Google Chrome , 来自 All applications。 Tabs 共享登录, 桌面上的新窗口可以使用不同的配置。"
 
-msgid "Open first"
-msgstr "先打开"
-
 msgid "Open flat window"
 msgstr "打开平面窗口"
 
@@ -10273,9 +9316,6 @@ msgstr "打开文件夹"
 
 msgid "Open from the island or a running app."
 msgstr "从岛上或运行中的应用程序打开。"
-
-msgid "Open in "
-msgstr "打开 "
 
 msgid "Open in browser"
 msgstr "在浏览器中打开"
@@ -10328,17 +9368,11 @@ msgstr "Mac号开门"
 msgid "Open on Windows"
 msgstr "Windows号开门"
 
-msgid "Open or put away your phone."
-msgstr "打开或收起你的电话。"
-
 msgid "Open or resume "
 msgstr "打开或恢复 "
 
 msgid "Open page"
 msgstr "打开页面"
-
-msgid "Open phone"
-msgstr "开机电话"
 
 msgid "Open Pockets"
 msgstr "打开口袋"
@@ -10355,26 +9389,14 @@ msgstr "打开可导入文件的套件。"
 msgid "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact."
 msgstr "在计算机上打开工程文件。 复制到 Pocket 或插入 USB 驱动器。 现有的工程文件保持完整。"
 
-msgid "Open project folder"
-msgstr "打开工程文件夹"
-
 msgid "Open real windows above the island."
 msgstr "打开岛上的窗户"
 
 msgid "Open seams"
 msgstr "开关"
 
-msgid "Open set"
-msgstr "打开集"
-
-msgid "Open set reuses running windows and leaves your other work open. Agents wait for you to send a prompt. Saving a set only changes this corner."
-msgstr "打开套件再利用窗口并打开您的其他工作。 代理商等待您发送提示。 保存套件只会改变此角。"
-
 msgid "Open Settings"
 msgstr "打开设置"
-
-msgid "Open Settings on a corner to customize its desk keys."
-msgstr "在角落打开设置, 以自定义其办公桌密钥。"
 
 msgid "Open setup terminal"
 msgstr "打开设置终端"
@@ -10396,12 +9418,6 @@ msgstr "从岛上打开T3 Code号"
 
 msgid "Open Terminal"
 msgstr "打开终端"
-
-msgid "Open the address in "
-msgstr "打开地址 "
-
-msgid "Open the browser address bar."
-msgstr "打开浏览器地址栏。"
 
 msgid "Open the conversation to review the current permission."
 msgstr "打开对话框以审查当前权限。"
@@ -10426,9 +9442,6 @@ msgstr "打开链接的工程文件。"
 
 msgid "Open the main "
 msgstr "打开主机 "
-
-msgid "Open the personal app picker"
-msgstr "打开个人应用程序拾取器"
 
 msgid "Open the sign-in page for %s in your browser"
 msgstr "打开浏览器中的 %s 号页面"
@@ -10472,20 +9485,11 @@ msgstr "从没有自己码头位置的应用程序中打开窗口。"
 msgid "Open Windows Settings on the host computer."
 msgstr "打开主机上的 Windows 设置。"
 
-msgid "Open Work Corners while the plugin is enabled."
-msgstr "启用插件时打开工作角。"
-
 msgid "Open your agent, paste the prompt and send it. Return to the island to see what it builds."
 msgstr "打开你的代理,粘贴并发送它。"
 
-msgid "Open your desktop editor in this corner."
-msgstr "在此角打开您的桌面编辑器。"
-
 msgid "Open your desktop text editor."
 msgstr "打开您的桌面文本编辑器。"
-
-msgid "Open your phone"
-msgstr "打开你的电话"
 
 msgid "Open ZIP"
 msgstr "打开 ZIP"
@@ -10607,9 +9611,6 @@ msgstr "外框( 0至 48)。"
 msgid "Outer metal rim of the watch case."
 msgstr "手表箱外的金属边"
 
-msgid "Outer ring of the whiteboard selection handles."
-msgstr "白板选手的外环"
-
 msgid "Outer shadow beneath the Blueberry watch strap."
 msgstr "蓝莓手表皮带下的外影"
 
@@ -10709,9 +9710,6 @@ msgstr "提高动作、圆按钮和开关的大纲(1至4)。"
 msgid "Outside the island view"
 msgstr "岛外风景"
 
-msgid "Outside work corners"
-msgstr "外边的工作角"
-
 msgid "Overlay color for board style."
 msgstr "棋盘样式的覆盖颜色。"
 
@@ -10751,12 +9749,6 @@ msgstr "工人标签样式的覆盖颜色。"
 msgid "Oversized icons (40 to 56)."
 msgstr "超大图标(40至56)。"
 
-msgid "Own station"
-msgstr "自己的车站"
-
-msgid "Own station and listening position"
-msgstr "自己的站和监听姿势"
-
 msgid "Pack a USB drive"
 msgstr "装上USB驱动器"
 
@@ -10765,9 +9757,6 @@ msgstr "以 UI 像素( 0 - 18) 中编号的空格围绕项目艺术作品。"
 
 msgid "Page opened by \"Open sign-in page\". Must start with http:// so the network can redirect it to its sign-in page; anything else falls back to the default."
 msgstr "页面由“ 打开签名页”打开。 必须从 http:// 开始, 以便网络能够将它重定向到其签名页; 任何其它信息都属于默认值。"
-
-msgid "Page photo"
-msgstr "页面照片"
 
 msgid "Paint a rectangle with the selected brush."
 msgstr "用选中的刷子绘制矩形。"
@@ -10862,9 +9851,6 @@ msgstr "样本Bluetooth个附件可用配对。"
 msgid "Pairing PIN"
 msgstr "平整 PIN"
 
-msgid "Pan"
-msgstr "平面图"
-
 msgid "Pan water, printers and garden sounds based on their position around the camera."
 msgstr "泛水、打印机和花园的声音都以摄像头周围的位置为依据"
 
@@ -10888,9 +9874,6 @@ msgstr "每秒有0.1至40个答复率。"
 
 msgid "Paper"
 msgstr "纸张"
-
-msgid "Paper behind the editable drawing. Exported artwork keeps its own paper."
-msgstr "可编辑绘图后面的纸张。 导出艺术作品保存自己的纸张。"
 
 msgid "Paper swatch used by legacy app artwork."
 msgstr "传统应用程序艺术作品使用的纸表。"
@@ -10931,9 +9914,6 @@ msgstr "粘贴到口袋"
 msgid "Paste onto island or into storage."
 msgstr "粘贴在岛上或储存。"
 
-msgid "Paste photo"
-msgstr "粘贴照片"
-
 msgid "Paste up to 8 MiB at a time."
 msgstr "一次粘贴到8MB"
 
@@ -10955,14 +9935,8 @@ msgstr "暂停"
 msgid "Pause "
 msgstr "暂停 "
 
-msgid "Pause and crop a still from the film."
-msgstr "暂停拍一部电影"
-
 msgid "Pause history"
 msgstr "暂停历史"
-
-msgid "Pause island player"
-msgstr "暂停岛播放器"
 
 msgid "Pause the game and mute its audio"
 msgstr "暂停游戏并哑音"
@@ -10994,9 +9968,6 @@ msgstr "U1插图上的珍珠封套、贝丝和蓝色玻璃。"
 msgid "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
 msgstr "珍珠面板、刷过的金属、玻璃和插图U1的休眠。"
 
-msgid "Pen bounds must be inside the board."
-msgstr "笔线一定在黑板里"
-
 msgid "Pendant"
 msgstr "脚本"
 
@@ -11015,26 +9986,11 @@ msgstr "永久允许需要 HTPS。"
 msgid "Personal"
 msgstr "个人资料"
 
-msgid "Personal apps"
-msgstr "个人应用"
-
 msgid "Petal"
 msgstr "金属"
 
 msgid "Petal sconce"
 msgstr "金属金刚"
-
-msgid "Phone"
-msgstr "手机"
-
-msgid "Phone, camera & radio defaults"
-msgstr "电话、相机和无线电默认值"
-
-msgid "Photo album"
-msgstr "相册"
-
-msgid "Photo name"
-msgstr "照片名称"
 
 msgid "Photo plotter"
 msgstr "图片绘图器"
@@ -11054,23 +10010,14 @@ msgstr "照片"
 msgid "Photos    %d / %d"
 msgstr "照片%d/%d"
 
-msgid "Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder and board follow the corner."
-msgstr "物理计算机保留自己的应用程序配置。 可移植桌面在角上共享配置。 工程文件夹和棋盘在角上。"
-
 msgid "Pick a cap and choose Change for a new action."
 msgstr "选择一个上限,并选择更改以进行新动作。"
 
 msgid "Pick a color variable with ↑ or ↓ and Enter."
 msgstr "选择有  ⁇  或  ⁇  和 Enter 的颜色变量。"
 
-msgid "Pick a desk or use the portable profile."
-msgstr "选一张桌子或使用便携式配置文件。"
-
 msgid "Pick a destination in the world"
 msgstr "选择世界的目的地"
-
-msgid "Pick a number to assign Ctrl + 1–6. Add Shift to resume your work."
-msgstr "选择一个数字来分配 Ctrl + 1-6 添加 Shift 来恢复您的工作。"
 
 msgid "Pick a point"
 msgstr "选一个点"
@@ -11092,9 +10039,6 @@ msgstr "先拿东西来"
 
 msgid "Pick two points on the model. Nearby corners snap into place."
 msgstr "在模型上选两点附近角就位了"
-
-msgid "Pick up here with Ctrl + Space on the island"
-msgstr "在这里接Ctrl+岛上的空间"
 
 msgid "Pick your WeChat window to continue a chat."
 msgstr "选择你的WeChat窗口继续聊天。"
@@ -11119,9 +10063,6 @@ msgstr "PIN"
 
 msgid "Pin"
 msgstr "平面图"
-
-msgid "Pin a favourite app on a particular computer."
-msgstr "在特定的电脑上插入一个最喜欢的应用程序。"
 
 msgid "Pin a reference here and leave its file exactly where it is."
 msgstr "将参考文件放在这里, 并保留它的文件位置。"
@@ -11195,9 +10136,6 @@ msgstr "放置植物"
 msgid "Place a sorter"
 msgstr "设置排序器"
 
-msgid "Place a sorter from Studio, then choose Receive here for this corner. Connect each file type to its destination."
-msgstr "从工作室中设置排序器, 然后为此角选择接收。 将每个文件类型连接到目标。"
-
 msgid "Place a workstation"
 msgstr "设置工作站"
 
@@ -11219,9 +10157,6 @@ msgstr "地面上的位置"
 msgid "Place on island"
 msgstr "在岛上的位置"
 
-msgid "Place radio"
-msgstr "地点无线电"
-
 msgid "Place that stored item on the island first."
 msgstr "先把存储的物品放在岛上"
 
@@ -11234,14 +10169,8 @@ msgstr "种点花吧"
 msgid "Play"
 msgstr "播放"
 
-msgid "Play "
-msgstr "播放 "
-
 msgid "Play a twinkling chime for a star drawn in one walking drag. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately."
 msgstr "在一个行走拖动中绘制恒星时播放一个闪烁的响铃。 默认关闭。 如果无法保存选项, 在岛启动时读取。 设置 ` 集成 ' 插件会立即应用更改。"
-
-msgid "Play a video first."
-msgstr "先放个视频"
 
 msgid "Play as "
 msgstr "播放为 "
@@ -11251,12 +10180,6 @@ msgstr "在您当前的 Linux 个桌面中作为应用程序播放。"
 
 msgid "Play as character"
 msgstr "作为字符播放"
-
-msgid "Play at work"
-msgstr "工作时玩"
-
-msgid "Play Cove Radio"
-msgstr "播放 Cove Radio"
 
 msgid "Play for this session. The trial clears its saves when you quit."
 msgstr "播放此会话。 退出后审判将清除其保存内容。"
@@ -11276,17 +10199,11 @@ msgstr "播放或暂停。"
 msgid "Play the previous or next recording."
 msgstr "播放上一个或下个录音。"
 
-msgid "Play video"
-msgstr "播放视频"
-
 msgid "Play your collection"
 msgstr "播放您的收藏"
 
 msgid "Playback"
 msgstr "重播"
-
-msgid "Playback position"
-msgstr "回放位置"
 
 msgid "Playback speed"
 msgstr "播放速度"
@@ -11294,17 +10211,11 @@ msgstr "播放速度"
 msgid "Playback speed and resume settings    [   ]"
 msgstr "播放速度和恢复设置"
 
-msgid "Players"
-msgstr "玩家数"
-
 msgid "Playing "
 msgstr "正在播放 "
 
 msgid "Playing as "
 msgstr "播放为 "
-
-msgid "Playing the shared island station"
-msgstr "播放共享岛屿站"
 
 msgid "Plugged in"
 msgstr "插进"
@@ -11393,9 +10304,6 @@ msgstr "花粉类"
 msgid "Porcelain"
 msgstr "瓷器"
 
-msgid "Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder and app set belong to the corner."
-msgstr "可移植桌面共享浏览器签名和应用程序配置。 物理计算机保留自己的配置。 文件夹和应用程序集属于角落。"
-
 msgid "Position monitors with the group camera"
 msgstr "带组相机的位置监视器"
 
@@ -11456,9 +10364,6 @@ msgstr "物理像素中的砖块首选宽度和高度。 版式可能会缩放�
 msgid "Preferred width of the column in canvas pixels (168–544). Limited by the available space on the island. Drag its right edge to resize. Managed changes apply on save."
 msgstr "以画布像素(168-544)为列首选宽度, 受岛上可用空间的限制。 拖曳右边缘以调整大小。 管理下的更改适用于保存。"
 
-msgid "Preparing a copy for Pockets…"
-msgstr "准备一个拷贝的口袋..."
-
 msgid "Preparing a still for "
 msgstr "准备一个静物 "
 
@@ -11477,9 +10382,6 @@ msgstr "准备转盘..."
 msgid "Preparing tools and controls…"
 msgstr "正在准备工具和操作界面…"
 
-msgid "Preparing…"
-msgstr "正在准备…"
-
 msgid "Press %s to choose another window."
 msgstr "按 %s 选择另一个窗口。"
 
@@ -11491,9 +10393,6 @@ msgstr "按 Ctrl + D 键在此保存一页。"
 
 msgid "Press Ctrl + L to browse. Esc goes to the focused site. The browser menu can save a page as a PDF or a web compass."
 msgstr "按 Ctrl + L 键浏览。 Esc 访问焦点网站。 浏览器菜单可以保存页面为 PDF 或 Web 指南针。"
-
-msgid "Press Ctrl Enter to apply or Esc to cancel."
-msgstr "按 Ctrl 输入可申请, 或 Esc 可取消。"
 
 msgid "Press Esc on the island or click the gear to find your controls and preferences."
 msgstr "按Esc在岛上,或单击齿轮寻找您的控制和偏好。"
@@ -11549,9 +10448,6 @@ msgstr "上一个 Shift + 输入"
 msgid "Previous   ·   "
 msgstr "上届 ·   "
 
-msgid "Previous computer profile"
-msgstr "上一个计算机配置"
-
 msgid "Previous files"
 msgstr "上一个文件"
 
@@ -11582,9 +10478,6 @@ msgstr "上一张工作表"
 msgid "Previous topic"
 msgstr "上一个专题"
 
-msgid "Previous track"
-msgstr "上一个音轨"
-
 msgid "Previous visible workspace."
 msgstr "先前可见的工作空间。"
 
@@ -11612,9 +10505,6 @@ msgstr "请求泡泡中的主要动作和晶体"
 msgid "Primary actions and fields (36 to 52)."
 msgstr "主要行动和领域(44至52)。"
 
-msgid "Print cover"
-msgstr "打印封面"
-
 msgid "Print job"
 msgstr "打印作业"
 
@@ -11629,9 +10519,6 @@ msgstr "打印进度 "
 
 msgid "Print shop"
 msgstr "印刷厂"
-
-msgid "Print size"
-msgstr "打印大小"
 
 msgid "Print to pockets"
 msgstr "打印到口袋"
@@ -11690,14 +10577,8 @@ msgstr "装入屏幕上的进度和错误文本。"
 msgid "Progress segment for the current tutorial step."
 msgstr "当前教学步骤的进度段。"
 
-msgid "Project and notes"
-msgstr "项目和说明"
-
 msgid "Project drawer"
 msgstr "工程抽屉"
-
-msgid "Project file drawer"
-msgstr "项目文件抽屉"
 
 msgid "Project files"
 msgstr "项目文件"
@@ -11708,17 +10589,11 @@ msgstr "项目文件仍在复制中。"
 msgid "Project files open in your desktop editor. Copy a file to Pockets to keep a separate island copy."
 msgstr "在您的桌面编辑器中打开工程文件。 将文件复制到 Pockets 以保存单独的岛屿副本。"
 
-msgid "Project files stay in this folder."
-msgstr "工程文件留在此文件夹中。"
-
 msgid "Project folder"
 msgstr "项目文件夹"
 
 msgid "Project home"
 msgstr "项目家"
-
-msgid "Project review"
-msgstr "项目审查"
 
 msgid "Project root"
 msgstr "项目根目录"
@@ -11728,9 +10603,6 @@ msgstr "项目子文件夹"
 
 msgid "Project the same window onto a 3D screen with keyboard focus"
 msgstr "将同一个窗口投放到三维屏幕上, 并以键盘为焦点"
-
-msgid "Projects"
-msgstr "项目"
 
 msgid "Prompt copied. Paste it into your agent and send it."
 msgstr "快速复制粘贴到你的经纪人身上然后发送"
@@ -11773,12 +10645,6 @@ msgstr "松饼观察"
 
 msgid "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
 msgstr "在配置文件的插件/ 收件人文件夹中设置常规 ZIP 文件。"
-
-msgid "Put away"
-msgstr "收起来"
-
-msgid "Put away   %d"
-msgstr "收起来 %d"
 
 msgid "Put files in your pockets or archive them."
 msgstr "将文件放入口袋或存档。"
@@ -11833,9 +10699,6 @@ msgstr "R翻转一块,滚过架子调整深度"
 
 msgid "Rack options"
 msgstr "Rack 选项"
-
-msgid "Radio volume"
-msgstr "无线电音量"
 
 msgid "Radius Rules and tracks (0 to 8)."
 msgstr "半径规则与轨迹( 0至 8)。"
@@ -11936,9 +10799,6 @@ msgstr "准备迎接下一个靴子"
 msgid "Ready light on the keypad case."
 msgstr "键盘的灯亮了"
 
-msgid "Ready to work · "
-msgstr "准备工作 "
-
 msgid "Real fan"
 msgstr "真正的粉丝"
 
@@ -11947,9 +10807,6 @@ msgstr "真正的 HTTPS 导航"
 
 msgid "Real light"
 msgstr "真正的光线"
-
-msgid "Reassign from "
-msgstr "重新指派 "
 
 msgid "Reattach an app that has no screen."
 msgstr "重新安装一个没有屏幕的应用程序。"
@@ -11965,9 +10822,6 @@ msgstr "已安装的游戏中可获取文件。"
 
 msgid "Recent"
 msgstr "最近一个"
-
-msgid "Recent updates"
-msgstr "最近更新"
 
 msgid "Reception counter"
 msgstr "接待台"
@@ -12014,9 +10868,6 @@ msgstr "重做 Ctrl + Y"
 msgid "Redo   Ctrl + Y"
 msgstr "重做 Ctrl + Y"
 
-msgid "Redo  ·  Ctrl Y"
-msgstr "重做 · Ctrl Y"
-
 msgid "Redo item move · alternate."
 msgstr "重做项目移动 · 备用。"
 
@@ -12058,9 +10909,6 @@ msgstr "刷新设置"
 
 msgid "Refresh Tailscale"
 msgstr "刷新 Tailscale"
-
-msgid "Refresh the app list or edit the set to replace unavailable apps."
-msgstr "刷新应用程序列表或编辑集以替换无法使用的应用程序。"
 
 msgid "Refresh the tray after a change on disk."
 msgstr "在磁盘上更改后刷新托盘。"
@@ -12128,12 +10976,6 @@ msgstr "记住我的地方"
 msgid "Remember recording positions and resume them when reopened. A saved selection follows the profile policy."
 msgstr "记住记录位置, 在重新打开时恢复这些位置。 保存的选择遵循配置策略。"
 
-msgid "Remember station in this corner. "
-msgstr "记住这个角落的车站 "
-
-msgid "Remember the station, song and position for this corner."
-msgstr "记住这个角落的车站、歌声和位置"
-
 msgid "Remove"
 msgstr "移除"
 
@@ -12176,9 +11018,6 @@ msgstr "从队列中删除"
 msgid "Remove from the world. Ctrl + Z to undo."
 msgstr "从世界中删除。 Ctrl + Z 要撤消。"
 
-msgid "Remove from Working. Keep files, app profiles and desk links."
-msgstr "从工作中删除。 保留文件、 应用程序配置和桌面链接。"
-
 msgid "Remove item %d"
 msgstr "删除项目%d"
 
@@ -12196,9 +11035,6 @@ msgstr "删除风景和空家具"
 
 msgid "Remove screen"
 msgstr "删除屏幕"
-
-msgid "Remove set"
-msgstr "删除集"
 
 msgid "Remove shortcut"
 msgstr "删除快捷键"
@@ -12281,9 +11117,6 @@ msgstr "替换"
 msgid "Replace Debug Console"
 msgstr "替换调试控制台"
 
-msgid "Replace image"
-msgstr "替换图像"
-
 msgid "Replace link"
 msgstr "替换链接"
 
@@ -12314,9 +11147,6 @@ msgstr "保留在另一地点"
 msgid "Reset"
 msgstr "重置"
 
-msgid "Reset crop"
-msgstr "重置作物"
-
 msgid "Reset game"
 msgstr "重设游戏"
 
@@ -12332,9 +11162,6 @@ msgstr "重置密钥"
 msgid "Reset view"
 msgstr "重置视图"
 
-msgid "Reset view    Middle click"
-msgstr "重置视图中单击"
-
 msgid "Reset volume levels"
 msgstr "重置音量级别"
 
@@ -12347,9 +11174,6 @@ msgstr "重置视野。"
 msgid "Reset your view. F11 switches full screen."
 msgstr "重置视图 F11开关全屏"
 
-msgid "Reset zoom"
-msgstr "重设缩放"
-
 msgid "Reset zoom   Ctrl + 0"
 msgstr "重设缩放 Ctrl + 0"
 
@@ -12358,9 +11182,6 @@ msgstr "更改保存宽度。"
 
 msgid "Resize the native window and update its texture"
 msgstr "调整本地窗口大小并更新其纹理"
-
-msgid "Resize the page before taking a photo."
-msgstr "拍照前调整页面大小。"
 
 msgid "Resize window"
 msgstr "调整窗口大小"
@@ -12484,32 +11305,14 @@ msgstr "继续"
 msgid "Resume "
 msgstr "继续 "
 
-msgid "Resume a corner from the island."
-msgstr "回到岛上的角落"
-
 msgid "Resume note"
 msgstr "继续备注"
-
-msgid "Resume other"
-msgstr "恢复其他"
-
-msgid "Resume the current corner from the island."
-msgstr "从岛上恢复目前的角落。"
-
-msgid "Resume the current work corner while the plugin is enabled."
-msgstr "在启用插件时恢复当前的工作角。"
 
 msgid "Resume the game    "
 msgstr "恢复游戏    "
 
 msgid "Resume the game and audio"
 msgstr "恢复游戏和音频"
-
-msgid "Resume the last view in this corner."
-msgstr "恢复这个角落的最后视图。"
-
-msgid "Resume the last workspace in this corner."
-msgstr "恢复此角的最后工作空间。"
 
 msgid "Resume windows"
 msgstr "恢复窗口"
@@ -12541,14 +11344,8 @@ msgstr "把窗户还给Mac号"
 msgid "Return the window to Windows and keep playing."
 msgstr "把窗户还给Windows 继续玩"
 
-msgid "Return this corner without switching projects"
-msgstr "不切换工程而返回此角"
-
 msgid "Return to "
 msgstr "返回 "
-
-msgid "Return to browsing without storing a capture"
-msgstr "返回浏览而不存储抓取"
 
 msgid "Return to floating log"
 msgstr "返回浮动日志"
@@ -12574,9 +11371,6 @@ msgstr "返回Puffin Bay Ctrl + Shift + Q"
 msgid "Return to the app you were using."
 msgstr "回到你正在使用的应用程序。"
 
-msgid "Return to the computer menu"
-msgstr "返回到计算机菜单"
-
 msgid "Return to the island"
 msgstr "回到岛上去"
 
@@ -12592,9 +11386,6 @@ msgstr "回到岛上,你的标签完好无损"
 msgid "Return to the island. The browser stays open."
 msgstr "回到岛上浏览器保持开放"
 
-msgid "Return to the shared station and song."
-msgstr "回到共享的电台和歌曲。"
-
 msgid "Return to the tray"
 msgstr "返回托盘"
 
@@ -12603,13 +11394,6 @@ msgstr "返回Esc人   "
 
 msgid "Returned to "
 msgstr "返回 "
-
-msgid "Review  ·  "
-msgstr "审查 ·  "
-
-msgid "Review %d file"
-msgid_plural "Review %d files"
-msgstr[0] "检查 %d 个文件"
 
 msgid "Review %s in %s before editing."
 msgstr "编辑前在%s年审查%s。"
@@ -12664,9 +11448,6 @@ msgstr "右键或 F 键"
 
 msgid "Right-click or press Shift + F10 to choose a location"
 msgstr "右击或按 Shift + F10 键选择位置"
-
-msgid "Right-click the computer to change its shortcut."
-msgstr "右键单击计算机以更改其快捷键。"
 
 msgid "Rim and fold marker on pinned cards."
 msgstr "折叠和折叠标记在钉卡上。"
@@ -12755,9 +11536,6 @@ msgstr "排数( 60至 96)。"
 msgid "Row Two-line list items (50 to 72)."
 msgstr "行双行列表项目(56至72)。"
 
-msgid "Rule of thirds    G"
-msgstr "第 G 条"
-
 msgid "Rule-of-thirds guides drawn over the camera view."
 msgstr "摄像头视图上绘制的三分法向导。"
 
@@ -12806,12 +11584,6 @@ msgstr "保存文件并将其钉在 "
 msgid "Save a layout   Ctrl + S"
 msgstr "保存布局 Ctrl + S"
 
-msgid "Save a picture in Pockets and pin it to "
-msgstr "将图片保存在口袋中, 并锁定到 "
-
-msgid "Save an app set first."
-msgstr "先保存一个应用程序集。"
-
 msgid "Save an island file to your computer."
 msgstr "将岛屿文件保存到您的电脑上。"
 
@@ -12826,12 +11598,6 @@ msgstr "保存并重新启动"
 
 msgid "Save as web compass"
 msgstr "另存为网络罗盘"
-
-msgid "Save banner"
-msgstr "保存横幅"
-
-msgid "Save board"
-msgstr "保存版面"
 
 msgid "Save changes"
 msgstr "保存更改"
@@ -12878,20 +11644,11 @@ msgstr "保存选中区。"
 msgid "Save set"
 msgstr "保存集"
 
-msgid "Save the board to keep this new or edited task."
-msgstr "保存此新任务或编辑后的任务。"
-
 msgid "Save this island copy    Ctrl + S"
 msgstr "保存此岛副本 Ctrl + S"
 
 msgid "Save this layout before leaving the game."
 msgstr "在离开游戏前保存此布局。"
-
-msgid "Save to link this folder in place."
-msgstr "保存以链接此文件夹。"
-
-msgid "Save to Pockets"
-msgstr "保存到套件"
 
 msgid "Save to pockets"
 msgstr "保存到口袋"
@@ -12928,9 +11685,6 @@ msgstr "已保存的项目"
 
 msgid "Saved printer"
 msgstr "保存的打印机"
-
-msgid "Saved to the island"
-msgstr "被拯救到小岛"
 
 msgid "Saved. The displayed file size may be out of date."
 msgstr "已保存。 显示的文件大小可能已经过时。"
@@ -13004,9 +11758,6 @@ msgstr "滚动到下一个可见的工作空间。"
 msgid "Scroll to the previous visible workspace."
 msgstr "滚动到上一个可见的工作空间。"
 
-msgid "Scroll to zoom  ·  Space + drag to pan  ·  Right-click for layers"
-msgstr "滚动到缩放 · 空间 + 拖动到平面 · 右键单击层"
-
 msgid "Scrollbar handle fill, including its alpha channel."
 msgstr "滚动条柄填充, 包括它的 Alpha 频道。"
 
@@ -13040,9 +11791,6 @@ msgstr "在上面搜索更多应用程序"
 msgid "Search actions or keys, like browser or Win + Shift"
 msgstr "搜索动作或密钥, 如浏览器或 Win + Shift"
 
-msgid "Search all corners · "
-msgstr "搜索所有角落 "
-
 msgid "Search all installed apps"
 msgstr "搜索所有已安装的应用程序"
 
@@ -13063,9 +11811,6 @@ msgstr "搜索应用、窗口和文件"
 
 msgid "Search apps, windows, tabs and items    "
 msgstr "搜索应用程序、窗口、标签和项目    "
-
-msgid "Search both lists. Use ↑ and ↓ to choose a match, then Enter to switch."
-msgstr "搜索两个列表。 使用 {} 和 {} 来选择匹配, 然后输入以切换。"
 
 msgid "Search by file, date or former location"
 msgstr "按文件、日期或先前位置搜索"
@@ -13093,9 +11838,6 @@ msgstr "搜索全部 Ctrl + F"
 
 msgid "Search files"
 msgstr "搜索文件"
-
-msgid "Search files remembered by this corner."
-msgstr "搜索此角记得的文件。"
 
 msgid "Search for an app or file. Press Esc to return to your island."
 msgstr "搜索应用程序或文件。 按 Esc 返回您的岛屿。"
@@ -13256,14 +11998,8 @@ msgstr "查看打开标签"
 msgid "See the other side   V"
 msgstr "看见另一边了"
 
-msgid "See what is shared, change apps, desk keys and Pip settings"
-msgstr "查看共享、 更改应用程序、 桌面密钥和 Pip 设置"
-
 msgid "Seek distance for skip buttons and shortcuts in seconds, from 0.25 to 120."
 msgstr "从0.25到120秒寻找跳键和快捷键的距离。"
-
-msgid "Seek within a loaded song, separately from station, track and corner changes."
-msgstr "在加载的歌曲中搜索, 与站点、 音轨和角落的不同。"
 
 msgid "Select"
 msgstr "选择"
@@ -13298,9 +12034,6 @@ msgstr "选择密钥"
 msgid "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
 msgstr "在浏览器中选择一个通道, 从菜单中选择 Pin 来研究棋盘。 源代码会随引用而移动。"
 
-msgid "Select a print to view it or put it into a frame."
-msgstr "选择一个打印来查看它或将其放入框架。"
-
 msgid "Select a result."
 msgstr "选择结果。"
 
@@ -13309,9 +12042,6 @@ msgstr "在当前工程中选择文本文件。"
 
 msgid "Select a text file to edit the original."
 msgstr "选择要编辑原始文本的文件。"
-
-msgid "Select a work corner desk first."
-msgstr "先选择一个工作角办公桌。"
 
 msgid "Select all"
 msgstr "全部选择"
@@ -13322,32 +12052,11 @@ msgstr "在应用程序中选择全部"
 msgid "Select all in app."
 msgstr "在应用程序中选择全部。"
 
-msgid "Select all the visible pixels again. Double-click the picture to reset."
-msgstr "再次选择所有可见像素。 双击图片重置。"
-
 msgid "Select an item to move or use it."
 msgstr "选择要移动或使用它的项目。"
 
 msgid "Select another window"
 msgstr "选择另一个窗口"
-
-msgid "Select corner %d"
-msgstr "选择 %d 角"
-
-msgid "Select corner 2."
-msgstr "选择角落 2。"
-
-msgid "Select corner 3."
-msgstr "选择3号角"
-
-msgid "Select corner 4."
-msgstr "选择4号角"
-
-msgid "Select corner 5."
-msgstr "选择5号角"
-
-msgid "Select corner 6."
-msgstr "选择6号角"
 
 msgid "Select files to move or export."
 msgstr "选择要移动或导出的文件。"
@@ -13493,12 +12202,6 @@ msgstr "已安装的游戏中可以发送文件。"
 msgid "Sep"
 msgstr "9月"
 
-msgid "Separate"
-msgstr "分开"
-
-msgid "Separate website sign-ins"
-msgstr "单独的网站签名"
-
 msgid "September"
 msgstr "9月"
 
@@ -13543,12 +12246,6 @@ msgstr "将时区设为%s?"
 
 msgid "Set time"
 msgstr "设定时间"
-
-msgid "Set up a work corner"
-msgstr "设置一个工作角"
-
-msgid "Set up apps"
-msgstr "设置应用程序"
 
 msgid "Set up later"
 msgstr "晚点再设"
@@ -13664,24 +12361,11 @@ msgstr "深雾坡道的形状, 0.1 - 4。 高值会将雾集中到更远的地�
 msgid "Share"
 msgstr "共享"
 
-msgid "Share %d file"
-msgid_plural "Share %d files"
-msgstr[0] "共享 %d 个文件"
-
-msgid "Share copies in one labelled container with connected agents. They can read text, view PDFs, photos and video frames, and use them in a meeting. Project folders and Pockets stay private."
-msgstr "在一个标签的容器中共享副本, 与连接的代理商共享。 它们可以阅读文本、 查看 PDF、 照片和视频框, 并在会议中使用。 项目文件夹和套件不公开。"
-
 msgid "Share for this session"
 msgstr "共享此会话"
 
-msgid "Share screen"
-msgstr "共享屏幕"
-
 msgid "Shared"
 msgstr "共享"
-
-msgid "Shared by every desk in this corner"
-msgstr "由这个角落的每个办公桌共享"
 
 msgid "Shared HUD spacing for automatic edge padding and camera margins in UI pixels (0–64, default 38). Capped at 2% of the window width. The individual margins below override it on save."
 msgstr "共享 HUD 间距以 UI 像素( 0- 64 , 默认值 38 ) 中自动边缘粘贴和相机边距。 挂载在窗口宽度 2 % o f 上。 保存时, 个人边距下方覆盖它。"
@@ -13986,9 +12670,6 @@ msgstr "树悬浮填充的共享本地部件颜色。"
 msgid "Shared surfaces, accents, and text. The category selection is separate from green on/off states."
 msgstr "共享表面、 口音和文本。 类别选择与绿开关状态不同。"
 
-msgid "Shared website sign-ins"
-msgstr "共享网站签名"
-
 msgid "Sharing "
 msgstr "共享 "
 
@@ -14033,18 +12714,6 @@ msgstr "快捷键已更改。 重新按下组合以检查它。"
 
 msgid "Shortcuts you add will appear here."
 msgstr "您添加的快捷键将在此出现。"
-
-msgid "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the phone and top-right badge buttons in UI pixels (36–88). Updates the island HUD on save."
-msgstr "快捷键、 快速栏和外部边距可适应紧凑窗口和 HUD 缩放。 明确的 HUD 边距和间距使用 ui. size. spaceing_ size。 自动边距跟随可用宽度。 电话侧和右上方徽章按钮以 UI 像素( 36-88) 显示。 保存时更新岛屿 HUD。"
-
-msgid "Shorten the subtitle or speaker notes."
-msgstr "缩短字幕或演讲稿。"
-
-msgid "Shorten the title or subtitle."
-msgstr "缩短标题或字幕。"
-
-msgid "Shorten this label to %d characters."
-msgstr "将标签缩短为 %d 个字符。"
 
 msgid "Show"
 msgstr "显示"
@@ -14112,9 +12781,6 @@ msgstr "显示框架速率"
 msgid "Show game notifications"
 msgstr "显示游戏通知"
 
-msgid "Show grid"
-msgstr "显示网格"
-
 msgid "Show in archive"
 msgstr "在归档中显示"
 
@@ -14129,9 +12795,6 @@ msgstr "在岛上和办公桌上显示实时读数"
 
 msgid "Show map"
 msgstr "显示地图"
-
-msgid "Show me"
-msgstr "给我看看"
 
 msgid "Show more"
 msgstr "显示更多"
@@ -14289,9 +12952,6 @@ msgstr "每一雪花的乘数,0.1-3。"
 msgid "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa."
 msgstr "皮肤色素指数 0比6 汽车珍珠桃子温暖卡拉梅尔乌伯可可"
 
-msgid "Skip"
-msgstr "跳过"
-
 msgid "Skip build"
 msgstr "跳过构建"
 
@@ -14315,15 +12975,6 @@ msgstr "雪橇沙发"
 
 msgid "Slicer "
 msgstr "剪刀 "
-
-msgid "Slide %d"
-msgstr "幻灯片%d"
-
-msgid "Slide %d has no complete PNG image."
-msgstr "幻灯片 %d 没有完整的 PNG 图像。"
-
-msgid "Slide-in duration of a new sleeve in seconds, from 0 to 3."
-msgstr "新袖子的滑动持续时间从0到3秒。"
 
 msgid "Slider knob outline on hover."
 msgstr "悬停时滑动键的轮廓。"
@@ -14357,12 +13008,6 @@ msgstr "小一点"
 
 msgid "Smaller log text"
 msgstr "较小日志文本"
-
-msgid "Smaller text"
-msgstr "小一点的文字"
-
-msgid "Smallest magnification in the web screenshot crop view, relative to fitting the image, from 0.25 to 12."
-msgstr "与图像相匹配相比,网络截图作物视图中的微小放大度从0.25到12。"
 
 msgid "Smallest magnification of a photograph in the fabric pattern crop, from 1 to 12."
 msgstr "织物型式作物中照片的微小放大度,从1到12。"
@@ -14430,9 +13075,6 @@ msgstr "有些照片太大、变了或没有。"
 msgid "Some pieces in this layout aren’t available here."
 msgstr "本文中有些片段在此无法使用。"
 
-msgid "Some saved apps are unavailable. Refresh All apps or edit this set."
-msgstr "一些已保存的应用程序无法使用。 刷新所有应用程序或编辑此集。"
-
 msgid "Some settings are managed in the game configuration."
 msgstr "部分设置由游戏配置管理。"
 
@@ -14480,9 +13122,6 @@ msgstr "源针"
 
 msgid "Source window is entirely on the extra display"
 msgstr "源码窗口完全在额外显示中"
-
-msgid "South pier"
-msgstr "南码头"
 
 msgid "Souvenir shelf"
 msgstr "苏韦纳架子"
@@ -14559,9 +13198,6 @@ msgstr "科伊池塘道具动画水面速度乘数0 -4"
 msgid "Spin"
 msgstr "旋转"
 
-msgid "Spin rate of the illustrated station sleeve disc in radians per second, from 0 to 8."
-msgstr "以弧度每秒( 0至 8) 显示的站袖盘的旋转速率。"
-
 msgid "Spool %d"
 msgstr "资源库 %d"
 
@@ -14583,17 +13219,11 @@ msgstr "站起来"
 msgid "Stand up"
 msgstr "站起来"
 
-msgid "Stand up to pose"
-msgstr "站起来摆姿势"
-
 msgid "Standard artwork tiles (96 to 128)."
 msgstr "标准艺术品瓷砖(96至128)。"
 
 msgid "Standard fixed action (96 to 144)."
 msgstr "标准固定行动(96至144)。"
-
-msgid "Standard lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "标准镜头距离(米),在选择镜头时夹在相机的缩放限度上。"
 
 msgid "Standard symbols (16 to 28)."
 msgstr "标准符号(20至28)。"
@@ -14613,17 +13243,11 @@ msgstr "开始 "
 msgid "Start a note on the current sheet."
 msgstr "在当前工作表中开始注释。"
 
-msgid "Start a shell in this corner’s folder."
-msgstr "在这个角落的文件夹中启动一个 shell。"
-
 msgid "Start building"
 msgstr "开始建造"
 
 msgid "Start building at the selected spot."
 msgstr "开始在选定地点建造。"
-
-msgid "Start Cove Radio paused. A saved selection follows the profile policy."
-msgstr "开始 Cove Radio 暂停。 保存的选择遵循配置策略。"
 
 msgid "Start each cinema visit with controls set to auto-hide. The focus button can change this for the current visit."
 msgstr "以自动隐藏的控件启动每次电影访问。 焦点按钮可以为当前访问更改此选项。"
@@ -14636,9 +13260,6 @@ msgstr "重新开始打开单独的测试保存。"
 
 msgid "Start fresh?"
 msgstr "重新开始?"
-
-msgid "Start missing apps and reuse open ones."
-msgstr "启动缺少的应用程序并重新使用打开的应用程序。"
 
 msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 msgstr "在启动时开始或恢复未完成的教程( 真实的或虚假的)。 窗口练习会与浏览器重新开始。 在设置 ` 控件 ' 中重新播放教程。 漫步针会停留在同一位置上, 然后再重新开始。 临时练习会用他们的课重新开始。 第一次玩家会在一个单独的岛上练习, 然后打开他们的村庄。"
@@ -14658,12 +13279,6 @@ msgstr "从小写字母开始。 最多使用32个小写字母、 数字、 破�
 msgid "Start with a note or pin an island file here."
 msgstr "从一个便条开始, 或者给一个岛文件钉上钉子。"
 
-msgid "Start with a preset"
-msgstr "以预设开始"
-
-msgid "Start with an empty folder"
-msgstr "以空文件夹开始"
-
 msgid "Start with clear land for your own design."
 msgstr "从干净的土地开始设计"
 
@@ -14681,12 +13296,6 @@ msgstr "第一个拆分的起始部分, 从 0.2 到 0.8。 当办公桌加载时
 
 msgid "Starts a separate outlined dock group."
 msgstr "启动单独的简易码头组。"
-
-msgid "Station and album artwork"
-msgstr "站台和相册艺术作品"
-
-msgid "Station is managed in the radio settings."
-msgstr "电台在无线电设备中管理。"
 
 msgid "Stay here"
 msgstr "留在这里"
@@ -14745,9 +13354,6 @@ msgstr "在移动此窗口之前, 停止在屏幕 %d 上捕捉。"
 msgid "Stop loading"
 msgstr "停止装入"
 
-msgid "Stop playback on the other TV or stereo first."
-msgstr "停止重播在另一个电视或音响先。"
-
 msgid "Stop previews"
 msgstr "停止预览"
 
@@ -14765,9 +13371,6 @@ msgstr "正在停止..."
 
 msgid "Storage"
 msgstr "储物"
-
-msgid "Storage changed. Check the files and try again."
-msgstr "存储已更改。 请检查文件并重试。"
 
 msgid "Store group in Locker"
 msgstr "将组存储在锁中"
@@ -14810,9 +13413,6 @@ msgstr "太阳白天在切开室的威力 0 -5"
 
 msgid "Strength of the sun by day outdoors, 0–5."
 msgstr "白天外出太阳的力量,0 -5。"
-
-msgid "Stroke limit reached. Release to start a new stroke."
-msgstr "划线限制达到。 释放以开始新的中风。"
 
 msgid "Studio"
 msgstr "工作室"
@@ -14931,38 +13531,8 @@ msgstr "超级现在使用 %s。 密钥标签显示您的新组合。"
 msgid "Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts."
 msgstr "超级使用 %s。 在设置中, 在键盘快捷键的布局和控制中使用桌面和 HUD。"
 
-msgid "Supply 1 to 63 pieces for a custom meeting layout."
-msgstr "为自定义的会议布局提供1至63件。"
-
-msgid "Supply 2 to %d points for each pen stroke."
-msgstr "每次笔划时提供2至%d点。"
-
-msgid "Supply a meeting topic."
-msgstr "提供一个会议主题。"
-
 msgid "Supply a readable collection.json of at most 32 KiB."
 msgstr "最多提供32千B中的可读collection.json。"
-
-msgid "Supply a shared video ID."
-msgstr "提供共享的视频ID。"
-
-msgid "Supply a shared video or a deck of 1 to 30 slides."
-msgstr "提供共享视频或1至30张幻灯片的甲板。"
-
-msgid "Supply a title for each slide."
-msgstr "为每张幻灯片提供一个标题。"
-
-msgid "Supply an artwork or shared photo ID."
-msgstr "提供艺术品或共享照片ID。"
-
-msgid "Supply numeric w and h."
-msgstr "提供数字w和h。"
-
-msgid "Supply playback settings, or read puffin_settings."
-msgstr "提供重播设置, 或读取 bumpin_ 设置。"
-
-msgid "Supply x and y inside the 1280 × 720 board."
-msgstr "在1280×720板内提供x和y"
 
 msgid "Surface and outline of the island system monitor."
 msgstr "岛屿系统的表面和轮廓监测器。"
@@ -15021,9 +13591,6 @@ msgstr "用于表格分隔器的表面填充。"
 msgid "Surface fill for workshop plotter."
 msgstr "车间绘图器的表面填充。"
 
-msgid "Surround behind the banner editor preview."
-msgstr "围绕横幅编辑器预览。"
-
 msgid "Swap"
 msgstr "交换"
 
@@ -15051,59 +13618,17 @@ msgstr "将此密钥与其它密钥交换"
 msgid "Swap Windows and %s across shortcuts"
 msgstr "通过快捷键交换Windows和%s"
 
-msgid "Swap with "
-msgstr "交换方式 "
-
-msgid "Switch between ink and fill. Pick the same fill again to clear it."
-msgstr "在墨水和填充之间切换。 再次选择相同的填充来清除它。"
-
 msgid "Switch between name and largest file first"
 msgstr "先切换名称和最大文件"
-
-msgid "Switch corners from the island and resume the other workspace."
-msgstr "从岛上转角并恢复另一个工作空间。"
-
-msgid "Switch corners on the island."
-msgstr "切开岛上的角落"
 
 msgid "Switch record"
 msgstr "切换记录"
 
-msgid "Switch to "
-msgstr "切换到 "
-
-msgid "Switch to an assigned work corner."
-msgstr "切换到指定的工作角。"
-
 msgid "Switch to app"
 msgstr "切换到应用程序"
 
-msgid "Switch to project %d"
-msgstr "切换到项目 %d"
-
-msgid "Switch to project 1 when the game owns the keyboard."
-msgstr "当游戏拥有键盘时, 切换到工程 1。"
-
-msgid "Switch to project 2 when the game owns the keyboard."
-msgstr "当游戏拥有键盘时, 切换到工程 2。"
-
-msgid "Switch to project 3 when the game owns the keyboard."
-msgstr "当游戏拥有键盘时, 切换到工程 3。"
-
-msgid "Switch to project 4 when the game owns the keyboard."
-msgstr "当游戏拥有键盘时, 切换到工程 4。"
-
-msgid "Switch to project 5 when the game owns the keyboard."
-msgstr "当游戏拥有键盘时, 切换到项目 5。"
-
-msgid "Switch to project 6 when the game owns the keyboard."
-msgstr "当游戏拥有键盘时, 切换到项目 6。"
-
 msgid "Switch to the original window without replacing the second"
 msgstr "切换到原始窗口而不替换第二个窗口"
-
-msgid "Switch to this corner"
-msgstr "切换到这个角落"
 
 msgid "Switch track when off. The thumb stays light in both appearances."
 msgstr "关闭时切换音轨。 拇指在两种外观中保持光线。"
@@ -15111,20 +13636,8 @@ msgstr "关闭时切换音轨。 拇指在两种外观中保持光线。"
 msgid "Switch track with the thumb on the left."
 msgstr "用左手拇指切换音轨。"
 
-msgid "Switch work corner · "
-msgstr "转换工作角 · "
-
-msgid "Switch work corners    ·    "
-msgstr "· 转换工作角    "
-
-msgid "Switch work corners   ·   "
-msgstr "· 转换工作角   "
-
 msgid "Switch workspace. Add Shift to send a window."
 msgstr "切换工作空间。 添加 Shift 发送窗口。"
-
-msgid "Switched to "
-msgstr "切换到 "
 
 msgid "Switching sends the current recording back to pockets."
 msgstr "切换后将当前录音发回口袋。"
@@ -15158,9 +13671,6 @@ msgstr "系统监视器   "
 
 msgid "System name"
 msgstr "系统名称"
-
-msgid "System sound"
-msgstr "系统声音"
 
 msgid "System sound, power, date and accounts."
 msgstr "系统声音、电源、日期和账户。"
@@ -15246,15 +13756,6 @@ msgstr "Tailscale年 %s年"
 msgid "Take"
 msgstr "拿着"
 
-msgid "Take a page photo"
-msgstr "拍张相片"
-
-msgid "Take a picture    C"
-msgstr "拍张C"
-
-msgid "Take a record or make a print for a frame."
-msgstr "记录或打印一个框架。"
-
 msgid "Take a seat"
 msgstr "请坐"
 
@@ -15281,12 +13782,6 @@ msgstr "脱下手表"
 
 msgid "Take photo"
 msgstr "照张相"
-
-msgid "Take photo    Space"
-msgstr "照相空间"
-
-msgid "Take record"
-msgstr "记录"
 
 msgid "Taking off the headset exits 3D arrangement"
 msgstr "关闭耳机出口 3D安排"
@@ -15332,9 +13827,6 @@ msgstr "温度"
 
 msgid "Terminal"
 msgstr "终端"
-
-msgid "Terminal, Codex CLI, Claude Code and OpenCode start here. Linking a folder keeps the original files in place."
-msgstr "终端, Codex CLI, Claude Code 和 OpenCode 从这里开始。 链接文件夹可以保存原始文件。"
 
 msgid "Testing the new build with a temporary island…"
 msgstr "测试新建筑与临时岛..."
@@ -15459,9 +13951,6 @@ msgstr "走路时选中的岛标签上的文字。"
 msgid "Text on the teal wearable cards. The cards stay dark in both island appearances."
 msgstr "纸牌上写着可以穿戴的纸牌在两个岛的外表上,卡片都是黑的"
 
-msgid "Text shown when an image is missing from an opened preview."
-msgstr "打开预览缺少图像时显示文字。"
-
 msgid "That agent window has closed."
 msgstr "那个特工的窗户已经关上了"
 
@@ -15489,9 +13978,6 @@ msgstr "那个岛的名字已经在你的地图上了"
 msgid "That item has moved."
 msgstr "这东西动了"
 
-msgid "That pressing isn’t available."
-msgstr "如此急迫是没有的。"
-
 msgid "That request is no longer available."
 msgstr "这一要求已不再存在。"
 
@@ -15513,12 +13999,6 @@ msgstr "收音机没有样本"
 msgid "That storage is no longer here."
 msgstr "仓库已经不在了"
 
-msgid "That tab has already moved or closed."
-msgstr "该标签已经移动或关闭。"
-
-msgid "That tab or corner has changed."
-msgstr "那个标签或角落变了"
-
 msgid "That USB drive is no longer available."
 msgstr "USB号车已经没空了"
 
@@ -15530,9 +14010,6 @@ msgstr "那扇窗户已经关上了"
 
 msgid "That window is no longer available."
 msgstr "那扇窗户已经没空了"
-
-msgid "That work corner is no longer here."
-msgstr "那个工作角已经不在了"
 
 msgid "That’s it! Release the right mouse button."
 msgstr "就这样! 释放鼠标右键。"
@@ -15566,9 +14043,6 @@ msgstr "区域变了, 检查新的计数。"
 
 msgid "The attached note and threads will leave this board. Undo restores them."
 msgstr "随附的纸条和线条将离开这个板。 撤消它们。"
-
-msgid "The board is full. Delete an element to make space."
-msgstr "棋盘满了。 删除一个元素来制造空格。"
 
 msgid "the browser"
 msgstr "浏览器"
@@ -15675,9 +14149,6 @@ msgstr "岛上没有副本。"
 msgid "The island is yours. Replay the tour in Settings → Controls."
 msgstr "岛是你的了重播\"设置\"控制\"的巡演"
 
-msgid "The island reader could not open this file."
-msgstr "岛屿阅读器无法打开此文件。"
-
 msgid "The Launcher suggests apps you use often. Search app names, windows and files across computers. Use the pencil to name a window."
 msgstr "启动器建议您经常使用的应用程序。 在计算机之间搜索应用程序名称、 窗口和文件。 使用铅笔命名窗口。"
 
@@ -15705,9 +14176,6 @@ msgstr "微软光环环绕在图表上的最新一点。"
 msgid "The model upload expired. Import it again."
 msgstr "模型上传过期。 再次导入它。"
 
-msgid "The old corner keeps its windows and profiles. This desk opens the new corner separately."
-msgstr "旧的角落保留着它的窗口和剖面图。 这个桌子将新的角落分开打开。"
-
 msgid "The original file is no longer on the island."
 msgstr "原始文件不在岛上了"
 
@@ -15722,12 +14190,6 @@ msgstr "软件包在磁盘上被更改。 重新安装以审查新版本。"
 
 msgid "The package ID changed."
 msgstr "包裹的身份证变了"
-
-msgid "The page changed. Take another photo when you’re ready."
-msgstr "换了页面, 准备好后再拍一张。"
-
-msgid "The page changed. The photo was discarded."
-msgstr "页面变了照片被丢弃了"
 
 msgid "The player can share engine and terminal logs in Settings > Integrations > Agent access."
 msgstr "玩家可以在设置 > 整合 > 代理访问中共享引擎和终端日志。"
@@ -15789,9 +14251,6 @@ msgstr "该系统无法完成这一行动。"
 msgid "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock."
 msgstr "系统无法应用此更改。 再次尝试在终端中作为管理员, 然后刷新时钟。"
 
-msgid "The tab changed. Review its new address before opening."
-msgstr "标签已更改。 打开前先审查新地址。"
-
 msgid "The tab has closed."
 msgstr "标签已经关闭。"
 
@@ -15827,9 +14286,6 @@ msgstr "在游戏配置中关闭主题软件包。"
 
 msgid "There isn’t enough room for the selection."
 msgstr "选择空间不够。"
-
-msgid "There’s a match in your other list."
-msgstr "在您的其他列表中有一个匹配。"
 
 msgid "There’s no free seat here."
 msgstr "这里没有免费座位。"
@@ -15897,26 +14353,8 @@ msgstr "这将清除您的自定义快捷键, 并恢复配置的默认值, 包�
 msgid "This collection would have more than 20 objects."
 msgstr "此收藏将拥有超过 20 个对象。"
 
-msgid "This computer now opens "
-msgstr "这台电脑现在打开 "
-
-msgid "This computer opens its menu."
-msgstr "这台电脑打开菜单"
-
-msgid "This corner"
-msgstr "这个角落"
-
-msgid "This corner has separate cookies and history. Favorites are shared."
-msgstr "这个角落有不同的饼干和历史。 收藏品是共享的。"
-
 msgid "This corner is empty"
 msgstr "这个角落是空的"
-
-msgid "This corner shares cookies and history with the other shared corners."
-msgstr "这个角落与另一个角落分享饼干和历史。"
-
-msgid "This corner uses different sign-ins. Only the address will open. Your original tab stays where it is."
-msgstr "此角使用不同的签名。 只有地址才能打开。 您的原标签将保存在原位置。"
 
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "这将在您的计算机上创建文件。 现有文件不会被移动。 如果使用名称, 新副本将获得数字。"
@@ -15969,9 +14407,6 @@ msgstr "这个岛的复制品没有。"
 msgid "This island has no saved dashboards."
 msgstr "这个岛没有保存的仪表板。"
 
-msgid "This item changed. Reopen it to continue."
-msgstr "此项已更改。 重新打开以继续。"
-
 msgid "This item has moved or is already in a player."
 msgstr "此项目已移动或已在播放器中。"
 
@@ -15989,9 +14424,6 @@ msgstr "将 %d %s 移动到 Locker。 将不删除。"
 
 msgid "This package is already installed."
 msgstr "此软件包已经安装。"
-
-msgid "This page couldn’t be photographed."
-msgstr "这页无法拍照。"
 
 msgid "This photograph is unavailable."
 msgstr "这张照片没有。"
@@ -16022,9 +14454,6 @@ msgstr "这台打印机无法启动本地相机。"
 
 msgid "This project is empty"
 msgstr "此工程为空"
-
-msgid "This recording could not be played as a video."
-msgstr "这段录像不能作为视频播放。"
 
 msgid "This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are."
 msgstr "这将从此 PC 中删除保存的标记, 并取消您的岛道具的链接。 您真正的设备将保持原样。"
@@ -16074,9 +14503,6 @@ msgstr "无法显示此表面。"
 msgid "This tab closed."
 msgstr "这个标签关闭。"
 
-msgid "This video could not be opened."
-msgstr "无法打开此视频。"
-
 msgid "This view could not be mirrored."
 msgstr "此视图无法反射。"
 
@@ -16110,9 +14536,6 @@ msgstr "潮汐"
 msgid "Tidy"
 msgstr "⁇"
 
-msgid "Tidy your list while apps keep running."
-msgstr "在应用程序继续运行时, 整理您的列表。"
-
 msgid "Ties paint on the Buns headwear sticker."
 msgstr "邦斯的头饰贴纸上画的领带"
 
@@ -16136,9 +14559,6 @@ msgstr "短暂的祝酒词在消退前以秒数( 0.2 - 30) 保持可见"
 
 msgid "Time a toast takes to fade, in seconds (0–2), before the duration multiplier."
 msgstr "敬酒要消逝, 在时间乘数之前, 以秒( 0 - 2)。"
-
-msgid "Time in milliseconds to suppress consecutive identical notices (0–60000). Zero keeps duplicates."
-msgstr "禁止连续相同通知的时间以毫秒计( 0 - 6000 )。 零保存副本。"
 
 msgid "Time in seconds for the compass to disappear after arriving or failing, 0.05–3. Applies to the next ripple."
 msgstr "指南针到达或失效后消失的时间为 0.05-3,适用于下一个波纹。"
@@ -16236,9 +14656,6 @@ msgstr "标题和重点(600至950)。"
 msgid "To %s   ·   %s / %s"
 msgstr "%s %s / %s"
 
-msgid "To switch, close this corner’s tabs and finish browser transfers first."
-msgstr "要切换, 请先关闭此角的标签并完成浏览器传输。"
-
 msgid "Toggle File tray. Pick up to 32 files across islands."
 msgstr "切换文件托盘。 在岛屿上取取32个文件。"
 
@@ -16292,9 +14709,6 @@ msgstr "跟踪滚动条拇指后面。 默认透明, 并重新装入保存。"
 
 msgid "Track height for a theme with hidden switch labels (26 to 48)."
 msgstr "?????????????????26 ? 48??"
-
-msgid "Track list"
-msgstr "音轨列表"
 
 msgid "Track of the progress ring around the app icon."
 msgstr "进度跟踪环绕应用程序图标。"
@@ -16395,14 +14809,8 @@ msgstr "尝试不同的名称或更早的位置。"
 msgid "Try a different name or keyword."
 msgstr "尝试不同的名称或关键字。"
 
-msgid "Try a different name, folder or note."
-msgstr "尝试不同的名称、 文件夹或便笺。"
-
 msgid "Try a shorter name or a different filter."
 msgstr "尝试一个更短的名称或不同的过滤器。"
-
-msgid "Try a smaller picture with at least 8 pixels on each side."
-msgstr "试一张小照片,每边至少有8个像素。"
 
 msgid "Try again"
 msgstr "再试一次"
@@ -16412,9 +14820,6 @@ msgstr "尝试构建器"
 
 msgid "Try desk keypad sounds for "
 msgstr "尝试桌面键盘声音 "
-
-msgid "Try four sounds for this corner’s desk keypad."
-msgstr "试试这个角落的桌面键盘的四个声音。"
 
 msgid "Try photo, desk, USB or a file name"
 msgstr "尝试照片、办公桌、USB或文件名"
@@ -16442,9 +14847,6 @@ msgstr "星期二"
 
 msgid "Tulips"
 msgstr "郁金香"
-
-msgid "Tune Cove Radio"
-msgstr "标值 Cove Radio"
 
 msgid "Turn a screen. Hold Shift and drag vertically to tilt up to 20°."
 msgstr "打开屏幕,保持Shift 并垂直拖动向倾斜至20度。"
@@ -16554,9 +14956,6 @@ msgstr "极高"
 msgid "Umbrella ribs and the shaft inside the fabric."
 msgstr "伞状肋骨和轴在织物内。"
 
-msgid "Unable to open the set. Check this corner’s folder and apps."
-msgstr "无法打开集。 请检查此角的文件夹和应用程序。"
-
 msgid "Unassign"
 msgstr "取消指派"
 
@@ -16569,17 +14968,11 @@ msgstr "无可用"
 msgid "Unavailable in this session"
 msgstr "此会话无法使用"
 
-msgid "Unavailable. Click to remove this saved shortcut."
-msgstr "不可用。 单击可删除此保存的快捷键。"
-
 msgid "Undo    Ctrl + Z"
 msgstr "撤销 Ctrl + Z"
 
 msgid "Undo   Ctrl + Z"
 msgstr "撤销 Ctrl + Z"
-
-msgid "Undo  ·  Ctrl Z"
-msgstr "撤销 · Ctrl Z"
 
 msgid "Undo changes to this key"
 msgstr "撤销此密钥的更改"
@@ -16641,23 +15034,8 @@ msgstr "拆分之前拆分碎片。"
 msgid "Unknown or repeated character clip: %s."
 msgstr "未知或重复字符剪辑: %s。"
 
-msgid "Unknown radio setting."
-msgstr "未知的无线电设置。"
-
-msgid "Unknown slide field."
-msgstr "未知的幻灯片字段。"
-
-msgid "Unknown song. See puffin_settings."
-msgstr "不知名的歌,看海豚曲子"
-
-msgid "Unknown station. See puffin_settings."
-msgstr "未知的站点,请看海雀设置"
-
 msgid "Unknown watch band. Read puffin_settings for the available names."
 msgstr "未知的手表带。 读取可用名称的 fipin_ 设置。"
-
-msgid "Unknown whiteboard field."
-msgstr "未知的白板字段。"
 
 msgid "Unlink"
 msgstr "取消链接"
@@ -16683,9 +15061,6 @@ msgstr "解开"
 msgid "Unsaved draft"
 msgstr "未保存草稿"
 
-msgid "Unsupported content for this object."
-msgstr "此对象不支持的内容。"
-
 msgid "Unsupported host theme metric: %s."
 msgstr "不支持的主机主题衡量标准: %s。"
 
@@ -16707,23 +15082,11 @@ msgstr "下一个 %d"
 msgid "Update token"
 msgstr "更新符号"
 
-msgid "Updates"
-msgstr "更新"
-
-msgid "Updates %d"
-msgstr "最新情况%d"
-
 msgid "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 msgstr "保存时更新打开的工作表。 编辑器的宽度扩大, 如编辑器编辑器 HUD (720 至 1280)。"
 
 msgid "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
 msgstr "在接口 ZIP 选择集成导航时更新可显示的菜单。 集成前导或尾随菜单导航宽度( 128 到 256)。"
-
-msgid "Upload artwork or choose a currently shared photo."
-msgstr "上传艺术作品或选择当前共享的照片。"
-
-msgid "Upload image"
-msgstr "上传图像"
 
 msgid "Upright axis"
 msgstr "直线轴"
@@ -16752,26 +15115,8 @@ msgstr "使用 "
 msgid "Use \"accent\" (default) for the current action accent, \"palette\" for the desktop.window_border role, a quoted hex color, or a \"$name\" from ui-colors.toml."
 msgstr "对当前动作口音使用“ acent” (默认) , 对桌面使用“ palette ”。 window_ 边框角色, 引用的十六进制颜色, 或来自 ui-colors.toml 的“ $ ”。"
 
-msgid "Use #rrggbb for %s."
-msgstr "使用 #rggbb 来计算 %s。"
-
 msgid "Use + and − or two-finger scrolling to adjust your view."
 msgstr "使用 + 和 - 或两指滚动来调整您的视图。"
-
-msgid "Use [x, y] pen points inside the board."
-msgstr "使用 [x, y] 棋盘中的笔点。"
-
-msgid "Use a #RRGGBB accent."
-msgstr "使用 #RRGGBB 口音。"
-
-msgid "Use a boolean checked flag on checklist items."
-msgstr "在核对清单上使用布尔检查标记。"
-
-msgid "Use a boolean infinite setting."
-msgstr "使用布林无限的设置。"
-
-msgid "Use a buildable catalog piece."
-msgstr "使用可建目录文件。"
 
 msgid "Use a dashboard link without login details or tokens. Sign in through the island browser."
 msgstr "使用没有登录细节或符号的仪表板链接。 通过岛屿浏览器签名。"
@@ -16824,9 +15169,6 @@ msgstr "使用一个简短、有效的文档名称。"
 msgid "Use a symbol name and a bounded SVG path for icon %s."
 msgstr "图标 %s 使用符号名称和条框 SVG 路径。"
 
-msgid "Use a unique key for every piece."
-msgstr "每块都用一个独特的钥匙"
-
 msgid "Use a value from %s to %s."
 msgstr "使用%s至%s的数值。"
 
@@ -16848,20 +15190,11 @@ msgstr "使用“无障碍”将输入发送到选中的 Mac 窗口。"
 msgid "Use an address with at most 4,096 characters."
 msgstr "使用最多有 4 096 个字符的地址。"
 
-msgid "Use an array of up to %d whiteboard elements."
-msgstr "使用最多%d白板元素的阵列。"
-
 msgid "Use an HTTP or HTTPS address without sign-in details."
 msgstr "使用 HTTP 或 HTTPS 地址, 不提供签名细节。"
 
 msgid "Use at desk"
 msgstr "在办公桌上使用"
-
-msgid "Use at most %d characters and %d pen points per board."
-msgstr "最多使用 %d 个字符和 %d 笔点。"
-
-msgid "Use banner widths of 0.4–5.28 m and heights of 0.4–3.52 m."
-msgstr "使用0.4-5.28米的横幅宽度和0.4-3.52米的高度。"
 
 msgid "Use body or heading with a .ttf or .otf file in the ZIP's fonts folder."
 msgstr "在 ZIP 的字体文件夹中使用 . tf 或 . otf 文件或标题。"
@@ -16893,9 +15226,6 @@ msgstr "使用默认"
 msgid "Use distinct rates from 0.25 to 3."
 msgstr "使用0.25至3的不同的费率。"
 
-msgid "Use either a diagram or a formatted slide."
-msgstr "使用图表或格式化幻灯片。"
-
 msgid "Use embedded PNG textures up to %d pixels per side and %d pixels in total."
 msgstr "使用内嵌的 PNG 纹理, 每面最多%d 像素, 总共%d 像素。"
 
@@ -16913,9 +15243,6 @@ msgstr "使用导入文件将文件复制到 Pockets。 按 Esc 或选择继续�
 
 msgid "Use in the world"
 msgstr "世界上的使用"
-
-msgid "Use infinite only on a diagram slide."
-msgstr "只对图表幻灯片使用无限值。"
 
 msgid "Use island tabs, bookmarks and web compasses."
 msgstr "使用岛屿标签、书签和网络指南针。"
@@ -16935,32 +15262,14 @@ msgstr "使用已知或可选页面ID的菜单版式字段。"
 msgid "Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z)."
 msgstr "使用米,并将模型保持在6×4×6米(X、Y、Z)之内。"
 
-msgid "Use next or previous separately from station, track and seek."
-msgstr "与站点、跟踪和查找分别使用下一个或前一个或后一个。"
-
 msgid "Use on a website"
 msgstr "网站的使用"
 
 msgid "Use one scene with at most %d triangles and %d vertices."
 msgstr "使用最多%d个三角形和%d个顶点的一个场景。"
 
-msgid "Use one to eight short bullets."
-msgstr "用一到八颗短子弹"
-
-msgid "Use one to four short cells per row."
-msgstr "每行用1至4个短单元格。"
-
-msgid "Use one to six rows."
-msgstr "使用一到六行。"
-
 msgid "Use pockets"
 msgstr "使用口袋"
-
-msgid "Use positive width and height."
-msgstr "使用正宽度和高度。"
-
-msgid "Use quick controls, see island updates, take and browse photos, and listen to Cove Radio."
-msgstr "使用快速控制, 查看岛屿更新, 拍摄和浏览照片, 并倾听 Cove Radio. . 。"
 
 msgid "Use Refresh to request printer status."
 msgstr "使用刷新请求打印机状态。"
@@ -17007,12 +15316,6 @@ msgstr "使用计算机上的网络设置。"
 msgid "Use the printer’s local IPv4 address. The default port is 7125."
 msgstr "使用打印机的本地 IPv4 地址。 默认端口为 7125。"
 
-msgid "Use the same accounts and history as other shared corners."
-msgstr "使用与其他共享角落相同的账户和历史。"
-
-msgid "Use the same desktop from the island or from a computer."
-msgstr "使用来自岛上或计算机的相同桌面。"
-
 msgid "Use the Windows logo key for Super"
 msgstr "超级用户使用 Windows 标识密钥"
 
@@ -17040,15 +15343,6 @@ msgstr "使用独有的小写文件扩展名, 但不使用前导点。"
 msgid "Use unique object IDs within the collection."
 msgstr "在收藏中使用唯一的对象 ID。"
 
-msgid "Use up to %d characters per label. Pen strokes have no label."
-msgstr "每个标签最多使用 %d 个字符。 笔纹没有标签。"
-
-msgid "Use up to 48,000 characters for a handout."
-msgstr "最多用48,000个字符来施舍"
-
-msgid "Use up to 48,000 characters."
-msgstr "最多用48,000个字符"
-
 msgid "Use WASD or the arrow keys to walk into the golden ring."
 msgstr "使用WAID或箭键走进金环。"
 
@@ -17075,9 +15369,6 @@ msgstr "使用您的系统 SSH 客户端及其配置的证书。"
 
 msgid "Uses your tailnet identity. The destination must have Tailscale SSH enabled."
 msgstr "使用您的尾网身份。 目的地必须已启用 Tailscale SSH。"
-
-msgid "Using this corner brings it back."
-msgstr "利用这个角落把它带回来。"
 
 msgid "Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 11 other badges."
 msgstr "代理器、相册、包、浏览器、建筑和其他11个徽章使用的矢量填充、中风或梯度颜色。"
@@ -17238,9 +15529,6 @@ msgstr "码头单元格周围的垂直间距,从0到18(默认值7)。"
 msgid "Vertical turn sensitivity for Shift-drag tilting, in degrees per canvas pixel from 0.01 to 2."
 msgstr "Shift - 倾斜的垂直旋转灵敏度,每张帆布像素的度为0.01至2。"
 
-msgid "Video"
-msgstr "视频"
-
 msgid "Video gestures keep the game focused"
 msgstr "视频手势保持游戏焦点"
 
@@ -17261,9 +15549,6 @@ msgstr "视图"
 
 msgid "View "
 msgstr "视图 "
-
-msgid "View album"
-msgstr "查看相册"
 
 msgid "View all"
 msgstr "全部视图"
@@ -17322,9 +15607,6 @@ msgstr "访问 "
 msgid "Visit or create an island"
 msgstr "访问或创建岛屿"
 
-msgid "Visit room"
-msgstr "参观室"
-
 msgid "Visit that location first."
 msgstr "先去那个地方看看"
 
@@ -17360,12 +15642,6 @@ msgstr "VSync 在常规投影器中。 使用“ 开 ”、 “ 关闭” 或“
 
 msgid "VSync in the Windows high-refresh presenter. Use \"on\", \"off\" or \"auto\" for the platform default."
 msgstr "Windows 高更新显示器中的 VSync。 默认平台使用“ 开 ”、 “ 关闭” 或“ 自动 ”。"
-
-msgid "Wait for a frame to appear before taking a still."
-msgstr "等待一个框架出现之前采取静态。"
-
-msgid "Wait for the current meeting export to finish."
-msgstr "等待当前会议导出完成。"
 
 msgid "Waiting for a fresh image…"
 msgstr "正在等待新的图像..."
@@ -17523,9 +15799,6 @@ msgstr "迷雾口袋地图卡上的水泡"
 msgid "Water hue on the Puffin Bay map card."
 msgstr "Puffin Bay地图卡上的水泡"
 
-msgid "Wave"
-msgstr "挥挥"
-
 msgid "Wave lines on the turntable record label."
 msgstr "转盘记录标签上的波纹线。"
 
@@ -17658,12 +15931,6 @@ msgstr "在此构建中无法使用 WebAssembly 插件。"
 msgid "Website link ink and icon on pinned cards."
 msgstr "网站链接刻印牌上的墨水和图标。"
 
-msgid "Website sign-ins"
-msgstr "网站注册"
-
-msgid "WebView2 capture ready for a frame"
-msgstr "WebView2 捕捉为框架准备"
-
 msgid "WeChat"
 msgstr "韦查"
 
@@ -17675,9 +15942,6 @@ msgstr "星期三"
 
 msgid "Weight Neutral system text and technical readouts (300 to 500)."
 msgstr "中度系统文本和技术读数(300至500)。"
-
-msgid "Welcome"
-msgstr "欢迎光临"
 
 msgid "Welcome to Puffin Bay"
 msgstr "欢迎来到 Puffin Bay"
@@ -17691,20 +15955,11 @@ msgstr "西舱 2"
 msgid "What are you working on?"
 msgstr "你在忙什麽?"
 
-msgid "What stays separate"
-msgstr "何为分离"
-
 msgid "When archived   ·   "
 msgstr "存档时 ·   "
 
-msgid "Where did you leave off?"
-msgstr "你离开哪儿了?"
-
 msgid "Where should the copies go?"
 msgstr "拷贝应该放哪儿?"
-
-msgid "While using work apps in "
-msgstr "使用工作应用程序 "
 
 msgid "White center, charged air and blue-violet glow of the lightning strike."
 msgstr "白色中心,充电空气和蓝色紫罗兰闪电的光芒。"
@@ -17729,9 +15984,6 @@ msgstr "Wi-Fi号"
 
 msgid "Wide action (144 to 208)."
 msgstr "广泛行动(144至208)。"
-
-msgid "Wide lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "在选择镜头时,宽视距以米计,夹紧相机的缩放限制。"
 
 msgid "Widget changes apply to this session only. Couldn’t save settings."
 msgstr "部件更改仅适用于此会话。 无法保存设置。"
@@ -17844,26 +16096,11 @@ msgstr "跨越多个窗口的工作"
 msgid "Work apps"
 msgstr "工作应用程序"
 
-msgid "Work corner"
-msgstr "工作角"
-
-msgid "Work corner shortcuts"
-msgstr "工作角快捷键"
-
-msgid "Work corners"
-msgstr "工作角"
-
-msgid "Work Corners shortcuts apply while the plugin is enabled. Select corner 1."
-msgstr "启用插件时要使用工作角快捷键。 选择角 1。"
-
 msgid "Work here"
 msgstr "在这里工作"
 
 msgid "Work in the linked folder"
 msgstr "在链接文件夹中工作"
-
-msgid "Working   %d"
-msgstr "工作 %d"
 
 msgid "Workshop"
 msgstr "讲习班"
@@ -17886,9 +16123,6 @@ msgstr "编织篮子"
 msgid "Woven rug"
 msgstr "织地毯"
 
-msgid "Write a label…"
-msgstr "输入标签…"
-
 msgid "Write a note"
 msgstr "写一个便条"
 
@@ -17897,9 +16131,6 @@ msgstr "先写个字条"
 
 msgid "Write a title or a note before pinning it."
 msgstr "写一个标题或便条之前钉住它。"
-
-msgid "Write an agenda, checklist or proposal…"
-msgstr "写一个议程, 核对表或建议..."
 
 msgid "Write an idea, question or reminder"
 msgstr "写一个想法、问题或提醒"
@@ -17942,9 +16173,6 @@ msgstr "你可以同时选几个"
 
 msgid "You can restore your previous desktop from a Linux terminal."
 msgstr "您可以从一个 Linux 终端中恢复上一个桌面。"
-
-msgid "You have an unsaved picture."
-msgstr "你有一个未保存的照片。"
 
 msgid "You have unfinished notes in Pockets."
 msgstr "口袋里还有未完成的音符"
@@ -17997,9 +16225,6 @@ msgstr "你的灯光和粉丝"
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "您的手动操作已更改。 编辑前重新装入。"
 
-msgid "Your meeting is ready to review."
-msgstr "你的会议准备就绪来审查。"
-
 msgid "Your miniature now wears "
 msgstr "你的迷你服饰现在 "
 
@@ -18011,9 +16236,6 @@ msgstr "你的笔记"
 
 msgid "Your notes, citations and connections are in a separate Markdown file."
 msgstr "您的笔记、引用和连接在一个单独的马克唐文件。"
-
-msgid "Your other list has %d matches."
-msgstr "你的另一个名单有%d匹配。"
 
 msgid "Your prop will follow this device. Linking won’t change anything in your home."
 msgstr "您的道具会跟随这个设备。 连接不会改变您家里的任何东西。"
@@ -18029,9 +16251,6 @@ msgstr "您的测试保存在磁盘上。"
 
 msgid "Your unfinished edit is here. Save it to keep it on the board."
 msgstr "你未完成的编辑就在这里省省吧放在板子上"
-
-msgid "Your welcome record is on its way."
-msgstr "你的欢迎记录已经上路了"
 
 msgid "YouTube controls are inside the test window"
 msgstr "YouTube控件在测试窗口内"
@@ -18084,9 +16303,6 @@ msgstr "缩小Ctrl+-"
 msgid "Zoom the island camera. Two-finger scrolling also works."
 msgstr "放大岛上的摄像头双指滚动也有效"
 
-msgid "Zoomed lens distance in metres, clamped to this camera’s zoom limits when choosing the lens."
-msgstr "缩放镜头在米内的距离, 选择镜头时夹在相机的缩放限制上。"
-
 msgid "{month}  {year}"
 msgstr "{year}年{month}"
 
@@ -18099,8 +16315,83 @@ msgstr "{year}年{month}{day}日 {weekday}"
 msgid "×"
 msgstr "xx 组合键"
 
-msgid "∞  Infinite canvas"
-msgstr "无限帆布"
+msgid "A transfer is running for another folder. You can select files while you wait."
+msgstr "另一个文件夹正在传输。等待期间可以选择文件。"
 
-msgid "∞  Infinite canvas  ✓"
-msgstr "无限的画布"
+msgid "Add a link from the open tabs"
+msgstr "从打开的标签页添加链接"
+
+msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
+msgstr "没有保存选项时使用的浏览器。共享桌面和每台实体电脑都可以各自选择浏览器。请使用 \"firefox\" 或 \"chrome\"。如果所选浏览器未安装，链接将在另一个浏览器中打开。保存后，下次启动浏览器或打开链接时生效。"
+
+msgid "Check paired devices or link them to lamps and fans around the island."
+msgstr "查看已配对的设备，或将它们与岛上的灯和风扇关联。"
+
+msgid "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
+msgstr "先在电脑上选择应用，再选择窗口。标签页、对话和账号保留在 Windows 应用中。"
+
+msgid "Choose individual files to bring them onto the island."
+msgstr "选择要带到岛上的单个文件。"
+
+msgid "Color used by ink."
+msgstr "墨色使用的颜色。"
+
+msgid "Conference TV"
+msgstr "会议电视"
+
+msgid "Display banner"
+msgstr "展示横幅"
+
+msgid "Drop individual files to bring them onto the island."
+msgstr "拖放单个文件以将其带到岛上。"
+
+msgid "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
+msgstr "每个快捷键盘有九个快捷键。配对的键盘和快捷键盘共享颜色、图标和操作。"
+
+msgid "Export an island file here."
+msgstr "将岛上的文件导出到这里。"
+
+msgid "File drawer"
+msgstr "文件抽屉"
+
+msgid "Find files, running apps and island tools."
+msgstr "查找文件、正在运行的应用和岛屿工具。"
+
+msgid "Folded handout"
+msgstr "折页资料"
+
+msgid "Mousepad opens the original file. Copy a file into Pockets to keep a separate version."
+msgstr "Mousepad 会打开原始文件。将文件复制到口袋中即可保留独立副本。"
+
+msgid "Open Project files at a desk."
+msgstr "在电脑上打开“项目文件”。"
+
+msgid "Open an installed app from the island or use a physical computer to return to its app profile."
+msgstr "在岛上打开已安装的应用，或使用一台实体电脑恢复其应用配置。"
+
+msgid "Open your desktop editor."
+msgstr "打开桌面编辑器。"
+
+msgid "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination."
+msgstr "从“工作室”分类放置分拣机，然后选择“在此接收”。为每种文件类型关联目的地。"
+
+msgid "Press Ctrl + V to paste the picture, or import its file."
+msgstr "按 Ctrl + V 粘贴图片，或导入图片文件。"
+
+msgid "Radio dial"
+msgstr "收音机旋钮"
+
+msgid "Search saved project files."
+msgstr "搜索已保存的项目文件。"
+
+msgid "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the top-right badge buttons in UI pixels (36–88). Updates the island HUD on save."
+msgstr "快捷按钮、快捷栏和外边距会随紧凑窗口和 HUD 缩放调整。手动设置的 HUD 边距和间距使用 ui.sizing.spacing_scale。自动边距随可用宽度调整。右上角徽标按钮的边长，以界面像素计（36–88）。保存后更新岛屿 HUD。"
+
+msgid "Start a shell in the desk’s folder."
+msgstr "在电脑关联的文件夹中启动 shell。"
+
+msgid "This desk’s project is no longer available."
+msgstr "这台电脑关联的项目已不可用。"
+
+msgid "Try four sounds for the desk keypad."
+msgstr "试听桌面快捷键盘的四种音效。"

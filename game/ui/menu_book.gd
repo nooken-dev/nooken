@@ -20,14 +20,14 @@ const SETTINGS := {
     "system": ["System", "sliders"],
 }
 const ISLAND := {
-    "phone":["Phone","phone"], "build":["Build","build"],
-    "islands":["Islands","island"], "style":["Outfits","shirt"], "album":["Album","photos"],
-    "projects":["Projects","work"], "devices":["Devices","desktop"], "help":["Island controls","help"]
+    "bag":["Pockets","bag"], "build":["Build","build"],
+    "islands":["Islands","island"], "style":["Outfits","shirt"],
+    "devices":["Devices","desktop"], "help":["Island controls","help"]
 }
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
     "app_shortcuts":"desktop",
-    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "phone_defaults":"integrations", "agent_access":"integrations",
+    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "agent_access":"integrations",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }
 const TITLES := {
@@ -80,6 +80,7 @@ var _side_buttons: VBoxContainer
 var _side_box: VBoxContainer
 var _side_tools: VBoxContainer
 var _side_surface: PanelContainer
+var _side_insets: MarginContainer
 var _side_panel_style: StyleBox
 var _side_pane_style: U.Surface
 var _side_rule: Control
@@ -230,7 +231,7 @@ func _origin() -> String:
     for i in range(_app.trail.size()-1,-1,-1):
         if _tabs.has(_app.trail[i][0]): return _app.trail[i][0]
     if _app.mode == "photo" and _app.pages.has("album"): return "album"
-    return "phone" if _app.pages.has("phone") else "bag"
+    return "bag"
 
 
 func _switch_page(key: String) -> void:
@@ -541,9 +542,9 @@ func _arrange_navigation(mode: String) -> void:
                 U.stretch(view,true)
                 view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
                 view.accessibility_name = picker.accessibility_name
-                var inset := U.pad(view,U.XXS,U.XS)
-                U.stretch(inset)
-                _side_buttons = U.col(inset,U.XXS)
+                _side_insets = U.pad(view,U.XXS,U.XS)
+                U.stretch(_side_insets)
+                _side_buttons = U.col(_side_insets,U.XXS)
             _content.move_child(_side,0 if mode == "leading" else 1)
             parent = _side_buttons
         "top":
@@ -605,12 +606,16 @@ func _skin_sidebar() -> void:
     _side_surface.add_theme_stylebox_override("panel",_side_pane_style if _preferences else _side_panel_style)
     _side_rule.visible = _preferences
     if not _preferences: U.min_width(_side_surface,U.BOOK_NAV_WIDTH)
+    for border in ["margin_left","margin_right"]:
+        U.separation(_side_insets,U.SNUG if _preferences else U.XXS,border)
+    U.separation(_side_buttons,U.RULE if _preferences else U.XXS)
     if _side_tools:
         _side_tools.visible = _preferences
         if not _preferences: _set_sidebar_search(false)
     for button: Button in navigation.values():
         if not button.has_meta(&"tab_title"):
             U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.REGULAR if _preferences else U.HEAVY))
+            U.min_height(button,U.PREFERENCES_NAV_ROW if _preferences else U.LARGE)
 
 
 func _toggle_sidebar_search() -> void:

@@ -45,7 +45,5 @@ export function pluginCommand(id: string, checkout = false) {
     const adapter = checkout ? 'bash platform/linux/mcp/launch.sh' : '~/.local/bin/puffin-bay-mcp'
     return `${adapter} --install-plugin './${id}.zip'`
   }
-  return id === 'phone'
-    ? 'bash scripts/launch/linux.sh'
-    : `PUFFIN_EXTERNAL_PLUGINS=${id} bash scripts/launch/linux.sh`
+  return `PUFFIN_EXTERNAL_PLUGINS=${id} bash scripts/launch/linux.sh`
 }

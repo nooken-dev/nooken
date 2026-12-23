@@ -21,6 +21,10 @@ func exercise() -> void:
     check(L10n.resolve("unknown", ["pt_BR"]) == "pt_BR", "An old or invalid preference behaves like Auto")
     for codepoint in "简体中文语言配置系统":
         check(L10n.CJK_FONT.has_char(codepoint.unicode_at(0)), "Bundled font covers " + codepoint)
+    check(_chinese_weight(U.font(U.TEXT)) == U.metric(U.TEXT), "Chinese technical text uses the regular face")
+    check(_chinese_weight(U.font(U.REGULAR)) == U.metric(U.REGULAR), "Chinese body text uses the configured weight")
+    check(_chinese_weight(U.font(U.STRONG)) == U.metric(U.STRONG), "Chinese actions use the configured weight")
+    check(_chinese_weight(U.heading_font()) == U.metric(U.HEAVY), "Chinese headings use the heavy face")
     var ink := CalendarInk.new(["年月日"])
     ink.begin_page()
     ink.line("年月日", .5, .5, .1, "863e27")
@@ -93,6 +97,17 @@ func exercise() -> void:
         "Managed TOML overrides the profile and disables its language picker")
     check(_control("InterfaceLanguageHint") != null, "The setting explains Auto in the active language")
     await done()
+
+
+func _chinese_weight(font: Font) -> int:
+    var line := TextLine.new()
+    line.add_string("设置", font, U.px(U.BODY), "zh_CN")
+    var server := TextServerManager.get_primary_interface()
+    var glyphs := server.shaped_text_get_glyphs(line.get_rid())
+    if glyphs.is_empty() or not glyphs[0].font_rid.is_valid():
+        return 0
+    var axes := server.font_get_variation_coordinates(glyphs[0].font_rid)
+    return int(axes.get(server.name_to_tag("wght"), 400))
 
 
 func _control(id: String) -> Control:

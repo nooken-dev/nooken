@@ -11,12 +11,14 @@ body[data-interface-theme="gnome-theme"]{
   --tool-height:34px;
   --tool-icon:16px;
   --dialog-gap:12px;
+  --setup-check-size:24px;
   --book-edge:12px;
   --book-row-gap:9px;
   --book-badge-type:27px;
   --book-badge-icon:16px;
   --action:34px;
   --title-size:28px;
+  --scroll-thumb-size:4px;
   --scroll-start-inset:5px;
   --settings-lead:18px;
   --icon-gap:9px;
@@ -29,11 +31,13 @@ body[data-interface-theme="gnome-theme"]{
   --dialog-corner:15px;
   --control-corner:9px;
   --chip-corner:6px;
+  --launcher-result-art:24px;
   --tooltip-corner:9px;
   --tooltip-inset:8px;
   --tooltip-pad:9px;
   --tooltip-type:15px;
   --toggle-width:46px;
+  --toggle-thumb:24px;
   --toggle-type:15px;
   --compact-switch-height:26px;
   --compact-switch-thumb:20px;
@@ -75,6 +79,7 @@ body[data-interface-theme="gnome-theme"]{
   --watch-gap-wide:12px;
   --watch-line-gap-wide:5px;
   --watch-bar-narrow:5px;
+  --watch-icon:24px;
   --watch-icon-narrow:16px;
   --watch-label:12px;
   --watch-label-wide:15px;
@@ -229,10 +234,6 @@ body[data-interface-theme="gnome-theme"]{
   --watch-memory-selected-hover:#5ce5bc33;
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
-  --meeting-matte:#10292f;
-  --whiteboard-paper:#fffefa;
-  --whiteboard-grid:#12665f12;
-  --whiteboard-border:#166e6638;
   --settings-quit-warning:#c3000026;
   --native-tint:#3584e440;
   --native-audio-input:#0461be;
@@ -308,7 +309,6 @@ body[data-interface-theme="gnome-theme"]{
   --work-grid-stripe:#f7fbf6;
   --work-grid-selection:#c9edde;
   --work-grid-match:#ffedaf;
-  --work-crop-backdrop:#183b3e;
   --work-video:#081012;
   --work-video-panel:#122b2ff4;
   --disabled-ink:#00000680;
@@ -381,7 +381,7 @@ body[data-interface-theme="gnome-theme"]{
   --input-face:#fffef8;
   --readonly-face:#f8f1df;
   --quiet-outline:#0000061f;
-  --scroll-thumb:#81765f;
+  --scroll-thumb:#00000629;
   --scroll-track:#00000000;
   --divider:#e1ddcf;
   --card-outline:#00000612;
@@ -524,6 +524,10 @@ body[data-interface-theme="gnome-theme"]{
   --part-card-preferences-normal-border:#00000612;
   --part-preference-row-hover-fill:#00000606;
   --part-preference-row-pressed-fill:#00000610;
+  --part-slider-horizontal-padding-y:2px;
+  --part-slider-vertical-padding-x:2px;
+  --part-scrollbar-hover-fill:#00000652;
+  --part-scrollbar-pressed-fill:#0000067a;
   --part-dialog-radius:15px;
   --part-dialog-border-width:1px;
   --part-dialog-normal-fill:#fafafb;
@@ -679,10 +683,6 @@ body[data-interface-theme="gnome-theme"].dark{
   --watch-memory-selected-hover:#5ce5bc33;
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
-  --meeting-matte:#101c21;
-  --whiteboard-paper:#fffefa;
-  --whiteboard-grid:#175f621e;
-  --whiteboard-border:#488c803e;
   --settings-quit-warning:#ff938c26;
   --native-tint:#3584e440;
   --native-audio-input:#81d0ff;
@@ -758,7 +758,6 @@ body[data-interface-theme="gnome-theme"].dark{
   --work-grid-stripe:#273433;
   --work-grid-selection:#32594e;
   --work-grid-match:#5b4d2d;
-  --work-crop-backdrop:#183b3e;
   --work-video:#081012;
   --work-video-panel:#122b2ff4;
   --disabled-ink:#ffffff80;
@@ -831,7 +830,7 @@ body[data-interface-theme="gnome-theme"].dark{
   --input-face:#142331;
   --readonly-face:#1d3041;
   --quiet-outline:#ffffff26;
-  --scroll-thumb:#90a7bb;
+  --scroll-thumb:#ffffff33;
   --scroll-track:#00000000;
   --divider:#34495c;
   --card-outline:#0000065c;
@@ -974,6 +973,10 @@ body[data-interface-theme="gnome-theme"].dark{
   --part-card-preferences-normal-border:#0000065c;
   --part-preference-row-hover-fill:#ffffff08;
   --part-preference-row-pressed-fill:#ffffff14;
+  --part-slider-horizontal-padding-y:2px;
+  --part-slider-vertical-padding-x:2px;
+  --part-scrollbar-hover-fill:#ffffff66;
+  --part-scrollbar-pressed-fill:#ffffff99;
   --part-dialog-radius:15px;
   --part-dialog-border-width:1px;
   --part-dialog-normal-fill:#36363a;

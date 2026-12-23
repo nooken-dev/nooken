@@ -1,6 +1,5 @@
 extends "res://qa/ui_test.gd"
-## Build from the corner sheet, use its fixtures, leave it and load that save.
-var studio
+## Build from Builder, use its fixtures, leave it and load that save.
 var b
 var suffix:=""
 var previous=OUT+"project-home-dir.txt"
@@ -13,7 +12,6 @@ func exercise():
     var restore="--restore" in OS.get_cmdline_user_args()
     var remembered=FileAccess.get_file_as_string(previous).split("\n") if restore else []
     await boot(remembered[0] if restore else "")
-    studio=game.work_corners()
     b=game.builder
     suffix="_small" if root.size.x<1200 else ""
     if restore:
@@ -22,10 +20,14 @@ func exercise():
         check(db.objects[built+"_pc"].project=="paper" and db.objects[built+"_board"].project=="paper","Restore the corner bindings")
         check(db.objects[built+"_sort"].routes.photo==built+"_press","Restore working machine links")
         check(db.area==built and game.stage.nodes.has(built+"_printer"),"Desk and machines are in the saved room")
-        studio.build_home("studio")
+        game.stage.go_to(built)
+        game.open_project("studio","build",{"kind":"project_home"})
         await settle(.6)
         check(game.mode=="build" and b.kind=="project_home" and db.area=="bay" and db.active=="studio","Choose another project home from inside a house")
         check(b.plot_count>=1 and not b.reason,"Find a new plot around existing homes")
+        if failures:
+            await done()
+            return
         await click(game.build_ui.buttons.PreviousPlan)
         await settle()
         check(b.home_plan==2,"Select the media room")
@@ -35,18 +37,13 @@ func exercise():
         await click(game.build_ui.buttons.PlaceHome)
         await settle()
         check(db.objects.has(next_id) and db.objects[next_id].x==plot.x and db.objects[next_id].z==plot.y,"Place the home at the center of the shown plot")
-        check(db.objects.has(next_id+"_tv") and db.objects.has(next_id+"_screen") and db.objects.has(next_id+"_stereo") and db.objects[next_id+"_pc"].project=="studio","Media room is linked to its own corner")
-        check(db.objects[built+"_pc"].project=="paper","Existing home keeps its independent corner")
+        check(db.objects.has(next_id+"_tv") and db.objects.has(next_id+"_screen") and db.objects.has(next_id+"_stereo") and db.objects[next_id+"_pc"].project=="studio","Media room is linked to its project")
+        check(db.objects[built+"_pc"].project=="paper","Existing home keeps its independent project")
         await done()
         return
-    await keyboard(KEY_M)
-    await settle(.35)
-    await click(studio.project_buttons.paper)
-    await settle(.34)
-    await capture("build_home_corner"+suffix)
-    await click(studio.house_btn)
+    game.open_project("paper","build",{"kind":"project_home"})
     await settle(.46)
-    check(game.mode=="build" and b.kind=="project_home" and db.active=="paper","Open the furnished house tool from the corner")
+    check(game.mode=="build" and b.kind=="project_home" and db.active=="paper","Open the furnished house tool in Builder")
     if game.mode!="build" or b.kind!="project_home":
         await done()
         return
@@ -92,7 +89,7 @@ func exercise():
         return
     var pc=built+"_pc"
     check(db.objects[built].style==3 and db.objects[built].floor_style==3 and db.objects[pc].style==3,"Finish carries through from facade to desk")
-    check(db.objects[pc].project=="paper" and db.objects[built+"_board"].project=="paper","Computer and research board are bound to the corner")
+    check(db.objects[pc].project=="paper" and db.objects[built+"_board"].project=="paper","Computer and research board are bound to the project")
     check(db.objects[pc+"_keys"].computer==pc and db.objects[pc+"_seat"].computer==pc and db.objects[pc+"_stick"].on==pc+"_desk","Working accessories installed")
     check(db.objects[built+"_sort"].routes.photo==built+"_press" and db.objects[built+"_sort"].routes.code==built+"_nas","Workshop routes linked")
     await keyboard(KEY_Z,true)
@@ -110,7 +107,13 @@ func exercise():
     game.open_project("studio")
     game.use(pc)
     await settle()
-    check(game.mode=="computer" and db.active=="paper","New computer activates the intended work corner")
+    check(game.mode=="computer" and game.args.get("id")==pc,"Use the new physical computer from the island")
+    var buttons: Array[Node] = game.ui.overlay.find_children("*","Button",true,false)
+    for button: Button in buttons:
+        if button.text == "Project files":
+            button.pressed.emit()
+            break
+    check(game.mode=="drawer" and db.active=="paper","The computer opens the linked project files")
     game.close_all()
     game.use(built+"_board")
     await settle()

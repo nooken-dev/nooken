@@ -122,7 +122,7 @@ func _onboarding(test_root: String) -> void:
         and db.objects.shore.name != "Practice desk" and db.objects.get("rest",{}).get("area","") == "cottage",
         "The permanent island has a furnished village and preserves the separate practice save")
     check(FileAccess.file_exists(profile.path_join("Tutorial/island.json")) and not game.ui.teaching()
-        and game.plugins.plugin("puffin.star_chime") != null and not game.pages.has("phone") and not game.work_corners(),
+        and game.plugins.plugin("puffin.star_chime") != null and not game.pages.has("phone") and not game.pages.has("projects"),
         "The game saves the plugin selection and opens the normal island HUD")
     check(game.ui.shortcuts.pins.bottom.has("browser") and not game.ui.shortcuts.pins.bottom.has("camera"),
         "The default HUD pins Browser")
@@ -263,7 +263,7 @@ func _first_launch() -> void:
         return
     check(tour.step==Tour.Step.WALK and tour.visible and tour._card._skip.is_visible_in_tree(),
         "A fresh island opens with a visible marker and Skip tutorial")
-    check(not is_instance_valid(game.ui.phone_btn) and not game.ui.corner_btn.visible and not game.ui.quickbar.visible
+    check(not is_instance_valid(game.ui.pocket_btn) and not game.ui.quickbar.visible
         and not game.ui.clock.visible and not is_instance_valid(game.ui.shortcuts.button_for("visor")),
         "The island starts without the advanced HUD")
     check(db.objects.size()<180 and db.objects.has("shore"),"The new island has a clear lawn and a working desk")
@@ -413,7 +413,7 @@ func _lessons() -> void:
     await hit(center,MOUSE_BUTTON_WHEEL_DOWN)
     await _wait_done("The wheel zooms in and returns to the starting view")
     await _next(Tour.Step.POCKETS)
-    check(game.ui.pocket_btn.visible and not is_instance_valid(game.ui.phone_btn),"Only the bag appears for the pocket lesson")
+    check(game.ui.pocket_btn.visible,"Only the bag appears for the pocket lesson")
     await _capture("pockets")
     check(tour._card._key is PanelContainer and tour._card._key.get_child(0).text==game.ui.key_hint("bag","I"),
         "Shortcuts beside buttons use the standard compact key label")

@@ -19,8 +19,7 @@ var feeds
 var stack_clip: Control
 var stack: Control
 var dock := Dock.new()
-var _shared_sessions := Sessions.new()
-var sessions: Sessions = _shared_sessions
+var sessions := Sessions.new()
 var places := preload("res://desktop/window_places.gd").new()
 var window_session := preload("res://desktop/window_session.gd").new()
 var native_windows := preload("res://desktop/native_windows.gd").new()
@@ -95,7 +94,6 @@ func setup(controller) -> void:
     sessions.setup(desk.app.db)
     places.setup(self)
     window_session.space = self
-    desk.app.db.corner_changed.connect(_on_corner)
     _read_layout()
     Config.watch(self, ["desktop.layout", "desktop.dock", "ui.sizing", "profile"], _refresh_config)
     Config.watch(self, ["desktop.windows"], hide_title)
@@ -187,23 +185,6 @@ func _save_layout() -> void:
     settings.window_layouts = layouts
     desk.app.db.remember()
 
-func use_profiles(provider: Sessions = null) -> void:
-    var next := provider if provider else _shared_sessions
-    if sessions == next: return
-    var owner := next.preferred(desk.app.db.active)
-    if not desk.app.initialized:
-        sessions = next
-        computer = owner
-        _read_layout()
-        return
-    dock.dismiss()
-    if palette.visible: palette.dismiss(false)
-    if desk.is_focused(): desk.leave(true)
-    sessions = next
-    _set_owner(owner)
-    desk.refresh_surfaces()
-    refresh_dock()
-
 func title(owner: String) -> String:
     return sessions.title(owner)
 
@@ -217,7 +198,7 @@ func launch_owner() -> String:
     for index in range(desk.app.trail.size()-1,-1,-1):
         var previous: Array = desk.app.trail[index]
         if previous[0] == "computer": return sessions.for_desk(previous[1].id)
-    return sessions.portable(desk.app.db.active)
+    return ""
 
 func browser(owner: String) -> String:
     var fallback := Config.text("desktop.layout", "default_browser", "firefox", ["firefox", "chrome"])
@@ -241,11 +222,7 @@ func set_browser(owner: String, kind: String) -> void:
     desk.app.db.remember()
 
 func has_windows() -> bool:
-    if not sessions.has_corners(): return not all_windows().is_empty()
-    return feeds._has_apps or feeds.clients.values().any(Apps.running)
-
-func _on_corner(_previous: String, key: String) -> void:
-    if sessions.has_corners(): _set_owner(sessions.preferred(key))
+    return not all_windows().is_empty()
 
 func _set_owner(owner: String) -> void:
     if owner != computer:
@@ -273,10 +250,6 @@ func remember_focus(id: int) -> void:
         desk.app.modules.quick_find.usage.use_app(info.kind)
     _front[computer] = id
     if sessions.remember(info): desk.app.db.remember(true)
-    var corners = desk.app.work_corners()
-    if corners and sessions.corner(computer) == desk.app.db.active:
-        corners.remember("linux_window",info)
-
 func all_windows() -> Array:
     # Detached windows remain live on the compositor between screen bindings.
     var clients: Array = feeds.windows().filter(func(info):
@@ -375,7 +348,6 @@ func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
 func open_request(request: Dictionary) -> void:
     var owner: String = request.computer
     if not sessions.available(owner): return
-    if not sessions.scoped(owner): owner = sessions.portable(desk.app.db.active)
     var background: bool = request.background
     if request.has("chrome_file"):
         launch("chrome",owner,false,-1,{"target":request.chrome_file,"background":background,
@@ -388,10 +360,9 @@ func open_path(path: String, owner = null, background := false) -> bool:
     if DirAccess.dir_exists_absolute(Platform.host_path(path)):
         return _launch_default_path(path,destination,background,Apps.available("nautilus"))
     # Clicking the island can hide the desktop before the file opens. Keep
-    # that desk's Chrome profile when returning from it to the same corner.
+    # that desk’s Chrome profile when opening a local file.
     var chrome_owner := destination
     if owner == null and not sessions.scoped(destination) and sessions.scoped(computer) \
-            and sessions.corner(computer) == sessions.corner(destination) \
             and sessions.recent(computer).any(func(item): return item.kind == "chrome"):
         chrome_owner = computer
     return desk.app.service.request("desktop_file_handler",{"path":path},
@@ -435,7 +406,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if kind == "terminal" and target.has("authorization"):
         args.authorization = target.authorization
     elif kind in Apps.FOLDER_APPS:
-        args.folder = desk.app.db.project().path if target.has("relative") and not sessions.has_corners() else sessions.folder(owner)
+        args.folder = desk.app.db.project().path if target.has("relative") else sessions.folder(owner)
         if not args.folder:
             _warn(L10n.text("The app folder is unavailable."))
             return false
@@ -522,7 +493,7 @@ func attach(token: String, preferred := -1, solo := false) -> bool:
         if solo: open_view(slot,OpenMode.AGENT)
         else: desk.focus_screen(slot)
         return true
-    if not sessions.has_corners() and not find_window(token): return false
+    if not find_window(token): return false
     slot = _free(preferred)
     var reply: Dictionary = desk.bind_window(slot,token,not solo)
     if reply.has("error"):

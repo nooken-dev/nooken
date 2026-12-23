@@ -111,7 +111,7 @@
 .workspace-editor .actions{justify-content:flex-end}
 .short .dock-shortcut .dock-label,.compact .dock-island .dock-label{display:none}
 .app-dock.short .dock-shortcut,.app-dock.compact .dock-island{min-width:var(--cell);padding:0}
-body:has(.app-dock.own-row) :is(.hud-home,.reference-row,#resume){margin-top:max(0px,var(--dock-clearance) + var(--library-tight) - min(var(--phone-top),var(--top-shortcut-top)))}
+body:has(.app-dock.own-row) :is(.reference-row,#resume){margin-top:max(0px,var(--dock-clearance) + var(--library-tight) - var(--top-shortcut-top))}
 body:has(.app-dock.below.island) :is(.inventory-row,.held-slot){margin-bottom:var(--dock-pocket-shift,0px)}
 .app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) var(--dock-hide-delay)}
 .app-dock.auto-hide::before{content:"";position:absolute;inset:calc(-1 * var(--outline));pointer-events:auto;z-index:-1}

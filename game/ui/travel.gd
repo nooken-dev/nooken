@@ -366,7 +366,7 @@ func region_form(params:Dictionary):
     var book=Book.new()
     var root=book.setup(app,L10n.text("Edit island") if editing else L10n.text("A new island"),
         "Changing the scenery keeps every building and object in place." if editing else
-        "Carry your pockets, work corners and apps with you. Each island keeps its own buildings and furniture.")
+        "Carry your pockets and apps with you. Each island keeps its own buildings and furniture.")
     var row=U.row(root,U.LG)
     U.txt(row,L10n.text("Island name"),U.BODY,U.INK,U.HEAVY)
     name_box=U.input(row,L10n.text("Name your island"),db.title(editing) if editing else _default_name(setting),U.HERO)

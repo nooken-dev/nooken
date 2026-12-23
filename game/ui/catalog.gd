@@ -142,7 +142,7 @@ func collections_changed() -> void:
     if target is LineEdit and caret >= 0: target.caret_column = caret
     if target: target.grab_focus()
 
-# The phone and island rail open the paged catalog. B still goes straight to
+# Pockets and the island rail open the paged catalog. B still goes straight to
 # placement. Both layouts use the same unlocked entries, art and pin state.
 func _catalog(params:Dictionary):
     var book:=Book.new()

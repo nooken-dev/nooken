@@ -22,7 +22,11 @@ func setup_workers():
 
 func launch(corner: String) -> String:
     game.open_project(corner)
-    var owner: String = game.monitors.workspace.sessions.preferred(corner)
+    var owner: String = ""
+    for item: Dictionary in db.objects.values():
+        if item.kind == "computer" and item.get("project") == corner:
+            owner = computer_profile(item.id)
+            break
     var info := {"token":"fixture-worker-" + str(clients.size() + 1), "kind":"t3",
         "state":"live", "computer":owner}
     clients.append(info)

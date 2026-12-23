@@ -7,7 +7,6 @@
 
 mod authoring;
 mod catalog;
-mod meetings;
 mod protocol;
 mod session;
 

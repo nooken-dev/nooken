@@ -1,5 +1,6 @@
 extends RefCounted
 const PluginItems=preload("res://plugins/host/items.gd")
+const Furniture=preload("res://features/objects/furniture/kit.gd")
 const BASE=[
     "house","shop","wall","window","door","arch","roof","floor",
     "path","fence","gate","pear_tree","fir","bush","flowers","rock",
@@ -9,7 +10,7 @@ const BASE=[
     "disc","paper","code","archive","fan","hub","otter","puffin",
 ]+preload("res://features/garden/garden.gd").IDS+preload("res://features/workshop/kit.gd").IDS+preload("res://features/interiors/interiors.gd").IDS+preload("res://features/board/kit.gd").IDS+preload("res://world/streams/streams.gd").KINDS+preload("res://features/patterns/kit.gd").IDS+preload("res://features/keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
 const Holiday=preload("res://world/holiday_content.gd")
-const CORE_IDS=["debug_console"]+BASE+PluginItems.PORTRAITS+Holiday.IDS
+const CORE_IDS=["debug_console"]+BASE+Furniture.PORTRAITS+Holiday.IDS
 static var IDS:Array:
     get:return CORE_IDS+PluginItems._kits.keys()
 const CELL=224
@@ -39,7 +40,7 @@ static func icon(kind:String,style:int=0)->Texture2D:
         cropped.filter_clip=true
         icons[key]=cropped
         return cropped
-    var provided:=PluginItems.portrait(kind,style,CELL)
+    var provided:=Furniture.portrait(kind,style,CELL) if kind in Furniture.PORTRAITS else PluginItems.portrait(kind,style)
     if provided:
         icons[key]=provided
         return provided
@@ -67,5 +68,5 @@ static func item(db,o:Dictionary)->Texture2D:
     if o.kind=="photo" and o.has("asset"):
         var picture=preload("res://world/props.gd").image(db.image_path(o))
         if picture:return picture
-    return icon(PluginItems.item_portrait(o),int(o.style))
+    return icon(Furniture.item_portrait(o),int(o.style))
 

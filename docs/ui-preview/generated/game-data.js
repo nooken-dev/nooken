@@ -785,6 +785,14 @@ const gameData = {
         44,
         "control",
         "Size of the Settings header close button"
+      ],
+      "PREFERENCES_NAV_ROW": [
+        "preferences_navigation_row_height",
+        44,
+        36,
+        64,
+        "control",
+        "Height of a Settings category in the expanded sidebar"
       ]
     },
     "buttons": {
@@ -874,7 +882,6 @@ const gameData = {
     "pockets": 0,
     "sharing": 0,
     "volume": 100,
-    "radio": 42,
     "typing": 66,
     "effects": 73,
     "ambience": 57,
@@ -882,9 +889,9 @@ const gameData = {
   },
   "menu": {
     "island": {
-      "phone": [
-        "Phone",
-        "phone"
+      "bag": [
+        "Pockets",
+        "bag"
       ],
       "build": [
         "Build",
@@ -897,14 +904,6 @@ const gameData = {
       "style": [
         "Outfits",
         "shirt"
-      ],
-      "album": [
-        "Album",
-        "photos"
-      ],
-      "projects": [
-        "Projects",
-        "work"
       ],
       "devices": [
         "Devices",
@@ -924,7 +923,6 @@ const gameData = {
       "sound_detail": "audio",
       "plugins": "integrations",
       "watch_settings": "integrations",
-      "phone_defaults": "integrations",
       "agent_access": "integrations",
       "connections": "connectivity",
       "config": "system",
@@ -948,7 +946,6 @@ const gameData = {
       "keypad": 0.4,
       "drawer": 0.42,
       "confirm_quit": 0.42,
-      "tuner": 0.33,
       "keypad_edit": 0.4
     },
     "books": [
@@ -957,17 +954,11 @@ const gameData = {
       "archive",
       "bag",
       "build",
-      "corner_desks",
-      "corner_preset",
-      "corner_settings",
-      "corner_sites",
       "customize",
       "help",
       "import_issues",
       "islands",
       "item",
-      "meeting_sources",
-      "meetings",
       "my_layouts",
       "note",
       "plugin_content",
@@ -994,7 +985,6 @@ const gameData = {
     ]
   },
   "setupPluginDefaults": {
-    "phone": false,
     "hermes": false,
     "office": true,
     "moon": true,
@@ -1003,9 +993,7 @@ const gameData = {
     "christmas": false,
     "snapmaker": false,
     "tailscale": false,
-    "meetings": false,
     "home_assistant": false,
-    "work_corners": false,
     "star_chime": false
   },
   "launchStages": [
@@ -1582,8 +1570,7 @@ const gameData = {
       "System": "settings",
       "Island": "location",
       "Movement": "move",
-      "Build": "build",
-      "Corners": "work"
+      "Build": "build"
     },
     "titles": {},
     "icons": {
@@ -1616,15 +1603,12 @@ const gameData = {
       "sound": "volume",
       "clock": "clock",
       "lock": "lock",
-      "phone": "phone",
       "visor": "visor",
       "bag": "bag",
-      "camera": "camera",
       "build": "build",
       "watch": "clock",
       "help": "help",
       "settings": "settings",
-      "capture": "camera",
       "home": "home"
     },
     "page": 8,
@@ -2020,7 +2004,6 @@ const gameData = {
       "All",
       "Windows",
       "Agents",
-      "Corners",
       "Files",
       "Web",
       "Island",
@@ -2110,24 +2093,6 @@ const gameData = {
         "style",
         "style",
         "clothes appearance hair hat"
-      ],
-      [
-        "Camera",
-        "camera",
-        "camera",
-        "photo screenshot"
-      ],
-      [
-        "Photo album",
-        "album",
-        "album",
-        "images gallery photographs"
-      ],
-      [
-        "Cove Radio",
-        "tuner",
-        "tuner",
-        "songs music stations mix soundtrack ambient sound stereo"
       ]
     ],
     "halfLife": 14.0,
@@ -2210,7 +2175,6 @@ const gameData = {
     "listRows": 7,
     "defaultView": "grid"
   },
-  "records": "ui-preview/assets/records.webp",
   "workCork": "../game/features/board/cork.png",
   "workMovie": "ui-preview/assets/tour.webm",
   "workKeyColors": [
@@ -2393,11 +2357,6 @@ const gameData = {
       "on",
       "off"
     ],
-    "ui.phone.opening_tab": [
-      "controls",
-      "island",
-      "updates"
-    ],
     "input.super_key": [
       "windows",
       "alt",
@@ -2432,13 +2391,6 @@ const gameData = {
       "reserved",
       "overlay",
       "auto_hide"
-    ],
-    "audio.radio.station": [
-      "island",
-      "sun",
-      "jazz",
-      "studio",
-      "quiet"
     ]
   },
   "indices": {
@@ -2540,13 +2492,6 @@ const gameData = {
     ],
     [
       "plugins",
-      "phone_enabled",
-      "false",
-      "Offer the Phone and its camera, album and Cove Radio. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins",
       "hermes_enabled",
       "false",
       "Show the Hermes visitor if the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
@@ -2603,23 +2548,9 @@ const gameData = {
     ],
     [
       "plugins",
-      "meetings_enabled",
-      "false",
-      "Offer the bundled Meetings plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins",
       "home_assistant_enabled",
       "false",
       "Offer the bundled Home Assistant plugin. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins",
-      "work_corners_enabled",
-      "false",
-      "Offer bundled Work Corners. Off by default. Disabling it hides project and corner controls. Physical computers keep their own app profiles either way. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
       "game.toml"
     ],
     [
@@ -2781,13 +2712,6 @@ const gameData = {
       "ambience",
       "0.57",
       "Environmental mixer gain for sea, birds and weather, from 0.0 to 1.0.",
-      "game.toml"
-    ],
-    [
-      "preferences.sound",
-      "music",
-      "0.42",
-      "Cove Radio gain, from 0.0 to 1.0.",
       "game.toml"
     ],
     [
@@ -3130,7 +3054,7 @@ const gameData = {
       "ui.hud",
       "large_shortcut_size_px",
       "66",
-      "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the phone and top-right badge buttons in UI pixels (36–88). Updates the island HUD on save.",
+      "Shortcuts, quickbar and outer margins adapt to compact windows and HUD scaling. Explicit HUD margins and gaps use ui.sizing.spacing_scale. Automatic margins follow the available width. Side of the top-right badge buttons in UI pixels (36–88). Updates the island HUD on save.",
       "game.toml"
     ],
     [
@@ -3173,27 +3097,6 @@ const gameData = {
       "bottom_shortcut_margin_px",
       "38",
       "Shared HUD spacing for automatic edge padding and camera margins in UI pixels (0–64, default 38). Capped at 2% of the window width. The individual margins below override it on save.",
-      "game.toml"
-    ],
-    [
-      "ui.hud",
-      "phone_margin_top_px",
-      "-1",
-      "HUD spacing · Top padding for the phone and work corner in UI pixels (-1–128). Use -1 for automatic. Updates on save.",
-      "game.toml"
-    ],
-    [
-      "ui.hud",
-      "phone_margin_left_px",
-      "-1",
-      "HUD spacing · Left padding for the phone in UI pixels (-1–128). Use -1 for automatic. Updates on save.",
-      "game.toml"
-    ],
-    [
-      "ui.hud",
-      "phone_gap_px",
-      "-1",
-      "HUD spacing between the phone and work corner, in UI pixels (-1–32). Use -1 for space_lg (16). Updates on save.",
       "game.toml"
     ],
     [
@@ -5312,20 +5215,6 @@ const gameData = {
     ],
     [
       "input.shortcuts",
-      "capture",
-      "\"Super+Ctrl+C\"",
-      "Camera controls.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "phone",
-      "\"Tab\"",
-      "Island Phone.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
       "watch",
       "\"H\"",
       "Watch.",
@@ -5350,13 +5239,6 @@ const gameData = {
       "build",
       "\"B\"",
       "Build.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "camera",
-      "\"C\"",
-      "Camera.",
       "game.toml"
     ],
     [
@@ -5410,13 +5292,6 @@ const gameData = {
     ],
     [
       "input.shortcuts",
-      "projects",
-      "\"M\"",
-      "Open Work Corners while the plugin is enabled.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
       "islands",
       "\"T\"",
       "Islands.",
@@ -5462,13 +5337,6 @@ const gameData = {
       "paste_note",
       "\"Ctrl+V\"",
       "Paste onto island or into storage.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "resume",
-      "\"Ctrl+Space\"",
-      "Resume the current work corner while the plugin is enabled.",
       "game.toml"
     ],
     [
@@ -5815,90 +5683,6 @@ const gameData = {
       "game.toml"
     ],
     [
-      "input.shortcuts",
-      "corner1",
-      "\"Ctrl+1\"",
-      "Work Corners shortcuts apply while the plugin is enabled. Select corner 1.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "project1",
-      "\"Ctrl+Shift+1\"",
-      "Switch to project 1 when the game owns the keyboard.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "corner2",
-      "\"Ctrl+2\"",
-      "Select corner 2.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "project2",
-      "\"Ctrl+Shift+2\"",
-      "Switch to project 2 when the game owns the keyboard.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "corner3",
-      "\"Ctrl+3\"",
-      "Select corner 3.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "project3",
-      "\"Ctrl+Shift+3\"",
-      "Switch to project 3 when the game owns the keyboard.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "corner4",
-      "\"Ctrl+4\"",
-      "Select corner 4.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "project4",
-      "\"Ctrl+Shift+4\"",
-      "Switch to project 4 when the game owns the keyboard.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "corner5",
-      "\"Ctrl+5\"",
-      "Select corner 5.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "project5",
-      "\"Ctrl+Shift+5\"",
-      "Switch to project 5 when the game owns the keyboard.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "corner6",
-      "\"Ctrl+6\"",
-      "Select corner 6.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "project6",
-      "\"Ctrl+Shift+6\"",
-      "Switch to project 6 when the game owns the keyboard.",
-      "game.toml"
-    ],
-    [
       "desktop.layout",
       "default_window_layout",
       "\"dwindle\"",
@@ -5909,7 +5693,7 @@ const gameData = {
       "desktop.layout",
       "default_browser",
       "\"firefox\"",
-      "Browser when there is no saved choice. The shared desktop has one choice. With Work Corners enabled, physical computers can each choose their own. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link.",
+      "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link.",
       "game.toml"
     ],
     [
@@ -6739,200 +6523,18 @@ const gameData = {
       "game.toml"
     ],
     [
-      "ui.phone",
-      "max_width_px",
-      "710",
-      "Maximum phone width in UI pixels (330–730). The frame also fits the current window.",
-      "config.d/phone.toml"
-    ],
-    [
-      "ui.phone",
-      "max_height_px",
-      "748",
-      "Maximum phone height in UI pixels (350–940). The frame also fits the current window.",
-      "config.d/phone.toml"
-    ],
-    [
-      "ui.phone",
-      "backdrop_opacity",
-      "0.0",
-      "Opacity of the backdrop while the phone is open (0–1).",
-      "config.d/phone.toml"
-    ],
-    [
-      "ui.phone",
-      "opening_tab",
-      "\"controls\"",
-      "Default tab the next time the phone opens. Choose controls, island, or updates.",
-      "config.d/phone.toml"
-    ],
-    [
-      "ui.phone",
-      "notice_limit",
-      "24",
-      "Number of recent updates to retain (1–80).",
-      "config.d/phone.toml"
-    ],
-    [
-      "ui.phone",
-      "duplicate_notice_ms",
-      "4000",
-      "Time in milliseconds to suppress consecutive identical notices (0–60000). Zero keeps duplicates.",
-      "config.d/phone.toml"
-    ],
-    [
       "photo.camera",
       "min_zoom_distance",
       "3.31",
       "Closest permitted orbit distance in metres, from 1 to 80. Applies live.",
-      "config.d/phone.toml"
+      "config.d/photo.toml"
     ],
     [
       "photo.camera",
       "max_zoom_distance",
       "21.0",
       "Farthest permitted orbit distance in metres, from 1 to 80. Raised to the minimum if lower. Applies live.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.camera",
-      "wide_distance",
-      "17.35",
-      "Wide lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.camera",
-      "standard_distance",
-      "10.72",
-      "Standard lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.camera",
-      "zoom_in_distance",
-      "5.36",
-      "Zoomed lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.camera",
-      "close_distance",
-      "3.57",
-      "Close lens distance in metres, clamped to this camera’s zoom limits when choosing the lens.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.camera",
-      "pan_speed",
-      "1.0",
-      "Mouse pan sensitivity while taking pictures, from 0.1 to 4 times normal.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.camera",
-      "pan_response",
-      "20.0",
-      "Camera pan response per second, from 1 to 100.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.camera",
-      "flash_seconds",
-      "0.18",
-      "Flash fade time in seconds, from 0 to 2.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.web_crop",
-      "min_zoom",
-      "1.0",
-      "Smallest magnification in the web screenshot crop view, relative to fitting the image, from 0.25 to 12.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.web_crop",
-      "max_zoom",
-      "6.0",
-      "Largest magnification in the web screenshot crop view, from 0.25 to 12 and no smaller than min_zoom.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.web_crop",
-      "wheel_zoom_factor",
-      "1.24",
-      "Magnification multiplier per wheel notch, from 1.01 to 3.",
-      "config.d/phone.toml"
-    ],
-    [
-      "photo.web_crop",
-      "button_zoom_factor",
-      "1.33333",
-      "Magnification multiplier for each zoom button press, from 1.01 to 3.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "station",
-      "\"island\"",
-      "Default Cove Radio station. Choose \"island\", \"sun\", \"jazz\", \"studio\" or \"quiet\". Saved stations follow the profile policy.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "radio_paused",
-      "false",
-      "Start Cove Radio paused. A saved selection follows the profile policy.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "play_at_work",
-      "false",
-      "Keep Cove Radio playing while working by default. Each corner can keep a saved choice.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "crossfade_seconds",
-      "0.84",
-      "Normal crossfade duration in seconds when a new track starts, from 0.01 to 8.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "pause_fade_seconds",
-      "0.19",
-      "Fade duration in seconds when radio pauses, mutes or yields to other media, from 0.01 to 4.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "advance_early_seconds",
-      "0.95",
-      "Advance a radio track this many seconds before the end, from 0 to 3 and limited on short tracks.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "sleeve_spin_radians_per_second",
-      "0.92",
-      "Spin rate of the illustrated station sleeve disc in radians per second, from 0 to 8.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "sleeve_frame_interval_seconds",
-      "0.033",
-      "Minimum time between sleeve disc redraws in seconds, from 0.01 to 0.12.",
-      "config.d/phone.toml"
-    ],
-    [
-      "audio.radio",
-      "sleeve_slide_seconds",
-      "0.34",
-      "Slide-in duration of a new sleeve in seconds, from 0 to 3.",
-      "config.d/phone.toml"
+      "config.d/photo.toml"
     ],
     [
       "ui.palette.shared.badges",
@@ -11663,7 +11265,7 @@ const gameData = {
       "ui.colors",
       "text_primary",
       "\"#293f42\"",
-      "Color used by ink and meeting.artwork_missing.",
+      "Color used by ink.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -18849,167 +18451,6 @@ const gameData = {
       "config.d/ui-light.toml"
     ],
     [
-      "ui.palette.shared.whiteboard",
-      "editor_paper",
-      "\"#fffefa\"",
-      "Paper behind the editable drawing. Exported artwork keeps its own paper.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.shared.whiteboard",
-      "checked",
-      "\"$whiteboard_check_fill\"",
-      "Checkboxes sit on the drawing paper independently of the label color.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.shared.whiteboard",
-      "unchecked_border",
-      "\"$whiteboard_check_outline\"",
-      "",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.meeting",
-      "banner_backdrop",
-      "\"#17373a\"",
-      "Surround behind the banner editor preview.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.meeting",
-      "screen_backdrop",
-      "\"#10292f\"",
-      "Frame around the live video or presentation.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.meeting",
-      "artwork_matte",
-      "\"$default_tint\"",
-      "Matte behind an image in an opened meeting preview.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.meeting",
-      "artwork_missing",
-      "\"$text_primary\"",
-      "Text shown when an image is missing from an opened preview.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.whiteboard",
-      "pan_grid",
-      "\"#12665f12\"",
-      "Grid lines in the infinite whiteboard editor.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.whiteboard",
-      "canvas_border",
-      "\"#166e6638\"",
-      "Border around the whiteboard editing surface.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.whiteboard",
-      "selection_border",
-      "\"$focus_accent\"",
-      "Border marking the selected or in-progress whiteboard object.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.whiteboard",
-      "handle_outer",
-      "\"$primary\"",
-      "Outer ring of the whiteboard selection handles.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.whiteboard",
-      "handle_inner",
-      "\"$raised_surface\"",
-      "Center of the whiteboard selection handles.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.light.whiteboard",
-      "swatch_dot",
-      "\"$raised_surface\"",
-      "Indicator inside a selected ink swatch.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.meeting",
-      "banner_backdrop",
-      "\"#16292c\"",
-      "Surround behind the banner editor preview.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.meeting",
-      "screen_backdrop",
-      "\"#101c21\"",
-      "Frame around the live video or presentation.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.meeting",
-      "artwork_matte",
-      "\"#253236\"",
-      "Matte behind an image in an opened meeting preview.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.meeting",
-      "artwork_missing",
-      "\"#d8ece7\"",
-      "Text shown when an image is missing from an opened preview.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.whiteboard",
-      "pan_grid",
-      "\"#175f621e\"",
-      "Grid lines in the infinite whiteboard editor.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.whiteboard",
-      "canvas_border",
-      "\"#488c803e\"",
-      "Border around the whiteboard editing surface.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.whiteboard",
-      "selection_border",
-      "\"#45a996\"",
-      "Border marking the selected or in-progress whiteboard object.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.whiteboard",
-      "handle_outer",
-      "\"#318474\"",
-      "Outer ring of the whiteboard selection handles.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.whiteboard",
-      "handle_inner",
-      "\"$whiteboard_control_highlight\"",
-      "Center of the whiteboard selection handles.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
-      "ui.palette.dark.whiteboard",
-      "swatch_dot",
-      "\"$whiteboard_control_highlight\"",
-      "Indicator inside a selected ink swatch.",
-      "config.d/ui-meetings.toml"
-    ],
-    [
       "ui.metrics",
       "font_micro",
       "12",
@@ -19693,6 +19134,13 @@ const gameData = {
       "preferences_close_size",
       "24",
       "Size of the Settings header close button (24 to 44).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_navigation_row_height",
+      "44",
+      "Height of a Settings category in the expanded sidebar (36 to 64).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -24478,8 +23926,8 @@ const gameData = {
       "title": "Make yourself at home",
       "tip": "Click to walk or hold the left button and draw a path on the ground. Kitt runs to distant objects before acting. Move or press Esc to cancel.",
       "action": [
-        "Open phone",
-        "phone"
+        "Open Pockets",
+        "bag"
       ],
       "also": [
         "Find a prop",
@@ -24509,10 +23957,6 @@ const gameData = {
         [
           "Right click / F",
           "Open an object’s actions, including Hold and Move."
-        ],
-        [
-          "Tab",
-          "Open or put away your phone."
         ],
         [
           "Esc",
@@ -24622,14 +24066,14 @@ const gameData = {
       ]
     },
     {
-      "name": "Corners",
+      "name": "Work",
       "badge": "work",
       "icon": "computer",
-      "title": "One corner for each project",
-      "tip": "A corner holds a folder and board. You can start without a desk. Each computer keeps separate app profiles and a layout.",
+      "title": "Open the desktop",
+      "tip": "Open an installed app from the island or use a physical computer to return to its app profile.",
       "action": [
-        "Work corners",
-        "projects"
+        "Browser",
+        "browser"
       ],
       "also": [
         "Launcher",
@@ -24637,44 +24081,16 @@ const gameData = {
       ],
       "keys": [
         [
-          "M",
-          "Open Settings on a corner to customize its desk keys."
-        ],
-        [
-          "Computer",
-          "Pick a desk or use the portable profile."
-        ],
-        [
-          "Set up apps",
-          "Choose apps and a layout for this corner."
-        ],
-        [
-          "Open set",
-          "Start missing apps and reuse open ones."
-        ],
-        [
-          "Ctrl + 1–6",
-          "Switch corners on the island."
-        ],
-        [
-          "Ctrl + Shift + 1–6",
-          "Resume a corner from the island."
-        ],
-        [
-          "Ctrl + Space",
-          "Resume the current corner from the island."
-        ],
-        [
-          "Put away",
-          "Tidy your list while apps keep running."
-        ],
-        [
-          "Build workstation",
-          "Add another computer to this project."
+          "F8",
+          "Open apps and screens."
         ],
         [
           "Ctrl + Alt + K",
-          "Find an app window across all corners."
+          "Find files, running apps and island tools."
+        ],
+        [
+          "Ctrl + K",
+          "Open your desktop text editor."
         ]
       ]
     },
@@ -24685,16 +24101,8 @@ const gameData = {
       "title": "Play your collection",
       "tip": "Hold a tape and click a TV, or put a record in the stereo. A wall cinema can show either a photo or a video.",
       "action": [
-        "View album",
-        "album"
-      ],
-      "also": [
         "Now playing",
         "media"
-      ],
-      "extra": [
-        "Cove Radio",
-        "tuner"
       ],
       "keys": [
         [
@@ -24720,14 +24128,6 @@ const gameData = {
         [
           "P / C",
           "Float a movie or choose captions."
-        ],
-        [
-          "Ctrl + Shift + X",
-          "Pause and crop a still from the film."
-        ],
-        [
-          "Cove Radio",
-          "Take a record or make a print for a frame."
         ]
       ]
     },
@@ -24946,7 +24346,7 @@ const gameData = {
       "badge": "editor",
       "icon": "keyboard",
       "title": "Work in the linked folder",
-      "tip": "All corners share Linux permissions. Files opened in Mousepad are originals. Copy a file into Pockets to keep a separate version.",
+      "tip": "Mousepad opens the original file. Copy a file into Pockets to keep a separate version.",
       "action": [
         "Project files",
         "drawer"
@@ -24957,12 +24357,8 @@ const gameData = {
       ],
       "keys": [
         [
-          "M",
-          "Choose a corner and open Files."
-        ],
-        [
-          "Browse",
-          "Choose the folder for a new or existing corner."
+          "Computer",
+          "Open Project files at a desk."
         ],
         [
           "Mousepad",
@@ -24982,7 +24378,7 @@ const gameData = {
         ],
         [
           "Terminal",
-          "Start a shell in this corner’s folder."
+          "Start a shell in the desk’s folder."
         ],
         [
           "F8",
@@ -24999,10 +24395,6 @@ const gameData = {
       "action": [
         "Project drawer",
         "drawer"
-      ],
-      "also": [
-        "Work corners",
-        "projects"
       ],
       "keys": [
         [
@@ -25040,7 +24432,7 @@ const gameData = {
       "badge": "keypad",
       "icon": "keypad",
       "title": "Give a key a job",
-      "tip": "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
+      "tip": "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
       "action": [
         "Open desk keys",
         "keypad"
@@ -25087,7 +24479,7 @@ const gameData = {
         ],
         [
           "Footsteps & desk keys",
-          "Try four sounds for this corner’s desk keypad."
+          "Try four sounds for the desk keypad."
         ]
       ]
     },
@@ -25144,7 +24536,7 @@ const gameData = {
       "badge": "devices",
       "icon": "printer",
       "title": "Make an inbox that sorts",
-      "tip": "Place a sorter from Studio, then choose Receive here for this corner. Connect each file type to its destination.",
+      "tip": "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination.",
       "action": [
         "Place a sorter",
         "build",
@@ -25195,7 +24587,7 @@ const gameData = {
       "badge": "desktop_browser",
       "icon": "computer",
       "title": "Bring a window to your desk",
-      "tip": "Choose an app on your phone or computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app.",
+      "tip": "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app.",
       "action": [
         "T3 Code",
         "t3"
@@ -25248,103 +24640,11 @@ const gameData = {
           "Pick your WeChat window to continue a chat."
         ],
         [
-          "Open first",
-          "Pin a favourite app on a particular computer."
-        ],
-        [
-          "Computer menu",
-          "Right-click the computer to change its shortcut."
-        ],
-        [
-          "Ctrl + Space",
-          "Resume the last workspace in this corner."
-        ],
-        [
           "Island",
           "Return the window to Windows and keep playing."
         ]
       ]
     }
-  ],
-  "tracks": [
-    [
-      "sprout",
-      "First Sprout",
-      "Marimba and piano",
-      130.0
-    ],
-    [
-      "postcard",
-      "Postcard from the Pier",
-      "Seaside bossa",
-      153.6
-    ],
-    [
-      "low_tide",
-      "Low Tide",
-      "Morning jazz",
-      133.4
-    ],
-    [
-      "cove",
-      "Cove Walk",
-      "Fingerstyle guitar",
-      133.0
-    ],
-    [
-      "paperboats",
-      "Paper Boats",
-      "Pizzicato and wood",
-      126.0
-    ],
-    [
-      "tidepool",
-      "Tidepool",
-      "Island original",
-      80.0
-    ],
-    [
-      "docklights",
-      "Dock Lights",
-      "Evening trio",
-      151.69
-    ],
-    [
-      "lanterns",
-      "Lantern Lane",
-      "Vibraphone",
-      142.81
-    ],
-    [
-      "ink",
-      "India Ink",
-      "Late afternoon beats",
-      149.5
-    ],
-    [
-      "blueprint",
-      "Blueprint Blue",
-      "Soft electronics",
-      171.0
-    ],
-    [
-      "dew",
-      "Morning Dew",
-      "Felt piano",
-      146.0
-    ],
-    [
-      "fog",
-      "In the Mist",
-      "Acoustic ballad",
-      137.0
-    ],
-    [
-      "stargaze",
-      "Low Orbit",
-      "Dreamy ambience",
-      158.18
-    ]
   ],
   "album": [
     [
@@ -25356,66 +24656,6 @@ const gameData = {
       "South pier.jpg",
       "Pier",
       "Locker"
-    ]
-  ],
-  "radioStations": [
-    [
-      "Island mix",
-      [
-        "sprout",
-        "postcard",
-        "low_tide",
-        "paperboats",
-        "cove",
-        "tidepool",
-        "ink",
-        "docklights",
-        "dew",
-        "lanterns",
-        "blueprint",
-        "fog",
-        "stargaze"
-      ]
-    ],
-    [
-      "Daytrip",
-      [
-        "postcard",
-        "sprout",
-        "cove",
-        "paperboats",
-        "low_tide",
-        "tidepool"
-      ]
-    ],
-    [
-      "Blue Hour",
-      [
-        "docklights",
-        "low_tide",
-        "lanterns",
-        "postcard",
-        "sprout"
-      ]
-    ],
-    [
-      "Studio",
-      [
-        "ink",
-        "blueprint",
-        "tidepool",
-        "stargaze",
-        "docklights"
-      ]
-    ],
-    [
-      "Stillwater",
-      [
-        "dew",
-        "fog",
-        "stargaze",
-        "lanterns"
-      ]
     ]
   ],
   "lockIllustration": "../platform/linux/lock/art/south-pier.png",
@@ -25943,7 +25183,7 @@ const gameData = {
     ],
     [
       "tuner",
-      "Cove Radio",
+      "Radio dial",
       "Media"
     ],
     [
@@ -26242,6 +25482,36 @@ const gameData = {
       "Storage"
     ],
     [
+      "whiteboard",
+      "Whiteboard",
+      "Studio"
+    ],
+    [
+      "meeting_tv",
+      "Conference TV",
+      "Media"
+    ],
+    [
+      "conference_table",
+      "Conference table",
+      "Studio"
+    ],
+    [
+      "meeting_banner",
+      "Display banner",
+      "Studio"
+    ],
+    [
+      "handout",
+      "Folded handout",
+      "Studio"
+    ],
+    [
+      "files_drawer",
+      "File drawer",
+      "Storage"
+    ],
+    [
       "christmas_tree",
       "Starry spruce",
       "Christmas"
@@ -26482,6 +25752,16 @@ const gameData = {
       "Moon"
     ]
   ],
+  "furnitureKinds": [
+    "whiteboard",
+    "meeting_tv",
+    "conference_table",
+    "meeting_banner",
+    "handout",
+    "slide_deck",
+    "files_drawer"
+  ],
+  "furniturePortraits": "../game/features/objects/furniture/miniatures.png",
   "inventoryKinds": {
     "house": {
       "yard": true,
@@ -26925,7 +26205,8 @@ const gameData = {
         0.66,
         0.32,
         0.55
-      ]
+      ],
+      "search": "cove radio tuner decoration"
     },
     "radio": {
       "capacity": 1,
@@ -27800,6 +27081,91 @@ const gameData = {
         1.36
       ]
     },
+    "whiteboard": {
+      "placement": {
+        "allow": [
+          "dry"
+        ]
+      },
+      "size": [
+        2.52,
+        0.6,
+        2.22
+      ],
+      "search": "white board conference writing furniture"
+    },
+    "meeting_tv": {
+      "placement": {
+        "allow": [
+          "dry"
+        ]
+      },
+      "size": [
+        2.34,
+        0.6,
+        2.14
+      ],
+      "search": "tv television screen display conference furniture"
+    },
+    "conference_table": {
+      "surface": true,
+      "placement": {
+        "allow": [
+          "dry"
+        ]
+      },
+      "size": [
+        3.6,
+        1.44,
+        0.78
+      ],
+      "search": "meeting conference boardroom desk table"
+    },
+    "meeting_banner": {
+      "placement": {
+        "allow": [
+          "dry"
+        ]
+      },
+      "size": [
+        1,
+        0.44,
+        2.1
+      ],
+      "search": "standing sign banner furniture"
+    },
+    "handout": {
+      "small": true,
+      "placement": {
+        "allow": [
+          "dry",
+          "tabletop"
+        ]
+      },
+      "size": [
+        0.34,
+        0.25,
+        0.025
+      ],
+      "search": "folded paper brochure booklet"
+    },
+    "files_drawer": {
+      "capacity": 64,
+      "accept": [
+        "file"
+      ],
+      "placement": {
+        "allow": [
+          "dry"
+        ]
+      },
+      "size": [
+        1.23,
+        0.76,
+        1.36
+      ],
+      "search": "drawer file cabinet storage"
+    },
     "christmas_tree": {
       "placement": {
         "allow": [
@@ -28534,7 +27900,6 @@ const gameData = {
     "game_style": false,
     "show_widgets": true
   },
-  "phoneTab": "controls",
   "widgetBounds": [
     168,
     544
@@ -28655,26 +28020,6 @@ const gameData = {
     "sliders": "sliders",
     "more": "more"
   },
-  "phonePlugin": {
-    "id": "puffin.phone",
-    "name": "Phone",
-    "version": "1.0.0",
-    "build_api": 1,
-    "description": "Use quick controls, see island updates, take and browse photos, and listen to Cove Radio.",
-    "permissions": [],
-    "build_items": [
-      "tuner"
-    ],
-    "settings_sections": [
-      "ui.phone",
-      "photo.camera",
-      "photo.web_crop",
-      "audio.radio"
-    ],
-    "badge": "phone",
-    "enabled": false
-  },
-  "workCornersEnabled": false,
   "moon": {
     "id": "puffin.moon",
     "name": "Moon",
@@ -28751,23 +28096,6 @@ const gameData = {
     "permissions": [],
     "enabled": false
   },
-  "presets": {
-    "Browse": [
-      "firefox"
-    ],
-    "Research": [
-      "firefox",
-      "editor"
-    ],
-    "Develop": [
-      "t3",
-      "terminal"
-    ],
-    "Review": [
-      "firefox",
-      "t3"
-    ]
-  },
   "native": {
     "agent_access": "agent access",
     "app_key_shortcut": "app key shortcuts",
@@ -28777,16 +28105,7 @@ const gameData = {
     "home_disconnect": "home assistant",
     "home_link": "home assistant",
     "home_reconnect": "home assistant",
-    "meeting": "meetings",
-    "meeting_sources": "meetings",
-    "meetings": "meetings",
     "watch": "watch",
-    "corner_form": "work corners",
-    "corner_sites": "work corners",
-    "projects": "work corners",
-    "corner_desks": "workspaces",
-    "corner_preset": "workspaces",
-    "corner_settings": "workspaces",
     "plugin_content": "content",
     "plugin_file_viewer": "file viewers",
     "cinema": "playback",
@@ -28850,12 +28169,6 @@ const gameData = {
     "route": "workshop",
     "wire": "workshop",
     "worker_menu": "crew",
-    "album": "plugin",
-    "camera": "plugin",
-    "phone": "plugin",
-    "phone_defaults": "plugin",
-    "tuner": "plugin",
-    "web_photo": "plugin",
     "device_preview": "plugin",
     "model": "plugin",
     "printer_camera": "plugin",

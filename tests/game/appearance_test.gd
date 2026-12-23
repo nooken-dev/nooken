@@ -8,21 +8,17 @@ func _background(control: Control, item := "panel") -> Color:
     return control.get_theme_stylebox(item).bg_color
 
 
-func _check_work_hover(dark: bool) -> void:
-    var work: Button = game.ui.corner_btn
+func _check_settings_hover(dark: bool) -> void:
+    var work: Button = game.ui.settings_btn
     var style: StyleBoxFlat = work.get_theme_stylebox("hover")
     var fill := style.bg_color
-    var label: Label = game.ui.corner
-    var ink := label.get_theme_color("font_color").srgb_to_linear().get_luminance()
+    var ink := work.get_theme_color("font_hover_color").srgb_to_linear().get_luminance()
     var luminance := fill.srgb_to_linear().get_luminance()
     var contrast := (maxf(ink,luminance)+.05)/(minf(ink,luminance)+.05)
-    check(fill != _background(work,"normal") and contrast >= 4.5,"Work hover keeps its label readable")
-    if not dark:
-        check(fill == U.background(&"hud.shortcut_hover"),"Light keeps the warm Work hover")
-        return
-    var edge := style.border_color.srgb_to_linear().get_luminance()
-    check(fill.b > fill.r and fill.g > fill.r and (edge+.05)/(luminance+.05) >= 3.,
-        "Dark Work hover has a cool fill and a visible outline")
+    check(fill != _background(work,"normal") and contrast >= 4.5,"Settings hover keeps its label readable")
+    check(fill == U.background(&"hud.shortcut_hover")
+        and style.border_color == U.Palette.resolve(&"hud.shortcut_hover_border","border"),
+        "The Settings hover uses the shared fill and outline in " + ("Dark" if dark else "Light"))
 
 
 func _check_config(patch: String) -> void:
@@ -57,18 +53,21 @@ func exercise() -> void:
     OS.set_environment("PUFFIN_GAME_CONFIG",patch)
     await boot(directory.path_join("appearance"))
     var restored := "--verify-light" in OS.get_cmdline_user_args()
-    var hud: Button = game.ui.phone_btn
-    check(U.Palette.dark != restored and _background(hud,"normal") == U.background(U.ACTIVE),
+    var hud: Button = game.ui.settings_btn
+    var saved_theme: String = db.settings.get("app_theme", "light")
+    var expected_dark := saved_theme == "dark" or (saved_theme == "system" and DisplayServer.is_dark_mode())
+    check(U.Palette.dark == expected_dark and _background(hud,"normal") == U.background(U.FACE),
         "The HUD uses the saved appearance on its first frame")
     if restored:
         check(db.settings.get("app_theme") == "light","Light survives a restart")
         await done()
         return
 
-    _check_work_hover(true)
+    U.apply_theme("dark")
+    _check_settings_hover(true)
     if DisplayServer.get_name() != "headless":
         var motion := InputEventMouseMotion.new()
-        motion.position = game.ui.corner_btn.get_global_rect().get_center()
+        motion.position = game.ui.settings_btn.get_global_rect().get_center()
         motion.global_position = motion.position
         root.push_input(motion,true)
         await capture("work-hover-dark")
@@ -82,9 +81,9 @@ func exercise() -> void:
     if DisplayServer.get_name() != "headless": await capture("settings-dark")
 
     light.pressed.emit()
-    check(_background(page) == U.background(U.PAPER) and _background(hud,"normal") == U.background(U.ACTIVE),
+    check(_background(page) == U.background(U.PAPER) and _background(hud,"normal") == U.background(U.FACE),
         "Light repaints the open Settings panel and the existing HUD")
-    _check_work_hover(false)
+    _check_settings_hover(false)
     var input := U.input(page,"Search","keep this text")
     dark.pressed.emit()
     check(input.text == "keep this text" and input.get_theme_color("font_color") == U.foreground(U.INK),

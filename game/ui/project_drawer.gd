@@ -179,8 +179,6 @@ func _header(column: Control) -> void:
     var path_label := U.trim(U.txt(where, path.replace("\\", "/"), U.SMALL, U.SOFT, U.REGULAR))
     path_label.tooltip_text = Tray.tooltip(path)
     path_label.mouse_filter = Control.MOUSE_FILTER_PASS
-    if app.work_corners():
-        U.button(bar, L10n.text("Work corners"), app.open.bind("projects"), U.FOG, U.INK, "work")
     var on_desktop: bool = app.args.has("return_window") or app.args.has("return_launcher") or app.args.has("return_picker")
     U.round_btn(bar, "close", L10n.text("Close drawer"), app.back if on_desktop else app.close_all, U.ACTION)
 
@@ -334,7 +332,7 @@ func _summary() -> void:
     if controls.pin.visible and fits:
         controls.note.text = L10n.text("A source pin opens the live project file. A copy is independent.")
     if busy() and not _our_transfer():
-        controls.note.text = L10n.text("A transfer is running in another work corner. You can select files while you wait.")
+        controls.note.text = L10n.text("A transfer is running for another folder. You can select files while you wait.")
 
 func _refresh() -> void:
     if not _our_transfer():
@@ -551,7 +549,7 @@ func _empty(area: Control) -> void:
         note = Tray.clipped(fetch_error, 73)
     elif records.is_empty() and not controls.search.text:
         title = L10n.text("This project is empty") if importing else L10n.text("No island files yet")
-        note = L10n.text("Export an island file here, or choose another work corner.") if importing else L10n.text("Copy a project file to Pockets first.")
+        note = L10n.text("Export an island file here.") if importing else L10n.text("Copy a project file to Pockets first.")
     elif not importing and usb_only:
         title = L10n.text("No matches on this drive")
         note = L10n.text("Show the whole island to choose a different file.")
@@ -560,10 +558,7 @@ func _empty(area: Control) -> void:
     var line := U.row(body, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     if loading:
         U.button(line, L10n.text("Cancel search"), _abort_search, U.WHITE, U.PINE, "close")
-    elif fetch_error:
-        if app.work_corners():
-            U.button(line, L10n.text("Choose project"), app.open.bind("projects"), U.WHITE, U.PINE, "work")
-    elif records.is_empty() and not controls.search.text:
+    elif not fetch_error and records.is_empty() and not controls.search.text:
         U.button(line, L10n.text("Show island files") if importing else L10n.text("Show project files"), _switch.bind(not importing), U.PINE, U.WHITE, "right")
     else:
         U.button(line, L10n.text("Clear filters"), _reset_filters, U.WHITE, U.PINE, "reload")

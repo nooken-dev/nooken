@@ -11,7 +11,6 @@ from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "game"
-PHONE = ROOT / "plugins/phone"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
 GENERATED = SOURCE / "generated"
@@ -83,8 +82,6 @@ ROLES = {
        for strap in ("lagoon", "mandarin", "blueberry", "graphite") for part in ("body", "swatch", "shadow")},
     **{f"watch-{metric}-selected{suffix}": f"watch.metrics.{metric}_selection{role}"
        for metric in ("cpu", "memory", "disk") for suffix, role in (("", ""), ("-hover", "_hover"))},
-    "meeting-matte": "meeting.screen_backdrop", "whiteboard-paper": "whiteboard.editor_paper",
-    "whiteboard-grid": "whiteboard.pan_grid", "whiteboard-border": "whiteboard.canvas_border",
     "settings-quit-warning": "settings.quit_warning_background",
     "native-tint": "mint", "native-audio-input": "sea", "native-inactive-card": "settings.inactive_card",
     "native-tray-power": "settings.tray_power_background", "native-tray-clock": "settings.tray_clock_background",
@@ -114,7 +111,7 @@ ROLES = {
     "work-table-header": "table.frozen_cell", "work-grid-rule": "table.grid_rule",
     "work-grid-axis": "table.axis_surface", "work-grid-stripe": "table.row_stripe",
     "work-grid-selection": "table.selected_cell", "work-grid-match": "table.matched_cell",
-    "work-crop-backdrop": "capture.editor_background", "work-video": "media.video_backdrop", "work-video-panel": "media.video_panel",
+    "work-video": "media.video_backdrop", "work-video-panel": "media.video_panel",
     "disabled-ink": "button_disabled_text", "tooltip-ink": "keycap", "pine-ink": "pine",
     "slider-handle": "slider_handle", "slider-rim": "slider_rim",
     "switch-idle": "settings.switch_idle", "switch-on-hover": "settings.switch_on_hover",
@@ -145,6 +142,7 @@ METRICS = {
     "menu-nav-width": "BOOK_NAV_WIDTH", "menu-corner": "R_GROUP",
     "preferences-width": "PREFERENCES_WIDTH", "preferences-header": "PREFERENCES_HEADER", "preferences-caption": "CAPTION",
     "preferences-sidebar-min": "PREFERENCES_SIDEBAR_MIN", "preferences-close": "PREFERENCES_CLOSE",
+    "preferences-nav-row": "PREFERENCES_NAV_ROW",
     "tool-height": "TOOL", "tool-icon": "ICON_MD",
     "dialog-gap": "LG", "frame-shadow-softness": "HAIR",
     "hero-icon": "ICON_HERO", "setup-tile-height": "TILE_MD", "setup-check-size": "ICON_LG", "setup-plugin-list-height": "EDIT_PAGE",
@@ -185,7 +183,7 @@ METRICS = {
     "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING", "library-display": "DISPLAY",
     "library-body": "BODY", "library-caption": "CAPTION", "library-name": "SMALL", "library-status": "MICRO",
     "library-tool-icon": "ICON_MD", "library-small-icon": "ICON_SM",
-    "device-pad": "XXL", "device-gap": "MD", "device-small-gap": "XS", "phone-radio-height": "ROW_MD",
+    "device-pad": "XXL", "device-gap": "MD", "device-small-gap": "XS",
     "device-short-height": "TILE_MD", "device-tall-tile": "TILE_XL", "device-thumbnail-size": "TILE_SM",
     "device-art-size": "EMBLEM", "device-tool-width": "TILE_MD",
     "device-icon-small": "ICON_XS", "device-caption": "CAPTION", "device-body": "BODY",
@@ -251,18 +249,6 @@ def stylesheet(path, standalone):
         return f'url("{embedded_asset(asset_path)}")' if standalone else match[0]
 
     return re.sub(r"""url\(\s*(?P<quote>["']?)(?P<url>[^"'\s)]+)(?P=quote)\s*\)""", replace_url, source(path))
-
-
-def track_seconds(key):
-    path = ISLAND / "assets/art/samples/Tidepool.bin" if key == "tidepool" else PHONE / f"godot/songs/{key}.ogg"
-    data = path.read_bytes()
-    # Vorbis's identification header carries the rate; the final Ogg page
-    # stores the end position in samples. Only the resulting duration is bundled.
-    info = data.index(b"\x01vorbis")
-    final = data.rindex(b"OggS")
-    rate = int.from_bytes(data[info + 12:info + 16], "little")
-    duration = int.from_bytes(data[final + 6:final + 14], "little")
-    return round(duration / rate, 2)
 
 
 def wardrobe_art():
@@ -533,7 +519,7 @@ def game_sources():
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "hermes", "office", "moon", "phone", "snapmaker", "tailscale"):
+    for name in ("christmas", "hermes", "office", "moon", "snapmaker", "tailscale"):
         yield from sorted((ROOT / "plugins" / name / "godot").rglob("*.gd"))
 
 
@@ -583,13 +569,8 @@ def game_data(stock, asset, cursors):
     catalog = json.loads(source(ROOT / "platform/bridge/catalog.json"))
     moon = ROOT / "plugins/moon/godot"
     catalog.update(json.loads(source(moon / "catalog.json")))
-    radio = source(PHONE / "godot/deck.gd")
-    phone = source(PHONE / "godot/plugin.gd")
     building = source(ISLAND / "ui/catalog.gd")
     plans = source(ISLAND / "runtime/project_home.gd")
-    tracks = [[key, *track, track_seconds(key)] for key, track in gd_literal(radio, "TRACKS").items()]
-    radio_names = gd_literal(radio, "NAMES")
-    radio_lists = gd_literal(radio, "LISTS")
     actor = source(ISLAND / "world/people/actor.gd")
     game_settings = tomllib.loads(source(ISLAND / "game.toml"))
     window = game_settings["display"]["window"]
@@ -621,7 +602,6 @@ def game_data(stock, asset, cursors):
     dialog_opacity = {name: float(re.search(r"\bui\.dim\((0?\.\d+)\)", source(ISLAND / f"ui/{script}.gd"))[1])
                       for name, script in (("board", "board"), ("keypad", "keypad"),
                                            ("drawer", "project_drawer"), ("confirm_quit", "options"))}
-    dialog_opacity["tuner"] = float(re.search(r"\bui\.dim\((0?\.\d+)\)", source(PHONE / "godot/tuner.gd"))[1])
     dialog_opacity["keypad_edit"] = dialog_opacity["keypad"]
     find_index = source(ISLAND / "runtime/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
@@ -641,7 +621,7 @@ def game_data(stock, asset, cursors):
         pockets=["auto", "top", "bottom"].index(preferences["hud"]["pockets_position"]),
         sharing=["auto", "top", "bottom"].index(preferences["hud"]["sharing_position"]),
     )
-    for preview, game in (("volume", "master"), ("radio", "music"), ("typing", "key_level"),
+    for preview, game in (("volume", "master"), ("typing", "key_level"),
                           ("effects", "effects"), ("ambience", "ambience"), ("footsteps", "footsteps")):
         settings_defaults[preview] = round(sound[game] * 100)
     settings_view = source(ISLAND / "ui/settings/settings_view.gd")
@@ -723,7 +703,7 @@ def game_data(stock, asset, cursors):
             "windowNameSize": window_name_size,
             "chunk": gd_literal(launcher, "CHUNK"),
             "filters": gd_literal(find_index, "WORK_FILTERS"),
-            "tools": gd_literal(find_index, "TOOLS") + gd_literal(phone, "FIND_TOOLS"),
+            "tools": gd_literal(find_index, "TOOLS"),
             "halfLife": game_settings["desktop"]["launcher"]["usage_half_life_days"],
             "apps": gd_literal(apps, "SHORTCUTS"), "terms": gd_literal(apps, "TERMS"),
             "badges": gd_literal(source(ISLAND / "ui/hud.gd"), "APP_BADGES"),
@@ -732,7 +712,6 @@ def game_data(stock, asset, cursors):
             "columns": gd_literal(library, "COLS"), "gridRows": gd_literal(library, "GRID_ROWS"),
             "listRows": gd_literal(library, "LIST_ROWS"), "defaultView": game_settings["desktop"]["launcher"]["default_view"],
         },
-        "records": asset(SOURCE / "assets/records.webp"),
         "workCork": asset(ISLAND / "features/board/cork.png"),
         # Offline browser playback of the bundled island tour, encoded as WebM.
         "workMovie": asset(SOURCE / "assets/tour.webm"),
@@ -753,9 +732,8 @@ def game_data(stock, asset, cursors):
             "choices": gd_literal(editor.replace("L10n.MODES", script_json(language_modes)), "CHOICES", ("ON_OFF", "DIRECTIONS")),
         "indices": gd_literal(editor, "INDICES"),
         "stockPageSize": gd_literal(stock_page, "PAGE"),
-        "config": list(stock_entries()), "chapters": chapters, "tracks": tracks,
+        "config": list(stock_entries()), "chapters": chapters,
         "album": [["North Point.jpg", "Spring", "Seaside Studio"], ["South pier.jpg", "Pier", "Locker"]],
-        "radioStations": [[radio_names[key], radio_lists[key]] for key in radio_lists],
         "lockIllustration": asset(ROOT / "platform/linux/lock/art/south-pier.png"),
         "buildCategories": gd_literal(building, "CATEGORIES"),
         "buildSearch": gd_literal(building, "SUGGEST"),
@@ -777,21 +755,18 @@ def game_data(stock, asset, cursors):
         },
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
+        "furnitureKinds": gd_literal(source(ISLAND / "features/objects/furniture/kit.gd"), "IDS") + ["files_drawer"],
+        "furniturePortraits": asset(ISLAND / "features/objects/furniture/miniatures.png"),
         "inventoryKinds": {key: {field: spec[field] for field in (
             "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "shelves", "under", "placement", "size", "locations", "search"
         ) if field in spec}
                            for key, spec in catalog.items()},
-        "widgetDefaults": preferences["hud_widgets"], "phoneTab": stock["phone"]["opening_tab"],
+        "widgetDefaults": preferences["hud_widgets"],
         "widgetBounds": [int(n) for n in limits.groups()],
         "watchMetrics": gd_literal(source(ISLAND / "plugins/bundled/watch/watch_readings.gd"), "HUD_METRICS"),
         "watchDefaultMetrics": preferences["watch"]["hud_metrics"],
         "shortcuts": preferences["hud_shortcuts"], "animation": preferences["hud_animation"],
         "hudControlSymbols": gd_literal(source(ISLAND / "ui/hud_shortcut_catalog.gd"), "CONTROL_SYMBOLS"),
-        "phonePlugin": {
-            **json.loads(source(PHONE / "manifest.json")),
-            "enabled": game_settings["plugins"]["phone_enabled"],
-        },
-        "workCornersEnabled": game_settings["plugins"]["work_corners_enabled"],
         "moon": {
             **json.loads(source(moon.parent / "manifest.json")),
             "enabled": game_settings["plugins"]["moon_enabled"],
@@ -815,7 +790,6 @@ def game_data(stock, asset, cursors):
             **gd_literal(source(ISLAND / "plugins/bundled/star_chime.gd"), "MANIFEST", ("ID",)),
             "enabled": game_settings["plugins"]["star_chime_enabled"],
         },
-        "presets": gd_literal(source(ISLAND / "plugins/bundled/work_corners/workspaces.gd"), "PRESETS"),
     }
     return data, tabs
 

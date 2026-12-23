@@ -12,7 +12,7 @@ pub(super) fn tools() -> Vec<Tool> {
 }
 
 /// Describes the current desk, application library and saved app sets.
-fn desktops() -> [Tool; 5] {
+fn desktops() -> [Tool; 4] {
     let desk = Schema::text(Some(1), 24).described("current (default), personal or a desk ID from puffin_workspace.");
     let layout = Schema::choice(&["dwindle", "tiled", "floating", "niri"]);
     [
@@ -38,7 +38,7 @@ fn desktops() -> [Tool; 5] {
         Tool::new(
             "puffin_open_app",
             "Open or resume a real app inside a game computer. Use an id or exact name from puffin_list_apps. \
-             new_window=true requests a separate window. Portable desktops share one profile per app. For a specific \
+             new_window=true requests a separate window. The shared desktop uses one profile per app. For a specific \
              public web address use Chrome or Firefox with url. For your own browsing set new_window and background \
              true on your agent's desk to keep the island visible and show the page on your worker’s hologram. A \
              starting window becomes live asynchronously. Check puffin_workspace.",
@@ -53,32 +53,19 @@ fn desktops() -> [Tool; 5] {
         ),
         Tool::new(
             "puffin_set_workspace",
-            "Switch the game computer or work corner, choose its default browser or layout, jump to a numbered \
+            "Switch the game computer, choose its default browser or layout, jump to a numbered \
              workspace on that desk, or toggle focus_mode to pause the island and game audio while apps run. Niri \
              lays out scrollable columns. A divider ratio applies to the outer split. Omit unchanged settings. Does \
              not change Linux defaults.",
             vec![
                 Field::optional("desk", desk),
                 Field::optional("browser", Schema::choice(&["chrome", "firefox"])),
-                Field::optional("layout", layout.clone()),
+                Field::optional("layout", layout),
                 Field::optional("workspace", Schema::integer(1, 10)),
                 Field::optional("focus_mode", Schema::flag()),
                 Field::optional("ratio", Schema::number(0.2, 0.8)),
             ],
             Effect::IslandEdit,
-        ),
-        Tool::new(
-            "puffin_app_set",
-            "Save or open the app set shared by the current work corner. Choose a desk other than personal using \
-             puffin_set_workspace. See the existing app_set in puffin_workspace. Save replaces the list using unique \
-             IDs from puffin_list_apps and optional layout, without launching. Open takes only action and reuses \
-             existing instances without closing other apps.",
-            vec![
-                Field::required("action", Schema::choice(&["save", "open"])),
-                Field::optional("layout", layout),
-                Field::optional("apps", Schema::distinct_strings(1, 36)),
-            ],
-            Effect::DestructiveExternalAction,
         ),
     ]
 }
@@ -164,24 +151,19 @@ fn panels() -> [Tool; 3] {
              puffin_set_weather for settings changes without moving focus.",
             vec![Field::required(
                 "panel",
-                Schema::panels(&[
+                Schema::choice(&[
                     "island",
                     "back",
-                    "phone",
                     "apps",
                     "windows",
                     "quick_find",
                     "launcher",
                     "shortcuts",
-                    "projects",
                     "settings",
                     "style",
-                    "tuner",
                     "sound_detail",
                     "bag",
                     "build",
-                    "camera",
-                    "album",
                     "islands",
                     "devices",
                     "media",

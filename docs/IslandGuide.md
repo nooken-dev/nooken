@@ -1,16 +1,16 @@
 # Island guide
 
-You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Open **Phone → Island → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look.
+You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Open **Pockets → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look.
 
 Click open ground to walk there. **Hold the left mouse button and drag** to draw a route. Kitt follows the glowing trail as you draw and finishes it when you let go. Press **Esc** to stop, use **WASD** to take over, or click a new destination. Drag with the right mouse button to turn the view and scroll to zoom.
 
-**Right-click an object** or press **F** to see actions such as Hold, Pocket, Customize and Move. A left-click on a decoration leaves it alone. Left-click still opens a whiteboard, switches a lamp or takes a seat. The same mouse controls work in the island view beside your apps.
+**Right-click an object** or press **F** to see actions such as Hold, Pocket, Customize and Move. A left-click on a decoration leaves it alone. Left-click switches a lamp or takes a seat. The same mouse controls work in the island view beside your apps.
 
-Press **Tab** for the phone. **Controls** includes Wi-Fi, Bluetooth, sound, settings and Now playing. **Island** groups Pockets, Camera, Outfits and other island tools. **Updates** shows recent game messages and active chat tasks. Select the corner name at the top to switch work corners.
+Press **I** to open Pockets for inventory, outfits and installed add-ons. Use **Esc** to open Settings and the **Devices** shortcut to manage connected devices.
 
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
 
-Press **F1** while exploring, talk to Skipper or choose **Guide** on your phone. Pick a topic or use the left and right arrows. The buttons at the bottom open the corresponding tools.
+Press **F1** while exploring, or talk to Skipper. Pick a topic or use the left and right arrows. The buttons at the bottom open the corresponding tools.
 
 House windows look out over a miniature of the region. The light, weather and angle of view change as you play. These views use local illustrations rendered from the island models. Moving individual outdoor props leaves the backdrops unchanged.
 
@@ -40,7 +40,7 @@ Hold the right mouse button and drag sideways until the bar reaches 45°, then r
 
 Open Pockets to find **Import files**. After you close Pockets, drag **Pip.txt** from the guide onto open ground. Release when the preview fits. Drag the chair the same way, click its box and place it in Builder. Both samples disappear when you put them away. Your personal files and furniture stay where they were.
 
-The phone introduces Builder. A plant placed in this lesson stays on your island. **Esc** lets you retry and **Skip step** leaves the island unchanged. The tour hides unrelated controls and blocks shortcuts that could interrupt the current step.
+The tutorial introduces Builder. A plant placed in this lesson stays on your island. **Esc** lets you retry and **Skip step** leaves the island unchanged. The tour hides unrelated controls and blocks shortcuts that could interrupt the current step.
 
 With hosted Linux apps, you can open a real browser and Calculator, arrange them in **Tiled** and **Niri**, then switch windows with **Alt + Tab** or **Ctrl + F8**. Follow the keys on your screen if you use custom shortcuts. Returning to the island leaves both apps open and restores your previous layout. Choose **Skip windows** to go straight to Settings.
 
@@ -54,10 +54,10 @@ Open the agent again from **Settings → Integrations → Agent access**. **Set 
 
 ## Your first desk
 
-- **M** opens [Work corners](Corners.md). Choose **New corner** to link a project folder. Files saved directly in that folder change on your computer.
-- **Ctrl + K** opens the installed text editor for this work corner.
+- Select a computer on the island to open its apps and Project files.
+- **Ctrl + K** opens the project’s installed text editor.
 - **Ctrl + L** opens the [browser](Browser.md). **Ctrl + Shift + S** compares two tabs and **Ctrl + Shift + P** floats a page over the island. The focused site receives **Esc**. **Ctrl + Shift + Q** returns to the island from the browser.
-- **Ctrl + Space** resumes your corner’s latest view. **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to open several project pages together.
+- **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to open several pages together.
 - Use the palm tree button to show the island beside a website. Take a seat or mirror the page on a nearby desk.
 - Open your agent from the **Launcher** or a computer and send prompts inside your configured app.
 
@@ -68,14 +68,14 @@ Press **Esc** with empty hands on the island. Choose a category on the left or u
 - **Environment** shows a live view outdoors. Choose the time of day, weather and whether birds, fish and butterflies appear. Local time follows your computer’s clock.
 - **Appearance** controls the app theme and reduced motion. Choose **System** to follow the desktop theme.
 - **Display & graphics** shows FPS, average time per frame and 3D resolution. For lighter desktop use, try **Low** and **30 FPS**. Adjusting 3D render scale keeps app and HUD text sharp.
-- **Audio** has a master fader and individual levels for sound effects, ambience and Cove Radio. [Footsteps & typing](Playback.md) opens sound previews.
+- **Audio** has a master fader and individual levels for sound effects and ambience. [Footsteps & typing](Playback.md) opens sound previews.
 - **Desktop & HUD** contains shortcut placement, animation and available window and dock controls. **Controls** contains pointers and keyboard help.
 - **Connectivity** opens Wi-Fi and Bluetooth. **Integrations** opens plugins and available services.
 - **System** contains computer controls, backups and **Quit game**. Quitting asks for confirmation and can disconnect running apps.
 
 ## Wi-Fi and Bluetooth
 
-Press **Esc** on the island and choose **Connectivity**, or click the Wi-Fi symbol at the top of the phone. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
+Press **Esc** on the island and choose **Connectivity**,. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
 
 ## System controls
 
@@ -85,7 +85,7 @@ Use **Lock** when you step away. You’ll be asked to confirm **Sleep**, **Resta
 
 ## Puffin Watch
 
-Press **H** with empty hands, select the watch next to the clock or open **Phone → Island → Devices → Puffin Watch**. Choose a band, then **Wear watch**. You can also try it on in **Outfits**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
+Press **H** with empty hands, select the watch next to the clock or open **Devices → Puffin Watch**. Choose a band, then **Wear watch**. You can also try it on in **Outfits**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
 
 Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is system activity across all logical CPUs, memory shows the amount in use and disk shows the space available to you on the volume containing your island. The first CPU reading needs two samples. On WSL 2 the watch measures the Linux environment, so Windows Task Manager can show different values.
 
@@ -117,7 +117,7 @@ The game remembers the drop point and orientation while it copies. Up to 64 file
 
 Choose **Import files** in Pockets, Locker, or an open storage window, then select files from your computer. **Ctrl + O** opens the same chooser for the current destination, or for Pockets when you’re on the island. The game copies the files. If they don’t fit, look in Pockets and then Locker. Open **Pockets → Skipped** to see which files couldn’t be copied.
 
-You can also drop files from Windows onto a surface or an open storage window. A [post sorter](Connections.md#put-files-to-work) set as the project inbox receives loose Windows drops in that corner. Drops onto storage and drops from a hosted app follow your pointer.
+You can also drop files from Windows onto a surface or an open storage window. A [post sorter](Connections.md#put-files-to-work) set as the project inbox receives loose Windows drops for that project. Drops onto storage and drops from a hosted app follow your pointer.
 
 Open **Project files** on a computer to copy a selection from its linked folder to Pockets or an inserted USB drive. Choose **Island files** to copy in the other direction. Review the destination before exporting.
 
@@ -135,7 +135,7 @@ In the **browser**, **Ctrl + D** bookmarks a page and **Ctrl + J** shows downloa
 
 ## Paste into Pockets
 
-Press **Ctrl + V** to place a copy on the island or in the open storage panel. This works with Windows screenshots when the game runs in PuffinBay WSL. Use **Paste** in **Pockets** or **Photo album** to preview the clipboard before saving. **Cancel** or **Esc** discards an untouched preview. If you’re typing in a search field, **Ctrl + V** pastes text into that field.
+Press **Ctrl + V** to place a copy on the island or in the open storage panel. This works with Windows screenshots when the game runs in PuffinBay WSL. Use **Paste** in **Pockets** to preview the clipboard before saving. **Cancel** or **Esc** discards an untouched preview. If you’re typing in a search field, **Ctrl + V** pastes text into that field.
 
 - **A picture** opens the [crop controls](Browser.md#take-a-page-photo). Transparent areas appear on white paper. **Ctrl + S** saves just the selected rectangle as a PNG.
 - **Text** opens an editable note. Change the name and extension for a Markdown or source file. **Pin to board** keeps one island file and puts a reference to it in the active project. Once you edit a note, **Esc** keeps it in memory in this work corner. Open **Pockets → Resume note** to continue, **Discard** to forget it, or press **Ctrl + S** to save a file. Quitting clears unsaved notes after a warning. For large text, bring the file with **Ctrl + O**.
@@ -190,7 +190,7 @@ Press **B → Storage → Display rack**. New islands include one in the starter
 
 Open **Project files**, select a text file, and choose **Make source pins**. Open **Pockets**, hold the marker and press **X** to place it on a desk. You can also put it in a case, carry it on a USB drive or [assign it to a desk key](Keypad.md).
 
-Use the marker to switch to its corner and open the live file in the desktop editor. Create a new pin after a file moves or changes name.
+Use the marker to open the live file in the desktop editor. Create a new pin after a file moves or changes name.
 
 **Saving edits changes your live file.** Moving, recoloring, renaming, archiving or removing the pin only changes the world. To get separate editable bytes, choose **Copy to pockets**. USB ZIPs include copied files and web bookmarks. The pins themselves stay in Puffin Bay.
 
@@ -202,21 +202,21 @@ Press **I → Organize**, choose a location or **All locations**, and select fil
 
 Every cabinet and **Pockets → Archive** opens the same collection. Search by filename, location or filing date. Choose **Restore original place** to return a print to a frame or a file to its exact slot on a USB drive, even after moving the drive. An occupied or missing location blocks the whole move. Choose **Restore to pockets** for free slots instead.
 
-Archived files keep their contents and existing links. Editors can still save to them. Putting a file away does not free disk space. Put away completed projects separately in [Work corners](Corners.md).
+Archived files keep their contents and existing links. Editors can still save to them. Putting a file away does not free disk space.
 
 ## Make room
 
-Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + drag** adds pieces to the selection and can start on a piece. **Shift + click** toggles the piece or group under the pointer. **R** rotates a quarter turn and **Shift + R** turns 15 degrees. Under **Homes**, choose **Quick room** for walls and a roof. Outdoors, **Project home** previews a [furnished house](Corners.md#build-a-place-to-work) for your active corner. Choose a layout, a finish and a plot, then click **Build here**.
+Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + drag** adds pieces to the selection and can start on a piece. **Shift + click** toggles the piece or group under the pointer. **R** rotates a quarter turn and **Shift + R** turns 15 degrees. Under **Homes**, choose **Quick room** for walls and a roof. Find the Conference TV under **Media**. The whiteboard, conference table, display banner, and folded handout are under **Studio**. The File drawer is under **Storage**.
 
 When moving several items from the same shelf, point at a new surface to place them together. Hold **Alt** to use the floor. Middle-click resets the Builder camera on the current plot. Finish a painting stroke over the landscape. Releasing over the catalog cancels the stroke.
 
-Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the ground. **Shift + drag** paints a rectangle. For a fresh landscape, press **T** and choose **New island**. Your pockets and work corners travel with you.
+Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the ground. **Shift + drag** paints a rectangle. For a fresh landscape, press **T** and choose **New island**. Your pockets travel with you.
 
 Builder checks the whole footprint and shows why a spot is blocked. Trees, hedges and rooted flowers need lawn or meadow. Furniture, machines, potted plants and loose files can sit on dry ground, paths or floors. Small pieces and files also fit on suitable tables and display shelves. Set loose food and drinks on a table or shelf. Rugs can lie under furniture, and wall decorations need a wall.
 
 In a stream, place **River steps** or **River stone**. Keep the stream brush’s stepping-stone and timber crossings clear. Move an object first if a brush stroke would leave it on an unsuitable surface. If you aim a file import at water, the game keeps the copy at its usual import destination. Objects already saved on incompatible terrain stay in place and use the new rules when moved.
 
-The [item catalog](../platform/bridge/catalog.json) and [Meetings catalog](../game/plugins/bundled/meetings/catalog.json) define placement through `placement.allow` and optional `placement.exclude` tags. A surface must match an allowed tag. An excluded tag blocks placement even when another tag matches. Lawn and meadow supply `dry` and `soil`, paths supply `dry` and `path`, and floors supply `dry` and `floor`. Open streams supply `water`, and painted crossings add `crossing`. Floor coverings supply `dry` and `cover` without changing the terrain below. Tables and display shelves supply `tabletop`, and eligible wall faces supply `wall`.
+The [item catalog](../platform/bridge/catalog.json) define placement through `placement.allow` and optional `placement.exclude` tags. A surface must match an allowed tag. An excluded tag blocks placement even when another tag matches. Lawn and meadow supply `dry` and `soil`, paths supply `dry` and `path`, and floors supply `dry` and `floor`. Open streams supply `water`, and painted crossings add `crossing`. Floor coverings supply `dry` and `cover` without changing the terrain below. Tables and display shelves supply `tabletop`, and eligible wall faces supply `wall`.
 
 ## If something moved or changed
 

@@ -218,8 +218,18 @@ impl Item {
         } else if let Some(size) = self.shared_size() {
             size
         } else {
-            plugins::dimensions(&self.kind, &self.extra, self.spec().size)
+            let mut size = self.spec().size;
+            if let Some(print) = self.banner_print() {
+                size[0] *= print["width"].as_f64().unwrap_or(0.88) as f32 / 0.88;
+                size[2] *= print["height"].as_f64().unwrap_or(1.76) as f32 / 1.76;
+            }
+            size
         }
+    }
+
+    // Existing banners keep the dimensions saved by the presentation editor.
+    fn banner_print(&self) -> Option<&Value> {
+        (self.kind == "meeting_banner").then(|| self.extra.get("meeting")).flatten()
     }
 
     fn shared_size(&self) -> Option<[f32; 3]> {
@@ -673,7 +683,15 @@ impl Land {
                 return Err("A shared object needs its saved width, depth and height.".into());
             }
 
-            plugins::validate_item(&o.kind, &o.extra)?;
+            if let Some(print) = o.banner_print() {
+                for (field, max) in [("width", 5.28), ("height", 3.52)] {
+                    if let Some(value) = print.get(field)
+                        && !value.as_f64().is_some_and(|size| (0.4..=max).contains(&size))
+                    {
+                        return Err("Choose a valid banner size.".into());
+                    }
+                }
+            }
 
             if !valid_id(&o.id) || o.id != *key || (key == "bag" || outdoors(key)) || spec.paint {
                 return Err("This item needs a valid identity.".into());

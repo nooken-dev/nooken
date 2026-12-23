@@ -1,22 +1,8 @@
 # Movies and music in Puffin Bay
 
-Bring a local video or audio file into the island. Hold the tape or record and use a **TV** or **stereo**. You can also open **Phone → Controls → Now playing** and choose **Browse** on a placed player. The island includes a short film and a record for trying both.
+Bring a local video or audio file into the island. Hold the tape or record and use a **TV** or **stereo**. You can also open **Now playing** and choose **Browse** on a placed player. The island includes a short film and a record for trying both.
 
 **Up next** opens the collection while your movie or record keeps playing. Search by title or location, switch to **Pockets**, or browse items in the world, cases and USB drives. A yellow play button loads that recording immediately. **Queue** reserves it in its current location. You can move an item to the front, remove it or clear the queue.
-
-## Cove Radio
-
-Press **Tab** and choose Cove Radio under **Now playing**. Its round button pauses and resumes the current song. **Settings → Audio → Cove Radio** opens the same player. **Place radio** puts a portable radio in Builder. Choose a finish and set it on the ground or a free tabletop. Its light shows when the station is playing. Every tuner and the phone share one station.
-
-![Cove Radio showing the Low Tide sleeve and controls](evidence/native/radio_jazz.png)
-
-Choose **Island mix** for the whole collection. Changing lighting or weather in Settings can cue a different piece. Walking through a door keeps the current track. **Daytrip** features plucked strings and marimba. **Blue Hour** includes jazz and bossa nova. **Studio** mixes beats and soft electronics. **Stillwater** is a quieter piano and ambient set. Click a song to play from the beginning. Use the timeline to seek, **Space** to pause and **← / →** to skip. The game remembers the station, song, pause state, volume and position when you quit.
-
-**Own station** gives the active work corner an independent station, track and listening position. Switch to another corner and come back to resume the song. With **Own station** off, corners share the same continuous broadcast. Turning it off returns to where you left the shared station. Volume, mute and pause always carry across projects.
-
-**Play at work** applies to the current work corner. By default, working in the browser, Codex, a document or a research board pauses the station and lowers the outdoor sounds. Turn it on in a project where you like to work with music. Audible browser pages, including background tabs and picture-in-picture, still pause the station. Brief quiet gaps hold the music back. For a call or presentation, use the phone pause button to keep the station off until you want it back.
-
-Local movies and stereo records take priority until you stop, eject or reach the end. Pausing a local movie keeps the radio quiet. **Settings → Audio** adjusts game sounds, ambience and Cove Radio. Master volume scales the game mix. Click a speaker to mute or restore its channel. Reset volume levels restores the configured defaults. The media player and individual websites have their own volume controls.
 
 ### Steps and keyboard sounds
 
@@ -24,7 +10,7 @@ Choose **Settings → Audio → Footsteps & typing**. **Sound effects** controls
 
 ![Steps and keys with Maple selected in Seaside Studio](evidence/native/typing_switches.png)
 
-Choose a switch to hear four taps and use it in the indicated work corner. You can also reach this from a physical keyboard’s **Key sounds** button. **Off** is the default. Felt sounds padded, Maple has a deeper knock, Porcelain gives a bright click, and Ink has a typewriter sound.
+Choose a switch to hear four taps and use it at the current desk. You can also reach this from a physical keyboard’s **Key sounds** button. **Off** is the default. Felt sounds padded, Maple has a deeper knock, Porcelain gives a bright click, and Ink has a typewriter sound.
 
 The code editor sends an anonymous tap while you type in an editable view. Sounds play locally. The sound feature does not receive key identities, typed characters or code. It stays quiet in websites, dialogs, terminals and chat. An audible website or local movie pauses the taps. Desk shortcuts used on the island can use the same switch.
 

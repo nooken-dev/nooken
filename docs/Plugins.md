@@ -1,10 +1,10 @@
 # Puffin Bay plugins
 
-Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, place models and characters, and preview playable characters. Choose an enabled playable character from **Phone → Island → Outfits**.
+Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Pockets → Add-ons** to use its commands, place models and characters, and preview playable characters. Choose an enabled playable character from **Pockets → Outfits**.
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
-**Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Puffin Bay opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose and the phone’s **Updates** reflect Hermes activity.
+**Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Puffin Bay opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose reflects Hermes activity.
 
 Install a version of [Hermes Agent](https://github.com/NousResearch/hermes-agent) with `hermes webapp` on the machine running Puffin Bay. For Windows, install Hermes in the PuffinBay WSL distribution. Puffin Bay looks for `hermes` on `PATH` and in `~/.local/bin`. Set `PUFFIN_HERMES_EXECUTABLE` to its absolute path if Hermes is installed elsewhere. The plugin uses Hermes’s normal local profile and sign-in. It asks Hermes to start the gateway as needed and leaves active Hermes sessions running when you close the game. To connect to an existing official Webapp, set `[plugins.hermes].dashboard_url` to its HTTPS or loopback HTTP address. That configuration uses the selected server’s own sign-in and setup.
 
@@ -36,15 +36,7 @@ The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can 
 
 **Tailscale** adds a pendant and in-game controls for the local Tailscale client. The extension uses the computer's existing client and account.
 
-The bundled **Home Assistant** plugin pairs with your server on Windows and Linux. It controls lights and fans and mirrors them on linked island props. Open it from its plugin settings or **Phone → Island → Devices**. It starts enabled. Disabling it pauses polling and restores local prop behavior while keeping the pairing and links. See the [Home Assistant guide](SmartHome.md) for pairing and disconnecting.
-
-The bundled **Meetings** plugin adds the whiteboard editor, presentation displays, banners, handouts, conference furniture, and **Phone → Island → Meetings**. Its [MCP tools](../platform/linux/mcp/README.md#prepare-a-meeting) let connected agents furnish rooms, draw diagrams, build decks, export files, and invite you to review. Meetings starts enabled. Use **Settings → Integrations → Plugins** to change it during play, or set `meetings_enabled = false` under `[plugins]` for profiles without a saved choice. Disabling Meetings stops presentations and source sharing, and hides the meeting actions and Builder pieces. Saved rooms, drawings, artwork, and exported files stay in your island.
-
-The bundled **Work Corners** plugin organizes linked folders, desks, app sets, and shortcuts. Enable it in **Settings → Integrations → Plugins → Work Corners**, then open it with **M** or from the phone. Disabling it switches to the same desktop profile everywhere on the islands. Each desk’s saved profiles and running windows return when you re-enable Work Corners. Project files remain available. Set `work_corners_enabled = false` under `[plugins]` to start with it disabled on profiles without a saved choice. See the [Work Corners guide](Corners.md).
-
-To update an add-on in Settings, import a new ZIP with the same plugin ID and a new version. The replacement starts disabled so you can review its permissions again. Share release ZIPs directly. The game checks the package format during local installation, with publisher verification left to the player.
-
-On Linux and PuffinBay WSL, a connected agent can inspect, install, update, and run ZIP add-ons using the [MCP authoring tools](../platform/linux/mcp/README.md#author-assets-and-plugins). A package with no permissions can be enabled during agent installation. A ZIP requesting permissions appears in Plugins for player review. For permanent Builder pieces, [import models through MCP](../platform/linux/mcp/README.md#import-models-through-mcp).
+The bundled **Home Assistant** plugin pairs with your server on Windows and Linux. It controls lights and fans and mirrors them on linked island props. Open it from its plugin settings or **Devices**. It starts enabled. Disabling it pauses polling and restores local prop behavior while keeping the pairing and links. See the [Home Assistant guide](SmartHome.md) for pairing and disconnecting.
 
 ## Install from the terminal
 
@@ -100,7 +92,7 @@ The game scales down placed models to fit within 2.4 m in height and 0.66 m in h
 
 ### Playable characters
 
-Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Phone → Island → Outfits**, choose **Harbor Robot**, and select **Play as character**. The choice is saved per island profile. You can switch back to Kitt in Outfits. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
+Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Pockets → Outfits**, choose **Harbor Robot**, and select **Play as character**. The choice is saved per island profile. You can switch back to Kitt in Outfits. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
 
 To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
 
@@ -307,4 +299,4 @@ python3 -m zipfile -c target/plugins/hello-island.zip tests/plugins/fixtures/hel
   target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm
 ```
 
-Import `target/plugins/hello-island.zip` in **Settings → Integrations → Plugins**. Enable **Hello Island**, then choose **Run** next to **Say hello** in **Phone → Island → Add-ons**. Return to the island to see the status line. Share the same ZIP with other players.
+Import `target/plugins/hello-island.zip` in **Settings → Integrations → Plugins**. Enable **Hello Island**, then choose **Run** next to **Say hello** in **Pockets → Add-ons**. Return to the island to see the status line. Share the same ZIP with other players.

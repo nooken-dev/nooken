@@ -21,9 +21,6 @@ func setup(shelf) -> void:
 func _open() -> bool:
     return is_instance_valid(dock.menu) and dock.menu.name=="SoundMenu"
 
-func _phone_open() -> bool:
-    return game.mode == "phone" and game.args.get("phone_tab") == "controls"
-
 func _local(items: Dictionary) -> void:
     if game.work_focus.active or not game.modules.has("media"): return
     var player = game.modules.media
@@ -39,7 +36,7 @@ func _apps(items: Dictionary) -> void:
     var detached := {}
     for item: Dictionary in streams:
         var token: String = item.token
-        if not item.playing and not _kept.has(token) and not ((_open() or _phone_open()) and sources.has(token)): continue
+        if not item.playing and not _kept.has(token) and not (_open() and sources.has(token)): continue
         var slot: int = space.slot_for(token)
         if slot<0 and not detached:
             for info: Dictionary in space.all_windows(): detached[info.token] = info
@@ -137,60 +134,26 @@ func _populate() -> void:
     dock._position_menu(_button)
     dock._arrange.call_deferred()
 
-func draw_phone_source(parent: Control, token: String, item: Dictionary) -> Control:
-    return _row(parent, token, item, true)
-
-func update_phone_source(card: Control, item: Dictionary) -> void:
-    var title: String = item.title if item.title else item.name
-    var detail: String = item.name
-    if not item.playing or item.muted: detail = _status(item) + "  ·  " + detail
-    card.find_child("SoundTitle", true, false).text = title
-    card.find_child("SoundWhere", true, false).text = detail
-    var jump := card.find_child("SoundJump", true, false) as Button
-    jump.tooltip_text = title
-    jump.accessibility_name = title
-    var pause := card.find_child("SoundPause", true, false) as Button
-    if pause:
-        U.glyph_icon(pause,"pause" if item.playing else "play",U.WHITE)
-        pause.tooltip_text = (L10n.text("Pause ") if item.playing else L10n.text("Resume ")) + title
-        pause.accessibility_name = pause.tooltip_text
-    var mute := card.find_child("SoundMute", true, false) as Button
-    if mute:
-        U.glyph_icon(mute,"mute" if item.muted else "volume",U.PINE)
-        mute.tooltip_text = (L10n.text("Unmute ") if item.muted else L10n.text("Mute ")) + item.name
-        mute.accessibility_name = mute.tooltip_text
-
-func _phone_action(token: String, action: String) -> void:
-    var item: Dictionary = sources.get(token, {})
-    if item.is_empty(): return
-    match action:
-        "jump": _jump(token, item)
-        "pause":
-            if item.can_pause: _act(token, item, "pause" if item.playing else "play")
-        "mute":
-            if item.get("can_mute", false): _act(token, item, "unmute" if item.muted else "mute")
-
-func _row(parent: Control, token: String, item: Dictionary, compact := false) -> Control:
+func _row(parent: Control, token: String, item: Dictionary) -> Control:
     var card := U.sheet(parent,U.WHITE,U.R_CONTROL,U.SNUG,U.SNUG)
     card.name = "SoundRow"
     card.set_meta("token",token)
     var row := U.row(card,U.SNUG)
-    var jump_action := _phone_action.bind(token,"jump") if compact else _jump.bind(token,item)
-    var jump := U.button(row,"",jump_action,U.CLEAR,U.PINE,"",U.LARGE if compact else U.ROW_SM,0,U.R_CONTROL)
+    var jump_action := _jump.bind(token,item)
+    var jump := U.button(row,"",jump_action,U.CLEAR,U.PINE,"",U.ROW_SM,0,U.R_CONTROL)
     jump.name = "SoundJump"
     U.stretch(jump)
     var body := U.row(jump,U.GAP)
     U.fill(body,U.SNUG)
     U.texture(body,space.desk.controls._icon(item.icon) if item.has("owner") else
-        game.ui.badge(item.icon),U.ICON_LG if compact else U.ICON_XL)
+        game.ui.badge(item.icon),U.ICON_XL)
     var lines := U.col(body,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(lines)
     var where := item.name as String
     if item.has("owner"):
         where += "  ·  "+str(space.title(item.owner)).get_slice("  ·  ",0)
-        if not compact:
-            if item.page: where += "  ·  Workspace "+str(item.page)
-            else: where += "  ·  Detached"
+        if item.page: where += "  ·  Workspace "+str(item.page)
+        else: where += "  ·  Detached"
     var title: String = item.title if item.title else item.name
     U.trim(U.txt(lines,title,U.SMALL,U.INK,U.HEAVY)).name = "SoundTitle"
     var detail := where if item.title else where.trim_prefix(item.name+"  ·  ")
@@ -200,13 +163,13 @@ func _row(parent: Control, token: String, item: Dictionary, compact := false) ->
     jump.tooltip_text = L10n.text("Go to ")+where+"\n"+title
     jump.accessibility_name = jump.tooltip_text
     if item.get("can_mute",false):
-        var mute_action := _phone_action.bind(token,"mute") if compact else _act.bind(token,item,"unmute" if item.muted else "mute")
+        var mute_action := _act.bind(token,item,"unmute" if item.muted else "mute")
         var mute := U.round_btn(row,"mute" if item.muted else "volume",(L10n.text("Unmute ") if item.muted else L10n.text("Mute "))+where,
             mute_action,U.COMPACT,U.FOG,U.PINE)
         mute.name = "SoundMute"
         mute.accessibility_name = mute.tooltip_text
     if item.can_pause:
-        var pause_action := _phone_action.bind(token,"pause") if compact else _act.bind(token,item,"pause" if item.playing else "play")
+        var pause_action := _act.bind(token,item,"pause" if item.playing else "play")
         var pause := U.round_btn(row,"pause" if item.playing else "play",(L10n.text("Pause ") if item.playing else L10n.text("Resume "))+title+"\n"+where,
             pause_action,U.ACTION,U.PINE,U.WHITE)
         pause.name = "SoundPause"
@@ -224,7 +187,6 @@ func _jump(token: String, item: Dictionary) -> void:
             if not space.find_window(token):
                 game.toast(L10n.text("That window has closed."),"volume")
             else:
-                if game.mode == "phone": game.close_all()
                 if space.attach(token,-1,true) and item.can_raise: _send(token,"raise")
 
 func _act(token: String, item: Dictionary, action: String) -> void:
