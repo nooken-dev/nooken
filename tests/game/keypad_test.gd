@@ -330,7 +330,9 @@ func behavior() -> void:
     var shelf := Layout.fresh("item")
     shelf.target = "bookcase"
     if db.parent("gift_letter") != "bag":
-        check(not db.transfer("gift_letter","bag"),"Move the test letter into a pocket")
+        check(not db.change(db.pocket_resize(10)),"Make room for the test letter")
+        var problem: String = db.transfer("gift_letter","bag")
+        check(problem.is_empty(),"Move the test letter into a pocket " + problem)
     game.equip("gift_letter")
     check(actions.run("studio", shelf) and game.mode == "storage", "Open a saved storage prop")
     check(db.objects.gift_letter.holder == "bag" and db.hand == "gift_letter", "Opening a saved shelf never transfers the held file")
