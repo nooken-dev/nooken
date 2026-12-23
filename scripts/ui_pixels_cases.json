@@ -3093,6 +3093,278 @@
       "boundary": "Variables is a chapter of the offline component guide, which opens outside the game."
     },
     {
+      "id": "gnome-ui-guide",
+      "category": "Plugins",
+      "title": "GNOME UI installation and controls",
+      "web": {"route": "guide-gnome-ui", "expect": {"visible": ["[data-act='previewInterface:gnome-theme']"]}},
+      "boundary": "The GNOME UI chapter runs in the offline browser guide."
+    },
+    {
+      "id": "gnome-ui-approval",
+      "category": "Plugins",
+      "title": "GNOME UI waits for permission after ZIP installation",
+      "native": {
+        "page": "plugins",
+        "args": {"sample_addon": "clean"},
+        "expected_page": "plugin_details",
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallGnomeUiZip"},
+          {"action": "wait", "ms": 150},
+          {"action": "type", "target": "DirectorySearch", "value": "GNOME UI"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "assertions": [
+          {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
+          {"target": "PluginBadge", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "plugins",
+        "steps": [
+          {"action": "click", "target": "[data-act='chooseSampleZip']"},
+          {"action": "click", "target": "[data-act='installSamplePlugin:gnome_ui_settings']"},
+          {"action": "click", "target": "[data-go='gnome_ui_settings']"}
+        ],
+        "expect": {"view": "gnome_ui_settings", "visible": [".plugin-title img.badge", "[data-key='gnomeUiPlugin'][aria-checked='false']"]}
+      }
+    },
+    {
+      "id": "gnome-ui-settings",
+      "category": "Plugins",
+      "title": "Adwaita Display and graphics preferences",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics", "sample_addon": "gnome"},
+        "assertions": [
+          {"target": "QualityPreset", "expect": {"visible": true}},
+          {"target": "SettingsDividerGraphics", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='graphics']"}
+        ],
+        "expect": {"view": "settings", "visible": [".settings-sidebar-divider", ".preferences-list [data-pick='quality']", ".preferences-list [data-do='fps']"]}
+      }
+    },
+    {
+      "id": "gnome-ui-settings-hover",
+      "category": "Plugins",
+      "title": "Adwaita graphics quality dropdown hovered",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics", "sample_addon": "gnome"},
+        "steps": [{"action": "hover", "target": "QualityPreset"}],
+        "assertions": [{"target": "QualityPreset", "expect": {"hovered": true, "pressed": false}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='graphics']"},
+          {"action": "hover", "target": "[data-pick='quality']"}
+        ],
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-pick='quality']:hover"]}
+      }
+    },
+    {
+      "id": "gnome-ui-settings-pressed",
+      "category": "Plugins",
+      "title": "Adwaita Settings with the VSync switch pressed",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics", "sample_addon": "gnome"},
+        "steps": [{"action": "press", "target": "vsync"}],
+        "assertions": [{"target": "vsync", "expect": {"hovered": true, "pressed": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='graphics']"},
+          {"action": "press", "target": "[data-key='vsync']"}
+        ],
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-key='vsync']:active"]}
+      }
+    },
+    {
+      "id": "gnome-ui-settings-focus",
+      "category": "Plugins",
+      "title": "Adwaita keyboard focus on the render scale",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics", "sample_addon": "gnome"},
+        "steps": [{"action": "focus", "target": "QualityPreset"}, {"action": "key", "value": "Tab"}],
+        "assertions": [{"target": "render_percent", "expect": {"focused": true, "focus_visible": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='graphics']"},
+          {"action": "focus", "target": "[data-pick='quality']"},
+          {"action": "key", "value": "Tab"}
+        ],
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] #render:focus-visible"]}
+      }
+    },
+    {
+      "id": "gnome-ui-settings-popover",
+      "category": "Plugins",
+      "title": "Adwaita frame rate popover",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics", "sample_addon": "gnome"},
+        "steps": [{"action": "click", "target": "FrameLimit"}],
+        "assertions": [{"target": "FrameLimit", "expect": {"popup_visible": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='graphics']"},
+          {"action": "click", "target": "[data-do='fps']"}
+        ],
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] #option-list:popover-open [aria-selected='true']"]}
+      }
+    },
+    {
+      "id": "gnome-ui-settings-disabled",
+      "category": "Plugins",
+      "title": "Adwaita disabled switch after choosing Low",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics", "sample_addon": "gnome"},
+        "steps": [
+          {"action": "click", "target": "QualityPreset"},
+          {"action": "key", "value": "Home"},
+          {"action": "key", "value": "Enter"},
+          {"action": "scroll", "target": "SettingsScroll", "value": 500}
+        ],
+        "assertions": [{"target": "focus", "expect": {"visible": true, "disabled": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='graphics']"},
+          {"action": "click", "target": "[data-pick='quality']"},
+          {"action": "click", "target": "#option-list [role='option']:first-child"},
+          {"action": "scroll", "target": "#content", "value": 500}
+        ],
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-key='focus']:disabled"]}
+      }
+    },
+    {
+      "id": "gnome-ui-computer-windows",
+      "category": "Computer settings",
+      "title": "GNOME UI Computer settings on a Windows-managed session",
+      "native": {
+        "page": "system_panel",
+        "windows_managed": true,
+        "args": {"sample_addon": "gnome", "tab": "accounts"},
+        "assertions": [
+          {"target": "SettingsPageTitle", "expect": {"visible": true}},
+          {"target": "SystemTabAccounts", "expect": {"fully_visible": true}},
+          {"target": "PreferencesCard", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-act='nativeExample:system:windows']"},
+          {"action": "click", "target": "[data-act='systemTab:4']"}
+        ],
+        "expect": {"view": "system_panel", "visible": ["#preferences-title", "#preferences-back", ".preferences-list"]}
+      }
+    },
+    {
+      "id": "gnome-ui-dock-editor",
+      "category": "Settings",
+      "title": "GNOME UI Customize dock choices and item lists",
+      "native": {
+        "page": "dock_settings",
+        "args": {"sample_addon": "gnome"},
+        "assertions": [
+          {"target": "DockPosition", "expect": {"fully_visible": true}},
+          {"target": "DockVisibility", "expect": {"fully_visible": true}},
+          {"target": "ShownDockItems", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='dock_settings']"}
+        ],
+        "expect": {"view": "dock_settings", "visible": ["#preferences-title", "[data-pick='dockposition']", "[data-dock-lane='shown']"]}
+      }
+    },
+    {
+      "id": "gnome-ui-dock-row-hover",
+      "category": "Settings",
+      "title": "GNOME UI hover on the middle row of a preference group",
+      "native": {
+        "page": "settings",
+        "args": {"sample_addon": "gnome", "category": "desktop"},
+        "steps": [{"action": "hover", "target": "OpenDockSettings"}],
+        "assertions": [{"target": "OpenDockSettings", "expect": {"hovered": true, "fully_visible": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='desktop_hud']"},
+          {"action": "hover", "target": "[data-go='dock_settings']"}
+        ],
+        "expect": {"view": "settings", "visible": [".preferences-list [data-go='dock_settings']:hover"]}
+      }
+    },
+    {
+      "id": "gnome-ui-window-appearance",
+      "category": "Settings",
+      "title": "Adwaita title-bar controls in Window appearance",
+      "native": {
+        "page": "stock_settings",
+        "args": {"sample_addon": "gnome", "sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"},
+        "assertions": [{"target": "WindowExample", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='window_appearance_stock']"}
+        ],
+        "expect": {"view": "window_appearance_stock", "visible": [".window-example[data-window-controls] .sample-window .window-control"]}
+      }
+    },
+    {
+      "id": "gnome-ui-island-hud",
+      "category": "HUD",
+      "title": "GNOME Shell panel colors and compact island controls",
+      "native": {
+        "page": "",
+        "args": {"sample_addon": "gnome", "sample_printer": true},
+        "assertions": [
+          {"target": "HudSettings", "expect": {"fully_visible": true}},
+          {"target": "PocketSlot1", "expect": {"fully_visible": true}},
+          {"target": "IslandClock", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='hud']"}
+        ],
+        "expect": {"view": "hud", "visible": ["body[data-compact-hud] .inventory-row", ".widget-column.widget-compact"]}
+      }
+    },
+    {
       "id": "kitchen-sink",
       "category": "Guide",
       "title": "Kitchen sink",

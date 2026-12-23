@@ -196,7 +196,7 @@ func _adapt() -> void:
     if _themed != widgets.game_style:
         _themed = widgets.game_style
         U.style_button(_card, U.FACE if _themed else SURFACE, U.INK if _themed else INK, U.R_CARD,
-            0, U.CONTROL_OUTLINE if _themed else EDGE)
+            0,U.CONTROL_OUTLINE if _themed else EDGE,true,null,0,"button.widget" if _themed else "")
         U.font_color(_title, U.INK if _themed else INK)
         U.font_color(_job_name, U.INK if _themed else INK)
         U.font_color(_progress, U.INK if _themed else INK)

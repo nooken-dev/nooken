@@ -385,6 +385,7 @@ shortcut_hover_border = "$menu_rim_dark"
 # HUD tooltips and notices use the menu rim behind pale lettering.
 toast_background = "$menu_rim_dark"
 hint_background = "$menu_rim_dark"
+hint_text = "$keycap_legend_dark"
 
 [ui.palette.dark.island_view]
 # Text color for island view build.

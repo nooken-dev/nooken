@@ -149,7 +149,7 @@ func setup(controller):
     app.service.notice.connect(toast)
     Config.watch(self,["ui.hud","ui.sizing",U.METRICS],_refresh_hud_layout)
     Config.watch(self,[PREFERENCES,"profile"],_queue_hud_layout)
-    U.watch_palette(self,_restyle_pocket_shapes)
+    U.watch_palette(self,_interface_changed)
     _restyle_pocket_shapes()
     play.resized.connect(_queue_hud_layout)
     refresh_bar()
@@ -186,12 +186,15 @@ func shortcut_texture(icon: String) -> Texture2D:
 
 func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &"hud.shortcut_hover") -> void:
     var face: Variant = U.FACE if bg == U.PAPER else bg
+    var part := "button.hud" if face == U.FACE else ""
     if c.text.is_empty():
-        U.style_shortcut(c,false,radius,face)
+        U.style_shortcut(c,false,radius,face,part)
     else:
-        U.style_button(c,face,U.INK,U.R_SMALL,U.MD,&"hud.shortcut_border",true,U.BUTTON_TILE_OUTLINE,U.XS)
+        U.style_button(c,face,U.INK,U.R_SMALL,U.MD,&"hud.shortcut_border",true,U.BUTTON_TILE_OUTLINE,U.XS,part)
     var hovered: StyleBoxFlat = c.get_theme_stylebox("hover")
-    U.bind_color(hovered,^"bg_color",hover)
+    U.bind_appearance(hovered,^"bg_color",func():
+        var role: Variant = U.Interface.component(part,"hover","fill") if part else null
+        return U.background(StringName(role) if role else hover))
     U.bind_color(hovered,^"border_color",&"hud.shortcut_hover_border","border")
     if hover == &"hud.shortcut_hover":
         for state in ["pressed", "hover_pressed"]:
@@ -199,12 +202,13 @@ func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &
 
 
 func shortcut_side(top := true, compact := false) -> int:
-    var base: int
-    if not top: base = Config.integer("ui.hud","bottom_shortcut_size_px",66,34,88)
-    elif compact: base = Config.integer("ui.hud","compact_shortcut_size_px",53,34,70)
-    else: base = Config.integer("ui.hud","large_shortcut_size_px",66,36,88)
+    var key := "bottom_shortcut_size_px" if not top else ("compact_shortcut_size_px" if compact else "large_shortcut_size_px")
+    var floor_size := 36 if top and not compact else 34
+    var base := Config.integer("ui.hud",key,53 if top and compact else 66,floor_size,70 if top and compact else 88)
+    if U.Interface.compact_hud() and Config.local_value("ui.hud",key) == null:
+        base = U.metric(U.ACTION)
     # The stock 66 px face follows the reference viewport, with a floor on small screens.
-    var scale := clampf(play.size.x / 1920.,.8,1.)
+    var scale := 1. if U.Interface.compact_hud() else clampf(play.size.x / 1920.,.8,1.)
     return roundi(base * scale * shortcuts.icon_scale())
 
 
@@ -233,7 +237,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     return b
 
 func _hotkey(button: Button, words: String, host: Control = null) -> PanelContainer:
-    var cap := U.key(host if host else button,words,U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
+    var cap := U.key(host if host else button,words,U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border",U.Interface.compact_hud())
     cap.name = "Hotkey"
     if host is Container: return cap
     var place := func():
@@ -262,8 +266,9 @@ func _size_shortcut(button: Button, top := true, compact := false, bare := false
     if not top: artwork = Config.integer("ui.hud","bottom_shortcut_icon_size_px",50,20,80)
     elif compact: artwork = Config.integer("ui.hud","compact_shortcut_icon_size_px",40,20,62)
     else: artwork = Config.integer("ui.hud","large_shortcut_icon_size_px",50,24,80)
-    var scale := clampf(play.size.x / 1920.,.8,1.)
-    var icon_width: float = U.px(U.ICON_LG) if ink_symbol else artwork * U.scale_for("icon")
+    var scale := 1. if U.Interface.compact_hud() else clampf(play.size.x / 1920.,.8,1.)
+    var symbol := U.ICON if U.Interface.compact_hud() else U.ICON_LG
+    var icon_width: float = U.px(symbol) if ink_symbol else artwork * U.scale_for("icon")
     var icon_size := side if bare else mini(side - U.px(U.SM),roundi(icon_width * scale * shortcuts.icon_scale()))
     button.custom_minimum_size = Vector2.ONE * side
     picture.custom_minimum_size = Vector2.ONE * icon_size
@@ -540,6 +545,11 @@ func quick_slot(index: int) -> Button:
     return quickbar.get_child(index).get_child(0)
 
 
+func _interface_changed() -> void:
+    _restyle_pocket_shapes()
+    _queue_hud_layout()
+
+
 func _restyle_pocket_shapes() -> void:
     # Rebuild on the next visit even if only the theme's metrics changed.
     _pocket_faces.clear()
@@ -592,7 +602,7 @@ func _hud():
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,U.SM)
     _keycaps.interact=U.key(panel,"E",U.PAPER,U.INK)
-    info_text=U.txt(panel,L10n.text("Use"),U.SMALL,U.KEYCAP,U.HEAVY)
+    info_text=U.txt(panel,L10n.text("Use"),U.SMALL,&"hud.hint_text",U.HEAVY)
     info_text.name="WorldInteractionLabel"
     info.visible=false
     caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",U.LARGE,0,U.R_GROUP)
@@ -621,7 +631,8 @@ func place_settings(pinned: bool) -> void:
     _keycaps.settings.visible = expanded and not app.stage.ride
     settings_btn.accessibility_name = L10n.text("Settings") if app.stage.ride else L10n.text("Settings    Esc")
     settings_btn.tooltip_text = settings_btn.accessibility_name
-    var width: float = maxf(side, line.get_combined_minimum_size().x + 2 * U.px(U.LG)) if expanded else side
+    var inset := U.LG if not U.Interface.compact_hud() else U.SM
+    var width: float = maxf(side, line.get_combined_minimum_size().x + 2 * U.px(inset)) if expanded else side
     U.anchor(settings_btn,Control.PRESET_TOP_RIGHT,Vector2(width,side),Vector2(-margin.x,margin.y))
 
 
@@ -819,6 +830,8 @@ func _refresh_slots(reuse_slots: bool) -> void:
     var slots := maxi(1,quick.size())
     if budget < slots * (U.px(U.TOOL) + gap): budget = mini(limit,floori(play.size.x * .85))
     var max_side := Config.integer("ui.hud","quickbar_slot_size_px",80,42,88)
+    if U.Interface.compact_hud() and Config.local_value("ui.hud","quickbar_slot_size_px") == null:
+        max_side = U.px(U.ACTION) + U.px(U.SM)
     var side := mini(max_side,maxi(U.px(U.HERO),roundi(play.size.x * .0415)))
     var dim := mini(side,floori(float(budget+gap)/slots)-gap)
     var extent := slots * dim + (slots - 1) * gap

@@ -1089,9 +1089,6 @@ msgstr "Lower selection"
 msgid "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Settings page width without the optional sidebar (560 to 960)."
 msgstr "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Settings page width without the optional sidebar (560 to 960)."
 
-msgid "Minimum switch width. Both translated labels and the thumb must fit (80 to 120)."
-msgstr "Minimum switch width. Both translated labels and the thumb must fit (80 to 120)."
-
 msgid "Modifiers"
 msgstr "Modifiers"
 
@@ -4189,9 +4186,6 @@ msgstr "Decrease width · 300 px."
 
 msgid "Default"
 msgstr "Default"
-
-msgid "Default actions (40 to 48)."
-msgstr "Default actions (40 to 48)."
 
 msgid "Default agent · T3 Code"
 msgstr "Default agent · T3 Code"
@@ -9037,9 +9031,6 @@ msgstr "Previous workspace"
 msgid "Primary action and glyph in the request bubble."
 msgstr "Primary action and glyph in the request bubble."
 
-msgid "Primary actions and fields (44 to 52)."
-msgstr "Primary actions and fields (44 to 52)."
-
 msgid "Print job"
 msgstr "Print job"
 
@@ -9291,9 +9282,6 @@ msgstr "Reading system settings…"
 
 msgid "Reading Tailscale preferences…"
 msgstr "Reading Tailscale preferences…"
-
-msgid "Reading text, inputs and actions (16 to 20)."
-msgstr "Reading text, inputs and actions (16 to 20)."
 
 msgid "Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus. An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —. Applies on save when managed by TOML, or immediately in the Watch plugin settings."
 msgstr "Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus. An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —. Applies on save when managed by TOML, or immediately in the Watch plugin settings."
@@ -9877,9 +9865,6 @@ msgstr "Route new files as they come in."
 
 msgid "Row gutters and compact padding (8 to 16)."
 msgstr "Row gutters and compact padding (8 to 16)."
-
-msgid "Row Two-line list items (56 to 72)."
-msgstr "Row Two-line list items (56 to 72)."
 
 msgid "Rule-of-thirds guides drawn over the camera view."
 msgstr "Rule-of-thirds guides drawn over the camera view."
@@ -11270,9 +11255,6 @@ msgstr "Standard artwork tiles (96 to 128)."
 msgid "Standard fixed action (96 to 144)."
 msgstr "Standard fixed action (96 to 144)."
 
-msgid "Standard symbols (20 to 28)."
-msgstr "Standard symbols (20 to 28)."
-
 msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
 msgstr "Standard width reference for illustrated layouts such as the printer (320 to 400)."
 
@@ -12502,9 +12484,6 @@ msgstr "Toilet"
 
 msgid "Tool "
 msgstr "Tool "
-
-msgid "Toolbar controls (36 to 44)."
-msgstr "Toolbar controls (36 to 44)."
 
 msgid "Top"
 msgstr "Top"
@@ -15441,3 +15420,86 @@ msgstr "Setup command copied."
 msgctxt "nooken.hermes"
 msgid "Nous Research"
 msgstr "Nous Research"
+
+msgid "Default actions (34 to 48)."
+msgstr "Default actions (34 to 48)."
+
+msgid "Main menu"
+msgstr "Main menu"
+
+msgid "Rendering"
+msgstr "Rendering"
+
+msgid "Maximum width of boxed Settings content (440 to 720)."
+msgstr "Maximum width of boxed Settings content (440 to 720)."
+
+msgid "Height of the Settings header and sidebar header (40 to 56)."
+msgstr "Height of the Settings header and sidebar header (40 to 56)."
+
+msgid "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+msgstr "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+
+msgid "Minimum width of the expanded Settings sidebar (128 to 256)."
+msgstr "Minimum width of the expanded Settings sidebar (128 to 256)."
+
+msgid "Size of the Settings header close button (24 to 44)."
+msgstr "Size of the Settings header close button (24 to 44)."
+
+msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
+msgstr "Height of a Settings category in the expanded sidebar (36 to 64)."
+
+msgid "About Nooken"
+msgstr "About Nooken"
+
+msgid "Help"
+msgstr "Help"
+
+msgctxt "milewski.gnome-theme"
+msgid "GNOME UI"
+msgstr "GNOME UI"
+
+msgctxt "milewski.gnome-theme"
+msgid "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Nooken."
+msgstr "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Nooken."
+
+msgid "Primary actions and fields (36 to 52)."
+msgstr "Primary actions and fields (36 to 52)."
+
+msgid "Reading text, inputs and actions (15 to 20)."
+msgstr "Reading text, inputs and actions (15 to 20)."
+
+msgid "Row Two-line list items (50 to 72)."
+msgstr "Row Two-line list items (50 to 72)."
+
+msgid "Standard symbols (16 to 28)."
+msgstr "Standard symbols (16 to 28)."
+
+msgid "Thumb diameter for a theme with hidden switch labels (20 to 32)."
+msgstr "Thumb diameter for a theme with hidden switch labels (20 to 32)."
+
+msgid "Thumb inset for a theme with hidden switch labels (3 to 8)."
+msgstr "Thumb inset for a theme with hidden switch labels (3 to 8)."
+
+msgid "Toolbar controls (34 to 44)."
+msgstr "Toolbar controls (34 to 44)."
+
+msgid "Track height for a theme with hidden switch labels (26 to 48)."
+msgstr "Track height for a theme with hidden switch labels (26 to 48)."
+
+msgid "Button face (px)"
+msgstr "Button face (px)"
+
+msgid "Button gap (px)"
+msgstr "Button gap (px)"
+
+msgid "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+msgstr "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+
+msgid "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+msgstr "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+
+msgid "Light interaction text on the dark surface over the island."
+msgstr "Light interaction text on the dark surface over the island."
+
+msgid "On and Off switches (46 to 120)."
+msgstr "On and Off switches (46 to 120)."

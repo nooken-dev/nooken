@@ -7,11 +7,13 @@ const Parts := preload("res://ui/interface_parts.gd")
 const MAX_FONT_BYTES := 1024 * 1024
 const FONT_ROLES := ["body", "heading"]
 const LAYOUT_KEYS := {
-    "menu": ["anchor", "align", "navigation", "chrome", "slots", "width"],
-    "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape"],
+    "menu": ["anchor", "align", "navigation", "chrome", "slots", "width", "dividers"],
+    "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape", "compact"],
     "menus": ["settings", "island", "hud_top", "hud_bottom"],
-    "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "motion_scale"],
+    "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "icon_fill", "icon_grid",
+        "toggle_labels", "motion_scale"],
     "window": ["title_height_px", "max_title_height_px", "resize_grip_px", "button_width_px",
+        "button_face_px", "button_gap_px",
         "button_inset_px", "corner_radius_fraction", "title_text_px", "button_icon_px", "show_title_bar",
         "show_border", "border_width_px", "corner_radius_px", "show_shadow", "shadow_quality",
         "shadow_size_px", "shadow_opacity", "action_side", "title_alignment"],
@@ -23,6 +25,7 @@ const SHADOW_QUALITIES := ["low", "medium", "high"]
 const WINDOW_GEOMETRY := {
     "title_height_px": [28., 20., 56.], "max_title_height_px": [32., 20., 72.],
     "resize_grip_px": [8., 4., 24.], "button_width_px": [30., 22., 48.],
+    "button_face_px": [0, 0, 40], "button_gap_px": [0, 0, 12],
     "button_inset_px": [4., 2., 16.], "corner_radius_fraction": [.8, 0., 1.],
     "title_text_px": [13, 10, 22], "button_icon_px": [18, 10, 28],
     "border_width_px": [4., 1., 12.], "corner_radius_px": [12., 0., 64.],
@@ -87,15 +90,18 @@ static func valid_layout_value(slot: String, field: String, value: Variant) -> b
         "menu.anchor": return value in ["left", "center", "right"]
         "menu.align": return value in ["top", "center", "bottom"]
         "menu.navigation": return value in ["rail", "leading", "trailing", "top", "picker"]
-        "menu.chrome": return value in ["stock", "plain"]
+        "menu.chrome": return value in ["stock", "plain", "preferences"]
         "menu.slots": return _unique_ids(value, MENU_SLOTS)
+        "menu.dividers": return _unique_ids(value)
         "menu.width": return value in ["book_width", "book_wide_width"]
         "hud.top_anchor": return value in ["top_left", "top_center", "top_right"]
         "hud.bottom_anchor": return value in ["bottom_left", "bottom_center", "bottom_right"]
         "hud.pocket_shape": return value in ["round", "control"]
-        "hud.labels", "controls.bevels", "controls.shadows": return value is bool
+        "hud.labels", "hud.compact", "controls.bevels", "controls.shadows", "controls.icon_fill", "controls.toggle_labels":
+            return value is bool
         "controls.icon_corners": return value in ["round", "square"]
         "controls.icon_stroke": return _in_range(value, 1., 3.)
+        "controls.icon_grid": return _in_range(value, 16., 48.) and value == floorf(value)
         "controls.motion_scale": return _in_range(value, 0., 4.)
         "window.shadow_quality": return value in SHADOW_QUALITIES
         "window.action_side": return value in ["leading", "trailing"]
@@ -138,10 +144,10 @@ static func _unique_ids(value: Variant, choices := []) -> bool:
 
 
 static func _icon_path(path: String, commands: RegEx, numbers: RegEx, whitespace: RegEx) -> bool:
-    if path.length() > 1024 or (not path.begins_with("M") and not path.begins_with("m")):
+    if path.length() > 4096 or (not path.begins_with("M") and not path.begins_with("m")):
         return false
     var segments := commands.search_all(path)
-    if segments.size() > 64: return false
+    if segments.size() > 192: return false
     var draws := false
     for segment in segments:
         var command := segment.get_string()[0].to_lower()

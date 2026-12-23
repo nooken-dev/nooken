@@ -29,7 +29,7 @@ const gameData = {
       "BODY": [
         "font_body",
         18,
-        16,
+        15,
         20,
         "font",
         "Reading text, inputs and actions"
@@ -301,7 +301,7 @@ const gameData = {
       "TOOL": [
         "button_tool",
         40,
-        36,
+        34,
         44,
         "control",
         "Toolbar controls"
@@ -309,7 +309,7 @@ const gameData = {
       "ACTION": [
         "button_action",
         44,
-        40,
+        34,
         48,
         "control",
         "Default actions"
@@ -317,7 +317,7 @@ const gameData = {
       "LARGE": [
         "button_large",
         48,
-        44,
+        36,
         52,
         "control",
         "Primary actions and fields"
@@ -333,7 +333,7 @@ const gameData = {
       "ROW_SM": [
         "row_sm",
         64,
-        56,
+        50,
         72,
         "control",
         "Two-line list items"
@@ -397,10 +397,34 @@ const gameData = {
       "TOGGLE": [
         "width_toggle",
         92,
-        80,
+        46,
         120,
         "control",
-        "Minimum switch width. Both translated labels and the thumb must fit"
+        "On and Off switches"
+      ],
+      "TOGGLE_HEIGHT": [
+        "toggle_height",
+        44,
+        26,
+        48,
+        "control",
+        "Track height for a theme with hidden switch labels"
+      ],
+      "TOGGLE_THUMB": [
+        "toggle_thumb",
+        28,
+        20,
+        32,
+        "control",
+        "Thumb diameter for a theme with hidden switch labels"
+      ],
+      "TOGGLE_INSET": [
+        "toggle_inset",
+        6,
+        3,
+        8,
+        "control",
+        "Thumb inset for a theme with hidden switch labels"
       ],
       "NORMAL": [
         "width_normal",
@@ -461,7 +485,7 @@ const gameData = {
       "ICON": [
         "icon_default",
         24,
-        20,
+        16,
         28,
         "icon",
         "Standard symbols"
@@ -689,6 +713,54 @@ const gameData = {
         256,
         "control",
         "Width of the labeled Settings sidebar and integrated menu navigation"
+      ],
+      "PREFERENCES_WIDTH": [
+        "preferences_content_width",
+        560,
+        440,
+        720,
+        "control",
+        "Maximum width of boxed Settings content"
+      ],
+      "PREFERENCES_HEADER": [
+        "preferences_header_height",
+        47,
+        40,
+        56,
+        "control",
+        "Height of the Settings header and sidebar header"
+      ],
+      "PREFERENCES_BREAKPOINT": [
+        "preferences_sidebar_breakpoint",
+        550,
+        480,
+        720,
+        "control",
+        "Width at or below which the Settings sidebar yields to the category picker"
+      ],
+      "PREFERENCES_SIDEBAR_MIN": [
+        "preferences_sidebar_min_width",
+        180,
+        128,
+        256,
+        "control",
+        "Minimum width of the expanded Settings sidebar"
+      ],
+      "PREFERENCES_CLOSE": [
+        "preferences_close_size",
+        24,
+        24,
+        44,
+        "control",
+        "Size of the Settings header close button"
+      ],
+      "PREFERENCES_NAV_ROW": [
+        "preferences_navigation_row_height",
+        44,
+        36,
+        64,
+        "control",
+        "Height of a Settings category in the expanded sidebar"
       ]
     },
     "buttons": {
@@ -783,7 +855,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "0.1.0-beta",
+  "gameVersion": "0.1.1-beta",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -1494,6 +1566,8 @@ const gameData = {
     "resize_grip_px": "Resize grip (px)",
     "button_width_px": "Button width (px)",
     "button_inset_px": "Button inset (px)",
+    "button_face_px": "Button face (px)",
+    "button_gap_px": "Button gap (px)",
     "corner_radius_fraction": "Corner radius fraction",
     "title_text_px": "Title text size (px)",
     "button_icon_px": "Button icon size (px)"
@@ -6198,6 +6272,20 @@ const gameData = {
       "button_width_px",
       "30.0",
       "Title-bar button width in physical pixels, from 22 to 48.",
+      "game.toml"
+    ],
+    [
+      "desktop.windows",
+      "button_face_px",
+      "0",
+      "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save.",
+      "game.toml"
+    ],
+    [
+      "desktop.windows",
+      "button_gap_px",
+      "0",
+      "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save.",
       "game.toml"
     ],
     [
@@ -15861,6 +15949,13 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
+      "ui.palette.dark.hud",
+      "hint_text",
+      "\"$keycap_legend_dark\"",
+      "",
+      "config.d/ui-dark.toml"
+    ],
+    [
       "ui.palette.dark.island_view",
       "build_panel_text",
       "\"$build_outline\"",
@@ -18993,7 +19088,7 @@ const gameData = {
       "ui.metrics",
       "font_body",
       "18",
-      "Reading text, inputs and actions (16 to 20).",
+      "Reading text, inputs and actions (15 to 20).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19231,21 +19326,21 @@ const gameData = {
       "ui.metrics",
       "button_tool",
       "40",
-      "Toolbar controls (36 to 44).",
+      "Toolbar controls (34 to 44).",
       "config.d/ui-metrics.toml"
     ],
     [
       "ui.metrics",
       "button_action",
       "44",
-      "Default actions (40 to 48).",
+      "Default actions (34 to 48).",
       "config.d/ui-metrics.toml"
     ],
     [
       "ui.metrics",
       "button_large",
       "48",
-      "Primary actions and fields (44 to 52).",
+      "Primary actions and fields (36 to 52).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19259,7 +19354,7 @@ const gameData = {
       "ui.metrics",
       "row_sm",
       "64",
-      "Row Two-line list items (56 to 72).",
+      "Row Two-line list items (50 to 72).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19315,7 +19410,28 @@ const gameData = {
       "ui.metrics",
       "width_toggle",
       "92",
-      "Minimum switch width. Both translated labels and the thumb must fit (80 to 120).",
+      "On and Off switches (46 to 120).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "toggle_height",
+      "44",
+      "Track height for a theme with hidden switch labels (26 to 48).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "toggle_thumb",
+      "28",
+      "Thumb diameter for a theme with hidden switch labels (20 to 32).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "toggle_inset",
+      "6",
+      "Thumb inset for a theme with hidden switch labels (3 to 8).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19371,7 +19487,7 @@ const gameData = {
       "ui.metrics",
       "icon_default",
       "24",
-      "Standard symbols (20 to 28).",
+      "Standard symbols (16 to 28).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -19568,6 +19684,48 @@ const gameData = {
       "menu_navigation_width",
       "240",
       "Defaults to 240 canvas pixels. Updates visible menus on save. Width of the labeled Settings sidebar and integrated menu navigation (128 to 256).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_content_width",
+      "560",
+      "Maximum width of boxed Settings content (440 to 720).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_header_height",
+      "47",
+      "Height of the Settings header and sidebar header (40 to 56).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_sidebar_breakpoint",
+      "550",
+      "Width at or below which the Settings sidebar yields to the category picker (480 to 720).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_sidebar_min_width",
+      "180",
+      "Minimum width of the expanded Settings sidebar (128 to 256).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_close_size",
+      "24",
+      "Size of the Settings header close button (24 to 44).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_navigation_row_height",
+      "44",
+      "Height of a Settings category in the expanded sidebar (36 to 64).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -20800,6 +20958,13 @@ const gameData = {
       "hint_background",
       "\"$world_hint_tint\"",
       "Translucent background of the interaction hint over an island object.",
+      "config.d/ui-shared.toml"
+    ],
+    [
+      "ui.palette.shared.hud",
+      "hint_text",
+      "\"$keycap_legend\"",
+      "Light interaction text on the dark surface over the island.",
       "config.d/ui-shared.toml"
     ],
     [

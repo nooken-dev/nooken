@@ -37,6 +37,7 @@ const STROKES := {
     "collapse": "M9 3.5V7.5A1.5 1.5 0 0 1 7.5 9H3.5M20.5 9H16.5A1.5 1.5 0 0 1 15 7.5V3.5M15 20.5V16.5A1.5 1.5 0 0 1 16.5 15H20.5M3.5 15H7.5A1.5 1.5 0 0 1 9 16.5V20.5",
     "widget_stack": "M3 11.5A2.5 2.5 0 0 1 5.5 9H14.5A2.5 2.5 0 0 1 17 11.5V16.5A2.5 2.5 0 0 1 14.5 19H5.5A2.5 2.5 0 0 1 3 16.5ZM7 9V7.5A2.5 2.5 0 0 1 9.5 5H18.5A2.5 2.5 0 0 1 21 7.5V12.5A2.5 2.5 0 0 1 18.5 15H17M5.8 15.4H8.5M11 15.4L12.6 13.8L14.2 15.4",
     "window_maximize": "M5 7A2 2 0 0 1 7 5H17A2 2 0 0 1 19 7V17A2 2 0 0 1 17 19H7A2 2 0 0 1 5 17Z",
+    "window_minimize": "M5 12.1Q11.9 11.9 19 12.1",
     "window_restore": "M9 8V6A2 2 0 0 1 11 4H18A2 2 0 0 1 20 6V13A2 2 0 0 1 18 15H16M4 10A2 2 0 0 1 6 8H14A2 2 0 0 1 16 10V18A2 2 0 0 1 14 20H6A2 2 0 0 1 4 18Z",
     "pip": "M8.5 18.5H5A2 2 0 0 1 3 16.5V6A2 2 0 0 1 5 4H19A2 2 0 0 1 21 6V9M12 13A1.5 1.5 0 0 1 13.5 11.5H20A1.5 1.5 0 0 1 21.5 13V18.5A1.5 1.5 0 0 1 20 20H13.5A1.5 1.5 0 0 1 12 18.5Z",
     "launch": "M13 4H20V11M20 4L10.5 13.5M17 13.5V18A2 2 0 0 1 15 20H6A2 2 0 0 1 4 18V9A2 2 0 0 1 6 7H10.5",
@@ -149,7 +150,7 @@ const STROKES := {
     "blank": "M4 6A2 2 0 0 1 6 4H18A2 2 0 0 1 20 6V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18ZM8 12H16M12 8V16",
     "turn": "M3 10C3 7 8 5.5 12 5.5S21 7 21 10S16 14.5 9 14.5M12.5 11L9 14.5L12.5 18",
 }
-const STROKE_WIDTHS := {"close": 3.15, "plus": 2.75, "minus": 2.75, "check": 2.8, "more": 3.1,
+const STROKE_WIDTHS := {"close": 3.15, "plus": 2.75, "minus": 2.75, "window_minimize": 2.75, "check": 2.8, "more": 3.1,
     "pause": 3.15, "previous10": 1.8, "next10": 1.8, "niri": 1.8, "launcher": 1.95}
 const DEFAULT_STROKE := 2.2
 static var cache: Dictionary = {}
@@ -176,11 +177,13 @@ static func svg(key: String, color: Color, solid := false) -> String:
     var stroke_width: float = Interface.control("icon_stroke", stock_width)
     var square: bool = Interface.control("icon_corners", "round") == "square"
     var path := Interface.icon(key)
+    var fill_only: bool = not path.is_empty() and Interface.control("icon_fill", false)
+    var grid: int = 24 if path.is_empty() else int(Interface.control("icon_grid", 24))
     if path.is_empty(): path = STROKES.get(key, STROKES.help)
     var hex := "#" + color.to_html(false)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24">' +
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 %d %d">' +
         '<path fill="%s" stroke="%s" fill-opacity="%f" stroke-opacity="%f" stroke-width="%s"' +
         ' stroke-linecap="%s" stroke-linejoin="%s" d="%s"/></svg>') % [
-            hex if solid else "none", hex, color.a, color.a, stroke_width,
+            grid, grid, hex if solid or fill_only else "none", "none" if fill_only else hex, color.a, color.a, stroke_width,
             "butt" if square else "round", "miter" if square else "round", path,
         ]

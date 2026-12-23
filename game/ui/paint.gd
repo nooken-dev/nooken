@@ -29,6 +29,7 @@ const DANGER_FILL := &"danger_fill"
 const ACTION_FILLS := [ACTIVE, CANCEL_FILL, DANGER_FILL]
 const BUTTON_STATES := [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]
 const QUINT := Vector4(.22, 1., .36, 1.)
+const QUAD := Vector4(.25, .46, .45, .94)
 const EXPO := Vector4(.16, 1., .3, 1.)
 const QUART := Vector4(.76, 0., .24, 1.)
 const PAPER=Palette.PAPER
@@ -389,9 +390,10 @@ static func theme() -> Theme:
     _install_scrollbars(t)
     for type in ["HSlider","VSlider"]:
         var vertical: bool = type == "VSlider"
+        var part := "slider.vertical" if vertical else "slider.horizontal"
         for state in ["slider","grabber_area","grabber_area_highlight"]:
             var rail := plate(&"slider_track" if state == "slider" else &"slider_fill",
-                R_CHIP,SNUG if vertical else 0,0 if vertical else SNUG) as Surface
+                R_CHIP,SNUG if vertical else 0,0 if vertical else SNUG,0,CLEAR,0,true,part) as Surface
             if state != "slider":
                 rail.square_end = SIDE_TOP if vertical else SIDE_RIGHT
                 rail.measure()
@@ -418,13 +420,15 @@ static func _install_scrollbars(t: Theme) -> void:
         bind_color(track, ^"bg_color", &"scroll_track")
         # Godot measures the clickable width from the track's content margins.
         bind_appearance(track, ^"content_margin_left" if vertical else ^"content_margin_top", scroll_thickness)
-        var thumb := plate(&"scroll_thumb", R_TRACK, 0 if vertical else SNUG, SNUG if vertical else 0)
-        bind_appearance(thumb, ^"expand_margin_left" if vertical else ^"expand_margin_top", _inset.bind(XS,-1.))
-        bind_appearance(thumb, ^"expand_margin_right" if vertical else ^"expand_margin_bottom", _inset.bind(XXS,-1.))
         for state in ["scroll", "scroll_focus"]:
             t.set_stylebox(state, type, track)
-        for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
-            t.set_stylebox(state, type, thumb)
+        var states := {"grabber":"normal", "grabber_highlight":"hover", "grabber_pressed":"pressed"}
+        for style: String in states:
+            var thumb := plate(&"scroll_thumb",R_TRACK,0 if vertical else SNUG,SNUG if vertical else 0,
+                0,CLEAR,0,true,"scrollbar",states[style])
+            bind_appearance(thumb,^"expand_margin_left" if vertical else ^"expand_margin_top",_inset.bind(XS,-1.))
+            bind_appearance(thumb,^"expand_margin_right" if vertical else ^"expand_margin_bottom",_inset.bind(XXS,-1.))
+            t.set_stylebox(style,type,thumb)
 
 
 # Bind native controls too. OptionButton continues to handle focus, scrolling,
@@ -550,6 +554,8 @@ static func progress_to(bar: ProgressBar, target: float, duration := .18) -> voi
         bar.set_meta(&"fill_target",target)
         bar.set_meta(&"fill_transition",next)
 
+const WINDOW_CONTROL := "button.window_control"
+
 # Connect once per material, not once per corner and side. A bound method
 # disconnects when Godot releases its StyleBox. Draw-only plates can opt out.
 class Surface extends StyleBoxFlat:
@@ -562,7 +568,10 @@ class Surface extends StyleBoxFlat:
     var ring := false
     var square_end := -1
     var trailing_icon: Variant = 0
+    var round_top := true
+    var round_bottom := true
     var depth: Variant = 0
+    var recipe_shadow := false
     var bevel: Variant = 0
     var bevel_color: Color
     var tint_target: Color
@@ -581,7 +590,7 @@ class Surface extends StyleBoxFlat:
     func measure() -> void:
         var smoothing := Config.number("ui.paint","outline_smoothing_px",1.5,.75,2.)
         if not is_equal_approx(anti_aliasing_size,smoothing): anti_aliasing_size = smoothing
-        var curve := Metrics.scaled(Metrics.part_metric(part,"","radius",radius), "corner")
+        var curve := int(radius) if part == WINDOW_CONTROL else Metrics.scaled(Metrics.part_metric(part,"","radius",radius), "corner")
         var in_focus := state == "focus"
         var edge_width: Variant = stroke if in_focus else Metrics.part_metric(part,"","border_width",stroke)
         var line := Metrics.scaled(Metrics.part_metric(part,state,"border_width",edge_width), "")
@@ -593,17 +602,12 @@ class Surface extends StyleBoxFlat:
             if curve > 0: curve += outset
         var x := Metrics.scaled(horizontal if in_focus else Metrics.part_metric(part,"","padding_x",horizontal), "spacing")
         var y := Metrics.scaled(vertical if in_focus else Metrics.part_metric(part,"","padding_y",vertical), "spacing")
-        if square_end == SIDE_RIGHT:
-            corner_radius_top_right = 0
-            corner_radius_bottom_right = 0
-            corner_radius_top_left = curve
-            corner_radius_bottom_left = curve
-        elif square_end == SIDE_TOP:
-            corner_radius_top_left = 0
-            corner_radius_top_right = 0
-            corner_radius_bottom_left = curve
-            corner_radius_bottom_right = curve
-        elif corner_radius_top_left != curve: set_corner_radius_all(curve)
+        var top := curve if round_top and square_end != SIDE_TOP else 0
+        var bottom := curve if round_bottom else 0
+        corner_radius_top_left = top
+        corner_radius_bottom_left = bottom
+        corner_radius_top_right = 0 if square_end == SIDE_RIGHT else top
+        corner_radius_bottom_right = 0 if square_end == SIDE_RIGHT else bottom
         if content_margin_left != x: content_margin_left = x
         if square_end != SIDE_RIGHT:
             var right := x
@@ -615,16 +619,24 @@ class Surface extends StyleBoxFlat:
             content_margin_bottom = y
         if stroke or part:
             if border_width_top != line: set_border_width_all(line)
-        if depth:
+        var shadow: Variant
+        if Interface.component(part,state,"shadow") != null:
+            shadow = Metrics.part_metric(part,"","shadow_size",null)
+        if shadow != null:
+            shadow_size = Metrics.scaled(shadow,"spacing")
+            shadow_offset = Vector2.DOWN * Metrics.scaled(Metrics.part_metric(part,"","shadow_offset_y",0),"spacing")
+            recipe_shadow = true
+        elif depth or recipe_shadow:
             var shadows: bool = Interface.control("shadows", true)
-            shadow_offset = Vector2.DOWN * Metrics.px(depth) if shadows else Vector2.ZERO
-            shadow_size = Metrics.px(Metrics.HAIR) if shadows else 0
+            shadow_offset = Vector2.DOWN * Metrics.px(depth) if depth and shadows else Vector2.ZERO
+            shadow_size = Metrics.px(Metrics.HAIR) if depth and shadows else 0
+            recipe_shadow = false
         if bevel: emit_changed()
 
 
 static func _shadow(style: Surface, depth: StringName, pigment: Variant = FRAME_SHADOW, themed := true) -> void:
     style.depth = depth
-    if themed: bind_color(style,^"shadow_color",pigment)
+    if themed: bind_appearance(style,^"shadow_color",_component_color.bind(style.part,style.state,"shadow",pigment,"surface"))
     else: style.shadow_color = background(pigment)
     style.measure()
 
@@ -695,13 +707,34 @@ static func _component_face(color: Variant, radius: Variant, x: Variant, y: Vari
         width: Variant, themed: bool, part: String, state: String, stock_role: Variant = null) -> Surface:
     var style := _flat_plate(radius,x,y,width,themed,part,state)
     if themed:
-        bind_appearance(style,^"bg_color",_component_color.bind(part,state,"fill",color,"surface",stock_role))
+        bind_appearance(style,^"bg_color",_surface_fill.bind(part,state,color,stock_role))
+        if part:
+            bind_appearance(style,^"shadow_color",_component_color.bind(part,state,"shadow",FRAME_SHADOW,"surface"))
+            bind_appearance(style,^"border_blend",_smooth_border.bind(part,state,color,stock_role))
     else: style.bg_color=background(color)
     if width or style.part:
         if themed:
-            bind_appearance(style,^"border_color",_component_color.bind(part,state,"border",edge,"border"))
+            bind_appearance(style,^"border_color",_surface_border.bind(part,state,color,edge,stock_role))
         else: style.border_color=_border(edge)
     return style
+
+
+static func _surface_fill(part: String, state: String, paint: Variant, stock_role: Variant) -> Color:
+    var face := _component_color(part,state,"fill",paint,"surface",stock_role)
+    var backdrop: Variant = Interface.component(part,state,"backdrop")
+    return Palette.resolve(backdrop).blend(face) if backdrop else face
+
+
+static func _smooth_border(part: String, state: String, paint: Variant, stock_role: Variant) -> bool:
+    return state != "focus" and Interface.component(part,"","smooth_border") == true \
+        and is_equal_approx(_surface_fill(part,state,paint,stock_role).a,1.)
+
+
+static func _surface_border(part: String, state: String, paint: Variant, edge: Variant, stock_role: Variant) -> Color:
+    # Straight-alpha interpolation between a translucent dark edge and a bright
+    # face produces dark seams. Blend an opaque edge into the face instead.
+    var border := _component_color(part,state,"border",edge,"border")
+    return _surface_fill(part,state,paint,stock_role).blend(border) if _smooth_border(part,state,paint,stock_role) else border
 
 
 static func _card_fill(paint: Variant) -> bool:
@@ -777,9 +810,10 @@ static func layer(p:Node)->Control:
     attach(p,c)
     return fill(c)
 
-static func sheet(p:Node,color:Variant=PAPER,r:Variant=R_DIALOG,x:Variant=XL,y:Variant=LG,_depth:=0,themed:=true)->PanelContainer:
+static func sheet(p:Node,color:Variant=PAPER,r:Variant=R_DIALOG,x:Variant=XL,y:Variant=LG,
+        _depth:=0,themed:=true,component:="")->PanelContainer:
     var c=PanelContainer.new()
-    _frame(c,color,r,x,y,themed)
+    _frame(c,color,r,x,y,themed,component)
     attach(p,c)
     return c
 
@@ -805,7 +839,8 @@ static func raised_plate(paint: Variant, radius: Variant, x: Variant = 0, y: Var
     return face
 
 
-static func _frame(c: Control, paint: Variant, radius: Variant, x: Variant, y: Variant, themed: bool) -> void:
+static func _frame(c: Control, paint: Variant, radius: Variant, x: Variant, y: Variant, themed: bool,
+        component := "") -> void:
     var rim: Variant = CLEAR
     var line: Variant = 0
     var raised: bool = paint in [PAPER] and radius in [R_DIALOG,R_FRAME,R_GROUP]
@@ -816,7 +851,9 @@ static func _frame(c: Control, paint: Variant, radius: Variant, x: Variant, y: V
     elif cap:
         rim = KEYCAP
         line = FOCUS
-    var part := "dialog" if raised else ("card" if _card_fill(paint) and radius in [R_CARD,R_GROUP,R_DIALOG,R_CONTROL] else "")
+    var part := component
+    if not part:
+        part = "dialog" if raised else ("card" if _card_fill(paint) and radius in [R_CARD,R_GROUP,R_DIALOG,R_CONTROL] else "")
     var face := plate(paint,radius,x,y,0,rim,line,themed,part) as Surface
     if raised:
         _shadow(face,SNUG,FRAME_SHADOW,themed)
@@ -842,6 +879,89 @@ static func row(p:Node,gap:Variant=MD,align:=BoxContainer.ALIGNMENT_BEGIN)->HBox
     c.alignment=align
     attach(p,c)
     return c
+
+
+static func preferences_list(parent: Control) -> VBoxContainer:
+    var card := sheet(parent,WHITE,R_CARD,0,0,0,true,"card.preferences")
+    card.name = "PreferencesCard"
+    var list := col(card,0)
+    list.set_meta(&"preferences_list",true)
+    list.child_order_changed.connect(_fit_preference_rows.bind(list))
+    return list
+
+
+static func preferences_divider(list: Control) -> void:
+    if list.get_child_count():
+        var divider := panel(list,CARD_OUTLINE,0)
+        divider.name = "PreferencesRowDivider"
+        min_height(divider,RULE)
+
+
+static func preference_row(list: Control, title: String, subtitle := "") -> HBoxContainer:
+    preferences_divider(list)
+    var inset := pad(list,LG,SNUG)
+    min_height(inset,ROW_SM)
+    var line := row(inset,SNUG)
+    var labels := col(line,XXS)
+    stretch(labels)
+    _wrap(txt(labels,title,BODY,INK,REGULAR))
+    if subtitle: _wrap(txt(labels,subtitle,CAPTION,SOFT,REGULAR))
+    return line
+
+
+static func activate_preference_row(line: Control, action: BaseButton) -> void:
+    var inset := line.get_parent_control()
+    var hover := plate(CLEAR,R_CARD,0,0,0,CLEAR,0,true,"preference_row","hover")
+    var pressed := plate(CLEAR,R_CARD,0,0,0,CLEAR,0,true,"preference_row","pressed")
+    _track_preference_row(inset,[hover,pressed])
+    var popup: PopupMenu = action.get_popup() if action is OptionButton else null
+    inset.mouse_filter = Control.MOUSE_FILTER_PASS
+    inset.draw.connect(func():
+        var open: bool = popup != null and popup.visible
+        if action.disabled or not (open or inset.get_global_rect().has_point(inset.get_global_mouse_position())):
+            return
+        var down := not open and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+        inset.draw_style_box(pressed if down else hover,Rect2(Vector2.ZERO,inset.size)))
+    for control: Control in [inset,action]:
+        control.mouse_entered.connect(inset.queue_redraw)
+        control.mouse_exited.connect(inset.queue_redraw)
+    action.button_down.connect(inset.queue_redraw)
+    action.button_up.connect(inset.queue_redraw)
+    if popup: popup.visibility_changed.connect(inset.queue_redraw)
+    watch_draw(inset)
+    inset.gui_input.connect(func(event: InputEvent):
+        if action.disabled or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+            return
+        inset.queue_redraw()
+        if event.pressed: return
+        action.grab_focus(true)
+        if action is OptionButton: action.show_popup()
+        else: action.pressed.emit()
+        inset.accept_event())
+
+
+static func style_preference_link(row: Control, button: Button) -> void:
+    style_button(button,CLEAR,INK,R_CARD,0,CLEAR,true,0,0,"preference_row")
+    var styles: Array[Surface] = []
+    for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+        styles.append(button.get_theme_stylebox(state) as Surface)
+    _track_preference_row(row,styles)
+
+
+static func _track_preference_row(row: Control, styles: Array) -> void:
+    row.set_meta(&"preferences_surfaces",styles)
+    _fit_preference_rows(row.get_parent())
+
+
+static func _fit_preference_rows(list: Control) -> void:
+    var last := list.get_child_count() - 1
+    for row: Control in list.get_children():
+        for style: Surface in row.get_meta(&"preferences_surfaces",[]):
+            style.round_top = row.get_index() == 0
+            style.round_bottom = row.get_index() == last
+            style.measure()
+
+
 static func col(p:Node,gap:Variant=GAP,align:=BoxContainer.ALIGNMENT_BEGIN)->VBoxContainer:
     var c=VBoxContainer.new()
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -899,6 +1019,10 @@ static func txt(p:Node,words:String,px:Variant=BODY,color:Variant=INK,weight:Var
     return c
 
 static func wrap(c:Label)->Label:
+    return _wrap(c)
+
+
+static func _wrap(c: Label) -> Label:
     c.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     separation(c,HAIR,&"line_spacing")
     stretch(c)
@@ -1149,7 +1273,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
     var focus := func(_usage: String) -> Color:
         var custom: Variant = Palette.plugin_state(bg, "focus", "border")
         return custom if custom is Color else _border(&"button_focus")
-    c.add_theme_stylebox_override("focus",focus_ring(radius,focus,FOCUS,c.has_meta(&"inset_focus"),part))
+    c.add_theme_stylebox_override("focus",focus_ring(radius,focus,FOCUS,c.has_meta(&"inset_focus") or part == WINDOW_CONTROL,part))
     var action: bool = bg in ACTION_FILLS
     var raised: bool = action or bg in [PAPER,FOG] or _card_fill(bg)
     var book_tab := c.has_meta(&"tab_title")
@@ -1232,7 +1356,8 @@ static func _tint_button(c: Button, state: StringName, duration := .12) -> void:
     if reduced_motion or c.disabled or not c.is_visible_in_tree() or start == after.bg_color: return
     after.tint_target = after.bg_color
     after.bg_color = start
-    var tween := motion(c,after.set_bg_color,start,after.tint_target,duration)
+    var subtle := after.part in ["preference_row","navigation","navigation.selected",WINDOW_CONTROL]
+    var tween := motion(c,after.set_bg_color,start,after.tint_target,duration,QUAD if subtle else QUINT)
     if tween: after.transition = weakref(tween)
 
 static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
@@ -1257,9 +1382,9 @@ static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
             if bg.a <= .2: return background(&"button_pressed_transparent")
             return bg.lerp(background(&"button_pressed_tint"),Config.number(section,"button_pressed_blend",.088,0.,1.))
 
-static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE) -> void:
+static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE, part := "") -> void:
     style_button(c,ACTIVE if selected else bg,ACTIVE_INK if selected else INK,
-        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS)
+        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS,part)
 
 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
@@ -1415,13 +1540,16 @@ static func toggle(parent: Node, title: String, on: bool, action: Callable) -> B
     var c := button(parent,"",action,CLEAR,INK,"",ACTION,GAP,R_FRAME,SMALL)
     c.set_meta(&"setting_title",title)
     bind_appearance(c,^"custom_minimum_size:x",_toggle_width)
+    bind_appearance(c,^"custom_minimum_size:y",func(): return control_size(
+        ACTION if Interface.control("toggle_labels",true) else TOGGLE_HEIGHT))
     var thumb := panel(c,CLEAR,R_FRAME)
     thumb.name = "Thumb"
     thumb.draw.connect(_draw_lip.bind(thumb))
     c.draw.connect(func():
         var style: Surface = thumb.get_theme_stylebox("panel") as Surface
         if style:
-            var stroke := px(RULE) if c.disabled else 0
+            var labeled: bool = Interface.control("toggle_labels",true)
+            var stroke := px(RULE) if c.disabled and labeled else 0
             if style.border_width_top != stroke: style.set_border_width_all(stroke))
     var position_thumb := _position_thumb.bind(c,thumb)
     c.resized.connect(position_thumb)
@@ -1447,8 +1575,9 @@ static func _toggle_width() -> float:
 
 
 static func _position_thumb(c: Button, thumb: Panel) -> void:
-    var inset := px(SNUG)
-    var diameter := maxf(0.,minf(px(ICON_LG),c.size.y-2*inset))
+    var labeled: bool = Interface.control("toggle_labels",true)
+    var inset := px(SNUG if labeled else TOGGLE_INSET)
+    var diameter := maxf(0.,minf(px(ICON_LG if labeled else TOGGLE_THUMB),c.size.y-2*inset))
     var travel := maxf(0.,c.size.x-2*inset-diameter)
     thumb.size = Vector2.ONE * diameter
     thumb.position = Vector2(inset+travel*thumb.get_meta(&"progress",0.),(c.size.y-diameter)*.5).round()
@@ -1457,10 +1586,12 @@ static func _position_thumb(c: Button, thumb: Panel) -> void:
 static func set_toggle(c: Button, on: bool) -> void:
     var thumb := c.get_node("Thumb") as Panel
     var words := L10n.text("On") if on else L10n.text("Off")
-    if c.text == words: return
-    c.text = words
+    var label := L10n.text(str(c.get_meta(&"setting_title"))) + " · " + words
+    if c.get_meta(&"setting_on",not on) == on and c.accessibility_name == label: return
+    c.set_meta(&"setting_on",on)
+    bind_appearance(c,^"text",func(): return words if Interface.control("toggle_labels",true) else "")
     c.alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_RIGHT
-    c.accessibility_name = str(c.get_meta(&"setting_title")) + " · " + words
+    c.accessibility_name = label
     var ink: Variant = background.bind(PAPER).unbind(1) if on else INK
     var part := "toggle.on" if on else "toggle"
     style_button(c,HEADING_INK if on else &"settings.switch_idle",ink,R_FRAME,GAP,CONTROL_OUTLINE,true,BUTTON_OUTLINE,0,part)
@@ -1599,20 +1730,20 @@ static func _editor_colors(c: Control, group := "") -> void:
     font_color(c,scoped(group,PINE),&"caret_color")
     bind_appearance(c, ^"theme_override_colors/selection_color", tint.bind(scoped(group,&"text_selection")))
 
-static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK,edge:Variant=null)->PanelContainer:
+static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK,edge:Variant=null,compact:=false)->PanelContainer:
     if bg in [DARK] and fg in [WHITE]:
         bg = FRAME_RIM
         fg = KEYCAP
     # Keep the square minimum for a single key and leave room for a full
     # modifier chord beside the app icon on a narrow grid tile.
-    var c=sheet(p,bg,R_CHIP,XS,XXS)
+    var c=sheet(p,bg,R_CHIP,XS if compact else SM,XXS)
     if edge != null:
         bind_color(c.get_theme_stylebox("panel"),^"border_color",edge,"border")
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     c.size_flags_vertical=MID
-    min_width(c,MINI)
-    min_height(c,MINI)
-    txt(c,words,SMALL,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    min_width(c,ICON_MD if compact else MINI)
+    min_height(c,ICON_MD if compact else MINI)
+    txt(c,words,MICRO if compact else CAPTION,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     return c
 
 static func badge(p:Node,text:String,bg:Variant=MINT,fg:Variant=PINE,px:Variant=SMALL)->PanelContainer:

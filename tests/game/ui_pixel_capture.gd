@@ -261,6 +261,17 @@ func _capture_case(entry: Dictionary) -> Dictionary:
 
     var reset_issue := _reset_case()
     if reset_issue: return _error(id, reset_issue)
+    var sample: Dictionary = AddonSample.ARCHIVES[AddonSample.GNOME_UI]
+    if args.get("sample_addon") == "gnome":
+        if game.plugins.installed_package_digest(AddonSample.GNOME_UI) != sample.digest:
+            var install_issue: String = game.plugins.install_package(sample.path)
+            if install_issue: return _error(id, install_issue)
+        var enable_issue: String = game.plugins.set_enabled(AddonSample.GNOME_UI, true)
+        if enable_issue: return _error(id, enable_issue)
+    elif game.plugins.installed_package_digest(AddonSample.GNOME_UI) == sample.digest:
+        var remove_issue: String = game.plugins.remove_plugin(AddonSample.GNOME_UI)
+        if remove_issue: return _error(id, remove_issue)
+    game.modules.options.system._windows = native.get("windows_managed", false)
     if native.has("location"):
         var location: String = native.location
         await game.locations.choose(location)

@@ -71,6 +71,8 @@ body[data-interface-theme="neutral-theme"]{
   --soft:#686868;
   --seam:#858585;
   --slider-fill:#171717;
+  --slider-handle:#ffda68;
+  --slider-rim:#171717;
   --edge:#e5e5e5;
   --sea:#0a0a0a;
   --tint:#f5f5f5;
@@ -115,6 +117,9 @@ body[data-interface-theme="neutral-theme"]{
   --hud-shortcut-pressed:#e5e5e5;
   --hud-keycap-outline:#e5e5e5;
   --hud-pocket-outline:#858585;
+  --hud-pocket-fill:#ffffff;
+  --hud-pocket-ink:#0a0a0a;
+  --hud-pocket-pressed:#e5e5e5;
   --hud-pocket-hover:#f5f5f5;
   --hud-pocket-hover-outline:#737373;
   --printer-camera-matte:#172538;
@@ -194,6 +199,7 @@ body[data-interface-theme="neutral-theme"]{
   --toast-ink:#0a0a0a;
   --toast-icon-color:#171717;
   --world-hint:#171717;
+  --world-hint-ink:#fff9e4;
   --work-wood:#ecaa63;
   --work-drawer-edge:#ac6036;
   --work-drawer-pull:#a06035;
@@ -211,8 +217,6 @@ body[data-interface-theme="neutral-theme"]{
   --disabled-ink:#686868;
   --tooltip-ink:#fafafa;
   --pine-ink:#171717;
-  --slider-handle:#ffda68;
-  --slider-rim:#171717;
   --switch-idle:#f5f5f5;
   --switch-on-hover:#303030;
   --switch-off-hover:#f5f5f5;
@@ -448,6 +452,8 @@ body[data-interface-theme="neutral-theme"].dark{
   --soft:#a3a3a3;
   --seam:#737373;
   --slider-fill:#e5e5e5;
+  --slider-handle:#f7d485;
+  --slider-rim:#e5e5e5;
   --edge:#323232;
   --sea:#fafafa;
   --tint:#262626;
@@ -492,6 +498,9 @@ body[data-interface-theme="neutral-theme"].dark{
   --hud-shortcut-pressed:#383838;
   --hud-keycap-outline:#323232;
   --hud-pocket-outline:#737373;
+  --hud-pocket-fill:#171717;
+  --hud-pocket-ink:#fafafa;
+  --hud-pocket-pressed:#383838;
   --hud-pocket-hover:#262626;
   --hud-pocket-hover-outline:#a3a3a3;
   --printer-camera-matte:#172538;
@@ -571,6 +580,7 @@ body[data-interface-theme="neutral-theme"].dark{
   --toast-ink:#fafafa;
   --toast-icon-color:#e5e5e5;
   --world-hint:#171717;
+  --world-hint-ink:#f8f1e5;
   --work-wood:#6f4934;
   --work-drawer-edge:#493129;
   --work-drawer-pull:#493229;
@@ -588,8 +598,6 @@ body[data-interface-theme="neutral-theme"].dark{
   --disabled-ink:#8f8f8f;
   --tooltip-ink:#fafafa;
   --pine-ink:#e5e5e5;
-  --slider-handle:#f7d485;
-  --slider-rim:#e5e5e5;
   --switch-idle:#262626;
   --switch-on-hover:#d4d4d4;
   --switch-off-hover:#262626;
@@ -939,6 +947,7 @@ body[data-interface-theme="neutral-theme"]:where(:not(.dark))[data-accent="slate
 }
 
 body[data-interface-theme="neutral-theme"].dark[data-accent="orange"]{
+  --slider-handle:#ffbb89;
   --desktop-performance-surface:#2a211c;
   --tailnet-surface:#2a211c;
   --tailnet-field:#3b2b21;
@@ -948,11 +957,11 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="orange"]{
   --native-range-hover:#513622;
   --native-range-thumb:#97491f;
   --native-range-thumb-hover:#97491f;
-  --slider-handle:#ffbb89;
   --corner-1:#513622;
   --corner-5:#513622;
 }
 body[data-interface-theme="neutral-theme"].dark[data-accent="coral"]{
+  --slider-handle:#f7a897;
   --desktop-performance-surface:#2b2021;
   --tailnet-surface:#2b2021;
   --tailnet-field:#3c292a;
@@ -962,11 +971,11 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="coral"]{
   --native-range-hover:#523331;
   --native-range-thumb:#984741;
   --native-range-thumb-hover:#984741;
-  --slider-handle:#f7a897;
   --corner-1:#523331;
   --corner-5:#523331;
 }
 body[data-interface-theme="neutral-theme"].dark[data-accent="blue"]{
+  --slider-handle:#72e6ff;
   --desktop-performance-surface:#172534;
   --tailnet-surface:#172534;
   --tailnet-field:#213447;
@@ -976,11 +985,11 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="blue"]{
   --native-range-hover:#29465d;
   --native-range-thumb:#286695;
   --native-range-thumb-hover:#286695;
-  --slider-handle:#72e6ff;
   --corner-1:#29465d;
   --corner-5:#29465d;
 }
 body[data-interface-theme="neutral-theme"].dark[data-accent="teal"]{
+  --slider-handle:#8bd5c7;
   --desktop-performance-surface:#172723;
   --tailnet-surface:#172723;
   --tailnet-field:#223831;
@@ -990,11 +999,11 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="teal"]{
   --native-range-hover:#284840;
   --native-range-thumb:#196c5e;
   --native-range-thumb-hover:#196c5e;
-  --slider-handle:#8bd5c7;
   --corner-1:#284840;
   --corner-5:#284840;
 }
 body[data-interface-theme="neutral-theme"].dark[data-accent="green"]{
+  --slider-handle:#aed395;
   --desktop-performance-surface:#22291c;
   --tailnet-surface:#22291c;
   --tailnet-field:#313c26;
@@ -1004,11 +1013,11 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="green"]{
   --native-range-hover:#3c4b2e;
   --native-range-thumb:#46632e;
   --native-range-thumb-hover:#46632e;
-  --slider-handle:#aed395;
   --corner-1:#3c4b2e;
   --corner-5:#3c4b2e;
 }
 body[data-interface-theme="neutral-theme"].dark[data-accent="pink"]{
+  --slider-handle:#f0a4bf;
   --desktop-performance-surface:#28202a;
   --tailnet-surface:#28202a;
   --tailnet-field:#3a2936;
@@ -1018,11 +1027,11 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="pink"]{
   --native-range-hover:#4c3240;
   --native-range-thumb:#90475f;
   --native-range-thumb-hover:#90475f;
-  --slider-handle:#f0a4bf;
   --corner-1:#4c3240;
   --corner-5:#4c3240;
 }
 body[data-interface-theme="neutral-theme"].dark[data-accent="violet"]{
+  --slider-handle:#c9afe2;
   --desktop-performance-surface:#241e2d;
   --tailnet-surface:#241e2d;
   --tailnet-field:#342a42;
@@ -1032,11 +1041,11 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="violet"]{
   --native-range-hover:#413450;
   --native-range-thumb:#6c488a;
   --native-range-thumb-hover:#6c488a;
-  --slider-handle:#c9afe2;
   --corner-1:#413450;
   --corner-5:#413450;
 }
 body[data-interface-theme="neutral-theme"].dark[data-accent="slate"]{
+  --slider-handle:#b9c4d6;
   --desktop-performance-surface:#202530;
   --tailnet-surface:#202530;
   --tailnet-field:#2e3646;
@@ -1046,7 +1055,6 @@ body[data-interface-theme="neutral-theme"].dark[data-accent="slate"]{
   --native-range-hover:#373f52;
   --native-range-thumb:#4d607e;
   --native-range-thumb-hover:#4d607e;
-  --slider-handle:#b9c4d6;
   --corner-1:#373f52;
   --corner-5:#373f52;
 }

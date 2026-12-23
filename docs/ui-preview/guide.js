@@ -378,10 +378,10 @@ function hud(){
       actions(to('hud_animation','HUD animation','play')))
 }
 function pluginGuide(){
-  const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
+  const interfaces=text('Interface themes','Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
     actions(...interfacePlugins.map(({themeId,label})=>button('Preview '+label,
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
-      to('settings','Settings','settings'),to('hud','Island HUD','island')))+
+      to('settings','Settings','settings'),to('hud','Island HUD','island'),to('guide-gnome-ui','GNOME UI guide','paint')))+
     hint('In Nooken, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, then enable it. The installer checks dialog and button contrast in both appearances.')
   return text('Browse plugins','Search by name, publisher or ID. Paste a catalog link or install command to review it. View on web opens the listing. Check the included version and access before enabling an extension. Downloaded ZIPs stay disabled until you approve them in Settings.',
       actions(to('plugin_catalog','Browse plugins','find','primary')))+
@@ -396,7 +396,7 @@ function pluginGuide(){
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Nooken MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. Add-ons can request access to the completed pointer stroke and play a sound effect.')+
-    text('Shared theme ZIPs','Neutral UI supplies colors, fonts, symbols, layouts and Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
+    text('Shared theme ZIPs','Neutral UI and GNOME UI supply colors, fonts, symbols, layouts and Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Open Devices from Settings → Integrations. The left panel lists devices and the right panel shows the selected device’s controls, pairing forms and links. The filter and scroll position stay in place when you switch devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 
@@ -416,6 +416,25 @@ pine = "$focus_accent_dark"</pre>`,
       hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host. A role ending in _pressed also applies while the pointer stays over the pressed button.'))+
     text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
       actions(to('config','Stock settings','list'),to('agents','Agents','agent')))
+}
+function gnomeUiGuide(){
+  const active=activeInterfaceId()==='gnome-theme'
+  const {metrics}=interfaceThemes['gnome-theme']
+  return text('Install GNOME UI','In Settings → Integrations → Plugins, choose Install from ZIP and open gnome-theme.zip. Open GNOME UI in the list to enable the theme. Disable the theme or remove its ZIP to restore the underlying appearance.',
+    actions(button('Preview GNOME UI',`data-act="previewInterface:gnome-theme" aria-pressed="${active}"`,'paint',active?'primary':''),
+      to('plugins','Plugins','group'),to('gnome_ui_settings','GNOME UI settings','settings')))+
+    text('Appearance','GNOME UI uses GNOME 51’s Adwaita Sans, Adwaita symbols and Libadwaita 1.10 light and dark palettes. Choose Light, Dark or System in Appearance.',
+      actions(to('appearance','Appearance settings','moon'),to('guide-type','Type & spacing','edit')))+
+    text('Settings navigation',`Rules in the Settings sidebar separate Connectivity, display and desktop controls, island and integrations, and System. Use the sidebar search or Ctrl+F (⌘F on macOS) to filter categories. Press Enter to open the first match or Esc to clear the search. Narrow the window to open the categories in the same order through the header picker.`,
+      actions(to('settings','Open Settings','settings'),to('guide-navigation','Navigation','list')))+
+    text('Boxed preferences',`Display & graphics groups Rendering, Display and Effects into centered, softly shadowed lists. Use the Graphics quality or Frame rate limit dropdown and press Tab to move between rows. Hover or press a row to see its feedback. The ${metrics.width_toggle} × ${metrics.toggle_height} switches retain their names and state for assistive technology.`,
+      actions(to('graphics','Display & graphics','desktop'),to('desktop_hud','Desktop & HUD','grid'),to('guide-buttons','Buttons & states','pointer')))+
+    text('Computer and dock settings','Computer settings and Customize dock use the same sidebar and Back button as Settings. The dock lists flow into a single column when space runs out.',
+      actions(act('Windows-managed computer','nativeExample:system:windows','desktop'),act('Linux computer','nativeExample:system:linux','laptop'),to('dock_settings','Customize dock','sliders')))+
+    text('Window controls','Hosted app windows use Adwaita’s symbolic minimize, maximize, restore and close icons with 24 px circular faces. Open Window appearance to see the decorations on sample windows.',
+      actions(to('window_appearance_stock','Window appearance','window_restore')))+
+    text('Island HUD','The shortcuts use GNOME Shell panel colors and smaller symbolic icons. The widget stack uses compact cards so readings stay visible over the island.',
+      actions(to('hud','Open island HUD','island')))
 }
 // Build the search index on first use. Palette keys can have different sources
 // and values for light and dark, including a per-theme $color override.
@@ -509,7 +528,7 @@ function hermesGuide(){
 const pages={
   guide:materials,'guide-composition':composition,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
   'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
-  'guide-plugins':pluginGuide,'guide-hermes':hermesGuide,'guide-variables':variableIndex
+  'guide-plugins':pluginGuide,'guide-hermes':hermesGuide,'guide-gnome-ui':gnomeUiGuide,'guide-variables':variableIndex
 }
 return ()=>`<div class="bay-page guide-page">${pages[chapterIds[page]]()}
   <div class="row pagefoot"><button data-do="prev">${icon('left')}Previous</button>

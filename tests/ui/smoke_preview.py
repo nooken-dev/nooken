@@ -452,6 +452,78 @@ frame.onload = async () => {
       get('[data-act="previewInterface:neutral-theme"]').click()
       check(!doc.body.dataset.interfaceTheme,'The guide can return to stock presentation')
     }
+    function gnomeUiPackage() {
+      const preview = '[data-act="previewInterface:gnome-theme"]'
+      bay.go('guide-gnome-ui',true)
+      check(get(preview).getAttribute('aria-pressed') === 'false', 'The GNOME UI chapter opens directly')
+      get(preview).click()
+      bay.go('plugins',true)
+      const badge = get('[data-go=gnome_ui_settings] img.badge')
+      check(offlineAsset(badge.src) && badge.getAttribute('src').includes('/gnome-theme/icon.png'),
+            'The installed GNOME UI row uses the package icon')
+      for (const [width,height] of [[1920,1080],[1000,654],[390,844]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        for (const dark of [false,true]) {
+          appearance(dark)
+          bay.go('graphics',true)
+          const body = win.getComputedStyle(doc.body)
+          const toggle = get('#content .switch')
+          const glyph = get('.head [data-ink-theme=gnome-theme]')
+          check(body.fontFamily.includes('GnomeThemeBody') &&
+                body.getPropertyValue('--paper').trim() === (dark?'#222226':'#fafafb'), 'GNOME UI uses Adwaita Sans and the Adwaita window palette')
+          check(win.getComputedStyle(glyph).stroke === 'none' &&
+                win.getComputedStyle(toggle).fontSize === '0px' && toggle.getAttribute('aria-label'),
+                'The preview draws filled Adwaita paths and hides only the visible switch label')
+          check(win.getComputedStyle(toggle).width === '46px' &&
+                win.getComputedStyle(toggle,'::before').width === '20px', 'The compact switch uses its recipe geometry')
+          const book = get('#book')
+          const rail = get('.rail')
+          const card = get('.preferences-list')
+          const quality = get('[data-pick=quality]')
+          check(card.contains(quality) && card.contains(get('[data-do=fps]')), 'Rendering preferences share a boxed list')
+          check(win.getComputedStyle(card).boxShadow !== 'none', 'Preferences use the theme card shadow')
+          if (book.hasAttribute('data-leading-rail')) {
+            const sidebar = rail.getBoundingClientRect()
+            const sheet = get('.sheet').getBoundingClientRect()
+            check(Math.abs(sidebar.top-sheet.top)<3 && Math.abs(sidebar.bottom-sheet.bottom)<3 && get('#heading').hidden,
+                  'The sidebar covers the window height beside the page header')
+            const starts = [...rail.querySelectorAll('.settings-sidebar-divider:not([hidden])')]
+            check(starts.map(rule=>rule.nextElementSibling.querySelector('button').getAttribute('aria-label')).join(',')
+                  === 'Display & graphics,Environment,System' && get('.settings-sidebar-items button').getAttribute('aria-label')==='Connectivity',
+                  'The sidebar groups categories in the GNOME Settings order')
+            get('#settings-menu').click()
+            check(doc.querySelectorAll('#option-list [role=menuitem]').length===3, 'The Settings menu shows its three actions')
+            get('#option-list [role=menuitem]:last-child').click()
+            check(get('#modalTitle').textContent==='About Puffin Bay', 'The About action opens the game version dialog')
+            keydown(doc.activeElement,'Escape')
+            get('#settings-find').click()
+            const input = get('#settings-filter input')
+            input.value = 'audio'
+            input.dispatchEvent(new win.Event('input',{bubbles:true}))
+            check(rail.querySelectorAll('.rail-slot:not([hidden])').length===1 && starts.every(rule=>rule.hidden),
+                  'Sidebar search hides dividers for empty sections')
+            get('#settings-filter').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}))
+            check(get('#preferences-title').textContent==='Audio' && get('#settings-filter').hidden,
+                  'Submitting the sidebar search navigates and clears it')
+          } else {
+            get('#heading').click()
+            const options = [...doc.querySelectorAll('#option-list [role=option]')]
+            check(options.length === Object.keys(win.eval('nativeTabs')).length && options[0].textContent.trim()==='Connectivity',
+                  'The category picker retains the full ordered Settings directory')
+            keydown(doc.activeElement,'Escape')
+          }
+        }
+      }
+      bay.go('gnome_ui_settings',true)
+      check(get('.plugin-title img.badge').getBoundingClientRect().width > 0,
+            'The compact plugin details show the same badge')
+      get('#content [data-key=gnomeUiPlugin]').click()
+      check(!doc.body.dataset.interfaceTheme && !doc.body.dataset.toggleLabels, 'Disabling GNOME UI restores stock switches')
+      get('[data-act=askSamplePluginRemoval]').click()
+      get('[data-act=removeSamplePlugin]').click()
+    }
     const tabs = new Map(Object.entries(win.eval('nativeTabs')))
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
     const aliases = win.eval('routeAliases')
@@ -2832,6 +2904,7 @@ frame.onload = async () => {
     tutorial()
     hudOverflow()
     neutralUiPackage()
+    gnomeUiPackage()
     placementTags()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {

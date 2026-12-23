@@ -1,8 +1,11 @@
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),body=document.body,content=$('#content'),modal=$('dialog')
 function icon(k){
   const symbol=Object.hasOwn(paths,k)?k:'help'
-  const alternates=Object.entries(interfaceThemes).flatMap(([id,theme])=>
-    theme.icons[k]?[`<path class="interface-ink" data-ink-theme="${id}" d="${theme.icons[k]}"/>`]:[])
+  const alternates=Object.entries(interfaceThemes).flatMap(([id,theme])=>{
+    if(!theme.icons[k])return []
+    const {icon_grid=24,icon_fill=false}=theme.layout.controls??{}
+    return [`<path class="interface-ink" data-ink-theme="${id}" transform="scale(${24/icon_grid})"${icon_fill?' fill="currentColor" stroke="none"':''} d="${theme.icons[k]}"/>`]
+  })
   return '<svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(strokeWidths[k]??defaultStroke)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
     '<path class="stock-ink" d="'+paths[symbol]+'"/>'+alternates.join('')+'</svg>'
 }
@@ -27,6 +30,7 @@ const guidePages={
   'guide-hud':['HUD & feedback','bag'],
   'guide-plugins':['Plugins','group'],
   'guide-hermes':['Hermes Agent','agent'],
+  'guide-gnome-ui':['GNOME UI','paint'],
   'guide-variables':['Variables','find'],
   'kitchen-sink':['Kitchen sink','build']
 }
@@ -41,7 +45,7 @@ for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = st
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
-const activeInterfaceId=()=>values.neutralUiPlugin?'neutral-theme':null
+const activeInterfaceId=()=>interfacePlugins.find(plugin=>values[plugin.key])?.themeId??null
 const activeInterface=()=>interfaceThemes[activeInterfaceId()]??null
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const previewWsl=new URLSearchParams(location.search).get('platform')==='wsl'
@@ -88,18 +92,29 @@ function settings(){return bay.panel()}
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 function syncInterface(){
   const layout=activeInterface()?.layout
-  const menu={...layout?.menu,...layout?.pages[bay.currentView()]},chrome=layout?.window
+  const inherited=bay.settingsMenu()?layout?.pages?.settings:null
+  const menu={...layout?.menu,...inherited,...layout?.pages?.[bay.currentView()]},chrome=layout?.window
+  const windowFace=windowValue('button_face_px',stockApplied)
+  const windowTarget=windowValue('button_width_px',stockApplied)
   const attrs={interfaceTheme:activeInterfaceId(),menuAnchor:menu.anchor,menuAlign:menu.align,
-    menuNavigation:menu.navigation,menuChrome:menu.chrome,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
+    menuNavigation:menu.navigation,menuChrome:menu.chrome==='preferences'?'plain':menu.chrome,
+    settingsLayout:menu.chrome==='preferences'?'preferences':null,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
     hudBottom:layout?.hud?.bottom_anchor,hudLabels:layout?.hud?.labels,pocketShape:layout?.hud?.pocket_shape,
+    compactHud:layout?.hud?.compact?'':null,
     controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,
-    windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow}
+    toggleLabels:layout?.controls?.toggle_labels,
+    windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow,
+    windowControls:windowFace?'':null}
   for(const [key,value] of Object.entries(attrs)){
     if(value==null)delete body.dataset[key]
     else body.dataset[key]=value
   }
   const styles={'--interface-icon-stroke':layout?.controls?.icon_stroke,
-    '--interface-title-height':chrome?.title_height_px!=null?chrome.title_height_px+'px':null,
+    '--interface-title-height':chrome?windowValue('title_height_px',stockApplied)+'px':null,
+    '--window-control-target':windowTarget+'px',
+    '--window-control-face':Math.min(windowTarget,windowFace)+'px',
+    '--window-control-icon':windowValue('button_icon_px',stockApplied)+'px',
+    '--window-control-gap':windowValue('button_gap_px',stockApplied)+'px',
     '--interface-frame-width':chrome?.border_width_px!=null?chrome.border_width_px+'px':null}
   for(const [key,value] of Object.entries(styles)){
     if(value==null)body.style.removeProperty(key)
@@ -190,7 +205,7 @@ function toast(t){bay.toast(t)}
 function navigate(i,keepSidebarFocus=false){
   if(guide)page=i
   else{bay.category(i);detail='';cat=i}
-  render(true,keepSidebarFocus?'.rail [data-nav="'+i+'"]':'#heading')
+  render(true,keepSidebarFocus||settingsPreferences()&&book.hasAttribute('data-leading-rail')?'.rail [data-nav="'+i+'"]':'#heading')
 }
 function turnChapter(dir){navigate(bay.stepCategory(index(),dir))}
 function previewBack(keyboard=false){
@@ -320,11 +335,11 @@ if (!pad && k !== 'Escape' && a.matches('textarea,input:not([type=range])')) ret
 if(!modal.open&&!flyout&&!guide&&bay.key(k))return true
 if(guide && page===kitchenChapter && !modal.open && k==='/'){findComponent();return true}
 if(flyout){
-  if((flyout===optionList||flyout.id==='mail-menu') && ['ArrowUp','ArrowDown','Home','End'].includes(k)){
+  if((flyout===optionList||flyout.matches('[role=menu]')) && ['ArrowUp','ArrowDown','Home','End'].includes(k)){
     cycleFocus(flyout.querySelectorAll('button:enabled'),k);return true
   }
   if(k==='Tab' && flyout.classList.contains('dock-desktop-menu'))return false
-  if(k==='Tab' && (flyout===optionList||flyout.id==='mail-menu')){closeFlyout();return false}
+  if(k==='Tab' && (flyout===optionList||flyout.matches('[role=menu]'))){closeFlyout();return false}
   if(flyout===optionList && (k==='Enter'||k===' ')){a.click();return true}
   if(flyout===optionList && k.length===1 && /[a-z0-9]/i.test(k)){focusOption(k);return true}
   if(k==='Enter'&&pad){a.click();return true}
@@ -332,7 +347,7 @@ if(flyout){
 }
 if(a.matches('[aria-haspopup=listbox],[data-dock=projects]')&&['ArrowDown','ArrowUp'].includes(k)){a.click();return true}
 if(a.closest('#book:is([data-leading-rail],[data-sidebar]) .rail')&&['ArrowUp','ArrowDown','Home','End'].includes(k)){
-  cycleFocus(a.closest('.rail').querySelectorAll('button'),k);return true
+  cycleFocus(a.closest('.rail').querySelectorAll('.rail-slot:not([hidden]) button'),k);return true
 }
 if(a.closest('.timetable') && k.startsWith('Arrow')){
   if(!pad)return false
@@ -367,6 +382,7 @@ const next=items[(i+dir+items.length)%items.length];next.click();if(next.isConne
 return true
 }
 document.addEventListener('keydown',e=>{
+  if(settingsSidebarKey(e)){e.preventDefault();return}
   if(bay.tutorialKey(e))return
   if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-filter]')&&['plugins','plugin_catalog'].includes(bay.currentView())){
     const first=content.querySelector('.directory-list .plugin-row:not([hidden]):not(:disabled)')

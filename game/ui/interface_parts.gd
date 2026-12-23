@@ -3,8 +3,9 @@ extends RefCounted
 ## add component IDs without making packages that name them unloadable on older builds.
 const GEOMETRY := {
     "radius": "radius_", "padding_x": "space_", "padding_y": "space_", "border_width": "line_",
+    "shadow_size": "space_", "shadow_offset_y": "space_",
 }
-const PAINT := ["fill", "ink", "border"]
+const PAINT := ["fill", "ink", "border", "backdrop", "shadow"]
 const STATES := ["normal", "hover", "pressed", "hover_pressed", "disabled", "read_only", "focus"]
 
 
@@ -26,13 +27,14 @@ static func validate(value: Variant) -> String:
 
 static func valid_value(state: String, key: String, value: Variant) -> bool:
     if state and state not in STATES: return false
+    if key == "smooth_border": return state.is_empty() and value is bool
     if GEOMETRY.has(key):
         if state and key != "border_width": return false
         if state != "focus" and (value is int or value is float) and value == 0: return true
         if not value is String or value.length() > 64: return false
         var prefix: String = GEOMETRY[key]
         return value.begins_with(prefix) and value.is_valid_identifier()
-    if not state or key not in PAINT or (state == "focus" and key == "fill"): return false
+    if not state or key not in PAINT or (state == "focus" and key in ["fill", "backdrop", "shadow"]): return false
     if not value is String or value.length() > 120: return false
     var name := RegEx.create_from_string("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_-]*)*$")
     return name.search(value) != null and value.get_slice(".", 0) not in ["plugins", "plugin_defaults"]

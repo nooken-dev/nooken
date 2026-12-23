@@ -5,7 +5,7 @@ if(!guide&&startAt){
   closed=fieldModes.includes(view)
 }
 beginMenu()
-const bay = {go,manual,category,back,layout,changed,stepCategory,key,tutorialKey,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,hudOverflowOpen:()=>!!hudOverflow,hudOverflowKey,currentView:()=>guide?'guide':view,toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
+const bay = {go,manual,category,back,layout,changed,stepCategory,key,tutorialKey,launcherShortcut,isSettings,panel,openNavigation,nativeCanvasScale,hudOverflowOpen:()=>!!hudOverflow,hudOverflowKey,currentView:()=>guide?'guide':view,settingsMenu:()=>!guide&&!closed&&(isSettings()||settingsDetail()),toast:showToast,unmute:()=>muted.clear(),ids:[...screens.keys()]}
 
 render()
 if (startAt === 'trial_apps') trialApps()

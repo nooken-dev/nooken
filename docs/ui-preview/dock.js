@@ -578,7 +578,7 @@ let lastDockIsland
 function fitDock(){
   const dock=world.querySelector('.app-dock')
   if(!dock)return
-  const compact=!!values.dockdensity
+  const compact=!!values.dockdensity||body.hasAttribute('data-compact-hud')
   dock.classList.toggle('small-dock',compact)
   const size=(path,max)=>Math.min(appliedStock('desktop.dock.'+path),compact?paintMetric(max):Infinity)
   const cell=size('item_size_px','MINI')
@@ -633,9 +633,11 @@ function fitDock(){
 function desktopWindowMarkup(){
   if(!visibleDeskWindow())return ''
   const sample=deskWindow(),frame=sample.state==='maximized'?'maximized':layouts[deskLayout()].toLowerCase()
-  const controls=[['visit','visor',spatialAction()],['minimized','minus','Minimize'],
-    [sample.state==='maximized'?'open':'maximized',sample.state==='maximized'?'collapse':'full',sample.state==='maximized'?'Restore layout':'Maximize'],['closed','close','Close app']]
-  const header=controls.map(([action,symbol,label])=>round(`data-desktop-window="${action}"`,label,symbol)).join('')
+  const circles=windowValue('button_face_px',stockApplied)>0,maximized=sample.state==='maximized'
+  const controls=[['visit','visor',spatialAction()],['minimized',circles?'window_minimize':'minus','Minimize'],
+    [maximized?'open':'maximized',maximized?'window_restore':'window_maximize',maximized?'Restore window':'Maximize window'],
+    ['closed','close','Close app']]
+  const header=controls.map(([action,symbol,label])=>round(`data-desktop-window="${action}"${action==='visit'?'':' data-window-control'}`,label,symbol)).join('')
   const app=screens.get(launcherRoutes[deskTask()]||deskTask())
   const margin=appliedStock('desktop.layout.margin_px')
   const border=appliedStock('desktop.windows.show_border')?appliedStock('desktop.windows.border_width_px'):0

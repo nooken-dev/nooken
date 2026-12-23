@@ -299,8 +299,11 @@ function tileButton(id,showKey=false,labelled=false){
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
 function shortcutTileSize(kind){
   const canvas=nativeCanvasScale()||1
-  const scale=bound(innerWidth/canvas/1920,.8,1)*values.iconSize/100
-  const base=Math.round(appliedStock('ui.hud.'+kind+'_shortcut_size_px')*scale)
+  const compact=body.hasAttribute('data-compact-hud')
+  const scale=(compact?1:bound(innerWidth/canvas/1920,.8,1))*values.iconSize/100
+  const key='ui.hud.'+kind+'_shortcut_size_px'
+  const size=compact&&!stockApplied.has(stockByPath.get(key).i)?paintMetric('ACTION'):appliedStock(key)
+  const base=Math.round(size*scale)
   return Math.round(base*appliedStock('ui.sizing.control_scale'))*canvas
 }
 function fitHudSpacing(){
@@ -311,8 +314,9 @@ function fitHudSpacing(){
   const automatic=Math.min(hud('bottom_shortcut_margin'),Math.round(innerWidth*.02))
   const setPx=(key,n)=>body.style.setProperty('--'+key,n+'px')
   const canvas=nativeCanvasScale()||1
-  const symbolSize=Math.round(paintMetric('ICON_LG')*appliedStock('ui.sizing.icon_scale'))
-  const symbolScale=bound(innerWidth/canvas/1920,.8,1)*values.iconSize/100
+  const compact=body.hasAttribute('data-compact-hud')
+  const symbolSize=Math.round(paintMetric(compact?'ICON':'ICON_LG')*appliedStock('ui.sizing.icon_scale'))
+  const symbolScale=(compact?1:bound(innerWidth/canvas/1920,.8,1))*values.iconSize/100
   setPx('hud-control-icon',Math.round(symbolSize*symbolScale)*canvas)
   setPx('hud-shortcut-corner',Math.round(paintMetric('R_CARD')*appliedStock('ui.sizing.corner_scale'))*canvas)
   setPx('bottom-shortcut-size',shortcutTileSize('bottom'))
@@ -336,7 +340,9 @@ function fitHudSpacing(){
   const fit=Math.max(0,Math.floor((width-count*28)/(count-1)))
   const separation=Math.min(requested,fit)
   setPx('quickbar-gap',separation)
-  const pocketSize=Math.min(hud('quickbar_slot_size'),Math.max(56,Math.round(innerWidth*.0415)),
+  const slotKey='ui.hud.quickbar_slot_size_px'
+  const maxSlot=compact&&!stockApplied.has(stockByPath.get(slotKey).i)?paintMetric('ACTION')+paintMetric('SM'):hud('quickbar_slot_size')
+  const pocketSize=Math.min(maxSlot,Math.max(56,Math.round(innerWidth*.0415)),
     Math.floor((width+separation)/count)-separation)
   setPx('pocket-size',pocketSize)
   setPx('pocket-art-size',pocketSize-2*Math.min(pocketSize*.2,hud('quickbar_icon_padding')*canvas))

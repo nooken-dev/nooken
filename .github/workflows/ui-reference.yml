@@ -9,6 +9,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
           submodules: true
         env:
           GIT_LFS_SKIP_SMUDGE: '1'
@@ -29,3 +30,21 @@ jobs:
           python3 -m unittest tests.localization.test_localization
       - name: Exercise the offline preview in Chrome
         run: python3 -m tests.ui.smoke_preview
+      - name: Package GNOME UI for review
+        id: gnome
+        if: github.event_name == 'pull_request'
+        run: |
+          archive=game/assets/art/samples/addons/gnome-theme.zip
+          if git diff --quiet HEAD^1 HEAD -- "$archive"; then
+            exit 0
+          fi
+          python3 plugins/scripts/package_interface_theme.py --check --source plugins/plugins/gnome-theme --output "$archive"
+          mkdir -p "$RUNNER_TEMP/gnome-ui"
+          cp "$archive" "$RUNNER_TEMP/gnome-ui/"
+          python3 scripts/ui_guide.py --standalone "$RUNNER_TEMP/gnome-ui/gnome-ui-guide.html"
+          echo "bundle=$RUNNER_TEMP/gnome-ui" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.gnome.outputs.bundle != ''
+        with:
+          name: gnome-ui
+          path: ${{ steps.gnome.outputs.bundle }}

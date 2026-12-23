@@ -16,6 +16,7 @@ signal preferences_changed
 var width_px := DEFAULT_WIDTH
 var actual_width := DEFAULT_WIDTH
 var game_style := false
+var _recipe_compact := false
 var show_widgets := true
 var compact := false
 var hidden_ids: Array[String] = []
@@ -72,9 +73,10 @@ func setup(ui) -> void:
     _watch_controls(_toggle)
     _watch_controls(_restore)
     _build_clock()
-    U.watch_palette(self, _refresh_style)
+    U.watch_palette(self, _interface_changed)
     U.watch_draw(self)
     Config.watch(self, [PREFERENCES, "profile"], _read_preferences)
+    _recipe_compact = U.Interface.compact_hud()
     _read_preferences()
 
 
@@ -146,6 +148,9 @@ func _read_preferences() -> void:
     width_px = clampi(int(width), WIDTH_LIMITS.x, WIDTH_LIMITS.y) if width is int or width is float else DEFAULT_WIDTH
     var show_all: Variant = Config.preferred(saved, PREFERENCES, "show_widgets", true)
     var themed: Variant = Config.preferred(saved, PREFERENCES, "game_style", false)
+    if _recipe_compact:
+        if not saved.has("width_px") and Config.local_value(PREFERENCES,"width_px") == null: width_px = U.px(U.WIDGET_WIDTH)
+        if not saved.has("game_style") and Config.local_value(PREFERENCES,"game_style") == null: themed = true
     show_widgets = show_all if show_all is bool else true
     game_style = themed if themed is bool else false
     hidden_ids = _identifiers(Config.preferred(saved, PREFERENCES, "hidden", []))
@@ -213,7 +218,7 @@ func _skin(id: String) -> void:
     if id in ["printer", "watch", "tailscale"]: return # These cards bind their own artwork and surface roles.
     var card := _cards[id]
     if game_style:
-        U.style_button(card, U.FACE, U.INK, U.R_GROUP)
+        U.style_button(card,U.FACE,U.INK,U.R_GROUP,0,U.CLEAR,true,null,0,"button.widget")
     elif id == "clock":
         U.style_button(card, U.CLEAR, &"hud_widgets.ink", U.R_CARD)
         for state in ["normal","hover","pressed","hover_pressed","disabled"]:
@@ -234,6 +239,15 @@ func _refresh_style() -> void:
     for id: String in _cards: _skin(id)
     presentation_changed.emit()
     reflow()
+
+
+func _interface_changed() -> void:
+    var compact_recipe := U.Interface.compact_hud()
+    if compact_recipe != _recipe_compact:
+        _recipe_compact = compact_recipe
+        _read_preferences()
+    else:
+        _refresh_style()
 
 
 func _visible_ids() -> Array[String]:
@@ -375,7 +389,7 @@ func _layout_stack(shown: Array[String], bounds: Rect2) -> void:
         match id:
             "clock": wanted += U.px(U.TILE_SM)
             _: wanted += U.px(U.WIDGET_HEIGHT)
-    var small := wanted + _toggle.size.y > bounds.size.y
+    var small := _recipe_compact or wanted + _toggle.size.y > bounds.size.y
     var resized_cards := width != actual_width or small != compact
     actual_width = width
     compact = small

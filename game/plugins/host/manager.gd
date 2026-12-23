@@ -183,6 +183,10 @@ func asset_bytes(id: String, path: String) -> PackedByteArray:
     return files.get(path, PackedByteArray())
 
 
+func package_icon(id: String) -> Texture2D:
+    return _records.get(id, {}).get("icon")
+
+
 func run_command(id: String, command: String) -> String:
     if not _active.has(id) or _records[id].bundled:
         return L10n.text("Enable this plugin before running its commands.")
@@ -283,7 +287,8 @@ func _install_package(data: Dictionary) -> String:
         return L10n.text("Could not install the plugin package.")
     # Approval is tied to the package bytes. A replacement starts disabled.
     _deactivate(id)
-    _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": ""}
+    _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": "",
+        "icon": Assets.icon(data.files.get(data.manifest.icon, PackedByteArray()))}
     changed.emit()
     return ""
 
@@ -544,6 +549,9 @@ func _discover() -> void:
             if error.is_empty(): error = L10n.text("The package ID changed.")
         _records[id] = {"manifest": manifest, "bundled": false, "digest": "" if bytes.is_empty() else _digest(bytes),
             "error": error, "blocked": not error.is_empty()}
+        if error.is_empty() and not manifest.get("icon", "").is_empty():
+            var files: Dictionary = _archive.read_package(bytes, false).get("files", {})
+            _records[id].icon = Assets.icon(files.get(manifest.icon, PackedByteArray()))
 
 
 func _path(id: String) -> String:

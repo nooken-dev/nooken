@@ -2,6 +2,7 @@ extends RefCounted
 ## All machine controls go through native jobs. QA must supply its own transport.
 const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const TABS := {
     "tray":["Tray", "grid", "taskbar"], "sound":["Sound", "volume", "sound"],
     "power":["Power", "power", "powersleep"], "clock":["Date & time", "clock", "dateandtime"],
@@ -31,7 +32,8 @@ var accounts := preload("res://ui/settings/accounts.gd").new()
 var tray := preload("res://ui/settings/system_tray.gd").new()
 var _windows := false
 var _body: VBoxContainer
-var _tabs: HBoxContainer
+var _tabs: Container
+var _preferences := false
 var _tab := ""
 var _prompt := ""
 var _sending := false
@@ -81,8 +83,13 @@ func _received_levels(result: Dictionary, callback: Callable, sequence: int) -> 
 
 
 func draw(args: Dictionary) -> void:
-    var box: VBoxContainer = app.modules.options._page(L10n.text("Computer settings"), L10n.text("Controls for this computer"), "settings", 910, 662)
-    _tabs = U.row(box, U.SM)
+    var book = app.modules.options._book(L10n.text("Computer settings"),"","settings")
+    _preferences = book.uses_preferences_layout()
+    var box: VBoxContainer = book.body
+    if not _preferences:
+        U.wrap(U.txt(box,L10n.text("Controls for this computer"),U.SMALL,U.SOFT,U.REGULAR)).name = "MenuSubtitle"
+    if _preferences: _tabs = Layout.flow(box,U.SNUG)
+    else: _tabs = U.row(box,U.SM)
     _body = U.col(box, U.MD)
     U.stretch(_body, true)
     _select(args.get("tab","tray"))
@@ -93,13 +100,21 @@ func _select(key: String) -> void:
     _clear()
     _tab = key
     app.args.tab = key
-    U.clear(_tabs)
+    if _tabs.get_child_count() == 0:
+        for kind: String in TABS:
+            var b := U.button(_tabs,L10n.text(TABS[kind][0]),_select.bind(kind),U.FACE,U.INK,TABS[kind][1],U.TOOL)
+            U.stretch(b)
+            b.name = "SystemTab" + kind.capitalize()
+    var index := 0
     for kind: String in TABS:
         var selected := kind == key
-        var b := U.button(_tabs, L10n.text(TABS[kind][0]), _select.bind(kind), U.PINE if selected else U.WHITE,
-            U.WHITE if selected else U.PINE, TABS[kind][1], U.TOOL)
-        U.stretch(b)
-        b.name = "SystemTab" + kind.capitalize()
+        var b := _tabs.get_child(index) as Button
+        index += 1
+        if _preferences: U.set_choice(b,selected,false)
+        else:
+            var ink := U.WHITE if selected else U.PINE
+            U.style_button(b,U.PINE if selected else U.WHITE,ink,U.R_CONTROL,U.MD)
+            U.glyph_icon(b,TABS[kind][1],ink)
         b.disabled = _sending
     if _windows:
         _host_page()
@@ -112,6 +127,14 @@ func _select(key: String) -> void:
 
 
 func _host_page() -> void:
+    if _preferences:
+        var list := U.preferences_list(_body)
+        var row := U.preference_row(list,L10n.text("Managed by Windows"),L10n.text("These controls are available in Windows Settings."))
+        if OS.get_name() == "Windows" and not app.feeds.nested:
+            var name := L10n.text("Taskbar") if _tab == "tray" else L10n.text(TABS[_tab][0])
+            var action := U.button(row,L10n.text("Open %s") % name,_open_windows,U.FACE,U.INK,"launch",U.TOOL)
+            U.activate_preference_row(row,action)
+        return
     var box := U.col(U.sheet(_body, U.WHITE, U.R_GROUP, U.XXL, U.XXL), U.LG, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(box.get_parent(), true)
     U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), TABS[_tab][1], U.ICON_HERO, U.PINE)

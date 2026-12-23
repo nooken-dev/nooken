@@ -722,6 +722,9 @@ func _input(event:InputEvent):
         consume()
     if event is InputEventKey and event.pressed:
         var key=event.keycode
+        if mode=="settings" and modules.options.settings_search_shortcut(event):
+            consume()
+            return
         if mode=="app_library" and modules.app_library.shortcut(event):
             consume()
             return

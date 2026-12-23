@@ -1089,9 +1089,6 @@ msgstr "Baixar seleção"
 msgid "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Settings page width without the optional sidebar (560 to 960)."
 msgstr "Dimensões dos menus em pixels da tela lógica antes da escala dos controles. Limitadas ao espaço disponível ao abrir ou redimensionar a janela. As categorias de Configurações têm a mesma largura padrão. Largura da página de Configurações sem a barra lateral opcional (560 a 960)."
 
-msgid "Minimum switch width. Both translated labels and the thumb must fit (80 to 120)."
-msgstr "Largura mínima do interruptor. Deve acomodar os dois rótulos traduzidos e o botão deslizante (80 a 120)."
-
 msgid "Modifiers"
 msgstr "Teclas modificadoras"
 
@@ -4189,9 +4186,6 @@ msgstr "Diminuir largura · 300 px."
 
 msgid "Default"
 msgstr "Padrão"
-
-msgid "Default actions (40 to 48)."
-msgstr "Ações padrão (40 a 48)."
 
 msgid "Default agent · T3 Code"
 msgstr "Agente padrão · T3 Code"
@@ -9037,9 +9031,6 @@ msgstr "Área de trabalho anterior"
 msgid "Primary action and glyph in the request bubble."
 msgstr "Ação primária e glifo na bolha de solicitação."
 
-msgid "Primary actions and fields (44 to 52)."
-msgstr "Ações primárias e campos (44 a 52)."
-
 msgid "Print job"
 msgstr "Trabalhos de impressão"
 
@@ -9291,9 +9282,6 @@ msgstr "Lendo as configurações do sistema…"
 
 msgid "Reading Tailscale preferences…"
 msgstr "Ler as preferências Tailscale..."
-
-msgid "Reading text, inputs and actions (16 to 20)."
-msgstr "Leitura de texto, entradas e ações (16 a 20)."
 
 msgid "Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus. An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —. Applies on save when managed by TOML, or immediately in the Watch plugin settings."
 msgstr "As leituras mostradas no Watch HUD nesta ordem. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperatura (°C), vram, disk_used, ram_available, logic_cpus. Uma lista vazia esconde o monitor. IDs e duplicatas desconhecidas são ignoradas."
@@ -9877,9 +9865,6 @@ msgstr "Roteie novos arquivos quando eles chegarem."
 
 msgid "Row gutters and compact padding (8 to 16)."
 msgstr "Calhas de linha e estofamento compacto (8 a 16)."
-
-msgid "Row Two-line list items (56 to 72)."
-msgstr "Lista de itens de duas linhas (56 a 72)."
 
 msgid "Rule-of-thirds guides drawn over the camera view."
 msgstr "Guias de regra de terços desenhados sobre a visão da câmera."
@@ -11270,9 +11255,6 @@ msgstr "Telhas de arte padrão (96 a 128)."
 msgid "Standard fixed action (96 to 144)."
 msgstr "Ação fixa padrão (96 a 144)."
 
-msgid "Standard symbols (20 to 28)."
-msgstr "Símbolos padrão (20 a 28)."
-
 msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
 msgstr "Referência de largura padrão para layouts ilustrados, como a impressora (320 a 400)."
 
@@ -12502,9 +12484,6 @@ msgstr "Toalete"
 
 msgid "Tool "
 msgstr "Ferramenta "
-
-msgid "Toolbar controls (36 to 44)."
-msgstr "Controles da barra de ferramentas (36 a 44)."
 
 msgid "Top"
 msgstr "Em cima"
@@ -15441,3 +15420,86 @@ msgstr "Comando de instalação copiado."
 msgctxt "nooken.hermes"
 msgid "Nous Research"
 msgstr "Nous Research"
+
+msgid "Default actions (34 to 48)."
+msgstr "Ações padrão (34 a 48)."
+
+msgid "Main menu"
+msgstr "Menu principal"
+
+msgid "Rendering"
+msgstr "Renderização"
+
+msgid "Maximum width of boxed Settings content (440 to 720)."
+msgstr "Largura máxima do conteúdo de Configurações em caixas (440 a 720)."
+
+msgid "Height of the Settings header and sidebar header (40 to 56)."
+msgstr "Altura do cabeçalho de Configurações e da barra lateral (40 a 56)."
+
+msgid "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+msgstr "Largura a partir da qual a barra lateral de Configurações é substituída pelo seletor de categorias (480 a 720)."
+
+msgid "Minimum width of the expanded Settings sidebar (128 to 256)."
+msgstr "Largura mínima da barra lateral de Configurações expandida (128 a 256)."
+
+msgid "Size of the Settings header close button (24 to 44)."
+msgstr "Tamanho do botão Fechar no cabeçalho de Configurações (24 a 44)."
+
+msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
+msgstr "Altura de uma categoria de Configurações na barra lateral expandida (36 a 64)."
+
+msgid "About Nooken"
+msgstr "Sobre Nooken"
+
+msgid "Help"
+msgstr "Ajuda"
+
+msgctxt "milewski.gnome-theme"
+msgid "GNOME UI"
+msgstr "Interface GNOME"
+
+msgctxt "milewski.gnome-theme"
+msgid "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Nooken."
+msgstr "Aplique as cores Adwaita do GNOME 51, a fonte Adwaita Sans, ícones simbólicos e controles compactos ao Nooken."
+
+msgid "Primary actions and fields (36 to 52)."
+msgstr "Ações primárias e campos (36 a 52)."
+
+msgid "Reading text, inputs and actions (15 to 20)."
+msgstr "Leitura de texto, entradas e ações (15 a 20)."
+
+msgid "Row Two-line list items (50 to 72)."
+msgstr "Lista de itens de duas linhas (50 a 72)."
+
+msgid "Standard symbols (16 to 28)."
+msgstr "Símbolos padrão (16 a 28)."
+
+msgid "Thumb diameter for a theme with hidden switch labels (20 to 32)."
+msgstr "Di?metro do bot?o deslizante em temas que ocultam os r?tulos dos interruptores (20 a 32)."
+
+msgid "Thumb inset for a theme with hidden switch labels (3 to 8)."
+msgstr "Recuo do bot?o deslizante em temas que ocultam os r?tulos dos interruptores (3 a 8)."
+
+msgid "Toolbar controls (34 to 44)."
+msgstr "Controles da barra de ferramentas (34 a 44)."
+
+msgid "Track height for a theme with hidden switch labels (26 to 48)."
+msgstr "Altura da trilha em temas que ocultam os r?tulos dos interruptores (26 a 48)."
+
+msgid "Button face (px)"
+msgstr "Diâmetro do botão (px)"
+
+msgid "Button gap (px)"
+msgstr "Espaço entre botões (px)"
+
+msgid "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+msgstr "Diâmetro da área circular dos botões de minimizar, maximizar, restaurar e fechar, de 0 a 40 pixels físicos. O padrão é 0 para os botões originais da janela. O círculo cabe na área clicável e é atualizado ao salvar."
+
+msgid "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+msgstr "Espaço entre os botões da janela, de 0 a 12 pixels físicos. O padrão é 0 e a alteração é aplicada ao salvar."
+
+msgid "Light interaction text on the dark surface over the island."
+msgstr "Texto claro dos controles sobre a superfície escura na ilha."
+
+msgid "On and Off switches (46 to 120)."
+msgstr "Interruptores de ligar e desligar (46 a 120)."

@@ -286,6 +286,16 @@ outline_smoothing_px = 1.5
 allow_theme_packages = true
 # With an active interface recipe, local [ui.interface.menu], [ui.interface.hud],
 # [ui.interface.menus], [ui.interface.controls], and [ui.interface.window] values override its layout on save.
+# Optional controls.icon_fill (default false) fills only recipe icons. controls.toggle_labels
+# (default true) shows On and Off beside the switch thumb. Both are booleans and update live.
+# menu.chrome can be stock, plain, or preferences. The preferences layout uses
+# a full-height Settings sidebar, separate headers, and a centered content column. Updates on save.
+# Settings subpages inherit the Settings recipe unless they specify their own menu fields.
+# Optional menu.dividers lists category IDs with a rule before them in the preferences sidebar.
+# It defaults to an empty list and updates on save. Use menus.settings to set the category order.
+# controls.icon_grid is the square recipe icon grid in SVG units (16 to 48, default 24). Updates live.
+# Optional hud.compact (default false) uses action-sized HUD shortcuts, a compact pocket row,
+# and compact widget layouts. Local HUD sizes and saved widget preferences take precedence. Updates live.
 # Local [ui.interface.components] tables can also change a Paint component's metrics or state colors.
 # See docs/Plugins.md for the choices and units. Omitted keys use the active recipe.
 
@@ -1194,6 +1204,11 @@ max_title_height_px = 32.0
 resize_grip_px = 8.0
 # Title-bar button width in physical pixels, from 22 to 48.
 button_width_px = 30.0
+# Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels.
+# Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save.
+button_face_px = 0
+# Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save.
+button_gap_px = 0
 # Minimum gap from the inside of the frame to the title controls in physical pixels, from 2 to 16.
 # Rounded corners may add clearance. Updates open windows on save.
 button_inset_px = 4.0

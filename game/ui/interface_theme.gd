@@ -68,10 +68,13 @@ static func icon(symbol: String) -> String:
     return _icons.get(symbol, "")
 
 
-static func layout(slot: String, page := "") -> Dictionary:
+static func layout(slot: String, page := "", parent_page := "") -> Dictionary:
     var result: Dictionary = _layouts.get(slot, {}).duplicate(true)
     if _active and slot == "menu" and page:
-        result.merge(_layouts.get("pages", {}).get(page, {}).duplicate(true), true)
+        var pages: Dictionary = _layouts.get("pages", {})
+        if parent_page and parent_page != page:
+            result.merge(pages.get(parent_page, {}).duplicate(true), true)
+        result.merge(pages.get(page, {}).duplicate(true), true)
         # A player's shared layout choice also wins over a recipe's page-specific choice.
         for field: String in Spec.LAYOUT_KEYS.menu:
             var local: Variant = Config.local_value(SECTION + ".menu", field)
@@ -81,6 +84,10 @@ static func layout(slot: String, page := "") -> Dictionary:
 
 static func control(key: String, fallback: Variant) -> Variant:
     return _layouts.get("controls", {}).get(key, fallback)
+
+
+static func compact_hud() -> bool:
+    return _layouts.get("hud", {}).get("compact", false)
 
 
 static func component(part: String, state: String, field: String) -> Variant:

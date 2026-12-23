@@ -1084,9 +1084,6 @@ msgstr "降低选中物件"
 msgid "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Settings page width without the optional sidebar (560 to 960)."
 msgstr "菜单尺寸以缩放控件前的画布像素为单位，打开或调整窗口大小时受可用空间限制。各设置类别共用标准宽度。设置页宽度不含可选侧栏（560 至 960）。"
 
-msgid "Minimum switch width. Both translated labels and the thumb must fit (80 to 120)."
-msgstr "开关的最小宽度，应能容纳两种状态的译文和滑块（80 至 120）。"
-
 msgid "Modifiers"
 msgstr "修饰键"
 
@@ -4184,9 +4181,6 @@ msgstr "减小宽度 · 300 px。"
 
 msgid "Default"
 msgstr "默认"
-
-msgid "Default actions (40 to 48)."
-msgstr "默认动作( 40至48)。"
 
 msgid "Default agent · T3 Code"
 msgstr "默认智能体 · T3 Code"
@@ -9031,9 +9025,6 @@ msgstr "上一个工作区"
 msgid "Primary action and glyph in the request bubble."
 msgstr "请求泡泡中的主要动作和晶体"
 
-msgid "Primary actions and fields (44 to 52)."
-msgstr "主要行动和领域(44至52)。"
-
 msgid "Print job"
 msgstr "打印作业"
 
@@ -9285,9 +9276,6 @@ msgstr "正在读取系统设置..."
 
 msgid "Reading Tailscale preferences…"
 msgstr "正在读取 Tailscale 首选项..."
-
-msgid "Reading text, inputs and actions (16 to 20)."
-msgstr "阅读文本、投入和行动(16-20)。"
 
 msgid "Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus. An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —. Applies on save when managed by TOML, or immediately in the Watch plugin settings."
 msgstr "在此顺序中显示监视 HUD 中的读取。 默认值为 CPU, GPU 和内存。 ID : cpu, lam, gpu, gpu, freedom, gpu_ teperatural (°C), vram, disk_ used, ram_ 可用, 逻辑_ cpus。 空白列表隐藏着监视器。 未知的 ID 和重复被跳过。 使用不支持的读取 -。 当由 TOML 管理时, 或者在监视插件设置中, 应用保存。"
@@ -9869,9 +9857,6 @@ msgstr "收到新文件时自动按设置分拣。"
 
 msgid "Row gutters and compact padding (8 to 16)."
 msgstr "排水槽和紧凑板(8至16)"
-
-msgid "Row Two-line list items (56 to 72)."
-msgstr "行双行列表项目(56至72)。"
 
 msgid "Rule-of-thirds guides drawn over the camera view."
 msgstr "摄像头视图上绘制的三分法向导。"
@@ -11262,9 +11247,6 @@ msgstr "标准艺术品瓷砖(96至128)。"
 msgid "Standard fixed action (96 to 144)."
 msgstr "标准固定行动(96至144)。"
 
-msgid "Standard symbols (20 to 28)."
-msgstr "标准符号(20至28)。"
-
 msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
 msgstr "打印机等插图布局的标准宽度参考( 320至400)。"
 
@@ -12494,9 +12476,6 @@ msgstr "厕所"
 
 msgid "Tool "
 msgstr "工具 "
-
-msgid "Toolbar controls (36 to 44)."
-msgstr "工具栏控件 (36至44)。"
 
 msgid "Top"
 msgstr "顶部"
@@ -15432,3 +15411,86 @@ msgstr "已复制安装命令。"
 msgctxt "nooken.hermes"
 msgid "Nous Research"
 msgstr "Nous Research"
+
+msgid "Default actions (34 to 48)."
+msgstr "默认动作( 40至48)。"
+
+msgid "Main menu"
+msgstr "主菜单"
+
+msgid "Rendering"
+msgstr "渲染"
+
+msgid "Maximum width of boxed Settings content (440 to 720)."
+msgstr "设置分组内容的最大宽度（440 至 720）。"
+
+msgid "Height of the Settings header and sidebar header (40 to 56)."
+msgstr "设置和侧栏标题栏的高度（40 至 56）。"
+
+msgid "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+msgstr "宽度达到或低于此值时，设置侧栏切换为类别选择器（480 至 720）。"
+
+msgid "Minimum width of the expanded Settings sidebar (128 to 256)."
+msgstr "设置侧栏展开时的最小宽度（128 至 256）。"
+
+msgid "Size of the Settings header close button (24 to 44)."
+msgstr "设置标题栏关闭按钮的大小（24 至 44）。"
+
+msgid "Height of a Settings category in the expanded sidebar (36 to 64)."
+msgstr "设置侧栏展开时类别行的高度（36 至 64）。"
+
+msgid "About Nooken"
+msgstr "关于 Nooken"
+
+msgid "Help"
+msgstr "帮助"
+
+msgctxt "milewski.gnome-theme"
+msgid "GNOME UI"
+msgstr "GNOME 界面"
+
+msgctxt "milewski.gnome-theme"
+msgid "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Nooken."
+msgstr "在 Nooken 中应用 GNOME 51 的 Adwaita 配色、Adwaita Sans 字体、符号图标和紧凑控件。"
+
+msgid "Primary actions and fields (36 to 52)."
+msgstr "主要行动和领域(44至52)。"
+
+msgid "Reading text, inputs and actions (15 to 20)."
+msgstr "阅读文本、投入和行动(15-20)。"
+
+msgid "Row Two-line list items (50 to 72)."
+msgstr "行双行列表项目(56至72)。"
+
+msgid "Standard symbols (16 to 28)."
+msgstr "标准符号(20至28)。"
+
+msgid "Thumb diameter for a theme with hidden switch labels (20 to 32)."
+msgstr "?????????????????20 ? 32??"
+
+msgid "Thumb inset for a theme with hidden switch labels (3 to 8)."
+msgstr "??????????????????3 ? 8??"
+
+msgid "Toolbar controls (34 to 44)."
+msgstr "工具栏控件 (36至44)。"
+
+msgid "Track height for a theme with hidden switch labels (26 to 48)."
+msgstr "?????????????????26 ? 48??"
+
+msgid "Button face (px)"
+msgstr "按钮圆形背景直径（像素）"
+
+msgid "Button gap (px)"
+msgstr "按钮间距（像素）"
+
+msgid "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+msgstr "最小化、最大化、还原和关闭按钮的圆形背景直径，范围为 0 至 40 个物理像素。默认窗口按钮使用 0。圆形背景位于可点击区域内，保存后更新。"
+
+msgid "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+msgstr "窗口按钮之间的距离，范围为 0 至 12 个物理像素。默认为 0，保存后更新。"
+
+msgid "Light interaction text on the dark surface over the island."
+msgstr "岛屿场景中深色界面上的浅色交互文字。"
+
+msgid "On and Off switches (46 to 120)."
+msgstr "开关和开关(80至120)。"

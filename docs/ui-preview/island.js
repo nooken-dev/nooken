@@ -250,7 +250,7 @@ function defaultParent(){
 function back(keyboard=false){
   if(modal.open){modal.close();return}
   if(view==='hud_shortcuts'&&cancelHudChange())return
-  const restoreSettingsFocus=keyboard||document.activeElement?.matches('#trail [data-act="back"]:focus-visible')
+  const restoreSettingsFocus=keyboard||document.activeElement?.matches(':is(#trail [data-act="back"],#preferences-back):focus-visible')
   if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
   if(view===removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
   if(view===reviewingSampleSetup){commands.closeSampleSetup();return}
@@ -306,6 +306,8 @@ commands.back=back
 commands.ancestor=i=>{history.length=+i+1;back()}
 function showTrail(){
   const trail=$('#trail')
+  const preferencesBack=$('#preferences-back')
+  preferencesBack.hidden=true
   trail.replaceChildren()
   trail.hidden=true
   const singleParent=settingsDetail()||printerPairBook()
@@ -317,6 +319,10 @@ function showTrail(){
     const parent=defaultParent()
     const label=view===removingSamplePlugin?'Plugin settings':caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
     if(!label)return
+    if(settingsPreferences()){
+      preferencesBack.hidden=false
+      return
+    }
     trail.hidden=false
     trail.innerHTML=act('Back','back','back')+`<span class="parent-label">${esc(label)}</span>`
     return
@@ -364,12 +370,87 @@ function panel(){
 function drawRail(rail){
   const ids=categoryIds(),current=ids[index()]
   const leading=!body.dataset.menuNavigation||body.dataset.menuNavigation==='leading'
-  rail.innerHTML=categoryItems().map(id=>{
+  const preferences=!guide&&settingsPreferences()
+  const recipe=activeInterface()?.layout
+  const starts=preferences?(recipe?.pages?.settings?.dividers??recipe?.menu?.dividers??[]):[]
+  const buttons=categoryItems().map((id,position)=>{
     const [label,symbol]=categoryInfo(id)
     const text=esc(label)
-    return `<span class="rail-slot"><button data-nav="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>${categoryBookmark()}`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
+    const divider=position&&starts.includes(id)?'<hr class="settings-sidebar-divider" aria-hidden="true">':''
+    return divider + `<span class="rail-slot"><button data-nav="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>${categoryBookmark()}`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
   }).join('')
+  if(preferences){
+    rail.innerHTML=`<div class="settings-sidebar-header">
+      ${round('id="settings-find" data-act="settingsSearch" aria-controls="settings-filter" aria-expanded="false"','Search settings','find')}
+      <span>Settings</span>
+      ${round('id="settings-menu" data-act="settingsMenu" aria-haspopup="menu" aria-expanded="false"','Main menu','more')}
+    </div>
+    <form id="settings-filter" hidden>
+      <input class="field" type="search" aria-label="Search settings" placeholder="Search settings">
+      <p role="status" hidden>No matches</p>
+    </form>
+    <div class="settings-sidebar-items">${buttons}</div>`
+    const filter=$('#settings-filter')
+    filter.oninput=()=>filterSettingsSidebar(rail,filter)
+    filter.onsubmit=event=>{
+      event.preventDefault()
+      rail.querySelector('.rail-slot:not([hidden]) button')?.click()
+    }
+  }else rail.innerHTML=buttons
 }
+function filterSettingsSidebar(rail,filter){
+  const needle=filter.querySelector('input').value.trim().toLowerCase()
+  let divider=null, matches=0
+  for(const slot of rail.querySelector('.settings-sidebar-items').children){
+    if(slot.matches('.settings-sidebar-divider')){
+      divider=slot
+      divider.hidden=true
+      continue
+    }
+    slot.hidden=!slot.querySelector('button').getAttribute('aria-label').toLowerCase().includes(needle)
+    if(!slot.hidden){
+      if(divider){divider.hidden=matches===0;divider=null}
+      matches++
+    }
+  }
+  filter.querySelector('[role=status]').hidden=matches>0
+}
+function settingsSidebarKey(event){
+  const filter=$('#settings-filter')
+  if(!filter||!book.hasAttribute('data-leading-rail')||modal.open||flyout)return false
+  if(event.key==='Escape'&&!filter.hidden){
+    commands.settingsSearch()
+    return true
+  }
+  if((event.ctrlKey||event.metaKey)&&!event.altKey&&event.key.toLowerCase()==='f'){
+    if(filter.hidden)commands.settingsSearch()
+    filter.querySelector('input').select()
+    return true
+  }
+  return false
+}
+commands.settingsSearch=()=>{
+  const filter=$('#settings-filter'),find=$('#settings-find'),input=filter.querySelector('input')
+  filter.hidden=!filter.hidden
+  find.setAttribute('aria-expanded',String(!filter.hidden))
+  if(filter.hidden){
+    input.value=''
+    filterSettingsSidebar(filter.closest('.rail'),filter)
+    find.focus()
+  }else input.focus()
+}
+commands.settingsMenu=()=>openOptions($('#settings-menu'),'Main menu',['Keyboard shortcuts','Help','About Nooken'],-1,
+  i=>{
+    if(i===2)openDialog('About Nooken',hint(runningBuild))
+    else go(i===0?'keys':'help')
+  },[],menu=>{
+    menu.classList.remove('dock-desktop-menu')
+    menu.setAttribute('role','menu')
+    for(const item of menu.children){
+      item.setAttribute('role','menuitem')
+      item.removeAttribute('aria-selected')
+    }
+  })
 function layout(){
   closeHudOverflow(false)
   cancelPocketDrop()
@@ -584,6 +665,23 @@ function fitNativeBook(){
 function fitLeadingRail(){
   const rail=$('.rail')
   const leading=body.dataset.menuNavigation==='leading'&&!rail.hidden&&!closed
+  const caption=$('#preferences-title')
+  if(settingsPreferences()){
+    const wide=leading&&book.clientWidth>paintMetric('PREFERENCES_BREAKPOINT')
+    const focused=heading===document.activeElement||rail.contains(document.activeElement)
+    book.toggleAttribute('data-leading-rail',wide)
+    heading.hidden=wide
+    caption.hidden=!wide
+    caption.textContent=isSettings()?categories[cat]:name(view)
+    if(focused){
+      const target=wide?rail.querySelector('[aria-current]'):heading
+      if(target!==document.activeElement&&(!wide||document.activeElement===heading))target?.focus({preventScroll:true})
+    }
+    rail.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+    return
+  }
+  heading.hidden=false
+  caption.hidden=true
   const availableWidth=book.clientWidth-2*(paintMetric('LG')+paintMetric('SELECT'))
   const width=paintMetric('BOOK_NAV_WIDTH')+paintMetric('LIMIT')+paintMetric('MD')
   const height=paintMetric('ROW_MD')+paintMetric('TOOL')

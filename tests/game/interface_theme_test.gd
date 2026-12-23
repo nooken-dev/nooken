@@ -6,6 +6,7 @@ const Packages := preload("res://qa/fixtures/plugin_packages.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const Package := preload("res://plugins/host/package.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
+const FlatWindow := preload("res://desktop/flat_window.gd")
 const THEME := "example.interface-qa-theme"
 const GUEST := "example.interface-qa"
 const FORWARD := "example.interface-future"
@@ -107,6 +108,7 @@ func exercise() -> void:
     check(_entry(THEME).active and U.Interface.active_id() == THEME and db.settings.hud_shortcuts == saved_pins,
         "Reloading the profile restores approval and preserves saved shortcuts")
     await _restore_stock(package_path)
+    await _gnome_ui()
     await _optional_ids(folder)
     await done()
 
@@ -398,6 +400,160 @@ func _choice_art(name: String) -> Texture2D:
     var button := _find(name)
     var art := button.find_child("ChoiceArt", true, false) as TextureRect if button else null
     return art.texture if art else null
+
+
+func _gnome_ui() -> void:
+    var id := SampleAddons.GNOME_UI
+    var samples := SampleAddons.new()
+    check(samples.attach(game).is_empty(), "Connect the GNOME UI sample to Install from ZIP")
+    game.close_all()
+    game.open("settings", {"category": "integrations"})
+    for control: String in ["OpenPlugins", "InstallPlugin", "InstallGnomeUiZip", _plugin_button(id)]:
+        if not await _press(control):
+            samples.detach()
+            return
+    check(_entry(id).get("has_interface", false) and not _entry(id).get("enabled", true),
+        "GNOME UI installs with its appearance permission pending")
+    var badge := _find("PluginBadge") as TextureRect
+    check(badge and badge.texture is ImageTexture and badge.texture.get_size() == Vector2(128,128),
+        "The host shows the packaged GNOME UI badge before the theme is approved")
+    await _press("TogglePlugin")
+    check(U.Interface.active_id() == id and U.font().get_font_name() == "Adwaita Sans",
+        "Approval applies the original Adwaita Sans to existing Paint controls")
+    var close := U.Ink.svg("close", Color.WHITE)
+    var island := U.Ink.svg("island", Color.WHITE)
+    check(close.contains('viewBox="0 0 16 16"') and close.contains('stroke="none"')
+        and island.contains('viewBox="0 0 24 24"') and island.contains('stroke="#ffffff"'),
+        "Filled 16-unit symbols coexist with stock stroke fallback")
+    game.open("settings", {"category": "graphics"})
+    await _settle()
+    var sidebar := _rect("MenuSidebar")
+    var sheet_rect := _rect("OptionsPage")
+    var card := _rect("PreferencesCard")
+    check(_shown("SettingsSidebarHeader") and _shown("SettingsPageTitle") and not _shown("SettingsCategory")
+        and absf(sidebar.position.y - sheet_rect.position.y) <= 2 * U.px(U.RULE)
+        and absf(sidebar.end.y - sheet_rect.end.y) <= 2 * U.px(U.RULE),
+        "Wide GNOME Settings has a full-height sidebar and independent headers")
+    check(absf(card.size.x - U.px(U.PREFERENCES_WIDTH)) <= 2 * U.px(U.RULE)
+        and absf(card.get_center().x - ((sidebar.end.x + sheet_rect.end.x) * .5)) <= 2 * U.px(U.RULE)
+        and _shown("QualityPreset"), "Graphics controls use a centered boxed list with a quality dropdown")
+    var starts := {"Graphics":"Connectivity", "Environment":"Controls", "System":"Agents"}
+    for category: String in starts:
+        var divider := "SettingsDivider" + category
+        var preceding := _rect("Settings" + starts[category])
+        var next := _rect("Settings" + category)
+        check(_shown(divider) and preceding.end.y <= _rect(divider).position.y
+            and _rect(divider).end.y <= next.position.y, "Settings separates the group starting at " + category)
+    await keyboard(KEY_F,true)
+    var search := _find("SettingsSearch") as LineEdit
+    check(search and search.has_focus(), "Ctrl+F focuses the GNOME Settings sidebar search")
+    if search and search.has_focus():
+        search.text = "audio"
+        search.text_changed.emit(search.text)
+        check(_shown("SettingsAudio") and not _shown("SettingsGraphics")
+            and starts.keys().all(func(key: String): return not _shown("SettingsDivider" + key)),
+            "Search filters categories and hides dividers around an isolated result")
+        await keyboard(KEY_ENTER)
+        check(_shown("SettingsGraphics") and not _shown("SettingsSearch") and game.args.category == "audio",
+            "Enter opens the matching category and clears the sidebar filter")
+    await _press("SettingsGraphics")
+    await _press("SettingsMenu")
+    var sidebar_menu := game.ui.screen.find_child("SettingsMainMenu",true,false) as PopupMenu
+    check(sidebar_menu and sidebar_menu.visible and sidebar_menu.item_count == 3, "The sidebar menu opens its Settings actions")
+    if sidebar_menu:
+        sidebar_menu.hide()
+        sidebar_menu.id_pressed.emit(2)
+        await _settle()
+        var about := game.ui.screen.find_child("AboutPuffinBay",true,false) as PopupPanel
+        check(about and about.visible, "About opens the game's version dialog")
+        if about: about.hide()
+    await _settle()
+    var toggle := _find("fps") as Button
+    var thumb := toggle.get_node_or_null("Thumb") as Control if toggle else null
+    check(toggle and thumb and toggle.text.is_empty() and toggle.accessibility_name == "Show frame rate · Off"
+        and toggle.size.is_equal_approx(Vector2(U.px(U.TOGGLE), U.px(U.TOGGLE_HEIGHT)))
+        and thumb.size.is_equal_approx(Vector2.ONE * U.px(U.TOGGLE_THUMB)),
+        "A compact switch keeps its accessible Off label and the Adwaita track and thumb sizes")
+    await _press("fps")
+    check(toggle and toggle.text.is_empty() and toggle.accessibility_name == "Show frame rate · On",
+        "The compact switch still commits and announces its changed value")
+    var window := FlatWindow.new()
+    root.add_child(window)
+    window.setup_preview(game.monitors)
+    window._resize_ok = true
+    var area := Rect2(20,80,210,140)
+    var region := Rect2i(0,0,210,93)
+    var texture := ImageTexture.create_from_image(Image.create_empty(210,93,false,Image.FORMAT_RGBA8))
+    window.present_preview(area,texture,region,"App preview",WindowAppearance.settings())
+    var close_button := window._close
+    var maximize := window._maximize
+    check(window._header == 47. and close_button.size == Vector2(34,34) and close_button.scale == Vector2.ONE
+        and is_equal_approx(close_button.position.x - maximize.position.x - maximize.size.x,3.)
+        and close_button.get_theme_constant("icon_max_width") == 16,
+        "The shared title bar preserves Adwaita target size, gap and icon size on narrow windows")
+    check(close_button.icon == U.glyph_texture("close",U.color(&"adwaita.ink"))
+        and maximize.icon == U.glyph_texture("window_maximize",U.color(&"adwaita.ink"))
+        and U.Interface.icon("window_minimize") == "m4 10.0078h8v1.98828h-8z",
+        "The title bar uses the original Adwaita window symbols")
+    if not window._managed():
+        window._restore[window.id] = {}
+        window._refresh_maximize_button()
+        check(maximize.icon == U.glyph_texture("window_restore",U.color(&"adwaita.ink"))
+            and maximize.accessibility_name == "Restore window", "The restored-size action has its own symbol and name")
+    for appearance: String in ["light", "dark"]:
+        U.apply_theme(appearance)
+        await _settle()
+        var dropdown := _find("FrameLimit") as OptionButton
+        var normal := dropdown.get_theme_stylebox("normal") as StyleBoxFlat if dropdown else null
+        var hover := dropdown.get_theme_stylebox("hover") as StyleBoxFlat if dropdown else null
+        var sheet := _find("OptionsPage") as PanelContainer
+        var surface := sheet.get_theme_stylebox("panel") as StyleBoxFlat if sheet else null
+        var card_panel := _find("PreferencesCard") as PanelContainer
+        var card_surface := card_panel.get_theme_stylebox("panel") as StyleBoxFlat if card_panel else null
+        var divider := card_panel.find_child("PreferencesRowDivider",true,false) as Panel if card_panel else null
+        var divider_surface := divider.get_theme_stylebox("panel") as StyleBoxFlat if divider else null
+        check(surface and surface.bg_color == Color("fafafb" if appearance == "light" else "222226")
+            and sheet.size.is_equal_approx(Vector2(U.px(U.BOOK_WIDE_WIDTH), U.px(U.BOOK_HEIGHT))),
+            "Settings uses GNOME's window palette and default dimensions in " + appearance)
+        check(card_surface and card_surface.border_blend and is_equal_approx(card_surface.border_color.a,1.)
+            and card_surface.shadow_size == U.px(U.XS) and card_surface.shadow_offset.y == U.px(U.HAIR),
+            "Preference groups keep a smooth outline and soft shadow in " + appearance)
+        check(divider_surface and divider_surface.bg_color == U.color(U.CARD_OUTLINE),
+            "The row divider uses the Adwaita card shade in " + appearance)
+        check(normal and hover and normal.corner_radius_top_left == 9 and normal.border_width_top == 0
+            and normal.bg_color == Color("00000614" if appearance == "light" else "ffffff1a")
+            and hover.bg_color == Color("0000061f" if appearance == "light" else "ffffff26"),
+            "Dropdown normal and hover fills use the Adwaita overlays in " + appearance)
+        var face := close_button.get_theme_stylebox("normal") as StyleBoxFlat
+        var highlight := close_button.get_theme_stylebox("hover") as StyleBoxFlat
+        var pressed := close_button.get_theme_stylebox("hover_pressed") as StyleBoxFlat
+        check(face.corner_radius_top_left == 12 and face.expand_margin_left == -5.
+            and face.bg_color == U.color(&"adwaita.button")
+            and highlight.bg_color == U.color(&"adwaita.button_hover")
+            and pressed.bg_color == U.color(&"adwaita.button_active")
+            and close_button.get_theme_constant("icon_max_width") == 16,
+            "The close button keeps its circular face and neutral states in " + appearance)
+    var full: Vector2 = game.ui.overlay.size
+    game.ui.overlay.size = Vector2(U.px(U.PREFERENCES_BREAKPOINT),COMPACT.y)
+    await _settle()
+    var compact_items := _picker_items(_find("SettingsCategory") as OptionButton)
+    check(not _shown("MenuSidebar") and _shown("SettingsCategory")
+        and compact_items == ["Connectivity", "Display & graphics", "Audio", "Appearance", "Desktop & HUD",
+            "Controls", "Environment", "Integrations", "Agent characters", "System"],
+        "The compact category picker keeps the same order as the grouped sidebar")
+    game.ui.overlay.size = full
+    check(game.plugins.set_enabled(id, false).is_empty() and _stock_interface(),
+        "Disabling GNOME UI restores stock typography and symbols")
+    await _settle()
+    window.present_preview(area,texture,region,"App preview",WindowAppearance.settings())
+    var stock_hover := close_button.get_theme_stylebox("hover") as StyleBoxFlat
+    check(stock_hover.bg_color == U.color(&"desktop.window_close_hover") and stock_hover.expand_margin_left == -2.,
+        "Disabling GNOME UI restores the stock window controls on the existing window")
+    window.queue_free()
+    toggle = _find("fps") as Button
+    check(toggle and toggle.text == "On", "Disabling GNOME UI restores visible switch text and retains its saved state")
+    check(game.plugins.remove_plugin(id).is_empty(), "Remove the GNOME UI package from the isolated profile")
+    samples.detach()
 
 
 func _optional_ids(folder: String) -> void:

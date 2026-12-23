@@ -186,7 +186,7 @@ function widgetColumn(){
   const collapsed=widgetsCollapsed
   const motion=stockByPath.get('ui.motion.duration_scale')
   const motionScale=bound(stockApplied.get(motion.i)??motion.initial,0,4)
-  return `<aside aria-label="Island widgets" class="widget-column hud-left ${values.gameWidgets?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px;--zoom:${values.iconSize/100};--widget-motion-scale:${motionScale}">
+  return `<aside aria-label="Island widgets" class="widget-column hud-left ${values.gameWidgets||body.hasAttribute('data-compact-hud')?'widget-themed':''} ${collapsed?'is-collapsed':''}" style="--widget-width:${values.widgetWidth}px;--zoom:${values.iconSize/100};--widget-motion-scale:${motionScale}">
     <div class="widget-stack" id="hud-widget-stack" ${collapsed?'inert':''}>${items}</div>
     <div class="widget-edge" role="slider" tabindex="0" aria-label="Widget width" aria-valuemin="${widgetMin}" aria-valuemax="${widgetMax}" aria-valuenow="${values.widgetWidth}" aria-description="Drag to resize · Double-click to reset">
       <span></span><output>${values.widgetWidth} px</output>
@@ -235,8 +235,10 @@ function sizeWidgetColumn(){
   const height=innerHeight-bottom-top-paintMetric('MD')-col.querySelector('.widget-collapse').offsetHeight
   col.style.setProperty('--widget-space',Math.max(110,height)+'px')
   col.classList.toggle('widget-short',height<438)
-  col.classList.toggle('widget-compact',height<326)
-  const min=Math.min(limit,widgetMin),w=bound(values.widgetWidth,min,limit)
+  const compact=body.hasAttribute('data-compact-hud')
+  col.classList.toggle('widget-compact',compact||height<326)
+  const requested=compact&&values.widgetWidth===widgetDefault?paintMetric('WIDGET_WIDTH'):values.widgetWidth
+  const min=Math.min(limit,widgetMin),w=bound(requested,min,limit)
   col.style.setProperty('--widget-width',w+'px')
   const monitor=col.querySelector('.w-watch')
   if(monitor)fitWatchMonitor(monitor,w,col.classList.contains('widget-compact'))
@@ -367,7 +369,7 @@ document.addEventListener('pointerdown',e=>{
       if(Math.hypot(dx,dy)<6)return
       col.setPointerCapture(e.pointerId)
       floating=document.createElement('div')
-      floating.className='widget-column widget-floating'+(values.gameWidgets?' widget-themed':'')+(col.classList.contains('widget-short')?' widget-short':'')+(col.classList.contains('widget-compact')?' widget-compact':'')
+      floating.className='widget-column widget-floating'+(col.classList.contains('widget-themed')?' widget-themed':'')+(col.classList.contains('widget-short')?' widget-short':'')+(col.classList.contains('widget-compact')?' widget-compact':'')
       floating.setAttribute('aria-hidden','true');floating.inert=true
       floating.style.cssText=`left:${box.left}px;top:${box.top}px;--widget-width:${box.width}px`
       const clone=item.cloneNode(true);clone.removeAttribute('data-widget')

@@ -62,16 +62,43 @@ function auditionChannel(channel){
 }
 const graphicsEffect=(key,label,copy,available)=>available?set(key,label,copy):
   set(key,label,copy,true).replace('aria-checked="true"','aria-checked="false"').replace('>On</button>','>Off</button>')
+const settingsPreferences=()=>body.dataset.settingsLayout==='preferences'
+const preferencesList=(...items)=>`<div class="preferences-list">${items.join('')}</div>`
+const preferencesGroup=(label,...items)=>`<section class="preferences-group">${title(label)}${preferencesList(...items)}</section>`
+const settingsRows=(...items)=>settingsPreferences()?preferencesList(...items):rows(...items)
+const separatedSwitch=(...args)=>settingsPreferences()?preferencesList(set(...args)):settingsRule+set(...args)
+const graphicsScaleHelp='Lower values reduce GPU load. Apps and the HUD stay sharp.'
+const graphicsFrameHelp='Choose 30 FPS to save power on the desktop.'
+const frameLimit=()=>fps().replace('<h3>Frame rate limit</h3>',`<div><h3>Frame rate limit</h3><p>${graphicsFrameHelp}</p></div>`)
+const graphicsReadings=()=>`<p id="settings-graphics-readout">${graphicsReadout()}</p>`
+function graphicsSettings(){
+  const display=[set('show_fps','Show frame rate','Display a counter on the island.'),
+    set('vsync','VSync','Sync frames with the display to prevent tearing.'),
+    set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),
+    set('battery_saver','Battery saver','Limit island FPS while running on battery power.')]
+  const effects=[graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
+    graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3)]
+  if(!settingsPreferences())return graphicsReadings()+block(preferenceChoices('quality')+hint(graphicsQuality.details[values.quality]))+
+    block(level('render','3D render scale',50)+hint(graphicsScaleHelp))+frameLimit()+rows(...display)+block(title('Effects')+rows(...effects))
+  const slider=range('render','3D render scale',50).replace('<h3>3D render scale</h3>','')
+  return preferencesGroup('Rendering',sub('Graphics quality',graphicsQuality.details[values.quality],
+    pickField('quality',graphicsQuality.label,graphicsQuality.choices)),sub('3D render scale',graphicsScaleHelp,slider),frameLimit())+
+    preferencesGroup('Display',...display)+preferencesGroup('Effects',...effects)+graphicsReadings()
+}
+document.addEventListener('click',event=>{
+  if(event.target.closest('button,input'))return
+  event.target.closest('.preferences-list > .row')?.querySelector('button:enabled')?.click()
+})
 values.fullscreen=false
 const settingsPages={
   environment:()=>block(choices('time','Time of day',timeChoices)+hint('Local time follows this computer’s clock.'))+
     groupRow('weather','Weather',weatherChoices)+
-    settingsRule+set('wildlife','Wildlife','Show birds, fish and insects around the island.'),
+    separatedSwitch('wildlife','Wildlife','Show birds, fish and insects around the island.'),
   appearance:()=>block(preferenceChoices('theme',gameData.settingChoices.theme.choices.map(()=>themeTip))+
     hint('System follows the operating system’s light or dark appearance. Changes also apply to supported apps.'))+
     block(preferenceChoices('accent',[],gameData.settingChoices.accent.ids))+
-    settingsRule+set('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
-  graphics:()=>rows(settingsLink('displays','Choose the game display and check connected monitors.'),
+    separatedSwitch('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
+  graphics:()=>settingsPreferences()?preferencesList(settingsLink('displays','Choose the game display and check connected monitors.'))+graphicsSettings():rows(settingsLink('displays','Choose the game display and check connected monitors.'),
       set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')))+
     block(title(graphicsQuality.label)+`<p id="settings-graphics-readout">${graphicsReadout()}</p>`+
       settingsChoices('quality',graphicsQuality.label,graphicsQuality.choices)+hint(graphicsQuality.details[values.quality]))+
@@ -454,7 +481,7 @@ function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
     return `<button class="choice paint-choice" type="button" data-key="${key}" data-val="${i}" aria-pressed="${selected}" ${tips[i]?tooltipAttr(tips[i]):''} ${locked?'disabled':''}>${art}<span class="choice-label">${esc(option)}</span>${selected?mark:''}</button>`
   }).join('')}</div>`
 }
-const dockPosition=()=>[
+const dockPositionFields=()=>[
   ['dockposition','Dock position',dockLabels.dock_position,[]],
   ...(view==='dock_settings'?[
     ['dockdensity','Dock size',dockLabels.dock_density,['','Use smaller icons and numbered workspaces. Hover to see names.']],
@@ -462,7 +489,8 @@ const dockPosition=()=>[
   ]:[]),
   ['dockvisibility','Visibility',dockLabels.dock_visibility,dockTips],
   ['dockapptitles','App titles',dockLabels.dock_app_titles,['','','Fit names where space allows. On a full-width dock, show the focused window in the center.']],
-].map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
+]
+const dockPosition=()=>dockPositionFields().map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
 register('window_settings','Window layout','tiled',()=>{
   const key=deskLayoutKey(),target=values[key]||0,options=['Use default',...layouts]
   const descriptions=layouts.map(label=>gameData.layoutChoices[label.toLowerCase()][1])
@@ -531,7 +559,7 @@ register('dock_settings','Customize dock','sliders',()=>{
   const separatorButtons=separators.map(id=>button(dockNames[id],`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
   const lane=(key,label,header,items,tools='')=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
     <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div>${tools}</section>`
-  return `<div class="desktop-settings-page dock-editor-page"><div class="window-settings-scroll dock-editor-scroll">${dockPosition()}<div class="editor-lanes">
+  return `<div class="desktop-settings-page dock-editor-page"><div class="window-settings-scroll dock-editor-scroll">${settingsPreferences()?preferencesList(...dockPositionFields().map(([key,label,options])=>sub(label,'',pickField(key,label,options)))):dockPosition()}<div class="editor-lanes">
     ${lane('shown','On the dock','<small>Left to right</small>',shown.map((id,i)=>dockItem(id,i,true,shown.length)).join(''))}
     ${lane('hidden','Hidden','',hidden.map(id=>dockItem(id,0,false)).join(''),
       `<h2>Add separators</h2><div class="dock-separators">${separatorButtons}</div>`)}</div></div>
@@ -984,7 +1012,7 @@ commands.restoreMotion=()=>{
   refreshHudMotion()
 }
 group('Connections','wifi')
-const nativeExamples={wifi:'online',bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users'}
+const nativeExamples={wifi:'online',bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users',system:'linux'}
 let connectionPrompt=null,computerPrompt=null
 const connectionTitles={wifi:'Wi-Fi',bluetooth:'Bluetooth'}
 const sampleNetworks={
@@ -1021,7 +1049,8 @@ commands.nativeExample=(part,example)=>{
   if(part==='wifi'){values.wifi=true;go('connections');if(example==='signin')toast('This Wi-Fi needs you to sign in.','wifi');return}
   if(part==='power'&&example==='ac')Object.assign(values,{power:0,brightness:100})
   if(part==='sound'&&example==='single')Object.assign(values,{output:0,input:0,systemVolume:50,micVolume:100})
-  values.systemTab={tray:0,sound:1,power:2,accounts:4}[part]
+  if(part!=='system')nativeExamples.system='linux'
+  values.systemTab={tray:0,sound:1,power:2,accounts:4}[part]??0
   go('system_panel')
 }
 const connectedItem=(item,kind,index)=>{
@@ -1140,13 +1169,14 @@ const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',
   archive:'island-addon.zip',actions:()=>samplePluginActions()}
 function interfacePlugin(themeId,id,key){
   const theme=interfaceThemes[themeId]
-  return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
+  return {id,key,themeId,label:theme.name,ico:'paint',image:theme.icon,summary:theme.description,version:theme.version,
     min_game_version:theme.min_game_version,
     access:'Change game and add-on colors, typography, and layout, Replace the game interface layout, fonts, and icons',
     archive:themeId+'.zip'}
 }
+const gnomeUiPlugin=interfacePlugin('gnome-theme','gnome_ui_settings','gnomeUiPlugin')
 const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
-const interfacePlugins=[neutralUiPlugin]
+const interfacePlugins=[gnomeUiPlugin,neutralUiPlugin]
 const installedSamples=new Set([samplePlugin.id])
 const hermesPlugin={...gameData.hermes,id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,
   ico:'agent',archive:'hermes.zip',summary:gameData.hermes.description,
@@ -1229,7 +1259,7 @@ const available=id=>{
   return routeAvailable(id)&&(!plugin||values[plugin.key])
 }
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
-const pluginBadge=p=>badge(p.art||p.ico)
+const pluginBadge=p=>p.image?`<img class="badge" src="${esc(p.image)}" alt="">`:badge(p.art||p.ico)
 function pluginSearchTerms(p){
   if(p===hermesPlugin)return [p.label,p.summary,gameData.hermes.id].join(' ')
   const manifest=p.startup?gameData.buildPluginReleases[p.startup]:
@@ -1285,6 +1315,7 @@ for(const p of plugins){
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
+    (p===gnomeUiPlugin?actions(to('guide-gnome-ui','GNOME UI guide','paint')):'')+
     (p.archive?actions(act('Remove plugin','askSamplePluginRemoval','trash','danger')):''),
     'plugin configuration '+p.summary)
 }
@@ -1487,9 +1518,15 @@ const systemPages=[
       act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock',user.current?'primary':'')),user.current?'native-row native-account current':'native-row native-account')).join('')}</div>`)+
     systemRefresh(accountHint,'native-account'),
 ]
-register('system_panel','Computer settings','sliders',()=>nativeBody('Controls for this computer',
-  nativeTabsMarkup('Computer settings',...systemTabs.map(([name,symbol],i)=>button(name,`data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab?'primary':''))),
-  computerPrompt?systemPrompt():systemPages[values.systemTab]()))
+register('system_panel','Computer settings','sliders',()=>{
+  const preferences=settingsPreferences()
+  const tabs=nativeTabsMarkup('Computer settings',...systemTabs.map(([name,symbol],i)=>button(name,
+    `data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab&&!preferences?'primary':'')))
+  const managed=sub('Managed by Windows','These controls are available in Windows Settings.')
+  const page=nativeExamples.system==='windows'?(preferences?preferencesList(managed):nativeCard('native-centered',managed)):
+    computerPrompt?systemPrompt():systemPages[values.systemTab]()
+  return preferences?`<div class="native-settings">${tabs}${page}</div>`:nativeBody('Controls for this computer',tabs,page)
+})
 Object.assign(values,{systemTab:0,readIsland:true})
 commands.systemTab=index=>{computerPrompt=null;values.systemTab=Number(index);redraw()}
 commands.toggleComputerTime=()=>{values.autoTime=!values.autoTime;redraw()}

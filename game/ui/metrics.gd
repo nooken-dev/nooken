@@ -61,6 +61,9 @@ const TILE_XL := &"row_tile_xl"
 
 const SHORT := &"width_short"
 const TOGGLE := &"width_toggle"
+const TOGGLE_HEIGHT := &"toggle_height"
+const TOGGLE_THUMB := &"toggle_thumb"
+const TOGGLE_INSET := &"toggle_inset"
 const NORMAL := &"width_normal"
 const WIDE := &"width_wide"
 const PICKER := &"width_picker"
@@ -104,13 +107,19 @@ const BOOK_WIDTH := &"book_width"
 const BOOK_HEIGHT := &"book_height"
 const BOOK_WIDE_WIDTH := &"book_wide_width"
 const BOOK_NAV_WIDTH := &"menu_navigation_width"
+const PREFERENCES_WIDTH := &"preferences_content_width"
+const PREFERENCES_HEADER := &"preferences_header_height"
+const PREFERENCES_BREAKPOINT := &"preferences_sidebar_breakpoint"
+const PREFERENCES_SIDEBAR_MIN := &"preferences_sidebar_min_width"
+const PREFERENCES_CLOSE := &"preferences_close_size"
+const PREFERENCES_NAV_ROW := &"preferences_navigation_row_height"
 
 # Default, lower and upper bound, then the global multiplier.
 const RULES := {
     MICRO: [12, 11, 14, "font"],
     CAPTION: [14, 12, 16, "font"],
     SMALL: [16, 14, 18, "font"],
-    BODY: [18, 16, 20, "font"],
+    BODY: [18, 15, 20, "font"],
     LEAD: [20, 18, 22, "font"],
     HEADING: [24, 20, 26, "font"],
     TITLE: [28, 24, 32, "font"],
@@ -144,11 +153,11 @@ const RULES := {
     MINI: [28, 28, 32, "control"],
     DENSE: [32, 28, 36, "control"],
     COMPACT: [36, 32, 40, "control"],
-    TOOL: [40, 36, 44, "control"],
-    ACTION: [44, 40, 48, "control"],
-    LARGE: [48, 44, 52, "control"],
+    TOOL: [40, 34, 44, "control"],
+    ACTION: [44, 34, 48, "control"],
+    LARGE: [48, 36, 52, "control"],
     HERO: [56, 48, 56, "control"],
-    ROW_SM: [64, 56, 72, "control"],
+    ROW_SM: [64, 50, 72, "control"],
     ROW_MD: [72, 64, 80, "control"],
     ROW_LG: [80, 72, 88, "control"],
     TILE_SM: [96, 80, 112, "control"],
@@ -156,7 +165,10 @@ const RULES := {
     TILE_LG: [144, 128, 160, "control"],
     TILE_XL: [192, 160, 224, "control"],
     SHORT: [80, 64, 96, "control"],
-    TOGGLE: [92, 80, 120, "control"],
+    TOGGLE: [92, 46, 120, "control"],
+    TOGGLE_HEIGHT: [44, 26, 48, "control"],
+    TOGGLE_THUMB: [28, 20, 32, "control"],
+    TOGGLE_INSET: [6, 3, 8, "control"],
     NORMAL: [120, 96, 144, "control"],
     WIDE: [176, 144, 208, "control"],
     PICKER: [212, 168, 256, "control"],
@@ -164,7 +176,7 @@ const RULES := {
     ICON_XS: [12, 10, 16, "icon"],
     ICON_SM: [16, 12, 20, "icon"],
     ICON_MD: [20, 16, 24, "icon"],
-    ICON: [24, 20, 28, "icon"],
+    ICON: [24, 16, 28, "icon"],
     ICON_LG: [28, 24, 32, "icon"],
     ICON_XL: [32, 28, 40, "icon"],
     ICON_FEATURE: [40, 32, 48, "icon"],
@@ -193,6 +205,12 @@ const RULES := {
     BOOK_HEIGHT: [748, 480, 960, "control"],
     BOOK_WIDE_WIDTH: [990, 720, 1280, "control"],
     BOOK_NAV_WIDTH: [240, 128, 256, "control"],
+    PREFERENCES_WIDTH: [560, 440, 720, "control"],
+    PREFERENCES_HEADER: [47, 40, 56, "control"],
+    PREFERENCES_BREAKPOINT: [550, 480, 720, "control"],
+    PREFERENCES_SIDEBAR_MIN: [180, 128, 256, "control"],
+    PREFERENCES_CLOSE: [24, 24, 44, "control"],
+    PREFERENCES_NAV_ROW: [44, 36, 64, "control"],
 }
 
 static var _theme_metrics: Dictionary = {}

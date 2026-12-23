@@ -73,6 +73,7 @@ var _timer := 0.
 var _save_delay := .0
 var _switches := {}
 var _banks := {}
+var _dock_fields := {}
 var _levels := {}
 var _active_theme := ""
 var _settings: SettingsView
@@ -155,6 +156,12 @@ func _changing_page(previous: String, _next: String) -> void:
     if previous == "settings": _settings = null
 
 
+func settings_search_shortcut(event: InputEventKey) -> bool:
+    if is_instance_valid(_settings): return _settings.search_shortcut(event)
+    var book := app.ui.overlay.get_node_or_null("MenuBook") as Book
+    return book != null and book.search_shortcut(event)
+
+
 func _input(event: InputEvent) -> void:
     if not app or not app.initialized or app.busy or not event is InputEventKey:
         return
@@ -228,6 +235,7 @@ func _edit_keys() -> void:
 
 func clear_preferences() -> void:
     _banks.clear()
+    _dock_fields.clear()
     _switches.clear()
     _levels.clear()
     if _save_delay > 0.:
@@ -271,7 +279,7 @@ func window_settings(_args: Dictionary) -> void:
     _preview = WindowPreview.new()
     _preview.setup(book)
     _layout_choices(U.col(box,U.LG))
-    _dock_choices(box)
+    _dock_choices(box,book.uses_preferences_layout())
     var appearance := L10n.text("Window appearance")
     U.button(box,appearance,app.open.bind("stock_settings",{
         "sections":["desktop.windows","desktop.layout"],"title":appearance
@@ -292,7 +300,20 @@ func _dock_group(box: Control, title: String) -> Control:
     return group
 
 
-func _dock_choices(box: Control) -> void:
+func _dock_choices(box: Control, preferences := false) -> void:
+    if preferences:
+        var list := U.preferences_list(box)
+        var shelf = app.monitors.workspace.dock
+        var titles := {
+            "position": L10n.text("Dock position"), "density": L10n.text("Dock size"),
+            "width": L10n.text("Dock width"), "visibility": L10n.text("Visibility"),
+            "app_titles": L10n.text("App titles"),
+        }
+        for key: String in titles:
+            if key in ["density","width"] and app.mode != "dock_settings": continue
+            _dock_field(list,"dock_"+key,titles[key],DOCK_LABELS["dock_"+key],
+                shelf.CHOICES[key].find(shelf.preference(key)),_pick_dock.bind(key))
+        return
     _dock_row(box,"position",L10n.text("Dock position"))
     if app.mode == "dock_settings":
         _dock_row(box,"density",L10n.text("Dock size"))
@@ -306,6 +327,19 @@ func _dock_row(box: Control, key: String, title: String) -> void:
     var bank := "dock_"+key
     _choices(_dock_group(box,title),bank,DOCK_LABELS[bank],dock.CHOICES[key].find(dock.preference(key)),
         _pick_dock.bind(key))
+
+
+func _dock_field(list: Control, key: String, title: String, choices: Array, selected: int, change: Callable) -> void:
+    var row := U.preference_row(list,title)
+    var field := U.dropdown(row,title)
+    U.min_width(field,U.ROW_LG)
+    field.fit_to_longest_item = true
+    field.name = key.to_pascal_case()
+    for choice: String in choices: field.add_item(L10n.text(choice))
+    field.select(selected)
+    field.item_selected.connect(change)
+    U.activate_preference_row(row,field)
+    _dock_fields[key] = field
 
 
 func _pick_dock(index: int, key: String) -> void:
@@ -357,11 +391,13 @@ func _refresh_hud_choices() -> void:
 
 
 func _refresh_dock_choices(refresh_items := true) -> void:
-    if app.mode not in ["window_settings","dock_settings"] or not _banks.has("dock_position"): return
+    if app.mode not in ["window_settings","dock_settings"] or (not _banks.has("dock_position") and _dock_fields.is_empty()): return
     var shelf = app.monitors.workspace.dock
     for key: String in shelf.CHOICES:
         if _banks.has("dock_"+key):
             _paint_choices("dock_"+key,shelf.CHOICES[key].find(shelf.preference(key)))
+        if _dock_fields.has("dock_"+key):
+            _dock_fields["dock_"+key].select(shelf.CHOICES[key].find(shelf.preference(key)))
     if app.mode == "dock_settings":
         if refresh_items: dock_editor.refresh()
     elif is_instance_valid(_preview): _preview.layout(_preview.mode,shelf.edge,shelf.visibility_mode)
@@ -589,15 +625,17 @@ func _choose(key: String, index: int) -> void:
 
 
 func _switch(target: Control, key: String, title: String, explanation: String) -> void:
-    var row := U.row(target)
-    if app.mode == "settings":
+    var boxed := target.has_meta(&"preferences_list")
+    var row := U.preference_row(target,title,explanation) if boxed else U.row(target)
+    if not boxed and app.mode == "settings":
         var labels := U.col(row,U.XXS)
         U.stretch(labels)
         U.wrap(U.txt(labels,title,U.BODY,U.INK,U.HEAVY))
         U.wrap(U.txt(labels,explanation,U.SMALL,U.SOFT,U.REGULAR))
-    else:
+    elif not boxed:
         U.stretch(U.txt(row,title))
     var toggle := U.toggle(row, title, false, _toggle.bind(key))
+    if boxed: U.activate_preference_row(row,toggle)
     toggle.name = key
     toggle.set_meta(&"setting_explanation", explanation)
     _switches[key] = toggle

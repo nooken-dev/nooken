@@ -59,6 +59,8 @@ var _header := 28.
 var _bar_min := 28.
 var _grip := GRIP
 var _button_width := 30.
+var _button_face := 0
+var _button_gap := 0
 var _button_inset := 4.
 var _ink: Variant = U.config_color(Appearance.SECTION, "active_frame_color", &"desktop.window_active_frame")
 var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
@@ -118,6 +120,13 @@ func _set_action_symbol(button: Button, symbol: String, ink: Variant) -> void:
 func _action(icon: String, hint: String, action: Callable, ink: Variant,
         hover := &"desktop.window_button_hover", pressed := &"desktop.window_button_pressed") -> Button:
     var button := U.button(_visual,"",Callable() if _read_only else action,U.CLEAR,ink,icon,0,0,BUTTON_RADIUS)
+    _stock_action_paint(button,hover,pressed)
+    _set_action_hint(button,hint)
+    return button
+
+
+func _stock_action_paint(button: Button, hover := &"desktop.window_button_hover",
+        pressed := &"desktop.window_button_pressed") -> void:
     for state in ["hover", "pressed", "hover_pressed"]:
         var style := U.plate(hover if state == "hover" else pressed, BUTTON_RADIUS)
         style.set_expand_margin_all(-BUTTON_PAINT_INSET)
@@ -125,8 +134,26 @@ func _action(icon: String, hint: String, action: Callable, ink: Variant,
     var focus := U.focus_ring(BUTTON_RADIUS, &"desktop.window_button_focus", U.RULE, true)
     focus.set_expand_margin_all(-BUTTON_PAINT_INSET)
     button.add_theme_stylebox_override("focus",focus)
-    _set_action_hint(button,hint)
-    return button
+
+
+func _paint_window_controls() -> void:
+    for button: Button in [_minimize, _maximize, _close]:
+        if _button_face:
+            U.style_button(button, &"desktop.window_button_hover", _glyph, _button_face * .5,
+                0, U.CLEAR, true, 0, 0, U.WINDOW_CONTROL)
+            # Keep the input cell square and inset the circular face on each side.
+            for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+                var style := button.get_theme_stylebox(state) as StyleBoxFlat
+                style.set_expand_margin_all((_button_face - _button_width) * .5)
+        else:
+            U.style_button(button, U.CLEAR, _glyph, BUTTON_RADIUS)
+            if button == _close:
+                _stock_action_paint(button, &"desktop.window_close_hover", &"desktop.window_close_pressed")
+            else:
+                _stock_action_paint(button)
+    U.glyph_icon(_minimize, "window_minimize" if _button_face else "minus", _glyph)
+    U.glyph_icon(_close, "close", _glyph)
+    _refresh_maximize_button()
 
 # A preview borrows the texture only. It has no slot, client resize timer,
 # input callbacks or workspace membership, even if the source disappears.
@@ -187,10 +214,12 @@ func setup(controller, close_dialog := Callable()) -> void:
     _minimize = _action("minus", L10n.text("Back to the island    ·    F8 to return"), _minimize_app, _glyph)
     _minimize.name = "Minimize"
     _maximize = _action("window_maximize", L10n.text("Maximize window"), _toggle_size, _glyph)
+    _maximize.name = "MaximizeWindow"
     var close_hint := L10n.text("Close file picker") if _close_dialog.is_valid() else (
         L10n.text("Return window to Mac desktop") if _mac else L10n.text("Disconnect and keep the app open"))
     _close = _action("close", close_hint, _close_dialog if _close_dialog.is_valid() else _disconnect,
         _glyph, &"desktop.window_close_hover", &"desktop.window_close_pressed")
+    _close.name = "CloseHostedWindow"
     refresh_keys()
     _visual.add_child(_status)
     if space: _header = 0.
@@ -211,6 +240,8 @@ func setup(controller, close_dialog := Callable()) -> void:
     _plate.set_corner_radius_all(U.px(U.R_CHIP))
     _plate.corner_detail = 12
     refresh_chrome()
+    for button: Button in [_choose, _world, _minimize, _maximize, _close]:
+        U.bind_appearance(button, ^"theme_override_constants/icon_max_width", func() -> int: return _appearance.button_icon_px)
     var config_sections := [Appearance.SECTION, "ui.sizing"]
     if not space: config_sections.append("desktop.layout")
     if not _read_only: Config.watch(self, config_sections, refresh_chrome)
@@ -226,7 +257,13 @@ func _apply_chrome() -> void:
     # Size the decorations in physical pixels, like the client frame.
     _bar_min = _appearance.title_height_px
     _grip = _appearance.resize_grip_px
+    var previous_width := _button_width
     _button_width = _appearance.button_width_px
+    var face := mini(_appearance.button_face_px, floori(_button_width))
+    if face != _button_face or (face and _button_width != previous_width):
+        _button_face = face
+        _paint_window_controls()
+    _button_gap = _appearance.button_gap_px
     _button_inset = _appearance.button_inset_px
     # A modal picker needs its own Close button even when app titles are hidden.
     var show_title: bool = _close_dialog.is_valid() or _appearance.show_title_bar
@@ -518,24 +555,33 @@ func _layout_title_bar(width: float, design_width: float) -> void:
         if _edge_actions: _layout_edge_actions(width)
         return
     if _edge_actions: _edge_actions.hide()
-    var unit := minf(1., span / design_width)
-    var height := _header - 2. * TITLE_ROW_INSET
-    var line := Vector2(_grip + margin, _grip + _border + roundf((_header - height * unit) * .5))
-    var leading: bool = _appearance.get("action_side", "trailing") == "leading"
-    var x := 0. if leading else span
     var dialog := _close_dialog.is_valid()
     _choose.visible = not dialog
     _world.visible = not dialog and desk.spatial_available()
     _minimize.visible = not dialog and (space != null or _mac)
     _maximize.visible = _managed() or _resize_ok
     if _maximize.visible: _refresh_maximize_button()
+    var unit := minf(1., span / design_width)
+    var height := _header - 2. * TITLE_ROW_INSET
+    if _button_face or _button_gap:
+        var separators := int(_maximize.visible) + int(_minimize.visible)
+        var cells := 1 + separators + int(_choose.visible) + int(_world.visible)
+        var controls_width := _button_width * cells + _button_gap * separators + SPATIAL_GAP * int(_world.visible)
+        unit = minf(1., span / controls_width)
+    if _button_face: unit = minf(unit, height / _button_width)
+    var line := Vector2(_grip + margin, _grip + _border + roundf((_header - height * unit) * .5))
+    var leading: bool = _appearance.get("action_side", "trailing") == "leading"
+    var x := 0. if leading else span
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
-        var gap := SPATIAL_GAP * unit if button == _world else 0.
+        var gap := 0.
+        if button == _world: gap = SPATIAL_GAP * unit
+        elif button != _close: gap = _button_gap * unit
         var extent := _button_width * unit
         var start := x + gap if leading else x - gap - extent
-        button.position = line + Vector2(start, 0.)
-        button.size = Vector2(_button_width, height)
+        var cell_height := _button_width if _button_face and button != _world else height
+        button.position = line + Vector2(start, floorf((height - cell_height) * unit * .5))
+        button.size = Vector2(_button_width, cell_height)
         x = start + extent if leading else start
     _choose.position = line + Vector2(span - _button_width * unit if leading else 0., 0.)
     _choose.size = Vector2(_button_width, height)

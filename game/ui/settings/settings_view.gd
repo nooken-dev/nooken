@@ -62,6 +62,7 @@ var _drive_usage: ProgressBar
 var _drive_fallback := ""
 var _scale: HSlider
 var _percent: Label
+var _quality: OptionButton
 var _limit: OptionButton
 var _detail: Label
 var _reset: Button
@@ -91,6 +92,17 @@ func setup(controller, args: Dictionary) -> void:
     add_child(_search)
     select(category)
     _search.setup(app,_book,select,args)
+    _search.set_enabled(not _book.uses_preferences_layout())
+    _book.preferences_layout_changed.connect(_preferences_changed)
+
+
+func _preferences_changed() -> void:
+    _search.set_enabled(not _book.uses_preferences_layout())
+    _show_category()
+
+
+func search_shortcut(event: InputEventKey) -> bool:
+    return _book.search_shortcut(event)
 
 
 func select(key: String) -> void:
@@ -101,7 +113,12 @@ func select(key: String) -> void:
     _release_resources()
     _current = key
     app.args.category = key
-    _book.select(key)
+    _show_category()
+
+
+func _show_category() -> void:
+    U.separation(_body,U.XXL if _book.uses_preferences_layout() else U.XL)
+    _book.select(_current)
     _book.local_parent()
     options.clear_preferences()
     U.clear(_body)
@@ -109,9 +126,10 @@ func select(key: String) -> void:
         U.clear(_session)
         _book.show_footer(false)
         _session = null
+    _quality = null
     _scroll.scroll_vertical = 0
-    set_process(key in ["graphics", "system"])
-    match key:
+    set_process(_current in ["graphics", "system"])
+    match _current:
         "environment": _environment()
         "appearance": _appearance()
         "graphics": _graphics()
@@ -140,17 +158,56 @@ func _text(parent: Control, words: String, size_token := U.BODY, role := U.INK) 
     return label
 
 
+func _group(title: String, gap := U.MD) -> VBoxContainer:
+    var preferences := _book.uses_preferences_layout()
+    var section := U.col(_body,U.SNUG if preferences else gap)
+    U.txt(section,title,U.BODY if preferences else U.LEAD,U.INK,U.HEAVY)
+    return section
+
+
+func _rows(parent: Control, gap := U.SM) -> VBoxContainer:
+    return U.preferences_list(parent) if _book.uses_preferences_layout() else U.col(parent,gap)
+
+
+func _hint(parent: Control, words: String) -> Label:
+    return U.wrap(_text(parent,words,U.SMALL,U.SOFT))
+
+
 func _rule() -> void:
-    U.min_height(U.panel(_body,U.DIVIDER,U.R_TRACK),U.RULE)
+    U.min_height(U.panel(_body,&"slider_track",U.R_TRACK),U.RULE)
+
+
+func _link(parent: Control, id: String, title: String, hint: String, icon: String, action: Callable, external := false) -> void:
+    # Layer the non-interactive contents over a single, full-width target.
+    if not parent.has_meta(&"preferences_list"):
+        MenuLayout.link(parent,id,title,hint,icon,action,external)
+        return
+    U.preferences_divider(parent)
+    var row := U.sheet(parent,U.CLEAR,U.R_CONTROL,0,0)
+    var button := U.button(row,"",action,U.CLEAR,U.INK,"",U.ROW_SM)
+    U.style_preference_link(row,button)
+    button.name = id
+    button.size_flags_vertical = Control.SIZE_FILL
+    button.accessibility_name = title
+    button.accessibility_description = hint
+    var content := U.row(U.pad(row,U.LG,U.SNUG),U.MD)
+    U.glyph(content,icon,U.ICON,U.HEADING_INK)
+    var labels := U.col(content,U.XXS)
+    U.stretch(labels)
+    U.wrap(U.txt(labels,title,U.BODY,U.INK,U.REGULAR))
+    if hint: U.wrap(U.txt(labels,hint,U.CAPTION,U.SOFT,U.REGULAR))
+    U.glyph(content,"launch" if external else "right",U.ICON_MD,U.SOFT)
 
 
 func _environment() -> void:
     var time := MenuLayout.section(_body,L10n.text("Time of day"))
     options._choices(time,"lighting",options.LIGHTS,options.LIGHTS.find(app.wall_clock_mode))
-    MenuLayout.hint(time,L10n.text("Local time follows this computer’s clock."))
-    options._choices(MenuLayout.section(_body,L10n.text("Weather")),"weather",options.WEATHER,options.WEATHER.find(options._weather()))
-    _rule()
-    options._switch(_body,"wildlife",L10n.text("Wildlife"),L10n.text("Show birds, fish and insects around the island."))
+    _hint(time,L10n.text("Local time follows this computer’s clock."))
+    options._choices(_group(L10n.text("Weather")),"weather",options.WEATHER,options.WEATHER.find(options._weather()))
+    var wildlife := _body
+    if _book.uses_preferences_layout(): wildlife = _rows(_body)
+    else: _rule()
+    options._switch(wildlife,"wildlife",L10n.text("Wildlife"),L10n.text("Show birds, fish and insects around the island."))
     if get_viewport().disable_3d:
         MenuLayout.hint(_body,L10n.text("Leave Work Focus to see the sky and weather change."))
     elif not app.db.outdoors(app.db.area):
@@ -163,54 +220,90 @@ func _appearance() -> void:
     MenuLayout.hint(theme_group,L10n.text("System follows the operating system’s light or dark appearance. Changes also apply to supported apps."))
     var accent_group := MenuLayout.section(_body,L10n.text(ACCENT_COLOR.label))
     options._choices(accent_group,"accent_color",ACCENT_COLOR.choices,options.accent_index())
-    _rule()
-    options._switch(_body,"reduced_motion",L10n.text("Reduce motion"),L10n.text("Limit animated decorations, launch indicators and flashes."))
+    var motion := _body
+    if _book.uses_preferences_layout(): motion = _rows(_body)
+    else: _rule()
+    options._switch(motion,"reduced_motion",L10n.text("Reduce motion"),L10n.text("Limit animated decorations, launch indicators and flashes."))
 
 
 func _graphics() -> void:
-    var display := U.col(_body,U.MD)
-    MenuLayout.link(display, "DisplaySettings", L10n.text("Displays"), L10n.text("Choose the game display and check connected monitors."),
-        "desktop", app.open.bind("displays"))
-    var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
-    options._switch(display,"fullscreen",L10n.text("Full screen"),L10n.text("Shortcut  %s") % (bindings.hint("fullscreen") if bindings else "F11"))
-    var group := MenuLayout.section(_body,L10n.text(GRAPHICS_QUALITY.label))
-    _stats = _text(group,"",U.SMALL,U.SOFT)
-    _stats.name = "FrameTime"
-    U.interface_text(_stats)
-    U.wrap(_stats)
-    options._choices(group,"quality",GRAPHICS_QUALITY.choices,app.db.graphics_quality())
-    _detail = MenuLayout.hint(group,"")
-    var scale := U.col(_body,U.XS)
-    var line := U.row(scale)
-    U.wrap(_text(line,L10n.text("3D render scale")))
-    _percent = _text(line,"")
+    var boxed := _book.uses_preferences_layout()
+    var scale: VBoxContainer
+    var frame: HBoxContainer
+    var scale_title := L10n.text("3D render scale")
+    var scale_hint := L10n.text("Lower values reduce GPU load. Apps and the HUD stay sharp.")
+    var limit_title := L10n.text("Frame rate limit")
+    var limit_hint := L10n.text("Choose 30 FPS to save power on the desktop.")
+    var displays := _rows(_group(L10n.text("Display settings"))) if boxed else U.col(_body,U.MD)
+    _link(displays,"DisplaySettings",L10n.text("Displays"),L10n.text("Choose the game display and check connected monitors."),
+        "desktop",app.open.bind("displays"))
+    if boxed:
+        var rendering := _rows(_group(L10n.text("Rendering")))
+        var quality := U.preference_row(rendering,L10n.text(GRAPHICS_QUALITY.label))
+        _detail = U.wrap(U.txt(quality.get_child(0),"",U.CAPTION,U.SOFT,U.REGULAR))
+        _quality = U.dropdown(quality,L10n.text(GRAPHICS_QUALITY.label))
+        _quality.name = "QualityPreset"
+        _quality.fit_to_longest_item = true
+        U.min_width(_quality,U.NORMAL)
+        for preset: String in GRAPHICS_QUALITY.choices: _quality.add_item(L10n.text(preset))
+        _quality.item_selected.connect(func(index: int):
+            if not _quality.disabled: options._choose("quality",index))
+        U.activate_preference_row(quality,_quality)
+        var scale_row := U.preference_row(rendering,scale_title,scale_hint)
+        scale = U.col(scale_row,0)
+        U.min_width(scale,U.WIDE)
+        _percent = U.txt(scale,"",U.CAPTION,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_RIGHT)
+        frame = U.preference_row(rendering,limit_title,limit_hint)
+    else:
+        _graphics_readings(_body)
+        var group := _group(L10n.text(GRAPHICS_QUALITY.label))
+        options._choices(group,"quality",GRAPHICS_QUALITY.choices,app.db.graphics_quality())
+        _detail = _hint(group,"")
+        scale = U.col(_body,U.XS)
+        var line := U.row(scale)
+        U.wrap(_text(line,scale_title))
+        _percent = _text(line,"")
+        frame = U.row(_body)
+        var rate := U.col(frame,U.XXS)
+        U.stretch(rate)
+        U.wrap(_text(rate,limit_title))
+        _hint(rate,limit_hint)
     U.interface_text(_percent)
     _scale = options._slider(scale,"render_percent",Vector2(50,100),1.,app.stage.render_percent())
     _scale.accessibility_name = L10n.text("3D render scale, percent of preset resolution")
     _scale.value_changed.connect(_set_scale)
-    MenuLayout.hint(scale,L10n.text("Lower values reduce GPU load. Apps and the HUD stay sharp."))
-    var performance := U.col(_body,U.MD)
-    var frame := U.row(performance)
-    var rate := U.col(frame,U.XXS)
-    U.stretch(rate)
-    U.wrap(_text(rate,L10n.text("Frame rate limit")))
-    MenuLayout.hint(rate,L10n.text("Choose 30 FPS to save power on the desktop."))
+    if not boxed: _hint(scale,scale_hint)
     _limit = U.dropdown(frame,L10n.text("Island frame rate limit"))
     _limit.name = "FrameLimit"
-    U.min_width(_limit,U.WIDE)
+    _limit.fit_to_longest_item = boxed
+    U.min_width(_limit,U.NORMAL if boxed else U.WIDE)
     U.interface_text(_limit)
     _limit.item_selected.connect(_set_limit)
-    options._switch(performance,"fps",L10n.text("Show frame rate"),L10n.text("Display a counter on the island."))
-    options._switch(performance,"vsync",L10n.text("VSync"),L10n.text("Sync frames with the display to prevent tearing."))
+    if boxed: U.activate_preference_row(frame,_limit)
+    var display := _rows(_group(L10n.text("Display")),U.LG) if boxed else U.col(_body,U.LG)
+    options._switch(display,"fps",L10n.text("Show frame rate"),L10n.text("Display a counter on the island."))
+    options._switch(display,"vsync",L10n.text("VSync"),L10n.text("Sync frames with the display to prevent tearing."))
+    var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
+    options._switch(display,"fullscreen",L10n.text("Full screen"),L10n.text("Shortcut  %s") % (bindings.hint("fullscreen") if bindings else "F11"))
     if app.battery_saver.supported():
-        options._switch(performance,"battery_saver",L10n.text("Battery saver"),L10n.text("Limit island FPS while running on battery power."))
-    var effects := MenuLayout.section(_body,L10n.text("Effects"))
+        options._switch(display,"battery_saver",L10n.text("Battery saver"),L10n.text("Limit island FPS while running on battery power."))
+    var effects := _group(L10n.text("Effects"))
+    if boxed: effects = _rows(effects)
     var blur_hint := (L10n.text("Soften distant scenery at Ultra quality on this GPU.") if app.stage.light.integrated_scene()
         else L10n.text("Soften distant scenery at High or Ultra quality."))
     if app.stage.light.distance_blur_requires_fullscreen:
         blur_hint = L10n.text("On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality.")
     options._switch(effects,"focus",L10n.text("Distance blur"),blur_hint)
     options._switch(effects,"cinematic",L10n.text("Cinematic effects"),L10n.text("Extra lighting and lens effects require Ultra and Forward+."))
+    if boxed: _graphics_readings(_body)
+
+
+func _graphics_readings(parent: Control) -> void:
+    var readings := U.row(parent)
+    _stats = _text(readings,"",U.SMALL,U.SOFT)
+    _stats.name = "FrameTime"
+    U.interface_text(_stats)
+    U.wrap(_stats)
 
 
 func _set_limit(index: int) -> void:
@@ -280,8 +373,9 @@ func _audio() -> void:
         options._level(levels,key,L10n.text(MAIN_CHANNELS[key]),true)
     MenuLayout.hint(volumes,L10n.text("Footstep volume follows the Sound effects level."))
     options.footstep_samples(MenuLayout.flow(volumes,U.GAP))
-    _rule()
-    options._switch(_body, "directional", L10n.text("Directional sound"),
+    if not _book.uses_preferences_layout(): _rule()
+    var directional := _rows(_body) if _book.uses_preferences_layout() else _body
+    options._switch(directional, "directional", L10n.text("Directional sound"),
         L10n.text("Hear nearby sounds from their position on the island."))
     _reset = U.secondary(_body,L10n.text("Reset volume levels"),options.reset_volumes,"reload",U.TOOL)
     _reset.name = "ResetVolumes"
@@ -297,16 +391,17 @@ func _open_hud_editor() -> void:
 
 
 func _desktop() -> void:
-    var tools := U.col(_body,U.SM)
+    var tools := _group(L10n.text("Desktop"))
+    if _book.uses_preferences_layout(): tools = _rows(tools)
     if app.feeds.nested:
-        MenuLayout.link(tools,"OpenWindowSettings",L10n.text("Window layout"),L10n.text("Set how new windows and the dock share space."),"tiled",app.open.bind("window_settings"))
-        MenuLayout.link(tools,"OpenDockSettings",L10n.text("Customize dock"),L10n.text("Choose the size, width and controls on the dock."),"sliders",app.open.bind("dock_settings"))
+        _link(tools,"OpenWindowSettings",L10n.text("Window layout"),L10n.text("Set how new windows and the dock share space."),"tiled",app.open.bind("window_settings"))
+        _link(tools,"OpenDockSettings",L10n.text("Customize dock"),L10n.text("Choose the size, width and controls on the dock."),"sliders",app.open.bind("dock_settings"))
         if app.pages.has("app_shortcuts"):
-            MenuLayout.link(tools,"OpenAppShortcuts",L10n.text("App shortcuts"),L10n.text("Manage shortcuts for Linux programs without a menu entry."),"plus",app.open.bind("app_shortcuts"))
+            _link(tools,"OpenAppShortcuts",L10n.text("App shortcuts"),L10n.text("Manage shortcuts for Linux programs without a menu entry."),"plus",app.open.bind("app_shortcuts"))
     else:
-        MenuLayout.link(tools,"OpenWindowSettings",L10n.text("Window layout"),L10n.text("Set the layout and appearance for hosted desktop windows."),"tiled",
+        _link(tools,"OpenWindowSettings",L10n.text("Window layout"),L10n.text("Set the layout and appearance for hosted desktop windows."),"tiled",
             app.open.bind("stock_settings",{"sections":["desktop.layout","desktop.windows"],"title":"Window layout"}))
-        MenuLayout.link(tools,"OpenDockSettings",L10n.text("Customize dock"),L10n.text("Set the defaults for the hosted desktop dock."),"sliders",
+        _link(tools,"OpenDockSettings",L10n.text("Customize dock"),L10n.text("Set the defaults for the hosted desktop dock."),"sliders",
             app.open.bind("stock_settings",{"sections":["desktop.dock"],"title":"Customize dock"}))
     if OS.get_name() == "Linux":
         var sharing := MenuLayout.section(_body,L10n.text(SHARING_POSITION.label))
@@ -315,9 +410,9 @@ func _desktop() -> void:
 
 
 func _hud() -> void:
-    var tools := U.col(_body,U.SM)
-    MenuLayout.link(tools,"EditHud",L10n.text("Edit HUD"),L10n.text("Arrange shortcuts and widgets on the island."),"grid",_open_hud_editor)
-    MenuLayout.link(tools,"OpenHudAnimation",L10n.text("HUD animation"),L10n.text("Preview transitions for the HUD, dock and windows."),"play",app.open.bind("hud_animation"))
+    var tools := _rows(_group(L10n.text("Island"))) if _book.uses_preferences_layout() else U.col(_body,U.SM)
+    _link(tools,"EditHud",L10n.text("Edit HUD"),L10n.text("Arrange shortcuts and widgets on the island."),"grid",_open_hud_editor)
+    _link(tools,"OpenHudAnimation",L10n.text("HUD animation"),L10n.text("Preview transitions for the HUD, dock and windows."),"play",app.open.bind("hud_animation"))
     var pockets := MenuLayout.section(_body,L10n.text(POCKETS_POSITION.label))
     options._choices(pockets,"pockets_position",POCKETS_POSITION.choices,options.pockets_index(),options._pick_pockets_position)
     MenuLayout.hint(pockets,L10n.text(POCKETS_POSITION.hint))
@@ -339,16 +434,16 @@ func _controls() -> void:
 
 
 func _connectivity() -> void:
-    var links := U.col(_body,U.SM)
-    MenuLayout.link(links,"OpenConnections",L10n.text("Wi-Fi"),L10n.text("Find networks and manage connections."),"wifi",app.open.bind("connections",{"radio":"wifi"}))
-    MenuLayout.link(links,"OpenBluetooth",L10n.text("Bluetooth"),L10n.text("Pair and manage nearby devices."),"bluetooth",app.open.bind("connections",{"radio":"bluetooth"}))
+    var links := _rows(_body)
+    _link(links,"OpenConnections",L10n.text("Wi-Fi"),L10n.text("Find networks and manage connections."),"wifi",app.open.bind("connections",{"radio":"wifi"}))
+    _link(links,"OpenBluetooth",L10n.text("Bluetooth"),L10n.text("Pair and manage nearby devices."),"bluetooth",app.open.bind("connections",{"radio":"bluetooth"}))
     if app.pages.has("tailscale"):
         MenuLayout.link(links,"OpenTailscale",L10n.text("Tailscale"),L10n.text("View connected devices on your network."),"link",app.open.bind("tailscale"))
 
 
 func _integrations() -> void:
-    var links := U.col(_body,U.SM)
-    MenuLayout.link(links,"OpenPlugins",L10n.text("Plugins"),L10n.text("Browse, install and manage plugins."),"group",app.open.bind("plugins"))
+    var links := _rows(_body)
+    _link(links,"OpenPlugins",L10n.text("Plugins"),L10n.text("Browse, install and manage plugins."),"group",app.open.bind("plugins"))
     if app.pages.has("devices"):
         MenuLayout.link(links,"OpenDevices",L10n.text("Devices"),L10n.text("Connect devices to objects on the island."),"desktop",app.open.bind("devices"))
 
@@ -376,11 +471,11 @@ func cancel_agent_rule() -> bool:
 
 func _system() -> void:
     _language()
-    var tools := U.col(_body,U.SM)
+    var tools := _rows(_body)
     if Platform.computer_settings():
-        MenuLayout.link(tools,"OpenSystem",L10n.text("Computer settings"),L10n.text("System sound, power, date and accounts."),"sliders",app.open.bind("system_panel"))
-    MenuLayout.link(tools,"Backups",L10n.text("Settings backups"),L10n.text("Back up or restore preferences and Stock settings."),"history",app.open.bind("backup"))
-    MenuLayout.link(tools,"OpenStockSettings",L10n.text("Stock settings"),L10n.text("Edit configuration values, colors and shortcuts."),"sliders",app.open.bind("stock_settings"))
+        _link(tools,"OpenSystem",L10n.text("Computer settings"),L10n.text("System sound, power, date and accounts."),"sliders",app.open.bind("system_panel"))
+    _link(tools,"Backups",L10n.text("Settings backups"),L10n.text("Back up or restore preferences and Stock settings."),"history",app.open.bind("backup"))
+    _link(tools,"OpenStockSettings",L10n.text("Stock settings"),L10n.text("Edit configuration values, colors and shortcuts."),"sliders",app.open.bind("stock_settings"))
     _game_updates()
     _resources()
     _session = _book.footer()
@@ -497,6 +592,10 @@ func refresh() -> void:
     for bank: Array in options._banks.values(): locked = locked or bank[0].disabled
     for key: String in options._switches: locked = locked or options.switch_managed(key)
     if _current == "graphics":
+        if is_instance_valid(_quality):
+            _quality.select(app.db.graphics_quality())
+            _quality.disabled = options._managed(options.DISPLAY,"quality")
+            locked = locked or _quality.disabled
         var quality: int = app.db.graphics_quality()
         _detail.text = (L10n.text("Per-pixel lighting and soft shadows with a smaller 3D render budget.")
             if app.stage.light.integrated_high(quality) else L10n.text(options.DETAIL[quality]))

@@ -7,6 +7,8 @@ const Items := preload("res://desktop/dock_items.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Status := preload("res://desktop/dock_status.gd")
 const REORDER_SECONDS := .2
+const Apps := preload("res://desktop/linux_apps.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 
 var options
 var _space
@@ -29,34 +31,42 @@ func draw(_args: Dictionary) -> void:
     _clear_indicator()
     _scrolls.clear()
     _lists.clear()
-    var box: VBoxContainer = options._page(L10n.text("Customize dock"), "", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
-    U.separation(box, U.GAP)
+    _add_separator.clear()
+    var book = options._book(L10n.text("Customize dock"),"","settings")
+    var preferences: bool = book.uses_preferences_layout()
+    var box: VBoxContainer = book.body
+    U.separation(box, U.XXL if preferences else U.GAP)
     _drag_scroll = Timer.new()
     _drag_scroll.wait_time = .03
     _drag_scroll.timeout.connect(_scroll_while_dragging)
     box.add_child(_drag_scroll)
-    options._dock_choices(box)
-    var body := U.row(box)
+    var body: Container
+    options._dock_choices(box,preferences)
+    if preferences: body = Layout.flow(box,U.MD)
+    else: body = U.row(box)
     U.stretch(body, true)
-    _column(body, L10n.text("On the dock"), true)
-    _column(body, L10n.text("Hidden"), false)
-    var footer := U.row(box, U.GAP)
+    _column(body, L10n.text("On the dock"), true, preferences)
+    _column(body, L10n.text("Hidden"), false, preferences)
+    var footer: Container = Layout.flow(box,U.GAP) if preferences else U.row(box,U.GAP)
     _reset = U.button(footer, L10n.text("Reset items"), _restore, U.FACE, U.INK, "undo", U.TOOL)
     _reset.name = "ResetDockItems"
     _message = U.trim(U.txt(footer, "", U.CAPTION, U.SOFT, U.REGULAR))
     U.button(footer, L10n.text("Done"), options.app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneDockSettings"
     refresh()
 
-func _column(parent: Control, title: String, shown: bool) -> void:
-    var card := U.stretch(U.sheet(parent, U.WHITE, U.R_CARD, U.MD, U.MD))
+func _column(parent: Control, title: String, shown: bool, preferences: bool) -> void:
+    var part := "card.preferences" if preferences else "card"
+    var card := U.stretch(U.sheet(parent,U.WHITE,U.R_CARD,U.MD,U.MD,0,true,part),true)
     if shown: card.size_flags_stretch_ratio = 1.3
+    if preferences: U.min_width(card,U.PICKER)
     var column := U.col(card, U.SM)
-    var header := U.row(column, U.SM)
-    U.stretch(U.wrap(U.txt(header, title, U.LEAD, U.INK, U.HEAVY)))
+    var header: Container = Layout.flow(column,U.SM) if preferences else U.row(column,U.SM)
+    U.stretch(U.txt(header,title,U.BODY if preferences else U.LEAD,U.INK,U.HEAVY))
     U.min_height(header, U.DENSE)
     if shown:
         U.txt(header, L10n.text("Left to right"), U.CAPTION, U.SOFT, U.REGULAR)
     var scroll := U.scroll(column)
+    if preferences: scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     U.min_height(scroll, U.TILE_LG)
     scroll.name = "ShownDockItems" if shown else "HiddenDockItems"
     scroll.set_drag_forwarding(Callable(), _can_drop.bind(shown), _drop.bind(shown))
@@ -146,7 +156,7 @@ func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int
         card.mouse_default_cursor_shape = Control.CURSOR_DRAG
         card.set_drag_forwarding(_drag.bind(card, key), _can_drop.bind(shown), _drop.bind(shown))
     _icon(row, key)
-    U.trim(U.txt(row, label, U.SMALL))
+    U.wrap(U.txt(row,label,U.SMALL,U.INK,U.REGULAR))
     card.tooltip_text = _hint(key)
     if shown:
         _action(row, "up", L10n.text("Move ") + label + L10n.text(" earlier"), "MoveDockItemUp",

@@ -52,6 +52,7 @@ var _edge_tween: Tween
 var _gap := 4
 var _tool_icon := 24
 var _app_icon := 32.
+var _compact := false
 var _ink: Variant = U.config_color(SECTION, "background_color", &"desktop.dock_background")
 var _shown := false
 var _has_items := false
@@ -116,7 +117,7 @@ func apply_config() -> void:
     config_revision += 1
     if companion: source_config = space.dock.config_revision
     edge = _setting(settings,"position","top")
-    compact = _setting(settings,"density","standard") == "compact"
+    compact = _setting(settings,"density","compact" if U.Interface.compact_hud() else "standard") == "compact"
     full_width = _setting(settings,"width","fit") == "full"
     visibility_mode = _setting(settings,"visibility","reserved")
     app_titles = _setting(settings,"app_titles","auto")

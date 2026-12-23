@@ -105,7 +105,7 @@ body:not(.guide) #heading .sym{flex:none}
   .plugin-row>:first-child{grid-row:1/3}
   .plugin-row>.sink-tag{grid-column:2;justify-self:start}
   .plugin-row>.sym:last-child{grid-row:1/3;grid-column:3}
-  .bay-card .plugin-title>:first-child{display:none}
+  .bay-card .plugin-title>.sym:first-child{display:none}
   .bay-row:has(.field)>div{flex-basis:105px}
 }
 .bay-entry .sym,.screen-links .sym{flex-shrink:0}
@@ -176,7 +176,7 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
 .world-action{position:absolute;left:50%;bottom:calc(100% + var(--icon-gap));transform:translateX(-50%);
   display:flex;align-items:center;gap:var(--icon-gap);width:max-content;max-width:calc(100vw - 2 * var(--tooltip-inset));
   visibility:hidden;padding:var(--tooltip-pad) var(--tooltip-inset);border-radius:var(--tooltip-corner);
-  background:var(--world-hint);color:var(--key);pointer-events:none;font-size:var(--tooltip-type);font-weight:var(--tooltip-weight)}
+  background:var(--world-hint);color:var(--world-hint-ink,var(--key));pointer-events:none;font-size:var(--tooltip-type);font-weight:var(--tooltip-weight)}
 .bay-hit:is(:hover,:focus-visible,[data-act=leaveRover]) .world-action{visibility:visible}
 .world-action.below{bottom:auto;top:calc(100% + var(--icon-gap))}
 .editor-item[data-hud-selected]{background:color-mix(in srgb,var(--tint) 45%,var(--face))}
@@ -244,6 +244,21 @@ body:is(.closed,[data-shortcut-island]) #resume:active{background:var(--hud-shor
 .pocket-art>img{width:100%;height:100%;object-fit:cover}
 .inventory-row .hud-key:not([aria-pressed=true]){border-color:var(--hud-pocket-outline)}
 .inventory-row .hud-key:not([aria-pressed=true]):hover{background:var(--hud-pocket-hover);border-color:var(--hud-pocket-hover-outline)}
+[data-compact-hud] :is(.hud-corner,.widget-restore) .hud-key:not([aria-pressed=true]),
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume{
+  background:var(--part-button-hud-normal-fill);color:var(--part-button-hud-normal-ink);
+  border-radius:var(--part-button-hud-radius);
+}
+[data-compact-hud] .hud-corner .hud-key:not([aria-pressed=true]):hover,
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume:hover{background:var(--part-button-hud-hover-fill)}
+[data-compact-hud] .hud-corner .hud-key:not([aria-pressed=true]):active,
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume:active{background:var(--part-button-hud-pressed-fill)}
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume{width:auto;padding-inline:var(--icon-gap);font:var(--weight-heavy) var(--toast-type) var(--body)}
+[data-compact-hud] #resume .sym{width:var(--hud-control-icon);height:var(--hud-control-icon)}
+[data-compact-hud] :is(.hud-corner,.inventory-row) .hud-key kbd{font-size:var(--library-caption);padding-inline:var(--library-tight)}
+[data-compact-hud] .inventory-row .hud-key:not([aria-pressed=true]){background:var(--hud-pocket-fill);color:var(--hud-pocket-ink)}
+[data-compact-hud] .inventory-row .hud-key:not([aria-pressed=true]):hover{background:var(--hud-pocket-hover)}
+[data-compact-hud] .inventory-row .hud-key:not([aria-pressed=true]):active{background:var(--hud-pocket-pressed)}
 .pocket-dragging :is(#book,#brand,#dock,#hints,.world-action,#control-tooltip){display:none}
 .pocket-grid{
   --grid-ink:color-mix(in srgb,var(--key) 40%,transparent);

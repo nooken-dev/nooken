@@ -2,8 +2,11 @@ extends RefCounted
 ## Selected native QA cases use the real add-on importer.
 
 const U := preload("res://ui/paint.gd")
+const GNOME_UI := "milewski.gnome-theme"
 const NEUTRAL_UI := "milewski.neutral-ui"
 const ARCHIVES := {
+    GNOME_UI: {"path": "res://assets/art/samples/addons/gnome-theme.zip", "title": "GNOME UI", "button": "InstallGnomeUiZip",
+        "digest": "1a31e7a4b3678c3edeb3eb740ebac3fcc510e641d3e0909cfabf8485739c6e31"},
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "f0e15259695d1843544569458b96c409cac7b29df82d2eaf3eeacc97645fd8cf"},
 }
@@ -31,6 +34,12 @@ func attach(game: Node) -> String:
     _game.modules.options.plugin_settings.sample_catalog = preload("plugin_catalog.gd").get_page
     _game.screen_change.connect(_leave_picker)
     return ""
+
+
+func prepare(state: String) -> String:
+    if state != "gnome": return "Unknown sample add-on state."
+    var issue: String = _manager.install_package(ARCHIVES[GNOME_UI].path)
+    return issue if issue else _manager.set_enabled(GNOME_UI, true)
 
 
 func detach() -> void:
