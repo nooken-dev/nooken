@@ -2,6 +2,7 @@ extends RefCounted
 ## These lessons use the player's desktop, its actual bindings and its live
 ## windows. Leaving the exercise never closes an app or discards a document.
 const U := preload("res://ui/paint.gd")
+const LayoutPicker := preload("res://desktop/layout_picker.gd")
 const LESSONS := {
     "browser":["Open a web browser","Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay.","Open browser","browser"],
     "calculator":["Open a second window","Open Calculator alongside the browser. Both apps stay live while you work.","Open Calculator","app_calculator"],
@@ -49,10 +50,10 @@ func hint() -> String:
 
 
 func instructions() -> String:
-    var text: String = LESSONS[_kind][1]
+    var text := L10n.text(LESSONS[_kind][1])
     if _kind == "switch":
         var other: String = _space.keys.hint("cycle",L10n.text("Ctrl + F8"))
-        if other and other != hint(): text += " You can also use %s." % other
+        if other and other != hint(): text += L10n.text(" You can also use %s.") % other
     return text
 
 
@@ -87,7 +88,7 @@ func complete(dt: float, card) -> bool:
         "tiled","niri":
             if _layout != _space.layout_name:
                 _layout = _space.layout_name
-                card._title.text = LESSONS[_kind][0] + " · " + _layout.capitalize()
+                card._title.text = L10n.text(LESSONS[_kind][0]) + " · " + LayoutPicker.label(_layout)
             return _layout == _kind
         "switch": return _selected != _desk.selected
     return false

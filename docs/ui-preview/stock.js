@@ -136,7 +136,7 @@ function stockResults(rows,page){
     if(sections.at(-1)?.[0]!==group)sections.push([group,[]])
     sections.at(-1)[1].push(r)
   }
-  return sections.map(([section,rows])=>`<section class="bay-card stock-section" data-cluster><header><h3>${esc(section)}</h3>${hint(rows[0].file)}</header>${rows.map(row=>stockMarkup(row)).join('')}</section>`).join('')
+  return sections.map(([section,rows])=>`<section class="bay-card stock-section" data-cluster><header><h3>${esc(isWindowStock()?gameData.windowSections[section]||section:section)}</h3>${hint(rows[0].file)}</header>${rows.map(row=>stockMarkup(row)).join('')}</section>`).join('')
 }
 function renderStockResults(query,page=0){
   const term=query.trim().toLowerCase(),target=$('#stock-results')
@@ -162,8 +162,7 @@ function stockSummary(){
 }
 function stockMarkup(r){
   const inWindowStyle=isWindowStock()
-  const caption=inWindowStyle?r.key.replace(/_px$/,' (px)').replaceAll('_',' '):r.key
-  const label=inWindowStyle?caption[0].toUpperCase()+caption.slice(1):caption
+  const label=inWindowStyle?gameData.windowLabels[r.key]||r.key:r.key
   const desc=r.desc&&!(inWindowStyle&&windowGroups.has(r.key))
   const range=inWindowStyle&&stockBounds(r)
   let slider=''

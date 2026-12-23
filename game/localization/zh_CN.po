@@ -173,9 +173,6 @@ msgstr " 键盖"
 msgid " later"
 msgstr " 以后再说"
 
-msgid " layout"
-msgstr " 版式"
-
 msgid " level"
 msgstr " 职等"
 
@@ -4762,7 +4759,7 @@ msgid "Dock elements from left to right. Omit controls to hide them. An empty ar
 msgstr "从左到右的嵌入元素。 关闭控件以隐藏它们。 空阵列会隐藏码头并释放任何保留的空间。 “ 窗口” 显示未列表的应用程序的打开窗口。 使用“ 应用程序: < kind> ” 来放置应用程序的打开窗口( 例如“ 应用程序: chrome ” ) , 或“ 隐藏 : < kind > ” 以从码头隐藏该应用程序的窗口。 尽可能频繁地使用“ divider ” , 包括两个端口。 “ splitter” 开始另一个概括的码头组。 重复它会创建更多的组。 “ 工作空间” 显示有开放应用程序的工作空间, 包括最小化的应用程序。 “ new” 打开启动器, 只有在当前计算机没有打开应用程序时才显示该启动器。 更高级列表仍然可以使用“ findd” 用于相同的控件。 未知的控件会被忽略。。 码头开关对图标, 然后允许水平滚动。。 声音, 当相关时会出现监视和退出焦点模式。"
 
 msgid "Dock position"
-msgstr "嵌入位置"
+msgstr "程序坞位置"
 
 msgid "Dock tool icon size (default 24), from 10 to 40 and limited by the cell height."
 msgstr "嵌入工具图标大小( 默认为 24) , 从 10 到 40 , 并受单元格高度的限制。"
@@ -16737,3 +16734,345 @@ msgstr "根据声源在岛上的位置听到附近的声音。"
 
 msgid "Show FPS"
 msgstr "显示帧率"
+
+msgid " You can also use %s."
+msgstr "也可以使用 %s。"
+
+msgid "%s layout"
+msgstr "%s布局"
+
+msgid "Add %s"
+msgstr "添加%s"
+
+msgid "Add a Linux program that has no menu entry."
+msgstr "添加未出现在菜单中的 Linux 程序。"
+
+msgid "Add a background to custom app icons."
+msgstr "为自定义应用图标添加背景。"
+
+msgid "Agent window fraction"
+msgstr "助手窗口占比"
+
+msgid "Always hide"
+msgstr "始终隐藏"
+
+msgid "Always show"
+msgstr "始终显示"
+
+msgid "Arrange windows in an even grid."
+msgstr "将窗口排成大小均匀的网格。"
+
+msgid "Auto-hide"
+msgstr "自动隐藏"
+
+msgid "Back to your island"
+msgstr "返回岛屿"
+
+msgid "Boards"
+msgstr "木板"
+
+msgid "Border color"
+msgstr "边框颜色"
+
+msgid "Border width (px)"
+msgstr "边框宽度（像素）"
+
+msgid "Bottom center"
+msgstr "底部居中"
+
+msgid "Bottom left"
+msgstr "左下角"
+
+msgid "Bottom right"
+msgstr "右下角"
+
+msgid "Button icon size (px)"
+msgstr "按钮图标大小（像素）"
+
+msgid "Button inset (px)"
+msgstr "按钮内边距（像素）"
+
+msgid "Button width (px)"
+msgstr "按钮宽度（像素）"
+
+msgid "CPU, RAM & free space"
+msgstr "CPU、内存和可用磁盘空间"
+
+msgid "Center first"
+msgstr "从中心开始"
+
+msgid "Choose Niri to put your windows in a horizontal strip. Hold Shift and scroll to move along it."
+msgstr "选择 Niri，将窗口排列成可横向滚动的列。按住 Shift 并滚动鼠标滚轮可以浏览各列。"
+
+msgid "Choose Tiled for an even grid. The layout shortcut cycles through the modes. Press it until you see Tiled."
+msgstr "选择“平铺”，将窗口排成大小均匀的网格。按布局快捷键可循环切换模式，按到出现“平铺”为止。"
+
+msgid "Choose a trusted Linux program"
+msgstr "选择受信任的 Linux 程序"
+
+msgid "Choose windows to preview together. Your apps keep their size and position."
+msgstr "选择要一起预览的窗口。应用窗口的大小和位置会保留。"
+
+msgid "Chrome"
+msgstr "Chrome"
+
+msgid "Close file picker"
+msgstr "关闭文件选择器"
+
+msgid "Corner radius (px)"
+msgstr "圆角半径（像素）"
+
+msgid "Corner radius fraction"
+msgstr "圆角半径比例"
+
+msgid "Default browser"
+msgstr "默认浏览器"
+
+msgid "Default window layout"
+msgstr "默认窗口布局"
+
+msgid "Delay between the first and last icons."
+msgstr "第一个和最后一个图标开始动画的间隔。"
+
+msgid "Desk %d  ·  %s"
+msgstr "工作台 %d  ·  %s"
+
+msgid "Desktop layout"
+msgstr "桌面布局"
+
+msgid "Disconnect and keep the app open"
+msgstr "断开连接并保持应用运行"
+
+msgid "Divider"
+msgstr "分隔线"
+
+msgid "Dwindle"
+msgstr "螺旋平铺"
+
+msgid "Edges first"
+msgstr "从两侧开始"
+
+msgid "Editing unavailable"
+msgstr "无法编辑"
+
+msgid "Exit Focus mode"
+msgstr "退出专注模式"
+
+msgid "Exit time"
+msgstr "退出时长"
+
+msgid "Fade"
+msgstr "淡入淡出"
+
+msgid "Firefox"
+msgstr "Firefox"
+
+msgid "Floating"
+msgstr "浮动"
+
+msgid "Frame"
+msgstr "窗框"
+
+msgid "Grass"
+msgstr "草地"
+
+msgid "How long each icon takes to leave."
+msgstr "每个图标退出所需的时间。"
+
+msgid "How long the HUD and dock take to return or a game window takes to open."
+msgstr "HUD 和程序坞返回，或游戏窗口打开所需的时间。"
+
+msgid "Initial split fraction"
+msgstr "初始分割比例"
+
+msgid "Instant"
+msgstr "即时切换"
+
+msgid "Island camera"
+msgstr "岛屿相机"
+
+msgid "Island map"
+msgstr "岛屿地图"
+
+msgid "Layout"
+msgstr "布局"
+
+msgid "Line up your windows"
+msgstr "排列窗口"
+
+msgid "Location"
+msgstr "位置"
+
+msgid "Mac apps"
+msgstr "Mac 应用"
+
+msgid "Managed in the game configuration."
+msgstr "由游戏配置管理。"
+
+msgid "Margin (px)"
+msgstr "外边距（像素）"
+
+msgid "Max title height (px)"
+msgstr "标题栏最大高度（像素）"
+
+msgid "Medium"
+msgstr "中等"
+
+msgid "Move and resize windows freely. Drag to an edge to snap."
+msgstr "自由移动和调整窗口大小。拖到边缘即可吸附。"
+
+msgid "Niri"
+msgstr "Niri"
+
+msgid "Open Calculator"
+msgstr "打开计算器"
+
+msgid "Open Calculator alongside the browser. Both apps stay live while you work."
+msgstr "在浏览器旁打开计算器。工作时两个应用都会继续运行。"
+
+msgid "Open a second window"
+msgstr "打开第二个窗口"
+
+msgid "Open a web browser"
+msgstr "打开网页浏览器"
+
+msgid "Other computer"
+msgstr "其他电脑"
+
+msgid "Other open windows"
+msgstr "其他已打开的窗口"
+
+msgid "Overlay"
+msgstr "覆盖窗口"
+
+msgid "Overridden in %s"
+msgstr "已在 %s 中覆盖"
+
+msgid "Pick color for %s"
+msgstr "选择%s的颜色"
+
+msgid "Preferred tile size (px)"
+msgstr "平铺窗口的首选尺寸（像素）"
+
+msgid "Reserve space"
+msgstr "保留空间"
+
+msgid "Resize grip (px)"
+msgstr "调整大小的拖动区域（像素）"
+
+msgid "Restore %s"
+msgstr "还原%s"
+
+msgid "Restore window"
+msgstr "还原窗口"
+
+msgid "Return time"
+msgstr "返回时长"
+
+msgid "Return window to Mac desktop"
+msgstr "将窗口移回 Mac 桌面"
+
+msgid "Scroll sideways between columns with Shift + wheel."
+msgstr "按住 Shift 并滚动鼠标滚轮，即可在窗口列之间横向滚动。"
+
+msgid "Shadow opacity"
+msgstr "阴影不透明度"
+
+msgid "Shadow quality"
+msgstr "阴影质量"
+
+msgid "Shadow size (px)"
+msgstr "阴影大小（像素）"
+
+msgid "Shadows"
+msgstr "阴影"
+
+msgid "Show border"
+msgstr "显示边框"
+
+msgid "Show shadow"
+msgstr "显示阴影"
+
+msgid "Show title bar"
+msgstr "显示标题栏"
+
+msgid "Slide"
+msgstr "滑动"
+
+msgid "Snap distance (px)"
+msgstr "吸附距离（像素）"
+
+msgid "Snap windows"
+msgstr "启用窗口吸附"
+
+msgid "Split the focused pane when an app opens."
+msgstr "打开应用时拆分当前聚焦的窗格。"
+
+msgid "Splitter"
+msgstr "分组线"
+
+msgid "Stagger spread"
+msgstr "错峰间隔"
+
+msgid "Switch window"
+msgstr "切换窗口"
+
+msgid "Switch windows"
+msgstr "在窗口间切换"
+
+msgid "The highlighted strip shows how close to an edge a window will snap."
+msgstr "高亮区域表示窗口接近边缘时的吸附范围。"
+
+msgid "The margin surrounds the desktop. The gap separates the windows."
+msgstr "外边距位于桌面四周，窗口间距用于分隔各个窗口。"
+
+msgid "Tile gap (px)"
+msgstr "平铺窗口间距（像素）"
+
+msgid "Tiled"
+msgstr "平铺"
+
+msgid "Tiling"
+msgstr "窗口排列"
+
+msgid "Title height (px)"
+msgstr "标题栏高度（像素）"
+
+msgid "Title text size (px)"
+msgstr "标题文字大小（像素）"
+
+msgid "Top center"
+msgstr "顶部居中"
+
+msgid "Top left"
+msgstr "左上角"
+
+msgid "Top right"
+msgstr "右上角"
+
+msgid "Try Niri columns"
+msgstr "试用 Niri 窗口列"
+
+msgid "Use Niri"
+msgstr "使用 Niri"
+
+msgid "Use Tiled"
+msgstr "使用平铺布局"
+
+msgid "Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay."
+msgstr "使用快捷键或点击“打开浏览器”。浏览器会在 Puffin Bay 内打开。"
+
+msgid "Use the shortcut to put the other window in focus. Watch which title bar lights up."
+msgstr "使用快捷键将焦点切换到另一个窗口，观察哪个标题栏会高亮。"
+
+msgid "Wi-Fi & Bluetooth"
+msgstr "Wi-Fi 与蓝牙"
+
+msgid "Widgets"
+msgstr "小组件"
+
+msgid "Window sizing"
+msgstr "窗口尺寸"
+
+msgid "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
+msgstr "应用会继续运行。返回岛屿后，随时可以用窗口快捷键继续工作。"

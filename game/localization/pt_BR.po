@@ -173,9 +173,6 @@ msgstr " keycap"
 msgid " later"
 msgstr " Mais tarde."
 
-msgid " layout"
-msgstr " layout"
-
 msgid " level"
 msgstr " nível"
 
@@ -16744,3 +16741,345 @@ msgstr "Ouça sons próximos de acordo com a posição deles na ilha."
 
 msgid "Show FPS"
 msgstr "Mostrar FPS"
+
+msgid " You can also use %s."
+msgstr " Você também pode usar %s."
+
+msgid "%s layout"
+msgstr "Layout %s"
+
+msgid "Add %s"
+msgstr "Adicionar %s"
+
+msgid "Add a Linux program that has no menu entry."
+msgstr "Adicione um programa Linux que não aparece no menu."
+
+msgid "Add a background to custom app icons."
+msgstr "Adicione um fundo aos ícones de aplicativos personalizados."
+
+msgid "Agent window fraction"
+msgstr "Proporção da janela do agente"
+
+msgid "Always hide"
+msgstr "Sempre ocultar"
+
+msgid "Always show"
+msgstr "Sempre mostrar"
+
+msgid "Arrange windows in an even grid."
+msgstr "Organize as janelas em uma grade uniforme."
+
+msgid "Auto-hide"
+msgstr "Ocultar automaticamente"
+
+msgid "Back to your island"
+msgstr "De volta à sua ilha"
+
+msgid "Boards"
+msgstr "Tábuas"
+
+msgid "Border color"
+msgstr "Cor da borda"
+
+msgid "Border width (px)"
+msgstr "Largura da borda (px)"
+
+msgid "Bottom center"
+msgstr "Inferior central"
+
+msgid "Bottom left"
+msgstr "Inferior esquerdo"
+
+msgid "Bottom right"
+msgstr "Inferior direito"
+
+msgid "Button icon size (px)"
+msgstr "Tamanho do ícone dos botões (px)"
+
+msgid "Button inset (px)"
+msgstr "Recuo dos botões (px)"
+
+msgid "Button width (px)"
+msgstr "Largura dos botões (px)"
+
+msgid "CPU, RAM & free space"
+msgstr "CPU, RAM e espaço livre"
+
+msgid "Center first"
+msgstr "Centro primeiro"
+
+msgid "Choose Niri to put your windows in a horizontal strip. Hold Shift and scroll to move along it."
+msgstr "Escolha Niri para colocar as janelas em uma faixa horizontal. Segure Shift e role para percorrê-la."
+
+msgid "Choose Tiled for an even grid. The layout shortcut cycles through the modes. Press it until you see Tiled."
+msgstr "Escolha Em grade para organizar as janelas por igual. O atalho de layout alterna entre os modos. Pressione-o até aparecer Em grade."
+
+msgid "Choose a trusted Linux program"
+msgstr "Escolher um programa Linux confiável"
+
+msgid "Choose windows to preview together. Your apps keep their size and position."
+msgstr "Escolha as janelas para visualizar juntas. Seus aplicativos mantêm o tamanho e a posição."
+
+msgid "Chrome"
+msgstr "Chrome"
+
+msgid "Close file picker"
+msgstr "Fechar seletor de arquivos"
+
+msgid "Corner radius (px)"
+msgstr "Raio dos cantos (px)"
+
+msgid "Corner radius fraction"
+msgstr "Proporção do raio dos cantos"
+
+msgid "Default browser"
+msgstr "Navegador padrão"
+
+msgid "Default window layout"
+msgstr "Layout padrão das janelas"
+
+msgid "Delay between the first and last icons."
+msgstr "Intervalo entre o primeiro e o último ícone."
+
+msgid "Desk %d  ·  %s"
+msgstr "Mesa %d  ·  %s"
+
+msgid "Desktop layout"
+msgstr "Layout da área de trabalho"
+
+msgid "Disconnect and keep the app open"
+msgstr "Desconectar e manter o aplicativo aberto"
+
+msgid "Divider"
+msgstr "Separador"
+
+msgid "Dwindle"
+msgstr "Espiral"
+
+msgid "Edges first"
+msgstr "Bordas primeiro"
+
+msgid "Editing unavailable"
+msgstr "Edição indisponível"
+
+msgid "Exit Focus mode"
+msgstr "Sair do modo Foco"
+
+msgid "Exit time"
+msgstr "Duração da saída"
+
+msgid "Fade"
+msgstr "Dissolver"
+
+msgid "Firefox"
+msgstr "Firefox"
+
+msgid "Floating"
+msgstr "Flutuante"
+
+msgid "Frame"
+msgstr "Moldura"
+
+msgid "Grass"
+msgstr "Grama"
+
+msgid "How long each icon takes to leave."
+msgstr "Tempo que cada ícone leva para sair."
+
+msgid "How long the HUD and dock take to return or a game window takes to open."
+msgstr "Tempo para o HUD e o dock voltarem ou para uma janela do jogo abrir."
+
+msgid "Initial split fraction"
+msgstr "Proporção da divisão inicial"
+
+msgid "Instant"
+msgstr "Instantâneo"
+
+msgid "Island camera"
+msgstr "Câmera da ilha"
+
+msgid "Island map"
+msgstr "Mapa da ilha"
+
+msgid "Layout"
+msgstr "Layout de janelas"
+
+msgid "Line up your windows"
+msgstr "Alinhar as janelas"
+
+msgid "Location"
+msgstr "Local"
+
+msgid "Mac apps"
+msgstr "Aplicativos do Mac"
+
+msgid "Managed in the game configuration."
+msgstr "Gerenciado na configuração do jogo."
+
+msgid "Margin (px)"
+msgstr "Margem (px)"
+
+msgid "Max title height (px)"
+msgstr "Altura máxima da barra de título (px)"
+
+msgid "Medium"
+msgstr "Médio"
+
+msgid "Move and resize windows freely. Drag to an edge to snap."
+msgstr "Mova e redimensione as janelas livremente. Arraste até uma borda para encaixar."
+
+msgid "Niri"
+msgstr "Niri"
+
+msgid "Open Calculator"
+msgstr "Abrir Calculadora"
+
+msgid "Open Calculator alongside the browser. Both apps stay live while you work."
+msgstr "Abra a Calculadora ao lado do navegador. Os dois aplicativos continuam funcionando enquanto você trabalha."
+
+msgid "Open a second window"
+msgstr "Abrir uma segunda janela"
+
+msgid "Open a web browser"
+msgstr "Abrir um navegador"
+
+msgid "Other computer"
+msgstr "Outro computador"
+
+msgid "Other open windows"
+msgstr "Outras janelas abertas"
+
+msgid "Overlay"
+msgstr "Sobrepor"
+
+msgid "Overridden in %s"
+msgstr "Substituído em %s"
+
+msgid "Pick color for %s"
+msgstr "Escolher a cor de %s"
+
+msgid "Preferred tile size (px)"
+msgstr "Tamanho preferido da janela em grade (px)"
+
+msgid "Reserve space"
+msgstr "Reservar espaço"
+
+msgid "Resize grip (px)"
+msgstr "Área de redimensionamento (px)"
+
+msgid "Restore %s"
+msgstr "Restaurar %s"
+
+msgid "Restore window"
+msgstr "Restaurar janela"
+
+msgid "Return time"
+msgstr "Duração do retorno"
+
+msgid "Return window to Mac desktop"
+msgstr "Devolver a janela à área de trabalho do Mac"
+
+msgid "Scroll sideways between columns with Shift + wheel."
+msgstr "Use Shift + roda do mouse para rolar horizontalmente entre as colunas."
+
+msgid "Shadow opacity"
+msgstr "Opacidade da sombra"
+
+msgid "Shadow quality"
+msgstr "Qualidade da sombra"
+
+msgid "Shadow size (px)"
+msgstr "Tamanho da sombra (px)"
+
+msgid "Shadows"
+msgstr "Sombras"
+
+msgid "Show border"
+msgstr "Mostrar borda"
+
+msgid "Show shadow"
+msgstr "Mostrar sombra"
+
+msgid "Show title bar"
+msgstr "Mostrar barra de título"
+
+msgid "Slide"
+msgstr "Deslizar"
+
+msgid "Snap distance (px)"
+msgstr "Distância de encaixe (px)"
+
+msgid "Snap windows"
+msgstr "Encaixar janelas"
+
+msgid "Split the focused pane when an app opens."
+msgstr "Divida o painel em foco ao abrir um aplicativo."
+
+msgid "Splitter"
+msgstr "Divisão"
+
+msgid "Stagger spread"
+msgstr "Intervalo da sequência"
+
+msgid "Switch window"
+msgstr "Alternar janela"
+
+msgid "Switch windows"
+msgstr "Alternar entre janelas"
+
+msgid "The highlighted strip shows how close to an edge a window will snap."
+msgstr "A faixa destacada mostra a distância da borda em que a janela se encaixa."
+
+msgid "The margin surrounds the desktop. The gap separates the windows."
+msgstr "A margem contorna a área de trabalho. O espaçamento separa as janelas."
+
+msgid "Tile gap (px)"
+msgstr "Espaço entre janelas (px)"
+
+msgid "Tiled"
+msgstr "Em grade"
+
+msgid "Tiling"
+msgstr "Organização das janelas"
+
+msgid "Title height (px)"
+msgstr "Altura da barra de título (px)"
+
+msgid "Title text size (px)"
+msgstr "Tamanho do texto do título (px)"
+
+msgid "Top center"
+msgstr "Superior central"
+
+msgid "Top left"
+msgstr "Superior esquerdo"
+
+msgid "Top right"
+msgstr "Superior direito"
+
+msgid "Try Niri columns"
+msgstr "Experimentar as colunas Niri"
+
+msgid "Use Niri"
+msgstr "Usar Niri"
+
+msgid "Use Tiled"
+msgstr "Usar layout em grade"
+
+msgid "Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay."
+msgstr "Use o atalho ou clique em Abrir navegador. Seu navegador será aberto dentro de Puffin Bay."
+
+msgid "Use the shortcut to put the other window in focus. Watch which title bar lights up."
+msgstr "Use o atalho para colocar a outra janela em foco. Observe qual barra de título fica realçada."
+
+msgid "Wi-Fi & Bluetooth"
+msgstr "Wi-Fi e Bluetooth"
+
+msgid "Widgets"
+msgstr "Lista de widgets"
+
+msgid "Window sizing"
+msgstr "Dimensões da janela"
+
+msgid "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
+msgstr "Seus aplicativos continuam abertos. Volte à ilha e use novamente o atalho de janelas quando quiser trabalhar."

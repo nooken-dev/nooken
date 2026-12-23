@@ -2,7 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.localization import Entry, Message, data_strings, read_catalog, scan_gd, validate
+from scripts.localization import ROOT, Entry, Message, data_strings, read_catalog, scan_gd, validate
+from scripts.ui_preview import gd_literal, stock_entries
 
 
 class LocalizationCheckTest(unittest.TestCase):
@@ -49,6 +50,16 @@ func build():
     def test_tab_tables_extract_the_label_without_its_route_or_icon(self):
         tabs = {"tray": ["Tray", "grid", "taskbar"], "power": ["Power", "power", "powersleep"]}
         self.assertEqual(list(data_strings(tabs, "first")), ["Tray", "Power"])
+
+    def test_layout_choice_arrays_are_catalogued(self):
+        source = '_choices(body, "dock_visibility", ["Reserve space", "Auto-hide"], selected, pick)'
+        self.assertEqual([key for key, _, _ in scan_gd(source)], [Message("Reserve space"), Message("Auto-hide")])
+
+    def test_window_settings_have_display_labels(self):
+        source = (ROOT / "game/ui/settings/stock_settings.gd").read_text(encoding="utf-8")
+        labels = gd_literal(source, "WINDOW_LABELS")
+        fields = {key for section, key, *_ in stock_entries() if section in {"desktop.windows", "desktop.layout"}}
+        self.assertFalse(fields - labels.keys(), "Every window setting needs a caption in the catalog")
 
     def test_empty_translation_fails(self):
         key = Message("Language")

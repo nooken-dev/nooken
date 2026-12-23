@@ -8,6 +8,10 @@ const Overflow := preload("res://ui/hud_overflow.gd")
 const Agents := preload("res://ui/tutorial_agents.gd")
 const PREFERENCES := "preferences.hud_shortcuts"
 const DIRECTIONS := {"horizontal":"Horizontal", "vertical":"Vertical", "both":"Both"}
+const PLACEMENTS := {
+    "top_left":"Top left", "top_center":"Top center", "top_right":"Top right",
+    "bottom_left":"Bottom left", "bottom_center":"Bottom center", "bottom_right":"Bottom right",
+}
 const ICON_SIZE_LIMITS := Vector2i(60,160)
 const ICON_SIZE_STEP := 5
 const APPEARANCE_DEFAULTS := {"icon_size_percent":100, "custom_icon_circles":false,
@@ -205,7 +209,7 @@ func _alignment(corner: String) -> String:
 
 
 func placement_label(corner: String) -> String:
-    return corner.capitalize() + " " + _alignment(corner)
+    return L10n.text(PLACEMENTS[corner + "_" + _alignment(corner)])
 
 
 func rebuild() -> void:

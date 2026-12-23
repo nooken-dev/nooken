@@ -64,12 +64,12 @@ func _column(parent: Control, title: String, shown: bool, preferences: bool) -> 
         U.min_height(header, U.DENSE)
     else:
         for key: String in Items.SEPARATORS:
-            var label: String = Items.CONTROLS[key][0]
+            var label := L10n.text(Items.CONTROLS[key][0])
             var button := U.button(header,label,func(): _move(key,true,_shown.size()),
                 U.FACE,U.INK,Items.CONTROLS[key][1],U.DENSE)
-            button.name = "AddDock" + label
+            button.name = "AddDock" + key.capitalize()
             button.tooltip_text = _hint(key) + L10n.text(" Drag to place it, or click to add it at the end.")
-            button.accessibility_name = L10n.text("Add ") + key
+            button.accessibility_name = L10n.text("Add %s") % label
             button.set_drag_forwarding(_drag.bind(button,key),Callable(),Callable())
             _add_separator[key] = button
     var scroll := U.scroll(column)
@@ -160,7 +160,7 @@ func _action(parent: Control, icon: String, hint: String, action_name: String, a
     button.accessibility_name = hint
 
 func _name(key: String) -> String:
-    return Apps.choice(key.trim_prefix(Items.APP))[1] if key.begins_with(Items.APP) else Items.CONTROLS[_entry(key)][0]
+    return Apps.choice(key.trim_prefix(Items.APP))[1] if key.begins_with(Items.APP) else L10n.text(Items.CONTROLS[_entry(key)][0])
 
 func _icon(parent: Control, key: String) -> void:
     if key.begins_with(Items.APP):

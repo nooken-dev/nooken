@@ -934,6 +934,7 @@ const gameData = {
       "dock_settings": "Customize dock",
       "hud_shortcuts": "Edit HUD",
       "hud_animation": "HUD animation",
+      "app_shortcuts": "App shortcuts",
       "plugins": "Plugins",
       "sound_detail": "Footsteps & desk keys",
       "system_panel": "Computer settings",
@@ -1542,22 +1543,73 @@ const gameData = {
       "margin_px"
     ]
   },
+  "windowLabels": {
+    "show_title_bar": "Show title bar",
+    "show_border": "Show border",
+    "border_width_px": "Border width (px)",
+    "corner_radius_px": "Corner radius (px)",
+    "border_color": "Border color",
+    "show_shadow": "Show shadow",
+    "shadow_quality": "Shadow quality",
+    "shadow_size_px": "Shadow size (px)",
+    "shadow_opacity": "Shadow opacity",
+    "snap_windows": "Snap windows",
+    "snap_distance_px": "Snap distance (px)",
+    "tile_gap_px": "Tile gap (px)",
+    "margin_px": "Margin (px)",
+    "default_window_layout": "Default window layout",
+    "default_browser": "Default browser",
+    "preferred_tile_size_px": "Preferred tile size (px)",
+    "initial_split_fraction": "Initial split fraction",
+    "agent_window_fraction": "Agent window fraction",
+    "title_height_px": "Title height (px)",
+    "max_title_height_px": "Max title height (px)",
+    "resize_grip_px": "Resize grip (px)",
+    "button_width_px": "Button width (px)",
+    "button_inset_px": "Button inset (px)",
+    "corner_radius_fraction": "Corner radius fraction",
+    "title_text_px": "Title text size (px)",
+    "button_icon_px": "Button icon size (px)"
+  },
+  "windowSections": {
+    "desktop.layout": "Desktop layout",
+    "desktop.windows": "Window sizing"
+  },
   "layoutChoices": {
     "dwindle": [
       "DwindleWindows",
-      "Split the focused pane when an app opens."
+      "Split the focused pane when an app opens.",
+      "Dwindle"
     ],
     "tiled": [
       "TileWindows",
-      "Arrange windows in an even grid."
+      "Arrange windows in an even grid.",
+      "Tiled"
     ],
     "floating": [
       "FloatWindows",
-      "Move and resize windows freely. Drag to an edge to snap."
+      "Move and resize windows freely. Drag to an edge to snap.",
+      "Floating"
     ],
     "niri": [
       "NiriWindows",
-      "Scroll sideways between columns with Shift + wheel."
+      "Scroll sideways between columns with Shift + wheel.",
+      "Niri"
+    ]
+  },
+  "dockLabels": {
+    "dock_position": [
+      "Top",
+      "Bottom"
+    ],
+    "dock_visibility": [
+      "Reserve space",
+      "Overlay",
+      "Auto-hide"
+    ],
+    "dock_app_titles": [
+      "Always show",
+      "Always hide"
     ]
   },
   "desktopKeys": {

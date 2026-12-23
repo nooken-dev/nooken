@@ -261,8 +261,9 @@ func _gnome_subpages() -> void:
             "Preference hover follows the outer corners of the group")
         await _press("OpenDockSettings")
         _layout("compact GNOME dock editor")
-        check(_control("DockPosition") is OptionButton and _control("DoneDockSettings") != null,
-            "Dock choices and Done remain reachable")
+        var visibility := _control("DockVisibility") as OptionButton
+        check(visibility and visibility.fit_to_longest_item and _control("DoneDockSettings") != null,
+            "Dock choices have room for their labels and Done remains reachable")
     game.ui.overlay.size = previous
     addon.detach()
 

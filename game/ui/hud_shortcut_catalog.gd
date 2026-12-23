@@ -9,13 +9,13 @@ const PAIRED_DEVICE := "paired_device_"
 
 static func entries(app) -> Dictionary:
     var actions := {
-        "help":["Controls","help"], "bag":["Pockets","bag"],
-        "build":["Build","build"],
+        "help":[L10n.text("Controls"),"help"], "bag":[L10n.text("Pockets"),"bag"],
+        "build":[L10n.text("Build"),"build"],
         "t3":["T3 Code","t3"],
-        "style":["Outfits","style"],
-        "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
-        "islands":["Islands","location"], "media":["Now playing","note"],
-        "browser":["Browser","browser"]
+        "style":[L10n.text("Outfits"),"style"],
+        "settings":[L10n.text("Settings"),"settings"], "devices":[L10n.text("Devices"),"devices"], "connections":[L10n.text("Wi-Fi & Bluetooth"),"wifi"],
+        "islands":[L10n.text("Islands"),"location"], "media":[L10n.text("Now playing"),"note"],
+        "browser":[L10n.text("Browser"),"browser"]
     }
     var contributed := {}
     for provided in app.plugins.call_hook(&"hud_actions"):
@@ -33,10 +33,10 @@ static func entries(app) -> Dictionary:
     else:
         actions.search = [L10n.text("Locate"),"find"]
         if OS.get_name() == "macOS":
-            actions.app_library = ["Mac apps","all_apps"]
+            actions.app_library = [L10n.text("Mac apps"),"all_apps"]
             actions.mac_claude = ["Claude Code","claude"]
             actions.mac_claude_chat = ["Claude Desktop","claude"]
-    actions.launcher = ["Launcher","launcher"]
+    actions.launcher = [L10n.text("Launcher"),"launcher"]
     actions.merge(contributed)
     var links = app.modules.devices.links
     for kind: String in links.kinds:

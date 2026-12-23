@@ -116,7 +116,7 @@ func _toggle() -> void:
 
 
 func _hud_actions() -> Dictionary:
-    return {"visor": ["VR headset", "visor", "V", "device"]} if _active else {}
+    return {"visor": [L10n.text("VR Headset"), "visor", "V", "device"]} if _active else {}
 
 
 func _hud_action(id: String) -> bool:

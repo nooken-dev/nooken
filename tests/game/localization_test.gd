@@ -10,6 +10,8 @@ const SYSTEM := {"en":"System", "pt_BR":"Sistema", "zh_CN":"系统"}
 const LANGUAGE := {"en":"Language", "pt_BR":"Idioma", "zh_CN":"语言"}
 const PLURALS := {"en":"2 files", "pt_BR":"2 arquivos", "zh_CN":"2 个文件"}
 const DATES := {"en":"Wed  ·  Dec 23", "pt_BR":"qua.  ·  23 dez.", "zh_CN":"周三  ·  12月23日"}
+const FLOATING := {"en":"Floating", "pt_BR":"Flutuante", "zh_CN":"浮动"}
+const DESKTOP_VIEWS := ["window_settings", "dock_settings", "app_shortcuts"]
 const VIEWS := [
     {"page":"system_panel", "args":{"tab":"tray"}},
     {"page":"system_panel", "args":{"tab":"tray"}, "windows":true},
@@ -17,6 +19,8 @@ const VIEWS := [
     {"page":"system_panel", "args":{"tab":"power"}},
     {"page":"connections", "args":{"radio":"wifi"}},
     {"page":"devices", "args":{}},
+    {"page":"window_settings", "args":{}, "desk_layout":"floating"},
+    {"page":"stock_settings", "args":{"sections":["desktop.windows", "desktop.layout"]}},
     {"page":"plugins", "args":{}},
     {"page":"plugin_details", "args":{"plugin":"puffin.watch"}},
     {"page":"plugin_details", "args":{"plugin":"puffin.visor"}},
@@ -126,17 +130,36 @@ func _audit_views(locale: String) -> void:
     var views := VIEWS.duplicate()
     for category: String in Menu.SETTINGS:
         views.append({"page":"settings", "args":{"category":category}})
+    for page: String in Menu.OWNERS:
+        if not VIEWS.any(func(view): return view.page == page):
+            views.append({"page":page, "args":{}})
     for view: Dictionary in views:
+        if view.page in DESKTOP_VIEWS and not game.feeds.nested: continue
+        if view.page == "agent_access" and not game.pages.has("agent_access"): continue
         if view.args.has("plugin") and not game.plugins.list_plugins().any(func(entry): return entry.id == view.args.plugin):
             continue
         var key: String = view.page + JSON.stringify(view.args) + (" (Windows-managed)" if view.get("windows", false) else "")
         var system = game.modules.options.system
         var windows: bool = system._windows
         if view.get("windows", false): system._windows = true
+        game.close_all()
+        if Menu.OWNERS.has(view.page):
+            game.open("settings", {"category":Menu.OWNERS[view.page]})
+            await process_frame
+        var desk_layout := ""
+        if view.has("desk_layout"):
+            var workspace = game.monitors.workspace
+            desk_layout = "default" if workspace.follows_default else workspace.layout_name
+            workspace.set_layout(view.desk_layout)
         game.open(view.page, view.args.duplicate())
         await process_frame
         await process_frame
         check(game.mode == view.page, "Opened %s for the localization audit" % key)
+        if view.page == "window_settings":
+            var picker := _control("DeskLayout") as OptionButton
+            var caption := _control("DeskLayoutCaption") as Label
+            check(picker != null and caption != null and picker.text == FLOATING.get(locale) and
+                caption.text.ends_with(FLOATING.get(locale, "")), "Translated the floating desk layout in " + locale)
         if view.page == "plugins":
             var search := _control("DirectorySearch") as LineEdit
             var source := "Find an installed plugin"
@@ -149,6 +172,7 @@ func _audit_views(locale: String) -> void:
         else:
             var failures := _untranslated_text(_english_views.get(key, {}), text, locale)
             check(failures.is_empty(), "%s in %s still renders English UI: %s" % [key, locale, ", ".join(failures)])
+        if desk_layout: game.monitors.workspace.set_layout(desk_layout)
         system._windows = windows
     game.open("settings", {"category":"system"})
     await process_frame
@@ -184,7 +208,7 @@ func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String
         var field: String = visible[value]
         if field == "InterfaceLanguage option" and value in ["English", "Português (Brasil)", "简体中文"]: continue
         if field == "FrameLimit option" and value.ends_with(" FPS") and value.trim_suffix(" FPS").is_valid_int(): continue
-        if value in ["Home Assistant", "Linux", "Windows", "Puffin Bay"]: continue
+        if value in ["Home Assistant", "Linux", "Windows", "Puffin Bay", "game.toml", "Seaside Studio"]: continue
         findings.append("%s (%s)" % [value, field])
     return findings
 

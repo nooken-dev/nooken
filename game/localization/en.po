@@ -173,9 +173,6 @@ msgstr " keycap"
 msgid " later"
 msgstr " later"
 
-msgid " layout"
-msgstr " layout"
-
 msgid " level"
 msgstr " level"
 
@@ -16744,3 +16741,345 @@ msgstr "Hear nearby sounds from their position on the island."
 
 msgid "Show FPS"
 msgstr "Show FPS"
+
+msgid " You can also use %s."
+msgstr " You can also use %s."
+
+msgid "%s layout"
+msgstr "%s layout"
+
+msgid "Add %s"
+msgstr "Add %s"
+
+msgid "Add a Linux program that has no menu entry."
+msgstr "Add a Linux program that has no menu entry."
+
+msgid "Add a background to custom app icons."
+msgstr "Add a background to custom app icons."
+
+msgid "Agent window fraction"
+msgstr "Agent window fraction"
+
+msgid "Always hide"
+msgstr "Always hide"
+
+msgid "Always show"
+msgstr "Always show"
+
+msgid "Arrange windows in an even grid."
+msgstr "Arrange windows in an even grid."
+
+msgid "Auto-hide"
+msgstr "Auto-hide"
+
+msgid "Back to your island"
+msgstr "Back to your island"
+
+msgid "Boards"
+msgstr "Boards"
+
+msgid "Border color"
+msgstr "Border color"
+
+msgid "Border width (px)"
+msgstr "Border width (px)"
+
+msgid "Bottom center"
+msgstr "Bottom center"
+
+msgid "Bottom left"
+msgstr "Bottom left"
+
+msgid "Bottom right"
+msgstr "Bottom right"
+
+msgid "Button icon size (px)"
+msgstr "Button icon size (px)"
+
+msgid "Button inset (px)"
+msgstr "Button inset (px)"
+
+msgid "Button width (px)"
+msgstr "Button width (px)"
+
+msgid "CPU, RAM & free space"
+msgstr "CPU, RAM & free space"
+
+msgid "Center first"
+msgstr "Center first"
+
+msgid "Choose Niri to put your windows in a horizontal strip. Hold Shift and scroll to move along it."
+msgstr "Choose Niri to put your windows in a horizontal strip. Hold Shift and scroll to move along it."
+
+msgid "Choose Tiled for an even grid. The layout shortcut cycles through the modes. Press it until you see Tiled."
+msgstr "Choose Tiled for an even grid. The layout shortcut cycles through the modes. Press it until you see Tiled."
+
+msgid "Choose a trusted Linux program"
+msgstr "Choose a trusted Linux program"
+
+msgid "Choose windows to preview together. Your apps keep their size and position."
+msgstr "Choose windows to preview together. Your apps keep their size and position."
+
+msgid "Chrome"
+msgstr "Chrome"
+
+msgid "Close file picker"
+msgstr "Close file picker"
+
+msgid "Corner radius (px)"
+msgstr "Corner radius (px)"
+
+msgid "Corner radius fraction"
+msgstr "Corner radius fraction"
+
+msgid "Default browser"
+msgstr "Default browser"
+
+msgid "Default window layout"
+msgstr "Default window layout"
+
+msgid "Delay between the first and last icons."
+msgstr "Delay between the first and last icons."
+
+msgid "Desk %d  ·  %s"
+msgstr "Desk %d  ·  %s"
+
+msgid "Desktop layout"
+msgstr "Desktop layout"
+
+msgid "Disconnect and keep the app open"
+msgstr "Disconnect and keep the app open"
+
+msgid "Divider"
+msgstr "Divider"
+
+msgid "Dwindle"
+msgstr "Dwindle"
+
+msgid "Edges first"
+msgstr "Edges first"
+
+msgid "Editing unavailable"
+msgstr "Editing unavailable"
+
+msgid "Exit Focus mode"
+msgstr "Exit Focus mode"
+
+msgid "Exit time"
+msgstr "Exit time"
+
+msgid "Fade"
+msgstr "Fade"
+
+msgid "Firefox"
+msgstr "Firefox"
+
+msgid "Floating"
+msgstr "Floating"
+
+msgid "Frame"
+msgstr "Frame"
+
+msgid "Grass"
+msgstr "Grass"
+
+msgid "How long each icon takes to leave."
+msgstr "How long each icon takes to leave."
+
+msgid "How long the HUD and dock take to return or a game window takes to open."
+msgstr "How long the HUD and dock take to return or a game window takes to open."
+
+msgid "Initial split fraction"
+msgstr "Initial split fraction"
+
+msgid "Instant"
+msgstr "Instant"
+
+msgid "Island camera"
+msgstr "Island camera"
+
+msgid "Island map"
+msgstr "Island map"
+
+msgid "Layout"
+msgstr "Layout"
+
+msgid "Line up your windows"
+msgstr "Line up your windows"
+
+msgid "Location"
+msgstr "Location"
+
+msgid "Mac apps"
+msgstr "Mac apps"
+
+msgid "Managed in the game configuration."
+msgstr "Managed in the game configuration."
+
+msgid "Margin (px)"
+msgstr "Margin (px)"
+
+msgid "Max title height (px)"
+msgstr "Max title height (px)"
+
+msgid "Medium"
+msgstr "Medium"
+
+msgid "Move and resize windows freely. Drag to an edge to snap."
+msgstr "Move and resize windows freely. Drag to an edge to snap."
+
+msgid "Niri"
+msgstr "Niri"
+
+msgid "Open Calculator"
+msgstr "Open Calculator"
+
+msgid "Open Calculator alongside the browser. Both apps stay live while you work."
+msgstr "Open Calculator alongside the browser. Both apps stay live while you work."
+
+msgid "Open a second window"
+msgstr "Open a second window"
+
+msgid "Open a web browser"
+msgstr "Open a web browser"
+
+msgid "Other computer"
+msgstr "Other computer"
+
+msgid "Other open windows"
+msgstr "Other open windows"
+
+msgid "Overlay"
+msgstr "Overlay"
+
+msgid "Overridden in %s"
+msgstr "Overridden in %s"
+
+msgid "Pick color for %s"
+msgstr "Pick color for %s"
+
+msgid "Preferred tile size (px)"
+msgstr "Preferred tile size (px)"
+
+msgid "Reserve space"
+msgstr "Reserve space"
+
+msgid "Resize grip (px)"
+msgstr "Resize grip (px)"
+
+msgid "Restore %s"
+msgstr "Restore %s"
+
+msgid "Restore window"
+msgstr "Restore window"
+
+msgid "Return time"
+msgstr "Return time"
+
+msgid "Return window to Mac desktop"
+msgstr "Return window to Mac desktop"
+
+msgid "Scroll sideways between columns with Shift + wheel."
+msgstr "Scroll sideways between columns with Shift + wheel."
+
+msgid "Shadow opacity"
+msgstr "Shadow opacity"
+
+msgid "Shadow quality"
+msgstr "Shadow quality"
+
+msgid "Shadow size (px)"
+msgstr "Shadow size (px)"
+
+msgid "Shadows"
+msgstr "Shadows"
+
+msgid "Show border"
+msgstr "Show border"
+
+msgid "Show shadow"
+msgstr "Show shadow"
+
+msgid "Show title bar"
+msgstr "Show title bar"
+
+msgid "Slide"
+msgstr "Slide"
+
+msgid "Snap distance (px)"
+msgstr "Snap distance (px)"
+
+msgid "Snap windows"
+msgstr "Snap windows"
+
+msgid "Split the focused pane when an app opens."
+msgstr "Split the focused pane when an app opens."
+
+msgid "Splitter"
+msgstr "Splitter"
+
+msgid "Stagger spread"
+msgstr "Stagger spread"
+
+msgid "Switch window"
+msgstr "Switch window"
+
+msgid "Switch windows"
+msgstr "Switch windows"
+
+msgid "The highlighted strip shows how close to an edge a window will snap."
+msgstr "The highlighted strip shows how close to an edge a window will snap."
+
+msgid "The margin surrounds the desktop. The gap separates the windows."
+msgstr "The margin surrounds the desktop. The gap separates the windows."
+
+msgid "Tile gap (px)"
+msgstr "Tile gap (px)"
+
+msgid "Tiled"
+msgstr "Tiled"
+
+msgid "Tiling"
+msgstr "Tiling"
+
+msgid "Title height (px)"
+msgstr "Title height (px)"
+
+msgid "Title text size (px)"
+msgstr "Title text size (px)"
+
+msgid "Top center"
+msgstr "Top center"
+
+msgid "Top left"
+msgstr "Top left"
+
+msgid "Top right"
+msgstr "Top right"
+
+msgid "Try Niri columns"
+msgstr "Try Niri columns"
+
+msgid "Use Niri"
+msgstr "Use Niri"
+
+msgid "Use Tiled"
+msgstr "Use Tiled"
+
+msgid "Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay."
+msgstr "Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay."
+
+msgid "Use the shortcut to put the other window in focus. Watch which title bar lights up."
+msgstr "Use the shortcut to put the other window in focus. Watch which title bar lights up."
+
+msgid "Wi-Fi & Bluetooth"
+msgstr "Wi-Fi & Bluetooth"
+
+msgid "Widgets"
+msgstr "Widgets"
+
+msgid "Window sizing"
+msgstr "Window sizing"
+
+msgid "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
+msgstr "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
