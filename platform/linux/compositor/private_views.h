@@ -64,7 +64,7 @@ struct window {
 #endif
     struct wlr_scene_tree *tree;
     struct wl_listener map, unmap, commit, destroy;
-    struct wl_listener maximize, fullscreen, minimize;
+    struct wl_listener maximize, fullscreen, minimize, move;
     struct wl_list link;
 };
 
@@ -109,7 +109,7 @@ struct server {
     struct clipboard_peer clipboard;
     struct wlr_keyboard keyboard;
     bool have_keyboard, focused, mapped_once, painting, failed, destroying;
-    bool minimize_requested, covered, deferred, terminal_grid;
+    bool minimize_requested, move_requested, covered, deferred, terminal_grid;
     uint32_t render_format;
     struct flat_shm *flat;
     pixman_box32_t damage;

@@ -340,6 +340,7 @@ static void window_unmap(struct wl_listener *listener, void *data) {
     if (s->root->destroying || s->destroying) return;
     if (s != s->root) wlr_surface_send_leave(win->surface, s->root->output);
     if (s->main == win) {
+        s->move_requested = false;
         s->main = NULL;
         ++s->generation;
     }
@@ -372,6 +373,7 @@ static void window_destroy(struct wl_listener *listener, void *data) {
     wl_list_remove(&win->commit.link);
     wl_list_remove(&win->destroy.link);
     wl_list_remove(&win->minimize.link);
+    wl_list_remove(&win->move.link);
     wl_list_remove(&win->maximize.link);
     wl_list_remove(&win->fullscreen.link);
     wl_list_remove(&win->link);
@@ -392,6 +394,20 @@ static void minimize(struct wl_listener *listener, void *data) {
     // them mapped so a restore never has to relaunch the application.
     if (win == win->server->main || win == win->server->top)
         win->server->minimize_requested = true;
+}
+
+static void request_move(struct wl_listener *listener, void *data) {
+    struct window *win = wl_container_of(listener, win, move);
+    struct wlr_xdg_toplevel_move_event *event = data;
+    struct server *s = win->server;
+    struct wlr_seat_pointer_state *pointer = &s->seat->pointer_state;
+    struct wlr_surface *origin = pointer->focused_surface;
+    if (s->main != win || !s->focused || s->seat->drag || pointer->grab != pointer->default_grab ||
+        pointer->button_count != 1 || pointer->grab_button != BTN_LEFT ||
+        event->seat != pointer->focused_client || !origin ||
+        wlr_surface_get_root_surface(origin) != win->surface ||
+        !wlr_seat_validate_pointer_grab_serial(s->seat, origin, event->serial)) return;
+    s->move_requested = true;
 }
 
 static void maximize(struct wl_listener *listener, void *data) {
@@ -475,6 +491,7 @@ static void new_xdg(struct wl_listener *listener, void *data) {
     listen_to(&xdg->surface->events.commit, &win->commit, window_commit);
     listen_to(&toplevel->events.destroy, &win->destroy, window_destroy);
     listen_to(&toplevel->events.request_minimize, &win->minimize, minimize);
+    listen_to(&toplevel->events.request_move, &win->move, request_move);
     listen_to(&toplevel->events.request_maximize, &win->maximize, maximize);
     listen_to(&toplevel->events.request_fullscreen, &win->fullscreen, fullscreen);
 }
@@ -913,6 +930,13 @@ int pb_take_minimize(void *server) {
     return 1;
 }
 
+int pb_take_move(void *server) {
+    struct server *s = server;
+    if (!s || !s->move_requested) return 0;
+    s->move_requested = false;
+    return 1;
+}
+
 void pb_terminal_grid(void *server) {
     struct server *s = server;
     if (s) s->terminal_grid = true;
@@ -999,6 +1023,7 @@ void pb_hover(void *server, double x, double y) {
 void pb_button(void *server, int code, int down) {
     struct server *s = server;
     if (!s || !s->focused || code < BTN_MOUSE || code >= BTN_JOYSTICK) return;
+    if (!down && code == BTN_LEFT) s->move_requested = false;
     wlr_seat_pointer_notify_button(s->seat, milliseconds(), (uint32_t)code,
         down ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
     wlr_seat_pointer_notify_frame(s->seat);

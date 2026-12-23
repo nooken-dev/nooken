@@ -479,6 +479,8 @@ func _process(_dt:float):
                 if packet.is_empty(): continue
         if not use_patches: image = frame_texture(packet,previous)
         _publish_frame(id,image,packet,stamp,Time.get_ticks_usec()-stamp)
+    # The active compositor dispatches its input requests while polling frames.
+    if nested: app.monitors.take_client_window_move()
     if start>=next_update:
         next_update=start+235000
         refresh()

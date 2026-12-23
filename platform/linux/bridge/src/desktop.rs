@@ -110,6 +110,7 @@ struct Api {
     poll: Poll,
     poll_covered: Poll,
     take_minimize: unsafe extern "C" fn(Server) -> i32,
+    take_move: Option<Poll>,
     frame: unsafe extern "C" fn(Server, *mut i32, *mut i32, *mut u64) -> *const u8,
     resize: Pair,
     focus: Flag,
@@ -179,6 +180,7 @@ impl Api {
                 // Legacy builds still dispatch every event without a pixel read.
                 poll_covered: lib.get::<Poll>(b"pb_poll_covered\0").map_or(poll, |f| *f),
                 take_minimize: sym!("take_minimize"),
+                take_move: lib.get::<Poll>(b"pb_take_move\0").ok().map(|s| *s),
                 frame: sym!("frame"),
                 bounds: lib.get::<Bounds>(b"pb_damage\0").ok().map(|s| *s),
                 resize: sym!("resize"),

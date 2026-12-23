@@ -5712,7 +5712,7 @@ const gameData = {
       "desktop.windows",
       "show_title_bar",
       "true",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show the draggable title bar. When off, the title appears on top-edge hover.",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, the title appears on top-edge hover. Wayland apps can still start a drag from their own window controls.",
       "game.toml"
     ],
     [
