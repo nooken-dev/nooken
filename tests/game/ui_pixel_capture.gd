@@ -166,6 +166,7 @@ func exercise() -> void:
         "unpaired_routes": routes.filter(func(route: String) -> bool: return not declared.has(route))}
     if not _write_report(): failures += 1
     _pip.reset()
+    game.ui.removable_drives.observe([])
     game.quittable = true
     await game.shutdown()
     quit(1 if failures else 0)
