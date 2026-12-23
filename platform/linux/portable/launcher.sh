@@ -10,7 +10,22 @@ if [[ ${ID:-} != fedora || ${VERSION_ID:-} != 45 || $(uname -m) != x86_64 ]]; th
     echo 'This Puffin Bay build requires Fedora 45 on x86-64.' >&2
     exit 1
 fi
-for tool in bwrap dbus-run-session glib-compile-schemas realpath sha256sum tar unzip; do
+login_action=
+case "${1:-}" in
+    --add-login-session) login_action=add ;;
+    --remove-login-session) login_action=remove ;;
+esac
+if [[ -n $login_action && ($# != 1 || $EUID == 0) ]]; then
+    echo 'Run the sign-in setup from your Fedora account with one setup option.' >&2
+    exit 2
+fi
+tools=(realpath sha256sum unzip)
+if [[ -n $login_action ]]; then
+    tools+=(python3)
+else
+    tools+=(bwrap dbus-run-session flock glib-compile-schemas tar)
+fi
+for tool in "${tools[@]}"; do
     if ! command -v "$tool" >/dev/null; then
         printf 'Required Fedora command missing: %s\n' "$tool" >&2
         exit 1
@@ -22,9 +37,18 @@ wayland=${WAYLAND_DISPLAY:-wayland-0}
 if [[ $wayland != /* ]]; then
     wayland="$desktop_runtime/$wayland"
 fi
-if [[ ! -S $wayland ]]; then
+if [[ -z $login_action && ! -S $wayland ]]; then
     echo 'Open Puffin Bay from your Wayland desktop.' >&2
     exit 1
+fi
+if (($# == 0)); then
+    exec {launch_lock}>>"$desktop_runtime/puffin-bay-portable.lock"
+    if ! flock -n "$launch_lock"; then
+        message='Puffin Bay (Portable) is already running in this account.'
+        if command -v notify-send >/dev/null; then notify-send 'Puffin Bay' "$message" || true; fi
+        printf '%s\n' "$message" >&2
+        exit 1
+    fi
 fi
 
 session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
@@ -56,18 +80,34 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 
+extract_player() {
+    local archive="$session/player.zip"
+    "$0" --emit-payload player >"$archive"
+    printf '%s  %s\n' "$player_sha" "$archive" | sha256sum --check --status
+    unzip -q "$archive" "$@" -d "$session/player"
+    [[ $(<"$session/player/.revision") == "$revision" ]]
+    rm -- "$archive"
+}
+
+if [[ -n $login_action ]]; then
+    extract_player .revision 'platform/linux/portable/*' platform/linux/portable_install.sh
+    if [[ $login_action == add ]]; then
+        bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data"
+    fi
+    /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" "$login_action" "$installed"
+    exit
+fi
+
 printf 'Preparing Puffin Bay %.8s for this session.\n' "$revision"
 mkdir -- "$session"/{config,player,project,run,runtime,tmp}
 mkdir -p -- "$profile"/{cache,config,data,home,state}
+extract_player
 (
     cd -- "$session"
-    "$0" --emit-payload player > player.zip
     "$0" --emit-payload runtime > runtime.tar.gz
-    printf '%s  %s\n' "$player_sha" player.zip "$runtime_sha" runtime.tar.gz | sha256sum --check --status
-    unzip -q player.zip -d player
+    printf '%s  %s\n' "$runtime_sha" runtime.tar.gz | sha256sum --check --status
     tar -xzf runtime.tar.gz -C runtime
-    [[ $(<player/.revision) == "$revision" ]]
-    rm -- player.zip runtime.tar.gz
+    rm -- runtime.tar.gz
 )
 install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
 schemas="$session/runtime/usr/share/glib-2.0/schemas"
@@ -78,6 +118,7 @@ printf '[preferred]\ndefault=gtk\n' > "$profile/config/xdg-desktop-portal/portal
 printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/portable.toml"
 
 (
+    if [[ -n ${launch_lock:-} ]]; then exec {launch_lock}>&-; fi
     export WAYLAND_DISPLAY="$wayland" XDG_RUNTIME_DIR="$session/run"
     export HOME="$profile/home" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config"
     export XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" TMPDIR="$session/tmp"
@@ -128,6 +169,7 @@ if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == 
     bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data"
     cleanup
     trap - EXIT
+    exec {launch_lock}>&-
     exec "$installed"
 fi
 exit "$status"
