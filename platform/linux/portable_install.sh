@@ -8,8 +8,16 @@ data_home=$2
 mode=${3:-desktop}
 [[ $executable == /* && -f $executable && $data_home == /* && $data_home != *$'\n'* ]]
 case "$mode" in
-    desktop) directory="$data_home/puffin-bay-portable" ;;
-    login) directory="$data_home/puffin-bay-portable-login" ;;
+    desktop)
+        directory="$data_home/puffin-bay-portable"
+        desktop_id=io.puffinbay.Portable
+        name='Puffin Bay (Portable)'
+        ;;
+    login)
+        directory="$data_home/puffin-bay-portable-login"
+        desktop_id=io.puffinbay.Portable.SignIn
+        name='Puffin Bay (Portable Sign-in)'
+        ;;
     *) exit 2 ;;
 esac
 destination="$directory/Puffin-Bay.run"
@@ -19,12 +27,8 @@ staged_app=$(mktemp "$directory/.Puffin-Bay.XXXXXXXX")
 staged_entry=
 trap 'rm -f -- "$staged_app" "${staged_entry:-}"' EXIT
 install -m 755 -- "$executable" "$staged_app"
-if [[ $mode == login ]]; then
-    mv -T -- "$staged_app" "$destination"
-    exit
-fi
 applications="$data_home/applications"
-desktop="$applications/io.puffinbay.Portable.desktop"
+desktop="$applications/$desktop_id.desktop"
 mkdir -p -- "$applications"
 staged_entry=$(mktemp "$applications/.Puffin-Bay.XXXXXXXX")
 
@@ -37,7 +41,7 @@ path=${path//\`/\\\\\`}
 cat >"$staged_entry" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Puffin Bay (Portable)
+Name=$name
 Comment=Play your Puffin Bay island
 Exec="$path"
 Icon=applications-games

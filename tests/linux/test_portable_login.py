@@ -32,18 +32,20 @@ class PortableLogin(unittest.TestCase):
         self.player.touch(mode=0o755)
         self.pointer = self.home / ".local/share/puffin-bay-portable-login/login-player"
         self.calls = []
-        self.enterContext(patch.multiple(login, SESSION_DIR=self.session_dir, ENTRY=self.entry, SWAY_PACKAGES=()))
-        self.enterContext(patch.object(login, "sudo", side_effect=self.sudo))
+        self.enterContext(patch.multiple(login, SESSION_DIR=self.session_dir, ENTRY=self.entry))
+        self.packages = self.enterContext(patch.object(login, "missing_packages", return_value=[]))
 
-    def sudo(self, *command):
-        self.calls.append(command)
-        if command[0] != "/usr/bin/dnf":
-            subprocess.run(command, check=True)
+        def authorize(action, assets, graphical):
+            self.calls.append((action, graphical))
+            login.apply_system(action, assets, graphical)
+
+        self.approval = self.enterContext(patch.object(login, "authorize", side_effect=authorize))
 
     def test_registration_adds_its_own_session_and_can_repeat(self):
         original = self.original.read_bytes()
         gnome = self.gnome.read_bytes()
-        login.register(self.home, self.player)
+        login.register(self.home, self.player, graphical=True)
+        self.assertEqual(self.calls, [("add", True)])
         entry = configparser.ConfigParser(interpolation=None)
         entry.read(self.entry)
         self.assertEqual(entry["Desktop Entry"]["Name"], "Puffin Bay (Portable)")
@@ -58,12 +60,13 @@ class PortableLogin(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
         login.remove()
+        self.assertEqual(self.calls, [("remove", False)])
         self.assertFalse(self.entry.exists())
         self.assertTrue(self.player.is_file())
         self.assertEqual(self.original.read_bytes(), original)
         self.assertEqual(self.gnome.read_bytes(), gnome)
 
-    def test_registration_rejects_a_taken_session_name_before_sudo(self):
+    def test_registration_rejects_a_taken_session_name_before_approval(self):
         self.entry.symlink_to(self.original)
         with self.assertRaisesRegex(ValueError, "existing path"):
             login.register(self.home, self.player)
@@ -71,12 +74,18 @@ class PortableLogin(unittest.TestCase):
         self.assertFalse(self.pointer.exists())
 
     def test_installs_only_missing_sway_packages(self):
-        access = os.access
-        with patch.object(login, "SWAY_PACKAGES", ("sway", "swayidle", "swaylock")), \
-                patch.object(login.os, "access", side_effect=lambda path, mode:
-                             str(path) == "/usr/bin/sway" or (not str(path).startswith("/usr/bin/") and access(path, mode))):
-            login.register(self.home, self.player)
-        self.assertEqual(self.calls[0], ("/usr/bin/dnf", "install", "swayidle", "swaylock"))
+        self.packages.return_value = ["swayidle", "swaylock"]
+        with patch.object(login.subprocess, "run") as run:
+            login.register(self.home, self.player, graphical=True)
+        run.assert_called_once_with(["/usr/bin/dnf", "install", "--assumeyes", "swayidle", "swaylock"], check=True)
+
+    def test_declining_approval_leaves_the_account_player_available(self):
+        self.approval.side_effect = subprocess.CalledProcessError(126, "/usr/bin/pkexec")
+        with self.assertRaises(subprocess.CalledProcessError):
+            login.register(self.home, self.player, graphical=True)
+        self.assertFalse(self.entry.exists())
+        self.assertFalse(self.pointer.is_symlink())
+        self.assertTrue(self.player.is_file())
 
 
 if __name__ == "__main__":

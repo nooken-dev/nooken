@@ -42,8 +42,8 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
         puts("Puffin Bay " PUFFIN_REVISION " for Fedora 45 x86-64\n"
-             "Run from a Wayland desktop. On first launch, choose a temporary trial or a per-user installation.\n"
-             "  --add-login-session     Install a separate Fedora sign-in player (sudo).\n"
+             "Run from a Wayland desktop. Choose Install for this account to add a Fedora sign-in option.\n"
+             "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
         return 0;
     }
