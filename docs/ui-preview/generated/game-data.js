@@ -2643,7 +2643,7 @@ const gameData = {
       "preferences.world",
       "weather",
       "\"Clear\"",
-      "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\".",
+      "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain thickens Earth's clouds and Snow frosts the land. Reduced motion disables distant lightning.",
       "game.toml"
     ],
     [

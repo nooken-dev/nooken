@@ -122,6 +122,7 @@ func _carry_sky() -> void:
     _lunar_sky = _stage.surface.flight_sky()
     _home_sky.global_transform = _lunar_sky.global_transform
     _sky_time = _lunar_sky.material_override.get_shader_parameter("elapsed")
+    Heavens.set_weather(_home_sky.material_override,_stage.weather)
     _home_sky.show()
     _lunar_sky.hide()
     # Orbit the ship toward the Earth already visible from this point on

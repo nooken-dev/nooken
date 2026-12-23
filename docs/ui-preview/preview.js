@@ -123,6 +123,7 @@ cancelAnimationFrame(anim)
 const w=innerWidth,h=innerHeight
 if(ctx.canvas.width!==w||ctx.canvas.height!==h){ctx.canvas.width=w;ctx.canvas.height=h}
 ctx.clearRect(0,0,w,h)
+if(values.location==='moon')return
 const t=values.motion?0:performance.now()/1000
 if(values.wildlife && !body.classList.contains('cinematic')){
 ctx.strokeStyle=body.classList.contains('night')?'#fce9be':'#314957';ctx.lineWidth=2.7;ctx.lineCap='round'

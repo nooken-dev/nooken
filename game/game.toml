@@ -125,7 +125,8 @@ language = "auto"
 # Island light. "saved" uses the island's saved choice or Day on a fresh island.
 # Set "Day", "Sunset", "Night" or "Local time" here to control lighting immediately from the file.
 lighting = "saved"
-# Precipitation. Use "Clear", "Rain" or "Snow".
+# Precipitation. Use "Clear" (default), "Rain" or "Snow". Applies immediately.
+# From the Moon, Rain thickens Earth's clouds and Snow frosts the land. Reduced motion disables distant lightning.
 weather = "Clear"
 # Show birds, fish and insects, and allow crew visits to wildlife.
 wildlife = true

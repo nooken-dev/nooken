@@ -3,6 +3,7 @@ const SPACE := preload("res://plugins/external/moon/space.gdshader")
 const Motes := preload("res://plugins/external/moon/motes.gd")
 const DUST := preload("res://plugins/external/moon/comet_dust.gdshader")
 const LAND := preload("res://plugins/external/moon/earth.svg")
+const U := preload("res://ui/paint.gd")
 const EARTH := Vector3(.315,.124,-1.)
 static var _sphere: SphereMesh
 static var _sequence := 0
@@ -16,6 +17,12 @@ var _projection := 0.
 var _slope := 0.
 var _side := 1.
 var _tint := 0.
+
+
+static func set_weather(paint: ShaderMaterial, weather, still := U.reduced_motion) -> void:
+    # The island emitter is sheltered here, but its selected mode stays live.
+    paint.set_shader_parameter("weather",weather.MODES.find(weather.mode))
+    paint.set_shader_parameter("still",still)
 
 
 func advance(sky: MeshInstance3D, camera: Camera3D, delta: float) -> void:

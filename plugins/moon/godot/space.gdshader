@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 #include "res://plugins/external/moon/comet.gdshaderinc"
 
 uniform float elapsed = 0.;
+uniform int weather = 0; // Clear, Rain, Snow
+uniform bool still = false;
 uniform mat3 comet_axes;
 uniform vec4 comet;   // position and tangent on the sky at the start of the pass
 uniform vec4 passage; // projection, seconds, opacity, colour variation
@@ -75,8 +77,33 @@ vec3 earth(vec3 bg, vec3 ray) {
     vec3 base = mix(water,fields,smoothstep(.25,.65,coast));
     f.y += sin(f.x*1.8+f.y*.6+winds*5.)*.25;
     float mist = noise(f*vec2(.86,2.6)+winds*2.)*.67+detail*.33;
-    base = mix(base,vec3(1.46),smoothstep(.51,.72,mist)*.93);
+    vec3 clouds = vec3(1.46);
+    vec3 flash = vec3(0.);
+    if (weather==1) {
+        // Thicken the existing cloud banks. Occasional sheet lightning
+        // lights a small patch from within, most visible on the night side.
+        base *= vec3(.81,.87,.96);
+        mist += .065*winds+.016;
+        clouds = mix(vec3(.35,.47,.66),clouds,smoothstep(.61,.86,mist));
+        if (!still) {
+            float t = porthole ? TIME : elapsed;
+            vec3 seed = random_cell(vec2(floor(t/9.),8.));
+            float age = mod(t,9.)-2.6-seed.z*2.;
+            vec2 offset = q-vec2(.48,-.12)-(seed.xy-.5)*vec2(.42,.66);
+            float pulse = smoothstep(0.,.09,age)*(1.-smoothstep(.1,.55,age));
+            flash = vec3(.20,.31,.56)*pulse*exp(-dot(offset,offset)*36.);
+        }
+    } else if (weather==2) {
+        // Dust the higher latitudes and the existing land, leaving the
+        // coastline and the open ocean visible through the cloud breaks.
+        float frost = smoothstep(.34,.87,abs(globe.y)+.23*winds+.15*detail);
+        base = mix(base,vec3(.85,1.08,1.25),frost*mix(.17,.85,coast));
+        mist += .04*frost;
+    }
+    float cover = smoothstep(.51,.72,mist)*.93;
+    base = mix(base,clouds,cover);
     vec3 day = base*(.06+1.42*max(sun,0.)) + vec3(.004,.02,.08);
+    day += flash*cover;
     day += (vec3(.13,.54,1.)+max(0.,sun)*.94)*pow(r,7.)*.79;
     day += vec3(.31,.86,1.68)*smoothstep(.94,1.,r);
     return mix(day,bg,smoothstep(.985,1.01,r));
