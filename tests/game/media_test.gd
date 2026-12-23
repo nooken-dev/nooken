@@ -24,7 +24,7 @@ func exercise():
     await create_timer(.5).timeout
     var picture: Window = controller.pip_window
     var embedded := DisplayServer.get_name()=="Wayland" and root.gui_embed_subwindows
-    check(controller.pip_visible and picture and picture.is_visible_in_tree() and picture.always_on_top and
+    check(controller.pip_visible and picture and picture.visible and picture.always_on_top and
         picture.is_embedded()==embedded and (embedded or picture.get_window_id()!=root.get_window_id()),
         "Movie floats above the game with the display driver's window placement")
     var initial=controller.player.get("position",0.)
