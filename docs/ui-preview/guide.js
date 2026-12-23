@@ -106,6 +106,8 @@ function navigation(){
       actions(act('Try item details','item:trunk','cube'),act('Try file details','item:floor_notes','file')))+
     text('Computer desktops','Click a computer or sit in front of it to open its menu. Resume windows is at the top when the computer has open or saved windows. Apps keep running when you return to the island. After restarting Puffin Bay, Resume windows reopens the saved windows on that computer. Use All apps to find another app.',
       actions(to('computer','Open a computer','desktop'),act('Sit at a computer','computerSeat','laptop'),act('Choose a copy destination','computerTransfer','copy')))+
+    text('Conference TV','Click the TV, choose Share screen, then select an open app window. Esc returns to the island. Open the TV again to stop sharing.',
+      actions(act('Open Conference TV','conferenceTvExample:windows','desktop'),act('Empty window list','conferenceTvExample:empty','window')))+
     text('When the island is hidden','Indoors, invite the player outside to see the sky change. In Work Focus, explain how to restore the island view. Keep preferences available either way.')+
     text('Native Linux desktop','The examples use sample devices and files. In WSL, Windows manages host devices and its settings are available on the host computer.',
       actions(to('connections','Wi-Fi','wifi'),act('Wi-Fi sign-in','nativeExample:wifi:signin','wifi'),

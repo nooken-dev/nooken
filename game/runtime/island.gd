@@ -174,6 +174,7 @@ func _boot():
     install("keypad","res://ui/keypad.gd")
     install("travel","res://ui/travel.gd")
     install("screens","res://ui/screens.gd")
+    install("conference_tv","res://features/objects/furniture/conference_tv.gd")
     install("island_view","res://ui/island_view.gd")
     install("t3","res://ui/t3_desk.gd")
     install("media","res://runtime/playback.gd")
@@ -367,6 +368,7 @@ func _view_is_idle(free: bool, move: Vector2, outdoors: bool) -> bool:
         return false
     if monitors.workspace and monitors.workspace.showing: return false
     if not stage.view_at_rest(outdoors): return false
+    if modules.conference_tv.projecting(): return false
     var media = modules.media
     if media.pip_visible or (media.is_movie and stage.nodes.has(media.device) and media.ready() and not media.waiting()):
         return false
@@ -1228,7 +1230,7 @@ func _world_action(id:String)->WorldAction:
             return WorldAction.VIEW if pages.has("board") else WorldAction.DETAILS
         "frame","wall_frame":
             return WorldAction.APPROACH if db.inside(id).is_empty() else WorldAction.VIEW
-        "computer","display_rack","code_pin","link","photo":
+        "computer","display_rack","code_pin","link","photo","meeting_tv":
             return WorldAction.VIEW
         "pdf","model","code","paper","sheet","mail":
             return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
@@ -1345,6 +1347,7 @@ func use(id:String,seat_slot:=0):
             else:open("item",{"id":id})
         "computer":open("computer",{"id":id})
         "display_rack":open("display",{"id":id})
+        "meeting_tv":open("conference_tv",{"id":id})
         "debug_console":open("debug_console",{"id":id})
         "keyboard":open("customize",{"id":id})
         "keypad":open("keypad",{"id":id})
@@ -1613,6 +1616,7 @@ func shutdown():
     save()
     set_process(false)
     plugins.shutdown()
+    modules.conference_tv.stop_all()
     monitors.shutdown()
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()

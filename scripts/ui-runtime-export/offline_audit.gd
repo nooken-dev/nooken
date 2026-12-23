@@ -6,6 +6,7 @@ const Platform := preload("res://desktop/platform.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const AddonSample := preload("res://offline_fixtures/sample_addons.gd")
 const PrinterSample := preload("res://offline_fixtures/printer_capture_sample.gd")
+const ConferenceTvSample := preload("res://offline_fixtures/conference_tv_sample.gd")
 const ConnectionsSample := preload("res://ui/settings/connections_sample.gd")
 const HomeSample := preload("res://offline_fixtures/home_assistant_sample.gd")
 const TailnetPreview := preload("res://offline_fixtures/tailscale_preview_service.gd")
@@ -144,6 +145,12 @@ func _open(page: String, args := {}) -> void:
     if not is_instance_valid(_game) or not _game.initialized: return
     if page == "import_issues" or args.get("sample_asset") == "skipped": AssetSample.skipped(_game)
     if args.get("sample_home", false): _home.reset(true)
+    if _options.get("capture", false) and args.get("sample_conference_tv", false):
+        var tv_issue := ConferenceTvSample.place(_game)
+        if tv_issue:
+            _last_action.merge({"status": "error", "reason": tv_issue}, true)
+            return
+        args = {"id":ConferenceTvSample.ID}
     if _options.get("capture", false) and args.get("sample_printer", false):
         var printer_issue := _printer.prepare(_game)
         if printer_issue:

@@ -503,7 +503,8 @@ function layout(){
   const layoutDialog=['name_layout','remove_layout'].includes(id)
   const pairBook=printerPairBook()
   const itemDetails=id==='item'
-  const inventoryWindow=['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
+  const conferencePanel=['conference_tv','conference_tv_sources'].includes(id)
+  const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
   const deviceWindow=computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','model','toolpath','plugin_file_viewer','display','machine','route'].includes(id)
@@ -523,7 +524,7 @@ function layout(){
     const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(id==='storage'?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)
-    if(previous!==id&&!computerWindow)$('#close').focus({preventScroll:true})
+    if(previous!==id&&!computerWindow&&!conferencePanel)$('#close').focus({preventScroll:true})
   }
   body.toggleAttribute('data-home-connection',homeConnection)
   book.toggleAttribute('data-printer-pair-book',pairBook)
@@ -551,7 +552,7 @@ function layout(){
       model:'Seashell.obj',toolpath:'Buoy stand.gcode',
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,
       machine:'Connect each kind of delivery to a place on your island.',route:'A full destination leaves deliveries in the tray.',
-      computer:locationName(),computer_transfer:desks[values.selectedDesk]}[id]
+      computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')

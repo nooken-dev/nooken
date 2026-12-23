@@ -541,6 +541,37 @@
       "web": {"route": "media"}
     },
     {
+      "id": "conference-tv-idle",
+      "title": "Conference TV ready to share an app window",
+      "category": "Media",
+      "native": {
+        "page": "conference_tv",
+        "args": {"sample_conference_tv": true},
+        "assertions": [{"target": "ConferenceTvShare", "expect": {"visible": true, "disabled": false}}]
+      },
+      "web": {"route": "conference_tv", "expect": {"visible": ["[data-go=conference_tv_sources]", ".conference-tv-picture img"]}}
+    },
+    {
+      "id": "conference-tv-empty-picker",
+      "title": "Conference TV window picker with no running apps",
+      "category": "Media",
+      "native": {
+        "page": "conference_tv",
+        "args": {"sample_conference_tv": true},
+        "steps": [{"action": "click", "target": "ConferenceTvShare"}],
+        "expected_page": "conference_tv_sources",
+        "assertions": [{"target": "ConferenceTvEmpty", "expect": {"text": "Open an app on this workspace to share it here.", "fully_visible": true}}]
+      },
+      "web": {
+        "route": "guide-navigation",
+        "steps": [
+          {"action": "click", "target": "[data-act='conferenceTvExample:empty']"},
+          {"action": "click", "target": "[data-go=conference_tv_sources]"}
+        ],
+        "expect": {"view": "conference_tv_sources", "visible": [".conference-tv-sources p"]}
+      }
+    },
+    {
       "id": "work-computer",
       "category": "Work",
       "native": {"page": "computer", "args": {"id": "shore"}},

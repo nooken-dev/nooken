@@ -2229,6 +2229,7 @@ const gameData = {
   },
   "workCork": "../game/features/board/cork.png",
   "workMovie": "ui-preview/assets/tour.webm",
+  "conferenceIdle": "../game/features/cinema/cove.png",
   "workKeyColors": [
     "7ce0c4",
     "a7d8ff",
@@ -28167,6 +28168,8 @@ const gameData = {
     "app_key_shortcut": "app key shortcuts",
     "app_library": "app library",
     "app_shortcuts": "app shortcuts",
+    "conference_tv": "conference tv",
+    "conference_tv_sources": "conference tv",
     "home_assistant": "home assistant",
     "home_disconnect": "home assistant",
     "home_link": "home assistant",

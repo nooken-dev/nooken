@@ -17076,3 +17076,24 @@ msgstr "窗口尺寸"
 
 msgid "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
 msgstr "应用会继续运行。返回岛屿后，随时可以用窗口快捷键继续工作。"
+
+msgid "%s · Screen %d"
+msgstr "%s · 屏幕 %d"
+
+msgid "Choose a window. Anyone looking at this TV can see it."
+msgstr "请选择一个窗口。观看这台电视的人都能看到该窗口。"
+
+msgid "Choose an open app window to show on this TV."
+msgstr "选择一个已打开的应用窗口，将它显示在这台电视上。"
+
+msgid "Open an app on this workspace to share it here."
+msgstr "在当前工作区打开一个应用，即可在此共享它。"
+
+msgid "Open apps in the Linux player to share their windows on this TV."
+msgstr "在 Linux 版游戏中打开应用，即可在这台电视上共享其窗口。"
+
+msgid "Share screen"
+msgstr "共享屏幕"
+
+msgid "Sharing %s"
+msgstr "正在共享 %s"

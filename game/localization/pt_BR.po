@@ -17083,3 +17083,24 @@ msgstr "Dimensões da janela"
 
 msgid "Your apps stay open. Return to the island and use the window shortcut again whenever you want to work."
 msgstr "Seus aplicativos continuam abertos. Volte à ilha e use novamente o atalho de janelas quando quiser trabalhar."
+
+msgid "%s · Screen %d"
+msgstr "%s · Tela %d"
+
+msgid "Choose a window. Anyone looking at this TV can see it."
+msgstr "Escolha uma janela. Qualquer pessoa olhando para esta TV poderá vê-la."
+
+msgid "Choose an open app window to show on this TV."
+msgstr "Escolha uma janela de aplicativo aberta para mostrar nesta TV."
+
+msgid "Open an app on this workspace to share it here."
+msgstr "Abra um aplicativo neste espaço de trabalho para compartilhá-lo aqui."
+
+msgid "Open apps in the Linux player to share their windows on this TV."
+msgstr "Abra aplicativos no modo Linux para compartilhar as janelas nesta TV."
+
+msgid "Share screen"
+msgstr "Compartilhar tela"
+
+msgid "Sharing %s"
+msgstr "Compartilhando %s"

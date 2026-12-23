@@ -4,6 +4,10 @@ Bring a local video or audio file into the island. Hold the tape or record and u
 
 **Up next** opens the collection while your movie or record keeps playing. Search by title or location, switch to **Pockets**, or browse items in the world, cases and USB drives. A yellow play button loads that recording immediately. **Queue** reserves it in its current location. You can move an item to the front, remove it or clear the queue.
 
+## Share an app window on a Conference TV
+
+In the Linux or WSL player, open the app you want to show. Click a **Conference TV**, choose **Share screen**, and select the app's window. Close the panel to see the live picture in the room. Click the TV again to stop sharing or choose a different window. Closing or minimizing the app, switching away from its workspace, or leaving the room ends the share. The game keeps the share in memory for the current session.
+
 ### Steps and keyboard sounds
 
 Choose **Settings → Audio → Footsteps & typing**. **Sound effects** controls the overall level for both sounds. Footsteps and typing each have their own trim. Try the grass, boards and snow buttons. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
