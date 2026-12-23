@@ -102,8 +102,12 @@ static func _refresh_appearance() -> void:
         _interface_fonts.clear()
         _display_font = null
         Ink.cache.clear()
-    elif _display_font and Interface.font("heading"):
-        _display_font.variation_opentype = _font_weight(metric(HEAVY))
+    elif _display_font:
+        if Interface.font("heading"):
+            _display_font.variation_opentype = _font_weight(metric(HEAVY))
+        var fallback := font(HEAVY)
+        if _display_font.fallbacks[0] != fallback:
+            _display_font.fallbacks = [fallback]
     _prune_appearance()
     Badges.refresh()
     for binding in _appearance.values():
@@ -333,7 +337,7 @@ static func font(face: Variant = STRONG) -> Font:
         # Web cannot resolve the system fonts used for these hints on desktop.
         var fallbacks: Array[Font] = [local]
         if OS.has_feature("web"): fallbacks.assign([ARROW_FONT,load("res://assets/art/fonts/PuffinReturn.ttf"),local])
-        fallbacks.insert(fallbacks.size() - 1, L10n.CJK_FONT)
+        fallbacks.insert(fallbacks.size() - 1, L10n.cjk_font(weight))
         if custom: fallbacks.push_front(BASE_FONT)
         v.fallbacks = fallbacks
         _fonts[weight]=v

@@ -24,4 +24,4 @@ python3 -m unittest tests.localization.test_localization
 
 Use `python3 -m scripts.localization --messages` to find message references. Product names, key chords, and terms with the same spelling in multiple languages are listed in [the shared-term fixture](../../tests/localization/identical.json). Run `node tests/run-windows.mjs localization` after the Windows development setup, or `res://qa/localization_test.gd` from the prepared Linux QA project. The game test checks locale selection, the confirmation and reload, persisted preferences, rendered strings, and the bundled glyphs. Its `--record` option pauses on the controls during a rendered run.
 
-The bundled Noto Sans SC fallback is distributed under the SIL Open Font License. [Font license](../assets/art/fonts/NotoSansSC-OFL.txt)
+The bundled variable Noto Sans SC font follows the shared interface weights for Chinese text. It is distributed under the SIL Open Font License. [Font license](../assets/art/fonts/NotoSansSC-OFL.txt)
