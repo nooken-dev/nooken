@@ -8,7 +8,6 @@ const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
 let view='settings',section='',photo=0,held=-1,selectedItem='usb',root='settings',rootAt=0
 const setupViews=['install_choice','desktop_setup','tour_plugins']
 const fieldModes=['hud','camera','desktop','stats',...setupViews,'loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
-const assistantSettings=['models','claude_profile']
 const cats=Object.keys(nativeTabs)
 const defaults={
   ...gameData.settingsDefaults,fps:Math.max(0,limits.indexOf(`${gameData.settingsDefaults.frame_limit} FPS`)),
@@ -25,7 +24,7 @@ const defaults={
 }
 Object.assign(values,defaults)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const lineIcons={travel:'location',game:'island',style:'shirt',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',keypad:'keyboard',editor:'file',codex:'agent',t3:'terminal',claude:'spark'}
+const lineIcons={travel:'location',game:'island',style:'shirt',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',keypad:'keyboard',editor:'file',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const hudShortcutArt=key=>key==='selected_agent'?'<img src="'+gameData.tourProviderIcons[chosenIslandAgent]+'" alt="">':
@@ -134,7 +133,6 @@ function beginMenu(){
   if(guide||closed||isSettings()||view==='index')return
   const owner=settingOwners[view]
   if(owner||pluginForPage(view)){cat=cats.indexOf(owner||'integrations');return}
-  if(assistantSettings.includes(view))root='phone'
   else if(islandTabs.includes(view))root=view
   else if(view==='archive')root=history.findLast(state=>islandTabs.includes(state.view))?.view||'phone'
   else root=({'Build':'build','Media':'album','Workspace':'projects','Assistants':'projects','Desktop':'projects','Devices':'devices','Connections':'devices'})[selected()?.group]||'phone'
@@ -188,14 +186,13 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='storage'&&view!==id)storageRoute()
   if(id==='send_to')sendRoute(view)
   if(id==='phone'&&!replace&&view!=='phone')values.phoneTab=phoneOpeningTab()
-  if(id!==view&&assistantSettings.includes(id))prepareAssistantSettings(id)
   if(cats.includes(id)){cat=cats.indexOf(id);id='settings'}
   const chapter=guideChapter(id)
   guide=chapter>=0
   if(guide)page=chapter
   view=guide?'settings':screens.has(id)?id:'settings'
   detail='';closed=fieldModes.includes(view)&&!guide
-  if(entering||closed||guide||isSettings()||id==='index'||assistantSettings.includes(id)||(root!=='settings'&&settingsDetail()))beginMenu()
+  if(entering||closed||guide||isSettings()||id==='index'||(root!=='settings'&&settingsDetail()))beginMenu()
   else if(root!=='settings'&&islandTabs.includes(view))root=view
   if(printerPairBook()){
     const settings=history.findLast(state=>state.view==='settings')
@@ -215,7 +212,6 @@ function settingsDetail(){
 }
 function defaultParent(){
   if(['launcher','app_library','device_detail','printer_camera'].includes(view))return 'hud'
-  if(assistantSettings.includes(view))return 'codex'
   if(view==='archive')return ''
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
@@ -257,7 +253,6 @@ function back(keyboard=false){
     if(guide||closed){go('settings',true);return}
     go('hud');return
   }
-  if(view!==state.view&&assistantSettings.includes(state.view))prepareAssistantSettings(state.view)
   ;({view,cat,guide,page,held,selectedItem,root,rootAt,inventoryBox,sendItem,sendDevice}=state)
   if(view==='phone')values.phoneTab=state.phoneTab
   closed=fieldModes.includes(view)&&!guide
@@ -281,15 +276,14 @@ function showTrail(){
   const trail=$('#trail')
   trail.replaceChildren()
   trail.hidden=true
-  const assistant=assistantSettings.includes(view)
-  const singleParent=settingsDetail()||printerPairBook()||assistant
+  const singleParent=settingsDetail()||printerPairBook()
   trail.toggleAttribute('data-settings-parent',singleParent)
   if(closed||guide)return
   const labelFor=state=>state.guide?chapters[state.page]:state.view==='settings'?categories[state.cat]:name(state.view)
   if(singleParent){
     const caller=history.at(-1)
     const parent=defaultParent()
-    const label=assistant&&(!caller||caller.view==='codex')?'Codex':caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
+    const label=caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
     if(!label)return
     trail.hidden=false
     trail.innerHTML=act('Back','back','back')+`<span class="parent-label">${esc(label)}</span>`

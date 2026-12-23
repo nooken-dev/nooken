@@ -74,7 +74,6 @@ func activate(controller, manager) -> void:
     app.service.inventory_changed.connect(_inventory_changed)
     var ui = app.ui
     ui.clock_changed.connect(handset.update_clock)
-    ui.agent_status_changed.connect(handset.update_tasks)
     ui.notice_posted.connect(handset.notice)
     _hud_slot = ui.play_motion.slot(ui._left)
     ui._left.move_child(_hud_slot, 0)
@@ -90,7 +89,6 @@ func deactivate() -> void:
     app.screen_change.disconnect(_screen_changed)
     app.service.inventory_changed.disconnect(_inventory_changed)
     app.ui.clock_changed.disconnect(handset.update_clock)
-    app.ui.agent_status_changed.disconnect(handset.update_tasks)
     app.ui.notice_posted.disconnect(handset.notice)
     _hud_slot.get_parent().remove_child(_hud_slot)
     _hud_slot.queue_free()

@@ -1,10 +1,9 @@
 extends "res://qa/ui_test.gd"
 var studio
-var codex
 func exercise():
     await boot()
+    check(game.plugins.set_enabled("puffin.work_corners",true).is_empty(),"Enable Work Corners for the test")
     studio=game.work_corners()
-    codex=game.modules.prompt
     game.use("shore")
     await capture("computer")
     check(game.mode=="computer" and db.active=="studio","Desk activates its own work corner")
@@ -75,15 +74,6 @@ func exercise():
     await keyboard(KEY_1,true)
     check(db.active=="studio","Keyboard workspace switching")
     game.use("@otter")
-    await capture("codex_empty")
-    check(game.mode=="codex" and is_instance_valid(codex.field),"Otter opens the Codex panel")
-    if is_instance_valid(codex.field):
-        codex.field.text="Open a shell?"
-        game.close_all()
-        game.open_project("paper","codex")
-        check(codex.field.text=="","Project drafts kept separate")
-        game.close_all()
-        game.open_project("studio","codex")
-        check(codex.field.text=="Open a shell?","Draft restored")
+    check(game.mode=="help","Pip opens island help")
     await done()
 

@@ -23,7 +23,6 @@ func setup(controller, logs: Logs) -> void:
     db.changed.connect(_edit)
     db.corner_changed.connect(_corner)
     app.item_used.connect(_use)
-    app.service.agent_changed.connect(_agents)
     app.applied_settings.connect(_settings)
     var path = app.stage.footpath
     path.route_started.connect(_route)
@@ -31,7 +30,6 @@ func setup(controller, logs: Logs) -> void:
     path.blocked.connect(_blocked)
     _logs.event("Island loaded  ·  Save revision %d" % db.revision)
     _settings()
-    _agents("")
 
 
 func _corner(_old: String, _new: String) -> void:
@@ -94,12 +92,6 @@ func _state(key: String, value: String) -> void:
 func _settings() -> void:
     _state("Settings", "%s, %s, quality %d" % [app.stage.weather.mode,
         app.wall_clock_mode, db.graphics_quality()])
-
-
-func _agents(_project: String) -> void:
-    var jobs = app.service
-    _state("Agents", "%d active, %d waiting, %d new" % [
-        jobs.turns.size(), jobs.question_count(), jobs.update_count()])
 
 
 func _diff(previous: Dictionary, current: Dictionary, end: String) -> void:

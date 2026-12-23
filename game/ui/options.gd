@@ -878,9 +878,6 @@ func _warnings() -> Array:
         warnings.append(["download", "Web downloads are still in progress."])
     if app.modules.has("table") and app.modules.table.dirty():
         warnings.append(["edit", "Tables has unsaved changes."])
-    if app.service.running_id:
-        var count: int = app.service.turns.size()
-        warnings.append(["agent", "A Codex task is still running." if count == 1 else "%d Codex tasks are still running." % count])
     if app.service.delivering or app.service.deliveries or app.service.active_transfer or (app.modules.has("workshop") and app.modules.workshop.jobs):
         warnings.append(["bag", "File transfers may be interrupted."])
     if app.modules.has("browser") and app.modules.browser.state.get("printing",0):

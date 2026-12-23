@@ -10,15 +10,14 @@ const ShortcutCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 const APP_BADGES := {
     "chrome":"browser", "firefox":"browser", "nautilus":"drawer", "editor":"mousepad",
     "terminal":"terminal", "t3":"t3", "codex":"codex", "opencode":"opencode",
-    "claude":"claude", "claude_chat":"claude", "calculator":"calculator"
+    "claude":"claude", "calculator":"calculator"
 }
 const Tutorial := preload("res://ui/tutorial.gd")
 const Book := preload("res://ui/menu_book.gd")
 # A sheet keeps its dimensions when drilling into an island or Settings page.
 # Project and file browsers have dedicated side-by-side work areas.
 const MENU_PAGES := ["app_shortcuts","corner_settings","corner_desks","corner_preset",
-    "corner_sites","islands","region_form","route","my_layouts","meeting_sources","meetings","chats",
-    "claude_profile","models","codex_tasks","pip_activity"]
+    "corner_sites","islands","region_form","route","my_layouts","meeting_sources","meetings"]
 const WIDE_PAGES := ["projects","machine","archive","organize"]
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
@@ -68,8 +67,6 @@ var date:Label
 var clock_source: Callable
 var corner:Label
 var quickbar:HBoxContainer
-var status_text:Label
-var task_bar:Button
 ## Asks the player to sign in on hotel, café and office Wi-Fi.
 var wifi_signin := preload("res://ui/wifi_signin.gd").new()
 var removable_drives := preload("res://desktop/removable_drives.gd").new()
@@ -82,7 +79,6 @@ var caller:Button
 var pocket_btn:Button
 var phone_btn:Button
 signal clock_changed
-signal agent_status_changed(summary: String, count: int)
 signal notice_posted(message: String, icon: String)
 signal pockets_moved
 var corner_btn:Button
@@ -98,7 +94,6 @@ var highlight:=""
 var toast_node:Control
 var fade:ColorRect
 var age:=0.
-var has_job:=false
 var _clock_stamp:=""
 var _hovered:=""
 var current_hint:Label
@@ -160,13 +155,11 @@ func setup(controller):
     U.fill(fade)
     db.changed.connect(_on_items)
     app.service.notice.connect(toast)
-    app.service.agent_changed.connect(agent_status)
     Config.watch(self,["ui.hud","ui.sizing",U.METRICS],_refresh_hud_layout)
     Config.watch(self,[PREFERENCES,"profile"],_queue_hud_layout)
     U.watch_palette(self,_restyle_pocket_shapes)
     _restyle_pocket_shapes()
     play.resized.connect(_queue_hud_layout)
-    agent_status(db.active)
     refresh_bar()
 
 func _sample_interface() -> void:
@@ -431,7 +424,6 @@ func widget_space() -> Rect2:
     var x_limit := play.size.x * .5 - gap
     var y_limit := play.size.y - hud_margin("widget_margin_bottom_px",true)
     var y := _left.get_rect().end.y + U.px(U.XL)
-    if is_instance_valid(task_bar) and task_bar.visible: y = maxf(y,task_bar.get_rect().end.y + U.px(U.XL))
     y += dock_clearance()
     if is_instance_valid(quickbar) and quickbar.visible:
         if _pockets_top:
@@ -496,7 +488,7 @@ func composed_shortcut_space(top: bool) -> Rect2:
     var last: float
     if top:
         first = margin.y
-        for control: Control in [_left,task_bar,settings_btn]:
+        for control: Control in [_left,settings_btn]:
             if control.visible: first = maxf(first,control.get_rect().end.y + gap)
         if _pockets_top and quickbar.visible: first = maxf(first,pockets_rect().end.y + gap)
         last = half - U.px(U.DENSE) - (dock_clearance() if _dock_top else 0.)
@@ -588,13 +580,6 @@ func _hud():
     _left.minimum_size_changed.connect(_place_left)
     _place_left()
     shortcuts.setup(app)
-    task_bar=U.button(play_top,"",_follow_tasks,U.DARK,U.WHITE,"",U.LARGE,0,U.R_GROUP)
-    _style_shortcut(task_bar,U.DARK,U.R_GROUP,&"hud.shortcut_task_hover")
-    var task_row=U.row(task_bar,U.GAP)
-    U.fill(task_row,U.SM)
-    U.texture(task_row,Art.icon("otter"),U.ICON_XL)
-    status_text=U.trim(U.txt(task_row,"Codex",U.BODY,U.PAPER))
-    U.glyph(task_row,"right",U.ICON_SM,U.MINT)
     add_child(wifi_signin)
     wifi_signin.setup(app,play_top)
     quickbar=U.row(play_bottom,U.MD,BoxContainer.ALIGNMENT_CENTER)
@@ -636,10 +621,7 @@ func _hud():
 func _place_left() -> void:
     var margin := Vector2(hud_margin("phone_margin_left_px"),hud_margin("phone_margin_top_px"))
     U.anchor(_left,Control.PRESET_TOP_LEFT,Vector2.ZERO,margin)
-    if is_instance_valid(task_bar):
-        U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(U.px(U.LIMIT),U.px(U.LARGE)),
-            Vector2(margin.x,_left.get_rect().end.y + U.px(U.LG)))
-        widgets.reflow()
+    widgets.reflow()
     shortcuts.relayout.call_deferred()
     arrange_hud()
 
@@ -666,7 +648,7 @@ func _position_quickbar() -> void:
         if _dock_top and _dock_bounds.has_area() and Rect2(Vector2(quickbar.position.x,y),quickbar.size).grow(snug).intersects(_dock_bounds):
             y = maxf(y,_dock_bounds.end.y + snug)
         # On narrow windows the row moves below the phone, work corner, task bar or Settings it would touch.
-        for control: Control in [_left,task_bar,settings_btn]:
+        for control: Control in [_left,settings_btn]:
             if not is_instance_valid(control) or not control.visible: continue
             var bounds := control.get_rect()
             bounds.position.y += inset
@@ -766,7 +748,6 @@ func reveal_hud() -> void:
     widgets.show_card("clock", show_widgets)
     app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])
     widgets.reflow()
-    agent_status(db.active)
     arrange_hud()
 
 func widgets_unlocked() -> bool:
@@ -897,45 +878,6 @@ func _style_pocket(button: Button, radius: Variant, selected: bool) -> void:
         U.bind_color(style,^"border_color",edge if resting or selected else &"hud.quickbar_hover_border","border")
     button.add_theme_stylebox_override("focus",U.focus_ring(radius,&"button_focus",U.SELECT))
 
-func _follow_tasks():
-    var jobs=app.service
-    var key:String=jobs.primary_task()
-    if key and jobs.question_count()==1: app.modules.prompt.monitor.view_chat(key)
-    elif not key or jobs.turns.size()+jobs.update_count()>1:app.open("codex_tasks")
-    else:app.modules.prompt.monitor.view_chat(key)
-
-func agent_status(_project:String):
-    var jobs=app.service
-    var active:int=jobs.turns.size()
-    var unread:int=jobs.update_count()
-    has_job=active>0
-    app.stage.actor_busy=has_job
-    var key:String=jobs.primary_task()
-    var was_visible := task_bar.visible
-    task_bar.visible=active+unread>0 and not teaching()
-    if task_bar.visible != was_visible:
-        widgets.reflow()
-        shortcuts.relayout.call_deferred()
-    var line:=""
-    var questions:int=jobs.question_count()
-    if questions:
-        line="Pip   ·   "+("Needs input   ·   "+db.projects[key].name if questions==1 else "%d questions waiting"%questions)
-    elif active+unread>1:
-        var items:=[]
-        if active:items.append("%d active"%active)
-        if unread:items.append("%d new"%unread)
-        line="Codex   ·   "+"   ·   ".join(items)
-    elif key and db.projects.has(key):
-        line="Codex   ·   "+jobs.summary(key)+"   ·   "+db.projects[key].name
-    if questions:
-        status_text.text="Pip needs your input" if questions==1 else "%d questions for you"%questions
-    elif key and active+unread==1:
-        status_text.text="Pip   ·   "+jobs.summary(key)
-    else:status_text.text=line
-    U.font_color(status_text,U.SUN if questions else U.PAPER)
-    task_bar.tooltip_text=line
-    agent_status_changed.emit(line, active + unread)
-
 func hover(id:String,near:String,mouse:Vector2):
     if not play.visible:return
     var focus="" if teaching() else (id if id else near)
@@ -974,9 +916,6 @@ func tick(dt:float):
     if _ticks>0.:return
     _ticks=.25
     _clock()
-    if has_job and not U.reduced_motion and not app.service.question_count():
-        status_text.modulate.a=.92+.08*cos(age*4.)
-    else:status_text.modulate.a=1.
     var transfer:String=app.service.active_transfer
     if transfer:
         instruction_text.text=transfer.left(62)
@@ -1134,7 +1073,6 @@ func wipe():
     info.visible=false
     caller.visible=false
     set_play_visible(app.mode.is_empty() and not app.work_focus.active and not app.monitors.is_focused())
-    agent_status(db.active)
 
 func set_window_panel(panel: Control) -> void:
     _window_panel = panel

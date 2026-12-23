@@ -406,9 +406,6 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
         if not space.showing: game.toast(space.layout_name.capitalize()+" layout","split")
         return true
     if not alt and _start_app(key,shift,ctrl): return true
-    if not alt and not alias and ctrl and not shift and key==KEY_X:
-        game.open("codex_tasks")
-        return true
     if shift or desk.mode!=desk.Mode.USE: return false
     var id: int = desk.selected
     if not space.showing:

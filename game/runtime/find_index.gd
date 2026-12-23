@@ -12,7 +12,6 @@ const NATIVE_TERMS={
 }
 const TOOLS=[
     ["Browser","browser","browser","internet search web site new tab"],
-    ["Codex","agent","codex","Pip assistant chat tasks agent prompt"],
     ["Project files","work","drawer","source import copy drawer export"],
     ["Research board","board","board","notes references pins cards"],
     ["Pockets","bag","bag","inventory held items"],
@@ -28,7 +27,7 @@ const TOOLS=[
     ["Outfits","style","style","clothes appearance hair hat"]
 ]
 const FILTERS=["All","Corners","Files","Web","Island","Tools"]
-const WORK_FILTERS=["All","Windows","Chats","Corners","Files","Web","Island","Tools"]
+const WORK_FILTERS=["All","Windows","Agents","Corners","Files","Web","Island","Tools"]
 const ACTIONS := [
     ["All apps","grid","grid","app library programs installed linux applications"],
     ["Keyboard shortcuts","keys","keyboard","hotkeys bindings guide"],
@@ -82,7 +81,6 @@ func rebuild(app):
         var here:bool=key==current
         var offset:int=8 if here else (-7 if corners and corners.corners.away.has(key) else 0)
         if corners: corners.index_corner(self,key,name,first_desk.get(key,""),offset)
-        Work.chats(self,app,key,project,offset)
         if linux:
             add({"type":"folder","key":key,"tag":"Project folder","symbol":"folder","title":name,
                 "detail":"Project files    ·    "+project.path.get_file(),"action":"Browse files"},"drawer browse folder project files",12+offset)
@@ -154,14 +152,14 @@ func rebuild(app):
     for entry in app.plugins.call_hook(&"find_tools"):
         if entry is Array and entry.size() == 4: tools.append(entry)
     for tool in tools:
-        if linux and tool[2] in ["browser","codex"]:continue
+        if linux and tool[2]=="browser":continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":db.project().name if tool[2] in ["browser","codex","board","drawer","keypad"] else "Puffin Bay"},tool[3],24)
+            "detail":db.project().name if tool[2] in ["browser","board","drawer","keypad"] else "Puffin Bay"},tool[3],24)
 
 func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:
         "Windows":return record.type=="window"
-        "Chats":return record.type=="chat" or record.get("kind","") in Apps.AGENTS or record.get("page","") in ["codex","codex_tasks"]
+        "Agents":return record.get("kind","") in Apps.AGENTS
         "Corners":return record.type in ["corner","card"]
         "Files":return record.type in ["file","code","archive","folder"]
         "Web":return record.type in ["tab","star"] or record.get("kind","") in ["firefox","chrome"] or record.get("web",false)

@@ -885,8 +885,7 @@ func _work_corners_lifecycle() -> void:
     _check(_app.mode == "computer" and _app.ui.overlay.find_child("DeskApps",true,false),
         "A physical computer keeps its apps available")
     if space: await _physical_desktop_routes(space)
-    _app.open("codex")
-    _check(_app.mode == "codex" and is_instance_valid(_app.modules.prompt.field), "Pip still opens without Work Corners")
+    _check(not _app.pages.has("codex") and not _app.pages.has("chats"), "Work Corners cannot expose retired chat routes")
     _app.close_all()
     var active: String = db.active
     for key in [KEY_M, KEY_2, KEY_SPACE]:

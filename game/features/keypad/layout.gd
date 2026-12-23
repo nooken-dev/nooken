@@ -3,9 +3,9 @@ extends RefCounted
 ## moved, reskinned, or rebuilt without losing the user's working shortcuts.
 
 const Platform = preload("res://desktop/platform.gd")
-const LINUX_LABELS := {"browser":"Firefox", "editor":"Mousepad", "codex":"Pip chat", "drawer":"Files"}
+const LINUX_LABELS := {"browser":"Firefox", "editor":"Mousepad", "drawer":"Files"}
 const FIELD := "desk_keys"
-const DEFAULTS := ["resume", "browser", "editor", "codex", "board", "drawer", "projects", "bag", "find"]
+const DEFAULTS := ["resume", "browser", "editor", "t3", "board", "drawer", "projects", "bag", "find"]
 const ICONS := [
     "work", "browser", "terminal", "agent", "pin", "folder", "corner", "bag",
     "find", "link", "split", "edit", "launch", "location", "file", "play",
@@ -19,7 +19,6 @@ const ACTIONS := {
     "resume": ["Resume", "work", 0, "Reopen this corner’s latest workspace."],
     "browser": ["Browser", "browser", 1, "Return to this corner’s browser tabs."],
     "editor": ["Code", "terminal", 2, "Open the project in your text editor."],
-    "codex": ["Codex", "agent", 3, "Open this corner’s Codex conversation."],
     "board": ["Pinboard", "pin", 4, "Open project notes and references."],
     "drawer": ["Drawer", "folder", 5, "Browse this corner’s project files."],
     "projects": ["Corners", "corner", 7, "Choose a workspace or make a new one."],
@@ -28,7 +27,6 @@ const ACTIONS := {
     "web": ["Web set", "link", 1, "Open up to four links in fresh browser tabs."],
     "app_set": ["App set", "grid", 0, "Open this corner’s saved apps together, or set them up."],
     "split": ["Split desk", "split", 2, "Tile Firefox beside Mousepad."],
-    "draft": ["Draft", "edit", 3, "Put a draft in Codex. You decide when to send."],
     "corner": ["Resume", "history", 0, "Resume a particular work corner."],
     "visit": ["Visit", "location", 7, "Travel to a computer, desk or workshop."],
     "item": ["Saved item", "file", 4, "Open a file, TV or studio device wherever it moves."],

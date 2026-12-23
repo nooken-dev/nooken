@@ -1,28 +1,10 @@
 # Codex and connected tools
 
-## Send a task
+## Connect an agent
 
-Pip, the otter, shares Codex with your project computers. On this Windows build, tasks run through the installed `codex.exe app-server --stdio`. The launcher checks the user’s Codex CLI and OpenAI program directories and absolute PATH entries. Install and sign in to the CLI separately if the app cannot find it.
+Open your configured harness from the **Launcher** or a computer. Use the app to sign in, select a model, send prompts and resume conversations. On Linux, you can connect the [Puffin Bay MCP server](../platform/linux/mcp/README.md) from your harness to use island tools. See the [working agents guide](WorkingAgents.md) for app shortcuts and activity indicators.
 
-1. Press **M**. Check that the active corner points to the intended folder.
-2. Open **Codex** on the phone, talk to Pip or press **Ctrl + J** on the island. In the browser or editor, use **Ctrl + Shift + J** to keep your work visible beside the chat.
-3. Compose a task. You can add a selected passage, text excerpt, code selection or an island photo preview. Inspect the attachment before sharing. Use the conversation controls to start or return to a thread.
-4. Check the model, reasoning effort and edit switch. **Read only** is the default. Choosing **Can edit project** permits changes for this turn. The app requests the corresponding Codex sandbox and disables escalation prompts. An operation requiring additional approval can fail.
-5. Click **Send** or use **Ctrl + Enter** in the composer. This starts a real task using your CLI account. The active task, status and reply stay with its project. You can walk away, return through the phone and review changes. Cancel stops further work when possible. It does not undo changes already made.
-
-A browser reference and an editor selection have separate attachment buttons in a wide [split view](Browser.md#tabs-and-research). Each stays attached until you remove it, send the draft or quit. Review the chips before you send, especially after changing tabs. The game restores the unsent text across restarts. Reselect the attachments and approve write access again if needed.
-
-### Several corners at once
-
-Start a task in one corner, then switch to another project to send a second prompt. Each corner can have one active turn. Two read-only tasks can use overlapping folders. If either turn allows edits, the game checks for the same folder and nested folders and asks you to finish the overlapping work first. Separate turns cannot resume the same Codex conversation at the same time.
-
-During a task, Pip works on the island. Select the status badge, the task button in **Phone → Updates** or **Tasks** inside Codex. You can see the latest turn in each corner, open a reply or stop an individual task. An unseen reply stays marked until you open its conversation during the session. A linked computer shows a flying mail bird while a task runs, an open letter when the reply arrives and a resting bird after a stop or error. Your own monitor still or live mirror takes priority. Only the task state appears in the illustration.
-
-Click the working otter or press **E** nearby for the live conversation. Choose **Activity** for recent steps. When the CLI asks for input, Pip comes looking for you. **Answer** sends your choice to the waiting turn. **Later** pauses the reminder. See [Working agents](WorkingAgents.md) for supported questions, project switching and Linux agents.
-
-A full shutdown interrupts work. Codex may read project content while answering, including in read-only mode. Account usage and normal service limits apply. Keep secrets out of your requests and review code changes in your desktop editor.
-
-Use the computer’s **Open on Windows** controls to launch a detected T3 Code installation, Zed or VS Code, or show the project folder. T3 Code opens as its own application. To see that exact window on an island monitor, launch [scripts/launch/windows/Desktop.cmd](../scripts/launch/windows/Desktop.cmd), press **F8** and choose its entry in [Desktop screens](WindowsDesktop.md). Puffin Bay’s Codex panel keeps its own conversations.
+Earlier versions stored Pip conversations in `projects.json` and replies in `tasks.json` inside the island profile. Updating keeps these files and existing conversation records.
 
 ## Connect a printer
 

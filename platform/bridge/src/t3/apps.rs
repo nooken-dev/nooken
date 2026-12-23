@@ -1,6 +1,6 @@
 //! Explicitly supported desktop programs. A save file, URL or window title
 //! can never supply an executable, command line or HWND.
-use super::{Path, PathBuf, codex};
+use super::{Path, PathBuf, host_apps};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum App {
@@ -46,7 +46,7 @@ impl App {
         }
 
         let paths = match self {
-            Self::T3 => codex::T3_APPS,
+            Self::T3 => host_apps::T3_APPS,
             Self::Chrome => &["Google/Chrome/Application/chrome.exe"],
             Self::Edge => &["Microsoft/Edge/Application/msedge.exe"],
             Self::WeChat => &["Tencent/Weixin/Weixin.exe", "Tencent/WeChat/WeChat.exe"],

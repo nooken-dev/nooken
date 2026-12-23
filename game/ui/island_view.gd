@@ -85,7 +85,6 @@ func toggle():
     if not surface:return
     if enabled and not showing:
         # Make room if another temporary tool is in front of the island.
-        if app.modules.prompt.desk.active():app.modules.prompt.desk.close()
         if surface=="browser":
             if room.side:room.panel("")
             if room.compare.active():room.compare.stop()

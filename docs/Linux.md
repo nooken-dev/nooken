@@ -104,7 +104,7 @@ Choose **Settings → Controls → Mouse pointer → Glove** to use a white glov
 
 Click the ground to walk to a destination, or hold and drag to draw up to 40 metres of trail. When the trail is full, Kitt finishes the walk at the marker. Release and press again to start another trail.
 
-Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
+Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Layout → Dwindle**, then **New → Mousepad** to split the focused pane. In **Settings → Desktop & HUD → Window layout**, set the default layout or choose **Top** or **Bottom** for the dock. The dock keeps that position when you focus an app or return to the island. Desks with a saved layout keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
@@ -159,8 +159,8 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Open shared apps on the island | **Ctrl + L** opens your chosen browser, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
 | Use shared profiles | Open an app from the island or a Portable desktop. **F8 → Personal apps** also uses those profiles. |
 | Resume a project | From the island, press **Ctrl + Space** to resume this project or **Ctrl + Shift + 1–6** to switch to an assigned project. |
-| Find another window or a chat | **Ctrl + Alt + K** or the magnifying glass in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |
-| Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
+| Find another window | **Ctrl + Alt + K** or the magnifying glass in the dock. Search all computers by project, nickname, app, number, status, or active window title. Click the pencil to name a numbered profile. |
+| Follow agent work | In the Launcher, choose **Agents** to find agent windows. Click an agent character to reopen its app. |
 | Use the same app profile | Press **Ctrl + N** inside the browser or pull a tab away from the tab strip and release. Both windows share your session and cookies. Move, resize, minimize or close them independently. Drag a tab to the other window’s tab strip to put it back. |
 | Open an isolated instance | From a physical computer, choose **+** in the dock or **F8 → New window**. |
 | Minimize and restore | Click the active app in the dock to minimize it. A yellow line marks a minimized app. Click it again to restore it. Right-click an app for more window actions. |
@@ -190,9 +190,9 @@ Firefox, Chrome, T3 Code, Mousepad and Calculator use separate app data for each
 
 Player apps use your desktop keyring through their private session buses. The app's supervisor passes `org.freedesktop.secrets` requests to the keyring on your session bus so T3 Code, the GitHub CLI and other libsecret clients can keep their sign-ins across game restarts. T3 starts with `--password-store=gnome-libsecret` to select the keyring on the PuffinBay desktop. If a keyring cannot start within two seconds, the supervisor reports it as unavailable. Disposable QA profiles use only their isolated services.
 
-Terminal, Codex CLI, Claude Code and OpenCode start in the selected project directory, or in the Personal directory outside a work corner. Their shell and CLI settings stay with the physical computer. The Linux account supplies OS permissions and system services. Pip uses the corner’s folder, chat, model and effort and requests read-only access by default. Its job queue blocks concurrent work in the same thread and overlapping folder access involving an edit. Independent terminals and T3 sessions manage their own work.
+Terminal, Codex CLI, Claude Code and OpenCode start in the selected project directory, or in the Personal directory outside a work corner. Their shell and CLI settings stay with the physical computer. The Linux account supplies OS permissions and system services.
 
-**F8 → Claude → Open Claude** opens [in-game Claude chat](WorkingAgents.md#open-an-existing-claude-profile) using the Linux user's installed Claude Code profile. **Chat history** lists local sessions and includes a link to claude.ai. **Open in Terminal** runs the interactive CLI. In WSL, install and configure the CLI inside the Linux distribution.
+**F8 → Claude Code** opens the interactive CLI. Configure it in the Linux account that runs the game, including inside WSL. Use the app’s own session picker to resume work.
 
 [Working agents](WorkingAgents.md) stay active when their Linux window is minimized. Click a worker or press **E** beside it to return to the right app. T3 Code and OpenCode automatically report work and input requests. Codex CLI reports a limited set of work states. Launch with `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` to disable the respective integration. Pip’s own Codex conversations work independently of these options.
 
@@ -407,7 +407,7 @@ The island diagnostic uses a clean profile. The Wayland test checks native point
 
 The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset and verifies hidden screens cannot receive clicks. The screen layout check turns the camera, brings Firefox into view, gathers at a custom scale, tries each add button and places Calculator beside it. These checks use private test directories. The same suites run with `--high-refresh` before the test switch.
 
-The corner suite creates temporary projects, launches actual Firefox, Mousepad, Calculator and terminal clients, and restarts the game on the same test profile. It substitutes a local stdio process for Codex and small directory probes for CLI agents. This exercises the app-server protocol, worker queue, routing, unread state and folder checks offline. No live model requests are part of this suite. Use `bash scripts/launch/linux.sh --high-refresh --test-corners` for the presenter.
+The corner suite creates temporary projects, launches Firefox, Mousepad, Calculator and Terminal, and restarts the game on the same test profile. Local CLI probes check that external agents launch in the selected folder. Use `bash scripts/launch/linux.sh --high-refresh --test-corners` for the presenter.
 
 The optional live check `bash scripts/launch/linux.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. Both returned the expected answers in this run. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
 

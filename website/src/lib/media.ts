@@ -33,13 +33,6 @@ export function tour(locale: Locale) {
         'Pressione M para vincular uma pasta a um espaço de trabalho. Cada computador Linux mantém suas próprias sessões, mesmo quando duas mesas compartilham o projeto.'),
     },
     {
-      title: t('Give Pip a job', '交给 Pip 来办', 'Chame o Pip'),
-      media: clip('pip', 'pip-reading', t('Pip’s activity panel and a video of the otter working on a task around the island.', '展示 Pip 的活动面板，以及水獭在小岛上执行任务的影片。', 'Painel de atividade do Pip e um vídeo da lontra trabalhando em uma tarefa na ilha.')),
-      text: t('With Codex CLI set up, press Ctrl + J to send a task. Pip carries folders across the island and comes to find you when a decision is due.',
-        '配置 Codex CLI 后，按 Ctrl + J 发送任务。Pip 会抱着文件夹穿过小岛，在需要决定时来找你。',
-        'Com a CLI do Codex configurada, use Ctrl + J para enviar uma tarefa. Pip leva pastas pela ilha e vai até você quando precisa de uma decisão.'),
-    },
-    {
       title: t('Keep a photograph', '收藏一张照片', 'Guarde uma foto'),
       media: photo('display_case', t('A framed photograph and a portable radio on shelves in The Bindery.', '装订铺的陈列架上摆着相框和便携收音机。', 'Uma foto emoldurada e um rádio portátil nas prateleiras da Encadernadora.')),
       text: t('Paste an image into Pockets with Ctrl + V. Put the picture on a shelf and come back to it the next time you visit the room.',

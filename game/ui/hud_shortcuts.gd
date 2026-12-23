@@ -18,7 +18,7 @@ const NAMES := {"launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"
 const KEYS := {"bag":"I", "build":"B", "camera":"C", "projects":"M", "islands":"T", "help":"F1", "settings":"Esc"}
 const TIPS := {"help":"Controls and shortcuts    F1", "launcher":"Launcher    Super + Space",
     "camera":"Take a picture    C", "system_panel":"System tray and controls", "t3":"T3 Code    Ctrl + T",
-    "codex":"Pip chat    Ctrl + J", "app_library":"All apps", "build":"Arrange and build    B"}
+    "app_library":"All apps", "build":"Arrange and build    B"}
 var app
 var ui
 var actions := {}
@@ -67,7 +67,7 @@ func defaults() -> Dictionary:
 
 
 func _default_pins() -> Dictionary:
-    var bottom := ["browser","codex","app_library" if OS.get_name() == "macOS" else "t3"]
+    var bottom := ["browser","app_library" if OS.get_name() == "macOS" else "t3"]
     if app.feeds.nested:
         bottom = ["browser","selected_agent","system_panel","launcher"]
     return {"top":Catalog.DEFAULT_TOP, "bottom":bottom}
@@ -493,9 +493,8 @@ func _activate(id: String) -> void:
     close_overflow()
     if true in app.plugins.call_hook(&"hud_action", [id]): return
     if Catalog.open_paired_device(app,id): return
-    if id == "mac_claude": app.open("claude")
-    elif id == "mac_claude_chat": app.open("claude_chats")
-    elif id == "codex": app.open("pip_chat")
+    if id == "mac_claude": app.open("t3",{"native":"claude"})
+    elif id == "mac_claude_chat": app.open("t3",{"native":"claude_chat"})
     elif id == "selected_agent":
         var launcher := Agents.new(app)
         launcher.open_saved()

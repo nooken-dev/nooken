@@ -29,6 +29,7 @@ func top()->Dictionary:
 
 func exercise():
     await boot()
+    check(game.plugins.set_enabled("puffin.work_corners",true).is_empty(),"Enable Work Corners for the test")
     prepare_pockets() # Leave space for the project marker alongside the starter items.
     searcher=game.modules.quick_find
     suffix="_small" if root.size.x<1200 else ""
@@ -69,7 +70,7 @@ func exercise():
         await keyboard(KEY_TAB)
         check(searcher.filter=="Windows" and not searcher.results,"Private browser tabs are not running windows")
         await keyboard(KEY_TAB)
-        check(searcher.filter=="Chats" and not searcher.results,"Only matching chats and agents appear")
+        check(searcher.filter=="Agents" and not searcher.results,"Only matching agent apps and windows appear")
     await keyboard(KEY_TAB)
     check(searcher.filter=="Corners" and searcher.results.size()==1 and top().type=="card","Tab filters to work and research")
     await keyboard(KEY_TAB)
@@ -99,7 +100,6 @@ func exercise():
     if game.feeds.nested:
         game.close_all()
         await _visit_room()
-        await _find_worker()
         await done()
         return
     if failures:await done();return
@@ -128,16 +128,10 @@ func exercise():
     await keyboard(KEY_ENTER)
     check(game.mode=="archive" and db.archive.has(source),"Jump to its filing card without automatically restoring")
     game.close_all()
+    db.projects.studio.chats = {"old":{"name":"Legacy tide thread"}}
     await invoke()
-    await search("Pip prompt")
-    await keyboard(KEY_ENTER)
-    await settle()
-    check(game.mode=="codex" and not game.service.running_id,"Open the agent app without starting a task")
-    game.modules.prompt.field.text="Recover this prompt"
-    await invoke()
-    await keyboard(KEY_ESCAPE)
-    await settle()
-    check(game.mode=="codex" and game.modules.prompt.field.text=="Recover this prompt" and not game.service.running_id,"A prompt survives a quick search")
+    await search("Legacy tide thread")
+    check(searcher.results.is_empty(),"Retired chat records are preserved and omitted from search")
     await done()
 
 
@@ -157,41 +151,3 @@ func _visit_room():
     await keyboard(KEY_ENTER,true)
     check(game.mode=="quick_find" and not game.stage.flight.active,"Ctrl Enter cannot retrigger travel to the current room")
     game.close_all()
-
-func _find_worker():
-    # Linux uses the separate native editor and application windows,
-    # covered by linux_corners. Exercise its live agent index here.
-    var events = preload("res://qa/turns_test.gd").Streams.new()
-    events.real = db.native
-    db.info.apps.codex=true
-    var jobs = game.service
-    var studio = game.work_corners()
-    var id: String = jobs.chats.create("studio","Plan the tide timetable")
-    game.open_project("studio","codex",{"chat":id})
-    game.modules.prompt.field.text = "Check the schedule"
-    db.native=events
-    game.modules.prompt.send.pressed.emit()
-    db.native=events.real
-    var job: int = jobs.turn_id("studio")
-    check(job==91001,"Create a controlled task for search")
-    if not job: return
-    game.open_project("paper")
-    game.open("quick_find",{"filter":"Chats","query":"tide timetable"})
-    await settle()
-    check(top().get("tag")=="Working" and top().get("chat")==id,"Find running work in another corner")
-    jobs._agent_step({"activity":"question","state":"Question",
-        "question":{"request":"tide","questions":[{"id":"time","question":"When should we leave?","options":[],"isOther":true}]}},
-        "studio",job)
-    await settle(.6)
-    check(top().get("tag")=="Needs input" and top().get("chat")==id,"An existing search result announces the question")
-    await search("waiting")
-    check(top().get("chat")==id,"Search for a question without its private contents")
-    await keyboard(KEY_ENTER)
-    await settle()
-    check(game.mode=="pip_activity" and db.active=="studio" and game.modules.prompt.activity.id==job,"Enter opens the matching harness request")
-    game.close_all()
-    events.reply(1,{"error":"Task cancelled."},"failed")
-    db.native=events
-    jobs.timers=0.
-    jobs._process(.05)
-    db.native=events.real

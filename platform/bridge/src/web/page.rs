@@ -153,12 +153,8 @@ impl ZoomChange {
 pub(super) enum ClippingDestination {
     /// The corner's research board.
     Board,
-    /// The Codex prompt.
-    Codex,
     /// The corner's notes.
     Notes,
-    /// The agent chat dock.
-    Dock,
 }
 
 impl ClippingDestination {
@@ -170,9 +166,7 @@ impl ClippingDestination {
     fn parse(receiver: &str) -> Result<Self, &'static str> {
         match receiver {
             "board" => Ok(Self::Board),
-            "codex" => Ok(Self::Codex),
             "notes" => Ok(Self::Notes),
-            "dock" => Ok(Self::Dock),
             _ => Err("Unknown destination for this clipping."),
         }
     }

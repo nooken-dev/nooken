@@ -844,7 +844,7 @@ frame.onload = async () => {
               'File details stay in an independent popup at '+width)
         check(fileDetails.textContent.includes('Document · 6 B') && !/(Read text|Version history)/.test(fileDetails.textContent),
               'File details show the type and size with the current file actions')
-        for(const label of ['Attach to Codex','Hold','Pocket']){
+        for(const label of ['Pin to research board','Use on a website','Hold','Pocket']){
           const button=[...fileDetails.querySelectorAll('.chunk')].find(item=>item.textContent.trim()===label)
           check(button && parseFloat(win.getComputedStyle(button).borderTopWidth)>0,'Outlined file action '+label)
         }

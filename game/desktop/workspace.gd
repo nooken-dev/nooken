@@ -416,16 +416,6 @@ func _launch_default_path(path: String, owner: String, background: bool, folder:
     return select_computer(owner) and attach(reply.token,slot)
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
-    if kind in Apps.GAME_VIEWS and not target.get("external",false):
-        var corner:String=sessions.corner(owner)
-        var page:="claude_chats" if kind=="claude_chat" else "claude"
-        if corner and corner!=desk.app.db.active: desk.app.open_project(corner,page)
-        else: desk.app.open(page)
-        if desk.app.mode in ["chats","codex"]:
-            desk.app.modules.quick_find.usage.use_app(kind)
-        return true
-    if kind == "claude_chat":
-        return launch(browser(owner),owner,false,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
     if not Apps.available(kind) or not sessions.available(owner):
         _warn("This app or computer is unavailable. Refresh All apps and try again.")
         return false

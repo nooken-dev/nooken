@@ -892,9 +892,6 @@ const gameData = {
       "archive",
       "bag",
       "build",
-      "chats",
-      "claude_profile",
-      "codex_tasks",
       "corner_desks",
       "corner_preset",
       "corner_settings",
@@ -906,10 +903,8 @@ const gameData = {
       "item",
       "meeting_sources",
       "meetings",
-      "models",
       "my_layouts",
       "note",
-      "pip_activity",
       "plugin_content",
       "pocket_slots",
       "region_form",
@@ -932,33 +927,6 @@ const gameData = {
       1000,
       654
     ]
-  },
-  "assistantSample": {
-    "models": [
-      {
-        "model": "harbor-reasoner",
-        "name": "Harbor Reasoner",
-        "description": "A sample model for longer project work.",
-        "efforts": [
-          "low",
-          "medium",
-          "high"
-        ],
-        "selected": true,
-        "vision": true
-      },
-      {
-        "model": "pier-mini",
-        "name": "Pier Mini",
-        "description": "A sample model for short questions.",
-        "efforts": [
-          "low",
-          "medium"
-        ]
-      }
-    ],
-    "chat": "North pier survey",
-    "claudeFolder": "/sample/North pier survey"
   },
   "setupPluginDefaults": {
     "phone": false,
@@ -1015,18 +983,13 @@ const gameData = {
       "t3": "T3 Code",
       "opencode": "OpenCode",
       "codex": "Codex CLI",
-      "claude": "Claude Code",
-      "pip": "In-game chat"
+      "claude": "Claude Code"
     },
     "runtimes": {
       "t3": [
         "codex",
         "claude",
         "opencode"
-      ],
-      "pip": [
-        "codex",
-        "claude"
       ]
     },
     "portraits": {
@@ -1597,7 +1560,6 @@ const gameData = {
       "agent": "T3 Code",
       "agent_enter": "T3 Code · alternate",
       "default_agent": "Default agent · T3 Code",
-      "codex_tasks": "Agent activity",
       "select_all": "Select all in app",
       "copy": "Copy in app",
       "cut": "Cut in app",
@@ -1971,7 +1933,6 @@ const gameData = {
       "divider",
       "audio",
       "system",
-      "pip",
       "watch",
       "focus",
       "divider",
@@ -2061,7 +2022,7 @@ const gameData = {
     "filters": [
       "All",
       "Windows",
-      "Chats",
+      "Agents",
       "Corners",
       "Files",
       "Web",
@@ -2074,12 +2035,6 @@ const gameData = {
         "browser",
         "browser",
         "internet search web site new tab"
-      ],
-      [
-        "Codex",
-        "agent",
-        "codex",
-        "Pip assistant chat tasks agent prompt"
       ],
       [
         "Project files",
@@ -2209,10 +2164,6 @@ const gameData = {
         "Claude Code"
       ],
       [
-        "claude_chat",
-        "Claude Chats"
-      ],
-      [
         "calculator",
         "Calculator"
       ],
@@ -2240,7 +2191,6 @@ const gameData = {
       "t3": "t3code agent coding chat conversations prompts developer",
       "codex": "agent coding prompt terminal chat command line",
       "claude": "anthropic agent coding terminal cli resume threads history skills mcp",
-      "claude_chat": "anthropic claude.ai desktop previous threads conversations history recents",
       "opencode": "agent coding prompt terminal chat open code",
       "animation": "gtk demo"
     },
@@ -2254,7 +2204,6 @@ const gameData = {
       "codex": "codex",
       "opencode": "opencode",
       "claude": "claude",
-      "claude_chat": "claude",
       "calculator": "calculator"
     }
   },
@@ -2912,7 +2861,7 @@ const gameData = {
       "preferences.agents",
       "agent_characters",
       "[]",
-      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex, claude or pip) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter or puffin). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
+      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter or puffin). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
       "game.toml"
     ],
     [
@@ -3016,14 +2965,14 @@ const gameData = {
     [
       "preferences.hud_shortcuts",
       "bottom",
-      "[\"browser\",\"codex\",\"t3\"]",
+      "[\"browser\",\"t3\"]",
       "Bottom-right shortcuts on the standard desktop. Supports up to 24 action IDs.",
       "game.toml"
     ],
     [
       "preferences.hud_shortcuts",
       "bottom_macos",
-      "[\"browser\",\"codex\",\"app_library\"]",
+      "[\"browser\",\"app_library\"]",
       "Bottom-right shortcuts on macOS. Supports up to 24 action IDs.",
       "game.toml"
     ],
@@ -4599,7 +4548,7 @@ const gameData = {
       "input.shortcuts",
       "launcher",
       "\"Super+Space\"",
-      "Desktop Open the Launcher for apps, windows, chats, files and game actions.",
+      "Desktop Open the Launcher for apps, windows, files and game actions.",
       "game.toml"
     ],
     [
@@ -4754,13 +4703,6 @@ const gameData = {
       "default_agent",
       "\"Super+Ctrl+Shift+A\"",
       "Default agent · T3 Code.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "codex_tasks",
-      "\"Super+Ctrl+X\"",
-      "Agent activity.",
       "game.toml"
     ],
     [
@@ -5479,13 +5421,6 @@ const gameData = {
     ],
     [
       "input.shortcuts",
-      "codex",
-      "\"Ctrl+J\"",
-      "Pip chat.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
       "address",
       "\"Ctrl+L\"",
       "Browser address.",
@@ -6166,8 +6101,8 @@ const gameData = {
     [
       "desktop.dock",
       "items",
-      "[\"workspace\",\"divider\",\"windows\",\"new\",\"divider\",\"audio\",\"system\",\"pip\",\"watch\",\"focus\",\"divider\",\"layout\",\"island\"]",
-      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"windows\" shows open windows for unlisted apps. Use \"app:\u003ckind>\" to place an app's open windows (for example \"app:chrome\"), or \"hide:\u003ckind>\" to hide that app's windows from the dock. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control or app wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, Pip, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
+      "[\"workspace\",\"divider\",\"windows\",\"new\",\"divider\",\"audio\",\"system\",\"watch\",\"focus\",\"divider\",\"layout\",\"island\"]",
+      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"windows\" shows open windows for unlisted apps. Use \"app:\u003ckind>\" to place an app's open windows (for example \"app:chrome\"), or \"hide:\u003ckind>\" to hide that app's windows from the dock. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control or app wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
       "game.toml"
     ],
     [
@@ -12341,28 +12276,7 @@ const gameData = {
       "ui.colors",
       "activity_surface_dark",
       "\"#343634\"",
-      "Colors for individual overlays and controls. Color used by guide.banner_codex, pockets.item_button, task_log.row_button.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "assistant_accent",
-      "\"#ffe3d7\"",
-      "Color used by assistant.one_accent, assistant.one_accent_text.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "assistant_prompt_surface",
-      "\"#e5f2e8\"",
-      "Color used by assistant.prompt_panel, assistant.prompt_panel_text.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "assistant_prompt_surface_dark",
-      "\"#293938\"",
-      "Color used by assistant.prompt_panel, reply.append_background.",
+      "Colors for individual overlays and controls. Color used by pockets.item_button in Dark.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -12586,7 +12500,7 @@ const gameData = {
       "ui.colors",
       "reply_label_tint",
       "\"#48b7a45c\"",
-      "Color used by assistant.text_paint, reply.label_paint.",
+      "Warm text surface used by the island palette.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -12699,20 +12613,6 @@ const gameData = {
       "table_separator_surface",
       "\"#d6d9c9\"",
       "Color used by table.separator_panel, table.separator_panel_text.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "task_action_outline",
-      "\"#d49d90\"",
-      "Color used by task_log.row_button_2_text, task_log.row_button_2_border.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "task_action_surface",
-      "\"#ffe5db\"",
-      "Color used by task_log.row_button, task_log.row_button_text.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -14172,48 +14072,6 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
-      "ui.palette.dark.assistant",
-      "prompt_panel",
-      "\"$assistant_prompt_surface_dark\"",
-      "Surface fill for assistant prompt.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.assistant",
-      "prompt_panel_text",
-      "\"$assistant_prompt_surface\"",
-      "Text color for assistant prompt.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.assistant",
-      "prompt_panel_border",
-      "\"$outline_dark\"",
-      "Border color for assistant prompt.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.assistant",
-      "one_accent",
-      "\"#363634\"",
-      "Accent color for assistant one.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.assistant",
-      "one_accent_text",
-      "\"$assistant_accent\"",
-      "Text color for assistant one.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.assistant",
-      "one_accent_border",
-      "\"$outline_dark\"",
-      "Border color for assistant one.",
-      "config.d/ui-dark.toml"
-    ],
-    [
       "ui.palette.dark.board",
       "pale",
       "\"$studio_detail_surface_dark\"",
@@ -14484,41 +14342,6 @@ const gameData = {
       "selection_button_border",
       "\"$catalog_selection_outline\"",
       "Border color for catalog selection.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.chat_files",
-      "contents_panel",
-      "\"$file_contents_dark\"",
-      "Surface fill for chat files contents.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.chat_files",
-      "contents_panel_text",
-      "\"$file_contents_surface\"",
-      "Text color for chat files contents.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.chat_files",
-      "contents_panel_border",
-      "\"$outline_dark\"",
-      "Border color for chat files contents.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.conversations",
-      "model_hover",
-      "\"#363a32\"",
-      "Hover fill on an unselected model choice.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.conversations",
-      "model_selected_hover",
-      "\"#384c3c\"",
-      "Hover fill on the selected model choice.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -14866,13 +14689,6 @@ const gameData = {
     ],
     [
       "ui.palette.dark.guide",
-      "banner_codex",
-      "\"$activity_surface_dark\"",
-      "Banner background on the guide's Codex page.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.guide",
       "banner_pinboard",
       "\"$tray_notice_surface_dark\"",
       "Banner background on the guide's Pinboard page.",
@@ -14981,13 +14797,6 @@ const gameData = {
       "shortcut_active_hover",
       "\"$selection_accent_dark\"",
       "Fill of the active headset shortcut on hover.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.hud",
-      "shortcut_task_hover",
-      "\"$book_caption_dark\"",
-      "Fill of the HUD task shelf on hover.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -15446,118 +15255,6 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
-      "ui.palette.dark.reply",
-      "render_panel",
-      "\"#293a39\"",
-      "Surface fill for reply render.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "render_panel_text",
-      "\"$reply_code_surface\"",
-      "Text color for reply render.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "render_panel_border",
-      "\"$outline_dark\"",
-      "Border color for reply render.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "render_panel_2",
-      "\"$measurements_surface_dark\"",
-      "Surface fill for reply render.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "render_panel_2_text",
-      "\"$reply_card_surface\"",
-      "Text color for reply render.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "render_panel_2_border",
-      "\"$outline_dark\"",
-      "Border color for reply render.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "append_background",
-      "\"$assistant_prompt_surface_dark\"",
-      "Backdrop or fill for reply append.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "append_background_text",
-      "\"$reply_message_surface\"",
-      "Text color for reply append.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "append_background_border",
-      "\"$outline_dark\"",
-      "Border color for reply append.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "table_background",
-      "\"#293838\"",
-      "Backdrop or fill for reply table.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "table_background_text",
-      "\"$reply_table_surface\"",
-      "Text color for reply table.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "table_background_border",
-      "\"$outline_dark\"",
-      "Border color for reply table.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "table_background_2",
-      "\"#2b3837\"",
-      "Backdrop or fill for reply table.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "table_background_2_text",
-      "\"$reply_table_alternate_surface\"",
-      "Text color for reply table.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "table_background_2_border",
-      "\"$outline_dark\"",
-      "Border color for reply table.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.reply",
-      "code_selection",
-      "\"#559b8cb3\"",
-      "Selection background in assistant code examples.",
-      "config.d/ui-dark.toml"
-    ],
-    [
       "ui.palette.dark.settings",
       "navigation",
       "\"$navigation_selection_dark\"",
@@ -16010,41 +15707,6 @@ const gameData = {
       "corner_mark",
       "\"#76bba9\"",
       "Triangle indicating the table's select-all corner.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.task_log",
-      "row_button",
-      "\"$activity_surface_dark\"",
-      "Button fill or label for task log row.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.task_log",
-      "row_button_text",
-      "\"$task_action_surface\"",
-      "Text color for task log row.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.task_log",
-      "row_button_border",
-      "\"$outline_dark\"",
-      "Border color for task log row.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.task_log",
-      "row_button_2_text",
-      "\"$task_action_outline\"",
-      "Text color for task log row.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.task_log",
-      "row_button_2_border",
-      "\"$task_action_outline\"",
-      "Border color for task log row.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -17420,20 +17082,6 @@ const gameData = {
       "config.d/ui-light.toml"
     ],
     [
-      "ui.palette.light.assistant",
-      "prompt_panel",
-      "\"$assistant_prompt_surface\"",
-      "Surface fill for assistant prompt.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.assistant",
-      "one_accent",
-      "\"$assistant_accent\"",
-      "Accent color for assistant one.",
-      "config.d/ui-light.toml"
-    ],
-    [
       "ui.palette.light.board",
       "selection_border",
       "\"$board_selection_border\"",
@@ -17641,27 +17289,6 @@ const gameData = {
       "tile_icon",
       "\"$catalog_icon_accent\"",
       "Icon color for catalog tile.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.chat_files",
-      "contents_panel",
-      "\"$file_contents_surface\"",
-      "Surface fill for chat files contents.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.conversations",
-      "model_hover",
-      "\"#fff4d7\"",
-      "Hover fill on an unselected model choice.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.conversations",
-      "model_selected_hover",
-      "\"#e2eac1\"",
-      "Hover fill on the selected model choice.",
       "config.d/ui-light.toml"
     ],
     [
@@ -17981,13 +17608,6 @@ const gameData = {
     ],
     [
       "ui.palette.light.guide",
-      "banner_codex",
-      "\"#fce3da\"",
-      "Banner background on the guide's Codex page.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.guide",
       "banner_pinboard",
       "\"#ffebbf\"",
       "Banner background on the guide's Pinboard page.",
@@ -18096,13 +17716,6 @@ const gameData = {
       "shortcut_active_hover",
       "\"$selection_accent\"",
       "Fill of the active headset shortcut on hover.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.hud",
-      "shortcut_task_hover",
-      "\"$book_caption\"",
-      "Fill of the HUD task shelf on hover.",
       "config.d/ui-light.toml"
     ],
     [
@@ -18400,48 +18013,6 @@ const gameData = {
       "config.d/ui-light.toml"
     ],
     [
-      "ui.palette.light.reply",
-      "render_panel",
-      "\"$reply_code_surface\"",
-      "Surface fill for reply render.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.reply",
-      "render_panel_2",
-      "\"$reply_card_surface\"",
-      "Surface fill for reply render.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.reply",
-      "append_background",
-      "\"$reply_message_surface\"",
-      "Backdrop or fill for reply append.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.reply",
-      "table_background",
-      "\"$reply_table_surface\"",
-      "Backdrop or fill for reply table.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.reply",
-      "table_background_2",
-      "\"$reply_table_alternate_surface\"",
-      "Backdrop or fill for reply table.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.reply",
-      "code_selection",
-      "\"#7fcfc367\"",
-      "Selection background in assistant code examples.",
-      "config.d/ui-light.toml"
-    ],
-    [
       "ui.palette.light.settings",
       "navigation",
       "\"$navigation_selection\"",
@@ -18712,13 +18283,6 @@ const gameData = {
       "corner_mark",
       "\"#68a894\"",
       "Triangle indicating the table's select-all corner.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.task_log",
-      "row_button",
-      "\"$task_action_surface\"",
-      "Button fill or label for task log row.",
       "config.d/ui-light.toml"
     ],
     [
@@ -20178,20 +19742,6 @@ const gameData = {
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.assistant",
-      "claude_tint",
-      "\"#ffe7d8\"",
-      "Overlay color for assistant style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.assistant",
-      "text_paint",
-      "\"$reply_label_tint\"",
-      "Overlay color for assistant text.",
-      "config.d/ui-shared.toml"
-    ],
-    [
       "ui.palette.shared.attention_knock",
       "letters",
       "\"$selection_accent\"",
@@ -20959,34 +20509,6 @@ const gameData = {
       "mist_land",
       "\"#85b298\"",
       "Land hue on the Misty Inlet map card.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.chat_files",
-      "inspect_attachment_paint",
-      "\"$default_tint\"",
-      "Overlay color for chat files inspect attachment.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.conversations",
-      "review_line",
-      "\"#315961\"",
-      "Line highlight for conversations review.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.conversations",
-      "review_line_2",
-      "\"#1a5847\"",
-      "Line highlight for conversations review.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.conversations",
-      "review_line_3",
-      "\"#703d44\"",
-      "Line highlight for conversations review.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -22019,55 +21541,6 @@ const gameData = {
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.reply",
-      "render_border",
-      "\"#6ab7a2\"",
-      "Border for reply render.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.reply",
-      "label_paint",
-      "\"$reply_label_tint\"",
-      "Overlay color for reply label.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.reply",
-      "code_comment",
-      "\"#a2c1bc\"",
-      "Comment text in assistant code examples.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.reply",
-      "code_string",
-      "\"#b8e7b7\"",
-      "String literals in assistant code examples.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.reply",
-      "code_keyword",
-      "\"#ffbb88\"",
-      "Keywords in assistant code examples.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.reply",
-      "code_value",
-      "\"#8cded6\"",
-      "Number and Boolean values in assistant code examples.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.reply",
-      "code_escape",
-      "\"$raised_surface\"",
-      "Escaped characters in assistant code examples.",
-      "config.d/ui-shared.toml"
-    ],
-    [
       "ui.palette.shared.settings",
       "switch_thumb",
       "\"$slider_handle\"",
@@ -22275,27 +21748,6 @@ const gameData = {
       "popup_panel",
       "\"#102e387b\"",
       "Surface fill for table popup.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.task_log",
-      "row_button_2",
-      "\"#ac4329\"",
-      "Button fill or label for task log row.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.task_log",
-      "display_text",
-      "\"#a3412a\"",
-      "Text color for task log display.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.turn_details",
-      "open_button",
-      "\"#af4937\"",
-      "Button fill or label for turn details open.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -25108,7 +24560,7 @@ const gameData = {
       "badge": "work",
       "icon": "computer",
       "title": "One corner for each project",
-      "tip": "A corner holds a folder, board and Pip chats. You can start without a desk. Each computer keeps separate app profiles and a layout.",
+      "tip": "A corner holds a folder and board. You can start without a desk. Each computer keeps separate app profiles and a layout.",
       "action": [
         "Work corners",
         "projects"
@@ -25120,7 +24572,7 @@ const gameData = {
       "keys": [
         [
           "M",
-          "Open Settings on a corner for keys and Pip preferences."
+          "Open Settings on a corner to customize its desk keys."
         ],
         [
           "Computer",
@@ -25156,7 +24608,7 @@ const gameData = {
         ],
         [
           "Ctrl + Alt + K",
-          "Find a window or chat across all corners."
+          "Find an app window across all corners."
         ]
       ]
     },
@@ -25364,16 +24816,16 @@ const gameData = {
       "badge": "launcher",
       "icon": "shelf",
       "title": "Find work across your island",
-      "tip": "The Launcher suggests apps you use often. Search app names, windows, Pip chats and files across computers. Use the pencil to name a window.",
+      "tip": "The Launcher suggests apps you use often. Search app names, windows and files across computers. Use the pencil to name a window.",
       "action": [
         "Launcher",
         "quick_find"
       ],
       "also": [
-        "Chats",
+        "Agents",
         "quick_find",
         {
-          "filter": "Chats"
+          "filter": "Agents"
         }
       ],
       "keys": [
@@ -25386,8 +24838,8 @@ const gameData = {
           "Find apps by desk, name or status."
         ],
         [
-          "Chats",
-          "Find Pip chats and coding agent windows."
+          "Agents",
+          "Find coding agent apps and windows."
         ],
         [
           "Recent",
@@ -25570,55 +25022,6 @@ const gameData = {
         [
           "Footsteps & desk keys",
           "Try four sounds for this corner’s desk keypad."
-        ]
-      ]
-    },
-    {
-      "name": "Pip chats",
-      "badge": "agent",
-      "icon": "otter",
-      "title": "Meet your working otters",
-      "tip": "Pip starts read-only. Each corner can run one Pip task at a time. A worker with a question comes to find you. Choose Later for a quiet minute.",
-      "action": [
-        "Pip chat",
-        "codex"
-      ],
-      "also": [
-        "Pip tasks",
-        "codex_tasks"
-      ],
-      "keys": [
-        [
-          "Ctrl + J",
-          "Open Pip in the current corner on the island."
-        ],
-        [
-          "Chats",
-          "Pick a conversation or start a new one."
-        ],
-        [
-          "Ctrl + Enter",
-          "Send the reviewed prompt and attachments."
-        ],
-        [
-          "Click otter / E",
-          "Open the worker’s own chat or app."
-        ],
-        [
-          "Activity",
-          "See Pip’s recent steps while work is running."
-        ],
-        [
-          "Answer",
-          "Reply to a live question on the same task."
-        ],
-        [
-          "Ctrl + Alt + K",
-          "Search for “waiting” across corners."
-        ],
-        [
-          "Pip in the dock",
-          "Find running jobs and new replies."
         ]
       ]
     },
@@ -29157,12 +28560,10 @@ const gameData = {
     ],
     "bottom": [
       "browser",
-      "codex",
       "t3"
     ],
     "bottom_macos": [
       "browser",
-      "codex",
       "app_library"
     ],
     "bottom_wayland": [
@@ -29327,20 +28728,11 @@ const gameData = {
     "photo": "playback",
     "archive": "archive",
     "shelve": "archive",
-    "codex": "assistant",
-    "message_content": "assistant",
     "board": "board",
     "browser": "browser",
     "build": "catalog",
-    "chat_preview": "chat files",
-    "codex_files": "chat files",
     "computer": "computer",
     "computer_transfer": "computer",
-    "chats": "conversations",
-    "claude_profile": "conversations",
-    "models": "conversations",
-    "rename_chat": "conversations",
-    "review_patch": "conversations",
     "debug_clear": "panel",
     "debug_console": "panel",
     "device_detail": "devices",
@@ -29386,10 +28778,8 @@ const gameData = {
     "watch_settings": "plugin settings",
     "t3": "t3 desk",
     "table": "table",
-    "codex_tasks": "task log",
     "islands": "travel",
     "region_form": "travel",
-    "pip_activity": "turn details",
     "machine": "workshop",
     "route": "workshop",
     "wire": "workshop",

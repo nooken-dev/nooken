@@ -33,7 +33,6 @@ var lock:Button
 var refresh_btn:Button
 var zoom:Button
 var pop:Button
-var agent:Button
 var menu:Button
 var start:Control
 var search:LineEdit
@@ -103,7 +102,6 @@ func setup(controller):
     app.pages.browser=show_browser
     app.screen_change.connect(_change)
     app.tick.connect(_tick)
-    app.service.agent_changed.connect(_task_status)
 
 func profile_for(corner:String)->String:
     return corner if app.work_corners() and db.projects.get(corner,{}).get("separate_sites",false)==true else ""
@@ -135,7 +133,7 @@ func _change(previous:String,next:String):
     _record()
     _save()
     side=""
-    sheet=null;address=null;agent=null;search=null
+    sheet=null;address=null;search=null
     dock=null;start=null;rail=null;tabs=null
 
 func active_tab()->Dictionary:
@@ -309,15 +307,6 @@ func _event(event:Dictionary):
         return
     perform(action)
 
-func _task_status(_key):
-    if not focused or not is_instance_valid(agent):return
-    var busy:bool=app.service.running_id!=0
-    # Keep the right-hand controls in place while a turn starts or ends.
-    agent.text="Codex"
-    agent.tooltip_text=app.service.status_title(db.active)+"    ·    Ctrl + Shift + J"
-    U.glyph_icon(agent,"agent",U.SUN if busy else U.WHITE)
-    U.font_color(agent,U.SUN if busy else U.WHITE)
-
 func show_browser(params:Dictionary):
     _switching=true
     focused=true
@@ -382,7 +371,6 @@ func show_browser(params:Dictionary):
     app.args={}
     if params.has("reference") and state.tabs.size()>1:compare.start(int(params.reference))
     app.modules.island_view.bind_work("browser",top.find_child("IslandViewButton",true,false))
-    if params.get("companion",false):app.modules.prompt.desk.open()
 
 func _compose():
     sheet=U.layer(ui.overlay)
@@ -413,8 +401,6 @@ func _compose():
     strip.gui_input.connect(_scroll_tabs)
     U.round_btn(topline,"plus","New tab    Ctrl + T",new_home,U.COMPACT,U.GHOST,U.WHITE)
     U.round_btn(topline,"down","Search tabs   Ctrl + Shift + A",panel.bind("tabs"),U.COMPACT,U.GHOST,U.WHITE)
-    agent=U.button(topline,"Codex",app.modules.prompt.desk.toggle,U.GHOST,U.WHITE,"agent", U.COMPACT)
-    agent.tooltip_text="Show Codex beside the page    Ctrl + Shift + J"
     U.gap(topline,U.XS)
     bar=U.row(sheet,U.XS)
     U.fill(bar)
@@ -469,7 +455,6 @@ func _compose():
     sash.offset_top=split_pane.offset_top
     var handle=U.panel(sash,U.MINT,U.R_TRACK)
     U.anchor(handle,Control.PRESET_CENTER,Vector2(4.,57.))
-    _task_status("")
     sheet.resized.connect(_resize_chrome)
 
 func _resize_chrome():
@@ -481,10 +466,7 @@ func _layout():
     top.visible=not browser_full
     bar.visible=not browser_full
     rail.visible=not side.is_empty() and not browser_full
-    var chat=app.modules.prompt.desk
-    var docked:bool=chat.active("browser")
-    var comparison:bool=compare.active() and not browser_full and not rail.visible and not find_bar.visible and not docked
-    var gutter:float=chat.size+chat.BAR if docked else 0.
+    var comparison:bool=compare.active() and not browser_full and not rail.visible and not find_bar.visible
     pane_pixels=get_window().size.x
     # Give each address box the same vertical space. On a narrow half
     # keep navigation, site info and the menu, and hide duplicate shortcuts.
@@ -497,7 +479,7 @@ func _layout():
     tray_button.visible=wide
     pop.visible=not comparison or sheet.size.x*split_ratio>626.
     dock.anchor_right=split_ratio if comparison else 1.
-    dock.offset_right=-389. if rail.visible else (-6. if comparison else -gutter)
+    dock.offset_right=-389. if rail.visible else (-6. if comparison else 0.)
     bookmarks.strip.visible=data.get("favorites_bar",false) and not browser_full and not comparison and not find_bar.visible
     dock.offset_top=0. if browser_full else (165. if find_bar.visible else (149. if bookmarks.strip.visible else 108.))
     rail.offset_top=dock.offset_top
@@ -507,8 +489,7 @@ func _layout():
     sash.visible=comparison
     split_pane.visible=comparison
     app.modules.island_view.layout()
-    if docked:app.modules.prompt.desk.layout()
-    elif state.visible:command("resize")
+    if state.visible:command("resize")
     if compare.active():compare.sync()
     if empty:_fit_home()
 
@@ -821,7 +802,6 @@ func _menu_item(parent:Control,text:String,key:String,action:Callable,shortcut_t
 
 func panel(view:String,force:=false):
     if view and browser_full:_fullscreen(false,true)
-    if view and app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
     side="" if view==side and not force else view
     U.clear(rail)
     _layout()
@@ -867,7 +847,6 @@ func panel(view:String,force:=false):
         _menu_item(stack,"Show still on project screens","eye",app.modules.screens.send_to_desks.bind("browser")).disabled=empty
         _menu_item(stack,"Find on page","find",_show_find,"Ctrl F").disabled=empty
         _menu_item(stack,"Full screen","full",perform.bind("theater"),"F11").disabled=empty
-        _menu_item(stack,"Ask Codex about selection","agent",_page_prompt).disabled=empty
         if app.pages.has("board"):_menu_item(stack,"Pin to research board","pin",_clip.bind("board")).disabled=empty
         _menu_item(stack,"Save excerpt to pockets","note",_clip.bind("notes")).disabled=empty
         _menu_item(stack,"Save page as PDF","file",perform.bind("save_pdf")).disabled=empty or state.get("printing",0)>0
@@ -999,17 +978,14 @@ func perform(action:String):
         "escape":
             if browser_full:_fullscreen(false,true)
             elif find_bar.visible:_end_find(true)
-            elif app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
             elif side:panel("")
         "hide":
             if browser_full:_fullscreen(false,true)
             elif find_bar.visible:_end_find(true)
-            elif app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
             elif side:panel("")
             else:app.close_all()
         "island":app.close_all()
         "quick_find":app.modules.quick_find.toggle.call_deferred()
-        "codex":app.modules.prompt.desk.toggle()
         "corner1","corner2","corner3","corner4","corner5","corner6":
             if app.work_corners(): app.work_corners().activate_index(int(action.right(1))-1,true)
         "compare":compare.toggle()
@@ -1104,7 +1080,8 @@ func shortcut(e:InputEventKey)->bool:
                 if e.shift_pressed:cmd="favorites_bar"
             KEY_O:
                 if e.shift_pressed:cmd="favorites"
-            KEY_J:cmd="codex" if e.shift_pressed else "downloads"
+            KEY_J:
+                if not e.shift_pressed:cmd="downloads"
             KEY_U:
                 if e.shift_pressed:cmd="tray"
             KEY_TAB:cmd="previous" if e.shift_pressed else "next"
@@ -1209,9 +1186,6 @@ func _create_find():
     find_bar.visible=false
     with_case=false
 
-func _page_prompt():
-    _clip("codex")
-
 func _clip(destination:String):
     if empty or not state.tabs:return
     if side:panel("")
@@ -1230,10 +1204,6 @@ func _on_clip(event:Dictionary):
             var name=title.validate_filename().left(65).strip_edges().trim_suffix(".")
             app.service.new_note("Research - "+name+".md","# "+text+"\n")
             app.toast("Saving excerpt and source" if excerpt else "Saving the page title and URL","bag")
-        "codex","dock":
-            var params={"web":true,"excerpt":not excerpt.is_empty(),"file":"Web excerpt and source" if excerpt else "Page title and web address","selection":text}
-            if event.receiver=="dock":app.modules.prompt.desk.include(params)
-            else:app.open("codex",params)
 
 func _show_find():
     if empty or not state.tabs:return
@@ -1269,7 +1239,6 @@ func _fullscreen(full:bool,manual:=false):
     if full==browser_full:return
     if full:
         _end_find()
-        if app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
         if side:panel("")
         was_mode=get_window().mode
         if not app.qa_path:get_window().mode=Window.MODE_FULLSCREEN

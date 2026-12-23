@@ -588,8 +588,8 @@ document.addEventListener('keydown',event=>{
 group('Workspace','work')
 const desks=['Seaside Studio','Garden nook','Harbor desk']
 function deskApps(physical=false){
-  const apps=[['chrome','browser','Chrome','browser'],['t3','t3','T3 Code','t3'],['editor','mousepad','Mousepad','editor'],
-    ['terminal','terminal','Terminal','terminal'],['codex','codex','Codex CLI','codex'],
+  const apps=[['chrome','browser','Chrome','browser'],['t3','t3','T3 Code'],['editor','mousepad','Mousepad','editor'],
+    ['terminal','terminal','Terminal','terminal'],['codex','codex','Codex CLI'],
     ['opencode','opencode','OpenCode'],['claude','claude','Claude']]
   return `<div class="bay-tiles desk-apps">${apps.map(([id,art,label,page])=>
     `<button class="choice" data-desk-app="${id}" data-desk-art="${art}" data-desk-title="${label}"
@@ -652,9 +652,9 @@ function workCornerPage(){
     const keys=actions(hint('Ctrl +'),...cornerSlots.map((desk,i)=>act(String(i+1),'cornerSlot:'+i,'',desk===inspectedDesk?'primary':'')),
       desks.length-awayCorners.size>1?act('Put away','putAwayCorner','folder'):'')
     details=heading+(showAway?actions(act('Bring back','bringBackCorner','undo','primary')):
-      actions(to('corner_desks',item.cornerName+' · Portable','laptop'),to('app_library','Apps','grid'),to('codex','Pip chat','agent'))+
+      actions(to('corner_desks',item.cornerName+' · Portable','laptop'),to('app_library','Apps','grid'))+
       keys+deskApps()+actions(to('corner_preset','Set up apps','settings'),to('drawer','Files','folder'),to('board','Board','pin'))+
-      hint(item.cornerNotes||'Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks.')+
+      hint(item.cornerNotes||'App profiles stay with this desk. Project files are shared across the corner’s desks.')+
       actions(to('corner_sites','Visit a desk','location'),to('build','Build workstation','build'),awayFromIsland()?'':to('build','Build home','home'))+
       actions(values.selectedDesk===inspectedDesk?to('hud','Return to island','right','primary'):act('Switch to this corner','switchCorner','right','primary')))
   }
@@ -669,7 +669,7 @@ register('corner_settings','Corner settings','settings',()=>card('Shared by ever
 register('corner_desks','Choose a computer','desktop',()=>hint('Choose where this corner opens its apps.')+
   miniChoices('selectedDesk',desks)+preview(values.selectedDesk%3,desks[values.selectedDesk])+
   actions(to('desktop','Open desk','desktop','primary'),to('build','Build another workstation','build')))
-const presetApps={firefox:'Firefox',editor:'Mousepad',t3:'T3 Code',terminal:'Terminal',claude:'Claude Code',claude_chat:'Claude Chats'}
+const presetApps={firefox:'Firefox',editor:'Mousepad',t3:'T3 Code',terminal:'Terminal',claude:'Claude Code',codex:'Codex CLI',opencode:'OpenCode'}
 commands.cornerPreset=label=>{
   for(const app of Object.keys(presetApps))values['start_'+app]=gameData.presets[label].includes(app)
   redraw()
@@ -954,59 +954,7 @@ register('browser','Browser','browser',workBrowser)
 register('web_photo','Page photo','photos',workWebPhoto)
 register('editor','Mousepad','mousepad',workEditor)
 group('Assistants','agent')
-register('codex','Pip chat','codex',workConversation)
-register('chats','Pip chats','threads',workChatList)
-register('chat_preview','Attachment preview','file',workAttachmentPreview)
-register('rename_chat','Conversation name','edit',workRename)
-const codexModels=[{model:'',name:'CLI settings',description:'Use the default set on this computer.'},...gameData.assistantSample.models]
-let cornerModel={model:codexModels[1].model,effort:'medium'},modelDraft={...cornerModel}
-const assistantModelLabel=()=>[cornerModel.model,cornerModel.effort].filter(Boolean).join(' · ')||'Model'
-const modelEffortLabel=level=>level?level[0].toUpperCase()+level.slice(1):'Default'
-function prepareAssistantSettings(route){
-  const provider=Number(route==='claude_profile')
-  if(workProvider!==provider)selectWorkChat(workChats.findIndex(chat=>chat.provider===provider))
-  if(route==='models')modelDraft={...cornerModel}
-}
-function codexModelPicker(){
-  const rows=codexModels.map(model=>`<button type="button" class="entry" data-act="pickCodexModel:${model.model}"
-      aria-label="${esc(model.name)}" aria-pressed="${model.model===modelDraft.model}" data-tooltip="${esc(model.description)}">
-    ${icon('agent')}<span><b>${esc(model.name)}</b><small>${esc(model.description)}</small></span>
-    ${model.selected?'<small class="sink-tag model-default">Default</small>':''}${model.vision?icon('camera'):''}</button>`).join('')
-  const efforts=codexModels.find(model=>model.model===modelDraft.model)?.efforts
-  return `<section class="work-book assistant-settings">${hint('The next message in '+appCorner+' will use this setting.')}
-    <div class="work-app-scroll assistant-model-list" role="group" aria-label="Available models">${rows}</div>
-    ${efforts?`<div class="assistant-efforts"><h3>Reasoning effort</h3><div class="assistant-effort-options" role="group" aria-label="Reasoning effort">${['',...efforts].map(level=>
-      button(modelEffortLabel(level),`data-act="pickCodexEffort:${level}" aria-pressed="${level===modelDraft.effort}"`,'',level===modelDraft.effort?'primary':'')).join('')}</div></div>`:''}
-    <footer class="work-app-bar assistant-footer">${act('Refresh list','refreshCodexModels','reload')}${appSpacer}${act('Cancel','back')}${act('Save for this corner','saveCodexModel','check','primary')}</footer></section>`
-}
-const returnToAssistantChat=()=>history.at(-1)?.view==='codex'?back():go('codex',true)
-commands.pickCodexModel=model=>{
-  if(model!==modelDraft.model)modelDraft={model,effort:''}
-  appRefresh(`[data-act="pickCodexModel:${model}"]`)
-}
-commands.pickCodexEffort=level=>{modelDraft.effort=level;appRefresh(`[data-act="pickCodexEffort:${level}"]`)}
-commands.refreshCodexModels=()=>appRefresh('[data-act=refreshCodexModels]')
-commands.saveCodexModel=()=>{cornerModel={...modelDraft};returnToAssistantChat()}
-commands.returnToAssistantChat=returnToAssistantChat
-function claudeProfile(){
-  return `<section class="work-book assistant-settings">${hint('Claude Code on this computer')}
-    <div class="work-app-scroll assistant-profile-details">
-      <div class="bay-card assistant-profile-card">${badge('claude')}<div class="work-app-title"><strong>Harbor Reader</strong>
-        <small>${esc(gameData.assistantSample.claudeFolder)}</small></div></div>
-      ${hint('Reported by Claude Code on the last turn in this folder.')}
-      <h3>MCP servers · 1</h3><p>Island notebook</p>
-      <h3>Skills · 2</h3><p>coastal-notes, survey-check</p>
-      ${hint('Your existing Claude Code settings and sign-in stay on this computer. Use Ask to edit to review individual edits and MCP tool requests.')}
-    </div>${act('Back to chat','returnToAssistantChat','back','primary assistant-back')}</section>`
-}
-register('models','Codex model','sliders',codexModelPicker,'models reasoning effort')
-register('claude_profile','Claude profile','claude',claudeProfile,'model skills MCP servers')
-register('codex_files','Attach files','folder',workChatAttachments)
-register('codex_tasks','Chat tasks','list',workTasks)
-register('pip_activity','Pip activity','history',()=>sub('Map the ferry route','Working · 2 of 3',demo('Stop','stop','danger'))+progress(67)+keyList([['10:12','Opened the studio map'],['10:13','Found the pier'],['10:14','Drawing the final path…']])+links('review_patch','message_content'))
-register('review_patch','Review changes','file',()=>card('welcome.md',hint('1 addition · 1 deletion'),`<div class="patch-preview"><del>− The boat leaves in the afternoon.</del><ins>+ The boat leaves at sunset.</ins></div>`)+actions(demo('Reject','close','danger'),demo('Accept changes','check','primary'))+links('editor','codex'))
-register('message_content','Message details','file',workMessageDetails)
-register('t3','T3 Code','t3',()=>sub('Seaside Studio','Island notes · Local workspace',status('Ready'))+links('chats','codex_tasks','review_patch','codex_files','models')+actions(to('codex','New thread','plus','primary'),to('desktop','Open on desktop','desktop')))
+register('t3','T3 Code','t3',()=>sub('T3 Code','Seaside Studio',status('Ready'))+actions(act('Open T3 Code','computerApp:t3','launch','primary')))
 group('System','desktop')
 register('desktop','Work Focus','work',null)
 register('windows','Open windows','grid',()=>{
@@ -1108,7 +1056,7 @@ commands.removePreviewShortcut=id=>{
   if(index>=0)previewAppShortcuts.splice(index,1)
   redraw()
 }
-register('launcher','Launcher','launcher',()=>launcherPage(),'quick find search installed apps windows chats and files')
+register('launcher','Launcher','launcher',()=>launcherPage(),'quick find search installed apps windows and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
 const debugArea='Puffin Bay'
 const debugSampleSave=()=>({revision:8,removable:144,previousClear:0,diagnostics:false})

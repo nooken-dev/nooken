@@ -84,7 +84,7 @@ func exercise():
     check(not browser.state.reference and browser.last_bounds.size==root.size,"One page in theater")
     browser.perform("hide")
     check(browser.state.reference!=null,"Exit theater back to comparison")
-    game.open("codex")
+    game.open("help")
     check(browser.state.reference==null and not browser.state.visible,"Hide both web pages for Codex")
     game.back()
     await create_timer(.36).timeout

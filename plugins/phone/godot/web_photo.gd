@@ -141,7 +141,6 @@ func take(id:=-1):
     _acquiring=false
     var _reference:int=browser.compare.target
     if _reference>=0:app.args.reference=browser.compare.index(_reference)
-    if app.modules.prompt.desk.active("browser"):app.args.companion=true
     _preview(image,"Page photo","Web photo")
 
 func from_local(image:Image,film:=false)->bool:

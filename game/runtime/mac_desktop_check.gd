@@ -36,18 +36,12 @@ func find_fixture(launch: bool) -> Button:
 func front() -> bool:
     return feeds._call("native_check").get("front","") == FIXTURE
 
-func click_button(button: Control):
-    await test._mac_click(button.get_global_rect().get_center())
-
 func run(diagnostic):
     test = diagnostic
     desk = test.app.monitors
     controls = desk.controls
     feeds = test.app.feeds
     await test.get_tree().create_timer(.85).timeout
-    if "--verify-claude-chat" in OS.get_cmdline_user_args():
-        await preload("res://runtime/claude_chat_check.gd").new().run(test.app,test.verify,pressed_f8,click_button,test.app.db.root)
-        return
     var initial: Dictionary = feeds._call("native_check")
     test.verify(initial.get("ready",false) and initial.get("menu",false),"Island and Mac menu-bar launcher ready")
     var original: Vector2i = test.get_window().size
@@ -60,24 +54,6 @@ func run(diagnostic):
     var claude: Button = controls.root.find_child("LaunchClaude",true,false)
     test.verify(claude != null and claude.is_visible_in_tree(),"Claude shortcut available")
     if not claude: return
-    await test._mac_click(claude.get_global_rect().get_center())
-    await test.get_tree().create_timer(.25).timeout
-    for id in ["ClaudeNew","ClaudeTerminal","ClaudeHistory","ClaudeBack"]:
-        var option: Button = controls.root.find_child(id,true,false)
-        test.verify(option != null and option.is_visible_in_tree(),"Claude picker shows "+id)
-        if not option: return
-    var open_chat: Button = controls.root.find_child("ClaudeNew",true,false)
-    await test._mac_click(open_chat.get_global_rect().get_center())
-    var composer = test.app.modules.prompt
-    await test.get_tree().create_timer(.35).timeout
-    var embedded: bool = test.app.mode=="codex" and composer.claude and is_instance_valid(composer.field) \
-        and composer.field.is_visible_in_tree() and feeds.clients.is_empty() and test.get_window().has_focus()
-    test.verify(embedded,"Claude opens in the game without a terminal or screen capture")
-    if not embedded: return
-    test.app.close_all()
-    await pressed_f8()
-    await test.get_tree().create_timer(.45).timeout
-    if not is_instance_valid(controls.search): return
     var request: Dictionary = JSON.parse_string(desk.mac_desktop.request("claude_resume",""))
     test.verify(request.kind=="claude" and request.resume and request.folder==test.app.db.project().path,
         "Resume opens the current project with the installed profile")

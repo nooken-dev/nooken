@@ -142,9 +142,8 @@ func sync():
     if slot!=last_slot:
         last_slot=slot
         browser.app.args={"reference":slot}
-        if browser.app.modules.prompt.desk.active("browser"):browser.app.args.companion=true
         browser.app.remember_project_surface("browser",browser.app.args)
-    if browser.browser_full or browser.side or browser.find_bar.visible or browser.app.modules.prompt.desk.active("browser"):
+    if browser.browser_full or browser.side or browser.find_bar.visible:
         detach()
         return
     top.visible=true

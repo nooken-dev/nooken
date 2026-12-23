@@ -1,4 +1,4 @@
-extends "res://qa/agent_world_test.gd"
+extends "res://qa/fixtures/worker_fixture.gd"
 ## Feed the Linux crew registry structured events in a different order each time.
 ## The stage, job bindings, label placement and assignment gestures are live.
 
@@ -324,10 +324,6 @@ func exercise():
     check(crew.by_visitor.values().filter(func(w):return w.follows_player()).size()==1,
         "Following only applies to the selected conversation")
     crew._follow(companion,false)
-    await launch("studio","Read the brief")
-    check(crew.for_corner("studio")=="otter", "Pip still accepts a chat alongside the apps")
-    streams.reply(1,{"response":"Complete."},"done")
-    flush()
     var first: Dictionary = clients.pop_front()
     var rabbit: String = crew.for_app(first.token)
     crew._follow(crew.by_visitor[rabbit],true)
@@ -342,7 +338,7 @@ func exercise():
         check(actor.kind==CAST[client.kind], "Other jobs retain their identities")
         check(crew.external(client,"idle",true), "Idle releases the right job")
     for frame in 19: crew.advance(.065)
-    check(crew.by_visitor.keys()==["otter"], "Only Pip remains")
+    check(crew.by_visitor.is_empty(), "All app visitors have left")
     check(crew.external(first,"read",true), "Fresh explicit report")
     crew.advance(.02)
     var again: String = crew.for_app(first.token)

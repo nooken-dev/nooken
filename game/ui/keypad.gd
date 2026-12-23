@@ -173,8 +173,8 @@ func save() -> bool:
         var reason: String = actions.validate(keys[i])
         if reason:
             select_key(i)
-            if keys[i].action in ["web", "draft"]:
-                var field: TextEdit = inspector.fields["addresses" if keys[i].action == "web" else "body"]
+            if keys[i].action == "web":
+                var field: TextEdit = inspector.fields.addresses
                 field.grab_focus()
             elif keys[i].action in Actions.TARGETS:
                 inspector.draw(keys[i].action)
@@ -191,8 +191,6 @@ func save() -> bool:
                 key.label = Layout.default_label(key.action)
             if key.action == "web":
                 key.addresses = "\n".join(actions.urls(key))
-            elif key.action == "draft":
-                key.body = str(key.get("body", "")).strip_edges()
         # Save a detached snapshot so failure cannot change the live keys.
         var record: Dictionary = project.duplicate()
         record[Layout.FIELD] = normalized

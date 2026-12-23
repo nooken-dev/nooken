@@ -46,7 +46,6 @@ var settings_autosaving: bool:
 var projects: Dictionary
 var devices: Dictionary
 var profiles: Dictionary
-var tasks: Dictionary
 var journal: Dictionary
 var player := Vector2(0.16, 4.95)
 var heading := 0.02
@@ -94,7 +93,6 @@ func setup(folder: String, practice := false) -> String:
     projects = prefs("projects")
     profiles = prefs("browser")
     devices = prefs("devices")
-    tasks = prefs("tasks")
     journal = prefs("journal")
     if not projects.has("studio"):
         projects.studio = project_entry("Seaside Studio", info.studio)

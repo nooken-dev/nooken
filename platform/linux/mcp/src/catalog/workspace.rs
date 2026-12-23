@@ -186,8 +186,6 @@ fn panels() -> [Tool; 3] {
                     "devices",
                     "media",
                     "keypad",
-                    "chats",
-                    "codex_tasks",
                     "help",
                     "board",
                     "agent_access",

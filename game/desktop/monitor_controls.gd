@@ -11,7 +11,7 @@ const WINDOWS_APPS := [
     ["t3", "T3 Code", "t3"], ["wechat", "WeChat", "wechat"]
 ]
 const MAC_APPS := [
-    ["claude", "Claude Code", "claude"], ["claude_chat", "Claude Chats", "claude"],
+    ["claude", "Claude Code", "claude"], ["claude_chat", "Claude Desktop", "claude"],
     ["textedit", "TextEdit", "edit"], ["calculator", "Calculator", "grid"],
     ["finder", "Finder", "folder"], ["code", "VS Code", "editor"],
     ["safari", "Safari", "browser"], ["chrome", "Chrome", "desktop_browser"],
@@ -280,8 +280,8 @@ func populate_shortcuts() -> void:
     var keys: Dictionary = desk.workspace.app_keys.assignments() if nested else {}
     for choice in (Apps.shortcuts() if nested else shortcuts):
         # Keep both rows available for everyday apps. Fishbowl is in All apps.
-        if nested and choice[0] in ["animation","claude_chat"]: continue
-        var action := _claude_options if choice[0]=="claude" else _launch.bind(choice[0])
+        if nested and choice[0]=="animation": continue
+        var action := _launch.bind(choice[0])
         var tile := U.button(grid, "", action, U.WHITE, U.DARK, "", U.ROW_SM, 0, U.R_CONTROL)
         U.stretch(tile)
         tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
@@ -291,35 +291,13 @@ func populate_shortcuts() -> void:
             if _native: tile.tooltip_text = "Open %s on the Mac desktop" % choice[1]
             if choice[0] == "chrome":
                 tile.tooltip_text = "Open Chrome with the separate Puffin Bay profile. Choose a regular window from the list above."
-        if choice[0]=="claude": tile.tooltip_text="Claude Code, saved sessions and chat history"
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
         var art := U.texture(slot, _icon(choice[2]), U.ICON_LG)
         art.size_flags_horizontal = U.MID
         if nested: desk.workspace.app_keys.bind_button(art,tile,choice[0],keys.get(choice[0],""))
-        U.txt(slot, "Claude" if choice[0]=="claude" else ("Chats" if choice[0]=="claude_chat" else choice[1]), U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-
-func _claude_options() -> void:
-    U.clear(_shortcut_grid)
-    _shortcut_grid.columns = 2
-    for item in [["claude","Open Claude","claude","ClaudeNew"],["claude_chat","Chat history","history","ClaudeHistory"],
-            ["claude_terminal","Open in Terminal","terminal","ClaudeTerminal"],["back","All shortcuts","back","ClaudeBack"]]:
-        var action := _claude_back if item[0]=="back" else _launch.bind(item[0],item[1])
-        var icon: String = item[2]
-        if nested and item[0]!="back":
-            icon = "app_terminal" if item[0]=="claude_terminal" else "app_"+item[0]
-        var button := U.button(_shortcut_grid,item[1],action,U.WHITE,U.INK,_icon(icon),U.ROW_SM,U.SM,U.R_CONTROL,U.SMALL)
-        U.stretch(button)
-        button.name = item[3]
-        if item[0]=="claude_chat":
-            button.tooltip_text="Browse and resume your Claude Code conversations here"
-        elif item[0]!="back":
-            button.tooltip_text="Use the installed Claude Code profile in this project"
-
-func _claude_back() -> void:
-    _shortcut_grid.columns = 5
-    populate_shortcuts()
+        U.txt(slot, "Claude" if choice[0]=="claude" else choice[1], U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _library() -> void:
     desk.app.open("app_library",{"owner":desk.workspace.computer,"slot":desk.selected,"new":true,"query":search.text})
@@ -531,15 +509,6 @@ func _rows(reset: bool) -> void:
     scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
 
 func _launch(kind: String, display_name: String = "", url: String = "") -> void:
-    if kind in ["claude","claude_chat"]:
-        if nested:desk.workspace.launch(kind,desk.workspace.computer)
-        else:desk.app.open("claude_chats" if kind=="claude_chat" else "claude")
-        return
-    if kind=="claude_terminal":
-        if nested:
-            desk.workspace.launch("claude",desk.workspace.computer,true,desk.selected,{"external":true})
-            return
-        kind="claude"
     if _native:
         desk.mac_desktop.open(kind,url)
         return

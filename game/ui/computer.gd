@@ -38,7 +38,7 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
             space.app_keys.bind_button(tile.get_node("TileContent/AppArt"),tile,item[0],keys.get(item[0],""))
         return
     if OS.get_name()=="macOS":
-        var claude:=Layout.app_tile(row,"Claude",ui.badge("claude"),app.open_project.bind(key,"claude"),compact)
+        var claude:=Layout.app_tile(row,"Claude",ui.badge("claude"),app.open_project.bind(key,"t3",{"native":"claude"}),compact)
         claude.name="DeskClaude"
         claude.tooltip_text="Open Claude Code in "+db.projects[key].name
     for native:String in Desktop.APPS:
@@ -47,11 +47,11 @@ func work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
         var tile:=Layout.app_tile(row,entry.title,ui.badge(entry.badge),route,compact)
         tile.name="Desk"+entry.key
         tile.tooltip_text=entry.tip
-    for entry in [["browser","Browser","browser","Web"],["agent","Codex","codex","Codex"]]:
-        var tile:=Layout.app_tile(row,entry[1],ui.badge(entry[0]),app.open_project.bind(key,entry[2]),compact)
-        tile.name="Desk"+entry[3]
-        tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])
-        if app.work_corners(): tile.tooltip_text+=" in "+db.projects[key].name
+
+    var browser := Layout.app_tile(row,"Browser",ui.badge("browser"),app.open_project.bind(key,"browser"),compact)
+    browser.name = "DeskWeb"
+    browser.tooltip_text = "Open the island browser"
+    if app.work_corners(): browser.tooltip_text += " in "+db.projects[key].name
 
 func launch_native(which:String):
     if not app.allow_host_apps():return
@@ -146,7 +146,6 @@ func computer(params:Dictionary):
         seat.name = "ComputerSeat"
         U.stretch(seat)
     if nested:
-        U.stretch(U.button(nav,"Pip chat",app.open_project.bind(key,"codex"),U.FOG,U.INK,"agent",U.LARGE)).name = "DeskPip"
         if corners: corners.workspaces.desk_set_action(nav,key,owner)
         var profile_actions := Layout.flow(window)
         U.button(profile_actions,"Copy profile…",app.open.bind("computer_transfer",{"id":id}),U.FOG,U.INK,"copy",U.TOOL).name = "CopyComputerProfile"

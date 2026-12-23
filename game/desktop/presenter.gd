@@ -59,8 +59,6 @@ func prefs(key: String, body: String) -> String:
     return _projects(value,true) if key=="projects" and not body else value
 
 func start(job: String, body: String) -> String:
-    # Answers have no host paths. Keep the job ID as an integer through JSON.
-    if job == "codex_answer": return _text("start",[job,body])
     var data = JSON.parse_string(body)
     if data is Dictionary:
         for key in ["path","project","destination","folder"]:

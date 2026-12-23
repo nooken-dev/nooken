@@ -4,7 +4,6 @@ extends Node
 const Sample := preload("res://offline_sample.gd")
 const Platform := preload("res://desktop/platform.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
-const PipSample := preload("res://ui/pip_sample.gd")
 const AddonSample := preload("res://offline_fixtures/sample_addons.gd")
 const PrinterSample := preload("res://offline_fixtures/printer_capture_sample.gd")
 const ConnectionsSample := preload("res://ui/settings/connections_sample.gd")
@@ -32,7 +31,6 @@ var _read: JavaScriptObject
 var _fullscreen_change: JavaScriptObject
 var _connections := ConnectionsSample.new()
 var _hud_width := HudWidth.new()
-var _pip := PipSample.new()
 var _home := HomeSample.new()
 var _tailnet := TailnetPreview.new()
 
@@ -86,7 +84,6 @@ func _started(game: Node) -> void:
         game.ui.notice_posted.connect(_publish_trial_notice)
         _publish.call_deferred()
         return
-    _pip.setup(game)
     game.modules.options.connections.request = _connections.request
     _home.setup(game)
     if not _options.get("capture", false): _home.reset(true)
@@ -149,15 +146,6 @@ func _hide_outer_camera() -> void:
 
 func _open(page: String, args := {}) -> void:
     if not is_instance_valid(_game) or not _game.initialized: return
-    if args.has("sample_pip"):
-        var action := {"action":"open", "status":"pending"}
-        _last_action = action
-        var opened := await _pip.open(page, args.sample_pip)
-        if is_same(action, _last_action):
-            action.status = "complete" if opened else "error"
-            if not opened: action.reason = "Could not open the Pip sample."
-        _publish.call_deferred()
-        return
     if page == "web_photo":
         AssetSample.crop(_game)
         _publish.call_deferred()
@@ -219,7 +207,6 @@ func _reset() -> void:
         workspace.dock.dismiss()
         _game.monitors.leave()
     _game.close_all()
-    _pip.reset()
     _game.service.skipped_files.clear()
     var copies: Array = _game.db.native.reset_table()
     for id: String in copies: _game.db.objects.erase(id)

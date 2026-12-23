@@ -16,7 +16,6 @@ const SWATCHES=[&"studio.corner_finish_1", &"studio.corner_finish_2", &"studio.c
 var app
 var ui
 var db
-var jobs
 var corners:=preload("res://plugins/bundled/work_corners/corner_order.gd").new()
 var order:Array=[]
 var find_box:LineEdit
@@ -52,7 +51,7 @@ var chosen_path:=""
 var revised:=""
 
 func activate(controller, manager) -> void:
-    app=controller;ui=app.ui;db=app.db;jobs=app.service
+    app=controller;ui=app.ui;db=app.db
     manager.register_page(ID,"projects",projects)
     manager.register_page(ID,"corner_form",corner_form)
     manager.register_page(ID,"corner_sites",corner_sites)
@@ -99,7 +98,6 @@ func index_corner(index, key: String, name: String, desk: String, offset: int) -
     var here: bool = key == db.active
     var info:Dictionary=last_view(key)
     var label:String=surface_title(info)
-    if info.get("companion",false):label+=" with Codex"
     var status:="Current corner" if here else ("Put away" if offset<0 else "Work corner")
     var verb:String=info.get("verb","Open" if workspaces and not info else "Resume")
     if workspaces and desk:
@@ -147,7 +145,7 @@ func _decorate(key:String,image:String,holder:Control,dim:=80):
     bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
     U.texture(bg,Art.icon(image,n),dim)
 
-const SURFACES={"t3":"T3 Code","browser":"Browser","codex":"Codex","reader":"PDF notes","table":"Table"}
+const SURFACES={"t3":"T3 Code","browser":"Browser","reader":"PDF notes","table":"Table"}
 
 # Save only a surface or a file locator. A native picker doesn't replace the
 # last successful workspace until the user has actually joined a window.
@@ -163,7 +161,6 @@ func remember(page:String,params:Dictionary):
         var kind=params.get("native","t3")
         if not app.modules.t3.joined or not Desktop.title(kind):return
         if kind!="t3":slot.native=kind
-    if page=="browser" and params.get("companion",false):slot.companion=true
     if page=="browser" and params.has("reference"):slot.reference=int(params.reference)
     if page in ["reader","table"]:
         if not db.objects.has(params.get("id","")):return
@@ -176,7 +173,7 @@ func remember(page:String,params:Dictionary):
 func last_view(key:String)->Dictionary:
     var last:Dictionary=db.projects[key].get("resume",{})
     var page:String=last.get("page","")
-    if workspaces and page not in ["codex","table"]:
+    if workspaces and page!="table":
         return workspaces.plan(key,last)
     if not SURFACES.has(page) or not app.pages.has(page):return {}
     if page=="t3":
@@ -185,7 +182,9 @@ func last_view(key:String)->Dictionary:
         return {"page":"t3"} if kind=="t3" else {"page":"t3","native":kind}
     if page in ["reader","table"] and not db.objects.has(last.get("id","")):return {}
     var view := last.duplicate()
-    if page=="browser":view.erase("paired")
+    if page=="browser":
+        view.erase("paired")
+        view.erase("companion")
     return view
 
 func resume(key:String,fallback:=""):
@@ -200,7 +199,7 @@ func resume(key:String,fallback:=""):
             switch_to(key,"browser")
             return
     if not slot:
-        switch_to(key,fallback if fallback in ["codex","browser","t3"] else "browser")
+        switch_to(key,fallback if fallback in ["browser","t3"] else "browser")
         return
     var page:String=slot.page
     slot.erase("page")
@@ -209,7 +208,6 @@ func resume(key:String,fallback:=""):
 func surface_title(slot:Dictionary)->String:
     if slot.get("page")=="linux_window":return Apps.name_of(slot)
     if slot.get("page")=="linux_set":return "app set"
-    if workspaces and slot.get("page")=="codex":return "Pip chat"
     if slot.get("page")=="t3":return Desktop.title(slot.get("native","t3"))
     return SURFACES.get(slot.get("page",""),"Browser")
 
@@ -218,7 +216,6 @@ func _resume_action(row:Control,key:String)->Button:
     if not last:return null
     var title:String=surface_title(last)
     if last.has("reference"):title="comparison"
-    if last.get("companion",false):title="with Codex"
     var button=U.button(row,last.get("verb","Resume")+" "+title,resume.bind(key),U.PINE,U.WHITE,"right",U.LARGE)
     button.tooltip_text="Pick up here with Ctrl + Space on the island"
     var n:int=corners.slots.find(key)
@@ -383,7 +380,7 @@ func _empty(searching:bool,other_count:int):
         hint="Try a different name, folder or note."
         if other_count:hint="There’s a match in your other list." if other_count==1 else "Your other list has %d matches."%other_count
     else:
-        hint="Put away a finished corner to keep your list short. Its files, tabs and chats stay together."
+        hint="Put away a finished corner to keep your list short. Its files and app profiles stay available."
     U.wrap(U.txt(col,hint,U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     if other_count:
         var title="Go to Working" if viewing_away else "Go to Put away"
@@ -447,9 +444,6 @@ func _row(key:String)->Button:
     if workspaces:
         var count:int=workspaces.count_for(key)
         if count:tag+="   ·   "+("%d open"%count)
-    if jobs.turns.has(key) or jobs.unseen.has(key):
-        if workspaces:tag="Pip   ·   "+("New reply" if jobs.unseen.has(key) and not jobs.turns.has(key) else jobs.summary(key))
-        else:tag="Codex   ·   "+jobs.summary(key)
     U.trim(U.txt(column,tag,U.SMALL,U.MINT if current else U.SOFT,U.REGULAR))
     U.glyph(row,"right",U.ICON_SM,U.MINT if current else U.SOFT)
     return line
@@ -488,8 +482,8 @@ func _shortcuts(content:Control,key:String):
     if put_btn.disabled:put_btn.tooltip_text="Keep one working corner. Create or bring back another first."
     elif key==db.active:
         ready.erase(key)
-        put_btn.tooltip_text="Keep files, tabs and chats. Switch to "+db.projects[ready[0]].name+"."
-    else:put_btn.tooltip_text="Remove from Working. Keep files, tabs, chats and desk links."
+        put_btn.tooltip_text="Keep files and app profiles. Switch to "+db.projects[ready[0]].name+"."
+    else:put_btn.tooltip_text="Remove from Working. Keep files, app profiles and desk links."
 
 func _assign_slot(key:String,index:int):
     var old:int=corners.slots.find(key)
@@ -564,7 +558,7 @@ func _details(key:String,bind:String):
     U.round_btn(head,"edit","Edit project note",app.open.bind("corner_form",{"key":key,"bind":bind,"notes":true}),U.DENSE,U.CLEAR)
     var text:String=stack.get("notes","")
     if not text:
-        text="Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks." if workspaces else "Leave yourself a note here. Your browser tabs, files and Codex chat will be waiting when you come back."
+        text="App profiles stay with this desk. Project files are shared across the corner’s desks." if workspaces else "Leave yourself a note here. Your browser tabs and files will be waiting when you come back."
     U.wrap(U.txt(pad,text,U.BODY,U.SOFT if not stack.get("notes","") else U.INK,U.REGULAR))
     var travel=U.row(column,U.SM)
     if destinations:
@@ -657,10 +651,10 @@ func _folder_key(path:String)->String:
 func _explain_folder():
     if not is_instance_valid(folder_hint):return
     if not workspaces:
-        folder_hint.text="Save to link this folder in place." if revised else "Project files stay in this folder. Codex starts in read-only mode."
+        folder_hint.text="Save to link this folder in place." if revised else "Project files stay in this folder."
         return
     var path:=_folder_key(chosen_path)
-    folder_hint.text="New app sessions start here. Save to link this folder in place. Open apps keep their current folder." if revised else "Terminal, Codex CLI, Claude Code and OpenCode start here. Pip starts read-only. Linking a folder keeps the original files in place."
+    folder_hint.text="New app sessions start here. Save to link this folder in place. Open apps keep their current folder." if revised else "Terminal, Codex CLI, Claude Code and OpenCode start here. Linking a folder keeps the original files in place."
     U.font_color(folder_hint,U.SOFT)
     if not path:return
     for id in db.projects:
@@ -725,7 +719,7 @@ func corner_form(params:Dictionary):
     if workspaces:
         var profiles=U.col(U.sheet(root,U.WHITE,U.R_CARD,U.LG,U.MD),U.XS)
         U.txt(profiles,"What stays separate",U.BODY,U.INK,U.HEAVY)
-        U.wrap(U.txt(profiles,"Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder, Pip chats and app set belong to the corner.",U.SMALL,U.PINE,U.REGULAR))
+        U.wrap(U.txt(profiles,"Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder and app set belong to the corner.",U.SMALL,U.PINE,U.REGULAR))
         U.wrap(U.txt(profiles,"All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart.",U.SMALL,U.SOFT,U.REGULAR))
     else:
         site_locked=updating and not app.modules.browser.can_change_profile(revised)
@@ -808,9 +802,6 @@ func save_form():
         app.toast("Choose a project folder you can open.","help")
         return
     var before:Dictionary=db.projects.get(key,{})
-    if before and jobs.turns.has(key) and _folder_key(path)!=_folder_key(before.path):
-        app.toast("Let this corner’s chat finish before changing its folder.","agent")
-        return
     var item:Dictionary=before.duplicate(true) if before else db.project_entry(title,path)
     item.path=path
     item.name=title

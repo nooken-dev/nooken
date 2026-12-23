@@ -5,7 +5,6 @@ const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const Viewers := preload("res://qa/asset_viewer_sample.gd")
-const PipSample := preload("res://ui/pip_sample.gd")
 const AddonSample := preload("res://qa/fixtures/sample_addons.gd")
 const PrinterSample := preload("res://qa/fixtures/printer_capture_sample.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
@@ -32,7 +31,6 @@ var _acted: Array[String] = []
 var _host := Host.new()
 var _viewer_items := {}
 var _hud_width := HudWidth.new()
-var _pip := PipSample.new()
 var _addons: AddonSample
 var _printer := PrinterSample.new()
 var _settings: Dictionary
@@ -127,7 +125,6 @@ func exercise() -> void:
     game.stage.light.edge.get_parent().hide()
     game.screen_change.connect(_screen_changed)
     _host.setup(game)
-    _pip.setup(game)
     var update_issue := _install_update_fixture(profile)
     if update_issue:
         await _fail(update_issue)
@@ -165,7 +162,6 @@ func exercise() -> void:
     _report.inventory = {"routes": routes,
         "unpaired_routes": routes.filter(func(route: String) -> bool: return not declared.has(route))}
     if not _write_report(): failures += 1
-    _pip.reset()
     game.ui.removable_drives.observe([])
     game.quittable = true
     await game.shutdown()
@@ -316,10 +312,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         _setup.portable = native.setup == "portable"
         if native.setup == "plugins": _setup.confirm_plugins = func(_choices): return ""
         game.add_child(_setup)
-    if args.has("sample_pip"):
-        if not await _pip.open(page, args.sample_pip):
-            return _error(id, "Could not open the Pip sample.")
-    elif args.get("sample_asset") == "photo":
+    if args.get("sample_asset") == "photo":
         if page != "web_photo" or not AssetSample.crop(game):
             return _error(id, "Could not open the sample photo crop.")
     else:
@@ -388,7 +381,6 @@ func _reset_case() -> String:
         if game.work_focus.active or game.monitors.is_focused(): game.monitors.leave()
     game.close_all()
     game.ui.wifi_signin.observe("none", "")
-    _pip.reset()
     game.service.skipped_files.clear()
     if db.hand: game.equip("")
     game.modules.table.sessions.clear()

@@ -6,14 +6,13 @@ const SPLITTER := "splitter"
 const SEPARATORS := [DIVIDER, SPLITTER]
 const APP := "app:"
 const HIDDEN_APP := "hide:"
-const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "audio", "system", "pip", "watch", "focus", DIVIDER, "layout", "island"]
+const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "audio", "system", "watch", "focus", DIVIDER, "layout", "island"]
 const CONTROLS := {
     "workspace": ["Workspaces", "laptop"],
     WINDOWS: ["Other open windows", "grid"],
     "new": ["Launcher", "plus"],
     "audio": ["Sound sources", "volume"],
     "system": ["System", "sliders"],
-    "pip": ["Pip activity", "agent"],
     "watch": ["CPU, RAM & free space", "clock"],
     "focus": ["Exit Focus mode", "moon"],
     "layout": ["Layout", "dwindle"],

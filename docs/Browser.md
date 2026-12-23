@@ -26,7 +26,6 @@ To keep a site handy for one project, use **Browser menu → Add to start page**
 | Ctrl + Shift + U | Select island files for a website |
 | Ctrl + Shift + X | Take a photo of the visible page |
 | Ctrl + Shift + S | Read two tabs side by side |
-| Ctrl + Shift + J | Open the corner’s Codex panel |
 | Ctrl + Shift + P | Float or return a page, including a playing video |
 | Ctrl + M | Mute or unmute the current tab |
 | Ctrl + plus / minus / 0 | Zoom in, out or back to the default |
@@ -45,9 +44,7 @@ Returning to the island keeps the browser in memory. A restart restores HTTP and
 
 Use **Compare two tabs** to place two pages side by side. Drag the divider to adjust each side. Use the **palm tree** next to Island to see the live world when there is room. A nearby project desk can seat you or mirror the current view. Closing it, changing tabs or leaving the view stops the mirror. The browser menu can also send a still to computers in the same corner.
 
-Press **Ctrl + Shift + J** to open Codex beside the current page. Drag the divider to size the chat. **Include selection** adds the selected text and its page address to your draft. Review attached passages before sending.
-
-Select a passage on a site, then choose **Pin to research board**, **Save excerpt to pockets** or **Ask Codex about selection**. The last option prepares a draft. Check any quote or URL before sending it. **Save page as PDF** creates a document, while **Save as web compass** places a link in your pockets. You can move a compass to any room or USB drive.
+Select a passage on a site, then choose **Pin to research board** or **Save excerpt to pockets**. **Save page as PDF** creates a document, while **Save as web compass** places a link in your pockets. You can move a compass to any room or USB drive.
 
 ## Take a page photo
 

@@ -1,15 +1,13 @@
-extends "res://qa/agent_world_test.gd"
+extends "res://qa/fixtures/worker_fixture.gd"
 ## Real room transitions, click dispatch and pathfinding. Only the agents'
 ## conversations are offline, so the test never authorizes a real task.
 
 func exercise() -> void:
     await setup_workers()
     crew = game.modules.crew
-    await launch("studio","Check the garden gate")
-    worker = crew.for_corner("studio")
+    worker = await launch("studio")
     var guest: Dictionary = stage.visitors[worker]
-    streams.reply(1,ask("outside"))
-    flush()
+    var request := ask_worker(1,"Check the garden gate?")
     await advance(.65)
     check(guest.work.seeking and guest.actor.visible,"A visitor has a question outside")
     await game.enter_room("cottage")
@@ -32,14 +30,14 @@ func exercise() -> void:
         await done()
         return
     await photo("door")
-    game.open("phone")
+    game.open("settings")
     await advance(.17)
     check(not door_button() and not guest.actor.visible,"The invitation never covers another panel")
     game.close_all()
     await answer_door(worker,false)
     stage.rebuild()
     await advance(2.6)
-    check(not guest.actor.visible and not door_button() and jobs.question_count()==1,"Not now leaves the question pending without a repeat knock")
+    check(not guest.actor.visible and not door_button() and answer_state(1,request)=="pending","Not now leaves the question pending without a repeat knock")
     stage.home()
     await advance(.45)
     check(guest.actor.visible and guest.work.area=="bay","Meet the same agent outside")
@@ -59,14 +57,12 @@ func exercise() -> void:
             prev = here
         check(continuous and guest.work._reached and start.distance_to(prev)>1.6 and prev.distance_to(db.player)<1.8,
             "The visitor walks through the entrance to the player")
-        check(not streams.answers and jobs.question_count()==1,"Admission never answers an agent's question")
+        check(answer_state(1,request)=="pending","Admission never answers an agent's question")
         await photo("welcomed")
     stage.home()
     await advance(.35)
-    await launch("paper","Prepare a second route")
-    var second: String = crew.for_corner("paper")
-    streams.reply(2,ask("second"))
-    flush()
+    var second := await launch("paper")
+    ask_worker(2,"Check the second route?")
     await advance(.44)
     stage.arrive("cottage",stage.entrance("cottage"),PI)
     if await answer_door(worker):
@@ -81,13 +77,11 @@ func exercise() -> void:
     stage.arrive("cottage",stage.entrance("cottage"),PI)
     await advance(2.7)
     check(door_button()!=null and not guest.actor.visible,"Returning to the same house needs a fresh invitation")
-    streams.reply(1,{"question":{},"activity":"think","state":"Working"})
-    streams.reply(2,{"question":{},"activity":"think","state":"Working"})
-    flush()
+    report(1,"think")
+    report(2,"think")
     await advance(.36)
     check(not door_button() and not guest.actor.visible and not stage.visitors[second].actor.visible,"Withdrawn requests close the door prompt")
-    streams.reply(1,ask("late"))
-    flush()
+    ask_worker(1,"Check the late route?")
     stage.arrive("cottage",Vector2(0,db.dimensions("cottage").y-.4),PI)
     if await answer_door(worker):
         await advance(.86)

@@ -1,7 +1,7 @@
 // Camera and island hotspots share the same 16:9 crop at every window size.
 const points=[
   [25,37,21,27,'projects','Enter Seaside Studio','house'],[18,61,14,15,'cinema','Tape deck TV','tv'],
-  [34,64,8,11,'storage','Open chest','trunk'],[39,53,6,15,'codex','Open conversation'],
+  [34,64,8,11,'storage','Open chest','trunk'],[39,53,6,15,'worker_menu','View agent'],
   [50,57,7,20,'style','Change outfit'],[61,56,8,19,'hermes','Open Hermes dashboard'],[59,69,6,8,'tuner','Tune Cove Radio','tuner'],
   [62,49,15,18,'computer','Use desk','shore'],[77,51,7,14,'device_detail','Snapmaker U1','printer'],
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
@@ -97,11 +97,11 @@ commands.hermesActivity=()=>{
 const islandPoints=()=>onMoon()?moonPoints():inOffice()?[
   ...officePoints(), ...(hermesActivity==='idle'?[]:[[60,64,8,19,'hermes','Open Hermes dashboard']])
 ]:points
-const hitTargets=()=>`<div class="hit-map">${islandPoints().filter(p=>routeAvailable(p[4])&&(p[4]!=='codex'||!workerState.archived)&&(p[4]!=='hermes'||values.hermesPlugin)).map(([x,y,w,h,id,label,item,floor])=>{
+const hitTargets=()=>`<div class="hit-map">${islandPoints().filter(p=>routeAvailable(p[4])&&(p[4]!=='worker_menu'||!workerState.archived)&&(p[4]!=='hermes'||values.hermesPlugin)).map(([x,y,w,h,id,label,item,floor])=>{
   const hermes=id==='hermes', setup=hermes&&hermesActivity==='setup'
   const attention=hermes&&hermesActivity==='attention'
   if(hermes)label=hermesLabel(hermesActivity)
-  return `<button class="bay-hit${hermes?' hermes-visitor'+hermesMotion():''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='codex'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity)}`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
+  return `<button class="bay-hit${hermes?' hermes-visitor'+hermesMotion():''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='worker_menu'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity)}`:''}<span aria-hidden="true" class="world-action"><kbd>E</kbd>${esc(label)}</span></button>`
 }).join('')}<div class="hermes-helpers">${hermesHelpers()}</div>${floorFile()}</div>`
 function placeWorldHint(event){
   const target=event.target.closest('.bay-hit')
@@ -235,10 +235,10 @@ function showToast(message,symbol='check'){
 function tileButton(id,keyHint='',css='',labelled=false){
   const label=shortcutName(id)
   const titles={phone:'Open your phone',camera:'Take a picture',help:'Controls and shortcuts',
-    system_panel:'System tray and controls',build:'Arrange and build',codex:'Pip chat',t3:'T3 Code'}
+    system_panel:'System tray and controls',build:'Arrange and build',t3:'T3 Code'}
   const app=['calculator','t3'].includes(id)
   if(desktopShortcuts.has(id)&&desktopBinding(id)==='off')keyHint=''
-  const hotkey=app?appKey(id):keyHint||({launcher:'Super + Space',codex:'Ctrl + J'})[id]
+  const hotkey=app?appKey(id):keyHint||({launcher:'Super + Space'})[id]
   const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+(app?appShortcutHelp:editShortcutTip))
   const key=hudShortcutIcon(id)
   const control=key!=='selected_agent'&&(gameData.hudControlSymbols[key]||!badges[key])?' data-control-symbol':''

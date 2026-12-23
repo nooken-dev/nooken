@@ -5,8 +5,8 @@ const Appearance := preload("res://world/worker_appearance.gd")
 const SECTION := "preferences.agents"
 const KEY := "agent_characters"
 const APPS := {"t3":"T3 Code", "opencode":"OpenCode", "codex":"Codex CLI",
-    "claude":"Claude Code", "pip":"In-game chat"}
-const RUNTIMES := {"t3":["codex","claude","opencode"], "pip":["codex","claude"]}
+    "claude":"Claude Code"}
+const RUNTIMES := {"t3":["codex","claude","opencode"]}
 const CHARACTERS := {"fox":"Fox", "owl":"Owl", "axolotl":"Axolotl", "red_panda":"Red panda",
     "rabbit":"Rabbit", "otter":"Otter", "puffin":"Puffin"}
 
@@ -45,7 +45,7 @@ static func active(settings: Dictionary) -> Array[Dictionary]:
 
 
 static func target(work) -> Dictionary:
-    return {"app":work.agent_kind if work.token else "pip",
+    return {"app":work.agent_kind,
         "model":work.model_id,"runtime":Appearance.harness_id(work.harness)}
 
 

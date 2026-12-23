@@ -433,7 +433,6 @@ func run(game):
     var work_apps := app.ui.overlay.find_child("DeskApps", true, false) as Control
     verify(app.mode=="computer" and work_apps != null and work_apps.is_visible_in_tree()
         and work_apps.find_child("DeskBrowser", true, false) is Button
-        and work_apps.find_child("DeskCodex", true, false) is Button
         and work_apps.find_child("DeskT3", true, false) is Button,"Work apps")
     app.close_all()
     verify(app.modules.has("media") and app.modules.has("workshop"),"Media and tools")
@@ -533,12 +532,6 @@ func run(game):
                 if app.mode=="web_photo":app.back()
                 await get_tree().create_timer(.28).timeout
                 verify(app.mode=="browser" and browser.focused and not capture.source,"Return to browsing without storing a capture")
-        var chat=app.modules.prompt.desk
-        chat.open()
-        await get_tree().create_timer(.32).timeout
-        var left=UI.pixel_rect(browser.dock)
-        var right=UI.pixel_rect(chat.panel)
-        verify(chat.active("browser") and not left.intersects(right) and not app.service.running_id,"Codex fits the browser without sending a task")
         app.close_all()
     report.checks=checks
     report.problems=problems

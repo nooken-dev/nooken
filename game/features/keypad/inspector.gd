@@ -4,8 +4,8 @@ const U = preload("res://ui/paint.gd")
 const Layout = preload("res://features/keypad/layout.gd")
 const Actions = preload("res://features/keypad/actions.gd")
 const GROUPS := {
-    "Work corner": ["resume", "browser", "editor", "codex", "board", "drawer"],
-    "Shortcuts": ["web", "split", "app_set", "draft", "corner", "native", "clear", "t3", "desktop_browser", "wechat"],
+    "Work corner": ["resume", "browser", "editor", "board", "drawer"],
+    "Shortcuts": ["web", "split", "app_set", "corner", "native", "clear", "t3", "desktop_browser", "wechat"],
     "Island": ["visit", "item", "projects", "find", "album", "bag"],
 }
 const PAGE_SIZE := 6
@@ -79,10 +79,9 @@ func draw(target := "") -> void:
     _card(root, action[1], Layout.default_label(entry.action), pad.actions.explanation(entry.action), "Change", draw.bind("actions"))
     match entry.action:
         "web": _web(root, entry)
-        "draft": _draft(root, entry)
         "item", "corner", "visit": _target(root, entry)
         _: _default(root, entry)
-    if entry.action in ["web", "draft"]:
+    if entry.action == "web":
         U.gap(root)
     _colour_row(root)
     _glyph_grid(root)
@@ -169,9 +168,8 @@ func _default(parent: Control, entry: Dictionary) -> void:
         match entry.action:
             "find":
                 main = "Launcher"
-                sub = "Search windows, chats and island objects across corners."
+                sub = "Search windows and island objects across corners."
             "drawer": sub = "Edit a text file in Mousepad or copy files to Pockets."
-            "codex": sub = "Pip uses Codex. Opening a chat never sends a message."
             "t3": sub = "Choose the project and conversation inside T3 Code."
             "browser": sub = "Return to this computer’s tabs and site sign-ins."
             "editor": sub = "Use Files to open a specific project file."
@@ -217,21 +215,6 @@ func _sync_split() -> void:
     U.glyph_icon(button, "check" if paired else "split", U.PINE)
     button.add_theme_stylebox_override("normal", U.plate(U.MINT if paired else U.WHITE, U.R_CONTROL, U.MD, 0, 0, U.TEAL if paired else U.CLEAR, U.FOCUS))
     button.tooltip_text = "Tile Mousepad next to Firefox"
-
-func _draft(parent: Control, entry: Dictionary) -> void:
-    var area := U.text_box(parent, "Write a prompt to review before sending…", U.EDIT_MEDIUM)
-    fields.body = area
-    area.accessibility_name = "Unsent Pip prompt" if pad.app.feeds.nested else "Unsent Codex prompt"
-    area.text = str(entry.get("body", ""))
-    var row := U.row(parent, U.XS)
-    U.glyph(row, "lock", U.ICON_MD, U.PINE)
-    U.stretch(U.txt(row, "Appends to your draft. Never sends.", U.SMALL, U.PINE))
-    var count := U.txt(row, "%d / %d" % [area.text.length(), Actions.MAX_DRAFT], U.SMALL, U.SOFT)
-    area.text_changed.connect(func():
-        key().body = area.text
-        count.text = "%d / %d" % [area.text.length(), Actions.MAX_DRAFT]
-        pad.changed()
-        _enable_undo())
 
 func _target(parent: Control, entry: Dictionary) -> void:
     var id: String = entry.get("target", "")
@@ -333,7 +316,7 @@ func _action(action: String) -> void:
     if action != old.action:
         var entry := Layout.fresh(action)
         # Keep deliberate personalization when changing an action, but never
-        # inherit a URL, reference or draft from a different action type.
+        # inherit a URL or reference from a different action type.
         if action != "clear" and old.action != "clear":
             var original := Layout.fresh(old.action)
             if old.action in Actions.TARGETS and old.has("target"):
@@ -346,8 +329,8 @@ func _action(action: String) -> void:
         pad.keys[pad.selected] = entry
     pad.changed()
     draw(action if action in Actions.TARGETS else "")
-    if action in ["draft", "web"]:
-        fields["body" if action == "draft" else "addresses"].grab_focus()
+    if action == "web":
+        fields.addresses.grab_focus()
 
 func _picker(parent: Control) -> void:
     var box := U.input(parent, "Search by name or location", "", U.TOOL)

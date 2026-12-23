@@ -23,7 +23,7 @@ pub(crate) fn installed(key: &str) -> Option<PathBuf> {
     App::parse(key).ok()?.installed()
 }
 
-use crate::codex;
+use crate::host_apps;
 use serde_json::{Value, json};
 
 use std::{

@@ -92,12 +92,6 @@ ribbon = "$book_caption"
 ribbon_edge = "$book_caption_bevel"
 heading = "$heading"
 
-[ui.palette.light.assistant]
-# Surface fill for assistant prompt.
-prompt_panel = "$assistant_prompt_surface"
-# Accent color for assistant one.
-one_accent = "$assistant_accent"
-
 [ui.palette.light.board]
 # Outer border around the selected card.
 selection_border = "$board_selection_border"
@@ -167,16 +161,6 @@ tool_text = "$text_primary"
 [ui.palette.light.catalog]
 # Icon color for catalog tile.
 tile_icon = "$catalog_icon_accent"
-
-[ui.palette.light.chat_files]
-# Surface fill for chat files contents.
-contents_panel = "$file_contents_surface"
-
-[ui.palette.light.conversations]
-# Hover fill on an unselected model choice.
-model_hover = "#fff4d7"
-# Hover fill on the selected model choice.
-model_selected_hover = "#e2eac1"
 
 [ui.palette.light.debug_console]
 # Translucent panel around the island log.
@@ -262,8 +246,6 @@ banner_project_files = "#e6e4f8"
 banner_transfers = "#d8eeec"
 # Banner background on the guide's Desk Keys page.
 banner_desk_keys = "#ffebd1"
-# Banner background on the guide's Codex page.
-banner_codex = "#fce3da"
 # Banner background on the guide's Pinboard page.
 banner_pinboard = "#ffebbf"
 # Banner background on the guide's Workshop page.
@@ -297,8 +279,6 @@ quickbar_icon = "$primary_ink_on_light"
 shortcut_hover = "$action_hover_accent"
 # Fill of the active headset shortcut on hover.
 shortcut_active_hover = "$selection_accent"
-# Fill of the HUD task shelf on hover.
-shortcut_task_hover = "$book_caption"
 # Hover border of island shortcuts.
 shortcut_hover_border = "$text_primary"
 # HUD tooltips and notices use the menu rim behind pale lettering.
@@ -399,20 +379,6 @@ pull_screw = "#ba793f"
 # Background of the file extension tag.
 file_extension = "#edf2e6"
 
-[ui.palette.light.reply]
-# Surface fill for reply render.
-render_panel = "$reply_code_surface"
-# Surface fill for reply render.
-render_panel_2 = "$reply_card_surface"
-# Backdrop or fill for reply append.
-append_background = "$reply_message_surface"
-# Backdrop or fill for reply table.
-table_background = "$reply_table_surface"
-# Backdrop or fill for reply table.
-table_background_2 = "$reply_table_alternate_surface"
-# Selection background in assistant code examples.
-code_selection = "#7fcfc367"
-
 [ui.palette.light.settings]
 # Active category background and leading marker.
 navigation = "$navigation_selection"
@@ -491,10 +457,6 @@ axis_rule = "#c5dbcf"
 corner_surface = "#d2e7d8"
 # Triangle indicating the table's select-all corner.
 corner_mark = "#68a894"
-
-[ui.palette.light.task_log]
-# Button fill or label for task log row.
-row_button = "$task_action_surface"
 
 [ui.palette.light.tutorial]
 # Completed and remaining segments in the tutorial progress bar.

@@ -9,52 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(crate) fn profile() -> Result<PathBuf, String> {
-    if let Some(path) = std::env::var_os("CLAUDE_CONFIG_DIR").filter(|v| !v.is_empty()) {
-
-        let dir = PathBuf::from(path);
-
-        if dir.is_absolute() {
-            return Ok(dir);
-        }
-
-        return Err("CLAUDE_CONFIG_DIR must be an absolute directory.".into());
-
-    }
-
-    dirs::home_dir()
-        .map(|dir| dir.join(".claude"))
-        .ok_or("No Claude Code home directory.".into())
-}
-
-// Finder apps inherit a shorter PATH than a terminal. Include the supported
-// installer locations for both the CLI and any Node-based MCP commands.
-pub(crate) fn cli() -> Result<std::process::Command, String> {
-    use std::env;
-
-    let home = dirs::home_dir().ok_or("No home directory for Claude Code.")?;
-    let search = env::var_os("PATH").unwrap_or_default();
-    let executable = binary(&home, &search).ok_or("Install Claude Code for this user and reopen Puffin Bay.")?;
-    let mut command = std::process::Command::new(executable);
-    let mut dirs: Vec<_> = env::split_paths(&search).filter(|path| path.is_absolute()).collect();
-
-    for path in [
-        home.join(".local/bin"),
-        "/opt/homebrew/bin".into(),
-        "/usr/local/bin".into(),
-        "/usr/bin".into(),
-        "/bin".into(),
-    ] {
-        if !dirs.contains(&path) {
-            dirs.push(path);
-        }
-    }
-
-    command.env("PATH", env::join_paths(dirs).map_err(|_| "Check your executable search path.")?);
-    command.env_remove("CLAUDECODE");
-    Ok(command)
-}
-
+#[cfg(target_os = "linux")]
 pub(crate) fn binary(home: &Path, search: &std::ffi::OsStr) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
 

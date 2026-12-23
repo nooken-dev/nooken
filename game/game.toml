@@ -181,7 +181,7 @@ tailscale_pendant = false
 
 [preferences.agents]
 # Character rules for incoming workers. The empty list uses automatic appearances.
-# Each table needs an app (t3, opencode, codex, claude or pip) and one or more characters
+# Each table needs an app (t3, opencode, codex or claude) and one or more characters
 # (fox, owl, axolotl, red_panda, rabbit, otter or puffin). Optional model and runtime
 # fields use the reported IDs. Omit either field or use "" to match any value.
 # Example: agent_characters = [{ app = "t3", model = "gpt-6.3-astra", characters = ["fox", "owl"] }]
@@ -246,9 +246,9 @@ snap = 1
 # Plugin shortcuts appear while their plugins are enabled. Edit HUD to add paired devices.
 top = ["bag", "visor", "devices"]
 # Bottom-right shortcuts on the standard desktop. Supports up to 24 action IDs.
-bottom = ["browser", "codex", "t3"]
+bottom = ["browser", "t3"]
 # Bottom-right shortcuts on macOS. Supports up to 24 action IDs.
-bottom_macos = ["browser", "codex", "app_library"]
+bottom_macos = ["browser", "app_library"]
 # Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped.
 # "selected_agent" follows the provider chosen in agent setup and appears once a provider is connected.
 bottom_wayland = ["browser", "selected_agent", "system_panel", "launcher"]
@@ -811,7 +811,7 @@ defaults = []
 # Saved custom shortcuts take precedence. A changed default wins over a conflicting stock chord in the same context.
 
 # Desktop
-# Open the Launcher for apps, windows, chats, files and game actions.
+# Open the Launcher for apps, windows, files and game actions.
 launcher = "Super+Space"
 # Keyboard shortcuts.
 keys = "Super+K"
@@ -859,8 +859,6 @@ agent = "Super+Shift+A"
 agent_enter = "Super+Ctrl+Enter"
 # Default agent · T3 Code.
 default_agent = "Super+Ctrl+Shift+A"
-# Agent activity.
-codex_tasks = "Super+Ctrl+X"
 # Select all in app.
 select_all = "Super+A"
 # Copy in app.
@@ -1075,8 +1073,6 @@ projects = "M"
 islands = "T"
 # T3 Code on the island.
 t3 = "Ctrl+T"
-# Pip chat.
-codex = "Ctrl+J"
 # Browser address.
 address = "Ctrl+L"
 # Code editor.
@@ -1302,8 +1298,8 @@ position = "top"
 # Older lists can still use "find" for the same control.
 # The first entry for each other control or app wins. Unknown controls are ignored.
 # The dock switches to icons and then allows horizontal scrolling as it fills.
-# Sound, Pip, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
-items = ["workspace", "divider", "windows", "new", "divider", "audio", "system", "pip", "watch", "focus", "divider", "layout", "island"]
+# Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
+items = ["workspace", "divider", "windows", "new", "divider", "audio", "system", "watch", "focus", "divider", "layout", "island"]
 # Dock behavior in app views. "reserved" (default) sets aside space, "overlay" uses the full work area,
 # and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"

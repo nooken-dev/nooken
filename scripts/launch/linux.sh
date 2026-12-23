@@ -263,7 +263,7 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   )
   exit 0
 fi
-if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-desktop-load || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-launcher || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-desktop-load || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-launcher || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners ]]; then
   suite=$1
   shift
   umask 077
@@ -476,24 +476,10 @@ PYPORTAL
         opts+=(--script res://qa/agent_controls.gd --audio-driver Dummy)
       fi
       ;;
-    --test-crew)
-      PUFFIN_QA_CODEX_EXE=$(type -P codex) || { echo "The crew test needs the installed Codex CLI." >&2; exit 2; }
-      export PUFFIN_QA_CODEX_EXE
-      install -m 700 tests/linux/codex_loopback.py "$PUFFIN_WORKSPACE_QA/bin/codex"
-      hash -r
-      [[ $(type -P codex) == "$PUFFIN_WORKSPACE_QA/bin/codex" ]] || exit 2
-      export CODEX_HOME="$PUFFIN_WORKSPACE_QA/qa-codex"
-      mkdir -p "$CODEX_HOME"
-      touch "$PUFFIN_WORKSPACE_QA/crew.fixture"
-      opts+=(--script res://qa/linux_crew.gd)
-      ;;
     --test-corners)
       for tool in cornerprobe cornerweb codex opencode; do
         install -m 700 platform/linux/corner_probe.py "$PUFFIN_WORKSPACE_QA/bin/$tool"
       done
-      [[ $(type -P codex) == "$PUFFIN_WORKSPACE_QA/bin/codex" ]] || exit 2
-      export CODEX_HOME="$PUFFIN_WORKSPACE_QA/qa-codex"
-      mkdir -p "$CODEX_HOME"
       opts+=(--script res://qa/linux_corners.gd)
       ;;
   esac

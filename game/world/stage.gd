@@ -130,7 +130,6 @@ var clock:=0.
 var night:=0.
 var hide_roofs:=false
 var free_cam:=false
-var actor_busy:=false
 var screen_source:Dictionary={}
 var interest:=""
 var desk_keys:=""
@@ -1121,9 +1120,7 @@ func _visit(id:String,dt:float):
     if facing.length()>.08 and (not work or not work.props.island_seat):
         a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
     a.set_interest(gaze)
-    # A pending task can precede its first detailed crew assignment.
-    var idle := "work" if id=="otter" and actor_busy and not work else ""
-    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt,work!=null and work.props.seated,-1.,
+    a.pose(v.passing.speed,"wave" if v.wave>0. else "",dt,work!=null and work.props.seated,-1.,
         work!=null and work.live=="failed")
 
 

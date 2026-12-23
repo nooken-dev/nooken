@@ -5,21 +5,19 @@ const Layout = preload("res://features/keypad/layout.gd")
 const Links = preload("res://features/board/cards.gd")
 const Desktop = preload("res://ui/desktop_apps.gd")
 const LOCAL_PAGES := {
-    "browser": "browser", "editor": "editor", "codex": "codex", "board": "board",
+    "browser": "browser", "editor": "editor", "board": "board",
     "drawer": "drawer", "projects": "projects", "bag": "bag", "find": "search", "album": "album",
 }
 const OPEN_NATIVE := {"t3": "t3", "desktop_browser": "browser", "wechat": "wechat", "native": "editor"}
 const LINUX_HELP := {
     "browser":"Open Firefox on this computer.",
-    "codex":"Continue a Pip chat for this corner.",
-    "draft":"Add to your Pip draft for review before sending.",
     "drawer":"Browse this corner’s project files.",
     "editor":"Open Mousepad in the project folder.",
     "split":"Tile Mousepad and Firefox on this desk.",
     "t3":"Open this computer’s T3 Code profile.",
     "desktop_browser":"Open Firefox on this computer.",
     "native":"Open Mousepad for this project.",
-    "find":"Search windows, chats and island objects.",
+    "find":"Search windows and island objects.",
     "web":"Open up to four links together in one Firefox window."
 }
 const TARGETS := ["item", "corner", "visit"]
@@ -29,7 +27,6 @@ const DESTINATIONS := {
     "nas": "Studio", "toolbox": "Studio", "tuner": "Media", "radio": "Media", "tv": "Media", "wall_cinema": "Media",
 }
 const MAX_TABS := 4
-const MAX_DRAFT := 4096
 var app
 var db
 var launch: Callable
@@ -132,12 +129,6 @@ func validate(key: Dictionary) -> String:
             for i in sites.size():
                 if not web_address(sites[i]):
                     return "Link %d needs http:// or https:// without credentials." % (i + 1)
-        "draft":
-            var text := str(key.get("body", "")).strip_edges()
-            if not text:
-                return "Write a Codex draft first."
-            if text.length() > MAX_DRAFT:
-                return "Keep the draft to %d characters." % MAX_DRAFT
         "t3", "desktop_browser", "wechat", "native":
             if not desktop_available(key.action):
                 return "This desktop app isn’t available."
@@ -229,31 +220,7 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
                     if app.mode != "browser":
                         return false
                     navigate.call(sites[i], true)
-            "draft": return _insert_draft(str(key.body).strip_edges())
             _: return false
-    return true
-
-func _insert_draft(body: String) -> bool:
-    app.open("codex")
-    var panel = app.modules.prompt
-    if app.mode != "codex" or not is_instance_valid(panel.field) or panel.key != db.active:
-        return false
-    var input: TextEdit = panel.field
-    var current := input.text
-    if current != body and not current.ends_with("\n\n" + body):
-        var combined := current + ("\n\n" if current else "") + body
-        # The chat store accepts up to 128 KiB. Above that size, protect the
-        # existing draft rather than risking a silent truncation on Save.
-        if combined.to_utf8_buffer().size() > 131072:
-            app.toast("The existing draft is full. Your text was left intact.", "help")
-            return false
-        input.deselect()
-        input.set_caret_line(input.get_line_count() - 1)
-        input.set_caret_column(input.get_line(input.get_caret_line()).length())
-        input.insert_text_at_caret(combined.substr(current.length()))
-        panel.save_draft()
-    input.grab_focus()
-    app.toast("Draft ready for review. Nothing sent.", "edit")
     return true
 
 func _open_item(item: Dictionary) -> void:

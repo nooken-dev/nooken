@@ -258,8 +258,8 @@ func exercise():
     await capture("t3_live"+suffix)
     await through_surface()
     check(desk.joined and db.project().resume=={"page":"t3"},"Only surface type goes into saved project data")
-    check(game.sound.working and not game.modules.prompt.desk.active(),"Quiet desk without another chat overlay")
-    check(not game.service.running_id and not game.modules.screens.mirroring(),"No task and no sharing onto a physical monitor")
+    check(game.sound.working,"T3 uses this corner’s work music settings")
+    check(not game.modules.screens.mirroring(),"T3 opens without sharing onto a physical monitor")
     if suffix.is_empty():
         check(view.showing and view.mirror.visible and view.camera.current,"Live island camera with opt-in monitor")
         await click(view.mirror)
@@ -330,20 +330,6 @@ func exercise():
 
 func extra():
     game.close_all()
-    await keyboard(KEY_J,true)
-    await capture("t3_chat"+suffix)
-    check(game.mode=="codex" and is_instance_valid(button("UseDesktopT3")),"Desktop choice beside Pip’s separate Codex panel")
-    if game.mode=="codex" and button("UseDesktopT3"):
-        var field=game.modules.prompt.field
-        field.text="A local draft for Pip"
-        await press("UseDesktopT3")
-        await verify_window("Switch from Codex without sending anything")
-        var draft:=await signal_fixture("ping")
-        check(draft.text=="Tide pool · 北岸" and not game.service.running_id,"The desktop draft is independent of Pip")
-        await keyboard(KEY_ESCAPE)
-        await create_timer(.27).timeout
-        check(game.mode=="codex" and game.modules.prompt.field.text=="A local draft for Pip","Back restores the unsent island draft")
-        game.close_all()
     game.open("projects",{"view":"paper"})
     await capture("t3_corners"+suffix)
     await press("DeskT3")
@@ -351,7 +337,7 @@ func extra():
     await press("JoinT30")
     await verify_window("Other corner can opt in to the same app")
     await press("ReturnToIsland")
-    check(game.work_corners().last_view("studio").get("page","")=="codex","Back to Pip made it the most recent app")
+    check(game.work_corners().last_view("studio").get("page","")=="t3","T3 remains the most recent app in the first corner")
     game.open_project("studio","t3")
     await verify_window("First corner keeps its T3 choice")
     if failures:return

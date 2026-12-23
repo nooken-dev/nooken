@@ -22,158 +22,6 @@ const appRefresh=selector=>{redraw();if(selector)appFocus(selector)}
 const appField=(key)=>`[data-app-input="${key}"]`
 commands.closeWorkApp=()=>go('hud')
 
-const samplePrompt='What should I do before the boat leaves?'
-const sampleReply='Pick up your print, then stop by the mailbox. The boat leaves Harbor Landing at sunset.'
-const workChats=[
-  {name:'A map for the morning ferry',date:'Today',provider:0,draft:'',messages:[[samplePrompt,sampleReply]]},
-  {name:'Organize the studio',date:'Yesterday',provider:0,draft:'Label the studio shelves.',messages:[]},
-  {name:'New garden layout',date:'Mon',provider:0,draft:'',messages:[]},
-  {name:gameData.assistantSample.chat,date:'Today',provider:1,draft:'',messages:[
-    ['Summarize the north pier survey and list the next checks.','Check the railing bolts when the tide is out.']]}
-]
-let workChat=0,workProvider=0,renameWorkChat=0,workChatEditable=false,chatFileSelection=-1,chatFilePreview=-1,chatExcerpt=''
-const workChatSearch=()=>workProvider?'Search chats and folders':'Search titles, drafts and messages'
-const workChatContext=()=>`<div class="bay-card work-context">${badge(workProvider?'claude':'agent')}<div class="work-app-title"><strong>${appCorner}</strong>
-  <small>${esc(workChats[workChat].name)}</small><small>${workChatEditable?'Can edit project':'Read only'}</small></div>
-  ${appAction(workProvider?'Claude Code':'Codex','workProviders','down')}${to('pip_activity','Activity','list')}${appLink('work','Switch work corners','projects')}
-  ${appIcon('plus','New conversation in this corner','newWorkChat')}</div>`
-function workConversation(){
-  const chat=workChats[workChat]
-  const head=appHeading(workProvider?'Claude Code':'Pip chat',workProvider?'Project chat':'Powered by Codex','',
-    to('codex_tasks','Tasks','work')+to('chats','Chats','history')+to('editor','Mousepad','terminal')+to('t3','T3 Code','t3'))
-  const messages=chat.messages.map(([prompt,reply],i)=>card('',sub('You','',appIcon('more','Message details',`workMessage:${i}:0`)),hint(prompt))+
-    card('',sub(workProvider?'Claude':'Codex','Done',appIcon('more','Message details',`workMessage:${i}:1`)),hint(reply))).join('')
-  return appWindow('app-conversation',head,workChatContext()+appScroll(messages||card('What are we working on?',
-    hint('Ask about this project or describe a change.'),appAction('Summarize this project','workChatExample','spark')),'work-messages')+
-    (chatFileSelection<0?'':card('',sub(workFiles[chatFileSelection].name,'Attached',appIcon('eye','Review attachment','reviewWorkAttachment')+appIcon('close','Remove attachment','detachWorkFile'))))+
-    `<textarea class="sink-text work-app-compose" aria-label="Message" placeholder="Ask about this project or describe a change…" data-app-input="chatDraft">${esc(chat.draft)}</textarea>`+
-    appBar(appLink('plus','Attach an island file','codex_files'),workProvider?to('claude_profile','Profile','settings'):to('models',assistantModelLabel(),'settings'),
-      appAction(workChatEditable?'Can edit project':'Read only','editWorkChat',workChatEditable?'edit':'lock'),
-      '<small>Ctrl + Enter to send</small>',appSpacer,appDisabled(appAction('Send','sendWorkChat','send','primary'),!chat.draft.trim())))
-}
-function workChatRows(query=''){
-  const needle=query.trim().toLowerCase()
-  const results=workChats.map((chat,index)=>({...chat,index})).filter(chat=>chat.provider===workProvider&&
-    [chat.name,chat.draft,...chat.messages.flat()].some(text=>text.toLowerCase().includes(needle)))
-  return results.map(({name,date,index,messages,draft})=>`<div class="work-chat-row" ${index===workChat?'data-current':''}>
-    ${button(name,`data-act="openWorkChat:${index}" data-tooltip="${esc(name)}"`,'agent')}
-    <small>${messages.length?`${messages.length} ${messages.length===1?'turn':'turns'}${draft?' · Draft':''}`:'Draft'} · ${date}${index===workChat?' · Selected':''}</small>
-    ${appIcon('edit','Rename conversation',`renameWorkChat:${index}`)}</div>`).join('')||hint(needle?'No matches in this corner.':'Conversations in this work corner will appear here.')
-}
-function workChatList(){
-  return `<section class="work-book app-chats">${appBar(appSearch(workChatSearch(),'workChats'),to('codex_tasks','Tasks','work'),appAction('New chat','newWorkChat','plus','primary'))}
-    ${appScroll(workChatRows(),'work-chats-list')}</section>`
-}
-function workRename(){
-  return appWindow('app-rename',appHeading('Conversation name',appCorner),input('Name','chatName',workChats[renameWorkChat].name,'',false,84)+
-    appBar(appSpacer,appAction('Cancel','back','','cancel'),appAction('Save','renameChat','check','primary')))
-}
-function workTasks(){
-  const working=workChats.filter(chat=>chat.messages.length)
-  return `<section class="work-book app-task-log"><div class="bay-card work-context">${artTile('otter')}<div class="work-app-title"><strong>All caught up</strong>
-    <small>Stop ends a task. It keeps changes already made.</small></div>${to('projects','Corners','work')}</div>
-    ${appScroll(working.map(chat=>`<div class="bay-card work-context">${artTile('computer')}<div class="work-app-title"><strong>${appCorner} <small>Done</small></strong>
-      <div class="work-trim" data-tooltip="${esc(chat.messages.at(-1)[0])}">${esc(chat.messages.at(-1)[0])}</div><small>Codex · Read only · ${chat.date}</small></div>
-      ${appAction('View',`openWorkChat:${workChats.indexOf(chat)}`,'right')}</div>`).join('')||card('Your next task will appear here',hint('Open Pip chat to start a task. You can follow its progress here.')))}
-    ${appBar(`<small>Active corner · ${appCorner}</small>`,appSpacer,to('chats','Chats','history'),to('codex','Open Pip chat','agent','primary'))}</section>`
-}
-const workAttachmentText=file=>file.art==='sheet'?initialWorkTable.map(row=>row.join(',')).join('\n'):
-  file.name==='Read me.md'?editorText:'The next ferry leaves Harbor Landing at 18:20.'
-function workChatAttachments(){
-  const files=workFiles.filter(file=>['paper','sheet','code','photo'].includes(file.art))
-  const chosen=workFiles[chatFilePreview]||files[0],image=chosen.art==='photo'
-  return appWindow('app-attachments',appHeading(workProvider?'Attach to Claude':'Attach to Pip chat',
-    'Choose text or an image preview. Only the attachments you add will be included when you send your message.'),
-    `<div class="work-app-split work-attachment-split"><div class="work-app-column">${appSearch('Find island files…','workAttach',values.workAttach||'')}
-      ${appScroll(files.map(file=>`<button class="entry" aria-pressed="${file===chosen}" data-act="pickWorkAttachment:${workFiles.indexOf(file)}"
-      data-attach-file="${esc(file.name.toLowerCase())}" data-tooltip="${esc(file.name)}">${artTile(file.art)}<span>${esc(file.name)}</span></button>`).join(''))}</div>
-    <aside class="bay-card work-app-aside"><h2>${esc(chosen.name)}</h2>${image?
-      `<img class="work-attachment-photo" src="${workPier()}" alt="${esc(chosen.name)}">`+hint('Send this preview. The original stays on your island.'):
-      hint('Select a passage or include the whole document.')+`<textarea readonly class="sink-text work-reading-notes" aria-label="File excerpt" data-attachment-excerpt>${esc(workAttachmentText(chosen))}</textarea>`}
-    ${appBar(appAction('Cancel','back','','cancel'),appSpacer,appAction(image?'Add picture':'Add document','acceptWorkAttachment','plus','primary'))}</aside></div>`)
-}
-function workAttachmentPreview(){
-  const file=workFiles[Math.max(0,chatFileSelection)],image=file.art==='photo'
-  return appWindow('app-attachment-preview',appHeading('Review attachment',appCorner),
-    sub(file.name,file.path)+ (image?`<img class="work-attachment-photo" src="${workPier()}" alt="${esc(file.name)}">`:
-      hint('Your draft includes the name above and the text below. Edit this excerpt without changing the original.')+
-      `<textarea class="sink-text work-reading-notes" aria-label="File excerpt" data-attachment-excerpt>${esc(chatExcerpt||workAttachmentText(file))}</textarea>`)+
-    appBar(appAction('Remove from draft','removeReviewedAttachment','close'),appSpacer,appAction('Cancel','back','','cancel'),appAction(image?'Back to draft':'Use excerpt',image?'back':'confirmWorkExcerpt','check','primary')))
-}
-function selectWorkChat(index){
-  workChat=Number(index);workProvider=workChats[workChat].provider;workChatEditable=false;chatFileSelection=-1
-}
-commands.openWorkChat=index=>{
-  selectWorkChat(index)
-  go('codex');appFocus(appField('chatDraft'))
-}
-commands.newWorkChat=()=>{
-  workChats.unshift({name:'New conversation',date:'Today',provider:workProvider,draft:'',messages:[]})
-  commands.openWorkChat(0)
-}
-commands.renameWorkChat=index=>{
-  renameWorkChat=Number(index);values.chatName=workChats[renameWorkChat].name;go('rename_chat')
-  const field=content.querySelector('[data-store=chatName]');field.focus();field.select()
-}
-commands.renameChat=()=>{
-  const name=values.chatName?.trim()
-  if(!name)return
-  workChats[renameWorkChat].name=name
-  delete values.chatName
-  back()
-}
-commands.workProviders=()=>{
-  const field=content.querySelector('[data-act=workProviders]')
-  openOptions(field,'Provider',['Codex','Claude Code'],workProvider,i=>{
-    commands.openWorkChat(workChats.findIndex(chat=>chat.provider===i))
-  },[icon('agent'),icon('spark')])
-}
-commands.editWorkChat=()=>{workChatEditable=!workChatEditable;appRefresh(appField('chatDraft'))}
-commands.workChatExample=()=>{workChats[workChat].draft='Summarize this project and tell me where to start.';appRefresh(appField('chatDraft'))}
-commands.sendWorkChat=()=>{
-  const chat=workChats[workChat]
-  const draft=chat.draft.trim()
-  if(!draft)return
-  if(!chat.messages.length&&chat.name==='New conversation')chat.name=draft.split('\n')[0].slice(0,84)
-  chat.messages.push([draft,'The next ferry leaves Harbor Landing at 18:20.'])
-  chat.draft='';chatFileSelection=-1
-  appRefresh(appField('chatDraft'))
-  const log=$('#work-messages');log.scrollTop=log.scrollHeight
-}
-commands.pickWorkAttachment=i=>{
-  chatFilePreview=Number(i);appRefresh(`[data-act="pickWorkAttachment:${i}"]`)
-  filterWorkAttachments(values.workAttach||'')
-}
-commands.attachIslandFile=id=>{
-  const name=pocketTitle(id),kind=inventoryKind(id)
-  let index=workFiles.findIndex(file=>file.name===name)
-  if(index<0){
-    index=workFiles.length
-    workFiles.push({name,art:['sheet','code','photo'].includes(kind)?kind:'paper',path:pocketLocation(id)})
-  }
-  chatFilePreview=index
-  delete values.workAttach
-  go('codex_files')
-}
-commands.acceptWorkAttachment=()=>{
-  const excerpt=content.querySelector('[data-attachment-excerpt]')
-  chatFileSelection=chatFilePreview<0?0:chatFilePreview;chatFilePreview=-1
-  chatExcerpt=excerpt?(excerpt.value.slice(excerpt.selectionStart,excerpt.selectionEnd)||excerpt.value):''
-  delete values.workAttach
-  go('codex')
-}
-commands.detachWorkFile=()=>{chatFileSelection=-1;redraw()}
-commands.reviewWorkAttachment=()=>{go('chat_preview');appFocus('[data-attachment-excerpt]')}
-commands.removeReviewedAttachment=()=>{chatFileSelection=-1;back()}
-commands.confirmWorkExcerpt=()=>{chatExcerpt=content.querySelector('[data-attachment-excerpt]').value;back()}
-let workMessage=''
-commands.workMessage=(i,side)=>{workMessage=workChats[workChat].messages[+i][+side];go('message_content')}
-function workMessageDetails(){
-  return appWindow('app-message',appHeading('Message details'),appScroll(hint(workMessage||sampleReply))+
-    appBar(appSpacer,appAction('Copy','copyWorkMessage','copy'),to('note','Save as note','edit')))
-}
-commands.copyWorkMessage=()=>downloadWorkText('message.txt',workMessage||sampleReply)
-
 function downloadWorkText(name,text){
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain'}))
   const link=document.createElement('a');link.href=url;link.download=name;link.click()
@@ -429,7 +277,7 @@ commands.exportWorkNotes=()=>{if(values.reportNotes?.trim())downloadWorkText('Ti
 
 const browserTabs=[{address:'',history:[''],index:0}]
 const browserClosed=[],browserHistory=[],browserFavorites=[]
-let browserTab=0,browserPanel='',browserZoom=100,browserRecording=true,browserCodex=false,browserCompare=false,browserIsland=false
+let browserTab=0,browserPanel='',browserZoom=100,browserRecording=true,browserCompare=false,browserIsland=false
 let browserTrayItem=''
 commands.islandFileTray=id=>{browserTrayItem=id;browserPanel='tray';go('browser')}
 const browserShortcuts=gameData.workBrowserShortcuts.map(item=>({...item}))
@@ -451,8 +299,7 @@ function workBrowser(){
   const tabs=browserTabs.map((item,i)=>`<div class="work-web-tab" ${i===browserTab?'data-current':''}>
     ${appAction(webTitle(item),`workBrowserTab:${i}`,'browser','',webTitle(item))}${appIcon('close','Close tab',`workBrowserClose:${i}`,'Ctrl + W')}</div>`).join('')
   const top=appBar(appAction('Island','closeWorkApp','home','','Return to Puffin Bay · Ctrl + Shift + Q'),webButton('island',browserIsland?'Hide island view':'Show the island while working','island'),to('projects',appCorner,'work'),
-    `<div class="work-web-tabs" aria-label="Open tabs">${tabs}</div>`,webButton('plus','New tab','new','Ctrl + T'),webButton('down','Search tabs','tabs','Ctrl + Shift + A'),
-    appAction('Codex','workBrowser:codex','agent','','Show Codex beside the page    Ctrl + Shift + J'))
+    `<div class="work-web-tabs" aria-label="Open tabs">${tabs}</div>`,webButton('plus','New tab','new','Ctrl + T'),webButton('down','Search tabs','tabs','Ctrl + Shift + A'))
   const toolbar=appBar(webButton('back','Back','back','Alt + Left',!tab.index),webButton('forward','Forward','forward','Alt + Right',tab.index>=tab.history.length-1),
     webButton('reload','Reload','reload','Ctrl + R'),webButton('home','Start page','home'),webButton('browser','Site information','site','',empty),
     appText('Address','webAddress',tab.address,'Search the web or type an address'),appAction(browserZoom+'%','workBrowser:zoom','', '', 'Reset zoom    Ctrl + 0'),
@@ -468,10 +315,6 @@ function workBrowser(){
     card(webTitle(tab),hint('This is a local sample web page.'),hint('The ferry leaves Harbor Landing at 18:20.'),
       to('web_photo','Open image','photos'),to('reader','Open tide report','file'))}</div>
     ${browserCompare&&browserTabs.length>1?`<div class="work-web-page work-web-reference">${card(webTitle(browserTabs[(browserTab+1)%browserTabs.length]),hint('Reference tab'))}</div>`:''}
-    ${browserCodex?`<aside class="work-app-aside work-web-chat">${appBar('<strong>Pip chat</strong>',appSpacer,appLink('full','Open full conversation','codex'),webButton('close','Close chat','codex','Ctrl + Shift + J'))}
-      ${card('What are we working on?',hint('Choose text on the page and choose Include selection. Check your draft before sending.'))}
-      ${appAction('Include selection','workBrowser:include','browser','','Add selected page text, title and URL to your draft')}
-      <textarea class="sink-text work-app-compose" aria-label="Message" data-app-input="chatDraft">${esc(workChats[workChat].draft)}</textarea></aside>`:''}
     ${browserPanel?workBrowserPanel():''}</div>`)
 }
 const webMenu=[
@@ -479,7 +322,7 @@ const webMenu=[
   ['work','Move tab to corner','corners','','page'],['bookmark','Favorites','favorites','Ctrl Shift O'],['home','Customize start page','customize'],
   ['history','History','history','Ctrl H'],['download','Downloads','downloads','Ctrl J'],['upload','File tray','tray','Ctrl Shift U'],
   ['split','Compare two tabs','compare','Ctrl Shift S','tabs'],['find','Find on page','find','Ctrl F','page'],['full','Full screen','full','F11','page'],
-  ['agent','Ask Codex about selection','codex','','page'],['pin','Pin to research board','pin','','page'],['note','Save excerpt to pockets','notes','','page'],
+  ['pin','Pin to research board','pin','','page'],['note','Save excerpt to pockets','notes','','page'],
   ['file','Save page as PDF','pdf','','page'],['undo','Reopen closed tab','reopen','Ctrl Shift T','closed'],['copy','Copy URL','copy','','page'],
   ['history','Pause history','record'],['settings','Preferences','prefs'],['trash','Clear site data…','clear']
 ]
@@ -536,9 +379,7 @@ commands.workBrowser=key=>{
       break
     case 'compare':browserCompare=browserTabs.length>1&&!browserCompare;browserPanel='';browserIsland=false;break
     case 'record':browserRecording=!browserRecording;break
-    case 'codex':browserCodex=!browserCodex;browserPanel='';browserIsland=false;break
-    case 'island':browserIsland=!browserIsland;browserPanel='';browserCodex=false;browserCompare=false;break
-    case 'include':workChats[workChat].draft=[workChats[workChat].draft,document.getSelection()?.toString(),tab.address].filter(Boolean).join('\n');break
+    case 'island':browserIsland=!browserIsland;browserPanel='';browserCompare=false;break
     case 'confirmClear':browserHistory.length=0;browserClosed.length=0;browserZoom=100;browserPanel='';break
     case 'photo':if(routeAvailable('web_photo'))go('web_photo');return
     case 'launcher':go('launcher');return
@@ -674,7 +515,7 @@ commands.workTableChooser=()=>openDialog('Choose another table',appSearch('Find 
   appAction('Deliveries.csv','dismissWorkDialog','file'),appField('workTableChooser'),'work-app-dialog')
 
 const defaultWorkKeys=[
-  ['Resume','work','desktop',0],['Browser','browser','browser',1],['Code','terminal','editor',2],['Codex','agent','codex',3],['Pinboard','pin','board',4],
+  ['Resume','work','desktop',0],['Browser','browser','browser',1],['Code','terminal','editor',2],['T3 Code','launch','t3',2],['Pinboard','pin','board',4],
   ['Drawer','folder','drawer',5],['Corners','corner','projects',7],['Pockets','bag','bag',6],['Find','find','launcher',0]
 ]
 let savedWorkKeys=structuredClone(defaultWorkKeys),workKeys=structuredClone(savedWorkKeys),workKey=0,workKeySwap=false,workKeyConfirm=false
@@ -751,7 +592,7 @@ function rememberComputerApp(id){
 commands.computerApp=(id,page)=>{
   rememberComputerApp(id)
   if(page)go(page)
-  else {redraw();showDemo(screens.get(id)?.name||id)}
+  else openSampleWindow(id,gameData.launcher.apps.find(([kind])=>kind===id)?.[1]||id)
 }
 commands.computerSeat=()=>{
   if(view==='computer'&&previewSeatedDesk===values.selectedDesk){previewSeatedDesk=-1;go('hud');return}
@@ -803,7 +644,7 @@ function workComputer(){
     to('app_library','All apps','grid',apps.length?'':'primary')+appLink('pin','Research board','board')))}
     ${deskApps(true)}${card('',sub('USB port','Insert a drive from your pockets',to('bag','Insert','right')))}
     ${appBar(to('drawer','Project files','folder'),to('customize','Keycaps','paint'),
-      act(previewSeatedDesk===values.selectedDesk?'Stand up':'Sit at desk','computerSeat','laptop'),to('codex','Pip chat','agent'))}</section>`
+      act(previewSeatedDesk===values.selectedDesk?'Stand up':'Sit at desk','computerSeat','laptop'))}</section>`
 }
 function computerResumeBar(){
   const {apps,parked}=previewComputerProfile()
@@ -934,13 +775,6 @@ commands.workMovie=key=>{
 document.addEventListener('input',event=>{
   const field=event.target,value=field.value
   switch(field.dataset.appInput){
-    case 'chatDraft':{
-      workChats[workChat].draft=value
-      const send=content.querySelector('[data-act=sendWorkChat]');if(send)send.disabled=!value.trim()
-      break
-    }
-    case 'workChats':$('#work-chats-list').innerHTML=workChatRows(value);break
-    case 'workAttach':values.workAttach=value;filterWorkAttachments(value);break
     case 'drawerSearch':drawerQuery=value;redrawDrawer();break
     case 'drawerFolder':drawerFolder=value;break
     case 'organizeSearch':organizeQuery=value;$('#organize-files').innerHTML=organizeTiles();break
@@ -962,14 +796,6 @@ document.addEventListener('input',event=>{
     case 'filmVolume':cinemaVolume=Number(value);movie().volume=cinemaVolume;break
   }
   if(field.dataset.store==='workKeyName')workKeys[workKey][0]=value.trim()||defaultWorkKeys[workKey][0]
-})
-function filterWorkAttachments(term){
-  for(const row of content.querySelectorAll('[data-attach-file]'))row.hidden=!row.dataset.attachFile.includes(term.toLowerCase())
-}
-content.addEventListener('select',event=>{
-  if(view!=='codex_files'||!event.target.matches('[data-attachment-excerpt]'))return
-  const button=content.querySelector('[data-act=acceptWorkAttachment]')
-  button.lastChild.textContent=event.target.selectionStart===event.target.selectionEnd?'Add document':'Add passage'
 })
 content.addEventListener('click',event=>{
   const cell=event.target.closest('[data-work-cell]')
@@ -1040,8 +866,8 @@ new MutationObserver(()=>{
     for(const selection of drawerChecks)selection.clear()
   }
   enteredWorkRoute=view
-  const initial={chats:appField('workChats'),codex:appField('chatDraft'),codex_files:appField('workAttach'),reader:'.work-report-view',report_notes:'[data-store=reportNotes]',
-    rename_chat:'[data-store=chatName]',browser:appField('webAddress'),table:'[role=grid]'}[view]
+  const initial={reader:'.work-report-view',report_notes:'[data-store=reportNotes]',
+    browser:appField('webAddress'),table:'[role=grid]'}[view]
   if(initial&&!content.contains(document.activeElement))appFocus(initial)
   if(view==='cinema'){
     const video=movie()
@@ -1066,11 +892,7 @@ document.addEventListener('keydown',event=>{
     }
     if(key==='enter'&&inputName?.startsWith('board'))action=()=>modal.querySelector('[data-work-board-result]:not([hidden])')?.click()
     if(view==='board'&&ctrl&&(key==='s'||key==='enter')&&modal.querySelector('[data-act=saveBoardCard]'))action=commands.saveBoardCard
-  }else if(key==='enter'&&inputName==='workChats')action=()=>$('#work-chats-list [data-act^="openWorkChat:"]')?.click()
-  else if(key==='enter'&&view==='rename_chat'&&field.matches('[data-store=chatName]'))action=commands.renameChat
-  else if(key==='enter'&&inputName==='workAttach')action=()=>content.querySelector('[data-attach-file]:not([hidden])')?.click()
-  else if(ctrl&&key==='enter'&&view==='codex')action=commands.sendWorkChat
-  else if(view==='drawer'){
+  }else if(view==='drawer'){
     if(ctrl&&key==='f')action=()=>appFocus(appField('drawerSearch'))
     else if(ctrl&&key==='enter')action=()=>commands.drawerTransfer('copy')
     else if(ctrl&&key==='a'&&!typing)action=commands.drawerSelect
@@ -1102,7 +924,7 @@ document.addEventListener('keydown',event=>{
     else if(ctrl&&key==='l')action=()=>{const address=content.querySelector(appField('webAddress'));address.focus();address.select()}
     else if(ctrl&&key==='w')action=()=>commands.workBrowserClose(browserTab)
     else if(ctrl&&key==='t')action=()=>commands.workBrowser(event.shiftKey?'reopen':'new')
-    else if(ctrl&&event.shiftKey&&['a','o','u','j','s'].includes(key))action=()=>commands.workBrowser(({a:'tabs',o:'favorites',u:'tray',j:'codex',s:'compare'})[key])
+    else if(ctrl&&event.shiftKey&&['a','o','u','s'].includes(key))action=()=>commands.workBrowser(({a:'tabs',o:'favorites',u:'tray',s:'compare'})[key])
     else if(ctrl&&['f','h','j','r','d','0'].includes(key))action=()=>commands.workBrowser(({f:'find',h:'history',j:'downloads',r:'reload',d:'favorite',0:'zoom'})[key])
     else if(key==='f11')action=()=>commands.workBrowser('full')
     else if(event.altKey&&['arrowleft','arrowright'].includes(key))action=()=>commands.workBrowser(key==='arrowleft'?'back':'forward')

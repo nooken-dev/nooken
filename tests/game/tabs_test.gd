@@ -70,12 +70,6 @@ func exercise():
     if cards:
         var card=cards[0]
         check(card.url==url+"/doc/44" and card.title=="Document 44 · Request 1" and card.quote=="The selected tide is at 07:29.","Board gets the exact selection, page title and source")
-    browser._page_prompt()
-    await sleep_short()
-    var selected=game.modules.prompt.files.expand("studio")
-    check(game.mode=="codex" and "07:29" in selected.extra and not game.service.running_id,"Selected text enters an unsent draft")
-    game.back()
-    await sleep_short()
     browser._tab(109)
     check(await page("Document 109 · Request 2"),"Select a tab beyond the old live-view limit")
     browser.compare.start(110)

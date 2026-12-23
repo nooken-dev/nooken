@@ -37,7 +37,6 @@ The Codex model picker lists two fictional models with selectable reasoning effo
 
 The Pip activity, Conversation name and Attachment preview Guide pages open the actual game with sample data. The conversation and its excerpt can be edited for this session. Stop finishes the simulated task through the game’s ordinary activity callback.
 
-Open the bundled guide with `?game=1&route=pip_needs_input` to try a fictional question. Choose Answer, pick a rail, then send the answer. The sample returns to Pip chat with its task still working. Answers stay in this guide session.
 
 A direct engine page can opt into the audit with `?capture`. The standalone guide's isolated game frame sets `window.puffinPreview.capture = true` for the same mode. It can also supply `appearance` and an initial `route`. Capture mode suppresses the outer 3D camera and its vignette, while preserving in-panel art, overlays and the game state used by layout. The browser broker reads `window.puffinGameState` after `window.puffinReadState()`. It uses `open` and `back` for the game lifecycle, `reset` for startup preferences, and `focus` and `reveal` for named control preparation. Pointer and keyboard interactions use Chromium input.
 

@@ -3,8 +3,7 @@ mod operation;
 #[cfg(test)]
 mod tests;
 
-use crate::codex;
-use operation::Request;
+use operation::Operation;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -29,55 +28,6 @@ pub fn hidden(command: &mut Command) -> &mut Command {
     }
 
     command
-}
-
-/// Ownership needed for an independent app-server conversation.
-#[derive(Clone, Debug)]
-struct Turn {
-    /// Canonical project path used to compare folder components.
-    project: PathBuf,
-    /// Whether this turn may edit its project.
-    edit: bool,
-    /// A nonempty conversation name when resuming a thread.
-    thread: Option<String>,
-}
-
-impl Turn {
-    /// Resolves aliases before comparing folders, so siblings such as bay and bay-client stay independent.
-    ///
-    /// # Errors
-    /// Returns an error if the project is missing, inaccessible, or cannot be canonicalized.
-    fn from_wire(root: &Path, arguments: &Value) -> Result<Self, String> {
-        let directory = folder(root, arguments)?
-            .canonicalize()
-            .map_err(|_| "Cannot open this project folder. Check its location and access.")?;
-        #[cfg(windows)]
-        let project = PathBuf::from(directory.to_string_lossy().to_lowercase());
-        #[cfg(unix)]
-        let project = directory;
-
-        Ok(Self {
-            project,
-            edit: arguments["edit"].as_bool() == Some(true),
-            thread: arguments["thread"].as_str().filter(|thread| !thread.is_empty()).map(str::to_owned),
-        })
-    }
-
-    /// Checks that this turn can run concurrently with an active turn.
-    ///
-    /// # Errors
-    /// Rejects duplicate resumed conversations and project trees that overlap while either turn can edit.
-    fn ensure_compatible(&self, active: &Self) -> Result<(), String> {
-        if self.thread.is_some() && self.thread == active.thread {
-            return Err("This Codex conversation is already running.".into());
-        }
-
-        if (self.edit || active.edit) && (self.project.starts_with(&active.project) || active.project.starts_with(&self.project)) {
-            return Err("A Codex edit would overlap another task’s folder. Finish that task first.".into());
-        }
-
-        Ok(())
-    }
 }
 
 /// An update in the Godot job protocol. A failure carries its error in the data object.
@@ -108,21 +58,17 @@ struct Event<'name> {
     update: Update,
 }
 
-/// Cancellation, progress, and tool-question access for a background operation.
+/// Cancellation and progress for a background operation.
 #[derive(Clone)]
 pub struct Context {
     /// Publishes worker updates to the queue.
     sender: Sender<Value>,
     /// Shared cooperative cancellation flag.
     cancelled: Arc<AtomicBool>,
-    /// Identifier used to route updates and answers.
+    /// Identifier used to route updates.
     identifier: u64,
     /// Job name retained for wire updates and delegated plugin/file operations.
     wire_name: String,
-    /// The project and conversation held while this worker runs a turn.
-    turn: Option<Turn>,
-    /// Pending questions for an active conversation.
-    pub(crate) inbox: Option<Arc<codex::Inbox>>,
 }
 
 impl Context {
@@ -140,8 +86,6 @@ impl Context {
             cancelled: Arc::default(),
             identifier: 0,
             wire_name: "test".into(),
-            turn: None,
-            inbox: None,
         }
     }
 
@@ -150,13 +94,9 @@ impl Context {
         self.cancelled.load(Ordering::Relaxed)
     }
 
-    /// Requests cancellation and dismisses outstanding tool questions.
+    /// Requests cooperative cancellation.
     fn stop(&self) {
         self.cancelled.store(true, Ordering::Relaxed);
-
-        if let Some(inbox) = &self.inbox {
-            inbox.clear();
-        }
     }
 
     /// Publishes progress data to the main thread.
@@ -219,53 +159,14 @@ impl Drop for Jobs {
 }
 
 impl Jobs {
-    /// Accepts a wire job name and its arguments.
-    ///
-    /// Worker jobs return an identifier. An answer is delivered synchronously and returns
-    /// the conversation inbox's acknowledgement.
+    /// Queues a native operation and returns its identifier.
     ///
     /// # Errors
-    /// Returns a synchronous error for an inadmissible conversation scope, a stale or invalid
-    /// answer, or a worker that cannot be started. Worker errors appear in polled updates.
+    /// Returns an error if a worker cannot be started. Operation errors appear in polled updates.
     pub fn start(&mut self, root: &Path, name: String, arguments: Value) -> Result<Value, String> {
         self.prune_finished();
-
-        let operation = match Request::from_wire(&name) {
-            Request::Answer => return self.answer(&arguments),
-            Request::Run(operation) => operation,
-        };
-
-        let turn = if operation.is_agent_turn() {
-
-            let incoming = Turn::from_wire(root, &arguments)?;
-
-            for active in self.workers.iter().filter_map(|(context, _)| context.turn.as_ref()) {
-                incoming.ensure_compatible(active)?;
-            }
-
-            Some(incoming)
-
-        } else {
-            None
-        };
-
-        self.submit(root, name, turn, move |context, root| operation.run(context, root, &arguments))
-    }
-
-    /// Delivers an answer to an active worker without consuming a slot or identifier.
-    ///
-    /// # Errors
-    /// Rejects an invalid answer or a question that is no longer pending on the specified worker.
-    fn answer(&self, arguments: &Value) -> Result<Value, String> {
-        let identifier = arguments["id"].as_u64();
-        let inbox = self
-            .workers
-            .iter()
-            .find(|(context, _)| identifier == Some(context.identifier) && !context.cancelled())
-            .and_then(|(context, _)| context.inbox.as_deref())
-            .ok_or("That question is no longer waiting.")?;
-
-        inbox.answer(arguments)
+        let operation = Operation::from_wire(&name);
+        self.submit(root, name, move |context, root| operation.run(context, root, &arguments))
     }
 
     /// Queues an import from the current Wayland clipboard offer.
@@ -275,13 +176,13 @@ impl Jobs {
     #[cfg(all(target_os = "linux", feature = "godot"))]
     pub(crate) fn paste(&mut self, root: &Path, source: crate::desktop::paste::Paste) -> Result<Value, String> {
         self.prune_finished();
-        self.submit(root, "paste".into(), None, move |context, root| source.receive(context, root))
+        self.submit(root, "paste".into(), move |context, root| source.receive(context, root))
     }
 
     #[cfg(all(target_os = "linux", feature = "godot"))]
     pub(crate) fn import_drop(&mut self, root: &Path, source: crate::desktop::file_drop::Transfer) -> Result<Value, String> {
         self.prune_finished();
-        self.submit(root, "app_drop".into(), None, move |context, root| source.receive(context, root))
+        self.submit(root, "app_drop".into(), move |context, root| source.receive(context, root))
     }
 
     /// Queues a preview or import from the Windows host clipboard, when available.
@@ -297,7 +198,7 @@ impl Jobs {
     ) -> Result<Value, String> {
         self.prune_finished();
 
-        self.submit(root, "clipboard_host".into(), None, move |context, root| match clipboard {
+        self.submit(root, "clipboard_host".into(), move |context, root| match clipboard {
             Some(clipboard) => clipboard.paste(context, root, preview),
             None => Ok(json!({})),
         })
@@ -338,7 +239,7 @@ impl Jobs {
 
         self.prune_finished();
 
-        self.submit(root, "print_photo".into(), None, move |context, root| {
+        self.submit(root, "print_photo".into(), move |context, root| {
 
             use image::ImageEncoder;
 
@@ -352,7 +253,7 @@ impl Jobs {
         })
     }
 
-    /// Starts a worker under an already validated conversation scope, when applicable.
+    /// Starts a worker.
     ///
     /// # Errors
     /// Returns an error if the queue is full, identifiers are exhausted, or the system cannot spawn a thread.
@@ -360,7 +261,6 @@ impl Jobs {
         &mut self,
         root: &Path,
         name: String,
-        turn: Option<Turn>,
         work: impl FnOnce(&Context, &Path) -> Result<Value, String> + Send + std::panic::UnwindSafe + 'static,
     ) -> Result<Value, String> {
         if self.workers.len() >= 16 {
@@ -377,8 +277,6 @@ impl Jobs {
             identifier: self.next_identifier,
             cancelled: Arc::default(),
             wire_name: name,
-            inbox: turn.as_ref().map(|_| Arc::default()),
-            turn,
         };
 
         let identifier = context.identifier;
@@ -390,10 +288,6 @@ impl Jobs {
 
                 let result =
                     std::panic::catch_unwind(|| work(&worker_context, &root)).unwrap_or_else(|_| Err("The background job stopped.".into()));
-
-                if let Some(inbox) = &worker_context.inbox {
-                    inbox.clear();
-                }
 
                 match result {
                     Ok(data) => worker_context.send(Update::Complete(data)),
@@ -421,7 +315,7 @@ impl Jobs {
         Value::Array(self.receiver.try_iter().take(256).collect())
     }
 
-    /// Releases finished workers' queue slots and conversation scopes.
+    /// Releases finished workers' queue slots.
     fn prune_finished(&mut self) {
         self.workers.retain(|(_, worker)| !worker.is_finished());
     }

@@ -37,9 +37,6 @@ var _notices: Array[Dictionary] = []
 var _unread := 0
 var _list: VBoxContainer
 var _all_read: Button
-var _tasks: Button
-var _task_text := ""
-var _task_count := 0
 var _volume := preload("res://ui/settings/controls.gd").new()
 var _native_volume := false
 
@@ -99,7 +96,6 @@ func leave():
     _tabs = null
     _tab_buttons.clear()
     _list = null
-    _tasks = null
 
 
 func _release_controls():
@@ -119,7 +115,6 @@ func _select(tab: String):
     _tab = tab if TABS.has(tab) else "controls"
     app.args.phone_tab = _tab
     _list = null
-    _tasks = null
     U.clear(_page)
     _scroll.scroll_vertical = 0
     if _tab == "updates": _unread = 0
@@ -312,25 +307,11 @@ func _trim_notices() -> void:
     _update_badge()
 
 
-func update_tasks(summary: String, count: int):
-    _task_text = summary
-    _task_count = count
-    if not is_instance_valid(_tasks): return
-    _tasks.visible = count > 0
-    _tasks.text = summary
-    _tasks.tooltip_text = summary + "\nOpen chat tasks"
-
-
 func _updates():
     var header := U.row(_page, U.SM)
     U.stretch(U.txt(header, "Recent updates", U.BODY, U.DARK, U.HEAVY))
     _all_read = U.button(header, "Clear", _clear_notices, U.FOG, U.PINE, "", U.DENSE)
     _all_read.name = "PhoneClear"
-    _tasks = U.button(_page, "", app.open.bind("codex_tasks"), U.MINT, U.PINE, "agent", U.ACTION)
-    _tasks.name = "PhoneTasks"
-    _tasks.clip_text = true
-    _tasks.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    update_tasks(_task_text, _task_count)
     _list = U.col(_page, U.SNUG)
     _render_notices()
 
