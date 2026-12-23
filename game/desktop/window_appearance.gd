@@ -25,7 +25,8 @@ static func settings() -> Dictionary:
         resolved[key] = Config.flag(SECTION, key, key != "show_shadow")
     for key: String in recipe:
         if key not in ["action_side", "title_alignment"] and Config.local_value(SECTION, key) == null:
-            resolved[key] = int(recipe[key]) if key in ["title_text_px", "button_icon_px"] else recipe[key]
+            var rule: Array = InterfaceSpec.WINDOW_GEOMETRY.get(key, [])
+            resolved[key] = int(recipe[key]) if rule and rule[0] is int else recipe[key]
     return resolved
 
 

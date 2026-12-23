@@ -17097,3 +17097,18 @@ msgstr "共享屏幕"
 
 msgid "Sharing %s"
 msgstr "正在共享 %s"
+
+msgid "Button face (px)"
+msgstr "按钮圆形背景直径（像素）"
+
+msgid "Button gap (px)"
+msgstr "按钮间距（像素）"
+
+msgid "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+msgstr "最小化、最大化、还原和关闭按钮的圆形背景直径，范围为 0 至 40 个物理像素。默认窗口按钮使用 0。圆形背景位于可点击区域内，保存后更新。"
+
+msgid "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+msgstr "窗口按钮之间的距离，范围为 0 至 12 个物理像素。默认为 0，保存后更新。"
+
+msgid "Light interaction text on the dark surface over the island."
+msgstr "岛屿场景中深色界面上的浅色交互文字。"

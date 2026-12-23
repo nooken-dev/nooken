@@ -300,10 +300,17 @@ func _window(rect: Rect2, index: int, focused: bool) -> void:
             draw_string(U.font(U.HEAVY),Vector2(inner.position.x+inset,y+font_size*.33),
                 title,HORIZONTAL_ALIGNMENT_LEFT,inner.size.x-2.*inset-length,font_size,ink)
             var center := Vector2(inner.end.x-inset-length*.5,y)
-            var half := minf(h,style.get("button_icon_px",18.))*.25
-            for sign_x in [-1.,1.]:
-                var d := Vector2(sign_x,1.)*half
-                draw_line(center-d,center+d,ink,U.px(U.RULE),true)
+            var face := minf(style.button_face_px, minf(length, h))
+            if face:
+                var fill: Variant = U.Interface.component(U.WINDOW_CONTROL,"normal","fill")
+                draw_circle(center,face*.5,U.background(fill if fill else &"desktop.window_button_hover"),true,-1.,true)
+                var mark := Vector2.ONE * minf(style.button_icon_px,face)
+                draw_texture_rect(U.glyph_texture("close",ink),Rect2(center-mark*.5,mark),false)
+            else:
+                var half := minf(h,style.button_icon_px)*.25
+                for sign_x in [-1.,1.]:
+                    var d := Vector2(sign_x,1.)*half
+                    draw_line(center-d,center+d,ink,U.px(U.RULE),true)
         inner.position.y+=h
         inner.size.y-=h
     inner = inner.grow(-maxf(U.px(U.SM),radius*.28))

@@ -1567,6 +1567,8 @@ const gameData = {
     "resize_grip_px": "Resize grip (px)",
     "button_width_px": "Button width (px)",
     "button_inset_px": "Button inset (px)",
+    "button_face_px": "Button face (px)",
+    "button_gap_px": "Button gap (px)",
     "corner_radius_fraction": "Corner radius fraction",
     "title_text_px": "Title text size (px)",
     "button_icon_px": "Button icon size (px)"
@@ -5852,6 +5854,20 @@ const gameData = {
       "button_width_px",
       "30.0",
       "Title-bar button width in physical pixels, from 22 to 48.",
+      "game.toml"
+    ],
+    [
+      "desktop.windows",
+      "button_face_px",
+      "0",
+      "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save.",
+      "game.toml"
+    ],
+    [
+      "desktop.windows",
+      "button_gap_px",
+      "0",
+      "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save.",
       "game.toml"
     ],
     [

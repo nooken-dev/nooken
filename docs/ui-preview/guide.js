@@ -333,6 +333,8 @@ function gnomeUiGuide(){
       actions(to('graphics','Display & graphics','desktop'),to('desktop_hud','Desktop & HUD','grid'),to('guide-buttons','Buttons & states','pointer')))+
     text('Computer and dock settings','Computer settings and Customize dock use the same sidebar and Back button as Settings. The dock lists flow into a single column when space runs out.',
       actions(act('Windows-managed computer','nativeExample:system:windows','desktop'),act('Linux computer','nativeExample:system:linux','laptop'),to('dock_settings','Customize dock','sliders')))+
+    text('Window controls','Hosted app windows use Adwaita’s symbolic minimize, maximize, restore and close icons with 24 px circular faces. Open Window appearance to see the decorations on sample windows.',
+      actions(to('window_appearance_stock','Window appearance','window_restore')))+
     text('Island HUD','The shortcuts use GNOME Shell panel colors and smaller symbolic icons. The widget stack uses compact cards so readings stay visible over the island.',
       actions(to('hud','Open island HUD','island')))
 }

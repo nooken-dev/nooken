@@ -17104,3 +17104,18 @@ msgstr "Compartilhar tela"
 
 msgid "Sharing %s"
 msgstr "Compartilhando %s"
+
+msgid "Button face (px)"
+msgstr "Diâmetro do botão (px)"
+
+msgid "Button gap (px)"
+msgstr "Espaço entre botões (px)"
+
+msgid "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+msgstr "Diâmetro da área circular dos botões de minimizar, maximizar, restaurar e fechar, de 0 a 40 pixels físicos. O padrão é 0 para os botões originais da janela. O círculo cabe na área clicável e é atualizado ao salvar."
+
+msgid "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+msgstr "Espaço entre os botões da janela, de 0 a 12 pixels físicos. O padrão é 0 e a alteração é aplicada ao salvar."
+
+msgid "Light interaction text on the dark surface over the island."
+msgstr "Texto claro dos controles sobre a superfície escura na ilha."

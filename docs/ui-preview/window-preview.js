@@ -16,12 +16,13 @@ sourceList.setAttribute('aria-label','Preview windows')
 const panes=new Map()
 let requestId=0,actualPixels=true,previewMode='',activePane,dragPane,shareId=0
 
+const windowMark=key=>`<span class="window-control">${icon(key)}</span>`
 function addPane(id,title,markup,stream){
   const pane=document.createElement('div')
   pane.className='sample-window live-window'
   pane.dataset.pane=id
-  const symbols=['visor','minus','window_maximize','close']
-  pane.innerHTML=`<div>${icon('grid')}<b></b>${symbols.map(k=>icon(k)).join('')}</div>
+  const minimize=example.hasAttribute('data-window-controls')?'window_minimize':'minus'
+  pane.innerHTML=`<div>${icon('grid')}<b></b>${icon('visor')}<span class="window-control" data-preview-minimize data-symbol="${minimize}">${icon(minimize)}</span>${windowMark('window_maximize')}${windowMark('close')}</div>
     ${stream?'<video muted autoplay playsinline></video>':'<section inert>'+markup+'</section>'}`
   pane.querySelector('b').textContent=title
   if(stream){
@@ -279,10 +280,6 @@ function previewChange(key){
   }
   else if(['dockposition','dockvisibility'].includes(key))runExample(demoMode)
 }
-const windowValue=key=>{
-  const row=stockByPath.get('desktop.windows.'+key)||stockByPath.get('desktop.layout.'+key)
-  return stockDraft.get(row.i)??activeInterface()?.layout.window?.[key]??row.initial
-}
 function previewField(r){
   const mode=['margin_px','tile_gap_px'].includes(r.key)?'spacing':['snap_windows','snap_distance_px'].includes(r.key)?'snap':'frame'
   runExample(mode,r.key)
@@ -329,6 +326,14 @@ function runExample(mode,field=''){
   css.setProperty('--mark-size',windowValue('button_icon_px')+'px')
   css.setProperty('--mark-space',windowValue('button_width_px')+'px')
   css.setProperty('--mark-inset',windowValue('button_inset_px')+'px')
+  const face=Math.min(windowValue('button_face_px'),windowValue('button_width_px'))
+  css.setProperty('--window-control-face',face+'px')
+  css.setProperty('--window-control-gap',windowValue('button_gap_px')+'px')
+  example.toggleAttribute('data-window-controls',face>0)
+  for(const mark of example.querySelectorAll('[data-preview-minimize]')){
+    const key=face?'window_minimize':'minus'
+    if(mark.dataset.symbol!==key){mark.dataset.symbol=key;mark.innerHTML=icon(key)}
+  }
   css.setProperty('--grip',windowValue('resize_grip_px')+'px')
   css.setProperty('--radius',(field==='corner_radius_fraction'?barHeight*windowValue('corner_radius_fraction'):windowValue('corner_radius_px'))+'px')
   css.setProperty('--border-paint',resolveStockColor(stockByPath.get('desktop.windows.border_color')))
@@ -371,7 +376,7 @@ function runExample(mode,field=''){
       if(!pane){
         pane=document.createElement('div')
         pane.className='sample-window'
-        pane.innerHTML=`<div><b>${['Photos','Now playing','Postcards','Clock'][j]}</b>${icon('close')}</div>${stamp(j)}`
+        pane.innerHTML=`<div><b>${['Photos','Now playing','Postcards','Clock'][j]}</b>${windowMark('close')}</div>${stamp(j)}`
         sampleDesk.append(pane)
         if(i&&!values.motion)pane.animate([{scale:0},{scale:1}],{duration:530,easing:'cubic-bezier(0.22,1,0.36,1)'})
       }

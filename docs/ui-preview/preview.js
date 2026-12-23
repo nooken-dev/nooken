@@ -90,6 +90,8 @@ function syncInterface(){
   const layout=activeInterface()?.layout
   const inherited=bay.settingsMenu()?layout?.pages.settings:null
   const menu={...layout?.menu,...inherited,...layout?.pages[bay.currentView()]},chrome=layout?.window
+  const windowFace=windowValue('button_face_px',stockApplied)
+  const windowTarget=windowValue('button_width_px',stockApplied)
   const attrs={interfaceTheme:activeInterfaceId(),menuAnchor:menu.anchor,menuAlign:menu.align,
     menuNavigation:menu.navigation,menuChrome:menu.chrome==='preferences'?'plain':menu.chrome,
     settingsLayout:menu.chrome==='preferences'?'preferences':null,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
@@ -97,13 +99,18 @@ function syncInterface(){
     compactHud:layout?.hud?.compact?'':null,
     controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,
     toggleLabels:layout?.controls?.toggle_labels,
-    windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow}
+    windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow,
+    windowControls:windowFace?'':null}
   for(const [key,value] of Object.entries(attrs)){
     if(value==null)delete body.dataset[key]
     else body.dataset[key]=value
   }
   const styles={'--interface-icon-stroke':layout?.controls?.icon_stroke,
-    '--interface-title-height':chrome?.title_height_px!=null?chrome.title_height_px+'px':null,
+    '--interface-title-height':chrome?windowValue('title_height_px',stockApplied)+'px':null,
+    '--window-control-target':windowTarget+'px',
+    '--window-control-face':Math.min(windowTarget,windowFace)+'px',
+    '--window-control-icon':windowValue('button_icon_px',stockApplied)+'px',
+    '--window-control-gap':windowValue('button_gap_px',stockApplied)+'px',
     '--interface-frame-width':chrome?.border_width_px!=null?chrome.border_width_px+'px':null}
   for(const [key,value] of Object.entries(styles)){
     if(value==null)body.style.removeProperty(key)

@@ -31,6 +31,10 @@ function appliedStock(path){
   const row=stockByPath.get(path)
   return stockApplied.get(row.i)??row.initial
 }
+function windowValue(key,overrides=stockDraft){
+  const row=stockByPath.get('desktop.windows.'+key)||stockByPath.get('desktop.layout.'+key)
+  return overrides.get(row.i)??activeInterface()?.layout.window?.[key]??row.initial
+}
 const currentValue=r=>stockDraft.has(r.i)?stockDraft.get(r.i):r.initial
 const hasRestorableFields=()=>[...stockDraft.keys()].some(i=>inStockScope(stockRows[i]))
 const charField=stockByPath.get('preferences.agents.agent_characters')

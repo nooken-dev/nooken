@@ -13,6 +13,7 @@ const LAYOUT_KEYS := {
     "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "icon_fill", "icon_grid",
         "toggle_labels", "motion_scale"],
     "window": ["title_height_px", "max_title_height_px", "resize_grip_px", "button_width_px",
+        "button_face_px", "button_gap_px",
         "button_inset_px", "corner_radius_fraction", "title_text_px", "button_icon_px", "show_title_bar",
         "show_border", "border_width_px", "corner_radius_px", "show_shadow", "shadow_quality",
         "shadow_size_px", "shadow_opacity", "action_side", "title_alignment"],
@@ -24,6 +25,7 @@ const SHADOW_QUALITIES := ["low", "medium", "high"]
 const WINDOW_GEOMETRY := {
     "title_height_px": [28., 20., 56.], "max_title_height_px": [32., 20., 72.],
     "resize_grip_px": [8., 4., 24.], "button_width_px": [30., 22., 48.],
+    "button_face_px": [0, 0, 40], "button_gap_px": [0, 0, 12],
     "button_inset_px": [4., 2., 16.], "corner_radius_fraction": [.8, 0., 1.],
     "title_text_px": [13, 10, 22], "button_icon_px": [18, 10, 28],
     "border_width_px": [4., 1., 12.], "corner_radius_px": [12., 0., 64.],

@@ -2756,6 +2756,24 @@
       }
     },
     {
+      "id": "gnome-ui-window-appearance",
+      "category": "Settings",
+      "title": "Adwaita title-bar controls in Window appearance",
+      "native": {
+        "page": "stock_settings",
+        "args": {"sample_addon": "gnome", "sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"},
+        "assertions": [{"target": "WindowExample", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='window_appearance_stock']"}
+        ],
+        "expect": {"view": "window_appearance_stock", "visible": [".window-example[data-window-controls] .sample-window .window-control"]}
+      }
+    },
+    {
       "id": "gnome-ui-island-hud",
       "category": "HUD",
       "title": "GNOME Shell panel colors and compact island controls",

@@ -1214,6 +1214,11 @@ max_title_height_px = 32.0
 resize_grip_px = 8.0
 # Title-bar button width in physical pixels, from 22 to 48.
 button_width_px = 30.0
+# Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels.
+# Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save.
+button_face_px = 0
+# Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save.
+button_gap_px = 0
 # Minimum gap from the inside of the frame to the title controls in physical pixels, from 2 to 16.
 # Rounded corners may add clearance. Updates open windows on save.
 button_inset_px = 4.0

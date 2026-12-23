@@ -20,7 +20,7 @@ const ARCHIVES := {
     BREAKWATER: {"path": "res://assets/art/samples/addons/breakwater.zip", "title": "Breakwater", "button": "InstallBreakwaterZip",
         "digest": "5151660f889737b1b8ba3aef894906ccf03820ef8449ac0e674f36a9bf8b74eb"},
     GNOME_UI: {"path": "res://assets/art/samples/addons/gnome-theme.zip", "title": "GNOME UI", "button": "InstallGnomeUiZip",
-        "digest": "f4133555f221e3f64852519abad32f952cac0c4c510f6ce1dd6f43a7a79d65c6"},
+        "digest": "067022f3340de48f88669daffe5198d07f6a6b45b9f65d07aaab06d0e73373b5"},
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "7ce86c8a463c81a80273443454b2bbc5ffabdc06eda1e23b4efdea7f34af26f1"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",

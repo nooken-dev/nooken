@@ -24,6 +24,7 @@ const WINDOW_LABELS := {
     "agent_window_fraction":"Agent window fraction", "title_height_px":"Title height (px)",
     "max_title_height_px":"Max title height (px)", "resize_grip_px":"Resize grip (px)",
     "button_width_px":"Button width (px)", "button_inset_px":"Button inset (px)",
+    "button_face_px":"Button face (px)", "button_gap_px":"Button gap (px)",
     "corner_radius_fraction":"Corner radius fraction", "title_text_px":"Title text size (px)",
     "button_icon_px":"Button icon size (px)",
 }

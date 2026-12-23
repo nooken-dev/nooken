@@ -149,7 +149,7 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
 [data-interface-theme] .desktop-sample-window header .round{height:var(--interface-title-height,var(--library-page-button))}
 [data-window-shadows="false"] .desktop-sample-window{box-shadow:none}
 [data-window-actions="leading"] .desktop-sample-window header>.round,
-[data-window-actions="leading"] .sample-window:not(.live-window)>div>.sym,
+[data-window-actions="leading"] .sample-window>div>.window-control,
 [data-window-actions="leading"] .live-window>div>.sym:nth-of-type(n+2){order:-1}
 [data-window-title="center"] :is(.desktop-sample-window header,.sample-window>div){position:relative}
 [data-window-title="center"] .desktop-sample-window header>b{
@@ -159,6 +159,40 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   pointer-events:none;
 }
 [data-window-title="center"] .sample-window>div>b{flex:1;text-align:center}
+
+[data-window-controls] .desktop-sample-window header{gap:0}
+[data-window-controls] .desktop-sample-window header .round[data-window-control]{
+  position:relative;
+  display:grid;
+  flex:none;
+  place-items:center;
+  width:var(--window-control-target);
+  height:var(--window-control-target);
+  padding:0;
+  background:transparent;
+  color:var(--part-button-window-control-normal-ink,var(--desktop-title-text));
+  outline:0;
+}
+[data-window-controls] .desktop-sample-window header [data-window-control]+[data-window-control]{margin-inline-start:var(--window-control-gap)}
+[data-window-controls] .desktop-sample-window header [data-window-control] .sym{position:relative;width:var(--window-control-icon);height:var(--window-control-icon)}
+[data-window-controls] .desktop-sample-window [data-window-control]::before{
+  content:"";
+  position:absolute;
+  inset:auto;
+  width:var(--window-control-face);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:var(--part-button-window-control-normal-fill,var(--hover-fill));
+  transition:background-color calc(200ms * var(--motion-scale,1)) cubic-bezier(.25,.46,.45,.94);
+}
+[data-window-controls] .desktop-sample-window [data-window-control]:hover::before{background:var(--part-button-window-control-hover-fill,var(--hover-fill))}
+[data-window-controls] .desktop-sample-window [data-window-control]:active::before{
+  background:var(--part-button-window-control-pressed-fill,color-mix(in srgb,var(--hover-fill),var(--pressed-tint) var(--pressed-blend)));
+}
+[data-window-controls] .desktop-sample-window [data-window-control]:focus-visible::before{
+  box-shadow:inset 0 0 0 var(--part-button-window-control-focus-border-width,var(--outline)) var(--part-button-window-control-focus-border,var(--ring));
+}
+.reduce[data-window-controls] .desktop-sample-window [data-window-control]::before{transition:none}
 
 [data-interface-theme="neutral-theme"]{
   --book-edge:var(--device-gap);

@@ -21,6 +21,22 @@
 .sample-window:not(.focused){border-color:color-mix(in srgb,var(--border-paint),var(--desktop-inactive-title-surface))}
 .sample-window>div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline:max(var(--mark-inset),calc(var(--radius)*.45));height:min(var(--bar-height),14cqh);min-height:0;font-size:min(var(--caption-size),6cqh)}
 .sample-window>div .sym{width:min(var(--mark-size),7cqh);margin-inline:calc((var(--mark-space) - var(--mark-size))*.5)}
+.sample-window>div>.window-control{display:inline-flex;flex:none}
+.window-example[data-window-controls] .sample-window>div{gap:0}
+.window-example[data-window-controls] .sample-window>div>.window-control{
+  display:grid;
+  place-items:center;
+  width:min(var(--window-control-face),10.5cqh);
+  aspect-ratio:1;
+  margin-inline:calc((min(var(--mark-space),15cqh) - min(var(--window-control-face),10.5cqh))*.5);
+  border-radius:50%;
+  background:var(--part-button-window-control-normal-fill,var(--hover-fill));
+  color:var(--part-button-window-control-normal-ink,var(--desktop-title-text));
+}
+.window-example[data-window-controls] .sample-window>div>.window-control+.window-control{
+  margin-inline-start:calc((min(var(--mark-space),15cqh) - min(var(--window-control-face),10.5cqh))*.5 + var(--window-control-gap));
+}
+.window-example[data-window-controls] .window-control .sym{margin:0}
 .window-example[data-field=resize_grip_px] .sample-window:last-child{outline:var(--grip) solid var(--active)}
 .sample-window b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .no-title .sample-window>div{display:none}

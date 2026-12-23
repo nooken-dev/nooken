@@ -17104,3 +17104,18 @@ msgstr "Share screen"
 
 msgid "Sharing %s"
 msgstr "Sharing %s"
+
+msgid "Button face (px)"
+msgstr "Button face (px)"
+
+msgid "Button gap (px)"
+msgstr "Button gap (px)"
+
+msgid "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+msgstr "Circular face diameter for minimize, maximize, restore and close, from 0 to 40 physical pixels. Defaults to 0 for the stock window buttons. The face fits inside the hit area and updates on save."
+
+msgid "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+msgstr "Space between window controls, from 0 to 12 physical pixels. Defaults to 0 and updates on save."
+
+msgid "Light interaction text on the dark surface over the island."
+msgstr "Light interaction text on the dark surface over the island."

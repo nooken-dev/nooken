@@ -537,6 +537,8 @@ static func progress_to(bar: ProgressBar, target: float, duration := .18) -> voi
         bar.set_meta(&"fill_target",target)
         bar.set_meta(&"fill_transition",next)
 
+const WINDOW_CONTROL := "button.window_control"
+
 # Connect once per material, not once per corner and side. A bound method
 # disconnects when Godot releases its StyleBox. Draw-only plates can opt out.
 class Surface extends StyleBoxFlat:
@@ -570,7 +572,7 @@ class Surface extends StyleBoxFlat:
     func measure() -> void:
         var smoothing := Config.number("ui.paint","outline_smoothing_px",1.5,.75,2.)
         if not is_equal_approx(anti_aliasing_size,smoothing): anti_aliasing_size = smoothing
-        var curve := Metrics.scaled(Metrics.part_metric(part,"","radius",radius), "corner")
+        var curve := int(radius) if part == WINDOW_CONTROL else Metrics.scaled(Metrics.part_metric(part,"","radius",radius), "corner")
         var in_focus := state == "focus"
         var edge_width: Variant = stroke if in_focus else Metrics.part_metric(part,"","border_width",stroke)
         var line := Metrics.scaled(Metrics.part_metric(part,state,"border_width",edge_width), "")
@@ -1094,7 +1096,8 @@ static func connect_click(c:BaseButton,act:Callable):
     c.focus_mode=Control.FOCUS_ALL
     c.pressed.connect(_cue)
     if act.is_valid():c.pressed.connect(act)
-    c.button_down.connect(func():c.self_modulate=color(&"button_down_modulate"))
+    c.button_down.connect(func():
+        if c.get_meta(&"paint_component", "") != WINDOW_CONTROL: c.self_modulate=color(&"button_down_modulate"))
     c.button_up.connect(func():c.self_modulate=color(&"button_up_modulate"))
 
 # Height selects a coherent inset, radius, label and glyph. Use zeros only
@@ -1172,7 +1175,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
     var focus := func(_usage: String) -> Color:
         var custom: Variant = Palette.plugin_state(bg, "focus", "border")
         return custom if custom is Color else _border(&"button_focus")
-    c.add_theme_stylebox_override("focus",focus_ring(radius,focus,FOCUS,false,part))
+    c.add_theme_stylebox_override("focus",focus_ring(radius,focus,FOCUS,part == WINDOW_CONTROL,part))
     var action: bool = bg in ACTION_FILLS
     var raised: bool = action or bg in [PAPER,FOG] or _card_fill(bg)
     var book_tab := c.has_meta(&"tab_title")
@@ -1191,8 +1194,11 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
             var amount := Config.number("ui.palette.shared", "action_bevel_blend", .23, 0., 1.)
             return Palette.resolve(bg, usage).lerp(Palette.resolve(ACTIVE_INK, usage), amount)
     if raised and not c.draw.is_connected(_draw_lip.bind(c)): c.draw.connect(_draw_lip.bind(c))
-    if raised or part in ["preference_row","navigation","navigation.selected","button.hud","button.widget"]:
+    if raised or part in ["preference_row","navigation","navigation.selected","button.hud","button.widget",WINDOW_CONTROL]:
         _watch_hover(c)
+    elif c.mouse_entered.is_connected(_tint_button.bind(c,true)):
+        c.mouse_entered.disconnect(_tint_button.bind(c,true))
+        c.mouse_exited.disconnect(_tint_button.bind(c,false))
     for state in ["normal","hover","pressed","disabled","hover_pressed"]:
         var fill := func(_usage: String) -> Color: return _button_color(state,bg,part)
         var border: Variant = &"quiet_outline" if action and state == "disabled" else edge
@@ -1238,8 +1244,8 @@ static func _tint_button(c: Button, entering: bool) -> void:
     if start == after.bg_color: return
     after.tint_target = after.bg_color
     after.bg_color = start
-    var row := after.part in ["preference_row","navigation","navigation.selected"]
-    var tween := motion(c,after.set_bg_color,start,after.tint_target,.2 if row else .12,QUAD if row else QUINT)
+    var subtle := after.part in ["preference_row","navigation","navigation.selected",WINDOW_CONTROL]
+    var tween := motion(c,after.set_bg_color,start,after.tint_target,.2 if subtle else .12,QUAD if subtle else QUINT)
     if tween: after.transition = weakref(tween)
 
 static func _button_color(state: String, base_bg: Variant, part := "") -> Color:

@@ -4,6 +4,7 @@ const U := preload("res://ui/paint.gd")
 const Settings := preload("res://ui/settings/settings_view.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
+const FlatWindow := preload("res://desktop/flat_window.gd")
 const THEME := "example.breakwater"
 const BREAKWATER := "res://assets/art/samples/addons/breakwater.zip"
 const GUEST := "example.interface-qa"
@@ -469,6 +470,29 @@ func _gnome_ui() -> void:
     await _press("fps")
     check(toggle and toggle.text.is_empty() and toggle.accessibility_name == "Show frame rate · On",
         "The compact switch still commits and announces its changed value")
+    var window := FlatWindow.new()
+    root.add_child(window)
+    window.setup_preview(game.monitors)
+    window._resize_ok = true
+    var area := Rect2(20,80,210,140)
+    var region := Rect2i(0,0,210,93)
+    var texture := ImageTexture.create_from_image(Image.create_empty(210,93,false,Image.FORMAT_RGBA8))
+    window.present_preview(area,texture,region,"App preview",WindowAppearance.settings())
+    var close_button := window._close
+    var maximize := window._maximize
+    check(window._header == 47. and close_button.size == Vector2(34,34) and close_button.scale == Vector2.ONE
+        and is_equal_approx(close_button.position.x - maximize.position.x - maximize.size.x,3.)
+        and close_button.get_theme_constant("icon_max_width") == 16,
+        "The shared title bar preserves Adwaita target size, gap and icon size on narrow windows")
+    check(close_button.icon == U.glyph_texture("close",U.color(&"adwaita.ink"))
+        and maximize.icon == U.glyph_texture("window_maximize",U.color(&"adwaita.ink"))
+        and U.Interface.icon("window_minimize") == "m4 10.0078h8v1.98828h-8z",
+        "The title bar uses the original Adwaita window symbols")
+    if not window._managed():
+        window._restore[window.id] = {}
+        window._refresh_maximize_button()
+        check(maximize.icon == U.glyph_texture("window_restore",U.color(&"adwaita.ink"))
+            and maximize.accessibility_name == "Restore window", "The restored-size action has its own symbol and name")
     for appearance: String in ["light", "dark"]:
         U.apply_theme(appearance)
         await _settle()
@@ -493,6 +517,15 @@ func _gnome_ui() -> void:
             and normal.bg_color == Color("00000614" if appearance == "light" else "ffffff1a")
             and hover.bg_color == Color("0000061f" if appearance == "light" else "ffffff26"),
             "Dropdown normal and hover fills use the Adwaita overlays in " + appearance)
+        var face := close_button.get_theme_stylebox("normal") as StyleBoxFlat
+        var highlight := close_button.get_theme_stylebox("hover") as StyleBoxFlat
+        var pressed := close_button.get_theme_stylebox("hover_pressed") as StyleBoxFlat
+        check(face.corner_radius_top_left == 12 and face.expand_margin_left == -5.
+            and face.bg_color == U.color(&"adwaita.button")
+            and highlight.bg_color == U.color(&"adwaita.button_hover")
+            and pressed.bg_color == U.color(&"adwaita.button_active")
+            and close_button.get_theme_constant("icon_max_width") == 16,
+            "The close button keeps its circular face and neutral states in " + appearance)
     var full: Vector2 = game.ui.overlay.size
     game.ui.overlay.size = Vector2(U.px(U.PREFERENCES_BREAKPOINT),COMPACT.y)
     await _settle()
@@ -505,6 +538,11 @@ func _gnome_ui() -> void:
     check(game.plugins.set_enabled(id, false).is_empty() and _stock_interface(),
         "Disabling GNOME UI restores stock typography and symbols")
     await _settle()
+    window.present_preview(area,texture,region,"App preview",WindowAppearance.settings())
+    var stock_hover := close_button.get_theme_stylebox("hover") as StyleBoxFlat
+    check(stock_hover.bg_color == U.color(&"desktop.window_close_hover") and stock_hover.expand_margin_left == -2.,
+        "Disabling GNOME UI restores the stock window controls on the existing window")
+    window.queue_free()
     toggle = _find("fps") as Button
     check(toggle and toggle.text == "On", "Disabling GNOME UI restores visible switch text and retains its saved state")
     check(game.plugins.remove_plugin(id).is_empty(), "Remove the GNOME UI package from the isolated profile")
