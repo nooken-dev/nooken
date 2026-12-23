@@ -44,11 +44,12 @@ func build(stage, spec: Dictionary) -> void:
     _ground = Terrain.build(self, RADIUS, Vector2(spec.build[0],spec.build[1]))
     _sky = Heavens.build(self)
     if not stage.light.compatibility:
-        # Reuse the player's lens controls but limit depth of field to
-        # lunar geometry. The stock post-process also blurs the stars.
+        # Keep the stock lens off the Moon. High uses a separate pass for
+        # solid lunar geometry so the stars and visor stay sharp.
         _previous_lens = stage.camera.attributes
         stage.camera.attributes = null
         _optics = _focus_plane()
+        _optics.hide()
         _sky.add_child(_optics)
     add_child(_dust)
     Suit.equip(stage.player)
@@ -99,21 +100,19 @@ func focus_lens(light) -> void:
     if _cinematic != light.cinematic: relight()
     if not _optics: return
     var lens: CameraAttributesPractical = light.lens
-    var active: bool = lens.dof_blur_far_enabled and not _stage.travel_director
+    var active: bool = light.quality == 2 and lens.dof_blur_far_enabled and not _stage.travel_director
     if _optics.visible != active: _optics.visible = active
     if not active: return
     # At the default walking distance the lunar horizon is just five
     # metres past the player. Start the ramp inside that short interval.
-    var portrait: bool = light.cinematic and lens.dof_blur_near_enabled
     var distance: float = _stage.distance
-    var band := 1.08+.048*distance if portrait else 1.85+.058*distance
+    var band := 1.85+.058*distance
     var ramp := maxf(.1,lens.dof_blur_far_transition*.65)
-    var radius := minf(6.,lens.dof_blur_amount*(29. if portrait else 57.))
+    var radius := minf(6.,lens.dof_blur_amount*57.)
     var profile := Vector4(distance,band,ramp,radius)
     if profile.is_equal_approx(_lens_profile): return
     _lens_profile = profile
     _optics.material_override.set_shader_parameter("lens",profile)
-    _optics.material_override.set_shader_parameter("cinematic",portrait)
 
 
 func footfall(speed: float) -> void:

@@ -780,8 +780,8 @@ msgstr "添加规则"
 msgid "Add shortcut"
 msgstr "添加快捷键"
 
-msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, light the terrain with a lower, warmer sun and a cool rim light. Applies immediately. Distance blur still controls whether the lens blurs the scene."
-msgstr "在Ultra的月球上添加更柔软的照明和bokeh。 在月球上, 以更低、 更温暖的太阳和凉爽的边缘光点点亮地形。 立即应用。 距离仍然模糊, 控制着镜头是否模糊了场景。"
+msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately."
+msgstr "在 Forward+ 的极高画质下使用更柔和的光照与散景。在月球上，电影光效使用角度更低、色调更暖的阳光和冷色轮廓光。月面保持清晰。立即生效。"
 
 msgid "Add to queue"
 msgstr "添加到队列"
@@ -1761,8 +1761,8 @@ msgstr "Bluetooth号"
 msgid "Bluetooth."
 msgstr "Bluetooth号"
 
-msgid "Blur distant scenery at High and Ultra, including lunar terrain and the Office skyline. The Moon's stars, Earth, comet and visor remain sharp. Applies immediately."
-msgstr "高空和超高空的模糊遥远景象,包括月球地形和天线,月球的恒星、地球、彗星和表面保持锋利,立即应用。"
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On the Moon, distance blur is available at High only. Applies immediately."
+msgstr "在高和极高画质下，对远处景物（包括办公室窗外的天际线）应用模糊效果。在月球上，距离模糊仅在高画质下可用。立即生效。"
 
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
@@ -2916,8 +2916,8 @@ msgstr "铬一直在全屏游戏背后播放视频"
 msgid "Cinema and picture-in-picture transport panel fill."
 msgstr "电影和图片中的运输面板填充。"
 
-msgid "Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius). The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger. The lunar lens keeps the sky and glass sharp. Its cinematic disk radius is 29 times this strength in render pixels, capped at 6 px. Applies on save. Zero uses standard distance blur. Applies on save."
-msgstr "胶片接近的模糊强度, 0-0.24 (大约15 像素半径)。 办公室的天线使用37 % o f 这种强度或标准距离的模糊度, 以较强者为准。 月球镜头使天空和玻璃锐利。 其电影磁盘半径是这种强度的29倍, 使像素变成像素, 封盖在6 px。 保存时应用标准距离。 零点使用标准距离的模糊度。 在保存时应用。"
+msgid "Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius). The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger. Zero uses standard distance blur. Applies on save."
+msgstr "电影特写的模糊强度，范围为 0–0.24（模糊半径最大约 15 像素）。办公室窗外天际线的模糊强度取此值的 37% 与标准距离模糊强度中的较大值。设为 0 时使用标准距离模糊。保存后生效。"
 
 msgid "Cinematic effects"
 msgstr "电影效果"
@@ -13228,8 +13228,8 @@ msgstr "日间和室内环境光亮的强度0比5"
 msgid "Strength of outdoor ambient light at night, 0–5."
 msgstr "夜间室外环境光亮的强度 0 -5"
 
-msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon the standard disk radius is 57 times this strength in render pixels, capped at 6 px."
-msgstr "选择室外深处的强度为0-0.5。在月球上,标准磁盘半径是像素的57倍,上限为6 px。"
+msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High, the blur radius is 57 times this strength in render pixels, capped at 6 px."
+msgstr "室外可选的景深模糊强度，范围为 0–0.5。在月球上使用高画质时，模糊半径为此强度的 57 倍，以渲染像素计，上限为 6 像素。"
 
 msgid "Strength of the screen-edge vignette inside rooms, 0–0.5."
 msgstr "房内银幕的威力 0比0.5"

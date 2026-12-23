@@ -784,8 +784,8 @@ msgstr "Adicionar regra"
 msgid "Add shortcut"
 msgstr "Adicionar atalho"
 
-msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, light the terrain with a lower, warmer sun and a cool rim light. Applies immediately. Distance blur still controls whether the lens blurs the scene."
-msgstr "Adicione iluminação mais suave e bokeh em Ultra in Forward +. Na Lua, acenda o terreno com um sol mais baixo e mais quente e uma luz fria. Aplica-se imediatamente. O borrão de distância ainda controla se a lente borra a cena."
+msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately."
+msgstr "Adiciona iluminação mais suave e bokeh na qualidade Ultra com Forward+. Na Lua, a iluminação cinematográfica usa um sol mais baixo e quente e uma luz de contorno fria. A superfície lunar permanece nítida. Aplica-se imediatamente."
 
 msgid "Add to queue"
 msgstr "Adicionar à fila"
@@ -1765,8 +1765,8 @@ msgstr "Bluetooth"
 msgid "Bluetooth."
 msgstr "Bluetooth."
 
-msgid "Blur distant scenery at High and Ultra, including lunar terrain and the Office skyline. The Moon's stars, Earth, comet and visor remain sharp. Applies immediately."
-msgstr "Um cenário distante em High e Ultra, incluindo o terreno lunar e o horizonte do Office. As estrelas da Lua, Terra, cometa e viseira permanecem nítidas. Aplica-se imediatamente."
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On the Moon, distance blur is available at High only. Applies immediately."
+msgstr "Desfoca cenários distantes nas qualidades Alta e Ultra, incluindo o horizonte do Escritório. Na Lua, o desfoque de distância está disponível apenas na qualidade Alta. Aplica-se imediatamente."
 
 msgid "Board saved as Markdown in "
 msgstr "Placa salva como Markdown em "
@@ -2920,8 +2920,8 @@ msgstr "Chrome continua jogando vídeo por trás de um jogo em tela cheia"
 msgid "Cinema and picture-in-picture transport panel fill."
 msgstr "Cinema e painel de transporte picture-in-picture."
 
-msgid "Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius). The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger. The lunar lens keeps the sky and glass sharp. Its cinematic disk radius is 29 times this strength in render pixels, capped at 6 px. Applies on save. Zero uses standard distance blur. Applies on save."
-msgstr "Força de desfoque de close-up cinematográfica, 0 ⁇ 0,24 (até cerca de 15 pixels de raio). O horizonte do Office usa 37 % o f essa força ou desfoque de distância padrão, o que for mais forte. A lente lunar mantém o céu e o vidro afiados. Seu raio de disco cinematográfico é 29 vezes essa força em pixels de renderização, limitado a 6 px. Aplica-se a economizar. Zero usa desfoque de distância padrão. Aplica-se em economizar."
+msgid "Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius). The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger. Zero uses standard distance blur. Applies on save."
+msgstr "Intensidade do desfoque em planos fechados cinematográficos, de 0 a 0,24 (raio de até cerca de 15 pixels). O horizonte do Escritório usa 37% dessa intensidade ou o desfoque de distância padrão, o que for mais intenso. O valor zero usa o desfoque de distância padrão. Aplica-se ao salvar."
 
 msgid "Cinematic effects"
 msgstr "Efeitos cinematográficos"
@@ -13235,8 +13235,8 @@ msgstr "Força da luz ambiente durante o dia e dentro dos quartos, 0-5."
 msgid "Strength of outdoor ambient light at night, 0–5."
 msgstr "Força da luz ambiente ao ar livre à noite, 0-5."
 
-msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon the standard disk radius is 57 times this strength in render pixels, capped at 6 px."
-msgstr "Na Lua, o raio de disco padrão é 57 vezes essa força em pixels de renderização, limitado a 6 px."
+msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High, the blur radius is 57 times this strength in render pixels, capped at 6 px."
+msgstr "Intensidade do desfoque opcional de profundidade de campo ao ar livre, de 0 a 0,5. Na Lua, na qualidade Alta, o raio do desfoque é 57 vezes essa intensidade em pixels renderizados, limitado a 6 px."
 
 msgid "Strength of the screen-edge vignette inside rooms, 0–0.5."
 msgstr "Força da vinheta dentro dos quartos, 0 ⁇ 0.5."

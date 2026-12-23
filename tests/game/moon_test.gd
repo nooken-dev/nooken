@@ -225,25 +225,28 @@ func exercise() -> void:
         db.settings.merge({"quality":3,"cinematic":true,"focus":true},true)
         stage.apply_graphics()
         await create_timer(.34).timeout
-        check(stage.light.cinematic and stage.light.lens.dof_blur_far_enabled,"Cinematic distance blur on the Moon")
+        check(stage.light.cinematic,"Ultra keeps Cinematic lighting on the Moon")
         var optics: MeshInstance3D = stage.surface.get_node("Firmament/LunarFocus")
         var sun: Color = stage.light.daylight.light_color
-        check(optics.visible and stage.camera.attributes==null and optics.material_override.get_shader_parameter("cinematic"),
-            "Use the lunar disk before transparent glass instead of defocusing the entire image")
+        check(not optics.is_visible_in_tree() and stage.camera.attributes==null,
+            "Ultra keeps the lunar terrain and buildings sharp with Cinematic enabled")
         await _shot("cinematic",true)
-        db.settings.focus=false
+        db.settings.cinematic=false
         stage.apply_graphics()
-        check(not stage.light.lens.dof_blur_far_enabled and not optics.visible and sun==stage.light.daylight.light_color,
-            "Disabling blur preserves the Cinematic light")
-        db.settings.merge({"focus":true,"cinematic":false},true)
-        stage.apply_graphics()
-        check(stage.light.lens.dof_blur_far_enabled and optics.visible and not optics.material_override.get_shader_parameter("cinematic")
-            and sun!=stage.light.daylight.light_color,"Ultra keeps standard blur while Cinematic changes the sunlight and aperture")
+        check(not optics.is_visible_in_tree() and stage.camera.attributes==null and sun!=stage.light.daylight.light_color,
+            "Ultra keeps the Moon sharp with Cinematic disabled")
         _check_comets()
         db.settings.cinematic=true
         stage.apply_graphics()
         if not _quick: await _performance()
         db.settings.quality=2
+        stage.apply_graphics()
+        check(optics.is_visible_in_tree() and stage.camera.attributes==null,
+            "High applies lunar distance blur before drawing the visor")
+        db.settings.focus=false
+        stage.apply_graphics()
+        check(not optics.is_visible_in_tree(),"High respects the Distance blur switch on the Moon")
+        db.settings.focus=true
         stage.apply_graphics()
     if _quick:
         await done()
