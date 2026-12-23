@@ -551,7 +551,7 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
     var current: int = pages.current()
     for number in numbers:
         var active: bool = space.showing and number == current
-        var button := U.button(group,pages.display_name(number) if active else str(number),_jump.bind(number),U.CLEAR,
+        var button := U.button(group,pages.display_name(number),_jump.bind(number),U.CLEAR,
             U.INK if active else U.SOFT,"",U.MINI,U.XS)
         U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.HEAVY if active else U.REGULAR))
         if button.get_minimum_size().x > U.px(U.SHORT):

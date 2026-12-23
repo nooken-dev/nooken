@@ -354,15 +354,15 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(not dock.menu and db.prefs("settings").desktop_workspaces[space.computer][1] == "Browser desk",
         "Renaming saves the name separately from the workspace lifetime")
     check(dock._tasks.keys()==[web] and dock.active_workspace_button().text=="Browser desk" and
-        dock.bar.find_child("Workspace1",true,false).text=="1",
-        "The dock shows only this workspace's app and displays its name on the active button")
+        dock.bar.find_child("Workspace1",true,false).text=="Main desk",
+        "The dock shows this workspace's apps and keeps both saved workspace names visible")
     space.set_dock_app_titles("hide")
     check(not dock._tasks[web].has_meta("window_label"),"Always hide keeps the app icon without a title")
     space.set_dock_app_titles("show")
     check(dock._tasks[web].has_meta("window_label"),"Always show restores the app title")
     await chord(KEY_5,SUPER|SHIFT)
     check(space.pages.current()==5 and space.pages.number(web)==5 and feeds.active==web and feeds.info(web).token==token and
-        space.pages.visible(space.ids(space.computer))==[1,5] and space.dock.bar.find_child("Workspace5",true,false) and
+        space.pages.visible(space.ids(space.computer))==[1,5] and dock.active_workspace_button().text=="5" and
         not space.dock.bar.find_child("Workspace2",true,false),
         "Moving the live browser creates only workspace 5 and removes the empty source from the dock")
     await chord(KEY_2,SUPER|SHIFT)
@@ -370,6 +370,8 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(b.visible and c.visible and not a.visible,"Workspace 1 retains both remaining windows")
     check(dock.active_workspace_button().text=="Main desk" and not dock._tasks.has(web) and dock._tasks.size()==2,
         "Switching back updates the name and replaces the dock apps")
+    check(dock.bar.find_child("Workspace2",true,false).text=="Browser desk",
+        "Switching away keeps Browser desk visible by name")
     await chord(KEY_TAB,SUPER|CTRL)
     check(space.pages.current()==2 and feeds.active==web and dock.active_workspace_button().text=="Browser desk",
         "Returning to the former workspace restores its saved name")
