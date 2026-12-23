@@ -320,17 +320,15 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
             var tool := _add_item(row, key, count)
             if tool: tools.append(tool)
 
-    # Collapse empty sections in the stock shelf. Preserve every divider a player places.
-    var collapse := not _previewing and items == Items.DEFAULT
+    # A divider only separates visible controls within its own group.
     for panel: PanelContainer in _groups.get_children():
         var divider: Control
         var has_item := false
         for child: Control in panel.get_child(0).get_children():
             if child.has_meta("divider"):
-                if collapse:
-                    child.hide()
-                    divider = child
-            else:
+                child.hide()
+                divider = child
+            elif child.visible:
                 if divider and has_item: divider.show()
                 has_item = true
                 divider = null

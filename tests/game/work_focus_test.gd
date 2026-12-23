@@ -20,6 +20,7 @@ func _until(ready: Callable, timeout := 4.) -> bool:
 
 
 func run_desks():
+    prepare_pockets(["gift_tape","gift_record"])
     db.settings.weather = "Rain"
     game.apply_settings()
     var rain = game.stage.weather._audio

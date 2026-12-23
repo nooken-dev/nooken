@@ -38,8 +38,11 @@ func size_to(n: int) -> bool:
 func exercise():
     await boot()
     var ui = game.ui
+    check(ui.quick==["pocket_usb","","","","",""],"A fresh island starts with one carried USB drive")
+    for id in ["frame","travel","globe","gift_tape","gift_record"]:
+        check(db.parent(id)==db.LOCKER and not db.transfer(id,"bag"),"Retrieve "+id+" from Locker to test slot changes")
     var original:Array=ui.quick.duplicate()
-    check(original==["pocket_usb","frame","travel","globe","gift_tape","gift_record"],"The first six starter items match their numbers")
+    check(original==["pocket_usb","frame","travel","globe","gift_tape","gift_record"],"The six test items match their numbers")
     check(db.inside(db.LOCKER).size()==2,"Extra welcome copies stay apart")
     if not await size_to(3):await done();return
     check(ui.quick==original.slice(0,3) and db.inside(db.LOCKER).size()==5,"Only the removed slots go to Locker")

@@ -77,11 +77,12 @@ tailscale_enabled = false
 poll_fps = 5
 
 [game.new_island]
-# Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.
+# Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive.
 pocket_slots = 6
 
 [preferences.display]
-# Graphics quality. Use -1 to choose for the GPU, 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Applies immediately.
+# Graphics quality. Use -1 to check frame times during startup and choose between Low and High.
+# Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately.
 quality = -1
 # Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise).
 # Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate.
@@ -236,9 +237,9 @@ top = ["bag", "visor", "devices"]
 bottom = ["browser", "t3"]
 # Bottom-right shortcuts on macOS. Supports up to 24 action IDs.
 bottom_macos = ["browser", "app_library"]
-# Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped.
-# "selected_agent" follows the provider chosen in agent setup and appears once a provider is connected.
-bottom_wayland = ["browser", "selected_agent", "system_panel", "launcher"]
+# Bottom-right shortcuts on Linux Wayland and WSLg. Supports up to 24 action IDs.
+# "selected_agent" opens the chosen harness or the Launcher when a harness has yet to be chosen.
+bottom_wayland = ["browser", "selected_agent", "build"]
 # Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately in the HUD and More grid.
 icon_size_percent = 100
 # Draw a circular button behind user-supplied app artwork. Applies immediately.
@@ -1178,16 +1179,16 @@ snap_distance_px = 24.0
 
 [desktop.windows]
 # Window decorations take their values from TOML and update open desktop app windows on save.
-# Show Puffin Bay's draggable title bar. When off, hover the top edge for the title or the upper corner for window controls.
+# Show Puffin Bay's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls.
 # Wayland apps can still start a drag from their own window controls.
-show_title_bar = true
+show_title_bar = false
 # Draw a border on all four sides of the window.
 show_border = true
 # Border thickness in physical pixels. Defaults to 4, accepts 1 to 12 and rounds to a whole pixel.
 border_width_px = 4.0
-# Use "accent" (default) for the current action accent, "palette" for the desktop.window_border role,
+# Use "palette" (default, black) for the desktop.window_border role, "accent" for the current action accent,
 # a quoted hex color, or a "$name" from ui-colors.toml.
-border_color = "accent"
+border_color = "palette"
 # Title-bar height at normal density in physical pixels, from 20 to 56.
 title_height_px = 28.0
 # Cap for title height at higher density in physical pixels, from 20 to 72.
@@ -1235,7 +1236,7 @@ position = "top"
 # Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
 # "applications" shows every app window in the active workspace, including minimized windows.
 # Older lists use the first "windows" or "app:<kind>" entry for this block. "hide:<kind>" entries are ignored.
-# Use "divider" as often as needed, including at either end.
+# "divider" shows a single line between visible controls in the same group.
 # "splitter" starts another outlined dock group. Repeat it to create more groups.
 # "workspace" shows workspaces with open apps, including minimized apps.
 # "new" opens the Launcher and appears only when the current computer has no open apps.
@@ -1243,7 +1244,7 @@ position = "top"
 # The first entry for each other control wins. Unknown controls are ignored.
 # The dock switches to icons and then allows horizontal scrolling as it fills.
 # Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
-items = ["workspace", "divider", "applications", "new", "divider", "audio", "system", "watch", "focus", "divider", "layout", "island"]
+items = ["workspace", "divider", "applications", "new", "audio", "watch", "focus", "layout", "island"]
 # Dock behavior in app views. "reserved" (default) sets aside space, "overlay" uses the full work area,
 # and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"

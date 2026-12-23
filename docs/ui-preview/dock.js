@@ -248,15 +248,17 @@ function appDock(editing=false,island=view==='hud'){
     return [dockButton(id)]
   })
   const divider=markup=>markup.includes('dock-rule')
-  const standard=!editing&&JSON.stringify(lists.dock)===JSON.stringify(originalLists.dock)
   const groups=[[]]
   for(const item of controls){
     if(item===null)groups.push([])
     else groups.at(-1).push(item)
   }
-  const sections=groups.filter(group=>group.some(item=>!divider(item))).map(group=>{
-    const items=standard?group.filter((item,i)=>!divider(item)||i&&i<group.length-1&&!divider(group[i-1])):group
-    return `<div class="dock-group">${items.join('')}</div>`
+  const sections=groups.flatMap(group=>{
+    const first=group.findIndex(item=>!divider(item))
+    if(first<0)return []
+    const last=group.findLastIndex(item=>!divider(item))
+    const items=group.filter((item,i)=>!divider(item)||(i>first&&i<last&&!divider(group[i-1])))
+    return [`<div class="dock-group">${items.join('')}</div>`]
   })
   if(!sections.length)return ''
   const mode=editing?'editor-preview':island?'island':['reserved','overlay','auto-hide'][values.dockvisibility]
@@ -471,7 +473,8 @@ function desktopWindowMarkup(){
   const radius=appliedStock('desktop.windows.corner_radius_px')
   const borderColor=resolveStockColor(stockByPath.get('desktop.windows.border_color'),appliedStock('desktop.windows.border_color'))
   const shadow=appliedStock('desktop.windows.show_shadow')?' data-shadow':''
-  return `<section class="desktop-sample-window ${frame}"${shadow} style="--desktop-margin:${margin}px;--desktop-frame-width:${border}px;--desktop-frame-radius:${radius}px;--desktop-window-border:${borderColor}" aria-label="${esc(deskTaskName())}">
+  const title=appliedStock('desktop.windows.show_title_bar')?'':' no-title'
+  return `<section class="desktop-sample-window ${frame}${title}"${shadow} style="--desktop-margin:${margin}px;--desktop-frame-width:${border}px;--desktop-frame-radius:${radius}px;--desktop-window-border:${borderColor}" aria-label="${esc(deskTaskName())}">
     <header>${badge(shortcutIcon(deskTask()))}<b>${esc(deskTaskName())}</b>${header}</header>
     <div class="desktop-sample-content">${app?.draw?.()||''}</div></section>`
 }

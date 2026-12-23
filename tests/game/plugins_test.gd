@@ -398,8 +398,8 @@ func _check_device_shortcuts() -> void:
     _press(ui, "HudAdd_" + pin)
     await process_frame
     _press(ui, "HudTab_bottom")
-    _check(ui.find_child("HudAdd_build",true,false) != null and ui.find_child("HudAdd_watch",true,false) == null,
-        "App Shortcuts recommends apps")
+    _check(ui.find_child("HudAdd_style",true,false) != null and ui.find_child("HudAdd_watch",true,false) == null,
+        "App Shortcuts recommends tools outside Devices")
     _press(ui, "HudDone")
     _check(pin in _app.db.settings.get("hud_shortcuts",{}).get("top",[]), "The paired device pin saves its stable ID")
     _press(ui, "Hud_" + pin)

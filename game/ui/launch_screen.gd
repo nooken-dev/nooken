@@ -77,6 +77,9 @@ func finish() -> void:
         var fade := create_tween()
         fade.tween_property(_veil,"modulate:a",0.,duration).set_trans(Tween.TRANS_SINE)
         await fade.finished
+    hide()
+    await RenderingServer.frame_post_draw
+    await get_tree().process_frame
     queue_free()
 
 

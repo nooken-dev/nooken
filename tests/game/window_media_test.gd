@@ -69,6 +69,7 @@ func exercise():
         expected.web=rect(browser.pip)
     browser.restore_popup()
     game.close_all()
+    if not again: prepare_pockets(["gift_tape"])
     game.equip("gift_tape")
     game.use("telly")
     var until := Time.get_ticks_msec()+7200

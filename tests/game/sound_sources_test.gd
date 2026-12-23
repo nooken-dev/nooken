@@ -63,6 +63,7 @@ func _check_palette_reload() -> void:
 
 func exercise():
     await boot()
+    prepare_pockets(["gift_record"])
     dock = game.monitors.workspace.dock
     var media = game.modules.media
     game.equip("gift_record")

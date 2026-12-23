@@ -4,7 +4,7 @@ const APPLICATIONS := "applications"
 const DIVIDER := "divider"
 const SPLITTER := "splitter"
 const SEPARATORS := [DIVIDER, SPLITTER]
-const DEFAULT := ["workspace", DIVIDER, APPLICATIONS, "new", DIVIDER, "audio", "system", "watch", "focus", DIVIDER, "layout", "island"]
+const DEFAULT := ["workspace", DIVIDER, APPLICATIONS, "new", "audio", "watch", "focus", "layout", "island"]
 const CONTROLS := {
     "workspace": ["Workspaces", "laptop"],
     APPLICATIONS: ["Applications", "grid"],

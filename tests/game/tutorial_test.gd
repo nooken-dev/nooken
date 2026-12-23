@@ -3,6 +3,7 @@ extends "res://qa/ui_test.gd"
 const Tour := preload("res://ui/tutorial.gd")
 const Launch := preload("res://runtime/launch.gd")
 const Platform := preload("res://desktop/platform.gd")
+const WindowAppearance := preload("res://desktop/window_appearance.gd")
 var tour: Tour
 
 
@@ -70,19 +71,42 @@ func _onboarding(test_root: String) -> void:
     await keyboard(KEY_TAB)
     check(root.gui_get_focus_owner().name == "ContinueStartup", "Tab reaches Continue")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-startup")
+    var slow_start := "--slow-startup" in OS.get_cmdline_user_args()
+    var slow_frame := func(): OS.delay_msec(45)
+    if slow_start: process_frame.connect(slow_frame)
     await keyboard(KEY_ENTER)
-    await _agent_check(func(): return is_instance_valid(current_scene) and current_scene.initialized,
-        "The trial opens the practice island")
+    var observed := {"loading":false, "early_tutorial":false}
+    await _agent_check(func():
+        if not is_instance_valid(current_scene): return false
+        var loading: bool = is_instance_valid(current_scene.startup) and current_scene.startup.visible
+        observed.loading = observed.loading or loading
+        var lesson: Tour = current_scene.ui.tutorial
+        if is_instance_valid(lesson) and lesson.visible and (loading or not current_scene.initialized):
+            observed.early_tutorial = true
+        return current_scene.initialized,
+        "The trial opens the practice island",45000)
+    if slow_start: process_frame.disconnect(slow_frame)
     if not is_instance_valid(current_scene) or not current_scene.initialized:
         quit(1)
         return
     game = current_scene
     db = game.db
     tour = game.ui.tutorial
+    check(observed.loading and not observed.early_tutorial and is_instance_valid(tour) and tour.visible,
+        "The tutorial appears after the loading screen and island initialization finish")
+    check(db.auto_graphics_quality in [0,1,2], "Automatic quality chooses a startup preset")
+    if slow_start:
+        check(db.graphics_quality() == 0, "Slow startup frames select Low graphics")
+    if not is_instance_valid(tour):
+        await done()
+        return
     game.force_input = true
     check(db.root == profile.path_join("Tutorial") and not db.objects.has("cottage"),
         "Practice uses its own sparse island")
     check(Tour.U.theme_mode(db.settings) == "light", "A new island defaults to Light")
+    await _agent_check(func():return db.settings.get("souvenirs",false), "Practice welcome items are delivered")
+    check(db.inside("bag").map(func(item):return item.id) == ["pocket_usb"],
+        "The practice island starts with only a USB drive in Pockets")
     var original: Vector2 = db.player
     await _hold(KEY_UP)
     check(db.player.distance_to(original) > .1 and not tour._mouse_route, "Arrow keys walk on the keyboard route")
@@ -122,8 +146,16 @@ func _onboarding(test_root: String) -> void:
     check(FileAccess.file_exists(profile.path_join("Tutorial/island.json")) and not game.ui.teaching()
         and game.plugins.plugin("puffin.watch") != null and not game.pages.has("phone") and not game.pages.has("projects"),
         "The game saves the plugin selection and opens the normal island HUD")
-    check(game.ui.shortcuts.pins.bottom.has("browser") and not game.ui.shortcuts.pins.bottom.has("camera"),
-        "The default HUD pins Browser")
+    if game.feeds.nested:
+        check(game.ui.shortcuts.pins.bottom == ["browser","selected_agent","build"]
+            and "system" not in game.monitors.workspace.dock.items,
+            "The default HUD pins Browser, Harness and Build and the dock starts without the tray")
+    var frame := WindowAppearance.settings()
+    check(frame.border_color == Color.BLACK and not frame.show_title_bar,
+        "New app windows use a black border and hide the title bar by default")
+    await _agent_check(func():return db.settings.get("souvenirs",false), "Village welcome items are delivered")
+    check(db.inside("bag").map(func(item):return item.id) == ["pocket_usb"],
+        "The village starts with only a USB drive in Pockets")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-village")
     await done()
 
@@ -249,8 +281,8 @@ func _has_badge_art(texture: Texture2D) -> bool:
     return transparent and colored
 
 
-func _agent_check(condition: Callable, description: String) -> void:
-    var until := Time.get_ticks_msec()+16000
+func _agent_check(condition: Callable, description: String, timeout_ms := 16000) -> void:
+    var until := Time.get_ticks_msec()+timeout_ms
     while not condition.call() and Time.get_ticks_msec()<until: await process_frame
     check(condition.call(),description)
 

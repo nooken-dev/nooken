@@ -1887,12 +1887,9 @@ const gameData = {
       "divider",
       "applications",
       "new",
-      "divider",
       "audio",
-      "system",
       "watch",
       "focus",
-      "divider",
       "layout",
       "island"
     ],
@@ -2541,14 +2538,14 @@ const gameData = {
       "game.new_island",
       "pocket_slots",
       "6",
-      "Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.",
+      "Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive.",
       "game.toml"
     ],
     [
       "preferences.display",
       "quality",
       "-1",
-      "Graphics quality. Use -1 to choose for the GPU, 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Applies immediately.",
+      "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately.",
       "game.toml"
     ],
     [
@@ -2876,8 +2873,8 @@ const gameData = {
     [
       "preferences.hud_shortcuts",
       "bottom_wayland",
-      "[\"browser\",\"selected_agent\",\"system_panel\",\"launcher\"]",
-      "Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped. \"selected_agent\" follows the provider chosen in agent setup and appears once a provider is connected.",
+      "[\"browser\",\"selected_agent\",\"build\"]",
+      "Bottom-right shortcuts on Linux Wayland and WSLg. Supports up to 24 action IDs. \"selected_agent\" opens the chosen harness or the Launcher when a harness has yet to be chosen.",
       "game.toml"
     ],
     [
@@ -5711,8 +5708,8 @@ const gameData = {
     [
       "desktop.windows",
       "show_title_bar",
-      "true",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls.",
+      "false",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls.",
       "game.toml"
     ],
     [
@@ -5732,8 +5729,8 @@ const gameData = {
     [
       "desktop.windows",
       "border_color",
-      "\"accent\"",
-      "Use \"accent\" (default) for the current action accent, \"palette\" for the desktop.window_border role, a quoted hex color, or a \"$name\" from ui-colors.toml.",
+      "\"palette\"",
+      "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml.",
       "game.toml"
     ],
     [
@@ -5858,8 +5855,8 @@ const gameData = {
     [
       "desktop.dock",
       "items",
-      "[\"workspace\",\"divider\",\"applications\",\"new\",\"divider\",\"audio\",\"system\",\"watch\",\"focus\",\"divider\",\"layout\",\"island\"]",
-      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:\u003ckind>\" entry for this block. \"hide:\u003ckind>\" entries are ignored. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
+      "[\"workspace\",\"divider\",\"applications\",\"new\",\"audio\",\"watch\",\"focus\",\"layout\",\"island\"]",
+      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:\u003ckind>\" entry for this block. \"hide:\u003ckind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
       "game.toml"
     ],
     [
@@ -27816,8 +27813,7 @@ const gameData = {
     "bottom_wayland": [
       "browser",
       "selected_agent",
-      "system_panel",
-      "launcher"
+      "build"
     ],
     "icon_size_percent": 100,
     "custom_icon_circles": false,

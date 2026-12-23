@@ -73,7 +73,7 @@ func defaults() -> Dictionary:
 func _default_pins() -> Dictionary:
     var bottom := ["browser","app_library" if OS.get_name() == "macOS" else "t3"]
     if app.feeds.nested:
-        bottom = ["browser","selected_agent","system_panel","launcher"]
+        bottom = ["browser","selected_agent","build"]
     return {"top":Catalog.DEFAULT_TOP, "bottom":bottom}
 
 
@@ -502,7 +502,7 @@ func _activate(id: String) -> void:
     elif id == "mac_claude_chat": app.open("t3",{"native":"claude_chat"})
     elif id == "selected_agent":
         var launcher := Agents.new(app)
-        launcher.open_saved()
+        if not launcher.open_saved(): app.open("launcher",{"filter":"Agents"})
     elif id.begins_with("app_") and id != "app_library":
         app.open("linux_app",{"kind":id.trim_prefix("app_")})
     else: app.open(id)

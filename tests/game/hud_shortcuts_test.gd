@@ -129,9 +129,9 @@ func check_custom_icon() -> void:
 
 func check_orientation_and_size() -> void:
     const BOTTOM_FIRST := "Hud_browser"
-    const BOTTOM_NEXT := "HudT3"
+    var bottom_next := "Hud_selected_agent" if game.feeds.nested else "HudT3"
     var first := control(BOTTOM_FIRST).get_global_rect()
-    var second := control(BOTTOM_NEXT) if control(BOTTOM_NEXT) else control("HudSystemTray")
+    var second := control(bottom_next)
     var next := second.get_global_rect()
     var base := clampf(game.ui.play.size.x / 1920., .8, 1.) * 66.
     check(first.size == Vector2.ONE * roundf(base) and is_equal_approx(first.position.y,next.position.y),
@@ -156,7 +156,7 @@ func check_orientation_and_size() -> void:
     if not await press("HudDirection1") or not await press("HudDone"): return
     await create_timer(.3).timeout
     first = control(BOTTOM_FIRST).get_global_rect()
-    next = (control(BOTTOM_NEXT) if control(BOTTOM_NEXT) else control("HudSystemTray")).get_global_rect()
+    next = control(bottom_next).get_global_rect()
     check(is_equal_approx(first.position.x,next.position.x) and first.position.y > next.position.y,
         "Vertical App Shortcuts grow up from the bottom corner")
 
@@ -292,7 +292,13 @@ func exercise() -> void:
     await done()
 
 func customize() -> void:
-    check(control("ToggleVisor") != null and game.ui.pocket_btn != null, "A new profile has the original shortcuts")
+    check(control("ToggleVisor") != null and game.ui.pocket_btn != null, "A new profile has its top shortcuts")
+    var shortcuts = game.ui.shortcuts
+    if game.feeds.nested:
+        check(shortcuts.pins.bottom == ["browser","selected_agent","build"], "The stock bottom row shows Browser, Harness and Build")
+        for id in ["system_panel","launcher"]:
+            if shortcuts.actions.has(id): shortcuts.pins.bottom.append(id)
+        shortcuts.save()
     check_hud_faces()
     check_centered_icon(game.ui.pocket_btn)
     if control("HudT3"): check_centered_icon(control("HudT3"))
@@ -355,7 +361,8 @@ func customize() -> void:
     check(game.mode == "style", "New shortcut opens its page")
     game.close_all()
     if game.feeds.nested:
-        check(control("HudSystemTray") != null and not control("HudLauncher"), "Tray and launcher are independent")
+        check((control("HudSystemTray") != null) == game.ui.shortcuts.actions.has("system_panel")
+            and not control("HudLauncher"), "Tray and launcher are independent")
         if not await press("Hud_app_calculator"): return
         for i in 150:
             if game.feeds.info(game.monitors.selected).get("state") == "live": break
@@ -612,10 +619,10 @@ func restore() -> void:
     check(game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off") and game.ui.pocket_rect().has_area(),
         "Reset restores the current visor state and Pockets drop target")
     if game.feeds.nested:
-        check(control("HudLauncher") != null and control("HudSystemTray") != null, "Restore both system buttons")
+        check(game.ui.shortcuts.pins.bottom == ["browser","selected_agent","build"], "Reset restores the stock bottom row")
     await hit(game.ui.shortcuts.button_for("visor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.25).timeout
-    for id in ["style","watch","connections","settings","build","help"]:
+    for id in ["style","watch","connections","settings","islands","help"]:
         await search(id)
         if not await press("HudAdd_" + id): return
     await press("HudTab_bottom")

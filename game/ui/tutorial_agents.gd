@@ -165,9 +165,10 @@ func open_agent(signin: bool, copy_prompt := true) -> bool:
     return false
 
 
-func open_saved() -> void:
+func open_saved() -> bool:
     var saved: String = _app.db.settings.get("tutorial_agent", "")
-    if not available() or not PROVIDERS.has(saved): return
+    if not available() or not PROVIDERS.has(saved): return false
     provider = saved
     _app.close_all()
     if not open_agent(false, false): _app.toast(message, "help")
+    return true

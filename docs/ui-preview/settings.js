@@ -265,8 +265,8 @@ const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
 const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
-const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
-const shortcutName=id=>id==='selected_agent'?gameData.tourProviders[chosenIslandAgent]?.[0]:
+const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
+const shortcutName=id=>id==='selected_agent'?(gameData.tourProviders[chosenIslandAgent]?.[0]||'Harness'):
   widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',media:'Now playing'})[id]||name(id)
 const dockName=id=>dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
@@ -851,7 +851,7 @@ const routeAvailable=id=>{
   return !plugin||values[plugin.key]
 }
 const available=id=>{
-  if(id==='selected_agent')return Boolean(chosenIslandAgent)
+  if(id==='selected_agent')return true
   const plugin=pluginForDevice(id)
   return routeAvailable(id)&&(!plugin||values[plugin.key])
 }
@@ -916,7 +916,13 @@ commands.seasonal=()=>{values.buildSection=sections.indexOf('Christmas');go('bui
 group('Connections','wifi')
 const permissionTag=(text,on)=>`<span class="sink-tag${on?' ready':''}">${esc(text)}</span>`
 const permissionRow=(label,on,value,action,description,sharedWith='')=>`<section class="agent-permission"><div class="row"><h3>${esc(label)}</h3>${permissionTag(on?value:'Off',on)}${action}</div>${hint(sharedWith)}${hint(description)}</section>`
-commands.openSampleIslandAgent=()=>toast('The live game opens the selected provider with Puffin Bay tools.')
+commands.openSampleIslandAgent=()=>{
+  if(chosenIslandAgent)toast('The live game opens the selected provider with Puffin Bay tools.')
+  else{
+    go('launcher')
+    setupLauncher('','Agents')
+  }
+}
 register('agent_access','Agent access','agent',()=>`<div class="agent-access">
   <p class="agent-access-subtitle">Local MCP · This play session</p>
   <section class="agent-tools-status">${badge('agent')}<div>

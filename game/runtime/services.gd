@@ -88,9 +88,9 @@ func _souvenirs():
     DirAccess.make_dir_recursive_absolute(staging)
     for gift in [
         ["gift_picture","Spring","North Point.jpg","daylight"],
-        ["gift_tape","Tour","Welcome to Puffin Bay.mp4","bag"],
-        ["gift_record","Tidepool","Tidepool.ogg","bag"],
-        ["gift_snap","Pier","South pier.jpg","bag"],
+        ["gift_tape","Tour","Welcome to Puffin Bay.mp4",db.LOCKER],
+        ["gift_record","Tidepool","Tidepool.ogg",db.LOCKER],
+        ["gift_snap","Pier","South pier.jpg",db.LOCKER],
     ]:
         if db.objects.has(gift[0]) or db.archive.has(gift[0]):continue
         var file:String=staging.path_join(gift[2])
@@ -101,16 +101,19 @@ func _souvenirs():
             if out:
                 out.store_buffer(FileAccess.get_file_as_bytes(res_path))
                 out.close()
-        deliveries.append({"op":"import","params":{"path":file},"id":gift[0],"holder":gift[3],"quiet":true})
+        deliveries.append({"op":"import","params":{"path":file},"id":gift[0],"holder":_welcome_holder(gift[3]),"quiet":true})
     var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nDrop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
     if not db.objects.has("gift_letter") and not db.archive.has("gift_letter"):
-        deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":"bag","quiet":true})
+        deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":db.LOCKER,"quiet":true})
     if not db.objects.has("gift_table") and not db.archive.has("gift_table"):
         var planting="Plot,Plant,Color,Count,Light,Notes\r\nCottage gate,Lupine,Violet,8,Sun,Next to the letterbox\r\nBack step,Nasturtium,Orange,14,Sun,Climbing the trellis\r\nSouth pier,Sea thrift,Pink,12,Sun,Sheltered by rocks\r\nHill path,Hellebore,Cream,6,Shade,By the bench\r\nMill walk,Sunflower,Lemon,11,Sun,Tall variety\r\nKoi pond,Iris,Indigo,9,Partial shade,Divide in autumn\r\nOrchard,Bluebell,Blue,17,Shade,Under pear trees\r\n"
-        deliveries.append({"op":"import","params":{"name":"Garden plan.csv","text":planting},"id":"gift_table","holder":"bookcase","quiet":true})
+        deliveries.append({"op":"import","params":{"name":"Garden plan.csv","text":planting},"id":"gift_table","holder":_welcome_holder("bookcase"),"quiet":true})
     if not db.objects.has("gift_code") and not db.archive.has("gift_code"):
-        deliveries.append({"op":"import","params":{"name":"tides.ts","text":"// A small notebook from the island\nexport function tideAt(hour: number): number {\n  const angle = hour * Math.PI * 2 / 12.42\n  return Math.round(100 * Math.cos(angle))\n}\n"},"id":"gift_code","holder":"trunk","quiet":true})
+        deliveries.append({"op":"import","params":{"name":"tides.ts","text":"// A small notebook from the island\nexport function tideAt(hour: number): number {\n  const angle = hour * Math.PI * 2 / 12.42\n  return Math.round(100 * Math.cos(angle))\n}\n"},"id":"gift_code","holder":_welcome_holder("trunk"),"quiet":true})
     if not deliveries and not delivering:_finish_welcome()
+
+func _welcome_holder(holder: String) -> String:
+    return holder if db.objects.has(holder) else db.LOCKER
 
 func _finish_welcome():
     # Deliveries can also arrive from Windows while recovery is running.
