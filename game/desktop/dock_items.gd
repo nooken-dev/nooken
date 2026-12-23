@@ -1,15 +1,13 @@
 extends RefCounted
 
-const WINDOWS := "windows"
+const APPLICATIONS := "applications"
 const DIVIDER := "divider"
 const SPLITTER := "splitter"
 const SEPARATORS := [DIVIDER, SPLITTER]
-const APP := "app:"
-const HIDDEN_APP := "hide:"
-const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "audio", "system", "watch", "focus", DIVIDER, "layout", "island"]
+const DEFAULT := ["workspace", DIVIDER, APPLICATIONS, "new", DIVIDER, "audio", "system", "watch", "focus", DIVIDER, "layout", "island"]
 const CONTROLS := {
     "workspace": ["Workspaces", "laptop"],
-    WINDOWS: ["Other open windows", "grid"],
+    APPLICATIONS: ["Applications", "grid"],
     "new": ["Launcher", "plus"],
     "audio": ["Sound sources", "volume"],
     "system": ["System", "sliders"],
@@ -30,11 +28,10 @@ static func clean(entries: Array) -> Array[String]:
             result.append(entry)
             continue
         var key: String = "new" if entry=="find" else entry
-        if key.begins_with(HIDDEN_APP): key = APP + key.trim_prefix(HIDDEN_APP)
-        if not CONTROLS.has(key):
-            if not key.begins_with(APP) or not key.trim_prefix(APP).replace("-", "_").is_valid_ascii_identifier():
-                continue
-        if seen.has(key): continue
+        # Older layouts place the full group where their first visible app entry was.
+        if key == "windows" or (key.begins_with("app:") and key.trim_prefix("app:").replace("-", "_").is_valid_ascii_identifier()):
+            key = APPLICATIONS
+        if not CONTROLS.has(key) or seen.has(key): continue
         seen[key] = true
-        result.append(entry)
+        result.append(key)
     return result

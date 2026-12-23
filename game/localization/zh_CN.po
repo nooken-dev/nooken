@@ -4669,8 +4669,8 @@ msgstr "码头目的地钥匙和SVG颜料匹配"
 msgid "Dock dial inset and the unfilled bars and rings in the HUD."
 msgstr "码头拨号内置和未填充的酒吧和环在HUD。"
 
-msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"windows\" shows open windows for unlisted apps. Use \"app:<kind>\" to place an app's open windows (for example \"app:chrome\"), or \"hide:<kind>\" to hide that app's windows from the dock. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control or app wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
-msgstr "从左到右的嵌入元素。 关闭控件以隐藏它们。 空阵列会隐藏码头并释放任何保留的空间。 “ 窗口” 显示未列表的应用程序的打开窗口。 使用“ 应用程序: < kind> ” 来放置应用程序的打开窗口( 例如“ 应用程序: chrome ” ) , 或“ 隐藏 : < kind > ” 以从码头隐藏该应用程序的窗口。 尽可能频繁地使用“ divider ” , 包括两个端口。 “ splitter” 开始另一个概括的码头组。 重复它会创建更多的组。 “ 工作空间” 显示有开放应用程序的工作空间, 包括最小化的应用程序。 “ new” 打开启动器, 只有在当前计算机没有打开应用程序时才显示该启动器。 更高级列表仍然可以使用“ findd” 用于相同的控件。 未知的控件会被忽略。。 码头开关对图标, 然后允许水平滚动。。 声音, 当相关时会出现监视和退出焦点模式。"
+msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
+msgstr "从左到右排列的程序坞项目。省略某个控件即可隐藏它。空列表会隐藏程序坞并释放预留空间。 “applications” 显示当前工作区中的所有应用窗口，包括已最小化的窗口。旧列表使用第一项 “windows” 或 “app:<kind>” 的位置来放置此区块，并忽略 “hide:<kind>” 项。可以在任意位置重复使用 “divider”，包括两端。 “splitter” 开始一个新的带边框分组。重复使用即可创建更多分组。 “workspace” 显示有应用打开的工作区，包括应用已最小化的工作区。 “new” 打开启动器，仅在当前电脑未打开任何应用时显示。旧列表仍可使用 “find” 来表示同一控件。其他控件仅使用第一次出现的项，未知控件会被忽略。随着程序坞填满，它会切换为图标显示，并允许横向滚动。声音、手表和退出专注模式只在适用时显示。保存后重新加载，并遵循配置文件策略。"
 
 msgid "Dock position"
 msgstr "程序坞位置"
@@ -9341,8 +9341,8 @@ msgstr "开放窗口 %d"
 msgid "Open Windows %s settings"
 msgstr "打开 Windows %s 设置"
 
-msgid "Open windows from apps without their own dock position."
-msgstr "从没有自己码头位置的应用程序中打开窗口。"
+msgid "Shows every app window in the active workspace."
+msgstr "显示当前工作区中的所有应用窗口。"
 
 msgid "Open Windows Settings on the host computer."
 msgstr "打开主机上的 Windows 设置。"
@@ -16689,8 +16689,8 @@ msgstr "打开网页浏览器"
 msgid "Other computer"
 msgstr "其他电脑"
 
-msgid "Other open windows"
-msgstr "其他已打开的窗口"
+msgid "Applications"
+msgstr "应用程序"
 
 msgid "Overlay"
 msgstr "覆盖窗口"

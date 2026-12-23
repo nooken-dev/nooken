@@ -207,8 +207,9 @@ func run_desks():
     check(a.bounds.end.y<c.bounds.position.y and a.bounds.position.x==c.bounds.position.x and b.bounds.size.y==original.size.y,"Third app splits only the previously focused pane")
     check(space.tiles._bars.size()==2 and root.get_visible_rect().encloses(space.dock.bar.get_global_rect()),"Both nested dividers and all dock controls fit")
     await shot("dwindle")
-    space.set_dock_items(["workspace","app:calculator","splitter","windows","island"])
-    check(space.dock._tasks.keys()==[calc,web,edit],"The dock places the explicit Calculator group first")
+    space.set_dock_items(["workspace","app:calculator","splitter","hide:editor","windows","island"])
+    check(space.dock.items==["workspace","applications","splitter","island"]
+        and space.dock._tasks.keys()==[web,edit,calc],"A legacy layout places all app windows together at the first app entry")
     var focused: Array[int] = []
     for key in [KEY_RIGHT,KEY_RIGHT,KEY_RIGHT,KEY_LEFT,KEY_LEFT,KEY_LEFT]:
         await chord(key,prefix)

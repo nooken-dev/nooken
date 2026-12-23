@@ -211,23 +211,13 @@ function dockTask(sample,index,island){
     ${badge(gameData.launcher.badges[id]||shortcutIcon(sample.app))}${values.dockapptitles?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
 }
 
-function dockWindowGroups(windows){
-  const groups=new Map()
-  const ordered=[...windows].sort((a,b)=>(a.dockOrder||0)-(b.dockOrder||0))
-  for(const sample of ordered){
-    if(sample.workspace!==workspaceNumber()||hiddenDockApps.has(sample.app))continue
-    const key=lists.dock.includes(sample.app)?sample.app:'windows'
-    if(!lists.dock.includes(key))continue
-    if(!groups.has(key))groups.set(key,[])
-    groups.get(key).push(sample)
-  }
-  return groups
+function dockWindows(windows){
+  return windows.filter(window=>window.workspace===workspaceNumber())
+    .sort((a,b)=>(a.dockOrder||0)-(b.dockOrder||0))
 }
 
 function cycleDockWindow(step){
-  const windows=deskOpenWindows(),groups=dockWindowGroups(windows)
-  let order=lists.dock.flatMap(key=>groups.get(key)||[])
-  if(!order.length)order=windows.filter(window=>window.workspace===workspaceNumber())
+  const order=dockWindows(deskOpenWindows())
   if(!order.length)return
   const current=order.indexOf(deskWindow())
   const next=current<0?(step<0?order.length-1:0):(current+step+order.length)%order.length
@@ -238,13 +228,12 @@ function cycleDockWindow(step){
 
 function appDock(editing=false,island=view==='hud'){
   if(!values.showDock&&!editing)return ''
-  const windows=deskOpenWindows(),tasks=dockWindowGroups(windows)
+  const windows=deskOpenWindows()
   const controls=lists.dock.flatMap(id=>{
     if(island&&['sound_sources','stats'].includes(id))return []
     if(editing&&(id==='focus_mode'&&history.at(-1)?.view!=='desktop'||id==='stats'&&!(values.watch&&values.watchPlugin)))return []
     if(id==='focus_mode'&&(island||!workFocus))return []
-    if(tasks.has(id))return tasks.get(id).map(sample=>dockTask(sample,windows.indexOf(sample),island))
-    if(id==='windows'||dockApp(id))return []
+    if(id==='applications')return dockWindows(windows).map(sample=>dockTask(sample,windows.indexOf(sample),island))
     if(id==='divider')return ['<i class="dock-rule" aria-hidden="true"></i>']
     if(id==='splitter')return [null]
     if(id==='projects')return windows.length?[workspaceStrip(island,windows)]:[]

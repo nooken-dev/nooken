@@ -1236,16 +1236,17 @@ poll_seconds = 4.0
 # Defaults to "top". Use "top" or "bottom". Reloads on save and follows the profile policy.
 position = "top"
 # Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
-# "windows" shows open windows for unlisted apps. Use "app:<kind>" to place an app's open windows (for example "app:chrome"),
-# or "hide:<kind>" to hide that app's windows from the dock. Use "divider" as often as needed, including at either end.
+# "applications" shows every app window in the active workspace, including minimized windows.
+# Older lists use the first "windows" or "app:<kind>" entry for this block. "hide:<kind>" entries are ignored.
+# Use "divider" as often as needed, including at either end.
 # "splitter" starts another outlined dock group. Repeat it to create more groups.
 # "workspace" shows workspaces with open apps, including minimized apps.
 # "new" opens the Launcher and appears only when the current computer has no open apps.
 # Older lists can still use "find" for the same control.
-# The first entry for each other control or app wins. Unknown controls are ignored.
+# The first entry for each other control wins. Unknown controls are ignored.
 # The dock switches to icons and then allows horizontal scrolling as it fills.
 # Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
-items = ["workspace", "divider", "windows", "new", "divider", "audio", "system", "watch", "focus", "divider", "layout", "island"]
+items = ["workspace", "divider", "applications", "new", "divider", "audio", "system", "watch", "focus", "divider", "layout", "island"]
 # Dock behavior in app views. "reserved" (default) sets aside space, "overlay" uses the full work area,
 # and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"

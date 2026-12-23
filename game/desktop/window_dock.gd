@@ -283,24 +283,9 @@ func refresh() -> void:
         _set_present(_at_reveal_edge())
     _schedule_hide()
 
-func _task_groups(ids: Array[int]) -> Dictionary:
-    var groups := {}
-    for key in items:
-        if key == Items.WINDOWS or key.begins_with(Items.APP): groups[key] = []
-    for id in ids:
-        var kind: String = space.feeds.info(id).kind
-        if Items.HIDDEN_APP + kind in items: continue
-        var key := Items.APP + kind
-        if not groups.has(key): key = Items.WINDOWS
-        if groups.has(key): groups[key].append(id)
-    return groups
-
 func window_order() -> Array[int]:
-    var order: Array[int] = []
-    var groups := _task_groups(space.pages.members())
-    for key in items:
-        if groups.has(key): order.append_array(groups[key])
-    return order
+    if Items.APPLICATIONS not in items: return []
+    return space.pages.members()
 
 func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     # Background app and activity changes can rebuild the controls while a
@@ -318,18 +303,17 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     U.clear(bar)
     _groups = U.row(bar,U.GAP,BoxContainer.ALIGNMENT_CENTER)
     var row := _dock_group()
-    var windows := _task_groups(ids)
-    var count := 0
-    for group: Array in windows.values(): count += group.size()
+    var count := ids.size() if Items.APPLICATIONS in items else 0
 
     var keys: Dictionary = space.app_keys.assignments()
     var tools: Array[Button] = []
     for key in items:
         if key == Items.SPLITTER:
             row = _dock_group()
-        elif windows.has(key) and not windows[key].is_empty():
-            var task_row := U.row(row,_gap,BoxContainer.ALIGNMENT_CENTER)
-            for id in windows[key]: _task(task_row,id,ids,keys)
+        elif key == Items.APPLICATIONS:
+            if count:
+                var task_row := U.row(row,_gap,BoxContainer.ALIGNMENT_CENTER)
+                for id in ids: _task(task_row,id,ids,keys)
         elif key == "workspace":
             if pages: _workspace_strip(row,pages)
         elif key != "new" or not has_open_apps:

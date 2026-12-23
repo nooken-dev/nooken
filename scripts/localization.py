@@ -243,7 +243,7 @@ def collect_sources():
         for constant, mode in GDSCRIPT_DATA.get(relative, {}).items():
             symbols = ("ID",) if mode == "manifest" else ()
             if relative == "game/desktop/dock_items.gd":
-                symbols = ("WINDOWS", "DIVIDER", "SPLITTER")
+                symbols = ("APPLICATIONS", "DIVIDER", "SPLITTER")
             for value in data_strings(gd_literal(source, constant, symbols), mode):
                 add(Message(value), "", f"{relative}:{constant}")
     for path in (ROOT / name for name in JSON_DATA):

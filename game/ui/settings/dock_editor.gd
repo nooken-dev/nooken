@@ -3,13 +3,11 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Items := preload("res://desktop/dock_items.gd")
-const Apps := preload("res://desktop/linux_apps.gd")
 
 var options
 var _space
 var _shown: Array[String] = []
 var _hidden: Array[String] = []
-var _implicit: Array[String] = []
 var _scrolls: Array[ScrollContainer] = []
 var _lists: Array[VBoxContainer] = []
 var _message: Label
@@ -81,28 +79,15 @@ func refresh(focus_item := "", focus_action := "") -> void:
     _shown.clear()
     _hidden.assign(Items.CONTROLS.keys())
     for key in Items.SEPARATORS: _hidden.erase(key)
-    _implicit.clear()
     var separators := {}
     for key: String in _space.dock.items:
         if key in Items.SEPARATORS:
             var index: int = separators.get(key,0)
             _shown.append("%s:%d" % [key,index])
             separators[key] = index+1
-        elif key.begins_with(Items.HIDDEN_APP):
-            _hidden.append(Items.APP + key.trim_prefix(Items.HIDDEN_APP))
         else:
             _shown.append(key)
             _hidden.erase(key)
-    for id: int in _space.pages.members():
-        var key: String = Items.APP + _space.feeds.info(id).kind
-        if key not in _shown and key not in _hidden and key not in _implicit: _implicit.append(key)
-    var fallback := _shown.find(Items.WINDOWS)
-    if fallback >= 0:
-        for key in _implicit:
-            _shown.insert(fallback, key)
-            fallback += 1
-    else:
-        _hidden.append_array(_implicit)
     var managed := _managed()
     for button: Button in _add_separator.values(): button.disabled = managed
     _reset.disabled = managed or not options.db.settings.has("dock_items")
@@ -151,13 +136,10 @@ func _action(parent: Control, icon: String, hint: String, action_name: String, a
     button.accessibility_name = hint
 
 func _name(key: String) -> String:
-    return Apps.choice(key.trim_prefix(Items.APP))[1] if key.begins_with(Items.APP) else L10n.text(Items.CONTROLS[_entry(key)][0])
+    return L10n.text(Items.CONTROLS[_entry(key)][0])
 
 func _icon(parent: Control, key: String) -> void:
-    if key.begins_with(Items.APP):
-        U.texture(parent, _space.desk.controls._icon(Apps.choice(key.trim_prefix(Items.APP))[2]), U.ICON_MD)
-    else:
-        U.glyph(parent, Items.CONTROLS[_entry(key)][1], U.ICON_MD, U.PINE)
+    U.glyph(parent, Items.CONTROLS[_entry(key)][1], U.ICON_MD, U.PINE)
 
 func _entry(key: String) -> String:
     var kind := key.get_slice(":",0)
@@ -169,7 +151,7 @@ func _hint(key: String) -> String:
         Items.SPLITTER: return L10n.text("Starts a separate outlined dock group.")
         "workspace": return L10n.text("Shows workspaces with open apps.")
         "new": return L10n.text("Appears when this computer has no open apps.")
-        Items.WINDOWS: return L10n.text("Open windows from apps without their own dock position.")
+        Items.APPLICATIONS: return L10n.text("Shows every app window in the active workspace.")
         "audio": return L10n.text("Appears when an app has a sound source.")
         "pip": return L10n.text("Appears during Pip activity or when replies are waiting.")
         "watch": return L10n.text("Appears while wearing the Puffin Watch.")
@@ -265,17 +247,6 @@ func _move(key: String, shown: bool, at: int, focus := "") -> void:
     if shown: entries.insert(clampi(at, 0, entries.size()), key)
     if entries == _shown: return
 
-    # Keep the automatic window group when the edit leaves it together.
-    var implicit := _implicit.filter(func(item: String): return item in entries)
-    var fallback := entries.find(Items.WINDOWS)
-    if fallback >= implicit.size() and entries.slice(fallback - implicit.size(), fallback) == implicit:
-        for item in implicit: entries.erase(item)
-    var hidden: Array[String] = _space.dock.items.filter(func(item: String): return item.begins_with(Items.HIDDEN_APP))
-    if key.begins_with(Items.APP):
-        var hidden_key := Items.HIDDEN_APP + key.trim_prefix(Items.APP)
-        hidden.erase(hidden_key)
-        if not shown: hidden.append(hidden_key)
-    entries.append_array(hidden)
     var items: Array[String] = []
     var focus_item := key
     var separators := {}

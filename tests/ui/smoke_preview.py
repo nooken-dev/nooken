@@ -900,6 +900,11 @@ frame.onload = async () => {
         }
         if (id === 'dock_settings') {
           const lane=get('[data-dock-lane=shown]')
+          const appTitles=()=>[...doc.querySelectorAll('.dock-task .dock-label')].map(label=>label.textContent.trim())
+          const titles=appTitles()
+          const placeholders=[...lane.querySelectorAll('.editor-item > b')].map(label=>label.textContent)
+          check(titles.length>0 && placeholders.filter(label=>label==='Applications').length===1 &&
+                !titles.some(title=>placeholders.includes(title)), 'The editor contains a single Applications block '+note)
           get('[data-key=dockapptitles][data-val="1"]').click()
           check(!doc.querySelector('.dock-task .dock-label'),'Always hide removes app titles from the live dock preview')
           get('[data-key=dockapptitles][data-val="0"]').click()
@@ -915,6 +920,18 @@ frame.onload = async () => {
           get('[data-act=restoreDock]').click()
           check(get('[data-act="hideDock:0"]').getAttribute('aria-label') === 'Hide Workspaces' && get('[data-act=restoreDock]').disabled,
                 'Reset restores the stock dock order '+note)
+          get('[aria-label="Move Applications earlier"]').click()
+          get('[aria-label="Move Applications earlier"]').click()
+          check(get('[data-act="hideDock:0"]').getAttribute('aria-label')==='Hide Applications' &&
+                (get('.dock-task').compareDocumentPosition(get('.dock-workspaces'))&4) && appTitles().join()===titles.join(),
+                'Moving Applications places all app buttons before Workspaces '+note)
+          get('[aria-label="Hide Applications"]').click()
+          check(!doc.querySelector('.dock-task') && get('[data-dock-lane=hidden] [data-act="showDock:applications"]'),
+                'Hiding Applications removes every app button '+note)
+          get('[data-act="showDock:applications"]').click()
+          check((get('.dock-island').compareDocumentPosition(get('.dock-task'))&4) && appTitles().join()===titles.join(),
+                'Showing Applications restores every app button at the end '+note)
+          get('[data-act=restoreDock]').click()
           get('[data-act="showDock:splitter"]').click()
           const splitter=get('[aria-label="Move Splitter earlier"]')
           check(doc.querySelectorAll('.dock-group').length===1,'A trailing splitter leaves no empty group')

@@ -1885,7 +1885,7 @@ const gameData = {
     "items": [
       "workspace",
       "divider",
-      "windows",
+      "applications",
       "new",
       "divider",
       "audio",
@@ -5858,8 +5858,8 @@ const gameData = {
     [
       "desktop.dock",
       "items",
-      "[\"workspace\",\"divider\",\"windows\",\"new\",\"divider\",\"audio\",\"system\",\"watch\",\"focus\",\"divider\",\"layout\",\"island\"]",
-      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"windows\" shows open windows for unlisted apps. Use \"app:\u003ckind>\" to place an app's open windows (for example \"app:chrome\"), or \"hide:\u003ckind>\" to hide that app's windows from the dock. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control or app wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
+      "[\"workspace\",\"divider\",\"applications\",\"new\",\"divider\",\"audio\",\"system\",\"watch\",\"focus\",\"divider\",\"layout\",\"island\"]",
+      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:\u003ckind>\" entry for this block. \"hide:\u003ckind>\" entries are ignored. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
       "game.toml"
     ],
     [
