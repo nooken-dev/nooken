@@ -18,11 +18,12 @@ var _surface := SurfaceTool.new()
 
 func _init(labels: Array = []):
     var ts := TextServerManager.get_primary_interface()
+    var weight := 866
     var font := FontVariation.new()
     font.base_font = FONT
-    font.variation_opentype = {ts.name_to_tag("wght"): 866}
+    font.variation_opentype = {ts.name_to_tag("wght"): weight}
     var latin: RID = font.get_rids()[0]
-    var cjk: RID = L10n.CJK_FONT.get_rids()[0]
+    var cjk: RID = L10n.cjk_font(weight).get_rids()[0]
     var symbols: String = DIGITS
     for label: String in labels:
         for character in label:

@@ -84,7 +84,7 @@ func _label(text: String, px: int, weight: int) -> Label:
     var label := Label.new()
     var font := FontVariation.new()
     font.base_font = BASE_FONT
-    font.fallbacks = [L10n.CJK_FONT]
+    font.fallbacks = [L10n.cjk_font(weight)]
     font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"):weight}
     label.add_theme_font_override("font",font)
     label.add_theme_font_size_override("font_size",px)

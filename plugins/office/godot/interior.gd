@@ -7,6 +7,7 @@ const Kit := preload("res://plugins/external/office/kit.gd")
 const Props := preload("res://world/props.gd")
 const FLOOR_SHADER := preload("res://plugins/external/office/floor.gdshader")
 const Outlook := preload("res://plugins/external/office/outlook.gd")
+const U := preload("res://ui/paint.gd")
 const LETTERS := preload("res://assets/art/fonts/LilitaOne-Regular.ttf")
 
 # Alternating solid runs and openings. Match the native room_wall limits so
@@ -199,7 +200,7 @@ static func _letters(parent: Node3D, caption: String, at: Vector3, width: float,
     var word := Label3D.new()
     var face := FontVariation.new()
     face.base_font = LETTERS
-    face.fallbacks = [L10n.CJK_FONT]
+    face.fallbacks = [L10n.cjk_font(U.metric(U.HEAVY))]
     word.font = face
     word.font_size = 96
     word.outline_size = 0
