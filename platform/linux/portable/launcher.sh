@@ -90,8 +90,9 @@ extract_player() {
     rm -- "$archive"
 }
 
+login_files=(.revision 'platform/linux/portable/*' platform/linux/portable_install.sh)
 if [[ -n $login_action ]]; then
-    extract_player .revision 'platform/linux/portable/*' platform/linux/portable_install.sh
+    extract_player "${login_files[@]}"
     if [[ $login_action == add ]]; then
         bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
         /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" add "$login_installed"
@@ -169,6 +170,10 @@ status=0
 wait "$player_process" || status=$?
 player_process=
 if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == install ]]; then
+    # Run setup from a verified extraction that was never writable by the game.
+    cleanup
+    session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
+    extract_player "${login_files[@]}"
     bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
     if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" add-graphical "$login_installed"; then
         message='Sign out and choose Puffin Bay (Portable) from the gear menu at Fedora sign-in.'
