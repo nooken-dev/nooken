@@ -4673,8 +4673,8 @@ msgstr "Dock destinations. The keys match SVG pigments and repaint on save."
 msgid "Dock dial inset and the unfilled bars and rings in the HUD."
 msgstr "Dock dial inset and the unfilled bars and rings in the HUD."
 
-msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"windows\" shows open windows for unlisted apps. Use \"app:<kind>\" to place an app's open windows (for example \"app:chrome\"), or \"hide:<kind>\" to hide that app's windows from the dock. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control or app wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
-msgstr "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"windows\" shows open windows for unlisted apps. Use \"app:<kind>\" to place an app's open windows (for example \"app:chrome\"), or \"hide:<kind>\" to hide that app's windows from the dock. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control or app wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
+msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
+msgstr "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. Use \"divider\" as often as needed, including at either end. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
 
 msgid "Dock position"
 msgstr "Dock position"
@@ -9346,8 +9346,8 @@ msgstr "Open windows   ·   %d"
 msgid "Open Windows %s settings"
 msgstr "Open Windows %s settings"
 
-msgid "Open windows from apps without their own dock position."
-msgstr "Open windows from apps without their own dock position."
+msgid "Shows every app window in the active workspace."
+msgstr "Shows every app window in the active workspace."
 
 msgid "Open Windows Settings on the host computer."
 msgstr "Open Windows Settings on the host computer."
@@ -16696,8 +16696,8 @@ msgstr "Open a web browser"
 msgid "Other computer"
 msgstr "Other computer"
 
-msgid "Other open windows"
-msgstr "Other open windows"
+msgid "Applications"
+msgstr "Applications"
 
 msgid "Overlay"
 msgstr "Overlay"

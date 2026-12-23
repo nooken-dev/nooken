@@ -86,7 +86,7 @@ Every computer starts with workspace **1**. Number shortcuts open a workspace or
 
 Returning to the island clears the active highlight. Select a workspace to reopen it. Maximized windows keep their size when you return to them.
 
-The dock shows only apps in the active workspace. In **Customize dock**, set **App titles** to **Always show** or **Always hide**. Place a **Splitter** where you want a new outlined group to begin. Use **Divider** for a line between items in the same group.
+The dock shows only apps in the active workspace. In **Customize dock**, drag **Applications** to place all their windows together, including minimized ones. Move the block to **Hidden** to remove their dock buttons. Set **App titles** to **Always show** or **Always hide**. Place a **Splitter** where you want a new outlined group to begin. Use **Divider** for a line between items in the same group.
 
 The island dock lines up with the HUD shortcuts by default. In Stock settings, **Island distance from the selected edge** and **App-view distance from the selected edge** set its two positions. The HUD exit and return times control how quickly it moves between them.
 

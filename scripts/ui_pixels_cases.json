@@ -957,8 +957,48 @@
     {
       "id": "settings-dock",
       "category": "Settings",
-      "native": {"page": "dock_settings"},
-      "web": {"route": "dock_settings"}
+      "native": {
+        "page": "dock_settings",
+        "assertions": [{"target": "DockItem_applications", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "dock_settings",
+        "expect": {"visible": ["[data-dock-lane='shown'] [aria-label='Hide Applications']"]}
+      }
+    },
+    {
+      "id": "settings-dock-applications-first",
+      "category": "Settings",
+      "native": {
+        "page": "dock_settings",
+        "steps": [
+          {"action": "click", "target": "text:Move Applications earlier"},
+          {"action": "click", "target": "text:Move Applications earlier"}
+        ],
+        "assertions": [{"target": "text:Move Applications earlier", "expect": {"disabled": true}}]
+      },
+      "web": {
+        "route": "dock_settings",
+        "steps": [
+          {"action": "click", "target": "[aria-label='Move Applications earlier']"},
+          {"action": "click", "target": "[aria-label='Move Applications earlier']"}
+        ],
+        "expect": {"visible": ["[data-dock-item='0'] [aria-label='Move Applications earlier']:disabled"]}
+      }
+    },
+    {
+      "id": "settings-dock-applications-hidden",
+      "category": "Settings",
+      "native": {
+        "page": "dock_settings",
+        "steps": [{"action": "click", "target": "text:Hide Applications"}],
+        "assertions": [{"target": "text:Show Applications", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "dock_settings",
+        "steps": [{"action": "click", "target": "[aria-label='Hide Applications']"}],
+        "expect": {"visible": ["[data-dock-lane='hidden'] [aria-label='Show Applications']"], "hidden": [".dock-task"]}
+      }
     },
     {
       "id": "settings-backups",

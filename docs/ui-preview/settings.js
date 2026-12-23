@@ -254,9 +254,9 @@ register('window_settings_stock','Window layout defaults','tiled',()=>stockPage(
 register('dock_settings_stock','Customize dock defaults','sliders',()=>stockPage(),'Windows WSLg hosted')
 screens.get('window_settings_stock').title='Window layout'
 screens.get('dock_settings_stock').title='Customize dock'
-const dockRoutes={workspace:'projects',windows:'windows',new:'launcher',audio:'sound_sources',system:'system_panel',
+const dockRoutes={workspace:'projects',applications:'applications',new:'launcher',audio:'sound_sources',system:'system_panel',
   watch:'stats',focus:'focus_mode',layout:'window_settings',island:'hud',divider:'divider',splitter:'splitter'}
-const dockIds=gameData.dock.items.flatMap(id=>dockRoutes[id]||id.startsWith('app:')&&id.slice(4)||[])
+const dockIds=gameData.dock.items.map(id=>dockRoutes[id]).filter(Boolean)
 // This sample desktop has a printer and a watch paired. The network pendant can be added in Edit HUD.
 const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}
 const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
@@ -264,11 +264,11 @@ const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
 const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
-const dockNames={projects:'Workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
-const dockItemTips={projects:'Shows workspaces with open apps.',windows:'Open windows from apps without their own dock position.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
+const dockNames={projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
+const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Adds a line between items within a dock group.',splitter:'Starts a separate outlined dock group.'}
 const shortcutName=id=>id==='selected_agent'?gameData.tourProviders[chosenIslandAgent]?.[0]:
   widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',media:'Now playing'})[id]||name(id)
-const dockName=id=>id==='projects'?'Workspaces':dockNames[id]||shortcutName(id)
+const dockName=id=>dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
 const hudShortcutIcon=id=>({islands:'location',media:'note',selected_agent:'selected_agent'})[id]||shortcutIcon(id)
 const directions=['Horizontal','Vertical','Both']
@@ -278,20 +278,11 @@ Object.assign(values,{dockposition:Number(gameData.dock.position==='bottom'),doc
   iconSize:gameData.shortcuts.icon_size_percent,customCircles:gameData.shortcuts.custom_icon_circles,topDirection:storedDirection('top'),bottomDirection:storedDirection('bottom')})
 const editorAction=(action,label,symbol,disabled=false)=>round(`data-act="${action}" data-tooltip="${esc(label)}" ${disabled?'disabled':''}`,label,symbol)
 const moveListItem=(list,from,to)=>list.splice(to,0,...list.splice(from,1))
-const originalHiddenDockApps=gameData.dock.items.filter(id=>id.startsWith('hide:')).map(id=>id.slice(5))
-let dockDrag,hiddenDockApps=new Set(originalHiddenDockApps),dockItemsEdited=false
-const runningDockApps=()=>[...new Set(deskOpenWindows().filter(window=>window.workspace===workspaceNumber()).map(window=>window.app))]
-const dockApp=id=>id&&!Object.hasOwn(dockNames,id)
-const dockItemSymbols={projects:'laptop',windows:'grid',window_settings:'dwindle',hud:'island',splitter:'split'}
-function shownDockItems(){
-  const shown=[...lists.dock],fallback=shown.indexOf('windows')
-  const apps=runningDockApps().filter(app=>!shown.includes(app)&&!hiddenDockApps.has(app))
-  if(fallback>=0)shown.splice(fallback,0,...apps)
-  return shown
-}
+let dockDrag,dockItemsEdited=false
+const dockItemSymbols={projects:'laptop',applications:'grid',window_settings:'dwindle',hud:'island',splitter:'split'}
 function dockItem(id,index,shown,count){
-  const label=id==='projects'?'Workspaces':dockName(id),data=shown?`data-dock-item="${index}"`:`data-dock-hidden="${id}"`
-  const art=dockApp(id)?badge(shortcutIcon(id)):glyph(dockItemSymbols[id]||dockSymbols[id]||shortcutIcon(id))
+  const label=dockNames[id],data=shown?`data-dock-item="${index}"`:`data-dock-hidden="${id}"`
+  const art=glyph(dockItemSymbols[id]||dockSymbols[id]||shortcutIcon(id))
   return `<div class="short-row editor-item" ${data} draggable="true" data-tooltip="${esc(dockItemTips[id]||label)}">${art}<b>${esc(label)}</b>
     ${shown?editorAction(`moveDock:${index}:-1`,'Move '+label+' earlier','up',index===0)+
       editorAction(`moveDock:${index}:1`,'Move '+label+' later','down',index===count-1)+editorAction(`hideDock:${index}`,'Hide '+label,'minus'):
@@ -299,9 +290,8 @@ function dockItem(id,index,shown,count){
 }
 register('dock_settings','Customize dock','sliders',()=>{
   const separators=['divider','splitter']
-  const shown=shownDockItems(),hidden=[...new Set([...Object.keys(dockNames).filter(id=>!separators.includes(id)),...hiddenDockApps,...runningDockApps()])]
-    .filter(id=>id&&!shown.includes(id))
-  const separatorButtons=separators.map(id=>button(dockName(id),`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
+  const shown=lists.dock,hidden=Object.keys(dockNames).filter(id=>!separators.includes(id)&&!shown.includes(id))
+  const separatorButtons=separators.map(id=>button(dockNames[id],`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
   const lane=(key,label,header,items)=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
     <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div></section>`
   return `<div class="desktop-settings-page dock-editor-page">${dockPosition()}<div class="editor-lanes">
@@ -316,17 +306,10 @@ function redrawDockEditor(focus=''){
   if(focus)content.querySelector(focus)?.scrollIntoView({block:'nearest'})
 }
 function moveDockItem(index,id,at,shown,focus=''){
-  const before=shownDockItems(),items=[...before]
+  const before=lists.dock,items=[...before]
   if(index!==undefined){[id]=items.splice(index,1);if(index<at)at--}
   if(shown)items.splice(at,0,id)
   if(JSON.stringify(items)===JSON.stringify(before))return
-  const implicit=runningDockApps().filter(app=>!lists.dock.includes(app)&&items.includes(app)),fallback=items.indexOf('windows')
-  if(dockApp(id)){
-    if(shown)hiddenDockApps.delete(id)
-    else hiddenDockApps.add(id)
-  }
-  if(implicit.length&&fallback>=implicit.length&&implicit.every((app,i)=>items[fallback-implicit.length+i]===app))
-    items.splice(fallback-implicit.length,implicit.length)
   lists.dock=items
   dockItemsEdited=true
   if(focus==='move')redrawDockEditor(`[data-act="moveDock:${at}:${at<index?-1:1}"]:enabled,[data-act="hideDock:${at}"]`)
@@ -335,10 +318,9 @@ function moveDockItem(index,id,at,shown,focus=''){
 }
 commands.moveDock=(index,step)=>moveDockItem(Number(index),'',Number(index)+(Number(step)<0?-1:2),true,'move')
 commands.hideDock=index=>moveDockItem(Number(index),'',0,false,'toggle')
-commands.showDock=id=>moveDockItem(undefined,id,shownDockItems().length,true,'toggle')
+commands.showDock=id=>moveDockItem(undefined,id,lists.dock.length,true,'toggle')
 commands.restoreDock=()=>{
   lists.dock=[...originalLists.dock]
-  hiddenDockApps=new Set(originalHiddenDockApps)
   dockItemsEdited=false
   redrawDockEditor()
 }
@@ -349,7 +331,7 @@ content.addEventListener('dragstart',event=>{
   const {dockItem,dockHidden}=item.dataset
   dockDrag={index:dockItem===undefined?undefined:Number(dockItem),id:dockHidden}
   event.dataTransfer.effectAllowed='move'
-  event.dataTransfer.setData('text/plain',dockDrag.id||shownDockItems()[dockDrag.index])
+  event.dataTransfer.setData('text/plain',dockDrag.id||lists.dock[dockDrag.index])
 })
 function dockDrop(event){
   if(!dockDrag)return
@@ -362,7 +344,7 @@ function dockDrop(event){
   const item=event.target.closest('[data-dock-item]')
   const rect=item?.getBoundingClientRect()
   const after=item&&event.clientY>rect.top+rect.height/2
-  const at=item?Number(item.dataset.dockItem)+Number(after):shownDockItems().length
+  const at=item?Number(item.dataset.dockItem)+Number(after):lists.dock.length
   if(event.type==='dragover'){
     (item||lane).dataset.dockDrop=item&&after?'after':'before'
     return

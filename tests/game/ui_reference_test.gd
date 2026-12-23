@@ -584,7 +584,7 @@ func _workspaces() -> void:
         check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1. and
             game.ui.quickbar.get_rect().end.y<=dock.bar.position.y,"The bottom dock aligns with shortcuts and fits below the pockets")
         await _snap("workspace-bottom-"+appearance)
-        space.set_dock_items(["splitter","workspace","splitter","windows","splitter","new","splitter","island","splitter"])
+        space.set_dock_items(["splitter","workspace","splitter","applications","splitter","new","splitter","island","splitter"])
         await process_frame
         var first := dock.bar.find_child("DockGroup4",true,false) as Control
         var next := dock.bar.find_child("DockGroup5",true,false) as Control
