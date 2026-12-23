@@ -2615,7 +2615,7 @@ const gameData = {
       "preferences.display",
       "reduced_motion",
       "false",
-      "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.",
+      "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
       "game.toml"
     ],
     [

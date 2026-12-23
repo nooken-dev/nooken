@@ -406,12 +406,27 @@ func _rover() -> void:
     check(stage.ride and stage.ride.id==id,"Board the new rover using the nearby keyboard action")
     if not stage.ride: return
     var wheels: Node3D = stage.nodes[id].get_node("Wheels")
+    var tracks: MultiMesh = stage.surface.get_node("RoverTracks").multimesh
+    var dust: MultiMeshInstance3D = stage.surface.get_node("RoverDust")
+    check(tracks.visible_instance_count==0 and dust.multimesh.visible_instance_count==0,"A parked rover leaves the ground clear")
     await _drive(KEY_W,.75)
     var stopped: Vector2 = stage.ride.at
     check(stopped.y>1.65 and stopped.y<2.13,"The rover stops at the crate with its full footprint clear")
     check(absf(wheels.get_child(0).rotation.x)>.1 and stage.player._seated,"The wheels turn while the rider stays seated")
+    var stamps := tracks.visible_instance_count
+    var left := tracks.get_instance_transform(0).origin
+    var right := tracks.get_instance_transform(1).origin
+    check(stamps>=8 and left.distance_to(right)>1.7 and left.distance_to(right)<1.9
+        and absf(left.length()-stage.surface.RADIUS)<.03 and absf(right.length()-stage.surface.RADIUS)<.03,
+        "Leave two spaced tire tracks on the lunar surface")
+    check(dust.visible and dust.multimesh.visible_instance_count>0,"Moving wheels kick up regolith")
+    db.settings.reduced_motion = true
+    game.apply_settings()
     await _drive(KEY_S,.74)
     check(stage.ride.at.y < stopped.y-.8,"Reverse away from an obstacle")
+    check(tracks.visible_instance_count>stamps and not dust.visible,"Reverse adds tracks with lunar dust hidden in Reduced motion")
+    db.settings.reduced_motion = false
+    game.apply_settings()
     await _drive(KEY_RIGHT,.4)
     check(db.heading<-.45,"Steer with the arrow keys")
     var before: Vector2 = stage.ride.at
@@ -423,6 +438,10 @@ func _rover() -> void:
     await keyboard(KEY_ESCAPE)
     check(not stage.ride and not game.mode and db.native.can_stand(db.area,db.player,stage.RADIUS),"Escape parks the rover and places the player on clear ground")
     check(db.objects[id].style==3 and parked_at.is_equal_approx(Vector2(db.objects[id].x,db.objects[id].z)),"The parked rover keeps its finish and position")
+    stamps = tracks.visible_instance_count
+    await create_timer(1.5).timeout
+    check(tracks.visible_instance_count==stamps and tracks.get_instance_transform(0).origin.is_equal_approx(left)
+        and dust.multimesh.visible_instance_count==0,"Dust settles and tire tracks stay behind after parking")
     _parked_rover = db.objects[id].duplicate()
     stage.arrive("@moon",Vector2(0.,2.5),PI)
 
@@ -430,7 +449,8 @@ func _rover() -> void:
 func _film_rover() -> void:
     for layer: CanvasLayer in game.find_children("*","CanvasLayer",true,false): layer.hide()
     _drive_key(KEY_W,true)
-    for frame in 36:
+    for frame in 48:
+        if frame==34: _drive_key(KEY_W,false)
         await RenderingServer.frame_post_draw
         root.get_texture().get_image().save_jpg(OUT+"moon-rover-drive-%03d.jpg"%frame,.94)
         await process_frame

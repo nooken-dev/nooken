@@ -7,6 +7,8 @@ const Terrain := preload("res://plugins/external/moon/terrain.gd")
 const Heavens := preload("res://plugins/external/moon/heavens.gd")
 const Suit := preload("res://plugins/external/moon/suit.gd")
 const Dust := preload("res://plugins/external/moon/dust.gd")
+const Models := preload("res://plugins/external/moon/models.gd")
+const RoverTracks := preload("res://plugins/external/moon/rover_tracks.gd")
 const RADIUS := 60. / PI
 var dishes: Array[Node3D] = []
 var _stage
@@ -17,6 +19,8 @@ var _time := 0.
 var _still := false
 var _last_focus := Vector2.INF
 var _dust := Dust.new()
+var _rover_dust := Dust.new(true)
+var _rover_tracks := RoverTracks.new(RADIUS)
 var _optics: MeshInstance3D
 var _previous_lens: CameraAttributes
 var _cinematic := false
@@ -52,9 +56,11 @@ func build(stage, spec: Dictionary) -> void:
         _optics.hide()
         _sky.add_child(_optics)
     add_child(_dust)
+    add_child(_rover_dust)
+    add_child(_rover_tracks)
     Suit.equip(stage.player)
-    _motion()
-    GameConfig.watch(self,["preferences.display","profile","world.lighting"],_motion)
+    refresh_motion()
+    GameConfig.watch(self,["preferences.display","profile","world.lighting"],refresh_motion)
 
 
 static func warm_graphics(samples: Node3D, spec: Dictionary) -> void:
@@ -73,6 +79,9 @@ static func warm_graphics(samples: Node3D, spec: Dictionary) -> void:
     var dust := Dust.new()
     samples.add_child(dust)
     dust.kick(Transform3D.IDENTITY,3.)
+    var tracks := RoverTracks.new(RADIUS)
+    samples.add_child(tracks)
+    tracks.stamp(Transform3D.IDENTITY)
 
 
 static func _focus_plane() -> MeshInstance3D:
@@ -88,9 +97,10 @@ static func _focus_plane() -> MeshInstance3D:
     return plane
 
 
-func _motion() -> void:
+func refresh_motion() -> void:
     _still = GameConfig.preferred(_stage.db.settings,"preferences.display","reduced_motion",false)
     _dust.visible = not _still
+    _rover_dust.visible = not _still
     if _still:
         _sky.material_override.set_shader_parameter("passage",Vector4.ZERO)
         _sky.get_node("CometDust").hide()
@@ -117,9 +127,30 @@ func focus_lens(light) -> void:
 
 func footfall(speed: float) -> void:
     if _still or _stage.editing or speed < .1: return
-    var p: Vector2 = _stage.db.player
-    var base := axes(p)
-    _dust.kick(Transform3D(base * Basis(Vector3.UP,_stage.db.heading),base.y*(RADIUS+Terrain.elevation(base.y))),speed)
+    _dust.kick(_ground_frame(_stage.db.player,_stage.db.heading),speed)
+
+
+static func _ground_frame(at: Vector2, yaw: float) -> Transform3D:
+    var base := axes(at)
+    return Transform3D(base*Basis(Vector3.UP,yaw),base.y*(RADIUS+Terrain.elevation(base.y)))
+
+
+static func _wheel_contact(frame_on_ground: Transform3D, side: float) -> Transform3D:
+    var offset := Vector3(side*Models.WHEEL_HALF_TRACK,0.,-Models.WHEEL_AXLE_SPACING)
+    var normal := (frame_on_ground*offset).normalized()
+    var surface_rotation := Basis(Quaternion(frame_on_ground.basis.y,normal))
+    return Transform3D(surface_rotation*frame_on_ground.basis,normal*(RADIUS+Terrain.elevation(normal)))
+
+
+func rover_treads(at: Vector2, yaw: float) -> void:
+    var base := _ground_frame(at,yaw)
+    for side in [-1.,1.]: _rover_tracks.stamp(_wheel_contact(base,side))
+
+
+func rover_spray(at: Vector2, yaw: float, speed: float) -> void:
+    if _still: return
+    var base := _ground_frame(at,yaw)
+    for side in [-1.,1.]: _rover_dust.kick(_wheel_contact(base,side),speed,side)
 
 
 func _exit_tree() -> void:

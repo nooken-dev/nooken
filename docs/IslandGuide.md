@@ -34,6 +34,8 @@ Click the habitat to walk to the airlock. Inside, the desk opens your project. S
 
 Click the Lunar rover or press **E** when **Drive Lunar rover** appears. Use **W** or **↑** to drive forward, **S** or **↓** to reverse, and **A/D** or **←/→** to steer. Drive inside the marked belt. Press **E** or **Esc** to get off and leave the rover parked there. Rovers placed in Builder drive the same way.
 
+The wheels leave two tracks and kick up lunar dust. The dust settles when you stop, and the tracks fade as you continue exploring. **Reduced motion** hides the dust while keeping the tracks visible.
+
 ## Replay the tutorial
 
 Press **Esc** on the island and choose **Controls → Replay tutorial**. The pin stays in the same spot if you walk away. Click it or choose **Walk to pin** and reach the ring. Choose **Continue** when you’re ready.
