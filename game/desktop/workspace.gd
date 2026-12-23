@@ -638,7 +638,7 @@ func minimize(id: int) -> void:
         _warn(reply.error)
         return
     desk.screens[id].visible = false
-    _removed(id)
+    _removed(id, true)
 
 func close_app(id: int) -> void:
     # Native clients decide whether to present an unsaved-changes dialog.
@@ -648,7 +648,7 @@ func close_app(id: int) -> void:
     var reply: Dictionary = feeds.close_app(id)
     if reply.has("error"): _warn(reply.error)
 
-func _removed(id: int) -> void:
+func _removed(id: int, minimized := false) -> void:
     if views.has(id): _hide_view(id)
     if desk.selected == id and desk.mode == desk.Mode.USE:
         if showing and id in [_agent_view, _panel_view] and not desk.app.work_focus.active:
@@ -672,9 +672,7 @@ func _removed(id: int) -> void:
                     desk.focus_screen(other.id)
                     return
             desk.focus_screen(remaining[0])
-        elif not hidden(id) and showing:
-            show_empty()
-        elif desk.app.work_focus.active:
+        elif minimized and desk.app.work_focus.active:
             desk.leave(true)
             if not palette.visible and not desk.app.mode: desk.app.open("launcher",{"owner":computer})
         else: desk.leave()
@@ -714,11 +712,13 @@ func poll() -> void:
     var signature := str(desk.app.modules.crew.app_revision)
     for id: int in feeds.clients:
         var info: Dictionary = feeds.info(id)
+        var ended: bool = info.get("state") in ["closed", "error"]
         if native_windows.pictures.has(id):
-            if info.get("state") in ["closed", "error"]: native_windows.forget(id)
+            if ended: native_windows.forget(id)
             continue
-        if info.get("state") == "closed":
-            if (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
+        if ended:
+            var focused: bool = showing and desk.mode == desk.Mode.USE and desk.selected == id
+            if focused or (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
                 _removed(id)
             continue
         if info.get("minimized",false) and not hidden(id): minimize(id)
