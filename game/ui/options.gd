@@ -66,6 +66,7 @@ var _timer := 0.
 var _save_delay := .0
 var _switches := {}
 var _banks := {}
+var _dock_fields := {}
 var _levels := {}
 var _active_theme := ""
 var _settings: SettingsView
@@ -147,7 +148,9 @@ func _changing_page(previous: String, _next: String) -> void:
 
 
 func settings_search_shortcut(event: InputEventKey) -> bool:
-    return is_instance_valid(_settings) and _settings.search_shortcut(event)
+    if is_instance_valid(_settings): return _settings.search_shortcut(event)
+    var book := app.ui.overlay.get_node_or_null("MenuBook") as Book
+    return book != null and book.search_shortcut(event)
 
 
 func _input(event: InputEvent) -> void:
@@ -221,6 +224,7 @@ func _edit_keys() -> void:
 
 func clear_preferences() -> void:
     _banks.clear()
+    _dock_fields.clear()
     _switches.clear()
     _levels.clear()
     if _save_delay > 0.:
@@ -281,9 +285,17 @@ func _dock_group(box: Control, title: String) -> Control:
     return group
 
 
-func _dock_choices(box: Control) -> void:
-    var dock := _dock_group(box,L10n.text("Dock position"))
+func _dock_choices(box: Control, preferences := false) -> void:
     var shelf = app.monitors.workspace.dock
+    if preferences:
+        var list := U.preferences_list(box)
+        _dock_field(list,"dock_position",L10n.text("Dock position"),["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
+        _dock_field(list,"dock_visibility",L10n.text("Visibility"),["Reserve space","Overlay","Auto-hide"],
+            shelf.VISIBILITY_MODES.find(shelf.visibility_mode),_pick_dock_visibility)
+        _dock_field(list,"dock_app_titles",L10n.text("App titles"),["Always show","Always hide"],
+            shelf.APP_TITLE_MODES.find(shelf.app_titles),_pick_dock_app_titles)
+        return
+    var dock := _dock_group(box,L10n.text("Dock position"))
     _choices(dock,"dock_position",["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
     var behavior := _dock_group(box,L10n.text("Visibility"))
     _choices(behavior,"dock_visibility",["Reserve space","Overlay","Auto-hide"],
@@ -294,6 +306,19 @@ func _dock_choices(box: Control) -> void:
     var titles := _dock_group(box,L10n.text("App titles"))
     _choices(titles,"dock_app_titles",["Always show","Always hide"],
         shelf.APP_TITLE_MODES.find(shelf.app_titles),_pick_dock_app_titles)
+
+
+func _dock_field(list: Control, key: String, title: String, choices: Array, selected: int, change: Callable) -> void:
+    var row := U.preference_row(list,title)
+    var field := U.dropdown(row,title)
+    U.min_width(field,U.ROW_LG)
+    field.fit_to_longest_item = true
+    field.name = key.to_pascal_case()
+    for choice: String in choices: field.add_item(L10n.text(choice))
+    field.select(selected)
+    field.item_selected.connect(change)
+    U.activate_preference_row(row,field)
+    _dock_fields[key] = field
 
 
 func _pick_dock_position(index: int) -> void:
@@ -340,13 +365,15 @@ func _refresh_hud_choices() -> void:
 
 
 func _refresh_dock_choices() -> void:
-    if app.mode not in ["window_settings","dock_settings"] or not _banks.has("dock_position"): return
+    if app.mode not in ["window_settings","dock_settings"]: return
+    if not _banks.has("dock_position") and _dock_fields.is_empty(): return
     var shelf = app.monitors.workspace.dock
-    _paint_choices("dock_position",shelf.EDGES.find(shelf.edge))
-    if _banks.has("dock_visibility"):
-        _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
-    if _banks.has("dock_app_titles"):
-        _paint_choices("dock_app_titles",shelf.APP_TITLE_MODES.find(shelf.app_titles))
+    var choices := {"dock_position":shelf.EDGES.find(shelf.edge),
+        "dock_visibility":shelf.VISIBILITY_MODES.find(shelf.visibility_mode),
+        "dock_app_titles":shelf.APP_TITLE_MODES.find(shelf.app_titles)}
+    for key: String in choices:
+        if _banks.has(key): _paint_choices(key,choices[key])
+        if _dock_fields.has(key): _dock_fields[key].select(choices[key])
     if app.mode == "dock_settings": dock_editor.refresh()
     elif is_instance_valid(_preview): _preview.layout(_preview.mode,shelf.edge,shelf.visibility_mode)
 

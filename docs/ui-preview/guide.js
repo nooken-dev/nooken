@@ -328,7 +328,11 @@ function gnomeUiGuide(){
     text('Settings navigation',`Rules in the Settings sidebar separate Connectivity, display and desktop controls, island and integrations, and System. Use the sidebar search or Ctrl+F (⌘F on macOS) to filter categories. Press Enter to open the first match or Esc to clear the search. Narrow the window to open the categories in the same order through the header picker.`,
       actions(to('settings','Open Settings','settings'),to('guide-navigation','Navigation','list')))+
     text('Boxed preferences',`Display & graphics groups Rendering, Display and Effects into centered, softly shadowed lists. Use the Graphics quality or Frame rate limit dropdown and press Tab to move between rows. Hover or press a row to see its feedback. The ${metrics.width_toggle} × ${metrics.toggle_height} switches retain their names and state for assistive technology.`,
-      actions(to('graphics','Display & graphics','desktop'),to('kitchen','Kitchen sink','build'),to('guide-buttons','Buttons & states','pointer')))
+      actions(to('graphics','Display & graphics','desktop'),to('desktop_hud','Desktop & HUD','grid'),to('guide-buttons','Buttons & states','pointer')))+
+    text('Computer and dock settings','Computer settings and Customize dock use the same sidebar and Back button as Settings. The dock lists flow into a single column when space runs out.',
+      actions(act('Windows-managed computer','nativeExample:system:windows','desktop'),act('Linux computer','nativeExample:system:linux','laptop'),to('dock_settings','Customize dock','sliders')))+
+    text('Island HUD','The shortcuts use GNOME Shell panel colors and smaller symbolic icons. The widget stack uses compact cards so readings stay visible over the island.',
+      actions(to('hud','Open island HUD','island')))
 }
 commands.tryHarborRobot=()=>{
   installedSamples.add(robotPlugin.id)

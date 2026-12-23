@@ -248,10 +248,11 @@ function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
     return `<button class="choice paint-choice" type="button" data-key="${key}" data-val="${i}" aria-pressed="${selected}" ${tips[i]?tooltipAttr(tips[i]):''} ${locked?'disabled':''}>${art}<span class="choice-label">${esc(option)}</span>${selected?mark:''}</button>`
   }).join('')}</div>`
 }
-const dockPosition=()=>[
+const dockPositionFields=[
   ['dockposition','Dock position',['Top','Bottom'],[]],['dockvisibility','Visibility',dockVisibility,dockTips],
   ['dockapptitles','App titles',['Always show','Always hide'],[]],
-].map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
+]
+const dockPosition=()=>dockPositionFields.map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
 register('window_settings','Window layout','tiled',()=>{
   const key=deskLayoutKey(),target=values[key]||0,options=['Use default',...layouts]
   const descriptions=layouts.map(label=>gameData.layoutChoices[label.toLowerCase()][1])
@@ -326,7 +327,8 @@ register('dock_settings','Customize dock','sliders',()=>{
   const separatorButtons=separators.map(id=>button(dockName(id),`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
   const lane=(key,label,header,items)=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
     <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div></section>`
-  return `<div class="desktop-settings-page dock-editor-page">${dockPosition()}<div class="editor-lanes">
+  const preferences=settingsPreferences()?preferencesList(...dockPositionFields.map(([key,label,options])=>sub(label,'',pickField(key,label,options)))):dockPosition()
+  return `<div class="desktop-settings-page dock-editor-page">${preferences}<div class="editor-lanes">
     ${lane('shown','On the dock','<small>Left to right</small>',shown.map((id,i)=>dockItem(id,i,true,shown.length)).join(''))}
     ${lane('hidden','Hidden',separatorButtons,hidden.map(id=>dockItem(id,0,false)).join(''))}</div>
     <footer class="settings-footer">${button('Reset items',`data-act="restoreDock" ${dockItemsEdited?'':'disabled'}`,'undo')}${hint('Drag to show, hide or reorder.')}${act('Done','back','check','primary')}</footer></div>`
@@ -653,7 +655,7 @@ commands.restoreMotion=()=>{
   refreshHudMotion()
 }
 group('Connections','wifi')
-const nativeExamples={wifi:'online',bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users'}
+const nativeExamples={wifi:'online',bluetooth:'devices',tray:'apps',power:'battery',sound:'devices',accounts:'users',system:'linux'}
 let connectionPrompt=null,computerPrompt=null
 const connectionTitles={wifi:'Wi-Fi',bluetooth:'Bluetooth'}
 const sampleNetworks={
@@ -690,7 +692,8 @@ commands.nativeExample=(part,example)=>{
   if(part==='wifi'){values.wifi=true;go('connections');if(example==='signin')toast('This Wi-Fi needs you to sign in.','wifi');return}
   if(part==='power'&&example==='ac')Object.assign(values,{power:0,brightness:100})
   if(part==='sound'&&example==='single')Object.assign(values,{output:0,input:0,systemVolume:50,micVolume:100})
-  values.systemTab={tray:0,sound:1,power:2,accounts:4}[part]
+  if(part!=='system')nativeExamples.system='linux'
+  values.systemTab={tray:0,sound:1,power:2,accounts:4}[part]??0
   go('system_panel')
 }
 const connectedItem=(item,kind,index)=>{
@@ -1068,9 +1071,15 @@ const systemPages=[
       act(user.current?'Change password':'Set password','passwordComputerUser:'+index,'lock',user.current?'primary':'')),user.current?'native-row native-account current':'native-row native-account')).join('')}</div>`)+
     systemRefresh(accountHint,'native-account'),
 ]
-register('system_panel','Computer settings','sliders',()=>nativeBody('Controls for this computer',
-  nativeTabsMarkup('Computer settings',...systemTabs.map(([name,symbol],i)=>button(name,`data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab?'primary':''))),
-  computerPrompt?systemPrompt():systemPages[values.systemTab]()))
+register('system_panel','Computer settings','sliders',()=>{
+  const preferences=settingsPreferences()
+  const tabs=nativeTabsMarkup('Computer settings',...systemTabs.map(([name,symbol],i)=>button(name,
+    `data-act="systemTab:${i}" aria-pressed="${i===values.systemTab}"`,symbol,i===values.systemTab&&!preferences?'primary':'')))
+  const managed=sub('Managed by Windows','These controls are available in Windows Settings.')
+  const page=nativeExamples.system==='windows'?(preferences?preferencesList(managed):nativeCard('native-centered',managed)):
+    computerPrompt?systemPrompt():systemPages[values.systemTab]()
+  return preferences?`<div class="native-settings">${tabs}${page}</div>`:nativeBody('Controls for this computer',tabs,page)
+})
 Object.assign(values,{systemTab:0,readIsland:true})
 commands.systemTab=index=>{computerPrompt=null;values.systemTab=Number(index);redraw()}
 commands.toggleComputerTime=()=>{values.autoTime=!values.autoTime;redraw()}

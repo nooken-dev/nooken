@@ -8,7 +8,7 @@ const MAX_FONT_BYTES := 1024 * 1024
 const FONT_ROLES := ["body", "heading"]
 const LAYOUT_KEYS := {
     "menu": ["anchor", "align", "navigation", "chrome", "slots", "width", "dividers"],
-    "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape"],
+    "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape", "compact"],
     "menus": ["settings", "island", "hud_top", "hud_bottom"],
     "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "icon_fill", "icon_grid",
         "toggle_labels", "motion_scale"],
@@ -95,7 +95,7 @@ static func valid_layout_value(slot: String, field: String, value: Variant) -> b
         "hud.top_anchor": return value in ["top_left", "top_center", "top_right"]
         "hud.bottom_anchor": return value in ["bottom_left", "bottom_center", "bottom_right"]
         "hud.pocket_shape": return value in ["round", "control"]
-        "hud.labels", "controls.bevels", "controls.shadows", "controls.icon_fill", "controls.toggle_labels":
+        "hud.labels", "hud.compact", "controls.bevels", "controls.shadows", "controls.icon_fill", "controls.toggle_labels":
             return value is bool
         "controls.icon_corners": return value in ["round", "square"]
         "controls.icon_stroke": return _in_range(value, 1., 3.)

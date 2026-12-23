@@ -258,6 +258,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
 
     var reset_issue := _reset_case()
     if reset_issue: return _error(id, reset_issue)
+    game.modules.options.system._windows = native.get("windows_managed",false)
     if native.get("asset_viewer", false):
         if not Viewers.FILES.has(page) or not args.is_empty():
             return _error(id, "A bundled viewer case requires an empty Model Studio or Toolpath route.")

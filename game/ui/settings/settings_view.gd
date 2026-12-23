@@ -173,6 +173,7 @@ func _link(parent: Control, id: String, title: String, hint: String, icon: Strin
     if boxed: U.preferences_divider(parent)
     var row := U.sheet(parent,U.CLEAR if boxed else U.WHITE,U.R_CONTROL,0,0)
     var button := U.button(row,"",action,U.CLEAR,U.INK,"",U.ROW_SM)
+    if boxed: U.style_preference_link(row,button)
     button.name = id
     button.size_flags_vertical = Control.SIZE_FILL
     button.accessibility_name = title

@@ -50,6 +50,9 @@
   --hud-shortcut-hover:#eae0cc;
   --hud-keycap-outline:#fff9e4;
   --hud-pocket-outline:#273b3d;
+  --hud-pocket-fill:#fffdf1;
+  --hud-pocket-ink:#126456;
+  --hud-pocket-pressed:#e3d2b4;
   --hud-pocket-hover:#eae0cc;
   --hud-pocket-hover-outline:#293f42;
   --printer-camera-matte:#172538;
@@ -554,6 +557,9 @@ body.dark{
   --hud-shortcut-hover:#2c455b;
   --hud-keycap-outline:#0f1b28;
   --hud-pocket-outline:#879cac;
+  --hud-pocket-fill:#273d50;
+  --hud-pocket-ink:#f1ede5;
+  --hud-pocket-pressed:#36546c;
   --hud-pocket-hover:#2c455b;
   --hud-pocket-hover-outline:#879cac;
   --printer-camera-matte:#172538;

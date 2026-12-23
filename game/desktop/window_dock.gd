@@ -39,6 +39,7 @@ var _edge_tween: Tween
 var _gap := 4
 var _tool_icon := 24
 var _app_icon := 32.
+var _compact := false
 var _ink: Variant = U.config_color(SECTION, "background_color", &"desktop.dock_background")
 var _shown := false
 var _has_items := false
@@ -91,6 +92,12 @@ func apply_config() -> void:
     _gap = Config.integer(SECTION, "item_gap_px", 4, 0, 14)
     _tool_icon = mini(item_size - 4, Config.integer(SECTION, "tool_icon_px", 24, 10, 40))
     _app_icon = minf(item_size - 4., Config.number(SECTION, "app_icon_px", 32., 12., 44.))
+    _compact = U.Interface.compact_hud()
+    if _compact:
+        if Config.local_value(SECTION,"item_size_px") == null: item_size = U.metric(U.ACTION)
+        if Config.local_value(SECTION,"vertical_padding_px") == null: _pad = U.metric(U.XS)
+        if Config.local_value(SECTION,"tool_icon_px") == null: _tool_icon = mini(item_size,U.px(U.ICON))
+        if Config.local_value(SECTION,"app_icon_px") == null: _app_icon = minf(item_size,U.px(U.ICON_LG))
     _last = ""
 
 func reserved_height() -> float:
@@ -239,6 +246,7 @@ func _finish_transition() -> void:
     if not _shown: hide()
 
 func refresh() -> void:
+    if _compact != U.Interface.compact_hud(): apply_config()
     var desk = space.desk
     _previewing = desk.app.mode == "dock_settings"
     if _previewing: dismiss()

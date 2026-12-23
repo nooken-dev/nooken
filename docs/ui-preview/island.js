@@ -224,7 +224,7 @@ function defaultParent(){
 }
 function back(keyboard=false){
   if(modal.open){modal.close();return}
-  const restoreSettingsFocus=keyboard||document.activeElement?.matches('#trail [data-act="back"]:focus-visible')
+  const restoreSettingsFocus=keyboard||document.activeElement?.matches(':is(#trail [data-act="back"],#preferences-back):focus-visible')
   if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
   if(view===removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
@@ -275,6 +275,8 @@ commands.back=back
 commands.ancestor=i=>{history.length=+i+1;back()}
 function showTrail(){
   const trail=$('#trail')
+  const preferencesBack=$('#preferences-back')
+  preferencesBack.hidden=true
   trail.replaceChildren()
   trail.hidden=true
   const singleParent=settingsDetail()||printerPairBook()
@@ -286,6 +288,10 @@ function showTrail(){
     const parent=defaultParent()
     const label=caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
     if(!label)return
+    if(settingsPreferences()){
+      preferencesBack.hidden=false
+      return
+    }
     trail.hidden=false
     trail.innerHTML=act('Back','back','back')+`<span class="parent-label">${esc(label)}</span>`
     return
@@ -640,7 +646,7 @@ function fitLeadingRail(){
     book.toggleAttribute('data-leading-rail',wide)
     heading.hidden=wide
     caption.hidden=!wide
-    caption.textContent=categories[cat]
+    caption.textContent=isSettings()?categories[cat]:name(view)
     if(focused){
       const target=wide?rail.querySelector('[aria-current]'):heading
       if(target!==document.activeElement&&(!wide||document.activeElement===heading))target?.focus({preventScroll:true})

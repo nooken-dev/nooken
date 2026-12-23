@@ -2659,6 +2659,94 @@
       }
     },
     {
+      "id": "gnome-ui-computer-windows",
+      "category": "Computer settings",
+      "title": "GNOME UI Computer settings on a Windows-managed session",
+      "native": {
+        "page": "system_panel",
+        "windows_managed": true,
+        "args": {"sample_addon": "gnome", "tab": "accounts"},
+        "assertions": [
+          {"target": "SettingsPageTitle", "expect": {"visible": true}},
+          {"target": "SystemTabAccounts", "expect": {"fully_visible": true}},
+          {"target": "PreferencesCard", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-act='nativeExample:system:windows']"},
+          {"action": "click", "target": "[data-act='systemTab:4']"}
+        ],
+        "expect": {"view": "system_panel", "visible": ["#preferences-title", "#preferences-back", ".preferences-list"]}
+      }
+    },
+    {
+      "id": "gnome-ui-dock-editor",
+      "category": "Settings",
+      "title": "GNOME UI Customize dock choices and item lists",
+      "native": {
+        "page": "dock_settings",
+        "args": {"sample_addon": "gnome"},
+        "assertions": [
+          {"target": "DockPosition", "expect": {"fully_visible": true}},
+          {"target": "DockVisibility", "expect": {"fully_visible": true}},
+          {"target": "ShownDockItems", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='dock_settings']"}
+        ],
+        "expect": {"view": "dock_settings", "visible": ["#preferences-title", "[data-pick='dockposition']", "[data-dock-lane='shown']"]}
+      }
+    },
+    {
+      "id": "gnome-ui-dock-row-hover",
+      "category": "Settings",
+      "title": "GNOME UI hover on the middle row of a preference group",
+      "native": {
+        "page": "settings",
+        "args": {"sample_addon": "gnome", "category": "desktop"},
+        "steps": [{"action": "hover", "target": "OpenDockSettings"}],
+        "assertions": [{"target": "OpenDockSettings", "expect": {"hovered": true, "fully_visible": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='desktop_hud']"},
+          {"action": "hover", "target": "[data-go='dock_settings']"}
+        ],
+        "expect": {"view": "settings", "visible": [".preferences-list [data-go='dock_settings']:hover"]}
+      }
+    },
+    {
+      "id": "gnome-ui-island-hud",
+      "category": "HUD",
+      "title": "GNOME Shell panel colors and compact island controls",
+      "native": {
+        "page": "",
+        "args": {"sample_addon": "gnome", "sample_printer": true},
+        "assertions": [
+          {"target": "HudSettings", "expect": {"fully_visible": true}},
+          {"target": "PocketSlot1", "expect": {"fully_visible": true}},
+          {"target": "IslandClock", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='hud']"}
+        ],
+        "expect": {"view": "hud", "visible": ["body[data-compact-hud] .inventory-row", ".widget-column.widget-compact"]}
+      }
+    },
+    {
       "id": "kitchen-sink",
       "category": "Guide",
       "title": "Kitchen sink",

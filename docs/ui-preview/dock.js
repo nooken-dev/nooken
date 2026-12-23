@@ -411,11 +411,16 @@ let lastDockIsland
 function fitDock(){
   const dock=world.querySelector('.app-dock')
   if(!dock)return
-  const cell=appliedStock('desktop.dock.item_size_px')
+  const compact=body.hasAttribute('data-compact-hud')
+  const dockMetric=(key,token)=>{
+    const path='desktop.dock.'+key
+    return compact&&!stockApplied.has(stockByPath.get(path).i)?paintMetric(token):appliedStock(path)
+  }
+  const cell=dockMetric('item_size_px','ACTION')
   const measure={
-    '--cell':cell,'--art':Math.min(cell-4,appliedStock('desktop.dock.app_icon_px')),
-    '--tool-size':Math.min(cell-4,appliedStock('desktop.dock.tool_icon_px')),
-    '--dock-pad':appliedStock('desktop.dock.vertical_padding_px'),'--dock-gap':appliedStock('desktop.dock.item_gap_px'),
+    '--cell':cell,'--art':Math.min(cell-4,dockMetric('app_icon_px','ICON_LG')),
+    '--tool-size':Math.min(cell-4,dockMetric('tool_icon_px','ICON')),
+    '--dock-pad':dockMetric('vertical_padding_px','XS'),'--dock-gap':appliedStock('desktop.dock.item_gap_px'),
     '--dock-reveal':gameData.desktopDock.revealEdge,
   }
   for(const [key,value] of Object.entries(measure))dock.style.setProperty(key,value+'px')

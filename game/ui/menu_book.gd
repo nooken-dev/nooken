@@ -145,6 +145,7 @@ func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected :
     _body_pad = U.pad(scroll,0,U.SM)
     U.stretch(_body_pad,true)
     body = U.col(_body_pad,U.LG)
+    body.minimum_size_changed.connect(_queue_navigation_fit)
     if subtitle:
         U.wrap(U.txt(body,subtitle,U.SMALL,U.SOFT,U.REGULAR)).name = "MenuSubtitle"
     _build_perch()
@@ -176,7 +177,7 @@ func focus_navigation() -> void:
 
 
 func footer() -> HBoxContainer:
-    _footer_pad = U.pad(_column,0,0)
+    _footer_pad = U.pad(_page if _preferences else _column,0,0)
     _set_side_insets(_footer_pad)
     _footer_pad.minimum_size_changed.connect(_queue_navigation_fit)
     if _layout.has("slots"): _arrange_slots()
@@ -456,7 +457,7 @@ func _size_title() -> void:
 
 
 func _refresh_layout() -> void:
-    var layout := U.Interface.layout("menu",_app.mode)
+    var layout := U.Interface.layout("menu",_app.mode,"settings" if _settings else "")
     var order := U.Interface.ordered("settings" if _settings else "island",_tabs.keys())
     if layout == _layout and order == _tab_keys:
         _fit()
@@ -498,6 +499,11 @@ func _set_preferences(active: bool) -> void:
     _preferences = active
     _heading_pad.reparent(_page if active else _column)
     if active: _page.move_child(_heading_pad,0)
+    if _footer_pad:
+        _footer_pad.reparent(_page if active else _column)
+        if not active:
+            _footer_pad.add_theme_constant_override("margin_top",0)
+            _footer_pad.add_theme_constant_override("margin_bottom",0)
     _back_button.reparent(header if active else _trail)
     _back_button.get_parent().move_child(_back_button,0)
     _back_button.text = "" if active else L10n.text("Back")
@@ -803,16 +809,20 @@ func _fit() -> void:
 
 
 func _fit_preferences() -> void:
-    var wide := _side != null and _navigation_mode == "leading" and size.x > U.px(U.PREFERENCES_BREAKPOINT)
-    var sidebar_width := 0
+    var maximum := U.px(U.BOOK_NAV_WIDTH)
+    var sidebar_width := clampi(floori(size.x * .25),mini(U.px(U.PREFERENCES_SIDEBAR_MIN),maximum),maximum)
+    var gutter := U.px(U.LG)
+    var content_minimum := ceili(body.get_combined_minimum_size().x)
+    var pane_width := size.x - U.px(U.RULE) * 2
+    var wide := _side != null and _navigation_mode == "leading" and size.x > U.px(U.PREFERENCES_BREAKPOINT) \
+        and pane_width - sidebar_width >= content_minimum + 2 * gutter
     if _side:
         _side.visible = wide
         _side.add_theme_constant_override("margin_left",0)
         _side.add_theme_constant_override("margin_right",0)
         if wide:
-            var maximum := U.px(U.BOOK_NAV_WIDTH)
-            sidebar_width = clampi(floori(size.x * .25),mini(U.px(U.PREFERENCES_SIDEBAR_MIN),maximum),maximum)
             _side_surface.custom_minimum_size.x = sidebar_width - U.px(U.RULE)
+            pane_width -= sidebar_width
         if not wide and _search_area.get_parent().visible: _set_sidebar_search(false)
     var focused := picker.has_focus()
     picker.visible = not wide
@@ -822,13 +832,18 @@ func _fit_preferences() -> void:
         if selected: selected.grab_focus(true)
     _heading_pad.add_theme_constant_override("margin_left",U.px(U.SM))
     _heading_pad.add_theme_constant_override("margin_right",U.px(U.SM))
-    var pane_width := size.x - sidebar_width - U.px(U.RULE) * 2
-    var inset := maxi(U.px(U.LG),roundi((pane_width - U.px(U.PREFERENCES_WIDTH)) * .5))
+    var content_width := maxi(U.px(U.PREFERENCES_WIDTH),content_minimum)
+    var inset := maxi(gutter,roundi((pane_width - content_width) * .5))
     _body_pad.add_theme_constant_override("margin_left",inset)
     _body_pad.add_theme_constant_override("margin_right",maxi(0,inset - U.scroll_thickness()))
     var vertical := U.px(U.XXL)
     _body_pad.add_theme_constant_override("margin_top",vertical)
     _body_pad.add_theme_constant_override("margin_bottom",vertical)
+    if _footer_pad:
+        _footer_pad.add_theme_constant_override("margin_left",inset)
+        _footer_pad.add_theme_constant_override("margin_right",inset)
+        _footer_pad.add_theme_constant_override("margin_top",U.px(U.SM))
+        _footer_pad.add_theme_constant_override("margin_bottom",U.px(U.MD))
 
 
 func _fit_rail(gutter: float) -> void:

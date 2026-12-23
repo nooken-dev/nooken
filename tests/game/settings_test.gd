@@ -4,6 +4,7 @@ extends "res://qa/ui_test.gd"
 const View := preload("res://ui/settings/settings_view.gd")
 const U := preload("res://ui/paint.gd")
 const Rules := preload("res://world/character_rules.gd")
+const Addons := preload("res://qa/fixtures/sample_addons.gd")
 var _patch: String
 
 
@@ -221,7 +222,49 @@ func exercise() -> void:
     var rules := Rules.active(db.settings)
     check(rules.size() == 1 and rules[0].model == "gpt-6.3-astra" and rules[0].characters == ["fox","owl"],
         "The saved character pool survives a fresh profile load")
+    await _gnome_subpages()
     await done()
+
+
+func _gnome_subpages() -> void:
+    var addon := Addons.new()
+    var issue := addon.attach(game)
+    if not issue: issue = addon.prepare("gnome")
+    check(issue.is_empty() and U.Interface.active_id() == Addons.GNOME_UI,"Enable GNOME UI for submenu coverage")
+    if issue: return
+
+    var previous := game.ui.overlay.size as Vector2
+    game.ui.overlay.size = Vector2(760,669)
+    game.open("settings",{"category":"system"})
+    game.modules.options.system._windows = true
+    await _press("OpenSystem")
+    var heading := _control("SettingsPageTitle") as Label
+    check(heading and heading.is_visible_in_tree() and heading.text == "Computer settings",
+        "Computer settings inherits the GNOME header")
+    check(_control("MenuBack").is_visible_in_tree() and _control("PreferencesCard") != null,
+        "Computer settings keeps Back and shows Windows management in a preference row")
+    _layout("compact GNOME Computer settings")
+    await _press("SystemTabAccounts")
+    check(game.args.tab == "accounts","Reach the last computer tab in the compact layout")
+    await _press("MenuBack")
+    check(game.mode == "settings" and game.args.category == "system","Back returns to System")
+    game.modules.options.system._windows = false
+
+    if game.pages.has("dock_settings"):
+        await _page("desktop")
+        var first := _control("OpenWindowSettings").get_theme_stylebox("hover") as StyleBoxFlat
+        var middle := _control("OpenDockSettings").get_theme_stylebox("hover") as StyleBoxFlat
+        var last := _control("OpenAppShortcuts").get_theme_stylebox("hover") as StyleBoxFlat
+        check(first.corner_radius_top_left > 0 and first.corner_radius_bottom_left == 0 and
+            middle.corner_radius_top_left == 0 and middle.corner_radius_bottom_left == 0 and
+            last.corner_radius_top_left == 0 and last.corner_radius_bottom_left > 0,
+            "Preference hover follows the outer corners of the group")
+        await _press("OpenDockSettings")
+        _layout("compact GNOME dock editor")
+        check(_control("DockPosition") is OptionButton and _control("DoneDockSettings") != null,
+            "Dock choices and Done remain reachable")
+    game.ui.overlay.size = previous
+    addon.detach()
 
 
 func _character_rules() -> void:

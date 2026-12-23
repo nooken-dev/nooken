@@ -167,6 +167,13 @@
   --printer-ink:var(--ink);--printer-muted:var(--soft);--printer-accent:var(--pine-ink);--printer-track:var(--seam);
 }
 .widget-themed .w-printer_camera .widget-face{background:var(--face);border:var(--rule) solid var(--control-outline);box-shadow:none}
+[data-compact-hud] .widget-themed .widget-shell .widget-face{
+  background:var(--part-button-widget-normal-fill);
+  border:var(--rule) solid var(--part-button-widget-normal-border);
+  border-radius:var(--part-button-widget-radius);
+}
+[data-compact-hud] .widget-themed .widget-shell .widget-face:enabled:hover{background:var(--part-button-widget-hover-fill)}
+[data-compact-hud] .widget-themed .widget-shell .widget-face:enabled:active{background:var(--part-button-widget-pressed-fill)}
 .widget-edge{position:absolute;z-index:4;left:100%;top:0;bottom:0;display:flex;align-items:center;justify-content:center;width:27px;cursor:ew-resize;touch-action:none;outline:none}
 .widget-edge span{width:7px;height:56px;border-radius:8px;border:1.5px solid #122e3cb3;background:#fffdf4db;box-shadow:0 1px 5px #0730404d;opacity:0;transition:height 120ms var(--quint),opacity 120ms}
 .widget-column:is(:hover,:focus-within) .widget-edge span{opacity:1}

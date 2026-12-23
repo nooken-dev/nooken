@@ -93,6 +93,9 @@ body[data-interface-theme="breakwater"]{
   --hud-shortcut-hover:#e0eeed;
   --hud-keycap-outline:#f4f7f5;
   --hud-pocket-outline:#697975;
+  --hud-pocket-fill:#fdfdfb;
+  --hud-pocket-ink:#145b6b;
+  --hud-pocket-pressed:#c7dddd;
   --hud-pocket-hover:#e0eeed;
   --hud-pocket-hover-outline:#087887;
   --printer-camera-matte:#172538;
@@ -406,6 +409,9 @@ body[data-interface-theme="breakwater"].dark{
   --hud-shortcut-hover:#354952;
   --hud-keycap-outline:#f4f7f5;
   --hud-pocket-outline:#819398;
+  --hud-pocket-fill:#2a373f;
+  --hud-pocket-ink:#d6e9e9;
+  --hud-pocket-pressed:#405861;
   --hud-pocket-hover:#354952;
   --hud-pocket-hover-outline:#82d5e4;
   --printer-camera-matte:#172538;

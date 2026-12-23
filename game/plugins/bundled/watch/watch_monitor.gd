@@ -124,7 +124,7 @@ func _style(rebuilt := false) -> void:
     if _style_mode != themed:
         _style_mode = themed
         U.style_button(_card, U.FACE if themed else SURFACE, ink, U.R_DIALOG, 0,
-            U.CONTROL_OUTLINE if themed else BORDER, true, U.RULE, U.XXS)
+            U.CONTROL_OUTLINE if themed else BORDER, true, U.RULE, U.XXS,"button.widget" if themed else "")
         U.bind_color(_divider, ^"color", U.DIVIDER if themed else TRACK)
     elif not rebuilt:
         return

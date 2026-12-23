@@ -294,9 +294,12 @@ allow_theme_packages = true
 # (default true) shows On and Off beside the switch thumb. Both are booleans and update live.
 # menu.chrome can be stock, plain, or preferences. The preferences layout uses
 # a full-height Settings sidebar, separate headers, and a centered content column. Updates on save.
+# Settings subpages inherit the Settings recipe unless they specify their own menu fields.
 # Optional menu.dividers lists category IDs with a rule before them in the preferences sidebar.
 # It defaults to an empty list and updates on save. Use menus.settings to set the category order.
 # controls.icon_grid is the square recipe icon grid in SVG units (16 to 48, default 24). Updates live.
+# Optional hud.compact (default false) uses action-sized HUD shortcuts, a compact pocket row,
+# and compact widget layouts. Local HUD sizes and saved widget preferences take precedence. Updates live.
 # Local [ui.interface.components] tables can also change a Paint component's metrics or state colors.
 # See docs/Plugins.md for the choices and units. Omitted keys use the active recipe.
 

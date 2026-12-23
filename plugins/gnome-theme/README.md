@@ -12,6 +12,8 @@ browser. Open Display & graphics to try the boxed Rendering, Display and
 Effects groups. Use the sidebar search button or Ctrl+F to filter categories.
 Sidebar rules separate Connectivity, display and desktop controls, island and
 integrations, and System. Narrow the window to use the same order in the header picker.
+Open Computer settings and Customize dock to try the same frame with Back and a
+responsive content pane. The island HUD uses compact shortcuts, pockets and widgets.
 
 ## GNOME 51.2 sources
 
@@ -24,6 +26,7 @@ integrations, and System. Narrow the window to use the same order in the header 
 | [Libadwaita card styles](https://gitlab.gnome.org/GNOME/libadwaita/-/blob/1.10.0/src/stylesheet/widgets/_misc.scss) | Soft shadows and subtle outlines around preference groups |
 | [Adwaita Fonts 51.0](https://download.gnome.org/sources/adwaita-fonts/51/) and [GNOME interface defaults](https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/51.0/schemas/org.gnome.desktop.interface.gschema.xml.in) | Unmodified Adwaita Sans, with 11 pt rendered at 15 whole pixels in Paint at 100% |
 | [Adwaita Icon Theme 51.0](https://download.gnome.org/sources/adwaita-icon-theme/51/) | Original 16-unit symbolic paths drawn with Paint foreground colors. Multi-path SVGs are combined into a single same-color path. |
+| [GNOME Shell 51.2 stylesheets](https://gitlab.gnome.org/GNOME/gnome-shell/-/tree/51.2/data/theme) | Solid panel backgrounds and state colors for the HUD, and the dash surface for pockets |
 
 The recipe uses the GNOME Settings application and Libadwaita controls as its
 reference. Puffin Bay renders this recipe with Godot, with the game's menu
@@ -31,12 +34,12 @@ content, canvas scaling, focus behavior and motion. GTK's text rasterization,
 window shadows, responsive breakpoints and GNOME Shell surfaces can differ
 in a pixel comparison.
 
-## Release 1.0.0
+## Release 1.1.0
 
-The first release adds the Adwaita light and dark appearances, the GNOME font
-and symbols, and the GNOME Settings split layout and preference groups. Try the
+This release extends the Adwaita preferences layout to Settings subpages and
+updates the island HUD with GNOME Shell colors and smaller controls. Try the
 [GNOME UI guide](../../docs/ui-preview.html#guide-gnome-ui) for installation,
-navigation and control states.
+navigation, and control states.
 
 Build the ZIP and its browser guide from the repository root.
 

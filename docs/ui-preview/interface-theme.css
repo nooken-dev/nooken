@@ -270,6 +270,12 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   min-height:var(--preferences-header);
 }
 [data-settings-layout="preferences"] #book #heading{font:var(--button-weight) var(--toast-type)/1.2 var(--body)}
+[data-settings-layout="preferences"] #preferences-back{
+  min-height:var(--tool-height);
+  width:var(--tool-height);
+  background:transparent;
+}
+[data-settings-layout="preferences"] #preferences-back:hover{background:var(--part-button-quiet-hover-fill)}
 [data-settings-layout="preferences"] #book #close{
   width:var(--preferences-close);
   height:var(--preferences-close);
@@ -295,6 +301,23 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   padding:0;
   gap:var(--book-inset-y);
 }
+[data-settings-layout="preferences"] .native-tabs{flex-wrap:wrap;gap:var(--library-tight)}
+[data-settings-layout="preferences"] .native-tabs>.chunk{flex:1 0 auto}
+[data-settings-layout="preferences"] .native-tabs>.chunk[aria-pressed=true]{background:var(--part-choice-selected-normal-fill)}
+[data-settings-layout="preferences"] .dock-editor-page{height:auto;min-width:0}
+[data-settings-layout="preferences"] .dock-editor-page>.editor-lanes{
+  display:flex;flex-wrap:wrap;overflow:visible;
+}
+[data-settings-layout="preferences"] .dock-editor-lane{
+  flex:1 1 var(--picker-width);
+  background:var(--part-card-preferences-normal-fill);
+  border-radius:var(--part-card-preferences-radius);
+  box-shadow:0 var(--part-card-preferences-shadow-offset-y) var(--part-card-preferences-shadow-size) var(--part-card-preferences-normal-shadow);
+}
+[data-settings-layout="preferences"] .dock-editor-lane:first-child{flex-grow:1.3}
+[data-settings-layout="preferences"] .dock-editor-lane>header{flex-wrap:wrap}
+[data-settings-layout="preferences"] .dock-editor-lane>.editor-lane{min-height:var(--library-page-button);max-height:var(--library-min-tile);overflow-y:auto}
+[data-settings-layout="preferences"] .dock-editor-lane .editor-item b{white-space:normal;overflow-wrap:anywhere}
 [data-settings-layout="preferences"] #book[data-leading-rail] .rail{
   inset:var(--rule) auto var(--rule) var(--rule);
   width:var(--preferences-nav-width);
@@ -367,21 +390,31 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   gap:var(--menu-gap);
   padding:var(--menu-gap) var(--book-edge);
 }
-.preferences-list>.row:has(button:enabled):is(:hover,:has([aria-expanded=true])){
-  background:var(--part-preference-row-hover-fill);
-  border-radius:var(--small-corner);
-}
-.preferences-list>.row:has(button:enabled):active{background:var(--part-preference-row-pressed-fill)}
 #content .preferences-list .settings-link{
   background:transparent;
   border:0;
-  border-radius:var(--small-corner);
 }
+#content .preferences-list>:is(.row,.settings-link){
+  border-radius:0;
+  transition:background-color 200ms cubic-bezier(.25,.46,.45,.94);
+}
+#content .preferences-list>:is(.row,.settings-link):first-child{
+  border-start-start-radius:var(--part-card-preferences-radius);
+  border-start-end-radius:var(--part-card-preferences-radius);
+}
+#content .preferences-list>:is(.row,.settings-link):last-child{
+  border-end-start-radius:var(--part-card-preferences-radius);
+  border-end-end-radius:var(--part-card-preferences-radius);
+}
+.reduce #content .preferences-list>:is(.row,.settings-link){transition:none}
 #content .preferences-list .settings-link+.settings-link{
   border-block-start:var(--rule) solid var(--card-outline);
   margin:0;
 }
-#content .preferences-list .settings-link:hover{background:var(--part-button-quiet-hover-fill)}
+#content .preferences-list>.row:has(button:enabled):is(:hover,:has([aria-expanded=true])),
+#content .preferences-list .settings-link:enabled:hover{background:var(--part-preference-row-hover-fill)}
+#content .preferences-list>.row:has(button:enabled):active,
+#content .preferences-list .settings-link:enabled:active{background:var(--part-preference-row-pressed-fill)}
 .preferences-list :is(h3,strong,b){font-size:var(--toast-type);font-weight:400}
 .preferences-list :is(p,small){margin-top:var(--rule);font-size:var(--preferences-caption);font-weight:400}
 .preferences-list .row>.field{min-width:min(var(--stock-number-width),45%)}

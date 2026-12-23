@@ -56,6 +56,8 @@ ROLES = {
     "hud-shortcut-outline": "hud.shortcut_border", "hud-shortcut-hover-outline": "hud.shortcut_hover_border",
     "hud-shortcut-hover": "hud.shortcut_hover",
     "hud-keycap-outline": "hud.keycap_border", "hud-pocket-outline": "hud.quickbar_empty_border",
+    "hud-pocket-fill": "hud.quickbar_empty_background", "hud-pocket-ink": "hud.quickbar_icon",
+    "hud-pocket-pressed": "hud.quickbar_pressed_background",
     "hud-pocket-hover": "hud.quickbar_hover_background", "hud-pocket-hover-outline": "hud.quickbar_hover_border",
     "printer-camera-matte": "plugin_defaults.puffin.snapmaker.widget_chamber",
     **{f"printer-{role.replace('_', '-')}": f"plugin_defaults.puffin.snapmaker.{role}" for role in (

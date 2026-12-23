@@ -29,6 +29,7 @@ const CANCEL_FILL := &"cancel_fill"
 const DANGER_FILL := &"danger_fill"
 const ACTION_FILLS := [ACTIVE, CANCEL_FILL, DANGER_FILL]
 const QUINT := Vector4(.22, 1., .36, 1.)
+const QUAD := Vector4(.25, .46, .45, .94)
 const EXPO := Vector4(.16, 1., .3, 1.)
 const QUART := Vector4(.76, 0., .24, 1.)
 const PAPER=Palette.PAPER
@@ -547,6 +548,8 @@ class Surface extends StyleBoxFlat:
     var state := "normal"
     var ring := false
     var square_end := -1
+    var round_top := true
+    var round_bottom := true
     var depth: Variant = 0
     var recipe_shadow := false
     var bevel: Variant = 0
@@ -579,17 +582,12 @@ class Surface extends StyleBoxFlat:
             if curve > 0: curve += outset
         var x := Metrics.scaled(horizontal if in_focus else Metrics.part_metric(part,"","padding_x",horizontal), "spacing")
         var y := Metrics.scaled(vertical if in_focus else Metrics.part_metric(part,"","padding_y",vertical), "spacing")
-        if square_end == SIDE_RIGHT:
-            corner_radius_top_right = 0
-            corner_radius_bottom_right = 0
-            corner_radius_top_left = curve
-            corner_radius_bottom_left = curve
-        elif square_end == SIDE_TOP:
-            corner_radius_top_left = 0
-            corner_radius_top_right = 0
-            corner_radius_bottom_left = curve
-            corner_radius_bottom_right = curve
-        elif corner_radius_top_left != curve: set_corner_radius_all(curve)
+        var top := curve if round_top and square_end != SIDE_TOP else 0
+        var bottom := curve if round_bottom else 0
+        corner_radius_top_left = top
+        corner_radius_bottom_left = bottom
+        corner_radius_top_right = 0 if square_end == SIDE_RIGHT else top
+        corner_radius_bottom_right = 0 if square_end == SIDE_RIGHT else bottom
         if content_margin_left != x:
             content_margin_left = x
             if square_end != SIDE_RIGHT: content_margin_right = x
@@ -865,6 +863,7 @@ static func preferences_list(parent: Control) -> VBoxContainer:
     card.name = "PreferencesCard"
     var list := col(card,0)
     list.set_meta(&"preferences_list",true)
+    list.child_order_changed.connect(_fit_preference_rows.bind(list))
     return list
 
 
@@ -889,8 +888,9 @@ static func preference_row(list: Control, title: String, subtitle := "") -> HBox
 
 static func activate_preference_row(line: Control, action: BaseButton) -> void:
     var inset := line.get_parent_control()
-    var hover := plate(CLEAR,R_SMALL,0,0,0,CLEAR,0,true,"preference_row","hover")
-    var pressed := plate(CLEAR,R_SMALL,0,0,0,CLEAR,0,true,"preference_row","pressed")
+    var hover := plate(CLEAR,R_CARD,0,0,0,CLEAR,0,true,"preference_row","hover")
+    var pressed := plate(CLEAR,R_CARD,0,0,0,CLEAR,0,true,"preference_row","pressed")
+    _track_preference_row(inset,[hover,pressed])
     var popup: PopupMenu = action.get_popup() if action is OptionButton else null
     inset.mouse_filter = Control.MOUSE_FILTER_PASS
     inset.draw.connect(func():
@@ -915,6 +915,28 @@ static func activate_preference_row(line: Control, action: BaseButton) -> void:
         if action is OptionButton: action.show_popup()
         else: action.pressed.emit()
         inset.accept_event())
+
+
+static func style_preference_link(row: Control, button: Button) -> void:
+    style_button(button,CLEAR,INK,R_CARD,0,CLEAR,true,0,0,"preference_row")
+    var styles: Array[Surface] = []
+    for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+        styles.append(button.get_theme_stylebox(state) as Surface)
+    _track_preference_row(row,styles)
+
+
+static func _track_preference_row(row: Control, styles: Array) -> void:
+    row.set_meta(&"preferences_surfaces",styles)
+    _fit_preference_rows(row.get_parent())
+
+
+static func _fit_preference_rows(list: Control) -> void:
+    var last := list.get_child_count() - 1
+    for row: Control in list.get_children():
+        for style: Surface in row.get_meta(&"preferences_surfaces",[]):
+            style.round_top = row.get_index() == 0
+            style.round_bottom = row.get_index() == last
+            style.measure()
 
 
 static func col(p:Node,gap:Variant=GAP,align:=BoxContainer.ALIGNMENT_BEGIN)->VBoxContainer:
@@ -1168,8 +1190,8 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
         lip = func(usage: String) -> Color:
             var amount := Config.number("ui.palette.shared", "action_bevel_blend", .23, 0., 1.)
             return Palette.resolve(bg, usage).lerp(Palette.resolve(ACTIVE_INK, usage), amount)
-    if raised and not c.draw.is_connected(_draw_lip.bind(c)):
-        c.draw.connect(_draw_lip.bind(c))
+    if raised and not c.draw.is_connected(_draw_lip.bind(c)): c.draw.connect(_draw_lip.bind(c))
+    if raised or part in ["preference_row","navigation","navigation.selected","button.hud","button.widget"]:
         _watch_hover(c)
     for state in ["normal","hover","pressed","disabled","hover_pressed"]:
         var fill := func(_usage: String) -> Color: return _button_color(state,bg,part)
@@ -1198,6 +1220,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
 
 
 static func _watch_hover(c: Button) -> void:
+    if c.mouse_entered.is_connected(_tint_button.bind(c,true)): return
     c.mouse_entered.connect(_tint_button.bind(c,true))
     c.mouse_exited.connect(_tint_button.bind(c,false))
 
@@ -1215,7 +1238,8 @@ static func _tint_button(c: Button, entering: bool) -> void:
     if start == after.bg_color: return
     after.tint_target = after.bg_color
     after.bg_color = start
-    var tween := motion(c,after.set_bg_color,start,after.tint_target,.12)
+    var row := after.part in ["preference_row","navigation","navigation.selected"]
+    var tween := motion(c,after.set_bg_color,start,after.tint_target,.2 if row else .12,QUAD if row else QUINT)
     if tween: after.transition = weakref(tween)
 
 static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
@@ -1240,9 +1264,9 @@ static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
             if bg.a <= .2: return background(&"button_pressed_transparent")
             return bg.lerp(background(&"button_pressed_tint"),Config.number(section,"button_pressed_blend",.088,0.,1.))
 
-static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE) -> void:
+static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE, part := "") -> void:
     style_button(c,ACTIVE if selected else bg,ACTIVE_INK if selected else INK,
-        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS)
+        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS,part)
 
 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
@@ -1528,18 +1552,18 @@ static func _editor_colors(c: Control, group := "") -> void:
     font_color(c,scoped(group,PINE),&"caret_color")
     bind_appearance(c, ^"theme_override_colors/selection_color", tint.bind(scoped(group,&"text_selection")))
 
-static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK,edge:Variant=null)->PanelContainer:
+static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK,edge:Variant=null,compact:=false)->PanelContainer:
     if bg in [DARK] and fg in [WHITE]:
         bg = FRAME_RIM
         fg = KEYCAP
-    var c=sheet(p,bg,R_CHIP,SM,XXS)
+    var c=sheet(p,bg,R_CHIP,XS if compact else SM,XXS)
     if edge != null:
         bind_color(c.get_theme_stylebox("panel"),^"border_color",edge,"border")
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     c.size_flags_vertical=MID
-    min_width(c,MINI)
-    min_height(c,MINI)
-    txt(c,words,CAPTION,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    min_width(c,ICON_MD if compact else MINI)
+    min_height(c,ICON_MD if compact else MINI)
+    txt(c,words,MICRO if compact else CAPTION,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     return c
 
 static func badge(p:Node,text:String,bg:Variant=MINT,fg:Variant=PINE,px:Variant=SMALL)->PanelContainer:

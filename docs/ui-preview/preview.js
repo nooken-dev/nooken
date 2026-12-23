@@ -88,11 +88,13 @@ function settings(){return bay.panel()}
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 function syncInterface(){
   const layout=activeInterface()?.layout
-  const menu={...layout?.menu,...layout?.pages[bay.currentView()]},chrome=layout?.window
+  const inherited=bay.settingsMenu()?layout?.pages.settings:null
+  const menu={...layout?.menu,...inherited,...layout?.pages[bay.currentView()]},chrome=layout?.window
   const attrs={interfaceTheme:activeInterfaceId(),menuAnchor:menu.anchor,menuAlign:menu.align,
     menuNavigation:menu.navigation,menuChrome:menu.chrome==='preferences'?'plain':menu.chrome,
     settingsLayout:menu.chrome==='preferences'?'preferences':null,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
     hudBottom:layout?.hud?.bottom_anchor,hudLabels:layout?.hud?.labels,pocketShape:layout?.hud?.pocket_shape,
+    compactHud:layout?.hud?.compact?'':null,
     controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,
     toggleLabels:layout?.controls?.toggle_labels,
     windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow}

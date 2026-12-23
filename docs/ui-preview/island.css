@@ -242,6 +242,21 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
 .inventory-row .hud-key{--size:var(--pocket-size);--art:calc(.77 * var(--size));border-radius:50%}
 .inventory-row .hud-key:not([aria-pressed=true]){border-color:var(--hud-pocket-outline)}
 .inventory-row .hud-key:not([aria-pressed=true]):hover{background:var(--hud-pocket-hover);border-color:var(--hud-pocket-hover-outline)}
+[data-compact-hud] :is(.hud-corner,.widget-restore) .hud-key:not([aria-pressed=true]),
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume{
+  background:var(--part-button-hud-normal-fill);color:var(--part-button-hud-normal-ink);
+  border-radius:var(--part-button-hud-radius);
+}
+[data-compact-hud] .hud-corner .hud-key:not([aria-pressed=true]):hover,
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume:hover{background:var(--part-button-hud-hover-fill)}
+[data-compact-hud] .hud-corner .hud-key:not([aria-pressed=true]):active,
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume:active{background:var(--part-button-hud-pressed-fill)}
+body[data-compact-hud]:is(.closed,[data-shortcut-island]) #resume{width:auto;padding-inline:var(--icon-gap);font:var(--weight-heavy) var(--toast-type) var(--body)}
+[data-compact-hud] #resume .sym{width:var(--hud-control-icon);height:var(--hud-control-icon)}
+[data-compact-hud] :is(.hud-corner,.inventory-row) .hud-key kbd{font-size:var(--library-caption);padding-inline:var(--library-tight)}
+[data-compact-hud] .inventory-row .hud-key:not([aria-pressed=true]){background:var(--hud-pocket-fill);color:var(--hud-pocket-ink)}
+[data-compact-hud] .inventory-row .hud-key:not([aria-pressed=true]):hover{background:var(--hud-pocket-hover)}
+[data-compact-hud] .inventory-row .hud-key:not([aria-pressed=true]):active{background:var(--hud-pocket-pressed)}
 .pocket-dragging :is(#book,#brand,#dock,#hints,.world-action,#control-tooltip){display:none}
 .pocket-grid{
   --grid-ink:color-mix(in srgb,var(--key) 40%,transparent);

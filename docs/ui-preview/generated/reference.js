@@ -782,7 +782,7 @@ const interfaceThemes = {
   },
   "gnome-theme": {
     "name": "GNOME UI",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Puffin Bay.",
     "layout": {
       "menu": {
@@ -815,6 +815,10 @@ const interfaceThemes = {
           "agents",
           "system"
         ]
+      },
+      "hud": {
+        "compact": true,
+        "pocket_shape": "control"
       },
       "controls": {
         "bevels": false,
@@ -993,9 +997,21 @@ const interfaceThemes = {
         "desktop.window_border": "#ffffff12",
         "desktop.window_shadow": "#000006",
         "desktop.snap_preview": "#3584e440",
+        "desktop.dock_background": "#fafafb",
+        "desktop.dock_divider": "#22222626",
         "hud.toast_background": "#505053",
         "hud.hint_background": "#000000b3",
-        "hud.shortcut_hover": "#0000060e",
+        "shell.panel": "#fafafb",
+        "shell.panel_ink": "#222226",
+        "shell.panel_hover": "#d5d5d7",
+        "shell.panel_pressed": "#bebebf",
+        "hud.quickbar_empty_background": "#38383b",
+        "hud.quickbar_hover_background": "#464649",
+        "hud.quickbar_pressed_background": "#4a4a4d",
+        "hud.quickbar_empty_border": "#38383b",
+        "hud.quickbar_hover_border": "#464649",
+        "hud.quickbar_icon": "#fafafb",
+        "hud.shortcut_hover": "#d5d5d7",
         "hud.shortcut_border": "#0000061f",
         "hud.shortcut_hover_border": "#0000061f"
       },
@@ -1095,9 +1111,21 @@ const interfaceThemes = {
         "desktop.window_border": "#ffffff12",
         "desktop.window_shadow": "#000006",
         "desktop.snap_preview": "#3584e440",
+        "desktop.dock_background": "#000000",
+        "desktop.dock_divider": "#ffffff26",
         "hud.toast_background": "#505053",
         "hud.hint_background": "#000000b3",
-        "hud.shortcut_hover": "#ffffff12",
+        "shell.panel": "#000000",
+        "shell.panel_ink": "#ffffff",
+        "shell.panel_hover": "#2b2b2b",
+        "shell.panel_pressed": "#474747",
+        "hud.quickbar_empty_background": "#38383b",
+        "hud.quickbar_hover_background": "#464649",
+        "hud.quickbar_pressed_background": "#4a4a4d",
+        "hud.quickbar_empty_border": "#38383b",
+        "hud.quickbar_hover_border": "#464649",
+        "hud.quickbar_icon": "#fafafb",
+        "hud.shortcut_hover": "#2b2b2b",
         "hud.shortcut_border": "#ffffff26",
         "hud.shortcut_hover_border": "#ffffff26"
       }
@@ -1180,6 +1208,46 @@ const interfaceThemes = {
           "disabled": {
             "fill": "adwaita.accent_disabled",
             "ink": "adwaita.on_accent_disabled"
+          }
+        }
+      },
+      "button.hud": {
+        "radius": "radius_dialog",
+        "states": {
+          "normal": {
+            "fill": "shell.panel",
+            "ink": "shell.panel_ink"
+          },
+          "hover": {
+            "fill": "shell.panel_hover"
+          },
+          "pressed": {
+            "fill": "shell.panel_pressed"
+          },
+          "disabled": {
+            "fill": "shell.panel",
+            "ink": "adwaita.disabled_ink"
+          }
+        }
+      },
+      "button.widget": {
+        "radius": "radius_card",
+        "border_width": "line_rule",
+        "smooth_border": true,
+        "states": {
+          "normal": {
+            "fill": "adwaita.card",
+            "border": "adwaita.card_edge",
+            "backdrop": "adwaita.card"
+          },
+          "hover": {
+            "fill": "adwaita.sidebar"
+          },
+          "pressed": {
+            "fill": "adwaita.sidebar"
+          },
+          "disabled": {
+            "fill": "adwaita.card"
           }
         }
       },

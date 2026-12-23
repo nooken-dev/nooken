@@ -110,6 +110,9 @@ body[data-interface-theme="neutral-theme"]{
   --hud-shortcut-hover:#f5f5f5;
   --hud-keycap-outline:#e5e5e5;
   --hud-pocket-outline:#858585;
+  --hud-pocket-fill:#ffffff;
+  --hud-pocket-ink:#0a0a0a;
+  --hud-pocket-pressed:#e5e5e5;
   --hud-pocket-hover:#f5f5f5;
   --hud-pocket-hover-outline:#737373;
   --printer-camera-matte:#172538;
@@ -538,6 +541,9 @@ body[data-interface-theme="neutral-theme"].dark{
   --hud-shortcut-hover:#262626;
   --hud-keycap-outline:#323232;
   --hud-pocket-outline:#737373;
+  --hud-pocket-fill:#171717;
+  --hud-pocket-ink:#fafafa;
+  --hud-pocket-pressed:#383838;
   --hud-pocket-hover:#262626;
   --hud-pocket-hover-outline:#a3a3a3;
   --printer-camera-matte:#172538;
