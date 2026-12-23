@@ -1,6 +1,6 @@
 if(!guide&&startAt){
   if(cats.includes(startAt))cat=cats.indexOf(startAt)
-  else if(screens.has(startAt))view=startAt==='confirm_quit'?'system_panel':startAt
+  else if(screens.has(startAt))view=startAt==='confirm_quit'?(previewWsl?'settings':'system_panel'):startAt
   closed=fieldModes.includes(view)
 }
 beginMenu()

@@ -42,7 +42,9 @@ const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches
 const activeInterfaceId=()=>values.neutralUiPlugin?'neutral-theme':null
 const activeInterface=()=>interfaceThemes[activeInterfaceId()]??null
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
-const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
+const previewWsl=new URLSearchParams(location.search).get('platform')==='wsl'
+const initialRoute=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
+const startAt=previewWsl&&initialRoute==='system_panel'?'system':initialRoute
 let cat=0,guide=guideChapter(startAt)>=0,page=Math.max(0,guideChapter(startAt)),detail='',closed=false,savedScroll=0
 const names=()=>guide?chapters:categories,index=()=>guide?page:cat
 const note=t=>'<p class="tip">'+icon('help')+'<span>'+t+'</span></p>'

@@ -3,6 +3,7 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Items := preload("res://desktop/dock_items.gd")
+const Platform := preload("res://desktop/platform.gd")
 const REORDER_SECONDS := .2
 
 var options
@@ -80,8 +81,11 @@ func refresh(focus_item := "", focus_action := "") -> void:
     _shown.clear()
     _hidden.assign(Items.CONTROLS.keys())
     for key in Items.SEPARATORS: _hidden.erase(key)
+    var system_available := Platform.computer_settings()
+    if not system_available: _hidden.erase("system")
     var separators := {}
     for key: String in _space.dock.items:
+        if key == "system" and not system_available: continue
         if key in Items.SEPARATORS:
             var index: int = separators.get(key,0)
             _shown.append("%s:%d" % [key,index])
@@ -283,6 +287,9 @@ func _move(key: String, shown: bool, at: int, focus := "", drop_origin: Variant 
             else: destinations.erase(numbered)
             separators[entry] = index+1
         items.append(entry)
+    var system_at: int = _space.dock.items.find("system")
+    if system_at >= 0 and not Platform.computer_settings():
+        items.insert(mini(system_at, items.size()), "system")
     _space.set_dock_items(items)
     refresh(focus_item, focus)
     _animate_rows(destinations)

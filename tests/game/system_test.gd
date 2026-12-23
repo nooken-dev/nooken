@@ -54,9 +54,20 @@ func submit(id: String, job: String, args: Dictionary, result: Dictionary) -> vo
 
 
 func exercise() -> void:
+    if "--test-system-wsl" in OS.get_cmdline_user_args():
+        OS.set_environment("PUFFIN_WSLG", "1")
     await boot()
     var system = game.modules.options.system
     check(not system.transport.is_valid(), "QA starts with the native transport disabled")
+    if OS.get_name() == "Linux" and (OS.get_environment("PUFFIN_WSLG") == "1"
+            or OS.has_environment("WSL_DISTRO_NAME") or OS.has_environment("WSL_INTEROP")):
+        await wsl()
+        await done()
+        return
+    if "--live-tray" in OS.get_cmdline_user_args():
+        await live_tray()
+        await done()
+        return
     system.transport = transport
     # Native Windows islands offer the tray as an optional HUD shortcut.
     # Exercise the same real button without saving a different player layout.
@@ -84,6 +95,42 @@ func exercise() -> void:
     await power()
     check(pending.is_empty(), "No commands left pending")
     await done()
+
+
+func wsl() -> void:
+    game.open("settings", {"category":"system"})
+    await process_frame
+    check(game.mode == "settings" and control("OpenSystem") == null, "WSL System omits Computer settings")
+    check(game.ui.shortcuts.button_for("system_panel") == null and not game.ui.shortcuts.actions.has("system_panel"),
+        "WSL HUD omits the tray shortcut")
+    game.open("system_panel", {"tab":"clock"})
+    check(game.mode == "settings" and not game.pages.has("system_panel"), "WSL ignores direct Computer settings routes")
+    if not game.feeds.nested: return
+    var dock: Control = game.monitors.workspace.dock
+    check(dock.find_child("DockSystemTray", true, false) == null, "WSL dock omits the System shortcut")
+    game.open("dock_settings")
+    await process_frame
+    check(game.mode == "dock_settings" and control("DockItem_system") == null, "WSL dock customization omits System")
+
+
+func live_tray() -> void:
+    var result := {}
+    game.modules.options.system.transport = game.service.request
+    game.service.request("tray", {"action":"status"}, func(reply): result.merge(reply))
+    for i in 100:
+        if not result.is_empty(): break
+        await create_timer(.05).timeout
+    check(result.get("items") is Array, "Native tray returns a snapshot: " + str(result))
+    if not result.get("items") is Array: return
+    game.open("settings", {"category":"system"})
+    await press("OpenSystem")
+    for i in 100:
+        var tray = game.modules.options.system.tray
+        if not tray._fetching: break
+        await create_timer(.05).timeout
+    check(game.mode == "system_panel" and control("SystemTabTray") != null
+        and game.modules.options.system.tray._problem.is_empty(), "Tray opens from Settings without a native error")
+    await capture("system-tray-live")
 
 
 func sound() -> void:

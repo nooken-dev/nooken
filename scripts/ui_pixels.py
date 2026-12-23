@@ -65,7 +65,7 @@ def capture_environment(work, args):
         PUFFIN_QA_PROFILES=str(work / "profiles"), PUFFIN_GAME_CONFIG_SOURCE=str(args.project / "game.toml"),
         PUFFIN_GAME_CONFIG=str(patch), PUFFIN_T3_EVENTS="0", PUFFIN_CODEX_EVENTS="0",
         PUFFIN_OPENCODE_EVENTS="0", PUFFIN_VERIFY_AGENTS="0",
-        PUFFIN_SYSTEM_TRAY="1", PIPEWIRE_RUNTIME_DIR=f"/run/user/{os.getuid()}",
+        PIPEWIRE_RUNTIME_DIR=f"/run/user/{os.getuid()}",
         PULSE_SERVER=f"unix:/run/user/{os.getuid()}/pulse/native",
     )
     if args.compositor_library:

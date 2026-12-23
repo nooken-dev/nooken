@@ -383,7 +383,7 @@ func _add_item(row: Control, key: String, count: int) -> Button:
         "audio":
             if audio.sources: audio.button(row)
         "system":
-            if OS.get_name() in ["Linux", "Windows"]:
+            if preload("res://desktop/platform.gd").computer_settings():
                 return _tool(row, "DockSystemTray", "sliders", "", L10n.text("Open the system tray and controls"), desk.app.open.bind("system_panel"))
         "focus":
             if desk.app.work_focus.active:

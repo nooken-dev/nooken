@@ -837,6 +837,7 @@ func _unhandled_input(event:InputEvent):
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
     if page in HOST_APP_PAGES and not allow_host_apps():return
+    if page=="system_panel" and not pages.has(page):return
     if ui.teaching() and not mode:
         if page=="build" and ui.tutorial.step in [ui.Tutorial.Step.BUILD,ui.Tutorial.Step.PARCEL]:
             var practice: bool = ui.tutorial.step==ui.Tutorial.Step.PARCEL

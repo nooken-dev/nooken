@@ -9,6 +9,7 @@ const desktopShortcuts=new Map()
   let group='Desktop'
   for(const row of stockRows.filter(row=>row.section==='input.shortcuts')){
     group=shortcutGroupStarts[row.key]||group
+    if(previewWsl&&['system_panel','sound','power','clock'].includes(row.key))continue
     const {titles,icons,groups}=gameData.desktopKeys
     desktopShortcuts.set(row.key,{...row,group,title:titles[row.key]||row.desc.replace(/\.$/,''),symbol:icons[row.key]||groups[group]})
   }

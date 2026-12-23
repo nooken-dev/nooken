@@ -135,7 +135,7 @@ func _audit_views(locale: String) -> void:
             views.append({"page":page, "args":{}})
     for view: Dictionary in views:
         if view.page in DESKTOP_VIEWS and not game.feeds.nested: continue
-        if view.page == "agent_access" and not game.pages.has("agent_access"): continue
+        if view.page in ["agent_access", "system_panel"] and not game.pages.has(view.page): continue
         if view.args.has("plugin") and not game.plugins.list_plugins().any(func(entry): return entry.id == view.args.plugin):
             continue
         var key: String = view.page + JSON.stringify(view.args) + (" (Windows-managed)" if view.get("windows", false) else "")

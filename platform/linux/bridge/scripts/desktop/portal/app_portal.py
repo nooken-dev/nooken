@@ -669,9 +669,7 @@ def launch(argv):
             portal.app_pid = child.pid
             os.set_blocking(0, False)
             os.set_blocking(1, False)
-            if use_portal and (os.environ.get("PUFFIN_SYSTEM_TRAY") == "1" or (
-                os.environ.get("XDG_CURRENT_DESKTOP") == "PuffinBay" and "PUFFIN_WSLG" not in os.environ
-            )):
+            if use_portal:
                 portal.send((json.dumps({"tray_bus": address}) + "\n").encode())
             lost = GLib.IO_ERR | GLib.IO_HUP | GLib.IO_NVAL
             GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IO_IN | lost, portal.read)

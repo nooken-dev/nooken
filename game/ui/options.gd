@@ -87,7 +87,7 @@ func setup(controller) -> void:
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "stock_settings": stock_settings,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
-        "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw,
+        "connections": connections.draw, "hud_shortcuts": shortcut_editor.draw,
         "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw,
     })
     if app.feeds.nested:
@@ -95,6 +95,8 @@ func setup(controller) -> void:
         app.pages["dock_settings"] = dock_editor.draw
     connections.setup(app)
     system.setup(app)
+    if preload("res://desktop/platform.gd").computer_settings():
+        app.pages["system_panel"] = system.draw
     shortcut_editor.setup(self)
     plugin_settings.setup(self)
     hud_animation.setup(self)

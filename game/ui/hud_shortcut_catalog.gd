@@ -20,7 +20,7 @@ static func entries(app) -> Dictionary:
     var contributed := {}
     for provided in app.plugins.call_hook(&"hud_actions"):
         if provided is Dictionary: contributed.merge(provided)
-    if app.modules.options.system.supported(): actions.system_panel = [L10n.text("System tray"),"sliders"]
+    if preload("res://desktop/platform.gd").computer_settings(): actions.system_panel = [L10n.text("System tray"),"sliders"]
     if app.feeds.nested:
         actions.t3[1] = "app_t3"
         actions.app_library = [L10n.text("All apps"),"all_apps"]

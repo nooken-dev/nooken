@@ -35,11 +35,6 @@ fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-fn enabled() -> bool {
-    env::var("PUFFIN_SYSTEM_TRAY").as_deref() == Ok("1")
-        || (env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBay") && env::var_os("PUFFIN_WSLG").is_none())
-}
-
 fn app_channel<T>(use_pair: impl FnOnce(&UnixDatagram, &UnixDatagram) -> io::Result<T>) -> io::Result<T> {
     let mut sockets = APPS.lock().map_err(|_| io::ErrorKind::NotConnected)?;
 
@@ -64,7 +59,7 @@ fn app_channel<T>(use_pair: impl FnOnce(&UnixDatagram, &UnixDatagram) -> io::Res
 /// app the host's bus, expose an address to Godot or block a compositor tick
 /// on the watcher. The socket can queue registrations before the first status.
 pub(crate) fn app_bus(token: &str, address: &str) {
-    if enabled() && valid_id(token) && address.len() <= 1024 && address.starts_with("unix:") && !address.contains([';', '\0', '\n']) {
+    if super::local().is_ok() && valid_id(token) && address.len() <= 1024 && address.starts_with("unix:") && !address.contains([';', '\0', '\n']) {
         let _ = app_channel(|sender, _| sender.send(format!("{token}\n{address}").as_bytes()));
     }
 }
@@ -85,10 +80,6 @@ fn request(args: &Value) -> Result<bool, String> {
 
 pub(crate) fn run(args: &Value) -> Result<Value, String> {
     let status = request(args)?;
-
-    if !enabled() {
-        return Err("Open the tray in a Puffin Bay desktop session.".into());
-    }
 
     if !env::var("DBUS_SESSION_BUS_ADDRESS").is_ok_and(|s| s.starts_with("unix:")) {
         return Err("The desktop session bus is unavailable.".into());

@@ -88,7 +88,7 @@ const settingsPages={
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),
-  system:()=>languageSettings()+rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
+  system:()=>languageSettings()+rows(previewWsl?'':settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
     gameUpdates()+
     settingsResources()+
     settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
@@ -256,7 +256,7 @@ screens.get('window_settings_stock').title='Window layout'
 screens.get('dock_settings_stock').title='Customize dock'
 const dockRoutes={workspace:'projects',applications:'applications',new:'launcher',audio:'sound_sources',system:'system_panel',
   watch:'stats',focus:'focus_mode',layout:'window_settings',island:'hud',divider:'divider',splitter:'splitter'}
-const dockIds=gameData.dock.items.map(id=>dockRoutes[id]).filter(Boolean)
+const dockIds=gameData.dock.items.map(id=>dockRoutes[id]).filter(id=>id&&!(previewWsl&&id==='system_panel'))
 // This sample desktop has a printer and a watch paired. The network pendant can be added in Edit HUD.
 const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}
 const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
@@ -290,7 +290,7 @@ function dockItem(id,index,shown,count){
 }
 register('dock_settings','Customize dock','sliders',()=>{
   const separators=['divider','splitter']
-  const shown=lists.dock,hidden=Object.keys(dockNames).filter(id=>!separators.includes(id)&&!shown.includes(id))
+  const shown=lists.dock,hidden=Object.keys(dockNames).filter(id=>!separators.includes(id)&&!shown.includes(id)&&routeAvailable(id))
   const separatorButtons=separators.map(id=>button(dockNames[id],`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
   const lane=(key,label,header,items)=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
     <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div></section>`
@@ -845,7 +845,11 @@ const pluginForPage=id=>plugins.find(p=>p.id===id)
 for(const plugin of plugins)if(plugin.startup)values[plugin.key]=gameData.setupPluginDefaults[plugin.startup]??false
 const pluginForDevice=id=>plugins.find(p=>p.device===id)
 const pluginForRoute=id=>plugins.find(p=>p.pages?.includes(id))
-const routeAvailable=id=>{const plugin=pluginForRoute(id);return !plugin||values[plugin.key]}
+const routeAvailable=id=>{
+  if(previewWsl&&id==='system_panel')return false
+  const plugin=pluginForRoute(id)
+  return !plugin||values[plugin.key]
+}
 const available=id=>{
   if(id==='selected_agent')return Boolean(chosenIslandAgent)
   const plugin=pluginForDevice(id)

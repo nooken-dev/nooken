@@ -1,6 +1,7 @@
 extends RefCounted
 ## All machine controls go through native jobs. QA must supply its own transport.
 const U := preload("res://ui/paint.gd")
+const Platform := preload("res://desktop/platform.gd")
 const TABS := {
     "tray":["Tray", "grid", "taskbar"], "sound":["Sound", "volume", "sound"],
     "power":["Power", "power", "powersleep"], "clock":["Date & time", "clock", "dateandtime"],
@@ -25,24 +26,19 @@ var _prompt := ""
 var _sending := false
 
 
-func supported() -> bool:
-    return OS.get_name() in ["Linux", "Windows"]
-
-
 func setup(controller) -> void:
     app = controller
     controls.setup(app, self)
     clock.setup(app, self)
     accounts.setup(app, self)
     tray.setup(app, self)
-    if not supported(): return
+    if not Platform.computer_settings(): return
     if not app.service.qa:
-        _windows = OS.get_name() == "Windows" or OS.get_environment("PUFFIN_WSLG") == "1"
+        _windows = OS.get_name() == "Windows"
         if not _windows:
             transport = app.service.request
             # Register before apps can publish icons. No polling with the tray closed.
-            if OS.get_environment("XDG_CURRENT_DESKTOP") == "PuffinBay" or OS.get_environment("PUFFIN_SYSTEM_TRAY") == "1":
-                request("tray", {"action":"status"}, Callable())
+            request("tray", {"action":"status"}, Callable())
 
 
 func request(job: String, args: Dictionary, callback: Callable) -> void:

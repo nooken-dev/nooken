@@ -383,7 +383,7 @@ func cancel_agent_rule() -> bool:
 func _system() -> void:
     _language()
     var tools := U.col(_body,U.SM)
-    if options.system.supported():
+    if preload("res://desktop/platform.gd").computer_settings():
         _link(tools,"OpenSystem",L10n.text("Computer settings"),L10n.text("System sound, power, date and accounts."),"sliders",app.open.bind("system_panel"))
     _link(tools,"Backups",L10n.text("Settings backups"),L10n.text("Back up or restore preferences and Stock settings."),"history",app.open.bind("backup"))
     _link(tools,"OpenStockSettings",L10n.text("Stock settings"),L10n.text("Edit configuration values, colors and shortcuts."),"sliders",app.open.bind("stock_settings"))
