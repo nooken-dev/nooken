@@ -109,6 +109,8 @@ func cancel_workspace_input() -> bool:
 func back_from_app() -> void:
     if workspace and workspace.fullscreen_id >= 0:
         workspace.toggle_fullscreen(workspace.fullscreen_id)
+    elif workspace and workspace.zoomed >= 0 and not workspace.compact_agent(workspace.zoomed):
+        workspace.zoom(workspace.zoomed)
     else:
         _return_to_island()
 
@@ -811,7 +813,9 @@ func _handle(event: InputEvent) -> bool:
 
 func take_client_window_move() -> void:
     if (_held != MOUSE_BUTTON_MASK_LEFT or not app_has_keyboard()
-        or not flat.is_visible_in_tree() or flat.id != selected or flat._frameless or panel_transition.visible):
+        or not flat.is_visible_in_tree() or flat.id != selected or panel_transition.visible):
+        return
+    if flat._frameless and (not workspace or not workspace.can_restore_drag(selected)):
         return
     if not feeds._call("take_move", selected).get("requested", false):
         return

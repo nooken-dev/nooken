@@ -119,6 +119,67 @@ func check_frame_pixels(view, border: Color) -> void:
         "The shadow falls off outside the window")
     backing.queue_free()
 
+func check_snap_restore(view) -> void:
+    var room: Rect2 = space.room()
+    var scale_factor: Vector2 = view.density
+    var original_size: Vector2 = view.bounds.size
+    var top := Vector2(room.get_center().x, room.position.y + 2.) / scale_factor
+    var middle := room.get_center() / scale_factor
+    await drag(point(view, .55), top, true)
+    check(space.zoomed == view.id and view.bounds == room, "Dropping at the top maximizes a floating window")
+    check(view.viewport_bounds().size * scale_factor != view.bounds.size,
+        "The snapped frame animates toward its new size")
+    await pause(.4)
+    check(view.viewport_bounds().size * scale_factor == room.size, "The animation settles on the snap target")
+    var tab_strip: Vector2 = view.point_for(Vector2(view.source.position) + Vector2(view.source.size.x * .7, 17.))
+    await drag(tab_strip, middle)
+    await pause(.4)
+    check(space.zoomed < 0 and view.bounds.size == original_size,
+        "Chrome's own tab strip pulls the maximized window back to its previous size")
+    if space.zoomed == view.id: space.zoom(view.id)
+    await pause(.4)
+    var floating_frame: Rect2 = view.bounds
+    await drag(point(view, .55), top, true)
+    await pause(.4)
+    await leave_hosted_app()
+    await pause(.4)
+    check(space.showing and space.zoomed < 0 and view.bounds == floating_frame,
+        "The desktop Back shortcut restores the previous size and position")
+    if not space.showing: desk.focus_screen(view.id)
+    await pause(.4)
+    var side := Vector2(room.position.x + 2., room.get_center().y) / scale_factor
+    await drag(point(view, .55), side, true)
+    await pause(.4)
+    check(space._snaps.has(view.id), "A side drop snaps the floating window to a half")
+    await drag(point(view, .7), middle, true)
+    await pause(.4)
+    check(not space._snaps.has(view.id) and view.bounds.size == original_size,
+        "Super-drag pulls a side-snapped window back to its previous size")
+    space.toggle_fullscreen(view.id)
+    await pause(.4)
+    await drag(point(view, .55), middle, true)
+    await pause(.4)
+    check(space.fullscreen_id < 0 and view.bounds.size == original_size,
+        "Super-drag restores a borderless fullscreen floating window")
+    if space.fullscreen_id == view.id: space.toggle_fullscreen(view.id)
+    await pause(.4)
+    await drag(point(view, .55), top, true)
+    await pause(.4)
+    var resize_at := point(view, .7)
+    await drag(resize_at, resize_at - Vector2(76., 54.) / scale_factor, true, MOUSE_BUTTON_RIGHT)
+    await pause(.4)
+    check(space.zoomed < 0 and view.bounds.size.x < original_size.x and view.bounds.size.y < original_size.y,
+        "Super and right-drag restores and resizes a maximized floating window")
+    if space.zoomed == view.id: space.zoom(view.id)
+    await pause(.4)
+    if not await save_window_config((WINDOW_PATCH % ["true","true",RECOLORED_BORDER]) + "\n[ui.motion]\nduration_scale = 0.0\n"):
+        return
+    await drag(point(view, .55), top, true)
+    check(space.zoomed == view.id and view.viewport_bounds().size * scale_factor == room.size,
+        "Zero motion duration applies a snap immediately")
+    space.zoom(view.id)
+    await save_window_config(WINDOW_PATCH % ["true","true",RECOLORED_BORDER])
+
 func run_desks():
     pointer = feeds.cursor
     check(pointer.enabled, "Wayland cursor feedback installed")
@@ -202,6 +263,7 @@ func run_desks():
     check(b._header == 0. and b.bounds.position == chrome_origin + delta,
         "Chrome moves from its empty tab strip with Puffin Bay's title bar hidden")
     check(not b._drag and desk._held == 0, "Releasing the pointer ends the client-requested move")
+    await check_snap_restore(b)
     game.windows.fullscreen(true)
     await pause(.55)
     space.set_layout("tiled")

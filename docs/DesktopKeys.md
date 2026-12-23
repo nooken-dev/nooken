@@ -56,6 +56,8 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 
 Drag the title bar to move a floating app or swap tiled apps. Double-click it to maximize or restore. Set the title bar, border, corner radius, and shadow under `[desktop.windows]`. With Puffin Bay’s title bar off, drag a Wayland app’s own draggable area, such as the empty space beside Chrome’s tabs. Hover the top edge to see the window title. Right-click the app’s dock icon for window actions and the headset. [game.toml](../game/game.toml)
 
+Drop a floating window at an edge to snap it, or at the top to maximize it. Pull it away to restore its previous size under the pointer. **Super + left-drag** moves it from anywhere in the window, and **Super + right-drag** restores and resizes it. Press **Super + Shift + Esc** to restore a maximized window. Reduce motion skips the settling animation.
+
 | Action | Keys or gesture |
 | --- | --- |
 | Cycle through dock apps from left to right or right to left | **Super + Right / Left** |

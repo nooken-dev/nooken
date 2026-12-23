@@ -542,7 +542,7 @@ func _pointer(event: InputEventMouseButton) -> bool:
     if not hit: return false
     _mouse = event.button_index
     if desk.selected != hit.id: desk.focus_screen(hit.id)
-    if space.zoomed >= 0: return true
+    if space.zoomed >= 0 and not space.can_restore_drag(hit.id): return true
     var point: Vector2 = event.position*space.density()
     var edge := Vector2.ZERO
     if (action == "size" if bindings else event.button_index == MOUSE_BUTTON_RIGHT):
