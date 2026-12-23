@@ -96,7 +96,9 @@ func _trip(to: String, record := false) -> void:
                 for y in range(14,40):
                     for x in range(27,70):
                         var px := image.get_pixel(x,y)
-                        if px.r>.62 and px.g<.33 and px.b<.36: red += 1
+                        # Compatibility exposes the paint more brightly than
+                        # Forward+. Check the red channel's dominance in both.
+                        if px.r>.62 and maxf(px.g,px.b)<.55*px.r: red += 1
                 check(red>8,"The warm-up rig leaves the real red rocket visible in space")
             sample += 1
         await process_frame
@@ -174,7 +176,7 @@ func exercise() -> void:
             db.settings.weather = mode
             game.apply_settings()
             var tag := "earth-"+str(mode).to_lower() if earth else "comets"
-            var frames := (180 if mode=="Rain" else 90) if earth else 646
+            var frames := (90 if mode=="Clear" else 240) if earth else 646
             if earth: stage.surface._time = 0.
             for i in frames:
                 await RenderingServer.frame_post_draw
@@ -292,19 +294,19 @@ func _earth_weather() -> void:
             and not stage.weather._active and not stage.weather._audio.playing and stage.light.env.fog_density==0.,
             "%s updates Earth without precipitation, sound or fog on the Moon"%mode)
         await _shot("earth-"+mode.to_lower(),true)
-        if mode=="Rain":
+        if mode!="Clear":
             db.settings.reduced_motion = true
             game.apply_settings()
             await process_frame
             var frozen: Variant = sky.get_shader_parameter("elapsed")
             await process_frame
             check(sky.get_shader_parameter("still")==true and sky.get_shader_parameter("elapsed")==frozen,
-                "Reduced motion freezes the storm and suppresses lightning")
+                "Reduced motion keeps %s still on Earth"%mode)
             db.settings.reduced_motion = false
             game.apply_settings()
             await process_frame
             check(sky.get_shader_parameter("still")==false and sky.get_shader_parameter("elapsed")!=frozen,
-                "Earth animates again after restoring motion")
+                "%s on Earth animates again after restoring motion"%mode)
 
 
 func _check_comets() -> void:

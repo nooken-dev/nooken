@@ -32,7 +32,6 @@ var _ignited := false
 var _landed := false
 var _outbound := false
 var _bystanders: Array[Node3D] = []
-static var _field: ImageTexture
 
 
 func _ready() -> void:
@@ -58,28 +57,13 @@ func warm_graphics() -> void:
     show()
 
 
-static func noise_field() -> ImageTexture:
-    if not _field:
-        # The GPU interpolates this repeatable random field. Cloud detail
-        # and the star shutter are evaluated at the viewport resolution.
-        var rng := RandomNumberGenerator.new()
-        rng.seed = 19571004
-        var bytes := PackedByteArray()
-        bytes.resize(256*256*4)
-        for i in 256*256: bytes.encode_u32(i*4,rng.randi())
-        var noise := Image.create_from_data(256,256,false,Image.FORMAT_RGBA8,bytes)
-        noise.generate_mipmaps()
-        _field = ImageTexture.create_from_image(noise)
-    return _field
-
-
 static func backdrop() -> MeshInstance3D:
     var stars := MeshInstance3D.new()
     stars.mesh = QuadMesh.new()
     stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var paint := ShaderMaterial.new()
     paint.shader = preload("res://plugins/external/moon/transit.gdshader")
-    paint.set_shader_parameter("field",noise_field())
+    paint.set_shader_parameter("field",Heavens.noise_field())
     paint.set_shader_parameter("land",preload("res://plugins/external/moon/earth.svg"))
     paint.render_priority = -64
     stars.material_override = paint

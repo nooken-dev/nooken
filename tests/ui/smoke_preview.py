@@ -1405,6 +1405,27 @@ frame.onload = async () => {
     }
     check(doc.body.dataset.location==='moon' && moonArt.every((value,i)=>value!==islandArt[i] &&
           value!==officeArt[i] && value===placeArt(get('[data-dock=hud]'))[i]), 'Moon has its own gray badge in both places')
+    {
+      const choices=win.eval('values'), previous={weather:choices.weather,motion:choices.motion}
+      for(const weather of [1,2]){
+        choices.weather=weather
+        choices.motion=false
+        bay.go('hud',true)
+        const sky=get('#sky')
+        check(sky.classList.contains(weather===1?'rain':'snow') && win.getComputedStyle(sky).backgroundImage!=='none',
+              'The weather still belongs to Earth at the landing site')
+        if(!win.eval('systemMotion.matches')){
+          const clip=get('#sky .lunar-earth')
+          check(clip.loop && clip.muted && clip.getAttribute('src')===win.eval('gameData.moon.weather')[weather],
+                'Earth plays the selected weather loop')
+        }
+        choices.motion=true
+        bay.go('hud',true)
+        check(!doc.querySelector('.lunar-earth,.lunar-sky'),'Reduced motion stops both sky loops')
+      }
+      Object.assign(choices,previous)
+      bay.go('hud',true)
+    }
     get('[data-act=moonEnter]').click()
     check(doc.body.dataset.lunar==='cabin', 'The airlock leads to the furnished cabin')
     get('[data-act=moonLanding]').click()

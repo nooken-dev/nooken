@@ -32,20 +32,24 @@ const hudShortcutArt=key=>key==='selected_agent'?(chosenIslandAgent?'<img src="'
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
 const inOffice=()=>values.location==='office'
 const onMoon=()=>values.location==='moon'
-function syncLunarSky(){
-  const existing=$('#scene .lunar-sky')
-  if(!onMoon()||values.lunar!=='landing'||values.motion||guide||view==='builder'){
-    existing?.remove()
-    return
-  }
-  if(existing)return
+function lunarLoop(parent,name,src){
+  const existing=parent.querySelector('.'+name)
+  if(existing && existing.getAttribute('src')===src)return
+  existing?.remove()
+  if(!src)return
   const sky=document.createElement('video')
-  sky.className='lunar-sky'
+  sky.className=name
   sky.muted=sky.loop=sky.playsInline=true
   sky.setAttribute('aria-hidden','true')
-  sky.src=gameData.moon.comets
-  $('#scene').append(sky)
+  sky.src=src
+  parent.append(sky)
   sky.play().catch(()=>sky.remove())
+}
+function syncLunarSky(){
+  const animate=onMoon()&&!values.motion&&!systemMotion.matches&&!guide&&view!=='builder'
+  const landing=values.lunar==='landing'
+  lunarLoop($('#scene'),'lunar-sky',animate&&landing&&gameData.moon.comets)
+  lunarLoop($('#sky'),'lunar-earth',animate&&(landing||values.lunar==='cabin')&&gameData.moon.weather[values.weather])
 }
 systemMotion.addEventListener('change',syncLunarSky)
 const awayFromIsland=()=>values.location!=='island'

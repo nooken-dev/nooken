@@ -5,6 +5,7 @@ const DUST := preload("res://plugins/external/moon/comet_dust.gdshader")
 const LAND := preload("res://plugins/external/moon/earth.svg")
 const U := preload("res://ui/paint.gd")
 const EARTH := Vector3(.315,.124,-1.)
+static var _field: ImageTexture
 static var _sphere: SphereMesh
 static var _sequence := 0
 
@@ -59,10 +60,26 @@ func advance(sky: MeshInstance3D, camera: Camera3D, delta: float) -> void:
         _duration = 0.
 
 
+static func noise_field() -> ImageTexture:
+    if not _field:
+        # The GPU interpolates this repeatable random field. Cloud detail
+        # and the star shutter are evaluated at the viewport resolution.
+        var rng := RandomNumberGenerator.new()
+        rng.seed = 19571004
+        var bytes := PackedByteArray()
+        bytes.resize(256*256*4)
+        for i in 256*256: bytes.encode_u32(i*4,rng.randi())
+        var noise := Image.create_from_data(256,256,false,Image.FORMAT_RGBA8,bytes)
+        noise.generate_mipmaps()
+        _field = ImageTexture.create_from_image(noise)
+    return _field
+
+
 static func material() -> ShaderMaterial:
     var sky := ShaderMaterial.new()
     sky.shader = SPACE
     sky.set_shader_parameter("land",LAND)
+    sky.set_shader_parameter("field",noise_field())
     return sky
 
 

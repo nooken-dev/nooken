@@ -2615,7 +2615,7 @@ const gameData = {
       "preferences.display",
       "reduced_motion",
       "false",
-      "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
+      "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. On the Moon, hide dust and pause comets, tracking dishes and the weather on Earth. Rover tracks remain visible.",
       "game.toml"
     ],
     [
@@ -2643,7 +2643,7 @@ const gameData = {
       "preferences.world",
       "weather",
       "\"Clear\"",
-      "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain thickens Earth's clouds and Snow frosts the land. Reduced motion disables distant lightning.",
+      "Precipitation. Use \"Clear\" (default), \"Rain\" or \"Snow\". Applies immediately. From the Moon, Rain brings a cyclone and lightning to Earth. Snow brings sea ice and auroras. Reduced motion holds the weather still and disables lightning.",
       "game.toml"
     ],
     [
@@ -27871,6 +27871,11 @@ const gameData = {
     "fromOffice": "ui-preview/assets/office-moon.webm",
     "toOffice": "ui-preview/assets/moon-office.webm",
     "comets": "ui-preview/assets/moon-comets.webm",
+    "weather": [
+      null,
+      "ui-preview/assets/moon-earth-rain.webm",
+      "ui-preview/assets/moon-earth-snow.webm"
+    ],
     "rover": {
       "board": "Drive Lunar rover",
       "exit": "Get off rover",
