@@ -37,9 +37,9 @@ def installed_file(name, destination):
 
 def register(home, player):
     player = player.resolve(strict=True)
-    if player.name != "Puffin-Bay.run" or player.parent.name != "puffin-bay-portable" or not os.access(player, os.X_OK):
-        raise ValueError("The per-account portable player is missing.")
-    link = home / ".local/share/puffin-bay-portable/login-player"
+    if player.name != "Puffin-Bay.run" or player.parent.name != "puffin-bay-portable-login" or not os.access(player, os.X_OK):
+        raise ValueError("The portable sign-in player is missing.")
+    link = home / ".local/share/puffin-bay-portable-login/login-player"
     if link.exists() and not link.is_symlink():
         raise ValueError(f"An existing path is using {link}.")
     changes = [(name, destination, mode) for name, destination, mode in session_files()

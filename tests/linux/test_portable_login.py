@@ -27,10 +27,10 @@ class PortableLogin(unittest.TestCase):
         self.gnome.write_text("[Desktop Entry]\nName=GNOME\nExec=/usr/bin/gnome-session\n")
         self.original = self.entry.with_name("puffin-bay.desktop")
         self.original.write_text("[Desktop Entry]\nName=Puffin Bay\nExec=/usr/local/bin/puffin-bay\n")
-        self.player = self.home / ".custom share/puffin-bay-portable/Puffin-Bay.run"
+        self.player = self.home / ".custom share/puffin-bay-portable-login/Puffin-Bay.run"
         self.player.parent.mkdir(parents=True)
         self.player.touch(mode=0o755)
-        self.pointer = self.home / ".local/share/puffin-bay-portable/login-player"
+        self.pointer = self.home / ".local/share/puffin-bay-portable-login/login-player"
         self.calls = []
         self.enterContext(patch.multiple(login, SESSION_DIR=self.session_dir, ENTRY=self.entry, SWAY_PACKAGES=()))
         self.enterContext(patch.object(login, "sudo", side_effect=self.sudo))

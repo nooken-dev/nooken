@@ -2,12 +2,12 @@
 # GDM runs this after authenticating the player's account.
 set -euo pipefail
 
-player=$(realpath -e -- "$HOME/.local/share/puffin-bay-portable/login-player") || {
+player=$(realpath -e -- "$HOME/.local/share/puffin-bay-portable-login/login-player") || {
     echo 'Run Puffin Bay with --add-login-session from this account first.' >&2
     exit 1
 }
-[[ $EUID != 0 && $player == */puffin-bay-portable/Puffin-Bay.run && -x $player ]]
-export XDG_DATA_HOME="${player%/puffin-bay-portable/Puffin-Bay.run}"
+[[ $EUID != 0 && $player == */puffin-bay-portable-login/Puffin-Bay.run && -x $player ]]
+export XDG_DATA_HOME="${player%/puffin-bay-portable-login/Puffin-Bay.run}"
 
 if [[ ${1:-} == play ]]; then
     [[ ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable && -S ${SWAYSOCK:-} ]]
