@@ -20,11 +20,14 @@ func exercise():
         check(db.objects[built+"_pc"].project=="paper" and db.objects[built+"_board"].project=="paper","Restore the corner bindings")
         check(db.objects[built+"_sort"].routes.photo==built+"_press","Restore working machine links")
         check(db.area==built and game.stage.nodes.has(built+"_printer"),"Desk and machines are in the saved room")
-        game.stage.go_to("bay")
+        game.stage.go_to(built)
         game.open_project("studio","build",{"kind":"project_home"})
         await settle(.6)
         check(game.mode=="build" and b.kind=="project_home" and db.area=="bay" and db.active=="studio","Choose another project home from inside a house")
         check(b.plot_count>=1 and not b.reason,"Find a new plot around existing homes")
+        if failures:
+            await done()
+            return
         await click(game.build_ui.buttons.PreviousPlan)
         await settle()
         check(b.home_plan==2,"Select the media room")

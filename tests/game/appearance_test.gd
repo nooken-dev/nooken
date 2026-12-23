@@ -17,7 +17,7 @@ func _check_settings_hover(dark: bool) -> void:
     var contrast := (maxf(ink,luminance)+.05)/(minf(ink,luminance)+.05)
     check(fill != _background(work,"normal") and contrast >= 4.5,"Settings hover keeps its label readable")
     check(fill == U.background(&"hud.shortcut_hover")
-        and style.border_color == U.background(&"hud.shortcut_hover_border","border"),
+        and style.border_color == U.Palette.resolve(&"hud.shortcut_hover_border","border"),
         "The Settings hover uses the shared fill and outline in " + ("Dark" if dark else "Light"))
 
 

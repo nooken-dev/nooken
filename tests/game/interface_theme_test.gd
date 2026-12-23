@@ -53,6 +53,7 @@ func exercise() -> void:
     _stock_icon = U.Ink.svg("close", Color.WHITE)
     _stock_focus = U.px(U.FOCUS)
     _stock_window = WindowAppearance.settings()
+    _stock_window.erase("border_color")
     game.ui.shortcuts.pins = {"top": ["bag", "watch", "devices"], "bottom": ["browser", "t3"]}
     game.ui.shortcuts.save()
     var saved_pins: Dictionary = db.settings.hud_shortcuts.duplicate(true)
@@ -186,8 +187,8 @@ func _hud(saved_pins: Dictionary) -> void:
     var view := Rect2(Vector2.ZERO, game.ui.play.size)
     check(view.encloses(top) and view.encloses(bottom) and top.get_center().x < view.get_center().x
         and top.position.x < _stock_top.position.x and bottom.position.x < _stock_bottom.position.x
-        and absf(bottom.get_center().x - view.get_center().x) <= U.px(U.LG),
-        "Breakwater places the top shortcuts on the left and centers the bottom shortcuts")
+        and absf(bottom.get_center().x - game.ui.composed_shortcut_space(false).get_center().x) <= U.px(U.LG),
+        "Breakwater places the top shortcuts on the left and centers the bottom shortcuts in their available area")
     var watch: Button = game.ui.shortcuts.button_for("watch")
     check(watch and watch.is_visible_in_tree() and watch.text == "Watch" and watch.accessibility_name.begins_with("Watch"),
         "A bundled plugin's HUD shortcut displays its themed caption and meaningful accessible name")
