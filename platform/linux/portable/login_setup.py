@@ -77,7 +77,7 @@ def apply_system(action, assets, graphical):
                 destination.unlink()
             return
         if packages := missing_packages():
-            command = ["/usr/bin/dnf", "install"]
+            command = ["/usr/bin/dnf", "--repo=fedora,updates", "install"]
             if graphical:
                 command.append("--assumeyes")
             subprocess.run([*command, *packages], check=True)

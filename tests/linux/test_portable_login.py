@@ -77,7 +77,10 @@ class PortableLogin(unittest.TestCase):
         self.packages.return_value = ["swayidle", "swaylock"]
         with patch.object(login.subprocess, "run") as run:
             login.register(self.home, self.player, graphical=True)
-        run.assert_called_once_with(["/usr/bin/dnf", "install", "--assumeyes", "swayidle", "swaylock"], check=True)
+        run.assert_called_once_with(
+            ["/usr/bin/dnf", "--repo=fedora,updates", "install", "--assumeyes", "swayidle", "swaylock"],
+            check=True,
+        )
 
     def test_declining_approval_leaves_the_account_player_available(self):
         self.approval.side_effect = subprocess.CalledProcessError(126, "/usr/bin/pkexec")
