@@ -1,5 +1,21 @@
 # Install Puffin Bay on Linux
 
+## Fedora portable player
+
+Run the Fedora 45 x86-64 `.run` from a Wayland desktop. **Try without installing** opens a temporary session. **Install for this account** keeps saves and adds **Puffin Bay (Portable)** to the app menu.
+
+To add **Puffin Bay (Portable)** to Fedora’s sign-in menu, run the downloaded executable with `--add-login-session` from a terminal.
+
+```sh
+./Puffin-Bay-REVISION-Fedora45-x86_64.run --add-login-session
+```
+
+Use the filename you downloaded. Setup installs the portable player for your account and asks for sudo to register the session. It offers to install Fedora’s Sway packages if needed. Sign out, select your account, and use the gear at the sign-in screen to choose **Puffin Bay (Portable)**. Choose your usual session to use your existing desktop and launchers. Quitting Puffin Bay in the portable session returns to sign-in. Use **Super + Ctrl + L** to lock it.
+
+Use `--remove-login-session` on the same executable to remove the Fedora sign-in option. Installed players can still open through the app menu.
+
+## Managed Linux player
+
 Use an x86-64 Linux account with a working Wayland desktop and graphics driver. The installer supports Omarchy, Arch Linux and Ubuntu 24.04 or newer. On Ubuntu, enable the standard Universe repository. Start from an up-to-date Arch or Omarchy system so Pacman can use its current package databases. You need access to the private Puffin Bay repository and sudo for system packages.
 
 Clone to your Linux home directory, then run the installer as the account that will play.
@@ -12,12 +28,12 @@ bash platform/linux/install.sh
 
 The installer installs the distribution’s build and runtime packages, provisions Rust and Godot 4.8 as needed, and prepares the managed player. It opens Puffin Bay on Wayland. If you ran setup from a text console or over SSH, open **Puffin Bay** in your app menu once you’re back on your desktop.
 
-Choose a desktop mode and select **Continue**. In **Choose plugins**, keep the suggested defaults or switch individual plugins on or off. The choices apply to the first island. Change them later in **Settings → Integrations → Plugins**.
+Choose a desktop mode and select **Continue**. Complete or skip the tutorial, go through agent setup, then choose which plugins to enable. Change them later in **Settings → Integrations → Plugins**.
 
 - **Alongside your desktop** opens the island inside your current desktop. Use the app menu or `~/.local/bin/puffin-bay` to launch it again. Your Linux desktop continues to handle login and locking.
 - **Boot into Puffin Bay** opens a terminal for system setup. Finish the sudo prompts and return to the game. On the next boot the PC opens the Puffin Bay lock screen. Unlock with the Linux password for the account that ran setup. Use **Super + Ctrl + L** or **Settings → System → Computer settings → Power → Lock** to lock again. The dedicated session also locks after ten minutes of inactivity, when the lid closes, and before suspend. Quitting returns to the text login prompt.
 
-First-run setup appears before the tutorial on a fresh native Wayland profile. If an agent already set the desktop mode with the installer, setup opens at **Choose plugins**. Existing islands go straight to the game. Use the commands below to change the boot mode on an existing installation. WSLg runs alongside Windows.
+First-run desktop setup appears before the tutorial on a fresh native Wayland profile. If you chose a desktop mode at installation, the tutorial opens first. Existing islands go straight to the game. Use the commands below to change the boot mode on an existing installation. WSLg runs alongside Windows.
 
 ## Install on behalf of a player
 
