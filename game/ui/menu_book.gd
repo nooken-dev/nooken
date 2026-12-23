@@ -531,7 +531,7 @@ func _arrange_navigation(mode: String) -> void:
                 _side.name = "MenuSidebar"
                 var panes := U.row(_side,0)
                 _side_surface = U.sheet(panes,U.WHITE,U.R_CARD,0,0,0,true,"card.sidebar")
-                _side_rule = U.panel(panes,U.scoped("settings",U.CARD_OUTLINE),0)
+                _side_rule = U.panel(panes,U.CARD_OUTLINE,0)
                 U.min_width(_side_rule,U.RULE)
                 _side_panel_style = _side_surface.get_theme_stylebox("panel")
                 _side_pane_style = U.plate(U.WHITE,U.R_DIALOG,0,0,0,U.CLEAR,0,true,"card.sidebar") as U.Surface
@@ -602,7 +602,7 @@ func _build_sidebar_header() -> void:
                 break)
     _side_empty = U.wrap(U.txt(_search_area,L10n.text("No matches"),U.SMALL,U.SOFT,U.REGULAR))
     _side_empty.hide()
-    U.min_height(U.panel(_side_tools,U.scoped("settings",U.CARD_OUTLINE),U.R_TRACK),U.RULE)
+    U.min_height(U.panel(_side_tools,U.CARD_OUTLINE,0),U.RULE)
 
 
 func _activate_sidebar_menu(id: int) -> void:

@@ -10,6 +10,9 @@
   "host_theme": {
     "colors": {
       "shared": {
+        "adwaita.card_edge": "#00000608",
+        "adwaita.card_shadow": "#00000612",
+        "adwaita.popover_shadow": "#00000017",
         "adwaita.clear": "#00000000",
         "adwaita.accent": "#3584e4",
         "adwaita.accent_hover": "#4990e7",
@@ -516,8 +519,11 @@
         "card.preferences": {
           "radius": "radius_card",
           "border_width": "line_rule",
+          "smooth_border": true,
+          "shadow_size": "space_xs",
+          "shadow_offset_y": "space_hair",
           "states": {
-            "normal": {"fill": "adwaita.card", "border": "card_outline"}
+            "normal": {"fill": "adwaita.card", "backdrop": "paper", "border": "adwaita.card_edge", "shadow": "adwaita.card_shadow"}
           }
         },
         "preference_row": {
@@ -537,6 +543,7 @@
         "dialog": {
           "radius": "radius_dialog",
           "border_width": "line_rule",
+          "smooth_border": true,
           "states": {
             "normal": {"fill": "adwaita.dialog", "border": "adwaita.window_outline"}
           }
@@ -544,6 +551,7 @@
         "dialog.menu": {
           "radius": "radius_dialog",
           "border_width": "line_rule",
+          "smooth_border": true,
           "states": {
             "normal": {"fill": "adwaita.window", "border": "adwaita.window_outline"}
           }
@@ -551,10 +559,13 @@
         "popup": {
           "radius": "radius_dialog",
           "border_width": "line_rule",
+          "smooth_border": true,
+          "shadow_size": "space_xs",
+          "shadow_offset_y": "space_hair",
           "padding_x": "space_md",
           "padding_y": "space_md",
           "states": {
-            "normal": {"fill": "adwaita.popover", "border": "adwaita.popup_border", "ink": "adwaita.ink"},
+            "normal": {"fill": "adwaita.popover", "border": "adwaita.popup_border", "ink": "adwaita.ink", "shadow": "adwaita.popover_shadow"},
             "hover": {"fill": "adwaita.hover", "ink": "adwaita.ink"},
             "disabled": {"ink": "adwaita.disabled_ink"}
           }

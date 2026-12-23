@@ -477,9 +477,18 @@ func _gnome_ui() -> void:
         var hover := dropdown.get_theme_stylebox("hover") as StyleBoxFlat if dropdown else null
         var sheet := _find("OptionsPage") as PanelContainer
         var surface := sheet.get_theme_stylebox("panel") as StyleBoxFlat if sheet else null
+        var card_panel := _find("PreferencesCard") as PanelContainer
+        var card_surface := card_panel.get_theme_stylebox("panel") as StyleBoxFlat if card_panel else null
+        var divider := card_panel.find_child("PreferencesRowDivider",true,false) as Panel if card_panel else null
+        var divider_surface := divider.get_theme_stylebox("panel") as StyleBoxFlat if divider else null
         check(surface and surface.bg_color == Color("fafafb" if appearance == "light" else "222226")
             and sheet.size.is_equal_approx(Vector2(U.px(U.BOOK_WIDE_WIDTH), U.px(U.BOOK_HEIGHT))),
             "Settings uses GNOME's window palette and default dimensions in " + appearance)
+        check(card_surface and card_surface.border_blend and is_equal_approx(card_surface.border_color.a,1.)
+            and card_surface.shadow_size == U.px(U.XS) and card_surface.shadow_offset.y == U.px(U.HAIR),
+            "Preference groups keep a smooth outline and soft shadow in " + appearance)
+        check(divider_surface and divider_surface.bg_color == U.color(U.CARD_OUTLINE),
+            "The row divider uses the Adwaita card shade in " + appearance)
         check(normal and hover and normal.corner_radius_top_left == 9 and normal.border_width_top == 0
             and normal.bg_color == Color("00000614" if appearance == "light" else "ffffff1a")
             and hover.bg_color == Color("0000061f" if appearance == "light" else "ffffff26"),

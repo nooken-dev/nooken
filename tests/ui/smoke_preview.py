@@ -430,6 +430,7 @@ frame.onload = async () => {
           const card = get('.preferences-list')
           const quality = get('[data-pick=quality]')
           check(card.contains(quality) && card.contains(get('[data-do=fps]')), 'Rendering preferences share a boxed list')
+          check(win.getComputedStyle(card).boxShadow !== 'none', 'Preferences use the theme card shadow')
           if (book.hasAttribute('data-leading-rail')) {
             const sidebar = rail.getBoundingClientRect()
             const sheet = get('.sheet').getBoundingClientRect()

@@ -8,7 +8,7 @@ The guide shows Harbor Notes, Harbor Colors, Harbor Paint, Breakwater, GNOME UI,
 | `harbor-colors.zip` | Plugin manifest with light and dark Paint role overrides and a sample readme | `eeebf6d7b35f9872697d6ba7be8541a861b8cbb6878f7dccf8ba9d24ddadd22a` |
 | `harbor-paint.zip` | A data-only manifest with shared host colors and bounded Paint metrics | `5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15` |
 | `breakwater.zip` | Versioned interface recipe, Atkinson Hyperlegible Next, and its OFL license | `5151660f889737b1b8ba3aef894906ccf03820ef8449ac0e674f36a9bf8b74eb` |
-| `gnome-theme.zip` | GNOME 51 Adwaita interface recipe, Adwaita Sans, symbolic paths, and redistribution notices | `2f0f33a5dedcd1ecd35ec4985e3d5fd52a083496f016ed6737d7ae8b90380532` |
+| `gnome-theme.zip` | GNOME 51 Adwaita interface recipe, Adwaita Sans, symbolic paths, and redistribution notices | `0a00db72dc0276db137432aa06575e98336293c089ecf8c3ee965b8b923b76f9` |
 | `neutral-theme.zip` | shadcn Neutral interface recipe, Geist, and its OFL license | `7ce86c8a463c81a80273443454b2bbc5ffabdc06eda1e23b4efdea7f34af26f1` |
 | `harbor-robot.zip` | A playable character manifest with rigid and skinned artwork and a complete set of animation clips | `11d8f51c3dde609737c687edee941997516e24364fa3b5d2baaae487eacef845` |
 

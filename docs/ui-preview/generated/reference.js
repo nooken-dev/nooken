@@ -880,6 +880,9 @@ const interfaceThemes = {
     },
     "colors": {
       "shared": {
+        "adwaita.card_edge": "#00000608",
+        "adwaita.card_shadow": "#00000612",
+        "adwaita.popover_shadow": "#00000017",
         "adwaita.clear": "#00000000",
         "adwaita.accent": "#3584e4",
         "adwaita.accent_hover": "#4990e7",
@@ -1457,10 +1460,15 @@ const interfaceThemes = {
       "card.preferences": {
         "radius": "radius_card",
         "border_width": "line_rule",
+        "smooth_border": true,
+        "shadow_size": "space_xs",
+        "shadow_offset_y": "space_hair",
         "states": {
           "normal": {
             "fill": "adwaita.card",
-            "border": "card_outline"
+            "backdrop": "paper",
+            "border": "adwaita.card_edge",
+            "shadow": "adwaita.card_shadow"
           }
         }
       },
@@ -1493,6 +1501,7 @@ const interfaceThemes = {
       "dialog": {
         "radius": "radius_dialog",
         "border_width": "line_rule",
+        "smooth_border": true,
         "states": {
           "normal": {
             "fill": "adwaita.dialog",
@@ -1503,6 +1512,7 @@ const interfaceThemes = {
       "dialog.menu": {
         "radius": "radius_dialog",
         "border_width": "line_rule",
+        "smooth_border": true,
         "states": {
           "normal": {
             "fill": "adwaita.window",
@@ -1513,13 +1523,17 @@ const interfaceThemes = {
       "popup": {
         "radius": "radius_dialog",
         "border_width": "line_rule",
+        "smooth_border": true,
+        "shadow_size": "space_xs",
+        "shadow_offset_y": "space_hair",
         "padding_x": "space_md",
         "padding_y": "space_md",
         "states": {
           "normal": {
             "fill": "adwaita.popover",
             "border": "adwaita.popup_border",
-            "ink": "adwaita.ink"
+            "ink": "adwaita.ink",
+            "shadow": "adwaita.popover_shadow"
           },
           "hover": {
             "fill": "adwaita.hover",

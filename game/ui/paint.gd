@@ -548,6 +548,7 @@ class Surface extends StyleBoxFlat:
     var ring := false
     var square_end := -1
     var depth: Variant = 0
+    var recipe_shadow := false
     var bevel: Variant = 0
     var bevel_color: Color
     var tint_target: Color
@@ -597,16 +598,24 @@ class Surface extends StyleBoxFlat:
             content_margin_bottom = y
         if stroke or part:
             if border_width_top != line: set_border_width_all(line)
-        if depth:
+        var shadow: Variant
+        if Interface.component(part,state,"shadow") != null:
+            shadow = Metrics.part_metric(part,"","shadow_size",null)
+        if shadow != null:
+            shadow_size = Metrics.scaled(shadow,"spacing")
+            shadow_offset = Vector2.DOWN * Metrics.scaled(Metrics.part_metric(part,"","shadow_offset_y",0),"spacing")
+            recipe_shadow = true
+        elif depth or recipe_shadow:
             var shadows: bool = Interface.control("shadows", true)
-            shadow_offset = Vector2.DOWN * Metrics.px(depth) if shadows else Vector2.ZERO
-            shadow_size = Metrics.px(Metrics.HAIR) if shadows else 0
+            shadow_offset = Vector2.DOWN * Metrics.px(depth) if depth and shadows else Vector2.ZERO
+            shadow_size = Metrics.px(Metrics.HAIR) if depth and shadows else 0
+            recipe_shadow = false
         if bevel: emit_changed()
 
 
 static func _shadow(style: Surface, depth: StringName, pigment: Variant = FRAME_SHADOW, themed := true) -> void:
     style.depth = depth
-    if themed: bind_color(style,^"shadow_color",pigment)
+    if themed: bind_appearance(style,^"shadow_color",_component_color.bind(style.part,style.state,"shadow",pigment,"surface"))
     else: style.shadow_color = background(pigment)
     style.measure()
 
@@ -677,13 +686,34 @@ static func _component_face(color: Variant, radius: Variant, x: Variant, y: Vari
         width: Variant, themed: bool, part: String, state: String, stock_role: Variant = null) -> Surface:
     var style := _flat_plate(radius,x,y,width,themed,part,state)
     if themed:
-        bind_appearance(style,^"bg_color",_component_color.bind(part,state,"fill",color,"surface",stock_role))
+        bind_appearance(style,^"bg_color",_surface_fill.bind(part,state,color,stock_role))
+        if part:
+            bind_appearance(style,^"shadow_color",_component_color.bind(part,state,"shadow",FRAME_SHADOW,"surface"))
+            bind_appearance(style,^"border_blend",_smooth_border.bind(part,state,color,stock_role))
     else: style.bg_color=background(color)
     if width or style.part:
         if themed:
-            bind_appearance(style,^"border_color",_component_color.bind(part,state,"border",edge,"border"))
+            bind_appearance(style,^"border_color",_surface_border.bind(part,state,color,edge,stock_role))
         else: style.border_color=_border(edge)
     return style
+
+
+static func _surface_fill(part: String, state: String, paint: Variant, stock_role: Variant) -> Color:
+    var face := _component_color(part,state,"fill",paint,"surface",stock_role)
+    var backdrop: Variant = Interface.component(part,state,"backdrop")
+    return Palette.resolve(backdrop).blend(face) if backdrop else face
+
+
+static func _smooth_border(part: String, state: String, paint: Variant, stock_role: Variant) -> bool:
+    return state != "focus" and Interface.component(part,"","smooth_border") == true \
+        and is_equal_approx(_surface_fill(part,state,paint,stock_role).a,1.)
+
+
+static func _surface_border(part: String, state: String, paint: Variant, edge: Variant, stock_role: Variant) -> Color:
+    # Straight-alpha interpolation between a translucent dark edge and a bright
+    # face produces dark seams. Blend an opaque edge into the face instead.
+    var border := _component_color(part,state,"border",edge,"border")
+    return _surface_fill(part,state,paint,stock_role).blend(border) if _smooth_border(part,state,paint,stock_role) else border
 
 
 static func _card_fill(paint: Variant) -> bool:
@@ -840,7 +870,9 @@ static func preferences_list(parent: Control) -> VBoxContainer:
 
 static func preferences_divider(list: Control) -> void:
     if list.get_child_count():
-        min_height(panel(list,scoped("settings",CARD_OUTLINE),0),RULE)
+        var divider := panel(list,CARD_OUTLINE,0)
+        divider.name = "PreferencesRowDivider"
+        min_height(divider,RULE)
 
 
 static func preference_row(list: Control, title: String, subtitle := "") -> HBoxContainer:

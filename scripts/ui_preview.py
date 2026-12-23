@@ -387,7 +387,7 @@ def theme_variables(stock, mode, host_colors=None):
 def component_variables(stock, mode, theme):
     _, color = paint_colors(stock, mode, theme["colors"])
     metrics = {rule[0]: theme["metrics"].get(rule[0], rule[1]) for rule in stock["metrics"].values()}
-    paints = {"fill": "surface", "border": "border", "ink": "text"}
+    paints = {"fill": "surface", "border": "border", "ink": "text", "backdrop": "surface", "shadow": "surface"}
     properties = []
     for part, recipe in theme["interface"].get("components", {}).items():
         if not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?", part):
@@ -397,7 +397,7 @@ def component_variables(stock, mode, theme):
                 identifier = "-".join(filter(None, (part, state, key))).replace(".", "-").replace("_", "-")
                 if not re.fullmatch(r"[a-z][a-z0-9-]*", identifier):
                     raise ValueError(f"Invalid Paint component property {identifier}")
-                if key == "states":
+                if key in {"states", "smooth_border"}:
                     continue
                 if key in paints:
                     resolved = color(value, paints[key])

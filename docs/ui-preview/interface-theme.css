@@ -358,6 +358,7 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   background:var(--part-card-preferences-normal-fill);
   border:var(--part-card-preferences-border-width) solid var(--part-card-preferences-normal-border);
   border-radius:var(--part-card-preferences-radius);
+  box-shadow:0 var(--part-card-preferences-shadow-offset-y) var(--part-card-preferences-shadow-size) var(--part-card-preferences-normal-shadow);
 }
 .preferences-list>*+*{border-block-start:var(--rule) solid var(--card-outline)}
 #content .preferences-list>:is(.row,.settings-link){
@@ -455,6 +456,7 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   background:var(--part-popup-normal-fill);
   border-color:var(--part-popup-normal-border);
   padding:var(--part-popup-padding-y) var(--part-popup-padding-x);
+  box-shadow:0 var(--part-popup-shadow-offset-y) var(--part-popup-shadow-size) var(--part-popup-normal-shadow);
 }
 [data-interface-theme="gnome-theme"] #option-list .entry:hover{background:var(--part-popup-hover-fill)}
 [data-interface-theme="gnome-theme"] .range::before{

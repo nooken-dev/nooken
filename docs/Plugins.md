@@ -234,6 +234,8 @@ Component IDs describe what a control does. Use `button` for action buttons and 
 
 Set `radius` with a `radius_*` metric, `padding_x` and `padding_y` with `space_*` metrics, and `border_width` with a `line_*` metric. Use zero for a flush edge, zero padding, or a square corner. An explicit local value for the underlying stock metric takes priority. Under `states`, set `fill`, `ink`, and `border` to existing or package-defined palette roles. Each state may specify its own `border_width`. The supported state names are `normal`, `hover`, `pressed`, `hover_pressed`, `disabled`, `read_only`, and `focus`. A control uses the states that it implements. Focus draws an outline and retains a visible width. A missing recipe value uses the corresponding stock behavior.
 
+For rounded surfaces with an opaque fill, `smooth_border = true` blends the rim into the fill. A state's `backdrop` role can supply an opaque surface under a translucent fill. Set `shadow_size` and `shadow_offset_y` with `space_*` metrics and give the state a `shadow` color to add a shadow to that component.
+
 ```json
 {
   "components": {
