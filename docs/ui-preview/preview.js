@@ -39,7 +39,7 @@ for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = st
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
-const activeInterfaceId=()=>values.breakwaterPlugin?'breakwater':values.neutralUiPlugin?'neutral-theme':null
+const activeInterfaceId=()=>values.neutralUiPlugin?'neutral-theme':null
 const activeInterface=()=>interfaceThemes[activeInterfaceId()]??null
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute

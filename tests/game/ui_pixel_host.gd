@@ -3,7 +3,6 @@ extends RefCounted
 
 const AppCatalogSample := preload("res://desktop/app_catalog_sample.gd")
 const ConnectionsSample := preload("res://ui/settings/connections_sample.gd")
-const HomeSample := preload("res://qa/fixtures/home_assistant_sample.gd")
 const TailnetPreview := preload("res://qa/fixtures/tailscale_preview_service.gd")
 const SystemSample := preload("res://qa/ui_pixel_system_fixture.gd")
 const READS := {
@@ -16,7 +15,6 @@ var _generation := 0
 var _answers := {}
 var _system: SystemSample
 var _connections := ConnectionsSample.new()
-var _home := HomeSample.new()
 var _tailnet: TailnetPreview
 var _table_clipboard := ""
 
@@ -32,7 +30,6 @@ func setup(app: Node) -> void:
     # Injected UI input cannot claim a selection from a physical Wayland seat.
     app.modules.table.read_clipboard = func() -> String: return _table_clipboard
     app.modules.table.write_clipboard = func(text: String) -> void: _table_clipboard = text
-    _home.setup(app)
     if OS.get_environment("PUFFIN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
         _system = SystemSample.new()
         app.plugins.set_qa_metrics_source(_system)
@@ -50,14 +47,9 @@ func reset() -> void:
     _generation += 1
     _answers.clear()
     _connections.reset()
-    _home.reset()
     _table_clipboard = ""
     if _system: _system.reset()
     if _tailnet: _tailnet.reset()
-
-
-func prepare_home() -> bool:
-    return _home.reset(true)
 
 
 func wait_for(tree: SceneTree, keys: Array) -> String:

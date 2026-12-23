@@ -48,8 +48,6 @@ Meeting sources can share the bundled Garden plan.csv from its sample shelf for 
 
 Tailscale uses a fictional local device and two peers. Connect, disconnect, search and preference changes operate within the preview. The installed game handles SSH and file exchanges. Native UI capture uses the same local responses as the browser.
 
-Home Assistant starts with sample devices in the interactive guide. The sample address is `https://home-assistant.invalid` and the pairing form accepts the demo value `puffin-demo-home`. Pairing, device controls and linking affect this session. Native capture exercises the same sample responses in an isolated profile.
-
 The two saved-printer captures start in Devices with the same fictional printer. Both use the stock edit and island object link panels. The fixture suspends printer polling until reset and uses the local loopback address. Camera and print preview captures still require a device feed.
 
 Puffin Watch and System display readings from a fictional computer in the native and Web audit. The installed game reads the current computer during regular use.

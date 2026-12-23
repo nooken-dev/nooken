@@ -598,24 +598,6 @@ slider_disabled_outline = "$primary"
 # Center of a disabled Settings slider knob.
 slider_disabled_fill = "$slider_handle"
 
-[ui.palette.shared.smarthome]
-# Background of a light's summary card.
-warm = "#ffefd1"
-# Background of warnings and secondary disconnect controls.
-peach = "#ffe1d6"
-# Warning label and icon color, also used as the destructive confirmation fill.
-brick = "#943f31"
-# Background of the introduction, fan summary and linked prop cards.
-cool = "#ecf5f1"
-# Slider knob outline.
-grabber = "$primary"
-# Slider knob outline on hover.
-grabber_hover = "$focus_accent"
-# Disabled slider knob outline.
-grabber_disabled = "#98aaa6"
-# Fill of the Home Assistant slider knob.
-control_fill = "#fffcf4"
-
 [ui.palette.shared.studio]
 # Text color for studio explain folder.
 explain_folder_text = "#96512a"

@@ -36,8 +36,6 @@ The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can 
 
 **Tailscale** adds a pendant and in-game controls for the local Tailscale client. The extension uses the computer's existing client and account.
 
-The bundled **Home Assistant** plugin pairs with your server on Windows and Linux. It controls lights and fans and mirrors them on linked island props. Open it from its plugin settings or **Devices**. It starts enabled. Disabling it pauses polling and restores local prop behavior while keeping the pairing and links. See the [Home Assistant guide](SmartHome.md) for pairing and disconnecting.
-
 ## Install from the terminal
 
 With a single Linux or PuffinBay WSL island running and game agent tools enabled, run this from the directory containing your downloaded add-on ZIP.
@@ -204,14 +202,12 @@ New and replacement theme ZIPs must keep dialog text and button labels at 3:1 co
 
 [Neutral UI](../game/assets/art/samples/addons/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Install and enable Neutral UI through Plugins on a game build that includes its Paint weight range, or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](../plugins/neutral-theme/)
 
-[Breakwater](../game/assets/art/samples/addons/breakwater.zip) is an optional interface with two palettes, a new typeface and symbol set, labeled navigation, and a compact HUD. Open **Settings → Integrations → Plugins → Install from ZIP** to install it. Review the permission and enable the package. Disable or remove it in Plugins to return to the underlying appearance. In the standalone **Game UI**, choose **Breakwater ZIP** from the sample picker.
-
-Add an `interface` object to `host_theme` to lay out common UI surfaces and use your own typeface and symbols. The outer plugin API remains `1` and interface recipes have their own `version: 1`. Use the [Breakwater source](../plugins/breakwater/plugin.json) as an example. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons.
+Add an `interface` object to `host_theme` to lay out common UI surfaces and use your own typeface and symbols. The outer plugin API remains `1` and interface recipes have their own `version: 1`. Use the [Neutral UI source](../plugins/neutral-theme/plugin.json) as an example. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons.
 
 | Recipe field | Supported values |
 | --- | --- |
 | `fonts` | Supply `body`, `heading`, or both. Each entry references a single `.ttf` or `.otf` file in `fonts/` up to 1 MiB. Bundle redistribution notices for the fonts you ship. Missing glyphs use the game's fallbacks. |
-| `icons` | Supply 24 × 24 SVG stroke paths by stable Ink symbol name. Use path commands and coordinates from −48 to 72. Each path can contain up to 1,024 characters. The host supplies stroke paint and falls back to its registered icon for absent symbols. Use the `time_*` and `weather_*` symbols in Breakwater to replace the illustrated Environment tiles. |
+| `icons` | Supply 24 × 24 SVG stroke paths by stable Ink symbol name. Use path commands and coordinates from −48 to 72. Each path can contain up to 1,024 characters. The host supplies stroke paint and falls back to its registered icon for absent symbols. Use the `time_*` and `weather_*` symbols to replace the illustrated Environment tiles. |
 | `layout.menu` | Set `anchor` to `left`, `center`, or `right`, and `align` to `top`, `center`, or `bottom`. `navigation` accepts `rail`, `leading`, `trailing`, `top`, or `picker`. The picker keeps all destinations accessible on compact screens. Set `chrome` to `stock` or `plain`. `width` accepts the `book_width` or `book_wide_width` metric. `slots` can order `trail`, `header`, `navigation`, `body`, and `footer`. Missing slots retain their order after the listed slots. |
 | `layout.pages` | Override `layout.menu` fields for specific host route IDs. For example, `build_catalog` can use `book_wide_width` while the rest use the standard width. Missing routes require no fallback declarations. |
 | `layout.hud` | Choose `top_anchor` from `top_left`, `top_center`, and `top_right`, and `bottom_anchor` from the corresponding bottom positions. Set `labels` to show shortcut names. Use `pocket_shape` with `round` or `control` for the quickbar. The host fits the result around occupied HUD space. |
@@ -224,7 +220,7 @@ The recipe may also supply `host_theme.colors` with `shared`, `light`, and `dark
 
 Adjust the active recipe locally in `game.local.toml` under `[ui.interface.menu]`, `[ui.interface.hud]`, `[ui.interface.menus]`, `[ui.interface.controls]`, `[ui.interface.window]`, or `[ui.interface.components]`. Save the file to apply changes. To recover the stock interface from an unreadable recipe, set `allow_theme_packages = false` under `[ui.interface]`. Theme packages stay installed and their approvals are preserved.
 
-To distribute a variant, copy the Breakwater source folder, give your manifest a unique ID, and edit its roles, paths, and layout. From the repository root, use `python3 plugins/breakwater/package.py --source /path/to/theme --output /path/to/theme.zip`. Changing an installed ZIP requires a fresh approval so the player can review what the package changes.
+To distribute a variant, copy the Neutral UI source folder, give your manifest a unique ID, and edit its roles, paths, and layout. From the repository root, use `python3 scripts/package_interface_theme.py --source /path/to/theme --output /path/to/theme.zip`. Changing an installed ZIP requires a fresh approval so the player can review what the package changes.
 
 #### Paint components
 
@@ -294,7 +290,7 @@ Include these fields in your package manifest.
 
 A walking drag starts with a press on open ground. The host sends the samples once on release or when the drag reaches its length limit. The list starts at `[0, 0]` and follows the pointer, including over blocked ground. Use the order and geometry of the samples for recognition. Long strokes are thinned to fit the API. Clicks, keyboard movement, and drags canceled by menus or orbiting produce no event.
 
-Return `0` for an unrecognized shape or `{"sound":"star_chime"}` for a match. The built-in [Star Chime](../game/plugins/bundled/star_chime.gd) uses the same completed stroke through the native plugin hook. It recognizes a five-point pentagram or a five-point outline drawn in one continuous stroke, and can be enabled or disabled in Plugins.
+Return `0` for an unrecognized shape or `{"sound":"star_chime"}` for a match.
 
 ## Build the Hello Island sample
 

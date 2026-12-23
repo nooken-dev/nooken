@@ -59,12 +59,6 @@ snapmaker_enabled = false
 # Offer Tailscale when the extension is included. Off by default.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 tailscale_enabled = false
-# Offer the bundled Home Assistant plugin. Off by default.
-# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-home_assistant_enabled = false
-# Play a twinkling chime for a star drawn in one walking drag. Off by default.
-# Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
-star_chime_enabled = false
 
 [plugins.hermes]
   # HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background.

@@ -63,7 +63,7 @@ body[data-interface-theme]{
   border-radius:var(--part-tooltip-radius,var(--tooltip-corner));
 }
 
-body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-device-window],[data-home-connection]) main{
+body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-device-window]) main{
   align-items:center;
   justify-content:center;
   padding-inline:var(--book-edge);

@@ -139,13 +139,6 @@ export function plugin(id: PluginId, locale: Locale) {
         'A extensão usa o cliente e a conta Tailscale existentes no computador. Verifique a conexão antes de alterá-la, especialmente em uma sessão remota.'),
       [{type:'description', title:t('Local client', '本机客户端', 'Cliente local'),caption:t('The pendant reflects your real Tailscale connection. Sign in on the host first.', '挂件显示真实的 Tailscale 连接状态。请先在主机登录。', 'O pingente reflete a conexão real do Tailscale. Entre primeiro no computador.') }],
     ],
-    breakwater: [
-      t('Give island menus a nautical chart style.', '让小岛菜单呈现航海图风格。', 'Dê aos menus o estilo de uma carta náutica.'),
-      t('This sample changes the interface layout, icons, colors and type. Disable it in Plugins to return to the stock design.',
-        '示例会修改界面布局、图标、颜色和字体。在插件设置中禁用即可还原。',
-        'Este exemplo altera a disposição da interface, os ícones, as cores e a tipografia. Desative-o em Plugins para voltar ao estilo original.'),
-      [palette('light'), palette('dark')],
-    ],
     'harbor-paint': [
       t('Use larger labels and more visible keyboard focus.', '放大标签，让键盘焦点更醒目。', 'Aumente os rótulos e o destaque do foco no teclado.'),
       t('Harbor Paint adjusts common Paint colors and spacing in both appearances. Review its manifest before applying it to shared controls.',
