@@ -93,6 +93,7 @@ func build_interior(stage) -> void:
     stage.surface = globe
     stage.room_shell.add_child(globe)
     globe.build(stage, _landscape)
+    _app.applied_settings.connect(globe.refresh_motion)
 
 
 func build_room(stage) -> void:

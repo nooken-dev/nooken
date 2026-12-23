@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, depth_draw_never, skip_vertex_transform;
 uniform float elapsed;
+uniform vec3 dust_tint = vec3(1.0);
 varying float opacity;
 varying float powder;
 
@@ -21,6 +22,6 @@ void fragment() {
     vec2 q = 2.*UV-1.;
     float r = dot(q,q);
     vec3 haze = mix(vec3(.24,.22,.32),vec3(1.65,1.49,1.32),smoothstep(.36,.68,1.-UV.y));
-    ALBEDO = mix(vec3(1.9,1.76,1.54),haze,powder);
+    ALBEDO = dust_tint*mix(vec3(1.9,1.76,1.54),haze,powder);
     ALPHA = opacity*mix(1.-smoothstep(.25,.92,r),exp(-4.4*r),powder);
 }

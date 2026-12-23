@@ -4,6 +4,7 @@ extends RefCounted
 const Globe := preload("res://plugins/external/moon/globe.gd")
 const Kit := preload("res://plugins/external/moon/kit.gd")
 const Models := preload("res://plugins/external/moon/models.gd")
+const Tracks := preload("res://plugins/external/moon/rover_tracks.gd")
 var id: String
 var at: Vector2
 var _app
@@ -15,6 +16,8 @@ var _speed := 0.
 var _travelled := 0.
 var _turned := 0.
 var _exit_side := Vector2.ZERO
+var _next_tread := 0.
+var _dust_wait := 0.
 
 
 func _init(app, item_id: String) -> void:
@@ -38,6 +41,7 @@ func advance(delta: float, input: Vector2) -> void:
         _stage.dismount()
         return
     var dt := minf(delta,.066)
+    _dust_wait = maxf(0.,_dust_wait-dt)
     var rate := GameConfig.number("world.rover","speed",7.,3.,12.)
     var target := -input.y * rate * (.5 if input.y > 0. else 1.)
     _speed = move_toward(_speed,target,rate*3.*dt)
@@ -48,11 +52,11 @@ func advance(delta: float, input: Vector2) -> void:
         var distance := _speed*dt
         var frame := Globe.step_frame(at,Vector2.DOWN.rotated(-yaw)*distance)
         var next := Globe.coordinates(frame.y) if distance else at
-        if _try_pose(next,yaw+Globe.transported_turn(frame,next),distance,turn):
+        if _try_pose(next,yaw+Globe.transported_turn(frame,next),distance,turn,dt):
             _render()
         else:
             _speed = 0.
-            if turn and distance and _try_pose(at,yaw,0.,turn): _render()
+            if turn and distance and _try_pose(at,yaw,0.,turn,dt): _render()
     _seat(dt)
 
 
@@ -60,7 +64,7 @@ func _current() -> bool:
     return _app.db.area == _pose.area and is_instance_valid(_model) and _stage.nodes.get(id) == _model
 
 
-func _try_pose(next: Vector2, yaw: float, distance: float, turn: float) -> bool:
+func _try_pose(next: Vector2, yaw: float, distance: float, turn: float, dt: float) -> bool:
     var db = _app.db
     var item := _pose.duplicate()
     item.merge({"x":next.x,"z":next.y,"y":0.,"yaw":wrapf(yaw,-PI,PI)},true)
@@ -76,6 +80,7 @@ func _try_pose(next: Vector2, yaw: float, distance: float, turn: float) -> bool:
         if db.change(patch,false,true,false,{"player_position":exit}): continue
         db.player = exit
         _exit_side = side
+        _leave_tracks(next,yaw,distance,turn,dt)
         _stage.orbit += angle_difference(_pose.yaw,yaw)
         _pose = item
         _travelled += distance
@@ -83,6 +88,21 @@ func _try_pose(next: Vector2, yaw: float, distance: float, turn: float) -> bool:
         at = next
         return true
     return false
+
+
+func _leave_tracks(next: Vector2, yaw: float, distance: float, turn: float, dt: float) -> void:
+    var sweep := absf(distance) + absf(turn)*Models.WHEEL_HALF_TRACK
+    if is_zero_approx(sweep): return
+    var axle_yaw := PI if distance < 0. else 0.
+    while _next_tread < sweep:
+        var fraction := _next_tread/sweep
+        _stage.surface.rover_treads(at.lerp(next,fraction),lerp_angle(_pose.yaw,yaw,fraction)+axle_yaw)
+        _next_tread += Tracks.SPACING
+    _next_tread -= sweep
+    var wheel_speed := sweep/dt
+    if _dust_wait <= 0. and wheel_speed > .3:
+        _stage.surface.rover_spray(next,yaw+axle_yaw,wheel_speed)
+        _dust_wait = .065
 
 
 func _render() -> void:

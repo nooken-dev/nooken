@@ -70,7 +70,7 @@ static func _assembly(kind: String, style: int) -> Node3D:
         wheels.name = "Wheels"
         root.add_child(wheels)
         for index in _wheels.size():
-            for z in [-1.,0.,1.]:
+            for z in [-Models.WHEEL_AXLE_SPACING,0.,Models.WHEEL_AXLE_SPACING]:
                 var wheel := MeshInstance3D.new()
                 wheel.mesh = _wheels[index]
                 wheel.material_override = _paint(style)

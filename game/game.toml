@@ -110,7 +110,7 @@ glove_cursor = false
 # Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately.
 # Update Watch meters instantly and stop the printer widget’s spool animation.
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
-# Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes.
+# Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "light" (default), "dark" or "system".
 app_theme = "light"
