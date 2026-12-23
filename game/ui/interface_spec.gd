@@ -7,7 +7,7 @@ const Parts := preload("res://ui/interface_parts.gd")
 const MAX_FONT_BYTES := 1024 * 1024
 const FONT_ROLES := ["body", "heading"]
 const LAYOUT_KEYS := {
-    "menu": ["anchor", "align", "navigation", "chrome", "slots", "width"],
+    "menu": ["anchor", "align", "navigation", "chrome", "slots", "width", "dividers"],
     "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape"],
     "menus": ["settings", "island", "hud_top", "hud_bottom"],
     "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "icon_fill", "icon_grid",
@@ -90,6 +90,7 @@ static func valid_layout_value(slot: String, field: String, value: Variant) -> b
         "menu.navigation": return value in ["rail", "leading", "trailing", "top", "picker"]
         "menu.chrome": return value in ["stock", "plain", "preferences"]
         "menu.slots": return _unique_ids(value, MENU_SLOTS)
+        "menu.dividers": return _unique_ids(value)
         "menu.width": return value in ["book_width", "book_wide_width"]
         "hud.top_anchor": return value in ["top_left", "top_center", "top_right"]
         "hud.bottom_anchor": return value in ["bottom_left", "bottom_center", "bottom_right"]

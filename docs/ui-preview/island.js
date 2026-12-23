@@ -356,12 +356,16 @@ function drawRail(rail,island){
   const items=island?islandItems():categoryItems()
   const current=island?root:ids[index()]
   const leading=body.dataset.menuNavigation==='leading'
-  const buttons=items.map(id=>{
+  const preferences=!island&&settingsPreferences()
+  const recipe=activeInterface()?.layout
+  const starts=preferences?(recipe?.pages.settings?.dividers??recipe?.menu?.dividers??[]):[]
+  const buttons=items.map((id,position)=>{
     const [label,symbol]=island?[name(id),islandSymbol(id)]:categoryInfo(id)
     const text=esc(label)
-    return `<span class="rail-slot"><button data-${island?'hub':'nav'}="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
+    const divider=position&&starts.includes(id)?'<hr class="settings-sidebar-divider" aria-hidden="true">':''
+    return `${divider}<span class="rail-slot"><button data-${island?'hub':'nav'}="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
   }).join('')
-  if(!island&&settingsPreferences()){
+  if(preferences){
     rail.innerHTML=`<div class="settings-sidebar-header">
       ${round('id="settings-find" data-act="settingsSearch" aria-controls="settings-filter" aria-expanded="false"','Search settings','find')}
       <span>Settings</span>
@@ -382,10 +386,20 @@ function drawRail(rail,island){
 }
 function filterSettingsSidebar(rail,filter){
   const needle=filter.querySelector('input').value.trim().toLowerCase()
-  for(const slot of rail.querySelectorAll('.rail-slot')){
+  let divider=null, matches=0
+  for(const slot of rail.querySelector('.settings-sidebar-items').children){
+    if(slot.matches('.settings-sidebar-divider')){
+      divider=slot
+      divider.hidden=true
+      continue
+    }
     slot.hidden=!slot.querySelector('button').getAttribute('aria-label').toLowerCase().includes(needle)
+    if(!slot.hidden){
+      if(divider){divider.hidden=matches===0;divider=null}
+      matches++
+    }
   }
-  filter.querySelector('[role=status]').hidden=!!rail.querySelector('.rail-slot:not([hidden])')
+  filter.querySelector('[role=status]').hidden=matches>0
 }
 function settingsSidebarKey(event){
   const filter=$('#settings-filter')

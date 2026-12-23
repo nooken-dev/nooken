@@ -10,7 +10,8 @@ appearance. If another interface takes precedence, disable it in Plugins.
 Open the [GNOME UI chapter](../../docs/ui-preview.html#guide-gnome-ui) with a
 browser. Open Display & graphics to try the boxed Rendering, Display and
 Effects groups. Use the sidebar search button or Ctrl+F to filter categories.
-Narrow the window to reach the same categories through the header picker.
+Sidebar rules separate Connectivity, display and desktop controls, island and
+integrations, and System. Narrow the window to use the same order in the header picker.
 
 ## GNOME 51.2 sources
 

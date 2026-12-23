@@ -77,6 +77,7 @@ var _preferences_title: Label
 var _footer_pad: MarginContainer
 var _side: MarginContainer
 var _side_buttons: VBoxContainer
+var _sidebar_dividers := {}
 var _side_box: VBoxContainer
 var _side_tools: VBoxContainer
 var _side_surface: PanelContainer
@@ -475,6 +476,7 @@ func _refresh_layout() -> void:
     _set_preferences(_settings and chrome == "preferences")
     _arrange_navigation(_layout.get("navigation", "rail"))
     _skin_sidebar()
+    _arrange_sidebar_dividers()
     _arrange_slots()
     _fit()
     _restore_navigation_focus(focused_key,keyboard_focus)
@@ -662,13 +664,40 @@ func _set_sidebar_search(visible_search: bool) -> void:
         _filter_sidebar("")
 
 
+func _arrange_sidebar_dividers() -> void:
+    for divider: Control in _sidebar_dividers.values():
+        divider.get_parent().remove_child(divider)
+        divider.queue_free()
+    _sidebar_dividers.clear()
+    if not _preferences or not _side_buttons or _navigation_parent != _side_buttons: return
+    var starts: Array = _layout.get("dividers",[])
+    for key: String in _tab_keys:
+        if not starts.has(key): continue
+        var inset := U.pad(_side_buttons,0,U.SNUG)
+        inset.name = "SettingsDivider" + key.capitalize()
+        var line := U.sheet(inset,U.DIVIDER,0,0,0,0,true,"navigation.divider")
+        line.mouse_filter = MOUSE_FILTER_IGNORE
+        U.min_height(line,U.RULE)
+        _side_buttons.move_child(inset,navigation[key].get_index())
+        _sidebar_dividers[key] = inset
+    _filter_sidebar(_side_search.text)
+
+
 func _filter_sidebar(query: String) -> void:
     var needle := query.strip_edges().to_lower()
     var matches := 0
-    for key: String in navigation:
+    var divider: Control
+    for key: String in _tab_keys:
+        if _sidebar_dividers.has(key):
+            divider = _sidebar_dividers[key]
+            divider.hide()
         var button: Button = navigation[key]
         button.visible = needle.is_empty() or L10n.text(_tabs[key][0]).to_lower().contains(needle)
-        matches += int(button.visible)
+        if button.visible:
+            if divider:
+                divider.visible = matches > 0
+                divider = null
+            matches += 1
     _side_empty.visible = matches == 0
 
 

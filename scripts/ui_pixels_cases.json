@@ -2536,7 +2536,10 @@
       "native": {
         "page": "settings",
         "args": {"category": "graphics", "sample_addon": "gnome"},
-        "assertions": [{"target": "QualityPreset", "expect": {"visible": true}}]
+        "assertions": [
+          {"target": "QualityPreset", "expect": {"visible": true}},
+          {"target": "SettingsDividerGraphics", "expect": {"visible": true}}
+        ]
       },
       "web": {
         "route": "guide-gnome-ui",
@@ -2544,7 +2547,7 @@
           {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
           {"action": "click", "target": "[data-go='graphics']"}
         ],
-        "expect": {"view": "settings", "visible": [".preferences-list [data-pick='quality']", ".preferences-list [data-do='fps']"]}
+        "expect": {"view": "settings", "visible": [".settings-sidebar-divider", ".preferences-list [data-pick='quality']", ".preferences-list [data-do='fps']"]}
       }
     },
     {

@@ -518,6 +518,7 @@ body[data-interface-theme="gnome-theme"]{
   --part-card-sidebar-radius:12px;
   --part-card-sidebar-border-width:0px;
   --part-card-sidebar-normal-fill:#ebebed;
+  --part-navigation-divider-normal-fill:#00000626;
   --part-card-preferences-radius:12px;
   --part-card-preferences-border-width:1px;
   --part-card-preferences-normal-fill:#ffffff;
@@ -967,6 +968,7 @@ body[data-interface-theme="gnome-theme"].dark{
   --part-card-sidebar-radius:12px;
   --part-card-sidebar-border-width:0px;
   --part-card-sidebar-normal-fill:#2e2e32;
+  --part-navigation-divider-normal-fill:#ffffff24;
   --part-card-preferences-radius:12px;
   --part-card-preferences-border-width:1px;
   --part-card-preferences-normal-fill:#ffffff14;

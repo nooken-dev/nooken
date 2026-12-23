@@ -794,8 +794,27 @@ const interfaceThemes = {
       "pages": {
         "settings": {
           "width": "book_wide_width",
-          "chrome": "preferences"
+          "chrome": "preferences",
+          "dividers": [
+            "graphics",
+            "environment",
+            "system"
+          ]
         }
+      },
+      "menus": {
+        "settings": [
+          "connectivity",
+          "graphics",
+          "audio",
+          "appearance",
+          "desktop_hud",
+          "controls",
+          "environment",
+          "integrations",
+          "agents",
+          "system"
+        ]
       },
       "controls": {
         "bevels": false,
@@ -816,8 +835,7 @@ const interfaceThemes = {
         "corner_radius_fraction": 1.0,
         "action_side": "trailing",
         "title_alignment": "center"
-      },
-      "menus": {}
+      }
     },
     "metrics": {
       "font_micro": 12,
@@ -879,6 +897,7 @@ const interfaceThemes = {
       "light": {
         "adwaita.window": "#fafafb",
         "adwaita.sidebar": "#ebebed",
+        "adwaita.sidebar_divider": "#00000626",
         "adwaita.dialog": "#fafafb",
         "adwaita.popover": "#ffffff",
         "adwaita.card": "#ffffff",
@@ -980,6 +999,7 @@ const interfaceThemes = {
       "dark": {
         "adwaita.window": "#222226",
         "adwaita.sidebar": "#2e2e32",
+        "adwaita.sidebar_divider": "#ffffff24",
         "adwaita.dialog": "#36363a",
         "adwaita.popover": "#36363a",
         "adwaita.card": "#ffffff14",
@@ -1424,6 +1444,13 @@ const interfaceThemes = {
         "states": {
           "normal": {
             "fill": "adwaita.sidebar"
+          }
+        }
+      },
+      "navigation.divider": {
+        "states": {
+          "normal": {
+            "fill": "adwaita.sidebar_divider"
           }
         }
       },

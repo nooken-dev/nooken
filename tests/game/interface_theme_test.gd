@@ -429,13 +429,22 @@ func _gnome_ui() -> void:
     check(absf(card.size.x - U.px(U.PREFERENCES_WIDTH)) <= 2 * U.px(U.RULE)
         and absf(card.get_center().x - ((sidebar.end.x + sheet_rect.end.x) * .5)) <= 2 * U.px(U.RULE)
         and _shown("QualityPreset"), "Graphics controls use a centered boxed list with a quality dropdown")
+    var starts := {"Graphics":"Connectivity", "Environment":"Controls", "System":"Agents"}
+    for category: String in starts:
+        var divider := "SettingsDivider" + category
+        var preceding := _rect("Settings" + starts[category])
+        var next := _rect("Settings" + category)
+        check(_shown(divider) and preceding.end.y <= _rect(divider).position.y
+            and _rect(divider).end.y <= next.position.y, "Settings separates the group starting at " + category)
     await keyboard(KEY_F,true)
     var search := _find("SettingsSearch") as LineEdit
     check(search and search.has_focus(), "Ctrl+F focuses the GNOME Settings sidebar search")
     if search and search.has_focus():
         search.text = "audio"
         search.text_changed.emit(search.text)
-        check(_shown("SettingsAudio") and not _shown("SettingsGraphics"), "Search filters actual categories")
+        check(_shown("SettingsAudio") and not _shown("SettingsGraphics")
+            and starts.keys().all(func(key: String): return not _shown("SettingsDivider" + key)),
+            "Search filters categories and hides dividers around an isolated result")
         await keyboard(KEY_ENTER)
         check(_shown("SettingsGraphics") and not _shown("SettingsSearch") and game.args.category == "audio",
             "Enter opens the matching category and clears the sidebar filter")
@@ -478,9 +487,11 @@ func _gnome_ui() -> void:
     var full: Vector2 = game.ui.overlay.size
     game.ui.overlay.size = Vector2(U.px(U.PREFERENCES_BREAKPOINT),COMPACT.y)
     await _settle()
+    var compact_items := _picker_items(_find("SettingsCategory") as OptionButton)
     check(not _shown("MenuSidebar") and _shown("SettingsCategory")
-        and _picker_items(_find("SettingsCategory") as OptionButton).size() == Settings.CATEGORIES.size(),
-        "Compact GNOME UI Settings keeps the same destinations in its picker")
+        and compact_items == ["Connectivity", "Display & graphics", "Audio", "Appearance", "Desktop & HUD",
+            "Controls", "Environment", "Integrations", "Agent characters", "System"],
+        "The compact category picker keeps the same order as the grouped sidebar")
     game.ui.overlay.size = full
     check(game.plugins.set_enabled(id, false).is_empty() and _stock_interface(),
         "Disabling GNOME UI restores stock typography and symbols")

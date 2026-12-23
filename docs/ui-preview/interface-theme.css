@@ -338,6 +338,12 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   overflow:auto;
   padding:var(--picker-gap) var(--menu-gap);
 }
+.settings-sidebar-divider{
+  flex:none;
+  border:0;
+  border-block-start:var(--rule) solid var(--part-navigation-divider-normal-fill,var(--divider));
+  margin:var(--menu-gap) 0;
+}
 [data-settings-layout="preferences"] #book[data-leading-rail] .settings-sidebar-items button{
   min-height:var(--preferences-nav-row);
   font-size:var(--toast-type);

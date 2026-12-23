@@ -435,6 +435,10 @@ frame.onload = async () => {
             const sheet = get('.sheet').getBoundingClientRect()
             check(Math.abs(sidebar.top-sheet.top)<3 && Math.abs(sidebar.bottom-sheet.bottom)<3 && get('#heading').hidden,
                   'The sidebar covers the window height beside the page header')
+            const starts = [...rail.querySelectorAll('.settings-sidebar-divider:not([hidden])')]
+            check(starts.map(rule=>rule.nextElementSibling.querySelector('button').getAttribute('aria-label')).join(',')
+                  === 'Display & graphics,Environment,System' && get('.settings-sidebar-items button').getAttribute('aria-label')==='Connectivity',
+                  'The sidebar groups categories in the GNOME Settings order')
             get('#settings-menu').click()
             check(doc.querySelectorAll('#option-list [role=menuitem]').length===3, 'The Settings menu shows its three actions')
             get('#option-list [role=menuitem]:last-child').click()
@@ -444,14 +448,16 @@ frame.onload = async () => {
             const input = get('#settings-filter input')
             input.value = 'audio'
             input.dispatchEvent(new win.Event('input',{bubbles:true}))
-            check(rail.querySelectorAll('.rail-slot:not([hidden])').length===1, 'Sidebar search filters the category list')
+            check(rail.querySelectorAll('.rail-slot:not([hidden])').length===1 && starts.every(rule=>rule.hidden),
+                  'Sidebar search hides dividers for empty sections')
             get('#settings-filter').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}))
             check(get('#preferences-title').textContent==='Audio' && get('#settings-filter').hidden,
                   'Submitting the sidebar search navigates and clears it')
           } else {
             get('#heading').click()
-            check(doc.querySelectorAll('#option-list [role=option]').length === Object.keys(win.eval('nativeTabs')).length,
-                  'The category picker retains the full Settings directory')
+            const options = [...doc.querySelectorAll('#option-list [role=option]')]
+            check(options.length === Object.keys(win.eval('nativeTabs')).length && options[0].textContent.trim()==='Connectivity',
+                  'The category picker retains the full ordered Settings directory')
             keydown(doc.activeElement,'Escape')
           }
         }

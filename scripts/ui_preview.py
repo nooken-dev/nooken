@@ -463,12 +463,17 @@ def interface_sample(stock, font_url, id):
     layout = interface["layout"]
     menus = {kind: [CATEGORIES.get(id, id) if kind == "settings" else ROUTES.get(id, id) for id in ids]
              for kind, ids in layout.get("menus", {}).items()}
-    pages = {ROUTES.get(id, id): fields for id, fields in layout.get("pages", {}).items()}
+    def menu_fields(fields):
+        if "dividers" not in fields:
+            return fields
+        return {**fields, "dividers": [CATEGORIES.get(key, key) for key in fields["dividers"]]}
+
+    pages = {ROUTES.get(id, id): menu_fields(fields) for id, fields in layout.get("pages", {}).items()}
     icons = interface.get("icons", {})
     for key, path in icons.items():
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", key) or not re.fullmatch(r"[MmLlHhVvCcSsQqTtAaZz0-9 ,.+-]{1,4096}", path):
             raise ValueError(f"Invalid Ink symbol {key} in {id}")
-    sample.update(layout={**layout, "menus": menus, "pages": pages}, metrics=theme["metrics"],
+    sample.update(layout={**layout, "menu": menu_fields(layout.get("menu", {})), "menus": menus, "pages": pages}, metrics=theme["metrics"],
                   colors=theme["colors"], icons=icons, components=interface.get("components", {}))
     selector = f'body[data-interface-theme="{id}"]'
     stock_metrics = metric_variables(stock)
